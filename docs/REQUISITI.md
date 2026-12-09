@@ -1,11 +1,14 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.5** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.6** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
 > scelta dell'utente del 09/12/2026 su motore e rete (D-43 … D-45, già PA-07; il dettaglio tecnico è in
 > `docs/ARCHITETTURA.md`) e la scelta dell'utente del 09/12/2026 sui ruoli del team (D-46, già PA-08).
+> Dalla 0.6, le decisioni dell'utente del 09/12/2026 sull'estendibilità (D-47 … D-52: approvate le
+> decisioni A-16 … A-24 di `docs/ARCHITETTURA.md` §11; niente mod; rifiuto all'ingresso di chi ha dati
+> di gioco diversi): RF-08, RNF-06 … RNF-08.
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -87,6 +90,12 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-44 | Rete (già PA-07) | **Collegamento diretto** fra i PC: l'ospite apre la porta col router in automatico (UPnP) e mostra un **codice d'invito** che gli amici usano per entrare. Ripiego documentato per chi non riesce a collegarsi così: una **rete privata virtuale** (Tailscale o ZeroTier), con l'indirizzo scritto a mano. **Costo 0 €**, nessun servizio a pagamento | scelta dell'utente del 09/12/2026 |
 | D-45 | Prova tecnica sulla rete | Prima di "Ospitare e unirsi a una partita" (T-009) si fa una **prova tecnica della rete** a tempo, al più una sessione (T-059) | scelta dell'utente del 09/12/2026 |
 | D-46 | Ruoli del team (già PA-08) | Restano **PM, analista, architetto, documentatore**. Si aggiungono ruoli specializzati: **Developer Godot (C#)** — gameplay e UI in Godot/C#, `Sanzen.Core` testato con `dotnet test`, anche strumenti e build; **Developer rete** — Godot MultiplayerAPI, UPnP, prove con più processi headless; **Game designer** — regole, dati di gioco in JSON, bilanciamento (PA-09 passa a lui); **Level designer** — regioni e stanze (`.livello`); **Voxel artist** — modelli e animazioni voxel (`.voxt`); **Code reviewer C#/Godot** e **Tester di gioco** (prove headless più liste di collaudo a occhio per l'utente), al posto dei generici tarati su Angular/FastAPI. **Vincolo**: questi ruoli non esistono ancora né nel plugin né nell'app BroTeam; i loro nomi tecnici li fisserà quella modifica | scelta dell'utente del 09/12/2026 |
+| D-47 | Contenuti nei dati (A-16, A-17) | Razze, classi, job, abilità, oggetti, strutture, ricette, mercanti, specie con i loro stadi e biomi sono **definizioni nei file di dati** del gioco, lette all'avvio in registri e controllate tutte insieme. Il codice **non decide mai sull'identificativo** di un contenuto: aggiungere un contenuto è aggiungere dati, modelli e testi | approvazione dell'utente del 09/12/2026 |
+| D-48 | Nucleo componibile (A-18 … A-21) | Personaggi, nemici e NPC condividono gli stessi componenti di combattimento; i comportamenti diversi (effetti delle abilità, cervelli dei nemici, composizione del dungeon, interazioni) sono **strategie scelte per nome** dai dati; le parti del gioco reagiscono a **eventi di dominio** invece di chiamarsi fra loro; ogni registrazione sta in **un punto solo** | approvazione dell'utente del 09/12/2026 |
+| D-49 | Posto dei luoghi (A-22) | Il posto di un luogo nel mondo lo assegna l'ospite quando lo carica: un bioma o un dungeon in più non richiede posti fissi | approvazione dell'utente del 09/12/2026 |
+| D-50 | Versioni dei salvataggi (A-23) | Ogni cambio del salvataggio alza la sua versione e porta la conversione dalla versione prima, provata su un file campione; un salvataggio fatto da una versione **più recente** del gioco si rifiuta con un messaggio | approvazione dell'utente del 09/12/2026 |
+| D-51 | Stessa versione, stessi dati (A-24) | All'ingresso in una partita online il gioco confronta versione del protocollo e impronta dei dati di gioco (`protocolVersion`, `contentHash`); nessuna compatibilità fra versioni diverse. Un giocatore con **dati di gioco diversi** da quelli dell'ospite **viene rifiutato** con «Dati di gioco diversi» | decisione dell'utente del 09/12/2026 |
+| D-52 | Niente mod | Per ora niente mod né contenuti caricati da cartelle esterne: i dati stanno nel gioco e viaggiano con lui | decisione dell'utente del 09/12/2026 |
 
 ## 4. Glossario
 
@@ -110,6 +119,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RF-05 Qualunque membro può ospitare la partita (D-34): a ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se un membro si unisce con una copia più recente di quella dell'ospite, il gioco lo dice a entrambi prima di procedere.
 - RF-06 La partita si salva da sola a ogni cambio di giorno e quando l'ospite esce; se l'ospite si disconnette, gli altri tornano al menu con un messaggio.
 - RF-07 La difficoltà dei nemici si adatta al numero di giocatori presenti, così che si possa giocare da soli **(valori da bilanciare)**.
+- RF-08 All'ingresso in una partita online, chi ha una versione del gioco diversa da quella dell'ospite è rifiutato con «Versione diversa»; chi ha la stessa versione ma **dati di gioco diversi** è rifiutato con «Dati di gioco diversi» (D-51). In entrambi i casi resta nel menu e la partita dell'ospite non cambia.
 
 ### 5.2 Personaggio
 
@@ -182,7 +192,10 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RNF-02 Tutto il gioco si comanda sia da tastiera e mouse sia da controller.
 - RNF-03 La grafica della MVP è segnaposto voxel; i modelli si possono sostituire senza cambiare il gioco.
 - RNF-04 Tono: cozy negli hub, cupo nei dungeon (luce, colori, musica quando ci sarà).
-- RNF-05 I numeri del bilanciamento (vite, danni, prezzi, timer, soglie) stanno in parametri modificabili senza toccare il codice.
+- RNF-05 I numeri del bilanciamento (vite, danni, prezzi, timer, soglie) stanno in parametri modificabili senza toccare il codice. Ogni numero sta **in un posto solo**: quelli globali nei parametri, quelli di un contenuto nella sua definizione (D-47).
+- RNF-06 Estendibilità (D-47, D-48): una razza, una classe, un job, un'abilità con effetti già esistenti, una specie, uno stadio o un bioma in più si aggiungono con dati, modelli e testi, **senza modificare il codice esistente** (le liste di controllo sono in `docs/ARCHITETTURA.md` §11.6). Le liste a schermo (razze, classi, job, strutture, ricette, merce) si costruiscono dai dati. Un errore nei dati si vede all'avvio, con file, contenuto, campo e motivo, non in partita.
+- RNF-07 Salvataggi e aggiornamenti (D-50): una partita salvata con una versione precedente del gioco si apre dopo l'aggiornamento; una salvata con una versione più recente si rifiuta con «Salvataggio di una versione più recente del gioco». Lo stesso vale per le impostazioni locali.
+- RNF-08 In una sessione online tutti giocano con la stessa versione e gli stessi dati di gioco (D-51, RF-08). Niente mod né contenuti da cartelle esterne (D-52).
 
 ## 7. MVP — "un giro completo"
 
@@ -197,7 +210,8 @@ Dentro la MVP: partita condivisa e cooperativa online 1-4; creazione del persona
 monete e reputazione; campo base con fucina, laboratorio, baule e letto; 1 regione con portale,
 risorse e scoperta del dungeon; 1 dungeon a stanze ricomposte con boss; timer di reset; morte,
 corpo, recupero, blocco del morto, oggetti al nemico; goblin a 2 stadi con memoria della specie;
-italiano e inglese; tastiera e controller; grafica segnaposto.
+italiano e inglese; tastiera e controller; grafica segnaposto; contenuti nei dati, salvataggi con
+versione e controllo di versione e dati all'ingresso (RNF-06 … RNF-08).
 
 ## 8. Dopo la MVP
 
@@ -205,7 +219,8 @@ Sottoclassi, altre razze, classi e job; NPC assoldabili (lavoratori e mercenari)
 risposta per chi gioca da solo con i job esclusivi; automazione della base; gilda e spedizioni
 automatiche; relazioni profonde con gli NPC (dialoghi, regali, routine); agricoltura e allevamento;
 stagioni; altri biomi e dungeon; mutazioni ed evoluzione per vittorie e tempo; evoluzione del boss;
-audio; grafica definitiva; pubblicazione.
+audio; grafica definitiva; pubblicazione. Mod e contenuti da cartelle esterne restano esclusi
+finché l'utente non decide altrimenti (D-52).
 
 ## 9. Punti aperti
 

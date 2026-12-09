@@ -1,6 +1,6 @@
 # Backlog — Sanzen
 
-> **Versione 1.4** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.5 (i rimandi D-nn,
+> **Versione 1.5** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.6 (i rimandi D-nn,
 > RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
 > decisioni dell'utente (D-34 … D-42, conferma del 09/12/2026). Dalla 1.2 motore e rete sono decisi
 > (D-43 … D-45, scelta dell'utente del 09/12/2026, già PA-07; dettaglio in `docs/ARCHITETTURA.md`):
@@ -9,6 +9,13 @@
 > Dalla 1.4 (scelta dell'utente del 09/12/2026, su segnalazione del PM) c'è T-060, l'importatore dei
 > modelli voxel `.voxt` di `docs/ARCHITETTURA.md` §7.4, che nessuna card copriva: ne dipendono i
 > segnaposto (T-005, T-006) e i luoghi che mostrano i pezzi voxel (T-024, T-030, T-033, T-038).
+> Dalla 1.5 (decisioni dell'utente del 09/12/2026 sull'estendibilità, D-47 … D-52, `docs/ARCHITETTURA.md`
+> §11) c'è T-061, il nucleo estendibile (registri dei contenuti, ID tipizzati, eventi di dominio,
+> `SimulationBuilder`, test dei confini, `contentHash`). Ne dipendono direttamente T-003, T-005, T-006,
+> T-008, T-013, T-015 e T-018, e per loro tramite tutte le card che leggono i registri o usano gli
+> eventi. I criteri di T-002, T-003, T-005, T-006, T-008, T-009, T-013, T-015, T-018 … T-021, T-023,
+> T-026 … T-029, T-031 … T-033, T-035, T-039, T-041, T-046, T-047 e T-059 portano le regole di §11.
+> Le regole di §11 (E-1 … E-6) valgono per ogni card: la review le usa come metro.
 >
 > **Aree** (il gioco non ha Frontend/Backend): **Strumenti** (progetto, build, dati e parametri),
 > **Gameplay** (regole e sistemi di gioco), **Mondo** (luoghi disegnati: città, campo base, regione,
@@ -43,22 +50,22 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 |----|--------|------|-----|----------|------------|
 | T-001 | Progetto avviabile e build Windows | Strumenti | Sì | Alta | — |
 | T-002 | Parametri di bilanciamento modificabili | Strumenti | Sì | Alta | T-001 |
-| T-003 | Testi in italiano e inglese | UI | Sì | Alta | T-001 |
+| T-003 | Testi in italiano e inglese | UI | Sì | Alta | T-001, T-061 |
 | T-004 | Camera isometrica e movimento | Gameplay | Sì | Alta | T-001 |
-| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060 |
-| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | T-060 |
+| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060, T-061 |
+| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | T-060, T-061 |
 | T-007 | Menu principale e opzioni | UI | Sì | Alta | T-003 |
-| T-008 | Salvataggio e caricamento della partita | Strumenti | Sì | Alta | T-001 |
+| T-008 | Salvataggio e caricamento della partita | Strumenti | Sì | Alta | T-001, T-061 |
 | T-009 | Ospitare e unirsi a una partita | Rete | Sì | Alta | T-004, T-007, T-008, T-059 |
 | T-010 | Sincronizzazione fra i partecipanti | Rete | Sì | Alta | T-009 |
 | T-011 | Entrare e uscire durante la sessione | Rete | Sì | Alta | T-010, T-013 |
 | T-012 | Copia condivisa della partita e cambio di ospite | Rete | Sì | Media | T-011 |
-| T-013 | Creazione del personaggio | UI | Sì | Alta | T-007, T-008 |
+| T-013 | Creazione del personaggio | UI | Sì | Alta | T-007, T-008, T-061 |
 | T-014 | Esperienza, livello e statistiche | Gameplay | Sì | Alta | T-013 |
-| T-015 | Inventario ed equipaggiamento | Gameplay | Sì | Alta | T-013 |
+| T-015 | Inventario ed equipaggiamento | Gameplay | Sì | Alta | T-013, T-061 |
 | T-016 | Schermata di inventario ed equipaggiamento | UI | Sì | Alta | T-015 |
 | T-017 | HUD | UI | Sì | Alta | T-014, T-018 |
-| T-018 | Combattimento di base e pozioni | Gameplay | Sì | Alta | T-004, T-015 |
+| T-018 | Combattimento di base e pozioni | Gameplay | Sì | Alta | T-004, T-015, T-061 |
 | T-019 | Classe da mischia | Gameplay | Sì | Alta | T-018 |
 | T-020 | Classe a distanza | Gameplay | Sì | Alta | T-018 |
 | T-021 | Il Goblin: comportamento e bottino | Gameplay | Sì | Alta | T-018, T-005 |
@@ -101,8 +108,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-058 | Stagioni | Gameplay | No | Bassa | T-023 |
 | T-059 | Prova tecnica della rete | Strumenti/Rete | Sì | Alta | T-001 |
 | T-060 | Importatore dei modelli voxel (.voxt → mesh) | Strumenti | Sì | Alta | T-001 |
+| T-061 | Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash | Strumenti | Sì | Alta | T-001 |
 
-**MVP**: T-001 … T-047, T-059 e T-060 (49 task).
+**MVP**: T-001 … T-047, T-059, T-060 e T-061 (50 task).
 
 ---
 
@@ -122,6 +130,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Esiste un file (o un insieme di file) di parametri, documentato, con almeno: durata del giorno di gioco, timer di reset del dungeon, vita del giocatore.
   - Cambiando la vita del giocatore nel file e riavviando, il nuovo valore si vede nel gioco senza ricompilare il codice.
   - Un parametro mancante o non valido fa comparire all'avvio un messaggio che nomina il parametro, invece di un blocco silenzioso.
+  - Un numero sta in un posto solo (E-3, RNF-05): in `parametri.json` stanno solo i numeri globali (durata del giorno, timer di reset, porta di rete…); un numero di un contenuto (vita del Goblin, ricarica di un'abilità, prezzo di un oggetto) sta nella definizione di quel contenuto (T-061) e non compare in `parametri.json`. Il documento dei parametri lo dice, con un esempio per ciascuno dei due posti.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
 
 ### T-003 Testi in italiano e inglese
@@ -132,7 +141,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La lingua scelta resta alla riapertura del gioco.
   - Al primo avvio la lingua è quella del sistema se è italiano o inglese, altrimenti inglese.
   - Un testo senza traduzione mostra la sua chiave, non uno spazio vuoto.
-- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+  - Le chiavi dei testi dei contenuti si ricavano dal tipo e dall'ID e non si scrivono nelle definizioni: `<tipo>.<id>.name` e, dove c'è, `<tipo>.<id>.desc` (es. `species.goblin.name`, `species.goblin.stage.veteran.name`, `ability.war_cry.desc`).
+  - Un test automatico verifica che ogni definizione di ogni registro (T-061) abbia le sue chiavi in italiano e in inglese; togliendo una chiave il test fallisce nominando tipo, ID e lingua mancante.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001, T-061 · **Stato**: Da fare
 
 ### T-004 Camera isometrica e movimento
 - **Descrizione**: la vista isometrica che segue il personaggio e il movimento in 8 direzioni, sia da tastiera e mouse sia da controller (RNF-02).
@@ -151,7 +162,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il Goblin Veterano si distingue dal Goblin per l'aspetto, non solo per la dimensione (D-31).
   - Ogni modello ha almeno le pose o animazioni: fermo, cammina, attacca, muore.
   - Un elenco nel repository dice, per ogni modello, il nome del file e a che cosa serve.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060 · **Stato**: Da fare
+  - Ogni modello è montato in una scena `gioco/scenes/visual/<visual>.tscn`, dove `<visual>` è il nome che le definizioni citano nel campo `visual` (es. `goblin`, `goblin_veteran`); l'elenco dice, per ogni scena, il suo `visual`. Con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061 · **Stato**: Da fare
 
 ### T-006 Segnaposto degli ambienti
 - **Descrizione**: i pezzi voxel con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
@@ -160,7 +172,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Esistono almeno 3 oggetti distruttibili (es. cassa, barile, vaso), ciascuno con un aspetto "rotto".
   - I pezzi del dungeon hanno una tavolozza più scura di quelli degli hub.
   - Un elenco nel repository dice, per ogni pezzo, il nome del file e a che cosa serve.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060 · **Stato**: Da fare
+  - Ciò che una definizione cita con un campo `visual` (la Fucina, il Laboratorio e le altre strutture di `strutture.json`) è montato in una scena `gioco/scenes/visual/<visual>.tscn`; con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061 · **Stato**: Da fare
 
 ### T-007 Menu principale e opzioni
 - **Descrizione**: il menu con cui comincia il gioco (RF-01).
@@ -178,7 +191,12 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Salvando, chiudendo il gioco e ricaricando, la posizione dei personaggi, il contenuto degli inventari e il giorno di gioco sono gli stessi.
   - Un file di salvataggio danneggiato non blocca il gioco: compare il messaggio "Salvataggio non leggibile" e le altre partite restano caricabili.
   - Il salvataggio scrive prima su un file temporaneo e poi lo sostituisce, così una chiusura improvvisa lascia intatto il salvataggio precedente.
-- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+  - Il salvataggio porta `schemaVersion`; un salvataggio con una versione più alta di quella del gioco non si apre e compare «Salvataggio di una versione più recente del gioco» (D-50, RNF-07); le altre partite restano caricabili.
+  - Un salvataggio con una versione più vecchia passa, in ordine, per le migrazioni (`IMigration`, una per passo) fino alla versione corrente. Ogni versione dello schema ha il suo file campione in `core/Sanzen.Core.Tests/Save/Campioni/campaign.v<N>.json`, e un test di livello 1 porta ogni campione alla versione corrente e lo legge senza errori. Il rapporto della card che alza la versione dice la migrazione e il campione aggiunti.
+  - Dopo la lettura ogni ID di contenuto del salvataggio (razza, classe, job, oggetti, specie, stadi…) è verificato contro i registri (T-061): un ID sconosciuto dà «Salvataggio non leggibile», e il registro degli errori nomina l'ID.
+  - Il salvataggio contiene solo gli ID dei contenuti, mai copie dei loro valori: un test cambia la vita di una definizione e ricarica lo stesso salvataggio, e vede il nuovo valore.
+  - Le impostazioni locali (`settings.json`) hanno la loro `schemaVersion`, con la stessa regola: migrazioni, campioni e rifiuto della versione più recente.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001, T-061 · **Stato**: Da fare
 
 ### T-060 Importatore dei modelli voxel (.voxt → mesh)
 - **Descrizione**: i modelli voxel del gioco sono file di testo `.voxt` (`docs/ARCHITETTURA.md` §7.4, A-10, A-11); l'importatore li trasforma in mesh dentro Godot. Senza di lui i segnaposto (T-005, T-006) non si vedono nel gioco. La lettura del formato e la costruzione della mesh stanno in `Sanzen.Core/Voxel` (libreria pura), il passaggio in Godot nel plugin `Tools/VoxtImporter`. La esegue il Developer Godot (C#).
@@ -194,6 +212,25 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il README dice come scrivere un `.voxt`, dove metterlo e come importarlo.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
 
+### T-061 Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash
+- **Descrizione**: l'ossatura che permette di aggiungere razze, classi, job, specie, stadi, abilità e biomi con dati e classi nuove, senza riscrivere il codice esistente (D-47, D-48, RNF-06; `docs/ARCHITETTURA.md` §11, A-16 … A-21, A-24). Porta il caricamento dei file di definizioni in registri tipizzati con la validazione all'avvio, gli ID tipizzati, il bus degli eventi di dominio, il punto unico di composizione (`SimulationBuilder` in Core, `GameComposition` in Godot), il test che fa rispettare i confini dei moduli di `Sanzen.Core` (§11.4) e l'impronta dei dati (`contentHash`, §11.5). Non porta contenuti: le definizioni le aggiungono le card che le usano (T-013, T-015, T-018 …). La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - Ogni file di definizioni di `docs/ARCHITETTURA.md` §8.1 (tutti salvo `parametri.json`) esiste in `gioco/dati/` con la forma comune: un oggetto con il solo campo `entries`, un array di definizioni con `id` come primo campo (anche vuoto, finché la card del contenuto non lo riempie).
+  - Per ogni tipo di contenuto esiste un ID tipizzato (`ItemId`, `RaceId`, `ClassId`, `JobId`, `StructureId`, `RecipeId`, `AbilityId`, `SpeciesId`, `StageId`, `BiomeId`, `MerchantId`…), letto e scritto in JSON come testo dal convertitore comune; un test di livello 1 verifica andata e ritorno di un ID in JSON.
+  - Un ID che non rispetta `^[a-z][a-z0-9_]{1,39}$`, o ripetuto nello stesso file, dà un errore di validazione che nomina file e ID.
+  - `ContentLoader.Load(source)` restituisce `Result<ContentDb>`; `ContentDb` ha un `Registry` per tipo con `Get(id)`, `TryGet(id)` e `All` nell'ordine del file; un test lo verifica con una sorgente di prova su disco. Core non legge file: in Godot la sorgente è `IContentSource` in `Boot/` (con `FileAccess`).
+  - Lettura severa: un campo sconosciuto e un campo obbligatorio mancante sono errori; i campi facoltativi prendono il default scritto nel record. Sulla card, l'esito dice se `UnmappedMemberHandling.Disallow` e i parametri obbligatori del costruttore bastano con l'SDK fissato (il punto [da verificare] di §11.2), o come si è fatto.
+  - Validazione tutta insieme: un test con una sorgente che contiene insieme un campo sconosciuto, un riferimento a un ID che non esiste nel suo registro e una probabilità maggiore di 1 riceve **tutti e tre** gli errori, ognuno con file, ID, campo e motivo.
+  - Avviando il gioco con un file di dati sbagliato compare un messaggio con la lista degli errori (file, ID, campo, motivo) e non si entra in partita, come per i parametri (T-002).
+  - Un test di livello 1 carica i dati veri del repository (`gioco/dati/`) e non trova nessun errore.
+  - Un test di livello 2 verifica che ogni `visual` citato nelle definizioni abbia la sua scena `res://scenes/visual/<visual>.tscn` (e ogni `vfx` la sua in `res://scenes/vfx/`); fallisce nominando la definizione e la scena mancante.
+  - Eventi di dominio: esistono `IDomainEvent` e un `EventBus` non statico, uno per simulazione. Test di livello 1: i gestori sono chiamati in modo sincrono nell'ordine di sottoscrizione; un evento pubblicato dentro un gestore è consegnato dopo quello in corso, non dentro (niente rientri).
+  - `SimulationBuilder` è l'unico posto in Core dove si registrano strategie, sistemi (`ISimSystem`) e sottoscrizioni; un test di livello 1 verifica che i sistemi registrati ricevano `Tick` nell'ordine dell'elenco. In Godot l'equivalente è `Boot/GameComposition`. Niente stato statico, niente classi scoperte per riflessione.
+  - Test dei confini: un test di livello 1 legge i sorgenti di `Sanzen.Core` e fallisce se un file viola la tabella di §11.4, nominando il file e il `using` vietato. Il rapporto dice come lo si è visto fallire (es. un `using Sanzen.Core.Rules.Economy` messo per prova in `Rules/Combat`).
+  - `contentHash`: SHA-256 di `parametri.json` e dei file di definizioni, in ordine di nome, con gli a capo normalizzati a LF, esclusi i testi; lo calcola `ContentLoader` all'avvio. Test di livello 1: lo stesso file con a capo CRLF o LF dà la stessa impronta; cambiare un valore in un file di definizioni la cambia; cambiare la tabella dei testi non la cambia.
+  - Il README spiega dove stanno i file di dati, come si aggiunge una definizione e dove si legge un errore di validazione, rimandando alle liste di controllo di §11.6.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
 ## Cooperativa online
 
 ### T-059 Prova tecnica della rete
@@ -206,6 +243,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Con il client 1 nel luogo A e il client 2 nel luogo B, ognuno riceve solo le entità del proprio luogo: un'entità creata o tolta nel luogo A compare o sparisce per il client 1 e mai per il client 2 (il punto [da verificare] di ARCHITETTURA §6.4, comparsa e sparizione comprese).
   - Quando il client 2 passa dal luogo B al luogo A, comincia a ricevere le entità di A e smette di ricevere quelle di B.
   - La prova misura il tempo di andata e ritorno fra ospite e client in locale su almeno 100 scambi e ne scrive media e massimo.
+  - Il primo messaggio del client (ingresso, `docs/ARCHITETTURA.md` §6.5) porta `protocolVersion` e `contentHash`. Un client avviato con un `protocolVersion` diverso è rifiutato con «Versione diversa»; uno con lo stesso `protocolVersion` e un `contentHash` diverso con «Dati di gioco diversi»; in entrambi i casi l'ospite non lo conta fra i collegati. Qui il `contentHash` può essere un valore di prova passato all'avvio: il calcolo vero è di T-061.
   - Sulla card, l'esito scritto dice per ogni punto [da verificare] di rete di `docs/ARCHITETTURA.md` se è confermato o corretto (e come), e la versione di Godot e dell'SDK .NET usate; se la sessione finisce prima, dice quali punti restano non verificati.
 - **Area**: Strumenti/Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
 
@@ -218,6 +256,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Se l'apertura automatica della porta col router non riesce, "Ospita" lo dice e indica la guida al ripiego con la rete privata virtuale.
   - Con 4 giocatori dentro, un quinto riceve il messaggio "Partita piena" e resta nel menu.
   - Si può ospitare e giocare anche da soli, senza nessun altro collegato.
+  - All'ingresso il client manda versione del gioco, `protocolVersion` e `contentHash` (calcolato da T-061 sui dati del suo gioco); l'ospite controlla nell'ordine: versione del gioco o `protocolVersion` diversi → «Versione diversa»; `contentHash` diverso → «Dati di gioco diversi» (D-51, RF-08); poi «Partita piena». Chi è rifiutato resta nel menu col messaggio, e la partita dell'ospite non cambia.
+  - Prova: due copie del gioco con lo stesso codice e un solo valore diverso in un file di `gioco/dati/` (es. il prezzo di un oggetto) non si collegano, e chi entra vede «Dati di gioco diversi»; cambiando solo la tabella dei testi si collegano.
 - **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-007, T-008, T-059 · **Stato**: Da fare
 
 ### T-010 Sincronizzazione fra i partecipanti
@@ -257,7 +297,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Con il nome vuoto il pulsante "Crea" è disattivato.
   - Dopo la creazione classe e job non si cambiano più.
   - Due membri della stessa partita possono scegliere la stessa classe e lo stesso job.
-- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008 · **Stato**: Da fare
+  - Razze, classi e job offerti sono quelli dei registri (`razze.json`, `classi.json`, `job.json`, T-061), nell'ordine dei file; nomi e descrizioni vengono dalle chiavi ricavate (`class.<id>.name`, `class.<id>.desc`…, T-003). Nessun elenco di razze, classi o job è scritto nel codice o nella scena.
+  - Prova: aggiungendo una classe di prova a `classi.json` (con i suoi testi) e riavviando, la classe compare nella schermata senza toccare il codice.
+  - Il personaggio salva razza, classe e job come ID (`race`, `characterClass`, `job`).
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
 
 ### T-014 Esperienza, livello e statistiche
 - **Descrizione**: il personaggio cresce combattendo (RF-12).
@@ -275,7 +318,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Si possono indossare un'arma e un'armatura; l'arma cambia il danno, l'armatura riduce il danno subito, secondo i parametri dell'oggetto.
   - Un'arma di una classe diversa dalla propria non si indossa e compare "Non adatta alla tua classe".
   - Un oggetto si può lasciare a terra o dare a un compagno vicino.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-013 · **Stato**: Da fare
+  - Gli oggetti sono definizioni di `oggetti.json` (T-061): tipo, impilabile, valori; la classe che può indossare un'arma è un campo della definizione (i `tags` della classe, es. `melee`/`ranged`), non un ramo del codice sulla classe.
+  - L'inventario del personaggio implementa `IItemContainer` (`docs/ARCHITETTURA.md` §11.3), in `Core/Rules/Inventory`; aggiungere, togliere, dare e lasciare a terra lavorano su `IItemContainer`, non sul personaggio. Un test di livello 1 sposta oggetti fra due contenitori diversi (inventario e un contenitore di prova) con la stessa regola dei posti e delle pile.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-013, T-061 · **Stato**: Da fare
 
 ### T-016 Schermata di inventario ed equipaggiamento
 - **Descrizione**: la schermata dove il giocatore vede e sistema i suoi oggetti.
@@ -304,7 +349,11 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - I colpi dei giocatori non feriscono i compagni (D-37).
   - Il tasto rapido della pozione cura della quantità del parametro e consuma una pozione; senza pozioni non succede niente e il tasto appare disattivato nell'HUD.
   - Un colpo subito mostra un segnale visibile sul personaggio colpito.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-015 · **Stato**: Da fare
+  - Personaggi e nemici hanno gli stessi componenti di combattimento in Core (`Stats`, `Health`, `AbilitySlots`, `ActiveEffects`, E-2); un test di livello 1 verifica la formula `(base + Σ Add) × (1 + Σ Multiply)` con modificatori da almeno due fonti (es. classe ed equipaggiamento).
+  - Le abilità sono definizioni di `abilita.json` (bersaglio, `cooldownSeconds`, `effects`); gli effetti `damage`, `heal` e `modifier` (a tempo) hanno ciascuno il suo gestore registrato in `SimulationBuilder` e un test di livello 1. La pozione cura con l'effetto `heal`.
+  - Prova: un'abilità di prova scritta solo in `abilita.json`, con effetti esistenti, funziona senza codice nuovo (test di livello 1 su `AbilityService.Use`).
+  - Un nemico che muore pubblica l'evento `EnemyKilled`; un giocatore che muore pubblica `PlayerKilled` con chi l'ha ucciso (T-061). Il combattimento non chiama direttamente esperienza, evoluzione o bottino: reagiscono agli eventi.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-015, T-061 · **Stato**: Da fare
 
 ### T-019 Classe da mischia
 - **Descrizione**: la prima classe della MVP, da corpo a corpo, con 2 abilità con tempo di ricarica (RF-20). Nome e abilità precise li fissa il Game designer (D-46); qui i vincoli.
@@ -312,6 +361,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La classe ha 2 abilità, su due tasti e due pulsanti del controller; almeno una colpisce più nemici vicini insieme.
   - Usata un'abilità, non si può riusare finché non scade il suo tempo di ricarica (parametro).
   - Le abilità si sbloccano ai livelli del parametro (al più tardi una al livello 1) e restano dopo la morte.
+  - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `melee`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` e usano effetti registrati (T-018). Un effetto nuovo che servisse (es. `knockback`) ha il suo record, il suo gestore registrato in `SimulationBuilder` e un test di livello 1.
+  - Nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1): cercando quegli ID nei sorgenti C# fuori dai test non se ne trova nessuno.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018 · **Stato**: Da fare
 
 ### T-020 Classe a distanza
@@ -320,6 +371,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - L'attacco base è un proiettile che va verso il puntatore (o la levetta destra) e si ferma sui muri.
   - La classe ha 2 abilità; almeno una aiuta a prendere distanza o a controllare i nemici (es. un salto indietro, un rallentamento).
   - Tempi di ricarica e sblocco come in T-019.
+  - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `ranged`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` con effetti registrati (T-018); un effetto nuovo (es. `dash`) ha record, gestore registrato e test di livello 1; la forma `projectile` del bersaglio sta in `gioco/src/Gameplay/Targeting`, con un test di livello 2.
+  - Come in T-019, nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018 · **Stato**: Da fare
 
 ### T-021 Il Goblin: comportamento e bottino
@@ -329,6 +382,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Se il giocatore si allontana oltre la distanza di rinuncia, il Goblin torna al suo posto.
   - Ucciso, il Goblin lascia a terra il bottino della sua tabella (monete e/o materiali), con le probabilità del parametro.
   - Il Goblin ricorda chi ha ucciso (serve a T-045 e T-046).
+  - Il Goblin è una voce di `specie.json`: lo stadio corrente dà `baseStats`, `abilities`, `loot`, `visual` e `brain`; vita, danno e bottino stanno lì, non in `parametri.json` né nel codice (E-3). Nessun ramo del codice dipende da `goblin` (E-1).
+  - Il comportamento è il cervello `chaser`: la decisione (pattuglia, inseguimento, rinuncia, ritorno) sta in Core, `Rules/Ai`, come `IEnemyBrain.Decide(perception, self)`, registrato in `SimulationBuilder` e scelto dal campo `brain` dello stadio; un test di livello 1 copre i quattro passaggi. Percezione ed esecuzione stanno in `gioco/src/Gameplay/Enemies`.
+  - Quando un goblin uccide un giocatore si pubblica `PlayerKilled` con il nemico uccisore, la specie, lo stadio e il personaggio ucciso con i `tags` della sua classe; un test di livello 1 lo verifica.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005 · **Stato**: Da fare
 
 ### T-022 Difficoltà secondo il numero di giocatori
@@ -349,6 +405,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Quando tutti i giocatori collegati sono a letto al campo base, si passa al mattino del giorno dopo (ora del parametro) e la partita si salva.
   - Se non tutti dormono, il tempo continua; a mezzanotte il giorno avanza di uno.
   - Il calendario espone il "tempo di gioco trascorso", che usano i timer (T-034, T-041).
+  - A ogni nuovo giorno si pubblica l'evento `DayStarted` (T-061): ciò che è giornaliero vi si sottoscrive in `SimulationBuilder`, senza che il calendario lo chiami; un test di livello 1 lo verifica.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: Da fare
 
 ## Campo base
@@ -378,6 +435,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Senza abbastanza, compare "Ti mancano: …" con l'elenco di ciò che manca e non si costruisce niente.
   - Ogni struttura si può costruire una volta sola nella MVP; già costruita, non compare più nella scelta.
   - La struttura costruita resta dopo il salvataggio ed è del gruppo.
+  - Le strutture costruibili sono quelle del registro `strutture.json` (costo, `job` richiesto, `visual`), nell'ordine del file; nessun elenco di strutture è scritto nel codice. Prova: una struttura di prova aggiunta al file (con testi e scena `visual`) compare nella scelta senza toccare il codice.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-031 · **Stato**: Da fare
 
 ### T-027 La Fucina (job Fabbro)
@@ -387,6 +445,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Solo un personaggio col job Fabbro può usarla; un altro vede "Serve il job Fabbro".
   - Lavorando una ricetta con i materiali nell'inventario, i materiali si consumano e l'oggetto entra nell'inventario (o, pieno, cade a terra accanto).
   - Ogni oggetto della Fucina ha valori più alti del corrispondente venduto dal fabbro della città.
+  - Le ricette sono voci di `ricette.json` (`structureId`, ingredienti, prodotto, `job`); il job richiesto si legge dai dati, non da un ramo del codice sul job (E-1).
+  - La lavorazione sta in Core, `Rules/Crafting`, e lavora su `IItemContainer` (T-015) per gli ingredienti e per il prodotto, non sul personaggio: chiunque la può chiamare. Un test di livello 1 la esegue con un contenitore che non è un inventario (es. il baule) e verifica consumo e consegna.
+  - Ogni lavorazione riuscita pubblica l'evento `ItemCrafted` (T-061).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-026 · **Stato**: Da fare
 
 ### T-028 Il Laboratorio (job Alchimista)
@@ -395,6 +456,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il Laboratorio ha almeno 2 ricette: una pozione di cura più forte di quella della città e una seconda pozione dall'effetto diverso (es. aumento del danno per un tempo).
   - Solo un personaggio col job Alchimista può usarlo; un altro vede "Serve il job Alchimista".
   - Consumo dei materiali e consegna come in T-027.
+  - Le ricette sono voci di `ricette.json` e usano la stessa lavorazione su `IItemContainer` di T-027, senza codice proprio del Laboratorio: aggiungere il Laboratorio è aggiungere dati (struttura, ricette, oggetti, testi, scena `visual`). Gli effetti delle pozioni usano gli effetti già registrati (T-018: `heal`, `modifier` a tempo), senza codice nuovo.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-026 · **Stato**: Da fare
 
 ### T-029 Schermata di lavorazione
@@ -403,6 +465,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Elenca le ricette della struttura con il risultato e i materiali richiesti, indicando per ognuno quanti se ne hanno.
   - Una ricetta senza materiali sufficienti appare disattivata.
   - Si usa con mouse e con controller; si chiude con un tasto e allontanandosi.
+  - L'elenco si costruisce dal registro delle ricette filtrato per `structureId` della struttura aperta; nomi e descrizioni dalle chiavi ricavate (T-003). La stessa schermata serve Fucina, Laboratorio e ogni struttura futura, senza rami del codice sulla struttura.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-027, T-028 · **Stato**: Da fare
 
 ## Città
@@ -423,6 +486,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Ogni vendita aggiunge reputazione con quel mercante (parametro); la reputazione è del gruppo con quel mercante.
   - Raggiunta una soglia di reputazione, il mercante paga di più del parametro e/o aggiunge oggetti alla sua merce, e compare un avviso.
   - Il fabbro vende armi e armature di base, l'erborista pozioni di cura di base; comprare senza monete sufficienti mostra "Monete insufficienti".
+  - Mercanti, cataloghi, ciò che ognuno compra, soglie e premi di reputazione sono voci di `mercanti.json`; i prezzi stanno nelle definizioni (E-3). La compravendita lavora su `IItemContainer` (T-015) e ogni vendita pubblica l'evento `ItemsSold` (T-061), a cui la reputazione reagisce.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-030, T-015 · **Stato**: Da fare
 
 ### T-032 Schermata del negozio
@@ -431,6 +495,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Due schede, "Compra" e "Vendi", con prezzi; in alto le proprie monete e il livello di reputazione col mercante, con quanto manca alla soglia successiva.
   - Gli oggetti che non si possono permettere appaiono disattivati.
   - Si usa con mouse e con controller.
+  - Le liste "Compra" e "Vendi" si costruiscono dal registro dei mercanti e da quello degli oggetti (T-031); la stessa schermata serve ogni mercante, senza rami del codice sul mercante.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-031 · **Stato**: Da fare
 
 ## Regione
@@ -441,6 +506,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La regione ha: il portale di arrivo, almeno 10 nodi di minerale e 10 di erba, almeno 5 oggetti distruttibili, un accampamento di almeno 4 goblin, l'ingresso del dungeon in un punto non visibile dal portale.
   - Dal portale all'ingresso del dungeon serve almeno un minuto di cammino.
   - Ogni punto della regione è raggiungibile a piedi dal portale.
+  - La regione è una voce di `biomi.json` (con il Game designer): il file `.livello` della regione, il gruppo di stanze del suo dungeon, le specie con i loro pesi, i nodi di risorse e l'ambiente; nessun dato della regione è scritto nel codice, e la validazione di T-061 non trova errori.
 - **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060 · **Stato**: Da fare
 
 ### T-034 Raccolta delle risorse e oggetti distruttibili
@@ -459,6 +525,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Usando il passaggio del campo base si arriva in città, e viceversa.
   - Ogni giocatore viaggia da solo: due giocatori possono stare uno in città e uno nella regione, e ciascuno vede i compagni del suo luogo.
   - Durante il caricamento compare una schermata con il nome del luogo di arrivo.
+  - Il posto di un luogo nel mondo non è fisso nel codice (A-22, D-49, `docs/ARCHITETTURA.md` §6.4): l'ospite lo assegna quando carica il luogo, il primo libero da 0, e lo libera quando il luogo si svuota; i client lo ricevono col luogo. Un test di livello 1 carica e scarica luoghi in ordini diversi e verifica che due luoghi caricati insieme non abbiano mai lo stesso posto e che un posto liberato si riusi.
+  - Il posto non sta nel salvataggio né nei dati di gioco.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-030, T-033, T-010 · **Stato**: Da fare
 
 ### T-036 Scoperta del dungeon e persistenza della regione
@@ -495,6 +563,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Due composizioni successive (dopo un reset) sono diverse nell'ordine o nella scelta delle stanze.
   - Nei punti delle stanze compaiono goblin, bottino e oggetti distruttibili secondo i parametri.
   - Fra un reset e l'altro la composizione resta la stessa, anche dopo il salvataggio.
+  - Il compositore è `room_graph`, un `IDungeonComposer.Compose(seed, biome, rooms)` in Core, `Rules/Dungeon`, registrato in `SimulationBuilder` e scelto dal campo `composer` del bioma (`biomi.json`); un test di livello 1 verifica che con lo stesso seme la composizione sia identica e che il boss sia raggiungibile.
+  - Le stanze sono quelle del gruppo che il bioma nomina, in `gioco/livelli/stanze/<gruppo>/`; i nemici che compaiono sono le specie del bioma secondo i loro pesi. Nessun elenco di stanze o di specie è scritto nel codice.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-038, T-036 · **Stato**: Da fare
 
 ### T-040 Il boss e l'uscita del dungeon
@@ -515,6 +585,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - A gioco chiuso il timer non avanza (D-17): con 10 minuti di gioco rimasti alla chiusura, alla riapertura ne restano 10.
   - Alla scadenza il dungeon si ricompone (T-039): nemici ordinari, bottino e boss rigenerati; la memoria evolutiva (T-045, T-047) resta.
   - All'ingresso del dungeon un cartello mostra se il dungeon è "In attesa di reset" e quanto manca.
+  - L'ingresso di un giocatore nel dungeon pubblica `DungeonEntered`, il reset pubblica `DungeonReset` (T-061): la memoria evolutiva (T-045, T-047) reagisce all'evento, il reset non la chiama.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-023 · **Stato**: Da fare
 
 ## Morte e recupero
@@ -566,6 +637,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Un goblin che uccide un giocatore guadagna i punti di evoluzione del parametro; alla soglia diventa Goblin Veterano subito, sotto gli occhi dei giocatori.
   - Il Veterano ha l'aspetto del Veterano (T-005), vita e danno più alti e un'abilità in più (parametri).
   - Il Veterano resta tale finché è vivo, anche dopo il reset (come il portatore di T-045).
+  - Stadi, soglie (`evolveAt`) e punti (`evolutionPoints.onKillPlayer`) si leggono da `specie.json`: il Veterano è il secondo stadio del Goblin, non un tipo nel codice. Nessun ramo del codice dipende da `goblin` o `veteran` (E-1).
+  - L'evoluzione sta in Core, `Rules/Evolution`, e reagisce all'evento `PlayerKilled` (T-021), con la sottoscrizione in `SimulationBuilder`; il combattimento non la chiama. Prova: un test di livello 1 con una specie di prova a tre stadi la porta fino al terzo senza codice nuovo.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-021, T-042 · **Stato**: Da fare
 
 ### T-047 Memoria della specie dopo il reset
@@ -575,6 +648,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Dopo il reset, fra i goblin generati ci sono Veterani nel numero che la regola del parametro ricava dal conteggio, senza superare il tetto del parametro.
   - Un dungeon in cui non è mai nato un Veterano genera solo goblin semplici.
   - Uccidere i Veterani riduce il conteggio secondo il parametro, così che l'evoluzione si possa contrastare.
+  - La memoria si tiene per specie, con gli stadi letti da `specie.json` (la regola della memoria sta nella definizione della specie), non per il Goblin scritto nel codice.
+  - Conteggio e generazione reagiscono agli eventi (`EnemyKilled` per le uccisioni dei Veterani, `DungeonReset` per la generazione, T-041), sottoscritti in `SimulationBuilder`; un test di livello 1 pubblica gli eventi e verifica il conteggio e i Veterani generati.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-046, T-041 · **Stato**: Da fare
 
 ## Dopo la MVP

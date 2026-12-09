@@ -10,6 +10,17 @@
 >
 > Nessuno strumento è stato installato né provato per scrivere questo documento: i punti marcati
 > **[da verificare]** si confermano in **T-001** o nella **prova tecnica sulla rete** (§6.7).
+>
+> **Versione 1.1** (09/12/2026), sulla richiesta dell'utente di preparare il codice C# a crescere
+> («aggiungere in futuro nuove funzionalità più facilmente»): nuova **§11 Estendibilità**, vincolante
+> per chi sviluppa e metro della review (contenuti guidati dai dati, composizione, punti di
+> estensione, confini, versioni di salvataggi e messaggi, liste di controllo, ciò che non si astrae);
+> decisioni **A-16 … A-24**. Ritocchi coerenti in §4 (il repository git ora esiste), §6.4 (posto dei
+> luoghi non più fisso), §6.5 (ingresso), §7.2, §8.1, §8.2, §9.2.
+>
+> **Versione 1.2** (09/12/2026): l'utente approva A-16 … A-24 (scelta dell'utente del 09/12/2026) e
+> decide due punti della 1.1, ora a registro: **niente mod né contenuti esterni** (A-25, §11.7) e
+> **rifiuto all'ingresso di chi ha dati di gioco diversi** (A-26, §6.5, §11.5).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -67,8 +78,8 @@
 - Nella **prova tecnica sulla rete** (§6.7): repliche filtrate per luogo (§6.4) [da verificare],
   UPnP e codice d'invito, latenza in locale.
 
-Le installazioni, la variabile `SANZEN_GODOT` e `git init` sono gesti della persona (§4, §5): non
-sono stati fatti, e nessuna card li dà per fatti.
+Le installazioni e la variabile `SANZEN_GODOT` sono gesti della persona (§5): nessuna card li dà per
+fatti finché la persona non lo dice. Il repository git invece esiste (§4).
 
 ## 4. Le regole del repository
 
@@ -89,8 +100,12 @@ Le legge ogni agente all'inizio di ogni card.
 6. La versione di Godot e quella dell'SDK .NET sono fissate in `docs/ARCHITETTURA.md` §5 e in
    `global.json`; cambiarle è una decisione a registro.
 
-Nota: `E:\Documents\Sanzen` non è ancora un repository git. L'inizializzazione è un gesto della
-persona, non ancora fatto: nessuna card lo dà per fatto, e il lavoro nei worktree comincia dopo.
+7. **Git**: `E:\Documents\Sanzen` è un repository git con i rami `main` e `develop`. Ogni lavoro
+   sta in un worktree proprio (in `E:\Documents\Sanzen-wt\<ramo>`), su un ramo nato da `develop`;
+   nell'albero principale non si scrive. Il ramo entra in `develop` col treno; `main` riceve solo da
+   `develop`.
+8. **Estendibilità**: le regole di §11 valgono come queste; in particolare il codice non decide mai
+   in base all'identificatore di un contenuto (§11.1, E-1).
 
 ## 5. Ambiente di sviluppo (gesti della persona)
 
@@ -144,8 +159,11 @@ rimanda alla pagina del README sulla rete privata virtuale.
 ### 6.4 Luoghi diversi nello stesso momento (D-40, A-05)
 
 - Ogni **luogo** (campo base, città, regione, dungeon) è un sottoalbero `Location` sotto `World`, in
-  un **unico** `World3D`, spostato di **2000 m** sull'asse X per indice (campo base 0, città 1,
-  regione 2, dungeon 3): le fisiche non si toccano e la precisione dei float resta sotto il millimetro.
+  un **unico** `World3D`, spostato di **2000 m** sull'asse X per il suo **posto**: le fisiche non si
+  toccano e la precisione dei float resta sotto il millimetro. Il posto non è fisso nel codice (dalla
+  1.1, A-22): l'ospite lo assegna quando carica il luogo, il primo libero da 0, e lo libera quando il
+  luogo si svuota; così un bioma o un dungeon in più non tocca questa regola. Il posto non si salva e
+  non viaggia nei dati di gioco: i client lo ricevono col luogo.
 - L'ospite **carica e simula solo i luoghi con almeno un giocatore**. Un luogo vuoto vive solo nei
   dati di salvataggio: ciò che deve cambiare col tempo (ricrescita dei nodi, ritorno dei goblin,
   timer di reset) è scritto come **istante di gioco di scadenza** e si applica quando il luogo si
@@ -165,9 +183,10 @@ rimanda alla pagina del README sulla rete privata virtuale.
   SHA-256 e la invia a ogni client presente come messaggio affidabile, a blocchi da 32 KB. Il client
   ricompone, verifica l'hash e la scrive con la stessa scrittura atomica dell'ospite (temporaneo, poi
   sostituzione, T-008); la partita compare così nel suo «Continua».
-- **Ingresso** (handshake, primo messaggio): il client manda `gameVersion`, `memberId`, nome,
-  `campaignId` e `revision` della sua copia (se ce l'ha). L'ospite risponde, nell'ordine: «Versione
-  diversa» se `gameVersion` non coincide; «Partita piena» con 4 giocatori (RF-02); se la copia del
+- **Ingresso** (handshake, primo messaggio): il client manda `gameVersion`, `protocolVersion`,
+  `contentHash` (§11.5), `memberId`, nome, `campaignId` e `revision` della sua copia (se ce l'ha).
+  L'ospite risponde, nell'ordine: «Versione diversa» se `gameVersion` o `protocolVersion` non
+  coincidono; «Dati di gioco diversi» se non coincide `contentHash` (A-26); «Partita piena» con 4 giocatori (RF-02); se la copia del
   client è più recente, avviso a entrambi (T-012) e attesa della conferma dell'ospite; altrimenti
   accoglie (personaggio esistente o creazione, T-011).
 - **Identità del membro**: al primo avvio il gioco genera un `memberId` (UUID) e lo salva nelle
@@ -222,7 +241,7 @@ Sanzen/
 | Area (backlog) | In `core/Sanzen.Core/` (puro) | In `gioco/src/` (Godot) |
 |---|---|---|
 | **Strumenti** | `Data/` caricamento e validazione di parametri e definizioni (T-002); `Save/` modello, serializzazione, migrazioni, scrittura atomica (T-008) | `Boot/` avvio, lettura impostazioni, errori di parametri a schermo; importatore voxel `Tools/VoxtImporter` (plugin editor C#) |
-| **Gameplay** | `Rules/` personaggio, statistiche, inventario, combattimento (calcolo danni e cooldown), economia, costruzione, lavorazione, tempo e calendario, dungeon (composizione col seme, timer, reset), morte e corpi, evoluzione; `Sim/GameState` lo stato vivo della partita | `Gameplay/` nodi di giocatori, nemici (IA e animazione), proiettili, interazioni; traducono input e fisica in chiamate a `Rules/` |
+| **Gameplay** | `Rules/` personaggio, statistiche, inventario, combattimento (calcolo danni e cooldown), economia, costruzione, lavorazione, tempo e calendario, dungeon (composizione col seme, timer, reset), morte e corpi, evoluzione, decisione dell'IA (dalla 1.1, §11.3); `Sim/GameState` lo stato vivo della partita | `Gameplay/` nodi di giocatori, nemici (percezione, esecuzione dell'IA e animazione), proiettili, interazioni; traducono input e fisica in chiamate a `Rules/` |
 | **Mondo** | `Levels/` lettura del formato `.livello` e dei marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` in `GridMap`, `World`, `Location`, camera isometrica |
 | **Rete** | `Net/Protocol` messaggi (record C#) e loro serializzazione, handshake, confronto di revisioni | `Net/` sessione, trasporto (§6.2), RPC, sincronizzatori, copia della partita |
 | **UI** | — (nessuna regola) | `UI/` menu, opzioni, creazione personaggio, inventario, negozio, lavorazione, mappa, HUD; focus per controller |
@@ -230,7 +249,8 @@ Sanzen/
 | **Audio** | — | `Audio/` bus Musica ed Effetti (dopo la MVP, T-054) |
 
 Dipendenze ammesse: `gioco/src` → `Sanzen.Core`; mai il contrario. Dentro `gioco/src`, `UI` legge lo
-stato e manda intenzioni, non modifica lo stato da sé.
+stato e manda intenzioni, non modifica lo stato da sé. Le cartelle interne di `Sanzen.Core` e le
+dipendenze fra loro sono in §11.4 (dalla 1.1).
 
 ### 7.3 Scena principale e flusso
 
@@ -324,6 +344,12 @@ sia raggiungibile dal portale (criterio di T-033) con una visita in ampiezza sul
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
 | `pezzi.json` | Pezzi d'ambiente: id, file `.voxt`, calpestabile, distruttibile |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio, tempo di ricarica, elenco di effetti (§11.3) |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente |
+
+Dalla 1.1 ogni file di definizioni segue §11.2 (forma comune, ID stabili, registri, validazione
+all'avvio); un numero di bilanciamento sta **in un posto solo**: in `parametri.json` se è globale,
+nella definizione se è di quel contenuto (E-3).
 
 ### 8.2 Salvataggio della partita (A-08, A-13)
 
@@ -368,7 +394,11 @@ Regole: gli istanti futuri sono in **minuti di gioco totali** (`totalGameMinutes
 partita aperta (D-23, D-17); i portatori di bottino (T-045) sono i nemici con `carriedLoot` non vuoto e
 sopravvivono al reset; l'identità di un oggetto (`itemInstanceId`) serve ai conflitti di raccolta.
 Ogni card che aggiunge dati aggiunge qui i suoi campi, aggiorna questo schema e, se cambia un campo
-esistente, scrive la migrazione e alza `schemaVersion`.
+esistente, scrive la migrazione e alza `schemaVersion`. **Dalla 1.1 la regola è più stretta**: ogni
+cambio dello schema, anche solo un campo aggiunto, alza `schemaVersion` e porta una migrazione e il
+file campione della versione precedente (§11.5). Il salvataggio contiene solo **ID** di contenuti
+(`race`, `characterClass`, `species`, `itemId`…), mai copie dei loro valori: un ribilanciamento vale
+anche per le partite già salvate.
 
 ## 9. Convenzioni di codice
 
@@ -403,6 +433,8 @@ Le API di Godot e .NET sono in inglese e i modelli sbagliano meno; il glossario 
   `error.<codice>`; un'eccezione è solo un difetto.
 - Godot: i nodi C# sono `partial` e sottili; segnali Godot solo verso la UI, eventi C# dentro Core.
   RPC solo nelle classi di `gioco/src/Net`.
+- Dalla 1.1: composizione invece di ereditarietà, ID tipizzati, eventi di dominio, punti di
+  estensione e ciò che non si astrae sono in §11, e valgono come queste righe.
 
 ### 9.3 Scene e risorse
 
@@ -457,6 +489,249 @@ rete diretta con UPnP e codice d'invito, prova tecnica sulla rete prima di T-009
 | A-13 | Salvataggio JSON con `schemaVersion` e migrazioni in Core | Leggibile, diffabile, testabile; regge le card che aggiungono dati |
 | A-14 | Codice in inglese, documenti e commenti in italiano, con glossario | API e modelli in inglese; dominio e team in italiano |
 | A-15 | Prova tecnica sulla rete, di una sessione, prima di T-009 | Conferma i punti [da verificare] della rete prima che le card li diano per acquisiti |
+
+Dalla versione 1.1 (09/12/2026), sulla richiesta dell'utente sull'estendibilità del codice;
+**approvate** nella versione 1.2: fonte, la scelta dell'utente del 09/12/2026 («Sì, approvo» per
+A-16 … A-24; «Sì, esclusi» per A-25; «Sì, rifiutato» per A-26). Il dettaglio è in §11.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-16 | Contenuti guidati dai dati: definizioni JSON lette in **registri tipizzati** all'avvio, validate tutte insieme; lo schema è il record C# con lettura severa; ID `snake_case` stabili e tipizzati (§11.2) | Una specie, un job, un'abilità in più è un file di dati, non codice; gli errori di dati si vedono all'avvio, non in partita |
+| A-17 | Il codice non decide mai sull'ID di un contenuto: le differenze sono campi della definizione o strategie scelte per nome (E-1) | È ciò che rende vero A-16; un `if (id == "goblin")` è il primo passo verso il nucleo da riscrivere |
+| A-18 | Composizione: stessi componenti di combattimento per personaggi, nemici e NPC; statistiche come base più modificatori da fonti; ereditarietà al più di un livello (E-2) | Classi, sottoclassi, stadi, mutazioni, equipaggiamento e aure si sommano senza gerarchie |
+| A-19 | Strategie scelte per nome dai dati: effetti delle abilità, cervelli dell'IA (decisione in Core), compositori del dungeon, interazioni; bersagli risolti in Godot (§11.3) | Un tipo nuovo è una classe e una registrazione; il resto non cambia |
+| A-20 | Eventi di dominio sincroni, su un bus per simulazione; le aree di funzione non si chiamano fra loro (§11.3, §11.4) | Evoluzione, mutazioni, reputazione, gilda reagiscono a ciò che succede senza toccare chi lo fa succedere |
+| A-21 | Un solo punto di composizione, `SimulationBuilder`; niente contenitore di dipendenze | Tutte le registrazioni in un file leggibile; nessuna magia da imparare |
+| A-22 | Il posto dei luoghi nel `World3D` lo assegna l'ospite al caricamento (§6.4) | Biomi e dungeon in più senza indici fissi |
+| A-23 | Salvataggi: ogni cambio di schema alza `schemaVersion`, con migrazione e file campione; un salvataggio più recente del gioco si rifiuta (§11.5) | Le partite degli amici sopravvivono a ogni aggiornamento, e la prova lo dimostra |
+| A-24 | Rete: `protocolVersion` e `contentHash` nell'ingresso; nessuna compatibilità fra versioni diverse (§11.5) | Tutti giocano la stessa build e gli stessi dati; il Game designer che ritocca i dati non crea partite incoerenti |
+| A-25 | **Niente mod** né contenuti caricati da cartelle o librerie esterne: i dati stanno nel gioco, viaggiano col codice e non hanno versione (§11.7) | Tiene semplici caricamento, versioni e rete; una pubblicazione futura che li volesse è una decisione a sé |
+| A-26 | Chi entra con dati di gioco diversi da quelli dell'ospite (`contentHash`) è **rifiutato** con «Dati di gioco diversi» (§6.5, §11.5) | Niente partite incoerenti fra macchine con parametri o definizioni diversi |
+
+## 11. Estendibilità (dalla 1.1)
+
+Scopo: dopo la MVP il backlog aggiunge soprattutto **contenuti** (razze, classi, job, specie, stadi,
+mutazioni, biomi, oggetti) e **sistemi che reagiscono** a ciò che succede (evoluzione, NPC, gilda,
+stagioni). Il nucleo deve accoglierli con dati e classi nuove, non riscrivendo quelle esistenti. Le
+regole di questa sezione sono **vincolanti** come §4 e §9, e la review le usa come metro.
+
+### 11.1 Principi
+
+- **E-1 Il codice non conosce i contenuti.** Nessun ramo del codice, in Core o in Godot, dipende
+  dall'ID di un contenuto (`if (species == "goblin")`, `switch` sulle classi, un elenco di razze
+  scritto in un menu). Un comportamento diverso è un **campo della definizione** o una **strategia
+  scelta per nome** (§11.3). Le liste a schermo (razze alla creazione, ricette, cataloghi) si
+  costruiscono dai registri. Unica eccezione: i test.
+- **E-2 Composizione, non gerarchie.** Personaggi, nemici e (dopo la MVP) NPC hanno gli **stessi
+  componenti** di combattimento in Core: `Stats` (base più modificatori), `Health`, `AbilitySlots`
+  (abilità e ricariche), `ActiveEffects` (modificatori a tempo). Gli effetti e il danno lavorano su
+  questi componenti, non sul tipo di entità. Le statistiche finali sono
+  `(base + Σ Add) × (1 + Σ Multiply)` sui modificatori di tutte le fonti: razza, classe, sottoclasse,
+  stadio, mutazioni, equipaggiamento, effetti attivi. Ereditarietà: **al più un livello** fra tipi
+  nostri (una base astratta e le concrete); i nodi Godot ereditano solo da tipi di Godot e compongono
+  il comportamento con nodi figli (`Hurtbox`, `AbilityCaster`, `VisualMount`). Interfacce piccole:
+  uno o due metodi, con un nome che dice il ruolo (`IItemContainer`, `IEnemyBrain`).
+- **E-3 Un numero in un posto solo.** Numero globale (durata del giorno, timer di reset, porta) in
+  `parametri.json`; numero di un contenuto (vita del Goblin, ricarica di un'abilità, prezzo di un
+  oggetto) nella sua definizione. Mai in entrambi.
+- **E-4 Le aree di funzione non si chiamano fra loro** (§11.4): reagiscono agli **eventi di dominio**.
+- **E-5 Una registrazione in un posto solo**: ogni strategia, sistema e sottoscrizione si registra in
+  `Sim/SimulationBuilder` (Core) o in `Boot/GameComposition` (Godot). Niente registrazioni sparse,
+  niente riflessione che scopre le classi da sé, niente stato statico.
+- **E-6 Il salvataggio e la rete hanno una versione**, e ogni cambio la alza (§11.5).
+
+### 11.2 Contenuti guidati dai dati
+
+**Forma dei file** (`gioco/dati/*.json`, tabella di §8.1): un oggetto con un solo campo `entries`,
+un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `camelCase`.
+
+```json
+{ "entries": [
+  { "id": "goblin", "stages": [
+    { "id": "base",    "evolveAt": null, "visual": "goblin",         "brain": "chaser",
+      "baseStats": { "maxHealth": 30, "damage": 4, "moveSpeed": 3.5 }, "abilities": [],
+      "loot": [ { "coins": [1, 4], "chance": 1.0 }, { "itemId": "goblin_ear", "chance": 0.3 } ] },
+    { "id": "veteran", "evolveAt": 100,  "visual": "goblin_veteran", "brain": "chaser",
+      "baseStats": { "maxHealth": 60, "damage": 7, "moveSpeed": 3.5 }, "abilities": ["war_cry"],
+      "loot": [ { "coins": [5, 10], "chance": 1.0 } ] } ],
+    "evolutionPoints": { "onKillPlayer": 100 } } ] }
+```
+
+(I valori sono d'esempio; li fissa il Game designer, PA-09.)
+
+- **ID**: `^[a-z][a-z0-9_]{1,39}$`, unici dentro il proprio tipo. Un ID entrato in `develop` **non si
+  rinomina e non si riusa**: rinominarlo o toglierlo è una migrazione del salvataggio (§11.5).
+- **ID tipizzati** in C#: `readonly record struct SpeciesId(string Value)`, uno per tipo (`ItemId`,
+  `RaceId`, `ClassId`, `JobId`, `StructureId`, `RecipeId`, `AbilityId`, `BiomeId`, `MerchantId`,
+  `StageId`…), con il convertitore JSON comune: il compilatore impedisce di passare un oggetto dove
+  serve una specie.
+- **Lo schema è il record C#** (`SpeciesDef`, `StageDef`… in `Data/Definitions`), letto con
+  `System.Text.Json` e opzioni comuni severe: campo sconosciuto = errore, campo obbligatorio mancante
+  = errore, i facoltativi hanno il default scritto nel record [da verificare nella card di fondazione,
+  T-061 da creare, con l'SDK fissato: `UnmappedMemberHandling.Disallow`, parametri obbligatori del costruttore].
+- **Caricamento**: Core non legge file (in un gioco esportato `res://` è dentro il pacchetto): Godot
+  passa i testi con `IContentSource` (in `Boot/`, con `FileAccess`), i test con una sorgente su disco.
+  `ContentLoader.Load(source)` restituisce `Result<ContentDb>`. `ContentDb` raccoglie un
+  `Registry<TId, TDef>` per tipo: `Get(id)`, `TryGet(id)`, `All` nell'ordine del file. I registri non
+  cambiano dopo l'avvio e si passano esplicitamente a chi li usa.
+- **Validazione all'avvio, tutta insieme**: forma; riferimenti (ogni ID citato esiste nel suo
+  registro: ricetta → oggetti e struttura, classe → abilità, bioma → specie e stanze); regole del
+  tipo (soglie degli stadi crescenti, probabilità fra 0 e 1). Gli errori si raccolgono tutti, ognuno
+  con file, ID, campo e motivo, e il gioco li mostra all'avvio come i parametri (T-002). Un test di
+  livello 1 carica i dati veri del repository e non deve trovarne nessuno.
+- **Testi**: le chiavi dei contenuti **si ricavano**, non si scrivono nella definizione:
+  `<tipo>.<id>.name` e, dove c'è, `<tipo>.<id>.desc` (`species.goblin.name`,
+  `species.goblin.stage.veteran.name`, `ability.war_cry.desc`). Un test verifica che ogni definizione
+  abbia le sue chiavi in italiano e in inglese.
+- **Aspetto**: il campo `visual` nomina una scena `res://scenes/visual/<visual>.tscn` (e `vfx`,
+  facoltativo, una scena di `res://scenes/vfx/`); Core tratta l'ID come testo. Un test di livello 2
+  verifica che ogni `visual` citato esista.
+
+### 11.3 Punti di estensione
+
+| Punto | Dove | Nella MVP | Come si aggiunge un tipo nuovo |
+|---|---|---|---|
+| **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
+| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback`, `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
+| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`) |
+| **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
+| **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
+| **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
+| **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, rooms)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e il bioma nomina il gruppo |
+| **Interazioni** | `gioco/src/Gameplay/Interactions` | letto, baule, lotto, mercante, portale, nodo, distruttibile | Un `IInteraction` per tipo di marcatore di `.livello`, registrato in `GameComposition`; la regola che applica sta in Core |
+| **Contenitori di oggetti** | `Core/Rules/Inventory` | inventario del personaggio, baule condiviso | Chi tiene oggetti implementa `IItemContainer`; lavorazione, compravendita e morte lavorano su `IItemContainer`, non sul personaggio |
+| **Trasporto** | `gioco/src/Net/Transport` | `EnetUpnpTransport` | Come in §6.2 |
+
+**Bus degli eventi**: uno per simulazione (solo sull'ospite), non statico; `Publish` è sincrono, i
+gestori si chiamano nell'ordine di sottoscrizione; un evento pubblicato durante un gestore si mette in
+coda e si consegna dopo quello in corso (niente rientri, ordine deterministico). Gli eventi non si
+salvano: ciò che serve dopo (la storia del dungeon, la memoria della specie) un gestore lo scrive in
+`GameState`. Ciò che i client devono vedere lo manda `gioco/src/Net`, sottoscritto al bus.
+
+### 11.4 Confini dei moduli in `Sanzen.Core`
+
+```
+Sanzen.Core/
+├─ Common/       Result, Rng, IGameClock, base degli ID tipizzati, opzioni JSON comuni
+├─ Data/         Definitions/ (record *Def), Registries/ (Registry, ContentDb), Loading/
+│                (ContentLoader, IContentSource, contentHash), Validation/, Parameters/
+├─ Events/       IDomainEvent, EventBus, i record degli eventi
+├─ Rules/
+│  ├─ Stats/ · Inventory/ · Time/                       aree di base
+│  └─ Combat/ (abilità, effetti, danno) · Ai/ · Characters/ · Crafting/ · Economy/ ·
+│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/
+│                                                       aree di funzione
+├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
+├─ Save/         modello, serializzazione, Migrations/
+├─ Net/Protocol/ messaggi, protocolVersion
+└─ Levels/ · Voxel/
+```
+
+| Modulo | Può usare |
+|---|---|
+| `Common` | niente |
+| `Data`, `Events` | `Common`; `Events` anche gli ID di `Data` |
+| Aree di base di `Rules` | `Common`, `Data`, `Events`, altre aree di base |
+| Aree di funzione di `Rules` | le precedenti e i tipi di stato di `Sim`; **non** altre aree di funzione (E-4). Un'eccezione è una decisione a registro |
+| `Sim` | tutto `Rules` (è il punto di composizione) |
+| `Save` | `Common`, `Data`, `Sim` |
+| `Net/Protocol` | `Common`, gli ID di `Data` |
+| `Levels`, `Voxel` | `Common` |
+
+Un test di livello 1 (nella card di fondazione, T-061 da creare) legge i sorgenti di `Sanzen.Core` e fallisce se un file viola la
+tabella (un `using Sanzen.Core.Rules.Economy` in `Rules/Combat`, per esempio): basta il testo, nessun
+pacchetto in più. Lato Godot valgono §7.2 e §9.2.
+
+### 11.5 Versioni: salvataggi, impostazioni, rete, dati
+
+- **Salvataggio** (A-13, A-23): `schemaVersion` intero, il corrente è una costante in `Core/Save`.
+  Alla lettura: JSON in `JsonObject`; versione **più recente** del gioco → rifiuto con «Salvataggio
+  di una versione più recente del gioco»; più vecchia → si applicano in ordine le migrazioni
+  `IMigration { int From; void Apply(JsonObject root); }`, una per passo, fino alla corrente; poi la
+  lettura tipizzata; poi la **verifica degli ID** contro i registri (un ID sconosciuto → «Salvataggio
+  non leggibile», e il registro dell'errore nomina l'ID). **Ogni cambio dello schema**, anche un campo
+  aggiunto, alza la versione e porta la sua migrazione (anche solo il valore di default) e il file
+  campione della versione precedente in `core/Sanzen.Core.Tests/Save/Campioni/campaign.v<N>.json`; un
+  test porta ogni campione alla versione corrente. Migrazioni e campioni non si cancellano. Un ID di
+  contenuto tolto o rinominato si gestisce in una migrazione. L'ospite migra prima di copiare la
+  partita ai client (§6.5).
+- **Impostazioni locali** (`settings.json`): stessa regola, con la sua `schemaVersion`.
+- **Messaggi di rete**: record in `Net/Protocol`, ognuno con un numero di tipo stabile;
+  `protocolVersion` (costante intera) si alza a ogni cambio di un messaggio. Nessuna compatibilità fra
+  versioni: l'ingresso rifiuta (§6.5). Gli ID di contenuto viaggiano come testo.
+- **Dati di gioco**: i file di `gioco/dati/` viaggiano col codice e **non hanno versione**.
+  `contentHash` è lo SHA-256 di `parametri.json` e dei file di definizioni, in ordine di nome e con
+  gli a capo normalizzati a LF (i testi esclusi: la lingua non cambia la partita); lo calcola
+  `ContentLoader` all'avvio e l'ingresso lo confronta e rifiuta chi è diverso (§6.5, A-26).
+
+### 11.6 Liste di controllo
+
+Ogni lista dice **tutti** i file da toccare. Se un'aggiunta richiede di modificare un file che la
+lista non nomina (fuori dalla registrazione in `SimulationBuilder`/`GameComposition`), il nucleo non
+regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
+
+**Una specie nuova (o uno stadio nuovo)**
+1. `gioco/dati/specie.json`: la definizione, con stadi (`evolveAt`, `visual`, `brain`, `baseStats`,
+   `abilities`, `loot`) ed `evolutionPoints`.
+2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti.
+3. `gioco/dati/biomi.json`: la specie nell'elenco di uno o più biomi, col suo peso.
+4. `gioco/asset/voxel/`: le parti `.voxt`; `gioco/scenes/visual/<visual>.tscn`; `asset/ELENCO.md`.
+5. `gioco/testi/testi.csv`: `species.<id>.name` e `species.<id>.stage.<stadio>.name`, IT ed EN.
+6. Codice: nessuno. Un comportamento nuovo è un cervello nuovo (§11.3), con la sua prova.
+
+**Un job nuovo**
+1. `gioco/dati/job.json`: id e struttura del job.
+2. `gioco/dati/strutture.json`: la struttura (costo, `job` richiesto, `visual`).
+3. `gioco/dati/ricette.json`: le ricette (`structureId`, ingredienti, prodotto, `job`).
+4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi; `mercanti.json`: la versione di base dei
+   prodotti in vendita in città (D-36).
+5. Aspetto (`.voxt`, `scenes/visual/`, `ELENCO.md`) e testi (`job.`, `structure.`, `item.`).
+6. Codice: nessuno. Lotti, costruzione, lavorazione e la sua schermata leggono i registri.
+
+**Un'abilità nuova**
+1. `gioco/dati/abilita.json`: `targeting` (forma, portata), `cooldownSeconds`, `effects`, `vfx`
+   facoltativo.
+2. `classi.json` (o la sottoclasse, o lo stadio di `specie.json`): l'abilità nell'elenco, col livello
+   di sblocco.
+3. Testi `ability.<id>.name` e `ability.<id>.desc`, IT ed EN.
+4. Codice: nessuno, se forma ed effetti esistono già. Un effetto nuovo: record, gestore,
+   registrazione e test di livello 1 (§11.3). Una forma nuova: codice Godot e test di livello 2.
+
+Allo stesso modo una **razza** o una **classe** nuova sono una voce di `razze.json`/`classi.json`
+(modificatori, abilità, `tags` come `melee`/`ranged`), aspetto e testi; un **bioma** nuovo è una voce
+di `biomi.json`, un `.livello` di regione, un gruppo di stanze e il portale che lo raggiunge.
+
+### 11.7 Che cosa NON si astrae ora
+
+- **Niente mod** né contenuti caricati da cartelle esterne o librerie esterne: i dati stanno nel
+  gioco e viaggiano col codice (per questo non hanno versione). È una decisione dell'utente (A-25):
+  riaprirla è una decisione a registro.
+- **Niente file JSON Schema** né generatori: lo schema è il record C# (nessun pacchetto in più).
+- **Niente formule né linguaggi di scripting nei dati**: gli effetti hanno parametri tipizzati; una
+  regola nuova è codice C# con la sua prova.
+- **Niente motore ECS** né contenitore di dipendenze: componenti come oggetti semplici, composizione a
+  mano in `SimulationBuilder`.
+- **Statistiche e tipi di danno sono un elenco chiuso** (enum `StatId`, `DamageType`): ognuno porta
+  regole nel codice, quindi aggiungerne uno è una card. Il danno è una funzione sola sulle
+  statistiche (le resistenze sono statistiche), non una catena di passi configurabile.
+- **Il bus degli eventi** non è asincrono, non ha priorità, non si salva e non si ripete.
+- **Nessuna compatibilità di rete** fra versioni, nessuna migrazione all'indietro dei salvataggi.
+- **Niente ricarica a caldo dei dati**: si riavvia, come chiede T-002.
+- **Niente indici numerici** al posto degli ID di testo, in rete o nel salvataggio, finché una misura
+  non lo chiede.
+- **Le interfacce nascono con il secondo uso**, salvo quelle di §11.3: niente `IQualcosa` con
+  un'implementazione sola e nessun piano per la seconda.
+
+### 11.8 Banco di prova: dove si attaccano le estensioni del backlog
+
+| Estensione | Dove si attacca | Codice nuovo |
+|---|---|---|
+| **T-048 Mutazioni** | `mutazioni.json` (modificatori, `visible`, pesi secondo contatori della storia); un gestore di `PlayerKilled` (con i `tags` della classe della vittima) scrive la storia del dungeon in `GameState`; un `MutationSelector` in `Rules/Evolution` sceglie al `DungeonReset`; le mutazioni sono una fonte di modificatori (E-2); `speciesMemory[].mutations` nel salvataggio, con migrazione | Il selettore e il gestore; nessuna modifica a combattimento o IA |
+| **T-049 Goblin Capo** | Un terzo stadio in `specie.json` (`evolveAt`, `visual`); l'aura è un'abilità passiva con effetto `aura` (modificatore agli alleati nel raggio) | Un gestore d'effetto, `aura` |
+| **T-051 NPC assunto** (e T-056, T-057) | L'NPC ha i componenti di E-2 e un `JobId`; un gestore di `DayStarted` chiama la stessa lavorazione dei giocatori su `IItemContainer` (il baule); l'assunzione è un'interazione col mercante | Il gestore giornaliero e l'interazione; la lavorazione non cambia se T-027/T-028 rispettano §11.3 |
+| **T-052 Sottoclassi** | `classi.json` con `subclasses` (modificatori, abilità, livello di scelta); `characters[].subclass` nel salvataggio, con migrazione | La scelta (regola e schermata); il calcolo delle statistiche non cambia |
+| **T-058 Stagioni** | Un sistema di calendario che pubblica `SeasonChanged`; `availableSeasons` facoltativo sui nodi di risorse in `biomi.json`; ambiente per stagione nella definizione del bioma | Il sistema e la lettura in Godot dell'ambiente |
+| **Un bioma nuovo** | §11.6; i luoghi hanno un posto assegnato (A-22) e i salvataggi hanno già `regions[]` e `dungeons[]` | Nessuno |
 
 ## Appendice A — Alternative scartate (09/12/2026)
 
