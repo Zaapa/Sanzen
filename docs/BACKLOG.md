@@ -1,0 +1,643 @@
+# Backlog — Sanzen
+
+> **Versione 1.3** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.5 (i rimandi D-nn,
+> RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
+> decisioni dell'utente (D-34 … D-42, conferma del 09/12/2026). Dalla 1.2 motore e rete sono decisi
+> (D-43 … D-45, scelta dell'utente del 09/12/2026, già PA-07; dettaglio in `docs/ARCHITETTURA.md`):
+> nuovo T-059 (prova tecnica della rete), da cui dipende T-009. Dalla 1.3 i ruoli del team sono
+> decisi (D-46, scelta dell'utente del 09/12/2026, già PA-08): tabella «Area → ruolo» qui sotto.
+>
+> **Aree** (il gioco non ha Frontend/Backend): **Strumenti** (progetto, build, dati e parametri),
+> **Gameplay** (regole e sistemi di gioco), **Mondo** (luoghi disegnati: città, campo base, regione,
+> stanze), **Rete** (cooperativa online), **UI** (menu, schermate, HUD, testi), **Asset** (modelli
+> segnaposto), **Audio** (dopo la MVP). Un task tocca una sola area, salvo la prova tecnica T-059
+> (Strumenti/Rete, per scelta dell'utente).
+>
+> Il motore è Godot 4 .NET con C# (D-43), la rete è il collegamento diretto con codice d'invito
+> (D-44); chi esegue un task lo dice la sua area, nella tabella qui sotto (D-46). Dove un criterio
+> cita "il parametro", il valore sta nei parametri di bilanciamento (T-002) e lo fissa il Game
+> designer (PA-09). Resta aperto solo PA-09 (bilanciamento).
+
+## Area → ruolo
+
+Ruoli di D-46. Non esistono ancora né nel plugin né nell'app BroTeam: i nomi tecnici dei ruoli li
+fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal Tester di gioco.
+
+| Area | Ruolo che esegue |
+|------|------------------|
+| Strumenti | Developer Godot (C#) |
+| Gameplay | Developer Godot (C#) |
+| UI | Developer Godot (C#) |
+| Rete (anche la prova tecnica T-059, Strumenti/Rete) | Developer rete |
+| Mondo | Level designer |
+| Asset | Voxel artist |
+| Dati di gioco e bilanciamento (valori dei parametri di T-002, PA-09) | Game designer |
+| Audio | Da definire dopo la MVP |
+
+## Riepilogo
+
+| ID | Titolo | Area | MVP | Priorità | Dipendenze |
+|----|--------|------|-----|----------|------------|
+| T-001 | Progetto avviabile e build Windows | Strumenti | Sì | Alta | — |
+| T-002 | Parametri di bilanciamento modificabili | Strumenti | Sì | Alta | T-001 |
+| T-003 | Testi in italiano e inglese | UI | Sì | Alta | T-001 |
+| T-004 | Camera isometrica e movimento | Gameplay | Sì | Alta | T-001 |
+| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | — |
+| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | — |
+| T-007 | Menu principale e opzioni | UI | Sì | Alta | T-003 |
+| T-008 | Salvataggio e caricamento della partita | Strumenti | Sì | Alta | T-001 |
+| T-009 | Ospitare e unirsi a una partita | Rete | Sì | Alta | T-004, T-007, T-008, T-059 |
+| T-010 | Sincronizzazione fra i partecipanti | Rete | Sì | Alta | T-009 |
+| T-011 | Entrare e uscire durante la sessione | Rete | Sì | Alta | T-010, T-013 |
+| T-012 | Copia condivisa della partita e cambio di ospite | Rete | Sì | Media | T-011 |
+| T-013 | Creazione del personaggio | UI | Sì | Alta | T-007, T-008 |
+| T-014 | Esperienza, livello e statistiche | Gameplay | Sì | Alta | T-013 |
+| T-015 | Inventario ed equipaggiamento | Gameplay | Sì | Alta | T-013 |
+| T-016 | Schermata di inventario ed equipaggiamento | UI | Sì | Alta | T-015 |
+| T-017 | HUD | UI | Sì | Alta | T-014, T-018 |
+| T-018 | Combattimento di base e pozioni | Gameplay | Sì | Alta | T-004, T-015 |
+| T-019 | Classe da mischia | Gameplay | Sì | Alta | T-018 |
+| T-020 | Classe a distanza | Gameplay | Sì | Alta | T-018 |
+| T-021 | Il Goblin: comportamento e bottino | Gameplay | Sì | Alta | T-018, T-005 |
+| T-022 | Difficoltà secondo il numero di giocatori | Gameplay | Sì | Media | T-021, T-010 |
+| T-023 | Calendario, giorno/notte e sonno | Gameplay | Sì | Alta | T-008, T-024 |
+| T-024 | Il campo base | Mondo | Sì | Alta | T-006, T-004 |
+| T-025 | Il baule condiviso | Gameplay | Sì | Alta | T-024, T-015 |
+| T-026 | Costruire le strutture sui lotti | Gameplay | Sì | Alta | T-024, T-031 |
+| T-027 | La Fucina (job Fabbro) | Gameplay | Sì | Alta | T-026 |
+| T-028 | Il Laboratorio (job Alchimista) | Gameplay | Sì | Alta | T-026 |
+| T-029 | Schermata di lavorazione | UI | Sì | Alta | T-027, T-028 |
+| T-030 | La città e i due mercanti | Mondo | Sì | Alta | T-006, T-004 |
+| T-031 | Compravendita, monete e reputazione | Gameplay | Sì | Alta | T-030, T-015 |
+| T-032 | Schermata del negozio | UI | Sì | Alta | T-031 |
+| T-033 | La regione: disegno della mappa | Mondo | Sì | Alta | T-006 |
+| T-034 | Raccolta delle risorse e oggetti distruttibili | Gameplay | Sì | Alta | T-033, T-015, T-023 |
+| T-035 | Viaggiare fra campo base, città e regione | Gameplay | Sì | Alta | T-024, T-030, T-033, T-010 |
+| T-036 | Scoperta del dungeon e persistenza della regione | Gameplay | Sì | Alta | T-035, T-021 |
+| T-037 | Mappa della regione | UI | Sì | Media | T-036 |
+| T-038 | Le stanze del dungeon | Mondo | Sì | Alta | T-006 |
+| T-039 | Composizione del dungeon dalle stanze | Gameplay | Sì | Alta | T-038, T-036 |
+| T-040 | Il boss e l'uscita del dungeon | Gameplay | Sì | Alta | T-039, T-021 |
+| T-041 | Stato del dungeon, timer e reset | Gameplay | Sì | Alta | T-039, T-023 |
+| T-042 | Morte, corpo e rinascita | Gameplay | Sì | Alta | T-018, T-024 |
+| T-043 | Recupero dal corpo | Gameplay | Sì | Alta | T-042 |
+| T-044 | Blocco del morto | Gameplay | Sì | Alta | T-042, T-041 |
+| T-045 | Gli oggetti al nemico che ha ucciso | Gameplay | Sì | Alta | T-043, T-041 |
+| T-046 | Evoluzione individuale: Goblin Veterano | Gameplay | Sì | Alta | T-021, T-042 |
+| T-047 | Memoria della specie dopo il reset | Gameplay | Sì | Alta | T-046, T-041 |
+| T-048 | Mutazioni dalla storia del dungeon | Gameplay | No | Alta | T-047 |
+| T-049 | Terzo stadio: Goblin Capo | Gameplay | No | Media | T-047 |
+| T-050 | Evoluzione per vittorie e per tempo | Gameplay | No | Media | T-047 |
+| T-051 | NPC assunto in una struttura di job | Gameplay | No | Alta | T-027, T-028 |
+| T-052 | Sottoclassi | Gameplay | No | Media | T-019, T-020 |
+| T-053 | Relazioni con gli NPC: dialoghi e regali | Gameplay | No | Media | T-031 |
+| T-054 | Musica ed effetti sonori | Audio | No | Media | T-001 |
+| T-055 | Rimappatura dei comandi | UI | No | Bassa | T-007 |
+| T-056 | Automazione della base | Gameplay | No | Bassa | T-051 |
+| T-057 | Gilda e spedizioni automatiche | Gameplay | No | Bassa | T-051, T-041 |
+| T-058 | Stagioni | Gameplay | No | Bassa | T-023 |
+| T-059 | Prova tecnica della rete | Strumenti/Rete | Sì | Alta | T-001 |
+
+**MVP**: T-001 … T-047 e T-059 (48 task).
+
+---
+
+## Fondamenta
+
+### T-001 Progetto avviabile e build Windows
+- **Descrizione**: il progetto del gioco in Godot 4 .NET con C# (D-43), vuoto ma avviabile, con la procedura per produrre l'eseguibile per Windows. È la base di ogni altro task.
+- **Criteri di accettazione**:
+  - La procedura di build, scritta nel repository, produce un eseguibile Windows.
+  - Avviando l'eseguibile su un PC Windows senza strumenti di sviluppo si apre una finestra con una scena di prova, e chiudendola il processo termina.
+  - Il README dice come avviare il gioco dallo strumento di sviluppo e come fare la build.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
+
+### T-002 Parametri di bilanciamento modificabili
+- **Descrizione**: i numeri del gioco (vite, danni, cooldown, prezzi, timer, soglie, durata del giorno) stanno in file di dati, non nel codice (RNF-05), così il Game designer (D-46) li regola senza programmare.
+- **Criteri di accettazione**:
+  - Esiste un file (o un insieme di file) di parametri, documentato, con almeno: durata del giorno di gioco, timer di reset del dungeon, vita del giocatore.
+  - Cambiando la vita del giocatore nel file e riavviando, il nuovo valore si vede nel gioco senza ricompilare il codice.
+  - Un parametro mancante o non valido fa comparire all'avvio un messaggio che nomina il parametro, invece di un blocco silenzioso.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-003 Testi in italiano e inglese
+- **Descrizione**: ogni testo a schermo viene da una tabella di traduzioni italiano/inglese (RNF-01).
+- **Criteri di accettazione**:
+  - Nessun testo a schermo è scritto nel codice: tutti stanno nella tabella delle traduzioni.
+  - Cambiando lingua dalle opzioni, i testi visibili cambiano subito, senza riavviare.
+  - La lingua scelta resta alla riapertura del gioco.
+  - Al primo avvio la lingua è quella del sistema se è italiano o inglese, altrimenti inglese.
+  - Un testo senza traduzione mostra la sua chiave, non uno spazio vuoto.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-004 Camera isometrica e movimento
+- **Descrizione**: la vista isometrica che segue il personaggio e il movimento in 8 direzioni, sia da tastiera e mouse sia da controller (RNF-02).
+- **Criteri di accettazione**:
+  - La camera è isometrica e segue il personaggio del giocatore locale.
+  - Con la tastiera (WASD) e con la levetta sinistra del controller il personaggio si muove nelle 8 direzioni, alla velocità del parametro.
+  - Con il mouse il personaggio si gira verso il puntatore; con il controller verso la levetta destra.
+  - Il personaggio non attraversa muri e ostacoli.
+  - Collegando o scollegando il controller durante il gioco, i comandi passano all'altro dispositivo senza riavviare.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-005 Segnaposto di personaggi, nemici e NPC
+- **Descrizione**: modelli voxel semplici, sostituibili in seguito (RNF-03), per ciò che si muove nella MVP.
+- **Criteri di accettazione**:
+  - Esistono i modelli: personaggio della razza MVP nelle 2 classi (distinguibili a colpo d'occhio), Goblin, Goblin Veterano, boss, fabbro ed erborista della città.
+  - Il Goblin Veterano si distingue dal Goblin per l'aspetto, non solo per la dimensione (D-31).
+  - Ogni modello ha almeno le pose o animazioni: fermo, cammina, attacca, muore.
+  - Un elenco nel repository dice, per ogni modello, il nome del file e a che cosa serve.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
+
+### T-006 Segnaposto degli ambienti
+- **Descrizione**: i pezzi voxel con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
+- **Criteri di accettazione**:
+  - Esistono i pezzi per: terreno, muri, porte, alberi, rocce, nodi di minerale e di erba, il portale, il letto, il baule, i lotti vuoti, la Fucina, il Laboratorio, due botteghe.
+  - Esistono almeno 3 oggetti distruttibili (es. cassa, barile, vaso), ciascuno con un aspetto "rotto".
+  - I pezzi del dungeon hanno una tavolozza più scura di quelli degli hub.
+  - Un elenco nel repository dice, per ogni pezzo, il nome del file e a che cosa serve.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
+
+### T-007 Menu principale e opzioni
+- **Descrizione**: il menu con cui comincia il gioco (RF-01).
+- **Criteri di accettazione**:
+  - Il menu ha le voci: Nuova partita, Continua, Ospita, Unisciti, Opzioni, Esci; si usa sia col mouse sia col controller.
+  - "Continua" elenca le partite salvate su questo PC, col nome e il giorno di gioco raggiunto; senza partite è disattivato.
+  - Le Opzioni permettono di scegliere la lingua e mostrano lo schema dei comandi per tastiera e per controller.
+  - "Esci" chiude il gioco.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-003 · **Stato**: Da fare
+
+### T-008 Salvataggio e caricamento della partita
+- **Descrizione**: la partita intera (personaggi, campo base, città, regione, dungeon, calendario, memoria evolutiva) si salva in un file e si ricarica identica. Ogni sistema successivo aggiunge qui i suoi dati.
+- **Criteri di accettazione**:
+  - Nuova partita: si sceglie un nome e la partita compare in "Continua".
+  - Salvando, chiudendo il gioco e ricaricando, la posizione dei personaggi, il contenuto degli inventari e il giorno di gioco sono gli stessi.
+  - Un file di salvataggio danneggiato non blocca il gioco: compare il messaggio "Salvataggio non leggibile" e le altre partite restano caricabili.
+  - Il salvataggio scrive prima su un file temporaneo e poi lo sostituisce, così una chiusura improvvisa lascia intatto il salvataggio precedente.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+## Cooperativa online
+
+### T-059 Prova tecnica della rete
+- **Descrizione**: prova a tempo, **al più una sessione**, prima che le card di Rete diano per acquisito il modello di `docs/ARCHITETTURA.md` §6 (D-44, D-45): un ospite e due client senza finestra sulla stessa macchina, due luoghi, repliche filtrate per luogo, codice d'invito, misura della latenza in locale (§6.7). Conferma o corregge i punti [da verificare] della rete. Non è una funzionalità del gioco: il suo prodotto è la prova che gira e l'esito scritto.
+- **Criteri di accettazione**:
+  - Un comando documentato nel README avvia, sulla stessa macchina e senza aprire finestre, un ospite e due client; i due client si collegano all'ospite e l'ospite registra 2 giocatori collegati.
+  - L'ospite produce un codice d'invito; decodificato, il codice restituisce lo stesso indirizzo e la stessa porta da cui l'ospite ascolta, e un client si collega usando solo quel codice.
+  - Un client si collega anche con un indirizzo `ip:porta` scritto a mano, senza codice (il caso della rete privata virtuale di ripiego, D-44).
+  - L'ospite tenta l'apertura della porta col router (UPnP) e scrive l'esito (riuscita, o fallimento col motivo); un fallimento non blocca il collegamento in locale.
+  - Con il client 1 nel luogo A e il client 2 nel luogo B, ognuno riceve solo le entità del proprio luogo: un'entità creata o tolta nel luogo A compare o sparisce per il client 1 e mai per il client 2 (il punto [da verificare] di ARCHITETTURA §6.4, comparsa e sparizione comprese).
+  - Quando il client 2 passa dal luogo B al luogo A, comincia a ricevere le entità di A e smette di ricevere quelle di B.
+  - La prova misura il tempo di andata e ritorno fra ospite e client in locale su almeno 100 scambi e ne scrive media e massimo.
+  - Sulla card, l'esito scritto dice per ogni punto [da verificare] di rete di `docs/ARCHITETTURA.md` se è confermato o corretto (e come), e la versione di Godot e dell'SDK .NET usate; se la sessione finisce prima, dice quali punti restano non verificati.
+- **Area**: Strumenti/Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-009 Ospitare e unirsi a una partita
+- **Descrizione**: un membro apre una partita online e gli altri entrano, fino a 4 giocatori (RF-02, RF-03), con il collegamento diretto e il codice d'invito (D-44); il modello è quello confermato dalla prova tecnica T-059.
+- **Criteri di accettazione**:
+  - "Ospita" apre la partita scelta e mostra un codice d'invito che si può copiare.
+  - Con quel codice, da un altro PC, "Unisciti" porta il giocatore nella partita.
+  - "Unisciti" accetta anche l'indirizzo dell'ospite scritto a mano (rete privata virtuale di ripiego) e con quello porta il giocatore nella partita.
+  - Se l'apertura automatica della porta col router non riesce, "Ospita" lo dice e indica la guida al ripiego con la rete privata virtuale.
+  - Con 4 giocatori dentro, un quinto riceve il messaggio "Partita piena" e resta nel menu.
+  - Si può ospitare e giocare anche da soli, senza nessun altro collegato.
+- **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-007, T-008, T-059 · **Stato**: Da fare
+
+### T-010 Sincronizzazione fra i partecipanti
+- **Descrizione**: ciò che succede nella partita lo vedono tutti allo stesso modo: movimenti, attacchi, nemici, oggetti a terra.
+- **Criteri di accettazione**:
+  - Con 2 PC collegati, i due personaggi si vedono muovere a vicenda entro mezzo secondo, in una rete domestica normale.
+  - Un nemico ucciso da un giocatore sparisce per tutti; un oggetto raccolto da uno sparisce da terra per tutti.
+  - Un oggetto non può essere raccolto da due giocatori insieme: lo prende uno solo.
+  - Con 4 giocatori collegati per 30 minuti non compaiono differenze fra i PC nella posizione dei nemici o negli oggetti a terra.
+- **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-009 · **Stato**: Da fare
+
+### T-011 Entrare e uscire durante la sessione
+- **Descrizione**: si gioca con chi c'è; ciascuno ritrova il proprio personaggio (RF-03, RF-04, RF-06).
+- **Criteri di accettazione**:
+  - Un membro che si unisce per la prima volta crea il suo personaggio (T-013); le volte dopo ritrova il suo, con inventario e livello.
+  - Un membro non può prendere il personaggio di un altro.
+  - Chi si unisce a sessione avviata compare al campo base.
+  - Un giocatore che esce sparisce dal mondo per gli altri e il suo personaggio è salvato come l'ha lasciato; se esce dentro un dungeon, rientrando compare al campo base con ciò che aveva addosso.
+  - Se l'ospite si disconnette, gli altri tornano al menu con il messaggio "L'ospite ha lasciato la partita".
+- **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-010, T-013 · **Stato**: Da fare
+
+### T-012 Copia condivisa della partita e cambio di ospite
+- **Descrizione**: qualunque membro può ospitare la stessa partita (D-24): la copia viaggia ai presenti a ogni salvataggio (D-34).
+- **Criteri di accettazione**:
+  - A ogni salvataggio automatico, ogni membro collegato riceve la copia aggiornata della partita, che compare nel suo "Continua".
+  - Dopo una sessione ospitata da A con B presente, B può ospitare la stessa partita dal suo PC e A vi si unisce ritrovando tutto com'era.
+  - Se un membro si unisce con una copia più recente (giorno di gioco più avanti) di quella dell'ospite, entrambi vedono un avviso che lo dice prima che l'ingresso sia completato.
+- **Area**: Rete · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-011 · **Stato**: Da fare
+
+## Personaggio
+
+### T-013 Creazione del personaggio
+- **Descrizione**: la schermata con cui un membro crea il personaggio: nome, razza, classe, job (RF-10, RF-11). Classe e job fissi (D-27, D-35, D-36).
+- **Criteri di accettazione**:
+  - Si sceglie un nome (da 1 a 16 caratteri), la razza (una sola nella MVP, già selezionata), una delle 2 classi e uno dei 2 job (Fabbro, Alchimista).
+  - Per ogni classe e job la schermata mostra una descrizione di una o due righe.
+  - Con il nome vuoto il pulsante "Crea" è disattivato.
+  - Dopo la creazione classe e job non si cambiano più.
+  - Due membri della stessa partita possono scegliere la stessa classe e lo stesso job.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008 · **Stato**: Da fare
+
+### T-014 Esperienza, livello e statistiche
+- **Descrizione**: il personaggio cresce combattendo (RF-12).
+- **Criteri di accettazione**:
+  - Uccidere un nemico dà esperienza a tutti i giocatori vicini (entro la distanza del parametro), nella quantità del parametro.
+  - Raggiunta l'esperienza della soglia, il personaggio sale di livello: vita massima e danno aumentano dei valori del parametro, e compare un avviso "Livello N".
+  - Livello ed esperienza restano dopo il salvataggio e dopo la morte (T-042).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-013 · **Stato**: Da fare
+
+### T-015 Inventario ed equipaggiamento
+- **Descrizione**: ogni personaggio ha il suo inventario e il suo equipaggiamento (D-25, RF-13).
+- **Criteri di accettazione**:
+  - L'inventario ha il numero di posti del parametro; gli oggetti uguali impilabili (materiali, pozioni) occupano un posto fino al massimo del parametro.
+  - Con l'inventario pieno un oggetto non si raccoglie e compare "Inventario pieno".
+  - Si possono indossare un'arma e un'armatura; l'arma cambia il danno, l'armatura riduce il danno subito, secondo i parametri dell'oggetto.
+  - Un'arma di una classe diversa dalla propria non si indossa e compare "Non adatta alla tua classe".
+  - Un oggetto si può lasciare a terra o dare a un compagno vicino.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-013 · **Stato**: Da fare
+
+### T-016 Schermata di inventario ed equipaggiamento
+- **Descrizione**: la schermata dove il giocatore vede e sistema i suoi oggetti.
+- **Criteri di accettazione**:
+  - Si apre e si chiude con un tasto e con un pulsante del controller; mostra inventario, arma, armatura, livello e statistiche.
+  - Ogni oggetto mostra nome, descrizione e valori (danno, difesa, cura).
+  - Da qui si indossa, si toglie, si lascia a terra e si dà a un compagno vicino (se non ce n'è, la voce è disattivata).
+  - Con la schermata aperta il gioco non si ferma per gli altri giocatori.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-015 · **Stato**: Da fare
+
+### T-017 HUD
+- **Descrizione**: le informazioni sempre a schermo.
+- **Criteri di accettazione**:
+  - Si vedono: vita, esperienza e livello, le abilità con il tempo di ricarica che scorre, le pozioni sul tasto rapido col loro numero, le monete, il giorno e l'ora.
+  - Si vedono il nome e la vita di ogni compagno collegato.
+  - Un'abilità in ricarica appare diversa da una pronta e mostra i secondi che mancano.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018 · **Stato**: Da fare
+
+## Combattimento
+
+### T-018 Combattimento di base e pozioni
+- **Descrizione**: attacco base, danno, vita e pozioni (RF-20, RF-21, RF-22).
+- **Criteri di accettazione**:
+  - L'attacco base (clic sinistro / un pulsante del controller) colpisce nella direzione in cui guarda il personaggio e toglie vita ai nemici colpiti.
+  - Un nemico a vita zero muore e sparisce dopo l'animazione.
+  - I colpi dei giocatori non feriscono i compagni (D-37).
+  - Il tasto rapido della pozione cura della quantità del parametro e consuma una pozione; senza pozioni non succede niente e il tasto appare disattivato nell'HUD.
+  - Un colpo subito mostra un segnale visibile sul personaggio colpito.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-015 · **Stato**: Da fare
+
+### T-019 Classe da mischia
+- **Descrizione**: la prima classe della MVP, da corpo a corpo, con 2 abilità con tempo di ricarica (RF-20). Nome e abilità precise li fissa il Game designer (D-46); qui i vincoli.
+- **Criteri di accettazione**:
+  - La classe ha 2 abilità, su due tasti e due pulsanti del controller; almeno una colpisce più nemici vicini insieme.
+  - Usata un'abilità, non si può riusare finché non scade il suo tempo di ricarica (parametro).
+  - Le abilità si sbloccano ai livelli del parametro (al più tardi una al livello 1) e restano dopo la morte.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018 · **Stato**: Da fare
+
+### T-020 Classe a distanza
+- **Descrizione**: la seconda classe della MVP, che attacca da lontano, con 2 abilità con tempo di ricarica.
+- **Criteri di accettazione**:
+  - L'attacco base è un proiettile che va verso il puntatore (o la levetta destra) e si ferma sui muri.
+  - La classe ha 2 abilità; almeno una aiuta a prendere distanza o a controllare i nemici (es. un salto indietro, un rallentamento).
+  - Tempi di ricarica e sblocco come in T-019.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018 · **Stato**: Da fare
+
+### T-021 Il Goblin: comportamento e bottino
+- **Descrizione**: il nemico della MVP, nella regione e nel dungeon.
+- **Criteri di accettazione**:
+  - Fermo o di pattuglia, il Goblin si accorge di un giocatore entro la distanza del parametro, lo insegue e lo attacca.
+  - Se il giocatore si allontana oltre la distanza di rinuncia, il Goblin torna al suo posto.
+  - Ucciso, il Goblin lascia a terra il bottino della sua tabella (monete e/o materiali), con le probabilità del parametro.
+  - Il Goblin ricorda chi ha ucciso (serve a T-045 e T-046).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005 · **Stato**: Da fare
+
+### T-022 Difficoltà secondo il numero di giocatori
+- **Descrizione**: i nemici si adattano a quanti giocano, così che si possa giocare da soli (RF-07).
+- **Criteri di accettazione**:
+  - Vita e numero dei nemici che compaiono crescono col numero di giocatori collegati, secondo la tabella del parametro (1, 2, 3, 4 giocatori).
+  - Con un solo giocatore valgono i valori della riga "1 giocatore".
+  - Se un giocatore entra o esce, i nemici che compaiono da quel momento usano la nuova riga; quelli già presenti non cambiano.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-021, T-010 · **Stato**: Da fare
+
+## Tempo
+
+### T-023 Calendario, giorno/notte e sonno
+- **Descrizione**: il tempo di gioco (D-23, D-38, RF-30 … RF-33).
+- **Criteri di accettazione**:
+  - Il gioco mostra "Giorno N" e l'ora; un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte.
+  - Il tempo scorre solo a partita aperta: chiudendo il gioco al giorno 3 alle 14:00 e riaprendo, si riparte da giorno 3 alle 14:00.
+  - Quando tutti i giocatori collegati sono a letto al campo base, si passa al mattino del giorno dopo (ora del parametro) e la partita si salva.
+  - Se non tutti dormono, il tempo continua; a mezzanotte il giorno avanza di uno.
+  - Il calendario espone il "tempo di gioco trascorso", che usano i timer (T-034, T-041).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: Da fare
+
+## Campo base
+
+### T-024 Il campo base
+- **Descrizione**: il luogo condiviso del gruppo (D-12, RF-50, RF-54), disegnato a mano, tono cozy.
+- **Criteri di accettazione**:
+  - Il campo base ha: almeno 4 lotti vuoti, un letto, il posto del baule, il portale verso la regione, il passaggio verso la città.
+  - Una nuova partita comincia al campo base, di giorno.
+  - Ogni lotto mostra, avvicinandosi, l'indicazione "Lotto libero".
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004 · **Stato**: Da fare
+
+### T-025 Il baule condiviso
+- **Descrizione**: dove il gruppo mette al sicuro gli oggetti (RF-53).
+- **Criteri di accettazione**:
+  - Avvicinandosi al baule si apre una schermata con il contenuto del baule e il proprio inventario; si spostano oggetti nei due sensi.
+  - Un oggetto messo nel baule da un giocatore lo vedono e lo possono prendere tutti.
+  - Il baule ha il numero di posti del parametro; pieno, compare "Baule pieno".
+  - Il contenuto del baule non si perde per nessuna morte.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-015 · **Stato**: Da fare
+
+### T-026 Costruire le strutture sui lotti
+- **Descrizione**: si costruiscono Fucina e Laboratorio (RF-51).
+- **Criteri di accettazione**:
+  - Su un lotto libero si sceglie la struttura da costruire; per ognuna si vedono costo in monete e materiali.
+  - Con monete e materiali sufficienti nell'inventario di chi costruisce, la struttura compare sul lotto e il costo viene tolto a lui.
+  - Senza abbastanza, compare "Ti mancano: …" con l'elenco di ciò che manca e non si costruisce niente.
+  - Ogni struttura si può costruire una volta sola nella MVP; già costruita, non compare più nella scelta.
+  - La struttura costruita resta dopo il salvataggio ed è del gruppo.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-031 · **Stato**: Da fare
+
+### T-027 La Fucina (job Fabbro)
+- **Descrizione**: il Fabbro trasforma i minerali in armi e armature, migliori di quelle in vendita in città (D-27, RF-43, RF-52).
+- **Criteri di accettazione**:
+  - La Fucina ha almeno 4 ricette: un'arma per classe e 2 armature, ognuna con i materiali del parametro.
+  - Solo un personaggio col job Fabbro può usarla; un altro vede "Serve il job Fabbro".
+  - Lavorando una ricetta con i materiali nell'inventario, i materiali si consumano e l'oggetto entra nell'inventario (o, pieno, cade a terra accanto).
+  - Ogni oggetto della Fucina ha valori più alti del corrispondente venduto dal fabbro della città.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-026 · **Stato**: Da fare
+
+### T-028 Il Laboratorio (job Alchimista)
+- **Descrizione**: l'Alchimista trasforma le erbe in pozioni, migliori di quelle della città.
+- **Criteri di accettazione**:
+  - Il Laboratorio ha almeno 2 ricette: una pozione di cura più forte di quella della città e una seconda pozione dall'effetto diverso (es. aumento del danno per un tempo).
+  - Solo un personaggio col job Alchimista può usarlo; un altro vede "Serve il job Alchimista".
+  - Consumo dei materiali e consegna come in T-027.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-026 · **Stato**: Da fare
+
+### T-029 Schermata di lavorazione
+- **Descrizione**: la schermata comune a Fucina e Laboratorio.
+- **Criteri di accettazione**:
+  - Elenca le ricette della struttura con il risultato e i materiali richiesti, indicando per ognuno quanti se ne hanno.
+  - Una ricetta senza materiali sufficienti appare disattivata.
+  - Si usa con mouse e con controller; si chiude con un tasto e allontanandosi.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-027, T-028 · **Stato**: Da fare
+
+## Città
+
+### T-030 La città e i due mercanti
+- **Descrizione**: l'hub sociale, disegnato a mano, tono cozy, non modificabile (RF-40, RF-41).
+- **Criteri di accettazione**:
+  - La città ha la bottega del fabbro, quella dell'erborista e il passaggio verso il campo base.
+  - Ogni mercante sta nella sua bottega; avvicinandosi compare l'invito a parlare.
+  - Nella città non si può costruire né distruggere niente.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004 · **Stato**: Da fare
+
+### T-031 Compravendita, monete e reputazione
+- **Descrizione**: vendere ai mercanti dà monete e reputazione con quel mercante (D-08, RF-42).
+- **Criteri di accettazione**:
+  - Le monete sono di ciascun personaggio (stanno nell'inventario) e si perdono alla morte come il resto.
+  - Il fabbro compra minerali, armi e armature; l'erborista compra erbe e pozioni; ciò che un mercante non compra non compare nella sua lista di vendita.
+  - Ogni vendita aggiunge reputazione con quel mercante (parametro); la reputazione è del gruppo con quel mercante.
+  - Raggiunta una soglia di reputazione, il mercante paga di più del parametro e/o aggiunge oggetti alla sua merce, e compare un avviso.
+  - Il fabbro vende armi e armature di base, l'erborista pozioni di cura di base; comprare senza monete sufficienti mostra "Monete insufficienti".
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-030, T-015 · **Stato**: Da fare
+
+### T-032 Schermata del negozio
+- **Descrizione**: la schermata di compravendita con un mercante.
+- **Criteri di accettazione**:
+  - Due schede, "Compra" e "Vendi", con prezzi; in alto le proprie monete e il livello di reputazione col mercante, con quanto manca alla soglia successiva.
+  - Gli oggetti che non si possono permettere appaiono disattivati.
+  - Si usa con mouse e con controller.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-031 · **Stato**: Da fare
+
+## Regione
+
+### T-033 La regione: disegno della mappa
+- **Descrizione**: l'unica regione fantasy della MVP, disegnata a mano (D-28, RF-61).
+- **Criteri di accettazione**:
+  - La regione ha: il portale di arrivo, almeno 10 nodi di minerale e 10 di erba, almeno 5 oggetti distruttibili, un accampamento di almeno 4 goblin, l'ingresso del dungeon in un punto non visibile dal portale.
+  - Dal portale all'ingresso del dungeon serve almeno un minuto di cammino.
+  - Ogni punto della regione è raggiungibile a piedi dal portale.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006 · **Stato**: Da fare
+
+### T-034 Raccolta delle risorse e oggetti distruttibili
+- **Descrizione**: le interazioni voxel mirate (D-29, RF-62).
+- **Criteri di accettazione**:
+  - Colpendo o usando un nodo, questo cambia aspetto e mette nell'inventario la risorsa (minerale o erba) nella quantità del parametro.
+  - Un nodo esaurito ricresce dopo i giorni di gioco del parametro, anche dopo un salvataggio.
+  - Un oggetto distruttibile, colpito, mostra l'aspetto "rotto" e può lasciare un piccolo bottino; si ripristina dopo i giorni del parametro.
+  - Tutti i giocatori vedono lo stesso stato dei nodi.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-033, T-015, T-023 · **Stato**: Da fare
+
+### T-035 Viaggiare fra campo base, città e regione
+- **Descrizione**: portale e passaggi fra i luoghi (RF-60, D-40): ogni giocatore viaggia per conto suo, e i giocatori possono stare in luoghi diversi.
+- **Criteri di accettazione**:
+  - Usando il portale del campo base si arriva al portale della regione, e viceversa.
+  - Usando il passaggio del campo base si arriva in città, e viceversa.
+  - Ogni giocatore viaggia da solo: due giocatori possono stare uno in città e uno nella regione, e ciascuno vede i compagni del suo luogo.
+  - Durante il caricamento compare una schermata con il nome del luogo di arrivo.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-030, T-033, T-010 · **Stato**: Da fare
+
+### T-036 Scoperta del dungeon e persistenza della regione
+- **Descrizione**: il dungeon va prima scovato (D-09, RF-63); la regione resta com'è stata lasciata (D-13).
+- **Criteri di accettazione**:
+  - Avvicinandosi all'ingresso del dungeon per la prima volta, tutti i giocatori vedono "Dungeon scoperto"; da allora l'ingresso è segnato sulla mappa (T-037), anche dopo il salvataggio.
+  - Prima della scoperta l'ingresso non è segnato da nessuna parte.
+  - I goblin dell'accampamento uccisi restano assenti finché non passano i giorni del parametro, poi ricompaiono.
+  - Nodi raccolti e oggetti rotti restano così fino al loro ripristino (T-034), anche uscendo e rientrando.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-035, T-021 · **Stato**: Da fare
+
+### T-037 Mappa della regione
+- **Descrizione**: la mappa che mostra dove si è e dove sta il dungeon scoperto.
+- **Criteri di accettazione**:
+  - Si apre e si chiude con un tasto e con un pulsante del controller.
+  - Mostra la regione, la posizione del giocatore e dei compagni nella regione, il portale.
+  - Dopo la scoperta mostra l'ingresso del dungeon; prima no.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-036 · **Stato**: Da fare
+
+## Dungeon
+
+### T-038 Le stanze del dungeon
+- **Descrizione**: le stanze disegnate a mano da cui si compone il dungeon (D-28), tono cupo.
+- **Criteri di accettazione**:
+  - Esistono una stanza d'ingresso, una stanza del boss e almeno 8 stanze normali, ciascuna con le uscite segnate (nord, sud, est, ovest).
+  - Ogni stanza normale ha i punti dove possono comparire nemici, bottino e oggetti distruttibili.
+  - Le stanze usano i pezzi scuri del dungeon (T-006).
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006 · **Stato**: Da fare
+
+### T-039 Composizione del dungeon dalle stanze
+- **Descrizione**: a ogni reset il dungeon si ricompone dalle stanze (RF-70, RF-73).
+- **Criteri di accettazione**:
+  - Il dungeon composto ha la stanza d'ingresso, il numero di stanze normali del parametro e la stanza del boss, collegati in modo che il boss sia sempre raggiungibile dall'ingresso.
+  - Due composizioni successive (dopo un reset) sono diverse nell'ordine o nella scelta delle stanze.
+  - Nei punti delle stanze compaiono goblin, bottino e oggetti distruttibili secondo i parametri.
+  - Fra un reset e l'altro la composizione resta la stessa, anche dopo il salvataggio.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-038, T-036 · **Stato**: Da fare
+
+### T-040 Il boss e l'uscita del dungeon
+- **Descrizione**: la fine della spedizione (RF-71).
+- **Criteri di accettazione**:
+  - Nella stanza del boss c'è un boss con almeno 2 attacchi diversi e più vita dei goblin (parametri).
+  - Ucciso il boss, lascia il suo bottino e si apre un'uscita che porta alla regione, accanto all'ingresso.
+  - Dall'ingresso del dungeon si può sempre uscire, anche senza aver ucciso il boss.
+  - Ciò che un giocatore ha addosso quando esce dal dungeon è suo e salvo.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-021 · **Stato**: Da fare
+
+### T-041 Stato del dungeon, timer e reset
+- **Descrizione**: il dungeon resta com'è stato lasciato e si resetta a tempo (D-15, D-16, D-17, RF-72, RF-73).
+- **Criteri di accettazione**:
+  - Quando l'ultimo giocatore esce dal dungeon parte il timer di reset (parametro, in tempo di gioco); finché qualcuno è dentro, il timer non parte.
+  - Rientrando prima della scadenza, nemici uccisi, bottino raccolto e corpi sono come lasciati.
+  - Rientrare prima della scadenza ferma il timer; all'uscita dell'ultimo, riparte da capo.
+  - A gioco chiuso il timer non avanza (D-17): con 10 minuti di gioco rimasti alla chiusura, alla riapertura ne restano 10.
+  - Alla scadenza il dungeon si ricompone (T-039): nemici ordinari, bottino e boss rigenerati; la memoria evolutiva (T-045, T-047) resta.
+  - All'ingresso del dungeon un cartello mostra se il dungeon è "In attesa di reset" e quanto manca.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-023 · **Stato**: Da fare
+
+## Morte e recupero
+
+### T-042 Morte, corpo e rinascita
+- **Descrizione**: si perde tutto ciò che si ha addosso, si conservano livello e abilità, si rinasce al campo base (D-05, D-22, RF-80).
+- **Criteri di accettazione**:
+  - A vita zero il personaggio muore; nel punto della morte resta un corpo con tutto il suo inventario, l'equipaggiamento e le monete.
+  - Dopo il tempo del parametro il giocatore rinasce al letto del campo base, con inventario ed equipaggiamento vuoti, livello ed esperienza intatti.
+  - Il contenuto del baule condiviso non cambia.
+  - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
+  - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è, col suo timer (T-041).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
+
+### T-043 Recupero dal corpo
+- **Descrizione**: i compagni prendono gli oggetti del caduto e li portano fuori (D-10, RF-81).
+- **Criteri di accettazione**:
+  - Avvicinandosi al corpo di un compagno si apre la lista dei suoi oggetti; se ne prendono uno alla volta o tutti, nei limiti dell'inventario.
+  - Gli oggetti presi sono di chi li prende: per restituirli bisogna darli (T-015).
+  - Un corpo svuotato del tutto sparisce.
+  - Il proprio corpo, dopo essere rinati, si può svuotare solo se si può raggiungerlo (non nel dungeon bloccato: T-044).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042 · **Stato**: Da fare
+
+### T-044 Blocco del morto
+- **Descrizione**: chi muore nel dungeon non rientra fino al reset (D-11, RF-74).
+- **Criteri di accettazione**:
+  - Un giocatore morto in un dungeon, provando a rientrarvi prima del reset, resta fuori e vede "Non puoi rientrare finché il dungeon non si resetta" con il tempo che manca (se il timer è partito).
+  - Gli altri giocatori, non morti, entrano normalmente.
+  - Dopo il reset il blocco sparisce per tutti.
+  - Il blocco resta dopo il salvataggio e anche se il giocatore esce e rientra in partita.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042, T-041 · **Stato**: Da fare
+
+### T-045 Gli oggetti al nemico che ha ucciso
+- **Descrizione**: ciò che resta sul corpo passa al nemico uccisore, che lo porta anche dopo il reset (D-10, D-22, D-39, RF-82 … RF-84).
+- **Criteri di accettazione**:
+  - Quando tutti i giocatori sono fuori dal dungeon, gli oggetti rimasti sul corpo di un giocatore passano al nemico che lo ha ucciso, e il corpo sparisce.
+  - Il nemico portatore è riconoscibile (un segno visibile e, avvicinandosi, il nome del giocatore derubato).
+  - Il nemico portatore c'è ancora dopo il reset, nel dungeon ricomposto.
+  - Ucciso il portatore, gli oggetti del giocatore cadono a terra tutti.
+  - Se l'uccisore era già morto, gli oggetti restano sul corpo fino al reset e poi si perdono.
+  - Se il nemico portatore uccide altri giocatori, porta anche i loro oggetti.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-043, T-041 · **Stato**: Da fare
+
+## Evoluzione
+
+### T-046 Evoluzione individuale: Goblin Veterano
+- **Descrizione**: il goblin che uccide si evolve (D-19, D-20, D-31, RF-90, RF-91).
+- **Criteri di accettazione**:
+  - Un goblin che uccide un giocatore guadagna i punti di evoluzione del parametro; alla soglia diventa Goblin Veterano subito, sotto gli occhi dei giocatori.
+  - Il Veterano ha l'aspetto del Veterano (T-005), vita e danno più alti e un'abilità in più (parametri).
+  - Il Veterano resta tale finché è vivo, anche dopo il reset (come il portatore di T-045).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-021, T-042 · **Stato**: Da fare
+
+### T-047 Memoria della specie dopo il reset
+- **Descrizione**: il dungeon ricorda i Veterani e ne genera di nuovi dopo il reset (D-19, RF-92).
+- **Criteri di accettazione**:
+  - Il dungeon tiene un conteggio dei Veterani nati nelle spedizioni; resta dopo il reset e dopo il salvataggio.
+  - Dopo il reset, fra i goblin generati ci sono Veterani nel numero che la regola del parametro ricava dal conteggio, senza superare il tetto del parametro.
+  - Un dungeon in cui non è mai nato un Veterano genera solo goblin semplici.
+  - Uccidere i Veterani riduce il conteggio secondo il parametro, così che l'evoluzione si possa contrastare.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-046, T-041 · **Stato**: Da fare
+
+## Dopo la MVP
+
+### T-048 Mutazioni dalla storia del dungeon
+- **Descrizione**: i goblin sviluppano mutazioni scelte da ciò che è successo nel dungeon (D-20, D-31).
+- **Criteri di accettazione**:
+  - Esistono almeno 3 mutazioni (es. resistenza fisica, resistenza magica, attacco in gruppo), almeno una visibile e una nascosta.
+  - La scelta dipende dalla storia registrata (es. se i giocatori morti erano soprattutto da mischia, cresce la probabilità della resistenza fisica), con le regole del parametro.
+  - Le mutazioni della specie restano dopo il reset.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Alta · **Dipendenze**: T-047 · **Stato**: Da fare
+
+### T-049 Terzo stadio: Goblin Capo
+- **Descrizione**: completa l'albero del goblin (D-20).
+- **Criteri di accettazione**:
+  - Un Veterano che raggiunge la seconda soglia diventa Goblin Capo, con aspetto proprio.
+  - Il Capo rende più forti i goblin vicini (parametro).
+  - La memoria della specie (T-047) conta anche i Capi.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: T-047 · **Stato**: Da fare
+
+### T-050 Evoluzione per vittorie e per tempo
+- **Descrizione**: le altre due cause dell'evoluzione (D-18).
+- **Criteri di accettazione**:
+  - Un goblin che sopravvive a uno scontro in cui il gruppo fugge guadagna punti di evoluzione (parametro).
+  - Il tempo di gioco passato **con il dungeon attivo** dà punti di evoluzione; con il dungeon congelato o in attesa di reset no.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: T-047 · **Stato**: Da fare
+
+### T-051 NPC assunto in una struttura di job
+- **Descrizione**: un NPC assunto lavora nella struttura di un job che nessun personaggio ha (D-36): serve a chi gioca da solo o in pochi.
+- **Criteri di accettazione**:
+  - In città si può assumere un NPC con un job, pagandolo nella misura del parametro.
+  - L'NPC assunto produce, nella struttura del suo job, un oggetto al giorno fra quelli scelti dal gruppo, consumando i materiali dal baule.
+  - Senza materiali nel baule l'NPC non produce e lo segnala.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Alta · **Dipendenze**: T-027, T-028 · **Stato**: Da fare
+
+### T-052 Sottoclassi
+- **Descrizione**: specializzazione della classe (pilastro 4).
+- **Criteri di accettazione**:
+  - Al livello del parametro ogni personaggio sceglie una sottoclasse fra almeno 2 della sua classe.
+  - La sottoclasse aggiunge almeno un'abilità; la scelta è definitiva.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: T-019, T-020 · **Stato**: Da fare
+
+### T-053 Relazioni con gli NPC: dialoghi e regali
+- **Descrizione**: le relazioni oltre la compravendita (pilastro 5).
+- **Criteri di accettazione**:
+  - Ogni mercante ha dialoghi che cambiano con la reputazione.
+  - Un regalo gradito aumenta la reputazione, uno sgradito la diminuisce; ogni mercante ha i suoi gusti.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: T-031 · **Stato**: Da fare
+
+### T-054 Musica ed effetti sonori
+- **Descrizione**: l'audio, con il tono cozy/cupo (D-32).
+- **Criteri di accettazione**:
+  - Musica diversa per campo base, città, regione e dungeon.
+  - Effetti per attacchi, colpi subiti, morte, raccolta, costruzione.
+  - Volume di musica ed effetti regolabile separatamente nelle opzioni.
+- **Area**: Audio · **MVP**: No · **Priorità**: Media · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-055 Rimappatura dei comandi
+- **Descrizione**: scegliere i propri tasti.
+- **Criteri di accettazione**:
+  - Dalle opzioni si cambia il tasto o il pulsante di ogni azione; un tasto già usato chiede conferma dello scambio.
+  - La scelta resta alla riapertura; "Ripristina" torna ai comandi di partenza.
+- **Area**: UI · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-007 · **Stato**: Da fare
+
+### T-056 Automazione della base
+- **Descrizione**: catene di lavoro fra NPC (pilastro 6). Da dettagliare col Game designer (D-46).
+- **Criteri di accettazione**:
+  - Un NPC raccoglitore porta i materiali al baule, e l'NPC di una struttura li usa senza intervento dei giocatori.
+  - I giocatori assegnano a ogni NPC una priorità di lavoro.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-051 · **Stato**: Da fare
+
+### T-057 Gilda e spedizioni automatiche
+- **Descrizione**: mandare NPC nel dungeon (pilastri 6 e 7). Da dettagliare col Game designer (D-46).
+- **Criteri di accettazione**:
+  - Si forma una squadra di NPC, la si equipaggia e la si manda in un dungeon scoperto.
+  - Al rientro (dopo i giorni del parametro) la squadra porta bottino o perdite, secondo forza della squadra e memoria evolutiva del dungeon.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-051, T-041 · **Stato**: Da fare
+
+### T-058 Stagioni
+- **Descrizione**: il calendario a stagioni, escluso dalla MVP (D-23).
+- **Criteri di accettazione**:
+  - L'anno ha 4 stagioni di un numero di giorni del parametro; il calendario mostra stagione e giorno.
+  - Ogni stagione cambia almeno l'aspetto della regione e le risorse disponibili.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-023 · **Stato**: Da fare

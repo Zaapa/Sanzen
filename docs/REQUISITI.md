@@ -1,0 +1,218 @@
+# Requisiti funzionali — Sanzen
+
+> **Versione 0.5** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
+> dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
+> delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
+> scelta dell'utente del 09/12/2026 su motore e rete (D-43 … D-45, già PA-07; il dettaglio tecnico è in
+> `docs/ARCHITETTURA.md`) e la scelta dell'utente del 09/12/2026 sui ruoli del team (D-46, già PA-08).
+> Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
+
+## 1. Visione
+
+**Sanzen** è un roguelite d'azione cooperativo in **3D voxel a vista isometrica**, per **1-4
+giocatori** che condividono sempre la stessa partita privata. L'ispirazione è **"Stardew Valley con il
+focus sui dungeon"**: i giocatori vivono tra una **città** gestita dal gioco e un **campo base** che
+costruiscono insieme, e attraverso un **portale** invadono regioni fantasy; in ogni regione c'è un
+**dungeon** da scovare e affrontare. Nel dungeon la morte costa tutto ciò che si ha addosso, e i
+nemici che uccidono i giocatori **si evolvono e se ne ricordano**, anche dopo il reset.
+
+Il dungeon è il motore economico: ciò che se ne estrae si lavora al campo base (ogni personaggio ha
+il suo mestiere, il **job**) e si vende agli NPC della città, per reinvestire in strutture ed
+equipaggiamento.
+
+Obiettivo: **prima un gioco privato** per l'utente e i suoi amici; la pubblicazione si valuterà dopo
+[Q1]. Gioca su **PC Windows**, con **tastiera e mouse o controller**, in cooperativa **solo online**
+[Q5]. Lingue: **italiano e inglese** [Q10].
+
+## 2. Pilastri [chat §4]
+
+1. **Dungeon** per bioma, con nemici che evolvono quando uccidono i giocatori.
+2. **Campo base** costruito dai giocatori.
+3. **Mondo**: città e regioni esplorabili.
+4. **Personaggio**: razze, classi, sottoclassi e job.
+5. **Relazioni con gli NPC**.
+6. **Automazione** della base e del dungeon.
+7. **NPC assoldabili**: lavoratori e mercenari.
+
+La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
+
+## 3. Decisioni dell'utente
+
+| # | Tema | Decisione | Fonte |
+|---|------|-----------|-------|
+| D-01 | Genere e vista | Roguelite / dungeon crawler d'azione, 3D voxel, isometrico | [chat §2] |
+| D-02 | Giocatori | Da 1 a 4, cooperativi | [chat §2], [Q4] |
+| D-03 | Cooperativa | Una partita privata, sempre condivisa fra i membri del gruppo | [chat §6] |
+| D-04 | Combattimento | Azione in tempo reale con abilità e tempi di ricarica (cooldown) | [chat §6] |
+| D-05 | Morte | Si perde tutto ciò che si ha addosso, **equipaggiamento compreso** | [chat §6] |
+| D-06 | Due hub | **Città**: NPC e luoghi gestiti dal gioco, i giocatori non vi costruiscono. **Campo base**: i giocatori vi costruiscono le strutture dei job e della raccolta | [chat §8] |
+| D-07 | Job | I job hanno una struttura fisica al campo base | [chat §8] |
+| D-08 | Economia | Si vende agli NPC della città: si guadagnano **monete** e **reputazione con quel singolo NPC** | [chat §8] |
+| D-09 | Regioni | Biomi fantasy raggiunti tramite **portale**; ogni bioma contiene un dungeon che va **prima scovato**, poi il gruppo decide quando affrontarlo | [chat §8] |
+| D-10 | Oggetti persi | I compagni possono recuperarli dal corpo e scappare; i nemici che hanno ucciso possono appropriarsene | [chat §8] |
+| D-11 | Blocco del morto | Un giocatore morto non rientra nello stesso dungeon finché il dungeon non viene resettato | [chat §8] |
+| D-12 | Campo base | Condiviso da tutti i membri | [chat §10] |
+| D-13 | Regioni persistenti | Una regione non si rigenera a ogni ingresso | [chat §10] |
+| D-14 | Persistenza del dungeon | Si conserva la scoperta; si rigenera ciò che serve a una nuova spedizione | [chat §10] |
+| D-15 | Reset | **A tempo**: il dungeon resta com'è stato lasciato per un periodo, poi si resetta | [chat §12] |
+| D-16 | Avvio del timer | Quando **tutti** i giocatori sono usciti dal dungeon | [chat §14] |
+| D-17 | A gioco chiuso | Il dungeon resta **completamente congelato** | [chat §14] |
+| D-18 | Cause dell'evoluzione | Morti dei giocatori, vittorie dei nemici, tempo trascorso | [chat §14] |
+| D-19 | Livelli dell'evoluzione | Il singolo nemico, la sua specie (i tratti passano ai nuovi esemplari dopo il reset) e il dungeon (memoria che orienta le spedizioni future) | [chat §16] |
+| D-20 | Percorsi evolutivi | Ogni specie ha un albero di stadi prestabilito (es. Goblin → Veterano → Capo); le mutazioni si scelgono dalla storia del dungeon | [chat §18] |
+| D-21 | Nome | Il gioco si chiama **Sanzen** | [Q1] |
+| D-22 | Dopo la morte | Si conservano **livelli e abilità**; si rinasce **al campo base**; gli oggetti non recuperati restano **al nemico che ha ucciso, anche dopo il reset** | [Q2] |
+| D-23 | Tempo | **Calendario** a giorni con giorno/notte, **senza stagioni** nella MVP; timer di reset ed evoluzione si misurano in **tempo di gioco**, che scorre solo a partita aperta | [Q3] |
+| D-24 | Chi ospita | **Qualunque membro** del gruppo può ospitare la partita; si gioca con chi c'è, **anche da soli** | [Q4] |
+| D-25 | Proprietà | **Inventario, livelli e abilità individuali** per personaggio; base e strutture condivise | [Q4] |
+| D-26 | Piattaforma | PC Windows; tastiera e mouse e controller; cooperativa solo online | [Q5] |
+| D-27 | Job esclusivi | Ogni personaggio ha **un job**, e **solo chi ha quel job** usa le strutture di quel job | [Q6] |
+| D-28 | Costruzione del mondo | Regioni **disegnate a mano**; dungeon **ricomposti a ogni reset** da stanze disegnate a mano | [Q7] |
+| D-29 | Il voxel | Stile grafico **con interazioni mirate**: nodi di risorse da raccogliere, alcuni oggetti distruttibili, costruzione a lotti al campo base. Il mondo non è modificabile a blocchi | [Q8] |
+| D-30 | MVP | "Un giro completo" (§7) | [Q9] |
+| D-31 | Evoluzione visibile | **Ibrida**: gli stadi evolutivi cambiano l'aspetto; le mutazioni minori possono restare nascoste | [Q10] |
+| D-32 | Tono | **Cozy** negli hub (città, campo base), **cupo** nei dungeon | [Q10] |
+| D-33 | Grafica e audio della MVP | **Segnaposto** | [Q10] |
+| D-34 | Cambio di ospite (già PA-01) | A ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se chi entra ne ha una più recente, il gioco lo dice a entrambi prima di procedere | conferma dell'utente del 09/12/2026 |
+| D-35 | Classe (già PA-02) | La classe si sceglie alla creazione ed è fissa | conferma dell'utente del 09/12/2026 |
+| D-36 | Job nella MVP e gioco da soli (già PA-03) | 2 job: Fabbro e Alchimista; due personaggi possono avere lo stesso job; chi non ha un job compra in città la versione di base dei suoi prodotti; dopo la MVP un NPC assunto può lavorare nelle strutture dei job mancanti | conferma dell'utente del 09/12/2026 |
+| D-37 | Fuoco amico (già PA-04) | Non c'è | conferma dell'utente del 09/12/2026 |
+| D-38 | Fine della giornata (già PA-05) | La giornata si chiude quando dormono tutti i presenti; senza sonno il tempo continua; niente stamina nella MVP | conferma dell'utente del 09/12/2026 |
+| D-39 | Oggetti al nemico (già PA-06) | Passano al nemico uccisore quando tutti i giocatori sono usciti dal dungeon; se l'uccisore è già morto, restano sul corpo e si perdono al reset | conferma dell'utente del 09/12/2026 |
+| D-40 | Luoghi diversi (già PA-10) | Ogni giocatore viaggia per conto suo: i giocatori possono stare in luoghi diversi | conferma dell'utente del 09/12/2026 |
+| D-41 | Reputazione e monete (già PA-11) | La reputazione con un mercante è del gruppo; le monete sono del personaggio e si perdono alla morte come il resto | conferma dell'utente del 09/12/2026 |
+| D-42 | Uscire dal gioco in un dungeon (già PA-12) | Rientrando, il personaggio compare al campo base con ciò che aveva addosso | conferma dell'utente del 09/12/2026 |
+| D-43 | Motore (già PA-07) | **Godot 4, edizione .NET, con C#** | scelta dell'utente del 09/12/2026 |
+| D-44 | Rete (già PA-07) | **Collegamento diretto** fra i PC: l'ospite apre la porta col router in automatico (UPnP) e mostra un **codice d'invito** che gli amici usano per entrare. Ripiego documentato per chi non riesce a collegarsi così: una **rete privata virtuale** (Tailscale o ZeroTier), con l'indirizzo scritto a mano. **Costo 0 €**, nessun servizio a pagamento | scelta dell'utente del 09/12/2026 |
+| D-45 | Prova tecnica sulla rete | Prima di "Ospitare e unirsi a una partita" (T-009) si fa una **prova tecnica della rete** a tempo, al più una sessione (T-059) | scelta dell'utente del 09/12/2026 |
+| D-46 | Ruoli del team (già PA-08) | Restano **PM, analista, architetto, documentatore**. Si aggiungono ruoli specializzati: **Developer Godot (C#)** — gameplay e UI in Godot/C#, `Sanzen.Core` testato con `dotnet test`, anche strumenti e build; **Developer rete** — Godot MultiplayerAPI, UPnP, prove con più processi headless; **Game designer** — regole, dati di gioco in JSON, bilanciamento (PA-09 passa a lui); **Level designer** — regioni e stanze (`.livello`); **Voxel artist** — modelli e animazioni voxel (`.voxt`); **Code reviewer C#/Godot** e **Tester di gioco** (prove headless più liste di collaudo a occhio per l'utente), al posto dei generici tarati su Angular/FastAPI. **Vincolo**: questi ruoli non esistono ancora né nel plugin né nell'app BroTeam; i loro nomi tecnici li fisserà quella modifica | scelta dell'utente del 09/12/2026 |
+
+## 4. Glossario
+
+- **Partita**: il mondo condiviso del gruppo (città, campo base, regioni, dungeon, personaggi).
+- **Membro**: un giocatore che ha un personaggio nella partita.
+- **Ospite**: il membro che, in una sessione, tiene aperta la partita e accoglie gli altri.
+- **Sessione**: il tempo in cui la partita è aperta da un ospite.
+- **Addosso**: l'equipaggiamento indossato più l'inventario del personaggio.
+- **Spedizione**: il tempo fra il primo ingresso nel dungeon e l'uscita di tutti i giocatori.
+- **Reset**: la ricomposizione del dungeon allo scadere del timer.
+- **Memoria evolutiva**: ciò che il dungeon conserva dopo il reset (stadi, nemici portatori di oggetti, mutazioni).
+
+## 5. Requisiti funzionali
+
+### 5.1 Partita, sessione e cooperativa
+
+- RF-01 Il menu principale permette: nuova partita, continua una partita, ospita, unisciti, opzioni (lingua, controlli), esci.
+- RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, o con l'indirizzo dell'ospite scritto a mano quando usano la rete privata virtuale di ripiego (D-44).
+- RF-03 Si gioca con chi c'è: da 1 a 4. Un giocatore può unirsi o uscire durante la sessione; il suo personaggio entra al campo base ed esce dal gioco salvato.
+- RF-04 Ogni membro ritrova sempre **il proprio** personaggio; non può usare quello di un altro.
+- RF-05 Qualunque membro può ospitare la partita (D-34): a ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se un membro si unisce con una copia più recente di quella dell'ospite, il gioco lo dice a entrambi prima di procedere.
+- RF-06 La partita si salva da sola a ogni cambio di giorno e quando l'ospite esce; se l'ospite si disconnette, gli altri tornano al menu con un messaggio.
+- RF-07 La difficoltà dei nemici si adatta al numero di giocatori presenti, così che si possa giocare da soli **(valori da bilanciare)**.
+
+### 5.2 Personaggio
+
+- RF-10 Alla creazione il membro sceglie nome, razza, classe e job. Classe e job sono **fissi** (D-27, D-35).
+- RF-11 MVP: **1 razza**, **2 classi** (una da mischia, una a distanza) e **2 job**: Fabbro e Alchimista (D-36). Niente sottoclassi nella MVP.
+- RF-12 Il personaggio guadagna esperienza combattendo e sale di livello; il livello aumenta le statistiche. Livello e abilità **si conservano alla morte**.
+- RF-13 Inventario individuale con numero di posti limitato ed equipaggiamento (arma, armatura). Gli oggetti si possono passare a un compagno o lasciare a terra.
+
+### 5.3 Combattimento
+
+- RF-20 Attacco base e **abilità con tempo di ricarica**: ogni classe ha almeno 2 abilità nella MVP.
+- RF-21 Giocatori e nemici hanno punti vita; a zero, muoiono. Il fuoco amico non c'è (D-37).
+- RF-22 Le pozioni curano; si usano da un tasto rapido.
+
+### 5.4 Tempo
+
+- RF-30 Calendario a giorni numerati, con ora del giorno e ciclo giorno/notte. Niente stagioni nella MVP.
+- RF-31 Il tempo di gioco scorre solo a partita aperta; a partita chiusa tutto è fermo.
+- RF-32 La giornata si chiude quando tutti i giocatori presenti dormono al campo base: il gioco passa al mattino dopo e salva; senza sonno il tempo continua. Niente stamina nella MVP (D-38).
+- RF-33 La durata di un giorno di gioco in minuti reali e i timer sono **parametri regolabili**.
+
+### 5.5 Città
+
+- RF-40 La città è un luogo fisso, gestito dal gioco; i giocatori non vi costruiscono.
+- RF-41 MVP: 2 mercanti, un **fabbro** e un **erborista**, che comprano le risorse e i prodotti dei giocatori e vendono equipaggiamento e pozioni **di base**.
+- RF-42 Vendere a un mercante dà **monete** e **reputazione con quel mercante**; la reputazione sale a soglie, e a ogni soglia il mercante paga di più o vende oggetti nuovi **(soglie e premi da bilanciare)**.
+- RF-43 I prodotti dei job dei giocatori sono migliori di quelli in vendita in città: la città è il ripiego di chi non ha quel job (D-36).
+
+### 5.6 Campo base
+
+- RF-50 Il campo base è condiviso; ha dei **lotti** su cui costruire le strutture.
+- RF-51 Una struttura si costruisce con monete e materiali; qualunque membro può pagarla, la struttura è di tutti.
+- RF-52 MVP: **Fucina** (job Fabbro: armi e armature dai minerali) e **Laboratorio** (job Alchimista: pozioni dalle erbe). Solo chi ha il job della struttura può usarla; gli altri vedono il messaggio "Serve il job …".
+- RF-53 Un **baule condiviso** al campo base conserva gli oggetti al sicuro: è l'unico modo di non perderli in spedizione.
+- RF-54 Il letto: ci si dorme per chiudere la giornata (RF-32); vi si rinasce dopo la morte.
+
+### 5.7 Regione e portale
+
+- RF-60 Dal campo base un **portale** porta nella regione; dalla regione si torna al campo base dal portale. Fra campo base e città si viaggia da un punto di passaggio.
+- RF-61 MVP: **1 regione** fantasy, disegnata a mano e persistente, con nodi di risorse, un accampamento di goblin e l'ingresso del dungeon nascosto.
+- RF-62 I nodi di risorse (minerali, erbe) si raccolgono e ricrescono dopo un numero di giorni **(da bilanciare)**. Alcuni oggetti del paesaggio sono distruttibili.
+- RF-63 L'ingresso del dungeon va **scoperto** avvicinandosi: da lì in poi è segnato sulla mappa della regione, per sempre.
+
+### 5.8 Dungeon
+
+- RF-70 Il dungeon è composto da stanze disegnate a mano, scelte e collegate a ogni reset; termina con la stanza del boss.
+- RF-71 Si esce dal dungeon dall'ingresso o, dopo il boss, da un'uscita che si apre; ciò che si ha addosso all'uscita è salvo.
+- RF-72 Quando l'ultimo giocatore esce, parte il **timer di reset** (in tempo di gioco). Durante il timer il dungeon resta com'è stato lasciato: rientrando si ritrovano i nemici uccisi assenti e i corpi dove erano.
+- RF-73 Allo scadere: nuova composizione delle stanze, nemici ordinari, loot e boss rigenerati; la **memoria evolutiva** resta (§5.10).
+- RF-74 Un giocatore morto non può rientrare nel dungeon fino al reset: all'ingresso compare il messaggio con il tempo che manca.
+
+### 5.9 Morte e recupero
+
+- RF-80 Alla morte il personaggio lascia un **corpo** con tutto ciò che aveva addosso e rinasce al letto del campo base, con livello e abilità.
+- RF-81 I compagni ancora vivi possono prendere gli oggetti dal corpo e portarli fuori.
+- RF-82 Quando tutti i giocatori escono dal dungeon (o muoiono), gli oggetti rimasti sul corpo passano al **nemico che ha ucciso** quel giocatore (D-39).
+- RF-83 Il nemico che porta oggetti di un giocatore **resta nel dungeon anche dopo il reset**, riconoscibile, finché qualcuno non lo uccide; ucciso, lascia cadere quegli oggetti.
+- RF-84 Se il nemico uccisore è stato ucciso prima di ricevere gli oggetti, questi restano sul corpo fino al reset, poi si perdono (D-39).
+
+### 5.10 Evoluzione dei nemici
+
+- RF-90 MVP: **1 specie**, il Goblin, con **2 stadi**: Goblin e Goblin Veterano. Lo stadio si vede dall'aspetto.
+- RF-91 Un goblin che uccide un giocatore guadagna esperienza evolutiva; oltre una soglia diventa Veterano (statistiche più alte, un'abilità in più).
+- RF-92 Il dungeon conserva una **memoria della specie**: dopo il reset, il numero di Veterani generati cresce con i Veterani della spedizione precedente **(regola da bilanciare)**, entro un tetto.
+- RF-93 Dopo la MVP: mutazioni scelte dalla storia del dungeon (visibili o nascoste), terzo stadio (Capo), evoluzione per vittorie e per tempo trascorso, evoluzione del boss.
+
+## 6. Requisiti trasversali
+
+- RNF-01 Tutti i testi a schermo esistono in italiano e in inglese; la lingua si cambia dalle opzioni.
+- RNF-02 Tutto il gioco si comanda sia da tastiera e mouse sia da controller.
+- RNF-03 La grafica della MVP è segnaposto voxel; i modelli si possono sostituire senza cambiare il gioco.
+- RNF-04 Tono: cozy negli hub, cupo nei dungeon (luce, colori, musica quando ci sarà).
+- RNF-05 I numeri del bilanciamento (vite, danni, prezzi, timer, soglie) stanno in parametri modificabili senza toccare il codice.
+
+## 7. MVP — "un giro completo"
+
+**Cosa potrà fare l'utente con la sola MVP**: da 1 a 4 amici, online, creano i personaggi, partono
+dal campo base, attraversano il portale, esplorano la regione raccogliendo risorse e scovano il
+dungeon; lo affrontano, rischiano di perdere tutto e recuperano i compagni caduti; tornano, lavorano
+le risorse alla fucina e al laboratorio, vendono in città e costruiscono. Al ritorno nel dungeon
+ritrovano i goblin evoluti e quelli che portano il loro equipaggiamento.
+
+Dentro la MVP: partita condivisa e cooperativa online 1-4; creazione del personaggio (1 razza,
+2 classi, 2 job); combattimento con cooldown; calendario e giorno/notte; città con 2 mercanti,
+monete e reputazione; campo base con fucina, laboratorio, baule e letto; 1 regione con portale,
+risorse e scoperta del dungeon; 1 dungeon a stanze ricomposte con boss; timer di reset; morte,
+corpo, recupero, blocco del morto, oggetti al nemico; goblin a 2 stadi con memoria della specie;
+italiano e inglese; tastiera e controller; grafica segnaposto.
+
+## 8. Dopo la MVP
+
+Sottoclassi, altre razze, classi e job; NPC assoldabili (lavoratori e mercenari) — anche come
+risposta per chi gioca da solo con i job esclusivi; automazione della base; gilda e spedizioni
+automatiche; relazioni profonde con gli NPC (dialoghi, regali, routine); agricoltura e allevamento;
+stagioni; altri biomi e dungeon; mutazioni ed evoluzione per vittorie e tempo; evoluzione del boss;
+audio; grafica definitiva; pubblicazione.
+
+## 9. Punti aperti
+
+PA-01 … PA-06 e PA-10 … PA-12 sono state confermate dall'utente il 09/12/2026: ora sono le decisioni D-34 … D-42 (§3).
+PA-07 (motore di gioco e architettura di rete) è chiuso dalla scelta dell'utente del 09/12/2026: decisioni D-43 … D-45 (§3); motore, modello di rete e prova tecnica sono descritti in `docs/ARCHITETTURA.md` (§3, §6, §6.7).
+PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 09/12/2026: decisione D-46 (§3); la corrispondenza fra aree del backlog e ruoli è in testa a `docs/BACKLOG.md`.
+
+| # | Punto | Proposta dell'analista |
+|---|-------|------------------------|
+| PA-09 | Valori di bilanciamento | Durata del giorno, timer di reset (proposta ChatGPT: 15/30/60/120 minuti per tipo di dungeon), soglie di reputazione e di evoluzione: li fissa il **Game designer** (D-46) |
