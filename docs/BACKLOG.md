@@ -1,11 +1,14 @@
 # Backlog — Sanzen
 
-> **Versione 1.3** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.5 (i rimandi D-nn,
+> **Versione 1.4** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.5 (i rimandi D-nn,
 > RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
 > decisioni dell'utente (D-34 … D-42, conferma del 09/12/2026). Dalla 1.2 motore e rete sono decisi
 > (D-43 … D-45, scelta dell'utente del 09/12/2026, già PA-07; dettaglio in `docs/ARCHITETTURA.md`):
 > nuovo T-059 (prova tecnica della rete), da cui dipende T-009. Dalla 1.3 i ruoli del team sono
 > decisi (D-46, scelta dell'utente del 09/12/2026, già PA-08): tabella «Area → ruolo» qui sotto.
+> Dalla 1.4 (scelta dell'utente del 09/12/2026, su segnalazione del PM) c'è T-060, l'importatore dei
+> modelli voxel `.voxt` di `docs/ARCHITETTURA.md` §7.4, che nessuna card copriva: ne dipendono i
+> segnaposto (T-005, T-006) e i luoghi che mostrano i pezzi voxel (T-024, T-030, T-033, T-038).
 >
 > **Aree** (il gioco non ha Frontend/Backend): **Strumenti** (progetto, build, dati e parametri),
 > **Gameplay** (regole e sistemi di gioco), **Mondo** (luoghi disegnati: città, campo base, regione,
@@ -42,8 +45,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-002 | Parametri di bilanciamento modificabili | Strumenti | Sì | Alta | T-001 |
 | T-003 | Testi in italiano e inglese | UI | Sì | Alta | T-001 |
 | T-004 | Camera isometrica e movimento | Gameplay | Sì | Alta | T-001 |
-| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | — |
-| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | — |
+| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060 |
+| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | T-060 |
 | T-007 | Menu principale e opzioni | UI | Sì | Alta | T-003 |
 | T-008 | Salvataggio e caricamento della partita | Strumenti | Sì | Alta | T-001 |
 | T-009 | Ospitare e unirsi a una partita | Rete | Sì | Alta | T-004, T-007, T-008, T-059 |
@@ -61,21 +64,21 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-021 | Il Goblin: comportamento e bottino | Gameplay | Sì | Alta | T-018, T-005 |
 | T-022 | Difficoltà secondo il numero di giocatori | Gameplay | Sì | Media | T-021, T-010 |
 | T-023 | Calendario, giorno/notte e sonno | Gameplay | Sì | Alta | T-008, T-024 |
-| T-024 | Il campo base | Mondo | Sì | Alta | T-006, T-004 |
+| T-024 | Il campo base | Mondo | Sì | Alta | T-006, T-004, T-060 |
 | T-025 | Il baule condiviso | Gameplay | Sì | Alta | T-024, T-015 |
 | T-026 | Costruire le strutture sui lotti | Gameplay | Sì | Alta | T-024, T-031 |
 | T-027 | La Fucina (job Fabbro) | Gameplay | Sì | Alta | T-026 |
 | T-028 | Il Laboratorio (job Alchimista) | Gameplay | Sì | Alta | T-026 |
 | T-029 | Schermata di lavorazione | UI | Sì | Alta | T-027, T-028 |
-| T-030 | La città e i due mercanti | Mondo | Sì | Alta | T-006, T-004 |
+| T-030 | La città e i due mercanti | Mondo | Sì | Alta | T-006, T-004, T-060 |
 | T-031 | Compravendita, monete e reputazione | Gameplay | Sì | Alta | T-030, T-015 |
 | T-032 | Schermata del negozio | UI | Sì | Alta | T-031 |
-| T-033 | La regione: disegno della mappa | Mondo | Sì | Alta | T-006 |
+| T-033 | La regione: disegno della mappa | Mondo | Sì | Alta | T-006, T-060 |
 | T-034 | Raccolta delle risorse e oggetti distruttibili | Gameplay | Sì | Alta | T-033, T-015, T-023 |
 | T-035 | Viaggiare fra campo base, città e regione | Gameplay | Sì | Alta | T-024, T-030, T-033, T-010 |
 | T-036 | Scoperta del dungeon e persistenza della regione | Gameplay | Sì | Alta | T-035, T-021 |
 | T-037 | Mappa della regione | UI | Sì | Media | T-036 |
-| T-038 | Le stanze del dungeon | Mondo | Sì | Alta | T-006 |
+| T-038 | Le stanze del dungeon | Mondo | Sì | Alta | T-006, T-060 |
 | T-039 | Composizione del dungeon dalle stanze | Gameplay | Sì | Alta | T-038, T-036 |
 | T-040 | Il boss e l'uscita del dungeon | Gameplay | Sì | Alta | T-039, T-021 |
 | T-041 | Stato del dungeon, timer e reset | Gameplay | Sì | Alta | T-039, T-023 |
@@ -97,8 +100,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-057 | Gilda e spedizioni automatiche | Gameplay | No | Bassa | T-051, T-041 |
 | T-058 | Stagioni | Gameplay | No | Bassa | T-023 |
 | T-059 | Prova tecnica della rete | Strumenti/Rete | Sì | Alta | T-001 |
+| T-060 | Importatore dei modelli voxel (.voxt → mesh) | Strumenti | Sì | Alta | T-001 |
 
-**MVP**: T-001 … T-047 e T-059 (48 task).
+**MVP**: T-001 … T-047, T-059 e T-060 (49 task).
 
 ---
 
@@ -147,7 +151,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il Goblin Veterano si distingue dal Goblin per l'aspetto, non solo per la dimensione (D-31).
   - Ogni modello ha almeno le pose o animazioni: fermo, cammina, attacca, muore.
   - Un elenco nel repository dice, per ogni modello, il nome del file e a che cosa serve.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ### T-006 Segnaposto degli ambienti
 - **Descrizione**: i pezzi voxel con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
@@ -156,7 +160,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Esistono almeno 3 oggetti distruttibili (es. cassa, barile, vaso), ciascuno con un aspetto "rotto".
   - I pezzi del dungeon hanno una tavolozza più scura di quelli degli hub.
   - Un elenco nel repository dice, per ogni pezzo, il nome del file e a che cosa serve.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ### T-007 Menu principale e opzioni
 - **Descrizione**: il menu con cui comincia il gioco (RF-01).
@@ -174,6 +178,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Salvando, chiudendo il gioco e ricaricando, la posizione dei personaggi, il contenuto degli inventari e il giorno di gioco sono gli stessi.
   - Un file di salvataggio danneggiato non blocca il gioco: compare il messaggio "Salvataggio non leggibile" e le altre partite restano caricabili.
   - Il salvataggio scrive prima su un file temporaneo e poi lo sostituisce, così una chiusura improvvisa lascia intatto il salvataggio precedente.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-060 Importatore dei modelli voxel (.voxt → mesh)
+- **Descrizione**: i modelli voxel del gioco sono file di testo `.voxt` (`docs/ARCHITETTURA.md` §7.4, A-10, A-11); l'importatore li trasforma in mesh dentro Godot. Senza di lui i segnaposto (T-005, T-006) non si vedono nel gioco. La lettura del formato e la costruzione della mesh stanno in `Sanzen.Core/Voxel` (libreria pura), il passaggio in Godot nel plugin `Tools/VoxtImporter`. La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - La sintassi esatta del formato `.voxt` versione 1 (intestazione `sanzen-voxt 1`, `nome`, `dimensioni`, `pivot`, `tavolozza`, `strato`, il simbolo `.` per il vuoto, i commenti se ammessi) è scritta in un documento del repository, con un esempio completo.
+  - Nel repository c'è un modello d'esempio `.voxt`; un test automatico di livello 1 (`dotnet test`) lo legge e verifica dimensioni, pivot, tavolozza e numero di voxel pieni attesi.
+  - Scala 1 voxel = 1/16 m: un test verifica che un modello di dimensioni 16 × 1 × 16 diventi una mesh larga 1 m, alta 1/16 m e profonda 1 m, col punto `pivot` nell'origine della mesh.
+  - Greedy meshing: un test verifica che un blocco pieno di 2 × 2 × 2 voxel dello stesso colore produca 6 facce rettangolari (12 triangoli) e nessuna faccia fra voxel adiacenti.
+  - I colori dei vertici sono quelli della tavolozza del file; la mesh usa un solo materiale.
+  - Un file malformato non blocca l'importazione degli altri: l'errore nomina il file, la riga e il motivo. Un test copre almeno: intestazione o versione sconosciuta, simbolo assente dalla tavolozza, riga di lunghezza diversa da `dimensioni`, numero di strati diverso da `dimensioni`.
+  - Con un file `.voxt` in `gioco/asset/voxel/`, lo script `strumenti/import` (Godot `--headless`, senza finestre) lo importa senza errori, e un test di livello 2 carica la mesh risultante in una scena e ne verifica il riquadro (AABB) atteso.
+  - Nessun file binario prodotto dall'importazione entra nel repository (`.scn`, `.res` vietati, §4 di ARCHITETTURA).
+  - Il README dice come scrivere un `.voxt`, dove metterlo e come importarlo.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
 
 ## Cooperativa online
@@ -341,7 +359,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il campo base ha: almeno 4 lotti vuoti, un letto, il posto del baule, il portale verso la regione, il passaggio verso la città.
   - Una nuova partita comincia al campo base, di giorno.
   - Ogni lotto mostra, avvicinandosi, l'indicazione "Lotto libero".
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004 · **Stato**: Da fare
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060 · **Stato**: Da fare
 
 ### T-025 Il baule condiviso
 - **Descrizione**: dove il gruppo mette al sicuro gli oggetti (RF-53).
@@ -395,7 +413,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La città ha la bottega del fabbro, quella dell'erborista e il passaggio verso il campo base.
   - Ogni mercante sta nella sua bottega; avvicinandosi compare l'invito a parlare.
   - Nella città non si può costruire né distruggere niente.
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004 · **Stato**: Da fare
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060 · **Stato**: Da fare
 
 ### T-031 Compravendita, monete e reputazione
 - **Descrizione**: vendere ai mercanti dà monete e reputazione con quel mercante (D-08, RF-42).
@@ -423,7 +441,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La regione ha: il portale di arrivo, almeno 10 nodi di minerale e 10 di erba, almeno 5 oggetti distruttibili, un accampamento di almeno 4 goblin, l'ingresso del dungeon in un punto non visibile dal portale.
   - Dal portale all'ingresso del dungeon serve almeno un minuto di cammino.
   - Ogni punto della regione è raggiungibile a piedi dal portale.
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006 · **Stato**: Da fare
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060 · **Stato**: Da fare
 
 ### T-034 Raccolta delle risorse e oggetti distruttibili
 - **Descrizione**: le interazioni voxel mirate (D-29, RF-62).
@@ -468,7 +486,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Esistono una stanza d'ingresso, una stanza del boss e almeno 8 stanze normali, ciascuna con le uscite segnate (nord, sud, est, ovest).
   - Ogni stanza normale ha i punti dove possono comparire nemici, bottino e oggetti distruttibili.
   - Le stanze usano i pezzi scuri del dungeon (T-006).
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006 · **Stato**: Da fare
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060 · **Stato**: Da fare
 
 ### T-039 Composizione del dungeon dalle stanze
 - **Descrizione**: a ogni reset il dungeon si ricompone dalle stanze (RF-70, RF-73).
