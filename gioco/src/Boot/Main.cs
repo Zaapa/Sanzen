@@ -123,7 +123,7 @@ public partial class Main : Node3D
         var local = campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId);
         _carried = local is null ? null : new CarriedItems(local, Simulation.Content);
         _carriedBy = local?.CharacterId;
-        OpenTestPlay(local is null ? null : new LocalPlay(Simulation, GameEvents, local.CharacterId, local.Location.LocationId, SaveCampaign));
+        OpenTestPlay(local is null ? null : new LocalPlay(Simulation, GameEvents, local.CharacterId, local.Location.LocationId, SaveCampaign, _carried));
         if (_carried is not null)
         {
             ShowInventory(_carried, local!.CharacterId);

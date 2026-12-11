@@ -1,0 +1,89 @@
+using System.Numerics;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Sim;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Rules.Combat;
+
+/// <summary>
+/// I contenuti di prova del combattimento (T-018), letti dal disco come nel gioco: una classe con attacco base
+/// e modificatori, un'arma, un'armatura, una pozione che cura 30, un'abilità che
+/// rinforza a tempo. Parametri di <see cref="TestParameters"/>: vita 100, danno 5, +12 vita e +3 danno per livello.
+/// </summary>
+internal static class CombatTestContent
+{
+    public static readonly AbilityId Strike = new("test_strike");
+    public static readonly AbilityId Rage = new("test_rage");
+    public static readonly ItemId Potion = new("test_potion");
+    public static readonly ItemId Ore = new("test_ore");
+    public static readonly ItemId Sword = new("test_sword");
+    public static readonly ItemId Armor = new("test_armor");
+
+    public const string Abilities = """
+        { "entries": [
+          { "id": "test_strike", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 1,
+            "effects": [ { "type": "damage" } ] },
+          { "id": "test_rage", "targeting": { "shape": "self" }, "cooldownSeconds": 5,
+            "effects": [ { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.5, "durationSeconds": 3 } ] }
+        ] }
+        """;
+
+    public const string Items = """
+        { "entries": [
+          { "id": "test_ore", "kind": "resource", "stackable": true },
+          { "id": "test_potion", "kind": "potion", "stackable": true, "heal": 30 },
+          { "id": "test_sword", "kind": "weapon", "damage": 6 },
+          { "id": "test_armor", "kind": "armor", "damageReduction": 2 }
+        ] }
+        """;
+
+    public const string Classes = """
+        { "entries": [
+          { "id": "test_warrior", "tags": ["melee"], "basicAttack": "test_strike",
+            "modifiers": [ { "stat": "damage", "kind": "add", "value": 2 }, { "stat": "max_health", "kind": "multiply", "value": 0.1 } ] },
+          { "id": "test_plain" }
+        ] }
+        """;
+
+    public static ContentDb Content { get; } = Load();
+
+    public static ClassDef Warrior => Content.Classes.Get(new ClassId("test_warrior"));
+
+    public static Simulation NewSimulation() => SimulationBuilder.CreateStandard(Content).Build();
+
+    /// <summary>Un personaggio di livello <paramref name="level"/> della classe di prova, con spada e armatura se richieste.</summary>
+    public static Combatant Player(Guid id, int level = 1, bool armed = false) =>
+        PlayerCombatants.Create(id, Warrior, level, armed ? new EquipmentBonus(6, 2) : EquipmentBonus.None, Content.Parameters);
+
+    /// <summary>Un nemico di prova: 30 di vita, 4 di danno, 1 di riduzione, 25 di esperienza.</summary>
+    public static Combatant Enemy(Guid id, int maxHealth = 30) =>
+        new(id, CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double>
+        {
+            [StatId.MaxHealth] = maxHealth,
+            [StatId.Damage] = 4,
+            [StatId.DamageReduction] = 1,
+        }))
+        {
+            ExperienceReward = 25,
+        };
+
+    public static Guid Id(int number) => new($"00000000-0000-0000-0000-{number:D12}");
+
+    public static Vector3 Here { get; } = new(1f, 0f, 2f);
+
+    private static ContentDb Load()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("abilita.json", Abilities)
+            .Write("oggetti.json", Items)
+            .Write("classi.json", Classes);
+        var result = ContentLoader.Load(data.Source);
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        return result.Value;
+    }
+}

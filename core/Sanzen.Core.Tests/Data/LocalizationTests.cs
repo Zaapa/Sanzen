@@ -76,7 +76,7 @@ public class LocalizationTests
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);
         data.Write("specie.json", """{ "entries": [ { "id": "goblin" } ] }""");
-        data.Write("abilita.json", """{ "entries": [ { "id": "war_cry" } ] }""");
+        data.Write("abilita.json", """{ "entries": [ { "id": "war_cry", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [ { "type": "heal", "amount": 1 } ] } ] }""");
         data.Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource" } ] }""");
         var db = ContentLoader.Load(data.Source).Value;
 

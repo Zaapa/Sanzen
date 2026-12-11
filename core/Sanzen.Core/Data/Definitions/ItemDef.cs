@@ -20,6 +20,9 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     /// <summary>Di un'armatura: quanto toglie a ogni colpo subito (≥ 0).</summary>
     public int DamageReduction { get; init; }
 
+    /// <summary>Di una pozione: quanta vita rimette (≥ 0); la usa la pozione di T-018.</summary>
+    public int Heal { get; init; }
+
     /// <summary>
     /// Di un'arma o di un'armatura: chi la può indossare, come <c>tags</c> delle classi (<c>melee</c>,
     /// <c>ranged</c>…). Basta che la classe ne abbia uno; vuoto vuol dire tutte le classi.
@@ -48,6 +51,15 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
         else if (DamageReduction > 0 && Kind != ItemKind.Armor)
         {
             scope.Report("damageReduction", ContentErrorCodes.InvalidValue, "solo un'armatura (kind armor) riduce il danno");
+        }
+
+        if (Heal < 0)
+        {
+            scope.Report("heal", ContentErrorCodes.OutOfRange, $"{Heal} ∉ [0, ∞)");
+        }
+        else if (Heal > 0 && Kind != ItemKind.Potion)
+        {
+            scope.Report("heal", ContentErrorCodes.InvalidValue, "solo una pozione (kind potion) cura");
         }
 
         if (Stackable && IsEquipment)

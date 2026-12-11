@@ -1,5 +1,7 @@
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Combat.Effects;
 
 namespace Sanzen.Core.Sim;
 
@@ -9,6 +11,8 @@ namespace Sanzen.Core.Sim;
 /// </summary>
 public sealed class Simulation
 {
+    private AbilityService? _abilities;
+
     internal Simulation(ContentDb content, EventBus events, GameState state, IReadOnlyList<ISimSystem> systems, StrategyTable strategies)
     {
         Content = content;
@@ -28,6 +32,15 @@ public sealed class Simulation
     public IReadOnlyList<ISimSystem> Systems { get; }
 
     public StrategyTable Strategies { get; }
+
+    /// <summary>
+    /// L'uso delle abilità (T-018), coi gestori degli effetti registrati fra le strategie e il bus di questa
+    /// simulazione. Con la rete sarà l'ospite a chiamarlo, per le richieste di tutti (ARCHITETTURA §6.1).
+    /// </summary>
+    public AbilityService Abilities => _abilities ??= new AbilityService(
+        Content.Abilities,
+        name => Strategies.TryGet<IEffectHandler>(name, out var handler) ? handler : null,
+        Events.Publish);
 
     /// <summary>Un passo: ogni sistema riceve <c>Tick</c>, nell'ordine dell'elenco.</summary>
     public void Tick(SimTick tick)

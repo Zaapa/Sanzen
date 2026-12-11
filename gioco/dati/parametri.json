@@ -6,7 +6,8 @@
     "resetGameMinutes": 720
   },
   "player": {
-    "maxHealth": 100
+    "maxHealth": 100,
+    "damage": 5
   },
   "progression": {
     "shareRadius": 15.0,

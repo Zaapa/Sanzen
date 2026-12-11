@@ -1,0 +1,49 @@
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.Stats;
+
+namespace Sanzen.Core.Sim;
+
+/// <summary>
+/// Il personaggio di un giocatore come combattente (T-018, E-2): le basi da <c>player</c> di
+/// <c>parametri.json</c> e i modificatori delle sue fonti, la classe, il livello (T-014) e l'equipaggiamento
+/// (T-015). Sta qui perché unisce aree di funzione diverse (personaggi e combattimento), e il punto di
+/// composizione è Sim (ARCHITETTURA §11.4). La razza, la sottoclasse e le mutazioni si aggiungono come fonti
+/// con le loro card.
+/// </summary>
+public static class PlayerCombatants
+{
+    /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe e la vita piena.</summary>
+    public static Combatant Create(Guid characterId, ClassDef characterClass, int level, EquipmentBonus equipment, GameParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(characterClass);
+        ArgumentNullException.ThrowIfNull(parameters);
+        var stats = new Rules.Stats.Stats(new Dictionary<StatId, double>
+        {
+            [StatId.MaxHealth] = parameters.Player.MaxHealth,
+            [StatId.Damage] = parameters.Player.Damage,
+        });
+        stats.SetSource(ModifierSources.Class, characterClass.Modifiers.Select(modifier => StatModifier.From(modifier, ModifierSources.Class)));
+        var combatant = new Combatant(characterId, CombatTeam.Players, stats, characterClass.BasicAttack is { } attack ? [attack] : []);
+        Refresh(combatant, level, equipment, parameters.Progression);
+        combatant.Health.Restore(combatant.Health.Max);
+        return combatant;
+    }
+
+    /// <summary>Il livello e l'equipaggiamento di adesso nelle fonti del personaggio (dopo una salita di livello o un cambio d'arma).</summary>
+    public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        ArgumentNullException.ThrowIfNull(equipment);
+        var bonus = Progression.Bonus(level, progression);
+        combatant.Stats.SetSource(ModifierSources.Level,
+        [
+            new StatModifier(StatId.MaxHealth, ModifierKind.Add, bonus.MaxHealth, ModifierSources.Level),
+            new StatModifier(StatId.Damage, ModifierKind.Add, bonus.Damage, ModifierSources.Level),
+        ]);
+        combatant.Stats.SetSource(ModifierSources.Equipment, equipment.ToModifiers());
+    }
+}

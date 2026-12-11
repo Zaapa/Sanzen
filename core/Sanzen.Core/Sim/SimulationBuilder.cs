@@ -1,5 +1,7 @@
+using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Combat.Effects;
 
 namespace Sanzen.Core.Sim;
 
@@ -29,6 +31,14 @@ public sealed class SimulationBuilder(ContentDb content)
 
         // T-014: l'esperienza di un nemico ucciso va ai personaggi vicini.
         builder.Subscribe<EnemyKilled>(kill => state.Progression.OnEnemyKilled(kill, content.Parameters.Progression, events.Publish));
+
+        // T-018: gli effetti delle abilità, ognuno col nome del suo tipo in abilita.json.
+        builder.AddStrategy<IEffectHandler>(DamageEffectDef.Name, new DamageEffectHandler());
+        builder.AddStrategy<IEffectHandler>(HealEffectDef.Name, new HealEffectHandler());
+        builder.AddStrategy<IEffectHandler>(ModifierEffectDef.Name, new ModifierEffectHandler());
+
+        // T-018: le ricariche e gli effetti a tempo di chi combatte.
+        builder.AddSystem(new CombatSystem(state.Combat));
         return builder;
     }
 

@@ -1,0 +1,58 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Effects;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Rules.Inventory;
+
+namespace Sanzen.Core.Rules.Combat;
+
+/// <summary>
+/// Il tasto rapido della pozione (T-018, RF-22): beve la prima pozione dell'inventario, cioè la prima pila di
+/// un oggetto <c>potion</c> con <c>heal</c> maggiore di 0, e ne consuma una. Cura con l'effetto <c>heal</c>
+/// (il suo gestore registrato), della quantità scritta nell'oggetto: un numero in un posto solo (E-3). Senza
+/// pozioni, o da morti, non succede niente e non si consuma niente.
+/// </summary>
+public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, AbilityService abilities)
+{
+    private readonly Registry<ItemId, ItemDef> _items = items ?? throw new ArgumentNullException(nameof(items));
+    private readonly ItemRules _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+    private readonly AbilityService _abilities = abilities ?? throw new ArgumentNullException(nameof(abilities));
+
+    /// <summary>Quante pozioni da bere ci sono in <paramref name="container"/>.</summary>
+    public int Count(IItemContainer container)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        return container.Slots.Where(IsDrinkable).Sum(pile => pile!.Quantity);
+    }
+
+    /// <summary><paramref name="drinker"/> beve una pozione da <paramref name="container"/>; l'esito dice quale.</summary>
+    public Result<ItemId> Drink(Combatant drinker, IItemContainer container)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        ArgumentNullException.ThrowIfNull(container);
+        var slot = container.Slots.ToList().FindIndex(IsDrinkable);
+        if (slot < 0)
+        {
+            return Result<ItemId>.Failure([new Error(CombatErrorCodes.NoPotion, "nessuna pozione nell'inventario")]);
+        }
+
+        if (drinker.Health.IsDead)
+        {
+            return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDead, "da morti non si beve")]);
+        }
+
+        var potion = _items.Get(container.Slots[slot]!.ItemId);
+        _abilities.ApplyEffect(drinker, drinker, new HealEffectDef(potion.Heal));
+        var removed = _rules.Remove(container, slot, 1);
+        if (!removed.IsSuccess)
+        {
+            throw new InvalidOperationException($"La pozione del posto {slot} non si toglie: {removed.Errors[0]}");
+        }
+
+        return Result<ItemId>.Success(potion.Id);
+    }
+
+    private bool IsDrinkable(ItemPile? pile) =>
+        pile is not null && _items.TryGet(pile.ItemId, out var item) && item.Kind == ItemKind.Potion && item.Heal > 0;
+}

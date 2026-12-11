@@ -1,6 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/PlayerController.cs" id="1_player"]
+[ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="2_hurtbox"]
+[ext_resource type="Script" path="res://src/Gameplay/AbilityCaster.cs" id="3_caster"]
+[ext_resource type="Script" path="res://src/Gameplay/PlayerCombat.cs" id="4_combat"]
+[ext_resource type="Script" path="res://src/Gameplay/HitFlash.cs" id="5_flash"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.4
@@ -19,6 +23,15 @@ size = Vector3(0.2, 0.2, 0.4)
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nose"]
 albedo_color = Color(0.95, 0.75, 0.2, 1)
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.5
+height = 1.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.15, 0.1, 0.65)
+
 [node name="Player" type="CharacterBody3D"]
 motion_mode = 1
 script = ExtResource("1_player")
@@ -36,3 +49,23 @@ surface_material_override/0 = SubResource("StandardMaterial3D_body")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.45)
 mesh = SubResource("BoxMesh_nose")
 surface_material_override/0 = SubResource("StandardMaterial3D_nose")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+monitoring = false
+script = ExtResource("2_hurtbox")
+
+[node name="Collision" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="AbilityCaster" type="Node3D" parent="."]
+script = ExtResource("3_caster")
+
+[node name="PlayerCombat" type="Node" parent="."]
+script = ExtResource("4_combat")
+
+[node name="HitFlash" type="Node" parent="."]
+script = ExtResource("5_flash")
+MeshPath = NodePath("../Body")
+FlashMaterial = SubResource("StandardMaterial3D_flash")
+Seconds = 0.2

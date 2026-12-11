@@ -6,8 +6,9 @@ namespace Sanzen.Core.Data.Definitions;
 
 /// <summary>
 /// Definizione di una classe, da <c>gioco/dati/classi.json</c> (ARCHITETTURA §8.1). Porta i <c>tags</c>
-/// (<c>melee</c>, <c>ranged</c>…) con cui le armi e le armature dicono chi le indossa (T-015, §11.6); gli
-/// altri campi li aggiungono le card che li usano (T-019 e T-020), con la loro validazione.
+/// (<c>melee</c>, <c>ranged</c>…) con cui le armi e le armature dicono chi le indossa (T-015, §11.6),
+/// l'attacco base e i modificatori della classe, una delle fonti delle statistiche (T-018, E-2); le
+/// abilità col livello di sblocco le aggiungono le card delle classi (T-019 e T-020), con la loro validazione.
 /// </summary>
 public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
 {
@@ -16,6 +17,12 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
 
     /// <summary>I tag della classe, confrontati con <see cref="ItemDef.ClassTags"/>; vuoto se non ne ha.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>L'abilità dell'attacco base (clic sinistro, T-018); senza, la classe non ha attacco base.</summary>
+    public AbilityId? BasicAttack { get; init; }
+
+    /// <summary>I modificatori della classe sulle statistiche del personaggio; vuoto se non ne ha.</summary>
+    public IReadOnlyList<StatModifierDef> Modifiers { get; init; } = [];
 
     public static bool IsValidTag(string? tag) => ContentIdFormat.IsValid(tag);
 
@@ -28,6 +35,16 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             {
                 scope.Report($"tags[{index}]", ContentErrorCodes.InvalidValue, $"'{Tags[index]}' non è un tag ({TagPattern})");
             }
+        }
+
+        if (BasicAttack is { } basicAttack)
+        {
+            scope.RequireReference(basicAttack, "basicAttack");
+        }
+
+        for (var index = 0; index < Modifiers.Count; index++)
+        {
+            Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
     }
 }
