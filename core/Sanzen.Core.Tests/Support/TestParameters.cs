@@ -10,11 +10,17 @@ public static class TestParameters
 
     public static string Valid => With();
 
-    public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100) => $$"""
+    /// <summary>La sezione <c>progression</c> dei test (T-014): raggio 10, 30 per nemico, soglie 100, 250, 450.</summary>
+    public const string Progression = """
+        "progression": { "shareRadius": 10.0, "experiencePerKill": 30, "levelThresholds": [100, 250, 450], "maxHealthPerLevel": 12, "damagePerLevel": 3 }
+        """;
+
+    public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression) => $$"""
         {
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}} },
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}} },
-          "player": { "maxHealth": {{maxHealth}} }
+          "player": { "maxHealth": {{maxHealth}} },
+          {{progression}}
         }
 
         """;

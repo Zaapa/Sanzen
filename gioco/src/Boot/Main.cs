@@ -1,13 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Core;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.UI;
+using Sanzen.World;
 using CoreError = Sanzen.Core.Common.Error;
 using GameVersion = Sanzen.Core.Common.GameVersion;
 
@@ -25,6 +30,9 @@ namespace Sanzen.Boot;
 /// porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client quando
 /// l'ospite lo accoglie, per ora senza personaggio: T-011); la sincronizzazione della partita è di T-010.
 /// La versione del gioco, per il salvataggio e per l'ingresso, è una sola: <see cref="GameVersion.Current"/>.
+/// Entrando in una partita (T-014) il livello e l'esperienza dei suoi personaggi passano dal salvataggio
+/// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
+/// <see cref="SaveCampaign"/> li riscrive nel salvataggio.
 /// Registra nel log che la scena e la libreria Sanzen.Core sono caricate (la riga la cercano le prove
 /// headless di strumenti/).
 /// </summary>
@@ -44,6 +52,12 @@ public partial class Main : Node3D
     /// <summary>La simulazione composta all'avvio; <c>null</c> se i dati hanno errori.</summary>
     public Simulation? Simulation { get; private set; }
 
+    /// <summary>I fatti della simulazione per la UI (T-014: l'avviso «Livello N»).</summary>
+    public GameEvents GameEvents { get; } = new();
+
+    /// <summary>La partita in cui si sta giocando, com'era all'ultimo salvataggio; <c>null</c> nel menu o da client.</summary>
+    public Campaign? Campaign { get; private set; }
+
     /// <summary>Il menu principale, finché è a schermo.</summary>
     public MainMenu? Menu { get; private set; }
 
@@ -58,7 +72,7 @@ public partial class Main : Node3D
         var coreName = typeof(AssemblyMarker).Assembly.GetName();
         GD.Print($"[Sanzen] scena principale avviata ({coreName.Name} {coreName.Version})");
 
-        var composed = GameComposition.Compose(ContentSource ?? new GodotContentSource(DataDirectory));
+        var composed = GameComposition.Compose(ContentSource ?? new GodotContentSource(DataDirectory), GameEvents);
         if (!composed.IsSuccess)
         {
             ShowContentErrors(composed.Errors);
@@ -73,7 +87,70 @@ public partial class Main : Node3D
     }
 
     /// <summary>Lascia il menu e apre la scena di prova (segnaposto di «Nuova partita» e «Continua»).</summary>
-    public void StartTestPlay()
+    public void StartTestPlay() => OpenTestPlay(null);
+
+    /// <summary>
+    /// Entra nella partita <paramref name="campaign"/>: il livello e l'esperienza di ogni suo personaggio
+    /// passano allo stato della simulazione, poi la scena di prova, col personaggio
+    /// <paramref name="characterId"/> se è di questo PC (senza, la scena non ha personaggio).
+    /// </summary>
+    public void EnterCampaign(Campaign campaign, Guid? characterId)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+        if (Simulation is null || World.GetChildCount() > 0)
+        {
+            return;
+        }
+
+        Campaign = campaign;
+        var progression = Simulation.State.Progression;
+        foreach (var character in campaign.Characters)
+        {
+            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+        }
+
+        var local = campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId);
+        OpenTestPlay(local is null ? null : new LocalPlay(Simulation, GameEvents, local.CharacterId, local.Location.LocationId, SaveCampaign));
+    }
+
+    /// <summary>
+    /// Salva la partita in cui si sta giocando, col livello e l'esperienza che i suoi personaggi hanno ora
+    /// nello stato della simulazione (T-014). Gli altri campi restano quelli dell'ultimo salvataggio.
+    /// </summary>
+    public Result<Campaign> SaveCampaign()
+    {
+        if (Simulation is null || Campaign is null)
+        {
+            throw new InvalidOperationException("Nessuna partita in corso da salvare.");
+        }
+
+        var progression = Simulation.State.Progression;
+        var current = Campaign with
+        {
+            Characters = Campaign.Characters
+                .Select(character => progression.Characters.Contains(character.CharacterId)
+                    ? character with
+                    {
+                        Level = progression.ProgressOf(character.CharacterId).Level,
+                        Experience = progression.ProgressOf(character.CharacterId).Experience,
+                    }
+                    : character)
+                .ToList(),
+        };
+        var saved = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content).Save(current, DateTimeOffset.Now);
+        if (saved.IsSuccess)
+        {
+            Campaign = saved.Value;
+        }
+        else
+        {
+            GD.PrintErr($"[Sanzen] partita non salvata: {string.Join("; ", saved.Errors)}");
+        }
+
+        return saved;
+    }
+
+    private void OpenTestPlay(LocalPlay? play)
     {
         // Due pressioni nello stesso fotogramma (mouse e controller insieme) aprono una scena sola.
         if (World.GetChildCount() > 0)
@@ -88,7 +165,13 @@ public partial class Main : Node3D
             Menu = null;
         }
 
-        World.AddChild(GD.Load<PackedScene>(TestPlayScene).Instantiate());
+        var testPlay = GD.Load<PackedScene>(TestPlayScene).Instantiate<TestPlay>();
+        World.AddChild(testPlay);
+        if (play is not null)
+        {
+            testPlay.Bind(play);
+        }
+
         GD.Print("[Sanzen] scena di prova del movimento aperta dal menu");
     }
 
@@ -160,13 +243,26 @@ public partial class Main : Node3D
         var campaign = created.Value;
         var saved = campaign.Characters[^1];
         GD.Print($"[Sanzen] partita {campaign.CampaignId:D} creata col personaggio {saved.CharacterId:D} (razza {saved.Race}, classe {saved.CharacterClass}, job {saved.Job})");
-        StartTestPlay();
+        EnterCampaign(campaign, saved.CharacterId);
     }
 
     private void OnCampaignChosen(Guid campaignId)
     {
         GD.Print($"[Sanzen] Continua: partita {campaignId:D} (scena di prova)");
-        StartTestPlay();
+        var loaded = Simulation is null
+            ? Result<Campaign>.Failure([new CoreError(SaveErrorCodes.SaveUnreadable, "dati di gioco non caricati")])
+            : new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content).Load(campaignId);
+        if (!loaded.IsSuccess)
+        {
+            // L'elenco di «Continua» mostra solo partite leggibili: se nel frattempo il file si è rotto,
+            // si entra nella scena di prova senza personaggio, come prima di T-014.
+            GD.PrintErr($"[Sanzen] Continua: partita {campaignId:D} non caricata: {string.Join("; ", loaded.Errors)}");
+            StartTestPlay();
+            return;
+        }
+
+        var mine = loaded.Value.Characters.FirstOrDefault(character => character.MemberId == Session.MemberId);
+        EnterCampaign(loaded.Value, mine?.CharacterId);
     }
 
     private void ShowContentErrors(IReadOnlyList<CoreError> errors)

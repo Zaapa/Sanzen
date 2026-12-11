@@ -20,10 +20,23 @@ public sealed class SimulationBuilder(ContentDb content)
     /// aggiungono i sistemi, le strategie e le sottoscrizioni delle regole, con le card che li portano.
     /// Godot vi aggiunge le sue in <c>Boot/GameComposition</c>.
     /// </summary>
-    public static SimulationBuilder CreateStandard(ContentDb content) => new(content);
+    public static SimulationBuilder CreateStandard(ContentDb content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var builder = new SimulationBuilder(content);
+        var state = builder.State;
+        var events = builder.Events;
+
+        // T-014: l'esperienza di un nemico ucciso va ai personaggi vicini.
+        builder.Subscribe<EnemyKilled>(kill => state.Progression.OnEnemyKilled(kill, content.Parameters.Progression, events.Publish));
+        return builder;
+    }
 
     /// <summary>Il bus della simulazione che si sta componendo: i sistemi lo ricevono per pubblicare.</summary>
     public EventBus Events { get; } = new();
+
+    /// <summary>Lo stato della partita della simulazione che si sta componendo: i gestori vi scrivono.</summary>
+    public GameState State { get; } = new();
 
     /// <summary>Un sistema in coda all'elenco: riceve <c>Tick</c> dopo quelli aggiunti prima.</summary>
     public SimulationBuilder AddSystem(ISimSystem system)
@@ -57,7 +70,7 @@ public sealed class SimulationBuilder(ContentDb content)
     {
         EnsureOpen();
         _built = true;
-        return new Simulation(content, Events, _systems.ToList(), _strategies);
+        return new Simulation(content, Events, State, _systems.ToList(), _strategies);
     }
 
     private void EnsureOpen()

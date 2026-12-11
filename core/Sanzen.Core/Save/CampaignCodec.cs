@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Save.Migrations;
@@ -19,8 +20,9 @@ public static class CampaignCodec
 
     /// <summary>
     /// La partita dal testo: <see cref="SaveErrorCodes.SaveNewerVersion"/> se viene da un gioco più
-    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata o cita un ID che i
-    /// registri non hanno (un errore per ID, che lo nomina col suo campo).
+    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se un personaggio ha un livello
+    /// sotto 1 o un'esperienza negativa, o se cita un ID che i registri non hanno (un errore per ID, che lo
+    /// nomina col suo campo).
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -47,6 +49,18 @@ public static class CampaignCodec
         {
             var character = characters[index];
             var field = $"characters[{index}]";
+
+            // T-014: un livello sotto 1 o un'esperienza negativa non li scrive il gioco: il file è danneggiato.
+            if (character.Level < 1)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.level: {character.Level.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)"));
+            }
+
+            if (character.Experience < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.experience: {character.Experience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);

@@ -7,4 +7,4 @@ namespace Sanzen.Core.Data.Parameters;
 /// del repository sono segnaposto finché non li fissa il Game designer (PA-09); il documento è
 /// <c>gioco/dati/PARAMETRI.md</c>.
 /// </summary>
-public sealed record GameParameters(TimeParameters Time, DungeonParameters Dungeon, PlayerParameters Player);
+public sealed record GameParameters(TimeParameters Time, DungeonParameters Dungeon, PlayerParameters Player, ProgressionParameters Progression);

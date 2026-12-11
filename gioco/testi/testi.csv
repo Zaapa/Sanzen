@@ -133,3 +133,4 @@ error.character_name_empty,Scegli un nome per il personaggio,Choose a name for t
 error.character_name_too_long,Il nome del personaggio è troppo lungo,The character's name is too long
 error.character_choice_unknown,"Razza, classe o job non disponibili","Race, class or job not available"
 error.character_already_created,Hai già un personaggio in questa partita,You already have a character in this game
+hud.level_up,Livello {level},Level {level}
