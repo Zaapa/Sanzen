@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.6** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.7** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -9,6 +9,8 @@
 > Dalla 0.6, le decisioni dell'utente del 09/12/2026 sull'estendibilità (D-47 … D-52: approvate le
 > decisioni A-16 … A-24 di `docs/ARCHITETTURA.md` §11; niente mod; rifiuto all'ingresso di chi ha dati
 > di gioco diversi): RF-08, RNF-06 … RNF-08.
+> Dalla 0.7 (12/12/2026, card SNZ-65): la decisione della persona del 12/12/2026 sulla proposta del
+> relay (`docs/proposte/RELAY.md` §10) aggiorna D-44 e RF-02.
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -87,7 +89,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-41 | Reputazione e monete (già PA-11) | La reputazione con un mercante è del gruppo; le monete sono del personaggio e si perdono alla morte come il resto | conferma dell'utente del 09/12/2026 |
 | D-42 | Uscire dal gioco in un dungeon (già PA-12) | Rientrando, il personaggio compare al campo base con ciò che aveva addosso | conferma dell'utente del 09/12/2026 |
 | D-43 | Motore (già PA-07) | **Godot 4, edizione .NET, con C#** | scelta dell'utente del 09/12/2026 |
-| D-44 | Rete (già PA-07) | **Collegamento diretto** fra i PC: l'ospite apre la porta col router in automatico (UPnP) e mostra un **codice d'invito** che gli amici usano per entrare. Ripiego documentato per chi non riesce a collegarsi così: una **rete privata virtuale** (Tailscale o ZeroTier), con l'indirizzo scritto a mano. **Costo 0 €**, nessun servizio a pagamento | scelta dell'utente del 09/12/2026 |
+| D-44 | Rete (già PA-07; aggiornata il 12/12/2026) | **Fra case diverse** il collegamento passa per un **relay** sul server di BroTeam, che inoltra i dati della partita senza leggerli: nessuna porta da aprire sul router, nessun programma né account per gli amici. Chi ospita apre la partita con la **chiave del gruppo** (inserita una volta nelle opzioni) e mostra un **codice d'invito** che gli amici usano per entrare. **In rete locale** si gioca diretto; dove il router apre la porta in automatico (UPnP) il diretto resta possibile; l'indirizzo dell'ospite scritto a mano resta accettato. Il relay è **sempre acceso**, coi suoi limiti e un interruttore per spegnerlo; lo mette e lo aggiorna il devops, **con un permesso della persona per ogni rilascio**. Tailscale e ZeroTier **non** sono più il ripiego consigliato; niente inoltro manuale della porta nel frattempo; il punch-through non si fa ora. **Costo 0 € in più** (il server c'è già). Dettaglio in `docs/proposte/RELAY.md` e `docs/ARCHITETTURA.md` (A-27) | scelta dell'utente del 09/12/2026; aggiornata dalla decisione della persona del 12/12/2026 sulla proposta del relay: «Sì, approvo», «Il devops, con permesso», «No, aspetto il relay»; punch-through: non ora |
 | D-45 | Prova tecnica sulla rete | Prima di "Ospitare e unirsi a una partita" (T-009) si fa una **prova tecnica della rete** a tempo, al più una sessione (T-059) | scelta dell'utente del 09/12/2026 |
 | D-46 | Ruoli del team (già PA-08) | Restano **PM, analista, architetto, documentatore**. Si aggiungono ruoli specializzati: **Developer Godot (C#)** — gameplay e UI in Godot/C#, `Sanzen.Core` testato con `dotnet test`, anche strumenti e build; **Developer rete** — Godot MultiplayerAPI, UPnP, prove con più processi headless; **Game designer** — regole, dati di gioco in JSON, bilanciamento (PA-09 passa a lui); **Level designer** — regioni e stanze (`.livello`); **Voxel artist** — modelli e animazioni voxel (`.voxt`); **Code reviewer C#/Godot** e **Tester di gioco** (prove headless più liste di collaudo a occhio per l'utente), al posto dei generici tarati su Angular/FastAPI. **Vincolo**: questi ruoli non esistono ancora né nel plugin né nell'app BroTeam; i loro nomi tecnici li fisserà quella modifica | scelta dell'utente del 09/12/2026 |
 | D-47 | Contenuti nei dati (A-16, A-17) | Razze, classi, job, abilità, oggetti, strutture, ricette, mercanti, specie con i loro stadi e biomi sono **definizioni nei file di dati** del gioco, lette all'avvio in registri e controllate tutte insieme. Il codice **non decide mai sull'identificativo** di un contenuto: aggiungere un contenuto è aggiungere dati, modelli e testi | approvazione dell'utente del 09/12/2026 |
@@ -113,7 +115,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 ### 5.1 Partita, sessione e cooperativa
 
 - RF-01 Il menu principale permette: nuova partita, continua una partita, ospita, unisciti, opzioni (lingua, controlli), esci.
-- RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, o con l'indirizzo dell'ospite scritto a mano quando usano la rete privata virtuale di ripiego (D-44).
+- RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, anche da case diverse e senza configurare nulla (il collegamento passa per il relay del gruppo, D-44); in rete locale si collegano diretti. Per ospitare via relay serve la chiave del gruppo nelle opzioni; se il relay non risponde, l'ospite vede un messaggio e un codice che funziona solo in rete locale o con la porta aperta. Resta accettato l'indirizzo dell'ospite scritto a mano.
 - RF-03 Si gioca con chi c'è: da 1 a 4. Un giocatore può unirsi o uscire durante la sessione; il suo personaggio entra al campo base ed esce dal gioco salvato.
 - RF-04 Ogni membro ritrova sempre **il proprio** personaggio; non può usare quello di un altro.
 - RF-05 Qualunque membro può ospitare la partita (D-34): a ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se un membro si unisce con una copia più recente di quella dell'ospite, il gioco lo dice a entrambi prima di procedere.

@@ -21,6 +21,15 @@
 > **Versione 1.2** (09/12/2026): l'utente approva A-16 … A-24 (scelta dell'utente del 09/12/2026) e
 > decide due punti della 1.1, ora a registro: **niente mod né contenuti esterni** (A-25, §11.7) e
 > **rifiuto all'ingresso di chi ha dati di gioco diversi** (A-26, §6.5, §11.5).
+>
+> **Versione 1.3** (12/12/2026), card SNZ-65 (R-0): la persona approva la proposta
+> `docs/proposte/RELAY.md` (§10, decisioni del 12/12/2026). Le partite fra case passano per un **relay
+> UDP puro** (`sanzen-relay`) sul server di BroTeam, in un contenitore isolato, con **chiave del
+> gruppo** per aprire le partite e **codice d'invito formato 2**; diretto in rete locale e con UPnP
+> quando c'è; Tailscale/ZeroTier non sono più il ripiego consigliato. Decisione **A-27**; ritocchi in
+> §2, §3, §6.2, §7.1, §9.5, Appendice A. Il dettaglio di protocollo, limiti, log e sicurezza resta in
+> `docs/proposte/RELAY.md` §3.1, §5, §6, ed è vincolante come questo documento. I punti marcati
+> **[da verificare in R-1]** li conferma o corregge la prova tecnica del relay (SNZ-66).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -65,11 +74,17 @@
   client. Niente server dedicato, niente lockstep deterministico (A-03).
 - **Niente migrazione dell'ospite a caldo**: se l'ospite cade, gli altri tornano al menu (RF-06); il
   cambio di ospite avviene fra due sessioni grazie alla copia condivisa (D-34, §6.5).
-- **Trovarsi oltre il NAT** (A-07): **diretto con UPnP** (l'ospite apre la porta UDP sul router, il
-  codice d'invito porta indirizzo e porta; 0 €, nessun servizio né account). Dove non funziona (CGNAT,
-  UPnP spento) il ripiego documentato è una **rete privata virtuale** gratuita (Tailscale, ZeroTier):
-  ognuno entra nella rete del gruppo e si unisce con l'indirizzo virtuale dell'ospite. Steam resta il
-  passo naturale per una pubblicazione futura, come secondo trasporto (§6.2, Appendice A).
+- **Trovarsi oltre il NAT** (A-07, A-27, dalla 1.3): fra case diverse il collegamento passa per il
+  **relay** `sanzen-relay` sul server di BroTeam: un servizio che inoltra i datagrammi ENet fra
+  l'ospite e i client **senza leggerli**, così nessuna porta si apre sui router di casa e funziona con
+  ogni NAT (anche CGNAT e router senza UPnP). Chi ospita apre la partita sul relay con la **chiave del
+  gruppo**; il **codice d'invito formato 2** porta l'indirizzo del relay e il segreto della partita, e
+  chi entra non configura nulla (§6.2). In **rete locale** si gioca diretto; dove **UPnP** riesce,
+  il diretto resta possibile col codice di formato 1. L'ospite resta autorevole: il relay non simula
+  niente e non è un server di gioco (A-03). Tailscale e ZeroTier **non** sono più il ripiego
+  consigliato; l'`ip:porta` scritto a mano resta accettato. Il punch-through (solo punto d'incontro,
+  RELAY.md §4) non si fa ora. Steam resta il passo naturale per una pubblicazione futura, come altro
+  trasporto (§6.2, Appendice A).
 
 ## 3. Che cosa resta da confermare
 
@@ -78,6 +93,10 @@
   (`strumenti/build`).
 - Nella **prova tecnica sulla rete** (§6.7): repliche filtrate per luogo (§6.4) [da verificare],
   UPnP e codice d'invito, latenza in locale.
+- Nella **prova tecnica del relay** R-1 (SNZ-66, dalla 1.3): le tre ipotesi su ENet di §6.2 [da
+  verificare in R-1], la banda e l'andata-ritorno attraverso il relay. Le informazioni sul server
+  (RELAY.md §8, S1-S12) le dà la persona prima del rilascio (R-6); fino ad allora valgono le ipotesi di
+  default di RELAY.md §8, da confermare.
 
 Le installazioni e la variabile `SANZEN_GODOT` sono gesti della persona (§5): nessuna card li dà per
 fatti finché la persona non lo dice. Il repository git invece esiste (§4).
@@ -142,14 +161,68 @@ nell'ordine d'arrivo: vince la prima richiesta, la seconda riceve un rifiuto sil
 ### 6.2 Trasporto (A-07)
 
 Il gioco usa solo `MultiplayerApi` di Godot; il trasporto si crea in un unico punto,
-`gioco/src/Net/Transport/ITransportFactory.cs`, con un'implementazione per la MVP:
-`EnetUpnpTransport` (ENet su UDP, porta di default **27450** dal parametro, apertura con `UPNP`).
-Steam o un relay si aggiungeranno come altre implementazioni, senza toccare il resto.
+`gioco/src/Net/Transport/ITransportFactory.cs`, con due implementazioni (dalla 1.3, A-27):
 
-**Codice d'invito (T-009)**: «Ospita» mostra un codice copiabile, `SNZ-` seguito dalla codifica Base32
-di indirizzo pubblico, indirizzo di rete locale e porta; «Unisciti» accetta il codice **o** un indirizzo
-`ip:porta` scritto a mano (serve per la rete privata virtuale). Se UPnP fallisce, «Ospita» lo dice e
-rimanda alla pagina del README sulla rete privata virtuale.
+- `EnetUpnpTransport`: ENet su UDP, porta di default **27450** dal parametro, apertura con `UPNP`;
+  il collegamento diretto (rete locale, UPnP riuscito, `ip:porta` scritto a mano).
+- `RelayTransport`: lo stesso ENet, più i messaggi del relay (`JOIN`, `BIND`, controllo) mandati
+  **dal socket di ENet** con `ENetConnection.socket_send` (il peer è `ENetMultiplayerPeer.Host`).
+  L'ospite usa **un solo peer ENet** per i client diretti e per quelli via relay: il relay assegna a
+  ogni client una porta propria verso l'ospite (intervallo 27460-27475), così l'ospite vede peer
+  distinti senza modifiche a ENet.
+
+Steam si aggiungerà come altra implementazione, senza toccare il resto.
+
+**Il relay (A-27)** — protocollo, porte, flusso e limiti sono quelli di `docs/proposte/RELAY.md`
+§3.1 e §5.1, vincolanti; qui il riassunto che serve a chi scrive il gioco:
+
+- Porte UDP del relay: **27450** traffico ENet dei client, **27451** canale di controllo dell'ospite,
+  **27460-27475** una porta per client verso l'ospite.
+- **Ospita**: l'ospite apre ENet su 27450 locale e, dal canale di controllo, chiede una partita
+  provando di conoscere la **chiave del gruppo** (HMAC-SHA256 su un nonce e un istante, scarto massimo
+  60 s: la chiave non viaggia); il relay risponde con **numero di partita** (32 bit) e **segreto di
+  partita** (64 bit) casuali. L'ospite interroga il controllo ogni secondo e, per ogni client in
+  arrivo sulla porta `P`, manda dal socket ENet un `BIND(numero, segreto, P)` a `relay:P`.
+- **Unisciti**: il client crea il peer ENet verso `relay:27450` e dallo stesso socket manda
+  `JOIN(numero, segreto)`. Il relay inoltra solo fra due capi che si sono presentati col segreto
+  giusto, mai verso un indirizzo scritto in un pacchetto.
+- **Chiave del gruppo**: 128 bit, inserita una volta nelle opzioni da chi ospita, salvata nelle
+  impostazioni locali (`settings.json` in `user://`: campo nuovo, quindi `schemaVersion` alzata con la
+  sua migrazione, §11.5), mai nel repository né nei log. Chi entra non ne ha bisogno.
+- **Indirizzo e porte del relay**: default in `gioco/dati/parametri.json` (RNF-05, A-27); l'IPv4 è
+  quello fisso del server [da verificare: RELAY.md §8, S3 e S12, li dà la persona prima di R-6].
+- Il relay ha un proprio **numero di versione del protocollo del relay**, distinto da
+  `protocolVersion` (§11.5): se non coincide, «Ospita» e «Unisciti» dicono «Relay da aggiornare». Il
+  relay non guarda `protocolVersion` né `contentHash`: il controllo d'ingresso resta dell'ospite (§6.5).
+- Il traffico ENet resta in chiaro, come nel diretto; il relay non lo legge.
+- [da verificare in R-1] (a) `socket_send` di Godot parte dal socket di ENet sia sull'ospite (modo
+  server) sia sul client; (b) l'ospite ENet accetta 3 peer dallo stesso IP con porte diverse; (c) un
+  datagramma non ENet in arrivo sull'ospite è scartato in silenzio. Se R-1 ne smentisce uno, questo
+  paragrafo si corregge prima di R-2 e R-3.
+
+**Codice d'invito (T-009, `core/Sanzen.Core/Net/Protocol/InviteCode`)**: `SNZ-` seguito dalla codifica
+Base32 (RFC 4648, maiuscole, senza `=`) di un contenuto il cui primo byte è la versione del formato.
+Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per porte e numeri.
+
+| Formato | Byte | Contenuto | Caratteri dopo `SNZ-` |
+|---|---|---|---|
+| **1** (invariato) | 11 | `[versione 1][IPv4 pubblico 4][IPv4 di rete locale 4][porta 2]`; pubblico 0.0.0.0 se UPnP non è riuscito | 18 |
+| **2** (dalla 1.3) | 25 | `[versione 2][IPv4 del relay 4][porta client del relay 2][numero di partita 4][segreto di partita 8][IPv4 di rete locale dell'ospite 4][porta locale 2]` | 40 |
+
+- Il formato 1 resta valido e si decodifica come prima (le prove esistenti restano verdi); una
+  versione sconosciuta è un codice non valido (`join.invite_invalid`).
+- `JoinTarget` diventa una lista ordinata di **destinazioni**, ognuna diretta (`IPEndPoint`) o via
+  relay (`IPEndPoint` del relay, numero e segreto di partita); `Session.Join` sceglie il trasporto per
+  ogni destinazione. **Ordine** per il formato 2: se il client ha un'interfaccia nella stessa
+  sottorete /24 dell'IPv4 locale dell'ospite, prima il **diretto** con un tempo breve (**2 s**, dal
+  parametro), poi il relay; altrimenti **subito il relay**. Per il formato 1 l'ordine di oggi
+  (pubblico, poi locale). Un `ip:porta` scritto a mano è una sola destinazione diretta.
+- **«Ospita»**: se il gioco ha la chiave del gruppo e l'indirizzo del relay, apre la partita sul relay
+  e mostra il codice di **formato 2**; intanto tenta UPnP come oggi (innocuo). Se il relay non risponde
+  entro **5 s** (dal parametro), mostra il codice di **formato 1** e il messaggio «Relay non
+  raggiungibile: funziona solo in rete locale o con la porta aperta». Senza chiave del gruppo non
+  prova il relay e mostra il formato 1 come prima della 1.3. Ogni testo nuovo sta
+  in `testi.csv`. Il README non rimanda più alla rete privata virtuale come ripiego.
 
 ### 6.3 Frequenze e repliche
 
@@ -234,6 +307,14 @@ Sanzen/
 │  │  ├─ audio/ · font/          binari ammessi (§4)
 │  │  └─ ELENCO.md               file → uso (criterio di T-005 e T-006)
 │  └─ test/                      livello 2: test col motore headless
+├─ relay/                        dalla 1.3 (A-27): il servizio sanzen-relay, che non dipende da Godot
+│  ├─ Sanzen.Relay/              console .NET 10 senza dipendenze esterne; usa i messaggi di
+│  │                             core/Sanzen.Core/Net/Relay/ (una sola definizione per gioco e relay)
+│  ├─ Sanzen.Relay.Tests/        xUnit: livello 1 del relay (codec, HMAC, partite, limiti)
+│  ├─ Dockerfile                 immagine runtime-deps, binario self-contained linux-x64
+│  ├─ relay.esempio.json         configurazione d'esempio, senza chiavi (la vera sta sul server)
+│  └─ README.md                  runbook: avviare, fermare (l'interruttore), cambiare la chiave,
+│                                log, aggiornare, tornare alla versione precedente
 ├─ strumenti/                    script di build, test, prove di rete (PowerShell + sh)
 └─ build/                        uscita delle build (non versionata)
 ```
@@ -245,7 +326,7 @@ Sanzen/
 | **Strumenti** | `Data/` caricamento e validazione di parametri e definizioni (T-002); `Save/` modello, serializzazione, migrazioni, scrittura atomica (T-008) | `Boot/` avvio, lettura impostazioni, errori di parametri a schermo; importatore voxel `Tools/VoxtImporter` (plugin editor C#) |
 | **Gameplay** | `Rules/` personaggio, statistiche, inventario, combattimento (calcolo danni e cooldown), economia, costruzione, lavorazione, tempo e calendario, dungeon (composizione col seme, timer, reset), morte e corpi, evoluzione, decisione dell'IA (dalla 1.1, §11.3); `Sim/GameState` lo stato vivo della partita | `Gameplay/` nodi di giocatori, nemici (percezione, esecuzione dell'IA e animazione), proiettili, interazioni; traducono input e fisica in chiamate a `Rules/` |
 | **Mondo** | `Levels/` lettura del formato `.livello` e dei marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` in `GridMap`, `World`, `Location`, camera isometrica |
-| **Rete** | `Net/Protocol` messaggi (record C#) e loro serializzazione, handshake, confronto di revisioni | `Net/` sessione, trasporto (§6.2), RPC, sincronizzatori, copia della partita |
+| **Rete** | `Net/Protocol` messaggi (record C#) e loro serializzazione, handshake, confronto di revisioni, codice d'invito; `Net/Relay` messaggi del relay (controllo, `JOIN`, `BIND`), usati dal gioco e da `relay/` (dalla 1.3, A-27) | `Net/` sessione, trasporto (§6.2), RPC, sincronizzatori, copia della partita |
 | **UI** | — (nessuna regola) | `UI/` menu, opzioni, creazione personaggio, inventario, negozio, lavorazione, mappa, HUD; focus per controller |
 | **Asset** | `Voxel/` lettura `.voxt` e generazione della mesh (greedy meshing) come array di vertici | `asset/` e `Tools/VoxtImporter` che produce `ArrayMesh` |
 | **Audio** | — | `Audio/` bus Musica ed Effetti (dopo la MVP, T-054) |
@@ -476,11 +557,15 @@ chiave abbia entrambe le lingue.
 |---|---|---|---|
 | 1 | `core/Sanzen.Core.Tests` | `dotnet test` | Ogni regola di gioco, salvataggio e migrazioni, formati `.voxt`/`.livello`, parametri |
 | 2 | `gioco/test` | Godot `--headless` con gdUnit4Net (o runner nostro) | Scene che si caricano, input simulato, costruzione dei luoghi, UI navigabile col solo controller |
-| 3 | `strumenti/net-test` | 1 ospite + 1-3 client headless sulla stessa macchina, bot che giocano | Ingresso, partita piena, repliche, conflitti, copia del salvataggio, e la prova di durata di T-010 con confronto periodico dell'hash dello stato fra le macchine |
+| 3 | `strumenti/test-net` | 1 ospite + 1-3 client headless sulla stessa macchina, bot che giocano | Ingresso, partita piena, repliche, conflitti, copia del salvataggio, e la prova di durata di T-010 con confronto periodico dell'hash dello stato fra le macchine |
+| 1 (relay, dalla 1.3) | `relay/Sanzen.Relay.Tests` e `core/Sanzen.Core.Tests` (`Net/Relay`, `InviteCode`) | `dotnet test` | Codec dei messaggi del relay, codice d'invito formato 2 (e formato 1 invariato), HMAC, tabella di partite e legami, ogni limite di RELAY.md §5.1 con un orologio finto, nessuna risposta più lunga della richiesta, nessun IP intero nei log |
+| 3 (relay, dalla 1.3) | `strumenti/test-net` | Il **relay vero** come processo su `127.0.0.1` con porte di prova (37450, 37451, 37460-37467) e una chiave di prova generata al volo; 1 ospite + 2-3 client headless che entrano col codice di formato 2 | Ingresso via relay, «Partita piena» al quinto, segreto sbagliato rifiutato, chiave sbagliata all'apertura rifiutata, client in «rete locale» (loopback) che entra diretto, chiusura per inattività; misura di banda e andata-ritorno attraverso il relay |
 
 Ogni card di Gameplay porta test di livello 1 (rosso prima, verde dopo); le card di Rete un test di
 livello 3; ciò che si giudica solo a occhio (aspetto, tono, leggibilità) va nella lista di collaudo
-manuale della card, per la persona.
+manuale della card, per la persona. Le prove del relay non usano le porte del gioco né si aprono alla
+rete (come `NetworkSettings.Loopback`); il comportamento coi router veri non esiste sul loopback e si
+giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
@@ -528,6 +613,15 @@ A-16 … A-24; «Sì, esclusi» per A-25; «Sì, rifiutato» per A-26). Il detta
 | A-24 | Rete: `protocolVersion` e `contentHash` nell'ingresso; nessuna compatibilità fra versioni diverse (§11.5) | Tutti giocano la stessa build e gli stessi dati; il Game designer che ritocca i dati non crea partite incoerenti |
 | A-25 | **Niente mod** né contenuti caricati da cartelle o librerie esterne: i dati stanno nel gioco, viaggiano col codice e non hanno versione (§11.7) | Tiene semplici caricamento, versioni e rete; una pubblicazione futura che li volesse è una decisione a sé |
 | A-26 | Chi entra con dati di gioco diversi da quelli dell'ospite (`contentHash`) è **rifiutato** con «Dati di gioco diversi» (§6.5, §11.5) | Niente partite incoerenti fra macchine con parametri o definizioni diversi |
+
+Dalla versione 1.3 (12/12/2026), **approvata**: fonte, le decisioni della persona del 12/12/2026 sulla
+proposta `docs/proposte/RELAY.md` (§10: «Sì, approvo»; «Il devops, con permesso»; «No, aspetto il
+relay»; punch-through non ora). Aggiorna A-07 (il ripiego con la rete privata virtuale non è più
+quello consigliato); A-03 resta: il relay inoltra e non simula.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-27 | Fra case diverse le partite passano per un **relay UDP puro** (`sanzen-relay`, C# .NET 10, cartella `relay/`) sul server di BroTeam, in un **contenitore isolato** (o unità systemd con utente proprio, secondo RELAY.md §8), **sempre acceso** coi limiti di RELAY.md §5.1 e un **interruttore**; **chiave del gruppo** per aprire le partite, **segreto di partita** nel **codice d'invito formato 2**; formato 1, diretto in rete locale, UPnP e `ip:porta` restano; `RelayTransport` dietro `ITransportFactory`. Tailscale/ZeroTier escono dal ripiego consigliato; niente punch-through ora. Il rilascio e ogni aggiornamento li fa il **devops**, con un **permesso della persona per ogni rilascio** e dopo il parere del security engineer (RELAY.md §5.5, §6); nessun inoltro manuale della porta nel frattempo. Le informazioni sul server (RELAY.md §8, S1-S12) arrivano dalla persona prima del rilascio | Funziona con ogni NAT e router, senza account né programmi per gli amici e a 0 € in più (se il traffico è incluso, [da verificare] S6); gli amici entrano incollando un codice. Il prezzo, un servizio in più sul server di produzione, è contenuto dall'isolamento e dai limiti |
 
 ## 11. Estendibilità (dalla 1.1)
 
@@ -766,4 +860,6 @@ Per non rimetterle in discussione per sbaglio; il confronto completo è nella ve
 | **GDScript** al posto di C# | Nessun compilatore che fermi gli errori d'API prima dell'esecuzione; la logica non si prova fuori dal motore |
 | **Steam** come trasporto della MVP | 100 $ una tantum e un account Steamworks con dati fiscali; resta il trasporto per una pubblicazione futura, dietro `ITransportFactory` |
 | **Epic Online Services** | Gratuito con relay, ma account sviluppatore e un SDK da integrare: più lavoro del bisogno |
-| **Relay proprio** (es. *noray*) | Circa 5 €/mese e un server da tenere acceso |
+| **Relay proprio** (es. *noray*) | Circa 5 €/mese e un server da tenere acceso. *Dalla 1.3 superata da A-27*: il relay sta sul server di BroTeam che c'è già, a 0 € in più |
+| **Rete privata virtuale** come ripiego consigliato (Tailscale, ZeroTier) | *Dalla 1.3* (A-27): un programma e un account per ogni amico; il relay non chiede niente a chi entra |
+| **Punch-through** con solo punto d'incontro sul server (RELAY.md §4) | *Dalla 1.3* (A-27): non ora; una card futura di priorità Bassa se banda o latenza del relay daranno fastidio |
