@@ -16,8 +16,9 @@ namespace Sanzen.Core.Net.Protocol;
 /// veloce, non compra distanza: lo stato non passa.</para>
 /// <para>Uno stato non plausibile non passa: l'epoca si alza e il client torna all'ultima posizione buona;
 /// gli stati dell'epoca vecchia, partiti prima che la correzione arrivasse, si scartano in silenzio, come
-/// quelli vecchi o fuori ordine. Il primo stato di un'epoca si confronta con l'ultima posizione buona
-/// senza tempo, col solo margine fisso, e diventa l'ancora.</para>
+/// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: dopo un rifiuto il credito
+/// riparte da zero e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così alternare
+/// stati assurdi e passi brevi non compra distanza; il primo stato della partita ha il credito pieno.</para>
 /// </summary>
 public sealed class MoveAuthority(BodyState start, float maxSpeed)
 {
@@ -41,6 +42,7 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
     private bool _hasClientStamp;
     private long _anchorStamp;
     private long _anchorHost;
+    private long? _rejectedAtHost;
 
     /// <summary>L'ultima posizione buona: dove l'ospite e gli altri vedono il personaggio.</summary>
     public BodyState LastGood { get; private set; } = start;
@@ -59,14 +61,16 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
             return MoveVerdict.Stale;
         }
 
-        var elapsedSec = _hasClientStamp ? (state.Stamp - LastGood.Stamp) / 1000f : 0f;
+        var elapsedSec = _hasClientStamp ? (state.Stamp - LastGood.Stamp) / 1000f
+            : _rejectedAtHost is { } rejectedAt ? Math.Max(0, hostNow - rejectedAt) / 1000f : 0f;
         var allowed = (maxSpeed * elapsedSec * (1f + SpeedTolerance)) + _credit;
         var distance = state.IsFinite ? LastGood.DistanceTo(state) : float.PositiveInfinity;
         if (distance > allowed || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
             _hasClientStamp = false;
-            _credit = DistanceSlack;
+            _credit = 0f;
+            _rejectedAtHost = hostNow;
             return MoveVerdict.Rejected;
         }
 

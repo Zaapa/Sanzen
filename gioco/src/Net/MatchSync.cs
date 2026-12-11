@@ -44,6 +44,7 @@ public partial class MatchSync : Node
     private float _moveSpeed;
     private int _epoch;
     private long _nextOwnState;
+    private double _ownClockMsec = -1;
     private bool _hostInWorld;
     private bool _listening;
 
@@ -155,7 +156,11 @@ public partial class MatchSync : Node
             return;
         }
 
-        var now = ReplicatedBody.Now;
+        // L'istante del proprio stato è il tempo della fisica, che ha mosso il personaggio: dopo un
+        // fotogramma lento il motore recupera più passi di fila, e l'orologio di sistema li vedrebbe
+        // nello stesso millisecondo con la distanza di molti (MoveAuthority li rifiuterebbe).
+        _ownClockMsec = _ownClockMsec < 0 ? ReplicatedBody.Now : _ownClockMsec + (delta * 1000);
+        var now = (long)_ownClockMsec;
         if (now < _nextOwnState)
         {
             return;

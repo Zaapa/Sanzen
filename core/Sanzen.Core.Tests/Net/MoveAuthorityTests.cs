@@ -226,4 +226,57 @@ public sealed class MoveAuthorityTests
 
         return verdicts;
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(33)]
+    public void AlternatingAnAbsurdStateAndAHalfMetreStep_StaysWithinTheSpeed(int intervalMsec)
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 41_000));
+
+        // Senza aspettare la correzione: uno stato assurdo (rifiutato), poi uno a +0,5 m dall'ultima
+        // posizione buona con l'epoca nuova, e così via.
+        var stamp = 1000L;
+        var host = 41_000L;
+        for (var cycle = 0; cycle < 1000; cycle++)
+        {
+            stamp += intervalMsec;
+            host += intervalMsec;
+            authority.Submit(authority.Epoch, new BodyState(stamp, 1e6f, 0, 3, 0), host);
+            stamp += intervalMsec;
+            host += intervalMsec;
+            var good = authority.LastGood;
+            authority.Submit(authority.Epoch, good with { Stamp = stamp, X = good.X + MoveAuthority.DistanceSlack }, host);
+        }
+
+        var allowed = (Speed * (host - 41_000) / 1000f * (1 + MoveAuthority.SpeedTolerance)) + MoveAuthority.DistanceSlack;
+        Assert.True(authority.LastGood.X <= allowed, $"arrivato a {authority.LastGood.X} m in {host - 41_000} ms (consentiti {allowed})");
+    }
+
+    [Fact]
+    public void AnHonestClientCorrectedOnce_WalksNormallyAgain()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+        var x = 0f;
+        for (var step = 0; step < 30; step++)
+        {
+            Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000 + (step * 33), x, 0, 3, 0), 41_000 + (step * 33)));
+            x += Speed * 0.033f;
+        }
+
+        // Un salto (per esempio un teletrasporto del motore): rifiutato al passo 30.
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000 + (30 * 33), x + 20, 0, 3, 0), 41_000 + (30 * 33)));
+
+        // Gli stati partiti prima della correzione sono vecchi; la correzione arriva dopo 60 ms, il client
+        // torna all'ultima posizione buona e da lì cammina.
+        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1000 + (31 * 33), x + 20.2f, 0, 3, 0), 41_000 + (31 * 33)));
+        var back = authority.LastGood.X;
+        for (var step = 0; step < 100; step++)
+        {
+            var stamp = 1000 + (30 * 33) + 60 + 33 + (step * 33);
+            var position = back + (Speed * (step + 1) * 0.033f);
+            Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(stamp, position, 0, 3, 0), stamp + 40_000 + 10));
+        }
+    }
 }
