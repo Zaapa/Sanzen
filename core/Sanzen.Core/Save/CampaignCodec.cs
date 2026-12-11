@@ -31,6 +31,16 @@ public static class CampaignCodec
             return read;
         }
 
+        // La lettura tipizzata non rifiuta un null dentro una lista: qui è ammesso solo come posto
+        // vuoto dell'inventario.
+        var missing = new List<Error>();
+        RequireNoNull(read.Value.Members, "members", missing);
+        RequireNoNull(read.Value.Characters, "characters", missing);
+        if (missing.Count > 0)
+        {
+            return Result<Campaign>.Failure(missing);
+        }
+
         var unknown = new List<Error>();
         var characters = read.Value.Characters;
         for (var index = 0; index < characters.Count; index++)
@@ -50,6 +60,18 @@ public static class CampaignCodec
         }
 
         return unknown.Count == 0 ? read : Result<Campaign>.Failure(unknown);
+    }
+
+    private static void RequireNoNull<T>(IReadOnlyList<T?> list, string field, List<Error> missing)
+        where T : class
+    {
+        for (var index = 0; index < list.Count; index++)
+        {
+            if (list[index] is null)
+            {
+                missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}[{index}]: è null"));
+            }
+        }
     }
 
     private static void Check<TId>(ContentDb content, TId id, string field, List<Error> unknown)

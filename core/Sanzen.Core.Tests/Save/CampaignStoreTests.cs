@@ -114,6 +114,30 @@ public sealed class CampaignStoreTests
         Assert.Equal(SaveErrorCodes.SaveUnreadable, loaded.Errors[0].Code);
     }
 
+    [Theory]
+    [InlineData("characters", "characters[0]")]
+    [InlineData("members", "members[0]")]
+    public void ANullCharacterOrMemberIsUnreadableAndTheOthersStillLoad(string list, string field)
+    {
+        using var saves = new TestSaveDirectory();
+        var store = new CampaignStore(saves.Storage, SaveTestContent.Load());
+        var created = store.Create(FirstId, "Buona", "0.1.0", SampleCampaigns.Morning).Value;
+        store.Save(SampleCampaigns.WithCharacter(created), SampleCampaigns.Morning);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(saves.Read(CampaignStore.PathOf(FirstId)))!.AsObject();
+        root["campaignId"] = SecondId.ToString();
+        root[list]!.AsArray().Insert(0, null);
+        saves.Write(CampaignStore.PathOf(SecondId), root.ToJsonString());
+
+        var loaded = store.Load(SecondId);
+        var entries = store.List();
+
+        Assert.Equal(SaveErrorCodes.SaveUnreadable, Assert.Single(loaded.Errors).Code);
+        Assert.Contains(field, loaded.Errors[0].Detail, StringComparison.Ordinal);
+        Assert.Equal(2, entries.Count);
+        Assert.Equal(SaveErrorCodes.SaveUnreadable, Assert.Single(entries, entry => !entry.IsReadable).Error!.Code);
+        Assert.True(store.Load(FirstId).IsSuccess);
+    }
+
     [Fact]
     public void ASaveFromANewerGameIsRefusedAndTheOthersStillLoad()
     {
