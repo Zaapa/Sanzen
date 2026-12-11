@@ -19,8 +19,9 @@ public static class CampaignCodec
 
     /// <summary>
     /// La partita dal testo: <see cref="SaveErrorCodes.SaveNewerVersion"/> se viene da un gioco più
-    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata o cita un ID che i
-    /// registri non hanno (un errore per ID, che lo nomina col suo campo).
+    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, cita un ID che i
+    /// registri non hanno o ha una pila con quantità non maggiore di 0 (un errore per caso, che nomina
+    /// il suo campo).
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -32,7 +33,7 @@ public static class CampaignCodec
         }
 
         // La lettura tipizzata non rifiuta un null dentro una lista: qui è ammesso solo come posto
-        // vuoto dell'inventario.
+        // vuoto dell'inventario (e, fuori dalle liste, come posto vuoto dell'equipaggiamento).
         var missing = new List<Error>();
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
@@ -52,11 +53,11 @@ public static class CampaignCodec
             Check(content, character.Job, $"{field}.job", unknown);
             for (var slot = 0; slot < character.Inventory.Count; slot++)
             {
-                if (character.Inventory[slot] is { } stack)
-                {
-                    Check(content, stack.ItemId, $"{field}.inventory[{slot}].itemId", unknown);
-                }
+                CheckStack(content, character.Inventory[slot], $"{field}.inventory[{slot}]", unknown);
             }
+
+            CheckStack(content, character.Equipment.Weapon, $"{field}.equipment.weapon", unknown);
+            CheckStack(content, character.Equipment.Armor, $"{field}.equipment.armor", unknown);
         }
 
         return unknown.Count == 0 ? read : Result<Campaign>.Failure(unknown);
@@ -71,6 +72,21 @@ public static class CampaignCodec
             {
                 missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}[{index}]: è null"));
             }
+        }
+    }
+
+    /// <summary>Una pila salvata: l'oggetto nei registri e una quantità maggiore di 0 (una pila vuota non esiste).</summary>
+    private static void CheckStack(ContentDb content, ItemStack? stack, string field, List<Error> unknown)
+    {
+        if (stack is null)
+        {
+            return;
+        }
+
+        Check(content, stack.ItemId, $"{field}.itemId", unknown);
+        if (stack.Quantity < 1)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.quantity: {stack.Quantity} non è maggiore di 0"));
         }
     }
 

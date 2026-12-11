@@ -7,5 +7,10 @@
   },
   "player": {
     "maxHealth": 100
+  },
+  "inventory": {
+    "slots": 12,
+    "maxStack": 20,
+    "giveDistance": 3.0
   }
 }

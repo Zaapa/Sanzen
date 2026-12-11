@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"inventory\": { … } }");
                 return null;
             }
 
@@ -60,6 +60,9 @@ internal static class ParametersReader
             RequirePositive(parameters.Time.DayLengthRealMinutes, Path(nameof(GameParameters.Time), nameof(TimeParameters.DayLengthRealMinutes)), Report);
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
+            RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
+            RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
+            RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             return errors.Count > before ? null : parameters;
         }
     }
@@ -69,6 +72,14 @@ internal static class ParametersReader
         if (value <= 0)
         {
             report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)");
+        }
+    }
+
+    private static void RequirePositive(double value, string field, Action<string, string, string> report)
+    {
+        if (!(value > 0 && double.IsFinite(value)))
+        {
+            report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ (0, ∞)");
         }
     }
 

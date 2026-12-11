@@ -14,7 +14,8 @@ public static class TestParameters
         {
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}} },
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}} },
-          "player": { "maxHealth": {{maxHealth}} }
+          "player": { "maxHealth": {{maxHealth}} },
+          "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5 }
         }
 
         """;

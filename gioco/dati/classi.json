@@ -1,6 +1,6 @@
 {
   "entries": [
-    { "id": "warrior" },
-    { "id": "archer" }
+    { "id": "warrior", "tags": ["melee"] },
+    { "id": "archer", "tags": ["ranged"] }
   ]
 }

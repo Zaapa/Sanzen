@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay;
+using Sanzen.UI;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 di T-015, dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>): una
+/// partita col personaggio di questo PC, «Continua», e nella scena di prova l'inventario che si apre e si
+/// chiude col tasto e col controller, i posti del parametro, il comando di prova (build di debug), «Non adatta
+/// alla tua classe», indossare arma e armatura, lasciare a terra, «Inventario pieno» raccogliendo, i testi in
+/// due lingue; poi il salvataggio a ogni cambio e il ricaricamento della partita con lo stesso inventario.
+/// Le armi si scelgono dai registri, coi tags della classe: nessun ID scritto qui.
+/// </summary>
+public static class InventoryCheck
+{
+    private const string CampaignName = "Prova T-015";
+
+    public static async Task<List<string>> Run(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var probe = await Start(host, mainScene);
+        var content = probe.Simulation!.Content;
+        var memberId = probe.Session.MemberId;
+        Stop(host, probe);
+
+        var characterClass = content.Classes.All.FirstOrDefault(definition => definition.Tags.Count > 0);
+        var fitting = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Weapon && item.ClassTags.Any(characterClass!.Tags.Contains));
+        var unfit = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Weapon && item.ClassTags.Count > 0 && !item.ClassTags.Any(characterClass!.Tags.Contains));
+        var armor = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Armor && item.ClassTags.Count == 0);
+        if (characterClass is null || fitting is null || unfit is null || armor is null)
+        {
+            failures.Add("inventario: i dati non hanno una classe coi tags, un'arma adatta, una non adatta e un'armatura per tutti");
+            return failures;
+        }
+
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var campaignId = Guid.NewGuid();
+        var characterId = Guid.NewGuid();
+        var campaign = CharacterCreation.Add(
+            store.Create(campaignId, CampaignName, "test", DateTimeOffset.Now).Value,
+            content,
+            new NewCharacter(characterId, new CampaignMember(memberId, "Prova"), "Prova", content.Races.All[0].Id, characterClass.Id, content.Jobs.All[0].Id, new CharacterLocation("test_play", 0f, 0f, 0f))).Value;
+        store.Save(campaign, DateTimeOffset.Now);
+
+        var main = await Start(host, mainScene);
+        Localization.SetLanguage("it", persist: false);
+        main.ContinueCampaign(campaignId);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (main.Inventory is not { Carried: { } carried } screen)
+        {
+            failures.Add("inventario: con «Continua» la scena di prova non ha l'inventario del personaggio");
+            Stop(host, main);
+            return failures;
+        }
+
+        failures.AddRange(await OpensAndClosesWithKeyAndController(host, screen));
+        if (screen.SlotButtons.Count != content.Parameters.Inventory.Slots)
+        {
+            failures.Add($"inventario: {screen.SlotButtons.Count} posti a schermo, il parametro inventory.slots ne dice {content.Parameters.Inventory.Slots}");
+        }
+
+        screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (!screen.FillButton.Visible || carried.Inventory.Slots.Any(slot => slot is null)
+            || screen.SlotButtons.Any(button => button.Text.Contains("item.", StringComparison.Ordinal) || button.Text.Length == 0))
+        {
+            failures.Add($"inventario: il comando di prova non riempie i posti coi nomi degli oggetti: {string.Join(" | ", screen.SlotButtons.Select(button => button.Text))}");
+        }
+
+        if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Parameters.Inventory.MaxStack))
+        {
+            failures.Add("inventario: una pila supera inventory.maxStack");
+        }
+
+        failures.AddRange(WearingFollowsTheClassTags(screen, carried, fitting, unfit, armor));
+        failures.AddRange(DroppingAndPickingUpWhenFull(screen, carried));
+
+        var reloaded = store.Load(campaignId);
+        var expected = carried.WriteTo(campaign.Characters[0]);
+        if (!reloaded.IsSuccess || reloaded.Value.Characters[0].Equipment != expected.Equipment
+            || !reloaded.Value.Characters[0].Inventory.SequenceEqual(expected.Inventory))
+        {
+            failures.Add("inventario: il salvataggio dopo i cambi non ha l'inventario e l'equipaggiamento a schermo");
+        }
+
+        Stop(host, main);
+        main = await Start(host, mainScene);
+        main.ContinueCampaign(campaignId);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (main.Inventory?.Carried is not { } again
+            || again.WriteTo(expected).Equipment != expected.Equipment
+            || !again.WriteTo(expected).Inventory.SequenceEqual(expected.Inventory))
+        {
+            failures.Add("inventario: ricaricando la partita inventario o equipaggiamento sono diversi");
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task<List<string>> OpensAndClosesWithKeyAndController(Node host, InventoryScreen screen)
+    {
+        var failures = new List<string>();
+        if (screen.Visible)
+        {
+            failures.Add("inventario: è aperto prima del comando");
+        }
+
+        var key = new InputEventKey { PhysicalKeycode = Key.I, Pressed = true };
+        var back = new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = true };
+        var steps = new (string Name, InputEvent Event, bool Open)[]
+        {
+            ("tasto I", key, true),
+            ("Back del controller", back, false),
+            ("Back del controller", back, true),
+            ("Indietro", new InputEventAction { Action = "ui_cancel", Pressed = true }, false),
+        };
+        foreach (var (name, inputEvent, open) in steps)
+        {
+            screen.GetViewport().PushInput(inputEvent);
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (screen.Visible != open)
+            {
+                failures.Add($"inventario: con {name} è {(screen.Visible ? "aperto" : "chiuso")}, atteso {(open ? "aperto" : "chiuso")}");
+            }
+            else if (open && screen.GetViewport().GuiGetFocusOwner() != screen.SlotButtons.FirstOrDefault())
+            {
+                failures.Add($"inventario: aperto con {name}, il focus non è sul primo posto (serve al controller)");
+            }
+        }
+
+        return failures;
+    }
+
+    private static IEnumerable<string> WearingFollowsTheClassTags(InventoryScreen screen, CarriedItems carried, ItemDef fitting, ItemDef unfit, ItemDef armor)
+    {
+        Select(screen, carried, unfit);
+        screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (screen.MessageLabel.Text != "Non adatta alla tua classe" || carried.Equipment.Weapon is not null)
+        {
+            yield return $"inventario: indossando {unfit.Id} il messaggio è «{screen.MessageLabel.Text}», atteso «Non adatta alla tua classe», e l'arma non si indossa";
+        }
+
+        Localization.SetLanguage("en", persist: false);
+        if (screen.MessageLabel.Text != "Not suited to your class")
+        {
+            yield return $"inventario: in inglese il messaggio è «{screen.MessageLabel.Text}», atteso «Not suited to your class»";
+        }
+
+        Localization.SetLanguage("it", persist: false);
+        Select(screen, carried, fitting);
+        screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Select(screen, carried, armor);
+        screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, fitting.Id.Value)).ToString();
+        if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment.Armor?.ItemId != armor.Id
+            || !screen.WeaponButton.Text.Contains(name, StringComparison.Ordinal)
+            || !screen.BonusLabel.Text.Contains($"+{fitting.Damage}", StringComparison.Ordinal)
+            || !screen.BonusLabel.Text.Contains($"{armor.DamageReduction}", StringComparison.Ordinal)
+            || screen.MessageLabel.Text.Length != 0)
+        {
+            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.BonusLabel.Text}» · «{screen.MessageLabel.Text}»";
+        }
+    }
+
+    private static IEnumerable<string> DroppingAndPickingUpWhenFull(InventoryScreen screen, CarriedItems carried)
+    {
+        screen.SlotButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        screen.DropButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (screen.GroundButtons.Count != 1 || carried.Inventory.Slots[0] is not null)
+        {
+            yield return $"inventario: «Lascia a terra» non porta la pila a terra ({screen.GroundButtons.Count} pile a terra)";
+            yield break;
+        }
+
+        screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
+        screen.GroundButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        if (screen.MessageLabel.Text != "Inventario pieno" || screen.GroundButtons.Count != 1)
+        {
+            yield return $"inventario: raccogliendo con l'inventario pieno il messaggio è «{screen.MessageLabel.Text}», atteso «Inventario pieno», e l'oggetto resta a terra";
+        }
+
+        Localization.SetLanguage("en", persist: false);
+        if (screen.MessageLabel.Text != "Inventory full")
+        {
+            yield return $"inventario: in inglese il messaggio è «{screen.MessageLabel.Text}», atteso «Inventory full»";
+        }
+
+        Localization.SetLanguage("it", persist: false);
+    }
+
+    private static void Select(InventoryScreen screen, CarriedItems carried, ItemDef item)
+    {
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == item.Id);
+        if (slot >= 0)
+        {
+            screen.SlotButtons[slot].EmitSignal(BaseButton.SignalName.Pressed);
+        }
+    }
+
+    private static async Task<Main> Start(Node host, PackedScene mainScene)
+    {
+        var main = mainScene.Instantiate<Main>();
+        host.AddChild(main);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        return main;
+    }
+
+    private static void Stop(Node host, Main main)
+    {
+        host.RemoveChild(main);
+        main.Free();
+    }
+}

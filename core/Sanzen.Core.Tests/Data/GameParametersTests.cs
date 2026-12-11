@@ -124,6 +124,29 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
+    [Fact]
+    public void Load_ReadsTheInventoryParameters()
+    {
+        var inventory = LoadParameters(TestParameters.Valid).Inventory;
+
+        Assert.Equal((4, 10, 2.5), (inventory.Slots, inventory.MaxStack, inventory.GiveDistance));
+    }
+
+    [Theory]
+    [InlineData("\"slots\": 4", "\"slots\": 0", "inventory.slots")]
+    [InlineData("\"maxStack\": 10", "\"maxStack\": -1", "inventory.maxStack")]
+    [InlineData("\"giveDistance\": 2.5", "\"giveDistance\": 0", "inventory.giveDistance")]
+    public void Load_InventoryParameterNotPositive_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     [Fact]
     public void Load_MissingParametersFile_IsAnErrorNamingTheFile()
     {
@@ -150,7 +173,7 @@ public class GameParametersTests
     public void Load_ParameterErrors_AreReportedTogetherWithDefinitionErrors()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
-            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "sharpness": 3 } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "kind": "weapon", "sharpness": 3 } ] }""")
             .Write(Parameters, TestParameters.With(maxHealth: 0));
 
         var result = ContentLoader.Load(data.Source);

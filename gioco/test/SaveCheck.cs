@@ -48,7 +48,7 @@ public static class SaveCheck
     {
         var content = ContentLoader.Load(MemoryContentSource.WithEmptyFiles(dataDirectory, new Dictionary<string, string>
         {
-            ["oggetti.json"] = """{ "entries": [ { "id": "iron_sword" } ] }""",
+            ["oggetti.json"] = """{ "entries": [ { "id": "iron_sword", "kind": "weapon" }, { "id": "leather_armor", "kind": "armor" } ] }""",
             ["razze.json"] = """{ "entries": [ { "id": "human" } ] }""",
             ["classi.json"] = """{ "entries": [ { "id": "warrior" } ] }""",
             ["job.json"] = """{ "entries": [ { "id": "blacksmith" } ] }""",
@@ -76,7 +76,8 @@ public static class SaveCheck
             Characters =
             [
                 new CampaignCharacter(Guid.NewGuid(), member, "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("blacksmith"),
-                    [null, new ItemStack(Guid.NewGuid(), new ItemId("iron_sword"), 1)], location),
+                    [null, new ItemStack(Guid.NewGuid(), new ItemId("iron_sword"), 1)],
+                    new CampaignEquipment(null, new ItemStack(Guid.NewGuid(), new ItemId("leather_armor"), 1)), location),
             ],
         };
         var saved = new CampaignStore(storage, content).Save(played, now.AddMinutes(1));
@@ -97,9 +98,10 @@ public static class SaveCheck
 
         var character = reloaded.Value.Characters.Single();
         if (reloaded.Value.Time.GameDay != 5 || character.Location != location
-            || !character.Inventory.SequenceEqual(played.Characters[0].Inventory))
+            || !character.Inventory.SequenceEqual(played.Characters[0].Inventory)
+            || character.Equipment != played.Characters[0].Equipment)
         {
-            failures.Add("salvataggi: dopo il ricaricamento giorno, posizione o inventario sono diversi");
+            failures.Add("salvataggi: dopo il ricaricamento giorno, posizione, inventario o equipaggiamento sono diversi");
         }
 
         var entries = new CampaignStore(storage, content).List();

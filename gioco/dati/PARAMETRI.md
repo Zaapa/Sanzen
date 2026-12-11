@@ -19,6 +19,9 @@ percorso (`sezione.campo`).
 | `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
+| `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
+| `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
+| `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
@@ -82,3 +85,25 @@ li ha messi T-013 perché la creazione del personaggio abbia qualcosa da offrire
 | `job.json` | `alchemist` | Alchimista | D-36 |
 
 Le descrizioni (`class.<id>.desc`, `job.<id>.desc`) sono provvisorie quanto i nomi.
+
+### Oggetti e tags delle classi (T-015)
+
+Anche questi sono **segnaposto** da rivedere col Game designer: li ha messi T-015 perché l'inventario
+abbia qualcosa da mostrare (un materiale e una pozione che si impilano, un'arma da mischia, una a
+distanza, un'armatura). Ogni oggetto di `oggetti.json` ha `kind` (`weapon`, `armor`, `potion`,
+`resource`, `product`), `stackable` (facoltativo, `false` se manca; armi e armature non si impilano) e
+i suoi valori: `damage` per un'arma (quanto aggiunge al danno del personaggio), `damageReduction` per
+un'armatura (quanto toglie a ogni colpo subito, senza scendere sotto zero), `classTags` per chi li
+indossa (basta che la classe abbia uno di quei `tags`; se manca, la indossano tutte).
+
+| File | ID | Nome (IT) | Valori |
+|---|---|---|---|
+| `classi.json` | `warrior` | Guerriero | `tags`: `melee` |
+| `classi.json` | `archer` | Arciere | `tags`: `ranged` |
+| `oggetti.json` | `iron_ore` | Minerale di ferro | risorsa, impilabile |
+| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile (la cura la aggiunge T-018) |
+| `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
+| `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
+| `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |
+
+Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.

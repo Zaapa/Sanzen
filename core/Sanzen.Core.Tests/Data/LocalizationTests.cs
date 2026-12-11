@@ -77,9 +77,14 @@ public class LocalizationTests
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);
         data.Write("specie.json", """{ "entries": [ { "id": "goblin" } ] }""");
         data.Write("abilita.json", """{ "entries": [ { "id": "war_cry" } ] }""");
+        data.Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource" } ] }""");
         var db = ContentLoader.Load(data.Source).Value;
 
         var keys = ContentTextKeys.For(db).Select(key => key.Key).ToList();
+
+        // T-015: un oggetto ha nome e descrizione, che l'inventario mostra.
+        Assert.Contains("item.iron_ore.name", keys);
+        Assert.Contains("item.iron_ore.desc", keys);
 
         Assert.Contains("species.goblin.name", keys);
         Assert.Contains("ability.war_cry.name", keys);

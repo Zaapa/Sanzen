@@ -1,0 +1,77 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/InventoryScreen.cs" id="1_inventory"]
+
+[node name="InventoryScreen" type="PanelContainer"]
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 720.0
+offset_bottom = 600.0
+script = ExtResource("1_inventory")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "inventory.title"
+
+[node name="Equipment" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Weapon" type="Button" parent="Box/Equipment"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Armor" type="Button" parent="Box/Equipment"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Bonus" type="Label" parent="Box"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Slots" type="GridContainer" parent="Box"]
+layout_mode = 2
+columns = 4
+
+[node name="Actions" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Equip" type="Button" parent="Box/Actions"]
+layout_mode = 2
+text = "inventory.equip"
+
+[node name="Drop" type="Button" parent="Box/Actions"]
+layout_mode = 2
+text = "inventory.drop"
+
+[node name="Give" type="Button" parent="Box/Actions"]
+layout_mode = 2
+text = "inventory.give"
+
+[node name="Fill" type="Button" parent="Box/Actions"]
+layout_mode = 2
+text = "inventory.fill_test"
+
+[node name="GroundTitle" type="Label" parent="Box"]
+layout_mode = 2
+text = "inventory.ground"
+
+[node name="Ground" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Message" type="Label" parent="Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.45, 1)
+
+[node name="Hint" type="Label" parent="Box"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+text = "inventory.hint"
+autowrap_mode = 3

@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.UI;
 using CoreError = Sanzen.Core.Common.Error;
@@ -25,6 +28,8 @@ namespace Sanzen.Boot;
 /// porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client quando
 /// l'ospite lo accoglie, per ora senza personaggio: T-011); la sincronizzazione della partita è di T-010.
 /// La versione del gioco, per il salvataggio e per l'ingresso, è una sola: <see cref="GameVersion.Current"/>.
+/// Con «Crea» e con «Continua» il personaggio del membro di questo PC porta nella scena di prova il suo
+/// inventario (T-015, <see cref="InventoryScreen"/>): ogni cambio si salva nella partita.
 /// Registra nel log che la scena e la libreria Sanzen.Core sono caricate (la riga la cercano le prove
 /// headless di strumenti/).
 /// </summary>
@@ -34,6 +39,7 @@ public partial class Main : Node3D
     private const string ContentErrorsScene = "res://scenes/boot/content_errors.tscn";
     private const string MainMenuScene = "res://scenes/ui/main_menu.tscn";
     private const string TestPlayScene = "res://scenes/world/test_play.tscn";
+    private const string InventoryScene = "res://scenes/ui/inventory_screen.tscn";
 
     // Segnaposto: il personaggio nuovo comincia nella scena di prova, finché i luoghi (campo base) non ci sono.
     private const string TestPlayLocationId = "test_play";
@@ -52,6 +58,9 @@ public partial class Main : Node3D
 
     /// <summary>Il luogo in gioco: vuoto nel menu, la scena di prova dopo «Nuova partita».</summary>
     public Node3D World => GetNode<Node3D>("World");
+
+    /// <summary>L'inventario del personaggio nella scena di prova; <c>null</c> senza personaggio (il client, per ora).</summary>
+    public InventoryScreen? Inventory => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<InventoryScreen>("InventoryScreen") : null;
 
     public override void _Ready()
     {
@@ -160,13 +169,74 @@ public partial class Main : Node3D
         var campaign = created.Value;
         var saved = campaign.Characters[^1];
         GD.Print($"[Sanzen] partita {campaign.CampaignId:D} creata col personaggio {saved.CharacterId:D} (razza {saved.Race}, classe {saved.CharacterClass}, job {saved.Job})");
-        StartTestPlay();
+        StartTestPlay(campaign, saved.CharacterId);
     }
 
-    private void OnCampaignChosen(Guid campaignId)
+    private void OnCampaignChosen(Guid campaignId) => ContinueCampaign(campaignId);
+
+    /// <summary>
+    /// «Continua»: la scena di prova, e se nella partita c'è il personaggio del membro di questo PC il suo
+    /// inventario. Una partita che non si rilegge porta lo stesso alla scena di prova, senza inventario.
+    /// </summary>
+    public void ContinueCampaign(Guid campaignId)
     {
         GD.Print($"[Sanzen] Continua: partita {campaignId:D} (scena di prova)");
+        if (Simulation is null)
+        {
+            return;
+        }
+
+        var loaded = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content).Load(campaignId);
+        if (!loaded.IsSuccess)
+        {
+            GD.PrintErr($"[Sanzen] Continua: partita {campaignId:D} non riletta ({loaded.Errors[0]})");
+            StartTestPlay();
+            return;
+        }
+
+        var mine = loaded.Value.Characters.FirstOrDefault(character => character.MemberId == Session.MemberId);
+        if (mine is null)
+        {
+            StartTestPlay();
+            return;
+        }
+
+        StartTestPlay(loaded.Value, mine.CharacterId);
+    }
+
+    /// <summary>La scena di prova con l'inventario del personaggio <paramref name="characterId"/>, salvato a ogni cambio.</summary>
+    private void StartTestPlay(Campaign campaign, Guid characterId)
+    {
+        if (Simulation is null || World.GetChildCount() > 0)
+        {
+            return;
+        }
+
         StartTestPlay();
+        var content = Simulation.Content;
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var carried = new CarriedItems(campaign.Characters.Single(character => character.CharacterId == characterId), content);
+        var screen = GD.Load<PackedScene>(InventoryScene).Instantiate<InventoryScreen>();
+        screen.Setup(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), carried, content);
+        var current = campaign;
+        screen.Changed += () =>
+        {
+            var characters = current.Characters
+                .Select(character => character.CharacterId == characterId ? carried.WriteTo(character) : character)
+                .ToList();
+            var saved = store.Save(current with { Characters = characters }, DateTimeOffset.Now);
+            if (saved.IsSuccess)
+            {
+                current = saved.Value;
+            }
+            else
+            {
+                GD.PrintErr($"[Sanzen] inventario non salvato: {saved.Errors[0]}");
+                screen.ShowMessage(saved.Errors[0].Code);
+            }
+        };
+        World.GetChild(0).AddChild(screen);
+        GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
     }
 
     private void ShowContentErrors(IReadOnlyList<CoreError> errors)

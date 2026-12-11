@@ -408,7 +408,11 @@ lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca
 `SettingsSchema` con la versione corrente, `Migrations/`. **La versione 1 porta**: l'intestazione,
 `time`, `members` e di `characters` solo `characterId, memberId, name, race, characterClass, job,
 inventory, location`; gli altri campi dello schema qui sopra li aggiungono le loro card, alzando la
-versione. I campioni stanno in `core/Sanzen.Core.Tests/Save/Campioni/`. In Godot la cartella è
+versione. **La versione 2 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
+migrazione dalla 1 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0. Lo stato delle
+regole è in `Rules/Inventory` (`ItemPile`, `CharacterInventory`, `CharacterEquipment`): poiché `Save` non
+può usare `Rules` (§11.4), il passaggio fra `ItemStack` e `ItemPile` sta in Godot
+(`gioco/src/Gameplay/CarriedItems`). I campioni stanno in `core/Sanzen.Core.Tests/Save/Campioni/`. In Godot la cartella è
 `Boot/SaveLocation`: `user://`, o quella data dopo `--` con `--saves-dir=<cartella>`, che
 `strumenti/test-game` passa sempre (`build/prove-salvataggi`).
 
