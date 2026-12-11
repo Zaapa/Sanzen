@@ -1,0 +1,97 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modello base: coscia (thigh), blocco 6 × 9 × 6 che parte sotto il bacino; pivot al centro dell'anca, ginocchio a (0, -9, 0).
+nome base_thigh
+dimensioni 6 12 6
+pivot 3 9 3
+tavolozza
+i #b6a592 argilla
+j #b1a08d argilla, variazione lieve
+strato 0
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 1
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 2
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 3
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 4
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 5
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 6
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 7
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 8
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 9
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 10
+..ii..
+.iiii.
+iiiiii
+iiiiii
+.iiii.
+..ii..
+strato 11
+......
+..ii..
+.iiii.
+.iiii.
+..ii..
+......

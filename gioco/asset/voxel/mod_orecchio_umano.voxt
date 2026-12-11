@@ -1,0 +1,30 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Modulo orecchio: umano, 2 × 4 × 3, il bordo attorno alla cavità.
+nome mod_orecchio_umano
+dimensioni 2 4 3
+pivot 0 0 1
+tavolozza
+i #a5857f argilla (pelle del base)
+I #b18e88 argilla, macchia chiara
+g #7a5d5c argilla in cavità
+strato 0
+ii
+ii
+ii
+strato 1
+ii
+g.
+ii
+strato 2
+II
+g.
+II
+strato 3
+II
+II
+II

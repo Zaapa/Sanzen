@@ -1,0 +1,25 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modulo, socket orecchio: orecchio 1 × 4 × 2 con la cavità; scritto per il sinistro, il destro è a specchio. Pivot: lato interno, base, centro in z.
+nome mod_orecchio_umano
+dimensioni 1 4 2
+pivot 0 0 1
+tavolozza
+g #8a7a6d argilla nelle cavità
+i #b6a592 argilla
+strato 0
+i
+i
+strato 1
+i
+g
+strato 2
+i
+g
+strato 3
+i
+i

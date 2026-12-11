@@ -1,0 +1,55 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modello base: avambraccio (forearm), blocco 6 × 5 × 5; pivot al centro del gomito, polso a (0, -5, 0).
+nome base_forearm
+dimensioni 6 7 5
+pivot 3 5 3
+tavolozza
+i #b6a592 argilla
+j #b1a08d argilla, variazione lieve
+strato 0
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 1
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 2
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 3
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 4
+.jjjj.
+jjjjjj
+jjjjjj
+jjjjjj
+.jjjj.
+strato 5
+......
+.iiii.
+.iiii.
+.iiii.
+.iiii.
+strato 6
+......
+..ii..
+.iiii.
+.iiii.
+..ii..

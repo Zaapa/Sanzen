@@ -1,0 +1,95 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Modello base: testa (head), cubo 8 × 8 × 8 a facce piane, senza tratti (i tratti sono moduli, §10); pivot sopra il collo.
+nome base_head
+dimensioni 8 9 8
+pivot 4 1 4
+tavolozza
+i #a5857f argilla (pelle del base)
+j #997c76 argilla, macchia scura
+I #b18e88 argilla, macchia chiara
+strato 0
+........
+........
+...ij...
+..iijj..
+..iiII..
+...iI...
+........
+........
+strato 1
+jjIIjjII
+jjIIjjII
+IIiiIIii
+IIiiIIii
+IIiiiiii
+IIiiiiii
+iiiijjii
+iiiijjii
+strato 2
+jjIIjjII
+jjIIjjII
+IIiiIIii
+IIiiIIii
+IIiiiiii
+IIiiiiii
+iiiijjii
+iiiijjii
+strato 3
+iiiijjii
+iiiijjii
+iiiijjii
+iiiijjii
+jjiiIIii
+jjiiIIii
+IIiijjii
+IIiijjii
+strato 4
+iiiijjii
+iiiijjii
+iiiijjii
+iiiijjii
+jjiiIIii
+jjiiIIii
+IIiijjii
+IIiijjii
+strato 5
+iijjiiII
+iijjiiII
+IIiiiiii
+IIiiiiii
+IIjjiijj
+IIjjiijj
+iiiiiiii
+iiiiiiii
+strato 6
+iijjiiII
+iijjiiII
+IIiiiiii
+IIiiiiii
+IIjjiijj
+IIjjiijj
+iiiiiiii
+iiiiiiii
+strato 7
+IIiijjII
+IIiijjII
+iiiiiiii
+iiiiiiii
+jjjjjjjj
+jjjjjjjj
+iiiiiiii
+iiiiiiii
+strato 8
+IIiijjII
+IIiijjII
+iiiiiiii
+iiiiiiii
+jjjjjjjj
+jjjjjjjj
+iiiiiiii
+iiiiiiii

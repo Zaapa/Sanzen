@@ -1,0 +1,37 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Variante di braccio: due cinghie di cuoio alte 1 sul braccio; nodo figlio di upper_arm, pivot alla spalla.
+nome mod_braccio_cinghie
+dimensioni 6 3 7
+pivot 3 3 3
+tavolozza
+c #462e31 cinghia di cuoio scuro
+d #5b3e40 cinghia di cuoio, tono chiaro
+strato 0
+.ccdc.
+d....c
+c....c
+c....c
+c....d
+d....d
+.cdcd.
+strato 1
+......
+......
+......
+......
+......
+......
+......
+strato 2
+.dcdc.
+c....d
+d....c
+c....c
+c....c
+c....d
+.cccc.

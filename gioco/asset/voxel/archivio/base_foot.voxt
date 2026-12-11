@@ -1,0 +1,63 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modello base: piede (foot), pianta 6 × 2 × 9 e collo del piede 6 × 1 × 6; pivot al centro della caviglia, 3 voxel sopra la suola.
+nome base_foot
+dimensioni 6 5 9
+pivot 3 3 3
+tavolozza
+i #b6a592 argilla
+j #b1a08d argilla, variazione lieve
+strato 0
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 1
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+strato 2
+.iiii.
+iiiiii
+iiiiii
+iiiiii
+iiiiii
+.iiii.
+......
+......
+......
+strato 3
+......
+..jj..
+.jjjj.
+.jjjj.
+..jj..
+......
+......
+......
+......
+strato 4
+......
+......
+..jj..
+..jj..
+......
+......
+......
+......
+......

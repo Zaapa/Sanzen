@@ -1,0 +1,42 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modello base: mano (hand), blocco 6 × 4 × 4 col fondo smussato di 1; pivot al centro del polso, punta delle dita a -4.
+nome base_hand
+dimensioni 6 6 4
+pivot 3 4 2
+tavolozza
+i #b6a592 argilla
+strato 0
+......
+.iiii.
+.iiii.
+......
+strato 1
+.iiii.
+iiiiii
+iiiiii
+.iiii.
+strato 2
+.iiii.
+iiiiii
+iiiiii
+.iiii.
+strato 3
+.iiii.
+iiiiii
+iiiiii
+.iiii.
+strato 4
+..ii..
+.iiii.
+.iiii.
+..ii..
+strato 5
+......
+..ii..
+..ii..
+......

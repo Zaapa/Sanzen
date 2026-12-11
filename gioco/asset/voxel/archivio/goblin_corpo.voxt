@@ -1,0 +1,230 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Goblin: busto curvo con tunica di stoffa a orlo stracciato, sciarpa rossa sul petto, cintura con fibbia; pivot all'anca.
+nome goblin_corpo
+dimensioni 14 17 11
+pivot 7 4 4
+tavolozza
+q #55722f pelle scura
+r #6a8a38 pelle
+s #83a347 pelle chiara
+c #3a271d cuoio scuro
+d #55382a cuoio
+f #714c30 cuoio chiaro
+h #8c6538 cuoio consumato
+t #4a3a2b stoffa scura
+u #62503a stoffa
+v #7b6747 stoffa chiara
+R #5f1c1a sciarpa in ombra
+S #822822 sciarpa
+T #a0352b sciarpa chiara
+y #8a6a24 ottone scuro
+Y #c79a34 ottone
+strato 0
+..............
+ttu.t...tt..tt
+t............t
+t............t
+t............t
+t............t
+ttv.t.uv.u..uu
+..............
+..............
+..............
+..............
+strato 1
+..............
+ttuutt.u.tttt.
+t.............
+t............t
+t............t
+t............t
+t.vuttuuuutttt
+..............
+..............
+..............
+..............
+strato 2
+..............
+ttuuuttttttttt
+t............t
+t............t
+u............t
+t............u
+ttttututtttttu
+..............
+..............
+..............
+..............
+strato 3
+..............
+ttuuuutttttttt
+t............t
+t............t
+t............t
+t............t
+tuttuutttttuut
+..............
+.....YyYY.....
+..............
+..............
+strato 4
+.fccddccccccc.
+dfccddcccccccc
+dddcddcccccccc
+dddcddcccccccc
+ffcccdccccddcc
+fhdccdccccdfcd
+ffdccdccccdfdc
+.fcccdccccffd.
+.....yccy.....
+..............
+..............
+strato 5
+.fcdddccccccc.
+ffcccdcccccccc
+ffcccdcccccdcc
+ffcccdcccccddc
+ffccddccccffdd
+ffcccdccccffdd
+ffcccdccccfddd
+.fcdcdccccddc.
+.....YccY.....
+..............
+..............
+strato 6
+..............
+.ttuuuttvuutv.
+.ttutuvvvuutu.
+.ttutuuvvuutu.
+.tuuutvvutttv.
+.ttuutvvutttv.
+.ttuutuvutuuu.
+..d...........
+.....YyYY.....
+..............
+..............
+strato 7
+..............
+.ttuutttuutuv.
+.utuuuvuuvtuu.
+.utuuuvuuvtuv.
+.tuuuuuututuu.
+.tutuuuvtutuu.
+.qrtuuuutuuuu.
+...d..........
+..............
+..............
+..............
+strato 8
+..........R...
+.uutvvttvvtuu.
+.uutvvttvvtuu.
+.uutvvttuvtuu.
+.vutvuttuvtut.
+.vutvuttuvtut.
+.vrtvvtutuvut.
+....h.........
+..............
+......RR......
+..............
+strato 9
+..........R...
+.uttuvttuvtut.
+.uttuvutuvtut.
+.uttuuttuvuut.
+.vttuuutuvutu.
+.vttuuutuvutu.
+.vttuuuuttuuu.
+.vttufuttttut.
+..............
+.....RRRR.....
+..............
+strato 10
+..........R...
+.uuvuuutttuuv.
+.uvuuuuuttuuv.
+.uvuuuuuttuuv.
+.uuvvvuutuuuv.
+.uuvuvuuttuuv.
+.uuvuuuutttuu.
+.uuvuuuututuu.
+..............
+....SSSRRS....
+..............
+strato 11
+..........SR..
+..............
+.vvvttuvutvuv.
+vvvvttuvutvuvv
+uvuuuvuuuuuuvs
+uvuuuvuuuuuuvv
+vvuuttuvutuuvv
+vvvutuuvutuuvv
+.vuuvvvftuuvs.
+...RTTSSSSS...
+..............
+strato 12
+..........RR..
+..............
+.uutvvvuvuutu.
+uuutuvvvvuuuuu
+uuvuvvuuvuuuuu
+ruvuvvuuvuuuut
+uuvuutuuvuuuuu
+uuvuutuvvuuuuu
+.uutvvvvduuqu.
+..SSTTSTSSRR..
+.STTTTTTSTSRT.
+strato 13
+..........RS..
+..............
+.uuuvvuvvuuut.
+uuuuvuuvvuuutu
+vuvvvvuuvvuuut
+vuvvvvuuvvuutt
+vuvvutuuuututt
+vuvvutvvvuuuut
+SSuuvvvvufutRR
+SS..........RR
+SSSSTSSTRSRRTS
+strato 14
+..........RR..
+SSSSSTSSTTRRTT
+SS..........TT
+SSuuvvvvvvuuTT
+SSuuvvuvuuvuST
+SSuuvvuvuuvuST
+SSuuvvvvutuuTT
+SSuuvvvvutuuTT
+TS..........SS
+TT..........SS
+SSRRSRSSSSSRRS
+strato 15
+..............
+TTSSTTSTTTTTTT
+TS..........TT
+TT...srsr...TT
+TT...rrsq...TT
+SS...srsq...TT
+TS...rrrq...TT
+TS..........TT
+TT..........TT
+TT..........TT
+TTSSRSTSRSTSTT
+strato 16
+..............
+..............
+..SSTTTTTTST..
+..TSTTTTTTST..
+..SS.srrq.ST..
+..SS.srrq.SS..
+..SR.srrq.ST..
+..SS......ST..
+..SSRRSTSSSR..
+..SRSRSTSSSR..
+..............

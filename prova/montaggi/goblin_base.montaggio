@@ -1,0 +1,27 @@
+// Combinazione di prova: il base con la testa a muso e i moduli del goblin, ritinto di verde
+// (STILE-VOXEL §10). Le proporzioni del goblin verranno con la sua derivazione (§10.4).
+includi base.montaggio
+montaggio goblin_base
+sostituisci head mod_testa_muso
+// socket della testa a muso, rispetto al pivot della testa
+socket head occhio_sx 2 4 4
+socket head occhio_dx -2 4 4
+socket head naso 0 3 4
+socket head bocca 0 0 6
+socket head orecchio_sx 4 4 0
+socket head orecchio_dx -4 4 0
+modulo head occhio_sx mod_occhio_giallo
+modulo head occhio_dx mod_occhio_giallo specchio
+modulo head naso mod_naso_uncino
+modulo head bocca mod_bocca_zanne_su
+modulo head orecchio_sx mod_orecchio_punta
+modulo head orecchio_dx mod_orecchio_punta specchio
+modulo torso busto mod_busto_fasce
+modulo upper_arm_l braccio mod_braccio_cinghie
+modulo upper_arm_r braccio mod_braccio_cinghie specchio
+modulo thigh_l coscia mod_coscia_braghe
+modulo thigh_r coscia mod_coscia_braghe specchio
+tinta #a5857f #789550
+tinta #997c76 #708b4a
+tinta #b18e88 #809f56
+tinta #7a5d5c #5b3e40

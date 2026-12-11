@@ -1,0 +1,9 @@
+// Combinazione di prova: il modello base con la testa cubica e i moduli di un umano neutro (STILE-VOXEL §10).
+includi base.montaggio
+montaggio umano
+modulo head occhio_sx archivio/mod_occhio_chiaro
+modulo head occhio_dx archivio/mod_occhio_chiaro specchio
+modulo head naso archivio/mod_naso_piccolo
+modulo head bocca archivio/mod_bocca_linea
+modulo head orecchio_sx archivio/mod_orecchio_umano
+modulo head orecchio_dx archivio/mod_orecchio_umano specchio

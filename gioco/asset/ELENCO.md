@@ -3,24 +3,69 @@
 File → uso (criterio di T-005 e T-006, `docs/ARCHITETTURA.md` §7.1 e §11.6). I modelli voxel stanno in
 `gioco/asset/voxel/`; ogni modello è un insieme di parti rigide montate nella scena
 `gioco/scenes/visual/<visual>.tscn`, dove `<visual>` è il nome citato dal campo `visual` delle definizioni.
+I modelli seguono la guida di stile `docs/STILE-VOXEL.md` (1.3: 1 voxel = 1/16 m per tutto, base alto 36,
+decisioni dell'utente). Ogni personaggio deriva dal modello base (`base_*.voxt`, scheletro comune di STILE-VOXEL §9);
+i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul socket (§10, opzione C).
 
 ## Scene `visual`
 
-| `visual` | Scena | Parti | Stato |
-|---|---|---|---|
-| `goblin` | `gioco/scenes/visual/goblin.tscn` | `goblin_gamba` (×2), `goblin_braccio` (×2), `goblin_corpo`, `goblin_testa`, `goblin_clava` | Scena da fare (T-005, dopo T-060); il montaggio di prova è in `prova/montaggi/goblin.montaggio` |
-| `goblin_veteran` | `gioco/scenes/visual/goblin_veteran.tscn` | `goblin_gamba` (×2), `goblin_braccio` (×2), `goblin_veteran_corpo`, `goblin_veteran_testa`, `goblin_veteran_spallaccio`, `goblin_veteran_ascia` | Scena da fare (T-005, dopo T-060); il montaggio di prova è in `prova/montaggi/goblin_veteran.montaggio` |
+Nessuna, per ora: il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
+base (STILE-VOXEL §10.4).
+
+## Modello base e moduli (non sono un `visual`)
+
+Lo scheletro comune: le 15 ossa di STILE-VOXEL §9.1, con 9 file. Montaggio di prova
+`prova/montaggi/base.montaggio`; combinazioni `prova/montaggi/umano.montaggio` e
+`prova/montaggi/goblin_base.montaggio`. Anteprime `mockups/proposte/voxel-base.html` (tavola accanto al
+riferimento) e `mockups/proposte/voxel-moduli.html` (quote, pose, combinazioni). Tutti i file qui sotto
+sono generati da `prova/genera_base.py`.
 
 ## Modelli voxel (`gioco/asset/voxel/`)
 
 | File | Uso |
 |---|---|
-| `goblin_gamba.voxt` | Goblin e Goblin Veterano: gamba, montata due volte; pivot all'anca |
-| `goblin_braccio.voxt` | Goblin e Goblin Veterano: braccio, montato due volte; pivot alla spalla |
-| `goblin_corpo.voxt` | Goblin: busto con perizoma di stracci, cintura e bandoliera; pivot alla base |
-| `goblin_testa.voxt` | Goblin: testa con orecchie a punta, occhi gialli e zanne; pivot alla base del collo |
-| `goblin_clava.voxt` | Goblin: clava chiodata nella mano destra; pivot all'impugnatura |
-| `goblin_veteran_corpo.voxt` | Goblin Veterano: busto con corazza di cuoio, piastre di ferro e stoffa rossa; pivot alla base |
-| `goblin_veteran_testa.voxt` | Goblin Veterano: testa con elmo cornuto, cicatrice sull'occhio e pittura di guerra; pivot alla base del collo |
-| `goblin_veteran_spallaccio.voxt` | Goblin Veterano: spallaccio di ferro sulla spalla sinistra; pivot sotto il centro |
-| `goblin_veteran_ascia.voxt` | Goblin Veterano: ascia nella mano destra; pivot all'impugnatura |
+| `base_foot.voxt` | Modello base: piede a blocco (foot), 3 × 3 × 5, sporge di 2 in avanti, il tallone in linea con la gamba; pivot alla caviglia; lato sinistro, il destro a specchio. |
+| `base_forearm.voxt` | Modello base: avambraccio (forearm), 3 × 5 × 3 con l'ingrossamento del polso 4 × 2 × 4 in fondo (più largo di 1 sul fuori e davanti); pivot al gomito; lato sinistro, il destro a specchio. |
+| `base_hand.voxt` | Modello base: mano a blocco (hand), 4 × 3 × 4, in linea col blocco del polso, che continua; pivot al polso; lato sinistro, il destro a specchio. |
+| `base_head.voxt` | Modello base: testa (head), cubo 8 × 8 × 8 a facce piane, senza tratti (i tratti sono moduli, §10); pivot sopra il collo. |
+| `base_pelvis.voxt` | Modello base: bacino (pelvis), radice dello scheletro: blocco 10 × 2 × 4 che scende fino all'attacco delle cosce, i fianchi più larghi della vita; pivot fra le anche, alla sua base. |
+| `base_shin.voxt` | Modello base: gamba (shin), 3 × 7 × 3 allineata alla coscia, con l'ingrossamento del ginocchio 4 × 2 × 4 in cima (più largo di 1 sul fuori e davanti); pivot al ginocchio; lato sinistro, il destro a specchio. |
+| `base_thigh.voxt` | Modello base: coscia (thigh), 3 × 7 × 3; pivot all'anca; sopra il pivot solo il nucleo del giunto, dentro il bacino; lato sinistro, il destro a specchio. |
+| `base_torso.voxt` | Modello base: busto (torso) a strati, vita 6 × 1 × 4, addome 8 × 2 × 5, petto 10 × 5 × 5 a spalle squadrate, più largo della testa, e collo 4 × 1 × 4; pivot alla vita. |
+| `base_upper_arm.voxt` | Modello base: braccio (upper_arm), 3 × 6 × 3, al lato del petto con la cima in piano con lui; pivot alla spalla, 2 strati sotto la cima; lato sinistro, il destro a specchio. |
+| `mod_avambraccio_bende.voxt` | Variante di avambraccio: due giri di benda alti 1; nodo figlio di forearm, pivot al gomito. |
+| `mod_bocca_chiusa.voxt` | Modulo bocca: labbro 6 × 1 con gli angoli in su e la fessura scura sotto; pivot al centro in x, base, dietro. |
+| `mod_bocca_ghigno.voxt` | Modulo bocca: ghigno 6 × 3, aperta coi denti in alto e gli angoli che salgono. |
+| `mod_bocca_lingua.voxt` | Modulo bocca: aperta con la lingua rossa larga 2 che esce di 3 e pende. |
+| `mod_bocca_mento.voxt` | Modulo bocca: mento a blocco 4 × 2 che sporge di 2. |
+| `mod_bocca_zanne_giu.voxt` | Modulo bocca: labbro 6 × 1 e due zanne 1 × 2 che scendono agli angoli, lunghe 3, sotto il mento (vampiri, bestie); pivot alla base del labbro. |
+| `mod_bocca_zanne_su.voxt` | Modulo bocca: mascella 6 × 1 che sporge di 2 e due zanne 1 × 3 che salgono agli angoli (goblin, orchi). |
+| `mod_braccio_cinghie.voxt` | Variante di braccio: due cinghie di cuoio alte 1 sul braccio; nodo figlio di upper_arm, pivot alla spalla. |
+| `mod_busto_cinghia.voxt` | Variante di busto: cinghia a tracolla larga 2, dalla spalla sinistra all'anca destra, davanti e dietro; nodo figlio di torso, pivot alla vita. |
+| `mod_busto_fasce.voxt` | Variante di busto: fascia alta 2 sul petto basso e collare attorno al collo; nodo figlio di torso, pivot alla vita. |
+| `mod_coscia_braghe.voxt` | Variante di coscia: braghe di stoffa bruna che coprono la coscia per 5 strati, fino sopra il ginocchio; nodo figlio di thigh, pivot all'anca. |
+| `mod_coscia_fascia.voxt` | Variante di coscia: fascia scura alta 3 in cima alla coscia; nodo figlio di thigh, pivot all'anca. |
+| `mod_naso_croce.voxt` | Modulo naso: a croce, 4 × 3, il centro sporge di 2. |
+| `mod_naso_piccolo.voxt` | Modulo naso: piccolo, base 4 × 1 e punta 2 × 2 che sporge di 2; pivot al centro in x, base, dietro. |
+| `mod_naso_suino.voxt` | Modulo naso: grugno 4 × 2 che sporge di 2, con due narici scure. |
+| `mod_naso_uncino.voxt` | Modulo naso: a uncino, 2 × 4, piega in giù e sporge di 3 (goblin). |
+| `mod_occhio_chiaro.voxt` | Modulo occhio (socket occhio): 2 × 2 × 1, chiaro, a quadratini, sporge di 1 dalla faccia; sinistro, il destro a specchio; pivot al centro in x, base, dietro. |
+| `mod_occhio_giallo.voxt` | Modulo occhio (socket occhio): 2 × 2 × 1, giallo luminoso, sporge di 1 dalla faccia; sinistro, il destro a specchio; pivot al centro in x, base, dietro. |
+| `mod_occhio_orbita.voxt` | Modulo occhio: orbita scura 2 × 2 con la pupilla arancio luminosa verso il naso; sinistro, il destro a specchio. |
+| `mod_occhio_verde.voxt` | Modulo occhio (socket occhio): 2 × 2 × 1, verde luminoso, sporge di 1 dalla faccia; sinistro, il destro a specchio; pivot al centro in x, base, dietro. |
+| `mod_orecchio_lungo.voxt` | Modulo orecchio: lungo, spesso 3, esce di 7, sale di 6 e va indietro di 2 (elfi). |
+| `mod_orecchio_punta.voxt` | Modulo orecchio: a punta, larga 6 all'attacco, spessa 3 (2 in punta), esce di 8 e sale di 6, interno in cavità (goblin); sinistro, il destro a specchio; pivot al lato interno, base, centro in z. |
+| `mod_orecchio_tondo.voxt` | Modulo orecchio: tondo a blocco 2 × 4 × 4 con la cavità (bestie). |
+| `mod_orecchio_umano.voxt` | Modulo orecchio: umano, 2 × 4 × 3, il bordo attorno alla cavità. |
+| `mod_stinco_bende.voxt` | Variante di gamba: due giri di benda scura alti 1 sullo stinco; nodo figlio di shin, pivot al ginocchio. |
+| `mod_testa_cresta.voxt` | Forma di testa: cranio con l'arcata che sporge di 1, la cima smussata, una cresta 2 × 2 e le tempie a blocco (bestie, orchi); sostituisce head. |
+| `mod_testa_guance.voxt` | Forma di testa: il cubo 8 × 8 × 8 con le guance, due blocchi 1 × 2 × 2 ai lati in basso; sostituisce head; pivot alla base del collo. |
+| `mod_testa_muso.voxt` | Forma di testa: il cubo con il muso, una mascella 6 × 3 che sporge di 2 e due nocche ai lati (goblin, orchi, bestie); sostituisce head. |
+
+## Archivio (`gioco/asset/voxel/archivio/`)
+
+Messi da parte con la 0.6, non in uso e non letti dalla verifica: il modello base e i moduli a 1/32 m
+della 0.5 (`base_*`, `mod_*`), il Goblin (`goblin_gamba`, `goblin_braccio`, `goblin_corpo`, `goblin_testa`,
+`goblin_lama`) e il Goblin Veterano (`goblin_veteran_corpo`, `goblin_veteran_testa`,
+`goblin_veteran_spallaccio`, `goblin_veteran_ascia`) della 0.1. I loro montaggi sono in
+`prova/montaggi/archivio/`, i generatori in `prova/archivio/`.

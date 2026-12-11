@@ -1,0 +1,15 @@
+// Combinazione di prova: il base con i moduli di un umano (STILE-VOXEL §10): ogni modulo è un nodo
+// figlio dell'osso, montato sul socket (opzione C, decisione dell'utente).
+includi base.montaggio
+montaggio umano
+modulo head occhio_sx mod_occhio_chiaro
+modulo head occhio_dx mod_occhio_chiaro specchio
+modulo head naso mod_naso_piccolo
+modulo head bocca mod_bocca_chiusa
+modulo head orecchio_sx mod_orecchio_umano
+modulo head orecchio_dx mod_orecchio_umano specchio
+modulo torso busto mod_busto_cinghia
+modulo forearm_l avambraccio mod_avambraccio_bende
+modulo forearm_r avambraccio mod_avambraccio_bende specchio
+modulo shin_l stinco mod_stinco_bende
+modulo shin_r stinco mod_stinco_bende

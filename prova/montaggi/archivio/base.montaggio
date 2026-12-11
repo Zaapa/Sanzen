@@ -1,0 +1,55 @@
+// Montaggio di prova del modello base (STILE-VOXEL §9): lo scheletro comune, con le ossa in gerarchia.
+// Le posizioni delle parti con padre sono rispetto al pivot del padre (il centro dell'articolazione).
+// Il modello guarda +z; il suo lato sinistro (_l) è verso +x.
+montaggio base
+scala 32
+parte pelvis archivio/base_pelvis 0 19 0
+parte torso archivio/base_torso 0 5 0 padre pelvis
+parte head archivio/base_head 0 14 0 padre torso
+parte upper_arm_l archivio/base_upper_arm 10 11 0 padre torso
+parte forearm_l archivio/base_forearm 0 -6 0 padre upper_arm_l
+parte hand_l archivio/base_hand 0 -5 0 padre forearm_l
+parte upper_arm_r archivio/base_upper_arm -10 11 0 padre torso
+parte forearm_r archivio/base_forearm 0 -6 0 padre upper_arm_r
+parte hand_r archivio/base_hand 0 -5 0 padre forearm_r
+parte thigh_l archivio/base_thigh 4 0 0 padre pelvis
+parte shin_l archivio/base_shin 0 -9 0 padre thigh_l
+parte foot_l archivio/base_foot 0 -7 0 padre shin_l
+parte thigh_r archivio/base_thigh -4 0 0 padre pelvis
+parte shin_r archivio/base_shin 0 -9 0 padre thigh_r
+parte foot_r archivio/base_foot 0 -7 0 padre shin_r
+// socket della testa cubica (STILE-VOXEL §10.1), rispetto al pivot della testa (base del collo)
+socket head occhio_sx 4 7 6
+socket head occhio_dx -4 7 6
+socket head naso 0 5 7
+socket head bocca 0 2 6
+socket head orecchio_sx 7 6 0
+socket head orecchio_dx -7 6 0
+socket head cappello 0 14 0
+// quote di riferimento per la sagoma dell'anteprima (y in voxel dal suolo)
+quota suolo 0
+quota caviglia 3
+quota ginocchio 10
+quota inforcatura 19
+quota vita 24
+quota spalla 35
+quota collo 38
+quota testa 52
+misura punta_dita hand_l
+// posa neutra: A leggera, braccia aperte di 8 gradi
+rot upper_arm_l 0 0 8
+rot upper_arm_r 0 0 -8
+posa gomito_90_braccio_alzato
+rot upper_arm_l 0 0 150
+rot forearm_r -90 0 0
+posa ginocchio_piegato
+rot thigh_r -80 0 0
+rot shin_r 100 0 0
+rot foot_r -20 0 0
+rot upper_arm_l -30 0 8
+rot upper_arm_r 30 0 -8
+posa busto_e_collo
+rot torso 20 30 0
+rot head -15 -30 0
+rot upper_arm_r -70 0 -20
+rot forearm_r -60 0 0

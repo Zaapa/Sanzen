@@ -1,0 +1,53 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Variante di coscia: braghe di stoffa bruna che coprono la coscia per 5 strati, fino sopra il ginocchio; nodo figlio di thigh, pivot all'anca.
+nome mod_coscia_braghe
+dimensioni 6 5 7
+pivot 3 5 3
+tavolozza
+t #40313d benda scura
+u #4a3238 benda bruna
+strato 0
+.uutu.
+t....u
+u....u
+u....u
+u....t
+t....u
+.utut.
+strato 1
+.uutu.
+t....u
+u....u
+u....u
+u....t
+t....t
+.utut.
+strato 2
+.uutu.
+t....u
+u....u
+u....u
+u....t
+t....t
+.utut.
+strato 3
+.uutu.
+t....u
+u....u
+u....u
+u....t
+t....t
+.utut.
+strato 4
+.uutu.
+t....u
+u....u
+u....u
+u....t
+t....t
+.utut.

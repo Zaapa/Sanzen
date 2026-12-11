@@ -1,0 +1,128 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Goblin e Goblin Veterano: gamba con stivale (montata due volte); pivot all'anca.
+nome goblin_gamba
+dimensioni 6 12 8
+pivot 3 12 4
+tavolozza
+q #55722f pelle scura
+r #6a8a38 pelle
+s #83a347 pelle chiara
+c #3a271d cuoio scuro
+d #55382a cuoio
+f #714c30 cuoio chiaro
+h #8c6538 cuoio consumato
+b #b7aa88 bende
+B #8e8266 bende in ombra
+strato 0
+cccccd
+cccccd
+cccccd
+cccccd
+cccccc
+cccccc
+cccccc
+cccccc
+strato 1
+dddfff
+ddddff
+ddcdff
+ddcdff
+ddcdcc
+ddcdcc
+fdcddd
+ddcdcd
+strato 2
+cddcdd
+cddcdd
+cdccdd
+cddcdd
+fddccd
+fddccd
+cddcdd
+.dddd.
+strato 3
+......
+fhdfff
+dfdfff
+dfdfff
+fhfhdf
+fhfhdf
+dffffh
+......
+strato 4
+......
+.hffh.
+hhdffh
+hhfffh
+hhfffh
+hhfdfh
+.hfff.
+......
+strato 5
+......
+......
+.rqqr.
+.rqqr.
+.sqqr.
+.sqqr.
+......
+......
+strato 6
+......
+......
+.qrrs.
+.qqrs.
+.qqqs.
+.qqqs.
+......
+......
+strato 7
+......
+......
+.BBBb.
+.BBBb.
+.BBBb.
+.BBBb.
+......
+......
+strato 8
+......
+......
+.rrrr.
+.rrrs.
+.rrrs.
+.rrrs.
+......
+......
+strato 9
+......
+......
+.dcdd.
+.dcdd.
+.dcdd.
+.fhdd.
+......
+......
+strato 10
+......
+......
+.sssr.
+.sssr.
+.srrr.
+.srrr.
+......
+......
+strato 11
+......
+......
+.rrss.
+.rrrs.
+.rrrr.
+.rrrs.
+......
+......

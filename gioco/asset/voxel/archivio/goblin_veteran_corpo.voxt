@@ -1,0 +1,233 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Goblin Veterano: busto con corazza di cuoio e piastre di ferro, sciarpa rossa, cintura con fibbia; pivot all'anca.
+nome goblin_veteran_corpo
+dimensioni 14 17 11
+pivot 7 4 4
+tavolozza
+q #55722f pelle scura
+r #6a8a38 pelle
+s #83a347 pelle chiara
+c #3a271d cuoio scuro
+d #55382a cuoio
+f #714c30 cuoio chiaro
+h #8c6538 cuoio consumato
+t #4a3a2b stoffa scura
+u #62503a stoffa
+v #7b6747 stoffa chiara
+R #5f1c1a sciarpa in ombra
+S #822822 sciarpa
+T #a0352b sciarpa chiara
+m #3f4044 ferro scuro
+n #66666a ferro
+M #8f8d88 ferro chiaro
+y #8a6a24 ottone scuro
+Y #c79a34 ottone
+strato 0
+..............
+ttu.u...tu..tu
+t............u
+t............u
+u............u
+u............u
+ttu.v.tt.u..tu
+..............
+..............
+..............
+..............
+strato 1
+..............
+ttuuuu.t.tttt.
+t.............
+t............u
+u............u
+u............u
+t.uuuuttuuttuu
+..............
+..............
+..............
+..............
+strato 2
+..............
+uutuutuuutuuuu
+u............u
+u............u
+u............t
+u............t
+vuuuutuuuuuutu
+..............
+..............
+..............
+..............
+strato 3
+..............
+uttuutuuuttutu
+t............t
+t............t
+u............t
+u............t
+uvuvutvutttutu
+..............
+.....YyYY.....
+..............
+..............
+strato 4
+.fffccfddcdcc.
+ddffccfddcdccc
+dffdcccdddcccc
+dffdcccddccccc
+ddccdcfddccccc
+fdccccddddcccc
+ffccdcffddcccc
+.fccdcffddccc.
+.....yccy.....
+..............
+..............
+strato 5
+.dfdcccddccdc.
+ddfdccdddccdcc
+ddfdcccfdccccc
+ddfdcccffccccc
+dfccccffddcccc
+dfcccccfdfcccc
+ffccccffdccdcc
+.fcccdfddfcdc.
+.....YccY.....
+..............
+..............
+strato 6
+..............
+.fccfffffdfdf.
+.fcdddfdddfdd.
+.fcdddfddddcd.
+.dcdfdffddddd.
+.dccfdffddddd.
+.fccfdffddddf.
+....nnMMnn....
+.....YyYY.....
+..............
+..............
+strato 7
+..............
+.fcddfffdfdfd.
+.dcdcddddddfd.
+.fcccddddcdfd.
+.dccdfdddccdd.
+.dccdfdddcfdd.
+.fccdfdddcfdf.
+....nMnnnm....
+..............
+..............
+..............
+strato 8
+..........R...
+.fdfdffhffccf.
+.ddffdhhddccf.
+.fdffdhhddccf.
+.fdfdfhhdfccd.
+.fdfdfhhdfccf.
+.ffhdhhhdfcdd.
+....MMMMnM....
+..............
+......RR......
+..............
+strato 9
+..........R...
+.ffcfffdfdccd.
+.ffdfffdccccd.
+.ffffffdccdcd.
+.dddddhfddccf.
+.dddffhfddccf.
+.fhffdhfffccf.
+.ffffdhfffccf.
+..............
+.....SSRT.....
+..............
+strato 10
+..........R...
+.dfcdcdcddcfc.
+.dcddcdcdddfc.
+.dccdcdcddddc.
+.dcdffccdcfdc.
+.dcdfdccddddc.
+.dddddccddddd.
+.dcdddccddddd.
+..............
+..nnRSRSSSnn..
+..............
+strato 11
+..........SR..
+...c......c...
+.dfdddcdhffdf.
+fhffddddhffdff
+fffdddccfhddfd
+fffddddcfhdddd
+fdfdddcchhfddf
+fffddcdchhfddf
+.ffddfdddffdc.
+..nSSSRSRSSn..
+..............
+strato 12
+..........RS..
+...c......c...
+.fhffffhhffff.
+dfhhfffhhfdfff
+ffhhffhhfddddf
+fffhffhhfdddff
+ddhhhfhhfdffdf
+ddhhffhhffffdf
+.dhhffhhfdcdd.
+..TTSSTTSSRR..
+.TTTTTTTTSSRS.
+strato 13
+..........RS..
+...c......c...
+.fhhffhhhhdff.
+fffhffhhhhdffd
+fffhffhhfdddfd
+ffhfffhhfddffd
+ddfhffhhfdfffd
+dfffffhhfdfhfd
+RRhhffhhffddRS
+RRMMMM..MnnMRS
+RRSTSSSSSRRRRS
+strato 14
+..........ST..
+SSSSSRSTSSSTSS
+ST..........SS
+SSfffdffhfdfSS
+SSdfddfhhhfhSS
+SSdfddfhhhfhTS
+SSdfddfhfffhTS
+SSdfddfhffdhTT
+RS..........TT
+RS..........TT
+RSSSSRSSRRTSTT
+strato 15
+..............
+RSRTRSRTRTRTRT
+TT..........TT
+TS...qqrr...TT
+TT...qrrs...ST
+TT...qrrs...ST
+TT...qssr...TT
+TT..........TT
+SS..........TT
+SS..........TT
+SSTTSSTTSSTTTT
+strato 16
+..............
+..............
+..TTTTSTTTSS..
+..STTTSSTTSS..
+..TT.rrrs.ST..
+..TT.rrrs.ST..
+..TT.rrrs.ST..
+..TT......ST..
+..STTTRSSSSS..
+..STTTSSSSSS..
+..............

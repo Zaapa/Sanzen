@@ -1,0 +1,69 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Goblin Veterano: spallaccio di ferro a tre lame con ribattini (spalla sinistra); pivot sotto il centro.
+nome goblin_veteran_spallaccio
+dimensioni 8 6 8
+pivot 4 0 4
+tavolozza
+m #3f4044 ferro scuro
+n #66666a ferro
+M #8f8d88 ferro chiaro
+z #7a4826 ruggine
+strato 0
+nnmmmmmm
+m......m
+m......m
+m......m
+n......m
+n......m
+n......m
+nnmmmmmm
+strato 1
+nMMmmMmn
+n......n
+M......M
+n......n
+n......n
+M......M
+M......n
+MMMnmMmn
+strato 2
+mmmmmmmm
+m......m
+m......m
+m......n
+m......m
+m......m
+mz.....m
+mmnnmmmm
+strato 3
+........
+.mMmmmm.
+.nnnnnn.
+.nnnmnn.
+.mnmnnm.
+.mnmnnm.
+.mMnnnn.
+........
+strato 4
+........
+........
+..nmMM..
+..nnMM..
+..nnMM..
+..nmMM..
+........
+........
+strato 5
+........
+........
+........
+...MM...
+...nz...
+........
+........
+........

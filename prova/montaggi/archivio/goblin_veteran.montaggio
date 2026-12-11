@@ -1,0 +1,13 @@
+// Montaggio di prova per l'anteprima: fa le veci di gioco/scenes/visual/goblin_veteran.tscn (T-005).
+// Riusa gambe e braccia del Goblin; cambiano testa, corpo e arma, e si aggiunge lo spallaccio.
+// scala <n>: 1 voxel = 1/n m, solo per le misure dell'anteprima (STILE-VOXEL §2).
+montaggio goblin_veteran
+scala 32
+parte gamba_dx archivio/goblin_gamba -4 12 0
+parte gamba_sx archivio/goblin_gamba 4 12 0
+parte corpo archivio/goblin_veteran_corpo 0 12 0
+parte testa archivio/goblin_veteran_testa 0 24 1
+parte braccio_dx archivio/goblin_braccio -10 22 0
+parte braccio_sx archivio/goblin_braccio 10 22 0
+parte spallaccio archivio/goblin_veteran_spallaccio 10 21 0
+parte arma archivio/goblin_veteran_ascia -10 11 0

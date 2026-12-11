@@ -1,0 +1,24 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Modulo bocca: labbro 6 × 1 con gli angoli in su e la fessura scura sotto; pivot al centro in x, base, dietro.
+nome mod_bocca_chiusa
+dimensioni 6 3 2
+pivot 3 0 0
+tavolozza
+i #a5857f argilla (pelle del base)
+j #997c76 argilla, macchia scura
+I #b18e88 argilla, macchia chiara
+K #573a3d interno della bocca
+strato 0
+.KKKK.
+......
+strato 1
+iiijjI
+iiijjI
+strato 2
+I....i
+I....i

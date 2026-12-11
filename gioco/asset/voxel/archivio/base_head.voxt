@@ -1,0 +1,268 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modello base: testa neutra (head), un blocco 14 × 14 × 14 liscio con gli spigoli smussati di 1, senza tratti: occhi, naso, bocca e orecchie sono moduli (socket in STILE-VOXEL §10.1). Pivot alla base del collo.
+nome base_head
+dimensioni 14 17 14
+pivot 7 3 7
+tavolozza
+i #b6a592 argilla
+j #b1a08d argilla, variazione lieve
+strato 0
+..............
+..............
+..............
+..............
+..............
+......ii......
+.....iiii.....
+.....iiii.....
+......ii......
+..............
+..............
+..............
+..............
+..............
+strato 1
+..............
+..............
+..............
+..............
+......ii......
+.....iiii.....
+....iiiiii....
+....iiiiii....
+.....iiii.....
+......ii......
+..............
+..............
+..............
+..............
+strato 2
+..............
+..............
+..............
+..............
+.....iiii.....
+....iiiiii....
+....iiiiii....
+....iiiiii....
+....iiiiii....
+.....iiii.....
+..............
+..............
+..............
+..............
+strato 3
+.iiiiiiiiiiii.
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+.iiiiiiiiiiii.
+strato 4
+.iiiiiiiiiiii.
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+.iiiiiiiiiiii.
+strato 5
+.iiiiiiiiiiii.
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+.iiiiiiiiiiii.
+strato 6
+.iiiiiiiiiiii.
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+.iiiiiiiiiiii.
+strato 7
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 8
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 9
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 10
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 11
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 12
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 13
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 14
+.jjjjjjjjjjjj.
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+jjjjjjjjjjjjjj
+iiijjjjjjjjiii
+iiijjjjjjjjiii
+.iijjjjjjjjii.
+strato 15
+.iiiiiiiiiiii.
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+iiiiiiiiiiiiii
+.iiiiiiiiiiii.
+strato 16
+..............
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+.iiiiiiiiiiii.
+..............

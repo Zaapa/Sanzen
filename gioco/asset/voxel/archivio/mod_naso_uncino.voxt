@@ -1,0 +1,28 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modulo, socket naso: naso lungo a uncino 2 × 4 che sporge di 3 e piega in giù (goblin). Pivot: centro in x, base, dietro.
+nome mod_naso_uncino
+dimensioni 2 4 3
+pivot 1 0 0
+tavolozza
+i #b6a592 argilla
+strato 0
+..
+ii
+ii
+strato 1
+ii
+ii
+ii
+strato 2
+ii
+ii
+..
+strato 3
+ii
+..
+..

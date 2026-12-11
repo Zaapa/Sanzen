@@ -1,0 +1,17 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Modulo occhio (socket occhio): 2 × 2 × 1, verde luminoso, sporge di 1 dalla faccia; sinistro, il destro a specchio; pivot al centro in x, base, dietro.
+nome mod_occhio_verde
+dimensioni 2 2 1
+pivot 1 0 0
+tavolozza
+G #9ac563 occhio verde (emissivo)
+H #8eb95c occhio verde scuro (emissivo)
+strato 0
+HG
+strato 1
+GH

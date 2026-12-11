@@ -1,0 +1,23 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile (docs/STILE-VOXEL.md): personaggi e oggetti tenuti in mano a 1 voxel = 1/32 m (decisione
+// dell'utente, da recepire in ARCHITETTURA 7.4); tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Modulo, socket bocca: bocca larga 6 con la mascella che sporge di 1 e due zanne 1 × 2 che salgono ai lati (goblin, orchi). Pivot: centro in x, base, dietro.
+nome mod_bocca_zanne
+dimensioni 6 3 2
+pivot 3 0 0
+tavolozza
+w #ddd2b4 zanne e osso
+k #1d1511 bocca e cavità
+i #b6a592 argilla
+strato 0
+ikkkki
+iiiiii
+strato 1
+......
+w....w
+strato 2
+......
+w....w

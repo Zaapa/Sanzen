@@ -1,0 +1,113 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Forma di testa: il cubo con il muso, una mascella 6 × 3 che sporge di 2 e due nocche ai lati (goblin, orchi, bestie); sostituisce head.
+nome mod_testa_muso
+dimensioni 10 9 10
+pivot 5 1 4
+tavolozza
+i #a5857f argilla (pelle del base)
+j #997c76 argilla, macchia scura
+I #b18e88 argilla, macchia chiara
+strato 0
+..........
+..........
+....Ij....
+...IIjj...
+...iiII...
+....iI....
+..........
+..........
+..........
+..........
+strato 1
+.jjIIIIjj.
+.jjIIIIjj.
+.iijjiijj.
+.iijjiijj.
+.iiiiiiii.
+.iiiiiiii.
+.iijjIIjj.
+.iijjIIjj.
+..IIIIII..
+..IIIIII..
+strato 2
+.jjIIIIjj.
+.jjIIIIjj.
+.iijjiijj.
+.iijjiijj.
+.iiiiiiii.
+.iiiiiiii.
+.iijjIIjj.
+iiijjIIjji
+iIIIIIIIIj
+..IIIIII..
+strato 3
+.jjIIiiii.
+.jjIIiiii.
+.jjjjjjII.
+.jjjjjjII.
+.IIjjjjii.
+.IIjjjjii.
+.jjIIjjjj.
+ijjIIjjjji
+jjjiiiiiij
+..jiiiii..
+strato 4
+.jjIIiiii.
+.jjIIiiii.
+.jjjjjjII.
+.jjjjjjII.
+.IIjjjjii.
+.IIjjjjii.
+.jjIIjjjj.
+.jjIIjjjj.
+..........
+..........
+strato 5
+.iijjIIii.
+.iijjIIii.
+.IIjjiiii.
+.IIjjiiii.
+.IIiijjii.
+.IIiijjii.
+.jjiijjjj.
+.jjiijjjj.
+..........
+..........
+strato 6
+.iijjIIii.
+.iijjIIii.
+.IIjjiiii.
+.IIjjiiii.
+.IIiijjii.
+.IIiijjii.
+.jjiijjjj.
+.jjiijjjj.
+..........
+..........
+strato 7
+.iiIIjjjj.
+.iiIIjjjj.
+.jjjjIIII.
+.jjjjIIII.
+.IIiiIIii.
+.IIiiIIii.
+.jjIIIIjj.
+.jjIIIIjj.
+..........
+..........
+strato 8
+.iiIIjjjj.
+.iiIIjjjj.
+.jjjjIIII.
+.jjjjIIII.
+.IIiiIIii.
+.IIiiIIii.
+.jjIIIIjj.
+.jjIIIIjj.
+..........
+..........

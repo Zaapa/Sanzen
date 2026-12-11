@@ -1,0 +1,80 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Modello base: busto (torso) a strati, vita 6 × 1 × 4, addome 8 × 2 × 5, petto 10 × 5 × 5 a spalle squadrate, più largo della testa, e collo 4 × 1 × 4; pivot alla vita.
+nome base_torso
+dimensioni 10 11 5
+pivot 5 2 2
+tavolozza
+i #a5857f argilla (pelle del base)
+j #997c76 argilla, macchia scura
+I #b18e88 argilla, macchia chiara
+strato 0
+..........
+....ii....
+....iI....
+..........
+..........
+strato 1
+....ii....
+...iiii...
+...iiII...
+....iI....
+..........
+strato 2
+..ijjiii..
+..ijjiii..
+..ijjjjj..
+..ijjjjj..
+..........
+strato 3
+.iijjiiii.
+.iijjiiii.
+.iijjjjjj.
+.iijjjjjj.
+.iiiiiijj.
+strato 4
+.iiiiiiii.
+.iiiiiiii.
+.jjiijjii.
+.jjiijjii.
+.iiiiiiii.
+strato 5
+Iiiiiiiiii
+Iiiiiiiiii
+ijjiijjiiI
+ijjiijjiiI
+Iiiiiiiiii
+strato 6
+ijjiiiiiij
+ijjiiiiiij
+iIIIIiijjI
+iIIIIiijjI
+Ijjiiiiiij
+strato 7
+ijjiiiiiij
+ijjiiiiiij
+iIIIIiijjI
+iIIIIiijjI
+Ijjiiiiiij
+strato 8
+jiiIIiiiij
+jiiIIiiiij
+iiiiiiiIIi
+iiiiiiiIIi
+jjjiiiiIIj
+strato 9
+jiiIIiiiij
+jiiIIiiiij
+iiiiiiiIIi
+iiiiiiiIIi
+jjjiiiiIIj
+strato 10
+...iiii...
+...iiii...
+...IIii...
+...IIii...
+..........

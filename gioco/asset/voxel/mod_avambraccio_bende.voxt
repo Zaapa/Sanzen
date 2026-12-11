@@ -1,0 +1,34 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Variante di avambraccio: due giri di benda alti 1; nodo figlio di forearm, pivot al gomito.
+nome mod_avambraccio_bende
+dimensioni 6 3 6
+pivot 3 3 2
+tavolozza
+b #654f59 fascia di stoffa
+B #54434d fascia di stoffa in ombra
+strato 0
+.bBbB.
+b....b
+b....b
+B....B
+B....b
+.bbbB.
+strato 1
+......
+......
+......
+......
+......
+......
+strato 2
+.bbbB.
+b....b
+b....B
+B....B
+b....b
+.Bbbb.

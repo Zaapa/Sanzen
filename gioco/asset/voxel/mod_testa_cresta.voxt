@@ -1,0 +1,124 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Forma di testa: cranio con l'arcata che sporge di 1, la cima smussata, una cresta 2 × 2 e le tempie a blocco (bestie, orchi); sostituisce head.
+nome mod_testa_cresta
+dimensioni 10 11 9
+pivot 5 1 4
+tavolozza
+i #a5857f argilla (pelle del base)
+j #997c76 argilla, macchia scura
+I #b18e88 argilla, macchia chiara
+strato 0
+..........
+..........
+....ii....
+...iiii...
+...iiii...
+....ii....
+..........
+..........
+..........
+strato 1
+.iijjjjII.
+.iijjjjII.
+.iiiijjii.
+.iiiijjii.
+.iiIIIIII.
+.iiIIIIII.
+.iiiiIIii.
+.iiiiIIii.
+..........
+strato 2
+.iijjjjII.
+.iijjjjII.
+.iiiijjii.
+.iiiijjii.
+.iiIIIIII.
+.iiIIIIII.
+.iiiiIIii.
+.iiiiIIii.
+..........
+strato 3
+.IIiiiiII.
+.IIiiiiII.
+.jjIIiiii.
+.jjIIiiii.
+.IIiijjii.
+.IIiijjii.
+.jjiiiiII.
+.jjiiiiII.
+..........
+strato 4
+.IIiiiiII.
+.IIiiiiII.
+jjjIIiiiii
+jjjIIiiiii
+iIIiijjiiI
+iIIiijjiiI
+.jjiiiiII.
+.jjiiiiII.
+..........
+strato 5
+.jjjjIIjj.
+.jjjjIIjj.
+jiiiiiiiii
+jiiiiiiiii
+iiiiiIIiii
+iiiiiIIiii
+.IIiiiiii.
+.IIiiiiii.
+..........
+strato 6
+.jjjjIIjj.
+.jjjjIIjj.
+jiiiiiiiii
+jiiiiiiiii
+iiiiiIIiii
+iiiiiIIiii
+.IIiiiiii.
+.IIiiiiii.
+..........
+strato 7
+.jjIIjjii.
+.jjIIjjii.
+iIIiijjiiI
+iIIiijjiiI
+ijjIIjjjjj
+ijjIIjjjjj
+.jjiijjii.
+.jjiijjii.
+.jjIIIIii.
+strato 8
+..........
+..jIIjji..
+..Iiijji..
+..Iiijji..
+..jIIjjj..
+..jIIjjj..
+..jiijji..
+..jiijji..
+..........
+strato 9
+..........
+....jj....
+....ii....
+....ii....
+....ii....
+....ii....
+....ii....
+..........
+..........
+strato 10
+..........
+....jj....
+....ii....
+....ii....
+....ii....
+....ii....
+....ii....
+..........
+..........

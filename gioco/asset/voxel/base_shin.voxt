@@ -1,0 +1,54 @@
+sanzen-voxt 1
+// Formato v1 nell'ipotesi minima (la sintassi la fissa T-060; docs/ARCHITETTURA.md 7.4):
+// x verso destra guardando il modello di fronte, y in alto, z verso il davanti (il modello guarda +z);
+// in ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti); '.' è il vuoto.
+// Stile 0.6 (docs/STILE-VOXEL.md): 1 voxel = 1/16 m, tavolozza comune; '(emissivo)' nel nome = emissivo.
+// Generato da prova/genera_base.py: si cambia lì e si rigenera.
+// Modello base: gamba (shin), 3 × 7 × 3 allineata alla coscia, con l'ingrossamento del ginocchio 4 × 2 × 4 in cima (più largo di 1 sul fuori e davanti); pivot al ginocchio; lato sinistro, il destro a specchio.
+nome base_shin
+dimensioni 4 8 4
+pivot 1 7 1
+tavolozza
+i #a5857f argilla (pelle del base)
+j #997c76 argilla, macchia scura
+I #b18e88 argilla, macchia chiara
+strato 0
+III.
+Iii.
+Iii.
+....
+strato 1
+iII.
+iii.
+iii.
+....
+strato 2
+iII.
+iii.
+iii.
+....
+strato 3
+jjj.
+iii.
+iii.
+....
+strato 4
+jjj.
+iii.
+iii.
+....
+strato 5
+jiij
+ijji
+ijji
+jiij
+strato 6
+jiij
+ijji
+ijji
+jiij
+strato 7
+....
+.I..
+....
+....
