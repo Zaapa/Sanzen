@@ -74,21 +74,28 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
 
     public override void _Ready()
     {
-        CharacterNameEdit.MaxLength = CharacterName.MaxLength;
         RefreshTexts();
-        CampaignNameEdit.TextChanged += _ => RefreshCreate();
-        CharacterNameEdit.TextChanged += _ => RefreshCreate();
+        CampaignNameEdit.TextChanged += text => Fit(CampaignNameEdit, NameText.RemoveInvisible(text));
+        CharacterNameEdit.TextChanged += text => Fit(CharacterNameEdit, CharacterName.FitField(text));
         BackButton.Pressed += () => Closed?.Invoke();
         CreateButton.Pressed += RequestCreate;
         RefreshCreate();
     }
 
-    // Il campo di testo tiene per sé su e giù mentre si scrive: col controller (o le frecce) si esce
-    // comunque, verso la voce prima o dopo. _Input arriva prima che il campo veda l'evento.
+    // Il campo di testo tiene per sé su, giù e il primo «annulla» mentre si scrive: col controller o con la
+    // tastiera si esce comunque al primo colpo, verso la voce prima o dopo, o indietro al menu come con B.
+    // _Input arriva prima che il campo veda l'evento.
     public override void _Input(InputEvent @event)
     {
         if (!IsVisibleInTree() || GetViewport().GuiGetFocusOwner() is not LineEdit edit || !IsAncestorOf(edit))
         {
+            return;
+        }
+
+        if (@event.IsActionPressed(CancelAction))
+        {
+            GetViewport().SetInputAsHandled();
+            Closed?.Invoke();
             return;
         }
 
@@ -187,6 +194,20 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
         {
             ["max"] = CharacterName.MaxLength.ToString(CultureInfo.InvariantCulture),
         });
+
+    // Il campo filtra mentre si scrive (o si incolla) con la regola di Sanzen.Core: il limite vale sul nome
+    // che si salverà. Cambiare il testo da qui non fa ripartire TextChanged.
+    private void Fit(LineEdit edit, string fitted)
+    {
+        if (edit.Text != fitted)
+        {
+            var caret = edit.CaretColumn;
+            edit.Text = fitted;
+            edit.CaretColumn = Math.Min(caret, fitted.EnumerateRunes().Count());
+        }
+
+        RefreshCreate();
+    }
 
     private void RefreshCreate()
     {

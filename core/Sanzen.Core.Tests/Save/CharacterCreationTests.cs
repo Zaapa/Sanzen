@@ -61,6 +61,66 @@ public sealed class CharacterCreationTests
         Assert.False(CharacterName.IsValid("Aiko \U0001F338 di Kyoto!!"));
     }
 
+    [Theory]
+    [InlineData("Ai\nko", "Aiko")]
+    [InlineData("Ai\tko", "Aiko")]
+    [InlineData("\u200BAi\u202Eko\u200D", "Aiko")]
+    [InlineData("\u0007 Aiko \r\n", "Aiko")]
+    public void ControlAndFormatCharactersAreRemovedFromTheName(string name, string expected)
+    {
+        Assert.Equal(expected, CharacterName.Validate(name).Value);
+    }
+
+    [Theory]
+    [InlineData("\u200B")]
+    [InlineData(" \n\t\u202E ")]
+    public void ANameOfOnlyInvisibleCharactersIsEmpty(string name)
+    {
+        Assert.Equal(SaveErrorCodes.CharacterNameEmpty, CharacterName.Validate(name).Errors[0].Code);
+    }
+
+    [Fact]
+    public void TheLimitCountsTheCleanedName()
+    {
+        // Sedici caratteri visibili, con spazi ai bordi e caratteri invisibili in mezzo: valido.
+        Assert.Equal("Sedici caratteri", CharacterName.Validate("   Sedici\u200B caratteri\n  ").Value);
+        Assert.Equal(SaveErrorCodes.CharacterNameTooLong, CharacterName.Validate("  abcdefghij abcdefghij").Errors[0].Code);
+    }
+
+    [Theory]
+    [InlineData("  abcdefghij abcdefghij", "abcdefghij abcde")]
+    [InlineData("  Ai\nko ", "Aiko ")]
+    [InlineData("\u200B", "")]
+    [InlineData("Aiko \U0001F338 di Kyoto!!", "Aiko \U0001F338 di Kyoto!")]
+    public void TheFieldKeepsAtMostSixteenCleanedCharacters(string typed, string expected)
+    {
+        Assert.Equal(expected, CharacterName.FitField(typed));
+    }
+
+    [Theory]
+    [InlineData("Valle\ndei ciliegi\u200B", "Valledei ciliegi")]
+    [InlineData("  \tValle  ", "Valle")]
+    public void TheCampaignNameIsCleanedToo(string name, string expected)
+    {
+        using var data = CreationData();
+        using var saves = new TestSaveDirectory();
+        var store = new CampaignStore(saves.Storage, Load(data));
+
+        Assert.Equal(expected, store.New(CampaignId, name, "0.1.0", SampleCampaigns.Morning).Value.Name);
+        Assert.Equal(expected, NameText.Clean(name));
+    }
+
+    [Fact]
+    public void ACampaignNameOfOnlyInvisibleCharactersIsEmpty()
+    {
+        using var data = CreationData();
+        using var saves = new TestSaveDirectory();
+        var store = new CampaignStore(saves.Storage, Load(data));
+
+        Assert.Equal(SaveErrorCodes.CampaignNameEmpty, store.New(CampaignId, "\u200B\n", "0.1.0", SampleCampaigns.Morning).Errors[0].Code);
+        Assert.False(CampaignStore.IsValidName("\u202E"));
+    }
+
     [Fact]
     public void TheChoicesComeFromTheRegistriesInFileOrderWithTheDerivedKeys()
     {

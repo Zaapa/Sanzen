@@ -46,6 +46,7 @@ public static class CharacterCreationCheck
         {
             Localization.SetLanguage("it", persist: false);
             failures.AddRange(await CancelGoesBackToTheMenu(host, mainScene));
+            failures.AddRange(await TheFieldKeepsSixteenCleanedCharacters(host, mainScene));
             failures.AddRange(await CreateSavesTheCharacterAndOpensTheTestScene(host, mainScene));
             failures.AddRange(await TheNewCampaignIsInContinue(host, mainScene));
             failures.AddRange(await ATestClassAppearsWithoutTouchingTheCode(host, mainScene));
@@ -101,17 +102,39 @@ public static class CharacterCreationCheck
             failures.Add($"creazione: giù dal nome del personaggio il focus è su {Focus(menu)?.Name}, attesa la razza");
         }
 
+        // Esc vero della tastiera dentro il campo del nome: un colpo solo torna al menu, come B.
         screen.CharacterNameEdit.GrabFocus();
-        Press(menu, "ui_cancel");
-        if (screen.Visible)
+        await PressKey(host, Godot.Key.Escape);
+        if (screen.Visible || !menu.Home.Visible || Focus(menu) != menu.NewGameButton)
         {
-            // Il campo può usare il primo «annulla» per smettere di scrivere: il secondo torna al menu.
-            Press(menu, "ui_cancel");
+            failures.Add("creazione: dal campo del nome un Esc della tastiera non torna al menu col focus su «Nuova partita»");
         }
 
-        if (screen.Visible || !menu.Home.Visible)
+        // Col controller vero: croce giù esce dai campi, B dentro il campo torna al menu al primo colpo.
+        menu.NewGameButton.GrabFocus();
+        await JoypadButton(host, JoyButton.A);
+        if (Focus(menu) != screen.CampaignNameEdit)
         {
-            failures.Add("creazione: dal campo del nome «annulla» non torna al menu");
+            failures.Add($"creazione: A su «Nuova partita» non porta al nome della partita (focus: {Focus(menu)?.Name})");
+        }
+
+        await JoypadButton(host, JoyButton.DpadDown);
+        if (Focus(menu) != screen.CharacterNameEdit)
+        {
+            failures.Add($"creazione: la croce giù dal nome della partita porta a {Focus(menu)?.Name}, atteso il nome del personaggio");
+        }
+
+        await JoypadButton(host, JoyButton.DpadDown);
+        if (Focus(menu) != screen.RaceButtons.FirstOrDefault())
+        {
+            failures.Add($"creazione: la croce giù dal nome del personaggio porta a {Focus(menu)?.Name}, attesa la razza");
+        }
+
+        screen.CharacterNameEdit.GrabFocus();
+        await JoypadButton(host, JoyButton.B);
+        if (screen.Visible || !menu.Home.Visible || Focus(menu) != menu.NewGameButton)
+        {
+            failures.Add("creazione: dal campo del nome B del controller non torna al menu al primo colpo");
         }
 
         Stop(host, main);
@@ -196,10 +219,11 @@ public static class CharacterCreationCheck
             failures.Add("creazione: coi due nomi scritti «Crea» è disattivato");
         }
 
-        // Il campo non accetta più dei caratteri del limite.
-        if (screen.CharacterNameEdit.MaxLength != Sanzen.Core.Save.CharacterName.MaxLength)
+        // Un a capo e un carattere invisibili messi col cursore (o incollati) non restano nel nome.
+        screen.CharacterNameEdit.InsertTextAtCaret("\u200B\n");
+        if (screen.CreateButton.Disabled)
         {
-            failures.Add($"creazione: il campo del nome accetta {screen.CharacterNameEdit.MaxLength} caratteri");
+            failures.Add("creazione: con caratteri invisibili in coda al nome «Crea» si disattiva");
         }
 
         // La seconda classe e il secondo job, col controller (conferma sul pulsante).
@@ -387,6 +411,47 @@ public static class CharacterCreationCheck
         }
 
         return failures;
+    }
+
+    private static async Task<List<string>> TheFieldKeepsSixteenCleanedCharacters(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var main = await Start(host, mainScene);
+        if (main.Menu is not { } menu)
+        {
+            failures.Add("creazione: la scena principale non mostra il menu");
+            Stop(host, main);
+            return failures;
+        }
+
+        var screen = menu.CharacterCreation;
+        menu.NewGameButton.GrabFocus();
+        Press(menu, "ui_accept");
+        screen.CharacterNameEdit.GrabFocus();
+        await Type(host, screen.CharacterNameEdit, "  abcdefghij abcdefghij");
+        if (screen.CharacterNameEdit.Text != "abcdefghij abcde")
+        {
+            failures.Add($"creazione: scrivendo «  abcdefghij abcdefghij» il campo tiene «{screen.CharacterNameEdit.Text}», atteso «abcdefghij abcde»");
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task PressKey(Node host, Key key)
+    {
+        Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = false });
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private static async Task JoypadButton(Node host, JoyButton button)
+    {
+        Input.ParseInputEvent(new InputEventJoypadButton { Device = 0, ButtonIndex = button, Pressed = true });
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        Input.ParseInputEvent(new InputEventJoypadButton { Device = 0, ButtonIndex = button, Pressed = false });
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     private static async Task Type(Node host, LineEdit edit, string text)

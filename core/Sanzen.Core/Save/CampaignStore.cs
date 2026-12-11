@@ -21,7 +21,7 @@ public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
 
     /// <summary>
     /// Una partita nuova, al primo giorno, senza membri né personaggi, salvata subito: da qui compare
-    /// in <see cref="List"/>. Il nome si scrive senza spazi in testa e in coda, e non è vuoto.
+    /// in <see cref="List"/>. Il nome si scrive ripulito da <see cref="NameText.Clean"/>, e non è vuoto.
     /// </summary>
     public Result<Campaign> Create(Guid campaignId, string name, string gameVersion, DateTimeOffset now)
     {
@@ -36,7 +36,7 @@ public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
     public Result<Campaign> New(Guid campaignId, string name, string gameVersion, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(name);
-        var trimmed = name.Trim();
+        var trimmed = NameText.Clean(name);
         if (!IsValidName(trimmed))
         {
             return Result<Campaign>.Failure([new Error(SaveErrorCodes.CampaignNameEmpty, "il nome della partita è vuoto")]);
@@ -50,8 +50,8 @@ public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
         return Result<Campaign>.Success(new Campaign(CampaignSchema.CurrentVersion, campaignId, trimmed, 0, now, gameVersion, CampaignTime.Start, [], []));
     }
 
-    /// <summary>Il nome di una partita nuova è valido se, senza gli spazi in testa e in coda, non è vuoto.</summary>
-    public static bool IsValidName(string? name) => !string.IsNullOrWhiteSpace(name);
+    /// <summary>Il nome di una partita nuova è valido se, ripulito da <see cref="NameText.Clean"/>, non è vuoto.</summary>
+    public static bool IsValidName(string? name) => NameText.Clean(name).Length > 0;
 
     /// <summary>Scrive la partita con la revisione seguente e l'istante <paramref name="savedAt"/>, e la restituisce così.</summary>
     public Result<Campaign> Save(Campaign campaign, DateTimeOffset savedAt)
