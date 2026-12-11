@@ -15,7 +15,8 @@ namespace Sanzen.Tests;
 /// Livello 2 di T-007 sul menu principale, avviato dalla scena principale: le sei voci tradotte, il
 /// focus e la navigazione col controller o la tastiera, il clic del mouse, «Continua» disattivato
 /// senza partite e attivo con una partita di prova (e un file rotto) nella cartella di prova
-/// (<c>--saves-dir</c>), Ospita e Unisciti segnaposto, «Esci», e «Nuova partita» che porta alla scena di prova.
+/// (<c>--saves-dir</c>), Ospita e Unisciti segnaposto, «Esci», e «Nuova partita» che apre la creazione del
+/// personaggio (T-013; ciò che segue lo prova <see cref="CharacterCreationCheck"/>).
 /// </summary>
 public static class MenuCheck
 {
@@ -143,20 +144,11 @@ public static class MenuCheck
             }
         }
 
-        // Col mouse: un clic su «Nuova partita» porta alla scena di prova del movimento.
-        var newGame = menu.NewGameButton;
-        await Click(host, newGame);
-
-        // Una seconda pressione nello stesso fotogramma non apre una seconda scena di prova.
-        newGame.EmitSignal(BaseButton.SignalName.Pressed);
-        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (main.Menu is not null || main.World.GetChildCount() != 1 || main.World.GetChild(0).GetNodeOrNull<PlayerController>("Player") is null)
+        // Col mouse: un clic su «Nuova partita» apre la creazione del personaggio (T-013), non ancora la partita.
+        await Click(host, menu.NewGameButton);
+        if (!menu.CharacterCreation.Visible || menu.Home.Visible || main.World.GetChildCount() != 0)
         {
-            failures.Add($"menu: un clic su «Nuova partita» (più una seconda pressione) non porta a una sola scena di prova col personaggio (scene sotto World: {main.World.GetChildCount()})");
-        }
-        else if (main.GetViewport().GetCamera3D() is null)
-        {
-            failures.Add("menu: dopo «Nuova partita» non c'è una camera attiva");
+            failures.Add($"menu: un clic su «Nuova partita» non apre la creazione del personaggio (scene sotto World: {main.World.GetChildCount()})");
         }
 
         Stop(host, main);
@@ -230,9 +222,13 @@ public static class MenuCheck
 
         Press(menu, "ui_accept");
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (main.Menu is not null || main.World.GetChildCount() != 1)
+        if (main.Menu is not null || main.World.GetChildCount() != 1 || main.World.GetChild(0).GetNodeOrNull<PlayerController>("Player") is null)
         {
-            failures.Add("menu: scegliere la partita non lascia il menu (segnaposto: scena di prova)");
+            failures.Add("menu: scegliere la partita non lascia il menu (segnaposto: scena di prova col personaggio)");
+        }
+        else if (main.GetViewport().GetCamera3D() is null)
+        {
+            failures.Add("menu: dopo «Continua» non c'è una camera attiva");
         }
 
         Stop(host, main);
@@ -282,9 +278,16 @@ public static class MenuCheck
 
         menu.NewGameButton.GrabFocus();
         await JoypadButton(host, JoyButton.A);
-        if (main.Menu is not null || main.World.GetChildCount() != 1)
+        if (!menu.CharacterCreation.Visible)
         {
-            failures.Add("menu: il pulsante A del controller su «Nuova partita» non apre la scena di prova");
+            failures.Add("menu: il pulsante A del controller su «Nuova partita» non apre la creazione del personaggio");
+        }
+
+        menu.CharacterCreation.BackButton.GrabFocus();
+        await JoypadButton(host, JoyButton.B);
+        if (menu.CharacterCreation.Visible || !menu.Home.Visible || Focus(menu) != menu.NewGameButton)
+        {
+            failures.Add("menu: il pulsante B del controller nella creazione del personaggio non torna al menu");
         }
 
         Stop(host, main);

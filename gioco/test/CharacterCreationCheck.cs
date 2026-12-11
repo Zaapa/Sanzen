@@ -1,0 +1,434 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay;
+using Sanzen.UI;
+using FileAccess = Godot.FileAccess;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 di T-013, dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>):
+/// «Nuova partita» apre la creazione col focus sul primo campo; razze, classi e job sono quelli dei
+/// registri, tradotti, con la descrizione di classi e job; «Crea» è disattivato coi nomi vuoti e si attiva
+/// scrivendoli con la tastiera; «Crea» salva la partita col personaggio (razza, classe e job come ID) e
+/// porta alla scena di prova, una volta sola; la partita compare in «Continua»; «annulla» torna al menu.
+/// Poi una classe di prova, aggiunta a <c>classi.json</c> in una cartella dati di prova coi suoi testi,
+/// compare nella schermata senza toccare il codice.
+/// </summary>
+public static class CharacterCreationCheck
+{
+    private const string DataDirectory = "res://dati";
+    private const string CampaignName = "Valle {name}";
+    private const string CharacterName = "Aiko";
+    private const string TestClass = "test_mage";
+
+    public static async Task<List<string>> Run(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var root = SaveLocation.FromCommandLine();
+        if (root is null)
+        {
+            failures.Add($"creazione: la prova non ha la cartella di prova ({SaveLocation.SavesDirArgument}<cartella> dopo --)");
+            return failures;
+        }
+
+        var campaigns = Path.Combine(root, CampaignStore.CampaignsDirectory);
+        DeleteDirectory(campaigns);
+        try
+        {
+            Localization.SetLanguage("it", persist: false);
+            failures.AddRange(await CancelGoesBackToTheMenu(host, mainScene));
+            failures.AddRange(await CreateSavesTheCharacterAndOpensTheTestScene(host, mainScene));
+            failures.AddRange(await TheNewCampaignIsInContinue(host, mainScene));
+            failures.AddRange(await ATestClassAppearsWithoutTouchingTheCode(host, mainScene));
+        }
+        finally
+        {
+            DeleteDirectory(campaigns);
+            Localization.SetLanguage("it", persist: false);
+        }
+
+        return failures;
+    }
+
+    private static async Task<List<string>> CancelGoesBackToTheMenu(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var main = await Start(host, mainScene);
+        if (main.Menu is not { } menu)
+        {
+            failures.Add("creazione: la scena principale non mostra il menu");
+            Stop(host, main);
+            return failures;
+        }
+
+        var screen = menu.CharacterCreation;
+        menu.NewGameButton.GrabFocus();
+        Press(menu, "ui_accept");
+        if (!screen.Visible || menu.Home.Visible || Focus(menu) != screen.CampaignNameEdit)
+        {
+            failures.Add($"creazione: «Nuova partita» non apre la creazione col focus sul nome della partita (focus: {Focus(menu)?.Name})");
+        }
+
+        // Dal pulsante «Indietro», col tasto di annullamento (Esc, B del controller).
+        screen.BackButton.GrabFocus();
+        Press(menu, "ui_cancel");
+        if (screen.Visible || !menu.Home.Visible || Focus(menu) != menu.NewGameButton)
+        {
+            failures.Add("creazione: «annulla» non torna al menu col focus su «Nuova partita»");
+        }
+
+        // E dal campo del nome, che si raggiunge e si lascia anche col solo controller.
+        menu.NewGameButton.GrabFocus();
+        Press(menu, "ui_accept");
+        Press(menu, "ui_down");
+        if (Focus(menu) != screen.CharacterNameEdit)
+        {
+            failures.Add($"creazione: giù dal nome della partita il focus è su {Focus(menu)?.Name}, atteso il nome del personaggio");
+        }
+
+        Press(menu, "ui_down");
+        if (Focus(menu) != screen.RaceButtons.FirstOrDefault())
+        {
+            failures.Add($"creazione: giù dal nome del personaggio il focus è su {Focus(menu)?.Name}, attesa la razza");
+        }
+
+        screen.CharacterNameEdit.GrabFocus();
+        Press(menu, "ui_cancel");
+        if (screen.Visible)
+        {
+            // Il campo può usare il primo «annulla» per smettere di scrivere: il secondo torna al menu.
+            Press(menu, "ui_cancel");
+        }
+
+        if (screen.Visible || !menu.Home.Visible)
+        {
+            failures.Add("creazione: dal campo del nome «annulla» non torna al menu");
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task<List<string>> CreateSavesTheCharacterAndOpensTheTestScene(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var main = await Start(host, mainScene);
+        if (main.Menu is not { } menu)
+        {
+            failures.Add("creazione: la scena principale non mostra il menu");
+            Stop(host, main);
+            return failures;
+        }
+
+        var screen = menu.CharacterCreation;
+        menu.NewGameButton.GrabFocus();
+        Press(menu, "ui_accept");
+
+        // Gli elenchi sono quelli dei registri, nell'ordine dei file, tradotti, con le descrizioni.
+        var choices = screen.Choices;
+        var content = main.Simulation!.Content;
+        if (!choices.Races.Select(choice => choice.Id).SequenceEqual(content.Races.All.Select(race => race.Id.Value))
+            || !choices.Classes.Select(choice => choice.Id).SequenceEqual(content.Classes.All.Select(definition => definition.Id.Value))
+            || !choices.Jobs.Select(choice => choice.Id).SequenceEqual(content.Jobs.All.Select(job => job.Id.Value)))
+        {
+            failures.Add("creazione: le voci della schermata non sono quelle dei registri, nell'ordine dei file");
+        }
+
+        if (screen.RaceButtons.Count != 1 || !screen.RaceButtons[0].ButtonPressed)
+        {
+            failures.Add($"creazione: la razza della MVP non è una sola e già scelta ({screen.RaceButtons.Count})");
+        }
+
+        if (screen.ClassButtons.Count != 2 || screen.JobButtons.Count != 2)
+        {
+            failures.Add($"creazione: attese 2 classi e 2 job, sono {screen.ClassButtons.Count} e {screen.JobButtons.Count}");
+        }
+
+        failures.AddRange(ShownTexts(screen, "it", "Fabbro", "Alchimista"));
+        Localization.SetLanguage("en", persist: false);
+        failures.AddRange(ShownTexts(screen, "en", "Blacksmith", "Alchemist"));
+        Localization.SetLanguage("it", persist: false);
+        if (screen.CharacterNameTitle.Text != $"Nome del personaggio (da 1 a {Sanzen.Core.Save.CharacterName.MaxLength} caratteri)")
+        {
+            failures.Add($"creazione: il titolo del nome è «{screen.CharacterNameTitle.Text}»");
+        }
+
+        // Coi nomi vuoti «Crea» è disattivato; si scrivono con la tastiera vera.
+        if (!screen.CreateButton.Disabled)
+        {
+            failures.Add("creazione: coi nomi vuoti «Crea» è attivo");
+        }
+
+        screen.CampaignNameEdit.GrabFocus();
+        await Type(host, screen.CampaignNameEdit, CampaignName);
+        if (screen.CampaignNameEdit.Text != CampaignName)
+        {
+            failures.Add($"creazione: scrivendo con la tastiera il nome della partita è «{screen.CampaignNameEdit.Text}»");
+            screen.CampaignNameEdit.Text = CampaignName;
+            screen.CampaignNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, CampaignName);
+        }
+
+        if (!screen.CreateButton.Disabled)
+        {
+            failures.Add("creazione: col nome del personaggio vuoto «Crea» è attivo");
+        }
+
+        screen.CharacterNameEdit.GrabFocus();
+        await Type(host, screen.CharacterNameEdit, "  " + CharacterName);
+        if (screen.CharacterNameEdit.Text.Trim() != CharacterName)
+        {
+            failures.Add($"creazione: scrivendo con la tastiera il nome del personaggio è «{screen.CharacterNameEdit.Text}»");
+            screen.CharacterNameEdit.Text = CharacterName;
+            screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, CharacterName);
+        }
+
+        if (screen.CreateButton.Disabled)
+        {
+            failures.Add("creazione: coi due nomi scritti «Crea» è disattivato");
+        }
+
+        // Il campo non accetta più dei caratteri del limite.
+        if (screen.CharacterNameEdit.MaxLength != Sanzen.Core.Save.CharacterName.MaxLength)
+        {
+            failures.Add($"creazione: il campo del nome accetta {screen.CharacterNameEdit.MaxLength} caratteri");
+        }
+
+        // La seconda classe e il secondo job, col controller (conferma sul pulsante).
+        var chosenClass = screen.Choices.Classes[^1].Id;
+        var chosenJob = screen.Choices.Jobs[^1].Id;
+        screen.ClassButtons[^1].GrabFocus();
+        Press(menu, "ui_accept");
+        screen.JobButtons[^1].GrabFocus();
+        Press(menu, "ui_accept");
+        if (!screen.ClassButtons[^1].ButtonPressed || screen.ClassButtons[0].ButtonPressed || !screen.JobButtons[^1].ButtonPressed)
+        {
+            failures.Add("creazione: la conferma non sceglie la classe e il job, uno solo per elenco");
+        }
+
+        // «Crea», due volte nello stesso fotogramma: una partita sola e una sola scena di prova.
+        screen.CreateButton.GrabFocus();
+        Press(menu, "ui_accept");
+        screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (main.Menu is not null || main.World.GetChildCount() != 1 || main.World.GetChild(0).GetNodeOrNull<PlayerController>("Player") is null)
+        {
+            failures.Add($"creazione: «Crea» non porta a una sola scena di prova col personaggio (scene sotto World: {main.World.GetChildCount()})");
+        }
+
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var entries = store.List();
+        if (entries.Count != 1 || entries[0].Campaign is not { } campaign)
+        {
+            failures.Add($"creazione: dopo «Crea» le partite salvate sono {entries.Count}, attesa una");
+        }
+        else
+        {
+            var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid).Value;
+            if (campaign.Name != CampaignName || campaign.Characters.Count != 1)
+            {
+                failures.Add($"creazione: la partita salvata è «{campaign.Name}» con {campaign.Characters.Count} personaggi");
+            }
+            else
+            {
+                var character = campaign.Characters[0];
+                if (character.Name != CharacterName
+                    || character.Race != content.Races.All[0].Id
+                    || character.CharacterClass != new ClassId(chosenClass)
+                    || character.Job != new JobId(chosenJob)
+                    || character.MemberId != settings.MemberId
+                    || campaign.Members.All(member => member.MemberId != settings.MemberId))
+                {
+                    failures.Add($"creazione: il personaggio salvato è {character}");
+                }
+            }
+
+            // Nel file razza, classe e job sono ID.
+            var json = JsonNode.Parse(File.ReadAllText(Path.Combine(SaveLocation.ResolveRoot(), CampaignStore.PathOf(campaign.CampaignId))))!;
+            var saved = json["characters"]![0]!;
+            if (saved["race"]?.GetValue<string>() != content.Races.All[0].Id.Value
+                || saved["characterClass"]?.GetValue<string>() != chosenClass
+                || saved["job"]?.GetValue<string>() != chosenJob)
+            {
+                failures.Add($"creazione: nel file il personaggio non ha razza, classe e job come ID: {saved.ToJsonString()}");
+            }
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task<List<string>> TheNewCampaignIsInContinue(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var main = await Start(host, mainScene);
+        if (main.Menu is not { } menu)
+        {
+            failures.Add("creazione: al riavvio la scena principale non mostra il menu");
+            Stop(host, main);
+            return failures;
+        }
+
+        if (menu.ContinueButton.Disabled)
+        {
+            failures.Add("creazione: dopo la creazione «Continua» è disattivato");
+        }
+
+        menu.ContinueButton.GrabFocus();
+        Press(menu, "ui_accept");
+        var rows = menu.ContinueScreen.RowTexts;
+        if (rows.Count != 1 || rows[0] != $"{CampaignName} · giorno 1")
+        {
+            failures.Add($"creazione: «Continua» non mostra la partita creata: {string.Join(" | ", rows)}");
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    // RNF-06: una classe di prova in classi.json (in una cartella dati di prova, con i suoi testi) compare
+    // nella schermata al suo posto, senza toccare il codice né i dati veri del gioco.
+    private static async Task<List<string>> ATestClassAppearsWithoutTouchingTheCode(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var classes = JsonNode.Parse(FileAccess.GetFileAsString($"{DataDirectory}/classi.json"))!.AsObject();
+        var entries = classes["entries"]!.AsArray();
+        entries.Insert(1, new JsonObject { ["id"] = TestClass });
+        var expected = entries.Select(entry => entry!["id"]!.GetValue<string>()).ToList();
+
+        var texts = new List<Translation>();
+        foreach (var (language, name, description) in new[] { ("it", "Mago di prova", "Lancia incantesimi di prova."), ("en", "Test mage", "Casts test spells.") })
+        {
+            var translation = new Translation { Locale = language };
+            translation.AddMessage($"class.{TestClass}.name", name);
+            translation.AddMessage($"class.{TestClass}.desc", description);
+            TranslationServer.AddTranslation(translation);
+            texts.Add(translation);
+        }
+
+        var main = mainScene.Instantiate<Main>();
+        main.ContentSource = MemoryContentSource.FromDirectory(DataDirectory, new Dictionary<string, string> { ["classi.json"] = classes.ToJsonString() });
+        host.AddChild(main);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        try
+        {
+            if (main.Menu is not { } menu)
+            {
+                failures.Add("creazione: con la classe di prova la scena principale non mostra il menu (dati non validi?)");
+                return failures;
+            }
+
+            Localization.SetLanguage("it", persist: false);
+            menu.NewGameButton.GrabFocus();
+            Press(menu, "ui_accept");
+            var screen = menu.CharacterCreation;
+            var shown = screen.Choices.Classes.Select(choice => choice.Id).ToList();
+            if (!shown.SequenceEqual(expected) || screen.ClassButtons.Count != expected.Count)
+            {
+                failures.Add($"creazione: con la classe di prova le classi sono {string.Join(", ", shown)}, attese {string.Join(", ", expected)}");
+            }
+            else
+            {
+                var button = screen.ClassButtons[1];
+                var description = ((Label)button.GetParent().GetChild(1)).Text;
+                if (button.Atr(button.Text) != "Mago di prova" || button.Atr(description) != "Lancia incantesimi di prova.")
+                {
+                    failures.Add($"creazione: la classe di prova si vede come «{button.Atr(button.Text)}» / «{button.Atr(description)}»");
+                }
+            }
+        }
+        finally
+        {
+            Stop(host, main);
+            foreach (var translation in texts)
+            {
+                TranslationServer.RemoveTranslation(translation);
+            }
+        }
+
+        return failures;
+    }
+
+    // Ogni classe e ogni job mostrano un nome e una descrizione tradotti (non le chiavi), di una o due righe.
+    private static List<string> ShownTexts(CharacterCreationScreen screen, string language, string firstJob, string secondJob)
+    {
+        var failures = new List<string>();
+        var jobNames = screen.JobButtons.Select(button => button.Atr(button.Text)).ToList();
+        if (!jobNames.SequenceEqual([firstJob, secondJob]))
+        {
+            failures.Add($"creazione: in {language} i job sono {string.Join(", ", jobNames)}");
+        }
+
+        foreach (var button in screen.ClassButtons.Concat(screen.JobButtons).Concat(screen.RaceButtons))
+        {
+            var name = button.Atr(button.Text);
+            if (name.Length == 0 || name == button.Text)
+            {
+                failures.Add($"creazione: in {language} la voce {button.Text} non ha il nome tradotto");
+            }
+        }
+
+        foreach (var button in screen.ClassButtons.Concat(screen.JobButtons))
+        {
+            var description = button.GetParent().GetChildren().OfType<Label>().FirstOrDefault();
+            var text = description is null ? string.Empty : description.Atr(description.Text);
+            if (description is null || text.Length == 0 || text == description.Text || text.Contains('\n', StringComparison.Ordinal))
+            {
+                failures.Add($"creazione: in {language} la voce {button.Text} non ha una descrizione tradotta ({description?.Text})");
+            }
+        }
+
+        return failures;
+    }
+
+    private static async Task Type(Node host, LineEdit edit, string text)
+    {
+        var viewport = edit.GetViewport();
+        foreach (var character in text)
+        {
+            viewport.PushInput(new InputEventKey { Pressed = true, Unicode = character, Keycode = Key.None });
+            viewport.PushInput(new InputEventKey { Pressed = false, Unicode = character, Keycode = Key.None });
+        }
+
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private static async Task<Main> Start(Node host, PackedScene mainScene)
+    {
+        var main = mainScene.Instantiate<Main>();
+        host.AddChild(main);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        return main;
+    }
+
+    private static void Stop(Node host, Main main)
+    {
+        host.RemoveChild(main);
+        main.Free();
+    }
+
+    private static Control? Focus(MainMenu menu) => menu.GetViewport().GuiGetFocusOwner();
+
+    private static void Press(MainMenu menu, string action)
+    {
+        var viewport = menu.GetViewport();
+        viewport.PushInput(new InputEventAction { Action = action, Pressed = true });
+        viewport.PushInput(new InputEventAction { Action = action, Pressed = false });
+    }
+
+    private static void DeleteDirectory(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
+        }
+    }
+}

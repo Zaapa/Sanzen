@@ -9,7 +9,8 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// Il menu principale (T-007, RF-01): Nuova partita, Continua, Ospita, Unisciti, Opzioni, Esci. Nodo
-/// sottile: le righe di «Continua» le decide <see cref="ContinueList"/> di Sanzen.Core, e le scelte
+/// sottile: le righe di «Continua» le decide <see cref="ContinueList"/> di Sanzen.Core, «Nuova partita»
+/// apre la creazione del personaggio (T-013) con le voci di <see cref="Choices"/>, e le scelte
 /// della persona escono come intenzioni (<see cref="NewGameRequested"/>, <see cref="CampaignChosen"/>,
 /// <see cref="QuitRequested"/>) che esegue chi lo ospita. Si usa col mouse e col controller o la
 /// tastiera: all'apertura il focus è sulla prima voce, e ogni schermata interna lo riprende.
@@ -23,7 +24,11 @@ public partial class MainMenu : CanvasLayer
     /// <summary>Le partite di questo PC; senza, «Continua» resta disattivato.</summary>
     public CampaignStore? Campaigns { get; set; }
 
-    public event Action? NewGameRequested;
+    /// <summary>Razze, classi e job dei registri, per la creazione del personaggio; senza, «Crea» resta disattivato.</summary>
+    public CharacterChoices? Choices { get; set; }
+
+    /// <summary>«Crea» nella creazione del personaggio: la partita nuova col suo primo personaggio.</summary>
+    public event Action<NewGameRequest>? NewGameRequested;
 
     public event Action<Guid>? CampaignChosen;
 
@@ -53,13 +58,15 @@ public partial class MainMenu : CanvasLayer
 
     public OptionsScreen OptionsScreen => GetNode<OptionsScreen>("Center/OptionsScreen");
 
+    public CharacterCreationScreen CharacterCreation => GetNode<CharacterCreationScreen>("Center/CharacterCreation");
+
     public override void _EnterTree() => Localization.LanguageChanged += RefreshSettingsWarning;
 
     public override void _ExitTree() => Localization.LanguageChanged -= RefreshSettingsWarning;
 
     public override void _Ready()
     {
-        NewGameButton.Pressed += () => NewGameRequested?.Invoke();
+        NewGameButton.Pressed += () => Open(CharacterCreation);
         ContinueButton.Pressed += () => Open(ContinueScreen);
         HostButton.Pressed += () => Open(HostScreen);
         JoinButton.Pressed += () => Open(JoinScreen);
@@ -67,11 +74,14 @@ public partial class MainMenu : CanvasLayer
         QuitButton.Pressed += () => QuitRequested?.Invoke();
 
         ContinueScreen.CampaignChosen += id => CampaignChosen?.Invoke(id);
+        CharacterCreation.CreateRequested += request => NewGameRequested?.Invoke(request);
+        CharacterCreation.Closed += () => ShowHome(NewGameButton);
         ContinueScreen.Closed += () => ShowHome(ContinueButton);
         HostScreen.Closed += () => ShowHome(HostButton);
         JoinScreen.Closed += () => ShowHome(JoinButton);
         OptionsScreen.Closed += () => ShowHome(OptionsButton);
 
+        CharacterCreation.ShowChoices(Choices ?? new CharacterChoices([], [], []));
         RefreshCampaigns();
         RefreshSettingsWarning();
         ShowHome(NewGameButton);
@@ -101,6 +111,7 @@ public partial class MainMenu : CanvasLayer
         HostScreen.Visible = false;
         JoinScreen.Visible = false;
         OptionsScreen.Visible = false;
+        CharacterCreation.Visible = false;
         Home.Visible = true;
         (focus.Disabled ? NewGameButton : focus).GrabFocus();
     }

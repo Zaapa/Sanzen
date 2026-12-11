@@ -1,0 +1,80 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/CharacterCreationScreen.cs" id="1_creation"]
+
+[node name="CharacterCreationScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(640, 0)
+theme_override_constants/separation = 16
+script = ExtResource("1_creation")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "menu.create.title"
+
+[node name="Form" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CampaignNameTitle" type="Label" parent="Form"]
+layout_mode = 2
+text = "menu.create.campaign_name"
+
+[node name="CampaignName" type="LineEdit" parent="Form"]
+layout_mode = 2
+auto_translate_mode = 2
+virtual_keyboard_enabled = false
+
+[node name="CharacterNameTitle" type="Label" parent="Form"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="CharacterName" type="LineEdit" parent="Form"]
+layout_mode = 2
+auto_translate_mode = 2
+virtual_keyboard_enabled = false
+
+[node name="RaceTitle" type="Label" parent="Form"]
+layout_mode = 2
+text = "menu.create.race"
+
+[node name="Races" type="HFlowContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+
+[node name="ClassTitle" type="Label" parent="Form"]
+layout_mode = 2
+text = "menu.create.class"
+
+[node name="Classes" type="HFlowContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+
+[node name="JobTitle" type="Label" parent="Form"]
+layout_mode = 2
+text = "menu.create.job"
+
+[node name="Jobs" type="HFlowContainer" parent="Form"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+
+[node name="Error" type="Label" parent="."]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Back" type="Button" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "menu.common.back"
+
+[node name="Create" type="Button" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "menu.create.create"

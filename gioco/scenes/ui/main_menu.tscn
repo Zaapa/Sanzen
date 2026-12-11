@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/UI/MainMenu.cs" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/continue_screen.tscn" id="2_continue"]
 [ext_resource type="PackedScene" path="res://scenes/ui/placeholder_screen.tscn" id="3_placeholder"]
 [ext_resource type="PackedScene" path="res://scenes/ui/options_screen.tscn" id="4_options"]
+[ext_resource type="PackedScene" path="res://scenes/ui/character_creation.tscn" id="5_creation"]
 
 [node name="MainMenu" type="CanvasLayer"]
 layer = 10
@@ -84,5 +85,9 @@ TitleKey = "menu.join.title"
 MessageKey = "menu.join.placeholder"
 
 [node name="OptionsScreen" parent="Center" instance=ExtResource("4_options")]
+visible = false
+layout_mode = 2
+
+[node name="CharacterCreation" parent="Center" instance=ExtResource("5_creation")]
 visible = false
 layout_mode = 2

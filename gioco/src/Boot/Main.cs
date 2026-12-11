@@ -14,9 +14,10 @@ namespace Sanzen.Boot;
 /// Radice della scena principale (ARCHITETTURA §7.3). Non ha regole: all'avvio compone la simulazione
 /// con <see cref="GameComposition"/> dai dati di <c>res://dati/</c>; se i dati hanno errori mostra la
 /// schermata con la loro lista e non entra in partita, altrimenti mostra il menu principale (T-007) in
-/// <c>UiRoot</c>. «Nuova partita» e una partita di «Continua» portano, per ora, alla scena di prova del
-/// movimento in <c>World</c>: è il segnaposto finché la creazione del personaggio (T-013) e la sessione
-/// (T-009) non prendono il loro posto. Registra nel log che la scena e la libreria Sanzen.Core sono
+/// <c>UiRoot</c>. «Nuova partita» apre la creazione del personaggio (T-013): con «Crea» la partita
+/// nuova si salva col personaggio (<see cref="NewGame"/> di Sanzen.Core) e si apre la scena di prova del
+/// movimento in <c>World</c>, come con una partita di «Continua»: è il segnaposto finché la sessione
+/// (T-009) e i luoghi veri non prendono il suo posto. Registra nel log che la scena e la libreria Sanzen.Core sono
 /// caricate (la riga la cercano le prove headless di strumenti/).
 /// </summary>
 public partial class Main : Node3D
@@ -25,6 +26,9 @@ public partial class Main : Node3D
     private const string ContentErrorsScene = "res://scenes/boot/content_errors.tscn";
     private const string MainMenuScene = "res://scenes/ui/main_menu.tscn";
     private const string TestPlayScene = "res://scenes/world/test_play.tscn";
+
+    // Segnaposto: il personaggio nuovo comincia nella scena di prova, finché i luoghi (campo base) non ci sono.
+    private const string TestPlayLocationId = "test_play";
 
     /// <summary>La sorgente dei dati; se manca si leggono quelli del gioco. La sostituiscono le prove di livello 2.</summary>
     public IContentSource? ContentSource { get; set; }
@@ -80,13 +84,53 @@ public partial class Main : Node3D
     {
         var menu = GD.Load<PackedScene>(MainMenuScene).Instantiate<MainMenu>();
         menu.Campaigns = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content);
-        menu.NewGameRequested += StartTestPlay;
+        menu.Choices = CharacterChoices.From(simulation.Content);
+        menu.NewGameRequested += CreateNewGame;
         menu.CampaignChosen += OnCampaignChosen;
         menu.QuitRequested += () => GetTree().Quit();
         GetNode("UiRoot").AddChild(menu);
         Menu = menu;
         GD.Print("[Sanzen] menu principale pronto");
     }
+
+    /// <summary>
+    /// «Crea»: la partita nuova col personaggio del membro di questo PC (il <c>memberId</c> delle impostazioni
+    /// locali), scritta una volta sola; poi la scena di prova. Se non riesce, il motivo resta a schermo.
+    /// </summary>
+    private void CreateNewGame(NewGameRequest request)
+    {
+        if (Simulation is null || Menu is not { } menu || World.GetChildCount() > 0)
+        {
+            return;
+        }
+
+        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+        if (!settings.IsSuccess)
+        {
+            // Senza il memberId di questo PC il personaggio non saprebbe di chi è: non si crea.
+            menu.CharacterCreation.ShowError(settings.Errors[0].Code);
+            return;
+        }
+
+        var member = new CampaignMember(settings.Value.MemberId, settings.Value.DisplayName ?? request.CharacterName.Trim());
+        var character = request.ToCharacter(Guid.NewGuid(), member, new CharacterLocation(TestPlayLocationId, 0f, 0f, 0f));
+        var store = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content);
+        var created = NewGame.Create(store, Simulation.Content, Guid.NewGuid(), request.CampaignName, character, GameVersion(), DateTimeOffset.Now);
+        if (!created.IsSuccess)
+        {
+            GD.PrintErr($"[Sanzen] partita non creata: {string.Join("; ", created.Errors)}");
+            menu.CharacterCreation.ShowError(created.Errors[0].Code);
+            return;
+        }
+
+        var campaign = created.Value;
+        var saved = campaign.Characters[^1];
+        GD.Print($"[Sanzen] partita {campaign.CampaignId:D} creata col personaggio {saved.CharacterId:D} (razza {saved.Race}, classe {saved.CharacterClass}, job {saved.Job})");
+        StartTestPlay();
+    }
+
+    private static string GameVersion() =>
+        typeof(Main).Assembly.GetName().Version?.ToString() ?? string.Empty;
 
     private void OnCampaignChosen(Guid campaignId)
     {

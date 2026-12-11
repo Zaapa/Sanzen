@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Save;
+
+namespace Sanzen.UI;
+
+/// <summary>
+/// La creazione del personaggio (T-013, RF-10, RF-11), aperta da «Nuova partita»: il nome della partita e
+/// quello del personaggio, poi razza, classe e job, ognuno una voce di <see cref="CharacterChoices"/> (i
+/// registri, nell'ordine dei file) col nome e, per classi e job, la descrizione dalle chiavi ricavate.
+/// All'apertura è scelta la prima voce di ogni elenco. «Crea» è attivo solo quando lo dice
+/// <see cref="NewGame.CanCreate"/>, e manda l'intenzione <see cref="CreateRequested"/>: la partita la
+/// crea chi ospita il menu. Nodo sottile: nessun elenco e nessuna regola qui.
+/// I nomi si scrivono con la tastiera; col solo controller il campo si raggiunge, ma non c'è una
+/// tastiera a schermo (dichiarato in T-013).
+/// </summary>
+public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
+{
+    private const string ErrorKeyPrefix = "error.";
+    private const string CharacterNameTitleKey = "menu.create.character_name";
+    private const float OptionWidth = 300f;
+    private static readonly StringName CancelAction = "ui_cancel";
+    private static readonly StringName UpAction = "ui_up";
+    private static readonly StringName DownAction = "ui_down";
+
+    private readonly List<(CharacterChoice Choice, Button Button)> _races = [];
+    private readonly List<(CharacterChoice Choice, Button Button)> _classes = [];
+    private readonly List<(CharacterChoice Choice, Button Button)> _jobs = [];
+    private CharacterChoices _choices = new([], [], []);
+
+    public event Action? Closed;
+
+    public event Action<NewGameRequest>? CreateRequested;
+
+    public LineEdit CampaignNameEdit => GetNode<LineEdit>("Form/CampaignName");
+
+    public LineEdit CharacterNameEdit => GetNode<LineEdit>("Form/CharacterName");
+
+    public Label CharacterNameTitle => GetNode<Label>("Form/CharacterNameTitle");
+
+    public HFlowContainer RaceList => GetNode<HFlowContainer>("Form/Races");
+
+    public HFlowContainer ClassList => GetNode<HFlowContainer>("Form/Classes");
+
+    public HFlowContainer JobList => GetNode<HFlowContainer>("Form/Jobs");
+
+    public Label ErrorLabel => GetNode<Label>("Error");
+
+    public Button BackButton => GetNode<Button>("Buttons/Back");
+
+    public Button CreateButton => GetNode<Button>("Buttons/Create");
+
+    /// <summary>I pulsanti delle razze, nell'ordine del registro.</summary>
+    public IReadOnlyList<Button> RaceButtons => [.. _races.Select(option => option.Button)];
+
+    /// <summary>I pulsanti delle classi, nell'ordine del registro.</summary>
+    public IReadOnlyList<Button> ClassButtons => [.. _classes.Select(option => option.Button)];
+
+    /// <summary>I pulsanti dei job, nell'ordine del registro.</summary>
+    public IReadOnlyList<Button> JobButtons => [.. _jobs.Select(option => option.Button)];
+
+    /// <summary>Le voci offerte, come le ha date <see cref="ShowChoices"/>.</summary>
+    public CharacterChoices Choices => _choices;
+
+    public override void _EnterTree() => Localization.LanguageChanged += RefreshTexts;
+
+    public override void _ExitTree() => Localization.LanguageChanged -= RefreshTexts;
+
+    public override void _Ready()
+    {
+        CharacterNameEdit.MaxLength = CharacterName.MaxLength;
+        RefreshTexts();
+        CampaignNameEdit.TextChanged += _ => RefreshCreate();
+        CharacterNameEdit.TextChanged += _ => RefreshCreate();
+        BackButton.Pressed += () => Closed?.Invoke();
+        CreateButton.Pressed += RequestCreate;
+        RefreshCreate();
+    }
+
+    // Il campo di testo tiene per sé su e giù mentre si scrive: col controller (o le frecce) si esce
+    // comunque, verso la voce prima o dopo. _Input arriva prima che il campo veda l'evento.
+    public override void _Input(InputEvent @event)
+    {
+        if (!IsVisibleInTree() || GetViewport().GuiGetFocusOwner() is not LineEdit edit || !IsAncestorOf(edit))
+        {
+            return;
+        }
+
+        // L'ordine del focus è quello della scena: il nome della partita, quello del personaggio, poi le razze.
+        var next = @event.IsActionPressed(DownAction) ? edit.FindNextValidFocus()
+            : @event.IsActionPressed(UpAction) ? edit.FindPrevValidFocus()
+            : null;
+        if (next is not null)
+        {
+            GetViewport().SetInputAsHandled();
+            next.GrabFocus();
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (IsVisibleInTree() && @event.IsActionPressed(CancelAction))
+        {
+            GetViewport().SetInputAsHandled();
+            Closed?.Invoke();
+        }
+    }
+
+    /// <summary>Costruisce le voci dai registri; la prima di ogni elenco è già scelta.</summary>
+    public void ShowChoices(CharacterChoices choices)
+    {
+        _choices = choices;
+        Fill(RaceList, _races, choices.Races);
+        Fill(ClassList, _classes, choices.Classes);
+        Fill(JobList, _jobs, choices.Jobs);
+        RefreshCreate();
+    }
+
+    /// <summary>All'apertura la schermata ricomincia vuota, col focus sul nome della partita.</summary>
+    public void FocusFirst()
+    {
+        CampaignNameEdit.Text = string.Empty;
+        CharacterNameEdit.Text = string.Empty;
+        foreach (var options in new[] { _races, _classes, _jobs })
+        {
+            if (options.Count > 0)
+            {
+                options[0].Button.ButtonPressed = true;
+            }
+        }
+
+        ShowError(null);
+        RefreshCreate();
+        CampaignNameEdit.GrabFocus();
+    }
+
+    /// <summary>Mostra il motivo per cui la partita non si è creata (la chiave <c>error.&lt;codice&gt;</c>), o lo toglie.</summary>
+    public void ShowError(string? errorCode)
+    {
+        ErrorLabel.Visible = errorCode is not null;
+        ErrorLabel.Text = errorCode is null ? string.Empty : ErrorKeyPrefix + errorCode;
+    }
+
+    private static void Fill(HFlowContainer list, List<(CharacterChoice Choice, Button Button)> options, IReadOnlyList<CharacterChoice> choices)
+    {
+        foreach (var child in list.GetChildren())
+        {
+            list.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        options.Clear();
+        var group = new ButtonGroup();
+        foreach (var choice in choices)
+        {
+            // Il pulsante e la descrizione portano le chiavi: si traducono da sole, anche cambiando lingua.
+            var option = new VBoxContainer { CustomMinimumSize = new Vector2(OptionWidth, 0f) };
+            var button = new Button { Text = choice.NameKey, ToggleMode = true, ButtonGroup = group };
+            option.AddChild(button);
+            if (choice.DescriptionKey is { } descriptionKey)
+            {
+                option.AddChild(new Label { Text = descriptionKey, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+            }
+
+            list.AddChild(option);
+            options.Add((choice, button));
+        }
+
+        if (options.Count > 0)
+        {
+            options[0].Button.ButtonPressed = true;
+        }
+    }
+
+    private static string? Selected(List<(CharacterChoice Choice, Button Button)> options) =>
+        options.FirstOrDefault(option => option.Button.ButtonPressed).Choice?.Id;
+
+    // Il limite del nome viene da Sanzen.Core, e il testo lo riceve col marcatore {max}.
+    private void RefreshTexts() =>
+        CharacterNameTitle.Text = TextTemplate.Fill(Tr(CharacterNameTitleKey), new Dictionary<string, string>
+        {
+            ["max"] = CharacterName.MaxLength.ToString(CultureInfo.InvariantCulture),
+        });
+
+    private void RefreshCreate()
+    {
+        var available = NewGame.CanCreate(CampaignNameEdit.Text, CharacterNameEdit.Text, _choices);
+        CreateButton.Disabled = !available;
+        CreateButton.FocusMode = available ? FocusModeEnum.All : FocusModeEnum.None;
+    }
+
+    private void RequestCreate()
+    {
+        var race = Selected(_races);
+        var characterClass = Selected(_classes);
+        var job = Selected(_jobs);
+        if (CreateButton.Disabled || race is null || characterClass is null || job is null)
+        {
+            return;
+        }
+
+        CreateRequested?.Invoke(new NewGameRequest(
+            CampaignNameEdit.Text,
+            CharacterNameEdit.Text,
+            new RaceId(race),
+            new ClassId(characterClass),
+            new JobId(job)));
+    }
+}
