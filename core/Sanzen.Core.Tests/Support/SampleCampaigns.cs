@@ -1,0 +1,38 @@
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Save;
+
+namespace Sanzen.Core.Tests.Support;
+
+/// <summary>Partite di prova, coi contenuti di <see cref="SaveTestContent"/>.</summary>
+public static class SampleCampaigns
+{
+    public static readonly Guid MemberId = Guid.Parse("6f1c2a4e-0b8d-4c3e-9a51-2d7e8f90ab12");
+    public static readonly Guid CharacterId = Guid.Parse("0c9a7b3e-5d21-4f68-8e4a-1b2c3d4e5f60");
+    public static readonly Guid SwordInstance = Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678");
+    public static readonly Guid HerbInstance = Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789");
+    public static readonly DateTimeOffset Morning = new(2026, 12, 11, 9, 30, 0, TimeSpan.FromHours(1));
+
+    /// <summary>La partita <paramref name="campaign"/> con un membro e il suo personaggio, al giorno <paramref name="gameDay"/>.</summary>
+    public static Campaign WithCharacter(Campaign campaign, int gameDay = 3, string raceId = "human", string itemId = "iron_sword") =>
+        campaign with
+        {
+            Time = new CampaignTime(gameDay, 615, ((gameDay - 1) * 1440L) + 615),
+            Members = [new CampaignMember(MemberId, "Aiko")],
+            Characters =
+            [
+                new CampaignCharacter(
+                    CharacterId,
+                    MemberId,
+                    "Aiko",
+                    new RaceId(raceId),
+                    new ClassId("warrior"),
+                    new JobId("blacksmith"),
+                    [
+                        new ItemStack(SwordInstance, new ItemId(itemId), 1),
+                        null,
+                        new ItemStack(HerbInstance, new ItemId("healing_herb"), 7),
+                    ],
+                    new CharacterLocation("base_camp", 12.25f, 0.5f, -3.75f)),
+            ],
+        };
+}

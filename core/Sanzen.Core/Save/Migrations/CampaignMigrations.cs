@@ -1,0 +1,10 @@
+namespace Sanzen.Core.Save.Migrations;
+
+/// <summary>
+/// Le migrazioni del salvataggio della partita, una per passo, da 1 alla versione corrente
+/// (<see cref="CampaignSchema.CurrentVersion"/>). Una versione nuova aggiunge qui la sua.
+/// </summary>
+public static class CampaignMigrations
+{
+    public static MigrationChain Chain { get; } = new(CampaignSchema.CurrentVersion, []);
+}

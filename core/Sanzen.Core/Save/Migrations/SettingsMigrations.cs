@@ -1,0 +1,10 @@
+namespace Sanzen.Core.Save.Migrations;
+
+/// <summary>
+/// Le migrazioni delle impostazioni locali, una per passo, da 1 alla versione corrente
+/// (<see cref="SettingsSchema.CurrentVersion"/>). Una versione nuova aggiunge qui la sua.
+/// </summary>
+public static class SettingsMigrations
+{
+    public static MigrationChain Chain { get; } = new(SettingsSchema.CurrentVersion, []);
+}

@@ -32,6 +32,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await MainSceneLoads(scene, mainScenePath));
         failures.AddRange(await BrokenDataStopsTheGame(scene));
         failures.AddRange(ContentVisualsCheck.Run(DataDirectory));
+        failures.AddRange(SaveCheck.Run());
 
         foreach (var failure in failures)
         {

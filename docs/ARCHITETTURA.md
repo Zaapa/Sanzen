@@ -402,6 +402,16 @@ file campione della versione precedente (§11.5). Il salvataggio contiene solo *
 (`race`, `characterClass`, `species`, `itemId`…), mai copie dei loro valori: un ribilanciamento vale
 anche per le partite già salvate.
 
+**Nel codice (T-008)**: `Core/Save` — `Campaign` e i suoi record, `CampaignCodec` (versione, migrazioni,
+lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca per «Continua»),
+`SettingsStore`, `AtomicFile` (temporaneo `.tmp`, poi sostituzione), `CampaignSchema` e
+`SettingsSchema` con la versione corrente, `Migrations/`. **La versione 1 porta**: l'intestazione,
+`time`, `members` e di `characters` solo `characterId, memberId, name, race, characterClass, job,
+inventory, location`; gli altri campi dello schema qui sopra li aggiungono le loro card, alzando la
+versione. I campioni stanno in `core/Sanzen.Core.Tests/Save/Campioni/`. In Godot la cartella è
+`Boot/SaveLocation`: `user://`, o quella data dopo `--` con `--saves-dir=<cartella>`, che
+`strumenti/test-game` passa sempre (`build/prove-salvataggi`).
+
 ## 9. Convenzioni di codice
 
 ### 9.1 Lingua
