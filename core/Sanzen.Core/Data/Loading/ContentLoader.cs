@@ -1,17 +1,18 @@
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Data.Validation;
 
 namespace Sanzen.Core.Data.Loading;
 
 /// <summary>
-/// Il caricamento dei dati di gioco all'avvio (ARCHITETTURA §11.2, §11.5): legge ogni file del
-/// catalogo nel suo registro, poi valida riferimenti e regole dei tipi su tutti i registri insieme, e
+/// Il caricamento dei dati di gioco all'avvio (ARCHITETTURA §11.2, §11.5): legge i parametri globali
+/// (<see cref="ParametersFile"/>, T-002) e ogni file del catalogo nel suo registro, poi valida riferimenti e regole dei tipi su tutti i registri insieme, e
 /// calcola <c>contentHash</c>. Gli errori si raccolgono tutti: un risultato non riuscito li ha tutti.
 /// </summary>
 public static class ContentLoader
 {
-    /// <summary>I parametri globali (T-002): entrano nell'impronta, se ci sono.</summary>
+    /// <summary>I parametri globali (T-002): obbligatori, ed entrano nell'impronta.</summary>
     public const string ParametersFile = "parametri.json";
 
     public static Result<ContentDb> Load(IContentSource source) => Load(source, ContentCatalog.Standard);
@@ -26,9 +27,15 @@ public static class ContentLoader
         var hashed = new List<(string Name, string Text)>();
         var registries = new List<IRegistry>();
 
-        if (source.TryReadText(ParametersFile, out var parameters))
+        GameParameters? parameters = null;
+        if (source.TryReadText(ParametersFile, out var parametersText))
         {
-            hashed.Add((ParametersFile, parameters));
+            hashed.Add((ParametersFile, parametersText));
+            parameters = ParametersReader.Read(ParametersFile, parametersText, errors);
+        }
+        else
+        {
+            errors.Add(new ContentError(ParametersFile, string.Empty, string.Empty, ContentErrorCodes.MissingFile, ParametersFile));
         }
 
         foreach (var file in catalog.Files)
@@ -44,7 +51,7 @@ public static class ContentLoader
             registries.Add(file.Read(text, errors, visuals));
         }
 
-        var content = new ContentDb(registries, ContentHash.Compute(hashed), visuals);
+        var content = new ContentDb(registries, parameters, ContentHash.Compute(hashed), visuals);
         foreach (var file in catalog.Files)
         {
             file.Validate(content, errors);

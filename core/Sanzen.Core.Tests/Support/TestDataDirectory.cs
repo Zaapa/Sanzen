@@ -4,7 +4,7 @@ namespace Sanzen.Core.Tests.Support;
 
 /// <summary>
 /// Una cartella di dati di prova, sotto la cartella di uscita dei test (mai nella cartella utente),
-/// cancellata alla fine del test.
+/// cancellata alla fine del test. Nasce con un <c>parametri.json</c> valido (<see cref="TestParameters"/>).
 /// </summary>
 public sealed class TestDataDirectory : IDisposable
 {
@@ -12,6 +12,7 @@ public sealed class TestDataDirectory : IDisposable
     {
         Path = System.IO.Path.Combine(AppContext.BaseDirectory, "prove-dati", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path);
+        Write(TestParameters.FileName, TestParameters.Valid);
     }
 
     public string Path { get; }
@@ -22,6 +23,13 @@ public sealed class TestDataDirectory : IDisposable
     public TestDataDirectory Write(string fileName, string text)
     {
         File.WriteAllText(System.IO.Path.Combine(Path, fileName), text);
+        return this;
+    }
+
+    /// <summary>Toglie un file, se c'è.</summary>
+    public TestDataDirectory Delete(string fileName)
+    {
+        File.Delete(System.IO.Path.Combine(Path, fileName));
         return this;
     }
 

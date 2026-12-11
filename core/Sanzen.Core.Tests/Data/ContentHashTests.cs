@@ -18,8 +18,8 @@ public class ContentHashTests
     [Fact]
     public void ContentHash_IsTheSameWithCrlfOrLf()
     {
-        var lf = HashOf(Items.ReplaceLineEndings("\n"), parameters: "{\n  \"day\": 1\n}\n");
-        var crlf = HashOf(Items.ReplaceLineEndings("\r\n"), parameters: "{\r\n  \"day\": 1\r\n}\r\n");
+        var lf = HashOf(Items.ReplaceLineEndings("\n"), parameters: TestParameters.Valid.ReplaceLineEndings("\n"));
+        var crlf = HashOf(Items.ReplaceLineEndings("\r\n"), parameters: TestParameters.Valid.ReplaceLineEndings("\r\n"));
 
         Assert.Equal(lf, crlf);
         Assert.Matches("^[0-9a-f]{64}$", lf);
@@ -34,7 +34,7 @@ public class ContentHashTests
     [Fact]
     public void ContentHash_ChangesWhenParametersChange()
     {
-        Assert.NotEqual(HashOf(Items, parameters: "{ \"day\": 1 }"), HashOf(Items, parameters: "{ \"day\": 2 }"));
+        Assert.NotEqual(HashOf(Items, parameters: TestParameters.With(maxHealth: 100)), HashOf(Items, parameters: TestParameters.With(maxHealth: 120)));
     }
 
     [Fact]

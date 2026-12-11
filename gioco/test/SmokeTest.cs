@@ -1,15 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Save;
 
 namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
-/// coi dati veri, poi con dati sbagliati, controlla le scene d'aspetto citate dai dati, e chiude il
+/// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati, e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
 /// </summary>
@@ -31,8 +34,12 @@ public partial class SmokeTest : Node
         var failures = new List<string>();
         failures.AddRange(await MainSceneLoads(scene, mainScenePath));
         failures.AddRange(await BrokenDataStopsTheGame(scene));
+        failures.AddRange(await ChangedParameterReachesTheGame(scene));
+        failures.AddRange(await MissingParameterIsNamedAtStartup(scene));
         failures.AddRange(ContentVisualsCheck.Run(DataDirectory));
         failures.AddRange(await MovementCheck.Run(this, scene));
+        failures.AddRange(SaveCheck.Run(DataDirectory));
+        failures.AddRange(await TextsAreTranslated(scene));
 
         foreach (var failure in failures)
         {
@@ -40,7 +47,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, le scene d'aspetto ci sono"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, i testi si traducono, il personaggio si muove"
             : $"[test-game] {failures.Count} controlli falliti");
         GetTree().Quit(failures.Count == 0 ? 0 : 1);
     }
@@ -75,7 +82,7 @@ public partial class SmokeTest : Node
     {
         var failures = new List<string>();
         var main = scene.Instantiate<Main>();
-        main.ContentSource = MemoryContentSource.WithEmptyFiles(new Dictionary<string, string>
+        main.ContentSource = MemoryContentSource.WithEmptyFiles(DataDirectory, new Dictionary<string, string>
         {
             ["oggetti.json"] = """{ "entries": [ { "id": "sword", "sharpness": 3 } ] }""",
         });
@@ -101,6 +108,147 @@ public partial class SmokeTest : Node
 
         RemoveChild(main);
         main.Free();
+        return failures;
+    }
+
+    // T-002: un valore cambiato in parametri.json arriva al gioco al riavvio, senza ricompilare.
+    private async Task<List<string>> ChangedParameterReachesTheGame(PackedScene scene)
+    {
+        const int changedHealth = 137;
+        var failures = new List<string>();
+        var parameters = ReadParameters();
+        parameters["player"]!["maxHealth"] = changedHealth;
+        var main = await StartMain(scene, parameters.ToJsonString());
+
+        if (main.Simulation is null)
+        {
+            failures.Add("con un parametro cambiato (e valido) la simulazione non si compone");
+        }
+        else if (main.Simulation.Content.Parameters.Player.MaxHealth != changedHealth)
+        {
+            failures.Add($"player.maxHealth cambiato a {changedHealth} nel file, ma il gioco ha {main.Simulation.Content.Parameters.Player.MaxHealth}");
+        }
+
+        RemoveChild(main);
+        main.Free();
+        return failures;
+    }
+
+    // T-002: un parametro mancante ferma l'avvio con un messaggio che lo nomina.
+    private async Task<List<string>> MissingParameterIsNamedAtStartup(PackedScene scene)
+    {
+        var failures = new List<string>();
+        var parameters = ReadParameters();
+        parameters["player"]!.AsObject().Remove("maxHealth");
+        var main = await StartMain(scene, parameters.ToJsonString());
+
+        if (main.Simulation is not null)
+        {
+            failures.Add("senza player.maxHealth il gioco compone la simulazione");
+        }
+
+        var screen = main.GetChildren().OfType<ContentErrorsScreen>().FirstOrDefault();
+        if (screen is null)
+        {
+            failures.Add("senza player.maxHealth non compare la schermata degli errori");
+        }
+        else if (!(screen.ListText.Contains(ContentLoader.ParametersFile, StringComparison.Ordinal)
+            && screen.ListText.Contains("player.maxHealth", StringComparison.Ordinal)))
+        {
+            failures.Add($"la schermata degli errori non nomina parametri.json e player.maxHealth: «{screen.ListText}»");
+        }
+
+        RemoveChild(main);
+        main.Free();
+        return failures;
+    }
+
+    private async Task<Main> StartMain(PackedScene scene, string parameters)
+    {
+        var main = scene.Instantiate<Main>();
+        main.ContentSource = MemoryContentSource.WithEmptyFiles(DataDirectory, new Dictionary<string, string>
+        {
+            [ContentLoader.ParametersFile] = parameters,
+        });
+        AddChild(main);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        return main;
+    }
+
+    private static JsonObject ReadParameters() =>
+        JsonNode.Parse(FileAccess.GetFileAsString($"{DataDirectory}/{ContentLoader.ParametersFile}"))!.AsObject();
+
+    // T-003: la schermata degli errori dei dati mostra testi tradotti, non chiavi; cambiando lingua
+    // cambiano subito, e la scelta si salva (solo se lo user:// e' quello isolato dallo script).
+    private async Task<List<string>> TextsAreTranslated(PackedScene scene)
+    {
+        var failures = new List<string>();
+        var main = scene.Instantiate<Main>();
+        main.ContentSource = MemoryContentSource.WithEmptyFiles(DataDirectory, new Dictionary<string, string>
+        {
+            ["oggetti.json"] = """{ "entries": [ { "id": "sword", "sharpness": 3 } ] }""",
+        });
+        AddChild(main);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        var screen = main.GetChildren().OfType<ContentErrorsScreen>().FirstOrDefault();
+        if (screen is null)
+        {
+            failures.Add("testi: la schermata degli errori non compare");
+        }
+        else
+        {
+            foreach (var (language, title, reason) in new[]
+            {
+                ("it", "Errori nei dati di gioco", "Campo sconosciuto"),
+                ("en", "Errors in the game data", "Unknown field"),
+            })
+            {
+                Localization.SetLanguage(language, persist: false);
+                var shownTitle = screen.GetNode<Label>("Margin/Rows/Title").Text;
+                if (!shownTitle.Contains(title, StringComparison.Ordinal) || !screen.ListText.Contains(reason, StringComparison.Ordinal))
+                {
+                    failures.Add($"testi: in {language} la schermata mostra «{shownTitle}» / «{screen.ListText}»");
+                }
+
+                if (shownTitle.Contains("boot.content_errors", StringComparison.Ordinal) || screen.ListText.Contains("error.content.", StringComparison.Ordinal))
+                {
+                    failures.Add($"testi: in {language} la schermata mostra chiavi grezze");
+                }
+            }
+        }
+
+        RemoveChild(main);
+        main.Free();
+
+        if (Tr("chiave.che.non.esiste") != "chiave.che.non.esiste")
+        {
+            failures.Add("testi: un testo senza traduzione non mostra la sua chiave");
+        }
+
+        // Le impostazioni locali le scrive solo SettingsStore, nella cartella di SaveLocation: nelle
+        // prove quella data con --saves-dir, mai la cartella utente della persona.
+        if (SaveLocation.FromCommandLine() is not null)
+        {
+            var store = new SettingsStore(SaveLocation.OpenStorage());
+            var before = store.LoadOrCreate(Guid.NewGuid);
+            Localization.SetLanguage("en");
+            Localization.SetLanguage("it");
+            var after = store.LoadOrCreate(Guid.NewGuid);
+            if (!before.IsSuccess || !after.IsSuccess || after.Value.Language != "it")
+            {
+                failures.Add("testi: la lingua scelta non si salva nelle impostazioni locali");
+            }
+            else if (after.Value.MemberId != before.Value.MemberId)
+            {
+                failures.Add("testi: salvando la lingua cambia il memberId delle impostazioni locali");
+            }
+        }
+        else
+        {
+            GD.Print("[test-game] testi: nessuna cartella di prova (--saves-dir), salto la prova del salvataggio della lingua");
+        }
+
         return failures;
     }
 }

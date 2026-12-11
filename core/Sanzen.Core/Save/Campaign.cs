@@ -1,0 +1,20 @@
+namespace Sanzen.Core.Save;
+
+/// <summary>
+/// La partita salvata, <c>campaigns/&lt;campaignId&gt;/campaign.json</c> (ARCHITETTURA §8.2). Porta solo
+/// gli ID dei contenuti, mai copie dei loro valori. Le card che aggiungono dati aggiungono qui i loro
+/// campi, alzano <see cref="CampaignSchema.CurrentVersion"/> e scrivono la migrazione (§11.5).
+/// </summary>
+/// <param name="SchemaVersion">La versione dello schema con cui il file è scritto.</param>
+/// <param name="Revision">Il numero del salvataggio: cresce di uno a ogni scrittura (§6.5).</param>
+/// <param name="SavedAt">L'istante dell'ultimo salvataggio, dato da chi salva (Core non legge l'orologio).</param>
+public sealed record Campaign(
+    int SchemaVersion,
+    Guid CampaignId,
+    string Name,
+    int Revision,
+    DateTimeOffset SavedAt,
+    string GameVersion,
+    CampaignTime Time,
+    IReadOnlyList<CampaignMember> Members,
+    IReadOnlyList<CampaignCharacter> Characters);

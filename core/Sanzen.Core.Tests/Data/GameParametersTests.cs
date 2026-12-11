@@ -1,0 +1,190 @@
+using System.Text.Json.Nodes;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Data.Validation;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Data;
+
+// T-002, ARCHITETTURA §8.1 e §11.1 E-3: i numeri globali stanno in gioco/dati/parametri.json, letto
+// all'avvio insieme ai contenuti; un parametro mancante o non valido è un errore che nomina il suo
+// percorso (es. player.maxHealth).
+public class GameParametersTests
+{
+    private const string Parameters = "parametri.json";
+
+    [Fact]
+    public void Load_ReadsTheGlobalParameters()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write(Parameters, TestParameters.With(dayLengthRealMinutes: 25, resetGameMinutes: 480, maxHealth: 90));
+
+        var result = ContentLoader.Load(data.Source);
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var parameters = result.Value.Parameters;
+        Assert.Equal(25, parameters.Time.DayLengthRealMinutes);
+        Assert.Equal(480, parameters.Dungeon.ResetGameMinutes);
+        Assert.Equal(90, parameters.Player.MaxHealth);
+    }
+
+    [Fact]
+    public void Load_ChangedPlayerHealthInTheFile_IsTheNewValue()
+    {
+        Assert.Equal(100, LoadParameters(TestParameters.With(maxHealth: 100)).Player.MaxHealth);
+        Assert.Equal(135, LoadParameters(TestParameters.With(maxHealth: 135)).Player.MaxHealth);
+    }
+
+    [Fact]
+    public void Load_RealRepositoryParameters_HaveTheRequiredValues()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var parameters = result.Value.Parameters;
+        Assert.True(parameters.Time.DayLengthRealMinutes > 0);
+        Assert.True(parameters.Dungeon.ResetGameMinutes > 0);
+        Assert.True(parameters.Player.MaxHealth > 0);
+    }
+
+    [Fact]
+    public void Load_MissingParameter_IsAnErrorNamingItsPath()
+    {
+        var text = Edit(TestParameters.Valid, root => root["player"]!.AsObject().Remove("maxHealth"));
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, string.Empty, "player.maxHealth", ContentErrorCodes.MissingField),
+            (error.File, error.EntryId, error.Field, error.Code));
+    }
+
+    [Fact]
+    public void Load_MissingSection_IsAnErrorNamingTheSection()
+    {
+        var text = Edit(TestParameters.Valid, root => root.Remove("dungeon"));
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal(("dungeon", ContentErrorCodes.MissingField), (error.Field, error.Code));
+    }
+
+    [Fact]
+    public void Load_SeveralMissingParameters_AreAllReported()
+    {
+        var text = Edit(TestParameters.Valid, root =>
+        {
+            root["time"]!.AsObject().Remove("dayLengthRealMinutes");
+            root["player"]!.AsObject().Remove("maxHealth");
+        });
+
+        var errors = LoadErrors(text);
+
+        Assert.Equal(["player.maxHealth", "time.dayLengthRealMinutes"], errors.Select(error => error.Field).Order(StringComparer.Ordinal));
+        Assert.All(errors, error => Assert.Equal(ContentErrorCodes.MissingField, error.Code));
+    }
+
+    [Fact]
+    public void Load_MisspelledParameter_IsAnUnknownFieldAndAMissingOne()
+    {
+        var text = Edit(TestParameters.Valid, root =>
+        {
+            var player = root["player"]!.AsObject();
+            player.Remove("maxHealth");
+            player["maxHelth"] = 100;
+        });
+
+        var errors = LoadErrors(text);
+
+        Assert.Equal(
+            [("player.maxHealth", ContentErrorCodes.MissingField), ("player.maxHelth", ContentErrorCodes.UnknownField)],
+            errors.Select(error => (error.Field, error.Code)).Order());
+    }
+
+    [Theory]
+    [InlineData("\"cento\"")]
+    [InlineData("100.5")]
+    [InlineData("null")]
+    public void Load_ParameterOfTheWrongType_IsAnInvalidValueNamingItsPath(string value)
+    {
+        var text = TestParameters.Valid.Replace("\"maxHealth\": 100", $"\"maxHealth\": {value}", StringComparison.Ordinal);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "player.maxHealth", ContentErrorCodes.InvalidValue), (error.File, error.Field, error.Code));
+    }
+
+    [Theory]
+    [InlineData(0, 600, 100, "time.dayLengthRealMinutes")]
+    [InlineData(20, -5, 100, "dungeon.resetGameMinutes")]
+    [InlineData(20, 600, 0, "player.maxHealth")]
+    public void Load_ParameterNotPositive_IsOutOfRangeNamingItsPath(int dayLength, int reset, int maxHealth, string field)
+    {
+        var error = Assert.Single(LoadErrors(TestParameters.With(dayLength, reset, maxHealth)));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    [Fact]
+    public void Load_MissingParametersFile_IsAnErrorNamingTheFile()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard).Delete(Parameters);
+
+        var result = ContentLoader.Load(data.Source);
+
+        var error = Assert.IsType<ContentError>(Assert.Single(result.Errors));
+        Assert.Equal((Parameters, ContentErrorCodes.MissingFile), (error.File, error.Code));
+    }
+
+    [Theory]
+    [InlineData("{ \"time\": { \"dayLengthRealMinutes\": 20 }, }")]
+    [InlineData("[]")]
+    public void Load_ParametersFileNotAnObject_IsAnError(string text)
+    {
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal(Parameters, error.File);
+        Assert.Contains(error.Code, new[] { ContentErrorCodes.InvalidJson, ContentErrorCodes.InvalidShape });
+    }
+
+    [Fact]
+    public void Load_ParameterErrors_AreReportedTogetherWithDefinitionErrors()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "sharpness": 3 } ] }""")
+            .Write(Parameters, TestParameters.With(maxHealth: 0));
+
+        var result = ContentLoader.Load(data.Source);
+
+        Assert.Equal(
+            ["oggetti.json · sharpness", "parametri.json · player.maxHealth"],
+            result.Errors.OfType<ContentError>().Select(error => $"{error.File} · {error.Field}").Order(StringComparer.Ordinal));
+    }
+
+    private static GameParameters LoadParameters(string text)
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard).Write(Parameters, text);
+
+        var result = ContentLoader.Load(data.Source);
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        return result.Value.Parameters;
+    }
+
+    private static IReadOnlyList<ContentError> LoadErrors(string parameters)
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard).Write(Parameters, parameters);
+
+        var result = ContentLoader.Load(data.Source);
+
+        Assert.False(result.IsSuccess);
+        Assert.All(result.Errors, error => Assert.IsType<ContentError>(error));
+        return result.Errors.OfType<ContentError>().ToList();
+    }
+
+    private static string Edit(string json, Action<JsonObject> change)
+    {
+        var root = JsonNode.Parse(json)!.AsObject();
+        change(root);
+        return root.ToJsonString();
+    }
+}

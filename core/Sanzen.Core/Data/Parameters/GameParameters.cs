@@ -1,0 +1,10 @@
+namespace Sanzen.Core.Data.Parameters;
+
+/// <summary>
+/// I numeri globali del gioco, da <c>gioco/dati/parametri.json</c> (T-002, ARCHITETTURA §8.1 e §11.1
+/// E-3): un oggetto per area, ogni campo obbligatorio. Un numero di un contenuto (la vita di una specie,
+/// la ricarica di un'abilità, il prezzo di un oggetto) non sta qui ma nella sua definizione. I valori
+/// del repository sono segnaposto finché non li fissa il Game designer (PA-09); il documento è
+/// <c>gioco/dati/PARAMETRI.md</c>.
+/// </summary>
+public sealed record GameParameters(TimeParameters Time, DungeonParameters Dungeon, PlayerParameters Player);
