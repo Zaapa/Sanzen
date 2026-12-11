@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/UI/MainMenu.cs" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/continue_screen.tscn" id="2_continue"]
-[ext_resource type="PackedScene" path="res://scenes/ui/placeholder_screen.tscn" id="3_placeholder"]
+[ext_resource type="PackedScene" path="res://scenes/ui/host_screen.tscn" id="3_host"]
+[ext_resource type="PackedScene" path="res://scenes/ui/join_screen.tscn" id="5_join"]
 [ext_resource type="PackedScene" path="res://scenes/ui/options_screen.tscn" id="4_options"]
 
 [node name="MainMenu" type="CanvasLayer"]
@@ -71,17 +72,13 @@ autowrap_mode = 3
 visible = false
 layout_mode = 2
 
-[node name="HostScreen" parent="Center" instance=ExtResource("3_placeholder")]
+[node name="HostScreen" parent="Center" instance=ExtResource("3_host")]
 visible = false
 layout_mode = 2
-TitleKey = "menu.host.title"
-MessageKey = "menu.host.placeholder"
 
-[node name="JoinScreen" parent="Center" instance=ExtResource("3_placeholder")]
+[node name="JoinScreen" parent="Center" instance=ExtResource("5_join")]
 visible = false
 layout_mode = 2
-TitleKey = "menu.join.title"
-MessageKey = "menu.join.placeholder"
 
 [node name="OptionsScreen" parent="Center" instance=ExtResource("4_options")]
 visible = false

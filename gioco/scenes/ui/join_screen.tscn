@@ -1,0 +1,47 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/JoinScreen.cs" id="1_join"]
+
+[node name="JoinScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 12
+script = ExtResource("1_join")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "menu.join.title"
+
+[node name="Hint" type="Label" parent="."]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+text = "menu.join.hint"
+autowrap_mode = 3
+
+[node name="Address" type="LineEdit" parent="."]
+layout_mode = 2
+placeholder_text = "menu.join.field"
+max_length = 64
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Paste" type="Button" parent="Buttons"]
+layout_mode = 2
+text = "menu.join.paste"
+
+[node name="Join" type="Button" parent="Buttons"]
+layout_mode = 2
+text = "menu.join.join"
+
+[node name="Status" type="Label" parent="."]
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="."]
+layout_mode = 2
+text = "menu.common.back"

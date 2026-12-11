@@ -67,7 +67,8 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
 4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» porta,
    per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`, un cubo visto
    dalla camera isometrica), finché non arrivano la creazione del personaggio (T-013) e la sessione
-   (T-009); «Esci» o la chiusura della finestra terminano il gioco.
+   (T-009); «Ospita» e «Unisciti» aprono una partita agli amici o entrano in quella di un amico
+   (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra terminano il gioco.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -104,9 +105,10 @@ da Git Bash).
 | `build` | esportazione Windows in `build/windows/` e avvio di controllo headless |
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
-| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati) |
+| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
+| `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 
 ### La prova di rete (`test-net`)
 
@@ -136,9 +138,62 @@ Parametri: `-Porta` (default 47450, mai la 27450 del gioco; i client usano le qu
 router di casa, apre la porta UDP e la toglie a fine prova. L'esito della prova è in
 `docs/prove/T-059-rete.md`.
 
+### La prova della sessione (`test-sessione`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-sessione.ps1
+```
+
+oppure `./strumenti/test-sessione.sh`. Senza finestre e solo sul loopback avvia otto copie del gioco
+(`gioco/test/rete/session_probe.tscn`, che usa la scena principale e il menu veri), ognuna con la sua
+cartella dei salvataggi e quindi il suo `memberId`: l'**ospite** apre da «Ospita» una partita salvata
+(router finto che fallisce: deve dirlo e mostrare la guida); **c1** entra col solo codice d'invito,
+**c2** con `127.0.0.1:porta` scritto a mano e una copia identica dei dati, **c3** con la sola tabella
+dei testi cambiata; a partita piena **c4** ha un solo valore diverso in `gioco/dati/`
+(`parametri.json`, `player.maxHealth`) e resta nel menu con «Dati di gioco diversi», **c5** (versione
+del gioco) e **c6** (`protocolVersion`) con «Versione diversa», **c7** (il quinto giocatore) con
+«Partita piena». L'ospite controlla giocatori, rifiuti e salvataggio invariato; lo script controlla
+che i `memberId` di `settings.json` siano arrivati all'ospite e che l'impronta dei dati di c3 sia
+quella dell'ospite. Parametri: `-Porta` (default 47460; i client usano le sette seguenti),
+`-Cartella` (default `build/prove-sessione`, si svuota a ogni corsa), `-TimeoutSec` (default 150),
+`-SenzaImport`. Log in `build/log/test-sessione-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
+
 La compilazione e i test della libreria delle regole non richiedono l'eseguibile di Godot:
 
 ```powershell
 dotnet build Sanzen.sln --no-restore
 dotnet test core/Sanzen.Core.Tests --no-restore
 ```
+
+## Giocare in rete (Ospita e Unisciti)
+
+Si gioca da 1 a 4 (T-009). Tutti devono avere **la stessa build del gioco** (la stessa cartella
+`build/windows/`): una versione diversa è rifiutata con «Versione diversa», dati di gioco diversi con
+«Dati di gioco diversi»; la tabella dei testi invece può essere diversa.
+
+- **Chi ospita**: «Ospita» → sceglie una partita salvata. La partita è aperta: la schermata mostra il
+  **codice d'invito** (`SNZ-…`, «Copia» lo mette negli appunti), se il router ha aperto da solo la
+  porta UDP **27450** (UPnP), gli indirizzi di questo PC e i giocatori dentro. «Entra in partita» porta
+  a giocare, anche da soli; «Chiudi la partita» (o Esc / B) la chiude e toglie la porta dal router.
+- **Chi si unisce**: «Unisciti» → incolla il codice d'invito («Incolla» prende gli appunti, comodo col
+  controller) o scrive l'indirizzo dell'ospite con la porta, poi «Unisciti». Se l'ospite rifiuta o non
+  risponde, si resta nel menu col motivo.
+- Alla prima partita ospitata Windows può chiedere il permesso del firewall per `Sanzen.exe`: va
+  concesso almeno per le **reti private**, altrimenti gli altri non entrano.
+
+### Giocare con la rete privata virtuale
+
+Se «Ospita» dice che l'apertura automatica della porta non è riuscita (router senza UPnP, UPnP
+spento, o connessione dietro CGNAT), il codice d'invito basta solo a chi è nella stessa casa. Per gli
+amici di altre case il ripiego gratuito è una **rete privata virtuale** (D-44):
+
+1. Tutti installano lo stesso programma, **Tailscale** o **ZeroTier** (gratuiti per un gruppo di
+   amici), ed entrano nella **stessa rete** (in Tailscale: lo stesso account o un invito alla stessa
+   rete; in ZeroTier: lo stesso ID di rete, con i membri approvati).
+2. Chi ospita apre la partita con «Ospita» e legge il suo **indirizzo virtuale**: lo mostra il
+   programma della rete privata virtuale (in Tailscale comincia di solito con `100.`), e compare anche
+   fra gli «Indirizzi di questo PC» della schermata.
+3. Chi si unisce scrive in «Unisciti» quell'indirizzo seguito da `:27450`, per esempio
+   `100.101.102.103:27450` (senza porta vale la 27450), e preme «Unisciti».
+4. Se non entra: la rete privata virtuale deve essere accesa su entrambi i PC, e il firewall di
+   Windows deve lasciar passare `Sanzen.exe` (punto sopra).

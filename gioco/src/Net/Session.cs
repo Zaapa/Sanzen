@@ -1,0 +1,514 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Net.Transport;
+
+namespace Sanzen.Net;
+
+/// <summary>
+/// La sessione di rete di questo PC (ARCHITETTURA §6, §7.3): ospita una partita o entra in quella di un
+/// ospite, con l'unica <c>MultiplayerAPI</c> della scena. L'ospite decide: l'ingresso passa
+/// dall'autenticazione di <c>SceneMultiplayer</c> (dalla prova T-059), dove il client manda
+/// <see cref="JoinRequest"/> e l'ospite risponde con <see cref="JoinReply"/> dopo il controllo di
+/// <see cref="SessionRoster"/> e <see cref="JoinPolicy"/> (Sanzen.Core): finché l'ospite non lo accoglie,
+/// il client non è un peer collegato e la partita non cambia. La porta sul router la apre
+/// <see cref="IPortOpener"/> su un thread, senza fermare l'ascolto: un fallimento si scrive e si mostra.
+/// Nessuna regola di gioco qui; le RPC della partita le portano le card dopo (T-010).
+/// </summary>
+public partial class Session : Node
+{
+    private const string Tag = "[Sanzen] rete:";
+    private const int AuthTimeoutSec = 5;
+    private const double AttemptTimeoutSec = 6;
+    private const double RejectedCloseDelaySec = 1;
+
+    // I posti veri li conta SessionRoster; ENet ne tiene qualcuno in più per poter rispondere «Partita piena».
+    private const int ExtraTransportSlots = NetProtocol.MaxPlayers;
+
+    private ITransportFactory? _transport;
+    private MultiplayerPeer? _peer;
+    private SessionRoster? _roster;
+    private Task<PortOpenResult>? _portTask;
+    private IReadOnlyList<IPEndPoint> _candidates = [];
+    private int _attempt;
+    private int _generation;
+    private bool _replied;
+
+    /// <summary>Il trasporto; se manca, ENet con l'apertura UPnP vera. Le prove ne mettono uno con l'apritore finto.</summary>
+    public ITransportFactory Transport
+    {
+        get => _transport ??= new EnetUpnpTransport(new UpnpPortOpener());
+        set => _transport = value;
+    }
+
+    /// <summary>Indirizzi e porte; le prove mettono il loopback e le loro porte.</summary>
+    public NetworkSettings Settings { get; set; } = NetworkSettings.Game;
+
+    /// <summary>Versioni e impronta dei dati di questa copia del gioco; le mette <c>Main</c> all'avvio.</summary>
+    public HostIdentity? Identity { get; set; }
+
+    /// <summary>Il <c>memberId</c> di <c>settings.json</c>, che il client manda all'ingresso.</summary>
+    public Guid MemberId { get; set; }
+
+    public string? DisplayName { get; set; }
+
+    public SessionState State { get; private set; } = SessionState.Idle;
+
+    /// <summary>La partita ospitata, se questo PC ospita.</summary>
+    public Guid? CampaignId { get; private set; }
+
+    /// <summary>Il codice d'invito della partita ospitata; prende l'indirizzo pubblico se la porta si apre sul router.</summary>
+    public InviteCode? Invite { get; private set; }
+
+    /// <summary>L'esito dell'apertura della porta sul router; <c>null</c> finché è in corso.</summary>
+    public PortOpenResult? PortResult { get; private set; }
+
+    /// <summary>Gli indirizzi di questo PC da dire agli amici (rete di casa e rete privata virtuale).</summary>
+    public IReadOnlyList<IPAddress> ShareableAddresses { get; private set; } = [];
+
+    /// <summary>I giocatori della partita ospitata, ospite compreso; 0 se questo PC non ospita.</summary>
+    public int PlayerCount => _roster?.PlayerCount ?? 0;
+
+    /// <summary>I client entrati nella partita ospitata.</summary>
+    public IReadOnlyList<SessionSeat> JoinedPlayers => _roster?.Joined ?? [];
+
+    /// <summary>Scatta quando l'apertura della porta sul router finisce, riuscita o no.</summary>
+    public event Action? PortOpenFinished;
+
+    /// <summary>Scatta quando cambia il numero di giocatori della partita ospitata.</summary>
+    public event Action? PlayersChanged;
+
+    /// <summary>L'ospite ha rifiutato un ingresso: il motivo e il membro, se la richiesta si è letta.</summary>
+    public event Action<JoinRejection, Guid?>? JoinRejected;
+
+    /// <summary>Questo PC è entrato nella partita dell'ospite.</summary>
+    public event Action? Joined;
+
+    /// <summary>L'ingresso non è riuscito: il codice da tradurre con <c>error.&lt;codice&gt;</c>.</summary>
+    public event Action<string>? JoinFailed;
+
+    /// <summary>L'ospite ha chiuso la partita mentre questo PC era dentro.</summary>
+    public event Action? HostLeft;
+
+    private SceneMultiplayer Api => (SceneMultiplayer)Multiplayer;
+
+    public override void _ExitTree() => Leave();
+
+    // ---------------------------------------------------------------- ospite
+
+    /// <summary>
+    /// Apre la partita <paramref name="campaignId"/> agli altri: ascolta, prepara il codice d'invito e
+    /// comincia ad aprire la porta sul router. Restituisce il codice dell'errore, o <c>null</c> se ascolta.
+    /// </summary>
+    public string? Host(Guid campaignId)
+    {
+        if (State != SessionState.Idle)
+        {
+            return SessionErrors.Busy;
+        }
+
+        var identity = Identity ?? throw new InvalidOperationException("La sessione non ha l'identità del gioco (Main la mette all'avvio).");
+        var transport = Transport;
+        var error = transport.CreateHost(Settings.HostBindAddress, Settings.Port, NetProtocol.MaxPlayers + ExtraTransportSlots, out var peer);
+        if (error != Error.Ok || peer is null)
+        {
+            GD.PrintErr($"{Tag} non si ascolta su {Settings.HostBindAddress}:{Settings.Port} ({error})");
+            return SessionErrors.ListenFailed;
+        }
+
+        var api = Api;
+        api.AuthCallback = Callable.From<int, byte[]>(OnHostAuth);
+        api.AuthTimeout = AuthTimeoutSec;
+        ConnectHostSignals(api, true);
+        api.MultiplayerPeer = peer;
+        _peer = peer;
+        _roster = new SessionRoster();
+        CampaignId = campaignId;
+        State = SessionState.Hosting;
+
+        var listening = Settings.HostBindAddress == NetworkSettings.AllInterfaces;
+        var local = listening ? LocalAddresses() : [IPAddress.Parse(Settings.HostBindAddress)];
+        ShareableAddresses = listening ? HostAddresses.Shareable(local) : local;
+        Invite = new InviteCode(null, listening ? HostAddresses.InviteAddress(local) : local[0], Settings.Port);
+        PortResult = null;
+        GD.Print($"{Tag} partita {campaignId:D} ospitata su {Settings.HostBindAddress}:{Settings.Port} (UDP), codice d'invito {Invite.Encode()}, contentHash {identity.ContentHash}");
+
+        var generation = ++_generation;
+        var opener = transport.PortOpener;
+        var port = Settings.Port;
+        _portTask = Task.Run(() => OpenPort(opener, port));
+        _portTask.ContinueWith(task => Callable.From(() => OnPortOpened(generation, task.Result)).CallDeferred(), TaskScheduler.Default);
+        return null;
+    }
+
+    private static PortOpenResult OpenPort(IPortOpener opener, int port)
+    {
+        try
+        {
+            return opener.Open(port);
+        }
+        catch (Exception exception)
+        {
+            return new PortOpenResult(false, null, PortOpenFailures.DiscoveryFailed, $"errore nell'apertura della porta: {exception.Message}");
+        }
+    }
+
+    private void OnPortOpened(int generation, PortOpenResult result)
+    {
+        if (!IsInstanceValid(this) || generation != _generation || State != SessionState.Hosting || Invite is null)
+        {
+            return;
+        }
+
+        PortResult = result;
+        if (result.Success && IPAddress.TryParse(result.PublicAddress, out var publicAddress) && publicAddress.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+        {
+            Invite = Invite with { PublicAddress = publicAddress };
+        }
+
+        GD.Print($"{Tag} apertura della porta {Settings.Port} sul router {(result.Success ? "riuscita" : "non riuscita")}: {result.Detail}; codice d'invito {Invite.Encode()}");
+        PortOpenFinished?.Invoke();
+    }
+
+    private void OnHostAuth(int id, byte[] data)
+    {
+        if (State != SessionState.Hosting || _roster is null || Identity is null)
+        {
+            return;
+        }
+
+        var request = JoinRequest.FromBytes(data);
+        var rejection = _roster.Admit(id, request, Identity);
+        var api = Api;
+        api.SendAuth(id, JoinReply.For(rejection).ToBytes());
+        if (rejection is null)
+        {
+            api.CompleteAuth(id);
+            GD.Print($"{Tag} ingresso accolto: peer {id}, memberId {request!.MemberId:D}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+            PlayersChanged?.Invoke();
+            return;
+        }
+
+        GD.Print($"{Tag} ingresso rifiutato: peer {id}, memberId {(request is null ? "illeggibile" : request.MemberId.ToString("D"))}, motivo {rejection.Value.Code()}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+        JoinRejected?.Invoke(rejection.Value, request?.MemberId);
+
+        // Il rifiutato chiude da sé quando legge il motivo; se non lo fa, lo chiude l'ospite dopo un attimo.
+        // Mai subito: il motivo andrebbe perso (T-059).
+        var generation = _generation;
+        GetTree().CreateTimer(RejectedCloseDelaySec).Timeout += () =>
+        {
+            if (IsInstanceValid(this) && generation == _generation && State == SessionState.Hosting
+                && Api.GetAuthenticatingPeers().Contains(id))
+            {
+                Api.DisconnectPeer(id);
+            }
+        };
+    }
+
+    private void OnHostPeerConnected(long id)
+    {
+        if (_roster is not null && _roster.Confirm((int)id))
+        {
+            GD.Print($"{Tag} giocatore entrato: peer {id}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+            PlayersChanged?.Invoke();
+        }
+    }
+
+    private void OnHostPeerDisconnected(long id) => ReleaseSeat(id, "uscito");
+
+    private void OnHostPeerAuthenticationFailed(long id) => ReleaseSeat(id, "ingresso non completato");
+
+    private void ReleaseSeat(long id, string why)
+    {
+        if (_roster is not null && _roster.Release((int)id))
+        {
+            GD.Print($"{Tag} giocatore {why}: peer {id}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+            PlayersChanged?.Invoke();
+        }
+    }
+
+    // ---------------------------------------------------------------- client
+
+    /// <summary>
+    /// Entra nella partita indicata da <paramref name="codeOrAddress"/> (codice d'invito o
+    /// <c>ip:porta</c>). Restituisce il codice dell'errore se il testo non va bene, o <c>null</c> se il
+    /// collegamento è partito: l'esito arriva con <see cref="Joined"/> o <see cref="JoinFailed"/>.
+    /// </summary>
+    public string? Join(string codeOrAddress)
+    {
+        if (State != SessionState.Idle)
+        {
+            return SessionErrors.Busy;
+        }
+
+        if (Identity is null)
+        {
+            throw new InvalidOperationException("La sessione non ha l'identità del gioco (Main la mette all'avvio).");
+        }
+
+        var target = JoinTarget.Parse(codeOrAddress);
+        if (!target.IsSuccess)
+        {
+            return target.Errors[0].Code;
+        }
+
+        var api = Api;
+        api.AuthCallback = Callable.From<int, byte[]>(OnClientAuth);
+        api.AuthTimeout = AuthTimeoutSec;
+        ConnectClientSignals(api, true);
+        _candidates = target.Value.Candidates;
+        _attempt = -1;
+        State = SessionState.Connecting;
+        GD.Print($"{Tag} ingresso verso {(target.Value.FromInvite ? "il codice d'invito" : "l'indirizzo scritto a mano")}: {string.Join(", ", _candidates)}");
+        TryNextCandidate();
+        return null;
+    }
+
+    private void TryNextCandidate()
+    {
+        if (State != SessionState.Connecting)
+        {
+            return;
+        }
+
+        ClosePeer();
+        _replied = false;
+        var generation = ++_generation;
+        _attempt++;
+        if (_attempt >= _candidates.Count)
+        {
+            FailJoin(SessionErrors.Unreachable);
+            return;
+        }
+
+        var endpoint = _candidates[_attempt];
+        var error = Transport.CreateClient(endpoint.Address.ToString(), endpoint.Port, Settings.ClientBindAddress, Settings.ClientLocalPort, out var peer);
+        if (error != Error.Ok || peer is null)
+        {
+            GD.Print($"{Tag} collegamento a {endpoint} non avviato ({error})");
+            Callable.From(TryNextCandidate).CallDeferred();
+            return;
+        }
+
+        _peer = peer;
+        Api.MultiplayerPeer = peer;
+        GD.Print($"{Tag} collegamento a {endpoint}…");
+        GetTree().CreateTimer(AttemptTimeoutSec).Timeout += () =>
+        {
+            if (IsInstanceValid(this) && generation == _generation && State == SessionState.Connecting && !_replied)
+            {
+                GD.Print($"{Tag} {endpoint} non risponde entro {AttemptTimeoutSec} s");
+                TryNextCandidate();
+            }
+        };
+    }
+
+    private void OnClientAuthenticating(long id)
+    {
+        if (State == SessionState.Connecting && Identity is not null)
+        {
+            Api.SendAuth((int)id, JoinRequest.From(Identity, MemberId, DisplayName).ToBytes());
+        }
+    }
+
+    private void OnClientAuth(int id, byte[] data)
+    {
+        if (State != SessionState.Connecting)
+        {
+            return;
+        }
+
+        _replied = true;
+        var reply = JoinReply.FromBytes(data);
+        if (reply.IsAccepted)
+        {
+            Api.CompleteAuth(id);
+            return;
+        }
+
+        // Chiudere il peer dentro la callback dell'autenticazione fa cadere il motore (T-059): si chiude dopo.
+        var code = reply.Reason!.Value.Code();
+        GD.Print($"{Tag} ingresso rifiutato dall'ospite: {code}");
+        Callable.From(() => FailJoin(code)).CallDeferred();
+    }
+
+    private void OnClientAuthenticationFailed(long id)
+    {
+        if (State == SessionState.Connecting && !_replied)
+        {
+            Callable.From(TryNextCandidate).CallDeferred();
+        }
+    }
+
+    private void OnConnectedToServer()
+    {
+        if (State != SessionState.Connecting)
+        {
+            return;
+        }
+
+        State = SessionState.Joined;
+        GD.Print($"{Tag} entrato nella partita dell'ospite ({_candidates[_attempt]}), memberId {MemberId:D}");
+        Joined?.Invoke();
+    }
+
+    private void OnConnectionFailed()
+    {
+        if (State == SessionState.Connecting && !_replied)
+        {
+            Callable.From(TryNextCandidate).CallDeferred();
+        }
+    }
+
+    private void OnServerDisconnected()
+    {
+        if (State == SessionState.Joined)
+        {
+            GD.Print($"{Tag} l'ospite ha chiuso la partita");
+            Callable.From(() =>
+            {
+                Leave();
+                HostLeft?.Invoke();
+            }).CallDeferred();
+        }
+        else if (State == SessionState.Connecting && !_replied)
+        {
+            Callable.From(TryNextCandidate).CallDeferred();
+        }
+    }
+
+    private void FailJoin(string code)
+    {
+        if (State != SessionState.Connecting)
+        {
+            return;
+        }
+
+        Leave();
+        JoinFailed?.Invoke(code);
+    }
+
+    // ---------------------------------------------------------------- comuni
+
+    /// <summary>
+    /// Chiude la sessione: l'ospite smette di ascoltare e toglie la porta dal router, il client esce.
+    /// Non va chiamata dentro una callback della <c>MultiplayerAPI</c> (si differisce).
+    /// </summary>
+    public void Leave()
+    {
+        if (State == SessionState.Idle)
+        {
+            return;
+        }
+
+        var wasHosting = State == SessionState.Hosting;
+        _generation++;
+        var api = Api;
+        if (wasHosting)
+        {
+            ConnectHostSignals(api, false);
+        }
+        else
+        {
+            ConnectClientSignals(api, false);
+        }
+
+        api.AuthCallback = default;
+        ClosePeer();
+        State = SessionState.Idle;
+        if (wasHosting)
+        {
+            ClosePort();
+            GD.Print($"{Tag} partita {CampaignId:D} chiusa");
+        }
+
+        _roster = null;
+        CampaignId = null;
+        Invite = null;
+        PortResult = null;
+        ShareableAddresses = [];
+        _candidates = [];
+    }
+
+    private void ConnectHostSignals(SceneMultiplayer api, bool connect)
+    {
+        if (connect)
+        {
+            api.PeerConnected += OnHostPeerConnected;
+            api.PeerDisconnected += OnHostPeerDisconnected;
+            api.PeerAuthenticationFailed += OnHostPeerAuthenticationFailed;
+        }
+        else
+        {
+            api.PeerConnected -= OnHostPeerConnected;
+            api.PeerDisconnected -= OnHostPeerDisconnected;
+            api.PeerAuthenticationFailed -= OnHostPeerAuthenticationFailed;
+        }
+    }
+
+    private void ConnectClientSignals(SceneMultiplayer api, bool connect)
+    {
+        if (connect)
+        {
+            api.PeerAuthenticating += OnClientAuthenticating;
+            api.PeerAuthenticationFailed += OnClientAuthenticationFailed;
+            api.ConnectedToServer += OnConnectedToServer;
+            api.ConnectionFailed += OnConnectionFailed;
+            api.ServerDisconnected += OnServerDisconnected;
+        }
+        else
+        {
+            api.PeerAuthenticating -= OnClientAuthenticating;
+            api.PeerAuthenticationFailed -= OnClientAuthenticationFailed;
+            api.ConnectedToServer -= OnConnectedToServer;
+            api.ConnectionFailed -= OnConnectionFailed;
+            api.ServerDisconnected -= OnServerDisconnected;
+        }
+    }
+
+    private void ClosePort()
+    {
+        var opener = Transport.PortOpener;
+        var port = Settings.Port;
+        var task = _portTask;
+        _portTask = null;
+        if (task is null)
+        {
+            return;
+        }
+
+        if (task.IsCompleted)
+        {
+            GD.Print($"{Tag} router: {opener.Close(port)}");
+            return;
+        }
+
+        // L'apertura è ancora in corso: la mappatura si toglie appena finisce.
+        task.ContinueWith(_ => opener.Close(port), TaskScheduler.Default);
+    }
+
+    private void ClosePeer()
+    {
+        if (_peer is null)
+        {
+            return;
+        }
+
+        var api = Api;
+        if (api.MultiplayerPeer == _peer)
+        {
+            // Il peer di default della scena: senza rete, e chi chiede i peer non trova un errore.
+            api.MultiplayerPeer = new OfflineMultiplayerPeer();
+        }
+
+        _peer.Close();
+        _peer = null;
+    }
+
+    private static IPAddress[] LocalAddresses() =>
+        [.. IP.GetLocalAddresses().Select(text => IPAddress.TryParse(text, out var address) ? address : null).OfType<IPAddress>()];
+}

@@ -4,6 +4,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
+using Sanzen.Net;
 
 namespace Sanzen.UI;
 
@@ -13,7 +14,9 @@ namespace Sanzen.UI;
 /// della persona escono come intenzioni (<see cref="NewGameRequested"/>, <see cref="CampaignChosen"/>,
 /// <see cref="QuitRequested"/>) che esegue chi lo ospita. Si usa col mouse e col controller o la
 /// tastiera: all'apertura il focus è sulla prima voce, e ogni schermata interna lo riprende.
-/// Se le impostazioni locali non si sono lette, lo dice con un avviso tradotto.
+/// Se le impostazioni locali non si sono lette, lo dice con un avviso tradotto. «Ospita» e «Unisciti»
+/// (T-009) usano la <see cref="Session"/> di chi lo ospita; «Entra in partita» esce come
+/// <see cref="PlayRequested"/>.
 /// </summary>
 public partial class MainMenu : CanvasLayer
 {
@@ -28,6 +31,12 @@ public partial class MainMenu : CanvasLayer
     public event Action<Guid>? CampaignChosen;
 
     public event Action? QuitRequested;
+
+    /// <summary>L'ospite vuole entrare nella partita che ha aperto con «Ospita».</summary>
+    public event Action? PlayRequested;
+
+    /// <summary>La sessione di rete per «Ospita» e «Unisciti»; senza, le due schermate non aprono niente.</summary>
+    public Session? Session { get; set; }
 
     public Control Home => GetNode<Control>("Center/Home");
 
@@ -47,9 +56,9 @@ public partial class MainMenu : CanvasLayer
 
     public ContinueScreen ContinueScreen => GetNode<ContinueScreen>("Center/ContinueScreen");
 
-    public PlaceholderScreen HostScreen => GetNode<PlaceholderScreen>("Center/HostScreen");
+    public HostScreen HostScreen => GetNode<HostScreen>("Center/HostScreen");
 
-    public PlaceholderScreen JoinScreen => GetNode<PlaceholderScreen>("Center/JoinScreen");
+    public JoinScreen JoinScreen => GetNode<JoinScreen>("Center/JoinScreen");
 
     public OptionsScreen OptionsScreen => GetNode<OptionsScreen>("Center/OptionsScreen");
 
@@ -66,6 +75,9 @@ public partial class MainMenu : CanvasLayer
         OptionsButton.Pressed += () => Open(OptionsScreen);
         QuitButton.Pressed += () => QuitRequested?.Invoke();
 
+        HostScreen.Attach(Session);
+        JoinScreen.Attach(Session);
+        HostScreen.PlayRequested += () => PlayRequested?.Invoke();
         ContinueScreen.CampaignChosen += id => CampaignChosen?.Invoke(id);
         ContinueScreen.Closed += () => ShowHome(ContinueButton);
         HostScreen.Closed += () => ShowHome(HostButton);
@@ -85,6 +97,7 @@ public partial class MainMenu : CanvasLayer
         ContinueButton.Disabled = !available;
         ContinueButton.FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
         ContinueScreen.ShowEntries(ContinueList.From(entries));
+        HostScreen.ShowEntries(ContinueList.From(entries));
     }
 
     private void Open<TScreen>(TScreen screen)

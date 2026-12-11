@@ -15,7 +15,7 @@ namespace Sanzen.Tests;
 /// Livello 2 di T-007 sul menu principale, avviato dalla scena principale: le sei voci tradotte, il
 /// focus e la navigazione col controller o la tastiera, il clic del mouse, «Continua» disattivato
 /// senza partite e attivo con una partita di prova (e un file rotto) nella cartella di prova
-/// (<c>--saves-dir</c>), Ospita e Unisciti segnaposto, «Esci», e «Nuova partita» che porta alla scena di prova.
+/// (<c>--saves-dir</c>), l'apertura e la chiusura di Ospita e Unisciti (il resto è in HostJoinCheck), «Esci», e «Nuova partita» che porta alla scena di prova.
 /// </summary>
 public static class MenuCheck
 {
@@ -116,31 +116,41 @@ public static class MenuCheck
             failures.Add($"menu: scendendo fino in fondo il focus è su {Focus(menu)?.Name}, atteso Quit");
         }
 
-        // Ospita e Unisciti: schermate segnaposto, si aprono con «accetta» e si chiudono con «annulla».
-        foreach (var (button, screen, text) in new[]
+        // Ospita e Unisciti (T-009): si aprono con «accetta» e si chiudono con «annulla». Senza partite
+        // «Ospita» lo dice e il focus è su «Indietro»; «Unisciti» ha il focus sul campo dell'indirizzo.
+        menu.HostButton.GrabFocus();
+        Press(menu, "ui_accept");
+        var hostScreen = menu.HostScreen;
+        var empty = string.Join(" | ", hostScreen.Picker.RowTexts.Select(row => hostScreen.Picker.Atr(row)));
+        if (!hostScreen.Visible || menu.Home.Visible || !hostScreen.Picker.Visible || !empty.Contains("Nessuna partita salvata", StringComparison.Ordinal))
         {
-            (menu.HostButton, menu.HostScreen, "ospitare una partita"),
-            (menu.JoinButton, menu.JoinScreen, "unirsi alla partita"),
-        })
+            failures.Add($"menu: «Ospita» senza partite non apre la scelta col messaggio («{empty}»)");
+        }
+
+        if (Focus(menu) != hostScreen.Picker.BackButton)
         {
-            button.GrabFocus();
-            Press(menu, "ui_accept");
-            var message = screen.Message.Atr(screen.Message.Text);
-            if (!screen.Visible || menu.Home.Visible || !message.Contains(text, StringComparison.Ordinal))
-            {
-                failures.Add($"menu: {button.Name} non apre il segnaposto col messaggio («{message}»)");
-            }
+            failures.Add($"menu: in «Ospita» senza partite il focus non è su «Indietro» ({Focus(menu)?.Name})");
+        }
 
-            if (Focus(menu) != screen.BackButton)
-            {
-                failures.Add($"menu: nel segnaposto di {button.Name} il focus non è su «Indietro»");
-            }
+        Press(menu, "ui_cancel");
+        if (hostScreen.Visible || !menu.Home.Visible || Focus(menu) != menu.HostButton)
+        {
+            failures.Add("menu: «annulla» in «Ospita» non riporta al menu col focus su Host");
+        }
 
-            Press(menu, "ui_cancel");
-            if (screen.Visible || !menu.Home.Visible || Focus(menu) != button)
-            {
-                failures.Add($"menu: «annulla» non riporta al menu col focus su {button.Name}");
-            }
+        menu.JoinButton.GrabFocus();
+        Press(menu, "ui_accept");
+        var join = menu.JoinScreen;
+        if (!join.Visible || menu.Home.Visible || Focus(menu) != join.Address)
+        {
+            failures.Add($"menu: «Unisciti» non si apre col focus sul campo dell'indirizzo ({Focus(menu)?.Name})");
+        }
+
+        join.BackButton.GrabFocus();
+        Press(menu, "ui_cancel");
+        if (join.Visible || !menu.Home.Visible || Focus(menu) != menu.JoinButton)
+        {
+            failures.Add("menu: «annulla» in «Unisciti» non riporta al menu col focus su Join");
         }
 
         // Col mouse: un clic su «Nuova partita» porta alla scena di prova del movimento.

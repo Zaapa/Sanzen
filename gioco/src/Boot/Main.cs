@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Net;
 using Sanzen.UI;
 using CoreError = Sanzen.Core.Common.Error;
+using GameVersion = Sanzen.Core.Common.GameVersion;
 
 namespace Sanzen.Boot;
 
@@ -16,8 +19,11 @@ namespace Sanzen.Boot;
 /// schermata con la loro lista e non entra in partita, altrimenti mostra il menu principale (T-007) in
 /// <c>UiRoot</c>. «Nuova partita» e una partita di «Continua» portano, per ora, alla scena di prova del
 /// movimento in <c>World</c>: è il segnaposto finché la creazione del personaggio (T-013) e la sessione
-/// (T-009) non prendono il loro posto. Registra nel log che la scena e la libreria Sanzen.Core sono
-/// caricate (la riga la cercano le prove headless di strumenti/).
+/// (T-009) non prendono il loro posto. «Ospita» e «Unisciti» (T-009) passano dalla <see cref="Session"/>:
+/// Main le dà l'identità del gioco (versioni e <c>contentHash</c>) e il <c>memberId</c> delle impostazioni
+/// locali, e porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client
+/// quando l'ospite lo accoglie); la sincronizzazione della partita è di T-010. Registra nel log che la scena
+/// e la libreria Sanzen.Core sono caricate (la riga la cercano le prove headless di strumenti/).
 /// </summary>
 public partial class Main : Node3D
 {
@@ -34,6 +40,9 @@ public partial class Main : Node3D
 
     /// <summary>Il menu principale, finché è a schermo.</summary>
     public MainMenu? Menu { get; private set; }
+
+    /// <summary>La sessione di rete: ospitare una partita o entrare in quella di un altro.</summary>
+    public Session Session => GetNode<Session>("Session");
 
     /// <summary>Il luogo in gioco: vuoto nel menu, la scena di prova dopo «Nuova partita».</summary>
     public Node3D World => GetNode<Node3D>("World");
@@ -53,6 +62,7 @@ public partial class Main : Node3D
         Simulation = composed.Value;
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
+        PrepareSession(Simulation.Content.ContentHash);
         ShowMenu(Simulation);
     }
 
@@ -83,9 +93,31 @@ public partial class Main : Node3D
         menu.NewGameRequested += StartTestPlay;
         menu.CampaignChosen += OnCampaignChosen;
         menu.QuitRequested += () => GetTree().Quit();
+        menu.Session = Session;
+        menu.PlayRequested += StartTestPlay;
         GetNode("UiRoot").AddChild(menu);
         Menu = menu;
         GD.Print("[Sanzen] menu principale pronto");
+    }
+
+    private void PrepareSession(string contentHash)
+    {
+        var session = Session;
+        session.Identity = new HostIdentity(GameVersion.Current, NetProtocol.Version, contentHash);
+        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+        if (settings.IsSuccess)
+        {
+            session.MemberId = settings.Value.MemberId;
+            session.DisplayName = settings.Value.DisplayName;
+        }
+        else
+        {
+            // Le impostazioni non si leggono (il menu lo dice): per questa sessione un memberId di passaggio.
+            session.MemberId = Guid.NewGuid();
+            GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
+        }
+
+        session.Joined += StartTestPlay;
     }
 
     private void OnCampaignChosen(Guid campaignId)

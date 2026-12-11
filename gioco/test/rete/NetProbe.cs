@@ -7,6 +7,9 @@ using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using Godot;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Net;
+using GameVersion = Sanzen.Core.Common.GameVersion;
 
 namespace Sanzen.Tests.Net;
 
@@ -16,8 +19,9 @@ namespace Sanzen.Tests.Net;
 /// headless su 127.0.0.1. L'ospite conduce la prova e chiude col codice dell'esito (0 riuscita,
 /// 1 controlli falliti, 2 errore o tempo scaduto); un client chiude con 0 se l'esito del suo
 /// ingresso e' quello atteso (<c>--expect</c>).
-/// E' una prova, non il modulo di rete del gioco: le RPC qui servono a misurare, e in T-009 il
-/// codice vero nasce in gioco/src/Net (§7.2, §9.2).
+/// E' una prova, non il modulo di rete del gioco: le RPC qui servono a misurare. Il codice d'invito,
+/// l'ingresso e il suo controllo sono quelli del gioco (Sanzen.Core/Net/Protocol, T-009), come
+/// l'apertura della porta (gioco/src/Net).
 /// </summary>
 public partial class NetProbe : Node
 {
@@ -37,8 +41,8 @@ public partial class NetProbe : Node
     private bool _finished;
 
     // Ospite
-    private readonly Dictionary<int, JoinRequest> _accepted = [];
-    private readonly Dictionary<int, JoinRequest> _joined = [];
+    private readonly Dictionary<int, ProbeJoin> _accepted = [];
+    private readonly Dictionary<int, ProbeJoin> _joined = [];
     private readonly Dictionary<int, string> _peerLocation = [];
     private readonly List<(string Name, string Reason)> _rejections = [];
     private readonly Dictionary<int, SeenReport> _reports = [];
@@ -174,6 +178,7 @@ public partial class NetProbe : Node
 
         var protocol = _options.RequireInt("protocol");
         var contentHash = _options.Require("content-hash");
+        var identity = new HostIdentity(GameVersion.Current, protocol, contentHash);
         var expectedJoined = _options.GetInt("expect-joined", 2);
         var expectedRejections = _options.Get("expect-rejections", "").Split(',', StringSplitOptions.RemoveEmptyEntries);
         Log($"Godot {Engine.GetVersionInfo()["string"]}, .NET {System.Environment.Version}, protocolVersion {protocol}, contentHash {contentHash}");
@@ -191,7 +196,7 @@ public partial class NetProbe : Node
             (opened.PublicAddress is null ? string.Empty : $" (indirizzo pubblico {opened.PublicAddress})"));
 
         // 2. Ascolto su loopback e ingresso con l'autenticazione di SceneMultiplayer.
-        _multiplayer.AuthCallback = Callable.From<int, byte[]>((id, data) => OnHostAuth(id, data, protocol, contentHash));
+        _multiplayer.AuthCallback = Callable.From<int, byte[]>((id, data) => OnHostAuth(id, data, identity));
         _multiplayer.AuthTimeout = 5;
         _multiplayer.PeerAuthenticationFailed += id => Log($"peer {id}: autenticazione non completata, scollegato");
         _multiplayer.PeerConnected += OnHostPeerConnected;
@@ -213,12 +218,12 @@ public partial class NetProbe : Node
         // 3. Codice d'invito, verificato decodificandolo, poi scritto per lo script.
         var publicAddress = opened.Success && IPAddress.TryParse(opened.PublicAddress, out var parsed) ? parsed : null;
         var invite = new InviteCode(publicAddress, bindAddress, _port).Encode();
-        var decoded = InviteCode.TryDecode(invite, out var back, out var why);
+        var decoded = InviteCode.TryDecode(invite, out var back);
         Check(decoded && back!.LocalAddress.Equals(bindAddress) && back.Port == _port
               && Equals(back.PublicAddress, publicAddress),
             decoded
                 ? $"codice d'invito {invite}: decodificato da' {back!.LocalAddress}:{back.Port}, pubblico {back.PublicAddress?.ToString() ?? "assente"} (ascolto su {bind}:{_port})"
-                : $"codice d'invito {invite} non decodificabile: {why}");
+                : $"codice d'invito {invite} non decodificabile");
         WriteAtomically(_options.Require("invite-file"), invite);
 
         // 4. Ingressi: i giocatori attesi accolti, i rifiuti coi loro motivi.
@@ -226,11 +231,11 @@ public partial class NetProbe : Node
         await Delay(1.5);
         var peers = _multiplayer.GetPeers();
         Check(arrived && _joined.Count == expectedJoined && peers.Length == expectedJoined,
-            $"giocatori collegati: {_joined.Count} ({string.Join(", ", _joined.Values.Select(j => $"{j.Name} in {j.Location}"))}); peer della MultiplayerAPI: {peers.Length}");
+            $"giocatori collegati: {_joined.Count} ({string.Join(", ", _joined.Values.Select(j => $"{j.Request.DisplayName} in {j.Location}"))}); peer della MultiplayerAPI: {peers.Length}");
         var reasons = _rejections.Select(r => r.Reason).Order(StringComparer.Ordinal);
         Check(reasons.SequenceEqual(expectedRejections.Order(StringComparer.Ordinal)),
-            $"rifiuti: {(_rejections.Count == 0 ? "nessuno" : string.Join(", ", _rejections.Select(r => $"{r.Name} «{JoinRequest.ReasonText(r.Reason)}»")))}");
-        Check(_rejections.All(r => _joined.Values.All(j => j.Name != r.Name)), "nessun client rifiutato e' fra i collegati");
+            $"rifiuti: {(_rejections.Count == 0 ? "nessuno" : string.Join(", ", _rejections.Select(r => $"{r.Name} «{ProbeJoin.ReasonText(r.Reason)}»")))}");
+        Check(_rejections.All(r => _joined.Values.All(j => j.Request.DisplayName != r.Name)), "nessun client rifiutato e' fra i collegati");
 
         var inA = _joined.Where(j => j.Value.Location == "A").Select(j => j.Key).FirstOrDefault();
         var inB = _joined.Where(j => j.Value.Location == "B").Select(j => j.Key).FirstOrDefault();
@@ -259,22 +264,23 @@ public partial class NetProbe : Node
         Finish(_failures == 0 ? 0 : 1);
     }
 
-    private void OnHostAuth(int id, byte[] data, int protocol, string contentHash)
+    private void OnHostAuth(int id, byte[] data, HostIdentity identity)
     {
-        var request = JoinRequest.FromBytes(data);
-        var rejection = JoinRequest.Check(request, protocol, contentHash);
-        _multiplayer.SendAuth(id, JoinRequest.Reply(rejection));
+        var join = ProbeJoin.FromBytes(data);
+        var rejection = JoinPolicy.Check(join?.Request, identity, 1 + _accepted.Count + _joined.Count);
+        _multiplayer.SendAuth(id, JoinReply.For(rejection).ToBytes());
         if (rejection is null)
         {
-            _accepted[id] = request!;
-            _peerLocation[id] = request!.Location;
+            _accepted[id] = join!;
+            _peerLocation[id] = join!.Location;
             _multiplayer.CompleteAuth(id);
             return;
         }
 
-        var name = request?.Name ?? "?";
-        _rejections.Add((name, rejection));
-        Log($"ingresso rifiutato: {name} (peer {id}) «{JoinRequest.ReasonText(rejection)}»");
+        var name = join?.Request.DisplayName ?? "?";
+        var code = rejection.Value.Code();
+        _rejections.Add((name, code));
+        Log($"ingresso rifiutato: {name} (peer {id}) «{ProbeJoin.ReasonText(code)}»");
         _ = DisconnectLater(id);
     }
 
@@ -283,7 +289,7 @@ public partial class NetProbe : Node
         if (_accepted.Remove((int)id, out var request))
         {
             _joined[(int)id] = request;
-            Log($"ingresso accolto: {request.Name} (peer {id}) nel luogo {request.Location}; collegati {_joined.Count}");
+            Log($"ingresso accolto: {request.Request.DisplayName} (peer {id}) nel luogo {request.Location}; collegati {_joined.Count}");
         }
     }
 
@@ -299,8 +305,8 @@ public partial class NetProbe : Node
 
     private async Task RunLocationScenario(int inA, int inB)
     {
-        var c1 = _joined[inA].Name;
-        var c2 = _joined[inB].Name;
+        var c1 = _joined[inA].Request.DisplayName;
+        var c2 = _joined[inB].Request.DisplayName;
 
         SpawnAt("A", "A_1", 1);
         SpawnAt("B", "B_1", 1);
@@ -397,7 +403,7 @@ public partial class NetProbe : Node
             }
         }
 
-        var name = _joined.TryGetValue(peer, out var j) ? j.Name : peer.ToString(CultureInfo.InvariantCulture);
+        var name = _joined.TryGetValue(peer, out var j) ? j.Request.DisplayName : peer.ToString(CultureInfo.InvariantCulture);
         Check(samples.Count == count, samples.Count == 0
             ? $"latenza {name}: nessuna risposta"
             : string.Create(CultureInfo.InvariantCulture,
@@ -410,7 +416,8 @@ public partial class NetProbe : Node
     {
         var name = _options.Require("name");
         _expect = _options.Get("expect", "join");
-        var request = new JoinRequest(_options.RequireInt("protocol"), _options.Require("content-hash"), name,
+        var request = new ProbeJoin(
+            new JoinRequest(GameVersion.Current, _options.RequireInt("protocol"), _options.Require("content-hash"), Guid.NewGuid(), name),
             _options.Get("location", "A"));
         var (address, port) = ResolveTarget();
         if (!IPAddress.IsLoopback(address))
@@ -447,9 +454,9 @@ public partial class NetProbe : Node
         var invite = _options.Get("invite", string.Empty);
         if (invite.Length > 0)
         {
-            if (!InviteCode.TryDecode(invite, out var code, out var why))
+            if (!InviteCode.TryDecode(invite, out var code))
             {
-                throw new ArgumentException($"codice d'invito non valido: {why}");
+                throw new ArgumentException($"codice d'invito non valido: {invite}");
             }
 
             // In locale si usa l'indirizzo di rete locale; quello pubblico (se c'e') non si tocca.
@@ -469,8 +476,8 @@ public partial class NetProbe : Node
 
     private void OnClientAuth(int id, byte[] data)
     {
-        var reply = Encoding.UTF8.GetString(data);
-        if (reply == JoinRequest.Accepted)
+        var reply = JoinReply.FromBytes(data);
+        if (reply.IsAccepted)
         {
             _multiplayer.CompleteAuth(id);
             if (_expect != "join")
@@ -482,11 +489,9 @@ public partial class NetProbe : Node
             return;
         }
 
-        var reason = reply.StartsWith(JoinRequest.RejectPrefix, StringComparison.Ordinal)
-            ? reply[JoinRequest.RejectPrefix.Length..]
-            : reply;
+        var reason = reply.Rejection!;
         var asExpected = reason == _expect;
-        Log($"rifiutato dall'ospite: «{JoinRequest.ReasonText(reason)}» ({(asExpected ? "atteso" : $"atteso {_expect}")})");
+        Log($"rifiutato dall'ospite: «{ProbeJoin.ReasonText(reason)}» ({(asExpected ? "atteso" : $"atteso {_expect}")})");
         Finish(asExpected ? 0 : 1);
     }
 

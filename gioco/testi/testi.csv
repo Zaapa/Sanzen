@@ -18,6 +18,18 @@ error.campaign_name_empty,Scegli un nome per la partita,Choose a name for the ga
 error.settings_unreadable,Impostazioni non leggibili,Settings unreadable
 error.settings_newer_version,Impostazioni di una versione più recente del gioco,Settings from a newer version of the game
 error.settings_write_failed,Impostazioni non salvate,Settings not saved
+error.join.version_mismatch,Versione diversa,Different version
+error.join.content_mismatch,Dati di gioco diversi,Different game data
+error.join.session_full,Partita piena,Game full
+error.join.unreachable,"L'ospite non risponde: controlla il codice o l'indirizzo, e che la partita sia ancora aperta","The host does not answer: check the code or the address, and that the game is still open"
+error.join.address_empty,Scrivi il codice d'invito o l'indirizzo dell'ospite,Write the invite code or the host's address
+error.join.invite_invalid,"Codice d'invito non valido: copialo di nuovo per intero, da SNZ- in poi","Invalid invite code: copy it again in full, from SNZ- onwards"
+error.join.address_invalid,"Indirizzo non valido: scrivilo come 100.101.102.103:27450 (numeri, due punti e la porta)","Invalid address: write it like 100.101.102.103:27450 (numbers, a colon and the port)"
+error.session.busy,Una partita in rete è già aperta su questo PC,An online game is already open on this PC
+error.host.listen_failed,"Non si è potuta aprire la partita sulla porta {port}: forse la usa già un altro programma, o un'altra copia del gioco.","The game could not be opened on port {port}: another program, or another copy of the game, may already be using it."
+error.port.discovery_failed,ricerca del router non riuscita,the router could not be found
+error.port.no_gateway,nessun router compatibile (UPnP) trovato sulla rete,no compatible router (UPnP) found on the network
+error.port.mapping_refused,il router ha rifiutato di aprire la porta,the router refused to open the port
 menu.main.title,Sanzen,Sanzen
 menu.main.new_game,Nuova partita,New game
 menu.main.continue,Continua,Continue
@@ -31,9 +43,28 @@ menu.continue.title,Continua una partita,Continue a game
 menu.continue.entry,{name} · giorno {day},{name} · day {day}
 menu.continue.broken,"File rotto, non si può caricare: {file} ({reason})","Broken file, it cannot be loaded: {file} ({reason})"
 menu.host.title,Ospita una partita,Host a game
-menu.host.placeholder,"Non ancora disponibile: ospitare una partita per gli amici arriverà col gioco in rete. Per ora si gioca da soli con «Nuova partita».","Not available yet: hosting a game for your friends will come with online play. For now you can play alone with «New game»."
+menu.host.no_campaigns,"Nessuna partita salvata su questo PC: prima creane una con «Nuova partita», poi aprila qui agli amici.","No saved game on this PC: first create one with «New game», then open it here to your friends."
+menu.host.lobby_title,Partita aperta: {name},Game open: {name}
+menu.host.invite_caption,"Codice d'invito, da mandare agli amici:","Invite code, to send to your friends:"
+menu.host.copy,Copia,Copy
+menu.host.copied,Codice copiato negli appunti.,Code copied to the clipboard.
+menu.host.port_pending,Apertura automatica della porta {port} sul router in corso…,Opening port {port} on the router automatically…
+menu.host.port_open,"Porta {port} aperta sul router: gli amici di altre case entrano col codice d'invito.","Port {port} open on the router: friends in other homes join with the invite code."
+menu.host.port_failed,"Apertura automatica della porta {port} sul router non riuscita ({reason}). Chi è collegato alla tua stessa rete di casa entra comunque col codice; gli amici di altre case potrebbero non riuscirci.","Automatic opening of port {port} on the router failed ({reason}). Anyone on your home network can still join with the code; friends in other homes may not be able to."
+menu.host.vpn_guide,"Ripiego: installate tutti la stessa rete privata virtuale gratuita (Tailscale o ZeroTier) ed entrate nella stessa rete. Poi chi si unisce scrive in «Unisciti» l'indirizzo virtuale di questo PC seguito da :{port}, per esempio 100.101.102.103:{port}. La guida passo per passo è nel README del gioco, «Giocare con la rete privata virtuale».","Fallback: all install the same free virtual private network (Tailscale or ZeroTier) and join the same network. Then whoever joins writes in «Join» the virtual address of this PC followed by :{port}, for example 100.101.102.103:{port}. The step-by-step guide is in the game's README, «Playing over the virtual private network»."
+menu.host.addresses,Indirizzi di questo PC: {addresses} (porta {port}),Addresses of this PC: {addresses} (port {port})
+menu.host.addresses_none,"Questo PC non ha indirizzi di rete: si gioca solo da qui (porta {port}).","This PC has no network address: you can only play from here (port {port})."
+menu.host.players,Giocatori: {count}/{max},Players: {count}/{max}
+menu.host.play,Entra in partita,Enter the game
+menu.host.close,Chiudi la partita,Close the game
 menu.join.title,Unisciti a una partita,Join a game
-menu.join.placeholder,"Non ancora disponibile: unirsi alla partita di un amico arriverà col gioco in rete. Per ora si gioca da soli con «Nuova partita».","Not available yet: joining a friend's game will come with online play. For now you can play alone with «New game»."
+menu.join.hint,"Incolla il codice d'invito dell'ospite (SNZ-…) o scrivi il suo indirizzo con la porta, per esempio 100.101.102.103:27450 con la rete privata virtuale.","Paste the host's invite code (SNZ-…) or write their address with the port, for example 100.101.102.103:27450 over the virtual private network."
+menu.join.field,SNZ-… o indirizzo:porta,SNZ-… or address:port
+menu.join.paste,Incolla,Paste
+menu.join.join,Unisciti,Join
+menu.join.connecting,Collegamento all'ospite in corso…,Connecting to the host…
+menu.join.invalid,{reason},{reason}
+menu.join.failed,Ingresso non riuscito: {reason},Could not join: {reason}
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls

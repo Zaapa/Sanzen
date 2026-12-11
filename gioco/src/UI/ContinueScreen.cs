@@ -13,6 +13,8 @@ namespace Sanzen.UI;
 /// «Continua» (T-007): una riga per partita, col nome e il giorno raggiunto, che si sceglie col mouse
 /// o col controller; un file che non si legge è una riga di solo testo che dice quale file e perché,
 /// e non toglie le altre. Le righe le dà <see cref="ContinueList"/>; i testi si rifanno cambiando lingua.
+/// Lo stesso elenco serve a «Ospita» per scegliere la partita da aprire (T-009), col suo titolo e, senza
+/// partite, una riga che lo dice (<see cref="EmptyKey"/>).
 /// </summary>
 public partial class ContinueScreen : VBoxContainer, IMenuScreen
 {
@@ -21,6 +23,10 @@ public partial class ContinueScreen : VBoxContainer, IMenuScreen
     private static readonly StringName CancelAction = "ui_cancel";
 
     private IReadOnlyList<ContinueEntry> _entries = [];
+
+    /// <summary>La chiave del testo da mostrare quando non ci sono partite; vuota, nessuna riga.</summary>
+    [Export]
+    public string EmptyKey { get; set; } = string.Empty;
 
     public event Action? Closed;
 
@@ -84,6 +90,12 @@ public partial class ContinueScreen : VBoxContainer, IMenuScreen
             {
                 List.AddChild(new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart });
             }
+        }
+
+        if (_entries.Count == 0 && EmptyKey.Length > 0)
+        {
+            // Una riga di sola chiave: si traduce da sola, anche cambiando lingua.
+            List.AddChild(new Label { Text = EmptyKey, AutowrapMode = TextServer.AutowrapMode.WordSmart });
         }
 
         RefreshTexts();

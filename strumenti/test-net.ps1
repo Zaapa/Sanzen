@@ -49,23 +49,8 @@ $scena = 'res://test/rete/net_probe.tscn'
 $protocollo = '1'
 $hash = 'prova-t059-dati-a'
 
-# Avvia un processo della prova in background, senza finestra, con l'uscita su file.
 function Start-Processo([string]$Nome, [string[]]$ArgomentiProva) {
-    $argomenti = @('--headless', '--path', $script:Gioco, $scena, '--log-file', (Join-Path $script:Log "test-net-$Nome-godot.log"), '--') + $ArgomentiProva
-    $fileLog = Join-Path $script:Log "test-net-$Nome.log"
-    $riga = (@($godot) + $argomenti | ForEach-Object { ConvertTo-ArgomentoCmd $_ }) -join ' '
-    $info = New-Object System.Diagnostics.ProcessStartInfo
-    $info.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-    $info.Arguments = '/d /s /c "' + $riga + ' > ' + (ConvertTo-ArgomentoCmd $fileLog) + ' 2>&1"'
-    $info.UseShellExecute = $false
-    $info.CreateNoWindow = $true
-    $info.WorkingDirectory = $script:Radice
-    $appData = Join-Path $script:Build 'prove-appdata'
-    New-Item -ItemType Directory -Force -Path $appData | Out-Null
-    $info.EnvironmentVariables['APPDATA'] = $appData
-    $p = [System.Diagnostics.Process]::Start($info)
-    Write-Host "avviato $Nome (PID $($p.Id))"
-    return [pscustomobject]@{ Nome = $Nome; Processo = $p; Log = "test-net-$Nome.log" }
+    return Start-ProcessoProva 'test-net' $Nome $scena $ArgomentiProva
 }
 
 $comuni = @("--fps=$Fps", "--timeout=$TimeoutSec")
@@ -74,7 +59,7 @@ $inizio = Get-Date
 try {
     $processi += Start-Processo 'ospite' (@('--role=host', '--bind=127.0.0.1', "--port=$Porta", "--protocol=$protocollo",
         "--content-hash=$hash", "--upnp=$Upnp", "--invite-file=$invito", "--results-file=$esito", "--pings=$Scambi",
-        '--expect-joined=2', '--expect-rejections=content_mismatch,version_mismatch') + $comuni)
+        '--expect-joined=2', '--expect-rejections=join.content_mismatch,join.version_mismatch') + $comuni)
 
     # Il codice d'invito lo scrive l'ospite quando ascolta.
     while (-not (Test-Path -LiteralPath $invito)) {
@@ -91,9 +76,9 @@ try {
     $processi += Start-Processo 'c2' (@('--role=client', '--name=c2', '--location=B', "--address=$indirizzo",
         "--local-port=$($Porta + 2)", "--protocol=$protocollo", "--content-hash=$hash", '--expect=join') + $comuni)
     $processi += Start-Processo 'c3' (@('--role=client', '--name=c3', '--location=A', "--address=$indirizzo",
-        "--local-port=$($Porta + 3)", '--protocol=2', "--content-hash=$hash", '--expect=version_mismatch') + $comuni)
+        "--local-port=$($Porta + 3)", '--protocol=2', "--content-hash=$hash", '--expect=join.version_mismatch') + $comuni)
     $processi += Start-Processo 'c4' (@('--role=client', '--name=c4', '--location=A', "--address=$indirizzo",
-        "--local-port=$($Porta + 4)", "--protocol=$protocollo", '--content-hash=prova-t059-dati-b', '--expect=content_mismatch') + $comuni)
+        "--local-port=$($Porta + 4)", "--protocol=$protocollo", '--content-hash=prova-t059-dati-b', '--expect=join.content_mismatch') + $comuni)
 
     $limite = $inizio.AddSeconds($TimeoutSec + 15)
     foreach ($voce in $processi) {
@@ -103,13 +88,7 @@ try {
 }
 finally {
     # Chi non ha finito si chiude per PID, col suo albero: solo i processi avviati qui.
-    foreach ($voce in $processi) {
-        if (-not $voce.Processo.HasExited) {
-            Write-Host "Tempo scaduto: chiudo $($voce.Nome) (PID $($voce.Processo.Id)) e i suoi figli."
-            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $voce.Processo.Id /T /F | Out-Null
-            $voce.Processo.WaitForExit()
-        }
-    }
+    Stop-ProcessiProva $processi
 }
 
 $codice = 0

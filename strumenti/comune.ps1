@@ -117,3 +117,37 @@ function Invoke-Importazione {
     Write-Host 'Importazione headless riuscita, senza errori.'
     return 0
 }
+
+# Avvia in background, senza finestra, un processo di una prova a piu' processi (test-net,
+# test-sessione): Godot headless sulla scena data, uscita su build/log/<Prefisso>-<Nome>.log, APPDATA
+# in build/prove-appdata (il gioco non scrive nella cartella utente della persona). Chi lo avvia lo
+# aspetta col suo tetto di tempo e, se non ha finito, lo chiude per PID (Stop-ProcessiProva).
+function Start-ProcessoProva([string]$Prefisso, [string]$Nome, [string]$Scena, [string[]]$ArgomentiProva) {
+    $godot = Get-GodotPath
+    $argomenti = @('--headless', '--path', $script:Gioco, $Scena, '--log-file', (Join-Path $script:Log "$Prefisso-$Nome-godot.log"), '--') + $ArgomentiProva
+    $fileLog = Join-Path $script:Log "$Prefisso-$Nome.log"
+    $riga = (@($godot) + $argomenti | ForEach-Object { ConvertTo-ArgomentoCmd $_ }) -join ' '
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
+    $info.Arguments = '/d /s /c "' + $riga + ' > ' + (ConvertTo-ArgomentoCmd $fileLog) + ' 2>&1"'
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.WorkingDirectory = $script:Radice
+    $appData = Join-Path $script:Build 'prove-appdata'
+    New-Item -ItemType Directory -Force -Path $appData | Out-Null
+    $info.EnvironmentVariables['APPDATA'] = $appData
+    $p = [System.Diagnostics.Process]::Start($info)
+    Write-Host "avviato $Nome (PID $($p.Id))"
+    return [pscustomobject]@{ Nome = $Nome; Processo = $p; Log = "$Prefisso-$Nome.log" }
+}
+
+# Chiude per PID, col suo albero, ogni processo avviato da Start-ProcessoProva che non ha finito.
+function Stop-ProcessiProva([object[]]$Processi) {
+    foreach ($voce in $Processi) {
+        if (-not $voce.Processo.HasExited) {
+            Write-Host "Tempo scaduto: chiudo $($voce.Nome) (PID $($voce.Processo.Id)) e i suoi figli."
+            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $voce.Processo.Id /T /F | Out-Null
+            $voce.Processo.WaitForExit()
+        }
+    }
+}

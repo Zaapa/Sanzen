@@ -1,0 +1,18 @@
+namespace Sanzen.Core.Net.Protocol;
+
+/// <summary>
+/// Le costanti della rete (ARCHITETTURA §6.2, §6.5, §11.5). Non sono numeri di bilanciamento: il
+/// tetto di giocatori è il requisito RF-02, la porta quella di §6.2, la versione del protocollo si
+/// alza a ogni cambio di un messaggio (nessuna compatibilità fra versioni: l'ingresso rifiuta).
+/// </summary>
+public static class NetProtocol
+{
+    /// <summary>La versione dei messaggi di rete; 1 è quella di T-009.</summary>
+    public const int Version = 1;
+
+    /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
+    public const int DefaultPort = 27450;
+
+    /// <summary>I giocatori in una partita, ospite compreso (RF-02).</summary>
+    public const int MaxPlayers = 4;
+}

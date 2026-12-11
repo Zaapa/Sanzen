@@ -1,0 +1,91 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/UI/HostScreen.cs" id="1_host"]
+[ext_resource type="PackedScene" path="res://scenes/ui/continue_screen.tscn" id="2_continue"]
+
+[node name="HostScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 12
+script = ExtResource("1_host")
+
+[node name="Picker" parent="." instance=ExtResource("2_continue")]
+layout_mode = 2
+EmptyKey = "menu.host.no_campaigns"
+
+[node name="Title" parent="Picker" index="0"]
+text = "menu.host.title"
+
+[node name="HostError" type="Label" parent="."]
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+autowrap_mode = 3
+
+[node name="Lobby" type="VBoxContainer" parent="."]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Lobby"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 3
+
+[node name="InviteCaption" type="Label" parent="Lobby"]
+layout_mode = 2
+text = "menu.host.invite_caption"
+
+[node name="InviteRow" type="HBoxContainer" parent="Lobby"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Code" type="Label" parent="Lobby/InviteRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 24
+
+[node name="Copy" type="Button" parent="Lobby/InviteRow"]
+layout_mode = 2
+text = "menu.host.copy"
+
+[node name="Copied" type="Label" parent="Lobby"]
+visible = false
+layout_mode = 2
+text = "menu.host.copied"
+
+[node name="PortStatus" type="Label" parent="Lobby"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="Guide" type="Label" parent="Lobby"]
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+autowrap_mode = 3
+
+[node name="Addresses" type="Label" parent="Lobby"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="Players" type="Label" parent="Lobby"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Play" type="Button" parent="Lobby"]
+layout_mode = 2
+text = "menu.host.play"
+
+[node name="Close" type="Button" parent="Lobby"]
+layout_mode = 2
+text = "menu.host.close"
