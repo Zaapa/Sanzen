@@ -104,8 +104,35 @@ da Git Bash).
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
+| `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 
-`test-net` (prova di rete, T-059) arriva con la sua card.
+### La prova di rete (`test-net`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-net.ps1
+```
+
+oppure `./strumenti/test-net.sh`. Senza finestre, sulla stessa macchina e solo sul loopback
+(`127.0.0.1`), avvia `gioco/test/rete/net_probe.tscn` in cinque processi headless:
+
+- l'**ospite**, che tenta l'apertura della porta col router (di default un router *finto* che
+  fallisce: la prova non parla col router di casa), scrive il codice d'invito e conduce la prova;
+- **c1**, che si collega col solo codice d'invito e sta nel luogo A;
+- **c2**, che si collega con l'indirizzo `127.0.0.1:porta` scritto a mano e sta nel luogo B;
+- **c3** con un `protocolVersion` diverso (atteso «Versione diversa») e **c4** con un `contentHash`
+  diverso (atteso «Dati di gioco diversi»).
+
+L'ospite controlla i 2 giocatori collegati, i rifiuti, le entità di ogni luogo che arrivano solo ai
+client di quel luogo (nascita, posizione, sparizione, cambio di luogo di c2 da B ad A) e misura
+l'andata e ritorno con ogni client (media, massimo, minimo). Esce con 0 se l'ospite e ogni client
+chiudono con l'esito atteso; le righe `[test-net]` compaiono a schermo, l'esito dell'ospite è in
+`build/prove-rete/esito.txt`, i log in `build/log/test-net-*.log`.
+
+Parametri: `-Porta` (default 47450, mai la 27450 del gioco; i client usano le quattro seguenti),
+`-Upnp finto-ko|finto-ok|vero`, `-Scambi` (default 120), `-Fps` (default 60), `-Cartella`,
+`-TimeoutSec` (default 120), `-SenzaImport`. **`-Upnp vero` lo usa solo la persona**: parla col
+router di casa, apre la porta UDP e la toglie a fine prova. L'esito della prova è in
+`docs/prove/T-059-rete.md`.
 
 La compilazione e i test della libreria delle regole non richiedono l'eseguibile di Godot:
 
