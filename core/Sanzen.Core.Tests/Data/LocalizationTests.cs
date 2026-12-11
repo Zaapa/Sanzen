@@ -1,7 +1,7 @@
-using System.Text.Json.Nodes;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Validation;
+using Sanzen.Core.Save;
 using Sanzen.Core.Tests.Support;
 
 namespace Sanzen.Core.Tests.Data;
@@ -140,21 +140,27 @@ public class LocalizationTests
     }
 
     [Fact]
-    public void LanguageSetting_ReadsAndWritesKeepingTheOtherFields()
+    public void TheLanguageIsSavedInTheLocalSettingsKeepingTheOtherFields()
     {
-        Assert.Null(LanguageSetting.Read(null));
-        Assert.Null(LanguageSetting.Read("non e' json"));
-        Assert.Null(LanguageSetting.Read("""{ "language": "fr" }"""));
-        Assert.Null(LanguageSetting.Read("""{ "memberId": "x" }"""));
-        Assert.Equal("it", LanguageSetting.Read("""{ "language": "it" }"""));
+        using var saves = new TestSaveDirectory();
+        var store = new SettingsStore(saves.Storage);
+        var first = store.LoadOrCreate(Guid.NewGuid).Value with { DisplayName = "Ada" };
+        Assert.Null(first.Language);
 
-        var written = LanguageSetting.Write("""{ "memberId": "abc", "playerName": "Ada" }""", "en");
+        store.Save(first with { Language = Languages.English });
 
-        var node = JsonNode.Parse(written)!;
-        Assert.Equal("abc", (string?)node["memberId"]);
-        Assert.Equal("Ada", (string?)node["playerName"]);
-        Assert.Equal("en", LanguageSetting.Read(written));
-        Assert.Equal("it", LanguageSetting.Read(LanguageSetting.Write(null, "it")));
+        var reloaded = new SettingsStore(saves.Storage).LoadOrCreate(Guid.NewGuid).Value;
+        Assert.Equal(Languages.English, reloaded.Language);
+        Assert.Equal(first.MemberId, reloaded.MemberId);
+        Assert.Equal("Ada", reloaded.DisplayName);
+        Assert.Equal(Languages.English, Languages.Resolve(reloaded.Language, "it_IT"));
+    }
+
+    [Fact]
+    public void AnUnsupportedSavedLanguageFallsBackToTheSystemOne()
+    {
+        Assert.Equal(Languages.Italian, Languages.Resolve("fr", "it_IT"));
+        Assert.Equal(Languages.English, Languages.Resolve(null, "de_DE"));
     }
 
     private static TranslationTable LoadRepositoryTable()

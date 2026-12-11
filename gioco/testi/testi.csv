@@ -11,3 +11,10 @@ error.content.missing_field,Campo obbligatorio mancante,Required field missing
 error.content.invalid_value,Valore non valido,Invalid value
 error.content.unknown_reference,Riferimento a un ID che non esiste,Reference to an id that does not exist
 error.content.out_of_range,Valore fuori dall'intervallo ammesso,Value out of the allowed range
+error.save_unreadable,Salvataggio non leggibile,Save file unreadable
+error.save_newer_version,Salvataggio di una versione più recente del gioco,Save file from a newer version of the game
+error.save_write_failed,Salvataggio non riuscito: resta quello precedente,Saving failed: the previous save is kept
+error.campaign_name_empty,Scegli un nome per la partita,Choose a name for the game
+error.settings_unreadable,Impostazioni non leggibili,Settings unreadable
+error.settings_newer_version,Impostazioni di una versione più recente del gioco,Settings from a newer version of the game
+error.settings_write_failed,Impostazioni non salvate,Settings not saved

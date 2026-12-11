@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Save;
 
 namespace Sanzen.Tests;
 
@@ -153,17 +154,27 @@ public partial class SmokeTest : Node
             failures.Add("testi: un testo senza traduzione non mostra la sua chiave");
         }
 
-        if (ProjectSettings.GlobalizePath("user://settings.json").Contains("prove-appdata", StringComparison.Ordinal))
+        // Le impostazioni locali le scrive solo SettingsStore, nella cartella di SaveLocation: nelle
+        // prove quella data con --saves-dir, mai la cartella utente della persona.
+        if (SaveLocation.FromCommandLine() is not null)
         {
+            var store = new SettingsStore(SaveLocation.OpenStorage());
+            var before = store.LoadOrCreate(Guid.NewGuid);
+            Localization.SetLanguage("en");
             Localization.SetLanguage("it");
-            if (!FileAccess.GetFileAsString("user://settings.json").Contains("\"it\"", StringComparison.Ordinal))
+            var after = store.LoadOrCreate(Guid.NewGuid);
+            if (!before.IsSuccess || !after.IsSuccess || after.Value.Language != "it")
             {
-                failures.Add("testi: la lingua scelta non si salva in user://settings.json");
+                failures.Add("testi: la lingua scelta non si salva nelle impostazioni locali");
+            }
+            else if (after.Value.MemberId != before.Value.MemberId)
+            {
+                failures.Add("testi: salvando la lingua cambia il memberId delle impostazioni locali");
             }
         }
         else
         {
-            GD.Print("[test-game] testi: user:// non isolato, salto la prova del salvataggio della lingua");
+            GD.Print("[test-game] testi: nessuna cartella di prova (--saves-dir), salto la prova del salvataggio della lingua");
         }
 
         return failures;

@@ -1,6 +1,8 @@
 using System;
 using Godot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Save;
 
 namespace Sanzen.Boot;
 
@@ -10,12 +12,12 @@ namespace Sanzen.Boot;
 /// <c>Tr()</c> e le etichette si traducono da sole, e una chiave senza testo si vede come chiave),
 /// sceglie la lingua (salvata, poi quella del sistema se italiano o inglese, altrimenti inglese) e,
 /// cambiandola dalle opzioni con <see cref="SetLanguage"/>, aggiorna subito ciò che è a schermo e
-/// la salva in <c>user://settings.json</c>. Le regole stanno in Sanzen.Core.
+/// la salva nelle impostazioni locali (<c>settings.json</c>, il cui solo proprietario è
+/// <see cref="SettingsStore"/>, nella cartella di <see cref="SaveLocation"/>). Le regole stanno in Sanzen.Core.
 /// </summary>
 public partial class Localization : Node
 {
     private const string TablePath = "res://testi/testi.csv";
-    private const string SettingsPath = "user://settings.json";
 
     /// <summary>La tabella caricata; <c>null</c> se il file non si legge (allora ogni testo si vede come chiave).</summary>
     public static TranslationTable? Table { get; private set; }
@@ -47,7 +49,8 @@ public partial class Localization : Node
             TranslationServer.AddTranslation(translation);
         }
 
-        Apply(Languages.Resolve(LanguageSetting.Read(ReadSettings()), OS.GetLocale()));
+        var settings = LoadSettings();
+        Apply(Languages.Resolve(settings.IsSuccess ? settings.Value.Language : null, OS.GetLocale()));
     }
 
     /// <summary>
@@ -67,15 +70,16 @@ public partial class Localization : Node
             return;
         }
 
-        var settings = LanguageSetting.Write(ReadSettings(), language);
-        using var file = FileAccess.Open(SettingsPath, FileAccess.ModeFlags.Write);
-        if (file is null)
+        // Un file delle impostazioni che non si legge non si sovrascrive: la lingua vale fino all'uscita.
+        var settings = LoadSettings();
+        if (settings.IsSuccess)
         {
-            GD.PrintErr($"[Sanzen] lingua non salvata ({SettingsPath}): {FileAccess.GetOpenError()}");
-            return;
+            var saved = new SettingsStore(SaveLocation.OpenStorage()).Save(settings.Value with { Language = language });
+            if (!saved.IsSuccess)
+            {
+                GD.PrintErr($"[Sanzen] lingua non salvata: {saved.Errors[0]}");
+            }
         }
-
-        file.StoreString(settings);
     }
 
     private static void Apply(string language)
@@ -85,6 +89,14 @@ public partial class Localization : Node
         LanguageChanged?.Invoke();
     }
 
-    private static string? ReadSettings() =>
-        FileAccess.FileExists(SettingsPath) ? FileAccess.GetFileAsString(SettingsPath) : null;
+    private static Result<LocalSettings> LoadSettings()
+    {
+        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+        if (!settings.IsSuccess)
+        {
+            GD.PrintErr($"[Sanzen] impostazioni locali non lette: {settings.Errors[0]}");
+        }
+
+        return settings;
+    }
 }
