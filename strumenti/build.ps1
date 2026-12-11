@@ -1,0 +1,38 @@
+# strumenti/build: esportazione Windows x86_64 in build/windows/ (ARCHITETTURA 9.6).
+# 1. importazione headless; 2. esportazione col preset "Windows Desktop" di gioco/export_presets.cfg;
+# 3. avvio di controllo dell'eseguibile esportato, headless, che deve caricare la scena di prova.
+# Log: build/log/build*.log e build/log/avvio*.log
+. "$PSScriptRoot/comune.ps1"
+Initialize-Ambiente
+$godot = Get-GodotPath
+
+$codice = Invoke-Importazione
+if ($codice -ne 0) { exit $codice }
+
+$uscita = Join-Path $script:Build 'windows'
+if (Test-Path -LiteralPath $uscita) { Remove-Item -LiteralPath $uscita -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $uscita | Out-Null
+$eseguibile = Join-Path $uscita 'Sanzen.exe'
+
+$codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, '--export-release', 'Windows Desktop', $eseguibile, '--log-file', (Join-Path $script:Log 'build-godot.log')) 900 'build.log'
+$errori = @(Get-ErroriGodot 'build.log')
+if ($codice -ne 0 -or $errori.Count -gt 0 -or -not (Test-Path -LiteralPath $eseguibile)) {
+    Write-Host "Esportazione fallita (codice $codice, $($errori.Count) righe d'errore): build/log/build.log"
+    $errori | Select-Object -First 20 | ForEach-Object { Write-Host $_ }
+    if ($codice -eq 0) { $codice = 1 }
+    exit $codice
+}
+Write-Host "Esportazione riuscita: build/windows/Sanzen.exe"
+
+# Avvio di controllo: headless (nessuna finestra), qualche frame, poi chiusura.
+$logAvvio = Join-Path $script:Log 'avvio-godot.log'
+$codice = Invoke-Limitato $eseguibile @('--headless', '--quit-after', '30', '--log-file', $logAvvio) 120 'avvio.log' -UserIsolato
+$pronta = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch '[Sanzen] scena di prova pronta' -Quiet)
+$errori = @(Get-ErroriGodot 'avvio.log')
+if ($codice -ne 0 -or -not $pronta -or $errori.Count -gt 0) {
+    Write-Host "Avvio di controllo fallito (codice $codice, scena pronta: $pronta, $($errori.Count) righe d'errore): build/log/avvio*.log"
+    if ($codice -eq 0) { $codice = 1 }
+    exit $codice
+}
+Write-Host "Avvio di controllo riuscito: l'eseguibile esportato carica la scena di prova e termina (codice 0)."
+exit 0

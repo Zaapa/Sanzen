@@ -1,0 +1,15 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <!-- Progetto C# del gioco: nodi sottili che usano Sanzen.Core (ARCHITETTURA §7.2). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Sanzen</RootNamespace>
+  </PropertyGroup>
+  <!-- I test di livello 2 (gioco/test) non entrano nelle build esportate. -->
+  <ItemGroup Condition=" '$(Configuration)' == 'ExportRelease' ">
+    <Compile Remove="test/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../core/Sanzen.Core/Sanzen.Core.csproj" />
+  </ItemGroup>
+</Project>

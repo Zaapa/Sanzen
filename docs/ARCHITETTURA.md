@@ -73,8 +73,9 @@
 
 ## 3. Che cosa resta da confermare
 
-- In **T-001**: versione di Godot e dell'SDK .NET (§5), importazione headless (`--import`, o
-  `--editor --quit` dove manca) [da verificare], esportazione Windows da riga di comando.
+- In **T-001** (confermati): versione di Godot e dell'SDK .NET (§5); importazione headless con
+  `--import` (`strumenti/import`); esportazione Windows da riga di comando con `--export-release`
+  (`strumenti/build`).
 - Nella **prova tecnica sulla rete** (§6.7): repliche filtrate per luogo (§6.4) [da verificare],
   UPnP e codice d'invito, latenza in locale.
 
@@ -110,14 +111,15 @@ Le legge ogni agente all'inizio di ogni card.
 ## 5. Ambiente di sviluppo (gesti della persona)
 
 Da installare a cura della persona, con il permesso una tantum per T-001 (regola «Niente rete e
-niente installazioni»). **Non ancora fatto né chiesto**: T-001 comincia da qui, e un agente che non
-trova questi strumenti si ferma e lo dice nel rapporto.
+niente installazioni»). Installati dalla persona per T-001 (11/12/2026); un agente che non trova
+questi strumenti si ferma e lo dice nel rapporto.
 
-- **Godot 4, edizione .NET**, l'ultima stabile al momento (≥ 4.5) [da verificare], con i **modelli di
-  esportazione** Windows della stessa versione.
-- **SDK .NET** richiesto da quella versione di Godot (8 o successivo), fissato in `global.json`.
-- I **pacchetti NuGet** dei test (xUnit, gdUnit4Net) al primo `dotnet restore`: un download, quindi
-  anch'esso col permesso della persona.
+- **Godot 4.8 .NET** (`4.8.stable.mono.official.6b1d9928d`), con i **modelli di esportazione**
+  Windows x86_64 della stessa versione. Il progetto C# usa `Godot.NET.Sdk/4.8.0` e `net10.0`.
+- **SDK .NET 10** (10.0.405), fissato in `global.json` (`rollForward: latestPatch`).
+- I **pacchetti NuGet** al primo `dotnet restore` (i pacchetti di Godot 4.8.0, quelli dei test
+  xUnit, e il runtime .NET per Windows che l'esportazione mette nel gioco): un download, quindi
+  anch'esso col permesso della persona; le versioni sono fissate nei `.csproj`.
 
 Il percorso dell'eseguibile di Godot lo legge `strumenti/` dalla variabile `SANZEN_GODOT`, che la
 persona imposta: nessun percorso di macchina nel repository.

@@ -1,0 +1,39 @@
+# A capo stabili: i file di testo nel repository sono LF (ARCHITETTURA §4).
+* text=auto eol=lf
+
+# Formati di testo del progetto, dichiarati per esteso
+*.cs        text eol=lf diff=csharp
+*.csproj    text eol=lf
+*.props     text eol=lf
+*.targets   text eol=lf
+*.json      text eol=lf
+*.csv       text eol=lf
+*.tscn      text eol=lf
+*.tres      text eol=lf
+*.godot     text eol=lf
+*.cfg       text eol=lf
+*.uid       text eol=lf
+*.import    text eol=lf
+*.voxt      text eol=lf
+*.livello   text eol=lf
+*.md        text eol=lf
+*.ps1       text eol=lf
+*.sh        text eol=lf
+# Modelli Blockbench: JSON con gli a capo stabili (docs/proposte/BLOCKBENCH.md, P-4)
+*.bbmodel   text eol=lf
+# La soluzione resta CRLF, come la scrivono Visual Studio e dotnet
+*.sln       text eol=crlf
+
+# Binari (ammessi solo dove li permette ARCHITETTURA §4)
+*.png       binary
+*.webp      binary
+*.jpg       binary
+*.jpeg      binary
+*.ico       binary
+*.ogg       binary
+*.wav       binary
+*.mp3       binary
+*.ttf       binary
+*.otf       binary
+*.woff      binary
+*.woff2     binary

@@ -1,0 +1,14 @@
+# Uscite di build e cartelle dei progetti .NET (ARCHITETTURA §4, regola 5)
+build/
+bin/
+obj/
+
+# Cache dell'editor Godot (importazioni, assembly C# compilati)
+gioco/.godot/
+
+# File locali degli IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

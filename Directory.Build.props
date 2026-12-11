@@ -1,0 +1,8 @@
+<Project>
+  <!-- Regole comuni a tutti i progetti C# del repository (ARCHITETTURA §9.2). -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>
