@@ -146,23 +146,12 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
                 $"{source.ItemId.Value} chiede [{string.Join(", ", definition.ClassTags)}], {characterClass.Id.Value} ha [{string.Join(", ", characterClass.Tags)}]");
         }
 
-        if (source.Quantity == 1)
-        {
-            // Il caso di sempre (armi e armature non si impilano): il posto lasciato accoglie ciò che si toglie.
-            from.Set(slot, equipment[target]);
-            equipment.Set(target, source);
-            return Result<EquipmentSlot>.Success(target);
-        }
-
-        // Una pila da più di uno (un salvataggio scritto a mano): se ne indossa uno, e ciò che si toglie
-        // cerca un altro posto.
-        if (equipment[target] is { } previous && Place(from, previous.ItemId, previous.Quantity, previous.ItemInstanceId) == 0)
-        {
-            return Full<EquipmentSlot>(previous.ItemId);
-        }
-
-        from.Set(slot, source with { Quantity = source.Quantity - 1 });
-        equipment.Set(target, new ItemPile(_newInstanceId(), source.ItemId, 1));
+        // Armi e armature non si impilano (lo vogliono la validazione dei dati e la lettura del salvataggio):
+        // la pila è da uno, e il posto che lascia accoglie ciò che si toglie. Una pila da più di uno è un
+        // difetto, e CharacterEquipment la rifiuta prima che qualcosa cambi.
+        var previous = equipment[target];
+        equipment.Set(target, source);
+        from.Set(slot, previous);
         return Result<EquipmentSlot>.Success(target);
     }
 
@@ -180,7 +169,8 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
             return Failure<ItemPile>(InventoryErrorCodes.NothingEquipped, $"{slot} vuoto");
         }
 
-        if (Place(to, worn.ItemId, worn.Quantity, keepIdentity: worn.ItemInstanceId) == 0)
+        // La pila indossata è da uno (CharacterEquipment): o entra tutta o non entra niente.
+        if (Place(to, worn.ItemId, worn.Quantity, keepIdentity: worn.ItemInstanceId) < worn.Quantity)
         {
             return Full<ItemPile>(worn.ItemId);
         }

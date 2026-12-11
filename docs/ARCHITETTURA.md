@@ -409,7 +409,9 @@ lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca
 `time`, `members` e di `characters` solo `characterId, memberId, name, race, characterClass, job,
 inventory, location`; gli altri campi dello schema qui sopra li aggiungono le loro card, alzando la
 versione. **La versione 2 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
-migrazione dalla 1 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0. Lo stato delle
+migrazione dalla 1 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
+di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
+tipo del suo posto (un'arma in `weapon`, un'armatura in `armor`). Lo stato delle
 regole è in `Rules/Inventory` (`ItemPile`, `CharacterInventory`, `CharacterEquipment`): poiché `Save` non
 può usare `Rules` (§11.4), il passaggio fra `ItemStack` e `ItemPile` sta in Godot
 (`gioco/src/Gameplay/CarriedItems`). I campioni stanno in `core/Sanzen.Core.Tests/Save/Campioni/`. In Godot la cartella è

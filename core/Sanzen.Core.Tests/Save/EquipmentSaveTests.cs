@@ -98,4 +98,44 @@ public sealed class EquipmentSaveTests
             && error.Detail.Contains("moon_blade", StringComparison.Ordinal));
         Assert.Contains(read.Errors, error => error.Detail.Contains("characters[0].equipment.armor.quantity", StringComparison.Ordinal));
     }
+
+    // Nota della review (n. 1): ciò che si legge nell'equipaggiamento è un oggetto solo, del tipo del suo
+    // posto; nell'inventario un oggetto che non si impila sta uno per posto.
+    public static TheoryData<string, string, int, string, string> WrongWornItems() => new()
+    {
+        { "weapon", "iron_sword", 3, "characters[0].equipment.weapon.quantity", "3" },
+        { "weapon", "healing_herb", 1, "characters[0].equipment.weapon.itemId", "healing_herb" },
+        { "weapon", "leather_armor", 1, "characters[0].equipment.weapon.itemId", "leather_armor" },
+        { "armor", "iron_sword", 1, "characters[0].equipment.armor.itemId", "iron_sword" },
+    };
+
+    [Theory]
+    [MemberData(nameof(WrongWornItems))]
+    public void AWornItemThatIsNotOneOfTheKindOfItsSlotIsUnreadable(string slot, string itemId, int quantity, string field, string named)
+    {
+        var campaign = NewCampaign();
+        var stack = new ItemStack(ArmorInstance, new ItemId(itemId), quantity);
+        var equipment = slot == "weapon" ? new CampaignEquipment(stack, null) : new CampaignEquipment(null, stack);
+        var character = campaign.Characters[0] with { Equipment = equipment };
+
+        var read = CampaignCodec.Read(CampaignCodec.Write(campaign with { Characters = [character] }), SaveTestContent.Load());
+
+        var error = Assert.Single(read.Errors);
+        Assert.Equal(SaveErrorCodes.SaveUnreadable, error.Code);
+        Assert.Contains(field, error.Detail, StringComparison.Ordinal);
+        Assert.Contains(named, error.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnInventoryPileOfAnItemThatDoesNotStackHoldsOneItem()
+    {
+        var text = File.ReadAllText(Path.Combine(SamplesDirectory, "campaign.v1.json"))
+            .Replace("\"itemId\": \"iron_sword\",\n          \"quantity\": 1", "\"itemId\": \"iron_sword\",\n          \"quantity\": 2", StringComparison.Ordinal);
+        Assert.Contains("\"quantity\": 2", text, StringComparison.Ordinal);
+
+        var read = CampaignCodec.Read(text, SaveTestContent.Load());
+
+        var error = Assert.Single(read.Errors);
+        Assert.Contains("characters[0].inventory[0].quantity", error.Detail, StringComparison.Ordinal);
+    }
 }

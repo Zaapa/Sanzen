@@ -189,6 +189,9 @@ public partial class InventoryScreen : PanelContainer
             return;
         }
 
+        // La posizione del pulsante premuto fra quelli a terra: Refresh li ricrea, e il focus va rimesso.
+        var position = Ground.Slots.Take(groundSlot).Count(slot => slot is not null);
+
         // Ciò che non entra resta a terra, e lo si dice: «Inventario pieno».
         var picked = _rules.PickUp(Ground, groundSlot, pile.Quantity, _carried.Inventory);
         if (picked.IsSuccess && picked.Value < pile.Quantity)
@@ -199,6 +202,24 @@ public partial class InventoryScreen : PanelContainer
         {
             Apply(picked);
         }
+
+        FocusGroundOrFirstSlot(position);
+    }
+
+    /// <summary>
+    /// Dopo una raccolta il focus va sul pulsante a terra nella stessa posizione (o sull'ultimo), e se a terra
+    /// non resta niente sul primo posto: col controller la schermata si deve poter navigare ancora.
+    /// </summary>
+    private void FocusGroundOrFirstSlot(int position)
+    {
+        if (!IsVisibleInTree())
+        {
+            return;
+        }
+
+        var buttons = GroundButtons;
+        Control? target = buttons.Count > 0 ? buttons[Math.Min(position, buttons.Count - 1)] : _slotButtons.FirstOrDefault();
+        target?.GrabFocus();
     }
 
     private void FillForTest()

@@ -130,6 +130,28 @@ public class EquipmentRulesTests
         Assert.Equal(Id(200), equipment.Armor!.ItemInstanceId);
     }
 
+    // Nota della review (n. 1): una pila indossata è sempre di un oggetto solo, così togliere o cambiare
+    // l'arma non può posarne una parte e perdere il resto.
+    [Fact]
+    public void AWornPileIsAlwaysOneItem()
+    {
+        Assert.Throws<ArgumentException>(() => new CharacterEquipment(weapon: new ItemPile(Id(100), Sword, 3)));
+        Assert.Throws<ArgumentException>(() => new CharacterEquipment(armor: new ItemPile(Id(200), Armor, 2)));
+    }
+
+    [Fact]
+    public void APileOfSeveralWeaponsIsNotWornAndNothingIsLost()
+    {
+        var rules = NewRules();
+        var inventory = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(100), Sword, 3)]);
+        var equipment = new CharacterEquipment(weapon: new ItemPile(Id(200), Sword, 1));
+
+        Assert.Throws<ArgumentException>(() => rules.Equip(inventory, 0, equipment, Warrior));
+
+        Assert.Equal((Id(100), 3), (inventory.Slots[0]!.ItemInstanceId, inventory.Slots[0]!.Quantity));
+        Assert.Equal(Id(200), equipment.Weapon!.ItemInstanceId);
+    }
+
     [Fact]
     public void APileIsNeverEmpty()
     {

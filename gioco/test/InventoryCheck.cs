@@ -182,11 +182,24 @@ public static class InventoryCheck
             yield break;
         }
 
+        // Col controller: il focus su una pila a terra e Conferma (A). Refresh ricrea i pulsanti a terra, e
+        // il focus deve restare su un controllo della schermata, se no col controller non si naviga più.
+        if (!screen.Visible)
+        {
+            screen.Toggle();
+        }
+
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
-        screen.GroundButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        screen.GroundButtons[0].GrabFocus();
+        Press(screen, "ui_accept");
         if (screen.MessageLabel.Text != "Inventario pieno" || screen.GroundButtons.Count != 1)
         {
             yield return $"inventario: raccogliendo con l'inventario pieno il messaggio è «{screen.MessageLabel.Text}», atteso «Inventario pieno», e l'oggetto resta a terra";
+        }
+
+        if (Focus(screen) != screen.GroundButtons.FirstOrDefault())
+        {
+            yield return $"inventario: dopo una raccolta rifiutata il focus è su «{Focus(screen)?.Name}», atteso il pulsante a terra";
         }
 
         Localization.SetLanguage("en", persist: false);
@@ -196,6 +209,36 @@ public static class InventoryCheck
         }
 
         Localization.SetLanguage("it", persist: false);
+
+        // Un posto libero: la prima pila a terra entra tutta, il suo pulsante sparisce e il focus va sul seguente.
+        screen.SlotButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        screen.DropButton.EmitSignal(BaseButton.SignalName.Pressed);
+        screen.GroundButtons[0].GrabFocus();
+        Press(screen, "ui_accept");
+        if (screen.GroundButtons.Count != 1 || carried.Inventory.Slots[0] is null || screen.MessageLabel.Text.Length != 0)
+        {
+            yield return $"inventario: con un posto libero la pila a terra non entra ({screen.GroundButtons.Count} pile a terra, «{screen.MessageLabel.Text}»)";
+        }
+
+        if (Focus(screen) != screen.GroundButtons.FirstOrDefault())
+        {
+            yield return $"inventario: dopo una raccolta col controller il focus è su «{Focus(screen)?.Name}», atteso il pulsante a terra seguente";
+        }
+
+        Press(screen, "ui_down");
+        if (Focus(screen) is null)
+        {
+            yield return "inventario: dopo una raccolta la schermata non si naviga più col controller";
+        }
+    }
+
+    private static Control? Focus(Control screen) => screen.GetViewport().GuiGetFocusOwner();
+
+    private static void Press(Control screen, string action)
+    {
+        var viewport = screen.GetViewport();
+        viewport.PushInput(new InputEventAction { Action = action, Pressed = true });
+        viewport.PushInput(new InputEventAction { Action = action, Pressed = false });
     }
 
     private static void Select(InventoryScreen screen, CarriedItems carried, ItemDef item)
