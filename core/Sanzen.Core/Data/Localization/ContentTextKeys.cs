@@ -11,17 +11,28 @@ public sealed record ContentTextKey(string Type, string Id, string Key);
 /// Le chiavi dei testi dei contenuti si ricavano dal tipo e dall'ID, non si scrivono nelle definizioni
 /// (ARCHITETTURA §11.2): <c>&lt;tipo&gt;.&lt;id&gt;.name</c> e, dove c'è, <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.
 /// Un tipo nuovo è una riga in <see cref="For"/>; quando una definizione avrà stadi, le loro chiavi
-/// (<c>species.goblin.stage.veteran.name</c>) si aggiungono qui.
+/// (<c>species.goblin.stage.veteran.name</c>) si aggiungono qui. Classi e job hanno la descrizione che
+/// mostra la creazione del personaggio (T-013).
 /// </summary>
 public static class ContentTextKeys
 {
+    public const string RaceType = "race";
+    public const string ClassType = "class";
+    public const string JobType = "job";
+
+    /// <summary>La chiave del nome di un contenuto: <c>&lt;tipo&gt;.&lt;id&gt;.name</c>.</summary>
+    public static string NameKey(string type, string id) => $"{type}.{id}.name";
+
+    /// <summary>La chiave della descrizione di un contenuto: <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.</summary>
+    public static string DescriptionKey(string type, string id) => $"{type}.{id}.desc";
+
     public static IReadOnlyList<ContentTextKey> For(ContentDb db)
     {
         var keys = new List<ContentTextKey>();
         Add("item", db.Items, hasDescription: false);
-        Add("race", db.Races, hasDescription: false);
-        Add("class", db.Classes, hasDescription: false);
-        Add("job", db.Jobs, hasDescription: false);
+        Add(RaceType, db.Races, hasDescription: false);
+        Add(ClassType, db.Classes, hasDescription: true);
+        Add(JobType, db.Jobs, hasDescription: true);
         Add("structure", db.Structures, hasDescription: false);
         Add("recipe", db.Recipes, hasDescription: false);
         Add("merchant", db.Merchants, hasDescription: false);
@@ -38,10 +49,10 @@ public static class ContentTextKeys
             foreach (var definition in registry.All)
             {
                 var id = definition.Id.Value;
-                keys.Add(new ContentTextKey(type, id, $"{type}.{id}.name"));
+                keys.Add(new ContentTextKey(type, id, NameKey(type, id)));
                 if (hasDescription)
                 {
-                    keys.Add(new ContentTextKey(type, id, $"{type}.{id}.desc"));
+                    keys.Add(new ContentTextKey(type, id, DescriptionKey(type, id)));
                 }
             }
         }

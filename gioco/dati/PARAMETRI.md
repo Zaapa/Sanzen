@@ -64,3 +64,21 @@ Con i dati validi il log di avvio ha la riga
 `[Sanzen] parametri: player.maxHealth = <valore>`: cambiando il valore nel file e riavviando, la
 riga mostra il valore nuovo. La vita comparirà a schermo con la card del personaggio e dell'interfaccia
 che la usa.
+
+## Contenuti provvisori
+
+Come i valori dei parametri, anche questi contenuti sono **segnaposto** da rivedere col Game designer:
+li ha messi T-013 perché la creazione del personaggio abbia qualcosa da offrire (RF-11: 1 razza,
+2 classi, una da mischia e una a distanza, e i job Fabbro e Alchimista). Gli ID, una volta in
+`develop`, non si rinominano (§11.2): il Game designer può cambiare nomi e descrizioni in
+`gioco/testi/testi.csv` e aggiungere i campi delle definizioni con le card che li usano.
+
+| File | ID | Nome (IT) | Note |
+|---|---|---|---|
+| `razze.json` | `human` | Umano | la razza della MVP |
+| `classi.json` | `warrior` | Guerriero | da mischia (i `tags` `melee`/`ranged` li aggiunge T-015) |
+| `classi.json` | `archer` | Arciere | a distanza |
+| `job.json` | `blacksmith` | Fabbro | D-36 |
+| `job.json` | `alchemist` | Alchimista | D-36 |
+
+Le descrizioni (`class.<id>.desc`, `job.<id>.desc`) sono provvisorie quanto i nomi.

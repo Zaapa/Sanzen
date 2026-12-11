@@ -65,6 +65,13 @@ menu.join.join,Unisciti,Join
 menu.join.connecting,Collegamento all'ospite in corso…,Connecting to the host…
 menu.join.invalid,{reason},{reason}
 menu.join.failed,Ingresso non riuscito: {reason},Could not join: {reason}
+menu.create.title,Crea il personaggio,Create your character
+menu.create.campaign_name,Nome della partita,Name of the game
+menu.create.character_name,Nome del personaggio (da 1 a {max} caratteri),Name of the character (1 to {max} characters)
+menu.create.race,Razza,Race
+menu.create.class,Classe (non si cambia più),Class (it cannot be changed later)
+menu.create.job,Job (non si cambia più),Job (it cannot be changed later)
+menu.create.create,Crea,Create
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls
@@ -113,3 +120,16 @@ controls.gamepad.button_13,Croce direzionale sinistra,D-pad left
 controls.gamepad.button_14,Croce direzionale destra,D-pad right
 controls.action.ui_accept,Conferma,Confirm
 controls.action.ui_cancel,Indietro,Back
+race.human.name,Umano,Human
+class.warrior.name,Guerriero,Warrior
+class.warrior.desc,"Combatte da vicino con spada e scudo, e regge i colpi in prima fila.","Fights up close with sword and shield, and takes the hits on the front line."
+class.archer.name,Arciere,Archer
+class.archer.desc,"Colpisce da lontano con l'arco, e tiene il nemico a distanza.","Strikes from afar with the bow, and keeps the enemy at a distance."
+job.blacksmith.name,Fabbro,Blacksmith
+job.blacksmith.desc,"Lavora alla Fucina: forgia armi e armature migliori di quelle in vendita in città.","Works at the Forge: makes weapons and armour better than those sold in town."
+job.alchemist.name,Alchimista,Alchemist
+job.alchemist.desc,"Lavora al Laboratorio: prepara pozioni migliori di quelle in vendita in città.","Works at the Laboratory: brews potions better than those sold in town."
+error.character_name_empty,Scegli un nome per il personaggio,Choose a name for the character
+error.character_name_too_long,Il nome del personaggio è troppo lungo,The character's name is too long
+error.character_choice_unknown,"Razza, classe o job non disponibili","Race, class or job not available"
+error.character_already_created,Hai già un personaggio in questa partita,You already have a character in this game

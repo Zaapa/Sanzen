@@ -1,0 +1,70 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
+
+namespace Sanzen.Core.Save;
+
+/// <summary>
+/// La creazione del personaggio (T-013, RF-10, D-27, D-35, D-36): aggiunge alla partita il personaggio di
+/// un membro, con razza, classe e job come ID dei registri, l'inventario vuoto e il luogo di partenza, e il
+/// membro se non c'era. Un membro ha un personaggio solo per partita, e un personaggio non cambia classe né
+/// job: qui non c'è altro modo di scriverli. Due membri possono scegliere la stessa classe e lo stesso job.
+/// </summary>
+public static class CharacterCreation
+{
+    public static Result<Campaign> Add(Campaign campaign, ContentDb content, NewCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(character);
+
+        var name = CharacterName.Validate(character.Name);
+        if (!name.IsSuccess)
+        {
+            return Result<Campaign>.Failure(name.Errors);
+        }
+
+        var errors = new List<Error>();
+        if (!content.Contains(character.Race))
+        {
+            errors.Add(Unknown("race", character.Race.Value, content.FileOf<RaceId>()));
+        }
+
+        if (!content.Contains(character.CharacterClass))
+        {
+            errors.Add(Unknown("characterClass", character.CharacterClass.Value, content.FileOf<ClassId>()));
+        }
+
+        if (!content.Contains(character.Job))
+        {
+            errors.Add(Unknown("job", character.Job.Value, content.FileOf<JobId>()));
+        }
+
+        if (campaign.Characters.Any(existing => existing.MemberId == character.Member.MemberId))
+        {
+            errors.Add(new Error(SaveErrorCodes.CharacterAlreadyCreated, $"il membro {character.Member.MemberId:D} ha già un personaggio in questa partita"));
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result<Campaign>.Failure(errors);
+        }
+
+        var created = new CampaignCharacter(
+            character.CharacterId,
+            character.Member.MemberId,
+            name.Value,
+            character.Race,
+            character.CharacterClass,
+            character.Job,
+            [],
+            character.Start);
+        var members = campaign.Members.Any(member => member.MemberId == character.Member.MemberId)
+            ? campaign.Members
+            : [.. campaign.Members, character.Member];
+        return Result<Campaign>.Success(campaign with { Members = members, Characters = [.. campaign.Characters, created] });
+    }
+
+    private static Error Unknown(string field, string id, string file) =>
+        new(SaveErrorCodes.CharacterChoiceUnknown, $"{field}: '{id}' non è in {file}");
+}

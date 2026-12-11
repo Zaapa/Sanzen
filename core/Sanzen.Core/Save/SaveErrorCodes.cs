@@ -19,6 +19,18 @@ public static class SaveErrorCodes
     /// <summary>Il nome della partita nuova è vuoto.</summary>
     public const string CampaignNameEmpty = "campaign_name_empty";
 
+    /// <summary>Il nome del personaggio nuovo è vuoto (T-013).</summary>
+    public const string CharacterNameEmpty = "character_name_empty";
+
+    /// <summary>Il nome del personaggio nuovo è più lungo di <see cref="CharacterName.MaxLength"/> caratteri (T-013).</summary>
+    public const string CharacterNameTooLong = "character_name_too_long";
+
+    /// <summary>Razza, classe o job del personaggio nuovo non sono nei registri (T-013).</summary>
+    public const string CharacterChoiceUnknown = "character_choice_unknown";
+
+    /// <summary>Il membro ha già il suo personaggio in questa partita: classe e job non si cambiano (T-013).</summary>
+    public const string CharacterAlreadyCreated = "character_already_created";
+
     /// <summary>Le impostazioni locali non sono leggibili.</summary>
     public const string SettingsUnreadable = "settings_unreadable";
 

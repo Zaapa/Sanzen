@@ -47,10 +47,8 @@ public static class HostJoinCheck
         DeleteDirectory(campaigns);
         try
         {
-            var probe = await Start(host, mainScene, port.Value, routerOpens: false);
-            var store = new CampaignStore(SaveLocation.OpenStorage(), probe.Simulation!.Content);
-            Stop(host, probe);
-            store.Create(Guid.NewGuid(), CampaignName, "test", DateTimeOffset.Now);
+            // La partita da ospitare nasce come la crea la persona: «Nuova partita», i due nomi, «Crea» (T-013).
+            failures.AddRange(await CreateTheGameFromTheMenu(host, mainScene, port.Value));
 
             failures.AddRange(await HostAloneWhenTheRouterFails(host, mainScene, port.Value));
             failures.AddRange(await HostWhenTheRouterOpensThenClose(host, mainScene, port.Value));
@@ -64,6 +62,30 @@ public static class HostJoinCheck
             Localization.SetLanguage("it", persist: false);
         }
 
+        return failures;
+    }
+
+    private static async Task<List<string>> CreateTheGameFromTheMenu(Node host, PackedScene mainScene, int port)
+    {
+        var failures = new List<string>();
+        var main = await Start(host, mainScene, port, routerOpens: false);
+        var menu = main.Menu!;
+        menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var creation = menu.CharacterCreation;
+        creation.CampaignNameEdit.Text = CampaignName;
+        creation.CampaignNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, CampaignName);
+        creation.CharacterNameEdit.Text = "Aiko";
+        creation.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, "Aiko");
+        creation.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        var entries = new CampaignStore(SaveLocation.OpenStorage(), main.Simulation!.Content).List();
+        if (entries.Count != 1 || entries[0].Campaign is not { } campaign || campaign.Name != CampaignName
+            || campaign.GameVersion != Sanzen.Core.Common.GameVersion.Current)
+        {
+            failures.Add($"ospita: «Nuova partita» → «Crea» non salva una partita con la versione del gioco {Sanzen.Core.Common.GameVersion.Current} (partite {entries.Count})");
+        }
+
+        Stop(host, main);
         return failures;
     }
 

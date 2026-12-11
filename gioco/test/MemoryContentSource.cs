@@ -30,6 +30,30 @@ public sealed class MemoryContentSource(IReadOnlyDictionary<string, string> file
         return new MemoryContentSource(files);
     }
 
+    /// <summary>
+    /// I file veri di <paramref name="dataDirectory"/> (definizioni e parametri), salvo quelli dati: una
+    /// cartella dati di prova che aggiunge un contenuto ai dati del gioco senza toccarli (T-013).
+    /// </summary>
+    public static MemoryContentSource FromDirectory(string dataDirectory, IReadOnlyDictionary<string, string> overrides)
+    {
+        var files = new Dictionary<string, string>();
+        foreach (var name in ContentCatalog.Standard.Files.Select(file => file.FileName).Append(ContentLoader.ParametersFile))
+        {
+            var path = $"{dataDirectory}/{name}";
+            if (FileAccess.FileExists(path))
+            {
+                files[name] = FileAccess.GetFileAsString(path);
+            }
+        }
+
+        foreach (var (name, text) in overrides)
+        {
+            files[name] = text;
+        }
+
+        return new MemoryContentSource(files);
+    }
+
     public bool TryReadText(string fileName, [NotNullWhen(true)] out string? text) =>
         files.TryGetValue(fileName, out text);
 }

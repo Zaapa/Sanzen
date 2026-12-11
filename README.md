@@ -64,11 +64,14 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
 2. Nel gestore dei progetti: *Importa* → scegli `gioco/project.godot`.
 3. Al primo avvio compila il C#: pulsante **Build** (il martello) in alto a destra.
-4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» porta,
-   per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`, un cubo visto
-   dalla camera isometrica), finché non arrivano la creazione del personaggio (T-013) e la sessione
-   (T-009); «Ospita» e «Unisciti» aprono una partita agli amici o entrano in quella di un amico
-   (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra terminano il gioco.
+4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» apre la
+   **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
+   job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
+   in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
+   un cubo visto dalla camera isometrica). «Ospita» e «Unisciti» aprono una partita agli amici o
+   entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
+   terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
+   raggiunge, ma non c'è ancora una tastiera a schermo.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
