@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="Script" path="res://src/World/IsoCamera.cs" id="2_camera"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/level_notice.tscn" id="5_notice"]
 [ext_resource type="PackedScene" path="res://scenes/world/test_dummy.tscn" id="6_dummy"]
 [ext_resource type="PackedScene" path="res://scenes/ui/combat_hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://src/Net/MatchSync.cs" id="8_match"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -50,6 +51,10 @@ size = 12.0
 script = ExtResource("2_camera")
 TargetPath = NodePath("../Player")
 Distance = 20.0
+
+[node name="Match" type="Node" parent="."]
+script = ExtResource("8_match")
+LocalPlayerPath = NodePath("../Player")
 
 [node name="LevelNotice" parent="." instance=ExtResource("5_notice")]
 

@@ -1,0 +1,783 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay;
+using Sanzen.Net;
+using Sanzen.Net.Transport;
+using CoreVector2 = System.Numerics.Vector2;
+
+namespace Sanzen.Tests.Net;
+
+/// <summary>
+/// La prova a più processi di T-010 (livello 3), lanciata solo da strumenti/test-sync: ogni processo è una
+/// copia del gioco (la scena principale vera, con la sua cartella dei salvataggi) che entra nella scena di
+/// gioco, con un bot che preme le azioni di movimento come la persona. L'ospite (<c>--role=host</c>)
+/// conduce, con le RPC di questa prova (solo qui, nel codice di prova):
+/// <list type="number">
+/// <item>chi entra tardi: c3 entra solo dopo che l'ospite ha fatto nascere le entità, ne ha tolta una e
+/// ha fatto raccogliere un oggetto; riceve le entità che ci sono e non vede mai quelle già sparite;</item>
+/// <item>tempi: ognuno dei 4 si muove da fermo, gli altri 3 dicono quando la sua pedina si è mossa a
+/// schermo (orologio di sistema, la stessa macchina): ogni ritardo entro mezzo secondo;</item>
+/// <item>un client salta di 25 m: l'ospite non lo accetta e lo riporta all'ultima posizione buona;</item>
+/// <item>oggetti a terra contesi da più giocatori nello stesso momento: uno solo li prende, sparisce per
+/// tutti, e tutti sanno chi;</item>
+/// <item>per <c>--duration</c> secondi i 4 bot camminano a caso mentre l'ospite fa nascere e toglie
+/// entità che si muovono («nemici uccisi»), mette oggetti e li fa contendere; ogni 5 s confronta lo stato
+/// di ogni client col suo: le stesse entità, e per ognuna l'ultimo stato ricevuto è uno di quelli che
+/// l'ospite ha deciso, identico e recente;</item>
+/// <item>un client esce: la sua pedina sparisce per tutti; poi l'ospite chiude.</item>
+/// </list>
+/// Tutto sul loopback, con le porte date dallo script. L'ospite chiude col codice dell'esito.
+/// </summary>
+public partial class SyncProbe : Node
+{
+    private const string Tag = "[test-sync]";
+    private const string MainScene = "res://scenes/main.tscn";
+    private const string CampaignName = "Prova T-010";
+    private const int HostPeer = 1;
+    private const double SeenThresholdMeters = 0.05;
+    private const long MaxSeenMsec = 500;
+    private const long CheckLagMsec = 400;
+    private const long MaxSampleAgeMsec = 150;
+    private const int CheckEverySec = 5;
+    private const float BotRange = 6f;
+
+    private static readonly StringName[] MoveActions = ["move_left", "move_right", "move_up", "move_down"];
+
+    private readonly List<string> _results = [];
+    private readonly Dictionary<int, int> _pickups = [];
+    private readonly Dictionary<int, string> _names = [];
+    private readonly Dictionary<int, long> _moveStarts = [];
+    private readonly Dictionary<int, Dictionary<int, long>> _moveSeen = [];
+    private readonly Dictionary<int, List<string>> _digests = [];
+    private readonly Dictionary<int, List<int>> _rejections = [];
+    private readonly List<(int Id, int Participants)> _contests = [];
+    private readonly HashSet<int> _gone = [];
+    private readonly Dictionary<int, HashSet<int>> _goneBefore = [];
+    private readonly HashSet<int> _everSeen = [];
+    private ProbeOptions _options = null!;
+    private string _role = "?";
+    private ulong _deadlineMsec;
+    private int _failures;
+    private bool _finished;
+    private Main? _main;
+    private Random _random = new(1);
+    private bool _botWalking;
+    private double _botTurnIn;
+    private int _moveRejections;
+    private bool _corrected;
+    private string? _cheatReport;
+    private bool _leaveRequested;
+
+    private MatchSync Match => _main!.World.GetChild(0).GetNode<MatchSync>("Match");
+
+    private PlayerController LocalPlayer => _main!.World.GetChild(0).GetNode<PlayerController>("Player");
+
+    public override async void _Ready()
+    {
+        try
+        {
+            _options = new ProbeOptions(OS.GetCmdlineUserArgs());
+            _deadlineMsec = Time.GetTicksMsec() + (ulong)(_options.GetInt("timeout", 120) * 1000);
+            _role = _options.Require("name");
+            _random = new Random(_role.GetHashCode(StringComparison.Ordinal) & 0x7fff);
+            var isHost = _options.Require("role") == "host";
+            if (isHost)
+            {
+                CreateCampaign();
+            }
+
+            _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.EntityKinds.Register(TestMover.Kind, TestMover.Create);
+            _main.EntityKinds.Register(TestMover.PickupKind, TestMover.CreatePickup);
+            AddChild(_main);
+            await NextFrame();
+            if (_main.Menu is null || _main.Simulation is null)
+            {
+                throw new InvalidOperationException("la scena principale non mostra il menu");
+            }
+
+            var session = _main.Session;
+            session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
+            session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+            if (isHost)
+            {
+                await RunHost(_main);
+            }
+            else
+            {
+                await RunClient(_main);
+            }
+        }
+        catch (Exception e)
+        {
+            Log($"ERRORE: {e.Message}");
+            GD.PrintErr(e.ToString());
+            Finish(2);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
+        {
+            Log("tempo scaduto");
+            Finish(2);
+        }
+
+        DriveBot(delta);
+    }
+
+    // ---------------------------------------------------------------- ospite
+
+    private async Task RunHost(Main main)
+    {
+        var session = main.Session;
+        var campaignId = new CampaignStore(SaveLocation.OpenStorage(), main.Simulation!.Content).List()[0].Campaign!.CampaignId;
+        Check(session.Host(campaignId) is null, $"partita ospitata su 127.0.0.1:{session.Settings.Port}");
+        main.StartTestPlay();
+        await NextFrame();
+        var match = Match;
+        match.MoveRejected += _ => _moveRejections++;
+        match.ItemPickedUp += (id, _, peer) => _pickups[id] = peer;
+        match.PickupRejected += (id, peer, _) =>
+        {
+            if (!_rejections.TryGetValue(id, out var list))
+            {
+                _rejections[id] = list = [];
+            }
+
+            list.Add(peer);
+        };
+        session.PeerEnteredWorld += peer => _goneBefore[peer] = [.. _gone];
+        WriteAtomically(_options.Require("ready-file"), "pronto");
+
+        // Prima i primi due client; entità, un nemico tolto e un oggetto raccolto; poi entra il terzo.
+        var expected = _options.GetInt("expect-joined", 3);
+        var early = await WaitUntil(() => session.PeersInWorld.Count >= expected - 1 && _names.Count >= expected - 1, 90);
+        Check(early, $"{_names.Count} client entrati prima delle entità");
+        await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
+        var movers = new List<int> { match.SpawnEntity(TestMover.Kind, new Vector3(-4, 0, -4), 0, false), match.SpawnEntity(TestMover.Kind, new Vector3(4, 0, -4), 0, false) };
+        var free = new List<int> { SpawnPickup(match), SpawnPickup(match), SpawnPickup(match) };
+        await Delay(1.0);
+        var killedEarly = movers[0];
+        Check(match.RemoveEntity(killedEarly), $"prima che entri c3: nemico di prova {killedEarly} ucciso e tolto");
+        _gone.Add(killedEarly);
+        movers[0] = match.SpawnEntity(TestMover.Kind, new Vector3(-4, 0, 4), 0, false);
+        var pickedEarly = free[0];
+        free.RemoveAt(0);
+        await Contest(match, pickedEarly, withHost: false);
+        await Delay(0.5);
+        WriteAtomically(_options.Require("late-file"), "entra");
+
+        var joined = await WaitUntil(() => session.PeersInWorld.Count >= expected && _names.Count >= expected, 90);
+        Check(joined && session.PlayerCount == expected + 1,
+            $"{session.PlayerCount} giocatori nella scena di gioco ({string.Join(", ", _names.OrderBy(n => n.Key).Select(n => $"{n.Value}=peer {n.Key}"))})");
+        if (!joined)
+        {
+            await Conclude(main);
+            return;
+        }
+
+        await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
+        await Delay(1.0);
+        var late = _names.FirstOrDefault(n => n.Value == "c3").Key;
+        await CompareStates(match, $"c3 entrato tardi (non deve mai aver visto il nemico {killedEarly} né l'oggetto {pickedEarly})");
+        Check(_goneBefore.GetValueOrDefault(late)?.SetEquals([killedEarly, pickedEarly]) == true && _lastEverSeen.TryGetValue(late, out var lateSeen)
+              && match.Entities.Keys.All(lateSeen.Contains) && !lateSeen.Contains(killedEarly) && !lateSeen.Contains(pickedEarly),
+            $"c3 entrato tardi: ha ricevuto le {match.Entities.Count} entità che c'erano, mai il nemico {killedEarly} tolto né l'oggetto {pickedEarly} raccolto prima");
+
+        var honestBefore = _moveRejections;
+        await MeasureLatencies(match);
+        var honestDuringLatency = _moveRejections - honestBefore;
+        await CheckImplausibleMove(match);
+        var afterCheat = _moveRejections;
+        await Contest(match, free[0], withHost: false);
+        await Contest(match, free[1], withHost: true);
+        free.Clear();
+        await Delay(1.0);
+        await CompareStates(match, "dopo i tempi, il salto e le raccolte");
+
+        // La corsa: bot a caso, entità che nascono, muoiono e si raccolgono; il confronto ogni 5 s.
+        var duration = _options.GetInt("duration", 30);
+        Log($"corsa di {duration} s con 4 giocatori");
+        SetWalking(true);
+        RpcToClients(MethodName.Walk, true);
+        var start = Time.GetTicksMsec();
+        var slot = 0;
+        var checks = 0;
+        while ((Time.GetTicksMsec() - start) / 1000.0 < duration && !_finished)
+        {
+            await Delay(0.5);
+            switch (slot++ % 4)
+            {
+                case 0:
+                    movers.Add(match.SpawnEntity(TestMover.Kind, RandomSpot(), 0, false));
+                    break;
+                case 1:
+                    if (movers.Count > 1)
+                    {
+                        Check(match.RemoveEntity(movers[0]), $"nemico di prova {movers[0]} ucciso e tolto");
+                        _gone.Add(movers[0]);
+                        movers.RemoveAt(0);
+                    }
+
+                    break;
+                case 2:
+                    free.Add(SpawnPickup(match));
+                    break;
+                case 3:
+                    var item = free[0];
+                    free.RemoveAt(0);
+                    await Contest(match, item, withHost: slot % 8 == 0);
+                    break;
+            }
+
+            await Delay(CheckEverySec - 1.5);
+            await CompareStates(match, $"confronto {++checks}");
+        }
+
+        // Fine: fermi, l'ultimo confronto con 4 giocatori; poi c3 esce e la sua pedina sparisce per tutti.
+        SetWalking(false);
+        RpcToClients(MethodName.Walk, false);
+        await Delay(1.5);
+        await CompareStates(match, "finale con 4 giocatori, tutti fermi");
+        var leaver = _names.FirstOrDefault(n => n.Value == "c3").Key;
+        RpcId(leaver, MethodName.LeaveNow);
+        var left = await WaitUntil(() => !session.PeersInWorld.Contains(leaver) && !match.Avatars.ContainsKey(leaver), 10);
+        Check(left, $"c3 (peer {leaver}) è uscito: la sua pedina è tolta dall'ospite");
+        _names.Remove(leaver);
+        await Delay(1.5);
+        await CompareStates(match, "dopo l'uscita di c3 (la sua pedina non c'è più per nessuno)");
+        Check(honestBefore == 0 && honestDuringLatency == 0 && _moveRejections == afterCheat,
+            $"nessuno stato onesto rifiutato dall'ospite (rifiuti fuori dal salto: {honestBefore + honestDuringLatency + _moveRejections - afterCheat})");
+        Log($"confronti dello stato: {checks + 4}");
+        await Conclude(main);
+    }
+
+    private async Task Conclude(Main main)
+    {
+        Log(_failures == 0 ? "RIUSCITA: tutti i controlli passati" : $"FALLITA: {_failures} controlli falliti");
+        WriteAtomically(_options.Require("results-file"), string.Join('\n', _results) + "\n");
+        main.Session.Leave();
+        await Delay(1.0);
+        Finish(_failures == 0 ? 0 : 1);
+    }
+
+    private int SpawnPickup(MatchSync match) => match.SpawnEntity(TestMover.PickupKind, RandomSpot(), 0, true);
+
+    private Vector3 RandomSpot() => new((float)((_random.NextDouble() * 10) - 5), 0, (float)((_random.NextDouble() * 10) - 5));
+
+    private async Task MeasureLatencies(MatchSync match)
+    {
+        var movers = new[] { HostPeer }.Concat(_names.Keys.Order()).ToArray();
+        var all = new List<long>();
+        foreach (var mover in movers)
+        {
+            _moveStarts.Remove(mover);
+            _moveSeen[mover] = [];
+            RpcToClients(MethodName.MoveTest, mover);
+            _ = OnMoveTest(mover);
+            var observers = movers.Where(peer => peer != mover).ToArray();
+            await WaitUntil(() => _moveStarts.ContainsKey(mover) && observers.All(_moveSeen[mover].ContainsKey), 5);
+            var start = _moveStarts.GetValueOrDefault(mover, -1);
+            var delays = observers.Select(o => _moveSeen[mover].TryGetValue(o, out var seen) && seen >= 0 && start >= 0 ? seen - start : -1).ToArray();
+            all.AddRange(delays.Where(d => d >= 0));
+            Check(delays.All(d => d >= 0 && d <= MaxSeenMsec),
+                $"{NameOf(mover)} si muove: lo vedono muoversi {string.Join(", ", observers.Select((o, i) => $"{NameOf(o)} in {delays[i]} ms"))} (entro {MaxSeenMsec} ms)");
+            await Delay(1.5);
+        }
+
+        if (all.Count > 0)
+        {
+            Log($"ritardo fra il movimento di uno e la sua pedina a schermo degli altri: medio {all.Average():0} ms, massimo {all.Max()} ms su {all.Count} misure");
+        }
+    }
+
+    private async Task CheckImplausibleMove(MatchSync match)
+    {
+        var cheater = _names.FirstOrDefault(n => n.Value == "c2").Key;
+        var before = _moveRejections;
+        _cheatReport = null;
+        var avatar = match.Avatars[cheater];
+        var rest = avatar.Position;
+        RpcId(cheater, MethodName.Cheat);
+        await WaitUntil(() => _cheatReport is not null, 5);
+        var maxSeen = 0f;
+        foreach (var _ in Enumerable.Range(0, 10))
+        {
+            maxSeen = Math.Max(maxSeen, avatar.Position.DistanceTo(rest));
+            await NextFrame();
+        }
+
+        Check(_moveRejections > before && _cheatReport == "ok" && avatar.Position.DistanceTo(rest) < 1f && maxSeen < 1f,
+            $"c2 salta di 25 m: l'ospite rifiuta ({_moveRejections - before} stati non plausibili), c2 torna indietro ({_cheatReport ?? "nessuna risposta"}), la sua pedina resta a {avatar.Position.DistanceTo(rest):0.00} m");
+    }
+
+    private async Task Contest(MatchSync match, int id, bool withHost)
+    {
+        var participants = _names.Count + (withHost ? 1 : 0);
+        _contests.Add((id, participants));
+        RpcToClients(MethodName.ContestPickup, id);
+        if (withHost)
+        {
+            match.RequestPickup(id);
+        }
+
+        var done = await WaitUntil(() => _pickups.ContainsKey(id) && _rejections.GetValueOrDefault(id)?.Count >= participants - 1, 5);
+        _gone.Add(id);
+        var rejected = _rejections.GetValueOrDefault(id) ?? [];
+        Check(done && !match.Entities.ContainsKey(id) && rejected.Count == participants - 1 && !rejected.Contains(_pickups[id]),
+            $"oggetto {id} conteso da {participants} giocatori{(withHost ? " (ospite compreso)" : string.Empty)}: lo prende {(_pickups.TryGetValue(id, out var w) ? NameOf(w) : "nessuno")}, {rejected.Count} rifiuti silenziosi, sparito da terra");
+    }
+
+    /// <summary>
+    /// Il confronto: l'ospite chiede a ogni client, per un istante di 400 ms fa, l'ultimo stato ricevuto di
+    /// ogni entità e chi ha preso gli oggetti; deve avere le stesse entità dell'ospite (tranne la propria
+    /// pedina), stati identici a quelli che l'ospite ha deciso in quell'istante, non più vecchi di 150 ms.
+    /// </summary>
+    private async Task CompareStates(MatchSync match, string label)
+    {
+        var at = ReplicatedBody.Now - CheckLagMsec;
+        _digests.Clear();
+        _lastEverSeen.Clear();
+        RpcToClients(MethodName.RequestDigest, at);
+        var peers = _names.Keys.Order().ToArray();
+        await WaitUntil(() => peers.All(_digests.ContainsKey), 5);
+        var differences = new List<string>();
+        foreach (var peer in peers)
+        {
+            if (!_digests.TryGetValue(peer, out var entries))
+            {
+                differences.Add($"{NameOf(peer)} non risponde");
+                continue;
+            }
+
+            var expected = Keys(match, exceptAvatar: peer);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in entries)
+            {
+                var parts = entry.Split('|');
+                var key = parts[0];
+                if (key.StartsWith('S'))
+                {
+                    var everId = int.Parse(key[1..], CultureInfo.InvariantCulture);
+                    if (!_lastEverSeen.TryGetValue(peer, out var ever))
+                    {
+                        _lastEverSeen[peer] = ever = [];
+                    }
+
+                    ever.Add(everId);
+                    if (_goneBefore.GetValueOrDefault(peer)?.Contains(everId) == true)
+                    {
+                        differences.Add($"{NameOf(peer)} ha visto l'entità {everId}, sparita prima che entrasse");
+                    }
+
+                    continue;
+                }
+
+                seen.Add(key);
+                if (key.StartsWith('P'))
+                {
+                    var id = int.Parse(key[1..], CultureInfo.InvariantCulture);
+                    var winner = int.Parse(parts[1], CultureInfo.InvariantCulture);
+                    if (_pickups.GetValueOrDefault(id) != winner)
+                    {
+                        differences.Add($"{NameOf(peer)}: l'oggetto {id} l'ha preso {NameOf(winner)}, per l'ospite {NameOf(_pickups.GetValueOrDefault(id))}");
+                    }
+
+                    continue;
+                }
+
+                if (!expected.Contains(key))
+                {
+                    differences.Add($"{NameOf(peer)} ha {key}, l'ospite no");
+                    continue;
+                }
+
+                if (parts[1] == "-")
+                {
+                    differences.Add($"{NameOf(peer)}: {key} senza uno stato prima di {at}");
+                    continue;
+                }
+
+                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]));
+                var body = MatchSync.BodyOf(BodyNode(match, key)!);
+                if (!body.History.TryGetExact(state.Stamp, out var decided) || decided != state)
+                {
+                    differences.Add($"{NameOf(peer)}: {key} a {state.Stamp} è ({state.X:0.000}, {state.Z:0.000}), l'ospite non l'ha mai deciso");
+                }
+                else if (at - state.Stamp > MaxSampleAgeMsec)
+                {
+                    differences.Add($"{NameOf(peer)}: {key} fermo a {at - state.Stamp} ms prima dell'istante del confronto");
+                }
+            }
+
+            foreach (var missing in expected.Where(key => !seen.Contains(key)))
+            {
+                differences.Add($"{NameOf(peer)} non ha {missing}");
+            }
+
+            foreach (var (id, winner) in _pickups)
+            {
+                // Chi è entrato dopo una raccolta non ne sa niente: l'oggetto per lui non c'è mai stato.
+                if (!seen.Contains($"P{id}") && _goneBefore.GetValueOrDefault(peer)?.Contains(id) != true)
+                {
+                    differences.Add($"{NameOf(peer)} non sa che {NameOf(winner)} ha preso l'oggetto {id}");
+                }
+            }
+        }
+
+        var entities = match.Entities.Count;
+        Check(differences.Count == 0,
+            $"{label}: {peers.Length} client uguali all'ospite ({match.Avatars.Count} pedine, {entities} entità, {_pickups.Count} oggetti raccolti){(differences.Count == 0 ? string.Empty : "; differenze: " + string.Join("; ", differences.Take(8)))}");
+    }
+
+    private readonly Dictionary<int, HashSet<int>> _lastEverSeen = [];
+
+    private static HashSet<string> Keys(MatchSync match, int exceptAvatar)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var peer in match.Avatars.Keys.Where(peer => peer != exceptAvatar))
+        {
+            keys.Add($"A{peer}");
+        }
+
+        foreach (var id in match.Entities.Keys)
+        {
+            keys.Add($"E{id}");
+        }
+
+        return keys;
+    }
+
+    private static Node3D? BodyNode(MatchSync match, string key)
+    {
+        var number = int.Parse(key[1..], CultureInfo.InvariantCulture);
+        return key[0] == 'A' ? match.Avatars.GetValueOrDefault(number) : match.Entities.GetValueOrDefault(number);
+    }
+
+    private static float Parse(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+
+    private string NameOf(int peer) => peer == HostPeer ? "ospite" : _names.GetValueOrDefault(peer, $"peer {peer}");
+
+    private void RpcToClients(StringName method, params Variant[] args)
+    {
+        foreach (var peer in _names.Keys)
+        {
+            RpcId(peer, method, args);
+        }
+    }
+
+    // ---------------------------------------------------------------- client
+
+    private async Task RunClient(Main main)
+    {
+        var session = main.Session;
+        GetTree().NodeAdded += node =>
+        {
+            if (node.GetParent()?.Name == "Entities" && node.Name.ToString().StartsWith('E')
+                && int.TryParse(node.Name.ToString()[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            {
+                _everSeen.Add(id);
+            }
+        };
+        var hostLeft = false;
+        session.HostLeft += () => hostLeft = true;
+        Check(session.Join(_options.Require("target")) is null, "«Unisciti» partito");
+        await WaitUntil(() => session.State is SessionState.Joined or SessionState.Idle, 60);
+        Check(session.State == SessionState.Joined && main.World.GetChildCount() == 1, $"entrato nella scena di gioco (stato {session.State})");
+        var match = Match;
+        match.ItemPickedUp += (id, _, peer) => _pickups[id] = peer;
+        match.OwnStateCorrected += () => _corrected = true;
+        await WaitUntil(() => match.HostInWorld, 30);
+        Check(match.HostInWorld && match.Avatars.ContainsKey(HostPeer), "la pedina dell'ospite è arrivata");
+        RpcId(HostPeer, MethodName.Hello, _role);
+
+        await WaitUntil(() => hostLeft || _leaveRequested, _options.GetInt("timeout", 120));
+        if (_leaveRequested)
+        {
+            session.Leave();
+            Log("uscito dalla partita");
+            await Delay(0.5);
+        }
+        else
+        {
+            Check(hostLeft, "l'ospite ha chiuso la partita");
+        }
+
+        Finish(_failures == 0 ? 0 : 1);
+    }
+
+    // ---------------------------------------------------------------- bot
+
+    private void SetWalking(bool walking)
+    {
+        _botWalking = walking;
+        _botTurnIn = 0;
+        if (!walking)
+        {
+            SetInput(CoreVector2.Zero);
+        }
+    }
+
+    private void DriveBot(double delta)
+    {
+        if (!_botWalking || _main is null || _main.World.GetChildCount() == 0)
+        {
+            return;
+        }
+
+        _botTurnIn -= delta;
+        if (_botTurnIn > 0)
+        {
+            return;
+        }
+
+        _botTurnIn = 0.4 + _random.NextDouble();
+        var player = LocalPlayer;
+        var position = new CoreVector2(player.GlobalPosition.X, player.GlobalPosition.Z);
+        var yaw = GetViewport().GetCamera3D()?.GlobalRotation.Y ?? 0f;
+        var choices = new[] { new CoreVector2(1, 0), new CoreVector2(-1, 0), new CoreVector2(0, 1), new CoreVector2(0, -1), new CoreVector2(1, 1), new CoreVector2(-1, -1), new CoreVector2(1, -1), new CoreVector2(-1, 1), CoreVector2.Zero };
+        var input = choices[_random.Next(choices.Length)];
+        if (position.Length() > BotRange)
+        {
+            // Lontano dal centro: la direzione che ci riporta.
+            input = choices[..^1].MaxBy(choice => CoreVector2.Dot(Movement.ScreenToWorld(choice, yaw), -position));
+        }
+
+        SetInput(input);
+    }
+
+    private static void SetInput(CoreVector2 input)
+    {
+        SetAction(MoveActions[0], input.X < 0);
+        SetAction(MoveActions[1], input.X > 0);
+        SetAction(MoveActions[2], input.Y < 0);
+        SetAction(MoveActions[3], input.Y > 0);
+    }
+
+    private static void SetAction(StringName action, bool pressed)
+    {
+        if (pressed)
+        {
+            Input.ActionPress(action);
+        }
+        else
+        {
+            Input.ActionRelease(action);
+        }
+    }
+
+    // ---------------------------------------------------------------- RPC della prova
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Hello(string name) => _names[Multiplayer.GetRemoteSenderId()] = name;
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Walk(bool walking) => SetWalking(walking);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void LeaveNow() => _leaveRequested = true;
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ContestPickup(int id) => Match.RequestPickup(id);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void MoveTest(int mover) => _ = OnMoveTest(mover);
+
+    /// <summary>Chi si muove parte da fermo e lo dice; gli altri dicono quando la sua pedina si è mossa a schermo.</summary>
+    private async Task OnMoveTest(int mover)
+    {
+        var me = Multiplayer.GetUniqueId();
+        if (me == mover)
+        {
+            var start = WallMsec();
+            SetInput(new CoreVector2(1, 0));
+            Report(MethodName.ReportMoveStart, mover, start);
+            await Delay(0.6);
+            SetInput(CoreVector2.Zero);
+            return;
+        }
+
+        var match = Match;
+        if (!match.Avatars.TryGetValue(mover, out var avatar))
+        {
+            Report(MethodName.ReportMoveSeen, mover, -1L);
+            return;
+        }
+
+        var rest = avatar.Position;
+        var deadline = WallMsec() + 3000;
+        while (IsInstanceValid(avatar) && avatar.Position.DistanceTo(rest) < SeenThresholdMeters && WallMsec() < deadline)
+        {
+            await NextFrame();
+        }
+
+        Report(MethodName.ReportMoveSeen, mover, IsInstanceValid(avatar) && avatar.Position.DistanceTo(rest) >= SeenThresholdMeters ? WallMsec() : -1L);
+    }
+
+    private void Report(StringName method, int mover, long msec)
+    {
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            Call(method, mover, msec);
+        }
+        else
+        {
+            RpcId(HostPeer, method, mover, msec);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReportMoveStart(int mover, long msec) => _moveStarts[mover] = msec;
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReportMoveSeen(int mover, long msec)
+    {
+        var observer = Multiplayer.GetRemoteSenderId();
+        _moveSeen[mover][observer == 0 ? HostPeer : observer] = msec;
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void Cheat()
+    {
+        var player = LocalPlayer;
+        var rest = player.GlobalPosition;
+        _corrected = false;
+        player.GlobalPosition = rest + new Vector3(25, 0, 0);
+        await WaitUntil(() => _corrected, 3);
+        await Delay(0.3);
+        var back = player.GlobalPosition.DistanceTo(rest);
+        var report = _corrected && back < 1f ? "ok" : $"corretto {_corrected}, a {back:0.00} m da prima";
+        Log($"salto di 25 m: {report}");
+        RpcId(HostPeer, MethodName.ReportCheat, report);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReportCheat(string report) => _cheatReport = report;
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void RequestDigest(long at)
+    {
+        var match = Match;
+        var entries = new List<string>();
+        foreach (var (peer, avatar) in match.Avatars)
+        {
+            entries.Add(Entry($"A{peer}", MatchSync.BodyOf(avatar).History.LatestAtOrBefore(at)));
+        }
+
+        foreach (var (id, entity) in match.Entities)
+        {
+            entries.Add(Entry($"E{id}", MatchSync.BodyOf(entity).History.LatestAtOrBefore(at)));
+        }
+
+        foreach (var (id, winner) in _pickups)
+        {
+            entries.Add(string.Create(CultureInfo.InvariantCulture, $"P{id}|{winner}"));
+        }
+
+        foreach (var id in _everSeen)
+        {
+            entries.Add(string.Create(CultureInfo.InvariantCulture, $"S{id}"));
+        }
+
+        RpcId(HostPeer, MethodName.ReportDigest, entries.ToArray());
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReportDigest(string[] entries) => _digests[Multiplayer.GetRemoteSenderId()] = [.. entries];
+
+    private static string Entry(string key, BodyState? state) => state is { } s
+        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}")
+        : $"{key}|-";
+
+    // ---------------------------------------------------------------- comuni
+
+    private static long WallMsec() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    private static void CreateCampaign()
+    {
+        var content = GameComposition.Compose(new GodotContentSource("res://dati")).Value.Content;
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        if (store.List().Count == 0)
+        {
+            store.Create(Guid.NewGuid(), CampaignName, "test", DateTimeOffset.Now);
+        }
+    }
+
+    private void Finish(int code)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        _finished = true;
+        SetWalking(false);
+        Callable.From(() =>
+        {
+            _main?.Session.Leave();
+            Log($"uscita col codice {code}");
+            GetTree().Quit(code);
+        }).CallDeferred();
+    }
+
+    private void Check(bool ok, string message)
+    {
+        Log((ok ? "OK " : "FALLITO ") + message);
+        if (!ok)
+        {
+            _failures++;
+        }
+    }
+
+    private void Log(string message)
+    {
+        var line = $"{Tag} {_role}: {message}";
+        _results.Add(line);
+        GD.Print(line);
+    }
+
+    private async Task<bool> WaitUntil(Func<bool> condition, double timeoutSec)
+    {
+        var deadline = Time.GetTicksMsec() + (ulong)(timeoutSec * 1000);
+        while (!condition())
+        {
+            if (_finished || Time.GetTicksMsec() > deadline)
+            {
+                return false;
+            }
+
+            await NextFrame();
+        }
+
+        return true;
+    }
+
+    private async Task NextFrame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+    private async Task Delay(double seconds) =>
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
+    private static void WriteAtomically(string path, string content)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, content);
+        File.Move(temporary, path, true);
+    }
+}

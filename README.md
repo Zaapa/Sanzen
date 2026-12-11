@@ -86,6 +86,9 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, per vedere il segnale del colpo subito). Nel gioco esportato non ci sono.
+   In una partita ospitata o unita il combattimento non c'è ancora: la scena di prova entra lì senza
+   personaggio (lo porta T-011), quindi niente attacco, pozioni né HUD, e il nemico di prova, se i comandi
+   di prova sono accesi, resta locale su ogni PC e non passa in rete (chi decide i colpi è di una card dopo).
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -126,6 +129,7 @@ da Git Bash).
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
+| `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
 
 ### La prova di rete (`test-net`)
 
@@ -174,6 +178,29 @@ che i `memberId` di `settings.json` siano arrivati all'ospite e che l'impronta d
 quella dell'ospite. Parametri: `-Porta` (default 47460; i client usano le sette seguenti),
 `-Cartella` (default `build/prove-sessione`, si svuota a ogni corsa), `-TimeoutSec` (default 150),
 `-SenzaImport`. Log in `build/log/test-sessione-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
+
+### La prova della sincronizzazione (`test-sync`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-sync.ps1
+```
+
+oppure `./strumenti/test-sync.sh`. Senza finestre e solo sul loopback avvia quattro copie del gioco
+(`gioco/test/rete/sync_probe.tscn`, con la scena principale e la scena di gioco vere): l'**ospite** e
+**c1**, **c2**, **c3**, 4 giocatori, ognuno con un bot che preme le azioni di movimento. c3 entra
+tardi, dopo che l'ospite ha fatto nascere entità, ne ha tolta una e ha fatto raccogliere un oggetto:
+riceve quelle che ci sono e non vede mai quelle già sparite. L'ospite conduce e controlla: ognuno dei 4 si muove e gli altri 3 vedono muoversi la sua pedina **entro mezzo
+secondo** (orologio di sistema, con media e massimo nel log); c2 salta di 25 m e l'ospite lo riporta
+all'ultima posizione buona; oggetti di prova contesi da più giocatori nello stesso momento li prende
+**uno solo** e spariscono per tutti; per `-DurataSec` secondi i bot camminano a caso mentre l'ospite fa
+nascere entità di prova che si muovono, le toglie («nemico ucciso»), mette oggetti e li fa contendere,
+e **ogni 5 s confronta lo stato di ogni client col suo** (le stesse entità; per ognuna, l'ultimo stato
+ricevuto è identico a uno deciso dall'ospite e non più vecchio di 150 ms; chi ha preso ogni oggetto);
+alla fine c3 esce e la sua pedina sparisce per tutti. Le entità di prova esistono solo nella prova.
+Parametri: `-Porta` (default 47480; i client usano le tre seguenti), `-DurataSec` (default 30, la prova
+corta; **la prova lunga del criterio «4 giocatori per 30 minuti» è `-DurataSec 1800`**, facoltativa),
+`-Cartella` (default `build/prove-sync`, si svuota), `-TimeoutSec` (default durata + 150),
+`-SenzaImport`. Log in `build/log/test-sync-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
 
 La compilazione e i test della libreria delle regole non richiedono l'eseguibile di Godot:
 

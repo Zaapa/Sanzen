@@ -7,8 +7,11 @@ namespace Sanzen.Core.Net.Protocol;
 /// </summary>
 public static class NetProtocol
 {
-    /// <summary>La versione dei messaggi di rete; 1 è quella di T-009.</summary>
-    public const int Version = 1;
+    /// <summary>
+    /// La versione dei messaggi di rete: 1 è quella di T-009 (l'ingresso), 2 quella di T-010 (le RPC e le
+    /// repliche della partita: stato del proprio personaggio, correzione, raccolta, presenza nel mondo).
+    /// </summary>
+    public const int Version = 2;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

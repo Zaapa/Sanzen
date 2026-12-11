@@ -29,7 +29,8 @@ namespace Sanzen.Boot;
 /// prendono il suo posto. «Ospita» e «Unisciti» (T-009) passano dalla <see cref="Session"/>: Main le dà
 /// l'identità del gioco (versioni e <c>contentHash</c>) e il <c>memberId</c> delle impostazioni locali, e
 /// porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client quando
-/// l'ospite lo accoglie, per ora senza personaggio: T-011); la sincronizzazione della partita è di T-010.
+/// l'ospite lo accoglie, per ora senza personaggio: T-011). Aprendo la scena le dà la sessione e i tipi di
+/// entità replicate (<see cref="EntityKinds"/>): il suo <see cref="MatchSync"/> sincronizza la partita (T-010).
 /// La versione del gioco, per il salvataggio e per l'ingresso, è una sola: <see cref="GameVersion.Current"/>.
 /// Entrando in una partita (T-014) il livello e l'esperienza dei suoi personaggi passano dal salvataggio
 /// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
@@ -52,6 +53,12 @@ public partial class Main : Node3D
 
     /// <summary>La sorgente dei dati; se manca si leggono quelli del gioco. La sostituiscono le prove di livello 2.</summary>
     public IContentSource? ContentSource { get; set; }
+
+    /// <summary>
+    /// I tipi di entità che l'ospite fa nascere per tutti (T-010). Nella MVP di oggi nessuno: li
+    /// registreranno le card dei nemici e degli oggetti a terra; le prove di rete ci mettono i loro.
+    /// </summary>
+    public ReplicatedKinds EntityKinds { get; } = new();
 
     /// <summary>La simulazione composta all'avvio; <c>null</c> se i dati hanno errori.</summary>
     public Simulation? Simulation { get; private set; }
@@ -203,6 +210,12 @@ public partial class Main : Node3D
         }
 
         var testPlay = GD.Load<PackedScene>(TestPlayScene).Instantiate<TestPlay>();
+        if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
+        {
+            match.Session = Session;
+            match.Kinds = EntityKinds;
+        }
+
         World.AddChild(testPlay);
         if (play is not null)
         {
