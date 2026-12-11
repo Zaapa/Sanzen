@@ -11,7 +11,6 @@ using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.Net;
-using Sanzen.Net.Transport;
 using CoreVector2 = System.Numerics.Vector2;
 
 namespace Sanzen.Tests.Net;
@@ -76,6 +75,7 @@ public partial class SyncProbe : Node
     private bool _corrected;
     private string? _cheatReport;
     private bool _leaveRequested;
+    private ProbeTransport? _transport;
 
     private MatchSync Match => _main!.World.GetChild(0).GetNode<MatchSync>("Match");
 
@@ -107,7 +107,7 @@ public partial class SyncProbe : Node
 
             var session = _main.Session;
             session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
-            session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+            session.Transport = _transport = new ProbeTransport(_options, Log);
             if (isHost)
             {
                 await RunHost(_main);
@@ -134,6 +134,7 @@ public partial class SyncProbe : Node
         }
 
         DriveBot(delta);
+        _transport?.Poll();
     }
 
     // ---------------------------------------------------------------- ospite
@@ -167,6 +168,19 @@ public partial class SyncProbe : Node
         await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
         var movers = new List<int> { match.SpawnEntity(TestMover.Kind, new Vector3(-4, 0, -4), 0, false), match.SpawnEntity(TestMover.Kind, new Vector3(4, 0, -4), 0, false) };
         var free = new List<int> { SpawnPickup(match), SpawnPickup(match), SpawnPickup(match) };
+
+        // Per la misura della banda (R-1, SNZ-66): nemici di prova in più, in cerchio, che restano fino alla fine.
+        var extra = _options.GetInt("extra-movers", 0);
+        for (var i = 0; i < extra; i++)
+        {
+            var angle = i * Mathf.Tau / extra;
+            match.SpawnEntity(TestMover.Kind, new Vector3(Mathf.Cos(angle) * 7, 0, Mathf.Sin(angle) * 7), 0, false);
+        }
+
+        if (extra > 0)
+        {
+            Log($"{extra} nemici di prova in più per la misura della banda");
+        }
         await Delay(1.0);
         var killedEarly = movers[0];
         Check(match.RemoveEntity(killedEarly), $"prima che entri c3: nemico di prova {killedEarly} ucciso e tolto");
@@ -188,6 +202,7 @@ public partial class SyncProbe : Node
         }
 
         await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
+        CheckPeerEndpoints(expected);
         await Delay(1.0);
         var late = _names.FirstOrDefault(n => n.Value == "c3").Key;
         await CompareStates(match, $"c3 entrato tardi (non deve mai aver visto il nemico {killedEarly} né l'oggetto {pickedEarly})");
@@ -265,11 +280,21 @@ public partial class SyncProbe : Node
 
     private async Task Conclude(Main main)
     {
+        Log($"misura: {_transport!.Summary(_options.GetInt("expect-joined", 3))}");
         Log(_failures == 0 ? "RIUSCITA: tutti i controlli passati" : $"FALLITA: {_failures} controlli falliti");
         WriteAtomically(_options.Require("results-file"), string.Join('\n', _results) + "\n");
         main.Session.Leave();
         await Delay(1.0);
         Finish(_failures == 0 ? 0 : 1);
+    }
+
+    // I peer ENet dell'ospite: via relay, tutti dallo stesso IP (il relay) con porte diverse (R-1, SNZ-66).
+    private void CheckPeerEndpoints(int expected)
+    {
+        var endpoints = _transport!.PeerEndpoints();
+        var addresses = endpoints.Select(e => e[..e.LastIndexOf(':')]).Distinct().Count();
+        Check(endpoints.Count == expected && endpoints.Distinct().Count() == expected && (!_transport.ViaRelay || addresses == 1),
+            $"l'ospite ha {endpoints.Count} peer ENet {(_transport.ViaRelay ? "via relay" : "diretti")}: {string.Join(", ", endpoints)} ({addresses} IP, {endpoints.Distinct().Count()} porte distinte)");
     }
 
     private int SpawnPickup(MatchSync match) => match.SpawnEntity(TestMover.PickupKind, RandomSpot(), 0, true);
@@ -514,6 +539,7 @@ public partial class SyncProbe : Node
             Check(hostLeft, "l'ospite ha chiuso la partita");
         }
 
+        Log($"misura: {_transport!.Summary(1)}");
         Finish(_failures == 0 ? 0 : 1);
     }
 
