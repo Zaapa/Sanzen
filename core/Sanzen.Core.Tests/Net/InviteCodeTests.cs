@@ -64,6 +64,18 @@ public sealed class InviteCodeTests
         Assert.Null(code);
     }
 
+    [Theory]
+    [InlineData("SNZ-AEAAAAAAP4AAAANZLJ")]
+    [InlineData("SNZ-AEAAAAAAP4AAAANZLIA")]
+    [InlineData("SNZ-AEAAAAAAP4AAAANZLP")]
+    public void ANonCanonicalSpelling_OfAValidCode_IsNotACode(string text)
+    {
+        // Gli stessi 11 byte di «SNZ-AEAAAAAAP4AAAANZLI», con bit di coda diversi o un carattere in più:
+        // un codice ha una forma sola.
+        Assert.False(InviteCode.TryDecode(text, out var code));
+        Assert.Null(code);
+    }
+
     [Fact]
     public void PortZero_IsNotACode()
     {

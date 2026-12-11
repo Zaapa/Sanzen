@@ -18,8 +18,8 @@ namespace Sanzen.Boot;
 /// con <see cref="GameComposition"/> dai dati di <c>res://dati/</c>; se i dati hanno errori mostra la
 /// schermata con la loro lista e non entra in partita, altrimenti mostra il menu principale (T-007) in
 /// <c>UiRoot</c>. «Nuova partita» e una partita di «Continua» portano, per ora, alla scena di prova del
-/// movimento in <c>World</c>: è il segnaposto finché la creazione del personaggio (T-013) e la sessione
-/// (T-009) non prendono il loro posto. «Ospita» e «Unisciti» (T-009) passano dalla <see cref="Session"/>:
+/// movimento in <c>World</c>: è il segnaposto finché la creazione del personaggio (T-013) e il caricamento
+/// della partita non prendono il loro posto. «Ospita» e «Unisciti» (T-009) passano dalla <see cref="Session"/>:
 /// Main le dà l'identità del gioco (versioni e <c>contentHash</c>) e il <c>memberId</c> delle impostazioni
 /// locali, e porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client
 /// quando l'ospite lo accoglie); la sincronizzazione della partita è di T-010. Registra nel log che la scena
@@ -122,7 +122,7 @@ public partial class Main : Node3D
 
     private void OnCampaignChosen(Guid campaignId)
     {
-        GD.Print($"[Sanzen] Continua: partita {campaignId:D} (segnaposto: scena di prova fino a T-009)");
+        GD.Print($"[Sanzen] Continua: partita {campaignId:D} (scena di prova)");
         StartTestPlay();
     }
 

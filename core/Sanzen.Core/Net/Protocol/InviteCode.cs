@@ -39,7 +39,8 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
 
     /// <summary>
     /// Il codice letto dal testo (spazi in testa e in coda e minuscole ammessi), o <c>false</c> se non è
-    /// un codice valido: prefisso, alfabeto, lunghezza, versione del formato, porta diversa da 0.
+    /// un codice valido: prefisso, alfabeto, lunghezza, versione del formato, porta diversa da 0, e la
+    /// forma canonica (quella che scrive <see cref="Encode"/>).
     /// </summary>
     public static bool TryDecode(string? text, out InviteCode? code)
     {
@@ -64,7 +65,16 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
         }
 
         var publicAddress = new IPAddress(bytes.AsSpan(1, 4));
-        code = new InviteCode(publicAddress.Equals(IPAddress.Any) ? null : publicAddress, local, port);
+        var decoded = new InviteCode(publicAddress.Equals(IPAddress.Any) ? null : publicAddress, local, port);
+
+        // Una forma sola per codice: un carattere in più o bit di coda diversi danno gli stessi byte, ma
+        // non sono il codice che l'ospite ha scritto.
+        if (!string.Equals(decoded.Encode(), trimmed, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        code = decoded;
         return true;
     }
 

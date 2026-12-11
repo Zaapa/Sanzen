@@ -79,6 +79,19 @@ public sealed class SessionRosterTests
     }
 
     [Fact]
+    public void AnAcceptedClient_HoldsItsSeat_ARejectedOneDoesNot()
+    {
+        var roster = new SessionRoster();
+        roster.Admit(2, Request(), Host);
+        roster.Admit(3, Request(contentHash: "bbbb"), Host);
+
+        Assert.True(roster.Holds(2));
+        Assert.False(roster.Holds(3));
+        roster.Release(2);
+        Assert.False(roster.Holds(2));
+    }
+
+    [Fact]
     public void TheSeatRemembersTheMember()
     {
         var member = Guid.Parse("99999999-8888-4777-8666-555555555555");

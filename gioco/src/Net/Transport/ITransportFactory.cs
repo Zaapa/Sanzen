@@ -9,7 +9,8 @@ namespace Sanzen.Net.Transport;
 /// </summary>
 public interface ITransportFactory
 {
-    IPortOpener PortOpener { get; }
+    /// <summary>Un apritore nuovo per una partita ospitata: ognuna toglie solo la sua mappatura.</summary>
+    IPortOpener CreatePortOpener();
 
     /// <summary>Un peer che ascolta su <paramref name="bindAddress"/> (<c>*</c> = tutte le interfacce) e <paramref name="port"/>.</summary>
     Error CreateHost(string bindAddress, int port, int maxClients, out MultiplayerPeer? peer);

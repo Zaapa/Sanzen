@@ -11,4 +11,7 @@ public static class PortOpenFailures
 
     /// <summary>Il router ha rifiutato la mappatura della porta.</summary>
     public const string MappingRefused = "port.mapping_refused";
+
+    /// <summary>La partita si è chiusa mentre la porta si apriva: nessuna mappatura resta sul router.</summary>
+    public const string Cancelled = "port.cancelled";
 }

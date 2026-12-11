@@ -191,7 +191,7 @@ public partial class NetProbe : Node
             "vero" => new UpnpPortOpener(),
             var other => throw new ArgumentException($"--upnp sconosciuto: {other}"),
         };
-        var opened = _portOpener.Open(_port);
+        var opened = _portOpener.Open(_port, System.Threading.CancellationToken.None);
         Log($"UPnP: {(opened.Success ? "riuscito" : "fallito")} - {opened.Detail}" +
             (opened.PublicAddress is null ? string.Empty : $" (indirizzo pubblico {opened.PublicAddress})"));
 

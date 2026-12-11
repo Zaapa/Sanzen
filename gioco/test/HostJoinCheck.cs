@@ -55,6 +55,8 @@ public static class HostJoinCheck
             failures.AddRange(await HostAloneWhenTheRouterFails(host, mainScene, port.Value));
             failures.AddRange(await HostWhenTheRouterOpensThenClose(host, mainScene, port.Value));
             failures.AddRange(await JoinSaysWhatIsWrong(host, mainScene, port.Value));
+            failures.AddRange(await ThePortIsRemovedFromTheRouter(host, mainScene, port.Value));
+            failures.AddRange(await ARepeatedJoinIsIgnored(host, mainScene, port.Value));
         }
         finally
         {
@@ -270,6 +272,134 @@ public static class HostJoinCheck
         return failures;
     }
 
+    // La mappatura sul router è della partita che l'ha aperta: si toglie chiudendo la partita, cambiando
+    // sessione (anche mentre l'apertura è in corso) e uscendo dal gioco, anche a metà apertura.
+    private static async Task<List<string>> ThePortIsRemovedFromTheRouter(Node host, PackedScene mainScene, int port)
+    {
+        var failures = new List<string>();
+        var router = new FakeRouter(true, PublicAddress);
+        var main = await Start(host, mainScene, port, router);
+        var menu = main.Menu!;
+        var session = main.Session;
+        var screen = menu.HostScreen;
+
+        // 1. Chiudere la partita toglie la porta.
+        menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        screen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(host, () => session.PortResult is not null, 3);
+        if (!router.IsMapped(port))
+        {
+            failures.Add("router: aperta la partita, la porta non è aperta sul router finto");
+        }
+
+        screen.CloseButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (router.IsMapped(port) || router.CloseCalls != 1)
+        {
+            failures.Add($"router: «Chiudi la partita» non toglie la porta (mappature {router.Mapped}, chiusure {router.CloseCalls})");
+        }
+
+        // 2. Cambio di sessione mentre la porta si apre: la prima si annulla e non tocca la seconda.
+        router.OpenDelayMsec = 600;
+        screen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        screen.CloseButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (router.OpensInProgress != 0 || router.IsMapped(port))
+        {
+            failures.Add($"router: chiudendo durante l'apertura, l'apertura resta in corso ({router.OpensInProgress}) o la porta aperta");
+        }
+
+        router.OpenDelayMsec = 0;
+        screen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(host, () => session.PortResult is not null, 3);
+        await Delay(host, 1.0);
+        if (session.PortResult is not { Success: true } || !router.IsMapped(port) || router.OpenCalls != 3)
+        {
+            failures.Add($"router: dopo un cambio di sessione la porta della seconda non resta aperta (mappature {router.Mapped}, aperture {router.OpenCalls})");
+        }
+
+        // 3. Uscita dal gioco a partita aperta: la porta si toglie.
+        Stop(host, main);
+        if (router.IsMapped(port))
+        {
+            failures.Add("router: uscendo dal gioco a partita aperta la porta resta aperta");
+        }
+
+        // 4. Uscita dal gioco mentre la porta si apre: nessuna apertura resta in corso e nessuna porta aperta.
+        router.OpenDelayMsec = 600;
+        main = await Start(host, mainScene, port, router);
+        main.Menu!.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        main.Menu.HostScreen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        Stop(host, main);
+        if (router.OpensInProgress != 0 || router.IsMapped(port))
+        {
+            failures.Add($"router: uscendo durante l'apertura resta un'apertura in corso ({router.OpensInProgress}) o la porta aperta");
+        }
+
+        await Delay(host, 1.0);
+        if (router.IsMapped(port) || router.OpenCalls != 4)
+        {
+            failures.Add($"router: dopo l'uscita durante l'apertura la porta è aperta (aperture {router.OpenCalls})");
+        }
+
+        return failures;
+    }
+
+    // Un client già accolto che rimanda l'ingresso: l'ospite lo ignora, senza un secondo CompleteAuth
+    // (che il motore scriverebbe come errore, e test-game fallirebbe) e senza contarlo due volte.
+    private static async Task<List<string>> ARepeatedJoinIsIgnored(Node host, PackedScene mainScene, int port)
+    {
+        var failures = new List<string>();
+        var main = await Start(host, mainScene, port, routerOpens: false);
+        var session = main.Session;
+        main.Menu!.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        main.Menu.HostScreen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+
+        // Un client grezzo, con la sua MultiplayerAPI, nello stesso processo: manda l'ingresso due volte.
+        var client = new Node { Name = "RepeatingClient" };
+        host.AddChild(client);
+        var api = new SceneMultiplayer();
+        host.GetTree().SetMultiplayer(api, client.GetPath());
+        var request = JoinRequest.From(session.Identity!, Guid.NewGuid(), "doppio").ToBytes();
+        var replies = 0;
+        var connected = false;
+        api.PeerAuthenticating += id =>
+        {
+            api.SendAuth((int)id, request);
+            api.SendAuth((int)id, request);
+        };
+        api.AuthCallback = Callable.From<int, byte[]>((id, data) =>
+        {
+            replies++;
+            if (replies == 1 && JoinReply.FromBytes(data).IsAccepted)
+            {
+                api.CompleteAuth(id);
+            }
+        });
+        api.ConnectedToServer += () => connected = true;
+        var peer = new ENetMultiplayerPeer();
+        peer.SetBindIP("127.0.0.1");
+        peer.CreateClient("127.0.0.1", port, 0, 0, 0, port + 1);
+        api.MultiplayerPeer = peer;
+
+        await WaitUntil(host, () => connected && session.JoinedPlayers.Count == 1, 5);
+        await Delay(host, 0.5);
+        if (!connected || replies != 1 || session.PlayerCount != 2 || session.JoinedPlayers.Count != 1 || main.Multiplayer.GetPeers().Length != 1)
+        {
+            failures.Add($"ingresso ripetuto: collegato {connected}, risposte {replies}, giocatori {session.PlayerCount}, peer {main.Multiplayer.GetPeers().Length}");
+        }
+
+        api.MultiplayerPeer = new OfflineMultiplayerPeer();
+        peer.Close();
+        host.GetTree().SetMultiplayer(null, client.GetPath());
+        host.RemoveChild(client);
+        client.Free();
+        await Delay(host, 0.3);
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task Delay(Node host, double seconds) =>
+        await host.ToSignal(host.GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
     private static int? PortFromCommandLine()
     {
         foreach (var argument in OS.GetCmdlineUserArgs())
@@ -285,13 +415,16 @@ public static class HostJoinCheck
         return null;
     }
 
-    private static async Task<Main> Start(Node host, PackedScene mainScene, int port, bool routerOpens)
+    private static Task<Main> Start(Node host, PackedScene mainScene, int port, bool routerOpens) =>
+        Start(host, mainScene, port, new FakeRouter(routerOpens, PublicAddress));
+
+    private static async Task<Main> Start(Node host, PackedScene mainScene, int port, FakeRouter router)
     {
         var main = mainScene.Instantiate<Main>();
         host.AddChild(main);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         main.Session.Settings = NetworkSettings.Loopback(port, port + 1);
-        main.Session.Transport = new EnetUpnpTransport(new FakePortOpener(routerOpens, PublicAddress));
+        main.Session.Transport = new EnetUpnpTransport(() => new FakePortOpener(router));
         return main;
     }
 

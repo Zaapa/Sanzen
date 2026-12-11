@@ -1,12 +1,15 @@
+using System.Threading;
 using Godot;
 
 namespace Sanzen.Net;
 
 /// <summary>
-/// L'apertura vera con la classe <c>UPNP</c> di Godot (dalla prova T-059): scoperta del gateway,
-/// indirizzo esterno, mappatura UDP senza scadenza, tolta da <see cref="Close"/> quando la partita si
-/// chiude. <see cref="Open"/> blocca fino a 2 s nella scoperta: <see cref="Session"/> la chiama su un
-/// thread. Le prove automatiche non la usano mai: la prova vera è nella lista di collaudo della persona.
+/// L'apertura vera con la classe <c>UPNP</c> di Godot (dalla prova T-059) per una partita ospitata:
+/// scoperta del gateway, indirizzo esterno, mappatura UDP senza scadenza, tolta da <see cref="Close"/>
+/// quando la partita si chiude. Ogni sessione ha il suo oggetto (e la sua mappatura): la chiusura di una
+/// partita non tocca quella di un'altra. <see cref="Open"/> blocca fino a 2 s nella scoperta e si
+/// annulla con il token (prima della mappatura, o togliendola subito dopo). Le prove automatiche non la
+/// usano mai: la prova vera è nella lista di collaudo della persona.
 /// </summary>
 public sealed class UpnpPortOpener : IPortOpener
 {
@@ -14,11 +17,17 @@ public sealed class UpnpPortOpener : IPortOpener
     private const int DiscoverTimeoutMsec = 2000;
     private const int DiscoverTtl = 2;
     private readonly Upnp _upnp = new();
+    private readonly Lock _lock = new();
     private bool _mapped;
 
-    public PortOpenResult Open(int port)
+    public PortOpenResult Open(int port, CancellationToken cancel)
     {
         var discover = (Upnp.UpnpResult)_upnp.Discover(DiscoverTimeoutMsec, DiscoverTtl, "InternetGatewayDevice");
+        if (cancel.IsCancellationRequested)
+        {
+            return Cancelled(port);
+        }
+
         if (discover != Upnp.UpnpResult.Success)
         {
             return new PortOpenResult(false, null, PortOpenFailures.DiscoveryFailed, $"scoperta del gateway fallita ({discover})");
@@ -31,25 +40,47 @@ public sealed class UpnpPortOpener : IPortOpener
         }
 
         var external = _upnp.QueryExternalAddress();
-        var mapping = (Upnp.UpnpResult)_upnp.AddPortMapping(port, port, Description, "UDP", 0);
-        if (mapping != Upnp.UpnpResult.Success)
+        lock (_lock)
         {
-            return new PortOpenResult(false, external, PortOpenFailures.MappingRefused, $"mappatura della porta UDP {port} rifiutata ({mapping})");
+            if (cancel.IsCancellationRequested)
+            {
+                return Cancelled(port);
+            }
+
+            var mapping = (Upnp.UpnpResult)_upnp.AddPortMapping(port, port, Description, "UDP", 0);
+            if (mapping != Upnp.UpnpResult.Success)
+            {
+                return new PortOpenResult(false, external, PortOpenFailures.MappingRefused, $"mappatura della porta UDP {port} rifiutata ({mapping})");
+            }
+
+            _mapped = true;
         }
 
-        _mapped = true;
+        // Annullata mentre si apriva: la mappatura appena fatta si toglie subito.
+        if (cancel.IsCancellationRequested)
+        {
+            Close(port);
+            return Cancelled(port);
+        }
+
         return new PortOpenResult(true, external, null, $"porta UDP {port} aperta sul gateway");
     }
 
     public string Close(int port)
     {
-        if (!_mapped)
+        lock (_lock)
         {
-            return "nessuna mappatura da togliere";
-        }
+            if (!_mapped)
+            {
+                return "nessuna mappatura da togliere";
+            }
 
-        var result = (Upnp.UpnpResult)_upnp.DeletePortMapping(port, "UDP");
-        _mapped = false;
-        return $"mappatura della porta UDP {port} tolta ({result})";
+            var result = (Upnp.UpnpResult)_upnp.DeletePortMapping(port, "UDP");
+            _mapped = false;
+            return $"mappatura della porta UDP {port} tolta ({result})";
+        }
     }
+
+    private static PortOpenResult Cancelled(int port) =>
+        new(false, null, PortOpenFailures.Cancelled, $"apertura della porta UDP {port} annullata: la partita si è chiusa");
 }

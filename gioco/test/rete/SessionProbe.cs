@@ -67,7 +67,7 @@ public partial class SessionProbe : Node
             var session = _main.Session;
             var port = _options.RequireInt("port");
             session.Settings = NetworkSettings.Loopback(port, _options.GetInt("local-port", 0));
-            session.Transport = new EnetUpnpTransport(new FakePortOpener(false, string.Empty));
+            session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
             session.Identity = session.Identity! with
             {
                 GameVersion = _options.Get("game-version", session.Identity.GameVersion),

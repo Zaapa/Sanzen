@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core.Net.Protocol;
@@ -17,6 +18,9 @@ namespace Sanzen.Net;
 /// <see cref="SessionRoster"/> e <see cref="JoinPolicy"/> (Sanzen.Core): finché l'ospite non lo accoglie,
 /// il client non è un peer collegato e la partita non cambia. La porta sul router la apre
 /// <see cref="IPortOpener"/> su un thread, senza fermare l'ascolto: un fallimento si scrive e si mostra.
+/// Ogni partita ospitata ha il suo apritore e la sua mappatura; chiudendo la partita (anche uscendo dal
+/// gioco, anche mentre la porta si sta aprendo) l'apertura si annulla e la mappatura si toglie prima che
+/// la sessione si chiuda, così non resta aperta sul router e non tocca quella di una partita dopo.
 /// Nessuna regola di gioco qui; le RPC della partita le portano le card dopo (T-010).
 /// </summary>
 public partial class Session : Node
@@ -26,6 +30,9 @@ public partial class Session : Node
     private const double AttemptTimeoutSec = 6;
     private const double RejectedCloseDelaySec = 1;
 
+    // Quanto si aspetta, chiudendo, che un'apertura in corso si fermi (la scoperta del router dura al più 2 s).
+    private const int PortCloseWaitMsec = 5000;
+
     // I posti veri li conta SessionRoster; ENet ne tiene qualcuno in più per poter rispondere «Partita piena».
     private const int ExtraTransportSlots = NetProtocol.MaxPlayers;
 
@@ -33,6 +40,8 @@ public partial class Session : Node
     private MultiplayerPeer? _peer;
     private SessionRoster? _roster;
     private Task<PortOpenResult>? _portTask;
+    private IPortOpener? _portOpener;
+    private CancellationTokenSource? _portCancel;
     private IReadOnlyList<IPEndPoint> _candidates = [];
     private int _attempt;
     private int _generation;
@@ -41,7 +50,7 @@ public partial class Session : Node
     /// <summary>Il trasporto; se manca, ENet con l'apertura UPnP vera. Le prove ne mettono uno con l'apritore finto.</summary>
     public ITransportFactory Transport
     {
-        get => _transport ??= new EnetUpnpTransport(new UpnpPortOpener());
+        get => _transport ??= new EnetUpnpTransport(() => new UpnpPortOpener());
         set => _transport = value;
     }
 
@@ -138,18 +147,21 @@ public partial class Session : Node
         GD.Print($"{Tag} partita {campaignId:D} ospitata su {Settings.HostBindAddress}:{Settings.Port} (UDP), codice d'invito {Invite.Encode()}, contentHash {identity.ContentHash}");
 
         var generation = ++_generation;
-        var opener = transport.PortOpener;
+        var opener = transport.CreatePortOpener();
+        var cancel = new CancellationTokenSource();
         var port = Settings.Port;
-        _portTask = Task.Run(() => OpenPort(opener, port));
+        _portOpener = opener;
+        _portCancel = cancel;
+        _portTask = Task.Run(() => OpenPort(opener, port, cancel.Token));
         _portTask.ContinueWith(task => Callable.From(() => OnPortOpened(generation, task.Result)).CallDeferred(), TaskScheduler.Default);
         return null;
     }
 
-    private static PortOpenResult OpenPort(IPortOpener opener, int port)
+    private static PortOpenResult OpenPort(IPortOpener opener, int port, CancellationToken cancel)
     {
         try
         {
-            return opener.Open(port);
+            return opener.Open(port, cancel);
         }
         catch (Exception exception)
         {
@@ -178,6 +190,14 @@ public partial class Session : Node
     {
         if (State != SessionState.Hosting || _roster is null || Identity is null)
         {
+            return;
+        }
+
+        if (_roster.Holds(id))
+        {
+            // Un client già accolto che rimanda l'ingresso: l'ospite ha già risposto e completato il suo
+            // lato, un secondo CompleteAuth sarebbe un errore del motore. Si ignora.
+            GD.Print($"{Tag} ingresso ripetuto dal peer {id}, già accolto: ignorato");
             return;
         }
 
@@ -472,23 +492,42 @@ public partial class Session : Node
 
     private void ClosePort()
     {
-        var opener = Transport.PortOpener;
-        var port = Settings.Port;
+        var opener = _portOpener;
         var task = _portTask;
+        var cancel = _portCancel;
+        var port = Settings.Port;
+        _portOpener = null;
         _portTask = null;
-        if (task is null)
+        _portCancel = null;
+        if (opener is null || task is null || cancel is null)
         {
             return;
+        }
+
+        // Un'apertura in corso si annulla e si aspetta: la mappatura di questa partita si toglie qui,
+        // prima che la sessione si chiuda (anche all'uscita dal gioco) e prima che un'altra ne apra una.
+        cancel.Cancel();
+        if (!task.IsCompleted)
+        {
+            GD.Print($"{Tag} router: apertura della porta {port} in corso, si annulla");
+            task.Wait(PortCloseWaitMsec);
         }
 
         if (task.IsCompleted)
         {
             GD.Print($"{Tag} router: {opener.Close(port)}");
+            cancel.Dispose();
             return;
         }
 
-        // L'apertura è ancora in corso: la mappatura si toglie appena finisce.
-        task.ContinueWith(_ => opener.Close(port), TaskScheduler.Default);
+        // Un router che non risponde entro il tetto: la mappatura (se arriva) la toglie l'apritore stesso,
+        // perché l'apertura è annullata.
+        GD.PrintErr($"{Tag} router: l'apertura della porta {port} non si è fermata entro {PortCloseWaitMsec} ms");
+        task.ContinueWith(_ =>
+        {
+            opener.Close(port);
+            cancel.Dispose();
+        }, TaskScheduler.Default);
     }
 
     private void ClosePeer()

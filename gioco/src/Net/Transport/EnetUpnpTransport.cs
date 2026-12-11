@@ -4,11 +4,12 @@ namespace Sanzen.Net.Transport;
 
 /// <summary>
 /// Il trasporto della MVP (ARCHITETTURA §6.2, A-07): ENet su UDP, con la porta aperta sul router da
-/// <see cref="IPortOpener"/> (UPnP nel gioco, un apritore finto nelle prove).
+/// <see cref="IPortOpener"/>, uno nuovo per ogni partita ospitata (UPnP nel gioco, un apritore finto
+/// nelle prove).
 /// </summary>
-public sealed class EnetUpnpTransport(IPortOpener portOpener) : ITransportFactory
+public sealed class EnetUpnpTransport(System.Func<IPortOpener> createPortOpener) : ITransportFactory
 {
-    public IPortOpener PortOpener { get; } = portOpener;
+    public IPortOpener CreatePortOpener() => createPortOpener();
 
     public Error CreateHost(string bindAddress, int port, int maxClients, out MultiplayerPeer? peer)
     {

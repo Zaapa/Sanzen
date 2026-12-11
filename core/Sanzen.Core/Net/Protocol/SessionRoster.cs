@@ -16,6 +16,9 @@ public sealed class SessionRoster
     /// <summary>I client entrati, cioè accolti e col collegamento completo.</summary>
     public IReadOnlyList<SessionSeat> Joined => [.. _seats.Values.Where(seat => seat.Connected).OrderBy(seat => seat.PeerId)];
 
+    /// <summary>Se il peer ha già un posto (accolto, collegato o no).</summary>
+    public bool Holds(int peerId) => _seats.ContainsKey(peerId);
+
     /// <summary>Controlla la richiesta e, se è accolta, le riserva un posto.</summary>
     public JoinRejection? Admit(int peerId, JoinRequest? request, HostIdentity host)
     {
