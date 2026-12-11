@@ -1,0 +1,42 @@
+sanzen-voxt 1
+// Ipotesi minima sul formato v1 (la sintassi la fissa T-060; vedi docs/ARCHITETTURA.md 7.4):
+// - la prima riga è esattamente "sanzen-voxt 1"; le righe vuote e quelle che cominciano con "//" si ignorano;
+// - x = larghezza, verso destra guardando il modello di fronte; y = altezza, verso l'alto; z = profondità,
+//   verso il davanti: il modello guarda +z. In ogni strato le righe vanno da z = 0 (dietro) a z = max (davanti);
+// - pivot: un punto della griglia (spigoli dei voxel, numeri interi), fra 0 e dimensioni comprese;
+// - tavolozza: "simbolo #rrggbb nome", simbolo in [A-Za-z0-9], nome facoltativo; '.' è il vuoto;
+// - strati da 0 a y-1, in ordine, ognuno con z righe di x simboli. 1 voxel = 1/16 m.
+// Goblin e Goblin Veterano: gamba (parte rigida, montata due volte); pivot all'anca.
+nome goblin_gamba
+dimensioni 2 5 4
+pivot 1 5 1
+tavolozza
+g #5a8f3c pelle
+G #3f6b2a pelle in ombra
+w #e6dcc1 denti, artigli e osso
+S #57402a stracci in ombra
+strato 0
+GG
+GG
+GG
+ww
+strato 1
+GG
+GG
+GG
+..
+strato 2
+gg
+gg
+..
+..
+strato 3
+gg
+gg
+..
+..
+strato 4
+SS
+SS
+..
+..
