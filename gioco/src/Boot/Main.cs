@@ -41,7 +41,7 @@ public partial class Main : Node3D
     public override void _Ready()
     {
         var coreName = typeof(AssemblyMarker).Assembly.GetName();
-        GD.Print($"[Sanzen] scena di prova pronta ({coreName.Name} {coreName.Version})");
+        GD.Print($"[Sanzen] scena principale avviata ({coreName.Name} {coreName.Version})");
 
         var composed = GameComposition.Compose(ContentSource ?? new GodotContentSource(DataDirectory));
         if (!composed.IsSuccess)
@@ -59,6 +59,12 @@ public partial class Main : Node3D
     /// <summary>Lascia il menu e apre la scena di prova (segnaposto di «Nuova partita» e «Continua»).</summary>
     public void StartTestPlay()
     {
+        // Due pressioni nello stesso fotogramma (mouse e controller insieme) aprono una scena sola.
+        if (World.GetChildCount() > 0)
+        {
+            return;
+        }
+
         if (Menu is not null)
         {
             Menu.GetParent().RemoveChild(Menu);

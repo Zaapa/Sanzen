@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
 
 namespace Sanzen.UI;
@@ -109,6 +111,6 @@ public partial class MainMenu : CanvasLayer
         SettingsWarning.Visible = error is not null;
         SettingsWarning.Text = error is null
             ? string.Empty
-            : Tr(SettingsWarningKey).Replace("{reason}", Tr(ErrorKeyPrefix + error.Code), StringComparison.Ordinal);
+            : TextTemplate.Fill(Tr(SettingsWarningKey), new Dictionary<string, string> { ["reason"] = Tr(ErrorKeyPrefix + error.Code) });
     }
 }

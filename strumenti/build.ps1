@@ -1,6 +1,6 @@
 # strumenti/build: esportazione Windows x86_64 in build/windows/ (ARCHITETTURA 9.6).
 # 1. importazione headless; 2. esportazione col preset "Windows Desktop" di gioco/export_presets.cfg;
-# 3. avvio di controllo dell'eseguibile esportato, headless, che deve caricare la scena di prova e
+# 3. avvio di controllo dell'eseguibile esportato, headless, che deve aprire il menu principale e
 #    i dati di gioco di res://dati/ (T-061: i JSON entrano nel pacchetto con include_filter).
 # Log: build/log/build*.log e build/log/avvio*.log
 . "$PSScriptRoot/comune.ps1"
@@ -28,13 +28,13 @@ Write-Host "Esportazione riuscita: build/windows/Sanzen.exe"
 # Avvio di controllo: headless (nessuna finestra), qualche frame, poi chiusura.
 $logAvvio = Join-Path $script:Log 'avvio-godot.log'
 $codice = Invoke-Limitato $eseguibile @('--headless', '--quit-after', '30', '--log-file', $logAvvio) 120 'avvio.log' -UserIsolato
-$pronta = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch '[Sanzen] scena di prova pronta' -Quiet)
+$pronta = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch '[Sanzen] menu principale pronto' -Quiet)
 $dati = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch '[Sanzen] dati di gioco caricati' -Quiet)
 $errori = @(Get-ErroriGodot 'avvio.log')
 if ($codice -ne 0 -or -not $pronta -or -not $dati -or $errori.Count -gt 0) {
-    Write-Host "Avvio di controllo fallito (codice $codice, scena pronta: $pronta, dati caricati: $dati, $($errori.Count) righe d'errore): build/log/avvio*.log"
+    Write-Host "Avvio di controllo fallito (codice $codice, menu pronto: $pronta, dati caricati: $dati, $($errori.Count) righe d'errore): build/log/avvio*.log"
     if ($codice -eq 0) { $codice = 1 }
     exit $codice
 }
-Write-Host "Avvio di controllo riuscito: l'eseguibile esportato carica la scena di prova e i dati di gioco e termina (codice 0)."
+Write-Host "Avvio di controllo riuscito: l'eseguibile esportato apre il menu principale, carica i dati di gioco e termina (codice 0)."
 exit 0

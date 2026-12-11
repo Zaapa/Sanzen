@@ -20,7 +20,9 @@ namespace Sanzen.Tests;
 public static class MenuCheck
 {
     private const string MenuScene = "res://scenes/ui/main_menu.tscn";
-    private const string CampaignName = "Prova T-007";
+    // Il nome e la cartella rotta contengono marcatori dei testi: devono comparire così come sono.
+    private const string CampaignName = "{day} {name}";
+    private const string BrokenDirectory = "r{reason}";
     private const int CampaignDay = 7;
 
     private static readonly (string Key, string It, string En)[] Items =
@@ -141,11 +143,15 @@ public static class MenuCheck
         }
 
         // Col mouse: un clic su «Nuova partita» porta alla scena di prova del movimento.
-        await Click(host, menu.NewGameButton);
+        var newGame = menu.NewGameButton;
+        await Click(host, newGame);
+
+        // Una seconda pressione nello stesso fotogramma non apre una seconda scena di prova.
+        newGame.EmitSignal(BaseButton.SignalName.Pressed);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         if (main.Menu is not null || main.World.GetChildCount() != 1 || main.World.GetChild(0).GetNodeOrNull<PlayerController>("Player") is null)
         {
-            failures.Add("menu: un clic su «Nuova partita» non porta alla scena di prova col personaggio");
+            failures.Add($"menu: un clic su «Nuova partita» (più una seconda pressione) non porta a una sola scena di prova col personaggio (scene sotto World: {main.World.GetChildCount()})");
         }
         else if (main.GetViewport().GetCamera3D() is null)
         {
@@ -166,7 +172,7 @@ public static class MenuCheck
         Stop(host, probe);
         var created = store.Create(Guid.NewGuid(), CampaignName, "test", DateTimeOffset.Now).Value;
         store.Save(created with { Time = new CampaignTime(CampaignDay, 0, (CampaignDay - 1) * 1440L) }, DateTimeOffset.Now);
-        SaveLocation.OpenStorage().WriteAllText($"{CampaignStore.CampaignsDirectory}/rotta/{CampaignStore.CampaignFile}", "{ non è json");
+        SaveLocation.OpenStorage().WriteAllText($"{CampaignStore.CampaignsDirectory}/{BrokenDirectory}/{CampaignStore.CampaignFile}", "{ non è json");
 
         var main = await Start(host, mainScene);
         if (main.Menu is not { } menu)
@@ -202,7 +208,7 @@ public static class MenuCheck
                 failures.Add($"menu: la riga della partita è «{rows[0]}», attesa «{CampaignName} · giorno {CampaignDay}»");
             }
 
-            if (!rows[1].Contains("campaigns/rotta/campaign.json", StringComparison.Ordinal) || !rows[1].Contains("Salvataggio non leggibile", StringComparison.Ordinal))
+            if (!rows[1].Contains($"campaigns/{BrokenDirectory}/campaign.json (Salvataggio", StringComparison.Ordinal) || !rows[1].Contains("Salvataggio non leggibile", StringComparison.Ordinal))
             {
                 failures.Add($"menu: la riga del file rotto non dice quale file e perché: «{rows[1]}»");
             }

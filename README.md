@@ -87,8 +87,8 @@ Lo script:
 2. esporta col preset **Windows Desktop** (x86_64, `gioco/export_presets.cfg`) in
    **`build/windows/`**: `Sanzen.exe`, `Sanzen.pck` e la cartella `data_Sanzen_windows_x86_64/`
    con il runtime .NET (il gioco esportato non richiede .NET installato);
-3. avvia l'eseguibile esportato in modalità headless, per qualche frame, e controlla che carichi la
-   scena di prova e termini con codice 0.
+3. avvia l'eseguibile esportato in modalità headless, per qualche frame, e controlla che apra il
+   menu principale e termini con codice 0.
 
 Per giocare su un altro PC si copia **l'intera cartella** `build/windows/` e si avvia `Sanzen.exe`.
 Esce con codice 0 se tutto è riuscito; i dettagli sono in `build/log/build*.log` e `build/log/avvio*.log`.

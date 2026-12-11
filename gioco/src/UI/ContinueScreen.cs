@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
 
 namespace Sanzen.UI;
@@ -111,11 +112,16 @@ public partial class ContinueScreen : VBoxContainer, IMenuScreen
         }
     }
 
+    // Un passaggio solo (TextTemplate): il nome della partita e il percorso compaiono così come sono.
     private string RowText(ContinueEntry entry) => entry.CanLoad
-        ? Tr(EntryKey)
-            .Replace("{name}", entry.Name, StringComparison.Ordinal)
-            .Replace("{day}", entry.GameDay?.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-        : Tr(BrokenKey)
-            .Replace("{file}", entry.FilePath, StringComparison.Ordinal)
-            .Replace("{reason}", Tr(entry.ErrorTextKey ?? string.Empty), StringComparison.Ordinal);
+        ? TextTemplate.Fill(Tr(EntryKey), new Dictionary<string, string>
+        {
+            ["name"] = entry.Name ?? string.Empty,
+            ["day"] = entry.GameDay?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+        })
+        : TextTemplate.Fill(Tr(BrokenKey), new Dictionary<string, string>
+        {
+            ["file"] = entry.FilePath,
+            ["reason"] = Tr(entry.ErrorTextKey ?? string.Empty),
+        });
 }
