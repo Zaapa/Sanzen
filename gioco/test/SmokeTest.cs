@@ -36,6 +36,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await ChangedParameterReachesTheGame(scene));
         failures.AddRange(await MissingParameterIsNamedAtStartup(scene));
         failures.AddRange(ContentVisualsCheck.Run(DataDirectory));
+        failures.AddRange(await TextsAreTranslated(scene));
 
         foreach (var failure in failures)
         {
@@ -43,7 +44,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, i testi si traducono"
             : $"[test-game] {failures.Count} controlli falliti");
         GetTree().Quit(failures.Count == 0 ? 0 : 1);
     }
@@ -173,4 +174,68 @@ public partial class SmokeTest : Node
 
     private static JsonObject ReadParameters() =>
         JsonNode.Parse(FileAccess.GetFileAsString($"{DataDirectory}/{ContentLoader.ParametersFile}"))!.AsObject();
+
+    // T-003: la schermata degli errori dei dati mostra testi tradotti, non chiavi; cambiando lingua
+    // cambiano subito, e la scelta si salva (solo se lo user:// e' quello isolato dallo script).
+    private async Task<List<string>> TextsAreTranslated(PackedScene scene)
+    {
+        var failures = new List<string>();
+        var main = scene.Instantiate<Main>();
+        main.ContentSource = MemoryContentSource.WithEmptyFiles(DataDirectory, new Dictionary<string, string>
+        {
+            ["oggetti.json"] = """{ "entries": [ { "id": "sword", "sharpness": 3 } ] }""",
+        });
+        AddChild(main);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        var screen = main.GetChildren().OfType<ContentErrorsScreen>().FirstOrDefault();
+        if (screen is null)
+        {
+            failures.Add("testi: la schermata degli errori non compare");
+        }
+        else
+        {
+            foreach (var (language, title, reason) in new[]
+            {
+                ("it", "Errori nei dati di gioco", "Campo sconosciuto"),
+                ("en", "Errors in the game data", "Unknown field"),
+            })
+            {
+                Localization.SetLanguage(language, persist: false);
+                var shownTitle = screen.GetNode<Label>("Margin/Rows/Title").Text;
+                if (!shownTitle.Contains(title, StringComparison.Ordinal) || !screen.ListText.Contains(reason, StringComparison.Ordinal))
+                {
+                    failures.Add($"testi: in {language} la schermata mostra «{shownTitle}» / «{screen.ListText}»");
+                }
+
+                if (shownTitle.Contains("boot.content_errors", StringComparison.Ordinal) || screen.ListText.Contains("error.content.", StringComparison.Ordinal))
+                {
+                    failures.Add($"testi: in {language} la schermata mostra chiavi grezze");
+                }
+            }
+        }
+
+        RemoveChild(main);
+        main.Free();
+
+        if (Tr("chiave.che.non.esiste") != "chiave.che.non.esiste")
+        {
+            failures.Add("testi: un testo senza traduzione non mostra la sua chiave");
+        }
+
+        if (ProjectSettings.GlobalizePath("user://settings.json").Contains("prove-appdata", StringComparison.Ordinal))
+        {
+            Localization.SetLanguage("it");
+            if (!FileAccess.GetFileAsString("user://settings.json").Contains("\"it\"", StringComparison.Ordinal))
+            {
+                failures.Add("testi: la lingua scelta non si salva in user://settings.json");
+            }
+        }
+        else
+        {
+            GD.Print("[test-game] testi: user:// non isolato, salto la prova del salvataggio della lingua");
+        }
+
+        return failures;
+    }
 }

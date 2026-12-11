@@ -20,10 +20,23 @@ public partial class ContentErrorsScreen : CanvasLayer
     /// <summary>Il testo della lista, come si vede a schermo.</summary>
     public string ListText => GetNode<Label>("Margin/Rows/Scroll/List").Text;
 
+    private IReadOnlyList<CoreError> _errors = [];
+
+    public override void _EnterTree() => Localization.LanguageChanged += Refresh;
+
+    public override void _ExitTree() => Localization.LanguageChanged -= Refresh;
+
     public void ShowErrors(IReadOnlyList<CoreError> errors)
     {
+        _errors = errors;
+        Refresh();
+    }
+
+    // Anche cambiando lingua mentre la schermata è aperta, senza riavviare.
+    private void Refresh()
+    {
         GetNode<Label>("Margin/Rows/Title").Text = Tr(TitleKey);
-        GetNode<Label>("Margin/Rows/Scroll/List").Text = string.Join("\n", errors.Select(Line));
+        GetNode<Label>("Margin/Rows/Scroll/List").Text = string.Join("\n", _errors.Select(Line));
     }
 
     private string Line(CoreError error) => error is ContentError content
