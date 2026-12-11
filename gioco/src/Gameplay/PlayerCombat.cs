@@ -11,7 +11,7 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Il combattimento del personaggio di questo PC (T-018). Nodo sottile, figlio del corpo: legge le azioni
-/// della InputMap <c>attack</c> (clic sinistro, grilletto sinistro del controller) e <c>use_potion</c> (il
+/// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e <c>use_potion</c> (il
 /// tasto rapido), e chiede a Sanzen.Core l'attacco base della classe (con <see cref="AbilityCaster"/>, verso
 /// dove guarda il corpo) e la pozione (<see cref="Potions"/>). Bevuta una pozione la partita si salva, perché
 /// l'inventario è cambiato. Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un

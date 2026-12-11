@@ -99,19 +99,19 @@ public static class CombatCheck
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
 
         var full = enemy.Health.Current;
-        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 1f });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
         var afterButton = enemy.Health.Current;
         if (afterButton >= full)
         {
-            failures.Add($"combattimento: col grilletto sinistro l'attacco non toglie vita al nemico davanti ({full} → {afterButton})");
+            failures.Add($"combattimento: col grilletto destro l'attacco non toglie vita al nemico davanti ({full} → {afterButton})");
         }
 
         // Il grilletto tenuto premuto non ripete il colpo; rilasciato e ripremuto sì.
         SkipCooldowns(main.Simulation);
-        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 0.9f });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.9f });
         var held = enemy.Health.Current;
-        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 0f });
-        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 1f });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0f });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
         if (held != afterButton || enemy.Health.Current >= held)
         {
             failures.Add($"combattimento: grilletto tenuto {afterButton} → {held}, rilasciato e ripremuto → {enemy.Health.Current}: atteso nessun colpo e poi un colpo");
@@ -122,7 +122,17 @@ public static class CombatCheck
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.X, Pressed = true });
         if (enemy.Health.Current != afterButton)
         {
-            failures.Add("combattimento: il pulsante X attacca ancora (l'attacco è sul grilletto sinistro)");
+            failures.Add("combattimento: il pulsante X attacca ancora (l'attacco è sul grilletto destro)");
+        }
+
+        // Il grilletto sinistro non attacca.
+        afterButton = enemy.Health.Current;
+        SkipCooldowns(main.Simulation);
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 1f });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 0f });
+        if (enemy.Health.Current != afterButton)
+        {
+            failures.Add("combattimento: il grilletto sinistro attacca (l'attacco è sul grilletto destro)");
         }
 
         failures.AddRange(await TriggerAcrossTheInventory(host, main, enemy));
@@ -305,7 +315,7 @@ public static class CombatCheck
     {
         var failures = new List<string>();
         var simulation = main.Simulation!;
-        var trigger = (float value) => Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = value });
+        var trigger = (float value) => Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = value });
 
         SkipCooldowns(simulation);
         trigger(1f);
