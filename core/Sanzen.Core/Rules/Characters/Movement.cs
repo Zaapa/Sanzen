@@ -1,0 +1,40 @@
+using System.Numerics;
+
+namespace Sanzen.Core.Rules.Characters;
+
+/// <summary>
+/// Il movimento del personaggio (T-004): dall'intenzione del giocatore, in coordinate dello schermo,
+/// alla velocità nel mondo. Non conosce né i tasti né il controller: l'intenzione arriva già letta,
+/// così la stessa regola servirà all'ospite per controllare il movimento dei client (T-010).
+/// Il mondo è il piano orizzontale di Godot: <c>X</c> del vettore è la X del mondo, <c>Y</c> è la Z.
+/// </summary>
+public static class Movement
+{
+    /// <summary>
+    /// Porta una direzione dello schermo (X a destra, Y in basso) sul piano del mondo, ruotandola
+    /// con l'imbardata della camera: «su» va lontano dalla camera, «destra» alla destra della camera.
+    /// La lunghezza resta la stessa.
+    /// </summary>
+    public static Vector2 ScreenToWorld(Vector2 screen, float cameraYaw)
+    {
+        var (sin, cos) = MathF.SinCos(cameraYaw);
+        return new Vector2(
+            (screen.X * cos) + (screen.Y * sin),
+            (screen.Y * cos) - (screen.X * sin));
+    }
+
+    /// <summary>
+    /// La velocità nel mondo: ogni intenzione che non è nulla muove alla velocità del parametro,
+    /// nella sua direzione (le diagonali della tastiera non sono più veloci, la levetta inclinata
+    /// a metà non è più lenta). Senza intenzione il personaggio sta fermo.
+    /// </summary>
+    public static Vector2 Velocity(Vector2 input, float cameraYaw, float moveSpeed)
+    {
+        if (input == Vector2.Zero)
+        {
+            return Vector2.Zero;
+        }
+
+        return Vector2.Normalize(ScreenToWorld(input, cameraYaw)) * moveSpeed;
+    }
+}
