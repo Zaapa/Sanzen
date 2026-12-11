@@ -21,7 +21,10 @@ namespace Sanzen.Net;
 /// Ogni partita ospitata ha il suo apritore e la sua mappatura; chiudendo la partita (anche uscendo dal
 /// gioco, anche mentre la porta si sta aprendo) l'apertura si annulla e la mappatura si toglie prima che
 /// la sessione si chiuda, così non resta aperta sul router e non tocca quella di una partita dopo.
-/// Nessuna regola di gioco qui; le RPC della partita le portano le card dopo (T-010).
+/// Nessuna regola di gioco qui. Per la sincronizzazione (T-010) la sessione sa chi ha il mondo caricato:
+/// il client lo dice all'ospite con <see cref="EnterWorld"/> quando la sua scena di gioco è pronta, e
+/// l'ospite replica le entità solo a chi c'è (<see cref="IsInWorld"/>), così niente arriva a un client che
+/// non ha ancora dove metterlo. La partita vera e propria la sincronizza <see cref="MatchSync"/>.
 /// </summary>
 public partial class Session : Node
 {
@@ -43,6 +46,7 @@ public partial class Session : Node
     private IPortOpener? _portOpener;
     private CancellationTokenSource? _portCancel;
     private IReadOnlyList<IPEndPoint> _candidates = [];
+    private readonly HashSet<int> _inWorld = [];
     private int _attempt;
     private int _generation;
     private bool _replied;
@@ -103,7 +107,41 @@ public partial class Session : Node
     /// <summary>L'ospite ha chiuso la partita mentre questo PC era dentro.</summary>
     public event Action? HostLeft;
 
+    /// <summary>Sull'ospite: il client ha la scena di gioco pronta e da ora riceve le entità.</summary>
+    public event Action<int>? PeerEnteredWorld;
+
     private SceneMultiplayer Api => (SceneMultiplayer)Multiplayer;
+
+    /// <summary>
+    /// Sull'ospite: se il peer ha la scena di gioco pronta. L'ospite stesso (peer 1) c'è sempre mentre
+    /// ospita; un client da quando lo dice con <see cref="EnterWorld"/> finché non esce.
+    /// </summary>
+    public bool IsInWorld(int peerId) => State == SessionState.Hosting && (peerId == 1 || _inWorld.Contains(peerId));
+
+    /// <summary>Sull'ospite: i client con la scena di gioco pronta, in ordine di peer.</summary>
+    public IReadOnlyList<int> PeersInWorld => [.. _inWorld.Order()];
+
+    /// <summary>Sul client: la scena di gioco è pronta, l'ospite può mandare le entità.</summary>
+    public void EnterWorld()
+    {
+        if (State == SessionState.Joined)
+        {
+            RpcId(1, MethodName.ReportInWorld);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReportInWorld()
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (State != SessionState.Hosting || _roster is null || !_roster.Holds(peer) || !_inWorld.Add(peer))
+        {
+            return;
+        }
+
+        GD.Print($"{Tag} il peer {peer} ha la scena di gioco pronta");
+        PeerEnteredWorld?.Invoke(peer);
+    }
 
     public override void _ExitTree() => Leave();
 
@@ -244,6 +282,7 @@ public partial class Session : Node
 
     private void ReleaseSeat(long id, string why)
     {
+        _inWorld.Remove((int)id);
         if (_roster is not null && _roster.Release((int)id))
         {
             GD.Print($"{Tag} giocatore {why}: peer {id}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
@@ -447,6 +486,7 @@ public partial class Session : Node
         }
 
         _roster = null;
+        _inWorld.Clear();
         CampaignId = null;
         Invite = null;
         PortResult = null;

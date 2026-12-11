@@ -1,0 +1,411 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Gameplay;
+
+namespace Sanzen.Net;
+
+/// <summary>
+/// La sincronizzazione della partita (T-010, ARCHITETTURA §6.1, §6.3): sta nella scena di gioco, uguale su
+/// ospite e client, con due <see cref="MultiplayerSpawner"/> dell'ospite, uno per i personaggi e uno per le
+/// entità (nemici, oggetti a terra: i tipi li registra chi compone il gioco in <see cref="Kinds"/>).
+/// <para>Personaggi (A-04): ognuno muove il proprio, che resta il nodo locale della scena; il client manda
+/// all'ospite posizione e direzione a 30 Hz, l'ospite le controlla con <see cref="MoveAuthority"/>
+/// (Sanzen.Core) e, se non sono plausibili, riporta il client all'ultima posizione buona. Per ogni
+/// giocatore l'ospite fa nascere una pedina (segnaposto finché il personaggio vero non arriva con T-011),
+/// visibile a tutti tranne a lui, che si muove interpolata (<see cref="ReplicatedBody"/>); chi esce sparisce
+/// per tutti.</para>
+/// <para>Entità: le crea, le muove e le toglie solo l'ospite (<see cref="SpawnEntity"/>,
+/// <see cref="RemoveEntity"/>); la raccolta la chiede chiunque (<see cref="RequestPickup"/>) e la decide
+/// l'ospite con <see cref="EntityLedger"/>: la prima richiesta prende l'oggetto, che sparisce per tutti, le
+/// altre ricevono un rifiuto silenzioso.</para>
+/// <para>Un client riceve qualcosa solo da quando ha detto all'ospite di avere la scena pronta
+/// (<see cref="Session.EnterWorld"/>). Senza sessione (si gioca da soli dal menu) il nodo non fa niente.
+/// Le RPC della partita stanno qui e in <see cref="Session"/>, e in nessun altro posto.</para>
+/// </summary>
+public partial class MatchSync : Node
+{
+    private const string Tag = "[Sanzen] partita:";
+    private const string AvatarScene = "res://scenes/gameplay/player_avatar.tscn";
+    private const int HostPeer = 1;
+
+    private readonly Dictionary<int, Node3D> _avatars = [];
+    private readonly Dictionary<int, Node3D> _entities = [];
+    private readonly Dictionary<int, MoveAuthority> _moves = [];
+    private readonly EntityLedger _ledger = new();
+    private Node3D _playerRoot = null!;
+    private Node3D _entityRoot = null!;
+    private MultiplayerSpawner _playerSpawner = null!;
+    private MultiplayerSpawner _entitySpawner = null!;
+    private PackedScene? _avatarScene;
+    private PlayerController? _localPlayer;
+    private Vector3 _spawnPoint;
+    private float _moveSpeed;
+    private int _epoch;
+    private long _nextOwnState;
+    private bool _hostInWorld;
+    private bool _listening;
+
+    /// <summary>La sessione di questo PC; la mette <c>Main</c> aprendo la scena. Senza, il nodo non fa niente.</summary>
+    public Session? Session { get; set; }
+
+    /// <summary>I tipi di entità; li mette <c>Main</c> aprendo la scena.</summary>
+    public ReplicatedKinds Kinds { get; set; } = new();
+
+    /// <summary>Il personaggio del giocatore locale.</summary>
+    [Export]
+    public NodePath LocalPlayerPath { get; set; } = new();
+
+    /// <summary>Questo PC ospita la partita.</summary>
+    public bool IsHost => Session?.State == SessionState.Hosting;
+
+    /// <summary>Questo PC è un client entrato nella partita.</summary>
+    public bool IsClient => Session?.State == SessionState.Joined;
+
+    /// <summary>Sul client: l'ospite ha la scena pronta e ha cominciato a mandare (dalla sua pedina).</summary>
+    public bool HostInWorld => _hostInWorld;
+
+    /// <summary>Le pedine dei giocatori presenti qui, per peer (sul client manca la propria).</summary>
+    public IReadOnlyDictionary<int, Node3D> Avatars => _avatars;
+
+    /// <summary>Le entità presenti qui, per numero.</summary>
+    public IReadOnlyDictionary<int, Node3D> Entities => _entities;
+
+    /// <summary>Un oggetto è stato raccolto (su tutti): il numero, il tipo e il peer che l'ha preso.</summary>
+    public event Action<int, string, int>? ItemPickedUp;
+
+    /// <summary>Sull'ospite: una richiesta di raccolta non è passata (per esempio l'oggetto l'aveva già preso un altro).</summary>
+    public event Action<int, int, ClaimResult>? PickupRejected;
+
+    /// <summary>Sull'ospite: uno stato del personaggio di un client non era plausibile, e il client torna indietro.</summary>
+    public event Action<int>? MoveRejected;
+
+    /// <summary>Sul client: l'ospite ha riportato il personaggio all'ultima posizione buona.</summary>
+    public event Action? OwnStateCorrected;
+
+    /// <summary>Il componente di rete di un'entità o di una pedina.</summary>
+    public static ReplicatedBody BodyOf(Node3D root) => root.GetNode<ReplicatedBody>(ReplicatedBody.NodeName);
+
+    public override void _Ready()
+    {
+        _playerRoot = new Node3D { Name = "Players" };
+        _entityRoot = new Node3D { Name = "Entities" };
+        AddChild(_playerRoot);
+        AddChild(_entityRoot);
+        _playerSpawner = new MultiplayerSpawner
+        {
+            Name = "PlayerSpawner",
+            SpawnPath = new NodePath("../Players"),
+            SpawnFunction = Callable.From<Godot.Collections.Array, Node>(SpawnAvatar),
+        };
+        _entitySpawner = new MultiplayerSpawner
+        {
+            Name = "EntitySpawner",
+            SpawnPath = new NodePath("../Entities"),
+            SpawnFunction = Callable.From<Godot.Collections.Array, Node>(SpawnEntityNode),
+        };
+        AddChild(_playerSpawner);
+        AddChild(_entitySpawner);
+
+        _localPlayer = GetNodeOrNull<PlayerController>(LocalPlayerPath);
+        _spawnPoint = _localPlayer?.GlobalPosition ?? Vector3.Zero;
+        _moveSpeed = MoveSpeed();
+        if (Session is null || (!IsHost && !IsClient))
+        {
+            return;
+        }
+
+        _avatarScene = GD.Load<PackedScene>(AvatarScene);
+        if (IsHost)
+        {
+            Multiplayer.PeerConnected += OnPeerConnected;
+            Multiplayer.PeerDisconnected += OnPeerDisconnected;
+            _listening = true;
+            AddAvatar(HostPeer);
+            foreach (var seat in Session.JoinedPlayers)
+            {
+                AddAvatar(seat.PeerId);
+            }
+
+            GD.Print($"{Tag} l'ospite è nella scena di gioco, giocatori {Session.PlayerCount}");
+        }
+        else
+        {
+            _playerRoot.ChildEnteredTree += _ => _hostInWorld = true;
+            Session.EnterWorld();
+            GD.Print($"{Tag} scena di gioco pronta, detto all'ospite");
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (_listening)
+        {
+            _listening = false;
+            Multiplayer.PeerConnected -= OnPeerConnected;
+            Multiplayer.PeerDisconnected -= OnPeerDisconnected;
+        }
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!IsClient || !_hostInWorld || _localPlayer is null)
+        {
+            return;
+        }
+
+        var now = ReplicatedBody.Now;
+        if (now < _nextOwnState)
+        {
+            return;
+        }
+
+        _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
+        var position = _localPlayer.GlobalPosition;
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y);
+    }
+
+    // ---------------------------------------------------------------- entità (ospite)
+
+    /// <summary>Sull'ospite: fa nascere per tutti un'entità del tipo <paramref name="kind"/>; restituisce il suo numero, o 0 se non ospita.</summary>
+    public int SpawnEntity(string kind, Vector3 position, float yaw, bool collectible)
+    {
+        if (!IsHost)
+        {
+            return 0;
+        }
+
+        if (!Kinds.Contains(kind))
+        {
+            throw new ArgumentException($"tipo di entità non registrato: {kind}", nameof(kind));
+        }
+
+        var id = _ledger.Add(kind, collectible);
+        var root = (Node3D)_entitySpawner.Spawn(new Godot.Collections.Array { id, kind, position.X, position.Y, position.Z, yaw });
+        BodyOf(root).PublishCurrent();
+        return id;
+    }
+
+    /// <summary>Sull'ospite: toglie l'entità per tutti (un nemico ucciso, un oggetto che sparisce).</summary>
+    public bool RemoveEntity(int id)
+    {
+        if (!IsHost || !_ledger.Remove(id))
+        {
+            return false;
+        }
+
+        Despawn(id);
+        return true;
+    }
+
+    /// <summary>Il giocatore locale chiede di raccogliere l'oggetto <paramref name="id"/>; decide l'ospite.</summary>
+    public void RequestPickup(int id)
+    {
+        if (IsHost)
+        {
+            ResolvePickup(id, HostPeer);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.ClaimPickup, id);
+        }
+    }
+
+    private void ResolvePickup(int id, int peer)
+    {
+        var kind = _ledger.KindOf(id) ?? string.Empty;
+        var result = _ledger.TryClaim(id, peer);
+        if (result != ClaimResult.Claimed)
+        {
+            GD.Print($"{Tag} raccolta di {id} dal peer {peer} rifiutata ({result})");
+            PickupRejected?.Invoke(id, peer, result);
+            return;
+        }
+
+        Despawn(id);
+        GD.Print($"{Tag} oggetto {id} ({kind}) raccolto dal peer {peer}");
+        foreach (var other in Session!.PeersInWorld)
+        {
+            RpcId(other, MethodName.AnnouncePickup, id, kind, peer);
+        }
+
+        ItemPickedUp?.Invoke(id, kind, peer);
+    }
+
+    private void Despawn(int id)
+    {
+        if (_entities.Remove(id, out var node))
+        {
+            // Lo spawner dell'ospite lo toglie a tutti quando esce dall'albero.
+            node.QueueFree();
+        }
+    }
+
+    private Node SpawnEntityNode(Godot.Collections.Array data)
+    {
+        var id = data[0].AsInt32();
+        var kind = data[1].AsString();
+        var root = Kinds.Create(kind);
+        if (root is null)
+        {
+            GD.PushError($"{Tag} tipo di entità non registrato su questo PC: {kind}");
+            root = new Node3D();
+        }
+
+        root.Name = $"E{id}";
+        root.Position = new Vector3(data[2].AsSingle(), data[3].AsSingle(), data[4].AsSingle());
+        root.Rotation = new Vector3(0f, data[5].AsSingle(), 0f);
+        root.SetMeta("net_kind", kind);
+        ReplicatedBody.Attach(root, IsInWorld, IsHost ? BodyMode.Source : BodyMode.Remote);
+        _entities[id] = root;
+        root.TreeExiting += () =>
+        {
+            if (_entities.TryGetValue(id, out var current) && current == root)
+            {
+                _entities.Remove(id);
+            }
+        };
+        return root;
+    }
+
+    // ---------------------------------------------------------------- personaggi
+
+    private void OnPeerConnected(long id)
+    {
+        if (IsHost)
+        {
+            AddAvatar((int)id);
+        }
+    }
+
+    private void OnPeerDisconnected(long id)
+    {
+        if (!IsHost)
+        {
+            return;
+        }
+
+        _moves.Remove((int)id);
+        if (_avatars.Remove((int)id, out var avatar))
+        {
+            avatar.QueueFree();
+            GD.Print($"{Tag} la pedina del peer {id} è tolta per tutti");
+        }
+    }
+
+    private void AddAvatar(int peer)
+    {
+        if (_avatars.ContainsKey(peer))
+        {
+            return;
+        }
+
+        if (peer != HostPeer)
+        {
+            _moves[peer] = new MoveAuthority(new BodyState(0, _spawnPoint.X, _spawnPoint.Y, _spawnPoint.Z, 0f), _moveSpeed);
+        }
+
+        var root = (Node3D)_playerSpawner.Spawn(new Godot.Collections.Array { peer, _spawnPoint.X, _spawnPoint.Y, _spawnPoint.Z, 0f });
+        BodyOf(root).PublishCurrent();
+    }
+
+    private Node SpawnAvatar(Godot.Collections.Array data)
+    {
+        var peer = data[0].AsInt32();
+        var root = _avatarScene?.Instantiate<Node3D>() ?? new Node3D();
+        root.Name = $"Player{peer}";
+        root.Position = new Vector3(data[1].AsSingle(), data[2].AsSingle(), data[3].AsSingle());
+        root.Rotation = new Vector3(0f, data[4].AsSingle(), 0f);
+        var mode = !IsHost ? BodyMode.Remote : peer == HostPeer ? BodyMode.Source : BodyMode.Fed;
+        var body = ReplicatedBody.Attach(root, other => other != peer && IsInWorld(other), mode);
+        if (IsHost && peer == HostPeer)
+        {
+            // La pedina dell'ospite per gli altri: qui la copia del personaggio locale, che non si vede.
+            body.FollowTarget = _localPlayer;
+            root.Visible = false;
+        }
+
+        _avatars[peer] = root;
+        root.TreeExiting += () =>
+        {
+            if (_avatars.TryGetValue(peer, out var current) && current == root)
+            {
+                _avatars.Remove(peer);
+            }
+        };
+        return root;
+    }
+
+    private bool IsInWorld(int peer) => Session?.IsInWorld(peer) ?? false;
+
+    private float MoveSpeed()
+    {
+        if (_localPlayer?.Parameters is { } parameters)
+        {
+            return parameters.MoveSpeed;
+        }
+
+        var loaded = ProvisionalParameters.LoadMovement();
+        return loaded.IsSuccess ? loaded.Value.MoveSpeed : 0f;
+    }
+
+    // ---------------------------------------------------------------- RPC
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar))
+        {
+            return;
+        }
+
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw)))
+        {
+            case MoveVerdict.Accepted:
+                BodyOf(avatar).Feed(x, y, z, yaw);
+                break;
+            case MoveVerdict.Rejected:
+                var good = authority.LastGood;
+                GD.Print($"{Tag} movimento non plausibile del peer {peer}: torna a ({good.X:0.00}, {good.Y:0.00}, {good.Z:0.00})");
+                MoveRejected?.Invoke(peer);
+                RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, good.X, good.Y, good.Z);
+                break;
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void CorrectOwnState(int epoch, float x, float y, float z)
+    {
+        if (!IsClient || _localPlayer is null)
+        {
+            return;
+        }
+
+        _epoch = epoch;
+        _localPlayer.GlobalPosition = new Vector3(x, y, z);
+        _localPlayer.Velocity = Vector3.Zero;
+        GD.Print($"{Tag} l'ospite ha riportato il personaggio a ({x:0.00}, {y:0.00}, {z:0.00})");
+        OwnStateCorrected?.Invoke();
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ClaimPickup(int id)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            ResolvePickup(id, peer);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AnnouncePickup(int id, string kind, int peer)
+    {
+        if (IsClient)
+        {
+            ItemPickedUp?.Invoke(id, kind, peer);
+        }
+    }
+}
