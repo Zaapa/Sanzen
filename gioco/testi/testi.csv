@@ -80,3 +80,5 @@ controls.gamepad.button_11,Croce direzionale su,D-pad up
 controls.gamepad.button_12,Croce direzionale giù,D-pad down
 controls.gamepad.button_13,Croce direzionale sinistra,D-pad left
 controls.gamepad.button_14,Croce direzionale destra,D-pad right
+controls.action.ui_accept,Conferma,Confirm
+controls.action.ui_cancel,Indietro,Back

@@ -99,7 +99,7 @@ public static class OptionsCheck
     private static IEnumerable<string> ControlsMatchTheInputMap(OptionsScreen options, string language)
     {
         var gameActions = InputMap.GetActions().Select(action => action.ToString())
-            .Where(action => !action.StartsWith(ControlScheme.EngineActionPrefix, StringComparison.Ordinal)).ToList();
+            .Where(ControlScheme.IsShown).ToList();
         var shown = options.ShownControls;
         if (!shown.Select(row => row.Action).SequenceEqual(gameActions))
         {
@@ -113,6 +113,16 @@ public static class OptionsCheck
                 || row.Gamepad.Contains("controls.", StringComparison.Ordinal))
             {
                 yield return $"opzioni: in {language} la riga di {row.Action} mostra chiavi grezze: {row.Name} | {row.KeyboardMouse} | {row.Gamepad}";
+            }
+        }
+
+        // Conferma e Indietro, coi pulsanti A e B del controller (T-007, collaudo col controller vero).
+        foreach (var (action, button) in new[] { ("ui_accept", "A / "), ("ui_cancel", "B / ") })
+        {
+            var row = shown.FirstOrDefault(row => row.Action == action);
+            if (row.Action is null || !row.Gamepad.Contains(button, StringComparison.Ordinal) || row.KeyboardMouse.Length < 3)
+            {
+                yield return $"opzioni: in {language} manca la riga di {action} con tastiera e pulsante {button.Trim(' ', '/')} del controller: «{row.Name} | {row.KeyboardMouse} | {row.Gamepad}»";
             }
         }
 

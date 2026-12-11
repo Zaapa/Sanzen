@@ -26,15 +26,21 @@ public class ControlSchemeTests
     }
 
     [Fact]
-    public void TheEngineMenuActions_AreNotPartOfTheScheme()
+    public void TheEngineMenuActions_AreNotPartOfTheScheme_ExceptConfirmAndBack()
     {
         var rows = ControlScheme.Build(
         [
-            new ActionBindings("ui_accept", [InputBinding.Key("Enter")]),
+            new ActionBindings("ui_up", [InputBinding.Key("Up")]),
+            new ActionBindings("ui_accept", [InputBinding.Key("Enter"), InputBinding.GamepadButton(0)]),
+            new ActionBindings("ui_text_newline", [InputBinding.Key("Enter")]),
+            new ActionBindings("ui_cancel", [InputBinding.Key("Escape"), InputBinding.GamepadButton(1)]),
             new ActionBindings("move_up", [InputBinding.Key("W")]),
         ]);
 
-        Assert.Equal("move_up", Assert.Single(rows).Action);
+        Assert.Equal(["ui_accept", "ui_cancel", "move_up"], rows.Select(row => row.Action));
+        Assert.Equal("controls.action.ui_accept", rows[0].ActionTextKey);
+        Assert.Equal([BindingLabel.Text("controls.gamepad.button_0")], rows[0].Gamepad);
+        Assert.Equal([BindingLabel.Literal("Escape")], rows[1].KeyboardMouse);
     }
 
     [Fact]

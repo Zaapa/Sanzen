@@ -52,6 +52,7 @@ public static class MenuCheck
             failures.AddRange(await WithoutCampaigns(host, mainScene));
             failures.AddRange(await WithACampaignAndABrokenFile(host, mainScene));
             failures.AddRange(await QuitIsRequested(host));
+            failures.AddRange(await TheRealControllerConfirmsAndGoesBack(host, mainScene));
         }
         finally
         {
@@ -236,6 +237,66 @@ public static class MenuCheck
 
         Stop(host, main);
         return failures;
+    }
+
+    // Col controller vero (eventi del pulsante, non azioni): A conferma, B torna indietro, e la croce e la
+    // levetta muovono il focus. Le azioni ui_accept e ui_cancel predefinite del motore non hanno pulsanti.
+    private static async Task<List<string>> TheRealControllerConfirmsAndGoesBack(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        foreach (var action in new[] { "ui_up", "ui_down", "ui_left", "ui_right" })
+        {
+            var events = InputMap.ActionGetEvents(action);
+            if (!events.Any(e => e is InputEventJoypadButton) || !events.Any(e => e is InputEventJoypadMotion))
+            {
+                failures.Add($"menu: l'azione {action} non ha sia la croce sia la levetta del controller");
+            }
+        }
+
+        var main = await Start(host, mainScene);
+        if (main.Menu is not { } menu)
+        {
+            failures.Add("menu: col controller la scena principale non mostra il menu");
+            Stop(host, main);
+            return failures;
+        }
+
+        menu.OptionsButton.GrabFocus();
+        await JoypadButton(host, JoyButton.A);
+        if (!menu.OptionsScreen.Visible)
+        {
+            failures.Add("menu: il pulsante A del controller su «Opzioni» non le apre");
+        }
+
+        if (!menu.OptionsScreen.Visible)
+        {
+            // B si prova anche se A non funziona.
+            menu.OptionsButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        await JoypadButton(host, JoyButton.B);
+        if (menu.OptionsScreen.Visible || !menu.Home.Visible || Focus(menu) != menu.OptionsButton)
+        {
+            failures.Add("menu: il pulsante B del controller nelle Opzioni non torna al menu");
+        }
+
+        menu.NewGameButton.GrabFocus();
+        await JoypadButton(host, JoyButton.A);
+        if (main.Menu is not null || main.World.GetChildCount() != 1)
+        {
+            failures.Add("menu: il pulsante A del controller su «Nuova partita» non apre la scena di prova");
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task JoypadButton(Node host, JoyButton button)
+    {
+        Input.ParseInputEvent(new InputEventJoypadButton { Device = 0, ButtonIndex = button, Pressed = true });
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        Input.ParseInputEvent(new InputEventJoypadButton { Device = 0, ButtonIndex = button, Pressed = false });
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     private static async Task<List<string>> QuitIsRequested(Node host)
