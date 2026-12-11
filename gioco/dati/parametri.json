@@ -1,0 +1,11 @@
+{
+  "time": {
+    "dayLengthRealMinutes": 20
+  },
+  "dungeon": {
+    "resetGameMinutes": 720
+  },
+  "player": {
+    "maxHealth": 100
+  }
+}

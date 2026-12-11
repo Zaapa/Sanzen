@@ -2,21 +2,24 @@ using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Parameters;
 
 namespace Sanzen.Core.Data.Registries;
 
 /// <summary>
 /// I contenuti del gioco letti all'avvio (ARCHITETTURA §11.2): un <see cref="Registry{TId, TDef}"/> per
-/// tipo, l'impronta dei dati (<see cref="ContentHash"/>, §11.5) e i nomi di aspetto citati dalle
+/// tipo, i parametri globali (<see cref="GameParameters"/>, T-002), l'impronta dei dati (<see cref="ContentHash"/>, §11.5) e i nomi di aspetto citati dalle
 /// definizioni. Si passa esplicitamente a chi lo usa; non cambia dopo l'avvio.
 /// </summary>
 public sealed class ContentDb
 {
     private readonly Dictionary<Type, IRegistry> _byDefinition;
     private readonly Dictionary<Type, IRegistry> _byId;
+    private readonly GameParameters? _parameters;
 
-    internal ContentDb(IEnumerable<IRegistry> registries, string contentHash, IReadOnlyList<VisualReference> visualReferences)
+    internal ContentDb(IEnumerable<IRegistry> registries, GameParameters? parameters, string contentHash, IReadOnlyList<VisualReference> visualReferences)
     {
+        _parameters = parameters;
         var list = registries.ToList();
         _byDefinition = list.ToDictionary(registry => registry.DefinitionType);
         _byId = list.ToDictionary(registry => registry.IdType);
@@ -25,13 +28,17 @@ public sealed class ContentDb
     }
 
     /// <summary>Nessun registro: per le simulazioni di prova che non leggono contenuti.</summary>
-    public static ContentDb Empty { get; } = new([], string.Empty, []);
+    public static ContentDb Empty { get; } = new([], null, string.Empty, []);
 
     /// <summary>SHA-256, in esadecimale minuscolo, di <c>parametri.json</c> e dei file di definizioni.</summary>
     public string ContentHash { get; }
 
     /// <summary>Ogni <c>visual</c> e <c>vfx</c> citato nelle definizioni: lo controlla un test col motore.</summary>
     public IReadOnlyList<VisualReference> VisualReferences { get; }
+
+    /// <summary>I numeri globali di <c>parametri.json</c> (T-002); <see cref="Empty"/> non li ha, e chiederli lì è un difetto.</summary>
+    public GameParameters Parameters => _parameters
+        ?? throw new InvalidOperationException("Questi contenuti non hanno i parametri globali (parametri.json).");
 
     public Registry<ItemId, ItemDef> Items => Registry<ItemId, ItemDef>();
 

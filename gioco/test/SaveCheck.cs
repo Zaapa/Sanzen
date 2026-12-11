@@ -16,7 +16,8 @@ namespace Sanzen.Tests;
 /// </summary>
 public static class SaveCheck
 {
-    public static List<string> Run()
+    /// <param name="dataDirectory">La cartella dei dati del gioco, da cui si prende <c>parametri.json</c>.</param>
+    public static List<string> Run(string dataDirectory)
     {
         var failures = new List<string>();
         var root = SaveLocation.FromCommandLine();
@@ -30,7 +31,7 @@ public static class SaveCheck
         var folder = Path.Combine(root, Guid.NewGuid().ToString("N"));
         try
         {
-            RoundTrip(new DiskSaveStorage(folder), failures);
+            RoundTrip(new DiskSaveStorage(folder), dataDirectory, failures);
         }
         finally
         {
@@ -43,9 +44,9 @@ public static class SaveCheck
         return failures;
     }
 
-    private static void RoundTrip(DiskSaveStorage storage, List<string> failures)
+    private static void RoundTrip(DiskSaveStorage storage, string dataDirectory, List<string> failures)
     {
-        var content = ContentLoader.Load(MemoryContentSource.WithEmptyFiles(new Dictionary<string, string>
+        var content = ContentLoader.Load(MemoryContentSource.WithEmptyFiles(dataDirectory, new Dictionary<string, string>
         {
             ["oggetti.json"] = """{ "entries": [ { "id": "iron_sword" } ] }""",
             ["razze.json"] = """{ "entries": [ { "id": "human" } ] }""",
