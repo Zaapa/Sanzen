@@ -11,4 +11,7 @@ public static class CombatErrorCodes
 
     /// <summary>Nell'inventario non c'è una pozione da bere.</summary>
     public const string NoPotion = "no_potion";
+
+    /// <summary>La vita è già piena: la pozione non si beve.</summary>
+    public const string HealthFull = "health_full";
 }

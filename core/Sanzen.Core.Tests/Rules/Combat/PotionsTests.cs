@@ -64,5 +64,21 @@ public class PotionsTests
 
         Assert.Equal(CombatErrorCodes.CasterDead, Assert.Single(drunk.Errors).Code);
         Assert.Equal(2, _potions.Count(_inventory));
+        Assert.False(_potions.CanDrink(_player, _inventory));
+    }
+
+    [Fact]
+    public void Drink_AtFullHealthDoesNothingAndConsumesNothing()
+    {
+        _rules.Add(_inventory, Potion, 2);
+        Assert.True(_potions.CanDrink(_player, _inventory));
+        _player.Health.Restore(1000);
+
+        var drunk = _potions.Drink(_player, _inventory);
+
+        Assert.Equal(CombatErrorCodes.HealthFull, Assert.Single(drunk.Errors).Code);
+        Assert.Equal(_player.Health.Max, _player.Health.Current);
+        Assert.Equal(2, _potions.Count(_inventory));
+        Assert.False(_potions.CanDrink(_player, _inventory));
     }
 }

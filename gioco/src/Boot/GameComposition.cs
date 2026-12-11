@@ -13,7 +13,7 @@ namespace Sanzen.Boot;
 public static class GameComposition
 {
     /// <param name="source">I dati del gioco.</param>
-    /// <param name="gameEvents">Dove arrivano i fatti che la UI mostra (T-014: la salita di livello; T-018: i colpi subiti); senza, non arrivano a nessuno.</param>
+    /// <param name="gameEvents">Dove arrivano i fatti che la UI mostra (T-014: la salita di livello; T-018: i colpi subiti e i nemici uccisi); senza, non arrivano a nessuno.</param>
     public static Result<Simulation> Compose(IContentSource source, GameEvents? gameEvents = null)
     {
         var content = ContentLoader.Load(source);
@@ -27,6 +27,9 @@ public static class GameComposition
         {
             builder.Subscribe<CharacterLeveledUp>(gameEvents.Raise);
             builder.Subscribe<CombatantDamaged>(gameEvents.Raise);
+
+            // Dopo l'esperienza (sottoscritta in CreateStandard): chi salva trova già i valori nuovi.
+            builder.Subscribe<EnemyKilled>(gameEvents.Raise);
         }
 
         return Result<Simulation>.Success(builder.Build());

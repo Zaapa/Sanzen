@@ -99,11 +99,30 @@ public static class CombatCheck
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
 
         var full = enemy.Health.Current;
-        Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.X, Pressed = true });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 1f });
         var afterButton = enemy.Health.Current;
         if (afterButton >= full)
         {
-            failures.Add($"combattimento: col pulsante del controller l'attacco non toglie vita al nemico davanti ({full} → {afterButton})");
+            failures.Add($"combattimento: col grilletto sinistro l'attacco non toglie vita al nemico davanti ({full} → {afterButton})");
+        }
+
+        // Il grilletto tenuto premuto non ripete il colpo; rilasciato e ripremuto sì.
+        SkipCooldowns(main.Simulation);
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 0.9f });
+        var held = enemy.Health.Current;
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 0f });
+        Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 1f });
+        if (held != afterButton || enemy.Health.Current >= held)
+        {
+            failures.Add($"combattimento: grilletto tenuto {afterButton} → {held}, rilasciato e ripremuto → {enemy.Health.Current}: atteso nessun colpo e poi un colpo");
+        }
+
+        afterButton = enemy.Health.Current;
+        SkipCooldowns(main.Simulation);
+        Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.X, Pressed = true });
+        if (enemy.Health.Current != afterButton)
+        {
+            failures.Add("combattimento: il pulsante X attacca ancora (l'attacco è sul grilletto sinistro)");
         }
 
         if (!dummy.HitFlash.IsFlashing)
@@ -171,6 +190,14 @@ public static class CombatCheck
             failures.Add($"combattimento: il nemico di prova morto {enemy.Health.IsDead} dà {gained} di esperienza, non {content.Parameters.Progression.ExperiencePerKill}");
         }
 
+        // L'esperienza dell'uccisione è già nel salvataggio, senza aspettare un altro salvataggio.
+        var afterKill = new CampaignStore(SaveLocation.OpenStorage(), content).Load(main.Campaign!.CampaignId);
+        var savedExperience = afterKill.IsSuccess ? afterKill.Value.Characters[0].Experience : -1;
+        if (savedExperience != progression.ProgressOf(characterId).Experience)
+        {
+            failures.Add($"combattimento: dopo l'uccisione il salvataggio ha esperienza {savedExperience}, non {progression.ProgressOf(characterId).Experience}");
+        }
+
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
         if (!dummy.IsDying || testPlay.Dummy is null)
         {
@@ -219,13 +246,51 @@ public static class CombatCheck
             failures.Add($"combattimento: dopo la pozione il salvataggio ne ha {savedPotions}, non 1");
         }
 
+        // A vita piena la pozione non si beve: niente cambia e il tasto dell'HUD è disattivato.
+        await Frames(host);
+        if (player.Health.Current == player.Health.Max)
+        {
+            Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp, Pressed = true });
+            await Frames(host);
+            if (testPlay.PlayerCombat.PotionCount != 1 || !hud.PotionButton.Disabled || hud.PotionButton.Text != "Pozione ×1")
+            {
+                failures.Add($"combattimento: a vita piena restano {testPlay.PlayerCombat.PotionCount} pozioni (attesa 1) e il tasto è «{hud.PotionButton.Text}» disattivato {hud.PotionButton.Disabled}");
+            }
+        }
+        else
+        {
+            failures.Add($"combattimento: la prova si aspettava la vita piena dopo la pozione ({player.Health.Current}/{player.Health.Max})");
+        }
+
+        testPlay.DummyHitsPlayer();
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp, Pressed = true });
         await Frames(host);
         if (testPlay.PlayerCombat.PotionCount != 0 || !hud.PotionButton.Disabled)
         {
-            failures.Add($"combattimento: col controller la seconda pozione non si beve, o il tasto dell'HUD non si disattiva ({testPlay.PlayerCombat.PotionCount} rimaste)");
+            failures.Add($"combattimento: ferito, col controller la seconda pozione non si beve, o il tasto dell'HUD non si disattiva ({testPlay.PlayerCombat.PotionCount} rimaste)");
         }
 
+        return failures;
+    }
+
+    /// <summary>
+    /// Coi comandi di prova spenti (il gioco esportato senza <c>--debug-commands</c>) la scena di prova non ha il
+    /// nemico di prova: niente esperienza senza limite nel salvataggio vero.
+    /// </summary>
+    public static async Task<List<string>> NoDummyWithoutDebugCommands(Node host, PackedScene testPlayScene)
+    {
+        var failures = new List<string>();
+        var testPlay = testPlayScene.Instantiate<TestPlay>();
+        testPlay.DebugCommandsOverride = false;
+        host.AddChild(testPlay);
+        await Frames(host);
+        if (testPlay.DebugCommandsEnabled || testPlay.Dummy is not null)
+        {
+            failures.Add($"combattimento: coi comandi di prova spenti la scena di prova ha il nemico di prova (comandi {testPlay.DebugCommandsEnabled})");
+        }
+
+        host.RemoveChild(testPlay);
+        testPlay.Free();
         return failures;
     }
 

@@ -10,7 +10,7 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// L'HUD minimo del combattimento (T-018): la vita del personaggio di questo PC e il tasto della pozione con
-/// quante ne ha; senza pozioni il tasto è disattivato. Premerlo è come il tasto rapido. Solo presentazione:
+/// quante ne ha; il tasto è disattivato quando la pozione non si può bere (senza pozioni, o a vita piena). Premerlo è come il tasto rapido. Solo presentazione:
 /// la vita e le pozioni le dice Sanzen.Core.
 /// </summary>
 public partial class CombatHud : CanvasLayer
@@ -23,8 +23,9 @@ public partial class CombatHud : CanvasLayer
 
     private Combatant? _combatant;
     private Func<int>? _potionCount;
+    private Func<bool>? _canDrink;
     private Action? _drink;
-    private (int Current, int Max, int Potions, string Language)? _shown;
+    private (int Current, int Max, int Potions, bool CanDrink, string Language)? _shown;
 
     public Label HealthLabel => GetNode<Label>("Box/Health");
 
@@ -37,10 +38,11 @@ public partial class CombatHud : CanvasLayer
     }
 
     /// <summary>Da ora l'HUD mostra <paramref name="combatant"/> e le sue pozioni.</summary>
-    public void Bind(Combatant combatant, Func<int> potionCount, Action drink)
+    public void Bind(Combatant combatant, Func<int> potionCount, Func<bool> canDrink, Action drink)
     {
         _combatant = combatant;
         _potionCount = potionCount;
+        _canDrink = canDrink;
         _drink = drink;
         _shown = null;
         Visible = true;
@@ -52,12 +54,12 @@ public partial class CombatHud : CanvasLayer
     /// <summary>Riscrive i testi se vita, pozioni o lingua sono cambiate.</summary>
     public void Refresh()
     {
-        if (_combatant is null || _potionCount is null)
+        if (_combatant is null || _potionCount is null || _canDrink is null)
         {
             return;
         }
 
-        var now = (Current: _combatant.Health.Current, Max: _combatant.Health.Max, Potions: _potionCount(), Language: Localization.Language);
+        var now = (Current: _combatant.Health.Current, Max: _combatant.Health.Max, Potions: _potionCount(), CanDrink: _canDrink(), Language: Localization.Language);
         if (_shown == now)
         {
             return;
@@ -73,6 +75,6 @@ public partial class CombatHud : CanvasLayer
         {
             ["count"] = now.Potions.ToString(CultureInfo.InvariantCulture),
         });
-        PotionButton.Disabled = now.Potions == 0;
+        PotionButton.Disabled = !now.CanDrink;
     }
 }

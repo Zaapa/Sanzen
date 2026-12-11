@@ -11,7 +11,7 @@ namespace Sanzen.Core.Rules.Combat;
 /// Il tasto rapido della pozione (T-018, RF-22): beve la prima pozione dell'inventario, cioè la prima pila di
 /// un oggetto <c>potion</c> con <c>heal</c> maggiore di 0, e ne consuma una. Cura con l'effetto <c>heal</c>
 /// (il suo gestore registrato), della quantità scritta nell'oggetto: un numero in un posto solo (E-3). Senza
-/// pozioni, o da morti, non succede niente e non si consuma niente.
+/// pozioni, da morti o a vita piena non succede niente e non si consuma niente.
 /// </summary>
 public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, AbilityService abilities)
 {
@@ -24,6 +24,13 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     {
         ArgumentNullException.ThrowIfNull(container);
         return container.Slots.Where(IsDrinkable).Sum(pile => pile!.Quantity);
+    }
+
+    /// <summary>Se <paramref name="drinker"/> può bere adesso: ha una pozione, è vivo e non ha la vita piena.</summary>
+    public bool CanDrink(Combatant drinker, IItemContainer container)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        return Count(container) > 0 && !drinker.Health.IsDead && drinker.Health.Current < drinker.Health.Max;
     }
 
     /// <summary><paramref name="drinker"/> beve una pozione da <paramref name="container"/>; l'esito dice quale.</summary>
@@ -40,6 +47,11 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         if (drinker.Health.IsDead)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDead, "da morti non si beve")]);
+        }
+
+        if (drinker.Health.Current >= drinker.Health.Max)
+        {
+            return Result<ItemId>.Failure([new Error(CombatErrorCodes.HealthFull, "a vita piena la pozione non si beve")]);
         }
 
         var potion = _items.Get(container.Slots[slot]!.ItemId);

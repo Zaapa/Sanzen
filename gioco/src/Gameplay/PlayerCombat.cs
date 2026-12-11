@@ -11,7 +11,7 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Il combattimento del personaggio di questo PC (T-018). Nodo sottile, figlio del corpo: legge le azioni
-/// della InputMap <c>attack</c> (clic sinistro, pulsante a sinistra del controller) e <c>use_potion</c> (il
+/// della InputMap <c>attack</c> (clic sinistro, grilletto sinistro del controller) e <c>use_potion</c> (il
 /// tasto rapido), e chiede a Sanzen.Core l'attacco base della classe (con <see cref="AbilityCaster"/>, verso
 /// dove guarda il corpo) e la pozione (<see cref="Potions"/>). Bevuta una pozione la partita si salva, perché
 /// l'inventario è cambiato. Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
@@ -27,11 +27,15 @@ public partial class PlayerCombat : Node
     private Potions? _potions;
     private IItemContainer? _inventory;
     private Func<Result<Campaign>>? _save;
+    private bool _triggerDown;
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
     public Combatant? Combatant { get; private set; }
 
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
+
+    /// <summary>Se adesso si può bere una pozione (ce n'è una e la vita non è piena).</summary>
+    public bool CanDrinkPotion => Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
 
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
@@ -53,7 +57,19 @@ public partial class PlayerCombat : Node
             return;
         }
 
-        if (@event.IsActionPressed(AttackAction))
+        if (@event is InputEventJoypadMotion && @event.IsAction(AttackAction))
+        {
+            // Il grilletto è un asse: manda eventi finché è premuto, e colpisce solo quando passa la soglia.
+            var down = @event.IsActionPressed(AttackAction);
+            if (down && !_triggerDown)
+            {
+                Attack();
+            }
+
+            _triggerDown = down;
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event.IsActionPressed(AttackAction))
         {
             Attack();
             GetViewport().SetInputAsHandled();
