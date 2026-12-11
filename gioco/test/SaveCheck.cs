@@ -77,7 +77,7 @@ public static class SaveCheck
             [
                 new CampaignCharacter(Guid.NewGuid(), member, "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("blacksmith"),
                     [null, new ItemStack(Guid.NewGuid(), new ItemId("iron_sword"), 1)],
-                    new CampaignEquipment(null, new ItemStack(Guid.NewGuid(), new ItemId("leather_armor"), 1)), location),
+                    new CampaignEquipment(null, new ItemStack(Guid.NewGuid(), new ItemId("leather_armor"), 1)), location, Level: 1, Experience: 0),
             ],
         };
         var saved = new CampaignStore(storage, content).Save(played, now.AddMinutes(1));

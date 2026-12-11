@@ -4,15 +4,16 @@ using Sanzen.Core.Events;
 namespace Sanzen.Core.Sim;
 
 /// <summary>
-/// Una simulazione composta da <see cref="SimulationBuilder"/>: i contenuti, il suo bus degli eventi,
+/// Una simulazione composta da <see cref="SimulationBuilder"/>: i contenuti, il suo bus degli eventi, lo stato della partita,
 /// i sistemi in ordine e le strategie per nome.
 /// </summary>
 public sealed class Simulation
 {
-    internal Simulation(ContentDb content, EventBus events, IReadOnlyList<ISimSystem> systems, StrategyTable strategies)
+    internal Simulation(ContentDb content, EventBus events, GameState state, IReadOnlyList<ISimSystem> systems, StrategyTable strategies)
     {
         Content = content;
         Events = events;
+        State = state;
         Systems = systems;
         Strategies = strategies;
     }
@@ -20,6 +21,9 @@ public sealed class Simulation
     public ContentDb Content { get; }
 
     public EventBus Events { get; }
+
+    /// <summary>Lo stato della partita (ARCHITETTURA §11.4).</summary>
+    public GameState State { get; }
 
     public IReadOnlyList<ISimSystem> Systems { get; }
 

@@ -37,24 +37,14 @@
           "quantity": 7
         }
       ],
-      "equipment": {
-        "weapon": {
-          "itemInstanceId": "c3d4e5f6-a7b8-4901-8cde-f01234567890",
-          "itemId": "iron_sword",
-          "quantity": 1
-        },
-        "armor": {
-          "itemInstanceId": "d4e5f6a7-b8c9-4012-9def-012345678901",
-          "itemId": "leather_armor",
-          "quantity": 1
-        }
-      },
       "location": {
         "locationId": "base_camp",
         "x": 12.25,
         "y": 0.5,
         "z": -3.75
-      }
+      },
+      "level": 3,
+      "experience": 260
     }
   ]
 }

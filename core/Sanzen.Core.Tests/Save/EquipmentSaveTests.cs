@@ -6,8 +6,8 @@ namespace Sanzen.Core.Tests.Save;
 
 /// <summary>
 /// T-015 nel salvataggio (ARCHITETTURA §8.2, §11.5): inventario ed equipaggiamento del personaggio si
-/// salvano e si ricaricano; la versione 2 dello schema porta l'equipaggiamento, e il campione della
-/// versione 1 si carica ancora, senza niente indossato. Una pila con quantità ≤ 0 non è un salvataggio valido.
+/// salvano e si ricaricano; la versione 3 dello schema porta l'equipaggiamento, e i campioni delle
+/// versioni 1 e 2 si caricano ancora, senza niente indossato. Una pila con quantità ≤ 0 non è un salvataggio valido.
 /// </summary>
 public sealed class EquipmentSaveTests
 {
@@ -39,6 +39,19 @@ public sealed class EquipmentSaveTests
         Assert.Equal(
             [new ItemStack(SampleCampaigns.SwordInstance, new ItemId("iron_sword"), 1), null, new ItemStack(SampleCampaigns.HerbInstance, new ItemId("healing_herb"), 7)],
             character.Inventory);
+    }
+
+    [Fact]
+    public void TheVersion2SampleLoadsWithNothingWornAndItsLevel()
+    {
+        var text = File.ReadAllText(Path.Combine(SamplesDirectory, "campaign.v2.json"));
+
+        var read = CampaignCodec.Read(text, SaveTestContent.Load());
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        var character = Assert.Single(read.Value.Characters);
+        Assert.Equal((CampaignEquipment.Empty, 3, 260), (character.Equipment, character.Level, character.Experience));
+        Assert.Equal(3, character.Inventory.Count);
     }
 
     [Fact]

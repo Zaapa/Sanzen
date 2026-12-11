@@ -1,8 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
+[ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="Script" path="res://src/World/IsoCamera.cs" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/world/test_area.tscn" id="3_area"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/level_notice.tscn" id="5_notice"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -18,6 +20,7 @@ sky = SubResource("Sky_main")
 [sub_resource type="BoxShape3D" id="BoxShape3D_main"]
 
 [node name="TestPlay" type="Node3D"]
+script = ExtResource("1_testplay")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
@@ -45,3 +48,5 @@ size = 12.0
 script = ExtResource("2_camera")
 TargetPath = NodePath("../Player")
 Distance = 20.0
+
+[node name="LevelNotice" parent="." instance=ExtResource("5_notice")]

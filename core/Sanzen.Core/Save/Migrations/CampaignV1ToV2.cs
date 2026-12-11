@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 namespace Sanzen.Core.Save.Migrations;
 
 /// <summary>
-/// Dalla versione 1 alla 2 (T-015): ogni personaggio ha l'equipaggiamento, un'arma e un'armatura; nei
-/// salvataggi della versione 1 non c'era, quindi il personaggio non indossa niente.
+/// Versione 1 → 2 (T-014): ogni personaggio riceve il livello e l'esperienza, coi valori di un
+/// personaggio nuovo (livello 1, nessuna esperienza). Le migrazioni non si cancellano.
 /// </summary>
 public sealed class CampaignV1ToV2 : IMigration
 {
@@ -13,17 +13,11 @@ public sealed class CampaignV1ToV2 : IMigration
     public void Apply(JsonObject root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        if (root["characters"] is not JsonArray characters)
+        foreach (var character in root["characters"]!.AsArray())
         {
-            return;
-        }
-
-        foreach (var character in characters)
-        {
-            if (character is JsonObject fields && !fields.ContainsKey("equipment"))
-            {
-                fields["equipment"] = new JsonObject { ["weapon"] = null, ["armor"] = null };
-            }
+            var fields = character!.AsObject();
+            fields["level"] = 1;
+            fields["experience"] = 0;
         }
     }
 }

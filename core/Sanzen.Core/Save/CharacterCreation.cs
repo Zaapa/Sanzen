@@ -59,7 +59,9 @@ public static class CharacterCreation
             character.Job,
             [],
             CampaignEquipment.Empty,
-            character.Start);
+            character.Start,
+            Level: 1,
+            Experience: 0);
         var members = campaign.Members.Any(member => member.MemberId == character.Member.MemberId)
             ? campaign.Members
             : [.. campaign.Members, character.Member];

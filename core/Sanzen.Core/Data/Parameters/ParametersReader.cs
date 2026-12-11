@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"inventory\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"progression\": { … }, \"inventory\": { … } }");
                 return null;
             }
 
@@ -60,10 +60,55 @@ internal static class ParametersReader
             RequirePositive(parameters.Time.DayLengthRealMinutes, Path(nameof(GameParameters.Time), nameof(TimeParameters.DayLengthRealMinutes)), Report);
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
+            CheckProgression(parameters.Progression, Report);
             RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
             RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>T-014: raggio e esperienza per nemico maggiori di 0, soglie crescenti e maggiori di 0, aumenti per livello non negativi.</summary>
+    private static void CheckProgression(ProgressionParameters progression, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Progression), name);
+
+        if (!double.IsFinite(progression.ShareRadius) || progression.ShareRadius <= 0)
+        {
+            report(Field(nameof(ProgressionParameters.ShareRadius)), ContentErrorCodes.OutOfRange, $"{progression.ShareRadius.ToString(CultureInfo.InvariantCulture)} ∉ (0, ∞)");
+        }
+
+        RequirePositive(progression.ExperiencePerKill, Field(nameof(ProgressionParameters.ExperiencePerKill)), report);
+
+        var thresholds = Field(nameof(ProgressionParameters.LevelThresholds));
+        if (progression.LevelThresholds.Count == 0)
+        {
+            report(thresholds, ContentErrorCodes.OutOfRange, "[] : serve almeno la soglia del livello 2");
+        }
+
+        var previous = 0;
+        for (var index = 0; index < progression.LevelThresholds.Count; index++)
+        {
+            var threshold = progression.LevelThresholds[index];
+            if (threshold <= previous)
+            {
+                var bound = (previous + 1).ToString(CultureInfo.InvariantCulture);
+                report($"{thresholds}[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
+                    $"{threshold.ToString(CultureInfo.InvariantCulture)} ∉ [{bound}, ∞): ogni soglia supera la precedente");
+            }
+
+            previous = Math.Max(previous, threshold);
+        }
+
+        RequireNotNegative(progression.MaxHealthPerLevel, Field(nameof(ProgressionParameters.MaxHealthPerLevel)), report);
+        RequireNotNegative(progression.DamagePerLevel, Field(nameof(ProgressionParameters.DamagePerLevel)), report);
+    }
+
+    private static void RequireNotNegative(int value, string field, Action<string, string, string> report)
+    {
+        if (value < 0)
+        {
+            report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)");
         }
     }
 

@@ -19,6 +19,11 @@ percorso (`sezione.campo`).
 | `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
+| `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
+| `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
+| `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
+| `progression.maxHealthPerLevel` | Vita massima in più per ogni livello oltre il primo | punti vita | intero ≥ 0 | 10 | T-014 |
+| `progression.damagePerLevel` | Danno in più per ogni livello oltre il primo | punti danno | intero ≥ 0 | 2 | T-014 (lo userà il danno, T-018) |
 | `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
@@ -26,6 +31,18 @@ percorso (`sezione.campo`).
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
 valori ammessi e controllo in `ParametersReader`.
+
+### La crescita del personaggio (`progression`, T-014)
+
+**Valori provvisori, da rivedere col Game designer**: li ha messi T-014 perché la salita di livello si
+possa provare. Un nemico ucciso dà `experiencePerKill` a **ogni** personaggio nello stesso luogo entro
+`shareRadius` dal punto dell'uccisione; l'esperienza si somma e, superata una soglia, il livello sale
+(anche di più livelli insieme, se l'esperienza basta) e compare l'avviso «Livello N». Il livello non
+scende mai, nemmeno se le soglie si alzano dopo: un personaggio salvato tiene il suo.
+
+`experiencePerKill` è il valore **di base**, uguale per ogni nemico, finché i nemici non esistono:
+quando le specie avranno la loro esperienza nella definizione (T-021, `specie.json`), la darà la
+definizione e questo parametro si toglierà, perché un numero sta in un posto solo (sotto).
 
 ## Un numero sta in un posto solo
 
