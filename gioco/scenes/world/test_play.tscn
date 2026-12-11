@@ -1,0 +1,47 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/World/IsoCamera.cs" id="2_camera"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_area.tscn" id="3_area"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/player.tscn" id="4_player"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("SkyMaterial_main")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+
+[sub_resource type="BoxMesh" id="BoxMesh_main"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_main"]
+
+[node name="TestPlay" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 0, 4, 0)
+
+[node name="TestArea" parent="." instance=ExtResource("3_area")]
+
+[node name="TestCube" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_main")
+
+[node name="Obstacle" type="StaticBody3D" parent="TestCube"]
+
+[node name="Collision" type="CollisionShape3D" parent="TestCube/Obstacle"]
+shape = SubResource("BoxShape3D_main")
+
+[node name="Player" parent="." instance=ExtResource("4_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
+
+[node name="IsoCamera" type="Camera3D" parent="."]
+transform = Transform3D(0.707107, -0.408248, 0.57735, 0, 0.816497, 0.57735, -0.707107, -0.408248, 0.57735, 5, 5, 5)
+projection = 1
+size = 12.0
+script = ExtResource("2_camera")
+TargetPath = NodePath("../Player")
+Distance = 20.0

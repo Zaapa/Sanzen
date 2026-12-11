@@ -1,0 +1,52 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/OptionsScreen.cs" id="1_options"]
+
+[node name="OptionsScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(640, 0)
+theme_override_constants/separation = 12
+script = ExtResource("1_options")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "menu.options.title"
+
+[node name="LanguageTitle" type="Label" parent="."]
+layout_mode = 2
+text = "menu.options.language"
+
+[node name="Languages" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ControlsTitle" type="Label" parent="."]
+layout_mode = 2
+text = "menu.options.controls"
+
+[node name="Controls" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+columns = 3
+
+[node name="ActionHeader" type="Label" parent="Controls"]
+layout_mode = 2
+text = "menu.options.controls.action"
+
+[node name="KeyboardHeader" type="Label" parent="Controls"]
+layout_mode = 2
+text = "menu.options.controls.keyboard"
+
+[node name="GamepadHeader" type="Label" parent="Controls"]
+layout_mode = 2
+text = "menu.options.controls.gamepad"
+
+[node name="MouseAimNote" type="Label" parent="."]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+text = "menu.options.controls.mouse_aim"
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="."]
+layout_mode = 2
+text = "menu.common.back"

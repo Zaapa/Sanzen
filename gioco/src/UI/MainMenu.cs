@@ -1,0 +1,114 @@
+using System;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Save;
+
+namespace Sanzen.UI;
+
+/// <summary>
+/// Il menu principale (T-007, RF-01): Nuova partita, Continua, Ospita, Unisciti, Opzioni, Esci. Nodo
+/// sottile: le righe di «Continua» le decide <see cref="ContinueList"/> di Sanzen.Core, e le scelte
+/// della persona escono come intenzioni (<see cref="NewGameRequested"/>, <see cref="CampaignChosen"/>,
+/// <see cref="QuitRequested"/>) che esegue chi lo ospita. Si usa col mouse e col controller o la
+/// tastiera: all'apertura il focus è sulla prima voce, e ogni schermata interna lo riprende.
+/// Se le impostazioni locali non si sono lette, lo dice con un avviso tradotto.
+/// </summary>
+public partial class MainMenu : CanvasLayer
+{
+    private const string ErrorKeyPrefix = "error.";
+    private const string SettingsWarningKey = "menu.main.settings_warning";
+
+    /// <summary>Le partite di questo PC; senza, «Continua» resta disattivato.</summary>
+    public CampaignStore? Campaigns { get; set; }
+
+    public event Action? NewGameRequested;
+
+    public event Action<Guid>? CampaignChosen;
+
+    public event Action? QuitRequested;
+
+    public Control Home => GetNode<Control>("Center/Home");
+
+    public Button NewGameButton => GetNode<Button>("Center/Home/NewGame");
+
+    public Button ContinueButton => GetNode<Button>("Center/Home/Continue");
+
+    public Button HostButton => GetNode<Button>("Center/Home/Host");
+
+    public Button JoinButton => GetNode<Button>("Center/Home/Join");
+
+    public Button OptionsButton => GetNode<Button>("Center/Home/Options");
+
+    public Button QuitButton => GetNode<Button>("Center/Home/Quit");
+
+    public Label SettingsWarning => GetNode<Label>("Center/Home/SettingsWarning");
+
+    public ContinueScreen ContinueScreen => GetNode<ContinueScreen>("Center/ContinueScreen");
+
+    public PlaceholderScreen HostScreen => GetNode<PlaceholderScreen>("Center/HostScreen");
+
+    public PlaceholderScreen JoinScreen => GetNode<PlaceholderScreen>("Center/JoinScreen");
+
+    public OptionsScreen OptionsScreen => GetNode<OptionsScreen>("Center/OptionsScreen");
+
+    public override void _EnterTree() => Localization.LanguageChanged += RefreshSettingsWarning;
+
+    public override void _ExitTree() => Localization.LanguageChanged -= RefreshSettingsWarning;
+
+    public override void _Ready()
+    {
+        NewGameButton.Pressed += () => NewGameRequested?.Invoke();
+        ContinueButton.Pressed += () => Open(ContinueScreen);
+        HostButton.Pressed += () => Open(HostScreen);
+        JoinButton.Pressed += () => Open(JoinScreen);
+        OptionsButton.Pressed += () => Open(OptionsScreen);
+        QuitButton.Pressed += () => QuitRequested?.Invoke();
+
+        ContinueScreen.CampaignChosen += id => CampaignChosen?.Invoke(id);
+        ContinueScreen.Closed += () => ShowHome(ContinueButton);
+        HostScreen.Closed += () => ShowHome(HostButton);
+        JoinScreen.Closed += () => ShowHome(JoinButton);
+        OptionsScreen.Closed += () => ShowHome(OptionsButton);
+
+        RefreshCampaigns();
+        RefreshSettingsWarning();
+        ShowHome(NewGameButton);
+    }
+
+    /// <summary>Rilegge le partite salvate: le righe di «Continua» e se la voce è attiva.</summary>
+    public void RefreshCampaigns()
+    {
+        var entries = Campaigns?.List() ?? [];
+        var available = ContinueList.IsAvailable(entries);
+        ContinueButton.Disabled = !available;
+        ContinueButton.FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
+        ContinueScreen.ShowEntries(ContinueList.From(entries));
+    }
+
+    private void Open<TScreen>(TScreen screen)
+        where TScreen : Control, IMenuScreen
+    {
+        Home.Visible = false;
+        screen.Visible = true;
+        screen.FocusFirst();
+    }
+
+    private void ShowHome(Button focus)
+    {
+        ContinueScreen.Visible = false;
+        HostScreen.Visible = false;
+        JoinScreen.Visible = false;
+        OptionsScreen.Visible = false;
+        Home.Visible = true;
+        (focus.Disabled ? NewGameButton : focus).GrabFocus();
+    }
+
+    private void RefreshSettingsWarning()
+    {
+        var error = Localization.SettingsError;
+        SettingsWarning.Visible = error is not null;
+        SettingsWarning.Text = error is null
+            ? string.Empty
+            : Tr(SettingsWarningKey).Replace("{reason}", Tr(ErrorKeyPrefix + error.Code), StringComparison.Ordinal);
+    }
+}

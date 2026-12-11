@@ -64,8 +64,10 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
 2. Nel gestore dei progetti: *Importa* → scegli `gioco/project.godot`.
 3. Al primo avvio compila il C#: pulsante **Build** (il martello) in alto a destra.
-4. Premi **F5** (*Esegui progetto*): si apre la finestra con la scena di prova (un cubo visto dalla
-   camera isometrica). Chiudendo la finestra il gioco termina.
+4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» porta,
+   per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`, un cubo visto
+   dalla camera isometrica), finché non arrivano la creazione del personaggio (T-013) e la sessione
+   (T-009); «Esci» o la chiusura della finestra terminano il gioco.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 

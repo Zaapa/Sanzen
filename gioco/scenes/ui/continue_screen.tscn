@@ -1,0 +1,28 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/ContinueScreen.cs" id="1_continue"]
+
+[node name="ContinueScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 16
+script = ExtResource("1_continue")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "menu.continue.title"
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+custom_minimum_size = Vector2(560, 320)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Back" type="Button" parent="."]
+layout_mode = 2
+text = "menu.common.back"

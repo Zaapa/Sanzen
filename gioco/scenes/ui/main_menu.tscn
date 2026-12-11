@@ -1,0 +1,88 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/UI/MainMenu.cs" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/continue_screen.tscn" id="2_continue"]
+[ext_resource type="PackedScene" path="res://scenes/ui/placeholder_screen.tscn" id="3_placeholder"]
+[ext_resource type="PackedScene" path="res://scenes/ui/options_screen.tscn" id="4_options"]
+
+[node name="MainMenu" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_menu")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.12, 0.15, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Home" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Home"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "menu.main.title"
+horizontal_alignment = 1
+
+[node name="NewGame" type="Button" parent="Center/Home"]
+layout_mode = 2
+text = "menu.main.new_game"
+
+[node name="Continue" type="Button" parent="Center/Home"]
+layout_mode = 2
+text = "menu.main.continue"
+
+[node name="Host" type="Button" parent="Center/Home"]
+layout_mode = 2
+text = "menu.main.host"
+
+[node name="Join" type="Button" parent="Center/Home"]
+layout_mode = 2
+text = "menu.main.join"
+
+[node name="Options" type="Button" parent="Center/Home"]
+layout_mode = 2
+text = "menu.main.options"
+
+[node name="Quit" type="Button" parent="Center/Home"]
+layout_mode = 2
+text = "menu.main.quit"
+
+[node name="SettingsWarning" type="Label" parent="Center/Home"]
+visible = false
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+autowrap_mode = 3
+
+[node name="ContinueScreen" parent="Center" instance=ExtResource("2_continue")]
+visible = false
+layout_mode = 2
+
+[node name="HostScreen" parent="Center" instance=ExtResource("3_placeholder")]
+visible = false
+layout_mode = 2
+TitleKey = "menu.host.title"
+MessageKey = "menu.host.placeholder"
+
+[node name="JoinScreen" parent="Center" instance=ExtResource("3_placeholder")]
+visible = false
+layout_mode = 2
+TitleKey = "menu.join.title"
+MessageKey = "menu.join.placeholder"
+
+[node name="OptionsScreen" parent="Center" instance=ExtResource("4_options")]
+visible = false
+layout_mode = 2

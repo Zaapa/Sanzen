@@ -9,7 +9,8 @@ using CoreVector2 = System.Numerics.Vector2;
 namespace Sanzen.Tests;
 
 /// <summary>
-/// Livello 2 di T-004, con input simulato sulla scena principale: le azioni della InputMap hanno
+/// Livello 2 di T-004, con input simulato sulla scena di prova del movimento (quella che il menu apre
+/// con «Nuova partita», T-007): le azioni della InputMap hanno
 /// tasto e controller, il personaggio si muove alla velocità del parametro, un muro lo ferma, la
 /// camera lo segue, e il dispositivo attivo cambia con l'uso e col collegamento del controller.
 /// </summary>
@@ -20,12 +21,12 @@ public static class MovementCheck
     private static readonly string[] MoveActions = ["move_left", "move_right", "move_up", "move_down"];
     private static readonly string[] AimActions = ["aim_left", "aim_right", "aim_up", "aim_down"];
 
-    public static async Task<List<string>> Run(Node host, PackedScene mainScene)
+    public static async Task<List<string>> Run(Node host, PackedScene playScene)
     {
         var failures = new List<string>();
         failures.AddRange(InputMapHasBothDevices());
 
-        var main = mainScene.Instantiate<Node3D>();
+        var main = playScene.Instantiate<Node3D>();
         host.AddChild(main);
         var tree = host.GetTree();
         await host.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
@@ -34,7 +35,7 @@ public static class MovementCheck
         var camera = main.GetNodeOrNull<IsoCamera>("IsoCamera");
         if (player?.Parameters is null || camera is null)
         {
-            failures.Add("la scena principale non ha Player con i parametri e IsoCamera");
+            failures.Add("la scena di prova non ha Player con i parametri e IsoCamera");
         }
         else
         {

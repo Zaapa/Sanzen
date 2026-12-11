@@ -3,6 +3,7 @@ using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
+using CoreError = Sanzen.Core.Common.Error;
 
 namespace Sanzen.Boot;
 
@@ -28,6 +29,12 @@ public partial class Localization : Node
     /// <summary>Scatta dopo ogni cambio di lingua, per chi compone testi a mano.</summary>
     public static event Action? LanguageChanged;
 
+    /// <summary>
+    /// Perché le impostazioni locali non si sono lette all'avvio (<c>settings_unreadable</c>,
+    /// <c>settings_newer_version</c>…), o <c>null</c> se si sono lette: il menu lo mostra alla persona.
+    /// </summary>
+    public static CoreError? SettingsError { get; private set; }
+
     public override void _EnterTree()
     {
         var parsed = TranslationTable.Parse(FileAccess.GetFileAsString(TablePath));
@@ -49,7 +56,17 @@ public partial class Localization : Node
             TranslationServer.AddTranslation(translation);
         }
 
+        ReloadSettings();
+    }
+
+    /// <summary>
+    /// Rilegge le impostazioni locali: la lingua salvata e, se il file non si legge, il motivo in
+    /// <see cref="SettingsError"/>. Si chiama all'avvio; le prove la richiamano dopo aver cambiato il file.
+    /// </summary>
+    public static void ReloadSettings()
+    {
         var settings = LoadSettings();
+        SettingsError = settings.IsSuccess ? null : settings.Errors[0];
         Apply(Languages.Resolve(settings.IsSuccess ? settings.Value.Language : null, OS.GetLocale()));
     }
 

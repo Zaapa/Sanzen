@@ -1,28 +1,42 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.UI;
 using CoreError = Sanzen.Core.Common.Error;
 
 namespace Sanzen.Boot;
 
 /// <summary>
-/// Radice della scena principale. Non ha regole: all'avvio compone la simulazione con
-/// <see cref="GameComposition"/> dai dati di <c>res://dati/</c>; se i dati hanno errori mostra la
-/// schermata con la loro lista e non entra in partita. Registra nel log che la scena e la libreria
-/// Sanzen.Core sono caricate (la riga la cercano le prove headless di strumenti/).
+/// Radice della scena principale (ARCHITETTURA §7.3). Non ha regole: all'avvio compone la simulazione
+/// con <see cref="GameComposition"/> dai dati di <c>res://dati/</c>; se i dati hanno errori mostra la
+/// schermata con la loro lista e non entra in partita, altrimenti mostra il menu principale (T-007) in
+/// <c>UiRoot</c>. «Nuova partita» e una partita di «Continua» portano, per ora, alla scena di prova del
+/// movimento in <c>World</c>: è il segnaposto finché la creazione del personaggio (T-013) e la sessione
+/// (T-009) non prendono il loro posto. Registra nel log che la scena e la libreria Sanzen.Core sono
+/// caricate (la riga la cercano le prove headless di strumenti/).
 /// </summary>
 public partial class Main : Node3D
 {
     private const string DataDirectory = "res://dati";
     private const string ContentErrorsScene = "res://scenes/boot/content_errors.tscn";
+    private const string MainMenuScene = "res://scenes/ui/main_menu.tscn";
+    private const string TestPlayScene = "res://scenes/world/test_play.tscn";
 
     /// <summary>La sorgente dei dati; se manca si leggono quelli del gioco. La sostituiscono le prove di livello 2.</summary>
     public IContentSource? ContentSource { get; set; }
 
     /// <summary>La simulazione composta all'avvio; <c>null</c> se i dati hanno errori.</summary>
     public Simulation? Simulation { get; private set; }
+
+    /// <summary>Il menu principale, finché è a schermo.</summary>
+    public MainMenu? Menu { get; private set; }
+
+    /// <summary>Il luogo in gioco: vuoto nel menu, la scena di prova dopo «Nuova partita».</summary>
+    public Node3D World => GetNode<Node3D>("World");
 
     public override void _Ready()
     {
@@ -39,6 +53,39 @@ public partial class Main : Node3D
         Simulation = composed.Value;
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
+        ShowMenu(Simulation);
+    }
+
+    /// <summary>Lascia il menu e apre la scena di prova (segnaposto di «Nuova partita» e «Continua»).</summary>
+    public void StartTestPlay()
+    {
+        if (Menu is not null)
+        {
+            Menu.GetParent().RemoveChild(Menu);
+            Menu.QueueFree();
+            Menu = null;
+        }
+
+        World.AddChild(GD.Load<PackedScene>(TestPlayScene).Instantiate());
+        GD.Print("[Sanzen] scena di prova del movimento aperta dal menu");
+    }
+
+    private void ShowMenu(Simulation simulation)
+    {
+        var menu = GD.Load<PackedScene>(MainMenuScene).Instantiate<MainMenu>();
+        menu.Campaigns = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content);
+        menu.NewGameRequested += StartTestPlay;
+        menu.CampaignChosen += OnCampaignChosen;
+        menu.QuitRequested += () => GetTree().Quit();
+        GetNode("UiRoot").AddChild(menu);
+        Menu = menu;
+        GD.Print("[Sanzen] menu principale pronto");
+    }
+
+    private void OnCampaignChosen(Guid campaignId)
+    {
+        GD.Print($"[Sanzen] Continua: partita {campaignId:D} (segnaposto: scena di prova fino a T-009)");
+        StartTestPlay();
     }
 
     private void ShowContentErrors(IReadOnlyList<CoreError> errors)

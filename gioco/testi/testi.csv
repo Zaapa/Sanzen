@@ -18,3 +18,65 @@ error.campaign_name_empty,Scegli un nome per la partita,Choose a name for the ga
 error.settings_unreadable,Impostazioni non leggibili,Settings unreadable
 error.settings_newer_version,Impostazioni di una versione più recente del gioco,Settings from a newer version of the game
 error.settings_write_failed,Impostazioni non salvate,Settings not saved
+menu.main.title,Sanzen,Sanzen
+menu.main.new_game,Nuova partita,New game
+menu.main.continue,Continua,Continue
+menu.main.host,Ospita,Host
+menu.main.join,Unisciti,Join
+menu.main.options,Opzioni,Options
+menu.main.quit,Esci,Quit
+menu.main.settings_warning,"{reason}: si usano le impostazioni predefinite, e la lingua scelta vale fino all'uscita senza salvarsi finché il file settings.json non si sistema.","{reason}: the default settings are in use, and the chosen language lasts until you quit without being saved until the settings.json file is fixed."
+menu.common.back,Indietro,Back
+menu.continue.title,Continua una partita,Continue a game
+menu.continue.entry,{name} · giorno {day},{name} · day {day}
+menu.continue.broken,"File rotto, non si può caricare: {file} ({reason})","Broken file, it cannot be loaded: {file} ({reason})"
+menu.host.title,Ospita una partita,Host a game
+menu.host.placeholder,"Non ancora disponibile: ospitare una partita per gli amici arriverà col gioco in rete. Per ora si gioca da soli con «Nuova partita».","Not available yet: hosting a game for your friends will come with online play. For now you can play alone with «New game»."
+menu.join.title,Unisciti a una partita,Join a game
+menu.join.placeholder,"Non ancora disponibile: unirsi alla partita di un amico arriverà col gioco in rete. Per ora si gioca da soli con «Nuova partita».","Not available yet: joining a friend's game will come with online play. For now you can play alone with «New game»."
+menu.options.title,Opzioni,Options
+menu.options.language,Lingua,Language
+menu.options.controls,Comandi,Controls
+menu.options.controls.action,Azione,Action
+menu.options.controls.keyboard,Tastiera e mouse,Keyboard and mouse
+menu.options.controls.gamepad,Controller,Controller
+menu.options.controls.unbound,—,—
+menu.options.controls.mouse_aim,Con tastiera e mouse il personaggio guarda verso il puntatore del mouse.,With keyboard and mouse the character faces the mouse pointer.
+language.it.name,Italiano,Italiano
+language.en.name,English,English
+controls.action.move_left,Muoviti a sinistra,Move left
+controls.action.move_right,Muoviti a destra,Move right
+controls.action.move_up,Muoviti in su,Move up
+controls.action.move_down,Muoviti in giù,Move down
+controls.action.aim_left,Guarda a sinistra,Look left
+controls.action.aim_right,Guarda a destra,Look right
+controls.action.aim_up,Guarda in su,Look up
+controls.action.aim_down,Guarda in giù,Look down
+controls.mouse.button_1,Tasto sinistro del mouse,Left mouse button
+controls.mouse.button_2,Tasto destro del mouse,Right mouse button
+controls.mouse.button_3,Rotellina del mouse,Mouse wheel button
+controls.gamepad.axis_0_minus,Levetta sinistra a sinistra,Left stick left
+controls.gamepad.axis_0_plus,Levetta sinistra a destra,Left stick right
+controls.gamepad.axis_1_minus,Levetta sinistra in su,Left stick up
+controls.gamepad.axis_1_plus,Levetta sinistra in giù,Left stick down
+controls.gamepad.axis_2_minus,Levetta destra a sinistra,Right stick left
+controls.gamepad.axis_2_plus,Levetta destra a destra,Right stick right
+controls.gamepad.axis_3_minus,Levetta destra in su,Right stick up
+controls.gamepad.axis_3_plus,Levetta destra in giù,Right stick down
+controls.gamepad.axis_4_plus,Grilletto sinistro,Left trigger
+controls.gamepad.axis_5_plus,Grilletto destro,Right trigger
+controls.gamepad.button_0,Pulsante in basso (A / Croce),Bottom button (A / Cross)
+controls.gamepad.button_1,Pulsante a destra (B / Cerchio),Right button (B / Circle)
+controls.gamepad.button_2,Pulsante a sinistra (X / Quadrato),Left button (X / Square)
+controls.gamepad.button_3,Pulsante in alto (Y / Triangolo),Top button (Y / Triangle)
+controls.gamepad.button_4,Back / Share,Back / Share
+controls.gamepad.button_5,Guida / PS,Guide / PS
+controls.gamepad.button_6,Start / Options,Start / Options
+controls.gamepad.button_7,Pressione della levetta sinistra,Left stick press
+controls.gamepad.button_8,Pressione della levetta destra,Right stick press
+controls.gamepad.button_9,Dorsale sinistro,Left shoulder
+controls.gamepad.button_10,Dorsale destro,Right shoulder
+controls.gamepad.button_11,Croce direzionale su,D-pad up
+controls.gamepad.button_12,Croce direzionale giù,D-pad down
+controls.gamepad.button_13,Croce direzionale sinistra,D-pad left
+controls.gamepad.button_14,Croce direzionale destra,D-pad right

@@ -12,13 +12,15 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
-/// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati, e chiude il
+/// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati,
+/// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
 /// </summary>
 public partial class SmokeTest : Node
 {
     private const string DataDirectory = "res://dati";
+    private const string TestPlayScene = "res://scenes/world/test_play.tscn";
 
     public override async void _Ready()
     {
@@ -37,9 +39,11 @@ public partial class SmokeTest : Node
         failures.AddRange(await ChangedParameterReachesTheGame(scene));
         failures.AddRange(await MissingParameterIsNamedAtStartup(scene));
         failures.AddRange(ContentVisualsCheck.Run(DataDirectory));
-        failures.AddRange(await MovementCheck.Run(this, scene));
+        failures.AddRange(await MovementCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(SaveCheck.Run(DataDirectory));
         failures.AddRange(await TextsAreTranslated(scene));
+        failures.AddRange(await MenuCheck.Run(this, scene));
+        failures.AddRange(await OptionsCheck.Run(this, scene));
 
         foreach (var failure in failures)
         {
@@ -47,7 +51,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, i testi si traducono, il personaggio si muove"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, i testi si traducono, il personaggio si muove, il menu e le opzioni funzionano"
             : $"[test-game] {failures.Count} controlli falliti");
         GetTree().Quit(failures.Count == 0 ? 0 : 1);
     }
@@ -68,9 +72,9 @@ public partial class SmokeTest : Node
             failures.Add("coi dati del gioco la simulazione non si compone");
         }
 
-        if (instance.GetViewport().GetCamera3D() is null)
+        else if (main.Menu is null || !main.Menu.Home.Visible)
         {
-            failures.Add($"{mainScenePath} non ha una camera attiva");
+            failures.Add($"{mainScenePath} non si apre col menu principale (T-007)");
         }
 
         RemoveChild(instance);
