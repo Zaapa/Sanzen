@@ -79,6 +79,13 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
+6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto sinistro** del controller)
+   è l'attacco base, verso dove guarda il personaggio; **Q** (o **croce in su**) beve una pozione di cura,
+   se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
+   l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
+   `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
+   che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
+   colpisce il personaggio, per vedere il segnale del colpo subito). Nel gioco esportato non ci sono.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 

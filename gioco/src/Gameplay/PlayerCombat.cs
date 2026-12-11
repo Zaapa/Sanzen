@@ -52,22 +52,33 @@ public partial class PlayerCombat : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (Combatant is null || GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree())
+        if (Combatant is null)
         {
             return;
         }
 
+        var uiFocused = GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree();
         if (@event is InputEventJoypadMotion && @event.IsAction(AttackAction))
         {
-            // Il grilletto è un asse: manda eventi finché è premuto, e colpisce solo quando passa la soglia.
+            // Il grilletto è un asse: manda eventi finché è premuto, e colpisce solo quando passa la soglia. Il suo
+            // stato si segue anche col focus sull'interfaccia (dove non colpisce mai): rilasciato a schermata
+            // aperta, la pressione dopo colpisce; tenuto mentre la schermata si chiude, non colpisce finché non
+            // si rilascia e si ripreme.
             var down = @event.IsActionPressed(AttackAction);
-            if (down && !_triggerDown)
+            if (down && !_triggerDown && !uiFocused)
             {
                 Attack();
             }
 
             _triggerDown = down;
-            GetViewport().SetInputAsHandled();
+            if (!uiFocused)
+            {
+                GetViewport().SetInputAsHandled();
+            }
+        }
+        else if (uiFocused)
+        {
+            return;
         }
         else if (@event.IsActionPressed(AttackAction))
         {

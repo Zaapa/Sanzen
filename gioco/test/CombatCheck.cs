@@ -125,6 +125,8 @@ public static class CombatCheck
             failures.Add("combattimento: il pulsante X attacca ancora (l'attacco è sul grilletto sinistro)");
         }
 
+        failures.AddRange(await TriggerAcrossTheInventory(host, main, enemy));
+
         if (!dummy.HitFlash.IsFlashing)
         {
             failures.Add("combattimento: il nemico colpito non mostra il segnale del colpo");
@@ -292,6 +294,63 @@ public static class CombatCheck
         host.RemoveChild(testPlay);
         testPlay.Free();
         return failures;
+    }
+
+    /// <summary>
+    /// Il grilletto e l'inventario aperto (focus sull'interfaccia): col focus non si colpisce, ma lo stato del
+    /// grilletto segue lo stesso. Rilasciato a inventario aperto, la prima pressione dopo la chiusura colpisce;
+    /// premuto a inventario aperto e tenuto mentre si chiude, non colpisce finché non si rilascia e ripreme.
+    /// </summary>
+    private static async Task<List<string>> TriggerAcrossTheInventory(Node host, Main main, Sanzen.Core.Rules.Combat.Combatant enemy)
+    {
+        var failures = new List<string>();
+        var simulation = main.Simulation!;
+        var trigger = (float value) => Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = value });
+
+        SkipCooldowns(simulation);
+        trigger(1f);
+        var before = enemy.Health.Current;
+        await ToggleInventory(host, main, open: true, failures);
+        trigger(0f);
+        await ToggleInventory(host, main, open: false, failures);
+        SkipCooldowns(simulation);
+        trigger(1f);
+        if (enemy.Health.Current >= before)
+        {
+            failures.Add($"combattimento: grilletto rilasciato a inventario aperto, la prima pressione dopo la chiusura non colpisce ({before} → {enemy.Health.Current})");
+        }
+
+        trigger(0f);
+        await ToggleInventory(host, main, open: true, failures);
+        SkipCooldowns(simulation);
+        before = enemy.Health.Current;
+        trigger(1f);
+        var whileOpen = enemy.Health.Current;
+        await ToggleInventory(host, main, open: false, failures);
+        trigger(1f);
+        var heldAfterClosing = enemy.Health.Current;
+        trigger(0f);
+        trigger(1f);
+        if (whileOpen != before || heldAfterClosing != before || enemy.Health.Current >= before)
+        {
+            failures.Add($"combattimento: grilletto premuto a inventario aperto {before} → {whileOpen}, tenuto dopo la chiusura → {heldAfterClosing}, rilasciato e ripremuto → {enemy.Health.Current}: attesi nessun colpo, nessun colpo, un colpo");
+        }
+
+        trigger(0f);
+        return failures;
+    }
+
+    private static async Task ToggleInventory(Node host, Main main, bool open, List<string> failures)
+    {
+        // Col Back del controller: il controller resta il dispositivo attivo e lo sguardo non segue il mouse.
+        Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = true });
+        Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = false });
+        await Frames(host);
+        var focused = host.GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree();
+        if (main.Inventory?.Visible != open || focused != open)
+        {
+            failures.Add($"combattimento: l'inventario non si {(open ? "apre col focus" : "chiude")} con Back (visibile {main.Inventory?.Visible}, focus {focused})");
+        }
     }
 
     /// <summary>Le ricariche finiscono subito: la prova non aspetta il tempo vero.</summary>
