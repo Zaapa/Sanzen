@@ -13,7 +13,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
 /// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati,
-/// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la creazione del personaggio (T-013), l'inventario (T-015), Ospita e Unisciti (T-009), esperienza e livello (T-014), e chiude il
+/// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la creazione del personaggio (T-013), l'inventario (T-015), la schermata dell'inventario (T-016), Ospita e Unisciti (T-009), esperienza e livello (T-014), e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
 /// </summary>
@@ -48,6 +48,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await CharacterCreationCheck.Run(this, scene));
         failures.AddRange(await ProgressionCheck.Run(this, scene));
         failures.AddRange(await InventoryCheck.Run(this, scene));
+        failures.AddRange(await InventoryScreenCheck.Run(this, scene));
 
         foreach (var failure in failures)
         {
@@ -55,7 +56,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, i testi si traducono, il personaggio si muove, il menu, le opzioni, la creazione del personaggio e l'inventario funzionano, il livello sale e si salva, Ospita e Unisciti funzionano sul loopback"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, i testi si traducono, il personaggio si muove, il menu, le opzioni, la creazione del personaggio, l'inventario e la sua schermata funzionano, il livello sale e si salva, Ospita e Unisciti funzionano sul loopback"
             : $"[test-game] {failures.Count} controlli falliti");
         GetTree().Quit(failures.Count == 0 ? 0 : 1);
     }

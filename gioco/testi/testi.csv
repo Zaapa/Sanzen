@@ -149,16 +149,33 @@ inventory.title,Inventario,Inventory
 inventory.weapon,Arma: {item},Weapon: {item}
 inventory.armor,Armatura: {item},Armour: {item}
 inventory.nothing_worn,niente,nothing
-inventory.bonus,Danno dell'arma +{damage} · Riduzione del danno subito {reduction},Weapon damage +{damage} · Damage taken reduced by {reduction}
 inventory.slot_empty,—,—
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
+inventory.stats,Statistiche,Statistics
+inventory.level,Livello {level},Level {level}
+inventory.experience,Esperienza {experience} / {next},Experience {experience} / {next}
+inventory.experience_max,Esperienza {experience} (livello massimo),Experience {experience} (top level)
+inventory.max_health,Vita massima {value},Max health {value}
+inventory.damage,"Danno: +{level} dal livello, +{weapon} dall'arma","Damage: +{level} from level, +{weapon} from weapon"
+inventory.defense,Difesa: {value} dall'armatura (danno subito ridotto),Defence: {value} from armour (damage taken reduced)
+inventory.details,Oggetto,Item
+inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
+inventory.kind.weapon,Arma,Weapon
+inventory.kind.armor,Armatura,Armour
+inventory.kind.potion,Pozione,Potion
+inventory.kind.resource,Materiale,Material
+inventory.kind.product,Prodotto,Product
+inventory.value.damage,Danno +{value},Damage +{value}
+inventory.value.defense,Difesa {value},Defence {value}
+inventory.value.heal,Cura {value},Heals {value}
+inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra (premi per raccogliere),On the ground (press to pick up)
 inventory.ground_empty,Niente a terra,Nothing on the ground
-inventory.hint,"I o Back: chiudi · scegli un posto, poi un'azione · premi l'arma o l'armatura per toglierla","I or Back: close · pick a slot, then an action · press the weapon or the armour to take it off"
+inventory.hint,"I o Back: apri e chiudi · Esc o B: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc or B: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn

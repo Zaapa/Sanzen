@@ -7,20 +7,24 @@ using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Gameplay;
 
 namespace Sanzen.UI;
 
 /// <summary>
-/// L'inventario minimo della scena di prova (T-015), per provare a occhio le regole: si apre e si chiude con
-/// l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro. Mostra i
-/// posti e le pile, l'arma e l'armatura col loro effetto, il mucchio a terra; si sceglie un posto e poi
-/// un'azione (indossa, lascia a terra), si preme l'arma o l'armatura per toglierla e una pila a terra per
-/// raccoglierla. Dare a un compagno resta disattivato finché nella scena non ci sono compagni (T-016). Il
-/// nodo non ha regole: chiama <see cref="ItemRules"/> e mostra l'esito, col testo
-/// <c>error.&lt;codice&gt;</c> («Inventario pieno», «Non adatta alla tua classe»). La schermata completa è
-/// di T-016.
+/// La schermata dell'inventario e dell'equipaggiamento (T-016, sopra le regole di T-015). Si apre e si chiude
+/// con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B).
+/// Mostra i posti e le pile, l'arma e l'armatura, il livello e le statistiche (livello ed esperienza di
+/// T-014, vita massima, danno e difesa coi bonus del livello e dell'equipaggiamento), i dettagli
+/// dell'oggetto col focus (<see cref="ItemDetails"/>) e il mucchio a terra. Si sceglie un posto e poi
+/// un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o l'armatura per toglierla e una
+/// pila a terra per raccoglierla. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
+/// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
+/// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
+/// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
+/// <see cref="ItemRules"/> e <see cref="Progression"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
 /// </summary>
 public partial class InventoryScreen : PanelContainer
 {
@@ -32,6 +36,10 @@ public partial class InventoryScreen : PanelContainer
     private ItemRules? _rules;
     private CarriedItems? _carried;
     private ContentDb? _content;
+    private Func<CharacterProgress>? _progress;
+    private CharacterProgress? _shownProgress;
+    private List<Companion> _nearby = [];
+    private Func<ItemPile?>? _detailSource;
     private int? _selected;
     private string? _messageCode;
 
@@ -41,39 +49,64 @@ public partial class InventoryScreen : PanelContainer
     /// <summary>Il mucchio a terra della scena di prova: non si salva (gli oggetti a terra veri arrivano col mondo).</summary>
     public LooseItems Ground { get; } = new();
 
-    public GridContainer SlotGrid => GetNode<GridContainer>("Box/Slots");
+    /// <summary>Chi c'è intorno, per «Dai»: nella partita locale nessuno; lo sostituiranno la rete e le prove.</summary>
+    public ICompanionLocator Companions { get; set; } = NoCompanions.Instance;
+
+    public GridContainer SlotGrid => GetNode<GridContainer>("Box/Columns/Items/Slots");
 
     public IReadOnlyList<Button> SlotButtons => _slotButtons;
 
-    public Button WeaponButton => GetNode<Button>("Box/Equipment/Weapon");
+    public Button WeaponButton => GetNode<Button>("Box/Columns/Items/Equipment/Weapon");
 
-    public Button ArmorButton => GetNode<Button>("Box/Equipment/Armor");
+    public Button ArmorButton => GetNode<Button>("Box/Columns/Items/Equipment/Armor");
 
-    public Label BonusLabel => GetNode<Label>("Box/Bonus");
+    public Button EquipButton => GetNode<Button>("Box/Columns/Items/Actions/Equip");
 
-    public Button EquipButton => GetNode<Button>("Box/Actions/Equip");
+    public Button DropButton => GetNode<Button>("Box/Columns/Items/Actions/Drop");
 
-    public Button DropButton => GetNode<Button>("Box/Actions/Drop");
+    /// <summary>La voce «Dai a un compagno vicino», disattivata, quando non c'è nessuno a cui dare.</summary>
+    public Button GiveButton => GetNode<Button>("Box/Columns/Items/Actions/Give");
 
-    public Button GiveButton => GetNode<Button>("Box/Actions/Give");
+    public HBoxContainer GiveTargets => GetNode<HBoxContainer>("Box/Columns/Items/Actions/GiveTargets");
 
-    public Button FillButton => GetNode<Button>("Box/Actions/Fill");
+    /// <summary>Un «Dai a …» per ogni compagno vicino, nell'ordine di <see cref="Companions"/>.</summary>
+    public IReadOnlyList<Button> GiveTargetButtons => [.. GiveTargets.GetChildren().OfType<Button>()];
 
-    public VBoxContainer GroundList => GetNode<VBoxContainer>("Box/Ground");
+    public Button FillButton => GetNode<Button>("Box/Columns/Items/Actions/Fill");
 
-    public Label MessageLabel => GetNode<Label>("Box/Message");
+    public VBoxContainer GroundList => GetNode<VBoxContainer>("Box/Columns/Items/Ground");
 
     public IReadOnlyList<Button> GroundButtons => [.. GroundList.GetChildren().OfType<Button>()];
+
+    public Label LevelLabel => GetNode<Label>("Box/Columns/Side/Level");
+
+    public Label ExperienceLabel => GetNode<Label>("Box/Columns/Side/Experience");
+
+    public Label MaxHealthLabel => GetNode<Label>("Box/Columns/Side/MaxHealth");
+
+    public Label DamageLabel => GetNode<Label>("Box/Columns/Side/Damage");
+
+    public Label DefenseLabel => GetNode<Label>("Box/Columns/Side/Defense");
+
+    public ItemDetails Details => GetNode<ItemDetails>("Box/Columns/Side/Details");
+
+    public Label MessageLabel => GetNode<Label>("Box/Message");
 
     /// <summary>Ciò che il personaggio ha addosso, come lo vedono le regole.</summary>
     public CarriedItems? Carried => _carried;
 
-    /// <summary>Le regole, ciò che il personaggio ha addosso e i registri (per i nomi e il comando di prova).</summary>
-    public void Setup(ItemRules rules, CarriedItems carried, ContentDb content)
+    private Button? FirstSlot => _slotButtons.FirstOrDefault();
+
+    /// <summary>
+    /// Le regole, ciò che il personaggio ha addosso, i registri (per i testi, i parametri e il comando di
+    /// prova) e come leggere il livello e l'esperienza del personaggio nello stato della simulazione.
+    /// </summary>
+    public void Setup(ItemRules rules, CarriedItems carried, ContentDb content, Func<CharacterProgress> progress)
     {
         _rules = rules;
         _carried = carried;
         _content = content;
+        _progress = progress;
         if (IsNodeReady())
         {
             BuildSlots();
@@ -92,11 +125,30 @@ public partial class InventoryScreen : PanelContainer
         DropButton.Pressed += () => OnSelected((slot, rules, carried) => Apply(rules.Drop(carried.Inventory, slot, carried.Inventory.Slots[slot]!.Quantity, Ground)));
         WeaponButton.Pressed += () => Unequip(EquipmentSlot.Weapon);
         ArmorButton.Pressed += () => Unequip(EquipmentSlot.Armor);
+        WeaponButton.FocusEntered += () => ShowDetails(() => _carried?.Equipment.Weapon);
+        ArmorButton.FocusEntered += () => ShowDetails(() => _carried?.Equipment.Armor);
         GiveButton.Disabled = true;
         FillButton.Visible = OS.IsDebugBuild();
         FillButton.Pressed += FillForTest;
         BuildSlots();
         Refresh();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!Visible || _rules is null)
+        {
+            return;
+        }
+
+        // Il gioco non si ferma: intanto i compagni si muovono, e il livello può salire.
+        RefreshCompanions();
+        if (_progress is not null && _progress() != _shownProgress)
+        {
+            RefreshStats();
+        }
+
+        KeepFocus();
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -113,15 +165,22 @@ public partial class InventoryScreen : PanelContainer
         }
     }
 
-    /// <summary>Apre o chiude la schermata; aperta, il focus va sul primo posto.</summary>
+    /// <summary>Apre o chiude la schermata; aperta, il focus va sul primo posto, chiusa lo lascia.</summary>
     public void Toggle()
     {
-        Visible = !Visible && _carried is not null;
+        var open = !Visible && _carried is not null;
+        if (!open && GetViewport().GuiGetFocusOwner() is { } owner && IsAncestorOf(owner))
+        {
+            GetViewport().GuiReleaseFocus();
+        }
+
+        Visible = open;
         ShowMessage(null);
         if (Visible)
         {
+            RefreshCompanions();
             Refresh();
-            _slotButtons.FirstOrDefault()?.GrabFocus();
+            FirstSlot?.GrabFocus();
         }
     }
 
@@ -151,6 +210,7 @@ public partial class InventoryScreen : PanelContainer
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
             };
             button.Pressed += () => _selected = slot;
+            button.FocusEntered += () => ShowDetails(() => _carried?.Inventory.Slots[slot]);
             SlotGrid.AddChild(button);
             _slotButtons.Add(button);
         }
@@ -189,9 +249,6 @@ public partial class InventoryScreen : PanelContainer
             return;
         }
 
-        // La posizione del pulsante premuto fra quelli a terra: Refresh li ricrea, e il focus va rimesso.
-        var position = Ground.Slots.Take(groundSlot).Count(slot => slot is not null);
-
         // Ciò che non entra resta a terra, e lo si dice: «Inventario pieno».
         var picked = _rules.PickUp(Ground, groundSlot, pile.Quantity, _carried.Inventory);
         if (picked.IsSuccess && picked.Value < pile.Quantity)
@@ -202,25 +259,20 @@ public partial class InventoryScreen : PanelContainer
         {
             Apply(picked);
         }
-
-        FocusGroundOrFirstSlot(position);
     }
 
-    /// <summary>
-    /// Dopo una raccolta il focus va sul pulsante a terra nella stessa posizione (o sull'ultimo), e se a terra
-    /// non resta niente sul primo posto: col controller la schermata si deve poter navigare ancora.
-    /// </summary>
-    private void FocusGroundOrFirstSlot(int position)
+    /// <summary>Dà la pila scelta al compagno <paramref name="characterId"/>, se il mondo lo dice ancora qui.</summary>
+    private void GiveTo(Guid characterId) => OnSelected((slot, rules, carried) =>
     {
-        if (!IsVisibleInTree())
+        var around = Companions.Around();
+        if (around.Companions.FirstOrDefault(companion => companion.CharacterId == characterId) is not { } companion)
         {
+            Show(InventoryErrorCodes.TooFar, changed: false);
             return;
         }
 
-        var buttons = GroundButtons;
-        Control? target = buttons.Count > 0 ? buttons[Math.Min(position, buttons.Count - 1)] : _slotButtons.FirstOrDefault();
-        target?.GrabFocus();
-    }
+        Apply(rules.Give(carried.Inventory, slot, carried.Inventory.Slots[slot]!.Quantity, companion.Inventory, around.Giver, companion.Position));
+    });
 
     private void FillForTest()
     {
@@ -261,18 +313,8 @@ public partial class InventoryScreen : PanelContainer
 
         WeaponButton.Text = Fill("inventory.weapon", ("item", PileText(_carried.Equipment.Weapon) ?? Tr("inventory.nothing_worn")));
         ArmorButton.Text = Fill("inventory.armor", ("item", PileText(_carried.Equipment.Armor) ?? Tr("inventory.nothing_worn")));
-        var bonus = _rules.BonusOf(_carried.Equipment);
-        BonusLabel.Text = Fill(
-            "inventory.bonus",
-            ("damage", bonus.Damage.ToString(CultureInfo.InvariantCulture)),
-            ("reduction", bonus.DamageReduction.ToString(CultureInfo.InvariantCulture)));
 
-        foreach (var child in GroundList.GetChildren())
-        {
-            GroundList.RemoveChild(child);
-            child.QueueFree();
-        }
-
+        var ground = new List<Control>();
         var slots = Ground.Slots;
         for (var index = 0; index < slots.Count; index++)
         {
@@ -281,16 +323,135 @@ public partial class InventoryScreen : PanelContainer
                 var groundSlot = index;
                 var button = new Button { Text = PileText(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
                 button.Pressed += () => PickUp(groundSlot);
-                GroundList.AddChild(button);
+                button.FocusEntered += () => ShowDetails(() => groundSlot < Ground.Slots.Count ? Ground.Slots[groundSlot] : null);
+                ground.Add(button);
             }
         }
 
-        if (GroundList.GetChildCount() == 0)
+        if (ground.Count == 0)
         {
-            GroundList.AddChild(new Label { Text = Tr("inventory.ground_empty"), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
+            ground.Add(new Label { Text = Tr("inventory.ground_empty"), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
         }
 
+        Replace(GroundList, ground);
+        RebuildGiveTargets();
+        RefreshStats();
+        RefreshDetails();
         RefreshMessage();
+    }
+
+    /// <summary>I compagni vicini adesso: se non sono più quelli a schermo, le voci «Dai» cambiano.</summary>
+    private void RefreshCompanions()
+    {
+        if (_rules is null)
+        {
+            return;
+        }
+
+        var around = Companions.Around();
+        var nearby = around.Companions.Where(companion => _rules.CanGive(around.Giver, companion.Position)).ToList();
+        if (!nearby.Select(companion => companion.CharacterId).SequenceEqual(_nearby.Select(companion => companion.CharacterId)))
+        {
+            _nearby = nearby;
+            RebuildGiveTargets();
+        }
+    }
+
+    private void RebuildGiveTargets()
+    {
+        if (!IsNodeReady())
+        {
+            return;
+        }
+
+        var buttons = new List<Control>();
+        foreach (var companion in _nearby)
+        {
+            var characterId = companion.CharacterId;
+            var button = new Button { Text = Fill("inventory.give_to", ("name", companion.Name)), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+            button.Pressed += () => GiveTo(characterId);
+            buttons.Add(button);
+        }
+
+        // Senza nessuno a cui dare resta la voce, disattivata.
+        GiveButton.Visible = buttons.Count == 0;
+        Replace(GiveTargets, buttons);
+    }
+
+    /// <summary>
+    /// Sostituisce i controlli di <paramref name="list"/>. Se uno di loro aveva il focus, il focus va al nuovo
+    /// pulsante nella stessa posizione (o all'ultimo), e se non ne resta nessuno al primo posto: col
+    /// controller la schermata si deve poter navigare sempre, anche dopo un cambio di lingua.
+    /// </summary>
+    private void Replace(Container list, List<Control> controls)
+    {
+        var old = list.GetChildren().OfType<Control>().ToList();
+        var focused = old.FindIndex(control => control.HasFocus());
+        foreach (var control in old)
+        {
+            list.RemoveChild(control);
+            control.QueueFree();
+        }
+
+        foreach (var control in controls)
+        {
+            list.AddChild(control);
+        }
+
+        if (focused >= 0 && IsVisibleInTree())
+        {
+            var buttons = controls.OfType<Button>().ToList();
+            Control? target = buttons.Count > 0 ? buttons[Math.Min(focused, buttons.Count - 1)] : FirstSlot;
+            target?.GrabFocus();
+        }
+    }
+
+    /// <summary>Aperta, la schermata non perde mai il focus: se nessuno dei suoi controlli lo ha, va al primo posto.</summary>
+    private void KeepFocus()
+    {
+        var owner = GetViewport().GuiGetFocusOwner();
+        if (owner is null || !IsAncestorOf(owner) || !owner.IsVisibleInTree())
+        {
+            FirstSlot?.GrabFocus();
+        }
+    }
+
+    private void RefreshStats()
+    {
+        if (_progress is null || _content is null || _rules is null || _carried is null || !IsNodeReady())
+        {
+            return;
+        }
+
+        var progress = _progress();
+        _shownProgress = progress;
+        var parameters = _content.Parameters;
+        var level = Progression.Bonus(progress.Level, parameters.Progression);
+        var equipment = _rules.BonusOf(_carried.Equipment);
+        LevelLabel.Text = Fill("inventory.level", ("level", Number(progress.Level)));
+        ExperienceLabel.Text = Progression.ExperienceForNextLevel(progress.Level, parameters.Progression) is { } next
+            ? Fill("inventory.experience", ("experience", Number(progress.Experience)), ("next", Number(next)))
+            : Fill("inventory.experience_max", ("experience", Number(progress.Experience)));
+        MaxHealthLabel.Text = Fill("inventory.max_health", ("value", Number(Progression.MaxHealth(progress.Level, parameters.Player, parameters.Progression))));
+        DamageLabel.Text = Fill("inventory.damage", ("level", Number(level.Damage)), ("weapon", Number(equipment.Damage)));
+        DefenseLabel.Text = Fill("inventory.defense", ("value", Number(equipment.DamageReduction)));
+    }
+
+    private void ShowDetails(Func<ItemPile?> source)
+    {
+        _detailSource = source;
+        RefreshDetails();
+    }
+
+    private void RefreshDetails()
+    {
+        if (_content is null || !IsNodeReady())
+        {
+            return;
+        }
+
+        var pile = _detailSource?.Invoke();
+        Details.ShowItem(pile is null ? null : _content.Items.Get(pile.ItemId), pile?.Quantity ?? 0);
     }
 
     private void RefreshMessage()
@@ -305,7 +466,9 @@ public partial class InventoryScreen : PanelContainer
 
     private string? PileText(ItemPile? pile) => pile is null
         ? null
-        : Fill("inventory.pile", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value))), ("quantity", pile.Quantity.ToString(CultureInfo.InvariantCulture)));
+        : Fill("inventory.pile", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value))), ("quantity", Number(pile.Quantity)));
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private string Fill(string key, params (string Name, string Value)[] values) =>
         TextTemplate.Fill(Tr(key), values.ToDictionary(value => value.Name, value => value.Value));

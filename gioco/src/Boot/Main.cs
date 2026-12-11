@@ -35,7 +35,7 @@ namespace Sanzen.Boot;
 /// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
 /// <see cref="SaveCampaign"/> li riscrive nel salvataggio. Il personaggio di questo PC porta nella scena di
 /// prova anche il suo inventario (T-015, <see cref="InventoryScreen"/>): ogni cambio salva la partita, con
-/// inventario ed equipaggiamento.
+/// inventario ed equipaggiamento; la schermata legge livello ed esperienza dallo stato della simulazione (T-016).
 /// Registra nel log che la scena e la libreria Sanzen.Core sono caricate (la riga la cercano le prove
 /// headless di strumenti/).
 /// </summary>
@@ -135,7 +135,8 @@ public partial class Main : Node3D
     {
         var content = Simulation!.Content;
         var screen = GD.Load<PackedScene>(InventoryScene).Instantiate<InventoryScreen>();
-        screen.Setup(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), carried, content);
+        var progression = Simulation.State.Progression;
+        screen.Setup(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), carried, content, () => progression.ProgressOf(characterId));
         screen.Changed += () =>
         {
             var saved = SaveCampaign();

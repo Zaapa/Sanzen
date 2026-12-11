@@ -164,11 +164,11 @@ public static class InventoryCheck
         var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, fitting.Id.Value)).ToString();
         if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment.Armor?.ItemId != armor.Id
             || !screen.WeaponButton.Text.Contains(name, StringComparison.Ordinal)
-            || !screen.BonusLabel.Text.Contains($"+{fitting.Damage}", StringComparison.Ordinal)
-            || !screen.BonusLabel.Text.Contains($"{armor.DamageReduction}", StringComparison.Ordinal)
+            || !screen.DamageLabel.Text.Contains($"+{fitting.Damage}", StringComparison.Ordinal)
+            || !screen.DefenseLabel.Text.Contains($"{armor.DamageReduction}", StringComparison.Ordinal)
             || screen.MessageLabel.Text.Length != 0)
         {
-            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.BonusLabel.Text}» · «{screen.MessageLabel.Text}»";
+            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.DamageLabel.Text}» · «{screen.DefenseLabel.Text}» · «{screen.MessageLabel.Text}»";
         }
     }
 
