@@ -1,0 +1,263 @@
+using System.Numerics;
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Data.Registries;
+
+namespace Sanzen.Core.Rules.Inventory;
+
+/// <summary>
+/// Le regole dei posti e delle pile (T-015), uguali per ogni <see cref="IItemContainer"/>: oggetti uguali e
+/// impilabili stanno in un posto solo fino a <c>inventory.maxStack</c>, gli altri uno per posto. Spostare
+/// (lasciare a terra, raccogliere, dare) mette quanto entra nel contenitore di arrivo, prima nelle pile
+/// uguali e poi nei posti vuoti, e lascia il resto dov'era; se non entra niente l'esito è
+/// <see cref="InventoryErrorCodes.InventoryFull"/>. Indossare confronta i <c>classTags</c> dell'oggetto coi
+/// <c>tags</c> della classe: nessun ramo sulla classe né sull'oggetto.
+/// </summary>
+/// <param name="items">Il registro degli oggetti, per sapere se un oggetto si impila e che cosa porta.</param>
+/// <param name="parameters">I parametri dell'inventario: pila massima e distanza per dare.</param>
+/// <param name="newInstanceId">Le identità delle pile nuove nate da una divisione (Core non le inventa da sé).</param>
+public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParameters parameters, Func<Guid> newInstanceId)
+{
+    private readonly Registry<ItemId, ItemDef> _items = items;
+    private readonly InventoryParameters _parameters = parameters;
+    private readonly Func<Guid> _newInstanceId = newInstanceId;
+
+    /// <summary>Quanti oggetti <paramref name="itemId"/> stanno in un posto.</summary>
+    public int MaxStackOf(ItemId itemId) => _items.Get(itemId).Stackable ? _parameters.MaxStack : 1;
+
+    /// <summary>
+    /// Aggiunge <paramref name="quantity"/> oggetti nuovi (una raccolta, un acquisto); l'esito dice quanti sono
+    /// entrati: il resto non entra, e se non entra niente l'esito è <see cref="InventoryErrorCodes.InventoryFull"/>.
+    /// </summary>
+    public Result<int> Add(IItemContainer to, ItemId itemId, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(to);
+        if (quantity < 1)
+        {
+            return Failure<int>(InventoryErrorCodes.InvalidQuantity, $"quantità {quantity}");
+        }
+
+        var placed = Place(to, itemId, quantity, keepIdentity: null);
+        return placed == 0 ? Full<int>(itemId) : Result<int>.Success(placed);
+    }
+
+    /// <summary>Toglie <paramref name="quantity"/> oggetti dal posto <paramref name="slot"/> e li restituisce come pila.</summary>
+    public Result<ItemPile> Remove(IItemContainer from, int slot, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        var source = Source(from, slot, quantity, out var refused);
+        if (source is null)
+        {
+            return Result<ItemPile>.Failure([refused!]);
+        }
+
+        if (quantity == source.Quantity)
+        {
+            from.Set(slot, null);
+            return Result<ItemPile>.Success(source);
+        }
+
+        from.Set(slot, source with { Quantity = source.Quantity - quantity });
+        return Result<ItemPile>.Success(new ItemPile(_newInstanceId(), source.ItemId, quantity));
+    }
+
+    /// <summary>
+    /// Sposta fino a <paramref name="quantity"/> oggetti dal posto <paramref name="slot"/> di
+    /// <paramref name="from"/> a <paramref name="to"/>; l'esito dice quanti. Ciò che non entra resta dov'era;
+    /// se non entra niente l'esito è <see cref="InventoryErrorCodes.InventoryFull"/> e niente cambia. Una pila
+    /// spostata per intero in un posto solo tiene la sua identità.
+    /// </summary>
+    public Result<int> Move(IItemContainer from, int slot, int quantity, IItemContainer to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        if (ReferenceEquals(from, to))
+        {
+            throw new ArgumentException("Uno spostamento va da un contenitore a un altro.", nameof(to));
+        }
+
+        var source = Source(from, slot, quantity, out var refused);
+        if (source is null)
+        {
+            return Result<int>.Failure([refused!]);
+        }
+
+        var placed = Place(to, source.ItemId, quantity, keepIdentity: quantity == source.Quantity ? source.ItemInstanceId : null);
+        if (placed == 0)
+        {
+            return Full<int>(source.ItemId);
+        }
+
+        from.Set(slot, placed == source.Quantity ? null : source with { Quantity = source.Quantity - placed });
+        return Result<int>.Success(placed);
+    }
+
+    /// <summary>Lascia a terra (in <paramref name="ground"/>) oggetti del posto <paramref name="slot"/>.</summary>
+    public Result<int> Drop(IItemContainer from, int slot, int quantity, IItemContainer ground) => Move(from, slot, quantity, ground);
+
+    /// <summary>Raccoglie oggetti da terra: con l'inventario pieno non si raccoglie niente.</summary>
+    public Result<int> PickUp(IItemContainer ground, int slot, int quantity, IItemContainer to) => Move(ground, slot, quantity, to);
+
+    /// <summary>Vero se un compagno in <paramref name="receiver"/> è abbastanza vicino a <paramref name="giver"/> per ricevere un oggetto.</summary>
+    public bool CanGive(Vector3 giver, Vector3 receiver) => Vector3.Distance(giver, receiver) <= _parameters.GiveDistance;
+
+    /// <summary>
+    /// Dà oggetti a un compagno vicino, con le regole di <see cref="Move"/>: oltre la distanza del parametro
+    /// <c>inventory.giveDistance</c> l'esito è <see cref="InventoryErrorCodes.TooFar"/> e niente cambia.
+    /// </summary>
+    public Result<int> Give(IItemContainer from, int slot, int quantity, IItemContainer to, Vector3 giver, Vector3 receiver)
+    {
+        if (!CanGive(giver, receiver))
+        {
+            return Failure<int>(InventoryErrorCodes.TooFar, $"distanza {Vector3.Distance(giver, receiver)} oltre {_parameters.GiveDistance}");
+        }
+
+        return Move(from, slot, quantity, to);
+    }
+
+    /// <summary>
+    /// Indossa l'oggetto del posto <paramref name="slot"/>: un'arma o un'armatura, se la classe ha almeno uno
+    /// dei suoi <c>classTags</c> (o se non ne chiede). Ciò che era indossato torna nell'inventario, nel posto
+    /// lasciato libero.
+    /// </summary>
+    public Result<EquipmentSlot> Equip(IItemContainer from, int slot, CharacterEquipment equipment, ClassDef characterClass)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(equipment);
+        ArgumentNullException.ThrowIfNull(characterClass);
+        var source = Source(from, slot, 1, out var refused);
+        if (source is null)
+        {
+            return Result<EquipmentSlot>.Failure([refused!]);
+        }
+
+        var definition = _items.Get(source.ItemId);
+        if (SlotFor(definition.Kind) is not { } target)
+        {
+            return Failure<EquipmentSlot>(InventoryErrorCodes.NotEquippable, $"{source.ItemId.Value} è {definition.Kind}");
+        }
+
+        if (definition.ClassTags.Count > 0 && !definition.ClassTags.Any(characterClass.Tags.Contains))
+        {
+            return Failure<EquipmentSlot>(
+                InventoryErrorCodes.WrongClass,
+                $"{source.ItemId.Value} chiede [{string.Join(", ", definition.ClassTags)}], {characterClass.Id.Value} ha [{string.Join(", ", characterClass.Tags)}]");
+        }
+
+        // Armi e armature non si impilano (lo vogliono la validazione dei dati e la lettura del salvataggio):
+        // la pila è da uno, e il posto che lascia accoglie ciò che si toglie. Una pila da più di uno è un
+        // difetto, e CharacterEquipment la rifiuta prima che qualcosa cambi.
+        var previous = equipment[target];
+        equipment.Set(target, source);
+        from.Set(slot, previous);
+        return Result<EquipmentSlot>.Success(target);
+    }
+
+    /// <summary>
+    /// Toglie ciò che sta in <paramref name="slot"/> dell'equipaggiamento e lo mette in <paramref name="to"/>,
+    /// con la sua identità; senza un posto libero l'esito è <see cref="InventoryErrorCodes.InventoryFull"/> e
+    /// l'oggetto resta indossato.
+    /// </summary>
+    public Result<ItemPile> Unequip(CharacterEquipment equipment, EquipmentSlot slot, IItemContainer to)
+    {
+        ArgumentNullException.ThrowIfNull(equipment);
+        ArgumentNullException.ThrowIfNull(to);
+        if (equipment[slot] is not { } worn)
+        {
+            return Failure<ItemPile>(InventoryErrorCodes.NothingEquipped, $"{slot} vuoto");
+        }
+
+        // La pila indossata è da uno (CharacterEquipment): o entra tutta o non entra niente.
+        if (Place(to, worn.ItemId, worn.Quantity, keepIdentity: worn.ItemInstanceId) < worn.Quantity)
+        {
+            return Full<ItemPile>(worn.ItemId);
+        }
+
+        equipment.Set(slot, null);
+        return Result<ItemPile>.Success(worn);
+    }
+
+    /// <summary>Ciò che l'equipaggiamento indossato aggiunge al danno e toglie a quello subito, dalle definizioni.</summary>
+    public EquipmentBonus BonusOf(CharacterEquipment equipment)
+    {
+        ArgumentNullException.ThrowIfNull(equipment);
+        var worn = new[] { equipment.Weapon, equipment.Armor }.OfType<ItemPile>().Select(pile => _items.Get(pile.ItemId)).ToList();
+        return new EquipmentBonus(worn.Sum(definition => definition.Damage), worn.Sum(definition => definition.DamageReduction));
+    }
+
+    /// <summary>Il posto dell'equipaggiamento di un tipo di oggetto: l'arma, l'armatura, o nessuno.</summary>
+    public static EquipmentSlot? SlotFor(ItemKind kind) => kind switch
+    {
+        ItemKind.Weapon => EquipmentSlot.Weapon,
+        ItemKind.Armor => EquipmentSlot.Armor,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Mette fino a <paramref name="quantity"/> oggetti in <paramref name="to"/>: prima nelle pile uguali che
+    /// hanno spazio, poi nei posti vuoti, in ordine. Se tutto finisce in un posto vuoto solo, la pila prende
+    /// <paramref name="keepIdentity"/> (la stessa pila che si sposta); le altre pile nuove un'identità nuova.
+    /// </summary>
+    private int Place(IItemContainer to, ItemId itemId, int quantity, Guid? keepIdentity)
+    {
+        var maxStack = MaxStackOf(itemId);
+        var placed = 0;
+        for (var index = 0; index < to.Slots.Count && placed < quantity && maxStack > 1; index++)
+        {
+            if (to.Slots[index] is { } pile && pile.ItemId == itemId && pile.Quantity < maxStack)
+            {
+                var added = Math.Min(quantity - placed, maxStack - pile.Quantity);
+                to.Set(index, pile with { Quantity = pile.Quantity + added });
+                placed += added;
+            }
+        }
+
+        while (placed < quantity && FirstEmpty(to) is { } empty)
+        {
+            var added = Math.Min(quantity - placed, maxStack);
+            var identity = placed == 0 && added == quantity && keepIdentity is { } kept ? kept : _newInstanceId();
+            to.Set(empty, new ItemPile(identity, itemId, added));
+            placed += added;
+        }
+
+        return placed;
+    }
+
+    private static int? FirstEmpty(IItemContainer container)
+    {
+        var slots = container.Slots;
+        for (var index = 0; index < slots.Count; index++)
+        {
+            if (slots[index] is null)
+            {
+                return index;
+            }
+        }
+
+        return null;
+    }
+
+    private static ItemPile? Source(IItemContainer from, int slot, int quantity, out Error? refused)
+    {
+        refused = null;
+        if (slot < 0 || slot >= from.Slots.Count || from.Slots[slot] is not { } pile)
+        {
+            refused = new Error(InventoryErrorCodes.SlotEmpty, $"posto {slot}");
+            return null;
+        }
+
+        if (quantity < 1 || quantity > pile.Quantity)
+        {
+            refused = new Error(InventoryErrorCodes.InvalidQuantity, $"quantità {quantity} di {pile.Quantity}");
+            return null;
+        }
+
+        return pile;
+    }
+
+    private static Result<T> Full<T>(ItemId itemId) => Failure<T>(InventoryErrorCodes.InventoryFull, $"{itemId.Value} non entra");
+
+    private static Result<T> Failure<T>(string code, string detail) => Result<T>.Failure([new Error(code, detail)]);
+}

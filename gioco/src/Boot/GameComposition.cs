@@ -1,5 +1,6 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Events;
 using Sanzen.Core.Sim;
 
 namespace Sanzen.Boot;
@@ -11,7 +12,9 @@ namespace Sanzen.Boot;
 /// </summary>
 public static class GameComposition
 {
-    public static Result<Simulation> Compose(IContentSource source)
+    /// <param name="source">I dati del gioco.</param>
+    /// <param name="gameEvents">Dove arrivano i fatti che la UI mostra (T-014: la salita di livello); senza, non arrivano a nessuno.</param>
+    public static Result<Simulation> Compose(IContentSource source, GameEvents? gameEvents = null)
     {
         var content = ContentLoader.Load(source);
         if (!content.IsSuccess)
@@ -20,6 +23,11 @@ public static class GameComposition
         }
 
         var builder = SimulationBuilder.CreateStandard(content.Value);
+        if (gameEvents is not null)
+        {
+            builder.Subscribe<CharacterLeveledUp>(gameEvents.Raise);
+        }
+
         return Result<Simulation>.Success(builder.Build());
     }
 }

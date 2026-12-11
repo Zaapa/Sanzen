@@ -133,3 +133,36 @@ error.character_name_empty,Scegli un nome per il personaggio,Choose a name for t
 error.character_name_too_long,Il nome del personaggio è troppo lungo,The character's name is too long
 error.character_choice_unknown,"Razza, classe o job non disponibili","Race, class or job not available"
 error.character_already_created,Hai già un personaggio in questa partita,You already have a character in this game
+hud.level_up,Livello {level},Level {level}
+controls.action.inventory_toggle,Apri e chiudi l'inventario,Open and close the inventory
+item.iron_ore.name,Minerale di ferro,Iron ore
+item.iron_ore.desc,Un pezzo di roccia col ferro dentro: alla Fucina diventa metallo.,A lump of rock with iron inside: at the Forge it becomes metal.
+item.healing_potion.name,Pozione di cura,Healing potion
+item.healing_potion.desc,Una boccetta rossa che rimette in sesto le ferite.,A small red bottle that patches up wounds.
+item.iron_sword.name,Spada di ferro,Iron sword
+item.iron_sword.desc,Una lama semplice e robusta per chi combatte da vicino.,A plain and sturdy blade for those who fight up close.
+item.short_bow.name,Arco corto,Short bow
+item.short_bow.desc,Un arco leggero per chi colpisce da lontano.,A light bow for those who strike from afar.
+item.leather_armor.name,Armatura di cuoio,Leather armour
+item.leather_armor.desc,Cuoio spesso che attutisce i colpi; la indossa chiunque.,Thick leather that softens blows; anyone can wear it.
+inventory.title,Inventario,Inventory
+inventory.weapon,Arma: {item},Weapon: {item}
+inventory.armor,Armatura: {item},Armour: {item}
+inventory.nothing_worn,niente,nothing
+inventory.bonus,Danno dell'arma +{damage} · Riduzione del danno subito {reduction},Weapon damage +{damage} · Damage taken reduced by {reduction}
+inventory.slot_empty,—,—
+inventory.pile,{item} ×{quantity},{item} ×{quantity}
+inventory.equip,Indossa,Equip
+inventory.drop,Lascia a terra,Drop
+inventory.give,Dai a un compagno vicino,Give to a nearby companion
+inventory.fill_test,Riempi (prova),Fill (test)
+inventory.ground,A terra (premi per raccogliere),On the ground (press to pick up)
+inventory.ground_empty,Niente a terra,Nothing on the ground
+inventory.hint,"I o Back: chiudi · scegli un posto, poi un'azione · premi l'arma o l'armatura per toglierla","I or Back: close · pick a slot, then an action · press the weapon or the armour to take it off"
+error.inventory_full,Inventario pieno,Inventory full
+error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
+error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
+error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
+error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
+error.slot_empty,Il posto è vuoto,The slot is empty
+error.invalid_quantity,Quantità non valida,Invalid quantity

@@ -22,7 +22,7 @@ public static class SaveTestContent
     public static ContentDb Load(int humanMaxHealth = 100)
     {
         using var data = new TestDataDirectory()
-            .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword" }, { "id": "healing_herb" } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon" }, { "id": "healing_herb", "kind": "resource", "stackable": true }, { "id": "leather_armor", "kind": "armor" } ] }""")
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
             .Write("classi.json", """{ "entries": [ { "id": "warrior" } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""");

@@ -124,6 +124,94 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
+    [Fact]
+    public void Load_ReadsTheInventoryParameters()
+    {
+        var inventory = LoadParameters(TestParameters.Valid).Inventory;
+
+        Assert.Equal((4, 10, 2.5), (inventory.Slots, inventory.MaxStack, inventory.GiveDistance));
+    }
+
+    [Theory]
+    [InlineData("\"slots\": 4", "\"slots\": 0", "inventory.slots")]
+    [InlineData("\"maxStack\": 10", "\"maxStack\": -1", "inventory.maxStack")]
+    [InlineData("\"giveDistance\": 2.5", "\"giveDistance\": 0", "inventory.giveDistance")]
+    public void Load_InventoryParameterNotPositive_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // T-014: la crescita del personaggio.
+    [Fact]
+    public void Load_ReadsTheProgressionParameters()
+    {
+        var progression = LoadParameters(TestParameters.Valid).Progression;
+
+        Assert.Equal(10.0, progression.ShareRadius);
+        Assert.Equal(30, progression.ExperiencePerKill);
+        Assert.Equal([100, 250, 450], progression.LevelThresholds);
+        Assert.Equal((12, 3), (progression.MaxHealthPerLevel, progression.DamagePerLevel));
+    }
+
+    [Fact]
+    public void Load_RealRepositoryProgression_IsValid()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var progression = result.Value.Parameters.Progression;
+        Assert.True(progression.ShareRadius > 0);
+        Assert.True(progression.ExperiencePerKill > 0);
+        Assert.NotEmpty(progression.LevelThresholds);
+    }
+
+    [Theory]
+    [InlineData("0.0", 30, "[100, 250]", 12, 3, "progression.shareRadius")]
+    [InlineData("-2.5", 30, "[100, 250]", 12, 3, "progression.shareRadius")]
+    [InlineData("10.0", 0, "[100, 250]", 12, 3, "progression.experiencePerKill")]
+    [InlineData("10.0", 30, "[]", 12, 3, "progression.levelThresholds")]
+    [InlineData("10.0", 30, "[0, 250]", 12, 3, "progression.levelThresholds[0]")]
+    [InlineData("10.0", 30, "[100, 100]", 12, 3, "progression.levelThresholds[1]")]
+    [InlineData("10.0", 30, "[100, 250, 200]", 12, 3, "progression.levelThresholds[2]")]
+    [InlineData("10.0", 30, "[100, 250]", -1, 3, "progression.maxHealthPerLevel")]
+    [InlineData("10.0", 30, "[100, 250]", 12, -1, "progression.damagePerLevel")]
+    public void Load_ProgressionOutOfRange_IsAnErrorNamingItsPath(string radius, int perKill, string thresholds, int healthPerLevel, int damagePerLevel, string field)
+    {
+        var progression = $$"""
+            "progression": { "shareRadius": {{radius}}, "experiencePerKill": {{perKill}}, "levelThresholds": {{thresholds}}, "maxHealthPerLevel": {{healthPerLevel}}, "damagePerLevel": {{damagePerLevel}} }
+            """;
+
+        var error = Assert.Single(LoadErrors(TestParameters.With(progression: progression)));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    [Fact]
+    public void Load_ZeroPerLevel_IsAllowed()
+    {
+        var progression = """
+            "progression": { "shareRadius": 10.0, "experiencePerKill": 30, "levelThresholds": [100], "maxHealthPerLevel": 0, "damagePerLevel": 0 }
+            """;
+
+        Assert.Equal(0, LoadParameters(TestParameters.With(progression: progression)).Progression.DamagePerLevel);
+    }
+
+    [Fact]
+    public void Load_MissingProgressionParameter_IsAnErrorNamingItsPath()
+    {
+        var text = Edit(TestParameters.Valid, root => root["progression"]!.AsObject().Remove("levelThresholds"));
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal(("progression.levelThresholds", ContentErrorCodes.MissingField), (error.Field, error.Code));
+    }
+
     [Fact]
     public void Load_MissingParametersFile_IsAnErrorNamingTheFile()
     {
@@ -150,7 +238,7 @@ public class GameParametersTests
     public void Load_ParameterErrors_AreReportedTogetherWithDefinitionErrors()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
-            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "sharpness": 3 } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "kind": "weapon", "sharpness": 3 } ] }""")
             .Write(Parameters, TestParameters.With(maxHealth: 0));
 
         var result = ContentLoader.Load(data.Source);

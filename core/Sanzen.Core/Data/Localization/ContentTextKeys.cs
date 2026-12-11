@@ -12,10 +12,11 @@ public sealed record ContentTextKey(string Type, string Id, string Key);
 /// (ARCHITETTURA §11.2): <c>&lt;tipo&gt;.&lt;id&gt;.name</c> e, dove c'è, <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.
 /// Un tipo nuovo è una riga in <see cref="For"/>; quando una definizione avrà stadi, le loro chiavi
 /// (<c>species.goblin.stage.veteran.name</c>) si aggiungono qui. Classi e job hanno la descrizione che
-/// mostra la creazione del personaggio (T-013).
+/// mostra la creazione del personaggio (T-013), gli oggetti quella dell'inventario (T-015, T-016).
 /// </summary>
 public static class ContentTextKeys
 {
+    public const string ItemType = "item";
     public const string RaceType = "race";
     public const string ClassType = "class";
     public const string JobType = "job";
@@ -29,7 +30,7 @@ public static class ContentTextKeys
     public static IReadOnlyList<ContentTextKey> For(ContentDb db)
     {
         var keys = new List<ContentTextKey>();
-        Add("item", db.Items, hasDescription: false);
+        Add(ItemType, db.Items, hasDescription: true);
         Add(RaceType, db.Races, hasDescription: false);
         Add(ClassType, db.Classes, hasDescription: true);
         Add(JobType, db.Jobs, hasDescription: true);

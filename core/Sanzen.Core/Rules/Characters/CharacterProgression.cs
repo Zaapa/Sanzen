@@ -1,0 +1,76 @@
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Events;
+
+namespace Sanzen.Core.Rules.Characters;
+
+/// <summary>
+/// Lo stato della crescita dei personaggi in partita (T-014), uno per simulazione dentro
+/// <c>GameState</c>: per ogni personaggio presente il livello, l'esperienza e dove si trova. Al nemico
+/// ucciso (<see cref="EnemyKilled"/>, sottoscritto in <c>SimulationBuilder</c>) dà l'esperienza a tutti i
+/// personaggi vicini, nell'ordine in cui sono entrati, e pubblica <see cref="CharacterLeveledUp"/> per chi
+/// sale di livello. Il livello e l'esperienza vengono dal salvataggio (<see cref="Track"/>) e ci tornano
+/// (<see cref="ProgressOf"/>).
+/// </summary>
+public sealed class CharacterProgression
+{
+    private readonly List<Guid> _order = [];
+    private readonly Dictionary<Guid, CharacterProgress> _progress = [];
+    private readonly Dictionary<Guid, CharacterPlace> _places = [];
+
+    /// <summary>I personaggi presenti, nell'ordine in cui sono entrati.</summary>
+    public IReadOnlyList<Guid> Characters => _order;
+
+    /// <summary>Il personaggio <paramref name="characterId"/> entra in partita col livello e l'esperienza salvati.</summary>
+    public void Track(Guid characterId, CharacterProgress progress)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(progress.Level, 1, nameof(progress));
+        ArgumentOutOfRangeException.ThrowIfNegative(progress.Experience, nameof(progress));
+        if (!_progress.ContainsKey(characterId))
+        {
+            _order.Add(characterId);
+        }
+
+        _progress[characterId] = progress;
+    }
+
+    /// <summary>Dove si trova ora il personaggio: lo dice il gioco, che muove i corpi.</summary>
+    public void MoveTo(Guid characterId, CharacterPlace place)
+    {
+        if (!_progress.ContainsKey(characterId))
+        {
+            throw new KeyNotFoundException($"Il personaggio {characterId:D} non è in partita.");
+        }
+
+        _places[characterId] = place;
+    }
+
+    /// <summary>Il livello e l'esperienza del personaggio presente <paramref name="characterId"/>.</summary>
+    public CharacterProgress ProgressOf(Guid characterId) =>
+        _progress.TryGetValue(characterId, out var progress)
+            ? progress
+            : throw new KeyNotFoundException($"Il personaggio {characterId:D} non è in partita.");
+
+    /// <summary>L'esperienza di <paramref name="kill"/> ai personaggi vicini; un <see cref="CharacterLeveledUp"/> per chi sale.</summary>
+    public void OnEnemyKilled(EnemyKilled kill, ProgressionParameters parameters, Action<IDomainEvent> publish)
+    {
+        ArgumentNullException.ThrowIfNull(kill);
+        ArgumentNullException.ThrowIfNull(parameters);
+        ArgumentNullException.ThrowIfNull(publish);
+        foreach (var characterId in _order)
+        {
+            // Un personaggio di cui il gioco non ha ancora detto dove sia non è vicino a niente.
+            if (!_places.TryGetValue(characterId, out var place) || !Progression.SharesKill(place, kill, parameters))
+            {
+                continue;
+            }
+
+            var before = _progress[characterId];
+            var after = Progression.Gain(before, kill.Experience, parameters);
+            _progress[characterId] = after;
+            if (after.Level > before.Level)
+            {
+                publish(new CharacterLeveledUp(characterId, before.Level, after.Level));
+            }
+        }
+    }
+}

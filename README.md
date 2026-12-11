@@ -72,6 +72,13 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
+5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
+   controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
+   gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
+   o l'armatura per toglierla e una pila a terra per raccoglierla. **«Riempi (prova)»** è un comando di
+   prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
+   oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
+   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 

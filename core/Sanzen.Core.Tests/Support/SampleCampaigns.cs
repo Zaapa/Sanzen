@@ -32,7 +32,10 @@ public static class SampleCampaigns
                         null,
                         new ItemStack(HerbInstance, new ItemId("healing_herb"), 7),
                     ],
-                    new CharacterLocation("base_camp", 12.25f, 0.5f, -3.75f)),
+                    CampaignEquipment.Empty,
+                    new CharacterLocation("base_camp", 12.25f, 0.5f, -3.75f),
+                    Level: 3,
+                    Experience: 260),
             ],
         };
 }

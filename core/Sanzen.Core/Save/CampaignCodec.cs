@@ -1,4 +1,6 @@
+using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Save.Migrations;
 
@@ -19,8 +21,10 @@ public static class CampaignCodec
 
     /// <summary>
     /// La partita dal testo: <see cref="SaveErrorCodes.SaveNewerVersion"/> se viene da un gioco più
-    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata o cita un ID che i
-    /// registri non hanno (un errore per ID, che lo nomina col suo campo).
+    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se un personaggio ha un livello
+    /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
+    /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
+    /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo).
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -32,7 +36,7 @@ public static class CampaignCodec
         }
 
         // La lettura tipizzata non rifiuta un null dentro una lista: qui è ammesso solo come posto
-        // vuoto dell'inventario.
+        // vuoto dell'inventario (e, fuori dalle liste, come posto vuoto dell'equipaggiamento).
         var missing = new List<Error>();
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
@@ -47,16 +51,28 @@ public static class CampaignCodec
         {
             var character = characters[index];
             var field = $"characters[{index}]";
+
+            // T-014: un livello sotto 1 o un'esperienza negativa non li scrive il gioco: il file è danneggiato.
+            if (character.Level < 1)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.level: {character.Level.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)"));
+            }
+
+            if (character.Experience < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.experience: {character.Experience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);
             for (var slot = 0; slot < character.Inventory.Count; slot++)
             {
-                if (character.Inventory[slot] is { } stack)
-                {
-                    Check(content, stack.ItemId, $"{field}.inventory[{slot}].itemId", unknown);
-                }
+                CheckStack(content, character.Inventory[slot], $"{field}.inventory[{slot}]", unknown);
             }
+
+            CheckWorn(content, character.Equipment.Weapon, ItemKind.Weapon, $"{field}.equipment.weapon", unknown);
+            CheckWorn(content, character.Equipment.Armor, ItemKind.Armor, $"{field}.equipment.armor", unknown);
         }
 
         return unknown.Count == 0 ? read : Result<Campaign>.Failure(unknown);
@@ -71,6 +87,48 @@ public static class CampaignCodec
             {
                 missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}[{index}]: è null"));
             }
+        }
+    }
+
+    /// <summary>Una pila salvata: l'oggetto nei registri e una quantità maggiore di 0 (una pila vuota non esiste).</summary>
+    private static void CheckStack(ContentDb content, ItemStack? stack, string field, List<Error> unknown)
+    {
+        if (stack is null)
+        {
+            return;
+        }
+
+        Check(content, stack.ItemId, $"{field}.itemId", unknown);
+        if (stack.Quantity < 1)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.quantity: {stack.Quantity} non è maggiore di 0"));
+        }
+        else if (stack.Quantity > 1 && content.Items.TryGet(stack.ItemId, out var item) && !item.Stackable)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.quantity: {stack.Quantity}, ma '{stack.ItemId.Value}' non si impila"));
+        }
+    }
+
+    /// <summary>
+    /// Una pila indossata: l'oggetto nei registri, del tipo del suo posto (un'arma nel posto dell'arma,
+    /// un'armatura in quello dell'armatura), e uno solo.
+    /// </summary>
+    private static void CheckWorn(ContentDb content, ItemStack? stack, ItemKind kind, string field, List<Error> unknown)
+    {
+        if (stack is null)
+        {
+            return;
+        }
+
+        Check(content, stack.ItemId, $"{field}.itemId", unknown);
+        if (content.Items.TryGet(stack.ItemId, out var item) && item.Kind != kind)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.itemId: '{stack.ItemId.Value}' è {item.Kind}, il posto vuole {kind}"));
+        }
+
+        if (stack.Quantity != 1)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.quantity: {stack.Quantity}, un oggetto indossato è uno solo"));
         }
     }
 

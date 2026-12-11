@@ -1,9 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
+[ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="Script" path="res://src/World/IsoCamera.cs" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/world/test_area.tscn" id="3_area"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/player.tscn" id="4_player"]
 [ext_resource type="Script" path="res://src/Net/MatchSync.cs" id="5_match"]
+[ext_resource type="PackedScene" path="res://scenes/ui/level_notice.tscn" id="6_notice"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -19,6 +21,7 @@ sky = SubResource("Sky_main")
 [sub_resource type="BoxShape3D" id="BoxShape3D_main"]
 
 [node name="TestPlay" type="Node3D"]
+script = ExtResource("1_testplay")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
@@ -50,3 +53,5 @@ Distance = 20.0
 [node name="Match" type="Node" parent="."]
 script = ExtResource("5_match")
 LocalPlayerPath = NodePath("../Player")
+
+[node name="LevelNotice" parent="." instance=ExtResource("6_notice")]
