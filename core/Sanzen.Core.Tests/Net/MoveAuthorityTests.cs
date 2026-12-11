@@ -154,4 +154,76 @@ public sealed class MoveAuthorityTests
             x += Speed * 0.033f;
         }
     }
+
+    [Fact]
+    public void ThreeTimesTheSpeedAt30Hz_IsRejected()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+        var verdicts = Walk(authority, steps: 30, intervalMsec: 33, speed: 3 * Speed);
+
+        Assert.Contains(MoveVerdict.Rejected, verdicts);
+        Assert.True(authority.LastGood.X < 2f, $"arrivato a {authority.LastGood.X} m");
+    }
+
+    [Fact]
+    public void AMessageEveryMillisecond_DoesNotBuyDistance()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+
+        // 0,5 m a messaggio, un messaggio al millisecondo: 500 m/s con l'orologio giusto.
+        var verdicts = Walk(authority, steps: 200, intervalMsec: 1, speed: 500f);
+
+        Assert.Contains(MoveVerdict.Rejected, verdicts);
+        Assert.True(authority.LastGood.X <= MoveAuthority.DistanceSlack + 0.01f, $"arrivato a {authority.LastGood.X} m");
+    }
+
+    [Fact]
+    public void ManyFastMessages_AtTheRightSpeed_AreAccepted()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+
+        Assert.All(Walk(authority, steps: 2000, intervalMsec: 1, speed: Speed), verdict => Assert.Equal(MoveVerdict.Accepted, verdict));
+    }
+
+    [Fact]
+    public void AClockAFewThousandthsFaster_ForHalfAnHour_IsCaught()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+
+        // Un orologio dello 0,1 % più veloce per 30 minuti: senza un tetto alla deriva darebbe 1,8 s in più.
+        var verdicts = Walk(authority, steps: 30 * 60 * 30, intervalMsec: 33, speed: Speed, clientRate: 1.001);
+
+        Assert.Contains(MoveVerdict.Rejected, verdicts);
+    }
+
+    [Fact]
+    public void TheDriftBetweenTwoRealClocks_ForHalfAnHour_IsNotRejected()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+
+        // 50 parti per milione: due PC normali.
+        Assert.All(Walk(authority, steps: 30 * 60 * 30, intervalMsec: 33, speed: Speed, clientRate: 1.00005),
+            verdict => Assert.Equal(MoveVerdict.Accepted, verdict));
+    }
+
+    // Un client che cammina in linea retta: ogni intervallo dell'ospite, l'orologio del client avanza di
+    // intervallo × clientRate e il personaggio di speed × il tempo dichiarato.
+    private static List<MoveVerdict> Walk(MoveAuthority authority, int steps, int intervalMsec, float speed, double clientRate = 1.0)
+    {
+        var verdicts = new List<MoveVerdict>();
+        for (var step = 0; step < steps; step++)
+        {
+            var host = 41_000L + ((long)step * intervalMsec);
+            var stamp = 1000L + (long)Math.Round(step * intervalMsec * clientRate);
+            var x = speed * (stamp - 1000) / 1000f;
+            var verdict = authority.Submit(authority.Epoch, new BodyState(stamp, x, 0, 3, 0), host);
+            verdicts.Add(verdict);
+            if (verdict == MoveVerdict.Rejected)
+            {
+                break;
+            }
+        }
+
+        return verdicts;
+    }
 }

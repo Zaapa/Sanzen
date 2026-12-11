@@ -195,8 +195,11 @@ public partial class SyncProbe : Node
               && match.Entities.Keys.All(lateSeen.Contains) && !lateSeen.Contains(killedEarly) && !lateSeen.Contains(pickedEarly),
             $"c3 entrato tardi: ha ricevuto le {match.Entities.Count} entità che c'erano, mai il nemico {killedEarly} tolto né l'oggetto {pickedEarly} raccolto prima");
 
+        var honestBefore = _moveRejections;
         await MeasureLatencies(match);
+        var honestDuringLatency = _moveRejections - honestBefore;
         await CheckImplausibleMove(match);
+        var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
         free.Clear();
@@ -254,6 +257,8 @@ public partial class SyncProbe : Node
         _names.Remove(leaver);
         await Delay(1.5);
         await CompareStates(match, "dopo l'uscita di c3 (la sua pedina non c'è più per nessuno)");
+        Check(honestBefore == 0 && honestDuringLatency == 0 && _moveRejections == afterCheat,
+            $"nessuno stato onesto rifiutato dall'ospite (rifiuti fuori dal salto: {honestBefore + honestDuringLatency + _moveRejections - afterCheat})");
         Log($"confronti dello stato: {checks + 4}");
         await Conclude(main);
     }
