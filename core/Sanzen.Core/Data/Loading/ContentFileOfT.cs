@@ -17,19 +17,12 @@ public sealed class ContentFile<TId, TDef>(string fileName) : ContentFile(fileNa
     private const string EntriesField = "entries";
     private const string IdField = "id";
 
-    private static readonly JsonDocumentOptions DocumentOptions = new()
-    {
-        AllowTrailingCommas = false,
-        CommentHandling = JsonCommentHandling.Disallow,
-        AllowDuplicateProperties = false,
-    };
-
     internal override IRegistry Read(string text, List<ContentError> errors, List<VisualReference> visuals)
     {
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(text, DocumentOptions);
+            document = JsonDocument.Parse(text, StrictJson.DocumentOptions);
         }
         catch (JsonException exception)
         {
@@ -124,17 +117,10 @@ public sealed class ContentFile<TId, TDef>(string fileName) : ContentFile(fileNa
         }
         catch (JsonException exception)
         {
-            errors.Add(new ContentError(FileName, entryId, FieldOf(exception.Path), ContentErrorCodes.InvalidValue, exception.Message));
+            errors.Add(new ContentError(FileName, entryId, StrictJson.FieldOf(exception.Path), ContentErrorCodes.InvalidValue, exception.Message));
             return default;
         }
     }
-
-    private static string FieldOf(string? jsonPath) => jsonPath switch
-    {
-        null or "$" => string.Empty,
-        _ when jsonPath.StartsWith("$.", StringComparison.Ordinal) => jsonPath[2..],
-        _ => jsonPath.TrimStart('$'),
-    };
 
     private void CollectVisuals(JsonElement element, string entryId, List<VisualReference> visuals)
     {

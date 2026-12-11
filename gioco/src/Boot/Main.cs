@@ -38,6 +38,7 @@ public partial class Main : Node3D
 
         Simulation = composed.Value;
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
+        GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
     }
 
     private void ShowContentErrors(IReadOnlyList<CoreError> errors)

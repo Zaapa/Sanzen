@@ -1,0 +1,7 @@
+namespace Sanzen.Core.Data.Parameters;
+
+/// <summary>Il dungeon (<c>dungeon</c> in <c>parametri.json</c>).</summary>
+/// <param name="ResetGameMinutes">
+/// Dopo quanti minuti di gioco, dall'uscita dell'ultimo giocatore, il dungeon si resetta (T-041); maggiore di 0.
+/// </param>
+public sealed record DungeonParameters(int ResetGameMinutes);
