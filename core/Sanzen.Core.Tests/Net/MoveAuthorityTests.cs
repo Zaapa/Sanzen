@@ -14,6 +14,9 @@ public sealed class MoveAuthorityTests
     private const float Speed = 5f;
     private static readonly BodyState Spawn = new(0, 0, 0, 3, 0);
 
+    // L'orologio dell'ospite è un altro: qui l'arrivo sull'ospite è l'istante del client più questo.
+    private const long HostClock = 40_000;
+
     [Fact]
     public void AStepAtTheMovementSpeed_IsAccepted()
     {
@@ -22,8 +25,8 @@ public sealed class MoveAuthorityTests
         // Il passo che fa Movement.Velocity in 33 ms, nella direzione «destra» della camera isometrica.
         var velocity = Movement.Velocity(new CoreVector2(1, 0), MathF.PI / 4, Speed);
         var step = new BodyState(1033, velocity.X * 0.033f, 0, 3 + (velocity.Y * 0.033f), 0.5f);
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0)));
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, step));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, step, step.Stamp + HostClock));
 
         Assert.Equal(step, authority.LastGood);
     }
@@ -35,7 +38,7 @@ public sealed class MoveAuthorityTests
         var x = 0f;
         for (var stamp = 1000; stamp <= 11_000; stamp += 33)
         {
-            Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(stamp, x, 0, 3, 0)));
+            Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(stamp, x, 0, 3, 0), stamp + HostClock));
             x += Speed * 0.033f;
         }
     }
@@ -45,10 +48,10 @@ public sealed class MoveAuthorityTests
     {
         var authority = new MoveAuthority(Spawn, Speed);
         var good = new BodyState(1000, 0.1f, 0, 3, 0);
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, good));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, good, good.Stamp + HostClock));
 
         // Dieci metri in 33 ms.
-        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1033, 10.1f, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1033, 10.1f, 0, 3, 0), 1033 + HostClock));
 
         Assert.Equal(good, authority.LastGood);
         Assert.Equal(1, authority.Epoch);
@@ -58,26 +61,26 @@ public sealed class MoveAuthorityTests
     public void AfterACorrection_TheOldStatesInFlightAreIgnored_AndTheNewOnesCount()
     {
         var authority = new MoveAuthority(Spawn, Speed);
-        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000, 30, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000, 30, 0, 3, 0), 1000 + HostClock));
 
         // Partiti prima che la correzione arrivasse: della vecchia epoca, in silenzio.
-        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1033, 30.1f, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1033, 30.1f, 0, 3, 0), 1033 + HostClock));
         Assert.Equal(1, authority.Epoch);
 
         // Il client è tornato all'ultima posizione buona e riparte da lì.
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(1200, 0.05f, 0, 3, 0)));
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(1233, 0.2f, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(1200, 0.05f, 0, 3, 0), 1200 + HostClock));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(1233, 0.2f, 0, 3, 0), 1233 + HostClock));
     }
 
     [Fact]
     public void AnOldOrRepeatedState_IsStale()
     {
         var authority = new MoveAuthority(Spawn, Speed);
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0)));
-        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1066, 0.3f, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1066, 0.3f, 0, 3, 0), 1066 + HostClock));
 
-        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1033, 0.15f, 0, 3, 0)));
-        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1066, 0.3f, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1033, 0.15f, 0, 3, 0), 1033 + HostClock));
+        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1066, 0.3f, 0, 3, 0), 1066 + HostClock));
         Assert.Equal(1066, authority.LastGood.Stamp);
     }
 
@@ -86,7 +89,7 @@ public sealed class MoveAuthorityTests
     {
         var authority = new MoveAuthority(Spawn, Speed);
 
-        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(5000, 8, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(5000, 8, 0, 3, 0), 5000 + HostClock));
         Assert.Equal(Spawn, authority.LastGood);
     }
 
@@ -95,7 +98,7 @@ public sealed class MoveAuthorityTests
     {
         var authority = new MoveAuthority(Spawn, Speed);
 
-        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000, float.NaN, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000, float.NaN, 0, 3, 0), 1000 + HostClock));
     }
 
     [Fact]
@@ -103,7 +106,52 @@ public sealed class MoveAuthorityTests
     {
         var authority = new MoveAuthority(Spawn, Speed);
 
-        Assert.Equal(MoveVerdict.Stale, authority.Submit(3, new BodyState(1000, 0, 0, 3, 0)));
+        Assert.Equal(MoveVerdict.Stale, authority.Submit(3, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
         Assert.Equal(0, authority.Epoch);
+    }
+
+    [Fact]
+    public void AStampFromTheFuture_DoesNotBuyDistance()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 41_000));
+
+        // Fermo, poi un'ora dopo sull'orologio del client ma 33 ms dopo per l'ospite, a 10 km.
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000 + 3_600_000, 10_000, 0, 3, 0), 41_033));
+        Assert.Equal(0f, authority.LastGood.X);
+    }
+
+    [Fact]
+    public void AClockThatRunsFaster_IsCaughtWithinTheMargin()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+
+        // Il client dichiara 66 ms ogni 33 veri e corre al doppio della velocità: passo per passo sembra
+        // plausibile, ma il suo orologio supera quello dell'ospite oltre il margine.
+        var verdicts = new List<MoveVerdict>();
+        var x = 0f;
+        for (var step = 0; step < 60; step++)
+        {
+            verdicts.Add(authority.Submit(0, new BodyState(1000 + (step * 66), x, 0, 3, 0), 41_000 + (step * 33)));
+            x += Speed * 0.066f;
+        }
+
+        var firstRejected = verdicts.IndexOf(MoveVerdict.Rejected);
+        Assert.InRange(firstRejected, 1, (int)(MoveAuthority.ClockMarginMsec / 33) + 2);
+    }
+
+    [Fact]
+    public void LateAndBunchedArrivals_AreNotRejected()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+        var x = 0f;
+        for (var step = 0; step < 300; step++)
+        {
+            // Ritardi di rete fra 5 e 200 ms, a volte tre stati che arrivano insieme.
+            var delay = step % 37 == 0 ? 200 : 5 + (step * 7 % 40);
+            var stamp = 1000 + (step * 33);
+            Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(stamp, x, 0, 3, 0), stamp + HostClock + delay));
+            x += Speed * 0.033f;
+        }
     }
 }

@@ -170,8 +170,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-sync.ps1
 
 oppure `./strumenti/test-sync.sh`. Senza finestre e solo sul loopback avvia quattro copie del gioco
 (`gioco/test/rete/sync_probe.tscn`, con la scena principale e la scena di gioco vere): l'**ospite** e
-**c1**, **c2**, **c3**, 4 giocatori, ognuno con un bot che preme le azioni di movimento. L'ospite
-conduce e controlla: ognuno dei 4 si muove e gli altri 3 vedono muoversi la sua pedina **entro mezzo
+**c1**, **c2**, **c3**, 4 giocatori, ognuno con un bot che preme le azioni di movimento. c3 entra
+tardi, dopo che l'ospite ha fatto nascere entità, ne ha tolta una e ha fatto raccogliere un oggetto:
+riceve quelle che ci sono e non vede mai quelle già sparite. L'ospite conduce e controlla: ognuno dei 4 si muove e gli altri 3 vedono muoversi la sua pedina **entro mezzo
 secondo** (orologio di sistema, con media e massimo nel log); c2 salta di 25 m e l'ospite lo riporta
 all'ultima posizione buona; oggetti di prova contesi da più giocatori nello stesso momento li prende
 **uno solo** e spariscono per tutti; per `-DurataSec` secondi i bot camminano a caso mentre l'ospite fa

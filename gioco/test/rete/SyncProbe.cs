@@ -22,6 +22,8 @@ namespace Sanzen.Tests.Net;
 /// gioco, con un bot che preme le azioni di movimento come la persona. L'ospite (<c>--role=host</c>)
 /// conduce, con le RPC di questa prova (solo qui, nel codice di prova):
 /// <list type="number">
+/// <item>chi entra tardi: c3 entra solo dopo che l'ospite ha fatto nascere le entità, ne ha tolta una e
+/// ha fatto raccogliere un oggetto; riceve le entità che ci sono e non vede mai quelle già sparite;</item>
 /// <item>tempi: ognuno dei 4 si muove da fermo, gli altri 3 dicono quando la sua pedina si è mossa a
 /// schermo (orologio di sistema, la stessa macchina): ogni ritardo entro mezzo secondo;</item>
 /// <item>un client salta di 25 m: l'ospite non lo accetta e lo riporta all'ultima posizione buona;</item>
@@ -58,6 +60,9 @@ public partial class SyncProbe : Node
     private readonly Dictionary<int, List<string>> _digests = [];
     private readonly Dictionary<int, List<int>> _rejections = [];
     private readonly List<(int Id, int Participants)> _contests = [];
+    private readonly HashSet<int> _gone = [];
+    private readonly Dictionary<int, HashSet<int>> _goneBefore = [];
+    private readonly HashSet<int> _everSeen = [];
     private ProbeOptions _options = null!;
     private string _role = "?";
     private ulong _deadlineMsec;
@@ -152,9 +157,27 @@ public partial class SyncProbe : Node
 
             list.Add(peer);
         };
+        session.PeerEnteredWorld += peer => _goneBefore[peer] = [.. _gone];
         WriteAtomically(_options.Require("ready-file"), "pronto");
 
+        // Prima i primi due client; entità, un nemico tolto e un oggetto raccolto; poi entra il terzo.
         var expected = _options.GetInt("expect-joined", 3);
+        var early = await WaitUntil(() => session.PeersInWorld.Count >= expected - 1 && _names.Count >= expected - 1, 90);
+        Check(early, $"{_names.Count} client entrati prima delle entità");
+        await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
+        var movers = new List<int> { match.SpawnEntity(TestMover.Kind, new Vector3(-4, 0, -4), 0, false), match.SpawnEntity(TestMover.Kind, new Vector3(4, 0, -4), 0, false) };
+        var free = new List<int> { SpawnPickup(match), SpawnPickup(match), SpawnPickup(match) };
+        await Delay(1.0);
+        var killedEarly = movers[0];
+        Check(match.RemoveEntity(killedEarly), $"prima che entri c3: nemico di prova {killedEarly} ucciso e tolto");
+        _gone.Add(killedEarly);
+        movers[0] = match.SpawnEntity(TestMover.Kind, new Vector3(-4, 0, 4), 0, false);
+        var pickedEarly = free[0];
+        free.RemoveAt(0);
+        await Contest(match, pickedEarly, withHost: false);
+        await Delay(0.5);
+        WriteAtomically(_options.Require("late-file"), "entra");
+
         var joined = await WaitUntil(() => session.PeersInWorld.Count >= expected && _names.Count >= expected, 90);
         Check(joined && session.PlayerCount == expected + 1,
             $"{session.PlayerCount} giocatori nella scena di gioco ({string.Join(", ", _names.OrderBy(n => n.Key).Select(n => $"{n.Value}=peer {n.Key}"))})");
@@ -166,11 +189,11 @@ public partial class SyncProbe : Node
 
         await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
         await Delay(1.0);
-
-        // Entità di partenza: due che si muovono, due oggetti a terra.
-        var movers = new List<int> { match.SpawnEntity(TestMover.Kind, new Vector3(-4, 0, -4), 0, false), match.SpawnEntity(TestMover.Kind, new Vector3(4, 0, -4), 0, false) };
-        var free = new List<int> { SpawnPickup(match), SpawnPickup(match) };
-        await Delay(1.0);
+        var late = _names.FirstOrDefault(n => n.Value == "c3").Key;
+        await CompareStates(match, $"c3 entrato tardi (non deve mai aver visto il nemico {killedEarly} né l'oggetto {pickedEarly})");
+        Check(_goneBefore.GetValueOrDefault(late)?.SetEquals([killedEarly, pickedEarly]) == true && _lastEverSeen.TryGetValue(late, out var lateSeen)
+              && match.Entities.Keys.All(lateSeen.Contains) && !lateSeen.Contains(killedEarly) && !lateSeen.Contains(pickedEarly),
+            $"c3 entrato tardi: ha ricevuto le {match.Entities.Count} entità che c'erano, mai il nemico {killedEarly} tolto né l'oggetto {pickedEarly} raccolto prima");
 
         await MeasureLatencies(match);
         await CheckImplausibleMove(match);
@@ -200,6 +223,7 @@ public partial class SyncProbe : Node
                     if (movers.Count > 1)
                     {
                         Check(match.RemoveEntity(movers[0]), $"nemico di prova {movers[0]} ucciso e tolto");
+                        _gone.Add(movers[0]);
                         movers.RemoveAt(0);
                     }
 
@@ -230,7 +254,7 @@ public partial class SyncProbe : Node
         _names.Remove(leaver);
         await Delay(1.5);
         await CompareStates(match, "dopo l'uscita di c3 (la sua pedina non c'è più per nessuno)");
-        Log($"confronti dello stato: {checks + 3}, entità di prova nate {movers.Count + 2 + (slot / 4)}");
+        Log($"confronti dello stato: {checks + 4}");
         await Conclude(main);
     }
 
@@ -304,6 +328,7 @@ public partial class SyncProbe : Node
         }
 
         var done = await WaitUntil(() => _pickups.ContainsKey(id) && _rejections.GetValueOrDefault(id)?.Count >= participants - 1, 5);
+        _gone.Add(id);
         var rejected = _rejections.GetValueOrDefault(id) ?? [];
         Check(done && !match.Entities.ContainsKey(id) && rejected.Count == participants - 1 && !rejected.Contains(_pickups[id]),
             $"oggetto {id} conteso da {participants} giocatori{(withHost ? " (ospite compreso)" : string.Empty)}: lo prende {(_pickups.TryGetValue(id, out var w) ? NameOf(w) : "nessuno")}, {rejected.Count} rifiuti silenziosi, sparito da terra");
@@ -318,6 +343,7 @@ public partial class SyncProbe : Node
     {
         var at = ReplicatedBody.Now - CheckLagMsec;
         _digests.Clear();
+        _lastEverSeen.Clear();
         RpcToClients(MethodName.RequestDigest, at);
         var peers = _names.Keys.Order().ToArray();
         await WaitUntil(() => peers.All(_digests.ContainsKey), 5);
@@ -336,6 +362,23 @@ public partial class SyncProbe : Node
             {
                 var parts = entry.Split('|');
                 var key = parts[0];
+                if (key.StartsWith('S'))
+                {
+                    var everId = int.Parse(key[1..], CultureInfo.InvariantCulture);
+                    if (!_lastEverSeen.TryGetValue(peer, out var ever))
+                    {
+                        _lastEverSeen[peer] = ever = [];
+                    }
+
+                    ever.Add(everId);
+                    if (_goneBefore.GetValueOrDefault(peer)?.Contains(everId) == true)
+                    {
+                        differences.Add($"{NameOf(peer)} ha visto l'entità {everId}, sparita prima che entrasse");
+                    }
+
+                    continue;
+                }
+
                 seen.Add(key);
                 if (key.StartsWith('P'))
                 {
@@ -380,7 +423,8 @@ public partial class SyncProbe : Node
 
             foreach (var (id, winner) in _pickups)
             {
-                if (!seen.Contains($"P{id}"))
+                // Chi è entrato dopo una raccolta non ne sa niente: l'oggetto per lui non c'è mai stato.
+                if (!seen.Contains($"P{id}") && _goneBefore.GetValueOrDefault(peer)?.Contains(id) != true)
                 {
                     differences.Add($"{NameOf(peer)} non sa che {NameOf(winner)} ha preso l'oggetto {id}");
                 }
@@ -391,6 +435,8 @@ public partial class SyncProbe : Node
         Check(differences.Count == 0,
             $"{label}: {peers.Length} client uguali all'ospite ({match.Avatars.Count} pedine, {entities} entità, {_pickups.Count} oggetti raccolti){(differences.Count == 0 ? string.Empty : "; differenze: " + string.Join("; ", differences.Take(8)))}");
     }
+
+    private readonly Dictionary<int, HashSet<int>> _lastEverSeen = [];
 
     private static HashSet<string> Keys(MatchSync match, int exceptAvatar)
     {
@@ -431,6 +477,14 @@ public partial class SyncProbe : Node
     private async Task RunClient(Main main)
     {
         var session = main.Session;
+        GetTree().NodeAdded += node =>
+        {
+            if (node.GetParent()?.Name == "Entities" && node.Name.ToString().StartsWith('E')
+                && int.TryParse(node.Name.ToString()[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            {
+                _everSeen.Add(id);
+            }
+        };
         var hostLeft = false;
         session.HostLeft += () => hostLeft = true;
         Check(session.Join(_options.Require("target")) is null, "«Unisciti» partito");
@@ -624,6 +678,11 @@ public partial class SyncProbe : Node
         foreach (var (id, winner) in _pickups)
         {
             entries.Add(string.Create(CultureInfo.InvariantCulture, $"P{id}|{winner}"));
+        }
+
+        foreach (var id in _everSeen)
+        {
+            entries.Add(string.Create(CultureInfo.InvariantCulture, $"S{id}"));
         }
 
         RpcId(HostPeer, MethodName.ReportDigest, entries.ToArray());

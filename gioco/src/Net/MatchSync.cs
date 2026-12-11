@@ -361,7 +361,7 @@ public partial class MatchSync : Node
             return;
         }
 
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw)))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw), ReplicatedBody.Now))
         {
             case MoveVerdict.Accepted:
                 BodyOf(avatar).Feed(x, y, z, yaw);

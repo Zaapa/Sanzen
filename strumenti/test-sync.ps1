@@ -3,6 +3,8 @@
 # gioco (res://test/rete/sync_probe.tscn, che usa la scena principale e la scena di gioco vere), ognuna
 # con la sua cartella dei salvataggi: l'ospite e tre client (4 giocatori), ognuno con un bot che cammina.
 # L'ospite conduce e controlla (dettagli in gioco/test/rete/SyncProbe.cs):
+#   - c3 entra tardi, dopo che l'ospite ha fatto nascere le entita', ne ha tolta una e ha fatto
+#     raccogliere un oggetto: riceve quelle che ci sono e non vede mai quelle gia' sparite;
 #   - ognuno dei 4 si muove e gli altri 3 vedono muoversi la sua pedina entro mezzo secondo;
 #   - un client salta di 25 m: l'ospite rifiuta e lo riporta all'ultima posizione buona;
 #   - oggetti di prova contesi da piu' giocatori insieme: uno solo li prende, spariscono per tutti;
@@ -40,6 +42,7 @@ if (Test-Path -LiteralPath $Cartella) { Remove-Item -LiteralPath $Cartella -Recu
 New-Item -ItemType Directory -Force -Path $Cartella | Out-Null
 $pronto = Join-Path $Cartella 'pronto.txt'
 $esito = Join-Path $Cartella 'esito.txt'
+$tardi = Join-Path $Cartella 'tardi.txt'
 
 if (-not $SenzaImport) {
     $codice = Invoke-Importazione
@@ -56,7 +59,7 @@ function Start-Copia([string]$Nome, [string[]]$Argomenti) {
 $processi = @()
 $inizio = Get-Date
 try {
-    $processi += Start-Copia 'ospite' @('--role=host', "--ready-file=$pronto", "--results-file=$esito", '--expect-joined=3', "--duration=$DurataSec")
+    $processi += Start-Copia 'ospite' @('--role=host', "--ready-file=$pronto", "--late-file=$tardi", "--results-file=$esito", '--expect-joined=3', "--duration=$DurataSec")
 
     # L'ospite scrive il file quando e' nella scena di gioco.
     while (-not (Test-Path -LiteralPath $pronto)) {
@@ -65,9 +68,17 @@ try {
         Start-Sleep -Milliseconds 200
     }
     $indirizzo = "127.0.0.1:$Porta"
-    foreach ($i in 1..3) {
+    foreach ($i in 1..2) {
         $processi += Start-Copia "c$i" @('--role=client', "--local-port=$($Porta + $i)", "--target=$indirizzo")
     }
+
+    # c3 entra tardi: quando l'ospite ha gia' fatto nascere, togliere e raccogliere qualcosa.
+    while (-not (Test-Path -LiteralPath $tardi)) {
+        if ($processi[0].Processo.HasExited) { throw "L'ospite e' uscito prima di far entrare c3 (build/log/test-sync-ospite.log)." }
+        if (((Get-Date) - $inizio).TotalSeconds -gt 120) { throw 'L''ospite non ha fatto entrare c3 entro 120 s.' }
+        Start-Sleep -Milliseconds 200
+    }
+    $processi += Start-Copia 'c3' @('--role=client', "--local-port=$($Porta + 3)", "--target=$indirizzo")
 
     $limite = $inizio.AddSeconds($TimeoutSec + 15)
     foreach ($voce in $processi) {
