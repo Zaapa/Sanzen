@@ -302,3 +302,47 @@ dell'Architetto, non ancora chiesta, si conferma con la riscrittura di ARCHITETT
 | P-7 | Tinta della specie come mappa di colori esatti sulla texture, al caricamento | Proposta | Il `tinta` di oggi, senza shader |
 | P-8 | Emissivo per texture `_emissivo`; occlusione al motore | Proposta | Chiude le domande 1-2 di STILE §14 col nuovo formato |
 | P-9 | Una prova di una sessione (§7), dopo le installazioni dell'utente (§4), prima di riscrivere ARCHITETTURA, STILE e BACKLOG | **Approvata** 11/12/2026 («Sì, prima la prova») | Il render su questa GPU e il giro utente↔agente sono la ragione del cambio: si verificano prima |
+
+## 9. Esito della prova (P-9), 11/12/2026
+
+Prova fuori card del Voxel artist sul ramo `prova-blockbench`: corpo base in `modelli/prova/base.bbmodel` (15 ossa, 25 cubi di cui 6 `giunto_*`, 16 locator) con `modelli/prova/base.png` (64×64), costruito in 15 giri col server headless e confrontato col template; render in `mockups/proposte/blockbench-base-*.png`. Il punto 3 e il punto 4 di §7 sono riusciti: si può riscrivere ARCHITETTURA, STILE e BACKLOG.
+
+**Giudizio dell'utente.** Bocciati nei giri il ginocchio a manicotto (ora strato sottile tra coscia e stinco), il polsino largo (ora gomito e polso come strati sottili), il bacino a cintura (ora 9×2×4 a filo con le cosce) e la grana a puntini (ora piastrelle 2×2 calme coi colori campionati dal template: «texture va bene»). Le giunture piegate le vuole flessibili in Godot («prepariamoci per Godot, è la soluzione migliore»). Nel ritocco in Blockbench desktop ha spostato `stinco_l` di 2 verso l'esterno; prima del commit lo stinco è tornato al suo posto e lo script di correzione ha tolto `source` e lo stato dell'editor dei gruppi.
+
+- **Ingresso del server.** `E:\Strumenti\blockbench-mcp-avvia.cmd` avvia `bin/blockbench-mcp-headless.mjs` con Node 24, che lancia il server su Bun (v1.9.3). I render girano in Node 24 con WebGPU (Dawn). Il server scrive render temporanei, contact sheet e pagine «launcher» in `E:\Temp\blockbench-mcp-headless`, fuori dalla radice consentita. A ogni scrittura propone link `web_app`/`geometry_url`, che non si usano: chiediamo un'opzione tipo `--no-web-links` e una cartella temporanea dentro il worktree.
+- **JSON.** Il server salva con tab, LF, una voce per riga, senza a capo finale, e mette `ai_used: true` e `ai_agents` alla radice. Blockbench desktop risalva:
+  - tutto su una riga, con l'ordine delle chiavi cambiato;
+  - toglie `ai_used`, `ai_agents`, `rescale`, `light_emission` e `animations` vuoto;
+  - aggiunge `export`, `scope`, `multi_file_ruleset` e lo stato dell'editor nei gruppi (`selected`, `isOpen`, `_static`, `children`).
+
+  I diff vanno fatti sul JSON normalizzato, non sul testo.
+- **Assi e rotazioni.**
+  - Destrorso, y in alto, il fronte del modello guarda −Z (la vista «front» lo inquadra da −Z). Quindi il lato sinistro `_l` sta a −x, al contrario di STILE-VOXEL, che dice +z davanti: i segni x/z delle pose si invertono.
+  - Una rotazione +X porta +y verso +z. L'ordine è Rz·Ry·Rx (three.js 'ZYX).
+  - I keyframe hanno lo stesso segno delle rotazioni dei gruppi.
+- **box_uv.** Sta in `meta` e su ogni cubo. Il desktop lo conserva, insieme a `uv_offset` e agli uuid.
+- **source/path.**
+  - Dopo `bbmodel_add_texture` il file incorpora `source` in base64; le scritture successive del server non lo rimettono.
+  - Il desktop invece, al salvataggio, rimette `source` (PNG RGBA, stessi pixel), toglie `path` e conserva `relative_path`. Non riscrive `base.png`.
+  - `--correggi` (togliere `source`, `path` vuoto) basta per la texture. Non toglie lo stato dell'editor nei gruppi: conviene che lo ripulisca anch'esso.
+- **Render sulla GPU.** Funziona; ogni render richiede da 1.0 a 1.8 s. Il server non riporta quale scheda usa: che sia la RX 6600 non è verificato.
+- **Giro utente↔agente.** Funziona: l'agente scrive, l'utente apre, ritocca e salva nel desktop, l'agente rilegge, valida e renderizza senza problemi.
+  - Il desktop conserva nomi, uuid, ossa, pivot, locator e UV.
+  - I campi sconosciuti su cubi e gruppi vanno con ogni probabilità persi: le convenzioni stanno nei nomi.
+  - Regola: l'agente non scrive finché l'utente non ha chiuso il file.
+- **Giunture e Godot (decisione dell'utente).** Le giunture flessibili le fa l'importatore Godot. Nel modello sono cubi `giunto_<nome>_<lato>`:
+  - stanno nell'osso figlio, centrati sul pivot, più stretti dei pezzi di 0.5 per lato, con texture scura;
+  - a riposo se ne vede una fascia di 1;
+  - in Blockbench e bb-render restano rigidi.
+
+  L'importatore deve:
+  - legare la parte alta all'osso padre (il genitore del gruppo che contiene il cubo) e la bassa all'osso figlio;
+  - suddividere il cubo lungo l'asse dell'osso, con 4 fette consigliate;
+  - usare pesi lineari da 100% padre a 100% figlio, al massimo 2 ossa per vertice.
+
+  Da decidere: l'asse con cubo o osso ruotati a riposo, le giunture di busto e collo, i giunti con due ossa figlie.
+- **verifica_modelli** (non esiste ancora). Il controllo di compenetrazione del server segnala ogni `giunto_*` dentro il pezzo padre (6 avvisi da 1.5 unità sul corpo base): i `giunto_*` vanno esclusi da quel controllo.
+- **Altri fatti emersi.**
+  - I locator non si spostano con `update_node`: si tolgono e si rimettono.
+  - Un cubo con lo stesso nome del suo gruppo rende ambiguo `parent`: nomi diversi per cubi e ossa.
+  - Le dimensioni dei cubi devono essere intere; posizioni e pivot sono a passi di 0.5.
