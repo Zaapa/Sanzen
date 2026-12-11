@@ -1,0 +1,70 @@
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Events;
+
+namespace Sanzen.Core.Sim;
+
+/// <summary>
+/// L'unico punto di composizione di Core (ARCHITETTURA §11.1 E-5, A-21): qui, e solo qui, si
+/// registrano strategie, sistemi e sottoscrizioni agli eventi. Niente contenitore di dipendenze,
+/// niente classi scoperte per riflessione, niente stato statico. <see cref="Build"/> chiude le
+/// registrazioni. In Godot l'equivalente è <c>Boot/GameComposition</c>.
+/// </summary>
+public sealed class SimulationBuilder(ContentDb content)
+{
+    private readonly List<ISimSystem> _systems = [];
+    private readonly StrategyTable _strategies = new();
+    private bool _built;
+
+    /// <summary>
+    /// Il compositore del gioco con le registrazioni di Core, nell'ordine in cui girano: qui si
+    /// aggiungono i sistemi, le strategie e le sottoscrizioni delle regole, con le card che li portano.
+    /// Godot vi aggiunge le sue in <c>Boot/GameComposition</c>.
+    /// </summary>
+    public static SimulationBuilder CreateStandard(ContentDb content) => new(content);
+
+    /// <summary>Il bus della simulazione che si sta componendo: i sistemi lo ricevono per pubblicare.</summary>
+    public EventBus Events { get; } = new();
+
+    /// <summary>Un sistema in coda all'elenco: riceve <c>Tick</c> dopo quelli aggiunti prima.</summary>
+    public SimulationBuilder AddSystem(ISimSystem system)
+    {
+        ArgumentNullException.ThrowIfNull(system);
+        EnsureOpen();
+        _systems.Add(system);
+        return this;
+    }
+
+    /// <summary>Un gestore di <typeparamref name="TEvent"/>, chiamato dopo quelli sottoscritti prima.</summary>
+    public SimulationBuilder Subscribe<TEvent>(Action<TEvent> handler)
+        where TEvent : IDomainEvent
+    {
+        EnsureOpen();
+        Events.Subscribe(handler);
+        return this;
+    }
+
+    /// <summary>Una strategia scelta dai dati col suo nome (es. il cervello <c>chaser</c>).</summary>
+    public SimulationBuilder AddStrategy<TStrategy>(string name, TStrategy strategy)
+        where TStrategy : class
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        EnsureOpen();
+        _strategies.Add(name, strategy);
+        return this;
+    }
+
+    public Simulation Build()
+    {
+        EnsureOpen();
+        _built = true;
+        return new Simulation(content, Events, _systems.ToList(), _strategies);
+    }
+
+    private void EnsureOpen()
+    {
+        if (_built)
+        {
+            throw new InvalidOperationException("La simulazione è già composta: le registrazioni si fanno prima di Build.");
+        }
+    }
+}

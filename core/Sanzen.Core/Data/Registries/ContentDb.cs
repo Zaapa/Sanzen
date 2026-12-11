@@ -1,0 +1,77 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Loading;
+
+namespace Sanzen.Core.Data.Registries;
+
+/// <summary>
+/// I contenuti del gioco letti all'avvio (ARCHITETTURA §11.2): un <see cref="Registry{TId, TDef}"/> per
+/// tipo, l'impronta dei dati (<see cref="ContentHash"/>, §11.5) e i nomi di aspetto citati dalle
+/// definizioni. Si passa esplicitamente a chi lo usa; non cambia dopo l'avvio.
+/// </summary>
+public sealed class ContentDb
+{
+    private readonly Dictionary<Type, IRegistry> _byDefinition;
+    private readonly Dictionary<Type, IRegistry> _byId;
+
+    internal ContentDb(IEnumerable<IRegistry> registries, string contentHash, IReadOnlyList<VisualReference> visualReferences)
+    {
+        var list = registries.ToList();
+        _byDefinition = list.ToDictionary(registry => registry.DefinitionType);
+        _byId = list.ToDictionary(registry => registry.IdType);
+        ContentHash = contentHash;
+        VisualReferences = visualReferences;
+    }
+
+    /// <summary>Nessun registro: per le simulazioni di prova che non leggono contenuti.</summary>
+    public static ContentDb Empty { get; } = new([], string.Empty, []);
+
+    /// <summary>SHA-256, in esadecimale minuscolo, di <c>parametri.json</c> e dei file di definizioni.</summary>
+    public string ContentHash { get; }
+
+    /// <summary>Ogni <c>visual</c> e <c>vfx</c> citato nelle definizioni: lo controlla un test col motore.</summary>
+    public IReadOnlyList<VisualReference> VisualReferences { get; }
+
+    public Registry<ItemId, ItemDef> Items => Registry<ItemId, ItemDef>();
+
+    public Registry<RaceId, RaceDef> Races => Registry<RaceId, RaceDef>();
+
+    public Registry<ClassId, ClassDef> Classes => Registry<ClassId, ClassDef>();
+
+    public Registry<JobId, JobDef> Jobs => Registry<JobId, JobDef>();
+
+    public Registry<StructureId, StructureDef> Structures => Registry<StructureId, StructureDef>();
+
+    public Registry<RecipeId, RecipeDef> Recipes => Registry<RecipeId, RecipeDef>();
+
+    public Registry<MerchantId, MerchantDef> Merchants => Registry<MerchantId, MerchantDef>();
+
+    public Registry<SpeciesId, SpeciesDef> Species => Registry<SpeciesId, SpeciesDef>();
+
+    public Registry<PieceId, PieceDef> Pieces => Registry<PieceId, PieceDef>();
+
+    public Registry<AbilityId, AbilityDef> Abilities => Registry<AbilityId, AbilityDef>();
+
+    public Registry<BiomeId, BiomeDef> Biomes => Registry<BiomeId, BiomeDef>();
+
+    /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
+    public Registry<TId, TDef> Registry<TId, TDef>()
+        where TId : struct, IContentId<TId>
+        where TDef : IContentDef<TId> =>
+        _byDefinition.TryGetValue(typeof(TDef), out var registry)
+            ? (Registry<TId, TDef>)registry
+            : throw new KeyNotFoundException($"Nessun registro di {typeof(TDef).Name} nel catalogo dei contenuti.");
+
+    internal bool Contains<TId>(TId id)
+        where TId : struct, IContentId<TId> =>
+        id.Value is not null && RegistryOf<TId>().Contains(id.Value);
+
+    internal string FileOf<TId>()
+        where TId : struct, IContentId<TId> => RegistryOf<TId>().FileName;
+
+    private IRegistry RegistryOf<TId>() =>
+        _byId.TryGetValue(typeof(TId), out var registry)
+            ? registry
+            : throw new InvalidOperationException($"Nessun registro per gli ID {typeof(TId).Name} nel catalogo dei contenuti.");
+}

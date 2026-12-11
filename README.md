@@ -31,6 +31,34 @@ Strumenti da installare una volta (`docs/ARCHITETTURA.md` §5):
   `dotnet restore Sanzen.sln`. La prima esportazione scarica anche il runtime .NET per Windows che
   viaggia dentro il gioco esportato. Gli script usano poi solo la cache locale (`--no-restore`).
 
+## Dati di gioco
+
+I contenuti (oggetti, classi, razze, job, strutture, ricette, mercanti, specie, pezzi, abilità,
+biomi) stanno in **`gioco/dati/`**, un file JSON per tipo (`docs/ARCHITETTURA.md` §8.1 e §11.2);
+i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizioni ha la stessa forma:
+
+```json
+{ "entries": [
+  { "id": "goblin_ear", "...": "..." }
+] }
+```
+
+- **Aggiungere una definizione**: una voce in più in `entries`, con `id` come primo campo
+  (`^[a-z][a-z0-9_]{1,39}$`, unico nel file; un ID entrato in `develop` non si rinomina e non si
+  riusa). Le chiavi sono quelle del record C# della definizione (`core/Sanzen.Core/Data/Definitions/`,
+  in camelCase): un campo sconosciuto o uno obbligatorio mancante è un errore. Che cos'altro toccare
+  (aspetto in `gioco/scenes/visual/`, testi, altri file di dati) lo dicono le **liste di controllo di
+  `docs/ARCHITETTURA.md` §11.6**; un tipo di contenuto nuovo è un record in `Data/Definitions/`, un
+  ID in `Data/Ids/` e una riga in `Data/Loading/ContentCatalog.cs`.
+- **Dove si legge un errore di validazione**: all'avvio il gioco valida tutti i file insieme; se c'è
+  un errore non entra in partita e mostra la lista, una riga per errore con **file · ID · campo ·
+  motivo**, che finisce anche nel log del motore (righe `[Sanzen] errore nei dati: …`). Senza motore:
+  `strumenti/test-core` carica i dati veri del repository e il test
+  `Load_RealRepositoryData_HasNoErrors` elenca gli stessi errori nel suo messaggio.
+- **Impronta dei dati** (`contentHash`, §11.5): SHA-256 di `parametri.json` e dei file di
+  definizioni, in ordine di nome e con gli a capo a LF; la calcola il caricamento e la scrive nel log
+  (`[Sanzen] dati di gioco caricati (contentHash …)`). I testi non ci entrano.
+
 ## Avviare il gioco dall'editor
 
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
@@ -74,7 +102,7 @@ da Git Bash).
 | `build` | esportazione Windows in `build/windows/` e avvio di controllo headless |
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
-| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless |
+| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 
 `test-net` (prova di rete, T-059) arriva con la sua card.
