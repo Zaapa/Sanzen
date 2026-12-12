@@ -18,6 +18,7 @@ percorso (`sezione.campo`).
 |---|---|---|---|---|---|
 | `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
+| `dungeon.returnProtectionSeconds` | Per quanto tempo chi rientra in partita dentro un dungeon non subisce danni, da quando ricompare (D-42) | secondi | numero > 0 | 3.0 | T-011 (entrare e uscire); si vedrà coi dungeon (T-041) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
 | `player.damage` | Danno di base di un colpo del personaggio, prima di classe, livello ed equipaggiamento | punti danno | intero > 0 | 5 | T-018 (combattimento) |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
@@ -28,6 +29,7 @@ percorso (`sezione.campo`).
 | `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
+| `inventory.pickUpDistance` | Entro quale distanza si raccoglie un oggetto da terra | metri del mondo | numero > 0 | 2.5 | T-010, T-015 (oggetti a terra) |
 | `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
 | `relay.clientPort` | Porta UDP del relay per i client: va nel codice d'invito di formato 2 | porta | intero da 1 a 65535 | 27450 | R-3 |
 | `relay.controlPort` | Porta UDP del canale di controllo del relay, per chi ospita | porta | intero da 1 a 65535, diversa da `clientPort` | 27451 | R-3 |
@@ -117,15 +119,17 @@ abbia qualcosa da mostrare (un materiale e una pozione che si impilano, un'arma 
 distanza, un'armatura). Ogni oggetto di `oggetti.json` ha `kind` (`weapon`, `armor`, `potion`,
 `resource`, `product`), `stackable` (facoltativo, `false` se manca; armi e armature non si impilano) e
 i suoi valori: `damage` per un'arma (quanto aggiunge al danno del personaggio), `damageReduction` per
-un'armatura (quanto toglie a ogni colpo subito, senza scendere sotto zero), `classTags` per chi li
-indossa (basta che la classe abbia uno di quei `tags`; se manca, la indossano tutte).
+un'armatura (quanto toglie a ogni colpo subito, senza scendere sotto zero), `heal` per una pozione
+(quanta vita rimette, intero ≥ 0; la schermata dell'inventario lo mostra e la pozione di T-018 lo
+applica), `classTags` per chi li indossa (basta che la classe abbia uno di quei `tags`; se
+manca, la indossano tutte).
 
 | File | ID | Nome (IT) | Valori |
 |---|---|---|---|
 | `classi.json` | `warrior` | Guerriero | `tags`: `melee` |
 | `classi.json` | `archer` | Arciere | `tags`: `ranged` |
 | `oggetti.json` | `iron_ore` | Minerale di ferro | risorsa, impilabile |
-| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile (la cura la aggiunge T-018) |
+| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile, `heal` 30 (la applica T-018) |
 | `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
 | `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |

@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/base.bbmodel" id="1_base"]
+
+[node name="BaseBody" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_base")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)

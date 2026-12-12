@@ -10,7 +10,8 @@ namespace Sanzen.Gameplay;
 /// Sanzen.Core la velocità e lo sguardo, e lascia alla fisica di Godot muri e ostacoli
 /// (<see cref="CharacterBody3D.MoveAndSlide"/>). Il dispositivo attivo lo decide
 /// <see cref="ControlDeviceTracker"/>: i movimenti valgono da tutti e due, lo sguardo segue il
-/// mouse o la levetta destra a seconda di quale è attivo.
+/// mouse o la levetta destra a seconda di quale è attivo. Mentre una schermata ha il focus (l'inventario,
+/// T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
 {
@@ -76,6 +77,14 @@ public partial class PlayerController : CharacterBody3D
         var camera = GetViewport().GetCamera3D();
         if (Parameters is null || camera is null)
         {
+            return;
+        }
+
+        // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
+        // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
+        if (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree())
+        {
+            Velocity = Vector3.Zero;
             return;
         }
 

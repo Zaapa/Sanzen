@@ -97,6 +97,19 @@ function Show-Righe([string]$NomeLog, [string]$Modello) {
     }
 }
 
+# Godot segna `valid=false` nel .import di un file che non e' riuscito a importare e poi lo salta finche'
+# il file non cambia: una seconda importazione riuscirebbe in silenzio, e un modello rifiutato perche'
+# mancava il PNG non tornerebbe da solo. Senza quella riga il motore lo riprova (T-060).
+function Reset-ImportazioniFallite {
+    $modelli = Join-Path $script:Gioco 'asset/modelli'
+    if (-not (Test-Path -LiteralPath $modelli)) { return }
+    foreach ($file in Get-ChildItem -LiteralPath $modelli -Filter '*.import' -File) {
+        $testo = [System.IO.File]::ReadAllText($file.FullName)
+        $nuovo = $testo -replace '(?m)^valid=false\r?\n', ''
+        if ($nuovo -ne $testo) { [System.IO.File]::WriteAllText($file.FullName, $nuovo) }
+    }
+}
+
 # Importazione headless del progetto Godot: compila il C# del gioco, poi importa le risorse.
 # Restituisce 0 se finisce senza errori.
 function Invoke-Importazione {
@@ -106,6 +119,7 @@ function Invoke-Importazione {
         Write-Host "Compilazione C# del gioco fallita (codice $codice): build/log/import-dotnet.log"
         return $codice
     }
+    Reset-ImportazioniFallite
     $codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, '--import', '--log-file', (Join-Path $script:Log 'import-godot.log')) 600 'import.log'
     $errori = @(Get-ErroriGodot 'import.log')
     if ($codice -ne 0 -or $errori.Count -gt 0) {

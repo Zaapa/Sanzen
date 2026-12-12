@@ -22,10 +22,19 @@ public static class NetMessage
         return bytes;
     }
 
+    /// <summary>
+    /// Il tetto di un messaggio del personaggio (T-011), in byte: un inventario intero ci sta largamente.
+    /// I messaggi dell'ingresso restano sotto <see cref="MaxLength"/>.
+    /// </summary>
+    public const int MaxCharacterLength = 65536;
+
     public static T? Read<T>(byte type, byte[]? data)
+        where T : class => Read<T>(type, data, MaxLength);
+
+    public static T? Read<T>(byte type, byte[]? data, int maxLength)
         where T : class
     {
-        if (data is null || data.Length < 2 || data.Length > MaxLength || data[0] != type)
+        if (data is null || data.Length < 2 || data.Length > maxLength || data[0] != type)
         {
             return null;
         }

@@ -690,6 +690,13 @@ public partial class SyncProbe : Node
         _trackStreams = true;
         await WaitUntil(() => match.HostInWorld, 30);
         Check(match.HostInWorld && match.Avatars.ContainsKey(HostPeer), "la pedina dell'ospite è arrivata");
+
+        // La prima volta l'ospite chiede di creare il personaggio (T-011), e finché la schermata ha il focus il
+        // personaggio non si muove (T-016): lo si crea, come fa la persona.
+        await WaitUntil(() => main.JoinCreation is not null, 30);
+        var content = main.Simulation!.Content;
+        session.RequestCharacter(new CharacterCreateRequest(_role, content.Races.All[0].Id.Value, content.Classes.All[0].Id.Value, content.Jobs.All[0].Id.Value));
+        Check(await WaitUntil(() => main.JoinCreation is null && main.Campaign is not null, 30), "il suo personaggio è creato");
         RpcId(HostPeer, MethodName.Hello, _role);
 
         await WaitUntil(() => hostLeft || _leaveRequested, _options.GetInt("timeout", 120));

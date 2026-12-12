@@ -44,6 +44,7 @@ public class GameParametersTests
         var parameters = result.Value.Parameters;
         Assert.True(parameters.Time.DayLengthRealMinutes > 0);
         Assert.True(parameters.Dungeon.ResetGameMinutes > 0);
+        Assert.Equal(3, parameters.Dungeon.ReturnProtectionSeconds);
         Assert.True(parameters.Player.MaxHealth > 0);
     }
 
@@ -124,19 +125,34 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // T-011, D-42: la protezione di chi rientra in un dungeon.
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-3")]
+    public void Load_ReturnProtectionNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        Assert.Equal(4, LoadParameters(TestParameters.Valid).Dungeon.ReturnProtectionSeconds);
+        var text = TestParameters.Valid.Replace("\"returnProtectionSeconds\": 4.0", $"\"returnProtectionSeconds\": {value}", StringComparison.Ordinal);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "dungeon.returnProtectionSeconds", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
     [Fact]
     public void Load_ReadsTheInventoryParameters()
     {
         var inventory = LoadParameters(TestParameters.Valid).Inventory;
 
-        Assert.Equal((4, 10, 2.5), (inventory.Slots, inventory.MaxStack, inventory.GiveDistance));
+        Assert.Equal((4, 10, 2.5, 1.5), (inventory.Slots, inventory.MaxStack, inventory.GiveDistance, inventory.PickUpDistance));
     }
 
     [Theory]
     [InlineData("\"slots\": 4", "\"slots\": 0", "inventory.slots")]
     [InlineData("\"maxStack\": 10", "\"maxStack\": -1", "inventory.maxStack")]
     [InlineData("\"giveDistance\": 2.5", "\"giveDistance\": 0", "inventory.giveDistance")]
+    [InlineData("\"pickUpDistance\": 1.5", "\"pickUpDistance\": 0", "inventory.pickUpDistance")]
     public void Load_InventoryParameterNotPositive_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
     {
         var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);

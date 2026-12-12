@@ -5,4 +5,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <!-- Il progetto del gioco usa GodotSharpEditor (il plugin dei modelli) solo in Debug, e l'esportazione
+       ripristina i pacchetti per ExportRelease: in una cartella sua, se no dopo strumenti/build la
+       compilazione di Debug con no-restore non troverebbe piu' i tipi dell'editor (T-060). -->
+  <PropertyGroup Condition=" '$(GodotProjectDir)' != '' And $(Configuration.StartsWith('Export')) ">
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)esportazione\</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
 </Project>

@@ -18,6 +18,18 @@ Localization="*res://src/Boot/Localization.cs"
 project/assembly_name="Sanzen"
 project/solution_directory=".."
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/sanzen_modelli/plugin.cfg")
+
+[importer_defaults]
+
+texture={
+"compress/mode": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": false
+}
+
 [input]
 
 ui_accept={

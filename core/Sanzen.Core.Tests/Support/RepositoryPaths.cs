@@ -23,5 +23,7 @@ public static class RepositoryPaths
 
     public static string GameData => Path.Combine(Root, "gioco", "dati");
 
+    public static string Models => Path.Combine(Root, "gioco", "asset", "modelli");
+
     public static string CoreSources => Path.Combine(Root, "core", "Sanzen.Core");
 }

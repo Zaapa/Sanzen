@@ -198,12 +198,13 @@ public partial class TestPlay : Node3D
         _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
         var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
         var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, level, _itemRules.BonusOf(carried.Equipment), content.Parameters);
+        combatant.Protect(play.ProtectionSeconds);
         play.Simulation.State.Combat.Add(combatant);
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
-        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Save);
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Save, () => carried.Settling);
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
     }
 

@@ -44,6 +44,9 @@ public sealed class CharacterProgression
         _places[characterId] = place;
     }
 
+    /// <summary>L'ultimo posto detto dal gioco per il personaggio; <c>null</c> se non ne ha ancora detto uno.</summary>
+    public CharacterPlace? PlaceOf(Guid characterId) => _places.TryGetValue(characterId, out var place) ? place : null;
+
     /// <summary>Il livello e l'esperienza del personaggio presente <paramref name="characterId"/>.</summary>
     public CharacterProgress ProgressOf(Guid characterId) =>
         _progress.TryGetValue(characterId, out var progress)

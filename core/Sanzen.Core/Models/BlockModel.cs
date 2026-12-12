@@ -1,0 +1,17 @@
+namespace Sanzen.Core.Models;
+
+/// <summary>
+/// Un modello Blockbench letto e controllato (ARCHITETTURA §7.4), nelle unità del file: solo ciò che
+/// entra nella scena. Il padre di un osso viene sempre prima dei figli.
+/// </summary>
+public sealed record BlockModel(
+    string FileName,
+    IReadOnlyList<ModelBone> Bones,
+    IReadOnlyList<ModelCube> Cubes,
+    IReadOnlyList<ModelLocator> Locators,
+    IReadOnlyList<ModelTexture> Textures,
+    int IgnoredAnimations)
+{
+    /// <summary>Vero se il modello ha più di un osso, e quindi uno scheletro; se no è una mesh statica.</summary>
+    public bool HasSkeleton => Bones.Count > 1;
+}

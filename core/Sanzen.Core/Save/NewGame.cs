@@ -17,6 +17,16 @@ public static class NewGame
         return CampaignStore.IsValidName(campaignName) && CharacterName.IsValid(characterName) && choices.IsComplete;
     }
 
+    /// <summary>
+    /// «Crea» per chi entra nella partita di un altro (T-011): c'è solo il nome del personaggio, la partita
+    /// esiste già.
+    /// </summary>
+    public static bool CanCreateCharacter(string? characterName, CharacterChoices choices)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        return CharacterName.IsValid(characterName) && choices.IsComplete;
+    }
+
     public static Result<Campaign> Create(
         CampaignStore store,
         ContentDb content,

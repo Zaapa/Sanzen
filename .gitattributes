@@ -19,7 +19,7 @@
 *.md        text eol=lf
 *.ps1       text eol=lf
 *.sh        text eol=lf
-# Modelli Blockbench: JSON con gli a capo stabili (docs/proposte/BLOCKBENCH.md, P-4)
+# Modelli Blockbench: JSON con gli a capo stabili; le texture PNG sono binarie, qui sotto (ARCHITETTURA §7.4)
 *.bbmodel   text eol=lf
 # La soluzione resta CRLF, come la scrivono Visual Studio e dotnet
 *.sln       text eol=crlf

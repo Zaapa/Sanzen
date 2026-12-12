@@ -21,6 +21,7 @@ error.settings_write_failed,Impostazioni non salvate,Settings not saved
 error.join.version_mismatch,Versione diversa,Different version
 error.join.content_mismatch,Dati di gioco diversi,Different game data
 error.join.session_full,Partita piena,Game full
+error.join.member_in_game,"Questo membro è già in partita: con la stessa identità si entra una volta sola","This member is already in the game: the same identity can only be in once"
 error.join.unreachable,"L'ospite non risponde: controlla il codice o l'indirizzo, e che la partita sia ancora aperta","The host does not answer: check the code or the address, and that the game is still open"
 error.join.address_empty,Scrivi il codice d'invito o l'indirizzo dell'ospite,Write the invite code or the host's address
 error.join.invite_invalid,"Codice d'invito non valido: copialo di nuovo per intero, da SNZ- in poi","Invalid invite code: copy it again in full, from SNZ- onwards"
@@ -50,6 +51,7 @@ menu.main.join,Unisciti,Join
 menu.main.options,Opzioni,Options
 menu.main.quit,Esci,Quit
 menu.main.settings_warning,"{reason}: si usano le impostazioni predefinite, e la lingua scelta vale fino all'uscita senza salvarsi finché il file settings.json non si sistema.","{reason}: the default settings are in use, and the chosen language lasts until you quit without being saved until the settings.json file is fixed."
+menu.main.host_left,L'ospite ha lasciato la partita,The host left the game
 menu.common.back,Indietro,Back
 menu.continue.title,Continua una partita,Continue a game
 menu.continue.entry,{name} · giorno {day},{name} · day {day}
@@ -86,6 +88,7 @@ menu.create.race,Razza,Race
 menu.create.class,Classe (non si cambia più),Class (it cannot be changed later)
 menu.create.job,Job (non si cambia più),Job (it cannot be changed later)
 menu.create.create,Crea,Create
+menu.create.leave,Esci dalla partita,Leave the game
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls
@@ -172,21 +175,43 @@ inventory.title,Inventario,Inventory
 inventory.weapon,Arma: {item},Weapon: {item}
 inventory.armor,Armatura: {item},Armour: {item}
 inventory.nothing_worn,niente,nothing
-inventory.bonus,Danno dell'arma +{damage} · Riduzione del danno subito {reduction},Weapon damage +{damage} · Damage taken reduced by {reduction}
 inventory.slot_empty,—,—
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
+inventory.stats,Statistiche,Statistics
+inventory.level,Livello {level},Level {level}
+inventory.experience,Esperienza {experience} / {next},Experience {experience} / {next}
+inventory.experience_max,Esperienza {experience} (livello massimo),Experience {experience} (top level)
+inventory.max_health,Vita massima {value},Max health {value}
+inventory.damage,Danno: {value},Damage: {value}
+inventory.defense,Difesa: {value} (danno subito ridotto),Defence: {value} (damage taken reduced)
+inventory.details,Oggetto,Item
+inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
+inventory.kind.weapon,Arma,Weapon
+inventory.kind.armor,Armatura,Armour
+inventory.kind.potion,Pozione,Potion
+inventory.kind.resource,Materiale,Material
+inventory.kind.product,Prodotto,Product
+inventory.value.damage,Danno +{value},Damage +{value}
+inventory.value.defense,Difesa {value},Defence {value}
+inventory.value.heal,Cura {value},Heals {value}
+inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
-inventory.ground,A terra (premi per raccogliere),On the ground (press to pick up)
-inventory.ground_empty,Niente a terra,Nothing on the ground
-inventory.hint,"I o Back: chiudi · scegli un posto, poi un'azione · premi l'arma o l'armatura per toglierla","I or Back: close · pick a slot, then an action · press the weapon or the armour to take it off"
+inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
+inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
+inventory.hint,"I o Back: apri e chiudi · Esc o B: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc or B: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
+error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
+error.companion_full,"Il compagno ha l'inventario pieno: ciò che non gli entra resta a te","Your companion's inventory is full: what does not fit stays with you"
+error.companion_gone,Il compagno non è più in partita,Your companion is no longer in the game
+error.items_busy,"Un momento: l'ospite sta ancora rispondendo","One moment: the host is still answering"
+error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","The host has not entered the game yet: wait for them"
 error.slot_empty,Il posto è vuoto,The slot is empty
 error.invalid_quantity,Quantità non valida,Invalid quantity
 ability.basic_strike.name,Colpo,Strike

@@ -31,6 +31,8 @@ Strumenti da installare una volta (`docs/ARCHITETTURA.md` §5):
 - I pacchetti NuGet, una volta sola dopo il clone (è l'unico passo che scarica):
   `dotnet restore Sanzen.sln`. La prima esportazione scarica anche il runtime .NET per Windows che
   viaggia dentro il gioco esportato. Gli script usano poi solo la cache locale (`--no-restore`).
+  Se una cartella aveva già lanciato `strumenti/build` prima dell'importatore dei modelli (SNZ-60) e
+  `strumenti/import` dà l'errore CS0246 su `EditorPlugin`, basta rilanciare `dotnet restore Sanzen.sln`.
 
 ## Dati di gioco
 
@@ -60,6 +62,21 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
   definizioni, in ordine di nome e con gli a capo a LF; la calcola il caricamento e la scrive nel log
   (`[Sanzen] dati di gioco caricati (contentHash …)`). I testi non ci entrano.
 
+## Modelli (Blockbench)
+
+Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e due in
+**`gioco/asset/modelli/`**, senza sottocartelle. Il formato, i nomi e ciò che l'importatore accetta sono in
+`docs/ARCHITETTURA.md` §7.4.
+
+- **Aggiungere o cambiare un modello**: si salvano lì il `.bbmodel` e il PNG (il modello cita il PNG col solo
+  nome) e si lancia `strumenti/import`; nell'editor aperto l'importazione parte da sola. Nel repository
+  entrano anche i due file `.import` che Godot scrive accanto. Il modello si usa da una scena di
+  `gioco/scenes/visual/`, che ne decide la scala, e ha una riga in `gioco/asset/ELENCO.md`.
+- **Leggere un errore**: un modello sbagliato non si importa e non ferma gli altri; `strumenti/import` esce
+  diverso da 0 e scrive una riga per problema, `[modelli] file: elemento: motivo` (nell'editor, nel pannello
+  *Output*). L'elemento è il nome del cubo, del gruppo, del locator o della texture da correggere. Se
+  mancava solo il PNG, nell'editor serve *Reimporta* sul modello; `strumenti/import` lo riprova da solo.
+
 ## Avviare il gioco dall'editor
 
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
@@ -69,7 +86,7 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
    job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
-   un cubo visto dalla camera isometrica). «Ospita» e «Unisciti» aprono una partita agli amici o
+   vista dalla camera isometrica, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
@@ -87,9 +104,17 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, per vedere il segnale del colpo subito). Nel gioco esportato non ci sono.
-   In una partita ospitata o unita il combattimento non c'è ancora: la scena di prova entra lì senza
-   personaggio (lo porta T-011), quindi niente attacco, pozioni né HUD, e il nemico di prova, se i comandi
-   di prova sono accesi, resta locale su ogni PC e non passa in rete (chi decide i colpi è di una card dopo).
+7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
+   «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
+   (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le
+   volte dopo ritrova il suo, con livello e inventario, **nell'ultimo punto in cui era**. Vale per tutti,
+   anche per l'ospite e per chi gioca da solo con «Continua»: il punto si salva uscendo o chiudendo la
+   finestra. Solo il personaggio nuovo comincia al **campo base**, che per ora è la scena di prova. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
+   (e a ogni cambio) com'è e dove l'ha lasciato. Con lo stesso `memberId` (le impostazioni di un altro PC
+   copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
+   altri tornano al menu con «L'ospite ha lasciato la partita». Il combattimento in rete non c'è ancora:
+   attacchi, pozioni ed esperienza di chi si unisce restano sul suo PC (l'ospite ne salva il risultato), e
+   il nemico di prova, se i comandi di prova sono accesi, resta locale su ogni PC.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -127,11 +152,13 @@ da Git Bash).
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
-| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
+| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
+| `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
+| `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 
 ### La prova di rete (`test-net`)
 
@@ -180,6 +207,39 @@ che i `memberId` di `settings.json` siano arrivati all'ospite e che l'impronta d
 quella dell'ospite. Parametri: `-Porta` (default 47460; i client usano le sette seguenti),
 `-Cartella` (default `build/prove-sessione`, si svuota a ogni corsa), `-TimeoutSec` (default 150),
 `-SenzaImport`. Log in `build/log/test-sessione-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
+
+### La prova dei membri (`test-membri`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-membri.ps1
+```
+
+oppure `./strumenti/test-membri.sh`. Senza finestre e solo sul loopback avvia l'ospite, che apre da
+«Ospita» una partita col suo personaggio ed entra a giocare; due client che entrano per la prima volta e
+creano il loro personaggio; uno dei due gioca (si muove, sale di livello, riempie l'inventario) ed esce, e
+l'ospite controlla che sia salvato come l'ha lasciato e che sia sparito per l'altro; poi rientra con la
+stessa cartella (lo stesso `memberId`) e ritrova il suo personaggio nel punto in cui era
+uscito, dove lo vedono anche l'ospite e l'altro client (anche l'ospite comincia dal suo ultimo punto, e
+chiudendo è salvato dov'è); una copia col suo
+`memberId` è rifiutata con «Questo membro è già in partita»; infine l'ospite chiude, salva coi personaggi
+di chi è dentro, e i due client tornano al menu con «L'ospite ha lasciato la partita». Parametri: `-Porta`
+(default 47500, i client dalla seguente), `-Cartella` (default `build/prove-membri`), `-TimeoutSec`,
+`-SenzaImport`. Log in `build/log/test-membri-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
+
+### La prova degli oggetti in rete (`test-oggetti`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-oggetti.ps1
+```
+
+oppure `./strumenti/test-oggetti.sh`. Senza finestre e solo sul loopback avvia l'ospite e due client
+(`gioco/test/rete/items_probe.tscn`, con la scena principale e l'inventario veri, di cui si premono i
+pulsanti): un oggetto lasciato a terra lo vedono tutti, anche chi entra dopo; da lontano non si raccoglie; in
+due che lo raccolgono insieme lo prende uno solo; «Dai a …» passa la pila una volta sola anche coi rapporti
+in ritardo; ciò che non entra resta a chi dà o a terra; chi cade mentre riceve ritrova il dono, chi cade
+mentre dà non lo perde né lo duplica. Parametri: `-Porta` (default 52140, i client dalla seguente),
+`-Cartella` (default `build/prove-oggetti`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
+`build/log/test-oggetti-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

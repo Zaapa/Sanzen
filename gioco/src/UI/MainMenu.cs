@@ -17,7 +17,8 @@ namespace Sanzen.UI;
 /// tastiera: all'apertura il focus è sulla prima voce, e ogni schermata interna lo riprende.
 /// Se le impostazioni locali non si sono lette, lo dice con un avviso tradotto. «Ospita» e «Unisciti»
 /// (T-009) usano la <see cref="Session"/> di chi lo ospita; «Entra in partita» esce come
-/// <see cref="PlayRequested"/>.
+/// <see cref="PlayRequested"/>. Un avviso tradotto (<see cref="ShowNotice"/>) dice perché si è tornati al menu,
+/// come «L'ospite ha lasciato la partita» (T-011, RF-06), finché non si apre un'altra schermata.
 /// </summary>
 public partial class MainMenu : CanvasLayer
 {
@@ -58,6 +59,9 @@ public partial class MainMenu : CanvasLayer
     public Button QuitButton => GetNode<Button>("Center/Home/Quit");
 
     public Label SettingsWarning => GetNode<Label>("Center/Home/SettingsWarning");
+
+    /// <summary>L'avviso del ritorno al menu (T-011); nascosto se non c'è.</summary>
+    public Label Notice => GetNode<Label>("Center/Home/Notice");
 
     public ContinueScreen ContinueScreen => GetNode<ContinueScreen>("Center/ContinueScreen");
 
@@ -110,9 +114,17 @@ public partial class MainMenu : CanvasLayer
         HostScreen.ShowEntries(ContinueList.From(entries));
     }
 
+    /// <summary>Mostra l'avviso con la chiave di testo <paramref name="key"/> (si traduce da solo), o lo toglie.</summary>
+    public void ShowNotice(string? key)
+    {
+        Notice.Visible = key is not null;
+        Notice.Text = key ?? string.Empty;
+    }
+
     private void Open<TScreen>(TScreen screen)
         where TScreen : Control, IMenuScreen
     {
+        ShowNotice(null);
         Home.Visible = false;
         screen.Visible = true;
         screen.FocusFirst();

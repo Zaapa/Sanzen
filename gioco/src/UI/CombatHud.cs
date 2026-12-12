@@ -10,7 +10,7 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// L'HUD minimo del combattimento (T-018): la vita del personaggio di questo PC e il tasto della pozione con
-/// quante ne ha; il tasto è disattivato quando la pozione non si può bere (senza pozioni, o a vita piena). Premerlo è come il tasto rapido. Solo presentazione:
+/// quante ne ha; il tasto è disattivato quando la pozione non si può bere (senza pozioni, a vita piena o con una schermata aperta). Premerlo è come il tasto rapido. Solo presentazione:
 /// la vita e le pozioni le dice Sanzen.Core.
 /// </summary>
 public partial class CombatHud : CanvasLayer

@@ -31,6 +31,12 @@ public static class SaveErrorCodes
     /// <summary>Il membro ha già il suo personaggio in questa partita: classe e job non si cambiano (T-013).</summary>
     public const string CharacterAlreadyCreated = "character_already_created";
 
+    /// <summary>Il personaggio non è del membro che lo chiede, o non c'è in questa partita (T-011, RF-04).</summary>
+    public const string CharacterNotYours = "character_not_yours";
+
+    /// <summary>Il rapporto del client cambia nome, razza, classe o job del personaggio (T-011, T-013).</summary>
+    public const string CharacterIdentityChanged = "character_identity_changed";
+
     /// <summary>Le impostazioni locali non sono leggibili.</summary>
     public const string SettingsUnreadable = "settings_unreadable";
 
