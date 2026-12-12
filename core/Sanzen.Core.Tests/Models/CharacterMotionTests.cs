@@ -328,6 +328,27 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(Posed(motion)[Rig.Find("head")].Position.Y * Scale > 1.2f);
     }
 
+    // SNZ-92: chi entra in una partita non vede cadere chi era già morto.
+    [Fact]
+    public void LieDown_IsOnTheGroundAtTheFirstStep_AsAfterTheFall()
+    {
+        var (fallen, lying) = (Create(), Create());
+        fallen.IsDead = true;
+        Run(fallen, 5f, 0f, 0f, () => { });
+
+        lying.LieDown();
+        lying.Step(Frame, 0f, 0f);
+
+        for (var bone = 0; bone < Rig.Names.Count; bone++)
+        {
+            Assert.True(Vector3.Distance(Posed(fallen)[bone].Position, Posed(lying)[bone].Position) < 0.001f, Rig.Names[bone]);
+        }
+
+        lying.IsDead = false;
+        Run(lying, 1f, 0f, 0f, () => { });
+        Assert.True(Posed(lying)[Rig.Find("head")].Position.Y * Scale > 1.2f);
+    }
+
     [Fact]
     public void Create_WithoutAnAnimation_NamesIt()
     {

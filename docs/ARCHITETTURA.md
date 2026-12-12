@@ -221,7 +221,7 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
   passa al suo `CharacterAnimator` (§7.4): il gesto da `AbilityUsed`, la morte dalla vita, l'arma indossata da
   `PresentCharacters`, che l'ospite rimanda quando uno la prende o la posa. A chi colpisce il gesto parte subito e non
-  torna; chi entra dopo vede a terra chi è già morto.
+  torna; chi entra dopo trova già a terra chi è morto, senza vederlo cadere.
 - **I nemici sono entità** dell'ospite (`MatchSync.SpawnEntity`), con l'identità del combattente nel testo della nascita.
   Oggi c'è il nemico di prova (`TestDummy`).
 

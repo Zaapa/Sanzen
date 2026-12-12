@@ -574,12 +574,15 @@ public partial class CombatProbe : Node
 
     private async Task RunBrunaAgain()
     {
+        var heights = HeadsOfTheDead(Aldo);
         await Enter(Bruna, create: false);
         Check(PotionCount == 1, $"rientrando Bruna ha {PotionCount} pozioni (attesa 1)");
         await Delay(0.4);
         Check(Own.Health.Current == Own.Health.Max, $"protetta: vita {Own.Health.Current}/{Own.Health.Max}");
         await WaitUntil(() => Match.Present.Count == 3 && Lies(Aldo), 5);
         Check(Lies(Aldo) && !Lies(HostName), "chi entra dopo vede a terra chi è già morto, e gli altri in piedi");
+        await Delay(0.2);
+        Check(heights.Count > 5 && heights.Max() < 0.5f, $"e non lo vede cadere: la testa, in {heights.Count} fotogrammi, è al più a {heights.DefaultIfEmpty().Max():0.00} m");
         Step("bruna-2-protetta");
         await CheckLives("vite-4", "bruna-2-vite-4");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 60);
@@ -735,6 +738,25 @@ public partial class CombatProbe : Node
         var (seen, pawn) = (new List<string>(), Pawn(name));
         pawn.AbilityUsed += _ => seen.Add(pawn.Animator.Motion?.Hit ?? "-");
         return seen;
+    }
+
+    /// <summary>Da ora segna a ogni fotogramma a che altezza è la testa della pedina di <paramref name="name"/>, da quando si sa che è morto.</summary>
+    private List<float> HeadsOfTheDead(string name)
+    {
+        var (heights, wasDead) = (new List<float>(), false);
+        GetTree().ProcessFrame += () =>
+        {
+            // Il segnale arriva prima che il corpo si muova: si guarda dal fotogramma dopo.
+            var isDead = Play?.Play is not null && Match.Present.Any(present => present.Name == name && Match.Avatars.ContainsKey(present.Peer)) && Pawn(name).IsDead;
+            if (isDead && wasDead)
+            {
+                var skeleton = Pawn(name).GetNode<Skeleton3D>("Body/Model/Skeleton3D");
+                heights.Add((skeleton.GlobalTransform * skeleton.GetBoneGlobalPose(skeleton.FindBone("head"))).Origin.Y);
+            }
+
+            wasDead = isDead;
+        };
+        return heights;
     }
 
     private bool Lies(string name) => Pawn(name).IsDead && Pawn(name).Animator.Motion is { IsDead: true };

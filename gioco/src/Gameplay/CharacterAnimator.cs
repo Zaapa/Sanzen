@@ -181,6 +181,13 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>È già morto quando compare: è a terra dal primo fotogramma, senza cadere.</summary>
+    public void LieDown()
+    {
+        _isDead = true;
+        Motion?.LieDown();
+    }
+
     /// <summary>
     /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/>; i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
     /// pedina, <see cref="PlayerAvatar"/>.

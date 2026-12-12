@@ -144,6 +144,13 @@ public sealed class CharacterMotion
     /// </summary>
     public void PlayAttack() => _hits.Play(IsArmed);
 
+    /// <summary>È già morto quando compare: al prossimo passo è a terra, nella posa in cui la caduta finisce, senza cadere.</summary>
+    public void LieDown()
+    {
+        IsDead = true;
+        (_deathTime, _dying) = (_death.Length, 1f);
+    }
+
     /// <summary>Un passo di tempo: <paramref name="forward"/> e <paramref name="left"/> sono la velocità rispetto a dove guarda il corpo.</summary>
     public void Step(float seconds, float forward, float left)
     {

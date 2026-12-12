@@ -777,6 +777,11 @@ public partial class MatchSync : Node
     {
         if (IsClient && PresentCharacters.FromBytes(data) is { } present)
         {
+            foreach (var gone in Present.Where(known => present.Characters.All(now => now.CharacterId != known.CharacterId)))
+            {
+                Combat?.Forget(gone.CharacterId);
+            }
+
             Present = present.Characters;
         }
     }

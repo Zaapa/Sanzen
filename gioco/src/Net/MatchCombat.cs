@@ -66,6 +66,9 @@ public sealed class MatchCombat(
     /// <summary>La vita detta per ultima dall'ospite per un personaggio o un nemico; <c>null</c> se non se ne sa niente.</summary>
     public int? ToldHealth(Guid combatantId) => _told.TryGetValue(combatantId, out var health) ? health : null;
 
+    /// <summary>Sul client: il personaggio è uscito. Se rientra, la vita la ridice l'ospite.</summary>
+    public void Forget(Guid characterId) => _told.Remove(characterId);
+
     /// <summary>La scena è pronta: da ora chi decide segue i colpi e le morti.</summary>
     public void Open()
     {
@@ -381,7 +384,11 @@ public sealed class MatchCombat(
         {
             if (match.Avatars.GetValueOrDefault(present.Peer) is PlayerAvatar pawn)
             {
-                pawn.IsDead = ToldHealth(present.CharacterId) == 0;
+                if (ToldHealth(present.CharacterId) is { } health)
+                {
+                    pawn.ShowLife(health == 0);
+                }
+
                 pawn.IsArmed = present.Armed;
             }
         }
