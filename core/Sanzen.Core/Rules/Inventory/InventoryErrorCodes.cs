@@ -21,6 +21,24 @@ public static class InventoryErrorCodes
     /// <summary>Il compagno è oltre la distanza del parametro <c>inventory.giveDistance</c>.</summary>
     public const string TooFar = "give_too_far";
 
+    /// <summary>L'oggetto a terra è oltre la distanza del parametro <c>inventory.pickUpDistance</c>.</summary>
+    public const string PickUpTooFar = "pickup_too_far";
+
+    /// <summary>Nell'inventario del compagno non entra niente, o non entra tutto: il resto resta a chi dà.</summary>
+    public const string CompanionFull = "companion_full";
+
+    /// <summary>Il compagno non è più in partita.</summary>
+    public const string CompanionGone = "companion_gone";
+
+    /// <summary>L'ospite sta ancora decidendo la richiesta di prima: fino alla risposta l'inventario non si tocca.</summary>
+    public const string Busy = "items_busy";
+
+    /// <summary>L'ospite non è ancora nella scena di gioco: non può decidere.</summary>
+    public const string HostNotInWorld = "host_not_in_world";
+
+    /// <summary>Un rapporto del client che non torna coi cambi decisi dall'ospite (non si mostra: si scarta).</summary>
+    public const string ReportMismatch = "inventory_report_mismatch";
+
     /// <summary>Il posto scelto è vuoto (per esempio l'ha appena svuotato un altro).</summary>
     public const string SlotEmpty = "slot_empty";
 

@@ -15,7 +15,7 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 di T-010, in un processo solo: la scena di gioco senza sessione (da soli dal menu) non
-/// sincronizza niente; ospitando sul loopback, l'ospite ha la sua pedina per gli altri (nascosta a lui)
+/// sincronizza niente (gli oggetti a terra da soli sono in <see cref="InventoryScreenCheck"/>); ospitando sul loopback, l'ospite ha la sua pedina per gli altri (nascosta a lui)
 /// che segue il personaggio locale, fa nascere e toglie entità di prova, e decide le raccolte: la prima
 /// richiesta prende l'oggetto, che sparisce, la seconda è rifiutata; un'entità che non si raccoglie resta.
 /// Ciò che passa fra più processi (client, pedine, tempi, confronto degli stati) è nella prova di
@@ -62,9 +62,9 @@ public static class SyncCheck
         main.StartTestPlay();
         await NextFrame(host);
         var match = main.World.GetChild(0).GetNodeOrNull<MatchSync>("Match");
-        if (match is null || match.IsHost || match.IsClient || match.Avatars.Count != 0 || match.SpawnEntity(TestMover.Kind, Vector3.Zero, 0, false) != 0)
+        if (match is null || match.IsHost || match.IsClient || match.Avatars.Count != 0 || match.Present.Count != 0)
         {
-            failures.Add("sincronizzazione: senza sessione la scena di gioco non deve sincronizzare né far nascere entità");
+            failures.Add("sincronizzazione: senza sessione la scena di gioco non deve sincronizzare né avere pedine o altri personaggi");
         }
 
         Stop(host, main);

@@ -27,6 +27,7 @@ public partial class PlayerCombat : Node
     private Potions? _potions;
     private IItemContainer? _inventory;
     private Func<Result<Campaign>>? _save;
+    private Func<bool>? _inventoryHeld;
     private bool _triggerDown;
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
@@ -34,22 +35,28 @@ public partial class PlayerCombat : Node
 
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
-    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena e nessuna schermata ha il focus (anche per il tasto dell'HUD).</summary>
-    public bool CanDrinkPotion => !UiHasFocus && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
+    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario (anche per il tasto dell'HUD).</summary>
+    public bool CanDrinkPotion => !UiHasFocus && !InventoryHeld && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
+
+    private bool InventoryHeld => _inventoryHeld?.Invoke() ?? false;
 
     private bool UiHasFocus => GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree();
 
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
 
-    /// <summary>Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>.</summary>
-    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, Func<Result<Campaign>> save)
+    /// <summary>
+    /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>;
+    /// mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
+    /// </summary>
+    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, Func<Result<Campaign>> save, Func<bool>? inventoryHeld = null)
     {
         Combatant = combatant;
         _class = characterClass;
         _potions = potions;
         _inventory = inventory;
         _save = save;
+        _inventoryHeld = inventoryHeld;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -101,7 +108,7 @@ public partial class PlayerCombat : Node
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion()
     {
-        if (Combatant is null || _potions is null || _inventory is null)
+        if (Combatant is null || _potions is null || _inventory is null || InventoryHeld)
         {
             return null;
         }

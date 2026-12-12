@@ -1,6 +1,6 @@
 namespace Sanzen.Gameplay;
 
-/// <summary>Nessun compagno intorno: la partita locale, finché la rete non porta i compagni (T-016).</summary>
+/// <summary>Nessun compagno intorno, finché la scena non dà chi lo dice (T-016).</summary>
 public sealed class NoCompanions : ICompanionLocator
 {
     public static NoCompanions Instance { get; } = new();

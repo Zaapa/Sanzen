@@ -100,6 +100,49 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     /// <summary>Raccoglie oggetti da terra: con l'inventario pieno non si raccoglie niente.</summary>
     public Result<int> PickUp(IItemContainer ground, int slot, int quantity, IItemContainer to) => Move(ground, slot, quantity, to);
 
+    /// <summary>Vero se chi sta in <paramref name="picker"/> è abbastanza vicino a <paramref name="item"/> per raccoglierlo da terra.</summary>
+    public bool CanPickUp(Vector3 picker, Vector3 item) => Vector3.Distance(picker, item) <= _parameters.PickUpDistance;
+
+    /// <summary>
+    /// Raccoglie da terra chi sta in <paramref name="picker"/> un oggetto che sta in <paramref name="item"/>:
+    /// oltre la distanza del parametro <c>inventory.pickUpDistance</c> l'esito è
+    /// <see cref="InventoryErrorCodes.PickUpTooFar"/> e niente cambia.
+    /// </summary>
+    public Result<int> PickUp(IItemContainer ground, int slot, int quantity, IItemContainer to, Vector3 picker, Vector3 item) =>
+        CanPickUp(picker, item)
+            ? PickUp(ground, slot, quantity, to)
+            : Failure<int>(InventoryErrorCodes.PickUpTooFar, $"distanza {Vector3.Distance(picker, item)} oltre {_parameters.PickUpDistance}");
+
+    /// <summary>
+    /// Applica un cambio deciso dall'ospite (<see cref="InventoryChange"/>): l'esito dice quanti oggetti di una
+    /// pila aggiunta non sono entrati (0 se sono entrati tutti o se la pila si toglie). Togliere riesce solo se
+    /// nel posto ci sono quegli oggetti, almeno tanti; se no niente cambia.
+    /// </summary>
+    public Result<int> Apply(InventoryChange change, IItemContainer inventory)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        ArgumentNullException.ThrowIfNull(inventory);
+        if (change.TakenFrom is not { } slot)
+        {
+            return Result<int>.Success(change.Pile.Quantity - Place(inventory, change.Pile.ItemId, change.Pile.Quantity, change.Pile.ItemInstanceId));
+        }
+
+        if (!Holds(inventory, slot, change.Pile.ItemId))
+        {
+            return Failure<int>(InventoryErrorCodes.SlotEmpty, $"posto {slot} senza {change.Pile.ItemId.Value}");
+        }
+
+        var removed = Remove(inventory, slot, change.Pile.Quantity);
+        return removed.IsSuccess ? Result<int>.Success(0) : Result<int>.Failure(removed.Errors);
+    }
+
+    /// <summary>Vero se nel posto <paramref name="slot"/> c'è una pila di <paramref name="itemId"/>.</summary>
+    public static bool Holds(IItemContainer container, int slot, ItemId itemId)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        return slot >= 0 && slot < container.Slots.Count && container.Slots[slot]?.ItemId == itemId;
+    }
+
     /// <summary>Vero se un compagno in <paramref name="receiver"/> è abbastanza vicino a <paramref name="giver"/> per ricevere un oggetto.</summary>
     public bool CanGive(Vector3 giver, Vector3 receiver) => Vector3.Distance(giver, receiver) <= _parameters.GiveDistance;
 

@@ -10,7 +10,7 @@ namespace Sanzen.Core.Tests.Rules.Inventory;
 
 /// <summary>
 /// Gli oggetti e le classi di prova dell'inventario, letti dal disco come nel gioco: due impilabili, due
-/// armi per classi diverse, un'armatura per tutti. Quattro posti, pile da dieci, si dà entro 2,5 metri.
+/// armi per classi diverse, un'armatura per tutti. Quattro posti, pile da dieci, si dà entro 2,5 metri e si raccoglie entro 1,5.
 /// </summary>
 internal static class InventoryTestContent
 {
@@ -20,7 +20,7 @@ internal static class InventoryTestContent
     public static readonly ItemId Bow = new("test_bow");
     public static readonly ItemId Armor = new("test_armor");
 
-    public static InventoryParameters Parameters { get; } = new(Slots: 4, MaxStack: 10, GiveDistance: 2.5);
+    public static InventoryParameters Parameters { get; } = new(Slots: 4, MaxStack: 10, GiveDistance: 2.5, PickUpDistance: 1.5);
 
     public static ContentDb Content { get; } = Load();
 

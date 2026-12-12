@@ -13,6 +13,7 @@ using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Rules.Stats;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
+using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
 using CoreVector3 = System.Numerics.Vector3;
@@ -288,6 +289,29 @@ public static class InventoryScreenCheck
             failures.Add($"schermata dell'inventario: con la tastiera «Lascia a terra» non porta la pila a terra ({screen.GroundButtons.Count} pile a terra, «{screen.MessageLabel.Text}»)");
         }
 
+        var match = screen.GetParent().GetNode<MatchSync>("Match");
+        var player = screen.GetParent<TestPlay>().Player;
+        var placed = match.Entities.Values.OfType<GroundItem>().ToList();
+        if (placed.Count != 1 || placed[0].GlobalPosition.DistanceTo(player.GlobalPosition) > 0.01f || !placed[0].IsVisibleInTree()
+            || placed[0].Label.Text != screen.GroundButtons.FirstOrDefault()?.Text)
+        {
+            failures.Add($"schermata dell'inventario: da soli la pila lasciata non ha il suo segnaposto dove sta il personaggio ({placed.Count}, «{placed.FirstOrDefault()?.Label.Text}»)");
+        }
+
+        // Da lontano la pila non si raccoglie e non è fra le voci; tornando vicino sì.
+        var near = player.GlobalPosition;
+        player.GlobalPosition = near + new Vector3(50f, 0f, 0f);
+        await Frames(host, 2);
+        var offeredFar = screen.GroundButtons.Count;
+        match.RequestPickup(match.Entities.Keys.First());
+        var answeredFar = screen.MessageLabel.Text;
+        player.GlobalPosition = near;
+        await Frames(host, 2);
+        if (offeredFar != 0 || match.Entities.Count != 1 || answeredFar != Translate("error." + InventoryErrorCodes.PickUpTooFar) || screen.GroundButtons.Count != 1)
+        {
+            failures.Add($"schermata dell'inventario: da lontano la pila si raccoglie o è fra le voci ({offeredFar}, «{answeredFar}»), o da vicino non torna ({screen.GroundButtons.Count})");
+        }
+
         screen.WeaponButton.GrabFocus();
         await Send(host, KeyPress(Godot.Key.Enter, physical: false));
         if (carried.Equipment.Weapon is not null || !carried.Inventory.Slots.Any(pile => pile?.ItemId == weapon.Id) || screen.Details.Item is not null)
@@ -342,9 +366,12 @@ public static class InventoryScreenCheck
 
         var distance = (float)content.Parameters.Inventory.GiveDistance;
         var companions = new FakeCompanions { Giver = new CoreVector3(10f, 0f, 10f) };
-        var friend = new Companion(Guid.NewGuid(), "Ettore", new CoreVector3(10f + (distance * 0.9f), 0f, 10f), new CharacterInventory(content.Parameters.Inventory.Slots, []));
+        var friend = new Companion(Guid.NewGuid(), "Ettore", new CoreVector3(10f + (distance * 0.9f), 0f, 10f));
         companions.Companions.Add(friend with { Position = new CoreVector3(10f + (distance * 1.1f), 0f, 10f) });
+        var exchange = new FakeExchange();
+        var (realCompanions, realExchange) = (screen.Companions, screen.Exchange);
         screen.Companions = companions;
+        screen.Exchange = exchange;
         await Frames(host, 1);
         if (screen.GiveTargetButtons.Count != 0 || !screen.GiveButton.Disabled)
         {
@@ -359,17 +386,35 @@ public static class InventoryScreenCheck
             return failures;
         }
 
-        // Col controller: A sul posto, poi A su «Dai a …»: la pila passa al compagno, con la sua identità.
+        // Col controller: A sul posto, poi A su «Dai a …»: la richiesta parte una volta, la pila resta finché
+        // non c'è la risposta, e la risposta si legge a schermo.
         var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
         var given = carried.Inventory.Slots[slot]!;
         screen.SlotButtons[slot].GrabFocus();
         await Send(host, Button(JoyButton.A));
         screen.GiveTargetButtons[0].GrabFocus();
         await Send(host, Button(JoyButton.A));
-        if (carried.Inventory.Slots[slot] is not null || !friend.Inventory.Slots.Contains(given) || screen.MessageLabel.Text.Length != 0)
+        if (exchange.Given.Count != 1 || exchange.Given[0] != (slot, friend.CharacterId) || carried.Inventory.Slots[slot] != given)
         {
-            failures.Add($"schermata dell'inventario: «Dai a {friend.Name}» non passa la pila al compagno («{screen.MessageLabel.Text}»)");
+            failures.Add($"schermata dell'inventario: «Dai a {friend.Name}» non chiede di dare la pila ({exchange.Given.Count} richieste) o la toglie prima della risposta");
         }
+
+        exchange.Answer(InventoryErrorCodes.CompanionFull);
+        if (screen.MessageLabel.Text != Translate("error." + InventoryErrorCodes.CompanionFull) || screen.MessageLabel.Text.StartsWith("error.", StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: la risposta «il compagno è pieno» non si legge («{screen.MessageLabel.Text}»)");
+        }
+
+        // Mentre l'ospite decide l'inventario non si tocca.
+        carried.Settling = true;
+        screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (screen.MessageLabel.Text != Translate("error." + InventoryErrorCodes.Busy) || carried.Inventory.Slots[slot] != given)
+        {
+            failures.Add($"schermata dell'inventario: con una richiesta in corso l'inventario si tocca («{screen.MessageLabel.Text}»)");
+        }
+
+        carried.Settling = false;
+        exchange.Answer(null);
 
         // Il compagno si allontana con la schermata aperta: la voce si spegne, e il focus resta sulla schermata.
         companions.Companions[0] = friend with { Position = new CoreVector3(10f + (distance * 2f), 0f, 10f) };
@@ -380,7 +425,8 @@ public static class InventoryScreenCheck
             failures.Add($"schermata dell'inventario: il compagno lontano lascia «Dai» acceso, o il focus esce dalla schermata («{Focus(screen)?.Name}»)");
         }
 
-        screen.Companions = NoCompanions.Instance;
+        screen.Companions = realCompanions;
+        screen.Exchange = realExchange;
         return failures;
     }
 

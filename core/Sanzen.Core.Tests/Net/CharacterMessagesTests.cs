@@ -22,9 +22,9 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsFour()
+    public void TheProtocolVersion_IsFive()
     {
-        Assert.Equal(4, NetProtocol.Version);
+        Assert.Equal(5, NetProtocol.Version);
     }
 
     [Fact]
@@ -51,10 +51,11 @@ public sealed class CharacterMessagesTests
     public void TheCreationRequestAndTheReport_GoAndComeBack()
     {
         var request = new CharacterCreateRequest("Aiko", "human", "archer", "alchemist");
-        var report = new CharacterReport(Character);
+        var report = new CharacterReport(Character, 3, [new NetSpill(2, 5)]);
 
         Assert.Equal(request, CharacterCreateRequest.FromBytes(request.ToBytes()));
         Assert.Equal(Character.CharacterId, CharacterReport.FromBytes(report.ToBytes())!.Character.CharacterId);
+        Assert.Equal((3, new NetSpill(2, 5)), (CharacterReport.FromBytes(report.ToBytes())!.Applied, CharacterReport.FromBytes(report.ToBytes())!.Spilled[0]));
         Assert.Null(CharacterReport.FromBytes(request.ToBytes()));
         Assert.Null(CharacterCreateRequest.FromBytes(report.ToBytes()));
     }
@@ -63,8 +64,26 @@ public sealed class CharacterMessagesTests
     public void TheTypeNumbers_AreStableAndDistinct()
     {
         Assert.Equal(
-            [JoinRequest.TypeId, JoinReply.TypeId, CharacterOffer.TypeId, CharacterCreateRequest.TypeId, CharacterReport.TypeId],
-            new byte[] { 1, 2, 3, 4, 5 });
+            [JoinRequest.TypeId, JoinReply.TypeId, CharacterOffer.TypeId, CharacterCreateRequest.TypeId, CharacterReport.TypeId,
+                ItemOffer.TypeId, InventoryUpdate.TypeId, PresentCharacters.TypeId],
+            new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+    }
+
+    [Fact]
+    public void TheItemMessages_GoAndComeBack()
+    {
+        var give = new ItemOffer(2, "iron_ore", 5, Character.CharacterId);
+        var drop = new ItemOffer(0, "iron_sword", 1, null);
+        var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3), true, "companion_full");
+        var refused = new InventoryUpdate(0, null, null, true, "give_too_far");
+        var present = new PresentCharacters([new PresentCharacter(1, Character.CharacterId, "Aiko")]);
+
+        Assert.Equal(give, ItemOffer.FromBytes(give.ToBytes()));
+        Assert.Equal(drop, ItemOffer.FromBytes(drop.ToBytes()));
+        Assert.Equal(taken, InventoryUpdate.FromBytes(taken.ToBytes()));
+        Assert.Equal(refused, InventoryUpdate.FromBytes(refused.ToBytes()));
+        Assert.Equal(present.Characters, PresentCharacters.FromBytes(present.ToBytes())!.Characters);
+        Assert.Null(ItemOffer.FromBytes(taken.ToBytes()));
     }
 
     [Fact]
@@ -72,6 +91,6 @@ public sealed class CharacterMessagesTests
     {
         var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(_ => (NetItem?)new NetItem(Guid.NewGuid(), "healing_herb", 99))] };
 
-        Assert.NotNull(CharacterReport.FromBytes(new CharacterReport(full).ToBytes()));
+        Assert.NotNull(CharacterReport.FromBytes(new CharacterReport(full, 0, []).ToBytes()));
     }
 }

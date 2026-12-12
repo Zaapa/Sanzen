@@ -5,8 +5,11 @@ namespace Sanzen.Core.Net.Protocol;
 /// equipaggiamento), a ogni salvataggio del client. Il combattimento e l'inventario restano locali (T-018,
 /// T-015): l'ospite tiene il rapporto solo se il personaggio è di quel membro e non cambia nome, razza,
 /// classe o job, e lo salva quando il membro esce; un rapporto che non torna si scarta in silenzio.
+/// <para>Gli oggetti che l'ospite ha spostato (ARCHITETTURA §6.5) il client li sa dopo: <paramref name="Applied"/>
+/// dice fin dove ha applicato i cambi dell'ospite (<see cref="InventoryUpdate"/>), e <paramref name="Spilled"/>
+/// che cosa non gli è entrato.</para>
 /// </summary>
-public sealed record CharacterReport(NetCharacter Character)
+public sealed record CharacterReport(NetCharacter Character, int Applied, IReadOnlyList<NetSpill> Spilled)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 5;

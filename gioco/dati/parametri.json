@@ -20,7 +20,8 @@
   "inventory": {
     "slots": 12,
     "maxStack": 20,
-    "giveDistance": 3.0
+    "giveDistance": 3.0,
+    "pickUpDistance": 2.5
   },
   "relay": {
     "address": "",

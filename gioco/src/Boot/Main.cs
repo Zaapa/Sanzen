@@ -85,8 +85,8 @@ public partial class Main : Node3D
     public IContentSource? ContentSource { get; set; }
 
     /// <summary>
-    /// I tipi di entità che l'ospite fa nascere per tutti (T-010). Nella MVP di oggi nessuno: li
-    /// registreranno le card dei nemici e degli oggetti a terra; le prove di rete ci mettono i loro.
+    /// I tipi di entità che l'ospite fa nascere per tutti (T-010): gli oggetti a terra; i nemici li
+    /// registrerà la loro card, e le prove di rete ci mettono i loro.
     /// </summary>
     public ReplicatedKinds EntityKinds { get; } = new();
 
@@ -131,6 +131,7 @@ public partial class Main : Node3D
         var coreName = typeof(AssemblyMarker).Assembly.GetName();
         GD.Print($"[Sanzen] scena principale avviata ({coreName.Name} {coreName.Version})");
 
+        EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
         var composed = GameComposition.Compose(ContentSource ?? new GodotContentSource(DataDirectory), GameEvents);
         if (!composed.IsSuccess)
         {
@@ -201,6 +202,9 @@ public partial class Main : Node3D
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _carried, protection));
         ShowInventory(_carried, local.CharacterId);
+
+        // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
+        _match?.AnnouncePresent();
     }
 
     /// <summary>L'inventario del personaggio di questo PC nella scena di prova: ogni cambio salva la partita.</summary>
@@ -216,6 +220,12 @@ public partial class Main : Node3D
             content,
             () => progression.ProgressOf(characterId),
             testPlay.PlayerCombat.Combatant!.Stats);
+        if (_match?.Items is { } items)
+        {
+            screen.Exchange = items;
+            screen.Companions = items;
+        }
+
         screen.Changed += () =>
         {
             var saved = SaveCampaign();
@@ -261,7 +271,7 @@ public partial class Main : Node3D
             // salva; sul disco di questo PC niente.
             if (current.Characters.FirstOrDefault(character => character.CharacterId == _carriedBy) is { } mine)
             {
-                Session.ReportCharacter(CharacterWire.ToNet(mine));
+                Session.ReportCharacter(CharacterWire.ToNet(mine), _match?.Items?.Applied ?? 0, _match?.Items?.Spilled ?? []);
             }
 
             Campaign = current;
@@ -320,6 +330,12 @@ public partial class Main : Node3D
         {
             match.Session = Session;
             match.Kinds = EntityKinds;
+            if (Simulation is { } simulation)
+            {
+                var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
+                match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
+            }
+
             _match = match;
         }
 
@@ -398,7 +414,7 @@ public partial class Main : Node3D
             }
         }
 
-        Session.Characters = new HostedCharacters(() => Campaign, CommitHosted, Simulation.Content, Places, LastSeen);
+        Session.Characters = new HostedCharacters(() => Campaign, CommitHosted, Simulation.Content, Places, LastSeen, Spill);
     }
 
     /// <summary>La partita ospitata è chiusa: se l'ospite non stava giocando, nel menu non resta niente in corso.</summary>
@@ -431,6 +447,15 @@ public partial class Main : Node3D
         _match is { } match && IsInstanceValid(match) && match.TryGetLastPosition(peer, out var position)
             ? new CharacterLocation(TestPlayLocationId, position.X, position.Y, position.Z)
             : null;
+
+    /// <summary>Una pila che a un membro non è entrata va a terra accanto a lui (§6.5).</summary>
+    private void Spill(int peer, ItemPile pile)
+    {
+        if (_match is { } match && IsInstanceValid(match))
+        {
+            match.Items?.Spill(peer, pile);
+        }
+    }
 
     /// <summary>«Entra in partita»: l'ospite gioca la partita che ospita, col suo personaggio se ce l'ha.</summary>
     private void EnterHostedGame()
