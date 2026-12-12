@@ -14,12 +14,14 @@
 #                locale Porta+1 ... Porta+3.
 #   -Cartella    dove vanno salvataggi e passi (default build/prove-oggetti; si svuota a ogni corsa).
 #   -TimeoutSec  tetto di tempo della prova (default 180); allo scadere chiude i processi per PID.
+#   -RitardoRapportoMs  ritarda di tanto il rapporto di Bruna al passo 6 (default 0), per riprodurre un PC carico.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
 # Log: build/log/test-oggetti-*.log.
 param(
     [int] $Porta = 52140,
     [string] $Cartella = '',
     [int] $TimeoutSec = 180,
+    [int] $RitardoRapportoMs = 0,
     [switch] $SenzaImport
 )
 . "$PSScriptRoot/comune.ps1"
@@ -41,7 +43,7 @@ if (-not $SenzaImport) {
 
 function Start-Copia([string]$Nome, [string]$Cartellina, [int]$Locale) {
     return Start-ProcessoProva 'test-oggetti' $Nome 'res://test/rete/items_probe.tscn' @("--name=$Nome", "--port=$Porta",
-        "--local-port=$Locale", "--timeout=$TimeoutSec", "--steps-dir=$passi", ('--saves-dir=' + (Join-Path $Cartella "$Cartellina/salvataggi")))
+        "--local-port=$Locale", "--timeout=$TimeoutSec", "--report-delay-ms=$RitardoRapportoMs", "--steps-dir=$passi", ('--saves-dir=' + (Join-Path $Cartella "$Cartellina/salvataggi")))
 }
 function Wait-Passo([string]$Passo, [int]$Secondi, [object[]]$Avviati) {
     $inizioAttesa = Get-Date
