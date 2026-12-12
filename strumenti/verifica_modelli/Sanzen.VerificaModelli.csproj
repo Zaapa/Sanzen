@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    strumenti/verifica_modelli (T-063, A-31): il controllo dei modelli prima del commit. Console .NET 10 senza
+    pacchetti e senza Godot: le regole stanno in core/Sanzen.Core/Models, qui solo i file e l'uscita.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Sanzen.VerificaModelli</RootNamespace>
+    <AssemblyName>Sanzen.VerificaModelli</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/Sanzen.Core/Sanzen.Core.csproj" />
+  </ItemGroup>
+</Project>

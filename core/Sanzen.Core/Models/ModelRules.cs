@@ -1,0 +1,242 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text.RegularExpressions;
+
+namespace Sanzen.Core.Models;
+
+/// <summary>
+/// Le regole di un modello che l'importatore non controlla, perché si vedrebbe lo stesso (ARCHITETTURA §7.4,
+/// A-31): nomi, misure, texel, scheletro comune, giunti e sfarfallio. Guardano ciò che entra nella scena.
+/// </summary>
+internal sealed partial class ModelRules
+{
+    private const string LocatorPrefix = "socket_";
+    private const string JointPrefix = "giunto_";
+
+    // Per i conti con le rotazioni e con le UV; le misure del file si confrontano esatte.
+    private const float Tolerance = 1e-3f;
+
+    private readonly BlockModel _model;
+    private readonly BlockModel? _skeleton;
+    private readonly IReadOnlyDictionary<string, PngImage> _images;
+    private readonly List<ModelError> _errors = [];
+
+    private ModelRules(BlockModel model, BlockModel? skeleton, IReadOnlyDictionary<string, PngImage> images)
+    {
+        _model = model;
+        _skeleton = skeleton;
+        _images = images;
+    }
+
+    /// <param name="model">Il modello letto.</param>
+    /// <param name="skeleton">Il modello base, che dà i nomi e i padri delle ossa comuni.</param>
+    /// <param name="images">I PNG accanto al modello, per la loro misura vera.</param>
+    public static List<ModelError> Check(BlockModel model, BlockModel? skeleton, IReadOnlyDictionary<string, PngImage> images)
+    {
+        var rules = new ModelRules(model, skeleton, images);
+        rules.CheckBones();
+        rules.CheckCubes();
+        rules.CheckLocators();
+        rules.CheckFlicker();
+        return rules._errors;
+    }
+
+    /// <summary>Vero se è un nome ammesso: minuscole, cifre e <c>_</c>, e una lettera all'inizio.</summary>
+    public static bool IsName(string name) => NamePattern().IsMatch(name);
+
+    private void CheckBones()
+    {
+        foreach (var bone in _model.Bones)
+        {
+            CheckName(bone.Name);
+            if (HasPrefix(bone.Name, LocatorPrefix) || HasPrefix(bone.Name, JointPrefix))
+            {
+                Fail(bone.Name, $"un osso non si chiama {LocatorPrefix}… (locator) né {JointPrefix}… (cubi)");
+            }
+
+            CheckHalves(bone.Name, "origin", bone.Origin);
+            if (_skeleton?.Bones.FirstOrDefault(common => common.Name == bone.Name) is { } common)
+            {
+                string parent = ParentName(_model, bone), expected = ParentName(_skeleton, common);
+                if (parent != expected)
+                {
+                    Fail(bone.Name, $"è un osso comune: il padre è {parent}, nel modello base è {expected}");
+                }
+            }
+        }
+    }
+
+    private void CheckCubes()
+    {
+        var boneNames = (_skeleton?.Bones ?? []).Select(bone => WithoutSide(bone.Name)).ToHashSet(StringComparer.Ordinal);
+        foreach (var cube in _model.Cubes)
+        {
+            CheckName(cube.Name);
+            if (HasPrefix(cube.Name, LocatorPrefix))
+            {
+                Fail(cube.Name, $"{LocatorPrefix}… è il nome dei locator, non dei cubi");
+            }
+
+            if (boneNames.Contains(WithoutSide(cube.Name)))
+            {
+                Fail(cube.Name, "un cubo non prende il nome di un osso");
+            }
+
+            var size = cube.To - cube.From;
+            if (!IsWhole(size))
+            {
+                Fail(cube.Name, $"misura {Show(size)}: ogni lato è un numero intero di unità");
+            }
+
+            CheckHalves(cube.Name, "from", cube.From);
+            CheckHalves(cube.Name, "origin", cube.Origin);
+            CheckTexels(cube, size);
+            CheckJoint(cube);
+        }
+    }
+
+    private void CheckLocators()
+    {
+        foreach (var locator in _model.Locators)
+        {
+            CheckName(locator.Name);
+            if (!HasPrefix(locator.Name, LocatorPrefix))
+            {
+                Fail(locator.Name, $"un locator si chiama {LocatorPrefix}<nome>");
+            }
+
+            CheckHalves(locator.Name, "position", locator.Position);
+        }
+    }
+
+    private void CheckName(string name)
+    {
+        if (!IsName(name) || name is LocatorPrefix or JointPrefix)
+        {
+            Fail(name, "il nome non è della forma ^[a-z][a-z0-9_]*$, con qualcosa dopo il prefisso");
+        }
+
+        if (name.Split('_').Any(part => part is "sx" or "dx"))
+        {
+            Fail(name, "il lato è il suffisso _l o _r, non _sx o _dx");
+        }
+    }
+
+    private void CheckHalves(string name, string field, Vector3 value)
+    {
+        if (!IsWhole(value * 2))
+        {
+            Fail(name, $"{field} {Show(value)}: posizioni e pivot vanno a multipli di 0,5");
+        }
+    }
+
+    // Conta i texel del PNG vero, non le unità UV: con uv_width 64 e un PNG largo 128 sono il doppio.
+    private void CheckTexels(ModelCube cube, Vector3 size)
+    {
+        foreach (var face in cube.Faces)
+        {
+            var texture = _model.Textures[face.Texture];
+            var density = _images.TryGetValue(texture.FileName, out var image)
+                ? new Vector2(image.Width, image.Height) / texture.UvSize
+                : Vector2.One;
+            var texels = Vector2.Abs(face.UvEnd - face.UvStart) * density;
+            var expected = face.Side switch
+            {
+                CubeSide.North or CubeSide.South => new Vector2(size.X, size.Y),
+                CubeSide.East or CubeSide.West => new Vector2(size.Z, size.Y),
+                _ => new Vector2(size.X, size.Z),
+            };
+            if (Vector2.Distance(texels, expected) > Tolerance)
+            {
+                Fail(cube.Name, $"faccia {Key(face.Side)}: copre {Show(texels)} texel, ma misura {Show(expected)} unità");
+            }
+        }
+    }
+
+    // Il centro vero del giunto, col cubo ruotato attorno al suo origin, deve stare sul pivot del suo osso.
+    private void CheckJoint(ModelCube cube)
+    {
+        if (!HasPrefix(cube.Name, JointPrefix))
+        {
+            return;
+        }
+
+        var middle = (cube.From + cube.To) / 2;
+        var center = cube.Origin + Vector3.Transform(middle - cube.Origin, ModelPoses.RotationOf(cube.Rotation));
+        var bone = _model.Bones[cube.Bone];
+        if (Vector3.Distance(center, bone.Origin) > Tolerance)
+        {
+            Fail(cube.Name, $"il suo centro {Show(center)} non è sul pivot {Show(bone.Origin)} di {bone.Name}");
+        }
+    }
+
+    // Due facce disegnate sullo stesso piano, dallo stesso verso e una sull'altra: la scheda video non sa quale
+    // mostrare. Si confrontano i cubi non ruotati che seguono le stesse rotazioni a riposo.
+    private void CheckFlicker()
+    {
+        for (var second = 1; second < _model.Cubes.Count; second++)
+        {
+            for (var first = 0; first < second; first++)
+            {
+                ModelCube a = _model.Cubes[first], b = _model.Cubes[second];
+                if (a.Rotation != Vector3.Zero || b.Rotation != Vector3.Zero || RotatedAncestor(a.Bone) != RotatedAncestor(b.Bone))
+                {
+                    continue;
+                }
+
+                var sides = b.Faces.Select(face => face.Side)
+                    .Where(side => a.Faces.Any(face => face.Side == side) && Overlap(a, b, side)).Select(Key).ToList();
+                if (sides.Count > 0)
+                {
+                    Fail(b.Name, $"sfarfalla con {a.Name}: facce sovrapposte sullo stesso piano ({string.Join(", ", sides)})");
+                }
+            }
+        }
+    }
+
+    private static bool Overlap(ModelCube a, ModelCube b, CubeSide side)
+    {
+        var axis = side switch
+        {
+            CubeSide.East or CubeSide.West => 0,
+            CubeSide.Up or CubeSide.Down => 1,
+            _ => 2,
+        };
+        var isFar = side is CubeSide.East or CubeSide.Up or CubeSide.South;
+        return (isFar ? a.To[axis] == b.To[axis] : a.From[axis] == b.From[axis])
+            && Enumerable.Range(0, 3).Where(other => other != axis)
+                .All(other => Math.Max(a.From[other], b.From[other]) < Math.Min(a.To[other], b.To[other]));
+    }
+
+    // L'antenato ruotato più vicino: da lì in giù le posizioni assolute del file si confrontano fra loro.
+    private int RotatedAncestor(int bone)
+    {
+        while (bone >= 0 && _model.Bones[bone].Rotation == Vector3.Zero)
+        {
+            bone = _model.Bones[bone].Parent;
+        }
+
+        return bone;
+    }
+
+    private void Fail(string element, string reason) => _errors.Add(new ModelError(_model.FileName, element, reason));
+
+    private static bool HasPrefix(string name, string prefix) => name.StartsWith(prefix, StringComparison.Ordinal);
+
+    private static string ParentName(BlockModel model, ModelBone bone) => bone.Parent < 0 ? "nessuno" : model.Bones[bone.Parent].Name;
+
+    private static string WithoutSide(string name) =>
+        name.EndsWith("_l", StringComparison.Ordinal) || name.EndsWith("_r", StringComparison.Ordinal) ? name[..^2] : name;
+
+    private static bool IsWhole(Vector3 value) => float.IsInteger(value.X) && float.IsInteger(value.Y) && float.IsInteger(value.Z);
+
+    private static string Key(CubeSide side) => side.ToString().ToLowerInvariant();
+
+    private static string Show(Vector3 value) =>
+        string.Create(CultureInfo.InvariantCulture, $"({value.X:0.###}, {value.Y:0.###}, {value.Z:0.###})");
+
+    private static string Show(Vector2 value) => string.Create(CultureInfo.InvariantCulture, $"{value.X:0.###} × {value.Y:0.###}");
+
+    [GeneratedRegex(@"^[a-z][a-z0-9_]*\z")]
+    private static partial Regex NamePattern();
+}

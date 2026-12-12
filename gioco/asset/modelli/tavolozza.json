@@ -1,0 +1,10 @@
+{
+  "colors": [
+    { "color": "#d29e8e", "name": "argilla, piastrella chiara" },
+    { "color": "#cb9989", "name": "argilla" },
+    { "color": "#bf9081", "name": "argilla, piastrella scura" },
+    { "color": "#b98b7d", "name": "argilla, piastrella più scura" },
+    { "color": "#9e776b", "name": "argilla dei giunti" },
+    { "color": "#967165", "name": "argilla dei giunti, scura" }
+  ]
+}

@@ -477,12 +477,32 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 | `meta.model_format` | Accetta `"free"` |
 | Elementi `cube`, `locator`, gruppi | Letti. Ogni altro tipo (mesh, null object…) è un errore, come un nome ripetuto o assente, o il nome di un osso o di un locator con un carattere che Godot toglie dai nodi (`. : @ / " %`) |
 | Cubi | `from < to` su ogni asse; `origin`, `rotation`. Errore: `inflate` ≠ 0, `rescale` vero, `mirror_uv` vero |
-| Facce | Vale `faces.<lato>.uv`, per i cubi in `box_uv` e per quelli a UV per faccia (`uv_offset` non si legge). Errore: un lato che manca, `rotation` ≠ 0, una texture non assegnata. `texture: null` = faccia non disegnata |
-| Gruppi | Ogni cubo e ogni locator sta in un gruppo: un elemento alla radice è un errore |
-| Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori. `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
+| Facce | Vale `faces.<lato>.uv`, per i cubi in `box_uv` e per quelli a UV per faccia (`uv_offset` non si legge). Errore: un lato che manca, `rotation` ≠ 0, una texture non assegnata, `uv` senza 4 numeri. `texture: null` = faccia non disegnata |
+| Gruppi | Ogni cubo e ogni locator sta in un gruppo: un elemento alla radice è un errore, come un gruppo dell'`outliner` che non è in `groups` |
+| Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori, come la misura delle UV che manca (`uv_width`/`uv_height`, o `resolution`). `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
 | `export: false` | L'elemento non entra nella scena |
 | `animations` | Per ora **ignorate**, con una riga nel registro che non è un errore (T-064) |
 | Campi sconosciuti | Ignorati (stato dell'editor, `ai_used`, `ai_agents`…) |
+
+**Ciò che ferma `verifica_modelli`.** Prima di tutto ciò che rifiuta l'importatore; poi:
+
+- **il testo**: `source` ovunque nel file, `path` non vuoto; lo stato dell'editor (`selected`, `isOpen`, `_static`
+  nei gruppi e nell'`outliner`, e `children` nell'elenco `groups`: nell'`outliner` è la gerarchia, e resta); un file
+  che non è in **forma canonica**: UTF-8 senza BOM, tabulazioni, LF, una voce per riga, chiavi in ordine alfabetico
+  (per codice: maiuscole, `_`, minuscole), numeri e testi com'erano scritti, niente a capo in fondo;
+- **i nomi** di file, ossa, cubi e locator come qui sopra; il nome di un osso comune è vietato ai cubi anche senza il
+  lato (`hand`). Che la texture porti il nome del suo modello lo guarda la review;
+- **le misure**: lati interi; `from`, `origin` e `position` a multipli di 0,5; ogni faccia copre tanti texel **del PNG
+  vero** quante unità misura; un `giunto_*` ha il centro, ruotato, sul pivot del suo osso;
+- **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
+- **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
+  piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
+- **i PNG**: i limiti di «Texture e materiali», e un PNG che nessun modello cita. Un PNG interlacciato si rifiuta; di un
+  pixel trasparente il colore non conta;
+- **la cartella**: solo i file dell'elenco qui sopra, senza sottocartelle.
+
+Un elemento con `export: false` non entra nella scena: se ne guarda solo il testo. `tavolozza.json` ha la forma
+`{ "colors": [ { "color": "#rrggbb", "name": "…" } ] }`, in minuscolo e senza ripetizioni.
 
 **Chi fa che cosa**
 
@@ -490,7 +510,8 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
   `BlockModel` (ossa col padre prima dei figli, cubi, locator, texture) o **tutti** i problemi insieme,
   ognuno con file, elemento (nome, o uuid se non ne ha) e motivo. `ModelMeshBuilder.Build(model)` dà, per
   ogni texture usata, gli array pronti: posizioni in metri nello spazio del modello, normali, UV 0-1,
-  indici, 4 ossa e 4 pesi per vertice. Niente Godot e niente accesso ai file. Anche il verso dei
+  indici, 4 ossa e 4 pesi per vertice. `ModelFolderVerifier.Verify(files)` dà i problemi di `verifica_modelli` e
+  `BbmodelText.Correct` il testo di `--correggi`. Niente Godot e niente accesso ai file. Anche il verso dei
   triangoli si decide qui: **orario visto da fuori**, come vuole Godot.
 - `gioco/addons/sanzen_modelli/` (`plugin.cfg`, `BbmodelPlugin`, `BbmodelImporter`; C# sotto `#if TOOLS`,
   abilitato in `project.godot`): un `EditorImportPlugin` che legge il file, chiama Core e traduce gli array
@@ -572,7 +593,8 @@ le proprie, nel file della specie; l'importatore ne fa una `AnimationLibrary` co
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
 delle chiavi: prima di ogni commit si passa `strumenti/verifica_modelli --correggi` (T-063), che lo riporta
-alla forma canonica e rende leggibile il diff.
+alla forma canonica e rende leggibile il diff: toglie `source`, `path`, la cartella da `relative_path` e lo stato
+dell'editor; geometria, nomi, uuid e PNG non li tocca.
 
 I `.voxt` sono ritirati: nessun codice li legge, e `gioco/asset/voxel/` è solo archivio.
 
