@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace Sanzen.World;
@@ -9,8 +10,8 @@ namespace Sanzen.World;
 /// </summary>
 public partial class BendingFigure : Node3D
 {
-    private static readonly string[] Sides = ["l", "r"];
-
+    // Le ossa di ogni lato, sinistro e destro, trovate una volta sola.
+    private (int Forearm, int Thigh, int Shin)[] _sides = [];
     private Skeleton3D _skeleton = null!;
     private double _seconds;
 
@@ -33,35 +34,36 @@ public partial class BendingFigure : Node3D
     public override void _Ready()
     {
         _skeleton = GetNode<Skeleton3D>("Model/Skeleton3D");
+        _sides = [.. new[] { "l", "r" }.Select(side =>
+            (_skeleton.FindBone($"forearm_{side}"), _skeleton.FindBone($"thigh_{side}"), _skeleton.FindBone($"shin_{side}")))];
         ShowPose();
     }
 
     public override void _Process(double delta)
     {
         // Due cicli, uno per gamba, e si ricomincia.
-        _seconds = (_seconds + delta) % (CycleSeconds * Sides.Length);
+        _seconds = (_seconds + delta) % (CycleSeconds * _sides.Length);
         ShowPose();
     }
 
     private void ShowPose()
     {
         var cycles = _seconds / CycleSeconds;
-        var raised = Sides[(int)cycles % Sides.Length];
+        var raised = (int)cycles % _sides.Length;
 
         // 0 a riposo, 1 a metà ciclo, senza scatti agli estremi.
         var amount = (float)((1 - Mathf.Cos(cycles * Mathf.Tau)) / 2);
-        foreach (var side in Sides)
+        for (var side = 0; side < _sides.Length; side++)
         {
             var leg = side == raised ? amount : 0f;
-            Turn($"forearm_{side}", ElbowDegrees * amount);
-            Turn($"thigh_{side}", ThighDegrees * leg);
-            Turn($"shin_{side}", ShinDegrees * leg);
+            Turn(_sides[side].Forearm, ElbowDegrees * amount);
+            Turn(_sides[side].Thigh, ThighDegrees * leg);
+            Turn(_sides[side].Shin, ShinDegrees * leg);
         }
     }
 
-    private void Turn(string name, float degrees)
+    private void Turn(int bone, float degrees)
     {
-        var bone = _skeleton.FindBone(name);
         var rest = _skeleton.GetBoneRest(bone).Basis.GetRotationQuaternion();
         _skeleton.SetBonePoseRotation(bone, rest * new Quaternion(Vector3.Right, Mathf.DegToRad(degrees)));
     }
