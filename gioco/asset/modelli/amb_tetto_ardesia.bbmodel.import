@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c51f0choghfy8"
+path="res://.godot/imported/amb_tetto_ardesia.bbmodel-ba7975deffbc39e71d0cc9417e3381da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_ardesia.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_ardesia.bbmodel-ba7975deffbc39e71d0cc9417e3381da.scn"]
+
+[params]
+

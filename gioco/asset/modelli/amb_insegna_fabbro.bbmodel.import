@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c5m0vttpecwx0"
+path="res://.godot/imported/amb_insegna_fabbro.bbmodel-b89ddb64251b69b7c15624c12d28243c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_fabbro.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_fabbro.bbmodel-b89ddb64251b69b7c15624c12d28243c.scn"]
+
+[params]
+

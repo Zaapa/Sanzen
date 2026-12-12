@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dw1pmuj840epm"
-path="res://.godot/imported/amb_bottega_fabbro.png-74f8e29e1baac4fb3e3871d4c30598ca.ctex"
+uid="uid://dot5d05supr5f"
+path="res://.godot/imported/amb_attrezzi.png-a67cafbbacef6e410a150665ec4f98f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_bottega_fabbro.png"
-dest_files=["res://.godot/imported/amb_bottega_fabbro.png-74f8e29e1baac4fb3e3871d4c30598ca.ctex"]
+source_file="res://asset/modelli/amb_attrezzi.png"
+dest_files=["res://.godot/imported/amb_attrezzi.png-a67cafbbacef6e410a150665ec4f98f1.ctex"]
 
 [params]
 

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://elre3xq853tt"
+path="res://.godot/imported/amb_sacchi.bbmodel-c2bbf712a9419efffefa885472d0df7b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_sacchi.bbmodel"
+dest_files=["res://.godot/imported/amb_sacchi.bbmodel-c2bbf712a9419efffefa885472d0df7b.scn"]
+
+[params]
+

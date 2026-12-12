@@ -17,6 +17,7 @@ namespace Sanzen.Tests;
 /// </summary>
 public static class StyleSamplesCheck
 {
+    private const float LightReach = 20f;
     private const uint Walls = 2; // lo strato della camera: muri, soffitto e pavimento
 
     public static async Task<List<string>> Run(Node host, PackedScene testPlayScene)
@@ -69,7 +70,7 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
-        failures.AddRange(EveryFieldHasItsCopies(play, 24));
+        failures.AddRange(EveryFieldHasItsCopies(play, 136));
         var grass = camp.GetNode<PieceField>("TallGrass");
         if (grass.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME") || wind.GetShaderUniformList().Count == 0)
         {
@@ -81,7 +82,8 @@ public static class StyleSamplesCheck
             failures.Add("campioni: l'erba alta ha una collisione");
         }
 
-        failures.AddRange(FlamesFollowTheirLights(camp, 7));
+        failures.AddRange(FlamesFollowTheirLights(camp, 8));
+        failures.AddRange(TheSmithIsClosedAndLitOnlyFromNear(play, camp));
         var leaves = camp.GetNode<PieceField>("FallingLeaves");
 
         var chosen = GraphicsOptions.Settings;
@@ -100,6 +102,45 @@ public static class StyleSamplesCheck
         if (high != grass.Places.Length || low > (high / 2) + 1)
         {
             failures.Add($"campioni: i ciuffi sono {high} in Alta (attesi {grass.Places.Length}) e {low} in Bassa");
+        }
+
+        return failures;
+    }
+
+    // SNZ-109: nella bottega si è al chiuso e non si vede fuori se non dalla porta, e da lontano le sue luci non costano.
+    private static List<string> TheSmithIsClosedAndLitOnlyFromNear(TestPlay play, Node3D camp)
+    {
+        var failures = new List<string>();
+        var space = play.GetWorld3D().DirectSpaceState;
+
+        // Dodici metri per dodici, un punto per metro; la porta è verso +X.
+        foreach (var from in from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select camp.GlobalPosition + new Vector3(-25.7f + x, 3.5f, 18.3f + z))
+        {
+            foreach (var towards in Directions())
+            {
+                if (Hit(space, from, towards) is not { Count: > 0 } hit)
+                {
+                    return [$"campioni: dalla bottega del fabbro si vede fuori, da {from} verso {towards}"];
+                }
+
+                if (towards == Vector3.Up && (from.DistanceTo((Vector3)hit["position"]) + 3.5f) < 4f)
+                {
+                    failures.Add($"campioni: nella bottega del fabbro il soffitto è più basso di 4 m in {from}");
+                }
+            }
+        }
+
+        // Le ante aperte fermano la camera ma non chi passa, qui e nella casa.
+        if (camp.GetNode<StaticBody3D>("DoorLeaves") is not { CollisionLayer: Walls } leaves || leaves.GetChildCount() != 4)
+        {
+            failures.Add("campioni: la camera entra nelle ante aperte, o le ante fermano chi passa");
+        }
+
+        var inside = camp.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>()
+            .Where(light => (light.GlobalPosition - camp.GlobalPosition) is { X: > -27f and < -13f, Z: > 17f and < 31f }).ToList();
+        if (inside.Count < 3 || inside.Count(light => light.ShadowEnabled) != 1 || inside.Any(light => !light.DistanceFadeEnabled || light.DistanceFadeBegin + light.DistanceFadeLength > LightReach))
+        {
+            failures.Add($"campioni: la bottega del fabbro ha {inside.Count} luci, {inside.Count(light => light.ShadowEnabled)} con l'ombra, o ne resta accesa una da lontano");
         }
 
         return failures;
@@ -214,10 +255,12 @@ public static class StyleSamplesCheck
     private static List<string> LightsAreWithinLimits(Node3D sample)
     {
         var lights = sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>().ToList();
-        var shadows = lights.Count(light => light.ShadowEnabled);
+        // Il limite vale per le luci accese entro 20 m da chi guarda (ARCHITETTURA §7.6), dovunque sia: lo si prova sopra ogni luce.
+        var near = lights.Max(seen => lights.Count(light => light.GlobalPosition.DistanceTo(seen.GlobalPosition) < (light.DistanceFadeEnabled ? Mathf.Min(LightReach, light.DistanceFadeBegin + light.DistanceFadeLength) : LightReach)));
+        var shadows = lights.Max(seen => lights.Count(light => light.ShadowEnabled && light.GlobalPosition.DistanceTo(seen.GlobalPosition) < LightReach));
         var still = lights.Count(light => light.GetNodeOrNull<AnimationPlayer>("Flicker") is { } flicker && !flicker.IsPlaying());
-        return lights.Count is < 2 or > 8 || shadows > 2 || still > 0
-            ? [$"campioni: {sample.Name} ha {lights.Count} luci, {shadows} con l'ombra, {still} che non tremano"]
+        return lights.Count < 2 || near > 8 || shadows > 2 || still > 0
+            ? [$"campioni: {sample.Name} ha {lights.Count} luci, {near} accese entro 20 m, {shadows} con l'ombra, {still} che non tremano"]
             : [];
     }
 

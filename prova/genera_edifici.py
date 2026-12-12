@@ -188,6 +188,7 @@ def palizzata():
         m.sc(f'punta_{i + 1}', x + 1, alto, z + 1, 2, 5 - i % 2, 2, 'punta')
     for i, y in enumerate((14, 44)):
         m.sc(f'traversa_{i + 1}', -7.5, y, -3.5, 15, 3, 7, 'traversa')
+    m.senza_fondo('palo', 'punta')
     return m
 
 
@@ -394,31 +395,6 @@ def bottega(nome, tinta, seme):
     return m
 
 
-def bottega_fabbro():
-    m = bottega('amb_bottega_fabbro', 'tenda rossa', 451)
-    m.toppa('ferro', piastrelle(32, 16, FERRO, 455, 50, (2, 4)))
-    m.toppa('lama', piastrelle(32, 32, CHIARO, 456, 90, (1, 3)))
-    m.toppa('oro', piastrelle(16, 16, T['oro'], 457, 24, (1, 3)))
-    # L'insegna: un'incudine.
-    for i, (x, y, w, h) in enumerate(((-4, 50, 8, 2), (-2, 52, 4, 3), (-6, 55, 11, 4))):
-        m.sc(f'segno_{i + 1}', x, y, -30.5, w, h, 5, 'ferro')
-    for i, x in enumerate((-24, -14)):
-        m.sc(f'spada_{i + 1}', x, 15, -18, 2, 1, 9, 'lama', (0, 18, 0), [x + 1, 15.5, -13])
-        m.sc(f'elsa_{i + 1}', x - 2, 15, -9, 6, 2, 1, 'oro', (0, 18, 0), [x + 1, 15.5, -13])
-    m.sc('elmo_1', 2, 15, -17, 8, 6, 8, 'lama')
-    m.sc('elmo_2', 3, 21, -16, 6, 2, 6, 'lama')
-    m.sc('elmo_3', 5.5, 16, -18, 1, 4, 2, 'oro')
-    for i, (x, y) in enumerate(((16, 15), (20.5, 15), (18, 17))):
-        m.sc(f'lingotto_{i + 1}', x, y, -16 + i / 2, 4, 2, 7, 'oro' if i == 2 else 'lama')
-    for i, x in enumerate((-22, -8, 8)):
-        m.sc(f'scudo_{i + 1}', x, 22, 12 - i / 2, 9, 9, 1, 'lama')
-        m.sc(f'borchia_{i + 1}', x + 3, 25, 10.5 - i / 2, 3, 3, 2, 'oro')
-    for i, x in enumerate((-23, -17, -11, 0, 6, 17)):
-        m.sc(f'lama_{i + 1}', x, 35, 13, 2, 8 - i % 3, 1, 'lama')
-        m.sc(f'guardia_{i + 1}', x - 1, 34, 12, 4, 1, 3, 'ferro')
-    return m
-
-
 def bottega_erborista():
     m = bottega('amb_bottega_erborista', 'tenda verde', 461)
     liquidi(m)
@@ -594,7 +570,7 @@ def vaso_rotto():
 
 
 PEZZI = (muro_intonaco, muro_legno, muro_pietra_chiara, solaio_legno, finestra, porta_telaio, porta_anta, tetto, tetto_colmo, palizzata,
-         baule, lotto_vuoto, fuoco, fucina, laboratorio, bottega_fabbro, bottega_erborista, portale,
+         baule, lotto_vuoto, fuoco, fucina, laboratorio, bottega_erborista, portale,
          nodo_minerale, nodo_erba, barile, barile_rotto, vaso, vaso_rotto)
 
 

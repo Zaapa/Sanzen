@@ -14,17 +14,17 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
-Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono tre e si lanciano in
+Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_campioni.py` (i due luoghi campione e la scena della Fucina); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_campioni.py` (i due luoghi campione, le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
 | `amb_terreno_erba` · `amb_terreno_terra` · `amb_sentiero` | 12 | Campo base: cella di terreno d'autunno, di terra con sassi, di ciottoli. Si cammina sulla faccia di sopra; si girano di 90° a caso. |
-| `amb_erba_alta` | 168 | Campo base: un ciuffo alto fino a 1 m. Si disegna a gruppi (`PieceField`) col materiale `materiali/erba_vento.tres`, che lo muove. |
+| `amb_erba_alta` | 140 | Campo base: un ciuffo alto fino a 1 m. Si disegna a gruppi (`PieceField`) col materiale `materiali/erba_vento.tres`, che lo muove. |
 | `amb_fiore_viola` · `amb_fiore_bianco` · `amb_fiore_rosso` | 108 | Campo base: una piantina con due corolle, alta mezzo metro, da mettere rada dove l'erba è bassa. Si disegna come l'erba, con lo stesso shader (`materiali/stelo_vento.tres`). Solo da vedere: non si raccoglie. |
 | `amb_foglia` | 12 | Campo base: la foglia che cade (`materiali/foglia_cade.tres`). |
-| `amb_foglie_a_terra` · `amb_ciottoli` | 120 · 84 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
+| `amb_foglie_a_terra` · `amb_ciottoli` | 100 · 70 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
 | `amb_albero_arancio` · `amb_albero_rosso` · `amb_albero_ocra` | 408 | Campo base: tre alberi d'autunno alti circa 4,7 m, per chiudere il bordo. La chioma esce dalla cella, il tronco no. Corteccia e chioma hanno due texture, perché il vento muove solo la seconda: si istanzia `scenes/visual/amb_albero_*.tscn`. |
 | `amb_roccia` | 120 | Campo base: masso con erba in cima, alto 1,4 m e largo 1,8. |
 | `amb_cassa` · `amb_cassa_rotto` | 156 · 216 | Cassa distruttibile, intera e rotta. |
@@ -39,18 +39,44 @@ distruttibili), `prova/genera_campioni.py` (i due luoghi campione e la scena del
 | `amb_finestra` | 96 | Città e campo base: cella di muro con la finestra accesa sui lati −Z e +Z. |
 | `amb_porta_telaio` · `amb_porta_anta` | 36 · 48 | Città e campo base: porta di 2 × 3 m. Il telaio ha l'origine nella prima delle due celle; l'anta ce l'ha sul cardine, a x = −5/16 m e 21/16 m dal telaio, la seconda girata di 180°. Aperte si girano di 90°. |
 | `amb_tetto` · `amb_tetto_colmo` | 48 · 24 | Città e campo base: cella di falda piena, che sale di 1 m verso +Z, coi fianchi d'intonaco; e la fila in cima. |
-| `amb_palizzata` | 120 | Bordo all'aperto: una cella, alta 4,3 m. |
+| `amb_palizzata` | 104 | Bordo all'aperto: una cella, alta 4,3 m. |
 | `amb_baule` | 108 | Campo base: il baule, il davanti a −Z. |
 | `amb_lotto_vuoto` | 276 | Campo base: cinque celle per cinque da costruire, con paletti e corda. Il terreno sotto va messo a parte. |
 | `amb_fucina` | 600 | Città e campo base: la Fucina, cinque celle per quattro, il davanti a −Z, il camino alto 5,5 m. Si istanzia `scenes/visual/amb_fucina.tscn`, col fuoco e la luce. |
 | `amb_laboratorio` | 864 | Città e campo base: il Laboratorio, cinque celle per quattro, il davanti a −Z. Si istanzia `scenes/visual/amb_laboratorio.tscn`. |
-| `amb_bottega_fabbro` · `amb_bottega_erborista` | 600 · 912 | Città: le botteghe dei due mercanti, quattro celle per tre, il banco a −Z. L'insegna è un disegno, senza testo. |
+| `amb_bottega_erborista` | 912 | Segnaposto finché non c'è la bottega in cui si entra: quattro celle per tre, il banco a −Z. Quella del fabbro è già un edificio (sotto). |
 | `amb_portale` | 228 | Arco di pietra col passaggio di 2 × 3 m, alto 4,3 m. Si istanzia `scenes/visual/amb_portale.tscn`, col velo che gira. |
 | `amb_fuoco` | 60 | La fiamma delle torce da sola, per braci e bracieri. Si istanzia `scenes/visual/amb_fuoco.tscn`. |
 | `amb_nodo_minerale` | 144 | Regione: minerale da raccogliere, roccia scura e cristalli azzurri che fanno luce. I sassi da guardare (`amb_roccia`) sono chiari e senza cristalli. |
 | `amb_nodo_erba` | 216 | Regione: erba da raccogliere, cespo verde vivo coi germogli accesi. Erba alta e fiori da guardare non hanno quel verde né luce. |
 | `amb_barile` · `amb_barile_rotto` | 48 · 144 | Barile distruttibile, intero e rotto. |
 | `amb_vaso` · `amb_vaso_rotto` | 72 · 132 | Vaso distruttibile, intero e rotto. |
+
+### Arredi ed edifici in cui si entra (SNZ-109)
+
+Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco di celle e di arredi con posto e giro, e
+`python prova/genera_campioni.py --elenco` lo stampa. Un arredo contro un muro ha il muro a +Z e il davanti a −Z.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_tavolo` · `amb_panca` | 72 · 48 | Due celle di lunghezza, verso +X. |
+| `amb_sedia` · `amb_sgabello` · `amb_comodino` | 108 · 60 · 96 | Una cella; lo schienale e il dietro a +Z. |
+| `amb_scaffale` · `amb_armadio` | 300 · 84 | Due celle, alti 2,4 m, pieno il primo: contro il muro. |
+| `amb_bancone` | 48 | Una cella di bancone, che si affianca; il cliente sta a −Z. |
+| `amb_tappeto_rosso` · `amb_tappeto_blu` · `amb_pelle` | 36 · 36 · 72 | A terra, alti un voxel: tre celle per due, e una pelliccia. |
+| `amb_arazzo` · `amb_quadro` | 60 · 24 | Da appendere: l'altezza la dà chi li posa. |
+| `amb_lampada_tavolo` · `amb_lampada_soffitto` · `amb_candela` | 108 · 240 · 36 | Vetri e fiamme emissivi; la luce va in `socket_luce`. Quella da soffitto ha la catena che finisce 2 m sopra la sua origine. |
+| `amb_camino` | 132 | Tre celle, con la cappa fino a 5 m. Si istanzia `scenes/visual/amb_camino.tscn`, col fuoco delle torce e la luce con l'ombra. |
+| `amb_tazza` · `amb_libri` · `amb_pane` | 36 · 60 · 72 | Da posare sui mobili, senza collisione. |
+| `amb_sacchi` · `amb_secchio` · `amb_legna` | 108 · 72 · 108 | A terra; la legna contro il muro. |
+| `amb_incudine` · `amb_mola` · `amb_vasca` | 96 · 144 · 144 | Il lavoro del fabbro: incudine sul ceppo, mola a pedale, vasca della tempra (due celle). |
+| `amb_rastrelliera` · `amb_botte_lance` · `amb_manichino` | 228 · 120 · 168 | Armi e armature in mostra; la rastrelliera è larga due celle. |
+| `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
+| `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
+| `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` | 48 · 24 | Falda bassa, una cella per due, piena: sale di 1 m in 2 m verso +Z; e la fila in cima. |
+| `amb_comignolo` | 84 | La canna sopra il tetto, alta 2 m; sotto si continua con `amb_muro_pietra_chiara`. |
+| `amb_pilastro_legno` · `amb_trave` | 12 · 12 | Una cella di palo e una di trave a vista, in alto nella cella, lungo X. |
+| `amb_insegna_fabbro` | 108 | Appesa a un braccio, l'incudine disegnata sui due lati; il muro sta a +Z. |
 
 **Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:
 

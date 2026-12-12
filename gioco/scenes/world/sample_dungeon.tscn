@@ -204,6 +204,10 @@ shadow_enabled = true
 shadow_bias = 0.05
 omni_range = 8
 omni_attenuation = 1.2
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_shadow = 22.0
+distance_fade_length = 10.0
 
 [node name="Flicker" type="AnimationPlayer" parent="TorchNorthWestLight"]
 libraries = {

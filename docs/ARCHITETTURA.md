@@ -56,6 +56,9 @@
 >
 > **Versione 1.9** (12/12/2026, card SNZ-94): i segni di ciò che è fuori schermo (§7.3) e la vita massima nel messaggio
 > della vita, `protocolVersion` 7 (§6.1).
+>
+> **Versione 1.10** (12/12/2026, card SNZ-109): botteghe e strutture sono edifici chiusi in cui si entra, coi lotti di
+> 16 × 16 m (§7.5); le luci degli interni e le primitive della piazza campione (§7.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -947,7 +950,9 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 | Che cosa | Minimo | Consigliato |
 |---|---|---|
 | Corridoio, larghezza | 4 m | 5 m |
-| Stanza o bottega, lato | 8 m | 12-16 m |
+| Stanza, lato | 8 m | 12-16 m |
+| Bottega, Fucina, Laboratorio, lato interno (SNZ-109) | 12 m | 12-14 m |
+| Lotto del campo base, lato (SNZ-109) | 16 m | — |
 | Stanza del boss, lato | 16 m | 20 m |
 | Soffitto (altezza libera) | 4 m; stanza del boss 6 m | — |
 | Porta o passaggio | 2 m di larghezza, 3 m di altezza, al più 2 m di profondità | al centro del lato |
@@ -955,6 +960,13 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
+- **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di
+  12 × 12 m coi muri di una cella è un corpo di 14 × 14 m, e con 1 m di gronda per lato riempie un lotto di **16 × 16 m**; un
+  portico o un'insegna escono sul davanti, dove c'è la strada. Con 4 lotti, due per lato, 3 m fra l'uno e l'altro, una
+  piazza in mezzo larga almeno 14 m e il bordo, il campo base è di almeno **50 × 50 m** (il campione ne ha 30 × 30).
+- **Gli arredi**: 2 m liberi fra l'uno e l'altro e dalla porta fino a ognuno; quelli alti contro i muri, non in mezzo, dove
+  la camera li incontrerebbe. Una collisione semplice per arredo; tazze, libri e attrezzi non ne hanno. Le ante aperte
+  stanno nel solo strato `camera`: la camera non ci entra e il vano resta largo 2 m per chi passa.
 - **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
@@ -1017,7 +1029,18 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
 **Misure della persona**, Radeon RX 6600, livello Alta: campo base campione (SNZ-6, commit 8d247e6, prima di fuoco, chiome e
 fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne faceva 1100. Con fuoco, chiome e fiori animati (commit 11bde9b,
 1152 × 648): **837, 838, 820 e 681** secondo l'inquadratura, con 198-242 chiamate di disegno e 546-746 mila primitive. I PC
-più deboli non sono misurati.
+più deboli non sono misurati. La piazza campione (SNZ-6, approvata): **610** fotogrammi al secondo con 356 chiamate e
+**1.120.440** primitive nel punto peggiore, oltre il limite; 687 con 827.420 e 725 con 429.812 negli altri due.
+
+**Da dove venivano quelle primitive** (SNZ-109, stima dalla scena): sei su dieci erano ombre. Il sole ridisegna un oggetto in
+ognuna delle sue 4 cascate e una torcia con l'ombra fino a 6 volte, e un `PieceField` si disegna sempre tutto intero. Perciò
+foglie, terreno e palizzata non fanno ombra; le distese all'aperto sono nodi da 15 m di lato, che fuori dalla vista si
+scartano; chi sta a terra in centinaia di copie non ha le facce di sotto; l'ombra di una torcia si spegne oltre 22 m. La stima
+nel punto peggiore scende da 1,3 milioni a 0,6, con la bottega del fabbro compresa **[da misurare dalla persona con F11]**.
+
+**Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
+distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da lontano spariscono anche
+gli arredi (30 m) e le cose piccole (22 m), con `visibility_range_end`.
 
 **I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:
 

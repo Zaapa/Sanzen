@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bibineddpo3d3"
+path="res://.godot/imported/amb_vasca.bbmodel-b4e2fb0ddb504826d57148e3ecf9075f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vasca.bbmodel"
+dest_files=["res://.godot/imported/amb_vasca.bbmodel-b4e2fb0ddb504826d57148e3ecf9075f.scn"]
+
+[params]
+
