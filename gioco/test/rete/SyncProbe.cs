@@ -52,6 +52,17 @@ public partial class SyncProbe : Node
     private const long MaxSeenMsec = 500;
     private const long CheckLagMsec = 400;
     private const long MaxSampleAgeMsec = 150;
+    private const long MaxHostSilenceMsec = 1500;
+
+    // Chi entra tardi (SNZ-71): prima del confronto si aspetta che riceva gli stati con regolarità, cioè
+    // per ogni pedina ed entità il primo aggiornamento dopo la nascita e poi SteadyWindowMsec di stati senza
+    // salti oltre MaxSampleAgeMsec; al più SteadyWaitSec. Con la macchina sotto carico chi entra si
+    // ferma qualche centinaio di ms e ENet, che vede il tempo di andata e ritorno salire, per qualche secondo
+    // manda all'ultimo arrivato solo una parte degli stati (il «packet throttle»): il secondo fisso di prima
+    // non bastava.
+    private const double SteadyWaitSec = 20;
+    private const long SteadyWindowMsec = 500;
+    private const double FullRate = 32;
     private const int CheckEverySec = 5;
     private const float BotRange = 6f;
 
@@ -68,6 +79,11 @@ public partial class SyncProbe : Node
     private readonly HashSet<int> _gone = [];
     private readonly Dictionary<int, HashSet<int>> _goneBefore = [];
     private readonly HashSet<int> _everSeen = [];
+    private readonly Dictionary<int, Dictionary<string, (long Stamp, long FirstMsec, long SteadyMsec)>> _steadyStreams = [];
+    private readonly Dictionary<string, (long Arrived, long FirstMsec)> _bodiesArrived = [];
+    private readonly HashSet<string> _bodiesSteady = [];
+    private readonly Dictionary<int, long> _lastThrottled = [];
+    private bool _trackStreams;
     private ProbeOptions _options = null!;
     private string _role = "?";
     private ulong _deadlineMsec;
@@ -145,6 +161,8 @@ public partial class SyncProbe : Node
         }
 
         DriveBot(delta);
+        TrackStreams();
+        TrackThrottle();
     }
 
     // ---------------------------------------------------------------- ospite
@@ -227,8 +245,8 @@ public partial class SyncProbe : Node
 
         await WaitUntil(() => _names.Keys.All(peer => match.Avatars.ContainsKey(peer)), 5);
         CheckPeerEndpoints(expected);
-        await Delay(1.0);
         var late = _names.FirstOrDefault(n => n.Value == "c3").Key;
+        await WaitSteadyStreams(match, late);
         await CompareStates(match, $"c3 entrato tardi (non deve mai aver visto il nemico {killedEarly} né l'oggetto {pickedEarly})");
         Check(_goneBefore.GetValueOrDefault(late)?.SetEquals([killedEarly, pickedEarly]) == true && _lastEverSeen.TryGetValue(late, out var lateSeen)
               && match.Entities.Keys.All(lateSeen.Contains) && !lateSeen.Contains(killedEarly) && !lateSeen.Contains(pickedEarly),
@@ -430,12 +448,40 @@ public partial class SyncProbe : Node
     }
 
     /// <summary>
+    /// Chi entra tardi (SNZ-71): prima del confronto l'ospite aspetta che c3 abbia ricevuto, per ogni pedina
+    /// ed entità che c'è, il primo aggiornamento dopo lo stato della nascita e poi stati regolari
+    /// (<see cref="TrackStreams"/>), e che l'istante del confronto (400 ms fa) venga dopo; non un tempo fisso,
+    /// che sotto carico può non bastare. Se il tetto scade, lo dice con una riga sola.
+    /// </summary>
+    private async Task WaitSteadyStreams(MatchSync match, int late)
+    {
+        var steady = await WaitUntil(() => _steadyStreams.TryGetValue(late, out var streams) && Keys(match, exceptAvatar: late).All(streams.ContainsKey), SteadyWaitSec);
+        var streams = _steadyStreams.GetValueOrDefault(late) ?? [];
+        if (!steady)
+        {
+            var missing = Keys(match, exceptAvatar: late).Where(key => !streams.ContainsKey(key)).Order(StringComparer.Ordinal);
+            Check(false, $"c3 entrato tardi: attesa scaduta, entro {SteadyWaitSec} s non riceve con regolarità gli stati di {string.Join(", ", missing)}");
+            return;
+        }
+
+        var first = streams.MaxBy(pair => pair.Value.FirstMsec);
+        var slowest = streams.MaxBy(pair => pair.Value.SteadyMsec);
+        Log($"c3 entrato tardi: il primo aggiornamento dopo la nascita entro {first.Value.FirstMsec} ms ({first.Key}), stati regolari entro {slowest.Value.SteadyMsec} ms ({slowest.Key})");
+        var last = streams.Values.Max(stream => stream.Stamp);
+        await WaitUntil(() => ReplicatedBody.Now - CheckLagMsec > last, 5);
+    }
+
+    /// <summary>
     /// Il confronto: l'ospite chiede a ogni client, per un istante di 400 ms fa, l'ultimo stato ricevuto di
     /// ogni entità e chi ha preso gli oggetti; deve avere le stesse entità dell'ospite (tranne la propria
-    /// pedina), stati identici a quelli che l'ospite ha deciso in quell'istante, non più vecchi di 150 ms.
+    /// pedina), stati identici a quelli che l'ospite ha deciso, non più indietro di 150 ms rispetto all'ultimo
+    /// che l'ospite aveva in quell'istante. Si misura dall'ospite e non dall'istante (SNZ-71): se l'ospite
+    /// stesso non ha stati nuovi (il client di quella pedina si è fermato, o l'ospite ha saltato dei passi
+    /// della fisica), un client non può averne; ma un ospite che tace oltre 1,5 s è un errore.
     /// </summary>
     private async Task CompareStates(MatchSync match, string label)
     {
+        await WaitFullRate();
         var at = ReplicatedBody.Now - CheckLagMsec;
         _digests.Clear();
         _lastEverSeen.Clear();
@@ -505,9 +551,13 @@ public partial class SyncProbe : Node
                 {
                     differences.Add($"{NameOf(peer)}: {key} a {state.Stamp} è ({state.X:0.000}, {state.Z:0.000}), l'ospite non l'ha mai deciso");
                 }
-                else if (at - state.Stamp > MaxSampleAgeMsec)
+                else if (body.History.LatestAtOrBefore(at) is not { } own || at - own.Stamp > MaxHostSilenceMsec)
                 {
-                    differences.Add($"{NameOf(peer)}: {key} fermo a {at - state.Stamp} ms prima dell'istante del confronto");
+                    differences.Add($"{key}: l'ospite non ne pubblica lo stato da oltre {MaxHostSilenceMsec} ms prima dell'istante del confronto");
+                }
+                else if (own.Stamp - state.Stamp > MaxSampleAgeMsec)
+                {
+                    differences.Add($"{NameOf(peer)}: {key} indietro di {own.Stamp - state.Stamp} ms rispetto all'ultimo stato dell'ospite prima dell'istante del confronto ({at - own.Stamp} ms prima; {Throttle(peer, at)})");
                 }
             }
 
@@ -532,6 +582,44 @@ public partial class SyncProbe : Node
     }
 
     private readonly Dictionary<int, HashSet<int>> _lastEverSeen = [];
+
+    /// <summary>
+    /// Prima di ogni confronto (SNZ-71): se da poco ENet mandava a un client solo una parte degli stati (il
+    /// «packet throttle», dopo che il processo del client si è fermato), aspetta che li mandi tutti da prima
+    /// della finestra del confronto. L'attesa si scrive; scaduto il tetto si confronta lo stesso.
+    /// </summary>
+    private async Task WaitFullRate()
+    {
+        var start = ReplicatedBody.Now;
+        await WaitUntil(() => _names.Keys.All(peer => !_lastThrottled.TryGetValue(peer, out var last)
+            || ReplicatedBody.Now - last > CheckLagMsec + MaxSampleAgeMsec), SteadyWaitSec);
+        var waited = ReplicatedBody.Now - start;
+        if (waited > MaxSampleAgeMsec)
+        {
+            Log($"confronto rimandato di {waited} ms: ENet mandava a un client solo una parte degli stati");
+        }
+    }
+
+    // Sull'ospite: l'ultimo istante in cui ENet non mandava tutti gli stati (32 su 32) a ogni client.
+    private void TrackThrottle()
+    {
+        if (_finished || _names.Count == 0 || Multiplayer.MultiplayerPeer is not ENetMultiplayerPeer enet)
+        {
+            return;
+        }
+
+        foreach (var peer in Multiplayer.GetPeers().Where(_names.ContainsKey))
+        {
+            if (enet.GetPeer(peer) is { } link && link.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottle) < FullRate)
+            {
+                _lastThrottled[peer] = ReplicatedBody.Now;
+            }
+        }
+    }
+
+    private string Throttle(int peer, long at) => _lastThrottled.TryGetValue(peer, out var last)
+        ? $"ENet non mandava tutti gli stati fino a {at - last} ms prima"
+        : "ENet ha sempre mandato tutti gli stati";
 
     private static HashSet<string> Keys(MatchSync match, int exceptAvatar)
     {
@@ -599,6 +687,7 @@ public partial class SyncProbe : Node
         var match = Match;
         match.ItemPickedUp += (id, _, peer) => _pickups[id] = peer;
         match.OwnStateCorrected += () => _corrected = true;
+        _trackStreams = true;
         await WaitUntil(() => match.HostInWorld, 30);
         Check(match.HostInWorld && match.Avatars.ContainsKey(HostPeer), "la pedina dell'ospite è arrivata");
         RpcId(HostPeer, MethodName.Hello, _role);
@@ -617,6 +706,68 @@ public partial class SyncProbe : Node
 
         Log($"misura: {_transport!.Summary(1)}");
         Finish(_failures == 0 ? 0 : 1);
+    }
+
+    /// <summary>
+    /// Sul client (SNZ-71): per ogni pedina ed entità che arriva, dice all'ospite quando riceve i suoi stati
+    /// con regolarità: dopo il primo aggiornamento successivo alla nascita, gli ultimi
+    /// <see cref="SteadyWindowMsec"/> (istanti dell'ospite) senza salti oltre <see cref="MaxSampleAgeMsec"/>.
+    /// Manda l'istante dell'ultimo stato e quanto ha aspettato qui il primo aggiornamento e la regolarità.
+    /// </summary>
+    private void TrackStreams()
+    {
+        if (!_trackStreams || _finished || _main is null || _main.World.GetChildCount() == 0)
+        {
+            return;
+        }
+
+        var match = Match;
+        var now = ReplicatedBody.Now;
+        foreach (var (key, root) in match.Avatars.Select(pair => ($"A{pair.Key}", pair.Value)).Concat(match.Entities.Select(pair => ($"E{pair.Key}", pair.Value))))
+        {
+            if (_bodiesSteady.Contains(key) || !IsInstanceValid(root))
+            {
+                continue;
+            }
+
+            if (!_bodiesArrived.TryGetValue(key, out var body))
+            {
+                _bodiesArrived[key] = body = (now, -1);
+            }
+
+            var history = MatchSync.BodyOf(root).History;
+            if (history.Count < 2 || history.Latest is not { } latest)
+            {
+                continue;
+            }
+
+            if (body.FirstMsec < 0)
+            {
+                _bodiesArrived[key] = body = (body.Arrived, now - body.Arrived);
+            }
+
+            if (IsSteady(history, latest))
+            {
+                _bodiesSteady.Add(key);
+                RpcId(HostPeer, MethodName.StreamSteady, key, latest.Stamp, body.FirstMsec, now - body.Arrived);
+            }
+        }
+    }
+
+    private static bool IsSteady(InterpolationBuffer history, BodyState latest)
+    {
+        var state = latest;
+        while (state.Stamp > latest.Stamp - SteadyWindowMsec)
+        {
+            if (history.LatestAtOrBefore(state.Stamp - 1) is not { } previous || state.Stamp - previous.Stamp > MaxSampleAgeMsec)
+            {
+                return false;
+            }
+
+            state = previous;
+        }
+
+        return true;
     }
 
     // ---------------------------------------------------------------- bot
@@ -683,6 +834,18 @@ public partial class SyncProbe : Node
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Hello(string name) => _names[Multiplayer.GetRemoteSenderId()] = name;
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void StreamSteady(string key, long stamp, long firstMsec, long steadyMsec)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (!_steadyStreams.TryGetValue(peer, out var streams))
+        {
+            _steadyStreams[peer] = streams = [];
+        }
+
+        streams[key] = (stamp, firstMsec, steadyMsec);
+    }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Walk(bool walking) => SetWalking(walking);
