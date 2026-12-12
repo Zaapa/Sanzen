@@ -386,3 +386,4 @@ Ordine: R-0 → R-1 → (R-2, R-3 in parallelo) → R-4 → R-5 → R-6. Futura,
 - Nessun inoltro manuale della porta sul router di casa nel frattempo: «No, aspetto il relay».
 - Punch-through (opzione 2): non ora.
 - Le informazioni sul server (§8, S1-S12) le dà la persona prima di R-6; fino ad allora valgono le ipotesi di default, da confermare.
+- Limite di banda per partita: 6 Mbit/s per verso invece di 4, sulla misura della prova R-1 (0,9 Mbit/s con 4 giocatori): «Sì, 6 Mbit/s».
