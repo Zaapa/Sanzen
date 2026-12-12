@@ -13,6 +13,7 @@ using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
+using Sanzen.UI;
 using Sanzen.World;
 
 namespace Sanzen.Tests.Net;
@@ -36,6 +37,9 @@ public partial class MembersProbe : Node
     private const string HostCharacterName = "Ospite";
     private const float PositionTolerance = 0.3f;
     private const float FarFromBaseCamp = 2f;
+
+    // Dove gira la camera chi gioca ed esce (T-067): gli altri lo vedono girato di lì.
+    private const float LeaverLook = 0.3f;
 
     // L'ultimo punto dell'ospite, salvato nella partita di prova: lontano dal campo base.
     private static readonly CharacterLocation HostLastPlace = Main.BaseCampStart with { X = -6f, Z = 7f };
@@ -275,6 +279,9 @@ public partial class MembersProbe : Node
 
         if (_options.Get("watch-leaver", "false") == "true")
         {
+            // T-067: un altro giocatore si vede girato dove guarda la sua camera.
+            var turned = await WaitUntil(() => match.Avatars.Any(avatar => avatar.Key != 1 && Math.Abs(avatar.Value.Rotation.Y - LeaverLook) < 0.01f), 30);
+            Check(turned, $"vede l'altro girato dove guarda la sua camera, a {LeaverLook}");
             var gone = await WaitUntil(() => match.Avatars.Count == 1, 60);
             Check(gone, "chi esce sparisce dal mondo anche per gli altri");
             await WatchTheReturn(match);
@@ -324,6 +331,10 @@ public partial class MembersProbe : Node
             return;
         }
 
+        // T-067: con la schermata aperta il puntatore è della persona, e col personaggio torna al gioco.
+        var pointer = Play!.GetNode<PointerControl>("PointerControl");
+        var freeWhileCreating = !pointer.Captured;
+
         screen.CharacterNameEdit.Text = name;
         screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
         screen.ClassButtons[^1].ButtonPressed = true;
@@ -332,6 +343,7 @@ public partial class MembersProbe : Node
         var mine = main.Campaign?.Characters.FirstOrDefault();
         Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && mine.Level == 1 && mine.MemberId == main.Session.MemberId,
             $"«Crea»: l'ospite ha creato il personaggio {mine?.Name} ({mine?.CharacterClass}) e lo si gioca");
+        Check(freeWhileCreating && pointer.Captured, $"il puntatore è libero creando il personaggio ({freeWhileCreating}) e poi lo prende il gioco ({pointer.Captured})");
         Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(Main.BaseCampStart)) < PositionTolerance,
             $"chi crea il personaggio comincia al campo base: in {At(Play.Player.GlobalPosition)}");
     }
@@ -340,6 +352,7 @@ public partial class MembersProbe : Node
     {
         // Si muove, uccide un nemico (il comando di prova), riempie l'inventario: ogni cambio va all'ospite.
         var play = Play!;
+        play.GetNode<ThirdPersonCamera>("ThirdPersonCamera").SetLook(LeaverLook, -0.2f);
         Input.ActionPress(MoveRight);
         await Delay(0.8);
         Input.ActionRelease(MoveRight);

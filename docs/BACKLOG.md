@@ -1,6 +1,6 @@
 # Backlog — Sanzen
 
-> **Versione 1.6** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.6 (i rimandi D-nn,
+> **Versione 1.7** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.9 (i rimandi D-nn,
 > RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
 > decisioni dell'utente (D-34 … D-42, conferma del 09/12/2026). Dalla 1.2 motore e rete sono decisi
 > (D-43 … D-45, scelta dell'utente del 09/12/2026, già PA-07; dettaglio in `docs/ARCHITETTURA.md`):
@@ -19,18 +19,26 @@
 > T-008, T-013, T-015 e T-018, e per loro tramite tutte le card che leggono i registri o usano gli
 > eventi. I criteri di T-002, T-003, T-005, T-006, T-008, T-009, T-013, T-015, T-018 … T-021, T-023,
 > T-026 … T-029, T-031 … T-033, T-035, T-039, T-041, T-046, T-047 e T-059 portano le regole di §11.
+> Dalla 1.7 (12/12/2026) la vista è in **terza persona** (D-53, «approvo la terza persona»;
+> `docs/ARCHITETTURA.md` 1.5, §7.3, §7.5, §7.6): nuove **T-067** (la camera, che toglie l'isometrica), **T-068**
+> (mira e combattimento decisi dall'ospite), **T-069** (menu in partita) e **T-070** (indicatori di ciò che è fuori
+> schermo); aggiornate T-005, T-006, T-017, T-019 … T-021, T-023, T-024, T-030, T-033, T-034, T-037 … T-040,
+> T-042, T-064 e T-065. Le card già chiuse (T-004 compresa) restano come storia.
+> Il 12/12/2026 si aggiunge **T-071** (giunture a filo nel modello base), chiesta dalla persona dopo aver visto la
+> figura che si piega.
 > Le regole di §11 (E-1 … E-6) valgono per ogni card: la review le usa come metro.
 >
 > **Aree** (il gioco non ha Frontend/Backend): **Strumenti** (progetto, build, dati e parametri),
 > **Gameplay** (regole e sistemi di gioco), **Mondo** (luoghi disegnati: città, campo base, regione,
 > stanze), **Rete** (cooperativa online), **UI** (menu, schermate, HUD, testi), **Asset** (modelli
 > segnaposto), **Audio** (dopo la MVP). Un task tocca una sola area, salvo la prova tecnica T-059
-> (Strumenti/Rete, per scelta dell'utente).
+> (Strumenti/Rete, per scelta dell'utente) e le voci delle Opzioni di T-067, che stanno con la camera.
 >
 > Il motore è Godot 4 .NET con C# (D-43), la rete è il collegamento diretto con codice d'invito
 > (D-44); chi esegue un task lo dice la sua area, nella tabella qui sotto (D-46). Dove un criterio
 > cita "il parametro", il valore sta nei parametri di bilanciamento (T-002) e lo fissa il Game
-> designer (PA-09). Resta aperto solo PA-09 (bilanciamento).
+> designer (PA-09). Restano aperti PA-09 (bilanciamento) e, dalla 1.7, PA-14, con una proposta che vale
+> finché la persona non decide; PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in SNZ-91.
 
 ## Area → ruolo
 
@@ -56,7 +64,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-002 | Parametri di bilanciamento modificabili | Strumenti | Sì | Alta | T-001 |
 | T-003 | Testi in italiano e inglese | UI | Sì | Alta | T-001, T-061 |
 | T-004 | Camera isometrica e movimento | Gameplay | Sì | Alta | T-001 |
-| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060, T-061, T-062, T-063, T-064, T-065 |
+| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060, T-061, T-062, T-063, T-064, T-065, T-067 |
 | T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | T-060, T-061, T-063 |
 | T-007 | Menu principale e opzioni | UI | Sì | Alta | T-003 |
 | T-008 | Salvataggio e caricamento della partita | Strumenti | Sì | Alta | T-001, T-061 |
@@ -68,28 +76,28 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-014 | Esperienza, livello e statistiche | Gameplay | Sì | Alta | T-013 |
 | T-015 | Inventario ed equipaggiamento | Gameplay | Sì | Alta | T-013, T-061 |
 | T-016 | Schermata di inventario ed equipaggiamento | UI | Sì | Alta | T-015 |
-| T-017 | HUD | UI | Sì | Alta | T-014, T-018 |
+| T-017 | HUD | UI | Sì | Alta | T-014, T-018, T-067 |
 | T-018 | Combattimento di base e pozioni | Gameplay | Sì | Alta | T-004, T-015, T-061 |
-| T-019 | Classe da mischia | Gameplay | Sì | Alta | T-018 |
-| T-020 | Classe a distanza | Gameplay | Sì | Alta | T-018 |
-| T-021 | Il Goblin: comportamento e bottino | Gameplay | Sì | Alta | T-018, T-005 |
+| T-019 | Classe da mischia | Gameplay | Sì | Alta | T-018, T-068 |
+| T-020 | Classe a distanza | Gameplay | Sì | Alta | T-018, T-068 |
+| T-021 | Il Goblin: comportamento e bottino | Gameplay | Sì | Alta | T-018, T-005, T-068, T-070 |
 | T-022 | Difficoltà secondo il numero di giocatori | Gameplay | Sì | Media | T-021, T-010 |
 | T-023 | Calendario, giorno/notte e sonno | Gameplay | Sì | Alta | T-008, T-024 |
-| T-024 | Il campo base | Mondo | Sì | Alta | T-006, T-004, T-060 |
+| T-024 | Il campo base | Mondo | Sì | Alta | T-006, T-004, T-060, T-067 |
 | T-025 | Il baule condiviso | Gameplay | Sì | Alta | T-024, T-015 |
 | T-026 | Costruire le strutture sui lotti | Gameplay | Sì | Alta | T-024, T-031 |
 | T-027 | La Fucina (job Fabbro) | Gameplay | Sì | Alta | T-026 |
 | T-028 | Il Laboratorio (job Alchimista) | Gameplay | Sì | Alta | T-026 |
 | T-029 | Schermata di lavorazione | UI | Sì | Alta | T-027, T-028 |
-| T-030 | La città e i due mercanti | Mondo | Sì | Alta | T-006, T-004, T-060 |
+| T-030 | La città e i due mercanti | Mondo | Sì | Alta | T-006, T-004, T-060, T-067 |
 | T-031 | Compravendita, monete e reputazione | Gameplay | Sì | Alta | T-030, T-015 |
 | T-032 | Schermata del negozio | UI | Sì | Alta | T-031 |
-| T-033 | La regione: disegno della mappa | Mondo | Sì | Alta | T-006, T-060 |
+| T-033 | La regione: disegno della mappa | Mondo | Sì | Alta | T-006, T-060, T-067 |
 | T-034 | Raccolta delle risorse e oggetti distruttibili | Gameplay | Sì | Alta | T-033, T-015, T-023 |
 | T-035 | Viaggiare fra campo base, città e regione | Gameplay | Sì | Alta | T-024, T-030, T-033, T-010 |
 | T-036 | Scoperta del dungeon e persistenza della regione | Gameplay | Sì | Alta | T-035, T-021 |
 | T-037 | Mappa della regione | UI | Sì | Media | T-036 |
-| T-038 | Le stanze del dungeon | Mondo | Sì | Alta | T-006, T-060 |
+| T-038 | Le stanze del dungeon | Mondo | Sì | Alta | T-006, T-060, T-067 |
 | T-039 | Composizione del dungeon dalle stanze | Gameplay | Sì | Alta | T-038, T-036 |
 | T-040 | Il boss e l'uscita del dungeon | Gameplay | Sì | Alta | T-039, T-021 |
 | T-041 | Stato del dungeon, timer e reset | Gameplay | Sì | Alta | T-039, T-023 |
@@ -115,11 +123,17 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-061 | Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash | Strumenti | Sì | Alta | T-001 |
 | T-062 | Giunture flessibili dei modelli | Strumenti | Sì | Alta | T-060 |
 | T-063 | Verifica dei modelli prima del commit (`strumenti/verifica_modelli`) | Strumenti | Sì | Media | T-060 |
-| T-064 | Animazioni dei personaggi dai modelli | Strumenti | Sì | Alta | T-062 |
+| T-064 | Animazioni dei personaggi dai modelli | Strumenti | Sì | Alta | T-062, T-067 |
 | T-065 | Moduli sui socket, tinta della specie e texture emissive | Strumenti | Sì | Media | T-060 |
 | T-066 | Gli oggetti a terra restano nel salvataggio | Gameplay | Sì | Media | T-008, T-010 |
+| T-067 | Camera in terza persona e mirino, al posto dell'isometrica | Gameplay | Sì | Alta | T-004, T-018, T-062 |
+| T-068 | Mira e combattimento decisi dall'ospite | Rete | Sì | Alta | T-010, T-011, T-018, T-067 |
+| T-069 | Menu in partita | UI | Sì | Alta | T-007, T-009, T-067 |
+| T-070 | Indicatori di ciò che è fuori schermo | UI | Sì | Alta | T-067, T-068 |
+| T-071 | Giunture a filo nel modello base | Asset | Sì | Alta | T-062, T-063 |
+| T-072 | Impostazioni di grafica | UI | Sì | Alta | T-007, T-067 |
 
-**MVP**: T-001 … T-047 e T-059 … T-066 (55 task).
+**MVP**: T-001 … T-047 e T-059 … T-072 (61 task).
 
 ---
 
@@ -155,7 +169,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001, T-061 · **Stato**: Da fare
 
 ### T-004 Camera isometrica e movimento
-- **Descrizione**: la vista isometrica che segue il personaggio e il movimento in 8 direzioni, sia da tastiera e mouse sia da controller (RNF-02).
+- **Descrizione**: la vista isometrica che segue il personaggio e il movimento in 8 direzioni, sia da tastiera e mouse sia da controller (RNF-02). *Storia*: la vista e lo sguardo verso il puntatore li sostituisce T-067 (D-53); il movimento resta.
 - **Criteri di accettazione**:
   - La camera è isometrica e segue il personaggio del giocatore locale.
   - Con la tastiera (WASD) e con la levetta sinistra del controller il personaggio si muove nelle 8 direzioni, alla velocità del parametro.
@@ -173,17 +187,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - `strumenti/verifica_modelli` (T-063) e `strumenti/import` passano su tutti i modelli. I `.voxt` rimasti in `gioco/asset/voxel/` vanno in `gioco/asset/voxel/archivio/` e le loro righe escono dall'elenco.
   - Un elenco nel repository dice, per ogni modello, il nome del file e a che cosa serve.
   - Ogni modello è montato in una scena `gioco/scenes/visual/<visual>.tscn`, dove `<visual>` è il nome che le definizioni citano nel campo `visual` (es. `goblin`, `goblin_veteran`); l'elenco dice, per ogni scena, il suo `visual`. Con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065 · **Stato**: Da fare
+  - Da vicino e di spalle (`docs/ARCHITETTURA.md` §7.4, D-53): nella scena di prova, con la camera in terza persona, schiena, nuca e dietro delle gambe di ogni personaggio hanno lo stesso dettaglio del davanti, senza buchi né facce mancanti girandogli attorno. Ogni personaggio sta nel limite di §7.6 (3 000 triangoli).
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065, T-067 · **Stato**: Da fare
 
 ### T-006 Segnaposto degli ambienti
 - **Descrizione**: i pezzi (`amb_*.bbmodel` in `gioco/asset/modelli/`, `docs/ARCHITETTURA.md` §7.4) con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
 - **Criteri di accettazione**:
-  - Esistono i pezzi per: terreno, muri, porte, alberi, rocce, nodi di minerale e di erba, il portale, il letto, il baule, i lotti vuoti, la Fucina, il Laboratorio, due botteghe.
+  - Esistono i pezzi per: terreno, muri, porte, **soffitti**, una **torcia** (o altra fonte di luce), pezzi alti almeno 4 m per chiudere i bordi all'aperto, alberi, rocce, nodi di minerale e di erba, il portale, il letto, il baule, i lotti vuoti, la Fucina, il Laboratorio, due botteghe.
   - Esistono almeno 3 oggetti distruttibili (es. cassa, barile, vaso), ciascuno con un aspetto "rotto" in un secondo modello (`amb_<pezzo>_rotto.bbmodel`).
   - Ogni pezzo ha un gruppo solo (mesh statica), sta nelle celle da 16 unità con l'appoggio a y = 0, e passa `strumenti/verifica_modelli` (T-063).
   - I pezzi del dungeon hanno una tavolozza più scura di quelli degli hub.
   - Un elenco nel repository dice, per ogni pezzo, il nome del file e a che cosa serve.
   - Ciò che una definizione cita con un campo `visual` (la Fucina, il Laboratorio e le altre strutture di `strutture.json`) è montato in una scena `gioco/scenes/visual/<visual>.tscn`; con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
+  - Le misure reggono la terza persona (`docs/ARCHITETTURA.md` §7.5, A-34): coi pezzi si monta un interno coi muri alti 4 m, il soffitto e una porta larga 2 m e alta 3, senza fessure. Di ogni pezzo si vedono tutti i lati, anche da sotto.
+  - Le texture `amb_*` hanno le mipmap nel loro `.import`, e le facce da 16 × 16 stanno su isole allineate a multipli di 16 texel (§7.4, A-35).
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Da fare
 
 ### T-007 Menu principale e opzioni
@@ -277,8 +294,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Criteri di accettazione**:
   - `base_animazioni.bbmodel` contiene almeno fermo, cammina, attacca, muore; importato dà una `AnimationLibrary` con quei nomi e tracce sulle ossa, a 30 campioni al secondo. Un test di livello 1 confronta la posa a tre istanti con quella attesa; un'interpolazione diversa da lineare e a gradino, o una traccia di scala, è un errore che nomina animazione e osso.
   - Nella scena di prova il giocatore cammina quando si muove, sta fermo quando è fermo e attacca quando colpisce; lo stesso si vede sugli altri collegati. Movimento, collisione e danno non dipendono dall'animazione.
-  - Nessuna animazione supera i limiti di piega di §7.4.
-- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062 · **Stato**: Da fare
+  - Nessuna animazione supera i limiti di piega di §7.4: al più 90° per una giuntura, 30° per `head`, 15° per `torso`. Un test di livello 1 lo controlla a ogni campione.
+  - Il personaggio cammina anche all'indietro e di lato, perché il corpo guarda dove guarda la camera (`docs/ARCHITETTURA.md` §7.3): all'indietro è la camminata al contrario, di lato c'è un'animazione per parte. Il ritmo dei passi segue la velocità, e il passaggio fra un'animazione e l'altra è graduale.
+  - **Collaudo della persona** (a occhio, in terza persona): camminando nelle otto direzioni i piedi non scivolano in modo evidente.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062, T-067 · **Stato**: Da fare
 
 ### T-065 Moduli sui socket, tinta della specie e texture emissive
 - **Descrizione**: card proposta dall'Architetto e approvata dalla persona il 12/12/2026 («Sì, entrambe»). Ciò che serve per derivare un personaggio dal corpo base coi moduli, la scelta già fatta dalla persona (moduli come nodi figli dell'osso). La esegue il Developer Godot (C#).
@@ -286,6 +305,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Un solo componente `ModularRig` riceve l'elenco socket → modulo e monta ogni modulo sul suo `%socket_*`, sia nelle scene `visual` sia mentre si gioca; cambiare un modulo toglie il precedente. Un socket che non esiste è un errore che lo nomina.
   - La tinta è una mappa di colori esatti applicata alla texture al caricamento, anche ai moduli; un colore che non c'è nella texture è un errore.
   - Una texture il cui nome finisce in `_emissivo` dà un materiale emissivo.
+  - I modelli `amb_*` hanno il materiale con filtro Nearest con mipmap, tutti gli altri Nearest senza (`docs/ARCHITETTURA.md` §7.4, A-35). Livello 2: un modello campione `amb_` e `base.bbmodel` hanno ognuno il filtro giusto, e un `amb_*.png` importato senza mipmap fa fallire il test nominando il file.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ### T-066 Gli oggetti a terra restano nel salvataggio
@@ -298,6 +318,84 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Quali luoghi dimenticano gli oggetti a terra (per esempio un dungeon che si resetta) lo decide la card di quel luogo.
   - `docs/ARCHITETTURA.md` §6.5 e §8 aggiornate.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-008, T-010 · **Stato**: Da fare
+
+## Terza persona
+
+### T-067 Camera in terza persona e mirino, al posto dell'isometrica
+- **Descrizione**: la camera definitiva, sopra la spalla, con cambio di lato (D-53, D-54, RF-100 … RF-102, RF-106; `docs/ARCHITETTURA.md` §7.3, §7.6, A-32, A-33, A-36). L'isometrica si toglie. Il corpo guarda sempre verso il mirino (PA-15, decisa con D-54). Si parte da un ramo nuovo nato da `develop`, **non** da `prova-camera`, dove le due viste convivono; dalla prova (commit b7859b3, sola lettura) si copia ciò che serve. Le voci delle Opzioni stanno qui. La esegue il Developer Godot (C#).
+  - *Si tengono della prova*: il calcolo di posizione e collisione di `ThirdPersonCamera`, l'interpolazione fra i passi della fisica, la dissolvenza, il punto di mira, i valori della scena, i casi di `CameraCheck` e la stanza `test_interior.tscn` (col corridoio di 2 m, il caso peggiore), che resta il banco di prova della camera finché c'è `test_play.tscn`.
+  - *Si buttano*: `CameraView`, il cambio di vista (V), la variante del corpo (C), `StartView`, i testi `camera.trial.*` e il loro riquadro, i gruppi `third_person_roof` e `camera_ignored`, il calcolo a parte del pavimento.
+- **Criteri di accettazione**:
+  - **Una vista sola**: in partita la camera è quella di §7.3, coi valori della tabella. `IsoCamera`, `Facing.ForGamepad`, lo sguardo verso il puntatore e le loro prove non ci sono più; cercando `IsoCamera` e `isometr` in `core/`, `gioco/` e `README.md` non si trova niente.
+  - **Girare**: mouse e levetta destra girano la camera; l'inclinazione si ferma a −65° e +45°; avanti è dove guarda la camera, e indietro e di lato di conseguenza, con la stessa velocità di oggi. Passando da mouse a controller e viceversa si continua senza riavviare.
+  - **La spalla**: Tab o il dorsale sinistro la cambiano in 0,3 s, senza scatto.
+  - **Muri e soffitti** (livello 2): nella stanza e nel corridoio di prova, girando di 360° a ridosso di ogni muro e con l'inclinazione a −65°, 0° e +45°, la camera resta sempre dentro e sopra il pavimento. Un nemico, un altro giocatore, un oggetto a terra o un distruttibile fra camera e personaggio non la spostano. Gli strati `corpi` e `camera` hanno il nome in `project.godot`.
+  - **La dissolvenza**: sotto 1,3 m dalla testa il corpo sfuma, sotto 0,7 m non si vede, e torna pieno allontanandosi; vale anche per i moduli e gli oggetti montati sui socket. Gli altri giocatori non sfumano.
+  - **Il mirino e il colpo**: col nemico di prova sotto il mirino, entro portata e da tutte e due le spalle, l'attacco base lo prende; il corpo si gira subito verso la mira. Con un altro collegato fra il personaggio e il nemico il punto di mira resta sul nemico. Il calcolo dal punto di mira alla direzione (imbardata, inclinazione, caso sotto 0,3 m) è in Core, con prove di livello 1; `TargetFinder` riceve la direzione e non legge più lo sguardo del corpo.
+  - **Il puntatore** (livello 2): lo tocca solo `PointerControl`. In partita è preso; aprendo l'inventario o la creazione del personaggio, o perdendo il fuoco la finestra, è libero, il mirino sparisce e la camera non gira; chiudendo torna preso. Il clic che chiude la schermata o riprende la finestra non fa partire un colpo. Nei menu fuori partita è sempre libero. Finché non c'è T-069, Esc lo libera e un clic lo riprende.
+  - **Vista frontale** (D-54, RF-106; la persona, 12/12/2026: «Per quanto riguarda la telecamera prevediamo semplicemente un tasto che ci gira la telecamera verso il fronte del player, per il resto l'omino guarda e si muove verso puntatore»): tenendo premuto V, o la levetta destra del controller (pressione), la camera è quella di sempre girata di mezzo giro attorno al personaggio: stessa distanza, altezza, inclinazione e scarto della spalla. Si vede il personaggio di fronte e, oltre lui, ciò che ha alle spalle. Ci arriva ruotando con dolcezza in 0,35 s, e al rilascio torna per la stessa strada alla vista di prima; per tutto il giro distanza, altezza e inclinazione non cambiano, e lasciando o ripremendo a metà riparte da dov'è (SNZ-91; la persona dopo averla provata, 12/12/2026: «Il movimento che fa la telecamera quando teniamo premuto V non mi piace molto, inoltre zoomma sul character chiudendo appunto la visione. consiglio di tenere la telecamente alla stessa alezza di sempre semplicemente è rivolta verso dietro»; e dopo aver provato il cambio immediato: «mi andava bene l'animazione che ruotava, semplicemente non andava bene l'altezza e lo zoom. ora come ora il cambio camera è troppo istantaneo»). Mentre il tasto è premuto il corpo non si gira, mouse e levetta fanno orbitare la camera come sempre, muri e soffitti la fermano anche a metà giro, il mirino sparisce e non parte nessun attacco finché la camera non è tornata; chi cammina va nella sua direzione di prima, coi comandi non invertiti. Gli altri giocatori non vedono cambiamenti. Aprendo una schermata o perdendo il fuoco finisce. Livello 2: ogni fotogramma del giro, il ritorno, l'inversione a metà, i muri, la direzione mandata in rete che non cambia, nessun colpo.
+  - **Opzioni**: sensibilità del mouse e della levetta (da 0,25 a 3), asse verticale invertito, spalla di partenza; valgono subito e restano alla riapertura. `settings.json` sale alla versione 3 con migrazione e campione. Lo schema dei comandi mostra le azioni nuove. Testi in italiano e inglese.
+  - **Rete**: un altro giocatore si vede girato dove guarda la sua camera; nessun messaggio cambia e `protocolVersion` resta quello di oggi. `strumenti/test-sync` passa.
+  - **Riga di misura**: coi comandi di prova accesi un tasto mostra fotogrammi al secondo, chiamate di disegno e primitive (§7.6); nel gioco esportato non c'è. Nel progetto MSAA 4×.
+  - README aggiornato: comandi, scena di prova, niente più camera isometrica.
+  - **Collaudo della persona** (a occhio): la vista è quella approvata nella prova; niente tremolii camminando e girando; il corridoio di 2 m si attraversa; le opzioni si sentono.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-018, T-062 · **Stato**: Da fare
+
+### T-072 Impostazioni di grafica
+- **Descrizione**: dalle Opzioni si alleggerisce la grafica finché il gioco va bene sul proprio PC (RF-105, RNF-09). Parole della persona, 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire». La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - Nelle Opzioni, voce «Grafica»: livello **Bassa**, **Media**, **Alta**; cambiando una singola voce il livello diventa «Personalizzata».
+  - Le singole voci: modalità a finestra o a schermo intero, sincronia verticale, limite di fotogrammi (30, 60, 120, nessuno), scala della risoluzione 3D (50-100 %; l'interfaccia resta nitida), ombre (spente, basse, alte), antialiasing (spento, 2×, 4×), distanza visibile (corta, media, lunga, con la nebbia che copre il taglio).
+  - Un cambio vale subito, senza riavviare, sia dal menu principale sia da partita aperta, e resta alla riapertura. `settings.json` sale di una versione con migrazione e campione. Un valore sconosciuto o fuori limite torna a quello del livello, senza errori a schermo.
+  - **Il livello di partenza**: al primo avvio si sceglie da sé dalla scheda video: Bassa con una integrata o sconosciuta, Media con una dedicata. Non si sceglie Alta da soli. Chi ha già un `settings.json` parte allo stesso modo.
+  - **Mostra prestazioni**: una voce delle opzioni mostra i fotogrammi al secondo in un angolo, anche nel gioco esportato (la riga di misura completa di T-067 resta per i comandi di prova).
+  - Le impostazioni sono del PC: non viaggiano in rete e non cambiano regole né ciò che l'ospite decide. Con la distanza corta un nemico entro la portata di un'arma a distanza si vede sempre.
+  - I valori dei tre livelli stanno nei dati, non nel codice; un test di livello 1 li legge. Livello 2: ogni livello applicato cambia davvero ciò che dichiara.
+  - Testi in italiano e inglese; tutto si regola anche col controller.
+  - **Collaudo della persona** (a occhio): sul suo PC Alta tiene 60 fotogrammi nella scena di prova; passando a Bassa il gioco resta leggibile e i fotogrammi salgono. Quando un amico gioca, si leggono i suoi.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-067 · **Stato**: Da fare
+
+### T-068 Mira e combattimento decisi dall'ospite
+- **Descrizione**: oggi attacchi, pozioni ed esperienza di chi si unisce restano sul suo PC. Da qui li decide l'ospite, che riceve la **direzione della mira** (RF-101; `docs/ARCHITETTURA.md` §6.1, §7.6, A-33). Vale per la mischia di oggi e prepara la direzione con l'altezza che userà il proiettile di T-020. La esegue il Developer rete.
+- **Criteri di accettazione**:
+  - La richiesta porta abilità, numero progressivo, imbardata e inclinazione; l'ospite controlla classe, livello, ricarica, vita e che i numeri siano finiti, parte dall'ultima posizione buona della pedina e trova i bersagli con le stesse forme di chi gioca da solo. Una richiesta che non passa non cambia niente, e il client riceve il no.
+  - Con un ospite e due client (livello 3): il nemico di prova è uno solo e tutti ne vedono la stessa vita; colpito da un client perde vita per tutti, muore una volta sola, e l'esperienza arriva a ogni giocatore vicino una volta sola.
+  - Due client che danno insieme l'ultimo colpo: una sola morte, un solo `EnemyKilled`.
+  - Il client vede subito il gesto e la ricarica; la vita di chiunque cambia solo quando lo dice l'ospite. Con 150 ms di ritardo simulato andata e ritorno un nemico fermo a portata si colpisce sempre, e la portata della mischia di un client è più lunga di `combat.remoteReachTolerance` (parametro nuovo, provvisorio 0,5 m).
+  - Vita, livello ed esperienza di chi si unisce li tiene l'ospite: un rapporto del client che li alza non vale. La pozione segue l'ordine di §6.5 (A-37): l'ospite la toglie e cura nello stesso passo, e nessuna caduta la raddoppia o la perde.
+  - Nessun colpo toglie vita a un compagno (D-37). Chi è protetto al rientro in un dungeon non perde vita (D-42).
+  - Da soli tutto resta com'è, con lo stesso codice e senza messaggi. `protocolVersion` sale, e §6.1, §6.5 e il README lo dicono.
+- **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-010, T-011, T-018, T-067 · **Stato**: Da fare
+
+### T-069 Menu in partita
+- **Descrizione**: col puntatore catturato serve un modo di riaverlo e di uscire (RF-103; `docs/ARCHITETTURA.md` §7.3, A-36).
+- **Criteri di accettazione**:
+  - Esc, o Start sul controller, apre il menu; Esc, Start o «Riprendi» lo chiude. Se è aperta un'altra schermata, Esc chiude quella e il menu non si apre.
+  - Voci: Riprendi, Opzioni (la stessa schermata del menu principale, e al ritorno si è di nuovo qui), Codice d'invito (solo per chi ospita, con «Copia»), Torna al menu principale, Esci dal gioco. Si usa col mouse e col solo controller.
+  - «Torna al menu principale» ed «Esci dal gioco» salvano prima; a chi ospita con qualcuno collegato chiedono conferma dicendo che la partita si chiude per tutti (RF-06).
+  - In «Nuova partita» e «Continua» il menu ferma il gioco (tempo, nemici, ricariche) e chiudendolo riprende da lì; in una partita ospitata o unita non ferma niente, e il personaggio resta fermo dov'è ma si può colpire. Un test di livello 2 prova i due casi.
+  - Col menu aperto il puntatore è libero, il mirino nascosto, e nessun tasto muove, gira o fa colpire; il clic su «Riprendi» non è un colpo.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-009, T-067 · **Stato**: Da fare
+
+### T-070 Indicatori di ciò che è fuori schermo
+- **Descrizione**: in terza persona non si vede chi arriva da dietro né dove sono i compagni (RF-104). Un componente solo, che riceve una direzione o un punto del mondo e un tipo di segno.
+- **Criteri di accettazione**:
+  - Sopra un compagno inquadrato si leggono il nome e una barra della vita, anche dietro un muro. Uno **dello stesso luogo** fuori dall'inquadratura ha un segno sul bordo dello schermo, dalla sua parte, con nome e distanza in metri; alle spalle il segno sta in basso. Uno in un altro luogo non ha segno (lo dice l'HUD, T-017).
+  - Un colpo subito mostra per circa un secondo un arco attorno al mirino dalla parte da cui arriva, e l'arco segue la camera che gira; due colpi da parti diverse ne mostrano due. Alle spalle è ben diverso da davanti.
+  - Il componente accetta anche «sta per colpire»: un segno d'avviso per chi attacca da fuori schermo. Qui lo provano i comandi di prova; lo accende il Goblin (T-021).
+  - Nessun segno copre il mirino (un cerchio libero di 120 pixel di diametro a 1080 righe) né sta sotto un riquadro dell'HUD. Ogni segno si distingue anche senza il colore, per forma.
+  - Livello 2: con la camera in quattro direzioni e un compagno fermo, il segno è dalla parte giusta, e sparisce quando il compagno entra nell'inquadratura. Con una schermata aperta i segni non si vedono.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-067, T-068 · **Stato**: Da fare
+
+### T-071 Giunture a filo nel modello base
+- **Descrizione**: nel modello base ogni `giunto_*` era un cubo più stretto dei pezzi, nascosto dentro di loro: a riposo si vedeva una strozzatura, piegato uno scalino. La persona, dopo aver visto la figura che si piega (12/12/2026): «confermo il non essere buchi ma dobbiamo aggiornare il modello rendendole seamless rispetto al braccio, non deve esserci dislivello cosi sembra veramente una giuntura». Cambiano solo `base.bbmodel` e `base.png`; l'importatore resta com'è. La esegue il Voxel artist.
+- **Criteri di accettazione**:
+  - A riposo braccia e gambe sono continue: nessuna strozzatura, scalino o fessura a gomiti, polsi e ginocchia. Altezza e misure esterne del corpo, pivot, ossa e locator non cambiano.
+  - Anche la texture è continua: nessuna fascia scura o chiara fra pezzo e giunto, texel alla stessa densità, solo colori di `tavolozza.json`.
+  - Piegati fino a 90° (gomito in avanti, ginocchio all'indietro) pezzi e giunto restano a filo lungo tutto il bordo: nessun buco, nessuno scalino, nessun pezzo rigido che sporge o si compenetra, nessuno sfarfallio. Una stiratura moderata della texture sul lato esterno è accettata.
+  - `strumenti/verifica_modelli` non trova problemi, e passano `import`, `test-core`, `format` e `test-game`.
+  - **Collaudo della persona** (a occhio): nella scena di prova, guardando da vicino la figura che si piega, gomiti e ginocchia sembrano un arto solo, fermi e in movimento. Confronto prima e dopo: `mockups/proposte/giunture-a-filo.png`.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062, T-063 · **Stato**: Da fare
 
 ## Cooperativa online
 
@@ -407,7 +505,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Si vedono: vita, esperienza e livello, le abilità con il tempo di ricarica che scorre, le pozioni sul tasto rapido col loro numero, le monete, il giorno e l'ora.
   - Si vedono il nome e la vita di ogni compagno collegato.
   - Un'abilità in ricarica appare diversa da una pronta e mostra i secondi che mancano.
-- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018 · **Stato**: Da fare
+  - Il centro dello schermo resta libero: il mirino è di T-067, i segni attorno e sopra i compagni sono di T-070, e i riquadri dell'HUD stanno lungo i bordi.
+  - Di un compagno in un altro luogo si legge quale luogo.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018, T-067 · **Stato**: Da fare
 
 ## Combattimento
 
@@ -433,17 +533,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Le abilità si sbloccano ai livelli del parametro (al più tardi una al livello 1) e restano dopo la morte.
   - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `melee`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` e usano effetti registrati (T-018). Un effetto nuovo che servisse (es. `knockback`) ha il suo record, il suo gestore registrato in `SimulationBuilder` e un test di livello 1.
   - Nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1): cercando quegli ID nei sorgenti C# fuori dai test non se ne trova nessuno.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018 · **Stato**: Da fare
+  - Le abilità vanno verso il mirino e le decide l'ospite (T-068, `docs/ARCHITETTURA.md` §7.6); i loro tasti non usano quelli della camera (Tab, dorsale sinistro, V, levetta destra e la sua pressione).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-068 · **Stato**: Da fare
 
 ### T-020 Classe a distanza
 - **Descrizione**: la seconda classe della MVP, che attacca da lontano, con 2 abilità con tempo di ricarica.
 - **Criteri di accettazione**:
-  - L'attacco base è un proiettile che va verso il puntatore (o la levetta destra) e si ferma sui muri.
+  - L'attacco base è un proiettile che va verso il **punto sotto il mirino, altezza compresa** (`docs/ARCHITETTURA.md` §7.6, A-33): parte dal personaggio, vola dritto, si ferma sul primo muro, pavimento o nemico o alla sua portata, e attraversa i compagni. Prova: da tutte e due le spalle colpisce un bersaglio a 3, 10 e 25 m, e uno più in alto o più in basso del personaggio.
+  - Se fra il personaggio e il punto di mira c'è un muro che la camera, stando di lato, non vede, il mirino cambia forma.
+  - Il proiettile lo crea e lo muove l'ospite, con la direzione della richiesta (T-068); tutti lo vedono partire e fermarsi.
   - La classe ha 2 abilità; almeno una aiuta a prendere distanza o a controllare i nemici (es. un salto indietro, un rallentamento).
   - Tempi di ricarica e sblocco come in T-019.
   - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `ranged`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` con effetti registrati (T-018); un effetto nuovo (es. `dash`) ha record, gestore registrato e test di livello 1; la forma `projectile` del bersaglio sta in `gioco/src/Gameplay/Targeting`, con un test di livello 2.
   - Come in T-019, nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-068 · **Stato**: Da fare
 
 ### T-021 Il Goblin: comportamento e bottino
 - **Descrizione**: il nemico della MVP, nella regione e nel dungeon.
@@ -455,7 +558,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il Goblin è una voce di `specie.json`: lo stadio corrente dà `baseStats`, `abilities`, `loot`, `visual` e `brain`; vita, danno e bottino stanno lì, non in `parametri.json` né nel codice (E-3). Nessun ramo del codice dipende da `goblin` (E-1).
   - Il comportamento è il cervello `chaser`: la decisione (pattuglia, inseguimento, rinuncia, ritorno) sta in Core, `Rules/Ai`, come `IEnemyBrain.Decide(perception, self)`, registrato in `SimulationBuilder` e scelto dal campo `brain` dello stadio; un test di livello 1 copre i quattro passaggi. Percezione ed esecuzione stanno in `gioco/src/Gameplay/Enemies`.
   - Quando un goblin uccide un giocatore si pubblica `PlayerKilled` con il nemico uccisore, la specie, lo stadio e il personaggio ucciso con i `tags` della sua classe; un test di livello 1 lo verifica.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005 · **Stato**: Da fare
+  - Decide l'ospite, e tutti vedono lo stesso goblin. Prima di colpire prepara l'attacco con un gesto visibile lungo i secondi del parametro; se è fuori dallo schermo del giocatore che sta per colpire, compare il segno d'avviso di T-070.
+  - Il suo corpo non sposta la camera (`docs/ARCHITETTURA.md` §7.3).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: Da fare
 
 ### T-022 Difficoltà secondo il numero di giocatori
 - **Descrizione**: i nemici si adattano a quanti giocano, così che si possa giocare da soli (RF-07).
@@ -476,6 +581,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Se non tutti dormono, il tempo continua; a mezzanotte il giorno avanza di uno.
   - Il calendario espone il "tempo di gioco trascorso", che usano i timer (T-034, T-041).
   - A ogni nuovo giorno si pubblica l'evento `DayStarted` (T-061): ciò che è giornaliero vi si sottoscrive in `SimulationBuilder`, senza che il calendario lo chiami; un test di livello 1 lo verifica.
+  - Il cielo, ora visibile, segue l'ora. Di notte, all'aperto e senza torce, un nemico fermo a 10 m si distingue dallo sfondo (collaudo della persona).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: Da fare
 
 ## Campo base
@@ -486,7 +592,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il campo base ha: almeno 4 lotti vuoti, un letto, il posto del baule, il portale verso la regione, il passaggio verso la città.
   - Una nuova partita comincia al campo base, di giorno.
   - Ogni lotto mostra, avvicinandosi, l'indicazione "Lotto libero".
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060 · **Stato**: Da fare
+  - Regge la terza persona (`docs/ARCHITETTURA.md` §7.5, §7.6): bordi chiusi, nessun vuoto visibile oltre la mappa, passaggi larghi almeno 2 m, il controllo sui `.livello` passa. Camminando ovunque la camera non si infila negli edifici. La persona legge la riga di misura nel punto peggiore: 60 fotogrammi al secondo (RNF-09), e il rapporto scrive chiamate e primitive; qui si confermano o si correggono i limiti di §7.6 per l'aperto.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060, T-067 · **Stato**: Da fare
 
 ### T-025 Il baule condiviso
 - **Descrizione**: dove il gruppo mette al sicuro gli oggetti (RF-53).
@@ -546,7 +653,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La città ha la bottega del fabbro, quella dell'erborista e il passaggio verso il campo base.
   - Ogni mercante sta nella sua bottega; avvicinandosi compare l'invito a parlare.
   - Nella città non si può costruire né distruggere niente.
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060 · **Stato**: Da fare
+  - Regge la terza persona come T-024; una bottega in cui si entra segue le misure degli interni di §7.5 (lato 8 m, soffitto a 4 m, porta 2 × 3 m), una col banco sulla strada non ha interno.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060, T-067 · **Stato**: Da fare
 
 ### T-031 Compravendita, monete e reputazione
 - **Descrizione**: vendere ai mercanti dà monete e reputazione con quel mercante (D-08, RF-42).
@@ -573,11 +681,12 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-033 La regione: disegno della mappa
 - **Descrizione**: l'unica regione fantasy della MVP, disegnata a mano (D-28, RF-61).
 - **Criteri di accettazione**:
-  - La regione ha: il portale di arrivo, almeno 10 nodi di minerale e 10 di erba, almeno 5 oggetti distruttibili, un accampamento di almeno 4 goblin, l'ingresso del dungeon in un punto non visibile dal portale.
+  - La regione ha: il portale di arrivo, almeno 10 nodi di minerale e 10 di erba, almeno 5 oggetti distruttibili, un accampamento di almeno 4 goblin, l'ingresso del dungeon in un punto non visibile dal portale, perché c'è un ostacolo davanti e non solo perché è lontano.
   - Dal portale all'ingresso del dungeon serve almeno un minuto di cammino.
   - Ogni punto della regione è raggiungibile a piedi dal portale.
   - La regione è una voce di `biomi.json` (con il Game designer): il file `.livello` della regione, il gruppo di stanze del suo dungeon, le specie con i loro pesi, i nodi di risorse e l'ambiente; nessun dato della regione è scritto nel codice, e la validazione di T-061 non trova errori.
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060 · **Stato**: Da fare
+  - Regge la terza persona (`docs/ARCHITETTURA.md` §7.5, §7.6): bordi chiusi da pezzi alti almeno 4 m, nebbia dell'aperto, un piano solo; 60 fotogrammi al secondo nel punto da cui si vede di più (RNF-09), letti dalla persona. Ci sono almeno 3 punti di riferimento alti, riconoscibili da lontano, per orientarsi.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060, T-067 · **Stato**: Da fare
 
 ### T-034 Raccolta delle risorse e oggetti distruttibili
 - **Descrizione**: le interazioni voxel mirate (D-29, RF-62).
@@ -586,6 +695,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Un nodo esaurito ricresce dopo i giorni di gioco del parametro, anche dopo un salvataggio.
   - Un oggetto distruttibile, colpito, mostra l'aspetto "rotto" e può lasciare un piccolo bottino; si ripristina dopo i giorni del parametro.
   - Tutti i giocatori vedono lo stesso stato dei nodi.
+  - Fra più nodi o distruttibili a portata vale quello sotto il mirino o, se non ce n'è, il più vicino al centro dello schermo (`docs/ARCHITETTURA.md` §7.3).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-033, T-015, T-023 · **Stato**: Da fare
 
 ### T-035 Viaggiare fra campo base, città e regione
@@ -614,6 +724,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Si apre e si chiude con un tasto e con un pulsante del controller.
   - Mostra la regione, la posizione del giocatore e dei compagni nella regione, il portale.
   - Dopo la scoperta mostra l'ingresso del dungeon; prima no.
+  - La mappa ha il nord sempre in alto, e il segno del giocatore e dei compagni è una freccia che dice dove guardano.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-036 · **Stato**: Da fare
 
 ## Dungeon
@@ -624,7 +735,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Esistono una stanza d'ingresso, una stanza del boss e almeno 8 stanze normali, ciascuna con le uscite segnate (nord, sud, est, ovest).
   - Ogni stanza normale ha i punti dove possono comparire nemici, bottino e oggetti distruttibili.
   - Le stanze usano i pezzi scuri del dungeon (T-006).
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060 · **Stato**: Da fare
+  - Le misure sono quelle di `docs/ARCHITETTURA.md` §7.5 (A-34): corridoi larghi almeno 4 m, stanze di almeno 8 m di lato (quella del boss almeno 16), soffitto a 4 m (boss 6), uscite larghe 2 celle e alte 3 al centro del lato; il controllo sui `.livello` passa.
+  - Ogni stanza è al chiuso e ha i marcatori `luce`, entro i limiti di §7.6. Nelle stanze più scure un nemico fermo a 10 m si distingue dal fondo, e la persona legge 60 fotogrammi al secondo; qui si confermano o si correggono i limiti di §7.6 per il chiuso.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060, T-067 · **Stato**: Da fare
 
 ### T-039 Composizione del dungeon dalle stanze
 - **Descrizione**: a ogni reset il dungeon si ricompone dalle stanze (RF-70, RF-73).
@@ -635,6 +748,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Fra un reset e l'altro la composizione resta la stessa, anche dopo il salvataggio.
   - Il compositore è `room_graph`, un `IDungeonComposer.Compose(seed, biome, rooms)` in Core, `Rules/Dungeon`, registrato in `SimulationBuilder` e scelto dal campo `composer` del bioma (`biomi.json`); un test di livello 1 verifica che con lo stesso seme la composizione sia identica e che il boss sia raggiungibile.
   - Le stanze sono quelle del gruppo che il bioma nomina, in `gioco/livelli/stanze/<gruppo>/`; i nemici che compaiono sono le specie del bioma secondo i loro pesi. Nessun elenco di stanze o di specie è scritto nel codice.
+  - Un'uscita che la composizione non usa è chiusa da muri pieni fino al soffitto; fra due stanze collegate non si vede il vuoto (`docs/ARCHITETTURA.md` §7.5).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-038, T-036 · **Stato**: Da fare
 
 ### T-040 Il boss e l'uscita del dungeon
@@ -644,6 +758,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Ucciso il boss, lascia il suo bottino e si apre un'uscita che porta alla regione, accanto all'ingresso.
   - Dall'ingresso del dungeon si può sempre uscire, anche senza aver ucciso il boss.
   - Ciò che un giocatore ha addosso quando esce dal dungeon è suo e salvo.
+  - Ogni attacco del boss si prepara con un gesto visibile, e da fuori schermo accende il segno di T-070. Anche a ridosso del boss la camera resta dietro il personaggio: il suo corpo non la sposta.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-021 · **Stato**: Da fare
 
 ### T-041 Stato del dungeon, timer e reset
@@ -669,6 +784,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il contenuto del baule condiviso non cambia.
   - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
   - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è, col suo timer (T-041).
+  - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
 
 ### T-043 Recupero dal corpo

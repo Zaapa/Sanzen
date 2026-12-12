@@ -14,4 +14,7 @@ public sealed record BlockModel(
 {
     /// <summary>Vero se il modello ha più di un osso, e quindi uno scheletro; se no è una mesh statica.</summary>
     public bool HasSkeleton => Bones.Count > 1;
+
+    /// <summary>Vero per un pezzo d'ambiente (<c>amb_*</c>): le sue texture si guardano di taglio e vogliono le mipmap (A-35).</summary>
+    public bool IsEnvironment => FileName.StartsWith("amb_", StringComparison.Ordinal);
 }

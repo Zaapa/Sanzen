@@ -35,6 +35,9 @@ public sealed class BlockModelReader
     // L'osso di ogni elemento citato dall'outliner, per uuid; null se il suo gruppo non si esporta.
     private readonly Dictionary<string, int?> _boneOfElement = new(StringComparer.Ordinal);
 
+    // Le ossa con un cubo sbagliato: lì un giunto non si giudica, l'errore vero è già nell'elenco.
+    private readonly HashSet<int> _doubtfulBones = [];
+
     private BlockModelReader(string fileName, JsonElement root)
     {
         _fileName = fileName;
@@ -50,7 +53,7 @@ public sealed class BlockModelReader
         ArgumentNullException.ThrowIfNull(json);
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = ModelJson.Parse(json);
             return document.RootElement.ValueKind == JsonValueKind.Object
                 ? new BlockModelReader(fileName, document.RootElement).ReadModel(textureExists)
                 : Result<BlockModel>.Failure([new ModelError(fileName, "JSON", "il file non contiene un oggetto")]);
@@ -68,6 +71,7 @@ public sealed class BlockModelReader
         var textures = ReadTextures(textureExists);
         ReadOutliner();
         ReadElements(textures.Count);
+        CheckJoints();
         return _errors.Count > 0
             ? Result<BlockModel>.Failure(_errors)
             : Result<BlockModel>.Success(new BlockModel(_fileName, _bones, _cubes, _locators, textures, Items(_root, "animations").Count()));
@@ -141,7 +145,8 @@ public sealed class BlockModelReader
     private void ReadGroup(JsonElement node, Dictionary<string, JsonElement> groups, int parent, bool exported)
     {
         var uuid = Text(node, "uuid") ?? string.Empty;
-        if (!groups.TryGetValue(uuid, out var group))
+        var isKnown = groups.TryGetValue(uuid, out var group);
+        if (!isKnown)
         {
             Fail(uuid, "l'outliner cita un gruppo che non è in «groups»");
         }
@@ -152,7 +157,11 @@ public sealed class BlockModelReader
         {
             bone = _bones.Count;
             var label = Label(group, uuid);
-            CheckName(group, label, becomesNode: true);
+            if (isKnown)
+            {
+                CheckName(group, label, becomesNode: true);
+            }
+
             _bones.Add(new ModelBone(label, parent, Vector(group, "origin", label, Vector3.Zero), Vector(group, "rotation", label, Vector3.Zero)));
         }
 
@@ -184,6 +193,7 @@ public sealed class BlockModelReader
             if (!isPlaced)
             {
                 Fail(label, "è fuori da ogni gruppo: ogni cubo e ogni locator sta in un gruppo");
+                _doubtfulBones.Add(0);
             }
 
             var type = Text(element, "type");
@@ -234,6 +244,21 @@ public sealed class BlockModelReader
             Vector(element, "origin", label, Vector3.Zero),
             Vector(element, "rotation", label, Vector3.Zero),
             ReadFaces(Property(element, "faces"), label, textureCount)));
+        if (_errors.Count > before)
+        {
+            _doubtfulBones.Add(bone);
+        }
+    }
+
+    private void CheckJoints()
+    {
+        foreach (var joint in _cubes.Where(cube => ModelJoints.IsJoint(cube) && !_doubtfulBones.Contains(cube.Bone)))
+        {
+            if (ModelJoints.Problem(_bones, _cubes, joint) is { } problem)
+            {
+                Fail(joint.Name, problem);
+            }
+        }
     }
 
     private List<ModelFace> ReadFaces(JsonElement faces, string label, int textureCount)

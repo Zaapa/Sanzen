@@ -22,7 +22,7 @@ public sealed class MoveAuthorityTests
     {
         var authority = new MoveAuthority(Spawn, Speed);
 
-        // Il passo che fa Movement.Velocity in 33 ms, nella direzione «destra» della camera isometrica.
+        // Il passo che fa Movement.Velocity in 33 ms, nella direzione «destra» della camera girata di 45°.
         var velocity = Movement.Velocity(new CoreVector2(1, 0), MathF.PI / 4, Speed);
         var step = new BodyState(1033, velocity.X * 0.033f, 0, 3 + (velocity.Y * 0.033f), 0.5f);
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));

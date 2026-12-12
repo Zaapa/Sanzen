@@ -14,7 +14,8 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 di T-007 sulle Opzioni e sull'avviso delle impostazioni: la lingua si sceglie e cambia
 /// subito i testi del menu; lo schema dei comandi ha una riga per ogni azione di <c>[input]</c>, tradotta,
-/// coi comandi di tastiera e controller; con <c>settings.json</c> illeggibile il menu lo dice, tradotto.
+/// coi comandi di tastiera e controller; le voci della camera (T-067) valgono subito e restano alla riapertura, e
+/// la schermata sta nella finestra di partenza; con <c>settings.json</c> illeggibile il menu lo dice, tradotto.
 /// </summary>
 public static class OptionsCheck
 {
@@ -31,6 +32,7 @@ public static class OptionsCheck
         try
         {
             failures.AddRange(await LanguageAndControls(host, mainScene));
+            failures.AddRange(await TheCameraChoicesLast(host, mainScene));
             failures.AddRange(await UnreadableSettingsAreShown(host, mainScene, Path.Combine(root, SettingsStore.SettingsFile)));
         }
         finally
@@ -96,6 +98,84 @@ public static class OptionsCheck
         return failures;
     }
 
+    // T-067: si cambiano come le cambia una persona, col focus e i tasti; si scrivono e tornano alla riapertura.
+    private static async Task<List<string>> TheCameraChoicesLast(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var start = CameraOptions.Current;
+        var chosen = new CameraSettings(1.1, 0.25, true, CameraShoulder.Left);
+        for (var opening = 0; opening < 2; opening++)
+        {
+            var main = mainScene.Instantiate<Main>();
+            host.AddChild(main);
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+            main.Menu!.OptionsButton.EmitSignal(BaseButton.SignalName.Pressed);
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+            var options = main.Menu.OptionsScreen;
+            if (opening == 0)
+            {
+                if (start != CameraSettings.Default || options.MouseSensitivity.Value != 1 || options.InvertY.ButtonPressed || !options.RightShoulder.ButtonPressed
+                    || (options.MouseSensitivity.MinValue, options.MouseSensitivity.MaxValue) != (0.25, 3) || (options.StickSensitivity.MinValue, options.StickSensitivity.MaxValue) != (0.25, 3))
+                {
+                    failures.Add($"opzioni: la camera non comincia dalle scelte di partenza ({start}, mouse {options.MouseSensitivity.Value}) o i limiti non sono da 0,25 a 3");
+                }
+
+                var window = new Vector2(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
+                foreach (var language in new[] { "en", "it" })
+                {
+                    Localization.SetLanguage(language, persist: false);
+                    await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+                    var size = options.GetCombinedMinimumSize();
+                    if (size.X > window.X || size.Y > window.Y)
+                    {
+                        failures.Add($"opzioni: in {language} la schermata è grande {size}, più della finestra {window}");
+                    }
+                }
+
+                options.MouseSensitivity.GrabFocus();
+                Tap(host, Key.Right, 2);
+                options.StickSensitivity.GrabFocus();
+                Tap(host, Key.Left, 20);
+                options.InvertY.GrabFocus();
+                Tap(host, Key.Enter, 1);
+                options.LeftShoulder.GrabFocus();
+                Tap(host, Key.Enter, 1);
+                var saved = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+                if (!IsChosen(CameraOptions.Current) || !saved.IsSuccess || !IsChosen(saved.Value.Camera))
+                {
+                    failures.Add($"opzioni: scelte {chosen}, ma valgono {CameraOptions.Current} e sul disco c'è {(saved.IsSuccess ? saved.Value.Camera : null)}");
+                }
+            }
+            else
+            {
+                if (!IsChosen(CameraOptions.Current) || !Mathf.IsEqualApprox(options.MouseSensitivity.Value, 1.1) || options.StickSensitivity.Value != 0.25 || !options.InvertY.ButtonPressed || !options.LeftShoulder.ButtonPressed)
+                {
+                    failures.Add($"opzioni: alla riapertura la camera è {CameraOptions.Current} e la schermata mostra {options.MouseSensitivity.Value} e {options.StickSensitivity.Value}");
+                }
+            }
+
+            host.RemoveChild(main);
+            main.Free();
+            CameraOptions.Use(CameraSettings.Default);
+        }
+
+        CameraOptions.Save();
+        return failures;
+
+        bool IsChosen(CameraSettings camera) =>
+            Mathf.IsEqualApprox(camera.MouseSensitivity, chosen.MouseSensitivity) && camera with { MouseSensitivity = chosen.MouseSensitivity } == chosen;
+    }
+
+    private static void Tap(Node host, Key key, int times)
+    {
+        for (var time = 0; time < times; time++)
+        {
+            host.GetViewport().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
+            host.GetViewport().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = false });
+        }
+    }
+
     private static IEnumerable<string> ControlsMatchTheInputMap(OptionsScreen options, string language)
     {
         var gameActions = InputMap.GetActions().Select(action => action.ToString())
@@ -123,6 +203,20 @@ public static class OptionsCheck
             if (row.Action is null || !row.Gamepad.Contains(button, StringComparison.Ordinal) || row.KeyboardMouse.Length < 3)
             {
                 yield return $"opzioni: in {language} manca la riga di {action} con tastiera e pulsante {button.Trim(' ', '/')} del controller: «{row.Name} | {row.KeyboardMouse} | {row.Gamepad}»";
+            }
+        }
+
+        // T-067: le azioni della camera, coi loro comandi.
+        foreach (var (action, key, button) in new[]
+                 {
+                     ("camera_swap_shoulder", "Tab", language == "it" ? "Dorsale sinistro" : "Left shoulder"),
+                     ("camera_front_view", "V", language == "it" ? "Pressione della levetta destra" : "Right stick press"),
+                 })
+        {
+            var row = shown.FirstOrDefault(row => row.Action == action);
+            if (row.KeyboardMouse != key || row.Gamepad != button)
+            {
+                yield return $"opzioni: in {language} {action} è «{row.Name} | {row.KeyboardMouse} | {row.Gamepad}», atteso {key} e {button}";
             }
         }
 

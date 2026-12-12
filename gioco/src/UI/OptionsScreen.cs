@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Godot;
 using Sanzen.Boot;
@@ -18,6 +19,8 @@ namespace Sanzen.UI;
 /// un campo che non la mostra, si salva nelle impostazioni locali (<see cref="SettingsStore"/>) nella forma
 /// normale di <see cref="GroupKey"/>, e salvando il campo vuoto si toglie. La schermata dice solo se la
 /// chiave c'è; la chiave non va nei log né a schermo.
+/// Le voci della camera (T-067, RF-102), sensibilità, asse verticale e spalla di partenza, cambiano
+/// <see cref="CameraOptions"/>: valgono subito, e si scrivono finito il gesto.
 /// </summary>
 public partial class OptionsScreen : VBoxContainer, IMenuScreen
 {
@@ -34,13 +37,23 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
 
     public Button BackButton => GetNode<Button>("Back");
 
-    public GridContainer Controls => GetNode<GridContainer>("Controls");
+    public GridContainer Controls => GetNode<GridContainer>("Columns/Scheme/Controls");
 
-    public LineEdit GroupKeyField => GetNode<LineEdit>("GroupKeyRow/GroupKey");
+    public LineEdit GroupKeyField => GetNode<LineEdit>("Columns/Choices/GroupKeyRow/GroupKey");
 
-    public Button GroupKeySaveButton => GetNode<Button>("GroupKeyRow/GroupKeySave");
+    public Button GroupKeySaveButton => GetNode<Button>("Columns/Choices/GroupKeyRow/GroupKeySave");
 
-    public Label GroupKeyStatus => GetNode<Label>("GroupKeyStatus");
+    public Label GroupKeyStatus => GetNode<Label>("Columns/Choices/GroupKeyStatus");
+
+    public HSlider MouseSensitivity => GetNode<HSlider>("Columns/Choices/Camera/Mouse");
+
+    public HSlider StickSensitivity => GetNode<HSlider>("Columns/Choices/Camera/Stick");
+
+    public CheckButton InvertY => GetNode<CheckButton>("Columns/Choices/InvertY");
+
+    public Button LeftShoulder => GetNode<Button>("Columns/Choices/Shoulder/Left");
+
+    public Button RightShoulder => GetNode<Button>("Columns/Choices/Shoulder/Right");
 
     private string _groupKeyStatusKey = "menu.options.group_key.none";
 
@@ -58,7 +71,7 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
     public override void _Ready()
     {
         var group = new ButtonGroup();
-        var languages = GetNode<HBoxContainer>("Languages");
+        var languages = GetNode<HBoxContainer>("Columns/Choices/Languages");
         foreach (var language in Languages.Supported)
         {
             var button = new Button
@@ -73,6 +86,7 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
             _languageButtons[language] = button;
         }
 
+        ConnectCamera();
         foreach (var row in ControlScheme.Build(InputMapBindings.Read()))
         {
             var labels = (row, NewCell(), NewCell(), NewCell());
@@ -100,6 +114,56 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
 
     public void FocusFirst() =>
         (_languageButtons.GetValueOrDefault(Localization.Language) ?? BackButton).GrabFocus();
+
+    private void ConnectCamera()
+    {
+        var camera = CameraOptions.Current;
+        ConnectSensitivity(MouseSensitivity, GetNode<Label>("Columns/Choices/Camera/MouseValue"), camera.MouseSensitivity, (now, value) => now with { MouseSensitivity = value });
+        ConnectSensitivity(StickSensitivity, GetNode<Label>("Columns/Choices/Camera/StickValue"), camera.StickSensitivity, (now, value) => now with { StickSensitivity = value });
+        InvertY.ButtonPressed = camera.InvertY;
+        InvertY.Toggled += inverted => Change(CameraOptions.Current with { InvertY = inverted });
+
+        var shoulders = new ButtonGroup();
+        LeftShoulder.ButtonGroup = shoulders;
+        RightShoulder.ButtonGroup = shoulders;
+        (camera.Shoulder == CameraShoulder.Left ? LeftShoulder : RightShoulder).ButtonPressed = true;
+        LeftShoulder.Pressed += () => Change(CameraOptions.Current with { Shoulder = CameraShoulder.Left });
+        RightShoulder.Pressed += () => Change(CameraOptions.Current with { Shoulder = CameraShoulder.Right });
+    }
+
+    private static void ConnectSensitivity(HSlider slider, Label shown, double start, Func<CameraSettings, double, CameraSettings> with)
+    {
+        slider.MinValue = CameraSettings.MinSensitivity;
+        slider.MaxValue = CameraSettings.MaxSensitivity;
+        slider.Value = start;
+        shown.Text = Text(start);
+
+        // Trascinando vale subito ma si scrive solo lasciando: coi tasti e col controller ogni passo è un gesto.
+        var dragging = false;
+        slider.DragStarted += () => dragging = true;
+        slider.DragEnded += _ =>
+        {
+            dragging = false;
+            CameraOptions.Save();
+        };
+        slider.ValueChanged += value =>
+        {
+            CameraOptions.Use(with(CameraOptions.Current, value));
+            shown.Text = Text(value);
+            if (!dragging)
+            {
+                CameraOptions.Save();
+            }
+        };
+    }
+
+    private static void Change(CameraSettings camera)
+    {
+        CameraOptions.Use(camera);
+        CameraOptions.Save();
+    }
+
+    private static string Text(double sensitivity) => sensitivity.ToString("0.00", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Salva la chiave scritta nel campo (vuoto: la toglie) e svuota il campo. Una chiave non valida non si

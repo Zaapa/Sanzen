@@ -11,8 +11,8 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 di T-004, con input simulato sulla scena di prova del movimento (quella che il menu apre
 /// con «Nuova partita», T-007): le azioni della InputMap hanno
-/// tasto e controller, il personaggio si muove alla velocità del parametro, un muro lo ferma, la
-/// camera lo segue, e il dispositivo attivo cambia con l'uso e col collegamento del controller.
+/// tasto e controller, il personaggio si muove alla velocità del parametro rispetto a dove guarda la camera, un
+/// muro lo ferma, la camera lo segue (T-067: il resto in <see cref="CameraCheck"/>), e il dispositivo attivo cambia con l'uso e col collegamento del controller.
 /// </summary>
 public static class MovementCheck
 {
@@ -32,10 +32,10 @@ public static class MovementCheck
         await host.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
 
         var player = main.GetNodeOrNull<PlayerController>("Player");
-        var camera = main.GetNodeOrNull<IsoCamera>("IsoCamera");
+        var camera = main.GetNodeOrNull<ThirdPersonCamera>("ThirdPersonCamera");
         if (player?.Parameters is null || camera is null)
         {
-            failures.Add("la scena di prova non ha Player con i parametri e IsoCamera");
+            failures.Add("la scena di prova non ha Player con i parametri e ThirdPersonCamera");
         }
         else
         {
@@ -87,27 +87,30 @@ public static class MovementCheck
         return false;
     }
 
-    private static async Task<List<string>> MovesAtTheParameterSpeedAndTheCameraFollows(Node host, PlayerController player, IsoCamera camera)
+    private static async Task<List<string>> MovesAtTheParameterSpeedAndTheCameraFollows(Node host, PlayerController player, ThirdPersonCamera camera)
     {
         var failures = new List<string>();
         player.GlobalPosition = new Vector3(100f, 0f, 100f);
+        camera.SetLook(0.7f, 0f);
         await PhysicsFrames(host, 1);
         var start = player.GlobalPosition;
 
         Input.ActionPress("move_right");
         await PhysicsFrames(host, PhysicsFramesPerSecond / 2);
         Input.ActionRelease("move_right");
+        await PhysicsFrames(host, 3);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
 
         var travelled = Flat(player.GlobalPosition - start);
-        var expected = Movement.ScreenToWorld(new CoreVector2(1f, 0f), camera.GlobalRotation.Y) * player.Parameters!.MoveSpeed * 0.5f;
+        var expected = Movement.ScreenToWorld(new CoreVector2(1f, 0f), camera.LookYaw) * player.Parameters!.MoveSpeed * 0.5f;
         if ((travelled - new Vector2(expected.X, expected.Y)).Length() > 0.2f)
         {
             failures.Add($"con «destra» per mezzo secondo il personaggio si e' spostato di {travelled}, atteso circa {expected}");
         }
 
         var cameraOffset = camera.GlobalPosition - player.GlobalPosition;
-        var expectedOffset = camera.GlobalBasis.Z * camera.Distance;
+        var expectedOffset = (Vector3.Up * camera.Height) + (camera.GlobalBasis.X * camera.ShoulderOffset) + (camera.GlobalBasis.Z * camera.Distance);
         if ((cameraOffset - expectedOffset).Length() > 0.01f)
         {
             failures.Add($"la camera non segue il personaggio: scarto {cameraOffset}, atteso {expectedOffset}");

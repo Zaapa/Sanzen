@@ -8,6 +8,8 @@ Set-StrictMode -Version Latest
 
 $script:Radice = Split-Path -Parent $PSScriptRoot
 $script:Gioco = Join-Path $script:Radice 'gioco'
+# I modelli del gioco e i campioni delle prove di livello 2.
+$script:CartelleModelli = @('asset/modelli', 'test/modelli' | ForEach-Object { Join-Path $script:Gioco $_ })
 $script:Build = Join-Path $script:Radice 'build'
 $script:Log = Join-Path $script:Build 'log'
 $script:Soluzione = Join-Path $script:Radice 'Sanzen.sln'
@@ -101,12 +103,20 @@ function Show-Righe([string]$NomeLog, [string]$Modello) {
 # il file non cambia: una seconda importazione riuscirebbe in silenzio, e un modello rifiutato perche'
 # mancava il PNG non tornerebbe da solo. Senza quella riga il motore lo riprova (T-060).
 function Reset-ImportazioniFallite {
-    $modelli = Join-Path $script:Gioco 'asset/modelli'
-    if (-not (Test-Path -LiteralPath $modelli)) { return }
-    foreach ($file in Get-ChildItem -LiteralPath $modelli -Filter '*.import' -File) {
+    foreach ($file in Get-ChildItem -LiteralPath $script:CartelleModelli -Filter '*.import' -File) {
         $testo = [System.IO.File]::ReadAllText($file.FullName)
         $nuovo = $testo -replace '(?m)^valid=false\r?\n', ''
         if ($nuovo -ne $testo) { [System.IO.File]::WriteAllText($file.FullName, $nuovo) }
+    }
+}
+
+# Godot si fida di .godot/editor/filesystem_cache: se le date di un modello e del suo .import sono quelle
+# dell'ultima scansione non controlla altro, nemmeno la versione dell'importatore, e tiene in silenzio la
+# scena vecchia. Con la data nuova rifa' il controllo, e reimporta solo se serve (T-062): il numero della
+# versione resta solo in BbmodelImporter._GetFormatVersion.
+function Reset-DateModelli {
+    foreach ($file in Get-ChildItem -LiteralPath $script:CartelleModelli -Filter '*.bbmodel.import' -File) {
+        $file.LastWriteTimeUtc = [DateTime]::UtcNow
     }
 }
 
@@ -120,6 +130,7 @@ function Invoke-Importazione {
         return $codice
     }
     Reset-ImportazioniFallite
+    Reset-DateModelli
     $codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, '--import', '--log-file', (Join-Path $script:Log 'import-godot.log')) 600 'import.log'
     $errori = @(Get-ErroriGodot 'import.log')
     if ($codice -ne 0 -or $errori.Count -gt 0) {

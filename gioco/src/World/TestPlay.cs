@@ -29,7 +29,8 @@ namespace Sanzen.World;
 /// (<see cref="TestDummy"/>) entra in partita con lui. Ogni passo di fisica la scena fa avanzare la
 /// simulazione (ricariche ed effetti a tempo): con la rete lo farà solo l'ospite. Il tasto
 /// <see cref="DummyHitsKey"/>, coi comandi di prova accesi, fa colpire il personaggio dal nemico di prova, per
-/// vedere il segnale del colpo subito.
+/// vedere il segnale del colpo subito. <see cref="PerformanceKey"/>, anche lui fra i comandi di prova, mostra la
+/// riga di misura (<see cref="PerformanceLine"/>, T-067).
 /// </para>
 /// </summary>
 public partial class TestPlay : Node3D
@@ -42,6 +43,9 @@ public partial class TestPlay : Node3D
 
     /// <summary>Il tasto del comando di prova «il nemico di prova colpisce il personaggio» (T-018).</summary>
     public const Key DummyHitsKey = Key.F10;
+
+    /// <summary>Il tasto del comando di prova «riga di misura» (T-067).</summary>
+    public const Key PerformanceKey = Key.F11;
 
     private ItemRules? _itemRules;
     private Result<Campaign>? _lastKillSave;
@@ -72,16 +76,22 @@ public partial class TestPlay : Node3D
     /// <summary>Il nemico di prova, finché non sparisce.</summary>
     public TestDummy? Dummy => GetNodeOrNull<TestDummy>("TestDummy");
 
+    /// <summary>La riga di misura; coi comandi di prova spenti non c'è.</summary>
+    public PerformanceLine? Performance => GetNodeOrNull<PerformanceLine>("PerformanceLine");
+
     public override void _Ready()
     {
         DebugCommandsEnabled = DebugCommandsOverride ?? (OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument));
 
         // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
         // esperienza senza limite che finisce nel salvataggio vero.
-        if (!DebugCommandsEnabled && Dummy is { } dummy)
+        if (!DebugCommandsEnabled)
         {
-            RemoveChild(dummy);
-            dummy.QueueFree();
+            foreach (var testOnly in new Node?[] { Dummy, Performance }.OfType<Node>())
+            {
+                RemoveChild(testOnly);
+                testOnly.QueueFree();
+            }
         }
     }
 
@@ -98,7 +108,7 @@ public partial class TestPlay : Node3D
         play.Events.EnemyKilled += OnEnemyKilled;
         ReportPlace();
         LevelNotice.Bind(play.Events, play.CharacterId);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {PerformanceKey}: riga di misura" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -129,6 +139,11 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false } hit && hit.PhysicalKeycode == DummyHitsKey)
         {
             DummyHitsPlayer();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PerformanceKey } && Performance is { } line)
+        {
+            line.Visible = !line.Visible;
             GetViewport().SetInputAsHandled();
         }
     }

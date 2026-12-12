@@ -1,6 +1,6 @@
 # Sanzen
 
-Gioco cooperativo online da 1 a 4 giocatori, 3D isometrico in stile voxel, per PC Windows.
+Gioco cooperativo online da 1 a 4 giocatori, 3D in terza persona in stile voxel, per PC Windows.
 Motore **Godot 4.8 .NET** con **C#**; le regole del gioco stanno nella libreria pura
 `core/Sanzen.Core`, senza Godot. I documenti di progetto sono in `docs/` (requisiti, backlog,
 architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
@@ -9,13 +9,13 @@ architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
 
 | Cartella | Contenuto |
 |---|---|
-| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco e il relay |
+| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay e `verifica_modelli` |
 | `core/Sanzen.Core/` | regole di gioco pure, senza riferimenti a Godot |
 | `core/Sanzen.Core.Tests/` | test di livello 1 (xUnit, senza motore) |
 | `gioco/` | progetto Godot: `project.godot`, `Sanzen.csproj`, `export_presets.cfg`, `scenes/`, `src/` |
 | `gioco/test/` | test di livello 2, eseguiti dal motore headless (non entrano nella build esportata) |
 | `relay/` | il servizio `sanzen-relay` (A-27), i suoi test, il Dockerfile e il runbook (`relay/README.md`) |
-| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash) |
+| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` il programma C# dello script omonimo |
 | `build/` | uscita delle build e log (`build/log/`), non versionata |
 
 ## Ambiente
@@ -76,6 +76,22 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
   diverso da 0 e scrive una riga per problema, `[modelli] file: elemento: motivo` (nell'editor, nel pannello
   *Output*). L'elemento è il nome del cubo, del gruppo, del locator o della texture da correggere. Se
   mancava solo il PNG, nell'editor serve *Reimporta* sul modello; `strumenti/import` lo riprova da solo.
+- **Dopo un cambio dell'importatore** (`_GetFormatVersion` più alto) si lancia `strumenti/import`, che rifà i
+  modelli, e si consegnano i `.bbmodel.import` cambiati; l'editor aperto a mano non si accorge del solo numero
+  nuovo, e lì serve *Reimporta*. Chi riceve i `.import` aggiornati non deve fare altro.
+- **Un pezzo d'ambiente** (`amb_*`): dopo la prima importazione, nel `.png.import` si scrive `mipmaps/generate=true` (o
+  nell'editor, scheda *Importazione*: *Mipmaps → Generate*, poi *Reimporta*). `strumenti/test-game` nomina chi non le ha.
+- **Moduli e tinta**: la scena `visual` ha per radice `ModularRig` e il corpo nel figlio `Model`. Nell'ispettore *Modules*
+  è l'elenco socket → modulo e *Tint* la mappa dei colori; mentre si gioca `Mount("socket_cappello", modulo)` cambia un
+  modulo. Nell'editor si vedono lanciando la scena, non mentre la si modifica. Un esempio è `gioco/test/rig_campione.tscn`.
+- **Emissivo**: le facce con una texture `…_emissivo.png` fanno luce da sé.
+- **Prima di ogni commit** che tocca quella cartella, e dopo ogni salvataggio in Blockbench (col file chiuso, se no
+  Blockbench lo riscrive): `strumenti/verifica_modelli --correggi`. Riporta i `.bbmodel` alla forma del repository
+  (toglie la texture incorporata, i percorsi e lo stato dell'editor; non tocca geometria, nomi né PNG) e poi controlla
+  tutta la cartella: una riga per problema, `file: elemento: motivo`, e codice diverso da 0 se ce n'è uno. Senza
+  `--correggi` controlla soltanto; coi percorsi di uno o più file guarda solo quelli. Non usa Godot. Le stesse regole
+  girano in `strumenti/test-core`.
+- **Un colore nuovo** in una texture si aggiunge prima a `gioco/asset/modelli/tavolozza.json`, con un nome.
 
 ## Avviare il gioco dall'editor
 
@@ -86,10 +102,18 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
    job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
-   vista dalla camera isometrica, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
+   vista in terza persona da sopra la spalla, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
+   **I comandi della vista** (T-067): il **mouse** (o la **levetta destra**) gira la camera, e il corpo guarda
+   sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; **Tab** (o il
+   **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
+   gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto non si colpisce. In partita il puntatore è
+   del gioco: **Esc** lo libera e un clic nella finestra lo riprende; con l'inventario aperto è libero. Nelle
+   **Opzioni** del menu: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
+   Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto
+   (`gioco/scenes/world/test_interior.tscn`), per provare la camera contro i muri.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
    controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
    gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
@@ -98,12 +122,13 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
-   è l'attacco base, verso dove guarda il personaggio; **Q** (o **croce in su**) beve una pozione di cura,
+   è l'attacco base, verso ciò che sta sotto il **mirino**; **Q** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
-   colpisce il personaggio, per vedere il segnale del colpo subito). Nel gioco esportato non ci sono.
+   colpisce il personaggio, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
+   secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono.
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le
@@ -154,6 +179,7 @@ da Git Bash).
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
+| `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |

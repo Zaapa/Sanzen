@@ -144,22 +144,12 @@ public sealed class ModelMeshBuilderTests
     }
 
     [Fact]
-    public void Build_BaseModel_IsRigidAndHasTheExpectedBounds()
+    public void Build_BaseModel_HasTheExpectedBounds()
     {
-        var model = BlockModelReaderTests.ReadBase();
+        var surface = Assert.Single(ModelMeshBuilder.Build(BlockModelReaderTests.ReadBase()));
 
-        var surface = Assert.Single(ModelMeshBuilder.Build(model));
-
-        Assert.Equal(25 * 24, surface.Positions.Count);
         Assert.Equal(surface.Positions.Count * ModelSurface.BonesPerVertex, surface.Bones.Count);
         Assert.Equal(surface.Bones.Count, surface.Weights.Count);
-        for (var vertex = 0; vertex < surface.Positions.Count; vertex++)
-        {
-            var first = vertex * ModelSurface.BonesPerVertex;
-            Assert.Equal(model.Cubes[vertex / 24].Bone, surface.Bones[first]);
-            Assert.Equal([1f, 0f, 0f, 0f], surface.Weights.Skip(first).Take(ModelSurface.BonesPerVertex));
-        }
-
         var (min, max) = Bounds([surface]);
         Near(new Vector3(-0.5f, 0, -0.3125f), min);
         Near(new Vector3(0.5f, 2.25f, 0.25f), max);

@@ -13,10 +13,11 @@ namespace Sanzen.Gameplay;
 /// Il combattimento del personaggio di questo PC (T-018). Nodo sottile, figlio del corpo: legge le azioni
 /// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e <c>use_potion</c> (il
 /// tasto rapido), e chiede a Sanzen.Core l'attacco base della classe (con <see cref="AbilityCaster"/>, verso
-/// dove guarda il corpo) e la pozione (<see cref="Potions"/>). Bevuta una pozione la partita si salva, perché
+/// il mirino) e la pozione (<see cref="Potions"/>). Bevuta una pozione la partita si salva, perché
 /// l'inventario è cambiato. Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
-/// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo.
+/// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Senza mirino
+/// (il puntatore lasciato, la vista frontale) non si colpisce (T-067).
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -101,9 +102,9 @@ public partial class PlayerCombat : Node
         }
     }
 
-    /// <summary>L'attacco base della classe verso dove guarda il corpo; <c>null</c> se la classe non ne ha.</summary>
+    /// <summary>L'attacco base della classe verso il mirino; <c>null</c> se la classe non ne ha o se adesso il mirino non c'è.</summary>
     public Result<AbilityUse>? Attack() =>
-        _class?.BasicAttack is { } basicAttack ? Caster.Cast(basicAttack) : null;
+        _class?.BasicAttack is { } basicAttack && GetParent<PlayerController>().FaceAim() is { } aim ? Caster.Cast(basicAttack, aim) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion()

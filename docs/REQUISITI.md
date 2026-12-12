@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.8** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.10** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -13,12 +13,16 @@
 > relay (`docs/proposte/RELAY.md` §10) aggiorna D-44 e RF-02.
 > Dalla 0.8 (12/12/2026, card SNZ-11): la persona, dopo il collaudo, cambia D-42 e RF-03: chi rientra
 > ricomincia dall'ultimo punto in cui era.
+> Dalla 0.9 (12/12/2026): la persona, giocata la prova della camera, decide «approvo la terza persona»:
+> D-53 supera la vista isometrica di D-01. Nuovi §5.11 (RF-100 … RF-104), RNF-09 e i punti aperti
+> PA-13 … PA-15; ritocchi in §1, §7 e RF-01. Il come è in `docs/ARCHITETTURA.md` 1.5 (§7.3, §7.5, §7.6).
+> Dalla 0.10 (12/12/2026, card T-067): la persona chiude PA-15 e chiede la vista frontale (D-54, RF-106).
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
 
-**Sanzen** è un roguelite d'azione cooperativo in **3D voxel a vista isometrica**, per **1-4
-giocatori** che condividono sempre la stessa partita privata. L'ispirazione è **"Stardew Valley con il
+**Sanzen** è un roguelite d'azione cooperativo in **3D voxel in terza persona**, con la camera sopra la
+spalla del personaggio (D-53), per **1-4 giocatori** che condividono sempre la stessa partita privata. L'ispirazione è **"Stardew Valley con il
 focus sui dungeon"**: i giocatori vivono tra una **città** gestita dal gioco e un **campo base** che
 costruiscono insieme, e attraverso un **portale** invadono regioni fantasy; in ogni regione c'è un
 **dungeon** da scovare e affrontare. Nel dungeon la morte costa tutto ciò che si ha addosso, e i
@@ -48,7 +52,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 | # | Tema | Decisione | Fonte |
 |---|------|-----------|-------|
-| D-01 | Genere e vista | Roguelite / dungeon crawler d'azione, 3D voxel, isometrico | [chat §2] |
+| D-01 | Genere e vista (vista cambiata il 12/12/2026) | Roguelite / dungeon crawler d'azione, 3D voxel. La vista **isometrica** è superata: vale la terza persona di D-53 | [chat §2]; la vista, D-53 |
 | D-02 | Giocatori | Da 1 a 4, cooperativi | [chat §2], [Q4] |
 | D-03 | Cooperativa | Una partita privata, sempre condivisa fra i membri del gruppo | [chat §6] |
 | D-04 | Combattimento | Azione in tempo reale con abilità e tempi di ricarica (cooldown) | [chat §6] |
@@ -100,6 +104,8 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-50 | Versioni dei salvataggi (A-23) | Ogni cambio del salvataggio alza la sua versione e porta la conversione dalla versione prima, provata su un file campione; un salvataggio fatto da una versione **più recente** del gioco si rifiuta con un messaggio | approvazione dell'utente del 09/12/2026 |
 | D-51 | Stessa versione, stessi dati (A-24) | All'ingresso in una partita online il gioco confronta versione del protocollo e impronta dei dati di gioco (`protocolVersion`, `contentHash`); nessuna compatibilità fra versioni diverse. Un giocatore con **dati di gioco diversi** da quelli dell'ospite **viene rifiutato** con «Dati di gioco diversi» | decisione dell'utente del 09/12/2026 |
 | D-52 | Niente mod | Per ora niente mod né contenuti caricati da cartelle esterne: i dati stanno nel gioco e viaggiano con lui | decisione dell'utente del 09/12/2026 |
+| D-53 | Vista in terza persona | La camera sta **dietro e sopra la spalla** del personaggio, con un tasto che **cambia spalla**; la gira il giocatore, col mouse o con la levetta destra, e al centro dello schermo c'è un mirino. Sostituisce la vista isometrica di D-01, che si toglie del tutto | decisione della persona del 12/12/2026, dopo aver giocato la prova (ramo `prova-camera`): «approvo la terza persona» |
+| D-54 | Dove guarda il corpo, e vista frontale | Il corpo guarda **sempre verso il mirino**, cioè dove guarda la camera (già PA-15). Un tasto **tenuto premuto** porta la camera davanti al personaggio, per vederlo in viso, girando senza avvicinarsi né cambiare altezza (SNZ-91); al rilascio torna dietro la spalla | decisione della persona del 12/12/2026: «Per quanto riguarda la telecamera prevediamo semplicemente un tasto che ci gira la telecamera verso il fronte del player, per il resto l'omino guarda e si muove verso puntatore»; dopo averla provata: «Il movimento che fa la telecamera quando teniamo premuto V non mi piace molto, inoltre zoomma sul character chiudendo appunto la visione. consiglio di tenere la telecamente alla stessa alezza di sempre semplicemente è rivolta verso dietro»; dopo il cambio immediato: «mi andava bene l'animazione che ruotava, semplicemente non andava bene l'altezza e lo zoom. ora come ora il cambio camera è troppo istantaneo» |
 
 ## 4. Glossario
 
@@ -116,7 +122,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 ### 5.1 Partita, sessione e cooperativa
 
-- RF-01 Il menu principale permette: nuova partita, continua una partita, ospita, unisciti, opzioni (lingua, controlli), esci.
+- RF-01 Il menu principale permette: nuova partita, continua una partita, ospita, unisciti, opzioni (lingua, controlli, camera), esci.
 - RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, anche da case diverse e senza configurare nulla (il collegamento passa per il relay del gruppo, D-44); in rete locale si collegano diretti. Per ospitare via relay serve la chiave del gruppo nelle opzioni; se il relay non risponde, l'ospite vede un messaggio e un codice che funziona solo in rete locale o con la porta aperta. Resta accettato l'indirizzo dell'ospite scritto a mano.
 - RF-03 Si gioca con chi c'è: da 1 a 4. Un giocatore può unirsi o uscire durante la sessione; uscendo, il suo personaggio è salvato com'è e dov'è, e rientrando ricomincia **dall'ultimo punto in cui era** (D-42); se è in un dungeon, per qualche secondo non subisce danni. Il personaggio nuovo comincia al campo base.
 - RF-04 Ogni membro ritrova sempre **il proprio** personaggio; non può usare quello di un altro.
@@ -190,6 +196,16 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RF-92 Il dungeon conserva una **memoria della specie**: dopo il reset, il numero di Veterani generati cresce con i Veterani della spedizione precedente **(regola da bilanciare)**, entro un tetto.
 - RF-93 Dopo la MVP: mutazioni scelte dalla storia del dungeon (visibili o nascoste), terzo stadio (Capo), evoluzione per vittorie e per tempo trascorso, evoluzione del boss.
 
+### 5.11 Vista, mira e menu in partita (D-53)
+
+- RF-100 La camera è in terza persona, sopra la spalla. Si gira col mouse o con la levetta destra e un tasto la porta sull'altra spalla. Non entra nei muri né nei soffitti: si avvicina, e quando è a ridosso del personaggio questo sfuma, così non copre la vista.
+- RF-101 Al centro dello schermo c'è un mirino: attacchi e abilità vanno verso ciò che sta sotto il mirino. In mischia conta solo la direzione in orizzontale; a distanza anche l'altezza. Da soli e in cooperativa il colpo si comporta allo stesso modo, e ciò che ha colpito lo decide l'ospite.
+- RF-102 Nelle opzioni si regolano la sensibilità del mouse e quella della levetta, l'asse verticale invertito e la spalla di partenza; le scelte restano alla riapertura.
+- RF-103 Un menu in partita, da un tasto e da un pulsante del controller, restituisce il puntatore e permette di riprendere, aprire le opzioni, rivedere il codice d'invito (chi ospita) e uscire salvando. Da soli il gioco si ferma; con una partita aperta agli altri continua.
+- RF-104 Ciò che la camera non inquadra si segnala a schermo: i compagni dello stesso luogo fuori dalla vista (direzione e distanza), la direzione da cui arriva un colpo subito, e un nemico che sta per colpire da fuori schermo.
+- RF-105 Nelle opzioni si regola la grafica: tre livelli pronti (Bassa, Media, Alta) e le singole voci. Al primo avvio il gioco sceglie da sé il livello di partenza; le scelte valgono subito, restano alla riapertura e sono di ciascun PC, anche in cooperativa (persona, 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire»).
+- RF-106 Tenendo premuto un tasto, o un comando del controller, la camera di sempre guarda all'indietro: fa con dolcezza mezzo giro attorno al personaggio, sempre alla stessa distanza, altezza e inclinazione, e lo mostra in viso con ciò che ha alle spalle (D-54); al rilascio torna allo stesso modo com'era. Intanto il personaggio non si gira, cammina come prima e non colpisce, e gli altri giocatori non vedono cambiamenti.
+
 ## 6. Requisiti trasversali
 
 - RNF-01 Tutti i testi a schermo esistono in italiano e in inglese; la lingua si cambia dalle opzioni.
@@ -200,6 +216,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RNF-06 Estendibilità (D-47, D-48): una razza, una classe, un job, un'abilità con effetti già esistenti, una specie, uno stadio o un bioma in più si aggiungono con dati, modelli e testi, **senza modificare il codice esistente** (le liste di controllo sono in `docs/ARCHITETTURA.md` §11.6). Le liste a schermo (razze, classi, job, strutture, ricette, merce) si costruiscono dai dati. Un errore nei dati si vede all'avvio, con file, contenuto, campo e motivo, non in partita.
 - RNF-07 Salvataggi e aggiornamenti (D-50): una partita salvata con una versione precedente del gioco si apre dopo l'aggiornamento; una salvata con una versione più recente si rifiuta con «Salvataggio di una versione più recente del gioco». Lo stesso vale per le impostazioni locali.
 - RNF-08 In una sessione online tutti giocano con la stessa versione e gli stessi dati di gioco (D-51, RF-08). Niente mod né contenuti da cartelle esterne (D-52).
+- RNF-09 Prestazioni (D-53): con 4 giocatori e 20 nemici nello stesso luogo il gioco tiene **60 fotogrammi al secondo a 1920 × 1080** sul PC di riferimento (PA-13) col livello di grafica **Alta**, all'aperto e al chiuso; su PC più deboli ci si arriva abbassando la grafica (RF-105). I limiti di geometria e di luci con cui ci si arriva sono in `docs/ARCHITETTURA.md` §7.6.
 
 ## 7. MVP — "un giro completo"
 
@@ -214,7 +231,8 @@ Dentro la MVP: partita condivisa e cooperativa online 1-4; creazione del persona
 monete e reputazione; campo base con fucina, laboratorio, baule e letto; 1 regione con portale,
 risorse e scoperta del dungeon; 1 dungeon a stanze ricomposte con boss; timer di reset; morte,
 corpo, recupero, blocco del morto, oggetti al nemico; goblin a 2 stadi con memoria della specie;
-italiano e inglese; tastiera e controller; grafica segnaposto; contenuti nei dati, salvataggi con
+italiano e inglese; tastiera e controller; camera in terza persona con mirino, menu in partita e
+indicatori di ciò che è fuori schermo (§5.11); grafica segnaposto; contenuti nei dati, salvataggi con
 versione e controllo di versione e dati all'ingresso (RNF-06 … RNF-08).
 
 ## 8. Dopo la MVP
@@ -230,8 +248,11 @@ finché l'utente non decide altrimenti (D-52).
 
 PA-01 … PA-06 e PA-10 … PA-12 sono state confermate dall'utente il 09/12/2026: ora sono le decisioni D-34 … D-42 (§3).
 PA-07 (motore di gioco e architettura di rete) è chiuso dalla scelta dell'utente del 09/12/2026: decisioni D-43 … D-45 (§3); motore, modello di rete e prova tecnica sono descritti in `docs/ARCHITETTURA.md` (§3, §6, §6.7).
+PA-15 (dove guarda il corpo mentre si cammina) è chiuso dalla decisione della persona del 12/12/2026: D-54 (§3).
 PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 09/12/2026: decisione D-46 (§3); la corrispondenza fra aree del backlog e ruoli è in testa a `docs/BACKLOG.md`.
 
 | # | Punto | Proposta dell'analista |
 |---|-------|------------------------|
 | PA-09 | Valori di bilanciamento | Durata del giorno, timer di reset (proposta ChatGPT: 15/30/60/120 minuti per tipo di dungeon), soglie di reputazione e di evoluzione: li fissa il **Game designer** (D-46) |
+| PA-13 | PC di riferimento per le prestazioni (RNF-09) | **Deciso** il 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire». Riferimento: il PC della persona (Ryzen 7 5800X, Radeon RX 6600), col livello Alta. Il PC meno potente non si conosce: lo coprono le impostazioni di grafica (RF-105, T-072) |
+| PA-14 | Salto e dislivelli | **Niente** nella MVP: il personaggio cammina su un solo piano, come oggi, e rilievi e gradini sono solo scenario. Salto, scale e pendenze sarebbero una card a parte dopo la MVP |

@@ -100,15 +100,32 @@ public static class ModelSceneBuilder
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
             var index = mesh.GetSurfaceCount() - 1;
             mesh.SurfaceSetName(index, model.Textures[surface.Texture].FileName.GetBaseName());
-            mesh.SurfaceSetMaterial(index, new StandardMaterial3D
-            {
-                AlbedoTexture = textures[surface.Texture],
-                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-                Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
-            });
+            mesh.SurfaceSetMaterial(index, BuildMaterial(model, model.Textures[surface.Texture], textures[surface.Texture]));
         }
 
         return mesh;
+    }
+
+    private static StandardMaterial3D BuildMaterial(BlockModel model, ModelTexture texture, Texture2D image)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoTexture = image,
+            TextureFilter = model.IsEnvironment
+                ? BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps
+                : BaseMaterial3D.TextureFilterEnum.Nearest,
+            Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
+        };
+        if (texture.IsEmissive)
+        {
+            // Nero sotto la luce del luogo: si vedono i colori della texture, né più chiari al sole né più scuri al buio.
+            material.AlbedoColor = Colors.Black;
+            material.MetallicSpecular = 0f;
+            material.EmissionEnabled = true;
+            material.EmissionTexture = image;
+        }
+
+        return material;
     }
 
     private static void AddOwned(Node3D root, Node parent, Node child)
