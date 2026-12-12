@@ -110,6 +110,8 @@ public sealed class ProbeTransport : ITransportFactory
 
     public string? JoinFailureCode() => _inner.JoinFailureCode();
 
+    public void Close() => _inner.Close();
+
     /// <summary>A ogni fotogramma (lo chiama la sessione): il trasporto del gioco, il controllo del relay di prova (ospite) e la misura.</summary>
     public void Poll()
     {

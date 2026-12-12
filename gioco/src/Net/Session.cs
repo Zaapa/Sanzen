@@ -601,6 +601,7 @@ public partial class Session : Node
         api.AuthCallback = default;
         _relayHost?.Close();
         _relayHost = null;
+        _transport?.Close();
         ClosePeer();
         State = SessionState.Idle;
         if (wasHosting)

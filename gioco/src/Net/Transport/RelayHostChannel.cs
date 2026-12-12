@@ -14,7 +14,11 @@ namespace Sanzen.Net.Transport;
 /// gruppo (la chiave non viaggia e non si scrive), poi <c>POLL</c> col gettone dell'ospite ogni
 /// <c>relay.pollSeconds</c> e, per ogni porta in attesa, <c>BIND</c> mandato dal socket ENet dell'ospite
 /// (<see cref="ENetConnection.SocketSend"/>), così il relay inoltra verso lo stesso peer ENet dei client
-/// diretti; <c>CLOSE</c> alla chiusura. Gettone e segreto non vanno nei log.
+/// diretti; <c>CLOSE</c> alla chiusura. Gettone e segreto non vanno nei log. Si crede solo al relay: una
+/// risposta che non arriva dal suo indirizzo e dalla sua porta di controllo si scarta, e a partita aperta un
+/// <c>OPENED</c> di un'altra partita si ignora (un datagramma falso non fa fallire né cambia la partita, e
+/// non fa mandare <c>POLL</c> con un gettone sbagliato, che il relay conterebbe come credenziale sbagliata).
+/// Un <c>OPENED</c> arrivato dopo il tempo d'attesa riceve subito un <c>CLOSE</c>.
 /// </summary>
 internal sealed class RelayHostChannel : IRelayHost
 {
@@ -71,15 +75,19 @@ internal sealed class RelayHostChannel : IRelayHost
 
     public void Poll()
     {
-        if (_closed || Status == RelayHostStatus.Failed)
+        if (_closed)
         {
             return;
         }
 
         var now = Now();
-        while (!_closed && Status != RelayHostStatus.Failed && _control.GetAvailablePacketCount() > 0)
+        while (_control.GetAvailablePacketCount() > 0)
         {
-            OnReply(_control.GetPacket(), now);
+            var data = _control.GetPacket();
+            if (_control.GetPacketIP() == _relay.Address && _control.GetPacketPort() == _relay.ControlPort)
+            {
+                OnReply(data, now);
+            }
         }
 
         if (_closed || Status == RelayHostStatus.Failed)
@@ -140,10 +148,18 @@ internal sealed class RelayHostChannel : IRelayHost
     {
         if (RelayOpened.TryDecode(data, out var opened))
         {
-            _lastReply = now;
-            if (Status == RelayHostStatus.Opening || Ticket?.MatchId != opened!.MatchId)
+            if (Status == RelayHostStatus.Failed)
             {
-                // Se più OPEN sono passati (risposta lenta), vale l'ultima partita: il relay ha chiuso le altre.
+                // Arriva dopo l'attesa (o dopo un rifiuto): la partita non serve più, si chiude subito.
+                _control.PutPacket(new RelayClose(opened!.MatchId, opened.HostToken).Encode());
+                GD.Print($"{Tag} partita {opened.MatchId} aperta dal relay in ritardo: chiusa subito");
+                return;
+            }
+
+            _lastReply = now;
+            if (Status == RelayHostStatus.Opening)
+            {
+                // Vale la prima risposta; un OPENED di un'altra partita a partita aperta si ignora.
                 Ticket = new RelayTicket(opened!.MatchId, opened.MatchSecret);
                 _hostToken = opened.HostToken;
                 _bindsSent.Clear();
@@ -167,7 +183,7 @@ internal sealed class RelayHostChannel : IRelayHost
             return;
         }
 
-        if (RelayRefusal.TryDecode(data, out var refusal))
+        if (Status != RelayHostStatus.Failed && RelayRefusal.TryDecode(data, out var refusal))
         {
             _lastReply = now;
             var code = refusal!.Code switch

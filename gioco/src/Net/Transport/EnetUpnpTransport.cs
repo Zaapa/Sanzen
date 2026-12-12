@@ -48,4 +48,8 @@ public sealed class EnetUpnpTransport(System.Func<IPortOpener> createPortOpener)
     }
 
     public string? JoinFailureCode() => null;
+
+    public void Close()
+    {
+    }
 }

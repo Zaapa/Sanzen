@@ -17,9 +17,11 @@ namespace Sanzen.Net.Transport;
 /// socket, parte subito <c>JOIN</c> (numero e segreto di partita), ripetuto una volta dopo un secondo se ENet
 /// non si è ancora collegato (un <c>JOIN</c> perso; uno ripetuto il relay non lo inoltra). Non di più: per il
 /// relay un <c>JOIN</c> di una partita che non c'è è una credenziale sbagliata, e cinque in un minuto
-/// bloccano l'indirizzo per dieci minuti (RELAY.md §5.1). Intanto chiede la versione al relay
-/// (<c>PROBE</c>) dal canale di controllo, per dire se l'ingresso non riesce perché il relay non risponde,
-/// è da aggiornare o la partita non c'è più.</item>
+/// bloccano l'indirizzo per dieci minuti (RELAY.md §5.1). Insieme al primo <c>JOIN</c> parte anche la
+/// domanda della versione (<c>PROBE</c>) al canale di controllo: la risposta, o il suo silenzio, serve solo a
+/// dire perché un ingresso già fallito non è riuscito (relay muto, da aggiornare, partita chiusa) e non
+/// ferma mai il <c>JOIN</c>: sotto un'ondata il relay può non rispondere al <c>PROBE</c> e lasciar passare il
+/// <c>JOIN</c> (SNZ-72). Si crede solo alla risposta dal relay; <see cref="Close"/> chiude il socket.</item>
 /// </list>
 /// </summary>
 public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
@@ -35,6 +37,7 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
     private double _lastJoinSent;
     private int _joinsSent;
     private PacketPeerUdp? _probe;
+    private int _probePort;
     private double _lastProbeSent;
     private byte? _relayVersion;
     private bool _relayAttempted;
@@ -73,6 +76,7 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
             if (_probe.Bind(0, bindAddress ?? "*") == Error.Ok)
             {
                 _probe.SetDestAddress(destination.Endpoint.Address.ToString(), relayControlPort);
+                _probePort = relayControlPort;
                 SendProbe(now);
             }
             else
@@ -95,6 +99,16 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
         _host?.Close();
         _host = new RelayHostChannel(enet, relay, groupKey, bindAddress);
         return _host;
+    }
+
+    /// <summary>Se il trasporto tiene aperto un socket per l'ingresso via relay (per le prove).</summary>
+    public bool HasClientSockets => _probe is not null;
+
+    public void Close()
+    {
+        StopClient();
+        _host?.Close();
+        _host = null;
     }
 
     public void Poll()
@@ -166,7 +180,10 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
     {
         while (_probe is not null && _probe.GetAvailablePacketCount() > 0)
         {
-            if (RelayProbeReply.TryDecode(_probe.GetPacket(), out var reply))
+            // Solo la risposta del relay (il suo indirizzo e la porta di controllo) dice la sua versione.
+            var data = _probe.GetPacket();
+            if (_probe.GetPacketIP() == _joinTo?.Endpoint.Address.ToString() && _probe.GetPacketPort() == _probePort
+                && RelayProbeReply.TryDecode(data, out var reply))
             {
                 _relayVersion = reply!.RelayVersion;
                 _probe.Close();

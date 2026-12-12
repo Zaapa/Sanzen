@@ -47,4 +47,11 @@ public interface ITransportFactory
     /// (relay irraggiungibile, relay da aggiornare, partita chiusa), o <c>null</c> se non lo sa.
     /// </summary>
     string? JoinFailureCode();
+
+    /// <summary>
+    /// Chiude ciò che il trasporto tiene aperto per la sessione finita: sul client il lavoro dell'ingresso
+    /// via relay (il socket del <c>PROBE</c>), sull'ospite il canale di controllo del relay. Lo chiama
+    /// <see cref="Session.Leave"/> (anche dopo un ingresso non riuscito). <see cref="JoinFailureCode"/> va letto prima.
+    /// </summary>
+    void Close();
 }
