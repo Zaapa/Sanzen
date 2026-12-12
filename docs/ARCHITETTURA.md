@@ -799,6 +799,11 @@ Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test:
 schermo mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
 
+**I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
+(PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
+Un luogo si disegna per i limiti di Alta; non si fanno modelli o livelli diversi per i PC deboli. I livelli stanno
+nei dati, la scelta in `settings.json`; non toccano rete né regole.
+
 ## 8. Modello dei dati
 
 ### 8.1 Dati statici (in `gioco/dati/`, JSON, chiavi camelCase, identificatori snake_case)
