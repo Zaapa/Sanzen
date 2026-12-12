@@ -206,11 +206,12 @@ public static class OptionsCheck
             }
         }
 
-        // T-067: le azioni della camera, coi loro comandi.
+        // T-067 e SNZ-93: le azioni della camera e il menu in partita, coi loro comandi.
         foreach (var (action, key, button) in new[]
                  {
                      ("camera_swap_shoulder", "Tab", language == "it" ? "Dorsale sinistro" : "Left shoulder"),
                      ("camera_front_view", "V", language == "it" ? "Pressione della levetta destra" : "Right stick press"),
+                     ("menu_toggle", "Escape", "Start / Options"),
                  })
         {
             var row = shown.FirstOrDefault(row => row.Action == action);

@@ -203,7 +203,17 @@ public partial class MembersProbe : Node
         Input.ActionRelease(MoveRight);
         await Delay(0.2);
         var hostAt = Play!.Player.GlobalPosition;
-        session.Leave();
+
+        // Dal menu in partita (SNZ-93): con qualcuno collegato chiede conferma, e intanto niente si ferma.
+        main.OpenGameMenu();
+        var gameMenu = main.GameMenu!;
+        gameMenu.ReturnButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Delay(0.3);
+        Check(gameMenu.Confirm.IsVisibleInTree() && gameMenu.ConfirmText.Text.Contains("si chiude per tutti", StringComparison.Ordinal)
+              && session.State == SessionState.Hosting && session.JoinedPlayers.Count == 2 && !GetTree().Paused,
+            $"con due collegati «Torna al menu principale» chiede conferma, e la partita va avanti: «{gameMenu.ConfirmText.Text}»");
+        gameMenu.ConfirmButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(session.State == SessionState.Idle && main.Menu is not null && main.World.GetChildCount() == 0, "confermando la partita è chiusa e si è nel menu principale");
         var closed = Load(main, campaignId);
         var hostSaved = closed is null ? null : MemberCharacters.Of(closed, session.MemberId)?.Location;
         Check(hostSaved is not null && PointOf(hostSaved).DistanceTo(hostAt) < PositionTolerance && hostAt.DistanceTo(PointOf(HostLastPlace)) > 1f,
@@ -366,16 +376,23 @@ public partial class MembersProbe : Node
         var carried = play.Play!.Carried!;
         InventoryTestFill.Fill(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried.Inventory);
         Check(play.Play.Save().IsSuccess, "il salvataggio del client va all'ospite");
-        var mine = main.Campaign!.Characters[0];
+
+        // Il tempo che l'ultima posizione arrivi; poi un cambio non ancora detto all'ospite: lo salva l'uscita (SNZ-93).
+        await Delay(1.0);
+        carried.Inventory.Set(0, null);
+        var mine = carried.WriteTo(main.Campaign!.Characters[0]);
         var position = play.Player.GlobalPosition;
         WriteAtomically(_options.Require("state-file"), JsonSerializer.Serialize(new LeftState(mine.Level, mine.Experience, [.. Stacks(mine)], position.X, position.Y, position.Z)));
         Log($"esce con livello {mine.Level}, esperienza {mine.Experience}, {mine.Inventory.Count(stack => stack is not null)} pile, in ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00})");
 
-        // Il tempo che il rapporto e l'ultima posizione arrivino, poi si esce.
-        await Delay(1.0);
-        main.Session.Leave();
-        Log("uscito dalla partita");
+        // Esce dal menu in partita, che non ha fermato niente.
+        main.OpenGameMenu();
+        var gameMenu = main.GameMenu!;
+        var running = !GetTree().Paused && !gameMenu.InviteButton.Visible;
+        gameMenu.ReturnButton.EmitSignal(BaseButton.SignalName.Pressed);
         await Delay(0.5);
+        Check(running && main.Session.State == SessionState.Idle && main.Menu is { Notice.Visible: false } && main.World.GetChildCount() == 0,
+            $"«Torna al menu principale» esce dalla partita senza chiedere altro (stato {main.Session.State})");
         Finish(_failures == 0 ? 0 : 1);
     }
 

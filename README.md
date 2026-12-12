@@ -110,8 +110,13 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto non si colpisce. In partita il puntatore è
-   del gioco: **Esc** lo libera e un clic nella finestra lo riprende; con l'inventario aperto è libero. Nelle
-   **Opzioni** del menu: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
+   del gioco; col menu in partita o l'inventario aperti, e quando la finestra perde il fuoco, è libero.
+   **Esc** (o **Start**) apre il **menu in partita** (SNZ-93): Riprendi, Opzioni, Codice d'invito (solo chi ospita),
+   Torna al menu principale, Esci dal gioco. Esc, Start, **B** o «Riprendi» lo chiudono; se è aperta un'altra schermata,
+   Esc e Start chiudono quella. In «Nuova partita» e «Continua» il gioco si ferma finché il menu è aperto; in una
+   partita ospitata o unita no. Uscendo, anche con la X della finestra, la partita si salva; a chi ospita con
+   qualcuno collegato il menu chiede conferma, la X no. Nelle **Opzioni**, dal menu principale o da quello in
+   partita: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
    Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto
    (`gioco/scenes/world/test_interior.tscn`), per provare la camera contro i muri.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
@@ -177,7 +182,7 @@ da Git Bash).
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
-| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
+| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, menu in partita, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
@@ -248,7 +253,8 @@ stessa cartella (lo stesso `memberId`) e ritrova il suo personaggio nel punto in
 uscito, dove lo vedono anche l'ospite e l'altro client (anche l'ospite comincia dal suo ultimo punto, e
 chiudendo è salvato dov'è); una copia col suo
 `memberId` è rifiutata con «Questo membro è già in partita»; infine l'ospite chiude, salva coi personaggi
-di chi è dentro, e i due client tornano al menu con «L'ospite ha lasciato la partita». Parametri: `-Porta`
+di chi è dentro, e i due client tornano al menu con «L'ospite ha lasciato la partita». Chi esce e l'ospite che chiude
+passano dal menu in partita, con la sua conferma. Parametri: `-Porta`
 (default 47500, i client dalla seguente), `-Cartella` (default `build/prove-membri`), `-TimeoutSec`,
 `-SenzaImport`. Log in `build/log/test-membri-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
 

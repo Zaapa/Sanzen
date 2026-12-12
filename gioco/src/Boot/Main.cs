@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Common;
@@ -58,8 +59,11 @@ public partial class Main : Node3D
     private const string ContentErrorsScene = "res://scenes/boot/content_errors.tscn";
     private const string MainMenuScene = "res://scenes/ui/main_menu.tscn";
     private const string TestPlayScene = "res://scenes/world/test_play.tscn";
+    private const string GameMenuScene = "res://scenes/ui/game_menu.tscn";
     private const string InventoryScene = "res://scenes/ui/inventory_screen.tscn";
     private const string CharacterCreationScene = "res://scenes/ui/character_creation.tscn";
+    private static readonly StringName MenuAction = "menu_toggle";
+    private const double LastReportSeconds = 0.25;
     private const string HostLeftNotice = "menu.main.host_left";
 
     // Segnaposto: il personaggio nuovo comincia nella scena di prova, finché i luoghi (campo base) non ci sono.
@@ -115,6 +119,12 @@ public partial class Main : Node3D
     /// <summary>L'inventario del personaggio nella scena di prova; <c>null</c> senza personaggio (il client, per ora).</summary>
     public InventoryScreen? Inventory => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<InventoryScreen>("InventoryScreen") : null;
 
+    /// <summary>Il menu in partita (SNZ-93), da quando si è aperto la prima volta; <c>null</c> nel menu principale.</summary>
+    public GameMenu? GameMenu => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<GameMenu>("GameMenu") : null;
+
+    /// <summary>Come si chiude il gioco; se manca, davvero. La sostituiscono le prove di livello 2.</summary>
+    public Action? QuitOverride { get; set; }
+
     /// <summary>Sul client: la creazione del personaggio sopra la scena di prova, finché è aperta (T-011).</summary>
     public CharacterCreationScreen? JoinCreation { get; private set; }
 
@@ -131,6 +141,8 @@ public partial class Main : Node3D
         var coreName = typeof(AssemblyMarker).Assembly.GetName();
         GD.Print($"[Sanzen] scena principale avviata ({coreName.Name} {coreName.Version})");
 
+        // La X della finestra la segue _Notification.
+        GetTree().AutoAcceptQuit = false;
         EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
         var composed = GameComposition.Compose(ContentSource ?? new GodotContentSource(DataDirectory), GameEvents);
         if (!composed.IsSuccess)
@@ -304,6 +316,66 @@ public partial class Main : Node3D
         }
     }
 
+    /// <summary>
+    /// La X della finestra fa la strada di «Esci dal gioco» del menu in partita, ma senza chiedere niente: chiude
+    /// anche se la partita non si salva.
+    /// </summary>
+    public override void _Notification(int what)
+    {
+        if (what != NotificationWMCloseRequest)
+        {
+            return;
+        }
+
+        try
+        {
+            SaveBeforeLeaving();
+        }
+        finally
+        {
+            Quit();
+        }
+    }
+
+    /// <summary>
+    /// Esc o Start mentre si gioca, senza una schermata aperta. Da aperto il menu risponde da sé, anche col gioco fermo.
+    /// </summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (World.GetChildCount() > 0 && @event.IsActionPressed(MenuAction) && GetViewport().GuiGetFocusOwner()?.IsVisibleInTree() != true)
+        {
+            GetViewport().SetInputAsHandled();
+            OpenGameMenu();
+        }
+    }
+
+    /// <summary>
+    /// Apre il menu in partita. Nasce qui la prima volta, e non entrando nella scena: il client che si unisce ha già
+    /// il fotogramma più lungo, e ogni millisecondo in più ritarda i primi stati degli altri (test-sync).
+    /// </summary>
+    public void OpenGameMenu()
+    {
+        if (World.GetChildCount() == 0)
+        {
+            return;
+        }
+
+        if (GameMenu is null)
+        {
+            var menu = GD.Load<PackedScene>(GameMenuScene).Instantiate<GameMenu>();
+            menu.Session = Session;
+            menu.Save = SaveBeforeLeaving;
+            menu.ReturnRequested += LeaveToMenu;
+            menu.QuitRequested += Quit;
+            World.GetChild(0).AddChild(menu);
+        }
+
+        GameMenu!.Open();
+    }
+
+    private string? SaveBeforeLeaving() =>
+        World.GetChildCount() > 0 && Campaign is not null && SaveCampaign() is { IsSuccess: false } failed ? failed.Errors[0].Code : null;
+
     // Dove si trova ora il personaggio di questo PC: lo dice la scena alla simulazione a ogni passo.
     private CharacterLocation PlaceNow(CampaignCharacter mine) =>
         Simulation!.State.Progression.PlaceOf(mine.CharacterId) is { } place
@@ -351,7 +423,7 @@ public partial class Main : Node3D
         menu.Choices = CharacterChoices.From(simulation.Content);
         menu.NewGameRequested += CreateNewGame;
         menu.CampaignChosen += OnCampaignChosen;
-        menu.QuitRequested += () => GetTree().Quit();
+        menu.QuitRequested += Quit;
         menu.Session = Session;
         menu.PlayRequested += EnterHostedGame;
         GetNode("UiRoot").AddChild(menu);
@@ -507,6 +579,7 @@ public partial class Main : Node3D
             return open;
         }
 
+        GameMenu?.Close();
         var layer = new CanvasLayer { Name = "JoinCreation" };
         var center = new CenterContainer();
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -549,6 +622,43 @@ public partial class Main : Node3D
     {
         Session.Leave();
         ReturnToMenu(null);
+    }
+
+    /// <summary>
+    /// «Torna al menu principale» dal menu in partita, già salvata: chi ospita chiude la partita, chi si è unito
+    /// esce. Le richieste all'ospite ancora in viaggio le decide lui, che ha gli inventari veri (§6.5).
+    /// </summary>
+    private async void LeaveToMenu()
+    {
+        await LastReportArrives();
+        if (IsInstanceValid(this) && World.GetChildCount() > 0)
+        {
+            Session.Leave();
+            ReturnToMenu(null);
+        }
+    }
+
+    private async void Quit()
+    {
+        await LastReportArrives();
+        if (QuitOverride is { } quit)
+        {
+            quit();
+        }
+        else if (IsInstanceValid(this))
+        {
+            GetTree().Quit();
+        }
+    }
+
+    // Sul client: se il rapporto e la chiusura arrivano all'ospite nello stesso fotogramma, il motore scarta il
+    // rapporto di chi è già uscito.
+    private async Task LastReportArrives()
+    {
+        if (_remoteCharacter)
+        {
+            await ToSignal(GetTree().CreateTimer(LastReportSeconds), SceneTreeTimer.SignalName.Timeout);
+        }
     }
 
     /// <summary>Lascia la scena di gioco e torna al menu, con l'avviso <paramref name="notice"/> (una chiave di testo) se c'è.</summary>

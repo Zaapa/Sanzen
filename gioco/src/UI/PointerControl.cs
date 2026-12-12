@@ -6,8 +6,8 @@ namespace Sanzen.UI;
 /// Il solo padrone del puntatore (T-067, ARCHITETTURA §7.3, A-36): nessun altro tocca <see cref="Input.MouseMode"/>.
 /// Sta nella scena di gioco, quindi c'è solo in partita: nei menu il puntatore è libero. Lo prende quando la
 /// finestra ha il fuoco e nessuna schermata è aperta, cioè nessun controllo dell'interfaccia ha il focus, come
-/// per il personaggio e per i colpi. Finché non c'è il menu in partita (T-069) Esc lo lascia e un clic lo riprende.
-/// Il clic che lo riprende, o che riporta la finestra in primo piano, si ferma qui: non è un colpo.
+/// per il personaggio e per i colpi. Mentre si gioca lo restituisce il menu in partita (<see cref="GameMenu"/>).
+/// Il clic che riporta la finestra in primo piano si ferma qui: non è un colpo.
 /// </summary>
 public partial class PointerControl : Node
 {
@@ -15,7 +15,6 @@ public partial class PointerControl : Node
     private const ulong FocusClickMsec = 200;
 
     private bool _windowFocused = true;
-    private bool _releasedByPlayer;
     private bool _asked;
     private ulong? _focusedAt;
 
@@ -23,7 +22,7 @@ public partial class PointerControl : Node
     /// Se adesso il puntatore è del gioco: c'è il mirino, e mouse e levetta girano la camera. Senza finestra
     /// (nelle prove) il motore non lo cattura davvero: questo è ciò che il gioco chiede.
     /// </summary>
-    public bool Captured => IsInsideTree() && _windowFocused && !_releasedByPlayer && !IsScreenOpen;
+    public bool Captured => IsInsideTree() && _windowFocused && !IsScreenOpen;
 
     private bool IsScreenOpen => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree();
 
@@ -58,21 +57,9 @@ public partial class PointerControl : Node
             return;
         }
 
-        if (_releasedByPlayer || (_focusedAt is { } at && Time.GetTicksMsec() - at < FocusClickMsec))
+        if (_focusedAt is { } at && Time.GetTicksMsec() - at < FocusClickMsec)
         {
-            _releasedByPlayer = false;
             Ask(Captured);
-            GetViewport().SetInputAsHandled();
-        }
-    }
-
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        // Con una schermata aperta Esc è suo: qui arriva solo mentre si gioca.
-        if (Captured && @event is InputEventKey { Pressed: true, Keycode: Key.Escape })
-        {
-            _releasedByPlayer = true;
-            Ask(false);
             GetViewport().SetInputAsHandled();
         }
     }

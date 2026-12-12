@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/World/ThirdPersonCamera.cs" id="1_camera"]
 
 [node name="ThirdPersonCamera" type="Camera3D"]
+process_mode = 3
 fov = 60.0
 near = 0.05
 far = 100.0
