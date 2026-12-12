@@ -296,6 +296,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Nella scena di prova il giocatore cammina quando si muove, sta fermo quando è fermo e attacca quando colpisce; lo stesso si vede sugli altri collegati (il loro attacco e la loro morte da quando l'ospite li manda: qui resta il punto d'ingresso). Movimento, collisione e danno non dipendono dall'animazione.
   - Nessuna animazione supera i limiti di piega di §7.4: al più 90° per una giuntura, 60° per il polso, 30° per `head`, 15° per `torso`. Un test di livello 1 lo controlla a ogni campione, anche sulla miscela in gioco.
   - Il personaggio cammina anche all'indietro e di lato, perché il corpo guarda dove guarda la camera (`docs/ARCHITETTURA.md` §7.3): all'indietro è la camminata al contrario, di lato c'è un'animazione per parte. Alla velocità del giocatore i passi di lato sarebbero troppo fitti: lì si girano le gambe verso il cammino, col busto e la testa verso la mira (§7.4). Il ritmo dei passi segue la velocità, e il passaggio fra un'animazione e l'altra è graduale.
+  - A vita zero il corpo resta dov'è caduto e com'è girato, anche per gli altri: niente movimento, mirino, vista frontale, colpi, pozioni né oggetti; la camera gli gira attorno. Se la vita torna sopra zero tutto riprende. *(chiesto dalla persona il 12/12/2026)*
   - **Collaudo della persona** (a occhio, in terza persona): camminando nelle otto direzioni i piedi non scivolano in modo evidente.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062, T-067 · **Stato**: Da fare
 
@@ -784,7 +785,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il contenuto del baule condiviso non cambia.
   - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
   - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è, col suo timer (T-041).
-  - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti.
+  - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti. *(Già fatto nella SNZ-88: da morti non ci si muove, non ci si gira, non si colpisce, non si beve e non si toccano gli oggetti; qui resta da tenerlo fino alla rinascita.)*
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
 
 ### T-043 Recupero dal corpo

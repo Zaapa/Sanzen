@@ -487,7 +487,10 @@ bilanciamento, quindi non vanno in `parametri.json`.
   attacco chiesto prima non parte né resta in attesa. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza.
-- Da morti la camera resta sul corpo e si può girare, fino alla rinascita (T-042). Arrivando in un luogo parte
+- **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
+  si gira, quindi agli altri va la direzione in cui è caduto; niente mirino né vista frontale, niente colpi, pozioni né oggetti da
+  raccogliere, lasciare o indossare. Lo dice la vita del combattente (`PlayerCombat.IsDead`), mai l'animazione, e se torna sopra zero
+  tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
   alle spalle del personaggio.
 
 **Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca

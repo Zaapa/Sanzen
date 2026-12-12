@@ -35,6 +35,12 @@ public sealed class CarriedItems
     /// </summary>
     public bool Settling { get; set; }
 
+    /// <summary>Vero da morto: ciò che ha addosso non si tocca (SNZ-88). Lo tiene aggiornato la scena, dal suo combattente.</summary>
+    public bool OwnerIsDead { get; set; }
+
+    /// <summary>Perché adesso non si tocca, o <c>null</c> se si può.</summary>
+    public string? HeldBecause => OwnerIsDead ? InventoryErrorCodes.Dead : Settling ? InventoryErrorCodes.Busy : null;
+
     /// <summary>Il personaggio salvato con l'inventario e l'equipaggiamento di adesso.</summary>
     public CampaignCharacter WriteTo(CampaignCharacter character) => character with
     {

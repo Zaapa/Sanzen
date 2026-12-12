@@ -34,6 +34,9 @@ public partial class PlayerCombat : Node
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
     public Combatant? Combatant { get; private set; }
 
+    /// <summary>Vero a vita zero: il corpo resta dov'è e il giocatore può solo girare la camera (SNZ-88).</summary>
+    public bool IsDead => Combatant is { Health.IsDead: true };
+
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
     /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario (anche per il tasto dell'HUD).</summary>

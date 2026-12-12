@@ -156,12 +156,14 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>Vero finché si tiene la vista frontale.</summary>
     public bool FrontView { get; private set; }
 
-    /// <summary>Se c'è il mirino, e quindi si può colpire: il puntatore è del gioco e la camera è dietro la spalla, finito anche il ritorno dalla vista frontale.</summary>
-    public bool CanAim => Captured && !FrontView && _front <= 0f;
+    /// <summary>Se c'è il mirino, e quindi si può colpire: si è vivi, il puntatore è del gioco e la camera è dietro la spalla, finito anche il ritorno dalla vista frontale.</summary>
+    public bool CanAim => Captured && !IsDead && !FrontView && _front <= 0f;
 
     public Control Crosshair => GetNode<Control>("Overlay/Crosshair");
 
     private bool Captured => _pointer is { Captured: true };
+
+    private bool IsDead => _player is { IsDead: true };
 
     private Vector3 Head => ShownPosition + (Vector3.Up * Height);
 
@@ -236,7 +238,7 @@ public partial class ThirdPersonCamera : Camera3D
         {
             Shoulder = -Shoulder;
         }
-        else if (Captured && !FrontView && @event.IsActionPressed(FrontViewAction))
+        else if (Captured && !FrontView && !IsDead && @event.IsActionPressed(FrontViewAction))
         {
             BeginFrontView();
         }
@@ -269,8 +271,8 @@ public partial class ThirdPersonCamera : Camera3D
 
     public override void _Process(double delta)
     {
-        // Aprendo una schermata o perdendo il fuoco la vista frontale finisce, anche col tasto ancora giù.
-        if (FrontView && !Captured)
+        // Aprendo una schermata, perdendo il fuoco o morendo la vista frontale finisce, anche col tasto ancora giù.
+        if (FrontView && (!Captured || IsDead))
         {
             EndFrontView();
         }

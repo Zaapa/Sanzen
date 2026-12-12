@@ -36,6 +36,9 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Chi anima il corpo (SNZ-88).</summary>
     public CharacterAnimator Animator => GetNode<CharacterAnimator>(CharacterAnimator.NodeName);
 
+    /// <summary>Vero a vita zero: non cammina, non si gira e non mira (<see cref="PlayerCombat.IsDead"/>).</summary>
+    public bool IsDead => GetNode<PlayerCombat>("PlayerCombat").IsDead;
+
     public override void _Ready()
     {
         if (Parameters is null)
@@ -85,7 +88,8 @@ public partial class PlayerController : CharacterBody3D
 
         // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
         // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
-        if (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree())
+        // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti.
+        if (IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree()))
         {
             Velocity = Vector3.Zero;
             return;

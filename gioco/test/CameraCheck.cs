@@ -7,6 +7,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Rules.Stats;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
@@ -96,6 +97,7 @@ public sealed class CameraCheck
             await check.TheFrontView();
             await check.TheOptionsWorkWhilePlaying();
             await check.ThePerformanceLine();
+            await check.TheDeadStayWhereTheyFell();
             return check._failures;
         }
         finally
@@ -759,6 +761,62 @@ public sealed class CameraCheck
         hurtbox.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.5f, Height = 1.9f }, Position = new Vector3(0f, 0.9f, 0f) });
         companion.AddChild(hurtbox);
         return companion;
+    }
+
+    // SNZ-88: a vita zero il personaggio sta dov'è caduto e la camera gli gira attorno. Per ultima: alla fine torna in
+    // vita entrando di nuovo in partita, con un combattente nuovo.
+    private async Task TheDeadStayWhereTheyFell()
+    {
+        _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+        await Look(0.3f, -0.2f);
+        var match = _play.GetNode<MatchSync>("Match");
+        double SentYaw() => MatchSync.BodyOf(match.Avatars[1]).NetState[4];
+        var items = new ItemRules(_main.Simulation!.Content.Items, _main.Simulation.Content.Parameters.Inventory, Guid.NewGuid);
+        var carried = _main.Inventory!.Carried!;
+        items.Add(carried.Inventory, _main.Simulation.Content.Items.All[0].Id, 1);
+        var slot = Enumerable.Range(0, carried.Inventory.Slots.Count).First(index => carried.Inventory.Slots[index] is not null);
+
+        Push(FrontKey(true));
+        var player = _play.PlayerCombat.Combatant!;
+        Input.ActionPress("move_up");
+        await Physics(_host, 10);
+        Damage.Deal(Enemy, player, player.Health.Current, _main.Simulation.Events.Publish);
+        await Physics(_host, 2);
+        _camera._Process(1);
+        var (place, turn, sent) = (_player.GlobalPosition, _player.GlobalRotation.Y, SentYaw());
+        var view = _camera.GlobalPosition;
+        Expect(!_camera.FrontView, "da morti resta la vista frontale");
+
+        // Movimento ancora giù, mouse di lato, V, clic: si muove solo la camera.
+        Push(FrontKey(false));
+        Push(FrontKey(true));
+        await Mouse(new Vector2(400f, 0f));
+        SkipCooldowns();
+        var use = _play.PlayerCombat.Attack();
+        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+        await Physics(_host, 30);
+        Expect(_player.GlobalPosition.DistanceTo(place) < 0.001f && Same(_player.GlobalRotation.Y, turn) && Math.Abs(SentYaw() - sent) < 0.001,
+            $"da morto il personaggio va da {place} a {_player.GlobalPosition} e gira da {turn / Degree:0}° a {_player.GlobalRotation.Y / Degree:0}°; agli altri va {SentYaw() / Degree:0}°");
+        Expect(_camera.GlobalPosition.DistanceTo(view) > 0.5f && Math.Abs(_camera.GlobalPosition.DistanceTo(Head) - view.DistanceTo(Head)) < 0.1f,
+            $"da morti la camera non gira attorno al corpo: da {view} a {_camera.GlobalPosition}");
+        Expect(!_camera.Crosshair.Visible && !_camera.FrontView && use is null && !_play.PlayerCombat.CanDrinkPotion && !_player.Animator.Motion!.IsAttacking,
+            "da morti c'è il mirino, la vista frontale, il colpo o la pozione");
+        _main.Inventory.Exchange!.Drop(slot);
+        await Frames(_host, 2);
+        Expect(carried.Inventory.Slots[slot] is not null && _main.Inventory.Exchange.GroundInReach().Count == 0, "da morti si lascia a terra un oggetto");
+
+        // Di nuovo in vita tutto riprende, col tasto del movimento ancora giù.
+        Push(FrontKey(false));
+        _main.Simulation.State.Combat.Remove(player.Id);
+        _play.Bind(_play.Play!);
+        await Physics(_host, 30);
+        Input.ActionRelease("move_up");
+        await Physics(_host, 30);
+        Expect(_player.GlobalPosition.DistanceTo(place) > 1f && Same(_player.GlobalRotation.Y, _camera.LookYaw) && _camera.Crosshair.Visible && !_player.Animator.IsDead,
+            $"tornato in vita il personaggio va da {place} a {_player.GlobalPosition}, il mirino è {_camera.Crosshair.Visible}");
+        _main.Inventory.Exchange.Drop(slot);
+        await Frames(_host, 2);
+        Expect(carried.Inventory.Slots[slot] is null, "tornato in vita non si lascia a terra un oggetto");
     }
 
     private Transform3D HalfTurn(Transform3D view) => Turned(view, Mathf.Pi);
