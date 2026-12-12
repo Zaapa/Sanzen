@@ -33,6 +33,9 @@ public partial class StyleSamples : Node
     public const string CampScene = "res://scenes/world/sample_camp.tscn";
     public const string DungeonScene = "res://scenes/world/sample_dungeon.tscn";
 
+    // Le superfici che fanno luce e si muovono.
+    private static readonly string[] MovingLights = ["amb_torcia_emissivo", "amb_torcia_palo_emissivo", "amb_fuoco_emissivo", "amb_portale_emissivo"];
+
     private const float CampX = 200f;
     private const float DungeonX = 400f;
 
@@ -73,7 +76,8 @@ public partial class StyleSamples : Node
 
     /// <summary>
     /// Le chiome, le fiamme e le particelle del luogo aperto a cui manca ciò che le muove o le colora. Le chiome e le
-    /// fiamme si riconoscono dal nome della superficie, che è quello della texture.
+    /// fiamme si riconoscono dal nome della superficie, che è quello della texture; le altre luci dipinte (vetri, bocce,
+    /// cristalli) stanno ferme.
     /// </summary>
     public List<string> StillParts()
     {
@@ -106,7 +110,7 @@ public partial class StyleSamples : Node
     private List<(MeshInstance3D Mesh, int Surface)> MovingSurfaces() =>
         [.. from mesh in Shown?.FindChildren("Mesh", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>() ?? []
             from surface in Enumerable.Range(0, mesh.Mesh.GetSurfaceCount())
-            where mesh.Mesh is ArrayMesh named && (named.SurfaceGetName(surface).EndsWith("_chioma", StringComparison.Ordinal) || named.SurfaceGetName(surface).EndsWith("_emissivo", StringComparison.Ordinal))
+            where mesh.Mesh is ArrayMesh named && (named.SurfaceGetName(surface).EndsWith("_chioma", StringComparison.Ordinal) || MovingLights.Contains(named.SurfaceGetName(surface)))
             select (mesh, surface)];
 
     private List<GpuParticles3D> Particles() =>

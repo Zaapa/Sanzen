@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://expkyh5uqds6"
+path="res://.godot/imported/amb_muro_intonaco.bbmodel-56749888e08081a612ba68834b02ad0b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muro_intonaco.bbmodel"
+dest_files=["res://.godot/imported/amb_muro_intonaco.bbmodel-56749888e08081a612ba68834b02ad0b.scn"]
+
+[params]
+

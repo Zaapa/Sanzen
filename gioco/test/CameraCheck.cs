@@ -40,7 +40,7 @@ public sealed class CameraCheck
     private const double Frame = 1.0 / 120;
 
     // Un solo GetNode("…") o GetChildren() a fotogramma costa di più.
-    private const long MaxFrameBytes = 300;
+    public const long MaxFrameBytes = 300;
 
     private readonly List<string> _failures = [];
     private readonly Node _host;

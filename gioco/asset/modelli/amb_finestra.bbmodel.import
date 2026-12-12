@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d17ef24kdfi43"
+path="res://.godot/imported/amb_finestra.bbmodel-87ea4194928e316f7f79b22e2529e4e3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_finestra.bbmodel"
+dest_files=["res://.godot/imported/amb_finestra.bbmodel-87ea4194928e316f7f79b22e2529e4e3.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dmvk0mmvgsgco"
+path="res://.godot/imported/amb_nodo_minerale.bbmodel-5c56d7e128820f48a800894697ff0d24.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_nodo_minerale.bbmodel"
+dest_files=["res://.godot/imported/amb_nodo_minerale.bbmodel-5c56d7e128820f48a800894697ff0d24.scn"]
+
+[params]
+

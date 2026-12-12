@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://g0v6o0l41o3g"
+path="res://.godot/imported/amb_bottega_fabbro.bbmodel-1d6cfbeb3c7c6fdbc7a11c573c90027c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bottega_fabbro.bbmodel"
+dest_files=["res://.godot/imported/amb_bottega_fabbro.bbmodel-1d6cfbeb3c7c6fdbc7a11c573c90027c.scn"]
+
+[params]
+

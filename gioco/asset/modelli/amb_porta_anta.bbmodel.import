@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bdccci7dbr7dp"
+path="res://.godot/imported/amb_porta_anta.bbmodel-3a0aa14b7e4518e9ab5d774fe55b4f74.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_porta_anta.bbmodel"
+dest_files=["res://.godot/imported/amb_porta_anta.bbmodel-3a0aa14b7e4518e9ab5d774fe55b4f74.scn"]
+
+[params]
+

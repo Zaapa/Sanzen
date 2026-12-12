@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						28,
+						2,
+						31,
+						10
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						19,
+						0,
+						27,
+						48
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						25,
+						0,
+						28,
+						48
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						5,
+						48
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						27,
+						15,
+						35
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						24,
+						48
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-4
+			],
+			"locked": false,
+			"name": "telaio_1",
+			"origin": [
+				-6.5,
+				24.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-5,
+				48,
+				4
+			],
+			"type": "cube",
+			"uuid": "a6a2f50f-8726-5b01-958b-38afe3c69431"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						22,
+						28,
+						25,
+						36
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						24,
+						48
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						7,
+						48
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						11,
+						0,
+						14,
+						48
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						0,
+						6,
+						8
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						22,
+						0,
+						30,
+						48
+					]
+				}
+			},
+			"from": [
+				21,
+				0,
+				-4
+			],
+			"locked": false,
+			"name": "telaio_2",
+			"origin": [
+				22.5,
+				24.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				48,
+				4
+			],
+			"type": "cube",
+			"uuid": "e2c8927e-6feb-5fa9-8ae9-ab775ba09904"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						4,
+						31,
+						12
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						22,
+						39,
+						30,
+						43
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						3,
+						30,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						3,
+						25,
+						29,
+						29
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						26,
+						32,
+						34
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10,
+						28,
+						18,
+						32
+					]
+				}
+			},
+			"from": [
+				-5,
+				44,
+				-4
+			],
+			"locked": false,
+			"name": "telaio_3",
+			"origin": [
+				8.0,
+				46.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				21,
+				48,
+				4
+			],
+			"type": "cube",
+			"uuid": "2a6e4a50-786b-543b-862c-4a229edb21fb"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "1376f0d6-3f8b-5577-99d5-82a41095080a",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_porta_telaio",
+	"outliner": [
+		{
+			"children": [
+				"a6a2f50f-8726-5b01-958b-38afe3c69431",
+				"e2c8927e-6feb-5fa9-8ae9-ab775ba09904",
+				"2a6e4a50-786b-543b-862c-4a229edb21fb"
+			],
+			"uuid": "1376f0d6-3f8b-5577-99d5-82a41095080a"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 48
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_porta_telaio.png",
+			"relative_path": "amb_porta_telaio.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "216cac49-80ab-5e9a-ac85-cea5f062a474",
+			"uv_height": 48,
+			"uv_width": 48,
+			"visible": true,
+			"width": 48,
+			"wrap_mode": "limited"
+		}
+	]
+}

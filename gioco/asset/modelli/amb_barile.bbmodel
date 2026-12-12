@@ -1,0 +1,410 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						20,
+						6,
+						30,
+						16
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						12,
+						15
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						12,
+						15
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						12,
+						15
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						22,
+						3,
+						32,
+						13
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						12,
+						15
+					]
+				}
+			},
+			"from": [
+				-5,
+				0,
+				-5
+			],
+			"locked": false,
+			"name": "doghe_1",
+			"origin": [
+				0.0,
+				7.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				5,
+				15,
+				5
+			],
+			"type": "cube",
+			"uuid": "25e4a175-b06e-58ba-826f-2603f6f0462d"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						17,
+						8,
+						29,
+						16
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						10,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						14,
+						14
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						14,
+						14
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						17,
+						2,
+						29,
+						10
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						10,
+						14
+					]
+				}
+			},
+			"from": [
+				-6,
+				1,
+				-4
+			],
+			"locked": false,
+			"name": "doghe_2",
+			"origin": [
+				0.0,
+				7.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				6,
+				14,
+				4
+			],
+			"type": "cube",
+			"uuid": "342e2c04-8f5f-542d-a93e-284cd0f82ed9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						24,
+						3,
+						32,
+						15
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						14,
+						15.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						10,
+						15.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						10,
+						15.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						19,
+						0,
+						27,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						14,
+						15.0
+					]
+				}
+			},
+			"from": [
+				-4,
+				0.5,
+				-6
+			],
+			"locked": false,
+			"name": "doghe_3",
+			"origin": [
+				0.0,
+				7.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				4,
+				14.5,
+				6
+			],
+			"type": "cube",
+			"uuid": "8e8623ec-b333-5a62-a82f-199566ff5084"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						25,
+						18,
+						27,
+						20
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						18,
+						30,
+						20,
+						31
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						21,
+						22,
+						23,
+						23
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						29,
+						16,
+						31,
+						17
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						25,
+						17,
+						27,
+						19
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						28,
+						31,
+						30,
+						32
+					]
+				}
+			},
+			"from": [
+				-1,
+				15,
+				1
+			],
+			"locked": false,
+			"name": "tappo",
+			"origin": [
+				0.0,
+				15.5,
+				2.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				16,
+				3
+			],
+			"type": "cube",
+			"uuid": "a7d70e97-8df4-574d-95d7-6cac29cede38"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "17998914-9701-5456-a0b0-b6a60a0c3e8a",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_barile",
+	"outliner": [
+		{
+			"children": [
+				"25e4a175-b06e-58ba-826f-2603f6f0462d",
+				"342e2c04-8f5f-542d-a93e-284cd0f82ed9",
+				"8e8623ec-b333-5a62-a82f-199566ff5084",
+				"a7d70e97-8df4-574d-95d7-6cac29cede38"
+			],
+			"uuid": "17998914-9701-5456-a0b0-b6a60a0c3e8a"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_barile.png",
+			"relative_path": "amb_barile.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "ac50b44d-6e2a-5e22-bc75-fa71128e75a2",
+			"uv_height": 32,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

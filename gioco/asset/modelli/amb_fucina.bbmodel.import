@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bu1735shruw6a"
+path="res://.godot/imported/amb_fucina.bbmodel-342e08b921b28edebf5e2f32eef2ec5f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fucina.bbmodel"
+dest_files=["res://.godot/imported/amb_fucina.bbmodel-342e08b921b28edebf5e2f32eef2ec5f.scn"]
+
+[params]
+

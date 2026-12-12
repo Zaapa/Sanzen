@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c6dcnru2fgjbr"
+path="res://.godot/imported/amb_porta_telaio.bbmodel-3de5fbf971513f81320569e6d8ded972.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_porta_telaio.bbmodel"
+dest_files=["res://.godot/imported/amb_porta_telaio.bbmodel-3de5fbf971513f81320569e6d8ded972.scn"]
+
+[params]
+

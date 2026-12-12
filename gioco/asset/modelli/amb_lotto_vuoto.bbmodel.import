@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://didhyx2ot6k1k"
+path="res://.godot/imported/amb_lotto_vuoto.bbmodel-06703d53d7fd50f7504c504a8fd11d18.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lotto_vuoto.bbmodel"
+dest_files=["res://.godot/imported/amb_lotto_vuoto.bbmodel-06703d53d7fd50f7504c504a8fd11d18.scn"]
+
+[params]
+

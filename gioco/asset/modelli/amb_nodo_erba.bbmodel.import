@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://egebwnkm2lad"
+path="res://.godot/imported/amb_nodo_erba.bbmodel-da664b88edc3a34ae8fd5143981480fb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_nodo_erba.bbmodel"
+dest_files=["res://.godot/imported/amb_nodo_erba.bbmodel-da664b88edc3a34ae8fd5143981480fb.scn"]
+
+[params]
+

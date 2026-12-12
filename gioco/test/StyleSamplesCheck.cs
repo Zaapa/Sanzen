@@ -35,9 +35,11 @@ public static class StyleSamplesCheck
         Push(host, StyleSamples.CampKey);
         await Frames(host);
         failures.AddRange(TheCampIsOpenAndItsGrassMoves(play));
+        failures.AddRange(await AnOrdinaryFrameAllocatesLittle(play, "SampleCamp"));
         Push(host, StyleSamples.DungeonKey);
         await Frames(host);
         failures.AddRange(TheDungeonIsClosedAndDark(play));
+        failures.AddRange(await AnOrdinaryFrameAllocatesLittle(play, "SampleDungeon"));
 
         failures.AddRange(ThePhotoLeavesItsReport(host));
 
@@ -67,7 +69,7 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
-        failures.AddRange(EveryFieldHasItsCopies(play, 11));
+        failures.AddRange(EveryFieldHasItsCopies(play, 24));
         var grass = camp.GetNode<PieceField>("TallGrass");
         if (grass.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME") || wind.GetShaderUniformList().Count == 0)
         {
@@ -79,7 +81,7 @@ public static class StyleSamplesCheck
             failures.Add("campioni: l'erba alta ha una collisione");
         }
 
-        failures.AddRange(FlamesFollowTheirLights(camp, 3));
+        failures.AddRange(FlamesFollowTheirLights(camp, 7));
         var leaves = camp.GetNode<PieceField>("FallingLeaves");
 
         var chosen = GraphicsOptions.Settings;
@@ -141,13 +143,30 @@ public static class StyleSamplesCheck
         var following = 0;
         foreach (var light in sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>())
         {
-            var flicker = light.GetNode<AnimationPlayer>("Flicker").GetAnimation("flicker");
+            // La luce del portale non è un fuoco, e sta ferma.
+            if (light.GetNodeOrNull<AnimationPlayer>("Flicker")?.GetAnimation("flicker") is not { } flicker)
+            {
+                continue;
+            }
+
             var path = flicker.TrackGetPath(1);
             var flame = light.GetNodeOrNull<MeshInstance3D>(path.GetConcatenatedNames().ToString());
             following += Mathf.IsEqualApprox((float)flicker.TrackGetKeyTime(0, 1) * pace, 1f) && path.GetConcatenatedSubNames() == "instance_shader_parameters/vigore" && flame?.GetInstanceShaderParameter("vigore").VariantType == Variant.Type.Float ? 1 : 0;
         }
 
         return following == expected ? [] : [$"campioni: in {sample.Name} {following} fiamme seguono la loro luce, attese {expected}"];
+    }
+
+    // Lo stesso limite della scena di prova (CameraCheck): ciò che si muove nei luoghi lo fanno shader e animazioni.
+    private static async Task<List<string>> AnOrdinaryFrameAllocatesLittle(TestPlay play, string name)
+    {
+        var probe = new AllocationProbe();
+        play.AddChild(probe);
+        await probe.Finished;
+        var bytes = probe.Bytes / probe.Frames;
+        probe.QueueFree();
+        GD.Print($"[campioni] {name}: {bytes} byte per fotogramma");
+        return bytes <= CameraCheck.MaxFrameBytes ? [] : [$"campioni: in {name} un fotogramma alloca {bytes} byte, al massimo {CameraCheck.MaxFrameBytes}"];
     }
 
     private static List<string> ThePhotoLeavesItsReport(Node host)
@@ -196,7 +215,7 @@ public static class StyleSamplesCheck
     {
         var lights = sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>().ToList();
         var shadows = lights.Count(light => light.ShadowEnabled);
-        var still = lights.Count(light => light.GetNodeOrNull<AnimationPlayer>("Flicker")?.IsPlaying() != true);
+        var still = lights.Count(light => light.GetNodeOrNull<AnimationPlayer>("Flicker") is { } flicker && !flicker.IsPlaying());
         return lights.Count is < 2 or > 8 || shadows > 2 || still > 0
             ? [$"campioni: {sample.Name} ha {lights.Count} luci, {shadows} con l'ombra, {still} che non tremano"]
             : [];

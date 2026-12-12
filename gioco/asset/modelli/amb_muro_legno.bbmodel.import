@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://75eao4bgepij"
+path="res://.godot/imported/amb_muro_legno.bbmodel-c7d31be569fa773f040c0eb585450b89.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muro_legno.bbmodel"
+dest_files=["res://.godot/imported/amb_muro_legno.bbmodel-c7d31be569fa773f040c0eb585450b89.scn"]
+
+[params]
+

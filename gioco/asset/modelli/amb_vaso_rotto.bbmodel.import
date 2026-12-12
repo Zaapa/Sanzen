@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ciqau20o8nif7"
+path="res://.godot/imported/amb_vaso_rotto.bbmodel-932a7b13d19b2ebe785093e24340e1b4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vaso_rotto.bbmodel"
+dest_files=["res://.godot/imported/amb_vaso_rotto.bbmodel-932a7b13d19b2ebe785093e24340e1b4.scn"]
+
+[params]
+

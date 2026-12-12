@@ -19,7 +19,7 @@ public partial class ScenePreparation : Node
     private const string GroundItemScene = "res://scenes/gameplay/ground_item.tscn";
 
     // Gli shader e le particelle dei luoghi (SNZ-6): uno per tipo, l'elenco è in ELENCO.md. Chi ne aggiunge uno lo mette qui.
-    private static readonly string[] MovingScenes = ["res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_torcia.tscn"];
+    private static readonly string[] MovingScenes = ["res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_torcia.tscn", "res://scenes/visual/amb_portale.tscn"];
     private static readonly (string Model, string Material)[] MovingFields =
     [
         ("res://asset/modelli/amb_erba_alta.bbmodel", "res://asset/materiali/erba_vento.tres"),

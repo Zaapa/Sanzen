@@ -34,6 +34,24 @@ COLORI = {
     'campo base, coperta': ['#2f4a53', '#3a5a64', '#466a74', '#567b84'],
     'campo base, lino': ['#cdb99a', '#ddcbad', '#ebdcc1'],
     'campo base, filo di lana': ['#d9a441'],
+    'città, intonaco': ['#b09a7d', '#c3ad8f', '#d1bd9d', '#decdae', '#eadcc2'],
+    'città, pietra chiara': ['#6d655d', '#8b8277', '#9c9286', '#ada396', '#bfb5a7'],
+    'città, tegole': ['#5a2f26', '#713b2d', '#874835', '#9a573f', '#ac6a4d'],
+    'città, tegole verdi': ['#2f4640', '#3b584f', '#486a5e', '#577c6d', '#698e7e'],
+    'città, tenda rossa': ['#6e2a2a', '#8a3634', '#a2443d'],
+    'città, tenda verde': ['#3f5a34', '#527042', '#678550'],
+    'città, ferro chiaro': ['#5b606b', '#757b87', '#939aa5', '#b4bac3'],
+    'città, rame': ['#7a4428', '#a05c34', '#c27a48', '#dd9c68'],
+    'città, terracotta': ['#7c4a35', '#95593e', '#ad6c4b', '#c2825d'],
+    'città, oro': ['#b5832c', '#dcab48', '#f3cd74'],
+    'città, vetro acceso': ['#e8a44a', '#f5c56b', '#ffe0a0'],
+    'città, pozione viola': ['#6f43a8', '#9a6bd6', '#c9a4f2'],
+    'città, pozione verde': ['#4c9a4a', '#79c765', '#b9ee97'],
+    'città, vortice': ['#173047', '#235c78', '#3f9aa6', '#8fd9cf', '#dcfff4'],
+    'regione, roccia scura': ['#2b2f3a', '#383d4a', '#464c5a', '#565d6c'],
+    'regione, minerale': ['#2f6fa8', '#4a9bd0', '#7cc3ea', '#c8ecff'],
+    'regione, erba fresca': ['#2c5b34', '#3b7a41', '#4f9a4e', '#74b95f'],
+    'regione, germogli': ['#b6dc45', '#e2f57a'],
     'dungeon, muro': ['#25252e', '#3b3b48', '#454553', '#4f4f5e', '#5a5a6a', '#676778'],
     'dungeon, pavimento': ['#302f37', '#403f48', '#4a4852', '#54525c', '#5f5d67'],
     'dungeon, soffitto': ['#1d1d25', '#282831', '#30303a', '#383843'],
@@ -710,7 +728,7 @@ def tavolozza():
     """Rimette in tavolozza.json i colori di questi pezzi; quelli degli altri restano com'erano."""
     percorso = os.path.join(CARTELLA, 'tavolozza.json')
     with open(percorso, encoding='utf-8') as f:
-        voci = [v for v in json.load(f)['colors'] if not v['name'].startswith(('campo base, ', 'dungeon, '))]
+        voci = [v for v in json.load(f)['colors'] if not v['name'].startswith(('campo base, ', 'dungeon, ', 'città, ', 'regione, '))]
     for nome, toni in COLORI.items():
         voci += [{'color': c, 'name': f'{nome} {i + 1}'} for i, c in enumerate(toni)]
     with open(percorso, 'w', encoding='utf-8', newline='\n') as f:

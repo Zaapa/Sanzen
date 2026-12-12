@@ -1,0 +1,26 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back, unshaded;
+
+// Il velo del portale (SNZ-6): una spirale di quadretti da due voxel che gira a scatti, e le rune che pulsano. I toni e la
+// parte si leggono dalle colonne della texture (portale() di prova/genera_edifici.py): il velo è largo 32 texel, poi cinque
+// strisce di tono larghe 3.
+const float SCATTI = 6.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+
+void fragment() {
+	float tempo = floor(TIME * SCATTI) / SCATTI;
+	vec2 texel = UV * 48.0;
+	float tono = 4.0;
+	float forza = 0.85 + 0.15 * sin(tempo * 1.6);
+	if (texel.x < 32.0) {
+		vec2 quadro = (floor(texel / 2.0) * 2.0 - vec2(15.0, 23.0)) * vec2(1.0, 0.72);
+		float braccio = fract(length(quadro) * 0.055 + atan(quadro.y, quadro.x) / PI - tempo * 0.12);
+		tono = floor(braccio * 4.0);
+		forza = 1.0;
+	}
+	ALBEDO = textureLod(colori, vec2((33.5 + 3.0 * tono) / 48.0, 8.0 / 48.0), 0.0).rgb * forza;
+}
+"

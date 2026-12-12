@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dmn040mhfuqpt"
+path="res://.godot/imported/amb_bottega_erborista.bbmodel-d48db9174f3a19b1152f5f9fbf816474.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bottega_erborista.bbmodel"
+dest_files=["res://.godot/imported/amb_bottega_erborista.bbmodel-d48db9174f3a19b1152f5f9fbf816474.scn"]
+
+[params]
+

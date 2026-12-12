@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cs4mfbfyx1q7o"
+path="res://.godot/imported/amb_muro_pietra_chiara.bbmodel-cc25bcbe51e6a91f526bd4f6da3690e3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muro_pietra_chiara.bbmodel"
+dest_files=["res://.godot/imported/amb_muro_pietra_chiara.bbmodel-cc25bcbe51e6a91f526bd4f6da3690e3.scn"]
+
+[params]
+

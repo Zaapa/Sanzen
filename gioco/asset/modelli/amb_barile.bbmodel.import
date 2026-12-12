@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://pshayg3aibdr"
+path="res://.godot/imported/amb_barile.bbmodel-853291615243ce6a8bc7d7e5a1797648.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_barile.bbmodel"
+dest_files=["res://.godot/imported/amb_barile.bbmodel-853291615243ce6a8bc7d7e5a1797648.scn"]
+
+[params]
+
