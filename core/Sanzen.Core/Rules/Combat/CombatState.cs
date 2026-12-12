@@ -7,10 +7,10 @@ namespace Sanzen.Core.Rules.Combat;
 public sealed class CombatState
 {
     private readonly Dictionary<Guid, Combatant> _combatants = [];
-    private readonly List<Guid> _order = [];
+    private readonly List<Combatant> _order = [];
 
     /// <summary>Chi combatte, nell'ordine in cui è entrato.</summary>
-    public IEnumerable<Combatant> All => _order.Select(id => _combatants[id]);
+    public IReadOnlyList<Combatant> All => _order;
 
     /// <summary>Entra <paramref name="combatant"/>; due con la stessa identità sono un difetto.</summary>
     public void Add(Combatant combatant)
@@ -21,18 +21,18 @@ public sealed class CombatState
             throw new InvalidOperationException($"{combatant.Id:D} combatte già.");
         }
 
-        _order.Add(combatant.Id);
+        _order.Add(combatant);
     }
 
     /// <summary>Esce chi ha l'identità <paramref name="id"/>; falso se non c'era.</summary>
     public bool Remove(Guid id)
     {
-        if (!_combatants.Remove(id))
+        if (!_combatants.Remove(id, out var combatant))
         {
             return false;
         }
 
-        _order.Remove(id);
+        _order.Remove(combatant);
         return true;
     }
 
@@ -42,9 +42,9 @@ public sealed class CombatState
     /// <summary>Passano <paramref name="deltaSeconds"/> secondi per tutti: ricariche ed effetti a tempo.</summary>
     public void Tick(double deltaSeconds)
     {
-        foreach (var id in _order)
+        foreach (var combatant in _order)
         {
-            _combatants[id].Tick(deltaSeconds);
+            combatant.Tick(deltaSeconds);
         }
     }
 }

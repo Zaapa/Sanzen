@@ -144,10 +144,17 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
-   secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono. Con gli stessi comandi **F7** porta
-   nell'angolo del campo base e **F8** nella stanza del dungeon (SNZ-6): due luoghi campione per giudicare lo stile dei
-   pezzi d'ambiente, non i luoghi veri; **F12** salva
-   nella cartella dei salvataggi la foto dello schermo e un resoconto (`foto-….png` e `.txt`). Li monta `prova/genera_campioni.py`; chi si unisce a una partita non li ha.
+   secondo, chiamate di disegno e primitive). **F8** accende per due secondi il segno «sta per colpire» del nemico di
+   prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
+   **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
+   lo stile dei pezzi d'ambiente; non sono i luoghi veri. **F12** salva nella cartella dei salvataggi la foto dello schermo
+   e un resoconto (`foto-….png` e `.txt`). Li monta `prova/genera_campioni.py`; chi si unisce a una partita non li ha.
+   **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
+   fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
+   per un secondo un arco attorno al mirino dalla parte da cui arriva: alle spalle sono due archi larghi. Un triangolo con
+   l'esclamativo è qualcuno che sta per colpire da fuori schermo.
+   Coi comandi di prova e una cartella data con `--saves-dir=<cartella>` la scena scrive anche il **registro dei
+   fotogrammi lenti** (SNZ-105), `fotogrammi-lenti.txt` in quella cartella: una riga per ogni fotogramma oltre 25 ms.
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le
@@ -160,7 +167,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 6): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 7): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -302,7 +309,7 @@ ogni pacchetto 75 ms per verso. Controlla che il nemico sia uno solo con la stes
 subito e la vita scenda dopo; i colpi da fermo, addosso e di lato fino a 90°, camminando, e la tolleranza della
 portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozione, anche cadendo con la risposta in
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
-sulle pedine degli altri; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare.
+sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare.
 Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.

@@ -343,9 +343,10 @@ public static class CombatCheck
         host.AddChild(testPlay);
         await Frames(host);
         Push(host, new InputEventKey { PhysicalKeycode = TestPlay.PerformanceKey, Pressed = true });
-        if (testPlay.DebugCommandsEnabled || testPlay.Dummy is not null || testPlay.Performance is not null)
+        if (testPlay.DebugCommandsEnabled || testPlay.Dummy is not null || testPlay.Performance is not null
+            || testPlay.GetNodeOrNull<SlowFrameLog>(SlowFrameLog.NodeName) is not null)
         {
-            failures.Add($"combattimento: coi comandi di prova spenti la scena di prova ha il nemico di prova o la riga di misura (comandi {testPlay.DebugCommandsEnabled})");
+            failures.Add($"combattimento: coi comandi di prova spenti la scena di prova ha il nemico di prova, la riga di misura o il registro dei fotogrammi lenti (comandi {testPlay.DebugCommandsEnabled})");
         }
 
         host.RemoveChild(testPlay);

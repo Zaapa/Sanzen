@@ -53,6 +53,9 @@
 >
 > **Versione 1.8** (12/12/2026, card SNZ-96): i livelli di grafica come consegnati (§7.6), `grafica.json` (§8.1) e
 > `settings.json` alla versione 4 (§8.2).
+>
+> **Versione 1.9** (12/12/2026, card SNZ-94): i segni di ciò che è fuori schermo (§7.3) e la vita massima nel messaggio
+> della vita, `protocolVersion` 7 (§6.1).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -210,8 +213,8 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   così mira e posizione sono dello stesso passo, e un nemico addosso visto di lato (fino a 90°) si colpisce come da
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
-  `HealthUpdate` (11: la vita di un combattente, e chi l'ha colpito se è un colpo), a tutti a ogni cambio e tutte a chi
-  entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
+  `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
+  colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
   altri client, solo per mostrare il gesto.
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
@@ -553,6 +556,28 @@ bilanciamento, quindi non vanno in `parametri.json`.
   tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
   alle spalle del personaggio.
 
+**I segni di ciò che è fuori schermo** (RF-104, SNZ-94): un componente solo, `OffscreenMarks` (`gioco/src/UI/`), nella
+scena del luogo dopo la camera e le pedine; `MarkPainter` li disegna. Quattro forme, che si distinguono senza il colore:
+
+| Segno | Quando | Forma e posto |
+|---|---|---|
+| Compagno inquadrato | sempre, anche dietro un muro | nome e barra della vita sopra la testa |
+| Compagno fuori schermo | dello stesso luogo | cerchio con la punta, nome e metri, sul bordo dalla sua parte; alle spalle in basso |
+| Colpo subito | 1 s | un arco attorno al mirino dalla parte da cui arriva; alle spalle (oltre 120°) due archi larghi |
+| Sta per colpire | finché lo dice chi attacca, e solo da fuori schermo | triangolo con l'esclamativo, sul bordo |
+
+- **Accenderne uno**: `Show(tipo, punto o nodo da seguire, secondi)`, `ShowTowards` con una direzione, `Hide(nodo)`. Chi
+  attacca (T-021) chiama `Show(MarkKind.Threat, sé stesso, i secondi della preparazione)` su ogni PC, anche se è inquadrato:
+  quando serve lo decide il componente. I compagni li dice `ICompanionSight` (in partita `MatchCompanions`, dalle pedine).
+- **I conti** sono in `Core/Rules/Characters`: `ScreenView` (dove cade un punto, da che parte sta, da dove arriva un colpo) e
+  `ScreenBox` (il posto libero più vicino). Il bordo si conta dalla camera, quindi nella vista frontale vale ciò che si vede;
+  il colpo si conta dal personaggio, rispetto a dove guarda la camera, e resta quello del punto da cui è partito. Il client
+  quel punto ce l'ha già: il messaggio dice chi ha colpito, e i nemici sono entità.
+- **Dove non stanno**: sul mirino (120 pixel di diametro a 1080 righe, in proporzione), sui riquadri dell'HUD e, compagni
+  e avvisi, l'uno sull'altro. Gli archi dei colpi stanno fermi attorno al mirino e per quel secondo possono passare sopra un nome. Un riquadro fisso dell'HUD nuovo entra nel gruppo `hud_box` nella sua scena, e i segni gli girano attorno.
+- Con una schermata aperta non ci sono. A regime un fotogramma non fa nascere oggetti, e un test lo controlla: i testi si
+  rifanno solo quando cambia il metro o la lingua.
+
 **Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca
 `Input.MouseMode`. Il gioco lo prende se si è in partita, la finestra ha il fuoco e nessuna schermata è aperta;
 in ogni altro caso è libero, il mirino sparisce e mouse e levetta non girano la camera. Il clic che chiude una
@@ -564,7 +589,7 @@ altro vuol dire uscire da quella partita, come il suo pulsante.
 **La pausa** (A-36): in una partita senza porte aperte («Nuova partita», «Continua») il menu in partita ferma il
 gioco; in una ospitata o unita non ferma niente, anche se non è entrato ancora nessuno. Le altre schermate
 (inventario, negozio, baule) non fermano mai. È la pausa del motore (`SceneTree.Paused`): continuano solo i nodi con
-`process_mode = 3` nella scena, cioè il menu, `PointerControl`, la camera (la vista frontale finisce e torna dietro la
+`process_mode = 3` nella scena, cioè il menu, `PointerControl`, i segni (per sparire dietro al menu; il loro tempo è fermo), la camera (la vista frontale finisce e torna dietro la
 spalla anche col gioco fermo) e `PlayerCombat`, che segue il grilletto ma col menu aperto non colpisce. Un nodo nuovo che
 fa passare il tempo del gioco non deve averlo. La pausa c'è solo senza sessione, quindi la rete non si ferma mai.
 
@@ -988,6 +1013,23 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
 **Misure della persona**, Radeon RX 6600, livello Alta: campo base campione (SNZ-6, commit 8d247e6, prima di fuoco, chiome e
 fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne faceva 1100. I PC più deboli non sono misurati.
 
+**I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:
+
+- **Il primo disegno di un luogo.** La prima volta che disegna qualcosa in un modo nuovo il motore compila le pipeline: su
+  un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
+  **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
+  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo che sfuma, uno col lampo del colpo, una pila a terra.
+  Sono **copie**: il corpo del giocatore non si tocca. Se aprire il luogo dà un errore si torna al menu, con l'avviso. Chi aggiunge una cosa che compare giocando con un materiale di altro
+  tipo (un effetto, un'arma) la aggiunge lì.
+- **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
+  fotogrammi al secondo una raccolta fermava il gioco per 25-39 ms. Adesso un fotogramma alloca poche decine di byte
+  (§9.2, «Ogni fotogramma»), e una prova di `test-game` lo controlla. Le impostazioni del GC sono quelle di .NET.
+
+Coi comandi di prova e `--saves-dir`, `World/SlowFrameLog` scrive in `fotogrammi-lenti.txt`, in quella cartella, una riga
+per fotogramma oltre 25 ms: quanto è durato e quanto di quello è disegno, le pipeline compilate per tipo (i monitor
+`PIPELINE_COMPILATIONS_*`), le raccolte del GC, la distanza della camera e la trasparenza del corpo; una riga in più
+all'apertura della scena e una alla chiusura. Senza finestra le pipeline sono sempre zero: il registro lo riempie la persona.
+
 **I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
 (PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
 Bassa tiene però l'antialiasing 2× e la scala all'85 %, per non essere sgranata (SNZ-102, scelta della persona).
@@ -1144,6 +1186,12 @@ Le API di Godot e .NET sono in inglese e i modelli sbagliano meno; il glossario 
   RPC solo nelle classi di `gioco/src/Net`.
 - Dalla 1.1: composizione invece di ereditarietà, ID tipizzati, eventi di dominio, punti di
   estensione e ciò che non si astrae sono in §11, e valgono come queste righe.
+
+**Ogni fotogramma** (SNZ-105). In ciò che gira a ogni `_Process` o `_PhysicsProcess` non si creano oggetti Godot che .NET
+deve finalizzare: niente `GetNode("…")` (il testo diventa un `NodePath`: il nodo si tiene in un campo), niente testi al posto
+di uno `StringName` statico, niente `GetChildren()` (`GetChildCount` e `GetChild`), niente domande a
+`PhysicsDirectSpaceState3D` (un `RayCast3D` o uno `ShapeCast3D` spento, interrogato a mano). In `Sanzen.Core`, negli stessi
+posti, niente LINQ né `foreach` su un'interfaccia.
 
 ### 9.3 Scene e risorse
 

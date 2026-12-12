@@ -27,6 +27,10 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName[] StickActions =
         [MoveLeft, MoveRight, MoveUp, MoveDown, AimLeft, AimRight, AimUp, AimDown];
 
+    // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
+    private CharacterAnimator? _animator;
+    private PlayerCombat? _combat;
+
     /// <summary>I parametri del movimento; se mancano si leggono dal file provvisorio (<see cref="ProvisionalParameters"/>).</summary>
     public MovementParameters? Parameters { get; set; }
 
@@ -34,10 +38,13 @@ public partial class PlayerController : CharacterBody3D
     public ControlDeviceTracker Devices { get; } = new();
 
     /// <summary>Chi anima il corpo (SNZ-88).</summary>
-    public CharacterAnimator Animator => GetNode<CharacterAnimator>(CharacterAnimator.NodeName);
+    public CharacterAnimator Animator => _animator ??= GetNode<CharacterAnimator>(CharacterAnimator.NodeName);
 
     /// <summary>Vero a vita zero: non cammina, non si gira e non mira (<see cref="PlayerCombat.IsDead"/>).</summary>
-    public bool IsDead => GetNode<PlayerCombat>("PlayerCombat").IsDead;
+    public bool IsDead => Combat.IsDead;
+
+    /// <summary>Il combattimento del personaggio.</summary>
+    public PlayerCombat Combat => _combat ??= GetNode<PlayerCombat>("PlayerCombat");
 
     public override void _Ready()
     {

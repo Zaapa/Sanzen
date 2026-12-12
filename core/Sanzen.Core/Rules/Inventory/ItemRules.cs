@@ -226,8 +226,9 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     public EquipmentBonus BonusOf(CharacterEquipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
-        var worn = new[] { equipment.Weapon, equipment.Armor }.OfType<ItemPile>().Select(pile => _items.Get(pile.ItemId)).ToList();
-        return new EquipmentBonus(worn.Sum(definition => definition.Damage), worn.Sum(definition => definition.DamageReduction));
+        var weapon = equipment.Weapon is { } held ? _items.Get(held.ItemId) : null;
+        var armor = equipment.Armor is { } worn ? _items.Get(worn.ItemId) : null;
+        return new EquipmentBonus((weapon?.Damage ?? 0) + (armor?.Damage ?? 0), (weapon?.DamageReduction ?? 0) + (armor?.DamageReduction ?? 0));
     }
 
     /// <summary>Il posto dell'equipaggiamento di un tipo di oggetto: l'arma, l'armatura, o nessuno.</summary>

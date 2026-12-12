@@ -15,7 +15,7 @@ public sealed class Soles
     private const float LeastSpeed = 0.1f;
 
     private readonly PoseRig _rig;
-    private readonly (int Bone, IReadOnlyList<Vector3> Points)[] _feet;
+    private readonly (int Bone, Vector3[] Points)[] _feet;
     private readonly ModelPose[] _posed;
 
     /// <param name="rig">Lo scheletro, con <c>foot_l</c> e <c>foot_r</c>.</param>
@@ -28,7 +28,7 @@ public sealed class Soles
         _rig = rig;
         _posed = new ModelPose[rig.Names.Count];
         _feet = [.. new[] { rig.Find("foot_l"), rig.Find("foot_r") }.Where(foot => foot >= 0)
-            .Select(foot => (foot, rig.PointsOf(foot, vertices, bones, weights)))];
+            .Select(foot => (foot, rig.PointsOf(foot, vertices, bones, weights).ToArray()))];
     }
 
     /// <summary>Il punto più basso delle suole in una posa, in metri del modello.</summary>

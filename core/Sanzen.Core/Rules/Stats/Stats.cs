@@ -25,7 +25,20 @@ public sealed class Stats
     public double BaseOf(StatId stat) => _base.GetValueOrDefault(stat);
 
     /// <summary>Il valore finale di <paramref name="stat"/>, coi modificatori di tutte le fonti.</summary>
-    public double Value(StatId stat) => Compute(BaseOf(stat), _modifiers.Where(modifier => modifier.Stat == stat));
+    /// <remarks>Si chiede a ogni fotogramma: non alloca niente (SNZ-105).</remarks>
+    public double Value(StatId stat)
+    {
+        var (add, multiply) = (0.0, 0.0);
+        foreach (var modifier in _modifiers)
+        {
+            if (modifier.Stat == stat)
+            {
+                Sum(modifier, ref add, ref multiply);
+            }
+        }
+
+        return (BaseOf(stat) + add) * (1 + multiply);
+    }
 
     /// <summary>Il valore finale arrotondato all'intero più vicino (le metà in su): la vita e il danno sono interi.</summary>
     public int Rounded(StatId stat) => (int)Math.Round(Value(stat), MidpointRounding.AwayFromZero);
@@ -43,6 +56,37 @@ public sealed class Stats
 
         _modifiers.RemoveAll(modifier => modifier.Source == source);
         _modifiers.AddRange(replacement);
+    }
+
+    /// <summary>
+    /// Come <see cref="SetSource(string, IEnumerable{StatModifier})"/>, per chi lo ripete a ogni passo: se la fonte dà già
+    /// proprio questi modificatori non cambia e non alloca niente.
+    /// </summary>
+    public void KeepSource(string source, params ReadOnlySpan<(StatId Stat, ModifierKind Kind, double Value)> modifiers)
+    {
+        var same = 0;
+        var known = 0;
+        foreach (var modifier in _modifiers)
+        {
+            if (modifier.Source == source)
+            {
+                same += known < modifiers.Length && (modifier.Stat, modifier.Kind, modifier.Value) == modifiers[known] ? 1 : 0;
+                known++;
+            }
+        }
+
+        if (same == modifiers.Length && known == modifiers.Length)
+        {
+            return;
+        }
+
+        var replacement = new List<StatModifier>(modifiers.Length);
+        foreach (var (stat, kind, value) in modifiers)
+        {
+            replacement.Add(new StatModifier(stat, kind, value, source));
+        }
+
+        SetSource(source, replacement);
     }
 
     /// <summary>Un modificatore in più (un effetto a tempo, per esempio).</summary>
@@ -73,19 +117,24 @@ public sealed class Stats
         var multiply = 0.0;
         foreach (var modifier in modifiers)
         {
-            switch (modifier.Kind)
-            {
-                case ModifierKind.Add:
-                    add += modifier.Value;
-                    break;
-                case ModifierKind.Multiply:
-                    multiply += modifier.Value;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(modifiers), modifier.Kind, "Tipo di modificatore sconosciuto.");
-            }
+            Sum(modifier, ref add, ref multiply);
         }
 
         return (baseValue + add) * (1 + multiply);
+    }
+
+    private static void Sum(StatModifier modifier, ref double add, ref double multiply)
+    {
+        switch (modifier.Kind)
+        {
+            case ModifierKind.Add:
+                add += modifier.Value;
+                break;
+            case ModifierKind.Multiply:
+                multiply += modifier.Value;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(modifier), modifier.Kind, "Tipo di modificatore sconosciuto.");
+        }
     }
 }

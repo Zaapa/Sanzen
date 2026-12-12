@@ -19,7 +19,7 @@ namespace Sanzen.World;
 public partial class StyleSamples : Node
 {
     public const Key CampKey = Key.F7;
-    public const Key DungeonKey = Key.F8;
+    public const Key DungeonKey = Key.F6;
 
     /// <summary>La foto dello schermo e il resoconto, in ogni punto della scena di prova.</summary>
     public const Key PhotoKey = Key.F12;

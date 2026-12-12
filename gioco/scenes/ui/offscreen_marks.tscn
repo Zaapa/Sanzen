@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/UI/OffscreenMarks.cs" id="1_marks"]
+[ext_resource type="Script" path="res://src/UI/MarkPainter.cs" id="2_painter"]
+
+[node name="OffscreenMarks" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_marks")
+BlowSeconds = 1.0
+Margin = 16.0
+CrosshairClearance = 120.0
+NameHeight = 2.05
+
+[node name="Painter" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_painter")
+Light = Color(1, 1, 1, 1)
+Dark = Color(0.1, 0.08, 0.05, 1)
+Danger = Color(0.95, 0.35, 0.3, 1)
+Warning = Color(1, 0.86, 0.35, 1)
+FontSize = 18
+OutlineSize = 5
+BarSize = Vector2(72, 12)
+PointerSize = 26.0
+ThreatSize = Vector2(44, 40)
+ArcWidth = 8.0

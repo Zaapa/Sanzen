@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
@@ -37,6 +38,9 @@ public sealed class CameraCheck
     // Il giro della vista frontale, dalla tabella di ARCHITETTURA §7.3, e il fotogramma a cui lo si guarda.
     private const double TurnSeconds = 0.35;
     private const double Frame = 1.0 / 120;
+
+    // Un solo GetNode("…") o GetChildren() a fotogramma costa di più.
+    private const long MaxFrameBytes = 300;
 
     private readonly List<string> _failures = [];
     private readonly Node _host;
@@ -86,8 +90,9 @@ public sealed class CameraCheck
             }
 
             OpenHostedGame(main, port);
-            await Physics(host, 2);
             var check = new CameraCheck(host, main);
+            await check.TheScenePreparesUnderTheLoadingScreen();
+            await Physics(host, 2);
             await check.TheViewStartsBehindTheShoulder();
             await check.MouseAndStickTurnIt();
             await check.WalkingFollowsTheView();
@@ -102,6 +107,8 @@ public sealed class CameraCheck
             await check.OnlyWallsMoveIt();
             await check.ItStaysInsideTheRooms();
             await check.TheBodyFadesWithWhatItWears();
+            await check.SlowFramesAreWritten();
+            await check.AnOrdinaryFrameLeavesNothingToTheCollector();
             await check.TheFrontView();
             await check.TheOptionsWorkWhilePlaying();
             await check.ThePerformanceLine();
@@ -135,6 +142,49 @@ public sealed class CameraCheck
         menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
         menu.HostScreen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
         menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    // SNZ-105: ciò che si vedrà più avanti si disegna subito, sotto «Caricamento…», con delle copie. Il corpo del
+    // giocatore non si tocca: che dopo sfumi e torni pieno lo guarda TheBodyFadesWithWhatItWears.
+    private async Task TheScenePreparesUnderTheLoadingScreen()
+    {
+        var mesh = _player.GetNode<GeometryInstance3D>("Body/Model/Skeleton3D/Mesh");
+        var samples = _camera.GetNodeOrNull<Node3D>("Samples");
+        var shapes = samples?.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().ToList() ?? [];
+        Expect(_main.Loading.Covers && _main.Loading.GetNode<Label>("Text").Size.X > 0f, "aprendo la partita non c'è la schermata di caricamento");
+        Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.MaterialOverlay is not null) && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0)
+            && samples!.IsVisibleInTree() && shapes.All(shape => _camera.IsPositionInFrustum(shape.GlobalPosition)),
+            $"la scena non si prepara con un corpo che sfuma, uno colpito e una pila a terra davanti alla camera ({shapes.Count} forme)");
+        for (var frame = 0; frame < 8; frame++)
+        {
+            Expect(mesh.Transparency <= 0f && mesh.MaterialOverlay is null && mesh.IsVisibleInTree(), $"fotogramma {frame}: la preparazione cambia il corpo del giocatore");
+            await Frames(_host, 1);
+        }
+
+        Expect(!_main.Loading.Covers && !_camera.HasNode("Samples") && !_play.HasNode(ScenePreparation.NodeName), "dopo la preparazione restano la schermata di caricamento o le copie");
+    }
+
+    // SNZ-105: ciò che un fotogramma alloca, e soprattutto gli oggetti Godot da finalizzare, lo paga il GC tutto insieme,
+    // con uno scatto. Camminando lungo la parete della stanza, col corpo che sfuma e il segno di un compagno fuori vista.
+    // A fotogrammi contati, non a tempo: su un PC carico i passi di fisica per fotogramma sono di più, e si contano a parte.
+    private async Task AnOrdinaryFrameLeavesNothingToTheCollector()
+    {
+        _player.GlobalPosition = new Vector3(8.7f, 0f, -10.7f);
+        await Look(Mathf.Pi, 0f);
+        var faded = _camera.BodyTransparency;
+        var real = _play.Marks.Companions!;
+        _play.Marks.Companions = new OneMoreCompanion(real, _player.GlobalPosition + new Vector3(0f, 0f, -20f));
+        Input.ActionPress("move_left");
+        var probe = new AllocationProbe();
+        _play.AddChild(probe);
+        await probe.Finished;
+        Input.ActionRelease("move_left");
+        var marked = _play.Marks.Shown.Any(mark => mark.Kind == MarkKind.CompanionAway);
+        _play.Marks.Companions = real;
+        GD.Print($"[test-game] in partita {probe.Frames} fotogrammi e {probe.Steps} passi allocano {probe.Bytes} byte");
+        Expect(faded is > 0f and < 1f && marked && probe.Bytes < MaxFrameBytes * (probe.Frames + probe.Steps),
+            $"in partita {probe.Frames} fotogrammi e {probe.Steps} passi allocano {probe.Bytes} byte, al più {MaxFrameBytes} l'uno (corpo trasparente {faded:0.00}, segno del compagno {marked})");
+        probe.Free();
     }
 
     private async Task TheViewStartsBehindTheShoulder()
@@ -694,34 +744,86 @@ public sealed class CameraCheck
         _play.AddChild(companion);
         companion.GlobalPosition = new Vector3(2f, 0f, -8.7f);
 
-        _player.GlobalPosition = new Vector3(2f, 0f, -9.3f);
-        await Physics(_host, 2);
-        var (full, partial, hidden) = (0, 0, 0);
-        string? wrong = null;
-        foreach (var pitch in new[] { -65f, -30f, 0f, 30f })
+        // Nel corridoio e contro la parete della stanza; uscendo, il corpo torna pieno.
+        foreach (var (where, place) in new[] { ("corridoio", new Vector3(2f, 0f, -9.3f)), ("stanza", new Vector3(8.7f, 0f, -11.3f)) })
         {
-            for (var turn = 0; turn < 360; turn += 10)
+            _player.GlobalPosition = place;
+            await Physics(_host, 2);
+            var (full, partial, hidden) = (0, 0, 0);
+            string? wrong = null;
+            foreach (var pitch in new[] { -65f, -30f, 0f, 30f })
             {
-                _camera.SetLook(turn * Degree, pitch * Degree);
-                _camera._Process(1);
-                var distance = _camera.GlobalPosition.DistanceTo(Head);
-                var expected = Mathf.Clamp((1.3f - distance) / 0.6f, 0f, 1f);
-                full += expected <= 0f ? 1 : 0;
-                hidden += expected >= 1f ? 1 : 0;
-                partial += expected is > 0f and < 1f ? 1 : 0;
-                if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || body.Visible != expected < 1f)
+                for (var turn = 0; turn < 360; turn += 10)
                 {
-                    wrong ??= $"a {distance:0.00} m dalla testa il corpo è trasparente {bodyMesh.Transparency:0.00}, il modulo {moduleMesh.Transparency:0.00}, visibile {body.Visible}; atteso {expected:0.00}";
+                    _camera.SetLook(turn * Degree, pitch * Degree);
+                    _camera._Process(1);
+                    var distance = _camera.GlobalPosition.DistanceTo(Head);
+                    var expected = Mathf.Clamp((1.3f - distance) / 0.6f, 0f, 1f);
+                    full += expected <= 0f ? 1 : 0;
+                    hidden += expected >= 1f ? 1 : 0;
+                    partial += expected is > 0f and < 1f ? 1 : 0;
+                    if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || body.Visible != expected < 1f)
+                    {
+                        wrong ??= $"{where}: a {distance:0.00} m dalla testa il corpo è trasparente {bodyMesh.Transparency:0.00}, il modulo {moduleMesh.Transparency:0.00}, visibile {body.Visible}; atteso {expected:0.00}";
+                    }
                 }
             }
+
+            Expect(wrong is null, wrong ?? string.Empty);
+            Expect(full > 0 && partial > 0 && hidden > 0, $"{where}: la camera non passa da lontana a vicina ({full} pieni, {partial} sfumati, {hidden} spariti)");
+            _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+            await Look(0f, 0f);
+            Expect(body.Visible && bodyMesh.Transparency <= 0f && moduleMesh.Transparency <= 0f, $"{where}: uscendo il corpo non torna pieno ({bodyMesh.Transparency:0.00}, visibile {body.Visible})");
         }
 
-        Expect(wrong is null, wrong ?? string.Empty);
-        Expect(full > 0 && partial > 0 && hidden > 0, $"nel corridoio la camera non passa da lontana a vicina ({full} pieni, {partial} sfumati, {hidden} spariti)");
         Expect(companion.Visible && companion.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().All(mesh => mesh.Transparency <= 0f),
             "sfuma anche un altro giocatore");
         companion.Free();
         module.Free();
+    }
+
+    // SNZ-105: il registro dei fotogrammi lenti. Un'attesa vera nel fotogramma dopo quello in cui il corpo comincia a
+    // sfumare: è lì che il motore disegna la prima volta il corpo trasparente.
+    private async Task SlowFramesAreWritten()
+    {
+        Expect(_play.GetNodeOrNull<SlowFrameLog>(SlowFrameLog.NodeName) is not null, "coi comandi di prova e una cartella di prova non c'è il registro dei fotogrammi lenti");
+        var directory = Path.Combine(SaveLocation.FromCommandLine()!, "registro");
+        DeleteDirectory(directory);
+        _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+        await Look(0f, 0f);
+        var log = SlowFrameLog.Create(directory, _camera);
+        log.ThresholdMilliseconds = 150; // un PC carico non deve contare
+        _play.AddChild(log);
+        await Frames(_host, 3);
+        Thread.Sleep(200);
+        await Frames(_host, 2);
+
+        // In piedi vicino alla parete nord della stanza, guardando a sud: la camera ha la parete subito dietro.
+        for (var entering = 0; entering < 2; entering++)
+        {
+            _player.GlobalPosition = new Vector3(8.7f, 0f, -10.7f);
+            await Physics(_host, 2);
+            _camera.SetLook(0f, 0f);
+            _camera._Process(5);
+            await Frames(_host, 2);
+            _camera.SetLook(Mathf.Pi, 0f);
+            await Frames(_host, 1);
+            Thread.Sleep(200);
+            await Frames(_host, 2);
+        }
+
+        log.Free();
+        var lines = File.ReadAllLines(Path.Combine(directory, SlowFrameLog.FileName));
+        var slow = lines.Where(line => line.StartsWith("LENTO ", StringComparison.Ordinal)).ToList();
+        Expect(lines.Length == 5 && slow.Count == 3 && lines[0].StartsWith("APERTURA ", StringComparison.Ordinal)
+            && lines[^1].Contains(" lenti=3 ", StringComparison.Ordinal) && lines[^1].Contains(" sfumature=2 ", StringComparison.Ordinal),
+            $"tre fotogrammi lenti, due sfumature: il registro ha scritto\n{string.Join('\n', lines)}");
+        Expect(slow.Count == 3 && slow[0].Contains("sfumatura=0 prima-volta-trasparente=no", StringComparison.Ordinal) && slow[0].Contains("trasparenza=0.00", StringComparison.Ordinal)
+            && slow[1].Contains("sfumatura=1 prima-volta-trasparente=si", StringComparison.Ordinal)
+            && slow[2].Contains("sfumatura=2 prima-volta-trasparente=no", StringComparison.Ordinal)
+            && slow.All(line => line.Contains("pipeline[canvas=0 mesh=0 surface=0 draw=0 specialization=0]", StringComparison.Ordinal)),
+            $"le righe dei fotogrammi lenti non dicono quando sfuma:\n{string.Join('\n', slow)}");
+        DeleteDirectory(directory);
     }
 
     private async Task TheFrontView()
@@ -888,7 +990,13 @@ public sealed class CameraCheck
         {
             await Look(0f, 0f);
             _camera.SetLook(171f * Degree, 0f);
-            await Physics(_host, steps);
+
+            // Solo i passi: Physics aspetta anche due fotogrammi, che sotto carico ne contengono altri e il giro finisce.
+            for (var step = 0; step < steps; step++)
+            {
+                await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            }
+
             var began = _player.Rotation.Y;
             Push(FrontKey(true));
             await Physics(_host, 30);
@@ -1065,6 +1173,18 @@ public sealed class CameraCheck
     }
 
     /// <summary>Un altro giocatore, col bersaglio di un combattente dei giocatori.</summary>
+    /// <summary>I compagni veri, chiesti come sempre, e uno finto in un punto.</summary>
+    private sealed class OneMoreCompanion(ICompanionSight real, Vector3 at) : ICompanionSight
+    {
+        private readonly CompanionInSight _companion = new(Guid.NewGuid(), "Aiko", at, 30, 120);
+
+        public void AddTo(List<CompanionInSight> companions)
+        {
+            real.AddTo(companions);
+            companions.Add(_companion);
+        }
+    }
+
     private static Node3D Companion()
     {
         var companion = GD.Load<PackedScene>("res://scenes/gameplay/player_avatar.tscn").Instantiate<Node3D>();

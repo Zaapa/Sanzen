@@ -66,6 +66,33 @@ public class StatsTests
     }
 
     [Fact]
+    public void KeepSource_RepeatedEveryStep_AllocatesOnlyWhenSomethingChanges()
+    {
+        var player = CombatTestContent.Player(CombatTestContent.Id(1), armed: true);
+        var progression = CombatTestContent.Content.Parameters.Progression;
+        var worn = new Sanzen.Core.Rules.Inventory.EquipmentBonus(6, 2);
+        void Step(int level) => Sanzen.Core.Sim.PlayerCombatants.Refresh(player, level, worn, progression);
+        Step(1);
+        var before = player.Stats.Modifiers.ToList();
+        var health = player.Health.Max;
+
+        var bytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var step = 0; step < 1000; step++)
+        {
+            Step(1);
+            health = player.Health.Max;
+        }
+
+        // Chi misura qualcosa alloca anche lui: meno di un byte a passo è niente.
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - bytes, 0, 999);
+        Assert.Equal(before, player.Stats.Modifiers);
+
+        Step(2);
+        Assert.True(player.Health.Max > health);
+        Assert.Equal(before.Count, player.Stats.Modifiers.Count);
+    }
+
+    [Fact]
     public void ActiveEffects_AddATimedModifierThatGoesAwayWhenItExpires()
     {
         var stats = new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double> { [StatId.Damage] = 10 });

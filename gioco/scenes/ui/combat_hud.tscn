@@ -5,7 +5,7 @@
 [node name="CombatHud" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
-[node name="Box" type="HBoxContainer" parent="."]
+[node name="Box" type="HBoxContainer" parent="." groups=["hud_box"]]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0

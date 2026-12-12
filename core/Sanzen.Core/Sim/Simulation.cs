@@ -45,9 +45,9 @@ public sealed class Simulation
     /// <summary>Un passo: ogni sistema riceve <c>Tick</c>, nell'ordine dell'elenco.</summary>
     public void Tick(SimTick tick)
     {
-        foreach (var system in Systems)
+        for (var system = 0; system < Systems.Count; system++)
         {
-            system.Tick(tick);
+            Systems[system].Tick(tick);
         }
     }
 }

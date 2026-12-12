@@ -245,6 +245,7 @@ public partial class CombatProbe : Node
         // 6. Il nemico colpisce tutti: la vita cambia per tutti, e la pozione.
         await WaitStep("bruna-pozioni");
         Check(Play!.DummyHitsPlayer() && Play.DummyHitsPlayer(), "il nemico di prova colpisce tutti, due volte");
+        await CheckMarks(HostName, Aldo, Bruna);
         Step("vite-2", Lives());
         await WaitStep("bruna-vite-2");
         await WaitStep("aldo-vite-2");
@@ -649,6 +650,7 @@ public partial class CombatProbe : Node
         Carry((Potion, 3));
         await Delay(0.5);
         Step("bruna-pozioni");
+        await CheckMarks(Bruna, HostName, Aldo);
         await CheckLives("vite-2", "bruna-vite-2");
         var hurt = Own.Health.Current;
         Play.PlayerCombat.DrinkPotion();
@@ -780,19 +782,43 @@ public partial class CombatProbe : Node
         }
     }
 
+    /// <summary>
+    /// SNZ-94: colpiti dal nemico di prova, qui c'è l'arco dalla sua parte, e sopra o dalla parte di ogni compagno il suo
+    /// segno, con la vita che gli resta.
+    /// </summary>
+    private async Task CheckMarks(string who, params string[] companions)
+    {
+        var marks = Play!.Marks;
+        var seen = await WaitUntil(() => marks.Shown.Any(mark => mark.Kind == MarkKind.Blow) && companions.All(IsMarked), StepTimeoutSec);
+        var blow = marks.Shown.FirstOrDefault(mark => mark.Kind == MarkKind.Blow);
+        var towards = Towards(Play.Player.GlobalPosition, DummyAt).Yaw;
+        var expected = Mathf.AngleDifference(towards, Play.GetNode<ThirdPersonCamera>("ThirdPersonCamera").GlobalRotation.Y);
+        Check(seen && Math.Abs(Mathf.AngleDifference(blow.Bearing, expected)) < 2f * Degree,
+            $"{who}: colpito da {blow.Bearing / Degree:0}° (atteso {expected / Degree:0}°), segni dei compagni {string.Join(", ", marks.Shown.Where(mark => mark.Text is not null).Select(mark => $"{mark.Kind} «{mark.Text}» {mark.Health:0.00}"))}");
+
+        bool IsMarked(string name)
+        {
+            var (health, most) = IdOfPresent(name) is { } id ? Match.Combat!.ToldLife(id) ?? default : default;
+            return most > 0 && marks.Shown.Any(mark => mark.Who == IdOfPresent(name)
+                && (mark.Kind == MarkKind.CompanionAway ? mark.Text!.StartsWith($"{name} · ", StringComparison.Ordinal) : mark.Text == name && mark.Health == (float)health / most && health < most));
+        }
+
+        Guid? IdOfPresent(string name) => Match.Present.FirstOrDefault(present => present.Name == name)?.CharacterId;
+    }
+
     /// <summary>Le vite dette dall'ospite nel passo sono quelle che si vedono qui.</summary>
     private async Task CheckLives(string step, string done)
     {
         var told = await WaitStep(step);
         var same = await WaitUntil(() => told.Split(' ').All(Shown), 3);
-        var here = string.Join(' ', told.Split(' ').Select(entry => $"{entry[..4]}…:{Match.Combat!.ToldHealth(Guid.Parse(entry.Split(':')[0]))}"));
+        var here = string.Join(' ', told.Split(' ').Select(entry => $"{entry[..4]}…:{Match.Combat!.ToldLife(Guid.Parse(entry.Split(':')[0]))}"));
         Check(same, $"{step}: le stesse vite dell'ospite ({here})");
         Step(done);
 
         bool Shown(string entry)
         {
-            var (id, health) = (Guid.Parse(entry.Split(':')[0]), int.Parse(entry.Split(':')[1], CultureInfo.InvariantCulture));
-            return Match.Combat!.ToldHealth(id) == health && (!Fighters.TryGet(id, out var fighter) || fighter.Health.Current == health);
+            var (id, health, most) = (Guid.Parse(entry.Split(':')[0]), int.Parse(entry.Split(':')[1], CultureInfo.InvariantCulture), int.Parse(entry.Split(':')[2], CultureInfo.InvariantCulture));
+            return Match.Combat!.ToldLife(id) == (health, most) && (!Fighters.TryGet(id, out var fighter) || fighter.Health.Current == health);
         }
     }
 
@@ -934,7 +960,7 @@ public partial class CombatProbe : Node
 
     // ---------------------------------------------------------------- lo stato
 
-    private string Lives() => string.Join(' ', Fighters.All.Select(fighter => $"{fighter.Id:D}:{fighter.Health.Current}"));
+    private string Lives() => string.Join(' ', Fighters.All.Select(fighter => $"{fighter.Id:D}:{fighter.Health.Current}:{fighter.Health.Max}"));
 
     private CampaignCharacter? Character(string name) => _main.Campaign?.Characters.FirstOrDefault(character => character.Name == name);
 

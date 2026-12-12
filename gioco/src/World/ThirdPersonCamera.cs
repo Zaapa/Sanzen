@@ -37,19 +37,23 @@ public partial class ThirdPersonCamera : Camera3D
 
     private static readonly StringName SwapShoulderAction = "camera_swap_shoulder";
     private static readonly StringName FrontViewAction = "camera_front_view";
+    private static readonly StringName AimLeft = "aim_left";
+    private static readonly StringName AimRight = "aim_right";
+    private static readonly StringName AimUp = "aim_up";
+    private static readonly StringName AimDown = "aim_down";
 
     // Ciò che del personaggio si vede, col suo posto rispetto a lui.
     private readonly List<(Node3D Node, Transform3D Offset)> _shownParts = [];
     private PlayerController? _player;
     private PointerControl? _pointer;
     private Node3D? _body;
+    private Control? _crosshair;
 
-    // Ciò che si chiede alla fisica a ogni fotogramma: si riusa, e si libera uscendo dalla scena.
-    private SphereShape3D _probe = null!;
-    private SphereShape3D _arrival = null!;
-    private PhysicsShapeQueryParameters3D _sweepQuery = null!;
-    private PhysicsShapeQueryParameters3D _touchQuery = null!;
-    private PhysicsRayQueryParameters3D _wallQuery = null!;
+    // Ciò che si chiede alla fisica a ogni fotogramma. Nodi spenti, interrogati a mano: le stesse domande fatte a
+    // PhysicsDirectSpaceState3D rispondono con dizionari e liste Godot, che .NET deve finalizzare (SNZ-105).
+    private ShapeCast3D _sweep = null!;
+    private ShapeCast3D _touch = null!;
+    private RayCast3D _wall = null!;
 
     private (Vector3 Position, float Yaw) _before;
     private (Vector3 Position, float Yaw) _now;
@@ -170,7 +174,13 @@ public partial class ThirdPersonCamera : Camera3D
     /// </summary>
     public bool HasCrosshair => CanAim && !FrontView && _front <= 0f;
 
-    public Control Crosshair => GetNode<Control>("Overlay/Crosshair");
+    /// <summary>Quanto il corpo è trasparente adesso: 0 pieno, 1 non si vede.</summary>
+    public float BodyTransparency => _transparency;
+
+    /// <summary>Quanto dista la camera dalla testa, in metri.</summary>
+    public float DistanceFromHead => GlobalPosition.DistanceTo(Head);
+
+    public Control Crosshair => _crosshair ??= GetNode<Control>("Overlay/Crosshair");
 
     private bool Captured => _pointer is { Captured: true };
 
@@ -184,20 +194,32 @@ public partial class ThirdPersonCamera : Camera3D
 
     public override void _EnterTree()
     {
-        _probe = new SphereShape3D { Radius = WallRadius };
-        _arrival = new SphereShape3D { Radius = WallRadius * 0.95f }; // appoggiata a un muro non lo tocca
-        _sweepQuery = new PhysicsShapeQueryParameters3D { Shape = _probe, CollisionMask = CameraLayer };
-        _touchQuery = new PhysicsShapeQueryParameters3D { Shape = _arrival, CollisionMask = CameraLayer };
-        _wallQuery = new PhysicsRayQueryParameters3D { CollisionMask = CameraLayer };
+        _sweep = Sphere(WallRadius);
+        _touch = Sphere(WallRadius * 0.95f); // appoggiata a un muro non lo tocca
+        _wall = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = CameraLayer };
+        AddChild(_wall, false, InternalMode.Back);
     }
 
     public override void _ExitTree()
     {
-        _sweepQuery.Dispose();
-        _touchQuery.Dispose();
-        _wallQuery.Dispose();
-        _probe.Dispose();
-        _arrival.Dispose();
+        _sweep.Free();
+        _touch.Free();
+        _wall.Free();
+    }
+
+    private ShapeCast3D Sphere(float radius)
+    {
+        var sphere = new ShapeCast3D
+        {
+            Enabled = false,
+            TopLevel = true,
+            CollisionMask = CameraLayer,
+            MaxResults = 1,
+            TargetPosition = Vector3.Zero,
+            Shape = new SphereShape3D { Radius = radius },
+        };
+        AddChild(sphere, false, InternalMode.Back);
+        return sphere;
     }
 
     public override void _Ready()
@@ -295,7 +317,7 @@ public partial class ThirdPersonCamera : Camera3D
 
         if (Captured)
         {
-            var stick = Input.GetVector("aim_left", "aim_right", "aim_up", "aim_down");
+            var stick = Input.GetVector(AimLeft, AimRight, AimUp, AimDown);
             stick *= stick.Length(); // poco inclinata, mira fine
             var degrees = new Vector2(-stick.X * StickYawDegreesPerSecond, -stick.Y * StickPitchDegreesPerSecond) * (float)delta;
             Turn(degrees * (Mathf.Pi / 180f), CameraOptions.Current.StickSensitivity);
@@ -479,7 +501,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         // Anche a trasparenza ferma, finché c'è: un modulo montato in quel momento sfuma col resto.
-        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, GlobalPosition.DistanceTo(Head)), 0f, 1f);
+        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f);
         if (transparency > 0f || _transparency > 0f)
         {
             BodyFade.Show(_body!, transparency);
@@ -498,22 +520,22 @@ public partial class ThirdPersonCamera : Camera3D
             return 1f;
         }
 
-        var space = GetWorld3D().DirectSpaceState;
-        _sweepQuery.Transform = new Transform3D(Basis.Identity, from);
-        _sweepQuery.Motion = motion;
-        var free = space.CastMotion(_sweepQuery)[0];
+        _sweep.GlobalPosition = from;
+        _sweep.TargetPosition = motion;
+        _sweep.ForceShapecastUpdate();
+        var free = _sweep.GetClosestCollisionSafeFraction();
 
         var (length, direction) = (motion.Length(), motion.Normalized());
-        _wallQuery.From = from;
-        _wallQuery.To = from + (direction * (length + RayBeyond));
-        using var hit = space.IntersectRay(_wallQuery);
-        if (hit.Count > 0 && -direction.Dot(hit["normal"].AsVector3()) is > 0f and var slope)
+        _wall.GlobalPosition = from;
+        _wall.TargetPosition = direction * (length + RayBeyond);
+        _wall.ForceRaycastUpdate();
+        if (_wall.IsColliding() && -direction.Dot(_wall.GetCollisionNormal()) is > 0f and var slope)
         {
-            var touch = from.DistanceTo(hit["position"].AsVector3()) - (WallRadius / slope);
+            var touch = from.DistanceTo(_wall.GetCollisionPoint()) - (WallRadius / slope);
             free = Mathf.Clamp(touch / length, 0f, free);
         }
 
-        if (!IsTouching(space, from + (motion * free)))
+        if (!IsTouching(from + (motion * free)))
         {
             return free;
         }
@@ -522,17 +544,17 @@ public partial class ThirdPersonCamera : Camera3D
         for (var halving = 0; halving < 7; halving++)
         {
             var middle = (clear + touching) / 2f;
-            (clear, touching) = IsTouching(space, from + (motion * middle)) ? (clear, middle) : (middle, touching);
+            (clear, touching) = IsTouching(from + (motion * middle)) ? (clear, middle) : (middle, touching);
         }
 
         return clear;
     }
 
-    private bool IsTouching(PhysicsDirectSpaceState3D space, Vector3 at)
+    private bool IsTouching(Vector3 at)
     {
-        _touchQuery.Transform = new Transform3D(Basis.Identity, at);
-        using var touched = (Godot.Collections.Array)space.IntersectShape(_touchQuery, 1);
-        return touched.Count > 0;
+        _touch.GlobalPosition = at;
+        _touch.ForceShapecastUpdate();
+        return _touch.IsColliding();
     }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);

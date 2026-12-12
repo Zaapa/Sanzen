@@ -227,9 +227,10 @@ public partial class MatchSync : Node
     public override void _PhysicsProcess(double delta)
     {
         Combat?.Step(delta);
-        foreach (var line in _refusals.Due(ReplicatedBody.Now))
+        var refused = _refusals.Due(ReplicatedBody.Now);
+        for (var line = 0; line < refused.Count; line++)
         {
-            GD.Print(line);
+            GD.Print(refused[line]);
         }
 
         if (!IsClient || !_hostInWorld || !_placed || _localPlayer is null)

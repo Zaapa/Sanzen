@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Characters;
@@ -31,7 +32,8 @@ namespace Sanzen.World;
 /// simulazione (ricariche ed effetti a tempo). In rete decide l'ospite, e il nemico di prova è uno solo per tutti (SNZ-92). Il tasto
 /// <see cref="DummyHitsKey"/>, coi comandi di prova accesi, fa colpire il personaggio dal nemico di prova, per
 /// vedere il segnale del colpo subito. <see cref="PerformanceKey"/>, anche lui fra i comandi di prova, mostra la
-/// riga di misura (<see cref="PerformanceLine"/>, T-067).
+/// riga di misura (<see cref="PerformanceLine"/>, T-067). I segni di ciò che è fuori schermo
+/// (<see cref="OffscreenMarks"/>, SNZ-94) seguono il personaggio; <see cref="ThreatKey"/> accende quello di chi sta per colpire.
 /// </para>
 /// </summary>
 public partial class TestPlay : Node3D
@@ -48,6 +50,13 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «riga di misura» (T-067).</summary>
     public const Key PerformanceKey = Key.F11;
 
+    /// <summary>Il tasto del comando di prova «il nemico di prova sta per colpire» (SNZ-94): solo il segno, su questo PC.</summary>
+    public const Key ThreatKey = Key.F8;
+
+    // Quanto dura il segno del comando di prova; il nemico vero dirà per quanto prepara l'attacco (T-021).
+    private const double ThreatSeconds = 2;
+
+    private PlayerController? _player;
     private ItemRules? _itemRules;
     private Result<Campaign>? _lastKillSave;
     private long _tick;
@@ -64,13 +73,17 @@ public partial class TestPlay : Node3D
     /// <summary>Se i comandi di prova sono accesi.</summary>
     public bool DebugCommandsEnabled { get; private set; }
 
-    public PlayerController Player => GetNode<PlayerController>("Player");
+    public PlayerController Player => _player ??= GetNode<PlayerController>("Player");
+
+    public ThirdPersonCamera Camera => GetNode<ThirdPersonCamera>("ThirdPersonCamera");
 
     public LevelNotice LevelNotice => GetNode<LevelNotice>("LevelNotice");
 
     public CombatHud Hud => GetNode<CombatHud>("CombatHud");
 
-    public PlayerCombat PlayerCombat => Player.GetNode<PlayerCombat>("PlayerCombat");
+    public OffscreenMarks Marks => GetNode<OffscreenMarks>("OffscreenMarks");
+
+    public PlayerCombat PlayerCombat => Player.Combat;
 
     public HitFlash PlayerHitFlash => Player.GetNode<HitFlash>("HitFlash");
 
@@ -99,7 +112,12 @@ public partial class TestPlay : Node3D
                 testOnly.QueueFree();
             }
         }
-        else if (Match is { } match && match.Kinds.Contains(TestDummy.Kind))
+        else
+        {
+            MeasureSlowFrames();
+        }
+
+        if (DebugCommandsEnabled && Match is { } match && match.Kinds.Contains(TestDummy.Kind))
         {
             // Lo fa nascere chi decide, per tutti; su un client non succede niente.
             match.SpawnEntity(TestDummy.Kind, GetNode<Node3D>("DummyStart").Position, 0f, false, Guid.NewGuid().ToString("D"));
@@ -118,7 +136,8 @@ public partial class TestPlay : Node3D
         play.Events.EnemyKilled += OnEnemyKilled;
         ReportPlace();
         LevelNotice.Bind(play.Events, play.CharacterId);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {PerformanceKey}: riga di misura" : string.Empty)}");
+        Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -149,6 +168,11 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false } hit && hit.PhysicalKeycode == DummyHitsKey)
         {
             DummyHitsPlayer();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: ThreatKey } && Dummy is { } dummy)
+        {
+            Marks.Show(MarkKind.Threat, dummy, ThreatSeconds);
             GetViewport().SetInputAsHandled();
         }
         else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PerformanceKey } && Performance is { } line)
@@ -218,6 +242,15 @@ public partial class TestPlay : Node3D
             {
                 GD.PrintErr($"[Sanzen] nemico ucciso ma partita non salvata: {_lastKillSave.Errors[0]}");
             }
+        }
+    }
+
+    // Il registro dei fotogrammi lenti (SNZ-105), solo con una cartella data dalla riga di comando: mai in quella utente.
+    private void MeasureSlowFrames()
+    {
+        if (SaveLocation.FromCommandLine() is { } directory)
+        {
+            AddChild(SlowFrameLog.Create(directory, Camera));
         }
     }
 
