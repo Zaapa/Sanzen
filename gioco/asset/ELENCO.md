@@ -1,7 +1,19 @@
 # Elenco degli asset
 
-File → uso (criterio di T-005 e T-006, `docs/ARCHITETTURA.md` §7.1 e §11.6). I modelli voxel stanno in
-`gioco/asset/voxel/`; ogni modello è un insieme di parti rigide montate nella scena
+File → uso (criterio di T-005 e T-006, `docs/ARCHITETTURA.md` §7.1 e §11.6).
+
+## Modelli Blockbench (`gioco/asset/modelli/`)
+
+Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
+
+| File | Uso |
+|---|---|
+| `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
+
+## Archivio voxel (`gioco/asset/voxel/`)
+
+I `.voxt` sono ritirati (§7.4): nessun codice li legge. Le sezioni sul modello base, sui moduli e sui modelli
+voxel, qui sotto, li descrivono com'erano: ogni modello era un insieme di parti rigide montate nella scena
 `gioco/scenes/visual/<visual>.tscn`, dove `<visual>` è il nome citato dal campo `visual` delle definizioni.
 I modelli seguono la guida di stile `docs/STILE-VOXEL.md` (1.3: 1 voxel = 1/16 m per tutto, base alto 36,
 decisioni dell'utente). Ogni personaggio deriva dal modello base (`base_*.voxt`, scheletro comune di STILE-VOXEL §9);
@@ -9,7 +21,8 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 
 ## Scene `visual`
 
-Nessuna, per ora: il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
+`base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75. Non è ancora il `visual` di una
+definizione. Il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
 base (STILE-VOXEL §10.4).
 
 ## Modello base e moduli (non sono un `visual`)

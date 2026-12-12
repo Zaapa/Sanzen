@@ -513,9 +513,10 @@ alla forma canonica e rende leggibile il diff.
 
 I `.voxt` sono ritirati: nessun codice li legge, e `gioco/asset/voxel/` è solo archivio.
 
-**[da verificare in T-060]**: che un clone pulito (senza `.godot/`) importi tutto con una sola
-`strumenti/import`, plugin C# compreso; se il motore carica i plugin dopo la prima scansione, lo script
-lancia `--import` due volte, e lo si scrive qui.
+**Verificato in T-060**: un clone pulito (senza `.godot/`) importa tutto con una sola `strumenti/import`,
+plugin C# compreso: lo script compila il C# prima di aprire il motore. Godot però segna `valid=false` nel
+`.import` di un file rifiutato e poi lo salta finché il file non cambia: lo script toglie quella riga prima
+di ogni importazione, così un modello sbagliato fa fallire ogni corsa, non solo la prima.
 
 ### 7.5 Luoghi e stanze: formato `.livello` (A-12)
 

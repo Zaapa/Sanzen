@@ -60,6 +60,21 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
   definizioni, in ordine di nome e con gli a capo a LF; la calcola il caricamento e la scrive nel log
   (`[Sanzen] dati di gioco caricati (contentHash …)`). I testi non ci entrano.
 
+## Modelli (Blockbench)
+
+Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e due in
+**`gioco/asset/modelli/`**, senza sottocartelle. Il formato, i nomi e ciò che l'importatore accetta sono in
+`docs/ARCHITETTURA.md` §7.4.
+
+- **Aggiungere o cambiare un modello**: si salvano lì il `.bbmodel` e il PNG (il modello cita il PNG col solo
+  nome) e si lancia `strumenti/import`; nell'editor aperto l'importazione parte da sola. Nel repository
+  entrano anche i due file `.import` che Godot scrive accanto. Il modello si usa da una scena di
+  `gioco/scenes/visual/`, che ne decide la scala, e ha una riga in `gioco/asset/ELENCO.md`.
+- **Leggere un errore**: un modello sbagliato non si importa e non ferma gli altri; `strumenti/import` esce
+  diverso da 0 e scrive una riga per problema, `[modelli] file: elemento: motivo` (nell'editor, nel pannello
+  *Output*). L'elemento è il nome del cubo, del gruppo, del locator o della texture da correggere. Se
+  mancava solo il PNG, nell'editor serve *Reimporta* sul modello; `strumenti/import` lo riprova da solo.
+
 ## Avviare il gioco dall'editor
 
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
@@ -69,7 +84,7 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
    job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
-   un cubo visto dalla camera isometrica). «Ospita» e «Unisciti» aprono una partita agli amici o
+   vista dalla camera isometrica, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
@@ -127,7 +142,7 @@ da Git Bash).
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
-| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
+| `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
