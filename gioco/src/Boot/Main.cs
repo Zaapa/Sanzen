@@ -31,6 +31,7 @@ namespace Sanzen.Boot;
 /// porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client quando
 /// l'ospite lo accoglie, per ora senza personaggio: T-011). Aprendo la scena le dà la sessione e i tipi di
 /// entità replicate (<see cref="EntityKinds"/>): il suo <see cref="MatchSync"/> sincronizza la partita (T-010).
+/// Alla sessione dà anche il relay di <c>parametri.json</c> e la chiave del gruppo delle impostazioni (R-3).
 /// La versione del gioco, per il salvataggio e per l'ingresso, è una sola: <see cref="GameVersion.Current"/>.
 /// Entrando in una partita (T-014) il livello e l'esperienza dei suoi personaggi passano dal salvataggio
 /// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
@@ -101,6 +102,7 @@ public partial class Main : Node3D
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Simulation.Content.ContentHash);
+        Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
     }
 
@@ -257,7 +259,15 @@ public partial class Main : Node3D
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }
 
+        // La chiave del gruppo (R-3) si rilegge a ogni «Ospita»: le Opzioni la possono cambiare nel frattempo.
+        session.GroupKeySource = ReadGroupKey;
         session.Joined += StartTestPlay;
+    }
+
+    private static string? ReadGroupKey()
+    {
+        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+        return settings.IsSuccess ? settings.Value.GroupKey : null;
     }
 
     /// <summary>

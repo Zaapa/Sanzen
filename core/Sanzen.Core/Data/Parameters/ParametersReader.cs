@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"progression\": { … }, \"inventory\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"progression\": { … }, \"inventory\": { … }, \"relay\": { … } }");
                 return null;
             }
 
@@ -64,6 +64,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
             RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
+            CheckRelay(parameters.Relay, Report);
             return errors.Count > before ? null : parameters;
         }
     }
@@ -102,6 +103,39 @@ internal static class ParametersReader
 
         RequireNotNegative(progression.MaxHealthPerLevel, Field(nameof(ProgressionParameters.MaxHealthPerLevel)), report);
         RequireNotNegative(progression.DamagePerLevel, Field(nameof(ProgressionParameters.DamagePerLevel)), report);
+    }
+
+    /// <summary>R-3: l'indirizzo vuoto o un IPv4 (non 0.0.0.0), le porte da 1 a 65535 e diverse, i tempi maggiori di 0.</summary>
+    private static void CheckRelay(RelayParameters relay, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Relay), name);
+
+        if (relay.Address.Length > 0
+            && (!System.Net.IPAddress.TryParse(relay.Address, out var address)
+                || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork
+                || address.Equals(System.Net.IPAddress.Any)
+                || !string.Equals(address.ToString(), relay.Address, StringComparison.Ordinal)))
+        {
+            report(Field(nameof(RelayParameters.Address)), ContentErrorCodes.InvalidValue, $"«{relay.Address}»: un IPv4 come 203.0.113.7, o vuoto");
+        }
+
+        foreach (var (port, name) in new[] { (relay.ClientPort, nameof(RelayParameters.ClientPort)), (relay.ControlPort, nameof(RelayParameters.ControlPort)) })
+        {
+            if (port is < 1 or > 65535)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{port.ToString(CultureInfo.InvariantCulture)} ∉ [1, 65535]");
+            }
+        }
+
+        if (relay.ClientPort == relay.ControlPort)
+        {
+            report(Field(nameof(RelayParameters.ControlPort)), ContentErrorCodes.OutOfRange,
+                $"{relay.ControlPort.ToString(CultureInfo.InvariantCulture)}: diversa da relay.clientPort");
+        }
+
+        RequirePositive(relay.DirectAttemptSeconds, Field(nameof(RelayParameters.DirectAttemptSeconds)), report);
+        RequirePositive(relay.OpenTimeoutSeconds, Field(nameof(RelayParameters.OpenTimeoutSeconds)), report);
+        RequirePositive(relay.PollSeconds, Field(nameof(RelayParameters.PollSeconds)), report);
     }
 
     private static void RequireNotNegative(int value, string field, Action<string, string, string> report)

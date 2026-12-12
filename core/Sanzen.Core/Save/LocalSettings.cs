@@ -1,8 +1,21 @@
+using System.Text;
+
 namespace Sanzen.Core.Save;
 
 /// <summary>
-/// Le impostazioni locali di questo PC, <c>settings.json</c> (ARCHITETTURA §8.2, §6.5): il
+/// Le impostazioni locali di questo PC, <c>settings.json</c> (ARCHITETTURA §8.2, §6.5, §6.2): il
 /// <c>memberId</c> generato al primo avvio, il nome e la lingua scelti (<c>null</c> finché non si
-/// scelgono). Hanno la loro <see cref="SettingsSchema.CurrentVersion"/>.
+/// scelgono) e, dalla versione 2 (R-3), la chiave del gruppo per aprire le partite sul relay (32 cifre
+/// esadecimali minuscole, <see cref="Net.Relay.GroupKey"/>; <c>null</c> finché non si scrive nelle
+/// Opzioni). Hanno la loro <see cref="SettingsSchema.CurrentVersion"/>. La chiave non va mai in un log:
+/// il testo del record (<see cref="ToString"/>) dice solo se c'è.
 /// </summary>
-public sealed record LocalSettings(int SchemaVersion, Guid MemberId, string? DisplayName, string? Language);
+public sealed record LocalSettings(int SchemaVersion, Guid MemberId, string? DisplayName, string? Language, string? GroupKey)
+{
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append($"SchemaVersion = {SchemaVersion}, MemberId = {MemberId}, DisplayName = {DisplayName}, Language = {Language}, ");
+        builder.Append(GroupKey is null ? "GroupKey = (nessuna)" : "GroupKey = (impostata)");
+        return true;
+    }
+}

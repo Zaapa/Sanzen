@@ -19,5 +19,13 @@
     "slots": 12,
     "maxStack": 20,
     "giveDistance": 3.0
+  },
+  "relay": {
+    "address": "",
+    "clientPort": 27450,
+    "controlPort": 27451,
+    "directAttemptSeconds": 2.0,
+    "openTimeoutSeconds": 5.0,
+    "pollSeconds": 1.0
   }
 }

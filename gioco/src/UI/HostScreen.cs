@@ -8,6 +8,7 @@ using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Save;
 using Sanzen.Net;
+using Sanzen.Net.Transport;
 
 namespace Sanzen.UI;
 
@@ -17,6 +18,9 @@ namespace Sanzen.UI;
 /// copiare, l'esito dell'apertura della porta sul router (se non riesce, la guida al ripiego con la rete
 /// privata virtuale), gli indirizzi di questo PC e i giocatori dentro. «Entra in partita» porta l'ospite
 /// a giocare, anche da solo; «Chiudi la partita», «Indietro» o il tasto di annullamento la chiudono.
+/// Dalla 1.3 (R-3) dice anche come va il relay: in apertura, aperta (codice di formato 2, e la guida alla
+/// rete privata virtuale non serve), o perché no (relay non raggiungibile, chiave mancante o sbagliata,
+/// relay pieno o da aggiornare, partita chiusa dal relay), col codice di formato 1.
 /// Nodo sottile: la rete è di <see cref="Session"/>, i testi della tabella delle traduzioni.
 /// </summary>
 public partial class HostScreen : VBoxContainer, IMenuScreen
@@ -50,6 +54,8 @@ public partial class HostScreen : VBoxContainer, IMenuScreen
     public Label Copied => GetNode<Label>("Lobby/Copied");
 
     public Label PortStatus => GetNode<Label>("Lobby/PortStatus");
+
+    public Label RelayStatus => GetNode<Label>("Lobby/RelayStatus");
 
     public Label Guide => GetNode<Label>("Lobby/Guide");
 
@@ -96,6 +102,7 @@ public partial class HostScreen : VBoxContainer, IMenuScreen
         {
             _session.PortOpenFinished -= RefreshTexts;
             _session.PlayersChanged -= RefreshTexts;
+            _session.RelayChanged -= RefreshTexts;
         }
 
         _session = session;
@@ -103,6 +110,7 @@ public partial class HostScreen : VBoxContainer, IMenuScreen
         {
             _session.PortOpenFinished += RefreshTexts;
             _session.PlayersChanged += RefreshTexts;
+            _session.RelayChanged += RefreshTexts;
         }
     }
 
@@ -199,7 +207,13 @@ public partial class HostScreen : VBoxContainer, IMenuScreen
         var port = session.Settings.Port.ToString(CultureInfo.InvariantCulture);
         var name = session.CampaignId is { } id && _names.TryGetValue(id, out var found) ? found : string.Empty;
         LobbyTitle.Text = TextTemplate.Fill(Tr("menu.host.lobby_title"), new Dictionary<string, string> { ["name"] = name });
-        InviteCode.Text = invite.Encode();
+        var code = invite.Encode();
+        if (InviteCode.Text != code)
+        {
+            // Il codice è cambiato (il relay ha aperto o perso la partita): quello copiato prima non è questo.
+            Copied.Visible = false;
+            InviteCode.Text = code;
+        }
 
         var result = session.PortResult;
         PortStatus.Text = result switch
@@ -212,7 +226,15 @@ public partial class HostScreen : VBoxContainer, IMenuScreen
                 ["reason"] = Tr(ErrorKeyPrefix + (result.FailureCode ?? PortOpenFailures.NoGateway)),
             }),
         };
-        Guide.Visible = result is { Success: false };
+        var relayText = session.RelayStatus switch
+        {
+            RelayHostStatus.Opening => Tr("menu.host.relay_pending"),
+            RelayHostStatus.Open => Tr("menu.host.relay_open"),
+            _ => session.RelayFailure is { } failure ? Tr(ErrorKeyPrefix + failure) : string.Empty,
+        };
+        RelayStatus.Text = relayText;
+        RelayStatus.Visible = relayText.Length > 0;
+        Guide.Visible = result is { Success: false } && session.RelayStatus != RelayHostStatus.Open;
         Guide.Text = TextTemplate.Fill(Tr("menu.host.vpn_guide"), new Dictionary<string, string> { ["port"] = port });
 
         var addresses = session.ShareableAddresses;

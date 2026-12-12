@@ -11,6 +11,7 @@ using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.Net;
+using Sanzen.Net.Transport;
 using CoreVector2 = System.Numerics.Vector2;
 
 namespace Sanzen.Tests.Net;
@@ -35,6 +36,11 @@ namespace Sanzen.Tests.Net;
 /// <item>un client esce: la sua pedina sparisce per tutti; poi l'ospite chiude.</item>
 /// </list>
 /// Tutto sul loopback, con le porte date dallo script. L'ospite chiude col codice dell'esito.
+/// Con <c>--relay-address=…</c> (R-3, strumenti/test-relay-gioco) la stessa prova passa dal relay vero
+/// (<see cref="RelayProbeSetup"/>): l'ospite prima vede «Relay non raggiungibile» e «chiave sbagliata»
+/// col codice di formato 1, poi apre la partita sul relay e scrive il codice di formato 2 in
+/// <c>--invite-file</c>; i client entrano con quel codice, via relay o diretti secondo <c>--lan</c>; un client
+/// con <c>--expect-fail=&lt;codice&gt;</c> deve vedere l'ingresso fallire con quel motivo.
 /// </summary>
 public partial class SyncProbe : Node
 {
@@ -93,6 +99,7 @@ public partial class SyncProbe : Node
             if (isHost)
             {
                 CreateCampaign();
+                RelayProbeSetup.WriteGroupKey(_options);
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
@@ -108,6 +115,10 @@ public partial class SyncProbe : Node
             var session = _main.Session;
             session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
             session.Transport = _transport = new ProbeTransport(_options, Log);
+            if (RelayProbeSetup.Enabled(_options))
+            {
+                RelayProbeSetup.Configure(_options, session);
+            }
             if (isHost)
             {
                 await RunHost(_main);
@@ -134,7 +145,6 @@ public partial class SyncProbe : Node
         }
 
         DriveBot(delta);
-        _transport?.Poll();
     }
 
     // ---------------------------------------------------------------- ospite
@@ -143,7 +153,21 @@ public partial class SyncProbe : Node
     {
         var session = main.Session;
         var campaignId = new CampaignStore(SaveLocation.OpenStorage(), main.Simulation!.Content).List()[0].Campaign!.CampaignId;
+        var viaRelay = RelayProbeSetup.Enabled(_options);
+        if (viaRelay && _options.Get("relay-checks", "false") == "true")
+        {
+            await RelayHostChecks(session, campaignId);
+        }
+
         Check(session.Host(campaignId) is null, $"partita ospitata su 127.0.0.1:{session.Settings.Port}");
+        if (viaRelay)
+        {
+            await WaitUntil(() => session.RelayStatus != RelayHostStatus.Opening, 10);
+            Check(session.RelayStatus == RelayHostStatus.Open && session.Invite is { Format: 2, Relay: { } relay }
+                  && relay.Endpoint.Port == _options.RequireInt("relay-client-port"),
+                $"partita aperta sul relay con la chiave delle impostazioni: {session.Invite} (stato {session.RelayStatus}, motivo {session.RelayFailure ?? "nessuno"})");
+            WriteAtomically(_options.Require("invite-file"), session.Invite!.Encode());
+        }
         main.StartTestPlay();
         await NextFrame();
         var match = Match;
@@ -288,6 +312,41 @@ public partial class SyncProbe : Node
         Finish(_failures == 0 ? 0 : 1);
     }
 
+    /// <summary>
+    /// R-3: prima della partita vera, «Ospita» con il relay muto (nessuno sulla porta di controllo) e poi con
+    /// una chiave sbagliata: ogni volta il motivo giusto e il codice di formato 1, poi la partita si chiude.
+    /// </summary>
+    private async Task RelayHostChecks(Session session, Guid campaignId)
+    {
+        var relay = session.Relay!;
+        var keySource = session.GroupKeySource;
+
+        session.Relay = RelayProbeSetup.Parameters(_options, _options.RequireInt("relay-dead-port"));
+        var start = Time.GetTicksMsec();
+        Check(session.Host(campaignId) is null && session.RelayStatus == RelayHostStatus.Opening && session.Invite?.Format == 1,
+            "relay muto: «Ospita» apre la partita e intanto prova il relay, col codice di formato 1");
+        await WaitUntil(() => session.RelayStatus != RelayHostStatus.Opening, 10);
+        var waited = (Time.GetTicksMsec() - start) / 1000.0;
+        Check(session.RelayFailure == RelayErrors.Unreachable && session.Invite?.Format == 1 && waited is >= 4.5 and < 7,
+            $"relay muto: dopo {waited:F1} s «{session.RelayFailure}» e il codice resta di formato 1");
+        session.Leave();
+
+        session.Relay = relay;
+        session.GroupKeySource = () => "ffeeddccbbaa99887766554433221100";
+        Check(session.Host(campaignId) is null, "chiave sbagliata: «Ospita» apre la partita e prova il relay");
+        await WaitUntil(() => session.RelayStatus != RelayHostStatus.Opening, 10);
+        Check(session.RelayFailure == RelayErrors.KeyWrong && session.Invite?.Format == 1,
+            $"chiave sbagliata: il relay rifiuta, «{session.RelayFailure}», e il codice resta di formato 1");
+        session.Leave();
+
+        session.GroupKeySource = () => null;
+        Check(session.Host(campaignId) is null && session.RelayFailure == RelayErrors.KeyMissing && session.RelayStatus is null && session.Invite?.Format == 1,
+            $"senza chiave: il relay non si prova, «{session.RelayFailure}», codice di formato 1");
+        session.Leave();
+        session.GroupKeySource = keySource;
+        await Delay(0.2);
+    }
+
     // I peer ENet dell'ospite: via relay, tutti dallo stesso IP (il relay) con porte diverse (R-1, SNZ-66).
     private void CheckPeerEndpoints(int expected)
     {
@@ -295,6 +354,12 @@ public partial class SyncProbe : Node
         var addresses = endpoints.Select(e => e[..e.LastIndexOf(':')]).Distinct().Count();
         Check(endpoints.Count == expected && endpoints.Distinct().Count() == expected && (!_transport.ViaRelay || addresses == 1),
             $"l'ospite ha {endpoints.Count} peer ENet {(_transport.ViaRelay ? "via relay" : "diretti")}: {string.Join(", ", endpoints)} ({addresses} IP, {endpoints.Distinct().Count()} porte distinte)");
+        if (RelayProbeSetup.Enabled(_options))
+        {
+            var viaRelay = endpoints.Count(e => RelayProbeSetup.IsLinkPort(_options, int.Parse(e[(e.LastIndexOf(':') + 1)..], CultureInfo.InvariantCulture)));
+            var wanted = _options.GetInt("expect-via-relay", expected);
+            Check(viaRelay == wanted, $"{viaRelay} client entrati via relay (porte di legame {_options.Require("relay-link-ports")}), {endpoints.Count - viaRelay} diretti; attesi {wanted} via relay");
+        }
     }
 
     private int SpawnPickup(MatchSync match) => match.SpawnEntity(TestMover.PickupKind, RandomSpot(), 0, true);
@@ -517,7 +582,18 @@ public partial class SyncProbe : Node
         };
         var hostLeft = false;
         session.HostLeft += () => hostLeft = true;
+        string? failure = null;
+        session.JoinFailed += code => failure = code;
+        var expectFail = _options.Get("expect-fail", string.Empty);
         Check(session.Join(_options.Require("target")) is null, "«Unisciti» partito");
+        if (expectFail.Length > 0)
+        {
+            await WaitUntil(() => session.State == SessionState.Idle, 30);
+            Check(failure == expectFail && main.World.GetChildCount() == 0, $"l'ingresso non riesce col motivo «{failure}» (atteso «{expectFail}»)");
+            Finish(_failures == 0 ? 0 : 1);
+            return;
+        }
+
         await WaitUntil(() => session.State is SessionState.Joined or SessionState.Idle, 60);
         Check(session.State == SessionState.Joined && main.World.GetChildCount() == 1, $"entrato nella scena di gioco (stato {session.State})");
         var match = Match;

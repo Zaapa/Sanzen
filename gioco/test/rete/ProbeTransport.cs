@@ -4,14 +4,17 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
 
 namespace Sanzen.Tests.Net;
 
 /// <summary>
-/// Il trasporto della prova di sincronizzazione: ENet come nel gioco (<see cref="EnetUpnpTransport"/>, con
-/// l'apritore finto), più due cose di sola prova per la prova tecnica del relay (R-1, SNZ-66):
+/// Il trasporto della prova di sincronizzazione: quello del gioco (<see cref="RelayTransport"/> sopra
+/// <see cref="EnetUpnpTransport"/>, con l'apritore finto: dalla R-3 il relay vero passa da lì), più due cose
+/// di sola prova per la prova tecnica del relay (R-1, SNZ-66):
 /// <list type="bullet">
 /// <item>misura ogni secondo il traffico ENet del processo e l'andata-ritorno verso i peer;</item>
 /// <item>con <c>--relay=ip:porta-client:porta-controllo</c> passa dal relay di prova (prova/relay): il
@@ -27,7 +30,7 @@ public sealed class ProbeTransport : ITransportFactory
     private const double BindRetrySec = 0.5;
     private const int UdpIpHeaderBytes = 28;
 
-    private readonly EnetUpnpTransport _inner = new(() => new FakePortOpener(false, string.Empty));
+    private readonly RelayTransport _inner = new(new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty)));
     private readonly Action<string> _log;
     private readonly string? _relayAddress;
     private readonly int _relayClientPort;
@@ -58,7 +61,10 @@ public sealed class ProbeTransport : ITransportFactory
         _secret = Convert.FromHexString(options.Require("relay-secret"));
     }
 
-    public bool ViaRelay => _relayAddress is not null;
+    /// <summary>Se questo processo passa dal relay: quello di prova di R-1 o, dalla R-3, quello vero.</summary>
+    public bool ViaRelay => _relayAddress is not null || _gameRelay;
+
+    private bool _gameRelay;
 
     public IPortOpener CreatePortOpener() => _inner.CreatePortOpener();
 
@@ -66,7 +72,8 @@ public sealed class ProbeTransport : ITransportFactory
     {
         var error = _inner.CreateHost(bindAddress, port, maxClients, out peer);
         Started(peer);
-        if (error == Error.Ok && ViaRelay)
+        _gameRelay = false;
+        if (error == Error.Ok && _relayAddress is not null)
         {
             _control = new PacketPeerUdp();
             _control.Bind(0, bindAddress);
@@ -77,12 +84,14 @@ public sealed class ProbeTransport : ITransportFactory
         return error;
     }
 
-    public Error CreateClient(string address, int port, string? bindAddress, int localPort, out MultiplayerPeer? peer)
+    public Error CreateClient(JoinDestination destination, string? bindAddress, int localPort, int relayControlPort, out MultiplayerPeer? peer)
     {
-        var error = _inner.CreateClient(address, port, bindAddress, localPort, out peer);
+        var error = _inner.CreateClient(destination, bindAddress, localPort, relayControlPort, out peer);
         Started(peer);
-        if (error == Error.Ok && ViaRelay && _peer is not null)
+        _gameRelay = destination.ViaRelay;
+        if (error == Error.Ok && _relayAddress is not null && _peer is not null)
         {
+            var (address, port) = (destination.Endpoint.Address.ToString(), destination.Endpoint.Port);
             var join = Message('J', 16);
             _peer.Host.SocketSend(address, port, join);
             _peer.Host.SocketSend(address, port, join);
@@ -92,9 +101,19 @@ public sealed class ProbeTransport : ITransportFactory
         return error;
     }
 
-    /// <summary>Da chiamare a ogni fotogramma: il controllo del relay (ospite) e la misura.</summary>
+    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress)
+    {
+        var host = _inner.OpenRelay(hostPeer, relay, groupKey, bindAddress);
+        _gameRelay = host is not null;
+        return host;
+    }
+
+    public string? JoinFailureCode() => _inner.JoinFailureCode();
+
+    /// <summary>A ogni fotogramma (lo chiama la sessione): il trasporto del gioco, il controllo del relay di prova (ospite) e la misura.</summary>
     public void Poll()
     {
+        _inner.Poll();
         var now = Time.GetTicksMsec() / 1000.0;
         if (_control is not null && _peer is not null && Connected && now - _lastPoll >= PollEverySec)
         {

@@ -21,7 +21,8 @@ public static class TestParameters
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}} },
           "player": { "maxHealth": {{maxHealth}} },
           {{progression}},
-          "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5 }
+          "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5 },
+          "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 }
         }
 
         """;

@@ -5,7 +5,9 @@ using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Net.Relay;
 using Sanzen.Net.Transport;
 
 namespace Sanzen.Net;
@@ -25,6 +27,13 @@ namespace Sanzen.Net;
 /// il client lo dice all'ospite con <see cref="EnterWorld"/> quando la sua scena di gioco è pronta, e
 /// l'ospite replica le entità solo a chi c'è (<see cref="IsInWorld"/>), così niente arriva a un client che
 /// non ha ancora dove metterlo. La partita vera e propria la sincronizza <see cref="MatchSync"/>.
+/// Dalla 1.3 (R-3, ARCHITETTURA §6.2, A-27) c'è il relay: «Ospita», se ha la chiave del gruppo e
+/// l'indirizzo del relay, apre la partita anche sul relay e il codice d'invito diventa di formato 2
+/// (senza risposta entro <c>relay.openTimeoutSeconds</c> resta il formato 1, col motivo in
+/// <see cref="RelayFailure"/>); «Unisciti» prova le destinazioni del codice nell'ordine di §6.2, il diretto in
+/// rete locale col tempo breve <c>relay.directAttemptSeconds</c>. Il passo per fotogramma del trasporto
+/// (canale di controllo dell'ospite, <c>JOIN</c> del client) lo chiama <see cref="_Process"/>. La chiave del
+/// gruppo e il segreto di partita non vanno nei log.
 /// </summary>
 public partial class Session : Node
 {
@@ -45,18 +54,44 @@ public partial class Session : Node
     private Task<PortOpenResult>? _portTask;
     private IPortOpener? _portOpener;
     private CancellationTokenSource? _portCancel;
-    private IReadOnlyList<IPEndPoint> _candidates = [];
+    private IReadOnlyList<JoinDestination> _destinations = [];
+    private IRelayHost? _relayHost;
+    private IPAddress? _publicAddress;
+    private IPAddress _inviteAddress = IPAddress.Loopback;
+    private string? _relayJoinFailure;
     private readonly HashSet<int> _inWorld = [];
     private int _attempt;
     private int _generation;
     private bool _replied;
 
-    /// <summary>Il trasporto; se manca, ENet con l'apertura UPnP vera. Le prove ne mettono uno con l'apritore finto.</summary>
+    /// <summary>Il trasporto; se manca, quello del gioco: il relay sopra ENet con l'apertura UPnP vera. Le prove ne mettono uno con l'apritore finto.</summary>
     public ITransportFactory Transport
     {
-        get => _transport ??= new EnetUpnpTransport(() => new UpnpPortOpener());
+        get => _transport ??= new RelayTransport(new EnetUpnpTransport(() => new UpnpPortOpener()));
         set => _transport = value;
     }
+
+    /// <summary>Il relay (<c>relay</c> di <c>parametri.json</c>, lo mette <c>Main</c>); <c>null</c> o senza indirizzo: niente relay. Le prove mettono il loro.</summary>
+    public RelayParameters? Relay { get; set; }
+
+    /// <summary>La chiave del gruppo come sta nelle impostazioni locali (<c>null</c> se non c'è); si legge a ogni «Ospita».</summary>
+    public Func<string?> GroupKeySource { get; set; } = () => null;
+
+    /// <summary>Gli indirizzi di questo PC per l'ordine dei tentativi del formato 2; le prove li sostituiscono.</summary>
+    public Func<IEnumerable<IPAddress>> JoinAddresses { get; set; } = LocalAddresses;
+
+    /// <summary>Lo stato della partita sul relay, se questo PC ospita e la sta aprendo o l'ha aperta.</summary>
+    public RelayHostStatus? RelayStatus => _relayHost?.Status;
+
+    /// <summary>
+    /// Perché la partita ospitata non è (o non è più) sul relay, come codice da tradurre con
+    /// <c>error.&lt;codice&gt;</c> (<see cref="RelayErrors"/>); <c>null</c> se è aperta, si sta aprendo o il
+    /// relay non è configurato.
+    /// </summary>
+    public string? RelayFailure { get; private set; }
+
+    /// <summary>Scatta quando cambia lo stato della partita sul relay (e con lui il codice d'invito).</summary>
+    public event Action? RelayChanged;
 
     /// <summary>Indirizzi e porte; le prove mettono il loopback e le loro porte.</summary>
     public NetworkSettings Settings { get; set; } = NetworkSettings.Game;
@@ -145,6 +180,9 @@ public partial class Session : Node
 
     public override void _ExitTree() => Leave();
 
+    /// <summary>Il passo per fotogramma del trasporto (canale di controllo del relay, <c>JOIN</c> ripetuto).</summary>
+    public override void _Process(double delta) => _transport?.Poll();
+
     // ---------------------------------------------------------------- ospite
 
     /// <summary>
@@ -180,9 +218,11 @@ public partial class Session : Node
         var listening = Settings.HostBindAddress == NetworkSettings.AllInterfaces;
         var local = listening ? LocalAddresses() : [IPAddress.Parse(Settings.HostBindAddress)];
         ShareableAddresses = listening ? HostAddresses.Shareable(local) : local;
-        Invite = new InviteCode(null, listening ? HostAddresses.InviteAddress(local) : local[0], Settings.Port);
+        _inviteAddress = listening ? HostAddresses.InviteAddress(local) : local[0];
+        _publicAddress = null;
+        UpdateInvite();
         PortResult = null;
-        GD.Print($"{Tag} partita {campaignId:D} ospitata su {Settings.HostBindAddress}:{Settings.Port} (UDP), codice d'invito {Invite.Encode()}, contentHash {identity.ContentHash}");
+        GD.Print($"{Tag} partita {campaignId:D} ospitata su {Settings.HostBindAddress}:{Settings.Port} (UDP), codice d'invito {Invite}, contentHash {identity.ContentHash}");
 
         var generation = ++_generation;
         var opener = transport.CreatePortOpener();
@@ -192,6 +232,7 @@ public partial class Session : Node
         _portCancel = cancel;
         _portTask = Task.Run(() => OpenPort(opener, port, cancel.Token));
         _portTask.ContinueWith(task => Callable.From(() => OnPortOpened(generation, task.Result)).CallDeferred(), TaskScheduler.Default);
+        StartRelay(peer);
         return null;
     }
 
@@ -217,11 +258,83 @@ public partial class Session : Node
         PortResult = result;
         if (result.Success && IPAddress.TryParse(result.PublicAddress, out var publicAddress) && publicAddress.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
         {
-            Invite = Invite with { PublicAddress = publicAddress };
+            _publicAddress = publicAddress;
+            UpdateInvite();
         }
 
-        GD.Print($"{Tag} apertura della porta {Settings.Port} sul router {(result.Success ? "riuscita" : "non riuscita")}: {result.Detail}; codice d'invito {Invite.Encode()}");
+        GD.Print($"{Tag} apertura della porta {Settings.Port} sul router {(result.Success ? "riuscita" : "non riuscita")}: {result.Detail}; codice d'invito {Invite}");
         PortOpenFinished?.Invoke();
+    }
+
+    /// <summary>
+    /// Apre la partita anche sul relay, se c'è il relay e la chiave del gruppo (ARCHITETTURA §6.2); senza
+    /// chiave non lo prova, e la UI lo dice. Fino alla risposta il codice resta di formato 1.
+    /// </summary>
+    private void StartRelay(MultiplayerPeer peer)
+    {
+        RelayFailure = null;
+        if (Relay is not { Address.Length: > 0 } relay)
+        {
+            return;
+        }
+
+        var keyText = GroupKeySource();
+        if (keyText is null)
+        {
+            RelayFailure = RelayErrors.KeyMissing;
+            GD.Print($"{Tag} relay non provato: nelle Opzioni manca la chiave del gruppo (codice di formato 1)");
+            return;
+        }
+
+        if (!GroupKey.TryParse(keyText, out var key))
+        {
+            RelayFailure = RelayErrors.KeyWrong;
+            GD.Print($"{Tag} relay non provato: la chiave del gruppo delle impostazioni non è di 32 cifre esadecimali (codice di formato 1)");
+            return;
+        }
+
+        var host = Transport.OpenRelay(peer, relay, key!, Settings.HostBindAddress);
+        if (host is null)
+        {
+            return;
+        }
+
+        _relayHost = host;
+        var generation = _generation;
+        host.Changed += () =>
+        {
+            if (generation == _generation && ReferenceEquals(host, _relayHost))
+            {
+                OnRelayChanged();
+            }
+        };
+        if (host.Status != RelayHostStatus.Opening)
+        {
+            OnRelayChanged();
+        }
+    }
+
+    private void OnRelayChanged()
+    {
+        if (State != SessionState.Hosting || _relayHost is null)
+        {
+            return;
+        }
+
+        RelayFailure = _relayHost.Status == RelayHostStatus.Failed ? _relayHost.FailureCode : null;
+        UpdateInvite();
+        GD.Print(RelayFailure is null
+            ? $"{Tag} partita aperta sul relay: {Invite}"
+            : $"{Tag} partita non sul relay ({RelayFailure}): {Invite}");
+        RelayChanged?.Invoke();
+    }
+
+    /// <summary>Il codice d'invito: formato 2 con la partita aperta sul relay, se no formato 1 (con l'indirizzo pubblico, se UPnP è riuscito).</summary>
+    private void UpdateInvite()
+    {
+        Invite = _relayHost is { Status: RelayHostStatus.Open, Ticket: { } ticket } && Relay is { } relay
+            ? new InviteCode(null, _inviteAddress, Settings.Port, new RelayInvite(new IPEndPoint(IPAddress.Parse(relay.Address), relay.ClientPort), ticket))
+            : new InviteCode(_publicAddress, _inviteAddress, Settings.Port);
     }
 
     private void OnHostAuth(int id, byte[] data)
@@ -309,7 +422,7 @@ public partial class Session : Node
             throw new InvalidOperationException("La sessione non ha l'identità del gioco (Main la mette all'avvio).");
         }
 
-        var target = JoinTarget.Parse(codeOrAddress);
+        var target = JoinTarget.Parse(codeOrAddress, JoinAddresses());
         if (!target.IsSuccess)
         {
             return target.Errors[0].Code;
@@ -319,10 +432,11 @@ public partial class Session : Node
         api.AuthCallback = Callable.From<int, byte[]>(OnClientAuth);
         api.AuthTimeout = AuthTimeoutSec;
         ConnectClientSignals(api, true);
-        _candidates = target.Value.Candidates;
+        _destinations = target.Value.Destinations;
         _attempt = -1;
+        _relayJoinFailure = null;
         State = SessionState.Connecting;
-        GD.Print($"{Tag} ingresso verso {(target.Value.FromInvite ? "il codice d'invito" : "l'indirizzo scritto a mano")}: {string.Join(", ", _candidates)}");
+        GD.Print($"{Tag} ingresso verso {(target.Value.FromInvite ? "il codice d'invito" : "l'indirizzo scritto a mano")}: {string.Join(", ", _destinations)}");
         TryNextCandidate();
         return null;
     }
@@ -334,33 +448,41 @@ public partial class Session : Node
             return;
         }
 
+        // Perché un tentativo via relay non è riuscito (relay muto, da aggiornare, partita chiusa): se è
+        // l'ultimo, è il messaggio per la persona.
+        if (_attempt >= 0 && _attempt < _destinations.Count && _destinations[_attempt].ViaRelay)
+        {
+            _relayJoinFailure = Transport.JoinFailureCode() ?? _relayJoinFailure;
+        }
+
         ClosePeer();
         _replied = false;
         var generation = ++_generation;
         _attempt++;
-        if (_attempt >= _candidates.Count)
+        if (_attempt >= _destinations.Count)
         {
-            FailJoin(SessionErrors.Unreachable);
+            FailJoin(_relayJoinFailure ?? SessionErrors.Unreachable);
             return;
         }
 
-        var endpoint = _candidates[_attempt];
-        var error = Transport.CreateClient(endpoint.Address.ToString(), endpoint.Port, Settings.ClientBindAddress, Settings.ClientLocalPort, out var peer);
+        var destination = _destinations[_attempt];
+        var error = Transport.CreateClient(destination, Settings.ClientBindAddress, Settings.ClientLocalPort, Relay?.ControlPort ?? 0, out var peer);
         if (error != Error.Ok || peer is null)
         {
-            GD.Print($"{Tag} collegamento a {endpoint} non avviato ({error})");
+            GD.Print($"{Tag} collegamento a {destination} non avviato ({error})");
             Callable.From(TryNextCandidate).CallDeferred();
             return;
         }
 
         _peer = peer;
         Api.MultiplayerPeer = peer;
-        GD.Print($"{Tag} collegamento a {endpoint}…");
-        GetTree().CreateTimer(AttemptTimeoutSec).Timeout += () =>
+        var timeout = destination.Quick ? Relay?.DirectAttemptSeconds ?? AttemptTimeoutSec : AttemptTimeoutSec;
+        GD.Print($"{Tag} collegamento a {destination}…");
+        GetTree().CreateTimer(timeout).Timeout += () =>
         {
             if (IsInstanceValid(this) && generation == _generation && State == SessionState.Connecting && !_replied)
             {
-                GD.Print($"{Tag} {endpoint} non risponde entro {AttemptTimeoutSec} s");
+                GD.Print($"{Tag} {destination} non risponde entro {timeout} s");
                 TryNextCandidate();
             }
         };
@@ -411,7 +533,7 @@ public partial class Session : Node
         }
 
         State = SessionState.Joined;
-        GD.Print($"{Tag} entrato nella partita dell'ospite ({_candidates[_attempt]}), memberId {MemberId:D}");
+        GD.Print($"{Tag} entrato nella partita dell'ospite ({_destinations[_attempt]}), memberId {MemberId:D}");
         Joined?.Invoke();
     }
 
@@ -477,6 +599,8 @@ public partial class Session : Node
         }
 
         api.AuthCallback = default;
+        _relayHost?.Close();
+        _relayHost = null;
         ClosePeer();
         State = SessionState.Idle;
         if (wasHosting)
@@ -490,8 +614,10 @@ public partial class Session : Node
         CampaignId = null;
         Invite = null;
         PortResult = null;
+        RelayFailure = null;
+        _publicAddress = null;
         ShareableAddresses = [];
-        _candidates = [];
+        _destinations = [];
     }
 
     private void ConnectHostSignals(SceneMultiplayer api, bool connect)

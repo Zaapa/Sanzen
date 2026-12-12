@@ -27,6 +27,12 @@ percorso (`sezione.campo`).
 | `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
+| `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
+| `relay.clientPort` | Porta UDP del relay per i client: va nel codice d'invito di formato 2 | porta | intero da 1 a 65535 | 27450 | R-3 |
+| `relay.controlPort` | Porta UDP del canale di controllo del relay, per chi ospita | porta | intero da 1 a 65535, diversa da `clientPort` | 27451 | R-3 |
+| `relay.directAttemptSeconds` | Tentativo diretto in rete locale prima del relay, con un codice di formato 2 | secondi | numero > 0 | 2.0 | R-3 (Unisciti) |
+| `relay.openTimeoutSeconds` | Entro quanto il relay apre la partita, se no «Ospita» mostra il codice di formato 1 | secondi | numero > 0 | 5.0 | R-3 (Ospita) |
+| `relay.pollSeconds` | Ogni quanto chi ospita chiede al relay i client in arrivo | secondi | numero > 0 | 1.0 | R-3 (Ospita) |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
