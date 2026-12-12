@@ -45,8 +45,9 @@ namespace Sanzen.Boot;
 /// salva chi esce; «Entra in partita» porta l'ospite in gioco col suo personaggio. Sul client la scena di
 /// prova si apre appena l'ospite lo accoglie; il personaggio arriva dall'ospite (o si crea con la schermata
 /// di creazione sopra la scena, <see cref="JoinCreation"/>), e ogni suo salvataggio va all'ospite come
-/// rapporto, mai sul disco del client. La scena di prova fa da campo base (<see cref="BaseCampStart"/>): è il
-/// segnaposto finché il campo base vero non c'è. Se l'ospite lascia la partita, si torna al menu con
+/// rapporto, mai sul disco del client. Chi gioca (da solo, ospitando o unendosi) ricomincia dall'ultimo punto in
+/// cui era, che si salva uscendo (D-42); il personaggio nuovo comincia al campo base (<see cref="BaseCampStart"/>),
+/// che è la scena di prova finché quello vero non c'è. Se l'ospite lascia la partita, si torna al menu con
 /// «L'ospite ha lasciato la partita».</para>
 /// Registra nel log che la scena e la libreria Sanzen.Core sono caricate (la riga la cercano le prove
 /// headless di strumenti/).
@@ -65,10 +66,20 @@ public partial class Main : Node3D
     private const string TestPlayLocationId = "test_play";
 
     /// <summary>
-    /// Il campo base, dove comincia il personaggio nuovo e dove compare chi entra nella partita di un altro
-    /// (T-011): per ora l'inizio della scena di prova, il segnaposto finché il campo base vero non c'è.
+    /// Il campo base, dove comincia il personaggio nuovo (T-011): per ora il punto d'inizio della scena di prova
+    /// (il nodo <c>Player</c>), il segnaposto finché il campo base vero non c'è.
     /// </summary>
-    public static CharacterLocation BaseCampStart { get; } = new(TestPlayLocationId, 0f, 0f, 0f);
+    public static CharacterLocation BaseCampStart { get; } = new(TestPlayLocationId, 0f, 0f, 3f);
+
+    // Il punto che ogni salvataggio aveva prima del rientro nell'ultimo punto (D-42): nessuno c'è mai stato,
+    // perché è dentro il cubo della scena di prova.
+    private static readonly CharacterLocation NeverSavedPoint = new(TestPlayLocationId, 0f, 0f, 0f);
+
+    /// <summary>
+    /// I luoghi del gioco per il rientro (D-42). Oggi c'è solo la scena di prova e nessun dungeon: la card dei
+    /// luoghi e quella dei dungeon (T-040 e seguenti) li daranno dai dati dei luoghi.
+    /// </summary>
+    public WorldPlaces Places { get; set; } = new(BaseCampStart, at => at.LocationId == TestPlayLocationId && at != NeverSavedPoint, _ => false);
 
     /// <summary>La sorgente dei dati; se manca si leggono quelli del gioco. La sostituiscono le prove di livello 2.</summary>
     public IContentSource? ContentSource { get; set; }
@@ -152,13 +163,25 @@ public partial class Main : Node3D
         }
 
         OpenTestPlay();
-        BindLocal(campaign, campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId));
+        BindLocal(campaign, characterId);
     }
 
-    /// <summary>La partita in corso e, se c'è, il personaggio di questo PC nella scena di prova già aperta.</summary>
-    private void BindLocal(Campaign campaign, CampaignCharacter? local)
+    /// <summary>
+    /// La partita in corso e, se c'è, il personaggio di questo PC nella scena di prova già aperta, nell'ultimo
+    /// punto in cui era (D-42): la strada è una sola per chi gioca da solo, per l'ospite e per il client.
+    /// </summary>
+    /// <param name="campaign">La partita.</param>
+    /// <param name="characterId">Il personaggio di questo PC, se c'è.</param>
+    /// <param name="offeredProtection">Sul client, i secondi senza danni decisi dall'ospite.</param>
+    private void BindLocal(Campaign campaign, Guid? characterId, double? offeredProtection = null)
     {
         var simulation = Simulation!;
+        if (campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId) is { } mine)
+        {
+            campaign = MemberCharacters.Arrive(campaign, mine.MemberId, Places);
+        }
+
+        var local = campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId);
         Campaign = campaign;
         var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
@@ -173,7 +196,10 @@ public partial class Main : Node3D
             return;
         }
 
-        testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, local.Location.LocationId, SaveCampaign, _carried));
+        var start = local.Location;
+        testPlay.Player.GlobalPosition = new Vector3(start.X, start.Y, start.Z);
+        var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
+        testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _carried, protection));
         ShowInventory(_carried, local.CharacterId);
     }
 
@@ -205,7 +231,8 @@ public partial class Main : Node3D
     /// <summary>
     /// Salva la partita in cui si sta giocando, col livello e l'esperienza che i suoi personaggi hanno ora
     /// nello stato della simulazione (T-014) e l'inventario e l'equipaggiamento del personaggio di questo PC
-    /// (T-015). Gli altri campi restano quelli dell'ultimo salvataggio.
+    /// (T-015), che è salvato nel punto in cui si trova (D-42). Gli altri campi restano quelli dell'ultimo
+    /// salvataggio.
     /// </summary>
     public Result<Campaign> SaveCampaign()
     {
@@ -225,7 +252,7 @@ public partial class Main : Node3D
                         Experience = progression.ProgressOf(character.CharacterId).Experience,
                     }
                     : character)
-                .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) : character)
+                .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
                 .ToList(),
         };
         if (_remoteCharacter)
@@ -253,6 +280,25 @@ public partial class Main : Node3D
 
         return saved;
     }
+
+    /// <summary>
+    /// Il gioco si chiude: se il personaggio di questo PC non è dove dice l'ultimo salvataggio, la partita si salva,
+    /// così «Continua» ricomincia da lì (D-42). L'ospite l'ha già salvata chiudendo la sessione.
+    /// </summary>
+    public override void _ExitTree()
+    {
+        if (!_remoteCharacter && Campaign?.Characters.FirstOrDefault(character => character.CharacterId == _carriedBy) is { } mine
+            && PlaceNow(mine) != mine.Location)
+        {
+            SaveCampaign();
+        }
+    }
+
+    // Dove si trova ora il personaggio di questo PC: lo dice la scena alla simulazione a ogni passo.
+    private CharacterLocation PlaceNow(CampaignCharacter mine) =>
+        Simulation!.State.Progression.PlaceOf(mine.CharacterId) is { } place
+            ? new CharacterLocation(place.LocationId, place.Position.X, place.Position.Y, place.Position.Z)
+            : mine.Location;
 
     private void OpenTestPlay()
     {
@@ -352,7 +398,7 @@ public partial class Main : Node3D
             }
         }
 
-        Session.Characters = new HostedCharacters(() => Campaign, CommitHosted, Simulation.Content, BaseCampStart, LastSeen);
+        Session.Characters = new HostedCharacters(() => Campaign, CommitHosted, Simulation.Content, Places, LastSeen);
     }
 
     /// <summary>La partita ospitata è chiusa: se l'ospite non stava giocando, nel menu non resta niente in corso.</summary>
@@ -380,7 +426,7 @@ public partial class Main : Node3D
         return save ? SaveCampaign() : Result<Campaign>.Success(campaign);
     }
 
-    /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer: nella scena di prova, il campo base.</summary>
+    /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer, nella scena di prova.</summary>
     private CharacterLocation? LastSeen(int peer) =>
         _match is { } match && IsInstanceValid(match) && match.TryGetLastPosition(peer, out var position)
             ? new CharacterLocation(TestPlayLocationId, position.X, position.Y, position.Z)
@@ -420,7 +466,7 @@ public partial class Main : Node3D
 
         if (offer.Character is { } character)
         {
-            PlayJoinedCharacter(character);
+            PlayJoinedCharacter(character, offer);
             return;
         }
 
@@ -452,8 +498,8 @@ public partial class Main : Node3D
         return screen;
     }
 
-    /// <summary>Il personaggio dell'ospite: compare al campo base, e ogni suo salvataggio va all'ospite.</summary>
-    private void PlayJoinedCharacter(NetCharacter offered)
+    /// <summary>Il personaggio dell'ospite: comincia dal punto che dice l'ospite, e ogni suo salvataggio va all'ospite.</summary>
+    private void PlayJoinedCharacter(NetCharacter offered, CharacterOffer offer)
     {
         if (JoinCreation is { } screen && IsInstanceValid(screen))
         {
@@ -463,11 +509,11 @@ public partial class Main : Node3D
         }
 
         JoinCreation = null;
-        var character = CharacterWire.FromNet(offered, BaseCampStart);
+        var character = CharacterWire.FromNet(offered, offer.Place is { } place ? CharacterWire.FromNet(place) : BaseCampStart);
         var member = new CampaignMember(offered.MemberId, Session.DisplayName ?? offered.Name);
         var onlyMine = new Campaign(CampaignSchema.CurrentVersion, Guid.Empty, string.Empty, 0, DateTimeOffset.Now, GameVersion.Current, CampaignTime.Start, [member], [character]);
         _remoteCharacter = true;
-        BindLocal(onlyMine, character);
+        BindLocal(onlyMine, character.CharacterId, offer.ProtectionSeconds);
         GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count(stack => stack is not null)} pile nell'inventario");
     }
 
@@ -528,7 +574,7 @@ public partial class Main : Node3D
         }
 
         var member = new CampaignMember(settings.Value.MemberId, settings.Value.DisplayName ?? request.CharacterName.Trim());
-        var character = request.ToCharacter(Guid.NewGuid(), member, new CharacterLocation(TestPlayLocationId, 0f, 0f, 0f));
+        var character = request.ToCharacter(Guid.NewGuid(), member, BaseCampStart);
         var store = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content);
         var created = NewGame.Create(store, Simulation.Content, Guid.NewGuid(), request.CampaignName, character, GameVersion.Current, DateTimeOffset.Now);
         if (!created.IsSuccess)

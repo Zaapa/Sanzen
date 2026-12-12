@@ -52,6 +52,16 @@ public sealed class Combatant
     /// <summary>Il punto in cui si trova, in metri, nelle coordinate del luogo.</summary>
     public Vector3 Position { get; private set; }
 
+    /// <summary>I secondi in cui non subisce ancora nessun danno (chi rientra in un dungeon, D-42); 0 se non è protetto.</summary>
+    public double ProtectedSeconds { get; private set; }
+
+    /// <summary>Da ora non subisce danni per <paramref name="seconds"/> secondi (0 o più); una protezione più lunga già in corso resta.</summary>
+    public void Protect(double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        ProtectedSeconds = Math.Max(ProtectedSeconds, seconds);
+    }
+
     public void MoveTo(string locationId, Vector3 position)
     {
         ArgumentNullException.ThrowIfNull(locationId);
@@ -59,10 +69,11 @@ public sealed class Combatant
         Position = position;
     }
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche ed effetti a tempo.</summary>
+    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo e protezione.</summary>
     public void Tick(double deltaSeconds)
     {
         Abilities.Tick(deltaSeconds);
         Effects.Tick(deltaSeconds);
+        ProtectedSeconds = Math.Max(0, ProtectedSeconds - deltaSeconds);
     }
 }

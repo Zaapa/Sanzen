@@ -274,8 +274,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Criteri di accettazione**:
   - Un membro che si unisce per la prima volta crea il suo personaggio (T-013); le volte dopo ritrova il suo, con inventario e livello.
   - Un membro non può prendere il personaggio di un altro.
-  - Chi si unisce a sessione avviata compare al campo base.
-  - Un giocatore che esce sparisce dal mondo per gli altri e il suo personaggio è salvato come l'ha lasciato; se esce dentro un dungeon, rientrando compare al campo base con ciò che aveva addosso.
+  - Chi crea il personaggio compare al campo base. Chi rientra compare nell'ultimo punto in cui era (luogo e coordinate), e lì lo vedono anche gli altri; vale anche per l'ospite e per chi gioca da solo con «Continua» (D-42, cambiata dalla persona il 12/12/2026).
+  - Un giocatore che esce sparisce dal mondo per gli altri e il suo personaggio è salvato come l'ha lasciato, dov'era.
+  - Se l'ultimo punto è in un dungeon, al rientro non subisce danni per i secondi di `dungeon.returnProtectionSeconds`.
+  - Se l'ultimo punto non è più valido (il luogo non c'è, le coordinate non sono numeri finiti), si ricomincia dal campo base, senza errori.
   - Se l'ospite si disconnette, gli altri tornano al menu con il messaggio "L'ospite ha lasciato la partita".
 - **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-010, T-013 · **Stato**: Da fare
 
@@ -584,6 +586,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Rientrare prima della scadenza ferma il timer; all'uscita dell'ultimo, riparte da capo.
   - A gioco chiuso il timer non avanza (D-17): con 10 minuti di gioco rimasti alla chiusura, alla riapertura ne restano 10.
   - Alla scadenza il dungeon si ricompone (T-039): nemici ordinari, bottino e boss rigenerati; la memoria evolutiva (T-045, T-047) resta.
+  - Chi esce dal gioco dentro il dungeon e rientra in partita compare nell'ultimo punto in cui era, senza subire danni per i secondi del parametro (D-42): la regola c'è già (T-011), questa card dice al gioco quali luoghi sono dungeon (`WorldPlaces.IsDungeon`).
   - All'ingresso del dungeon un cartello mostra se il dungeon è "In attesa di reset" e quanto manca.
   - L'ingresso di un giocatore nel dungeon pubblica `DungeonEntered`, il reset pubblica `DungeonReset` (T-061): la memoria evolutiva (T-045, T-047) reagisce all'evento, il reset non la chiama.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-023 · **Stato**: Da fare

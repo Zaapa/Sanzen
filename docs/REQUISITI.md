@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.7** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.8** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -11,6 +11,8 @@
 > di gioco diversi): RF-08, RNF-06 … RNF-08.
 > Dalla 0.7 (12/12/2026, card SNZ-65): la decisione della persona del 12/12/2026 sulla proposta del
 > relay (`docs/proposte/RELAY.md` §10) aggiorna D-44 e RF-02.
+> Dalla 0.8 (12/12/2026, card SNZ-11): la persona, dopo il collaudo, cambia D-42 e RF-03: chi rientra
+> ricomincia dall'ultimo punto in cui era.
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -87,7 +89,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-39 | Oggetti al nemico (già PA-06) | Passano al nemico uccisore quando tutti i giocatori sono usciti dal dungeon; se l'uccisore è già morto, restano sul corpo e si perdono al reset | conferma dell'utente del 09/12/2026 |
 | D-40 | Luoghi diversi (già PA-10) | Ogni giocatore viaggia per conto suo: i giocatori possono stare in luoghi diversi | conferma dell'utente del 09/12/2026 |
 | D-41 | Reputazione e monete (già PA-11) | La reputazione con un mercante è del gruppo; le monete sono del personaggio e si perdono alla morte come il resto | conferma dell'utente del 09/12/2026 |
-| D-42 | Uscire dal gioco in un dungeon (già PA-12) | Rientrando, il personaggio compare al campo base con ciò che aveva addosso | conferma dell'utente del 09/12/2026 |
+| D-42 | Rientrare in partita (già PA-12; cambiata il 12/12/2026) | Chi rientra compare **nell'ultimo punto in cui era**, in qualunque luogo, con ciò che aveva addosso; se è in un **dungeon**, per qualche secondo **non subisce danni** (parametro). Vale per tutti: chi si unisce, l'ospite e chi gioca da solo. Solo il personaggio nuovo comincia al campo base; ci torna anche chi ha un ultimo punto non più valido (scelta prudente di chi sviluppa, non della persona) | decisione della persona del 12/12/2026: «preferirei che a prescindere ti ricolleghi nell'ultimo punto, se sei in un dungeon al rientro hai qualche secondo di invulnerabilità»; sostituisce la conferma del 09/12/2026 (rientro al campo base) |
 | D-43 | Motore (già PA-07) | **Godot 4, edizione .NET, con C#** | scelta dell'utente del 09/12/2026 |
 | D-44 | Rete (già PA-07; aggiornata il 12/12/2026) | **Fra case diverse** il collegamento passa per un **relay** sul server di BroTeam, che inoltra i dati della partita senza leggerli: nessuna porta da aprire sul router, nessun programma né account per gli amici. Chi ospita apre la partita con la **chiave del gruppo** (inserita una volta nelle opzioni) e mostra un **codice d'invito** che gli amici usano per entrare. **In rete locale** si gioca diretto; dove il router apre la porta in automatico (UPnP) il diretto resta possibile; l'indirizzo dell'ospite scritto a mano resta accettato. Il relay è **sempre acceso**, coi suoi limiti e un interruttore per spegnerlo; lo mette e lo aggiorna il devops, **con un permesso della persona per ogni rilascio**. Tailscale e ZeroTier **non** sono più il ripiego consigliato; niente inoltro manuale della porta nel frattempo; il punch-through non si fa ora. **Costo 0 € in più** (il server c'è già). Dettaglio in `docs/proposte/RELAY.md` e `docs/ARCHITETTURA.md` (A-27) | scelta dell'utente del 09/12/2026; aggiornata dalla decisione della persona del 12/12/2026 sulla proposta del relay: «Sì, approvo», «Il devops, con permesso», «No, aspetto il relay»; punch-through: non ora |
 | D-45 | Prova tecnica sulla rete | Prima di "Ospitare e unirsi a una partita" (T-009) si fa una **prova tecnica della rete** a tempo, al più una sessione (T-059) | scelta dell'utente del 09/12/2026 |
@@ -116,7 +118,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 - RF-01 Il menu principale permette: nuova partita, continua una partita, ospita, unisciti, opzioni (lingua, controlli), esci.
 - RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, anche da case diverse e senza configurare nulla (il collegamento passa per il relay del gruppo, D-44); in rete locale si collegano diretti. Per ospitare via relay serve la chiave del gruppo nelle opzioni; se il relay non risponde, l'ospite vede un messaggio e un codice che funziona solo in rete locale o con la porta aperta. Resta accettato l'indirizzo dell'ospite scritto a mano.
-- RF-03 Si gioca con chi c'è: da 1 a 4. Un giocatore può unirsi o uscire durante la sessione; il suo personaggio entra al campo base ed esce dal gioco salvato.
+- RF-03 Si gioca con chi c'è: da 1 a 4. Un giocatore può unirsi o uscire durante la sessione; uscendo, il suo personaggio è salvato com'è e dov'è, e rientrando ricomincia **dall'ultimo punto in cui era** (D-42); se è in un dungeon, per qualche secondo non subisce danni. Il personaggio nuovo comincia al campo base.
 - RF-04 Ogni membro ritrova sempre **il proprio** personaggio; non può usare quello di un altro.
 - RF-05 Qualunque membro può ospitare la partita (D-34): a ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se un membro si unisce con una copia più recente di quella dell'ospite, il gioco lo dice a entrambi prima di procedere.
 - RF-06 La partita si salva da sola a ogni cambio di giorno e quando l'ospite esce; se l'ospite si disconnette, gli altri tornano al menu con un messaggio.

@@ -1,4 +1,5 @@
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Save;
 using Sanzen.Core.Tests.Support;
 
@@ -6,14 +7,17 @@ namespace Sanzen.Core.Tests.Save;
 
 /// <summary>
 /// T-011, RF-03, RF-04, D-42: il personaggio di ogni membro nella partita dell'ospite. Il membro ritrova il
-/// suo (o non ne ha, e lo crea), non prende quello di un altro, entra al campo base, ed esce salvato come l'ha
-/// lasciato; se esce in un dungeon, è salvato al campo base con ciò che ha addosso.
+/// suo (o non ne ha, e lo crea), non prende quello di un altro, esce salvato come l'ha lasciato e dove era, anche
+/// in un dungeon, e ricomincia da lì; in un dungeon è protetto per qualche secondo; se il punto non è più valido,
+/// ricomincia dal campo base.
 /// </summary>
 public sealed class MemberCharactersTests
 {
     private static readonly Guid OtherMember = Guid.Parse("7a7a7a7a-0b8d-4c3e-9a51-2d7e8f90ab12");
     private static readonly Guid OtherCharacter = Guid.Parse("8b8b8b8b-5d21-4f68-8e4a-1b2c3d4e5f60");
-    private static readonly CharacterLocation BaseCamp = new("test_play", 0f, 0f, 0f);
+    private static readonly CharacterLocation BaseCamp = new("test_play", 0f, 0f, 3f);
+    private static readonly CharacterLocation InDungeon = new("dungeon_di_prova", 30f, -4f, 12f);
+    private static readonly WorldPlaces Places = new(BaseCamp, at => at.LocationId is "test_play" or "dungeon_di_prova", id => id == "dungeon_di_prova");
 
     [Fact]
     public void AMember_FindsTheirOwnCharacter_ANewMemberHasNone()
@@ -25,16 +29,42 @@ public sealed class MemberCharactersTests
         Assert.Null(MemberCharacters.Of(campaign, Guid.NewGuid()));
     }
 
-    [Fact]
-    public void AJoiningMember_AppearsAtTheBaseCamp_WithEverythingElseUnchanged()
+    [Theory]
+    [InlineData("test_play")]
+    [InlineData("dungeon_di_prova")]
+    public void AReturningMember_AppearsWhereTheyLeft_InAnyPlace_WithEverythingElseUnchanged(string locationId)
     {
         var campaign = TwoMembers();
-        var before = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
+        var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
+        var last = new CharacterLocation(locationId, 4.5f, 0f, -2f);
 
-        var arrived = MemberCharacters.Of(MemberCharacters.Arrive(campaign, SampleCampaigns.MemberId, BaseCamp), SampleCampaigns.MemberId)!;
+        var left = MemberCharacters.Leave(campaign, SampleCampaigns.MemberId, last);
+        var arrived = MemberCharacters.Of(MemberCharacters.Arrive(left, SampleCampaigns.MemberId, Places), SampleCampaigns.MemberId)!;
+
+        Assert.Equal(own with { Location = last }, arrived);
+    }
+
+    [Theory]
+    [InlineData("luogo_tolto", 1f, 0f, 1f)]
+    [InlineData("test_play", float.NaN, 0f, 1f)]
+    [InlineData("test_play", 1f, float.PositiveInfinity, 1f)]
+    [InlineData("test_play", 1f, 0f, float.NegativeInfinity)]
+    public void AReturningMember_WhoseLastPointIsNoLongerValid_AppearsAtTheBaseCamp(string locationId, float x, float y, float z)
+    {
+        var campaign = MemberCharacters.Leave(TwoMembers(), SampleCampaigns.MemberId, new CharacterLocation(locationId, x, y, z));
+
+        var arrived = MemberCharacters.Of(MemberCharacters.Arrive(campaign, SampleCampaigns.MemberId, Places), SampleCampaigns.MemberId)!;
 
         Assert.Equal(BaseCamp, arrived.Location);
-        Assert.Equal(before with { Location = BaseCamp }, arrived);
+    }
+
+    [Fact]
+    public void OnlyWhoStartsInADungeon_IsProtected_ForTheSecondsOfTheParameter()
+    {
+        var parameters = new DungeonParameters(600, 4);
+
+        Assert.Equal(4, MemberCharacters.ProtectionSeconds(InDungeon, Places, parameters));
+        Assert.Equal(0, MemberCharacters.ProtectionSeconds(BaseCamp, Places, parameters));
     }
 
     [Fact]
@@ -133,7 +163,7 @@ public sealed class MemberCharactersTests
         var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
         var leftAt = new CharacterLocation("test_play", 4.5f, 0f, -2f);
 
-        var left = MemberCharacters.Of(MemberCharacters.Leave(campaign, SampleCampaigns.MemberId, leftAt, _ => false, BaseCamp), SampleCampaigns.MemberId)!;
+        var left = MemberCharacters.Of(MemberCharacters.Leave(campaign, SampleCampaigns.MemberId, leftAt), SampleCampaigns.MemberId)!;
 
         Assert.Equal(own with { Location = leftAt }, left);
     }
@@ -143,25 +173,9 @@ public sealed class MemberCharactersTests
     {
         var campaign = TwoMembers();
 
-        var left = MemberCharacters.Leave(campaign, SampleCampaigns.MemberId, null, _ => false, BaseCamp);
+        var left = MemberCharacters.Leave(campaign, SampleCampaigns.MemberId, null);
 
         Assert.Equal(campaign, left);
-    }
-
-    [Fact]
-    public void AMemberLeavingInsideADungeon_IsSavedAtTheBaseCamp_WithWhatTheyCarry()
-    {
-        var campaign = TwoMembers();
-        var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
-        var inDungeon = new CharacterLocation("dungeon_di_prova", 30f, -4f, 12f);
-
-        var left = MemberCharacters.Of(
-            MemberCharacters.Leave(campaign, SampleCampaigns.MemberId, inDungeon, location => location == "dungeon_di_prova", BaseCamp),
-            SampleCampaigns.MemberId)!;
-
-        Assert.Equal(own with { Location = BaseCamp }, left);
-        Assert.Equal(own.Inventory, left.Inventory);
-        Assert.Equal(own.Equipment, left.Equipment);
     }
 
     [Fact]
@@ -170,8 +184,8 @@ public sealed class MemberCharactersTests
         var campaign = TwoMembers();
         var stranger = Guid.NewGuid();
 
-        Assert.Equal(campaign, MemberCharacters.Arrive(campaign, stranger, BaseCamp));
-        Assert.Equal(campaign, MemberCharacters.Leave(campaign, stranger, BaseCamp, _ => false, BaseCamp));
+        Assert.Equal(campaign, MemberCharacters.Arrive(campaign, stranger, Places));
+        Assert.Equal(campaign, MemberCharacters.Leave(campaign, stranger, BaseCamp));
     }
 
     [Fact]

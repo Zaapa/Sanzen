@@ -13,7 +13,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
 /// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati,
-/// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la creazione del personaggio (T-013), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), e chiude il
+/// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la creazione del personaggio (T-013), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), il rientro nell'ultimo punto (T-011), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
 /// </summary>
@@ -52,6 +52,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await InventoryCheck.Run(this, scene));
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.Run(this, scene));
+        failures.AddRange(await ReturnCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.NoDummyWithoutDebugCommands(this, GD.Load<PackedScene>(TestPlayScene)));
 
         foreach (var failure in failures)

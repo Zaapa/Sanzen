@@ -90,8 +90,9 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le
-   volte dopo ritrova il suo, con livello e inventario. Chi entra compare al **campo base**, che per ora è
-   la scena di prova. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
+   volte dopo ritrova il suo, con livello e inventario, **nell'ultimo punto in cui era**. Vale per tutti,
+   anche per l'ospite e per chi gioca da solo con «Continua»: il punto si salva uscendo o chiudendo la
+   finestra. Solo il personaggio nuovo comincia al **campo base**, che per ora è la scena di prova. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
    (e a ogni cambio) com'è e dove l'ha lasciato. Con lo stesso `memberId` (le impostazioni di un altro PC
    copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
    altri tornano al menu con «L'ospite ha lasciato la partita». Il combattimento in rete non c'è ancora:
@@ -199,7 +200,9 @@ oppure `./strumenti/test-membri.sh`. Senza finestre e solo sul loopback avvia l'
 «Ospita» una partita col suo personaggio ed entra a giocare; due client che entrano per la prima volta e
 creano il loro personaggio; uno dei due gioca (si muove, sale di livello, riempie l'inventario) ed esce, e
 l'ospite controlla che sia salvato come l'ha lasciato e che sia sparito per l'altro; poi rientra con la
-stessa cartella (lo stesso `memberId`) e ritrova il suo personaggio al campo base; una copia col suo
+stessa cartella (lo stesso `memberId`) e ritrova il suo personaggio nel punto in cui era
+uscito, dove lo vedono anche l'ospite e l'altro client (anche l'ospite comincia dal suo ultimo punto, e
+chiudendo è salvato dov'è); una copia col suo
 `memberId` è rifiutata con «Questo membro è già in partita»; infine l'ospite chiude, salva coi personaggi
 di chi è dentro, e i due client tornano al menu con «L'ospite ha lasciato la partita». Parametri: `-Porta`
 (default 47500, i client dalla seguente), `-Cartella` (default `build/prove-membri`), `-TimeoutSec`,

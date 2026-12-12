@@ -198,6 +198,7 @@ public partial class TestPlay : Node3D
         _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
         var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
         var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, level, _itemRules.BonusOf(carried.Equipment), content.Parameters);
+        combatant.Protect(play.ProtectionSeconds);
         play.Simulation.State.Combat.Add(combatant);
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
