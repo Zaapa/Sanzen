@@ -10,6 +10,7 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 |---|---|
 | `tavolozza.json` | I colori ammessi nelle texture dei modelli, ognuno col nome; li controlla `strumenti/verifica_modelli` (T-063). |
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
+| `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `death` (1,2 s, resta a terra). |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 
