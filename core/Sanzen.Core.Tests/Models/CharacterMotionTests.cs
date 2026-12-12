@@ -81,17 +81,20 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal(MathF.Abs(degrees) > 110f, pace < 0f);
     }
 
-    // In gradi, positivi a sinistra: all'indietro le gambe si girano dalla parte opposta a dove si va.
+    // In gradi, positivi a sinistra: all'indietro le gambe si girano dalla parte opposta a dove si va. Il bacino fa tutto
+    // il loro giro; il busto ne disfa 15° e la testa altri 30°, quindi di lato nessuno dei due torna sulla mira.
     [Theory]
-    [InlineData(0f, 0f, 0f)]
-    [InlineData(45f, 45f, 34f)]
-    [InlineData(90f, 90f, 60f)]
-    [InlineData(135f, -45f, -34f)]
-    [InlineData(180f, 0f, 0f)]
-    [InlineData(-135f, 45f, 34f)]
-    [InlineData(-90f, -90f, -60f)]
-    [InlineData(-45f, -45f, -34f)]
-    public void Step_InEveryDirection_ThePelvisFollowsTheLegsAndTheHeadTheAim(float degrees, float legs, float pelvis)
+    [InlineData(0f, 0f, 0f, 0f)]
+    [InlineData(45f, 45f, 30f, 0f)]
+    [InlineData(90f, 90f, 75f, 45f)]
+    [InlineData(105f, 105f, 90f, 60f)]
+    [InlineData(135f, -45f, -30f, 0f)]
+    [InlineData(180f, 0f, 0f, 0f)]
+    [InlineData(-135f, 45f, 30f, 0f)]
+    [InlineData(-105f, -105f, -90f, -60f)]
+    [InlineData(-90f, -90f, -75f, -45f)]
+    [InlineData(-45f, -45f, -30f, 0f)]
+    public void Step_InEveryDirection_ThePelvisFollowsTheLegsAndTheHeadTheAim(float degrees, float legs, float torso, float head)
     {
         var motion = Create();
         Run(motion, 1f, degrees, Speed, () => { });
@@ -99,14 +102,14 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var turns = Turns(motion);
         Assert.Equal(legs, turns.LeftThigh, 2f);
         Assert.Equal(legs, turns.RightThigh, 2f);
-        Assert.Equal(pelvis, turns.Pelvis, 2f);
+        Assert.Equal(legs, turns.Pelvis, 2f);
 
-        // Il busto disfa 15° del giro e la testa altri 30°: solo di lato la testa non torna del tutto sulla mira.
-        Assert.True(MathF.Abs(turns.Torso) < MathF.Abs(pelvis) - 12f || pelvis == 0f, $"il busto è girato di {turns.Torso}°");
-        Assert.True(MathF.Abs(turns.Head) < (MathF.Abs(degrees) == 90f ? 17f : 3f), $"la testa è girata di {turns.Head}°");
+        // Camminando dritto il busto oscilla di 6° per parte.
+        Assert.Equal(torso, turns.Torso, legs == 0f ? 7f : 3f);
+        Assert.Equal(head, turns.Head, 3f);
     }
 
-    // Anche mentre si cambia direzione: bacino e cosce girano insieme, dalla stessa parte, e all'anca la torsione è poca.
+    // Anche mentre si cambia direzione: bacino e cosce girano insieme, e all'anca non c'è torsione.
     [Fact]
     public void Step_ChangingDirection_ThePelvisNeverLeavesTheLegs()
     {
@@ -117,7 +120,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             {
                 var turns = Turns(motion);
                 var twist = turns.LeftThigh - turns.Pelvis;
-                Assert.True(MathF.Abs(twist) < 32f, $"verso {degrees}° fra bacino ({turns.Pelvis}°) e cosce ({turns.LeftThigh}°) ci sono {twist}°");
+                Assert.True(MathF.Abs(twist) < 4f, $"verso {degrees}° fra bacino ({turns.Pelvis}°) e cosce ({turns.LeftThigh}°) ci sono {twist}°");
                 Assert.True(turns.LeftThigh * turns.Pelvis > -4f, $"verso {degrees}° il bacino ({turns.Pelvis}°) gira al contrario delle cosce ({turns.LeftThigh}°)");
             });
         }

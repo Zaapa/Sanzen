@@ -127,7 +127,7 @@ public static class AnimationCheck
                 Input.ActionRelease(action);
             }
 
-            // Sulle ossa vere: il bacino segue le cosce, dalla stessa parte; all'indietro da quella opposta al cammino.
+            // Sulle ossa vere: il bacino segue tutto il giro delle cosce; all'indietro da quella opposta al cammino.
             foreach (var (actions, side) in new[] { ("move_left", 1), ("move_right", -1), ("move_down,move_left", -1), ("move_down,move_right", 1) })
             {
                 foreach (var action in actions.Split(','))
@@ -137,7 +137,7 @@ public static class AnimationCheck
 
                 await Seconds(host, 0.6);
                 var (pelvis, thigh) = (Turn(skeleton, "pelvis"), Turn(skeleton, "thigh_l"));
-                if (pelvis * side < 30f || (thigh - pelvis) * side is < 0f or > 32f)
+                if (pelvis * side < 40f || Mathf.Abs(thigh - pelvis) > 4f)
                 {
                     failures.Add($"animazioni: con {actions} il bacino è girato di {pelvis:0}° e le cosce di {thigh:0}°");
                 }

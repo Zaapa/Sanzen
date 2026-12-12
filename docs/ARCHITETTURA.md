@@ -743,15 +743,19 @@ pausa si ferma col gioco.
   suole che toccano il pavimento), quindi un'animazione nuova non chiede numeri. All'indietro il ritmo è negativo.
 - **Di lato** un ciclo fa metà strada che in avanti: a 5 m/s i passi andrebbero a quasi tre volte il ritmo. Perciò, alla
   velocità del giocatore, **le gambe si girano verso dove si va** e si usa la camminata in avanti (o al contrario, se si va
-  indietro). Il bacino segue le gambe per il 75 % del giro, fino a 60°, e le cosce fanno il resto, così all'anca la torsione è
-  poca; busto (15°) e testa (30°) disfano il giro del bacino fin dove arrivano i limiti. In gradi, verso la mira 0:
+  indietro). **Il bacino fa tutto il giro con le gambe**, così all'anca non c'è torsione: la persona l'ha scelto
+  fra tre varianti provate il 12/12/2026. Busto (15°) e testa (30°) disfano il giro del bacino fin dove arrivano i limiti: in
+  diagonale la testa resta sulla mira, di lato no. In gradi, verso la mira 0:
 
-  | Si va | Cosce | Bacino | Busto | Testa | Torsione all'anca |
-  |---|---|---|---|---|---|
-  | Avanti, indietro | 0 | 0 | 0 | 0 | 0 |
-  | In diagonale | 45 | 34 | 19 | 0 | 11 |
-  | Di lato | 90 | 60 | 45 | 15 | 30 |
-  | A 105° (solo con la levetta) | 105 | 60 | 45 | 15 | 45 |
+  | Si va | Cosce | Bacino | Busto | Testa |
+  |---|---|---|---|---|
+  | Avanti, indietro | 0 | 0 | 0 | 0 |
+  | In diagonale | 45 | 45 | 30 | 0 |
+  | Di lato | 90 | 90 | 75 | 45 |
+  | A 105° (solo con la levetta) | 105 | 105 | 90 | 60 |
+
+  È solo l'aspetto: anche il colpo di chi va di lato si vede girato col busto, ma prende dove si mira. Il giro del bacino si
+  riduce con `PelvisShare` e `PelvisMaxDegrees`, e ciò che manca lo fanno le cosce.
 
   All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
   direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
