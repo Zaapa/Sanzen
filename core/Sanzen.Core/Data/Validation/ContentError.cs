@@ -11,5 +11,8 @@ namespace Sanzen.Core.Data.Validation;
 public sealed record ContentError(string File, string EntryId, string Field, string Code, string Detail)
     : Error(Code, Detail)
 {
-    public override string ToString() => $"{File} · {EntryId} · {Field} · {Code}: {Detail}";
+    /// <summary>Dove: il file, l'ID e il campo, senza quelli vuoti.</summary>
+    public string Place => string.Join(" · ", new[] { File, EntryId, Field }.Where(part => part.Length > 0));
+
+    public override string ToString() => $"{Place} · {Code}: {Detail}";
 }

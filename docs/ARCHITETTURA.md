@@ -57,7 +57,10 @@
 > **Versione 1.9** (12/12/2026, card SNZ-94): i segni di ciò che è fuori schermo (§7.3) e la vita massima nel messaggio
 > della vita, `protocolVersion` 7 (§6.1).
 >
-> **Versione 1.10** (12/12/2026, card SNZ-109): botteghe e strutture sono edifici chiusi in cui si entra, coi lotti di
+> **Versione 1.10** (12/12/2026, card SNZ-108): i luoghi si costruiscono dai `.livello`; §7.5 fissa la sintassi, i campi di
+> `pezzi.json` e gli edifici, anche con soppalchi e scale. Decisione **A-39**; ritocchi in §7.1, §7.2, §7.4, §8.1, §11.4, §11.5 e §11.6.
+>
+> **Versione 1.11** (12/12/2026, card SNZ-109): botteghe e strutture sono edifici chiusi in cui si entra, coi lotti di
 > 16 × 16 m (§7.5); le luci degli interni e le primitive della piazza campione (§7.6).
 
 ## 0. Requisiti che guidano l'architettura
@@ -472,7 +475,7 @@ Sanzen/
 │  ├─ scenes/                    .tscn: una cartella per area, stessa divisione di src/
 │  ├─ dati/                      JSON: parametri e definizioni (§8.1)
 │  ├─ testi/testi.csv            traduzioni IT/EN
-│  ├─ livelli/                   .livello: campo base, città, regione, stanze (§7.5)
+│  ├─ livelli/                   .livello: campo base, città, regione, stanze, edifici/ e prova/ (§7.5)
 │  ├─ asset/
 │  │  ├─ modelli/                .bbmodel e i loro PNG (§7.4)
 │  │  ├─ voxel/                  archivio dei .voxt ritirati: nessuno li legge
@@ -498,7 +501,7 @@ Sanzen/
 |---|---|---|
 | **Strumenti** | `Data/` caricamento e validazione di parametri e definizioni (T-002); `Save/` modello, serializzazione, migrazioni, scrittura atomica (T-008) | `Boot/` avvio, lettura impostazioni, errori di parametri a schermo; importatore dei modelli in `gioco/addons/sanzen_modelli` (plugin editor C#, fuori da `src/`) |
 | **Gameplay** | `Rules/` personaggio, statistiche, inventario, combattimento (calcolo danni e cooldown), economia, costruzione, lavorazione, tempo e calendario, dungeon (composizione col seme, timer, reset), morte e corpi, evoluzione, decisione dell'IA (dalla 1.1, §11.3); `Sim/GameState` lo stato vivo della partita | `Gameplay/` nodi di giocatori, nemici (percezione, esecuzione dell'IA e animazione), proiettili, interazioni; traducono input e fisica in chiamate a `Rules/` |
-| **Mondo** | `Levels/` lettura del formato `.livello` e dei marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` in `GridMap`, `World`, `Location`, camera in terza persona, luce dei luoghi |
+| **Mondo** | `Levels/` lettura e controllo del formato `.livello`, posti di pezzi, scatole e luci, marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` (`LevelPlace`, §7.5), `World`, `Location`, camera in terza persona, luce dei luoghi |
 | **Rete** | `Net/Protocol` messaggi (record C#) e loro serializzazione, handshake, confronto di revisioni, codice d'invito; `Net/Relay` messaggi del relay (controllo, `JOIN`, `BIND`), usati dal gioco e da `relay/` (dalla 1.3, A-27) | `Net/` sessione, trasporto (§6.2), RPC, sincronizzatori, copia della partita |
 | **UI** | — (nessuna regola) | `UI/` menu, opzioni, creazione personaggio, inventario, negozio, lavorazione, mappa, HUD; focus per controller |
 | **Asset** | `Models/` lettura dei `.bbmodel`, geometria e pesi come array di vertici, regole di `verifica_modelli` | `asset/modelli/` e `scenes/visual/`; l'importatore traduce gli array in una scena (§7.4) |
@@ -725,7 +728,7 @@ Node3D                          modello con più di un gruppo
 └─ AnimationPlayer              solo se il file ha animazioni
 
 Node3D                          modello con un gruppo solo (moduli, pezzi d'ambiente, oggetti): statico
-├─ Mesh (MeshInstance3D)        nessuno scheletro: è la mesh che entra nella MeshLibrary del GridMap (§7.5)
+├─ Mesh (MeshInstance3D)        nessuno scheletro: è la mesh che i luoghi disegnano a blocchi (§7.5)
 └─ socket_<nome> (Marker3D)
 ```
 
@@ -818,7 +821,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
   altri includono. Le foglie che cadono sono copie mosse dallo shader, non particelle: come particelle illuminate e girate
   (`particle_flag_rotate_y`) nel gioco si vedevano nere. Le scintille sono particelle, e fanno luce da sé. Ogni shader nuovo si compila al
-  primo disegno: chi ne aggiunge uno, o una particella, lo mette in `World/ScenePreparation` (§7.6). L'erba si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
+  primo disegno: chi ne aggiunge uno, o una particella, lo mette in `World/ScenePreparation` (§7.6). L'erba si disegna a gruppi (`PieceBlock`, §7.5), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
   il progetto lo legge, ma l'esportazione lo perde in silenzio. `strumenti/build` apre i luoghi campione
@@ -906,42 +909,119 @@ di ogni importazione, così un modello sbagliato fa fallire ogni corsa, non solo
 
 ### 7.5 Luoghi e stanze: formato `.livello` (A-12)
 
-Ogni luogo e ogni stanza del dungeon è un file di testo a strati, letto a runtime da `Sanzen.Core/Levels`
-e costruito in un `GridMap` (celle di 1 m) con la `MeshLibrary` dei pezzi. Nell'esempio ciò che segue `//` è
-una spiegazione e non fa parte del formato; la sintassi esatta la fissa la card che scrive il lettore.
+Ogni luogo, ogni stanza del dungeon e ogni edificio è un file di testo a strati in `gioco/livelli/`, letto all'avvio da
+`Sanzen.Core/Levels` e costruito da `World/LevelPlace` (SNZ-108, A-39). Un file sbagliato ferma il gioco con la schermata
+degli errori dei dati, una riga per errore: `prova/campo.livello:31 · strato 2 · Simbolo che la legenda non ha (?)`. Questo è
+`prova/dungeon_campione.livello`, accorciato dove ci sono i puntini:
 
 ```text
 sanzen-livello 1
-nome stanza_cripta_01
-tipo stanza                 // campo_base | citta | regione | stanza_ingresso | stanza | stanza_boss
-dimensioni 16 6 16          // x, strati (y), z, in celle
+nome dungeon_campione               // come il file; i nomi sono unici in tutte le cartelle
+tipo stanza                         // campo_base | citta | regione | stanza_ingresso | stanza | stanza_boss | edificio
+ambiente chiuso cripta              // aperto | chiuso, e la scena gioco/scenes/world/ambienti/<nome>.tscn
+seme 7
+dimensioni 12 6 19                  // x, strati, z, in celle di 1 m
+
 legenda
-# pavimento_pietra_scura
+# pavimento_pietra_scura            // un simbolo, un pezzo di pezzi.json e, se serve, il giro: 0 | 90 | 180 | 270
 M muro_pietra_scura
-. vuoto
-strato 0
-################
-...
-strato 1                    // dall'1 al 4 i muri; la porta è un vuoto di 2 celle, alto 3
-MMMMMMM..MMMMMMM
-M..............M
-...
-strato 5                    // il soffitto
-################
-...
+S stipite_pietra_scura
+…
+
+strato 0                            // il pavimento; poi «strato 1», dove si cammina, e così via
+............
+.##########.
+…
+giri 0                              // facoltativo: il giro di ogni cella, in quarti (0-3)
+............
+.2130330131.
+…
+copie                               // pezzi messi al centimetro: x y z in metri, gradi, e se serve scala e luce
+torcia 3.5 1.5 1.5 180 luce 2.2 8 ombra
+cassa 9.9 0 7.6 6
+
 marcatori
-uscita nord 7 1 0           // la prima delle due celle della porta
-nemico 5 1 7
-bottino 10 1 3
-distruttibile 3 1 12
-luce 3 3 3
+inizio 5 1 16                       // x, strato, z della cella
+distruttibile 9 1 7
 ```
 
-I marcatori nominano i punti funzionali (uscite N/S/E/O di T-038; nemici, bottino, distruttibili;
-portale, ingresso del dungeon, nodi, lotti, letto, baule, mercanti; dalla 1.5 le luci). Gli identificatori dei pezzi sono
-quelli di `gioco/dati/pezzi.json` e di `asset/ELENCO.md`. Un controllo in `Sanzen.Core.Tests`
-verifica per ogni `.livello` che simboli e marcatori siano noti e, per la regione, che ogni marcatore
-sia raggiungibile dal portale (criterio di T-033) con una visita in ampiezza sulle celle calpestabili.
+Le regole della sintassi:
+
+- **Le coordinate** partono dall'angolo del luogo: x verso est, z verso sud, e la prima riga di uno strato è il lato nord.
+  Lo strato *s* sta fra y = *s* − 1 e y = *s*, quindi si cammina a y = 0. Il giro è quello di Godot attorno a Y.
+- **Uno strato** ha z righe di x simboli, senza spazi; `.` è il vuoto, e non va in legenda. Gli strati vuoti non si scrivono.
+  Da `//` in poi è un commento, e le righe vuote non contano, ma non dentro uno strato o dei `giri`.
+- **Le quote**: un pavimento nello strato *s* si calpesta a y = *s*, e i marcatori di quella quota dicono lo strato sopra
+  (*s* + 1). Un pavimento in alto riempie la cella in pianta, ma può essere sottile e stare a qualunque sedicesimo di metro (un
+  impalcato messo con `copie` a 3 m, spesso 3/16): il suo marcatore dice lo strato in cui cade la sua cima. Da una quota all'altra si passa solo con un pezzo che ha `ramp`.
+- **`copie`**: `<pezzo> <x> <y> <z> <gradi> [scala <n>] [luce <forza> <portata> [ombra]]`. `luce` vale solo per un pezzo che
+  ne ha una, e cambia i suoi valori di partenza. I limiti: y da −1 a 32, gradi da −360 a 360, scala da 0,1 a 10, forza e
+  portata da 0,01 a 64.
+- **`semina`**: `<pezzo> <quanti per cella> su <pezzo> [<pezzo>…]` sparge erba, fiori, ciottoli e foglie sulle celle di
+  pavimento fatte di quei pezzi, lontano da ciò che ferma. Solo pezzi che non fermano niente, al più 16 per
+  cella. Vuole `seme`.
+- **Il tetto**: un luogo ha al più 524 288 pezzi, con le celle, le copie, gli edifici e ciò che è sparso. Un numero fuori dai
+  limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
+- **`edifici`**: `<nome> <x> <z> <gradi>` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
+  quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
+  pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. L'esempio è
+  `edifici/casa.livello`. Due edifici non stanno nelle stesse celle.
+- **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
+  est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
+  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
+  `mercante`. Per ora si leggono e si controllano soltanto: li fanno agire le loro card.
+
+**I pezzi** (`gioco/dati/pezzi.json`). L'identificatore è quello del modello senza `amb_`. Ogni misura sta entro 32 m dal
+centro della cella, `visibleTo` entro 1000 m. Per ognuno:
+
+| Campo | Che cosa dice | Se manca |
+|---|---|---|
+| `model` o `visual` | Il modello `.bbmodel`, o la scena di `scenes/visual/` se ha un materiale suo o si muove. Senza nessuno dei due non si vede: `limite` | — |
+| `blocksWalk`, `blocksCamera` | Se ferma chi cammina, se ferma la camera e i colpi (§7.3) | sì |
+| `boxes` | Le scatole che fermano, `[x0, y0, z0, x1, y1, z1]` in metri dal centro della cella, alla base | la cella intera |
+| `ramp` | La collisione di una scala, `[x0, y0, z0, x1, y1, z1]`: un cuneo pieno che sale da `y0` (lato `z1`) a `y1` (lato `z0`), cioè verso nord a 0 gradi, e gira col pezzo. Va da sola o con `boxes` | nessuna |
+| `seeThrough` | Ci si vede attraverso, come una vetrata. Ciò che ferma lo dicono `blocksWalk` e `blocksCamera`; questo dice al controllo che non nasconde: va bene nel muro di un edificio, non sul bordo di un luogo né in un dungeon | no |
+| `breakable` | Si rompe: il controllo dei luoghi non lo conta | no |
+| `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
+| `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
+| `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
+| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli) | sempre |
+| `hides` | Il raggio della chioma, che nasconde il bordo all'aperto ma non ferma | 0 |
+| `light` | Dove sta la luce, colore, forza, portata e se trema (`flickers`) | nessuna |
+
+**Uguale per tutto il gruppo.** I luoghi e `pezzi.json` entrano in `contentHash` (§11.5): chi ha un muro diverso non entra
+nella partita. Il caso è solo quello del `seme`, con un generatore di soli interi (`LevelRandom`), che non dipende dalla
+versione di .NET; i giri a quarti sono conti esatti, e la scatola di un pezzo messo di traverso si gira al quarto più vicino.
+Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli in cui impigliarsi.
+
+**Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
+non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
+edificio si spegne oltre i 24 m. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
+posizioni e dai triangoli dei pezzi, con la camera a 1,7 m e le ombre del sole a 60 m (senza finestra il motore non disegna:
+i numeri veri li legge la persona con F11):
+
+| Lato del blocco | Campo campione: chiamate · migliaia di primitive (con le ombre) | Regione di 120 × 120, 16 campi accostati |
+|---|---|---|
+| ogni copia da sola | 1 810 · 209 | 15 692 · 1 869 |
+| 8 celle (il valore di partenza degli ottanti di `GridMap`, che si può cambiare) | 249 · 278 | 2 089 · 2 275 |
+| **16 celle** | **152 · 381** | **1 068 · 2 666** |
+| 32 celle | 54 · 416 | 459 · 3 496 |
+| tutto insieme | 54 · 416 | 75 · 7 230 |
+
+Se tutti i pezzi facessero ombra, quelle del campo sarebbero 765 mila primitive e non 68: `castsShadow` conta più del blocco. Una
+regione fitta di erba come il campo supera il milione di §7.6: vuole meno erba o un `visibleTo`. `GridMap` non si usa: mette i
+pezzi solo nelle celle e non li dirada, quindi erba, rocce e arredi starebbero comunque in un `MultiMesh`. Le sue
+chiamate dipendono dal lato degli ottanti come qui da quello del blocco: non è stato costruito.
+
+**Tempo di costruzione**, sul PC di sviluppo, senza finestra: il campo (2 947 pezzi, 179 scatole) 47-53 ms la prima volta, che
+legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Caricamento…» (§7.6), e il registro lo scrive
+(`[livelli]`); se non si costruisce si torna al menu con l'avviso.
+
+**Il controllo** (`Levels/LevelCheck`, provato a livello 1 su ogni file di `gioco/livelli/`) lavora su ciò che ferma davvero,
+edifici compresi: al chiuso un soffitto alto abbastanza, nessun buco nei muri, corridoi, stanze e porte con le misure qui
+sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m; dappertutto, scale, parapetti e marcatori in cui si
+arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`): i pezzi veri, scala,
+parapetto e vetrata, li portano SNZ-109 e SNZ-110, e far salire il personaggio è di SNZ-110.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
@@ -980,11 +1060,12 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
   T-033) ha un ostacolo davanti: la sola distanza non basta.
-- **Un piano solo** (PA-14): si cammina su un'unica quota per luogo, senza salto né pendenze, come oggi. Gli
-  strati sopra sono muri, soffitti e scenario.
-- Il controllo sui `.livello` (livello 1) verifica al chiuso: soffitto sopra ogni cella calpestabile; ogni cella
-  calpestabile dentro un quadrato libero di 4 × 4 celle oppure nel vano di una porta; porte di almeno 2 × 3. Contano solo i
-  pezzi che fermano chi cammina, non i distruttibili.
+- **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
+  una scala. Ogni quota ha le stesse misure: il soffitto si conta dal suo pavimento, e sotto un soppalco restano 4 m. Una scala
+  è larga almeno 2 m, sale al più di 45°, ha 3 m liberi sopra e porta a un pavimento da tutti e due i capi; dove si cadrebbe
+  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
+- Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle oppure nel vano di una porta. Contano i muri (le
+  celle piene): arredi e distruttibili no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo.
 
 ### 7.6 Mira, luce e limiti della vista in terza persona (dalla 1.5)
 
@@ -1110,9 +1191,15 @@ Come sono fatti (SNZ-96):
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
-| `pezzi.json` | Pezzi d'ambiente: id, modello `.bbmodel`, calpestabile, distruttibile, `blocksCamera` (facoltativo, vero se manca: §7.3) |
+| `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile anche `height`, `speed`, `radius`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
+
+**`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
+su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
+cammina: `blocksWalk`) non si usa mai, perché lascerebbe passare i colpi; un muro che si attraversa con lo sguardo si dice
+con `seeThrough`, e `blocksCamera` resta vero. Il nemico che ha la sua `Hurtbox` ha la capsula nel figlio `Collision`;
+se manca, la scena dà un errore che la nomina e il bersaglio non è colpibile (SNZ-103).
 
 Dalla 1.1 ogni file di definizioni segue §11.2 (forma comune, ID stabili, registri, validazione
 all'avvio); un numero di bilanciamento sta **in un posto solo**: in `parametri.json` se è globale,
@@ -1289,7 +1376,7 @@ rete diretta con UPnP e codice d'invito, prova tecnica sulla rete prima di T-009
 | A-09 | Identità del membro: `memberId` generato al primo avvio, senza autenticazione | RF-04 fra amici, nessun account |
 | A-10 | *Dalla 1.4 sostituita da A-28.* Voxel in formato testuale `.voxt`, mesh generata dall'importatore con greedy meshing | Gli agenti scrivono gli asset come testo; nessun motore voxel (D-29) |
 | A-11 | *Dalla 1.4 si legge «1 unità di Blockbench = 1 texel = 1/16 m» (A-28).* Scala: 1 voxel = 1/16 m, griglia d'ambiente di 1 m | Coerenza fra pezzi, personaggi e collisioni |
-| A-12 | Luoghi e stanze in formato testuale `.livello`, costruiti a runtime in `GridMap` | Livelli leggibili, verificabili da test, nessun editor obbligatorio |
+| A-12 | Luoghi e stanze in formato testuale `.livello`, costruiti a runtime (in `GridMap` fino alla A-39) | Livelli leggibili, verificabili da test, nessun editor obbligatorio |
 | A-13 | Salvataggio JSON con `schemaVersion` e migrazioni in Core | Leggibile, diffabile, testabile; regge le card che aggiungono dati |
 | A-14 | Codice in inglese, documenti e commenti in italiano, con glossario | API e modelli in inglese; dominio e team in italiano |
 | A-15 | Prova tecnica sulla rete, di una sessione, prima di T-009 | Conferma i punti [da verificare] della rete prima che le card li diano per acquisiti |
@@ -1341,11 +1428,12 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 |---|---|---|
 | A-32 | Una camera sola, **in terza persona sopra la spalla**, coi valori della prova (§7.3). L'**isometrica si toglie del tutto**: `IsoCamera`, lo sguardo verso il puntatore e quello con la levetta destra. Uno strato di collisione dice che cosa ferma la camera | Due viste vorrebbero due mire, due misure dei livelli e due collaudi; nessuno ha chiesto di tenerla |
 | A-33 | **Mira dal centro dello schermo**: in mischia conta l'imbardata, a distanza anche l'altezza. La richiesta di un'abilità porta la **direzione**, l'ospite mette la posizione, trova i bersagli e applica; piccola tolleranza di portata in mischia per chi non è l'ospite (§6.1, §7.6) | La camera è di lato: colpire lungo il suo asse passerebbe accanto a un bersaglio vicino. Col danno deciso dall'ospite nessuno vede un nemico morto solo sul proprio PC |
-| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo; le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
+| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo (dalla SNZ-108 solo all'aperto); le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
 | A-35 | Luce per luogo aperto o chiuso, nebbia entro 100 m, **limiti di disegno** per i 60 fotogrammi; **mipmap solo per i pezzi `amb_*`** (cambia A-29 per loro) (§7.4, §7.6) | In prospettiva si vede l'orizzonte e il pavimento di taglio: senza nebbia si disegna tutto, senza mipmap il terreno sfarfalla |
 | A-36 | **Un solo padrone del puntatore**, `PointerControl`; Esc apre il menu in partita; il gioco si ferma solo in una partita senza porte aperte (§7.3) | Col puntatore catturato ogni schermata che lo toccasse da sé sarebbe un difetto; con altri collegati il tempo è di tutti |
 | A-37 | **L'ordine degli scambi di oggetti in rete** è uno, in sei passi (§6.5): il client chiede e tiene fermo il suo inventario; l'ospite decide in ordine d'arrivo; toglie, mette e salva **nello stesso passo, una volta sola**; lo dice con un cambio numerato; riapplica i cambi ai rapporti in ritardo; ciò che non entra più va a terra. Vale per ogni scambio futuro | Un oggetto sta sempre in un posto solo, anche se qualcuno cade a metà: né doppioni né perdite |
 | A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa. **Dalla T-071 il giunto è a filo coi pezzi**, non più stretto, e li tocca senza sovrapporsi (la persona, 12/12/2026: «non deve esserci dislivello») | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva; col giunto più stretto a riposo si vedeva una strozzatura e piegato uno scalino |
+| A-39 | I luoghi si costruiscono in **`MultiMesh` a blocchi di 16 × 16 celle**, non in `GridMap`; gli edifici sono `.livello` loro, anche a più quote, con le scale a rampa; i `.livello` entrano in `contentHash`; `Levels` può usare `Data` (SNZ-108, §7.5) | Copie al centimetro, diradamento e ombre per pezzo, con la metà delle chiamate; stesse collisioni per tutto il gruppo; un pezzo si legge dal suo registro e non da una copia |
 
 ## 11. Estendibilità (dalla 1.1)
 
@@ -1475,7 +1563,8 @@ Sanzen.Core/
 | `Sim` | tutto `Rules` (è il punto di composizione) |
 | `Save` | `Common`, `Data`, `Sim` |
 | `Net/Protocol` | `Common`, gli ID di `Data` |
-| `Levels`, `Models` (dalla 1.4, già `Voxel`) | `Common` |
+| `Levels` (A-39) | `Common`, `Data`: i pezzi di `pezzi.json` e la forma degli errori |
+| `Models` (dalla 1.4, già `Voxel`) | `Common` |
 
 Un test di livello 1 (nella card di fondazione, T-061 da creare) legge i sorgenti di `Sanzen.Core` e fallisce se un file viola la
 tabella (un `using Sanzen.Core.Rules.Economy` in `Rules/Combat`, per esempio): basta il testo, nessun
@@ -1501,7 +1590,8 @@ pacchetto in più. Lato Godot valgono §7.2 e §9.2.
 - **Dati di gioco**: i file di `gioco/dati/` viaggiano col codice e **non hanno versione**.
   `contentHash` è lo SHA-256 di `parametri.json` e dei file di definizioni, in ordine di nome e con
   gli a capo normalizzati a LF (i testi esclusi: la lingua non cambia la partita); lo calcola
-  `ContentLoader` all'avvio e l'ingresso lo confronta e rifiuta chi è diverso (§6.5, A-26).
+  `ContentLoader` all'avvio e l'ingresso lo confronta e rifiuta chi è diverso (§6.5, A-26). Dalla SNZ-108 quello
+  dell'ingresso comprende anche i `.livello` (`LevelLibrary.ContentHash`): le collisioni devono essere le stesse.
 
 ### 11.6 Liste di controllo
 
@@ -1535,6 +1625,13 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 3. Testi `ability.<id>.name` e `ability.<id>.desc`, IT ed EN.
 4. Codice: nessuno, se forma ed effetti esistono già. Un effetto nuovo: record, gestore,
    registrazione e test di livello 1 (§11.3). Una forma nuova: codice Godot e test di livello 2.
+
+**Un pezzo d'ambiente, un luogo o un edificio nuovo**
+1. Il pezzo: modello `amb_<id>.bbmodel` (§7.4), la voce in `gioco/dati/pezzi.json`, la riga in `ELENCO.md`. Se si muove, la sua scena in
+   `scenes/visual/`, e se lo shader è nuovo `World/ScenePreparation`.
+2. Il luogo: `gioco/livelli/<cartella>/<nome>.livello`; l'edificio in `gioco/livelli/edifici/`. Un ambiente nuovo è una
+   scena in `gioco/scenes/world/ambienti/`.
+3. Codice: nessuno. `strumenti/test-core` controlla il file.
 
 Allo stesso modo una **razza** o una **classe** nuova sono una voce di `razze.json`/`classi.json`
 (modificatori, abilità, `tags` come `melee`/`ranged`), aspetto e testi; un **bioma** nuovo è una voce

@@ -38,7 +38,6 @@ public static class ContentTextKeys
         Add("recipe", db.Recipes, hasDescription: false);
         Add("merchant", db.Merchants, hasDescription: false);
         Add("species", db.Species, hasDescription: false);
-        Add("piece", db.Pieces, hasDescription: false);
         Add("ability", db.Abilities, hasDescription: true);
         Add("biome", db.Biomes, hasDescription: false);
         return keys;

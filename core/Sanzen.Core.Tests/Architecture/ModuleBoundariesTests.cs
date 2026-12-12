@@ -41,6 +41,7 @@ public class ModuleBoundariesTests
     [InlineData("Save/SaveFile.cs", "Sanzen.Core.Save", "Sanzen.Core.Sim")]
     [InlineData("Net/Protocol/Join.cs", "Sanzen.Core.Net.Protocol", "Sanzen.Core.Data.Ids")]
     [InlineData("Models/Mesh.cs", "Sanzen.Core.Models", "Sanzen.Core.Common")]
+    [InlineData("Levels/Level.cs", "Sanzen.Core.Levels", "Sanzen.Core.Data.Definitions")]
     public void AllowedDependencies_PassTheCheck(string path, string ownNamespace, string used)
     {
         Assert.Empty(ModuleBoundaries.Check(path, $"using {used};\n\nnamespace {ownNamespace};\n"));
