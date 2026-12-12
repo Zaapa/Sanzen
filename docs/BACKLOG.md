@@ -119,7 +119,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-065 | Moduli sui socket, tinta della specie e texture emissive | Strumenti | Sì | Media | T-060 |
 | T-066 | Gli oggetti a terra restano nel salvataggio | Gameplay | Sì | Media | T-008, T-010 |
 
-**MVP**: T-001 … T-047 e T-059 … T-063 (52 task), più T-064 e T-065 se approvati.
+**MVP**: T-001 … T-047 e T-059 … T-066 (55 task).
 
 ---
 
