@@ -55,7 +55,7 @@ public sealed class MatchCombat(
     private readonly Dictionary<int, Member> _members = [];
 
     // La vita detta per ultima: sull'ospite ciò che i client sanno, sul client ciò che l'ospite ha detto.
-    private readonly Dictionary<Guid, int> _told = [];
+    private readonly Dictionary<Guid, (int Health, int Max)> _told = [];
     private int _lastNumber;
     private AbilityId _lastAbility;
     private long _tick;
@@ -64,7 +64,10 @@ public sealed class MatchCombat(
     public event Action<int, string>? Refused;
 
     /// <summary>La vita detta per ultima dall'ospite per un personaggio o un nemico; <c>null</c> se non se ne sa niente.</summary>
-    public int? ToldHealth(Guid combatantId) => _told.TryGetValue(combatantId, out var health) ? health : null;
+    public int? ToldHealth(Guid combatantId) => _told.TryGetValue(combatantId, out var life) ? life.Health : null;
+
+    /// <summary>Come <see cref="ToldHealth"/>, con la vita massima.</summary>
+    public (int Health, int Max)? ToldLife(Guid combatantId) => _told.TryGetValue(combatantId, out var life) ? life : null;
 
     /// <summary>Sul client: il personaggio è uscito. Se rientra, la vita la ridice l'ospite.</summary>
     public void Forget(Guid characterId) => _told.Remove(characterId);
@@ -233,7 +236,7 @@ public sealed class MatchCombat(
     {
         foreach (var combatant in simulation.State.Combat.All)
         {
-            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, null, 0));
+            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0));
         }
     }
 
@@ -330,8 +333,13 @@ public sealed class MatchCombat(
         _told.Remove(member.Combatant.Id);
     }
 
-    private void OnDamaged(CombatantDamaged damaged) =>
-        Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, damaged.SourceId, damaged.Amount));
+    private void OnDamaged(CombatantDamaged damaged)
+    {
+        if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
+        {
+            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount));
+        }
+    }
 
     // La partita la salva la scena, col personaggio di questo PC; chi ospita senza personaggio la salva qui.
     private void OnEnemyKilled(EnemyKilled kill)
@@ -342,7 +350,7 @@ public sealed class MatchCombat(
         }
     }
 
-    // Le cure, chi comincia a combattere e la vita massima che scende non hanno un evento: si vedono dalla differenza.
+    // Le cure, chi comincia a combattere e la vita massima che cambia non hanno un evento: si vedono dalla differenza.
     private void TellChanges()
     {
         if (!match.IsHost)
@@ -352,9 +360,9 @@ public sealed class MatchCombat(
 
         foreach (var combatant in simulation.State.Combat.All)
         {
-            if (ToldHealth(combatant.Id) != combatant.Health.Current)
+            if (ToldLife(combatant.Id) != (combatant.Health.Current, combatant.Health.Max))
             {
-                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, null, 0));
+                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0));
             }
         }
     }
@@ -366,7 +374,7 @@ public sealed class MatchCombat(
             return;
         }
 
-        _told[update.CombatantId] = update.Health;
+        _told[update.CombatantId] = (update.Health, update.Max);
         foreach (var peer in match.Session!.PeersInWorld)
         {
             match.SendHealth(peer, update);
@@ -426,13 +434,13 @@ public sealed class MatchCombat(
     /// <summary>La vita di qualcuno, detta dall'ospite; se è un colpo, anche il suo segnale.</summary>
     public void Receive(HealthUpdate? update)
     {
-        if (update is null || update.Health < 0)
+        if (update is null || update.Health < 0 || update.Max < 1)
         {
             GD.PushError($"{Tag} vita illeggibile: scartata");
             return;
         }
 
-        _told[update.CombatantId] = update.Health;
+        _told[update.CombatantId] = (update.Health, update.Max);
         ShowTold();
         if (update.HitBy is { } source)
         {
@@ -462,9 +470,9 @@ public sealed class MatchCombat(
     {
         foreach (var combatant in simulation.State.Combat.All)
         {
-            if (_told.TryGetValue(combatant.Id, out var health))
+            if (_told.TryGetValue(combatant.Id, out var life))
             {
-                combatant.Health.Show(health);
+                combatant.Health.Show(life.Health);
             }
         }
     }

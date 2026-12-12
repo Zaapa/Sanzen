@@ -31,7 +31,8 @@ namespace Sanzen.World;
 /// simulazione (ricariche ed effetti a tempo). In rete decide l'ospite, e il nemico di prova è uno solo per tutti (SNZ-92). Il tasto
 /// <see cref="DummyHitsKey"/>, coi comandi di prova accesi, fa colpire il personaggio dal nemico di prova, per
 /// vedere il segnale del colpo subito. <see cref="PerformanceKey"/>, anche lui fra i comandi di prova, mostra la
-/// riga di misura (<see cref="PerformanceLine"/>, T-067).
+/// riga di misura (<see cref="PerformanceLine"/>, T-067). I segni di ciò che è fuori schermo
+/// (<see cref="OffscreenMarks"/>, SNZ-94) seguono il personaggio; <see cref="ThreatKey"/> accende quello di chi sta per colpire.
 /// </para>
 /// </summary>
 public partial class TestPlay : Node3D
@@ -47,6 +48,12 @@ public partial class TestPlay : Node3D
 
     /// <summary>Il tasto del comando di prova «riga di misura» (T-067).</summary>
     public const Key PerformanceKey = Key.F11;
+
+    /// <summary>Il tasto del comando di prova «il nemico di prova sta per colpire» (SNZ-94): solo il segno, su questo PC.</summary>
+    public const Key ThreatKey = Key.F8;
+
+    // Quanto dura il segno del comando di prova; il nemico vero dirà per quanto prepara l'attacco (T-021).
+    private const double ThreatSeconds = 2;
 
     private ItemRules? _itemRules;
     private Result<Campaign>? _lastKillSave;
@@ -69,6 +76,8 @@ public partial class TestPlay : Node3D
     public LevelNotice LevelNotice => GetNode<LevelNotice>("LevelNotice");
 
     public CombatHud Hud => GetNode<CombatHud>("CombatHud");
+
+    public OffscreenMarks Marks => GetNode<OffscreenMarks>("OffscreenMarks");
 
     public PlayerCombat PlayerCombat => Player.GetNode<PlayerCombat>("PlayerCombat");
 
@@ -118,7 +127,8 @@ public partial class TestPlay : Node3D
         play.Events.EnemyKilled += OnEnemyKilled;
         ReportPlace();
         LevelNotice.Bind(play.Events, play.CharacterId);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {PerformanceKey}: riga di misura" : string.Empty)}");
+        Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -149,6 +159,11 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false } hit && hit.PhysicalKeycode == DummyHitsKey)
         {
             DummyHitsPlayer();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: ThreatKey } && Dummy is { } dummy)
+        {
+            Marks.Show(MarkKind.Threat, dummy, ThreatSeconds);
             GetViewport().SetInputAsHandled();
         }
         else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PerformanceKey } && Performance is { } line)

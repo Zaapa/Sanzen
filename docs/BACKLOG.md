@@ -382,7 +382,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-009, T-067 · **Stato**: Da fare
 
 ### T-070 Indicatori di ciò che è fuori schermo
-- **Descrizione**: in terza persona non si vede chi arriva da dietro né dove sono i compagni (RF-104). Un componente solo, che riceve una direzione o un punto del mondo e un tipo di segno.
+- **Descrizione**: in terza persona non si vede chi arriva da dietro né dove sono i compagni (RF-104). Un componente solo, che riceve una direzione o un punto del mondo e un tipo di segno. Com'è fatto: `docs/ARCHITETTURA.md` §7.3 (SNZ-94).
 - **Criteri di accettazione**:
   - Sopra un compagno inquadrato si leggono il nome e una barra della vita, anche dietro un muro. Uno **dello stesso luogo** fuori dall'inquadratura ha un segno sul bordo dello schermo, dalla sua parte, con nome e distanza in metri; alle spalle il segno sta in basso. Uno in un altro luogo non ha segno (lo dice l'HUD, T-017).
   - Un colpo subito mostra per circa un secondo un arco attorno al mirino dalla parte da cui arriva, e l'arco segue la camera che gira; due colpi da parti diverse ne mostrano due. Alle spalle è ben diverso da davanti.
@@ -509,7 +509,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Si vedono: vita, esperienza e livello, le abilità con il tempo di ricarica che scorre, le pozioni sul tasto rapido col loro numero, le monete, il giorno e l'ora.
   - Si vedono il nome e la vita di ogni compagno collegato.
   - Un'abilità in ricarica appare diversa da una pronta e mostra i secondi che mancano.
-  - Il centro dello schermo resta libero: il mirino è di T-067, i segni attorno e sopra i compagni sono di T-070, e i riquadri dell'HUD stanno lungo i bordi.
+  - Il centro dello schermo resta libero: il mirino è di T-067, i segni attorno e sopra i compagni sono di T-070, e i riquadri dell'HUD stanno lungo i bordi, nel gruppo `hud_box` (SNZ-94): i segni gli girano attorno.
   - Di un compagno in un altro luogo si legge quale luogo.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018, T-067 · **Stato**: Da fare
 
@@ -562,7 +562,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il Goblin è una voce di `specie.json`: lo stadio corrente dà `baseStats`, `abilities`, `loot`, `visual` e `brain`; vita, danno e bottino stanno lì, non in `parametri.json` né nel codice (E-3). Nessun ramo del codice dipende da `goblin` (E-1).
   - Il comportamento è il cervello `chaser`: la decisione (pattuglia, inseguimento, rinuncia, ritorno) sta in Core, `Rules/Ai`, come `IEnemyBrain.Decide(perception, self)`, registrato in `SimulationBuilder` e scelto dal campo `brain` dello stadio; un test di livello 1 copre i quattro passaggi. Percezione ed esecuzione stanno in `gioco/src/Gameplay/Enemies`.
   - Quando un goblin uccide un giocatore si pubblica `PlayerKilled` con il nemico uccisore, la specie, lo stadio e il personaggio ucciso con i `tags` della sua classe; un test di livello 1 lo verifica.
-  - Decide l'ospite, e tutti vedono lo stesso goblin. Prima di colpire prepara l'attacco con un gesto visibile lungo i secondi del parametro; se è fuori dallo schermo del giocatore che sta per colpire, compare il segno d'avviso di T-070.
+  - Decide l'ospite, e tutti vedono lo stesso goblin. Prima di colpire prepara l'attacco con un gesto visibile lungo i secondi del parametro; se è fuori dallo schermo del giocatore che sta per colpire, compare il segno d'avviso di T-070 (`OffscreenMarks.Show`, §7.3).
   - Il suo corpo non sposta la camera (`docs/ARCHITETTURA.md` §7.3).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: Da fare
 
