@@ -5,10 +5,15 @@ l'origine nella prima e va verso +X. Gli attrezzi sono di genera_ambienti.py e g
 
     python prova/genera_arredi.py
 """
+import math
 import random
 
 from genera_ambienti import T, Toppa, assi, piastrelle, venature
 from genera_edifici import CHIARO, FERRO, LEGNO, PIETRA, SCURO, Pezzo, mattoni, tegole, tronchi
+
+
+# Un gradino di amb_scala, in voxel: la pendenza è atan(4/5), 38,7°. genera_campioni.py ci misura la collisione.
+ALZATA, PEDATA = 4, 5
 
 
 class Arredo(Pezzo):
@@ -508,14 +513,151 @@ def spada():
     return m
 
 
+# ---- soppalco -------------------------------------------------------------------------------------------------
+
+def soppalco():
+    """Una cella di solaio sottile: si cammina sulla faccia di sopra (y = 1 m), i travetti vanno lungo X."""
+    m = Arredo('amb_soppalco', {'assi': assi(16, 16, LEGNO, 1001), 'legno': legno(16, 16, 1002), 'scuro': legno(16, 16, 1003, SCURO)})
+    m.sc('assi', -8, 14, -8, 16, 2, 16, {'lati': 'legno', 'up': 'assi', 'down': 'legno'})
+    m.sc('travetto', -8, 10, -2, 16, 4, 4, 'scuro')
+    return m
+
+
+def scala():
+    """Due gradini di una scala larga due celle (x da −8 a 24): sale di ALZATA e va avanti di PEDATA, in voxel, verso +Z. Il
+    corrimano è dalla parte di −X."""
+    m = Arredo('amb_scala', {'assi': assi(48, 16, LEGNO, 1011), 'legno': legno(48, 16, 1012), 'scuro': legno(16, 32, 1013, SCURO)})
+    for i in range(2):
+        m.sc(f'gradino_{i + 1}', -8, ALZATA * (i - 1), PEDATA * i, 32, 2 * ALZATA, PEDATA, {'lati': 'legno', 'up': 'assi', 'down': 'legno'})
+    m.sc('colonnina', -7.5, ALZATA, 1.5, 2, 15, 2, 'scuro')
+    lungo = round(math.hypot(2 * ALZATA, 2 * PEDATA) + 1)
+    mezzo = [-6.5, 15 + 2 * ALZATA, PEDATA]
+    m.sc('corrimano', -8, mezzo[1] - 1, round(2 * (PEDATA - lungo / 2)) / 2, 3, 2, lungo, 'scuro', (-round(math.degrees(math.atan2(ALZATA, PEDATA)), 3), 0, 0), mezzo)
+    return m
+
+
+def ringhiera():
+    """Una cella di ringhiera alta 1 m, lungo X, sull'orlo del soppalco: la fascia in basso copre le teste dei travetti."""
+    m = Arredo('amb_ringhiera', {'legno': legno(16, 16, 1021), 'scuro': legno(16, 16, 1022, SCURO)})
+    m.sc('fascia', -8, -6.5, -1, 16, 8, 2, 'scuro')
+    for i, x in enumerate((-7, 1)):
+        m.sc(f'colonnina_{i + 1}', x, 1.5, -1.5, 2, 12, 3, 'scuro')
+    m.sc('corrente', -8, 7, -0.5, 16, 1, 1, 'legno')
+    m.sc('corrimano', -8, 13.5, -2, 16, 2, 4, 'legno')
+    return m
+
+
+def letto_grande():
+    """Un letto vero, a due cuscini: largo 1,6 m, la testata a −Z, i piedi a z = 26."""
+    m = Arredo('amb_letto_grande', {'assi': tronchi(32, 32, LEGNO[:4], 1031), 'legno': legno(48, 48, 1032), 'lino': stoffa(32, 32, T['lino'], 1033), 'coperta': stoffa(48, 32, T['tenda rossa'], 1034),
+                                    'orlo': stoffa(32, 16, T['ricamo'], 1035), 'pelo': stoffa(32, 16, T['pelliccia'], 1036)})
+    for i, (x, z, alto) in enumerate(((-14, -8, 24), (11, -8, 24), (-14, 23, 13), (11, 23, 13))):
+        m.sc(f'palo_{i + 1}', x, 0, z, 3, alto, 3, 'legno')
+    m.sc('testata', -11, 3, -7.5, 22, 18, 2, 'assi')
+    m.sc('pediera', -11, 3, 23.5, 22, 8, 2, 'assi')
+    for i, x in enumerate((-13.5, 11.5)):
+        m.sc(f'sponda_{i + 1}', x, 3, -5, 2, 4, 28, 'legno')
+    m.sc('materasso', -11, 4, -5.5, 22, 5, 29, 'lino')
+    for i, (x, g) in enumerate(((-10, 4), (1, -6))):
+        m.sc(f'cuscino_{i + 1}', x, 9, -4.5, 9, 3, 6, 'lino', (0, g, 0))
+    m.sc('coperta', -12, 6.5, 5, 24, 4, 17, 'coperta')
+    m.sc('orlo', -12.5, 7, 3.5, 25, 4, 3, 'orlo')
+    m.sc('pelliccia', -12.5, 7.5, 14.5, 25, 4, 7, 'pelo')
+    return m
+
+
+def specchio():
+    """Uno specchio in piedi, alto 1,8 m: il dietro a +Z."""
+    t = piastrelle(16, 32, T['ferro chiaro'][1:], 1041, 20, (2, 4))
+    for k in range(9):
+        t.rett(1 + k, 14 - k, 2, 1, T['lino'][-1])
+        t.rett(3 + k, 24 - k, 1, 1, T['lino'][-1])
+    m = Arredo('amb_specchio', {'vetro': t, 'legno': legno(16, 32, 1042, SCURO), 'oro': stoffa(16, 16, T['oro'], 1043)})
+    for i, x in enumerate((-7, 5)):
+        m.sc(f'piede_{i + 1}', x, 0, -3, 2, 2, 8, 'legno')
+        m.sc(f'montante_{i + 1}', x, 2, 0, 2, 26, 2, 'legno')
+    m.sc('fondo', -5, 3, 0.5, 10, 24, 1, 'legno')
+    m.sc('vetro', -5, 3, -0.5, 10, 24, 1, {'lati': 'legno', 'north': ('vetro', 2, 2)})
+    m.sc('cima', -6, 28, -0.5, 12, 2, 3, 'oro')
+    return m
+
+
+def canna():
+    """La cappa di amb_camino che continua in su, per 1,4 m: si posa nello stesso posto, più in alto."""
+    m = Arredo('amb_camino_canna', {'cappa': mattoni(48, 32, PIETRA, 1051)})
+    m.sc('cappa', 1, 0, -3, 30, 22, 11, 'cappa')
+    return m
+
+
+def catena():
+    """1,1 m di catena, per appendere più in basso amb_lampada_soffitto."""
+    m = Arredo('amb_catena', {'ferro': ferro(16, 16, 1061)})
+    for i in range(6):
+        x, z = (-1, -0.5) if i % 2 else (-0.5, -1)
+        m.sc(f'anello_{i + 1}', x, 3 * i, z, 2 if i % 2 else 1, 3, 1 if i % 2 else 2, 'ferro')
+    return m
+
+
 # ---- esterno --------------------------------------------------------------------------------------------------
 
 def tetto_ardesia():
-    """Una falda bassa: una cella per due, sale di 1 m in 2 m verso +Z; l'origine è nella cella più bassa. È piena, così il
-    timpano resta chiuso senza altri pezzi."""
-    m = Arredo('amb_tetto_ardesia', {'tegole': tegole(32, 16, T['ardesia'], 931), 'fianco': tronchi(32, 16, SCURO, 932), 'sotto': legno(16, 16, 933, SCURO)})
+    """Una falda bassa: una cella per due, sale di 1 m in 2 m verso +Z; l'origine è nella cella più bassa. È sottile: da
+    dentro si vedono le assi, che salgono con lei. Fra il muro e la falda sta amb_timpano_legno."""
+    m = Arredo('amb_tetto_ardesia', {'tegole': tegole(32, 16, T['ardesia'], 931), 'fianco': tronchi(32, 16, SCURO, 932), 'sotto': legno(16, 16, 933)})
     for i in range(4):
-        m.sc(f'fila_{i + 1}', -8, 0, -8 + 8 * i, 16, 4 * (i + 1), 8, {'lati': 'fianco', 'north': 'tegole', 'up': 'tegole', 'down': 'sotto'})
+        m.sc(f'fila_{i + 1}', -8, 4 * i - 4, -8 + 8 * i, 16, 8, 8, {'lati': 'fianco', 'north': 'tegole', 'up': 'tegole', 'down': 'sotto'})
+    return m
+
+
+def timpano():
+    """Chiude lo spazio fra il muro e la falda di amb_tetto_ardesia: si posa negli stessi posti."""
+    m = Arredo('amb_timpano_legno', {'assi': tronchi(32, 16, SCURO, 934), 'sotto': legno(16, 16, 935, SCURO)})
+    for i in range(1, 4):
+        m.sc(f'gradino_{i}', -8, 0, -8 + 8 * i, 16, 4 * i, 8, {'lati': 'assi', 'up': 'sotto', 'down': 'sotto'})
+    return m
+
+
+def capriata():
+    """Regge il tetto a vista: 12 m fra i due muri, lungo X. L'origine è a metà, sull'orlo del muro."""
+    m = Arredo('amb_capriata', {'lungo': legno(208, 16, 938, SCURO), 'testa': legno(16, 64, 939, SCURO)})
+    m.sc('catena', -96, -6, -3, 192, 6, 6, 'lungo')
+    m.sc('monaco', -3, 0, -2, 6, 52, 4, 'testa')
+    for i, x in enumerate((-48, 48)):
+        m.sc(f'appoggio_{i + 1}', -95.5 if x < 0 else 89.5, 0, -2, 6, 6, 4, 'testa')
+        m.sc(f'puntone_{i + 1}', x - 53.5, 29.5, -2.5, 107, 5, 5, 'lungo', (0, 0, 26.565 if x < 0 else -26.565), [x, 32, 0])
+    return m
+
+
+def finestra(nome, basso):
+    """Un'apertura vera larga due celle, in un muro alto due: il vano comincia `basso` voxel sopra l'origine, è alto 1,1 m e ci
+    si vede attraverso. L'esterno è a −Z. Il vetro è un pezzo a parte, amb_finestra_vetro, `basso` voxel più su."""
+    m = Arredo(nome, {'muro': piastrelle(48, 32, T['intonaco'][1:], 981, 110, (2, 5)), 'legno': legno(48, 32, 982, SCURO)})
+    if basso:
+        m.sc('muro_sotto', -8, 0, -8, 32, basso, 16, 'muro')
+    m.sc('muro_sopra', -8, basso + 20, -8, 32, 12 - basso, 16, 'muro')
+    m.sc('davanzale', -8, basso, -9, 32, 1, 18, 'legno')
+    m.sc('architrave', -8, basso + 18, -8.5, 32, 2, 17, 'legno')
+    for i, x in enumerate((-8, 22)):
+        m.sc(f'spalla_{i + 1}', x, basso + 1, -8.5, 2, 17, 17, 'legno')
+    m.sc('montante', 7.5, basso + 1, -1, 1, 17, 2, 'legno')
+    m.sc('traversa', -6, basso + 13.5, -0.5, 28, 1, 1, 'legno')
+    return m
+
+
+def finestra_bassa():
+    return finestra('amb_finestra', 0)
+
+
+def finestra_alta():
+    return finestra('amb_finestra_alta', 8)
+
+
+def vetro():
+    """Il vetro di amb_finestra: due facce sole. Lo disegna materiali/vetro.tres: vicino non si vede, lontano è giallo caldo."""
+    m = Arredo('amb_finestra_vetro', {'vetro': piastrelle(32, 32, T['vetro acceso'], 985, 40, (2, 5))})
+    m.sc('vetro', -6, 1, 1, 28, 17, 1, {'lati': ('vetro', 0, 0), 'up': ('vetro', 0, 0), 'down': ('vetro', 0, 0)})
+    for lato in ('east', 'west', 'up', 'down'):
+        m.cubi[0]['faces'][lato] = {'texture': None, 'uv': [0, 0, 0, 0]}
     return m
 
 
@@ -568,7 +710,8 @@ def insegna_fabbro():
 PEZZI = (tavolo, comodino, sedia, sgabello, panca, scaffale, armadio, bancone, tappeto_rosso, tappeto_blu, pelle, arazzo, quadro,
          lampada_tavolo, lampada_soffitto, candela, camino, tazza, libri, pane, sacchi, secchio, legna,
          incudine, mola, vasca, rastrelliera, scudo, manichino, botte_lance, attrezzi, lingotti, elmo, spada,
-         tetto_ardesia, colmo_ardesia, comignolo, pilastro, trave, insegna_fabbro)
+         soppalco, scala, ringhiera, letto_grande, specchio, canna, catena,
+         finestra_bassa, finestra_alta, vetro, timpano, capriata, tetto_ardesia, colmo_ardesia, comignolo, pilastro, trave, insegna_fabbro)
 
 
 if __name__ == '__main__':

@@ -36,7 +36,6 @@ distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe
 | `amb_architrave_pietra_scura` | 36 | Dungeon: sopra la porta di 2 × 3 m, largo 4 celle; l'origine è nella prima. |
 | `amb_muro_intonaco` · `amb_muro_legno` · `amb_muro_pietra_chiara` | 12 | Città e campo base: celle piene di muro; intonaco, travi per spigoli e vani, pietra per la base delle case e le mura. Quattro impilate chiudono un bordo. |
 | `amb_solaio_legno` | 12 | Città e campo base: pavimento (a y = −1) e soffitto (a y = 4) degli interni, assi sopra e sotto. |
-| `amb_finestra` | 96 | Città e campo base: cella di muro con la finestra accesa sui lati −Z e +Z. |
 | `amb_porta_telaio` · `amb_porta_anta` | 36 · 48 | Città e campo base: porta di 2 × 3 m. Il telaio ha l'origine nella prima delle due celle; l'anta ce l'ha sul cardine, a x = −5/16 m e 21/16 m dal telaio, la seconda girata di 180°. Aperte si girano di 90°. |
 | `amb_tetto` · `amb_tetto_colmo` | 48 · 24 | Città e campo base: cella di falda piena, che sale di 1 m verso +Z, coi fianchi d'intonaco; e la fila in cima. |
 | `amb_palizzata` | 104 | Bordo all'aperto: una cella, alta 4,3 m. |
@@ -73,7 +72,14 @@ Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco
 | `amb_rastrelliera` · `amb_botte_lance` · `amb_manichino` | 228 · 120 · 168 | Armi e armature in mostra; la rastrelliera è larga due celle. |
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
-| `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` | 48 · 24 | Falda bassa, una cella per due, piena: sale di 1 m in 2 m verso +Z; e la fila in cima. |
+| `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` | 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
+| `amb_timpano_legno` · `amb_capriata` | 36 · 72 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro. |
+| `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
+| `amb_finestra_vetro` | 4 | Il vetro, da posare con ogni finestra (0,5 m più su in quella alta) col materiale `materiali/vetro.tres`. La collisione è quella del muro, senza buco. |
+| `amb_soppalco` · `amb_ringhiera` | 24 · 60 | Solaio spesso 6 voxel, si cammina sulla faccia di sopra; una cella di ringhiera alta 1 m, lungo X. |
+| `amb_scala` | 48 | Due gradini di una scala larga 2 m: 50 cm in su e 62 in avanti, verso +Z. La collisione è una rampa a parte. |
+| `amb_letto_grande` · `amb_specchio` | 168 · 84 | La camera: letto largo 1,6 m con la testata a −Z; specchio in piedi col dietro a +Z. |
+| `amb_camino_canna` · `amb_catena` | 12 · 72 | La cappa di `amb_camino` che sale, a passi di 1,375 m; 1,1 m di catena per le lampade. |
 | `amb_comignolo` | 84 | La canna sopra il tetto, alta 2 m; sotto si continua con `amb_muro_pietra_chiara`. |
 | `amb_pilastro_legno` · `amb_trave` | 12 · 12 | Una cella di palo e una di trave a vista, in alto nella cella, lungo X. |
 | `amb_insegna_fabbro` | 108 | Appesa a un braccio, l'incudine disegnata sui due lati; il muro sta a +Z. |
@@ -88,6 +94,7 @@ Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce. Il parametro `vigore` lo dà l'animazione della luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
+| `vetro.tres`, su `amb_finestra_vetro` | Non si muove: entro 6 m dalla camera il vetro non si vede, da 11 m in su da fuori è giallo caldo. Scarta i pixel a retino, senza trasparenza. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)

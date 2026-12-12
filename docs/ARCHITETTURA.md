@@ -967,6 +967,12 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Gli arredi**: 2 m liberi fra l'uno e l'altro e dalla porta fino a ognuno; quelli alti contro i muri, non in mezzo, dove
   la camera li incontrerebbe. Una collisione semplice per arredo; tazze, libri e attrezzi non ne hanno. Le ante aperte
   stanno nel solo strato `camera`: la camera non ci entra e il vano resta largo 2 m per chi passa.
+- **Le finestre** (SNZ-109, richiesta della persona) sono aperture vere: si vede attraverso da dentro e da fuori. Chi gioca ha
+  gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
+  cammina, i colpi e la camera: la collisione è quella del muro, intera.
+- **Il soppalco** (SNZ-109): sotto almeno 4 m liberi, scala larga 2 m e al più 40°, con la collisione a rampa e i gradini solo
+  disegnati; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro il piano è a 4,5 m e la
+  scala a 38,7°: sono parametri di `prova/genera_campioni.py`. **Salirci chiede SNZ-110**: fino ad allora vale «un piano solo».
 - **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
@@ -1039,7 +1045,8 @@ scartano; chi sta a terra in centinaia di copie non ha le facce di sotto; l'ombr
 nel punto peggiore scende da 1,3 milioni a 0,6, con la bottega del fabbro compresa **[da misurare dalla persona con F11]**.
 
 **Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
-distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da lontano spariscono anche
+distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da fuori la stanza spenta non si vede: il
+vetro delle finestre (`materiali/vetro.tres`) sfuma in giallo caldo fra 6 e 11 m dalla camera, prima che le luci si spengano. Da lontano spariscono anche
 gli arredi (30 m) e le cose piccole (22 m), con `visibility_range_end`.
 
 **I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:

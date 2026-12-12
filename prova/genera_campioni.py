@@ -13,6 +13,8 @@ import random
 import re
 import sys
 
+from genera_arredi import ALZATA, PEDATA
+
 SCENE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gioco', 'scenes', 'world')
 
 
@@ -78,9 +80,14 @@ class Scena:
         self.nodo(nome, None, [self.posa(x, y, z, gradi, scala)], istanza=self.ext('PackedScene', f'res://{percorso}'))
 
     def corpo(self, nome, strati, scatole):
-        """Un corpo fermo con una scatola per voce: (x0, y0, z0, x1, y1, z1)."""
+        """Un corpo fermo con una forma per voce: una scatola (x0, y0, z0, x1, y1, z1), o i vertici di un solido convesso."""
         self.nodo(nome, 'StaticBody3D', [f'collision_layer = {strati}'])
-        for i, (x0, y0, z0, x1, y1, z1) in enumerate(scatole):
+        for i, voce in enumerate(scatole):
+            if isinstance(voce, list):
+                forma = self.sub('ConvexPolygonShape3D', f'{nome}_{i + 1}', ['points = PackedVector3Array(' + ', '.join(n(v) for punto in voce for v in punto) + ')'])
+                self.nodo(f'Solid{i + 1}', 'CollisionShape3D', [f'shape = {forma}'], padre=nome)
+                continue
+            x0, y0, z0, x1, y1, z1 = voce
             forma = self.sub('BoxShape3D', f'{nome}_{i + 1}', [f'size = Vector3({n(x1 - x0)}, {n(y1 - y0)}, {n(z1 - z0)})'])
             self.nodo(f'Box{i + 1}', 'CollisionShape3D', [self.posa((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), f'shape = {forma}'], padre=nome)
 
@@ -126,14 +133,32 @@ def nel_passaggio(x, z):
     return z > 8 and abs(x) < 3.4
 
 
+def posto_finestra(lato_muro, lato, primo):
+    """Dove sta una finestra di due celle in un edificio quadrato di `lato_muro` celle: x, z e giro del pezzo, che guarda fuori a
+    −Z, e le due celle di muro di cui prende il posto, da `primo` in su."""
+    ultima = lato_muro - 1
+    x, z, gradi = {'davanti': (primo, 0, 0), 'dietro': (primo + 1, ultima, 180), 'sinistra': (0, primo + 1, 90), 'destra': (ultima, primo, -90)}[lato]
+    occupa = [(primo + i, 0 if lato == 'davanti' else ultima) if lato in ('davanti', 'dietro') else (0 if lato == 'sinistra' else ultima, primo + i) for i in (0, 1)]
+    return x + 0.5, z + 0.5, gradi, occupa
+
+
+def vetro(s):
+    return f'material_override = {s.ext("Material", "res://asset/materiali/vetro.tres")}', SENZA_OMBRA
+
+
 def casa(s, x0, z0, scatole, ante):
     """Dieci celle per dieci, l'interno di otto per otto alto 4 m, la porta di 2 × 3 m verso −Z. Ogni cella sta in una distesa."""
-    celle = {'amb_muro_pietra_chiara': [], 'amb_muro_intonaco': [], 'amb_muro_legno': [], 'amb_finestra': [], 'amb_solaio_legno': [], 'amb_tetto': [], 'amb_tetto_colmo': []}
+    celle = {'amb_muro_pietra_chiara': [], 'amb_muro_intonaco': [], 'amb_muro_legno': [], 'amb_finestra': [], 'amb_finestra_vetro': [], 'amb_solaio_legno': [], 'amb_tetto': [], 'amb_tetto_colmo': []}
     r = random.Random(61)
 
     def metti(pezzo, i, y, k, gradi=0):
         celle[pezzo].append((x0 + i + 0.5, y, z0 + k + 0.5, gradi))
-    finestre = {(2, 0): 0, (7, 0): 0, (0, 3): 90, (0, 6): 90, (9, 3): 90, (9, 6): 90, (3, 9): 0, (6, 9): 0}
+    vani = set()
+    for lato, primo in (('davanti', 1), ('davanti', 7), ('sinistra', 2), ('sinistra', 6), ('destra', 2), ('destra', 6), ('dietro', 2), ('dietro', 6)):
+        x, z, gradi, occupa = posto_finestra(10, lato, primo)
+        vani |= {(i, y, k) for i, k in occupa for y in (1, 2)}
+        for pezzo in ('amb_finestra', 'amb_finestra_vetro'):
+            celle[pezzo].append((x0 + x, 1, z0 + z, gradi))
     for i in range(10):
         for k in range(10):
             if 0 < i < 9 and 0 < k < 9:
@@ -144,14 +169,12 @@ def casa(s, x0, z0, scatole, ante):
             vano = k == 0 and i in (4, 5)
             metti('amb_solaio_legno' if vano else 'amb_muro_pietra_chiara', i, -1, k)
             for y in range(5):
-                if vano and y < 3:
+                if vano and y < 3 or (i, y, k) in vani:
                     continue
                 if angolo or y == 4 or k == 0 and i in (3, 6) and y < 4 or vano:
                     metti('amb_muro_legno', i, y, k, 90 * r.randint(0, 3))
                 elif y == 0:
                     metti('amb_muro_pietra_chiara', i, y, k, 90 * r.randint(0, 3))
-                elif y == 2 and (i, k) in finestre:
-                    metti('amb_finestra', i, y, k, finestre[i, k])
                 else:
                     metti('amb_muro_intonaco', i, y, k, 90 * r.randint(0, 3))
     for i in range(10):
@@ -166,13 +189,13 @@ def casa(s, x0, z0, scatole, ante):
                     if 0 < j < 5:
                         metti('amb_muro_intonaco', i, 4 + j, k, 90 * r.randint(0, 3))
     # Nessuna fessura: ogni cella dell'interno e del vano confina con un'altra cella libera o con una piena.
-    piene = {(math.floor(x - x0), y, math.floor(z - z0)) for posti in celle.values() for x, y, z, _ in posti}
+    piene = {(math.floor(x - x0), y, math.floor(z - z0)) for posti in celle.values() for x, y, z, _ in posti} | vani
     libere = {(i, y, k) for i in range(1, 9) for y in range(4) for k in range(1, 9)} | {(i, y, 0) for i in (4, 5) for y in range(3)}
     for i, y, k in libere:
         for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
             assert (i + a, y + b, k + c) in piene | libere or k + c < 0, f'fessura nella casa in {(i + a, y + b, k + c)}'
     for pezzo, posti in celle.items():
-        s.distesa('House' + pezzo.removeprefix('amb_').title().replace('_', ''), pezzo, posti)
+        s.distesa('House' + pezzo.removeprefix('amb_').title().replace('_', ''), pezzo, posti, *(vetro(s) if pezzo == 'amb_finestra_vetro' else []))
     a, b = x0, z0
     # La porta: il telaio nel vano e le due ante aperte in fuori.
     s.pezzo('HouseDoor', 'amb_porta_telaio', a + 4.5, 0, b + 0.5)
@@ -189,6 +212,7 @@ class Edificio:
     def __init__(self, s, nome, x, z, gradi, scatole, ante):
         self.s, self.nome, self.x, self.z, self.gradi, self.scatole = s, nome, x, z, gradi, scatole
         self.ante, self.ingombri, self.conto = ante, [], {}
+        self.piano = 0  # l'altezza a cui si posa ciò che segue
         self.elenco = []  # tutto ciò che c'è, (pezzo, x, y, z, gradi) in metri suoi: è ciò che serve a riscriverlo in un file
 
     def dove(self, x, z):
@@ -199,24 +223,31 @@ class Edificio:
         (a, b), (c, d) = self.dove(x0, z0), self.dove(x1, z1)
         (self.scatole if dove is None else dove).append((min(a, c), y0, min(b, d), max(a, c), y1, max(b, d)))
 
+    def solido(self, faccia, da, a, asse='x', dove=None):
+        """Un prisma convesso: `faccia` è il suo profilo, (x, y) se va lungo Z e (z, y) se va lungo X."""
+        punti = [(u, y, v) if asse == 'z' else (v, y, u) for v in (da, a) for u, y in faccia]
+        voce = [(p, y, q) for x, y, z in punti for p, q in [self.dove(x, z)]]
+        (self.scatole if dove is None else dove).append(voce)
+
     def celle(self, pezzo, posti, *righe):
-        """Posti in metri suoi: x, y, z, gradi."""
+        """Posti in metri suoi: x, y, z, gradi; y dal piano."""
+        posti = [(x, y + self.piano, z, g) for x, y, z, g in posti]
         self.elenco += [(pezzo, *posto) for posto in posti]
         fatti = [(*self.dove(x, z), y, g) for x, y, z, g in posti]
         parte = self.nome + pezzo.removeprefix('amb_').title().replace('_', '')
         self.conto[parte] = self.conto.get(parte, 0) + 1
         self.s.distesa(parte + (str(self.conto[parte]) if self.conto[parte] > 1 else ''), pezzo, [(x, y, z, (g + self.gradi) % 360) for x, z, y, g in fatti], *righe)
 
-    def arredo(self, pezzo, *posti, ingombro=None, fino=30):
+    def arredo(self, pezzo, *posti, ingombro=None, fino=30, di_altri=False):
         """Arredi uguali in un nodo solo, che da lontano non si disegna. `ingombro` è la collisione vista dal modello, in metri:
-        (x0, z0, x1, z1, alto)."""
+        (x0, z0, x1, z1, alto). `di_altri`: fa parte di un altro arredo, come la panca di una tavola: non serve arrivarci."""
         self.celle(pezzo, posti, f'visibility_range_end = {n(fino)}')
         for x, y, z, g in posti if ingombro else ():
             c, d = math.cos(math.radians(g)), math.sin(math.radians(g))
             angoli = [(x + c * a + d * b, z - d * a + c * b) for a in (ingombro[0], ingombro[2]) for b in (ingombro[1], ingombro[3])]
             scatola = (min(a for a, _ in angoli), min(b for _, b in angoli), max(a for a, _ in angoli), max(b for _, b in angoli))
-            self.ingombri.append((pezzo, *scatola))
-            self.corpo(scatola[0], y, scatola[1], scatola[2], y + ingombro[4], scatola[3])
+            self.ingombri.append((None if di_altri else pezzo, *scatola))
+            self.corpo(scatola[0], y + self.piano, scatola[1], scatola[2], y + self.piano + ingombro[4], scatola[3])
 
     def oggetti(self, pezzo, *posti):
         """Le cose piccole: senza collisione, senza ombra, e spariscono prima."""
@@ -226,22 +257,23 @@ class Edificio:
         a, b = self.dove(x, z)
         self.s.nodo(self.nome + nome, 'OmniLight3D', [self.s.posa(a, y, b), 'light_color = Color(1, 0.74, 0.46, 1)', f'light_energy = {n(energia)}', f'omni_range = {n(raggio)}', 'omni_attenuation = 1.2', *DA_VICINO])
 
-    def si_passa(self, dentro, porta):
-        """Dalla porta si arriva accanto a ogni arredo restando a 1 m da tutti gli altri: fra gli arredi ci sono 2 m."""
+    def si_passa(self, dentro, da):
+        """Da `da`, la porta o la cima della scala, si arriva accanto a ogni arredo restando a 1 m da tutti gli altri: fra gli arredi ci sono 2 m."""
         x0, z0, x1, z1 = dentro
         passo = 0.1
         lontano = lambda x, z, b: math.hypot(max(b[1] - x, 0, x - b[3]), max(b[2] - z, 0, z - b[4]))
         liberi = {(i, k) for i in range(int((x1 - x0) / passo) + 1) for k in range(int((z1 - z0) / passo) + 1)
                   for x, z in [(x0 + i * passo, z0 + k * passo)] if min(x - x0, x1 - x, z1 - z) >= 0.99 and all(lontano(x, z, b) >= 0.99 for b in self.ingombri)}
-        visti = {min(liberi, key=lambda c: math.hypot(x0 + c[0] * passo - porta, c[1] * passo))}
+        visti = {min(liberi, key=lambda c: math.hypot(x0 + c[0] * passo - da[0], z0 + c[1] * passo - da[1]))}
         coda = list(visti)
         while coda:
             i, k = coda.pop()
             nuovi = {(i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)} & liberi - visti
             visti |= nuovi
             coda += nuovi
-        for b in self.ingombri:
+        for b in (b for b in self.ingombri if b[0]):
             assert min(lontano(x0 + i * passo, z0 + k * passo, b) for i, k in visti) < 1.6, f'{self.nome}: a {b} non si arriva con 2 m di passaggio'
+        self.ingombri = []
 
 
 def anta_aperta(cardine, z):
@@ -249,68 +281,92 @@ def anta_aperta(cardine, z):
     return cardine - 0.125, 0, z - 13 / 16, cardine + 0.125, 2.75, z
 
 
-def bottega_fabbro(s, x, z, gradi, scatole, ante):
-    """14 × 14 celle, l'interno di 12 × 12 alto 5 m; portico, camino di pietra sul fianco, tetto d'ardesia basso."""
+# Il soppalco e la sua scala, in metri: chi sale e scende (SNZ-110) legge da qui.
+SOPPALCO = 4.5  # dove si cammina; sotto restano 4,1 m
+GRADINO, AVANTI = ALZATA / 16, PEDATA / 16  # 25 cm ogni 31: 38,7°
+RINGHIERA = 1.0
+
+
+def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
+    """14 × 14 celle, l'interno di 12 × 12 aperto fino al tetto, con la camera su un soppalco a sinistra; portico, canna
+    fumaria di pietra sul fianco, tetto d'ardesia con le capriate a vista."""
     e, r = Edificio(s, 'Smith', x, z, gradi, scatole, ante), random.Random(109)
-    lato, alto = 14, 5
-    celle = {}
+    lato, alto, colmo = 14, 7, 11
+    celle, vani = {}, set()
 
     def metti(pezzo, i, y, k, giro=None):
         celle.setdefault(pezzo, []).append((i + 0.5, y, k + 0.5, 90 * r.randint(0, 3) if giro is None else giro))
-    finestre = {(i, 0): 0 for i in (2, 3, 10, 11)} | {(13, k): 90 for k in (3, 10)} | {(0, k): 90 for k in (3, 10)} | {(i, 13): 0 for i in (3, 10)}
+
+    def apri(quale, primo, y, pezzo, basso=0):
+        a, b, giro, occupa = posto_finestra(lato, quale, primo)
+        vani.update((i, y + d, k) for i, k in occupa for d in (0, 1))
+        celle.setdefault(pezzo, []).append((a, y, b, giro))
+        celle.setdefault('amb_finestra_vetro', []).append((a, y + basso, b, giro))
+    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('destra', 9), ('dietro', 2), ('dietro', 11)):
+        apri(quale, primo, 1, 'amb_finestra')
+    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('sinistra', 10), ('destra', 6), ('dietro', 2), ('dietro', 8)):
+        apri(quale, primo, 5, 'amb_finestra_alta', 0.5)  # il davanzale a 1 m dal soppalco
     for i in range(lato):
         for k in range(lato):
             if 0 < i < lato - 1 and 0 < k < lato - 1:
                 # Assi dove si vive e si vende, pietra dove si batte il ferro.
-                metti('amb_muro_pietra_chiara' if i >= 7 and k >= 7 else 'amb_solaio_legno', i, -1, k, None if i >= 7 and k >= 7 else 0)
-                metti('amb_solaio_legno', i, alto, k, 0)
+                pietra = i >= 7 and k >= 6
+                metti('amb_muro_pietra_chiara' if pietra else 'amb_solaio_legno', i, -1, k, None if pietra else 0)
                 continue
             angolo, vano = i in (0, 13) and k in (0, 13), k == 0 and i in (6, 7)
             metti('amb_solaio_legno' if vano else 'amb_muro_pietra_chiara', i, -1, k)
-            for y in range(alto if k in (0, 13) else alto + 1):  # sopra, davanti e dietro, c'è già la falda
-                if vano and y < 3:
+            for y in range(alto):
+                if vano and y < 3 or (i, y, k) in vani:
                     continue
-                palo = angolo or y >= alto - 1 or vano or k == 0 and i in (5, 8) or k == 13 and i in (4, 9) or i in (0, 13) and k in (5, 8)
-                if y == 2 and (i, k) in finestre:
-                    metti('amb_finestra', i, y, k, finestre[i, k])
-                elif y < 2 or angolo and y < 3:
+                palo = angolo or y == 4 or y == 3 and 5 <= i <= 8 and k == 0 or k == 0 and i in (5, 8) or k == 13 and i in (5, 8) or i in (0, 13) and k in (5, 8)
+                if y < 2 or angolo and y < 3:
                     metti('amb_muro_pietra_chiara', i, y, k)
                 else:
                     metti('amb_muro_legno' if palo else 'amb_muro_intonaco', i, y, k)
-    piene = {(math.floor(a), y, math.floor(b)) for posti in celle.values() for a, y, b, _ in posti}
+    piene = {(math.floor(a), y, math.floor(b)) for posti in celle.values() for a, y, b, _ in posti} | vani
     libere = {(i, y, k) for i in range(1, 13) for y in range(alto) for k in range(1, 13)} | {(i, y, 0) for i in (6, 7) for y in range(3)}
     for i, y, k in libere:
         for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-            assert (i + a, y + b, k + c) in piene | libere or k + c < 0, f'fessura nella bottega in {(i + a, y + b, k + c)}'
-    # Il tetto: quattro falde di 2 m per parte sopra il muro, una in più davanti sopra il portico.
+            assert (i + a, y + b, k + c) in piene | libere or k + c < 0 or y + b == alto, f'fessura nella bottega in {(i + a, y + b, k + c)}'
+    # Il tetto: quattro falde di 2 m per parte, coi timpani che chiudono fra muro e falda; una falda in più sopra il portico.
     for i in range(-1, lato + 1):
         for j in range(4):
-            metti('amb_tetto_ardesia', i, 5 + j, 2 * j - 1, 0)
-            metti('amb_tetto_ardesia', i, 5 + j, lato - 2 * j, 180)
-        metti('amb_tetto_ardesia_colmo', i, 9, 6.5, 0)
+            for k, giro in ((2 * j - 1, 0), (lato - 2 * j, 180)):
+                metti('amb_tetto_ardesia', i, alto + j, k, giro)
+                if i in (0, lato - 1) or j == 0 and 0 <= i < lato:
+                    metti('amb_timpano_legno', i, alto + j, k, giro)
+        metti('amb_tetto_ardesia_colmo', i, colmo, 6.5, 0)
     for i in (0, lato - 1):
-        for j in range(1, 4):
+        for j in range(4):
             for k in range(2 * j + 1, lato - 1 - 2 * j):
-                metti('amb_muro_legno', i, 5 + j, k)
+                metti('amb_muro_legno', i, alto + j, k)
     for i in range(3, 11):
         metti('amb_tetto_ardesia', i, 4, -3, 0)
-    for i in (3, 10):
-        for y in range(4):
-            metti('amb_pilastro_legno', i, y, -3, 0)
-    for i in range(3, 11):
         metti('amb_trave', i, 3, -3, 0)
         for k in (-3, -2, -1):
             metti('amb_sentiero', i, -1, k)
-    for k in (3, 10):
-        for i in range(1, 13):
-            metti('amb_trave', i, 4, k, 0)
+    for i in (3, 10):
+        for y in range(4):
+            metti('amb_pilastro_legno', i, y, -3, 0)
     # La canna fumaria fuori, sul fianco: tre celle larga in basso, una in alto.
-    for y in range(9):
+    for y in range(colmo):
         for k in (5, 6, 7) if y < 4 else (6,):
             metti('amb_muro_pietra_chiara', -1, y, k)
-    metti('amb_comignolo', -1, 9, 6, 0)
+    metti('amb_comignolo', -1, colmo, 6, 0)
+    # Il soppalco: cinque celle di profondità, meno l'arrivo della scala, che corre lungo il muro di dietro.
+    for i in range(1, 6):
+        for k in range(1, 13):
+            if i < 5 or k < 11:
+                metti('amb_soppalco', i, SOPPALCO - 1, k, 0)
+    for k in range(1, 11):
+        celle.setdefault('amb_ringhiera', []).append((5.9, SOPPALCO, k + 0.5, 90))
+    celle['amb_ringhiera'].append((5.5, SOPPALCO, 10.9, 0))
+    moduli = round(SOPPALCO / (2 * GRADINO))
+    piede = 5 + moduli * 2 * AVANTI
+    celle['amb_scala'] = [(piede - i * 2 * AVANTI, i * 2 * GRADINO, 11.5, -90) for i in range(moduli)]
     for pezzo, posti in celle.items():
-        e.celle(pezzo, posti, *([SENZA_OMBRA] if pezzo == 'amb_sentiero' else []))
+        e.celle(pezzo, posti, *(vetro(s) if pezzo == 'amb_finestra_vetro' else [SENZA_OMBRA] if pezzo == 'amb_sentiero' else []))
+    e.celle('amb_capriata', [(i, alto, 7, 90) for i in (6.3, 10)])
 
     e.celle('amb_porta_telaio', [(6.5, 0, 0.5, 0)])
     cardini = (6.5 - 5 / 16, 6.5 + 21 / 16)
@@ -318,61 +374,93 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante):
     for c in cardini:
         e.corpo(*anta_aperta(c, 0.5), dove=e.ante)
     e.celle('amb_insegna_fabbro', [(9.8, 1.8, -2.5, 90)])
-    for c in ((0, 0, 0, 6, 6, 1), (8, 0, 0, 14, 6, 1), (6, 3, 0, 8, 6, 1), (0, 0, 13, 14, 6, 14), (0, 0, 1, 1, 6, 13), (13, 0, 1, 14, 6, 13), (1, 5, 1, 13, 6, 13), (-1, 0, 5, 0, 6, 8)):
+    cima = alto + 0.75
+    for c in ((0, 0, 0, 6, cima, 1), (8, 0, 0, 14, cima, 1), (6, 3, 0, 8, cima, 1), (0, 0, 13, 14, cima, 14), (0, 0, 1, 1, alto, 13), (13, 0, 1, 14, alto, 13), (-1, 0, 5, 0, 8, 8), (3, 4, -3, 11, 4.5, 0)):
         e.corpo(*c)
+    for i in (0, 13):
+        e.solido([(0, alto), (lato, alto), (lato / 2, colmo)], i, i + 1)
+    for orlo in (-1, lato + 1):
+        e.solido([(orlo, alto - 0.25), (lato / 2, colmo - 0.25), (lato / 2, colmo + 0.5), (orlo, alto + 0.5)], -1, lato + 1)
     for i in (3.5, 10.5):
         e.corpo(i - 0.2, 0, -2.7, i + 0.2, 4, -2.3)
+    # Il soppalco regge chi ci cammina; la scala è una rampa, i gradini sono solo disegnati. La ringhiera ferma chi cammina, non
+    # la camera.
+    sotto = SOPPALCO - 6 / 16
+    e.corpo(1, sotto, 1, 5, SOPPALCO, 13)
+    e.corpo(5, sotto, 1, 6, SOPPALCO, 11)
+    e.solido([(piede, 0), (5, SOPPALCO), (5, SOPPALCO - 0.5), (piede - 0.5 * AVANTI / GRADINO, 0)], 11, 13, 'z')
+    e.corpo(5.8, SOPPALCO, 1, 6, SOPPALCO + RINGHIERA, 11, dove=muretti)
+    e.corpo(5, SOPPALCO, 10.8, 6, SOPPALCO + RINGHIERA, 11, dove=muretti)
+    e.solido([(piede, 0), (5, SOPPALCO), (5, SOPPALCO + RINGHIERA), (piede, RINGHIERA)], 11, 11.15, 'z', dove=muretti)
 
-    # Dietro a sinistra ci vive: letto, comodino, armadio, baule; il camino in mezzo al muro, con la pelle davanti.
+    # Sotto il soppalco: il camino in mezzo al muro, la tavola davanti, la cucina e la dispensa dietro.
     a, b = e.dove(1.5, 6)
     s.pezzo('SmithHearth', 'amb_camino', a, 0, b, gradi - 90)
     e.elenco.append(('amb_camino', 1.5, 0, 6, -90))
+    e.celle('amb_camino_canna', [(1.5, 5 + 1.375 * i, 6, -90) for i in range(4)])
     e.ingombri.append(('amb_camino', 1, 5.5, 2.15, 8.5))
-    e.corpo(1, 0, 5.5, 2.15, 5, 8.5)
-    e.arredo('amb_letto', (1.65, 0, 12.4, 180), ingombro=(-0.5, -0.5, 0.5, 1.5, 0.6))
-    e.arredo('amb_comodino', (2.75, 0, 12.45, 0), ingombro=(-0.4, -0.3, 0.4, 0.5, 0.7))
-    e.arredo('amb_armadio', (4.5, 0, 12.4, 0), ingombro=(-0.5, -0.25, 1.5, 0.5, 2.4))
-    e.arredo('amb_baule', (1.5, 0, 10.2, -90), ingombro=(-0.5, -0.4, 0.5, 0.4, 0.75))
-    e.oggetti('amb_tappeto_blu', (3.6, 0, 9.5, 4))
+    e.corpo(1, 0, 5.5, 2.15, 3, 8.5)
+    e.corpo(1, 3, 6, 1.75, colmo - 0.5, 8)
+    e.arredo('amb_tavolo', (2.6, 0, 2.9, 0), ingombro=(-0.45, -0.4, 1.45, 0.45, 0.75))
+    e.arredo('amb_panca', (2.6, 0, 2.05, 2), ingombro=(-0.45, -0.25, 1.45, 0.25, 0.5), di_altri=True)
+    e.arredo('amb_sedia', (2.5, 0, 3.75, 8), (3.7, 0, 3.8, -14), ingombro=(-0.3, -0.3, 0.3, 0.3, 1.0))
+    e.arredo('amb_sgabello', (1.6, 0, 2.9, 12), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5), di_altri=True)
+    e.arredo('amb_scaffale', (5.4, 0, 1.5, 180), (1.5, 0, 9.6, -90), ingombro=(-0.5, -0.15, 1.5, 0.5, 2.2))
+    e.arredo('amb_sgabello', (3.2, 0, 8.3, 35), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
+    e.arredo('amb_bancone', (2.5, 0, 12.5, 0), (3.5, 0, 12.5, 0), ingombro=(-0.5, -0.4, 0.5, 0.45, 0.95))
+    e.arredo('amb_barile', (1.5, 0, 12.4, 25), (4.6, 0, 12.45, 70), ingombro=(-0.4, -0.4, 0.4, 0.4, 1))
+    e.arredo('amb_barile', (6.3, 0, 12.6, 5), ingombro=(-0.4, -0.4, 0.4, 0.4, 1), di_altri=True)
+    e.arredo('amb_sacchi', (5.7, 0, 11.8, 15), ingombro=(-0.5, -0.5, 0.5, 0.5, 0.7))
+    e.arredo('amb_legna', (1.5, 0, 4.85, -90), (7.0, 0, 11.7, 0), ingombro=(-0.5, -0.25, 0.5, 0.45, 0.8))
     e.oggetti('amb_pelle', (3.1, 0, 7.1, 80))
-    e.oggetti('amb_quadro', (1.7, 2.3, 12.5, 0))
-    # Davanti a sinistra mangia.
-    e.arredo('amb_tavolo', (1.95, 0, 2.5, -90), ingombro=(-0.45, -0.4, 1.45, 0.45, 0.75))
-    e.arredo('amb_sedia', (2.85, 0, 2.5, 97), ingombro=(-0.3, -0.3, 0.3, 0.3, 1.0))
-    e.arredo('amb_sgabello', (2.75, 0, 3.6, 20), (3.3, 0, 8.4, 35), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
-    e.arredo('amb_scaffale', (4.9, 0, 1.5, 180), (9.2, 0, 12.5, 0), ingombro=(-0.5, -0.15, 1.5, 0.5, 2.2))
-    e.oggetti('amb_pane', (2.0, 0.75, 2.6, 100))
-    e.oggetti('amb_tazza', (1.75, 0.75, 3.4, 30), (2.15, 0.75, 3.6, 160), (2.2, 0.75, 2.2, 250), (9.95, 0.9375, 3.35, 80))
-    e.oggetti('amb_candela', (1.7, 0.75, 3.0, 0), (2.65, 0.6875, 12.3, 0))
-    e.oggetti('amb_libri', (1.55, 0.75, 10.3, 100))
+    e.oggetti('amb_pane', (3.0, 0.75, 2.85, 10), (3.4, 0.9375, 12.4, 160))
+    e.oggetti('amb_tazza', (2.45, 0.75, 3.1, 30), (3.75, 0.75, 3.05, 160), (3.5, 0.75, 2.6, 250), (9.95, 0.9375, 3.35, 80), (2.2, 0.9375, 12.3, 200))
+    e.oggetti('amb_candela', (2.4, 0.75, 2.75, 0), (2.7, 0.9375, 12.5, 0))
+    e.oggetti('amb_secchio', (2.5, 0, 9.0, 60), (8.2, 0, 8.2, 25))
     e.oggetti('amb_tappeto_rosso', (7.5, 0, 2.3, -90))
     # Davanti a destra vende: il bancone, le armi in mostra sui muri, l'armatura.
     e.arredo('amb_bancone', *((9.7, 0, 1.5 + i, 90) for i in range(4)), ingombro=(-0.5, -0.4, 0.5, 0.45, 0.95))
     e.arredo('amb_rastrelliera', (12.5, 0, 4.4, 90), ingombro=(-0.5, -0.1, 1.5, 0.5, 2.0))
-    e.arredo('amb_manichino', (12.4, 0, 7.15, 82), (11.2, 0, 1.55, 190), ingombro=(-0.45, -0.4, 0.45, 0.4, 2.1))
-    e.oggetti('amb_scudo', (12.5, 2.3, 1.9, 90), (12.5, 2.5, 5.9, 90), (9.5, 2.5, 1.5, 180))
+    e.arredo('amb_manichino', (12.4, 0, 7.05, 82), (12.35, 0, 1.75, 130), ingombro=(-0.45, -0.4, 0.45, 0.4, 2.1))
+    e.oggetti('amb_scudo', (12.5, 2.6, 4.0, 90), (12.5, 2.5, 5.9, 90), (9.2, 2.5, 1.5, 180))
     e.oggetti('amb_spada', (9.65, 0.9375, 2.5, 84))
-    e.oggetti('amb_elmo', (9.75, 0.9375, 4.4, 110), (10.4, 2.1875, 12.35, 20))
+    e.oggetti('amb_elmo', (9.75, 0.9375, 4.4, 110))
     e.oggetti('amb_lampada_tavolo', (9.65, 0.9375, 1.4, 10))
-    e.oggetti('amb_arazzo', (7.3, 1.9, 12.5, 0), (12.5, 1.9, 8.1, 90))
-    # Dietro a destra lavora, sul pavimento di pietra.
-    e.arredo('amb_incudine', (9.3, 0, 9.3, -160), ingombro=(-0.4, -0.35, 0.4, 0.35, 0.95))
-    e.arredo('amb_vasca', (12.45, 0, 10.6, 90), ingombro=(-0.45, -0.4, 1.45, 0.4, 0.65))
-    e.arredo('amb_mola', (7.4, 0, 12.1, 90), ingombro=(-0.45, -0.6, 0.6, 0.6, 1.1))
-    e.arredo('amb_botte_lance', (12.5, 0, 8.15, 0), ingombro=(-0.35, -0.35, 0.35, 0.35, 1.2))
-    e.arredo('amb_sacchi', (12.35, 0, 12.4, 200), ingombro=(-0.5, -0.5, 0.5, 0.5, 0.7))
-    e.arredo('amb_legna', (11.4, 0, 12.5, 0), (1.5, 0, 4.75, -90), ingombro=(-0.5, -0.25, 0.5, 0.45, 0.8))
-    e.oggetti('amb_attrezzi', (12.5, 1.4, 11.2, 90))
-    e.oggetti('amb_lingotti', (8.6, 2.1875, 12.35, 6), (10.1, 0, 8.6, 35), (9.75, 0.9375, 3.8, 95))
-    e.oggetti('amb_secchio', (8.5, 0, 10.0, 25), (2.3, 0, 9.0, 60))
-    e.si_passa((1, 1, 13, 13), 7)
-    # Fuori, sotto il portico: legna, barili, una panca.
+    e.oggetti('amb_arazzo', (12.5, 2.6, 8.1, 90), (11.5, 4.6, 12.5, 0), (7.3, 5.0, 12.5, 0))
+    # Dietro a destra lavora, sul pavimento di pietra; la scala comincia a destra e lascia libero l'angolo.
+    e.arredo('amb_incudine', (8.9, 0, 7.5, -160), ingombro=(-0.4, -0.35, 0.4, 0.35, 0.95))
+    e.arredo('amb_vasca', (12.45, 0, 10.5, 90), ingombro=(-0.45, -0.4, 1.45, 0.4, 0.65))
+    e.arredo('amb_mola', (8.6, 0, 10.3, 4), ingombro=(-0.5, -0.6, 0.65, 0.6, 1.1))
+    e.arredo('amb_botte_lance', (12.5, 0, 8.1, 0), ingombro=(-0.35, -0.35, 0.35, 0.35, 1.2))
+    e.oggetti('amb_attrezzi', (12.5, 1.4, 12.5, 90))
+    e.oggetti('amb_lingotti', (9.8, 0, 7.0, 35), (9.75, 0.9375, 3.8, 95))
+    e.ingombri.append(('scala', 5, 11, piede, 13))
+    e.si_passa((1, 1, 13, 13), (7, 1))
+
+    # Sul soppalco dorme: il letto sotto la finestra, il guardaroba, lo specchio, il baule.
+    e.piano = SOPPALCO
+    e.ingombri.append(('canna', 1, 6, 1.75, 8))
+    e.arredo('amb_letto_grande', (1.5, 0, 3.4, 90), ingombro=(-0.9, -0.5, 0.9, 1.65, 0.7))
+    e.arredo('amb_comodino', (1.55, 0, 4.95, -90), ingombro=(-0.4, -0.3, 0.4, 0.5, 0.7))
+    e.arredo('amb_armadio', (1.6, 0, 8.6, -90), ingombro=(-0.5, -0.25, 1.5, 0.5, 2.4))
+    e.arredo('amb_baule', (2.9, 0, 1.6, 180), ingombro=(-0.5, -0.4, 0.5, 0.4, 0.75))
+    e.arredo('amb_specchio', (4.8, 0, 1.5, 165), ingombro=(-0.45, -0.25, 0.45, 0.35, 1.8))
+    e.arredo('amb_sgabello', (3.0, 0, 12.4, 20), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
+    e.oggetti('amb_tappeto_blu', (4.6, 0, 5.3, -86))
+    e.oggetti('amb_lampada_tavolo', (1.45, 0.6875, 5.05, 20))
+    e.oggetti('amb_libri', (2.95, 0.75, 1.6, 170))
+    e.oggetti('amb_quadro', (1.5, 1.5, 5.2, -90), (1.5, 1.7, 9.1, -90))
+    e.oggetti('amb_candela', (3.0, 0.5, 12.4, 0))
+    e.si_passa((1, 1, 6, 13), (4, 12))
+    e.piano = 0
+    # Fuori, sotto il portico: legna e barili.
     e.arredo('amb_legna', (3.6, 0, -0.55, 0), (4.6, 0, -0.5, 0), ingombro=(-0.5, -0.3, 0.5, 0.5, 0.9), fino=60)
     e.arredo('amb_barile', (9.2, 0, -0.6, 12), (10.1, 0, -0.65, 40), ingombro=(-0.4, -0.4, 0.4, 0.4, 1), fino=60)
-    # Le luci: il fuoco del camino fa ombra, le altre no.
-    for i, (a, c) in enumerate(((4, 7), (10, 7))):
-        e.lampada(f'Lamp{i + 1}', a, 2.9, c, 1.5, 7)
-    e.oggetti('amb_lampada_soffitto', (4, 3, 7, 12), (10, 3, 7, 40))
+    # Le luci: il fuoco del camino fa ombra, le altre no. Le due lampade pendono dalla capriata e fanno una luce sola.
+    e.oggetti('amb_lampada_soffitto', (10, 3.6, 4.2, 12), (10, 3.6, 8.8, 40))
+    e.oggetti('amb_catena', (10, 5.5, 4.2, 0), (10, 5.5, 8.8, 0))
+    e.lampada('ShopLamp', 10, 3.6, 6.5, 2.0, 8)
+    e.lampada('LoftLamp', 3.4, SOPPALCO + 2, 6, 1.3, 6.5)
     e.lampada('CounterLamp', 9.6, 1.5, 1.5, 0.8, 4)
     return e
 
@@ -403,7 +491,7 @@ def piazza(s, scatole, muretti, ante):
                       + [(LOTTO[0] + 0.4, 0, k + 0.5, -90) for k in range(LOTTO[1], LOTTO[2])], SENZA_OMBRA)
 
     casa(s, casa_x, casa_z, scatole, ante)
-    fabbro = bottega_fabbro(s, -13, fabbro_z, -90, scatole, ante)
+    fabbro = bottega_fabbro(s, -13, fabbro_z, -90, scatole, ante, muretti)
     if '--elenco' in sys.argv:
         for pezzo, *posto in fabbro.elenco:
             print('bottega_fabbro', pezzo, *map(n, posto))
@@ -424,7 +512,7 @@ def piazza(s, scatole, muretti, ante):
         s.fiammella(nome, x, 2.35, z, 2.0, 7.5, False)
         muretti.append((x - 0.15, 0, z - 0.15, x + 0.15, 2.2, z + 0.15))
     s.pezzo('TorchHouse', 'amb_torcia', 0, 1.5, casa_z + 8.5)
-    s.fiammella('TorchHouse', 0, 2.75, casa_z + 8.35, 2.2, 8, False)
+    s.fiammella('TorchHouse', 0, 2.75, casa_z + 8.35, 2.2, 8, False, interno=True)
 
     # Dentro casa e attorno: (nome, pezzo, x, z, gradi, mezzo lato, altezza).
     for nome, pezzo, x, z, gradi, meta, alto in (

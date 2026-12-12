@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://djxnichheu7y0"
+path="res://.godot/imported/amb_capriata.bbmodel-0436d619688aae852f8a91158a33a1c4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_capriata.bbmodel"
+dest_files=["res://.godot/imported/amb_capriata.bbmodel-0436d619688aae852f8a91158a33a1c4.scn"]
+
+[params]
+

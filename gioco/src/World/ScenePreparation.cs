@@ -24,6 +24,7 @@ public partial class ScenePreparation : Node
     [
         ("res://asset/modelli/amb_erba_alta.bbmodel", "res://asset/materiali/erba_vento.tres"),
         ("res://asset/modelli/amb_foglia.bbmodel", "res://asset/materiali/foglia_cade.tres"),
+        ("res://asset/modelli/amb_finestra_vetro.bbmodel", "res://asset/materiali/vetro.tres"),
     ];
 
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.

@@ -70,7 +70,7 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
-        failures.AddRange(EveryFieldHasItsCopies(play, 136));
+        failures.AddRange(EveryFieldHasItsCopies(play, 155));
         var grass = camp.GetNode<PieceField>("TallGrass");
         if (grass.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME") || wind.GetShaderUniformList().Count == 0)
         {
@@ -113,9 +113,11 @@ public static class StyleSamplesCheck
         var failures = new List<string>();
         var space = play.GetWorld3D().DirectSpaceState;
 
-        // Dodici metri per dodici, un punto per metro; la porta è verso +X.
-        foreach (var from in from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select camp.GlobalPosition + new Vector3(-25.7f + x, 3.5f, 18.3f + z))
+        // Dodici metri per dodici, un punto per metro, sotto il soppalco e all'altezza di chi ci sta sopra; la porta è verso +X.
+        foreach (var from in from y in new[] { 3.5f, 6f } from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select camp.GlobalPosition + new Vector3(-25.7f + x, y, 18.3f + z))
         {
+            var place = from - camp.GlobalPosition;
+            var onTheStairs = place is { X: < -24f, Z: > 22f and < 28f };
             foreach (var towards in Directions())
             {
                 if (Hit(space, from, towards) is not { Count: > 0 } hit)
@@ -123,11 +125,34 @@ public static class StyleSamplesCheck
                     return [$"campioni: dalla bottega del fabbro si vede fuori, da {from} verso {towards}"];
                 }
 
-                if (towards == Vector3.Up && (from.DistanceTo((Vector3)hit["position"]) + 3.5f) < 4f)
+                if (towards == Vector3.Up && !onTheStairs && place.Y < 4f && ((Vector3)hit["position"]).Y < 4f)
                 {
                     failures.Add($"campioni: nella bottega del fabbro il soffitto è più basso di 4 m in {from}");
                 }
             }
+        }
+
+        // La scala è una rampa sola fino al soppalco, a 4,5 m: al più 40°, senza gradini da urtare.
+        var before = 0f;
+        for (var step = 0; step < 23; step++)
+        {
+            var from = camp.GlobalPosition + new Vector3(-25f, 6f, 27.5f - (step * 0.25f));
+            var height = Hit(space, from, Vector3.Down) is { Count: > 0 } ground ? ((Vector3)ground["position"]).Y : -1f;
+            if (height < before - 0.01f || height - before > 0.25f * Mathf.Tan(Mathf.DegToRad(40f)) || (step == 22 && !Mathf.IsEqualApprox(height, 4.5f, 0.01f)))
+            {
+                failures.Add($"campioni: la scala del fabbro a {from} è a {height} m, e 25 cm prima a {before}");
+            }
+
+            before = height;
+        }
+
+        // Le finestre, anche della casa: chi sta in piedi ha gli occhi a 1,5 m, e il vetro va da mezzo metro sotto a mezzo metro sopra.
+        var panes = play.GetNode<StyleSamples>("StyleSamples").Fields().Where(field => field.Name.ToString().EndsWith("FinestraVetro", System.StringComparison.Ordinal)).ToList();
+        var mesh = panes.Select(field => field.Multimesh.Mesh.GetAabb()).ToList();
+        if (panes.Count != 2 || panes.Any(field => field.MaterialOverride is not ShaderMaterial { Shader: { } glass } || !glass.Code.Contains("discard"))
+            || panes.Any(field => field.Places.Any(pane => (pane.Y > 4f ? pane.Y - 4.5f : pane.Y) is var sill && (sill + mesh[0].Position.Y > 1.1f || sill + mesh[0].End.Y < 2f))))
+        {
+            failures.Add("campioni: da una finestra non si guarda attraverso stando in piedi");
         }
 
         // Le ante aperte fermano la camera ma non chi passa, qui e nella casa.

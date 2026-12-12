@@ -112,23 +112,6 @@ def solaio_legno():
     return blocco('amb_solaio_legno', [venature(16, 16, SCURO, 331 + i) for i in range(4)], assi(16, 16, LEGNO, 335), assi(16, 16, LEGNO[:4], 336))
 
 
-def finestra():
-    """Una cella di muro con la finestra accesa davanti e dietro (−Z e +Z)."""
-    m = Pezzo('amb_finestra', 64, 32)
-    m.luce(16, 16)
-    m.toppa('muro', piastrelle(32, 32, INTONACO[1:], 341, 90, (2, 5)))
-    m.toppa('legno', venature(32, 32, SCURO, 342))
-    m.toppa('vetro', piastrelle(16, 16, T['vetro acceso'], 343, 30, (2, 4)), 1)
-    m.sc('muro', -8, 0, -8, 16, 16, 16, {'lati': 'muro', 'up': 'legno', 'down': 'legno'})
-    legno = ('legno', 0, 0)
-    m.sc('vetro', -5, 3, -8.5, 10, 10, 17, {'lati': 'vetro', 'up': legno, 'down': legno, 'east': legno, 'west': legno})
-    for nome, x, y, w, h in (('davanzale', -7, 1, 14, 2), ('sopra', -6, 13, 12, 2), ('lato_1', -6, 3, 1, 10), ('lato_2', 5, 3, 1, 10)):
-        m.sc(nome, x, y, -9, w, h, 18, 'legno')
-    m.sc('croce_1', -4.5, 7.5, -9, 9, 1, 18, 'legno')
-    m.sc('croce_2', -0.5, 3.5, -9.5, 1, 9, 19, 'legno')
-    return m
-
-
 def porta_telaio():
     """Il telaio di un vano di 2 × 3 m: l'origine è nella prima delle due celle."""
     m = Pezzo('amb_porta_telaio', 48, 48)
@@ -569,7 +552,7 @@ def vaso_rotto():
     return m
 
 
-PEZZI = (muro_intonaco, muro_legno, muro_pietra_chiara, solaio_legno, finestra, porta_telaio, porta_anta, tetto, tetto_colmo, palizzata,
+PEZZI = (muro_intonaco, muro_legno, muro_pietra_chiara, solaio_legno, porta_telaio, porta_anta, tetto, tetto_colmo, palizzata,
          baule, lotto_vuoto, fuoco, fucina, laboratorio, bottega_erborista, portale,
          nodo_minerale, nodo_erba, barile, barile_rotto, vaso, vaso_rotto)
 

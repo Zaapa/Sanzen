@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cvuayevmd4fph"
+path="res://.godot/imported/amb_soppalco.bbmodel-8563675db881110c56d1b090f33d840c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_soppalco.bbmodel"
+dest_files=["res://.godot/imported/amb_soppalco.bbmodel-8563675db881110c56d1b090f33d840c.scn"]
+
+[params]
+
