@@ -11,8 +11,12 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public partial class GroundProbe : Node3D
 {
-    // Un po' meno del corpo (0,4 m), così il muro accanto non c'entra.
-    private const float Radius = 0.35f;
+    // Un centimetro meno del corpo, così il muro accanto non c'entra.
+    private const float BodyRadius = 0.4f;
+    private const float Radius = BodyRadius - 0.01f;
+
+    // Quanto oltre la pendenza massima il motore regge ancora un corpo, in radianti.
+    private const float SlopeSpare = 0.02f;
 
     // Da quanto sopra i piedi parte la sfera, e fin dove sotto si è ancora a terra.
     private const float Above = 0.2f;
@@ -53,7 +57,9 @@ public partial class GroundProbe : Node3D
     /// <summary>Non conta come pavimento <paramref name="body"/>, e lo è ciò che pende al più <paramref name="maxSlopeDegrees"/>.</summary>
     public void Prepare(CollisionObject3D? body, float maxSlopeDegrees)
     {
-        _leastUp = Mathf.Cos(Mathf.DegToRad(maxSlopeDegrees)) - 0.01f;
+        // Sullo stesso spigolo una sfera più stretta vede una normale più inclinata di quella che vede il corpo.
+        var reach = Mathf.Sin(Mathf.DegToRad(maxSlopeDegrees) + SlopeSpare) * BodyRadius / Radius;
+        _leastUp = reach < 1f ? Mathf.Sqrt(1f - (reach * reach)) : 0f;
         if (body is not null)
         {
             _feet.AddException(body);

@@ -80,6 +80,7 @@ public sealed class LoftCheck
             }
 
             check._player.Parameters = check._parameters;
+            check.WhoStopsOnTheEdgeIsNotPushedBack();
             check.AStepAllocatesNothing();
             check.WhoStartsInTheAirComesDown();
             await check.TheSteepestRampWorks();
@@ -298,6 +299,51 @@ public sealed class LoftCheck
         var (flat, stairs) = (Bytes(new Vector3(-8.5f, 0f, -3f)), Bytes(new Vector3(StairX, HeightAt(1f), 1f)));
         GD.Print($"[test-game] un passo alloca {flat / (float)Steps:0.0} byte sul piano e {stairs / (float)Steps:0.0} sulla scala");
         Expect(flat == 0 && stairs == 0, $"{Steps} passi allocano {flat} byte sul piano e {stairs} sulla scala");
+    }
+
+    // Il corpo si regge col centro fin quasi a 0,3 m oltre un bordo: chi si ferma lì è a terra anche per l'ospite. Un centimetro
+    // e un passo alla volta, dal bordo del soppalco e dal fianco della scala.
+    private void WhoStopsOnTheEdgeIsNotPushedBack()
+    {
+        var (stops, onTheBrink, rejected, worst) = (0, 0, 0, string.Empty);
+        foreach (var (from, heading, edge) in new[] { (new Vector3(-7.95f, DeckY, 7.5f), -90f, DeckEast), (new Vector3(-7.95f, DeckY, 7.5f), -55f, DeckEast), (new Vector3(StairX, HeightAt(4.5f), 4.5f), -90f, StairX + StairHalf) })
+        {
+            for (var shift = 0; shift < 9; shift++)
+            {
+                for (var walk = 8; walk <= 16; walk++)
+                {
+                    Place(from + new Vector3(shift * 0.01f, 0f, 0f), heading);
+                    var host = new HostView(_play, _parameters, _player.GlobalPosition);
+                    for (var step = 1; step <= walk + 75; step++)
+                    {
+                        Step(step <= walk ? "move_up" : null);
+                        host.See(_player.GlobalPosition, step);
+                    }
+
+                    stops++;
+                    onTheBrink += _player.GlobalPosition.Y > 1f && _player.GlobalPosition.X > edge ? 1 : 0;
+                    rejected += host.Rejected > 0 ? 1 : 0;
+                    worst = worst.Length == 0 && host.Rejected > 0 ? $": {host.Last}" : worst;
+                }
+            }
+        }
+
+        // E contro muri, ringhiere e angoli, che la sonda non deve scambiare per altro.
+        foreach (var (from, heading) in new[] { (OnDeck, 45f), (OnDeck, 135f), (OnDeck, 180f), (OnDeck, 90f), (OnDeck, -45f), (OnDeck, -135f), (new Vector3(-9.5f, 0f, 9f), 135f), (new Vector3(-5f, 0f, -1.5f), 0f) })
+        {
+            Place(from, heading);
+            var host = new HostView(_play, _parameters, _player.GlobalPosition);
+            for (var step = 1; step <= 90; step++)
+            {
+                Step("move_up");
+                host.See(_player.GlobalPosition, step);
+            }
+
+            Expect(host.Rejected == 0, $"contro un muro, da {from} verso {heading}°, l'ospite respinge {host.Rejected} stati: {host.Last}");
+        }
+
+        GD.Print($"[test-game] {stops} fermate vicino a un bordo, {onTheBrink} col centro già oltre: {rejected} respinte dall'ospite");
+        Expect(rejected == 0 && onTheBrink > 20, $"fermandosi vicino a un bordo, {rejected} volte su {stops} l'ospite respinge ({onTheBrink} col centro oltre il bordo){worst}");
     }
 
     // Chi si trova a mezz'aria, fermo: sopra la scala e nel vuoto accanto. L'ospite che lo ha lì lo lascia scendere.

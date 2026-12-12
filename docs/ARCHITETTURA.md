@@ -237,11 +237,25 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 **In verticale** (SNZ-110). `MoveAuthority` riceve le misure del movimento (`MoveLimits`) e, a ogni stato, com'è il terreno lì
 (`Footing`, lo legge `GroundProbe` sulla scena dell'ospite). Accetta chi sale quanto cammina, cioè al più della pendenza
 massima, e chi scende non più in fretta della caduta. Rifiuta chi sale da fermo, chi passa da una parte all'altra di un solaio e chi,
-senza niente sotto i piedi per più di un decimo di secondo, non cade almeno a metà della gravità. Chi è rifiutato mentre è per
-aria torna all'ultimo punto a terra. Un morto non si sposta, ma se è per aria cade. La velocità e la pendenza vengono dai
-parametri, nessuna altezza del corpo è scritta nella regola: corsa, scatto e accucciata cambiano le misure, non il giudizio.
+senza niente sotto i piedi per più di un decimo di secondo, non cade almeno a metà della gravità. Il tempo della caduta è quello
+del client, più il ritardo che il suo orologio prende su quello dell'ospite, oltre `ClockMarginMsec` (0,25 s), se non lo
+recupera entro altrettanto: con un orologio lento si resta per aria circa mezzo secondo, mentre chi esce da un buco di rete, coi
+messaggi a raffica, non è toccato. A terra vuol dire dove il corpo si regge davvero, anche col centro fino a 0,28 m oltre un
+bordo: la sonda è larga quasi quanto lui. Chi è rifiutato mentre è per aria torna all'ultimo punto a terra. Un morto non si
+sposta, ma se è per aria cade. La velocità e la pendenza vengono dai
+parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda sì (qui sotto).
 I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
 saranno in luoghi diversi, deve averli tutti e due.
+
+Limiti noti, per le card che vengono:
+
+- **Accovacciarsi** (SNZ-112): la sonda guarda se in mezzo c'è un solaio a 0,9 m dai piedi (`GroundProbe.InsideBody`). Chi sta più
+  basso passa dove quella linea non passa: va legata all'altezza del corpo.
+- **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
+  e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,33 s a 16.
+- Dopo 1 s di silenzio un solo stato può salire a 45° per la strada di quel secondo, anche senza una scala sotto: lo stato dopo,
+  se è ancora per aria, deve cadere.
+- Chi cade, tocca un ostacolo durante un buco di rete e ricade può essere rifiutato: l'ospite non ha visto la sosta.
 
 ### 6.2 Trasporto (A-07)
 

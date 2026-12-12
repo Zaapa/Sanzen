@@ -23,7 +23,9 @@ namespace Sanzen.Core.Net.Protocol;
 /// orizzontale. Si scende al più alla velocità di chi cade. Se l'ospite sa che cosa c'è attorno (<see cref="Footing"/>),
 /// non si attraversa un solaio, e chi non ha un pavimento sotto i piedi deve cadere: non sale, e dopo un attimo ha perso
 /// almeno la quota che perderebbe con metà della gravità. Chi sbaglia per aria torna all'ultimo punto a terra, non a
-/// mezz'aria. Nessuna di queste regole dipende dalla velocità del personaggio né da quanto è alto.</para>
+/// mezz'aria. Il tempo di una caduta lo dice il client, ma un orologio lento non la rallenta: il ritardo che prende
+/// sull'ospite oltre <see cref="ClockMarginMsec"/> conta come tempo per aria, se non lo recupera subito. Un buco di rete lo
+/// recupera, perché dopo i messaggi arrivano a raffica. Nessuna di queste regole dipende dalla velocità del personaggio né da quanto è alto.</para>
 /// </summary>
 public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 {
@@ -63,6 +65,8 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private bool _airborne;
     private float _airY;
     private float _airSec;
+    private long _airHost;
+    private long? _lateSince;
 
     private bool _hasClientStamp;
     private long _anchorStamp;
@@ -75,6 +79,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     /// <summary>Il numero di correzioni mandate; il client lo rimanda con ogni stato.</summary>
     public int Epoch { get; private set; }
 
+    /// <summary>Se uno stato è di un'epoca vecchia o fuori ordine: <see cref="Submit"/> lo scarterebbe senza guardare altro.</summary>
+    public bool IsStale(int epoch, long stamp) => epoch != Epoch || (_hasClientStamp && stamp <= LastGood.Stamp);
+
     /// <summary>
     /// Uno stato del client dell'epoca <paramref name="epoch"/>, arrivato sull'ospite all'istante
     /// <paramref name="hostNow"/> (millisecondi dell'orologio dell'ospite). Chi è morto (<paramref name="canMove"/> falso)
@@ -83,7 +90,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     /// </summary>
     public MoveVerdict Submit(int epoch, BodyState state, long hostNow, bool canMove = true, Footing? footing = null)
     {
-        if (epoch != Epoch || (_hasClientStamp && state.Stamp <= LastGood.Stamp))
+        if (IsStale(epoch, state.Stamp))
         {
             return MoveVerdict.Stale;
         }
@@ -103,7 +110,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || rise > climb
             || -rise > fall
             || footing is { CrossesFloor: true }
-            || (isUp && _airborne && _airY - state.Y < LeastFall(airSec))
+            || (isUp && _airborne && _airY - state.Y < LeastFall(airSec + Lateness(airSec, hostNow)))
             || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
@@ -136,10 +143,30 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         else
         {
             // Il primo stato per aria fa da partenza: prima, con qualche messaggio perso, poteva camminare ancora.
-            (_airY, _airSec, _airborne) = (_airborne ? _airY : state.Y, airSec, true);
+            if (!_airborne)
+            {
+                (_airY, _airHost, _lateSince, _airborne) = (state.Y, hostNow, null, true);
+            }
+
+            _airSec = airSec;
         }
 
         return MoveVerdict.Accepted;
+    }
+
+    // Quanto del ritardo del client, da quando è per aria, conta come tempo di caduta: ciò che passa il margine, ma solo se
+    // dura. Chi esce da un buco di rete lo recupera in un momento; chi rallenta l'orologio no.
+    private float Lateness(float airSec, long hostNow)
+    {
+        var late = hostNow - _airHost - (long)(airSec * 1000f) - ClockMarginMsec;
+        if (late <= 0)
+        {
+            _lateSince = null;
+            return 0f;
+        }
+
+        _lateSince ??= hostNow;
+        return hostNow - _lateSince.Value > ClockMarginMsec ? late / 1000f : 0f;
     }
 
     // La quota che chi è per aria da tanto deve avere perso almeno.

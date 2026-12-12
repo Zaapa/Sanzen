@@ -64,11 +64,14 @@ collision_layer = 3
 [node name="Ramp" type="CollisionShape3D" parent="."]
 shape = SubResource("Ramp")
 
-[node name="Deck" type="CollisionShape3D" parent="."]
+[node name="Floor" type="StaticBody3D" parent="."]
+collision_layer = 2
+
+[node name="Deck" type="CollisionShape3D" parent="Floor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 4.3125, 9)
 shape = SubResource("ShapeDeck")
 
-[node name="DeckMesh" type="MeshInstance3D" parent="."]
+[node name="DeckMesh" type="MeshInstance3D" parent="Floor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 4.3125, 9)
 mesh = SubResource("MeshDeck")
 

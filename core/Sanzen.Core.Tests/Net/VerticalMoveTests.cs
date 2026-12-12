@@ -131,6 +131,71 @@ public sealed class VerticalMoveTests
         Assert.True(authority.LastGood.X < 1.5f, $"per aria fino a {authority.LastGood.X} m");
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(12)]
+    public void FallingWithASlowClock_IsRejected_InLittleMoreThanASecond(int clientMsec)
+    {
+        // Cade davvero, ma secondo un orologio che dice clientMsec ogni 33 ms veri: così scende piano quanto vuole.
+        var authority = Standing(y: 4.5f);
+        var (verdict, message) = (MoveVerdict.Accepted, 0);
+        while (verdict == MoveVerdict.Accepted && message < 600)
+        {
+            message++;
+            var seconds = message * clientMsec / 1000f;
+            var state = new BodyState(1000 + (message * clientMsec), 0, 4.5f - (TestMovement.Gravity * seconds * seconds / 2f), 0, 0);
+            verdict = authority.Submit(authority.Epoch, state, 1000 + (message * StepMsec), footing: Air);
+        }
+
+        Assert.Equal(MoveVerdict.Rejected, verdict);
+        Assert.InRange(message * StepMsec, 1, 1200);
+        Assert.Equal(4.5f, authority.LastGood.Y);
+    }
+
+    [Fact]
+    public void HangingWithASlowClock_BetweenHolesAndCatchingUp_IsRejected()
+    {
+        // Tace per mezzo secondo alla volta, come una rete che si inceppa, ma il tempo perso non lo recupera mai.
+        var authority = Standing(y: 4.5f);
+        var verdicts = Enumerable.Range(1, 8).Select(message => authority.Submit(authority.Epoch, new BodyState(1000 + message, 0, 4.5f, 0, 0), 1000 + (message * 500), footing: Air)).ToList();
+
+        Assert.Contains(MoveVerdict.Rejected, verdicts.Take(4));
+    }
+
+    public static TheoryData<string, int[]> Delays => new()
+    {
+        { "irregolari", [0, 180, 20, 240, 90, 0, 210] },
+        { "una volta sola, poi sempre", [0, 0, 0, 0, 400] },
+        { "a raffica dopo 0,3 s", [300] },
+        { "a raffica dopo 0,6 s", [600] },
+        { "a raffica dopo 1,5 s", [1500] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Delays))]
+    public void ACleanFall_WithLateMessages_IsAccepted(string name, int[] delays)
+    {
+        // Un ritardo solo è un buco: ciò che parte nel mentre arriva tutto alla fine. Lo si prova in ogni momento della caduta.
+        const int Last = 40;
+        for (var hole = 1; hole <= (delays.Length == 1 ? Last : 1); hole++)
+        {
+            var authority = Standing(y: 4.5f);
+            var arrival = 1000L;
+            for (var step = 1; step <= Last; step++)
+            {
+                var sent = 1000 + (step * StepMsec);
+                var delay = delays.Length == 1 ? Math.Max(0, step < hole ? 0 : delays[0] - ((step - hole) * StepMsec))
+                    : delays[^1] == 400 ? delays[Math.Min(step, delays.Length - 1)] : delays[step % delays.Length];
+                arrival = Math.Max(arrival, sent + delay);
+                var seconds = Math.Max(0, step - 3) * Step; // i primi passi sono ancora sul bordo
+                var y = MathF.Max(0f, 4.5f - (TestMovement.Gravity * seconds * seconds / 2f));
+                var state = new BodyState(sent, step * 5f * Step, y, 0, 0);
+                Assert.True(authority.Submit(authority.Epoch, state, arrival, footing: step > 3 && y > 0f ? Air : Ground) == MoveVerdict.Accepted, $"{name}, buco al passo {hole}: rifiutato il passo {step}, a quota {y:0.00}");
+            }
+        }
+    }
+
     [Fact]
     public void GoingThroughAFloor_IsRejected()
     {

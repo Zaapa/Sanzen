@@ -635,7 +635,7 @@ public partial class MatchSync : Node
     private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw)
     {
         var peer = Multiplayer.GetRemoteSenderId();
-        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar))
+        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
         {
             return;
         }
