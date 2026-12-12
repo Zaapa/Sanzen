@@ -7,9 +7,11 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -102,6 +104,12 @@ public static class CombatCheck
         if (afterButton >= full)
         {
             failures.Add($"combattimento: col grilletto destro l'attacco non toglie vita al nemico davanti ({full} → {afterButton})");
+        }
+
+        var animator = body.GetNodeOrNull<CharacterAnimator>(CharacterAnimator.NodeName);
+        if (animator?.Motion?.IsAttacking != true)
+        {
+            failures.Add("combattimento: colpendo il personaggio non mostra il colpo");
         }
 
         // Il grilletto tenuto premuto non ripete il colpo; rilasciato e ripremuto sì.
@@ -223,6 +231,15 @@ public static class CombatCheck
         if (!hud.HealthLabel.Text.StartsWith("Health ", StringComparison.Ordinal) || !hud.PotionButton.Text.StartsWith("Potion ", StringComparison.Ordinal))
         {
             failures.Add($"combattimento: in inglese l'HUD mostra «{hud.HealthLabel.Text}» e «{hud.PotionButton.Text}»");
+        }
+
+        // A vita zero il personaggio cade: lo dice il combattente, non l'animazione.
+        Damage.Deal(enemy, player, player.Health.Current, main.Simulation.Events.Publish);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        if (!player.Health.IsDead || animator?.IsDead != true)
+        {
+            failures.Add("combattimento: a vita zero il personaggio non mostra la morte");
         }
     }
 

@@ -94,17 +94,16 @@ public sealed class BlockModelReaderTests
     }
 
     [Fact]
-    public void Read_AnimationsAndUnknownFields_AreIgnoredAndAnimationsCounted()
+    public void Read_UnknownFields_AreIgnored()
     {
         var sample = ModelSample.Valid();
-        sample.Root["animations"] = JsonNode.Parse("""[ { "name": "corsa" }, { "name": "colpo" } ]""");
         sample.Root["ai_used"] = true;
 
         var result = BlockModelReader.Read(ModelSample.FileName, sample.ToString());
 
         Assert.True(result.IsSuccess);
         Assert.Single(result.Value.Bones);
-        Assert.Equal(2, result.Value.IgnoredAnimations);
+        Assert.Empty(result.Value.Animations);
     }
 
     [Fact]

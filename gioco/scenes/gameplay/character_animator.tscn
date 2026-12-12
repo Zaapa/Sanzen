@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/CharacterAnimator.cs" id="1_animator"]
+[ext_resource type="PackedScene" path="res://asset/modelli/base_animazioni.bbmodel" id="2_animations"]
+
+[node name="CharacterAnimator" type="Node"]
+script = ExtResource("1_animator")
+BodyPath = NodePath("../Body")
+Animations = ExtResource("2_animations")
+TurnFromSpeed = 2.5
+TurnFullSpeed = 3.5
+TurnSeconds = 0.08
+PelvisShare = 0.45
+PelvisMaxDegrees = 45.0
+BlendSeconds = 0.08
+MinPace = 0.5
+MaxPace = 3.0
+AttackFadeInSeconds = 0.05
+AttackFadeOutSeconds = 0.15

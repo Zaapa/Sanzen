@@ -103,8 +103,17 @@ public partial class PlayerCombat : Node
     }
 
     /// <summary>L'attacco base della classe verso il mirino; <c>null</c> se la classe non ne ha o se adesso il mirino non c'è.</summary>
-    public Result<AbilityUse>? Attack() =>
-        _class?.BasicAttack is { } basicAttack && GetParent<PlayerController>().FaceAim() is { } aim ? Caster.Cast(basicAttack, aim) : null;
+    public Result<AbilityUse>? Attack()
+    {
+        var player = GetParent<PlayerController>();
+        var use = _class?.BasicAttack is { } basicAttack && player.FaceAim() is { } aim ? Caster.Cast(basicAttack, aim) : null;
+        if (use is { IsSuccess: true })
+        {
+            player.Animator.PlayAttack();
+        }
+
+        return use;
+    }
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion()

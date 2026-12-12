@@ -16,6 +16,9 @@ internal sealed partial class ModelRules
     // Per i conti con le rotazioni e con le UV; le misure del file si confrontano esatte.
     private const float Tolerance = 1e-3f;
 
+    // In gradi: una piega scritta a 90 può venire 90,0001.
+    private const float BendTolerance = 0.01f;
+
     private readonly BlockModel _model;
     private readonly BlockModel? _skeleton;
     private readonly IReadOnlyDictionary<string, PngImage> _images;
@@ -38,6 +41,7 @@ internal sealed partial class ModelRules
         rules.CheckCubes();
         rules.CheckLocators();
         rules.CheckFlicker();
+        rules.CheckAnimations();
         return rules._errors;
     }
 
@@ -106,6 +110,36 @@ internal sealed partial class ModelRules
             }
 
             CheckHalves(locator.Name, "position", locator.Position);
+        }
+    }
+
+    // Di ogni osso si dice il campione peggiore: gli altri vengono con lui.
+    private void CheckAnimations()
+    {
+        foreach (var animation in _model.Animations)
+        {
+            if (!IsName(animation.Name))
+            {
+                Fail(animation.Name, "il nome di un'animazione non è della forma ^[a-z][a-z0-9_]*$");
+            }
+
+            var clip = PoseClips.Sample(_model, animation);
+            foreach (var (bone, rotations) in _model.Bones.Zip(clip.Rotations))
+            {
+                if (bone.Parent < 0 || rotations is null)
+                {
+                    continue;
+                }
+
+                var limit = BendLimits.Of(bone.Name);
+                var (angle, frame) = rotations.Select((rotation, index) => (BendLimits.Angle(rotation), index)).Max();
+                if (angle > limit + BendTolerance)
+                {
+                    Fail($"{animation.Name}, {bone.Name}", string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"piega di {angle:0.#}° a {PoseClip.TimeOf(frame, animation.Length):0.###} s: al più {limit:0}°"));
+                }
+            }
         }
     }
 

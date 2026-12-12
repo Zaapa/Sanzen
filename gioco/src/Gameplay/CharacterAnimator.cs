@@ -1,0 +1,230 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Sanzen.Core.Models;
+using CoreQuaternion = System.Numerics.Quaternion;
+using CoreVector3 = System.Numerics.Vector3;
+
+namespace Sanzen.Gameplay;
+
+/// <summary>
+/// Anima il corpo di un personaggio (SNZ-88, ARCHITETTURA §7.4 «Le animazioni in gioco»), quello di questo PC e quelli
+/// degli altri: guarda di quanto si sposta il corpo a schermo, lo dice a <see cref="CharacterMotion"/> di Sanzen.Core e
+/// mette sulle ossa la posa che ne esce. Solo presentazione: non muove il personaggio e non decide colpi né morti, glieli
+/// dice chi li sa, con <see cref="PlayAttack"/> e <see cref="IsDead"/>. Le regolazioni stanno tutte in
+/// <c>character_animator.tscn</c>.
+/// </summary>
+public partial class CharacterAnimator : Node
+{
+    /// <summary>Il nome del nodo sotto la radice di un personaggio.</summary>
+    public const string NodeName = "CharacterAnimator";
+
+    // Dopo chi sposta il corpo a schermo (la camera, la rete): prima, si vedrebbe a metà strada fra due passi della fisica.
+    private const int AfterTheBodyMoves = 100;
+
+    // Più veloce di così, in metri al secondo, è uno spostamento (una rinascita, una correzione dell'ospite), non un passo.
+    private const float JumpSpeed = 15f;
+
+    // Le posizioni degli altri arrivano a scatti di un millisecondo: si liscia la velocità su questo tempo.
+    private const float SpeedSeconds = 0.04f;
+
+    private Node3D _body = null!;
+    private Skeleton3D _skeleton = null!;
+    private Transform3D[] _rests = [];
+    private Vector3 _lastPosition;
+    private Vector3 _velocity;
+    private bool _isDead;
+
+    /// <summary>Il corpo da animare, una scena <c>visual</c> col modello nel figlio <c>Model</c>.</summary>
+    [Export]
+    public NodePath BodyPath { get; set; } = new();
+
+    /// <summary>Il modello con le animazioni: lo stesso scheletro del corpo.</summary>
+    [Export]
+    public PackedScene? Animations { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='TurnFromSpeed']"/>
+    [Export]
+    public float TurnFromSpeed { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='TurnFullSpeed']"/>
+    [Export]
+    public float TurnFullSpeed { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='TurnSeconds']"/>
+    [Export]
+    public float TurnSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='PelvisShare']"/>
+    [Export]
+    public float PelvisShare { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='PelvisMaxDegrees']"/>
+    [Export]
+    public float PelvisMaxDegrees { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='BlendSeconds']"/>
+    [Export]
+    public float BlendSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='MinPace']"/>
+    [Export]
+    public float MinPace { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='MaxPace']"/>
+    [Export]
+    public float MaxPace { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='AttackFadeInSeconds']"/>
+    [Export]
+    public float AttackFadeInSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='AttackFadeOutSeconds']"/>
+    [Export]
+    public float AttackFadeOutSeconds { get; set; }
+
+    /// <summary>Ciò che il corpo sta facendo; <c>null</c> se le animazioni o il corpo non vanno bene (l'errore è nel registro).</summary>
+    public CharacterMotion? Motion { get; private set; }
+
+    /// <summary>Vero se il personaggio è morto: cade e resta a terra; tornato falso si rialza.</summary>
+    public bool IsDead
+    {
+        get => _isDead;
+        set
+        {
+            _isDead = value;
+            if (Motion is not null)
+            {
+                Motion.IsDead = value;
+            }
+        }
+    }
+
+    public override void _Ready()
+    {
+        ProcessPriority = AfterTheBodyMoves;
+        _body = GetNode<Node3D>(BodyPath);
+        _skeleton = _body.GetNode<Skeleton3D>("Model/Skeleton3D");
+        _rests = [.. Enumerable.Range(0, _skeleton.GetBoneCount()).Select(_skeleton.GetBoneRest)];
+        _lastPosition = _body.GlobalPosition;
+        var rig = new PoseRig(
+            [.. Enumerable.Range(0, _rests.Length).Select(_skeleton.GetBoneName)],
+            [.. Enumerable.Range(0, _rests.Length).Select(_skeleton.GetBoneParent)],
+            [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
+        var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
+        var settings = new MotionSettings(
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, MinPace, MaxPace, AttackFadeInSeconds, AttackFadeOutSeconds);
+        var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
+        if (created.IsSuccess)
+        {
+            Motion = created.Value;
+            Motion.IsDead = _isDead;
+            return;
+        }
+
+        foreach (var error in created.Errors)
+        {
+            GD.PushError($"[modelli] animazioni di {GetParent().Name}: {error}");
+        }
+
+        SetProcess(false);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Motion is null || delta <= 0)
+        {
+            return;
+        }
+
+        var seconds = (float)delta;
+        var position = _body.GlobalPosition;
+        var velocity = (position - _lastPosition) / seconds;
+        _lastPosition = position;
+        _velocity = velocity.Length() > JumpSpeed ? Vector3.Zero : _velocity.Lerp(velocity, 1f - Mathf.Exp(-seconds / SpeedSeconds));
+
+        var basis = _body.GlobalBasis.Orthonormalized();
+        Motion.Step(seconds, -_velocity.Dot(basis.Z), -_velocity.Dot(basis.X));
+        for (var bone = 0; bone < _rests.Length; bone++)
+        {
+            _skeleton.SetBonePoseRotation(bone, _rests[bone].Basis.GetRotationQuaternion() * ToGodot(Motion.Rotations[bone]));
+            _skeleton.SetBonePosePosition(bone, _rests[bone].Origin + ToGodot(Motion.Positions[bone]));
+        }
+    }
+
+    /// <summary>
+    /// Mostra un colpo. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri lo chiamerà
+    /// chi riceve i loro attacchi dall'ospite.
+    /// </summary>
+    public void PlayAttack() => Motion?.PlayAttack();
+
+    // Gli scarti dal riposo dello scheletro delle animazioni, sulle ossa di questo corpo che hanno lo stesso nome.
+    private List<PoseClip> ReadClips(PoseRig rig)
+    {
+        var clips = new List<PoseClip>();
+        var source = Animations?.Instantiate<Node3D>();
+        if (source?.GetNodeOrNull<Skeleton3D>("Skeleton3D") is { } skeleton && source.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
+        {
+            foreach (var name in player.GetAnimationList())
+            {
+                clips.Add(ReadClip(name, player.GetAnimation(name), skeleton, rig));
+            }
+        }
+
+        source?.Free();
+        return clips;
+    }
+
+    private static PoseClip ReadClip(string name, Animation animation, Skeleton3D skeleton, PoseRig rig)
+    {
+        var length = (float)animation.Length;
+        var times = Enumerable.Range(0, PoseClip.FrameCount(length)).Select(frame => PoseClip.TimeOf(frame, length)).ToArray();
+        var rotations = new CoreQuaternion[]?[rig.Names.Count];
+        var positions = new CoreVector3[]?[rig.Names.Count];
+        for (var track = 0; track < animation.GetTrackCount(); track++)
+        {
+            string boneName = animation.TrackGetPath(track).GetConcatenatedSubNames();
+            var bone = rig.Find(boneName);
+            if (bone < 0)
+            {
+                continue;
+            }
+
+            var rest = skeleton.GetBoneRest(skeleton.FindBone(boneName));
+            switch (animation.TrackGetType(track))
+            {
+                case Animation.TrackType.Rotation3D:
+                    var fromRest = rest.Basis.GetRotationQuaternion().Inverse();
+                    rotations[bone] = [.. times.Select(time => ToCore(fromRest * animation.RotationTrackInterpolate(track, time)))];
+                    break;
+                case Animation.TrackType.Position3D:
+                    positions[bone] = [.. times.Select(time => ToCore(animation.PositionTrackInterpolate(track, time) - rest.Origin))];
+                    break;
+            }
+        }
+
+        return new PoseClip(name, length, animation.LoopMode != Animation.LoopModeEnum.None, rotations, positions);
+    }
+
+    private static (List<CoreVector3> Vertices, List<int> Bones, List<float> Weights) ReadMesh(Mesh mesh)
+    {
+        var (vertices, bones, weights) = (new List<CoreVector3>(), new List<int>(), new List<float>());
+        for (var surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+        {
+            var arrays = mesh.SurfaceGetArrays(surface);
+            vertices.AddRange(arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array().Select(ToCore));
+            bones.AddRange(arrays[(int)Mesh.ArrayType.Bones].AsInt32Array());
+            weights.AddRange(arrays[(int)Mesh.ArrayType.Weights].AsFloat32Array());
+        }
+
+        return (vertices, bones, weights);
+    }
+
+    private static CoreVector3 ToCore(Vector3 value) => new(value.X, value.Y, value.Z);
+
+    private static CoreQuaternion ToCore(Quaternion value) => new(value.X, value.Y, value.Z, value.W);
+
+    private static Vector3 ToGodot(CoreVector3 value) => new(value.X, value.Y, value.Z);
+
+    private static Quaternion ToGodot(CoreQuaternion value) => new(value.X, value.Y, value.Z, value.W);
+}

@@ -26,6 +26,10 @@ public static class ModelSceneBuilder
             mesh.Skin = skeleton.CreateSkinFromRestTransforms();
             mesh.Skeleton = new NodePath("..");
             AddSocketsOnBones(root, skeleton, model);
+            if (model.Animations.Count > 0)
+            {
+                AddAnimations(root, model);
+            }
         }
         else
         {
@@ -78,6 +82,57 @@ public static class ModelSceneBuilder
         var marker = new Marker3D { Name = locator.Name, Transform = ToTransform(pose) };
         AddOwned(root, parent, marker);
         marker.UniqueNameInOwner = true;
+    }
+
+    // Un AnimationPlayer con la libreria senza nome: ogni animazione si chiama come nel file. Le tracce portano la posa
+    // intera dell'osso, riposo compreso, come le vuole Skeleton3D.
+    private static void AddAnimations(Node3D root, BlockModel model)
+    {
+        var library = new AnimationLibrary();
+        foreach (var source in model.Animations)
+        {
+            var clip = PoseClips.Sample(model, source);
+            var animation = new Animation
+            {
+                Length = clip.Length,
+                LoopMode = clip.Loops ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None,
+                Step = 1f / PoseClip.FramesPerSecond,
+            };
+            for (var bone = 0; bone < model.Bones.Count; bone++)
+            {
+                var rest = ModelPoses.BoneRest(model, bone);
+                if (clip.Rotations[bone] is { } rotations)
+                {
+                    var track = AddTrack(animation, Animation.TrackType.Rotation3D, model.Bones[bone].Name);
+                    for (var frame = 0; frame < rotations.Length; frame++)
+                    {
+                        animation.RotationTrackInsertKey(track, PoseClip.TimeOf(frame, clip.Length), ToGodot(rest.Rotation * rotations[frame]));
+                    }
+                }
+
+                if (clip.Positions[bone] is { } positions)
+                {
+                    var track = AddTrack(animation, Animation.TrackType.Position3D, model.Bones[bone].Name);
+                    for (var frame = 0; frame < positions.Length; frame++)
+                    {
+                        animation.PositionTrackInsertKey(track, PoseClip.TimeOf(frame, clip.Length), ToGodot(rest.Position + positions[frame]));
+                    }
+                }
+            }
+
+            library.AddAnimation(clip.Name, animation);
+        }
+
+        var player = new AnimationPlayer { Name = "AnimationPlayer" };
+        AddOwned(root, root, player);
+        player.AddAnimationLibrary("", library);
+    }
+
+    private static int AddTrack(Animation animation, Animation.TrackType type, string bone)
+    {
+        var track = animation.AddTrack(type);
+        animation.TrackSetPath(track, $"Skeleton3D:{bone}");
+        return track;
     }
 
     private static ArrayMesh BuildMesh(BlockModel model, IReadOnlyList<Texture2D> textures)
@@ -135,7 +190,9 @@ public static class ModelSceneBuilder
     }
 
     private static Transform3D ToTransform(ModelPose pose) =>
-        new(new Basis(new Quaternion(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W)), ToGodot(pose.Position));
+        new(new Basis(ToGodot(pose.Rotation)), ToGodot(pose.Position));
+
+    private static Quaternion ToGodot(System.Numerics.Quaternion value) => new(value.X, value.Y, value.Z, value.W);
 
     private static Vector3 ToGodot(System.Numerics.Vector3 value) => new(value.X, value.Y, value.Z);
 }

@@ -10,7 +10,7 @@ public sealed record BlockModel(
     IReadOnlyList<ModelCube> Cubes,
     IReadOnlyList<ModelLocator> Locators,
     IReadOnlyList<ModelTexture> Textures,
-    int IgnoredAnimations)
+    IReadOnlyList<ModelAnimation> Animations)
 {
     /// <summary>Vero se il modello ha più di un osso, e quindi uno scheletro; se no è una mesh statica.</summary>
     public bool HasSkeleton => Bones.Count > 1;

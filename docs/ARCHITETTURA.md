@@ -46,6 +46,9 @@
 > **Versione 1.6** (12/12/2026, card T-067): la persona decide che il corpo guarda sempre verso il mirino (D-54, già
 > PA-15) e chiede la **vista frontale**: §7.3 ha la regola e l'azione `camera_front_view`. Provata,
 > la vuole senza zoom né cambi d'altezza (SNZ-91): la stessa camera, che ruota di 180°.
+>
+> **Versione 1.7** (12/12/2026, card SNZ-88): le animazioni si importano e il personaggio si anima (§7.4, «Le animazioni» e
+> «Le animazioni in gioco»); il limite di 60° del polso entra nel controllo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -557,7 +560,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 | Gruppi | Ogni cubo e ogni locator sta in un gruppo: un elemento alla radice è un errore, come un gruppo dell'`outliner` che non è in `groups` |
 | Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori, come la misura delle UV che manca (`uv_width`/`uv_height`, o `resolution`). `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
 | `export: false` | L'elemento non entra nella scena |
-| `animations` | Per ora **ignorate**, con una riga nel registro che non è un errore (T-064) |
+| `animations` | Lette (SNZ-88): rotazione e posizione delle ossa, chiavi `linear` e `step`. Errore, con animazione e osso: un'altra interpolazione, la scala, un'espressione al posto di un numero, un gruppo che non c'è, un nome ripetuto o assente, `loop` diverso da `once`, `hold` e `loop`; e animazioni in un modello con un gruppo solo |
 | Testi | Un nome, una chiave o un altro testo con un carattere Unicode spezzato (`\ud800` spaiato) è un errore, ovunque sia |
 | Campi sconosciuti | Ignorati (stato dell'editor, `ai_used`, `ai_agents`…) |
 
@@ -574,6 +577,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 - **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
 - **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
   piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
+- **le animazioni**: un nome fuori dalla forma, e una piega oltre i limiti («Le animazioni», sotto) a un campione qualsiasi;
 - **i PNG**: i limiti di «Texture e materiali», e un PNG che nessun modello cita. Un PNG interlacciato, o coi dati rotti (CRC,
   somma di zlib), si rifiuta; di un pixel trasparente il colore non conta;
 - **la cartella**: solo i file dell'elenco qui sopra, senza sottocartelle.
@@ -602,10 +606,11 @@ Un elemento con `export: false` non entra nella scena: se ne guarda solo il test
 
 ```
 Node3D                          modello con più di un gruppo
-└─ Skeleton3D                   un osso per gruppo: nome, padre, riposo = (origin − origin del padre)/16 e rotazione
-   ├─ Mesh (MeshInstance3D)     una mesh sola con Skin dai riposi; una superficie per texture
-   └─ Attach_<osso> (BoneAttachment3D)      solo per le ossa con locator
-      └─ socket_<nome> (Marker3D)
+├─ Skeleton3D                   un osso per gruppo: nome, padre, riposo = (origin − origin del padre)/16 e rotazione
+│  ├─ Mesh (MeshInstance3D)     una mesh sola con Skin dai riposi; una superficie per texture
+│  └─ Attach_<osso> (BoneAttachment3D)      solo per le ossa con locator
+│     └─ socket_<nome> (Marker3D)
+└─ AnimationPlayer              solo se il file ha animazioni
 
 Node3D                          modello con un gruppo solo (moduli, pezzi d'ambiente, oggetti): statico
 ├─ Mesh (MeshInstance3D)        nessuno scheletro: è la mesh che entra nella MeshLibrary del GridMap (§7.5)
@@ -707,13 +712,39 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 `[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
-**Le animazioni.** La prima versione (T-060, T-062) **non** le importa: il modello sta nella posa di riposo.
-Forma prevista per la T-064: animazioni in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo) e, per
-le proprie, nel file della specie; l'importatore ne fa una `AnimationLibrary` con tracce
-`Skeleton3D:<osso>` di rotazione e posizione, campionate a 30 al secondo (così l'interpolazione fra angoli
-è quella di Blockbench). I keyframe hanno lo stesso segno delle rotazioni dei gruppi. Nessuna giuntura supera i
-90° (punto 6 qui sopra). Il personaggio cammina anche di lato e all'indietro (§7.3): all'indietro è l'animazione
-di camminata al contrario, di lato ce n'è una per parte.
+**Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
+`walk`, `walk_left`, `walk_right`, `attack`, `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
+con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
+l'`AnimationPlayer`.
+
+- I valori di una chiave sono lo **scarto dal riposo**, in gradi e in unità, con gli stessi segni dei gruppi: i gradi si
+  sommano a quelli del gruppo, e fra due chiavi si interpolano i gradi, come fa Blockbench. Per questo si campiona in
+  `Sanzen.Core/Models` (`PoseClips`) e non nel motore.
+- **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
+  polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
+  campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
+
+**Le animazioni in gioco** (SNZ-88). `CharacterAnimator` (`gioco/src/Gameplay/`), figlio del giocatore e della pedina degli altri,
+guarda di quanto si sposta il corpo a schermo, lo dice a `CharacterMotion` (`Sanzen.Core/Models`, provato senza motore) e
+mette la posa sulle ossa. Non passa niente di nuovo in rete, e movimento, collisione, mira e danno non lo leggono mai. Nella
+pausa si ferma col gioco.
+
+- **Il ritmo** dei passi è quello che tiene fermo il piede a terra: quanti metri fa un ciclo si **misura** dall'animazione (le
+  suole che toccano il pavimento), quindi un'animazione nuova non chiede numeri. All'indietro il ritmo è negativo.
+- **Di lato** un ciclo fa metà strada che in avanti: a 5 m/s i passi andrebbero a quasi tre volte il ritmo. Perciò, alla
+  velocità del giocatore, **le gambe si girano verso dove si va** e si usa la camminata in avanti (o al contrario, se si va
+  indietro). Il giro lo fanno bacino (45 %) e cosce; busto e testa lo disfano, entro i limiti: la testa resta sulla mira,
+  il busto ci resta a meno di 5° in diagonale e 25° di lato. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
+  direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
+- Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
+- **Il colpo** prende busto, testa e braccia, e le gambe continuano a camminare; **la morte** prende tutto e resta a terra
+  finché il personaggio è morto. Li dice chi li sa, con `PlayAttack()` e `IsDead`: per il personaggio di questo PC
+  `PlayerCombat` e la scena. **Per gli altri collegati non arriva ancora niente che li dica**: chi riceverà attacchi e vita
+  dall'ospite chiama quei due sul `CharacterAnimator` della pedina.
+- **Le regolazioni** stanno tutte in `gioco/scenes/gameplay/character_animator.tscn`, come quelle della camera:
+  sono presentazione, non bilanciamento. Con `TurnFromSpeed` e `TurnFullSpeed` oltre i 5 m/s le gambe non si girano più e di lato
+  si vedono sempre i passi di lato.
 
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
@@ -1068,7 +1099,7 @@ punti lasciati aperti dalla prova, è dell'Architetto. Dettaglio in §7.4.
 | A-28 | Tutti i modelli, ambiente compreso, in **Blockbench** (`.bbmodel`), importati da un plugin nostro: lettura e geometria in `Sanzen.Core/Models`, in Godot solo il passaggio. 1 unità = 1 texel = 1/16 m; **nessuna conversione di assi** (il modello guarda −Z, `_l` a −x, come i nodi Godot); suffissi `_l`/`_r` ovunque. **Sostituisce A-10** (`.voxt`, greedy meshing) e rilegge A-11 | È la tecnica dei riferimenti, la persona ritocca i modelli da sé, e la geometria si prova con `dotnet test` |
 | A-29 | *Dalla 1.5 i pezzi `amb_*` hanno le mipmap (A-35).* Texture in **PNG separati**, eccezione binaria di §4 (256 px, 32 KB, tavolozza); le importa Godot e la scena le cita; Lossless, filtro Nearest, **senza mipmap**; i `.import` si versionano | Un ritocco della sola texture si vede subito; le mipmap mescolerebbero facce diverse e a questa camera non servono |
 | A-30 | Ossa → **`Skeleton3D`** con una mesh sola (invece dei `Node3D` annidati di P-6); modelli con un gruppo solo → mesh statica; locator → `Marker3D` col nome unico. **Giunture** `giunto_*`: asse = Y locale del cubo, estremità del figlio dalla parte dei suoi cubi, 4 fette, al più 2 ossa; busto e collo rigidi; ogni figlio ha il suo giunto | Una giuntura pesata vuole lo scheletro; bastano regole geometriche, senza casi speciali per cubi ruotati o ossa con più figli |
-| A-31 | **Due controlli**: l'importatore rifiuta ciò che non sa mostrare e ignora `source`, `path` e le animazioni (queste fino alla T-064); `strumenti/verifica_modelli` ferma ciò che non deve entrare nel repository e, con `--correggi`, riporta il file alla forma canonica. Cambia il dettaglio di P-4 per cui l'importatore rifiutava `source` | Chi ritocca in Blockbench vede subito il risultato, e il diff resta leggibile |
+| A-31 | **Due controlli**: l'importatore rifiuta ciò che non sa mostrare e ignora `source`, `path` e le animazioni (queste fino alla SNZ-88, che le importa); `strumenti/verifica_modelli` ferma ciò che non deve entrare nel repository e, con `--correggi`, riporta il file alla forma canonica. Cambia il dettaglio di P-4 per cui l'importatore rifiutava `source` | Chi ritocca in Blockbench vede subito il risultato, e il diff resta leggibile |
 
 Dalla versione 1.5 (12/12/2026). Fonte di A-32: la persona, dopo aver giocato la prova del ramo `prova-camera`
 (commit b7859b3), «approvo la terza persona» (D-53). Da A-33 ad A-36 sono le conseguenze tecniche, decise

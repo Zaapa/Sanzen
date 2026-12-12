@@ -33,6 +33,9 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Il dispositivo attivo del giocatore locale.</summary>
     public ControlDeviceTracker Devices { get; } = new();
 
+    /// <summary>Chi anima il corpo (SNZ-88).</summary>
+    public CharacterAnimator Animator => GetNode<CharacterAnimator>(CharacterAnimator.NodeName);
+
     public override void _Ready()
     {
         if (Parameters is null)
