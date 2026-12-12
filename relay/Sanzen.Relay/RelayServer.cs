@@ -16,10 +16,16 @@ public sealed class RelayServer : IDisposable, IRelaySender
     private readonly Dictionary<int, Socket> _sockets = [];
     private readonly RelayOptions _options;
     private readonly RelayEngine _engine;
+    private readonly TimeProvider _time;
+    private readonly IRelayLog _log;
+    private long _internalErrors;
+    private long _lastInternalErrorLog;
 
     public RelayServer(RelayOptions options, byte[] groupKey, TimeProvider time, IRelayRandom random, IRelayLog log)
     {
         _options = options;
+        _time = time;
+        _log = log;
         _engine = new RelayEngine(options, groupKey, time, random, this, log);
     }
 
@@ -116,6 +122,26 @@ public sealed class RelayServer : IDisposable, IRelaySender
         }
     }
 
+    private void InternalError(int port, Exception error)
+    {
+        _internalErrors++;
+        var now = _time.GetTimestamp();
+        if (_lastInternalErrorLog != 0 && _time.GetElapsedTime(_lastInternalErrorLog, now) < TimeSpan.FromMinutes(1))
+        {
+            return;
+        }
+
+        _lastInternalErrorLog = now;
+        try
+        {
+            _log.Write($"errore interno sulla porta {port}: {error.GetType().Name} (errori interni dall'avvio {_internalErrors})");
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Anche il log può fallire: la porta resta viva comunque.
+        }
+    }
+
     private async Task ReceiveLoopAsync(int port, Socket socket, CancellationToken stop)
     {
         var buffer = new byte[65536];
@@ -142,7 +168,16 @@ public sealed class RelayServer : IDisposable, IRelaySender
 
             lock (_lock)
             {
-                _engine.OnDatagram(port, (IPEndPoint)received.RemoteEndPoint, buffer.AsSpan(0, received.ReceivedBytes));
+                try
+                {
+                    _engine.OnDatagram(port, (IPEndPoint)received.RemoteEndPoint, buffer.AsSpan(0, received.ReceivedBytes));
+                }
+                catch (Exception e) when (e is not OutOfMemoryException)
+                {
+                    // Un difetto nel trattare un datagramma non spegne la porta: si conta e si scrive (al più
+                    // una riga al minuto, col solo tipo dell'errore, mai l'indirizzo).
+                    InternalError(port, e);
+                }
             }
         }
     }

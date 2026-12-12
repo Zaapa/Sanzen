@@ -298,4 +298,28 @@ public sealed class RelayLimitsTests
 
         Assert.Single(relay.Sender.Sent);
     }
+    [Fact]
+    public void AddressTable_WhenFull_ANewSenderIsRefusedWithoutPruning_TheTickPrunes()
+    {
+        var relay = new RelayHarness();
+        for (var n = 0; n < AddressGuard.MaxTracked; n++)
+        {
+            relay.Control(new IPEndPoint(new IPAddress([10, (byte)(n >> 16), (byte)(n >> 8), (byte)n]), 40000), RelayProbe.Encode());
+        }
+
+        Assert.Equal(AddressGuard.MaxTracked, relay.Sender.Sent.Count);
+
+        // Le voci ormai si potrebbero dimenticare, ma un pacchetto non fa scorrere tutta la tabella
+        // (RELAY §6: chi manda mittenti finti non deve fermare l'inoltro): il nuovo è rifiutato.
+        relay.Time.Advance(TimeSpan.FromSeconds(2));
+        var newcomer = new IPEndPoint(IPAddress.Parse("10.200.0.1"), 40000);
+        relay.Sender.Sent.Clear();
+        relay.Control(newcomer, RelayProbe.Encode());
+        Assert.Empty(relay.Sender.Sent);
+
+        // La potatura è del passo periodico: dopo, il nuovo mittente entra.
+        relay.Engine.Tick();
+        relay.Control(newcomer, RelayProbe.Encode());
+        Assert.Single(relay.Sender.Sent);
+    }
 }

@@ -5,7 +5,8 @@ namespace Sanzen.Relay;
 /// <summary>
 /// I limiti per indirizzo IP di RELAY.md §5.1: richieste di controllo al secondo, e il blocco dopo troppe
 /// credenziali sbagliate (segreto, chiave, gettone) in una finestra. Gli indirizzi ricordati sono al più
-/// <see cref="MaxTracked"/>: oltre, un indirizzo nuovo è trattato come oltre il limite (meglio un rifiuto
+/// <see cref="MaxTracked"/>: oltre, finché il passo periodico non pota, un indirizzo nuovo è trattato come
+/// oltre il limite (meglio un rifiuto
 /// in più che la memoria del relay a disposizione di chi manda pacchetti con mittenti finti).
 /// </summary>
 internal sealed class AddressGuard(RelayLimits limits, TimeProvider time)
@@ -69,11 +70,9 @@ internal sealed class AddressGuard(RelayLimits limits, TimeProvider time)
 
         if (_entries.Count >= MaxTracked)
         {
-            Prune(now);
-            if (_entries.Count >= MaxTracked)
-            {
-                return null;
-            }
+            // Nessuna potatura qui: scorrerebbe tutta la tabella a ogni mittente nuovo, sotto il lucchetto
+            // dell'inoltro. Pota solo il passo periodico (Tick, ogni 250 ms).
+            return null;
         }
 
         entry = new Entry(new TokenBucket(limits.RequestsPerSecond, limits.RequestsPerSecond, now, time.TimestampFrequency));

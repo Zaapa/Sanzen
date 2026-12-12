@@ -103,6 +103,50 @@ public sealed class RelayLoopbackTests
         Assert.Equal("arresto", log.Lines[^1]);
     }
 
+    [Fact]
+    public async Task ADefectWhileHandlingADatagram_IsLogged_AndThePortKeepsAnswering()
+    {
+        var options = new RelayOptions
+        {
+            ListenAddress = "127.0.0.1",
+            ClientPort = 49970,
+            ControlPort = 49971,
+            LinkPortFirst = 49972,
+            LinkPortLast = 49973,
+            GroupKeyFile = "non usato",
+        };
+        var log = new ThrowingLog("partita ");
+        using var stop = new CancellationTokenSource();
+        using var server = new RelayServer(options, RelayHarness.Key, TimeProvider.System, new CryptoRelayRandom(), log);
+        var run = server.RunAsync(stop.Token);
+        using var control = Udp();
+        var relayControl = new IPEndPoint(IPAddress.Loopback, 49971);
+        try
+        {
+            for (var i = 0; i < 100 && !log.Lines.Any(l => l.StartsWith("avvio:", StringComparison.Ordinal)); i++)
+            {
+                await Task.Delay(50);
+            }
+
+            // L'apertura fa scrivere «partita … aperta», e il log finto lancia: un difetto dentro il motore.
+            await control.SendToAsync(RelayOpenRequest.Create(RelayHarness.Key, 1, DateTimeOffset.UtcNow.ToUnixTimeSeconds()).Encode(), relayControl);
+            await Task.Delay(200);
+            await control.SendToAsync(RelayProbe.Encode(), relayControl);
+            var (bytes, _) = await Receive(control);
+
+            Assert.True(RelayProbeReply.TryDecode(bytes, out _));
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await run.WaitAsync(Wait);
+        }
+
+        var error = Assert.Single(log.Lines, l => l.StartsWith("errore interno", StringComparison.Ordinal));
+        Assert.Contains("InvalidOperationException", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("127.0.0.1", error, StringComparison.Ordinal);
+    }
+
     private static Socket Udp()
     {
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
