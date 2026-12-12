@@ -174,7 +174,7 @@ public sealed class ModelJointTests
 
         foreach (var (a, b, c) in TrianglesOf(model, joint))
         {
-            // Unità quadre: il triangolo più piccolo a riposo ne ha 0,75.
+            // Unità quadre: il triangolo più piccolo a riposo ne ha 1,5.
             var area = Vector3.Cross(bent[b] - bent[a], bent[c] - bent[a]).Length() / 2 * 256;
             Assert.True(area > 0.05f, $"{joint}: triangolo {a} {b} {c} di area {area}");
         }

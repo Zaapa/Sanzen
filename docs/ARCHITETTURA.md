@@ -603,8 +603,14 @@ Node3D                          modello con un gruppo solo (moduli, pezzi d'ambi
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
-Un cubo `giunto_<nome>[_l|_r]` sta nel gruppo dell'osso **figlio**, centrato sul suo pivot, più stretto dei
-pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0,5. In Blockbench resta rigido.
+Un cubo `giunto_<nome>[_l|_r]` sta nel gruppo dell'osso **figlio**, centrato sul suo pivot. In Blockbench resta rigido.
+**A filo** (dalla T-071): ha la stessa larghezza e la stessa profondità dei due pezzi vicini e li tocca senza
+sovrapporsi, perché ogni pezzo finisce dove il giunto comincia. Così a riposo l'arto è un blocco continuo, e piegato i bordi
+del giunto restano su quelli dei pezzi. Vale anche per la texture: stessi colori e stesse piastrelle attraverso il
+bordo, nessuna riga scura dove un pezzo incontra il giunto. **L'altezza decide la piega**: i due pezzi non si
+compenetrano finché `tan(piega / 2)` non supera altezza ÷ spessore, quindi per arrivare a 90° il giunto è alto
+almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: gomito 3 × 4 × 3, ginocchio 4 × 4 × 4, polso
+3 × 2 × 3. Il polso è basso perché piega poco: chi anima lo tiene entro **60°**.
 
 1. **Asse**: la **Y locale del cubo**, sempre. Se il cubo o l'osso sono ruotati a riposo non cambia niente:
    i pesi si calcolano sulla Y del cubo prima di ruotarlo. Per una giuntura coricata (una coda) chi modella
@@ -632,10 +638,10 @@ pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0
 7. **Le diagonali dei lati est e ovest**: in ogni fetta la diagonale passa per l'angolo **+Z** dell'anello più
    vicino al centro della giuntura, quindi nelle due fette di mezzo per quello dell'anello centrale; fra le due
    fette sopra e le due sotto è specchiata. Serve
-   alle giunture alte quanto sono spesse (il ginocchio, 3 × 3 × 3): a 90° tre angoli interni e quello
+   alle giunture alte quanto sono spesse (il ginocchio, 4 × 4 × 4): a 90° tre angoli interni e quello
    esterno dell'anello centrale finiscono in fila, e con l'altra diagonale un triangolo si ridurrebbe a una riga.
    L'angolo +Z è quello interno di una piega **−X**. Per chi modella: una giuntura che si piega verso **+X** è
-   più alta che spessa (il gomito, 2 × 3 × 2). Nord, sud e i cubi normali hanno la diagonale di sempre.
+   più alta che spessa (il gomito, 3 × 4 × 3). Nord, sud e i cubi normali hanno la diagonale di sempre.
 
 **Texture e materiali**
 
@@ -1032,7 +1038,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-35 | Luce per luogo aperto o chiuso, nebbia entro 100 m, **limiti di disegno** per i 60 fotogrammi; **mipmap solo per i pezzi `amb_*`** (cambia A-29 per loro) (§7.4, §7.6) | In prospettiva si vede l'orizzonte e il pavimento di taglio: senza nebbia si disegna tutto, senza mipmap il terreno sfarfalla |
 | A-36 | **Un solo padrone del puntatore**, `PointerControl`; Esc apre il menu in partita; il gioco si ferma solo in una partita senza porte aperte (§7.3) | Col puntatore catturato ogni schermata che lo toccasse da sé sarebbe un difetto; con altri collegati il tempo è di tutti |
 | A-37 | **L'ordine degli scambi di oggetti in rete** è uno, in sei passi (§6.5): il client chiede e tiene fermo il suo inventario; l'ospite decide in ordine d'arrivo; toglie, mette e salva **nello stesso passo, una volta sola**; lo dice con un cambio numerato; riapplica i cambi ai rapporti in ritardo; ciò che non entra più va a terra. Vale per ogni scambio futuro | Un oggetto sta sempre in un posto solo, anche se qualcuno cade a metà: né doppioni né perdite |
-| A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva |
+| A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa. **Dalla T-071 il giunto è a filo coi pezzi**, non più stretto, e li tocca senza sovrapporsi (la persona, 12/12/2026: «non deve esserci dislivello») | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva; col giunto più stretto a riposo si vedeva una strozzatura e piegato uno scalino |
 
 ## 11. Estendibilità (dalla 1.1)
 

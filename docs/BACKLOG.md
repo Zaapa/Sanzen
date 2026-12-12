@@ -24,6 +24,8 @@
 > (mira e combattimento decisi dall'ospite), **T-069** (menu in partita) e **T-070** (indicatori di ciò che è fuori
 > schermo); aggiornate T-005, T-006, T-017, T-019 … T-021, T-023, T-024, T-030, T-033, T-034, T-037 … T-040,
 > T-042, T-064 e T-065. Le card già chiuse (T-004 compresa) restano come storia.
+> Il 12/12/2026 si aggiunge **T-071** (giunture a filo nel modello base), chiesta dalla persona dopo aver visto la
+> figura che si piega.
 > Le regole di §11 (E-1 … E-6) valgono per ogni card: la review le usa come metro.
 >
 > **Aree** (il gioco non ha Frontend/Backend): **Strumenti** (progetto, build, dati e parametri),
@@ -128,8 +130,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-068 | Mira e combattimento decisi dall'ospite | Rete | Sì | Alta | T-010, T-011, T-018, T-067 |
 | T-069 | Menu in partita | UI | Sì | Alta | T-007, T-009, T-067 |
 | T-070 | Indicatori di ciò che è fuori schermo | UI | Sì | Alta | T-067, T-068 |
+| T-071 | Giunture a filo nel modello base | Asset | Sì | Alta | T-062, T-063 |
 
-**MVP**: T-001 … T-047 e T-059 … T-070 (59 task).
+**MVP**: T-001 … T-047 e T-059 … T-071 (60 task).
 
 ---
 
@@ -367,6 +370,16 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Nessun segno copre il mirino (un cerchio libero di 120 pixel di diametro a 1080 righe) né sta sotto un riquadro dell'HUD. Ogni segno si distingue anche senza il colore, per forma.
   - Livello 2: con la camera in quattro direzioni e un compagno fermo, il segno è dalla parte giusta, e sparisce quando il compagno entra nell'inquadratura. Con una schermata aperta i segni non si vedono.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-067, T-068 · **Stato**: Da fare
+
+### T-071 Giunture a filo nel modello base
+- **Descrizione**: nel modello base ogni `giunto_*` era un cubo più stretto dei pezzi, nascosto dentro di loro: a riposo si vedeva una strozzatura, piegato uno scalino. La persona, dopo aver visto la figura che si piega (12/12/2026): «confermo il non essere buchi ma dobbiamo aggiornare il modello rendendole seamless rispetto al braccio, non deve esserci dislivello cosi sembra veramente una giuntura». Cambiano solo `base.bbmodel` e `base.png`; l'importatore resta com'è. La esegue il Voxel artist.
+- **Criteri di accettazione**:
+  - A riposo braccia e gambe sono continue: nessuna strozzatura, scalino o fessura a gomiti, polsi e ginocchia. Altezza e misure esterne del corpo, pivot, ossa e locator non cambiano.
+  - Anche la texture è continua: nessuna fascia scura o chiara fra pezzo e giunto, texel alla stessa densità, solo colori di `tavolozza.json`.
+  - Piegati fino a 90° (gomito in avanti, ginocchio all'indietro) pezzi e giunto restano a filo lungo tutto il bordo: nessun buco, nessuno scalino, nessun pezzo rigido che sporge o si compenetra, nessuno sfarfallio. Una stiratura moderata della texture sul lato esterno è accettata.
+  - `strumenti/verifica_modelli` non trova problemi, e passano `import`, `test-core`, `format` e `test-game`.
+  - **Collaudo della persona** (a occhio): nella scena di prova, guardando da vicino la figura che si piega, gomiti e ginocchia sembrano un arto solo, fermi e in movimento. Confronto prima e dopo: `mockups/proposte/giunture-a-filo.png`.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062, T-063 · **Stato**: Da fare
 
 ## Cooperativa online
 

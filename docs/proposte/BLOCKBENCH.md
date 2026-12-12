@@ -363,6 +363,9 @@ Prova fuori card del Voxel artist sul ramo `prova-blockbench`: corpo base in `mo
   **Deciso il 12/12/2026** (ARCHITETTURA §7.4, A-30): l'asse è la Y locale del cubo, comunque sia ruotato; l'estremità
   del figlio è quella dalla parte dei suoi cubi (non «la bassa»: un collo sale); busto e collo restano rigidi;
   ogni osso figlio ha il suo giunto col padre.
+
+  **Cambiato con la T-071** (12/12/2026, ARCHITETTURA §7.4): il giunto è a filo coi pezzi, con la loro stessa texture,
+  e non più stretto e scuro.
 - **verifica_modelli** (non esiste ancora). Il controllo di compenetrazione del server segnala ogni `giunto_*` dentro il pezzo padre (6 avvisi da 1.5 unità sul corpo base): i `giunto_*` vanno esclusi da quel controllo.
 - **Altri fatti emersi.**
   - I locator non si spostano con `update_node`: si tolgono e si rimettono.
