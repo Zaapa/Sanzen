@@ -13,7 +13,8 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public partial class ModularRig : Node3D
 {
-    private readonly Dictionary<string, Node3D> _mounted = [];
+    // Ciò che Mount ha messo su ogni socket; null se ha tolto il modulo: anche quello vince su Modules.
+    private readonly Dictionary<string, Node3D?> _mounted = [];
 
     // Il materiale importato è di tutti quelli che usano il modello: qui la sua copia tinta, una per personaggio.
     private readonly Dictionary<StandardMaterial3D, StandardMaterial3D> _tinted = [];
@@ -25,7 +26,7 @@ public partial class ModularRig : Node3D
 
     /// <summary>
     /// La tinta, vuota se non c'è: un colore della texture e quello che prende il suo posto, <c>#rrggbb</c> in
-    /// minuscolo. Si dà prima che il nodo entri nella scena.
+    /// minuscolo. Si dà prima che il nodo entri nella scena; cambiata dopo, vale richiamando <see cref="Assemble"/>.
     /// </summary>
     [Export]
     public Godot.Collections.Dictionary<string, string> Tint { get; set; } = [];
@@ -43,20 +44,35 @@ public partial class ModularRig : Node3D
     }
 
     /// <summary>
-    /// Tinge il corpo e monta <see cref="Modules"/>; la chiama <see cref="_Ready"/>. Dà i problemi: un socket
-    /// sbagliato non ferma gli altri, una tinta sbagliata non si applica affatto.
+    /// Tinge il corpo e i moduli già montati, e monta <see cref="Modules"/> sui socket dove <see cref="Mount"/> non
+    /// è ancora passato; la chiama <see cref="_Ready"/>. Dà i problemi: un socket sbagliato non ferma gli altri, una
+    /// tinta sbagliata non si applica affatto.
     /// </summary>
     public IReadOnlyList<Core.Common.Error> Assemble()
     {
+        // I moduli montati si passano uno per uno: cercando dal corpo non si trovano, perché non hanno Owner.
+        Node[] models = [Model, .. _mounted.Values.OfType<Node3D>()];
+        foreach (var model in models)
+        {
+            Unpaint(model);
+        }
+
+        _tinted.Clear();
         var errors = ReadTint();
-        Paint(Model);
-        errors.AddRange(Modules.Select(module => Mount(module.Key, module.Value)).OfType<Core.Common.Error>());
+        foreach (var model in models)
+        {
+            Paint(model);
+        }
+
+        errors.AddRange(Modules.Where(module => !_mounted.ContainsKey(module.Key))
+            .Select(module => Mount(module.Key, module.Value)).OfType<Core.Common.Error>());
         return errors;
     }
 
     /// <summary>
     /// Monta <paramref name="module"/> su <paramref name="socket"/> al posto del modulo che c'era; <c>null</c> lo
     /// toglie soltanto. Gli altri nodi sul socket non si toccano. Se il socket non esiste dà l'errore che lo nomina.
+    /// Vale anche prima che il nodo entri nella scena: su quel socket <see cref="Modules"/> non conta più.
     /// </summary>
     public Core.Common.Error? Mount(string socket, PackedScene? module)
     {
@@ -65,18 +81,18 @@ public partial class ModularRig : Node3D
             return new ModelError(SceneFile, socket, $"il modello {Model.SceneFilePath.GetFile()} non ha questo socket");
         }
 
-        if (_mounted.Remove(socket, out var previous))
+        if (_mounted.Remove(socket, out var previous) && previous is not null)
         {
             marker.RemoveChild(previous);
             previous.QueueFree();
         }
 
-        if (module is not null)
+        var mounted = module?.Instantiate<Node3D>();
+        _mounted.Add(socket, mounted);
+        if (mounted is not null)
         {
-            var mounted = module.Instantiate<Node3D>();
             Paint(mounted);
             marker.AddChild(mounted);
-            _mounted.Add(socket, mounted);
         }
 
         return null;
@@ -106,6 +122,14 @@ public partial class ModularRig : Node3D
         }
 
         return [.. missing.Select(color => new ModelError(SceneFile, "tinta", $"{color} non c'è nella texture di {Model.SceneFilePath.GetFile()}"))];
+    }
+
+    private void Unpaint(Node model)
+    {
+        foreach (var (mesh, index, _) in Surfaces(model).Where(surface => _tinted.ContainsKey(surface.Material)))
+        {
+            mesh.SetSurfaceOverrideMaterial(index, null);
+        }
     }
 
     private void Paint(Node model)

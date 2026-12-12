@@ -609,10 +609,11 @@ Node3D                          modello con un gruppo solo (moduli, pezzi d'ambi
 
 - `Modules`, nella scena: nome intero del socket → scena del modulo (`"socket_naso"` → `mod_naso_….bbmodel`). Lo stesso
   modulo può stare su più socket. Mentre si gioca `Mount(socket, modulo)` toglie il modulo di prima e mette il nuovo;
-  con `null` lo toglie soltanto. Gli altri nodi sul socket (un'arma) restano.
+  con `null` lo toglie soltanto. Gli altri nodi sul socket (un'arma) restano. `Mount` vale anche prima che il nodo entri
+  nella scena, e vince su `Modules` per quel socket.
 - `Tint`, nella scena o dal codice prima che il nodo entri nella scena: `"#cb9989"` → `"#789550"`, colori esatti in
   minuscolo, cambiati tutti insieme. Cambia una copia della texture di quel personaggio: gli altri restano com'erano.
-  Vale per il corpo e per ogni modulo, anche montato dopo.
+  Vale per il corpo e per ogni modulo, montato prima o dopo. Cambiata mentre si gioca, si applica con `Assemble()`.
 - **Errori**: un socket che non esiste (gli altri moduli si montano), un testo che non è un colore e un colore che non
   c'è nella texture **del corpo** (la tinta non si applica). I moduli di pelle ripetono i toni del corpo; un modulo che
   non ne ha, come un elmo o un occhio, non è un errore. `strumenti/test-game` controlla così tutte le scene `visual`.

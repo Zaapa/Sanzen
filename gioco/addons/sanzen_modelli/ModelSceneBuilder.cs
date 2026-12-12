@@ -120,6 +120,7 @@ public static class ModelSceneBuilder
         {
             // Nero sotto la luce del luogo: si vedono i colori della texture, né più chiari al sole né più scuri al buio.
             material.AlbedoColor = Colors.Black;
+            material.MetallicSpecular = 0f;
             material.EmissionEnabled = true;
             material.EmissionTexture = image;
         }

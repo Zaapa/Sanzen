@@ -193,6 +193,11 @@ public static class ModelCheck
             failures.Add("modelli: la texture _emissivo non dà un materiale che fa luce coi suoi colori");
         }
 
+        if (glowing is not { MetallicSpecular: 0f })
+        {
+            failures.Add($"modelli: il materiale _emissivo riflette la luce del luogo (MetallicSpecular {glowing?.MetallicSpecular})");
+        }
+
         if (plain is not { EmissionEnabled: false })
         {
             failures.Add("modelli: una texture senza _emissivo nello stesso modello non deve fare luce");

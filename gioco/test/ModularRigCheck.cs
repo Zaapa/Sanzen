@@ -24,6 +24,8 @@ public static class ModularRigCheck
     private const string JointClay = "967165";
     private const string Green = "789550";
     private const string GreenDark = "6b8446";
+    private const string ClayLight = "d29e8e";
+    private const string Blue = "3a6ea5";
 
     public static async Task<List<string>> Run(Node host)
     {
@@ -34,6 +36,10 @@ public static class ModularRigCheck
         failures.AddRange(await AModuleChangesWhilePlaying(host, nose, eye));
         failures.AddRange(AMissingSocketIsNamed(nose));
         failures.AddRange(TheTintReachesBodyAndModules(nose));
+        failures.AddRange(AModuleMountedBeforeTheSceneTakesTheTint(host, nose));
+        failures.AddRange(AModuleMountedBeforeTheSceneStays(host, eye));
+        failures.AddRange(ANewTintReplacesTheOldOne(nose));
+        failures.AddRange(TheTintReachesAnEmissiveTexture(eye));
         failures.AddRange(AWrongTintIsNamed());
         failures.AddRange(EveryVisualSceneIsRight());
         return failures;
@@ -170,6 +176,93 @@ public static class ModularRigCheck
         return failures;
     }
 
+    // Chi crea un personaggio dal codice può montare i moduli anche prima che il corpo entri nella scena.
+    private static List<string> AModuleMountedBeforeTheSceneTakesTheTint(Node host, PackedScene nose)
+    {
+        var failures = new List<string>();
+        var rig = Body();
+        rig.Tint = new() { ["#" + Clay] = "#" + Green };
+        var error = rig.Mount(Nose, nose);
+        host.AddChild(rig);
+        HashSet<string> body = Colors(rig, "Model/Skeleton3D/Mesh"), module = Colors(rig, NoseMesh + "/mod_naso_campione/Mesh");
+        if (error is not null || !body.Contains(Green) || !module.Contains(Green) || module.Contains(Clay))
+        {
+            failures.Add($"tinta: col modulo montato prima della scena il corpo è {string.Join(" ", body)} e il modulo {string.Join(" ", module)} ({error})");
+        }
+
+        host.RemoveChild(rig);
+        rig.Free();
+        return failures;
+    }
+
+    // Ciò che si monta prima vince sull'elenco della scena, anche quando è «niente»; gli altri socket seguono l'elenco.
+    private static List<string> AModuleMountedBeforeTheSceneStays(Node host, PackedScene eye)
+    {
+        var failures = new List<string>();
+        var rig = GD.Load<PackedScene>(RigScene).Instantiate<ModularRig>();
+        rig.Mount(Nose, eye);
+        rig.Mount("socket_occhio_l", null);
+        host.AddChild(rig);
+        foreach (var (socket, expected) in new[] { (Nose, "mod_occhio_campione"), ("socket_occhio_l", ""), ("socket_occhio_r", "mod_occhio_campione") })
+        {
+            var mounted = string.Join(", ", Mounted(rig, socket));
+            if (mounted != expected)
+            {
+                failures.Add($"moduli: montato prima della scena, su {socket} c'è «{mounted}», atteso «{expected}»");
+            }
+        }
+
+        host.RemoveChild(rig);
+        rig.Free();
+        return failures;
+    }
+
+    // Assemble con una tinta cambiata: i colori nuovi partono da quelli del modello, e senza tinta tornano quelli.
+    private static List<string> ANewTintReplacesTheOldOne(PackedScene nose)
+    {
+        var failures = new List<string>();
+        var rig = Body();
+        rig.Modules = new() { [Nose] = nose };
+        foreach (var expected in new[] { Green, Blue, Clay })
+        {
+            rig.Tint = expected == Clay ? [] : new() { ["#" + Clay] = "#" + expected };
+            var errors = rig.Assemble();
+            foreach (var path in new[] { "Model/Skeleton3D/Mesh", NoseMesh + "/mod_naso_campione/Mesh" })
+            {
+                var colors = Colors(rig, path);
+                if (errors.Count > 0 || !new[] { Clay, Green, Blue }.Where(colors.Contains).SequenceEqual([expected]))
+                {
+                    failures.Add($"tinta: riassemblato, {path} è {string.Join(" ", colors)}, atteso {expected} ({string.Join(" | ", errors)})");
+                }
+            }
+        }
+
+        rig.Free();
+        return failures;
+    }
+
+    // Di una texture _emissivo si vede l'emissione: la tinta cambia quella, e il materiale resta nero sotto la luce.
+    private static List<string> TheTintReachesAnEmissiveTexture(PackedScene eye)
+    {
+        var failures = new List<string>();
+        var rig = new ModularRig { Tint = new() { ["#" + ClayLight] = "#" + Green } };
+        var model = eye.Instantiate();
+        model.Name = "Model";
+        rig.AddChild(model);
+        var errors = rig.Assemble();
+        var mesh = rig.GetNode<MeshInstance3D>("Model/Mesh");
+        var glowing = Enumerable.Range(0, mesh.Mesh.GetSurfaceCount()).Select(mesh.GetActiveMaterial).OfType<StandardMaterial3D>()
+            .Where(material => material.EmissionEnabled).ToList();
+        if (errors.Count > 0 || glowing.Count != 1 || glowing[0].AlbedoColor != Godot.Colors.Black
+            || !Colors(glowing[0].EmissionTexture).SetEquals([Green]))
+        {
+            failures.Add($"tinta: la texture _emissivo fa luce coi colori {string.Join(" ", glowing.SelectMany(material => Colors(material.EmissionTexture)))}, atteso {Green} ({string.Join(" | ", errors)})");
+        }
+
+        rig.Free();
+        return failures;
+    }
+
     private static List<string> AWrongTintIsNamed()
     {
         var failures = new List<string>();
@@ -213,11 +306,14 @@ public static class ModularRigCheck
     private static List<string> Mounted(ModularRig rig, string socket) =>
         [.. rig.GetNode<Node3D>("Model").GetNode($"%{socket}").GetChildren().Select(child => child.Name.ToString())];
 
+    private static HashSet<string> Colors(Node rig, string mesh) =>
+        Colors((rig.GetNodeOrNull<MeshInstance3D>(mesh)?.GetActiveMaterial(0) as StandardMaterial3D)?.AlbedoTexture);
+
     // I colori che si vedono, senza i pixel trasparenti.
-    private static HashSet<string> Colors(Node rig, string mesh)
+    private static HashSet<string> Colors(Texture2D? texture)
     {
         var colors = new HashSet<string>();
-        if (rig.GetNodeOrNull<MeshInstance3D>(mesh)?.GetActiveMaterial(0) is StandardMaterial3D { AlbedoTexture: { } texture })
+        if (texture is not null)
         {
             var image = texture.GetImage();
             for (var index = 0; index < image.GetWidth() * image.GetHeight(); index++)
