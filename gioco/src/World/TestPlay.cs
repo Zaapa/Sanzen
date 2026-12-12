@@ -236,6 +236,8 @@ public partial class TestPlay : Node3D
         {
             // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).
             combatant.MoveTo(play.LocationId, position);
+            Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
+            Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
             var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
             PlayerCombatants.Refresh(combatant, level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression);
         }

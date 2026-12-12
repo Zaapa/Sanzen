@@ -33,6 +33,9 @@ public static class InventoryErrorCodes
     /// <summary>L'ospite sta ancora decidendo la richiesta di prima: fino alla risposta l'inventario non si tocca.</summary>
     public const string Busy = "items_busy";
 
+    /// <summary>Da morto ciò che si ha addosso non si tocca.</summary>
+    public const string Dead = "items_dead";
+
     /// <summary>L'ospite non è ancora nella scena di gioco: non può decidere.</summary>
     public const string HostNotInWorld = "host_not_in_world";
 

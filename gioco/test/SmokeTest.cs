@@ -12,7 +12,7 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
-/// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati, i modelli e il corpo base (T-060), i moduli e la tinta (T-065),
+/// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati, i modelli e il corpo base (T-060), i moduli e la tinta (T-065), le animazioni (SNZ-88),
 /// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la creazione del personaggio (T-013), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), la camera, la mira e il puntatore (T-067), il rientro nell'ultimo punto (T-011), il menu in partita (SNZ-93), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
@@ -42,6 +42,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await ModelCheck.Run(this));
         failures.AddRange(await ModularRigCheck.Run(this));
         failures.AddRange(await BendingFigureCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
+        failures.AddRange(await AnimationCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await MovementCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(SaveCheck.Run(DataDirectory));
         failures.AddRange(await TextsAreTranslated(scene));
@@ -66,7 +67,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove, il menu, le opzioni, la creazione del personaggio, l'inventario e la sua schermata, il combattimento e le pozioni, la camera, la mira, il puntatore e il menu in partita funzionano, il livello sale e si salva, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove e si anima, il menu, le opzioni, la creazione del personaggio, l'inventario e la sua schermata, il combattimento e le pozioni, la camera, la mira, il puntatore e il menu in partita funzionano, il livello sale e si salva, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
             : $"[test-game] {failures.Count} controlli falliti");
         GetTree().Quit(failures.Count == 0 ? 0 : 1);
     }

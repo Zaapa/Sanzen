@@ -217,6 +217,7 @@ error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
 error.companion_full,"Il compagno ha l'inventario pieno: ciò che non gli entra resta a te","Your companion's inventory is full: what does not fit stays with you"
 error.companion_gone,Il compagno non è più in partita,Your companion is no longer in the game
+error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items while dead
 error.items_busy,"Un momento: l'ospite sta ancora rispondendo","One moment: the host is still answering"
 error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","The host has not entered the game yet: wait for them"
 error.slot_empty,Il posto è vuoto,The slot is empty

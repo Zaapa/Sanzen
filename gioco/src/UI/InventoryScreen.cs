@@ -267,15 +267,16 @@ public partial class InventoryScreen : PanelContainer
         action(slot, _rules, _carried);
     }
 
-    /// <summary>Mentre l'ospite decide una richiesta l'inventario non si tocca, e lo si dice.</summary>
+    /// <summary>Mentre l'ospite decide una richiesta, o da morti, l'inventario non si tocca, e lo si dice.</summary>
     private bool IsHeld(CarriedItems carried)
     {
-        if (carried.Settling)
+        if (carried.HeldBecause is not { } why)
         {
-            ShowMessage(InventoryErrorCodes.Busy);
+            return false;
         }
 
-        return carried.Settling;
+        ShowMessage(why);
+        return true;
     }
 
     private void Unequip(EquipmentSlot slot)

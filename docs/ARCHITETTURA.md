@@ -46,6 +46,10 @@
 > **Versione 1.6** (12/12/2026, card T-067): la persona decide che il corpo guarda sempre verso il mirino (D-54, già
 > PA-15) e chiede la **vista frontale**: §7.3 ha la regola e l'azione `camera_front_view`. Provata,
 > la vuole senza zoom né cambi d'altezza (SNZ-91): la stessa camera, che ruota di 180°.
+>
+> **Versione 1.7** (12/12/2026, card SNZ-88): le animazioni si importano e il personaggio si anima (§7.4, «Le animazioni» e
+> «Le animazioni in gioco»); il limite di 60° del polso entra nel controllo. Nella vista frontale
+> si colpisce, davanti al personaggio (§7.3).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -480,11 +484,16 @@ bilanciamento, quindi non vanno in `parametri.json`.
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
   ripremendo a metà riparte da dov'è. Mouse e levetta la fanno orbitare, ma è uno scarto a parte: la direzione e
   l'inclinazione di chi gioca non cambiano, quindi si torna com'era, si cammina come prima e in rete non parte niente
-  di diverso. Il corpo resta girato dov'era; mirino e colpi tornano quando la camera è di nuovo dietro la spalla, e un
-  attacco chiesto prima non parte né resta in attesa. Finisce anche quando il puntatore torna libero.
+  di diverso. Il corpo finisce il giro verso la mira, se lo stava facendo, e poi resta fermo, anche colpendo. Il mirino torna quando la camera è di nuovo dietro la
+  spalla, perché intanto al centro dello schermo non c'è il bersaglio; **si colpisce lo stesso, davanti al personaggio**
+  (SNZ-88): `TakeAim` e `AimPoint` partono sempre dalla spalla e dal verso della vista di sempre, calcolati come se il
+  tasto non fosse premuto, quindi girare o orbitare non sposta il colpo. È l'unica mira, per ogni colpo. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza.
-- Da morti la camera resta sul corpo e si può girare, fino alla rinascita (T-042). Arrivando in un luogo parte
+- **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
+  si gira, quindi agli altri va la direzione in cui è caduto; niente mirino né vista frontale, niente colpi, pozioni né oggetti da
+  raccogliere, lasciare o indossare. Lo dice la vita del combattente (`PlayerCombat.IsDead`), mai l'animazione, e se torna sopra zero
+  tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
   alle spalle del personaggio.
 
 **Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca
@@ -568,7 +577,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 | Gruppi | Ogni cubo e ogni locator sta in un gruppo: un elemento alla radice è un errore, come un gruppo dell'`outliner` che non è in `groups` |
 | Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori, come la misura delle UV che manca (`uv_width`/`uv_height`, o `resolution`). `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
 | `export: false` | L'elemento non entra nella scena |
-| `animations` | Per ora **ignorate**, con una riga nel registro che non è un errore (T-064) |
+| `animations` | Lette (SNZ-88): rotazione e posizione delle ossa, chiavi `linear` e `step`. Errore, con animazione e osso: un'altra interpolazione, la scala, un'espressione al posto di un numero, un gruppo che non c'è, un nome ripetuto o assente, `loop` diverso da `once`, `hold` e `loop`; e animazioni in un modello con un gruppo solo |
 | Testi | Un nome, una chiave o un altro testo con un carattere Unicode spezzato (`\ud800` spaiato) è un errore, ovunque sia |
 | Campi sconosciuti | Ignorati (stato dell'editor, `ai_used`, `ai_agents`…) |
 
@@ -585,6 +594,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 - **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
 - **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
   piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
+- **le animazioni**: un nome fuori dalla forma, e una piega oltre i limiti («Le animazioni», sotto) a un campione qualsiasi;
 - **i PNG**: i limiti di «Texture e materiali», e un PNG che nessun modello cita. Un PNG interlacciato, o coi dati rotti (CRC,
   somma di zlib), si rifiuta; di un pixel trasparente il colore non conta;
 - **la cartella**: solo i file dell'elenco qui sopra, senza sottocartelle.
@@ -613,10 +623,11 @@ Un elemento con `export: false` non entra nella scena: se ne guarda solo il test
 
 ```
 Node3D                          modello con più di un gruppo
-└─ Skeleton3D                   un osso per gruppo: nome, padre, riposo = (origin − origin del padre)/16 e rotazione
-   ├─ Mesh (MeshInstance3D)     una mesh sola con Skin dai riposi; una superficie per texture
-   └─ Attach_<osso> (BoneAttachment3D)      solo per le ossa con locator
-      └─ socket_<nome> (Marker3D)
+├─ Skeleton3D                   un osso per gruppo: nome, padre, riposo = (origin − origin del padre)/16 e rotazione
+│  ├─ Mesh (MeshInstance3D)     una mesh sola con Skin dai riposi; una superficie per texture
+│  └─ Attach_<osso> (BoneAttachment3D)      solo per le ossa con locator
+│     └─ socket_<nome> (Marker3D)
+└─ AnimationPlayer              solo se il file ha animazioni
 
 Node3D                          modello con un gruppo solo (moduli, pezzi d'ambiente, oggetti): statico
 ├─ Mesh (MeshInstance3D)        nessuno scheletro: è la mesh che entra nella MeshLibrary del GridMap (§7.5)
@@ -718,13 +729,61 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 `[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
-**Le animazioni.** La prima versione (T-060, T-062) **non** le importa: il modello sta nella posa di riposo.
-Forma prevista per la T-064: animazioni in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo) e, per
-le proprie, nel file della specie; l'importatore ne fa una `AnimationLibrary` con tracce
-`Skeleton3D:<osso>` di rotazione e posizione, campionate a 30 al secondo (così l'interpolazione fra angoli
-è quella di Blockbench). I keyframe hanno lo stesso segno delle rotazioni dei gruppi. Nessuna giuntura supera i
-90° (punto 6 qui sopra). Il personaggio cammina anche di lato e all'indietro (§7.3): all'indietro è l'animazione
-di camminata al contrario, di lato ce n'è una per parte.
+**Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
+`walk`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
+con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
+l'`AnimationPlayer`.
+
+- I valori di una chiave sono lo **scarto dal riposo**, in gradi e in unità, con gli stessi segni dei gruppi: i gradi si
+  sommano a quelli del gruppo, e fra due chiavi si interpolano i gradi, come fa Blockbench. Per questo si campiona in
+  `Sanzen.Core/Models` (`PoseClips`) e non nel motore.
+- **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
+  polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
+  campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
+- **Le camminate** devono portare dove dice il nome: se in `walk`, `walk_left` o `walk_right` nessun punto delle suole resta entro
+  0,25 unità dal pavimento e scorre dalla parte opposta, il passo sarebbe lungo zero. È un errore che nomina l'animazione, sia di
+  `verifica_modelli` sia del gioco. Un'animazione dura al più 60 s.
+
+**Le animazioni in gioco** (SNZ-88). `CharacterAnimator` (`gioco/src/Gameplay/`), figlio del giocatore e della pedina degli altri,
+guarda di quanto si sposta il corpo a schermo, lo dice a `CharacterMotion` (`Sanzen.Core/Models`, provato senza motore) e
+mette la posa sulle ossa. Non passa niente di nuovo in rete, e movimento, collisione, mira e danno non lo leggono mai. Nella
+pausa si ferma col gioco.
+
+- **Il ritmo** dei passi è quello che tiene fermo il piede a terra: quanti metri fa un ciclo si **misura** dall'animazione (le
+  suole che toccano il pavimento), quindi un'animazione nuova non chiede numeri. All'indietro il ritmo è negativo.
+- **Di lato** un ciclo fa metà strada che in avanti: a 5 m/s i passi andrebbero a quasi tre volte il ritmo. Perciò, alla
+  velocità del giocatore, **le gambe si girano verso dove si va** e si usa la camminata in avanti (o al contrario, se si va
+  indietro). **Il bacino fa tutto il giro con le gambe**, così all'anca non c'è torsione: la persona l'ha scelto
+  fra tre varianti provate il 12/12/2026. Busto (15°) e testa (30°) disfano il giro del bacino fin dove arrivano i limiti: in
+  diagonale la testa resta sulla mira, di lato no. In gradi, verso la mira 0:
+
+  | Si va | Cosce | Bacino | Busto | Testa |
+  |---|---|---|---|---|
+  | Avanti, indietro | 0 | 0 | 0 | 0 |
+  | In diagonale | 45 | 45 | 30 | 0 |
+  | Di lato | 90 | 90 | 75 | 45 |
+  | A 105° (solo con la levetta) | 105 | 105 | 90 | 60 |
+
+  È solo l'aspetto: anche il colpo di chi va di lato si vede girato col busto, ma prende dove si mira. Il giro del bacino si
+  riduce con `PelvisShare` e `PelvisMaxDegrees`, e ciò che manca lo fanno le cosce.
+
+  All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
+  direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
+- Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
+- **Il colpo con l'arma** (`attack`) prende busto, testa e braccia, e le gambe continuano a camminare.
+- **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
+  per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
+  comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo
+  disfano. Un colpo che comincia prima della fine dell'altro parte dalla posa in cui si è, quindi cliccando a ripetizione niente
+  scatta. Danno, ricarica e istante del colpo non cambiano.
+- **La morte** prende tutto e resta a terra
+  finché il personaggio è morto. Li dice chi li sa, con `PlayAttack()`, `IsArmed` (un'arma indossata) e `IsDead`: per il personaggio di questo PC
+  `PlayerCombat` e la scena. **Per gli altri collegati non arriva ancora niente che li dica**: chi riceverà attacchi e vita
+  dall'ospite li dà al `CharacterAnimator` della pedina, dove i pugni si alternano da sé.
+- **Le regolazioni** stanno tutte in `gioco/scenes/gameplay/character_animator.tscn`, come quelle della camera:
+  sono presentazione, non bilanciamento. Con `TurnFromSpeed` e `TurnFullSpeed` oltre i 5 m/s le gambe non si girano più e di lato
+  si vedono sempre i passi di lato.
 
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
@@ -822,7 +881,7 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la
   soglia. Se il raggio comincia già dentro un nemico, il punto è lì; dentro altro, prosegue.
 - Il calcolo (dal punto alla direzione) è una funzione pura in `Core/Rules/Characters`; il raggio lo fa Godot. Chi
-  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s. Nessun aggancio del bersaglio nella MVP.
+  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s, salvo nella vista frontale (§7.3). Nessun aggancio del bersaglio nella MVP.
 - In rete la direzione viaggia nella richiesta, e i bersagli li trova l'ospite (§6.1). Da soli, lo stesso codice
   senza messaggi. Un nemico usa le stesse forme, con la direzione decisa dal suo cervello.
 
@@ -1079,7 +1138,7 @@ punti lasciati aperti dalla prova, è dell'Architetto. Dettaglio in §7.4.
 | A-28 | Tutti i modelli, ambiente compreso, in **Blockbench** (`.bbmodel`), importati da un plugin nostro: lettura e geometria in `Sanzen.Core/Models`, in Godot solo il passaggio. 1 unità = 1 texel = 1/16 m; **nessuna conversione di assi** (il modello guarda −Z, `_l` a −x, come i nodi Godot); suffissi `_l`/`_r` ovunque. **Sostituisce A-10** (`.voxt`, greedy meshing) e rilegge A-11 | È la tecnica dei riferimenti, la persona ritocca i modelli da sé, e la geometria si prova con `dotnet test` |
 | A-29 | *Dalla 1.5 i pezzi `amb_*` hanno le mipmap (A-35).* Texture in **PNG separati**, eccezione binaria di §4 (256 px, 32 KB, tavolozza); le importa Godot e la scena le cita; Lossless, filtro Nearest, **senza mipmap**; i `.import` si versionano | Un ritocco della sola texture si vede subito; le mipmap mescolerebbero facce diverse e a questa camera non servono |
 | A-30 | Ossa → **`Skeleton3D`** con una mesh sola (invece dei `Node3D` annidati di P-6); modelli con un gruppo solo → mesh statica; locator → `Marker3D` col nome unico. **Giunture** `giunto_*`: asse = Y locale del cubo, estremità del figlio dalla parte dei suoi cubi, 4 fette, al più 2 ossa; busto e collo rigidi; ogni figlio ha il suo giunto | Una giuntura pesata vuole lo scheletro; bastano regole geometriche, senza casi speciali per cubi ruotati o ossa con più figli |
-| A-31 | **Due controlli**: l'importatore rifiuta ciò che non sa mostrare e ignora `source`, `path` e le animazioni (queste fino alla T-064); `strumenti/verifica_modelli` ferma ciò che non deve entrare nel repository e, con `--correggi`, riporta il file alla forma canonica. Cambia il dettaglio di P-4 per cui l'importatore rifiutava `source` | Chi ritocca in Blockbench vede subito il risultato, e il diff resta leggibile |
+| A-31 | **Due controlli**: l'importatore rifiuta ciò che non sa mostrare e ignora `source`, `path` e le animazioni (queste fino alla SNZ-88, che le importa); `strumenti/verifica_modelli` ferma ciò che non deve entrare nel repository e, con `--correggi`, riporta il file alla forma canonica. Cambia il dettaglio di P-4 per cui l'importatore rifiutava `source` | Chi ritocca in Blockbench vede subito il risultato, e il diff resta leggibile |
 
 Dalla versione 1.5 (12/12/2026). Fonte di A-32: la persona, dopo aver giocato la prova del ramo `prova-camera`
 (commit b7859b3), «approvo la terza persona» (D-53). Da A-33 ad A-36 sono le conseguenze tecniche, decise
