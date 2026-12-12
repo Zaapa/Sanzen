@@ -33,6 +33,12 @@ public static class LevelRuleCodes
     /// <summary>Un'uscita che non sta sul suo lato, o non è larga 2 m e alta 3.</summary>
     public const string Door = "door";
 
+    /// <summary>Una scala stretta, ripida, con poco spazio sopra o che non porta da nessuna parte.</summary>
+    public const string Stairs = "stairs";
+
+    /// <summary>Si può cadere: un soppalco o il fianco di una scala senza parapetto.</summary>
+    public const string OpenLedge = "open_ledge";
+
     /// <summary>Un marcatore in cui non si arriva.</summary>
     public const string Unreachable = "unreachable";
 }

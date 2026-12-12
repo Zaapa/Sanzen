@@ -36,12 +36,17 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         }
 
         var boxes = Boxes();
+        var ramps = _placed.Where(placed => placed.Piece.Ramp is not null).Select(Ramp).ToList();
+        var obstacles = boxes.Select(box => (box.X0, box.Y0, box.Z0, box.X1, box.Y1, box.Z1))
+            .Concat(ramps.Select(ramp => (ramp.X0, ramp.Y0, ramp.Z0, ramp.X1, ramp.Y1, ramp.Z1)))
+            .Where(box => box.Y1 > 0f && box.Y0 < 1f)
+            .Select(box => (box.X0, box.Z0, box.X1, box.Z1)).ToList();
         for (var index = 0; index < level.Sowings.Count; index++)
         {
-            Sow(level.Sowings[index], index, boxes);
+            Sow(level.Sowings[index], index, obstacles);
         }
 
-        return new LevelPlan(level, _placed, boxes, _lights, _markers);
+        return new LevelPlan(level, _placed, boxes, ramps, _lights, _markers);
     }
 
     private PieceDef Piece(string id) => pieces.Get(new PieceId(id));
@@ -87,6 +92,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
     private List<LevelBox> Boxes()
     {
         var whole = new HashSet<(int Y, int Z, int X)>();
+        var glass = new HashSet<(int Y, int Z, int X)>();
         var cameraOnly = new HashSet<(int Y, int Z, int X)>();
         var walkOnly = new HashSet<(int Y, int Z, int X)>();
         var others = new List<LevelBox>();
@@ -95,7 +101,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
             foreach (var numbers in placed.Piece.SolidBoxes)
             {
                 var box = Turned(placed, numbers);
-                if (box.Breakable || !IsMadeOfCells(box))
+                if (box.Breakable || !IsMadeOfCells(box) || (box.SeeThrough && !(box.Walk && box.Camera)))
                 {
                     others.Add(box);
                     continue;
@@ -103,6 +109,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
 
                 var cells = box switch
                 {
+                    { SeeThrough: true } => glass,
                     { Walk: true, Camera: true } => whole,
                     { Camera: true } => cameraOnly,
                     _ => walkOnly,
@@ -120,9 +127,10 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
             }
         }
 
+        glass.ExceptWith(whole);
         cameraOnly.ExceptWith(whole);
         walkOnly.ExceptWith(whole);
-        return [.. Merged(whole, true, true), .. Merged(cameraOnly, false, true), .. Merged(walkOnly, true, false), .. others];
+        return [.. Merged(whole, true, true), .. Merged(glass, true, true, true), .. Merged(cameraOnly, false, true), .. Merged(walkOnly, true, false), .. others];
     }
 
     /// <summary>
@@ -138,7 +146,14 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         return new LevelBox(
             placed.X + (scale * Math.Min(ax, bx)), placed.Y + (scale * (float)box[1]), placed.Z + (scale * Math.Min(az, bz)),
             placed.X + (scale * Math.Max(ax, bx)), placed.Y + (scale * (float)box[4]), placed.Z + (scale * Math.Max(az, bz)),
-            placed.Piece.BlocksWalk, placed.Piece.BlocksCamera, placed.Piece.Breakable);
+            placed.Piece.BlocksWalk, placed.Piece.BlocksCamera, placed.Piece.Breakable, placed.Piece.SeeThrough);
+    }
+
+    private static LevelRamp Ramp(PlacedPiece placed)
+    {
+        var box = Turned(placed, placed.Piece.Ramp!);
+        var up = QuarterTurn.Side(LevelSide.North, QuarterTurn.Nearest(placed.Degrees));
+        return new LevelRamp(box.X0, box.Y0, box.Z0, box.X1, box.Y1, box.Z1, up, box.Walk, box.Camera);
     }
 
     private static int Round(float value) => (int)MathF.Round(value);
@@ -149,7 +164,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
     private static bool IsWhole(float value) => MathF.Abs(value - MathF.Round(value)) < WholeCellTolerance;
 
     /// <summary>Le celle vicine in scatole più grandi: prima lungo x, poi le file uguali lungo z, poi gli strati uguali.</summary>
-    private static IEnumerable<LevelBox> Merged(HashSet<(int Y, int Z, int X)> cells, bool walk, bool camera)
+    private static IEnumerable<LevelBox> Merged(HashSet<(int Y, int Z, int X)> cells, bool walk, bool camera, bool seeThrough = false)
     {
         foreach (var (y, z, x) in cells.Order().ToList())
         {
@@ -179,16 +194,15 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
                 cells.Remove((y + (i / (width * depth)), z + (i / width % depth), x + (i % width)));
             }
 
-            yield return new LevelBox(x, y, z, x + width, y + height, z + depth, walk, camera, false);
+            yield return new LevelBox(x, y, z, x + width, y + height, z + depth, walk, camera, false, seeThrough);
         }
     }
 
     // ---------------------------------------------------------------- ciò che è sparso
 
-    private void Sow(LevelSowing sowing, int index, List<LevelBox> boxes)
+    private void Sow(LevelSowing sowing, int index, List<(float X0, float Z0, float X1, float Z1)> obstacles)
     {
         var piece = Piece(sowing.Piece);
-        var obstacles = boxes.Where(box => box.Y1 > 0f && box.Y0 < 1f).ToList();
         var sown = new List<(ulong Order, PlacedPiece Piece)>();
         for (var z = 0; z < level.Depth; z++)
         {

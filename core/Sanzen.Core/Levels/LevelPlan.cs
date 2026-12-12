@@ -7,16 +7,18 @@ namespace Sanzen.Core.Levels;
 /// <param name="Level">Il luogo com'è scritto.</param>
 /// <param name="Pieces">I pezzi. Quelli sparsi sono mescolati: toglierne dalla coda li dirada dappertutto.</param>
 /// <param name="Boxes">Le scatole: le celle piene vicine stanno in una sola, così non restano spigoli dentro un muro.</param>
+/// <param name="Ramps">Le scale.</param>
 /// <param name="Lights">Le luci senza un pezzo.</param>
 /// <param name="Markers">I marcatori, anche quelli degli edifici.</param>
 public sealed record LevelPlan(
     Level Level,
     IReadOnlyList<PlacedPiece> Pieces,
     IReadOnlyList<LevelBox> Boxes,
+    IReadOnlyList<LevelRamp> Ramps,
     IReadOnlyList<PlacedLight> Lights,
     IReadOnlyList<LevelMarker> Markers)
 {
-    /// <summary>Dove si comincia: il mezzo della cella del marcatore <c>inizio</c>, o <c>null</c> se non c'è.</summary>
-    public (float X, float Z)? Start =>
-        Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Start) is { } start ? (start.X + 0.5f, start.Z + 0.5f) : null;
+    /// <summary>Dove si comincia: il mezzo della cella, alla quota del suo strato, del marcatore <c>inizio</c>, o <c>null</c> se non c'è.</summary>
+    public (float X, float Y, float Z)? Start =>
+        Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Start) is { } start ? (start.X + 0.5f, start.Layer - 1f, start.Z + 0.5f) : null;
 }

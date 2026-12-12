@@ -13,7 +13,8 @@ namespace Sanzen.Core.Levels;
 /// <param name="Walk">Se ferma chi cammina.</param>
 /// <param name="Camera">Se ferma la camera e i colpi.</param>
 /// <param name="Breakable">Se è di un pezzo che si rompe.</param>
-public readonly record struct LevelBox(float X0, float Y0, float Z0, float X1, float Y1, float Z1, bool Walk, bool Camera, bool Breakable)
+/// <param name="SeeThrough">Se ci si vede attraverso.</param>
+public readonly record struct LevelBox(float X0, float Y0, float Z0, float X1, float Y1, float Z1, bool Walk, bool Camera, bool Breakable, bool SeeThrough)
 {
     public bool Contains(float x, float y, float z) => x > X0 && x < X1 && y > Y0 && y < Y1 && z > Z0 && z < Z1;
 }

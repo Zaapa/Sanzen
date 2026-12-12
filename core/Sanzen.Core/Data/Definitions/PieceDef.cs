@@ -21,11 +21,23 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
     /// <summary>Le scatole che fermano, <c>[x0, y0, z0, x1, y1, z1]</c>; senza, la cella intera.</summary>
     public IReadOnlyList<IReadOnlyList<double>>? Boxes { get; init; }
 
+    /// <summary>
+    /// La collisione a rampa di una scala, <c>[x0, y0, z0, x1, y1, z1]</c>: sale da <c>y0</c>, in <c>z1</c>, a <c>y1</c>, in
+    /// <c>z0</c> (verso nord, da girare col pezzo), ed è piena fino alla base. Prende il posto della cella intera.
+    /// </summary>
+    public IReadOnlyList<double>? Ramp { get; init; }
+
     /// <summary>Se ferma chi cammina (§7.3, strato <c>corpi</c>). Un pavimento no: si cammina a quota fissa.</summary>
     public bool BlocksWalk { get; init; } = true;
 
     /// <summary>Se ferma la camera e i colpi (§7.3, strato <c>camera</c>).</summary>
     public bool BlocksCamera { get; init; } = true;
+
+    /// <summary>
+    /// Se ci si vede attraverso, come una vetrata. Non cambia ciò che ferma: al controllo dei luoghi dice che non nasconde
+    /// il vuoto oltre un bordo o un muro.
+    /// </summary>
+    public bool SeeThrough { get; init; }
 
     /// <summary>Se si rompe: il controllo dei luoghi non lo conta fra gli ostacoli.</summary>
     public bool Breakable { get; init; }
@@ -47,7 +59,7 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
     public PieceLightDef? Light { get; init; }
 
     /// <summary>Le scatole di chi ferma qualcosa; nessuna per ciò che è solo da vedere.</summary>
-    internal IReadOnlyList<IReadOnlyList<double>> SolidBoxes => BlocksWalk || BlocksCamera ? Boxes ?? WholeCell : [];
+    internal IReadOnlyList<IReadOnlyList<double>> SolidBoxes => BlocksWalk || BlocksCamera ? Boxes ?? (Ramp is null ? WholeCell : []) : [];
 
     public void Validate(ValidationScope scope)
     {
@@ -65,10 +77,15 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
         for (var index = 0; index < (Boxes?.Count ?? 0); index++)
         {
             var box = Boxes![index];
-            if (box.Count != 6 || !(box[0] < box[3] && box[1] < box[4] && box[2] < box[5]))
+            if (!IsABox(box))
             {
                 scope.Report($"boxes[{index}]", ContentErrorCodes.InvalidValue, "[x0, y0, z0, x1, y1, z1], x0 < x1, y0 < y1, z0 < z1");
             }
+        }
+
+        if (Ramp is not null && (!IsABox(Ramp) || (!BlocksWalk && !BlocksCamera)))
+        {
+            scope.Report("ramp", ContentErrorCodes.InvalidValue, "[x0, y0, z0, x1, y1, z1], x0 < x1, y0 < y1, z0 < z1, blocksWalk ∨ blocksCamera");
         }
 
         if (LowShare is { } share)
@@ -88,4 +105,6 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
 
         Light?.Validate(scope);
     }
+
+    private static bool IsABox(IReadOnlyList<double> box) => box.Count == 6 && box[0] < box[3] && box[1] < box[4] && box[2] < box[5];
 }

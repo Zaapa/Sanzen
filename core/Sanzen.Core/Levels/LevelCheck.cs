@@ -4,33 +4,37 @@ namespace Sanzen.Core.Levels;
 
 /// <summary>
 /// Il controllo dei luoghi (ARCHITETTURA §7.5): al chiuso soffitti, muri senza buchi, corridoi, stanze e porte; all'aperto
-/// bordi che non si passano e che nascondono ciò che c'è oltre; dappertutto, marcatori in cui si arriva. Lavora su ciò che
-/// ferma davvero (<see cref="LevelPlan.Boxes"/>), edifici compresi. Lo chiamano le prove, non il gioco.
+/// bordi che non si passano e che nascondono ciò che c'è oltre; dappertutto, scale e marcatori in cui si arriva. Ogni quota
+/// in cui si cammina, non solo i metri interi, si guarda come il pianterreno, e dall'una all'altra si passa dalle scale. Lavora su ciò che ferma
+/// davvero (<see cref="LevelPlan.Boxes"/>, <see cref="LevelPlan.Ramps"/>), edifici compresi. Lo chiamano le prove, non il gioco.
 /// </summary>
 public sealed class LevelCheck
 {
-    private const int Corridor = 4;
-    private const int DoorWidth = 2;
-    private const int DoorHeight = 3;
-    private const int DoorDepth = 2;
-    private const int RoomSide = 8;
-    private const int BossRoomSide = 16;
-    private const int CeilingHeight = 4;
-    private const int BossCeilingHeight = 6;
-    private const int EdgeHeight = 4;
+    // All'altezza di un ginocchio: lì un parapetto ferma.
+    private const float Knee = 0.5f;
+
+    // Quanto è alto chi cammina.
+    private const float Body = 1.8f;
+
+    private const float Tolerance = 0.01f;
+
+    // Le quote delle celle sono in sedicesimi di metro, la misura dei voxel: un impalcato può stare a 3 m e 3/16.
+    private const int Unit = 16;
 
     private static readonly (LevelSide Side, int X, int Z)[] Around = [(LevelSide.North, 0, -1), (LevelSide.West, -1, 0), (LevelSide.South, 0, 1), (LevelSide.East, 1, 0)];
 
     private readonly LevelPlan _plan;
+    private readonly LevelMeasures _measures;
     private readonly int _width;
     private readonly int _depth;
     private readonly List<LevelBox>[,] _boxes;
-    private readonly Dictionary<(int X, int Z), LevelSide> _doors = [];
+    private readonly List<int>[,] _floors;
+    private readonly Dictionary<(int X, int Y, int Z), LevelSide> _doors = [];
     private readonly List<Error> _problems = [];
 
-    private LevelCheck(LevelPlan plan)
+    private LevelCheck(LevelPlan plan, LevelMeasures measures)
     {
-        _plan = plan;
+        (_plan, _measures) = (plan, measures);
         (_width, _depth) = (plan.Level.Width, plan.Level.Depth);
         _boxes = new List<LevelBox>[_width, _depth];
         foreach (var box in plan.Boxes)
@@ -44,21 +48,30 @@ public sealed class LevelCheck
             }
         }
 
+        _floors = new List<int>[_width, _depth];
+        for (var x = 0; x < _width; x++)
+        {
+            for (var z = 0; z < _depth; z++)
+            {
+                _floors[x, z] = FloorsOf(x, z);
+            }
+        }
+
         // Solo le uscite del luogo: quelle degli edifici che contiene sono porte fra due sue parti.
         foreach (var exit in plan.Level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Exit))
         {
             foreach (var cell in exit.Cells)
             {
-                _doors[cell] = exit.Side!.Value;
+                _doors[(cell.X, FloorIn(cell.X, exit.Layer, cell.Z), cell.Z)] = exit.Side!.Value;
             }
         }
     }
 
     /// <summary>I problemi del luogo, col codice di <see cref="LevelRuleCodes"/> e le celle; nessuno se è a posto.</summary>
-    public static IReadOnlyList<Error> Check(LevelPlan plan)
+    public static IReadOnlyList<Error> Check(LevelPlan plan, LevelMeasures? measures = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        var check = new LevelCheck(plan);
+        var check = new LevelCheck(plan, measures ?? new LevelMeasures());
         check.Run();
         return check._problems;
     }
@@ -67,7 +80,7 @@ public sealed class LevelCheck
     {
         var building = _plan.Level.Kind == LevelKind.Building;
         var seeds = _plan.Level.Markers.Where(marker => marker.Kind is LevelMarkerKind.Start or LevelMarkerKind.Exit or LevelMarkerKind.Portal)
-            .SelectMany(marker => marker.Cells).Distinct().ToList();
+            .SelectMany(marker => marker.Cells.Select(cell => (cell.X, Y: FloorIn(cell.X, marker.Layer, cell.Z), cell.Z))).Distinct().ToList();
         if (seeds.Count == 0)
         {
             // Un edificio senza porta è solo da vedere: una bottega col banco sulla strada.
@@ -82,13 +95,16 @@ public sealed class LevelCheck
         Exits(building);
         if (building || _plan.Level.Indoor)
         {
-            Indoors(Reached(seeds, (x, z) => !Full(x, 0, z)));
+            var (inside, climbed) = Reached(seeds, (_, _, _) => true, false);
+            Indoors(inside, climbed);
         }
 
-        var walked = Reached(seeds, (x, z) => !Solid(x, z));
+        var (walked, stairs) = Reached(seeds, (x, y, z) => !Solid(x, y, z), true);
+        Ledges(walked, stairs);
+        Stairs(walked, stairs);
         if (!building && !_plan.Level.Indoor)
         {
-            Outdoors(walked);
+            Outdoors([.. walked.Select(cell => (cell.X, cell.Z))]);
         }
 
         Markers(walked);
@@ -101,93 +117,276 @@ public sealed class LevelCheck
     private bool IsInside(int x, int z) => x >= 0 && z >= 0 && x < _width && z < _depth;
 
     /// <summary>Se un punto sta dentro qualcosa che ferma la camera.</summary>
-    private bool Hidden(float x, float y, float z) => At((int)x, (int)z).Any(box => box.Camera && box.Contains(x, y, z));
+    private bool Filled(float x, float y, float z) => At((int)x, (int)z).Any(box => box.Camera && box.Contains(x, y, z));
 
-    /// <summary>Se la cella, alta da <paramref name="y"/> a un metro più su, è piena.</summary>
-    private bool Full(int x, int y, int z) => IsInside(x, z) && At(x, z).Any(box => box.Camera && box.X0 <= x + 0.01f && box.X1 >= x + 0.99f
-        && box.Y0 <= y + 0.01f && box.Y1 >= y + 0.99f && box.Z0 <= z + 0.01f && box.Z1 >= z + 0.99f);
+    /// <summary>Se un punto sta dentro qualcosa che nasconde: come <see cref="Filled"/>, ma non una vetrata.</summary>
+    private bool Hidden(float x, float y, float z) => At((int)x, (int)z).Any(box => box.Camera && !box.SeeThrough && box.Contains(x, y, z));
 
-    private bool HasFloor(int x, int z) => IsInside(x, z) && Hidden(x + 0.5f, -0.5f, z + 0.5f);
+    /// <summary>Ciò che riempie tutta la cella in pianta, dal basso: muri, pavimenti, soffitti.</summary>
+    private IEnumerable<LevelBox> Filling(int x, int z) => IsInside(x, z)
+        ? At(x, z).Where(box => box.Camera && box.X0 <= x + Tolerance && box.X1 >= x + 1 - Tolerance && box.Z0 <= z + Tolerance && box.Z1 >= z + 1 - Tolerance).OrderBy(box => box.Y0)
+        : [];
 
-    /// <summary>Se nel mezzo della cella non ci si sta in piedi. Ciò che si rompe non conta.</summary>
-    private bool Solid(int x, int z) =>
-        At(x, z).Any(box => box.Walk && !box.Breakable && box.Y0 < 1.8f && box.Y1 > 0f && x + 0.5f > box.X0 && x + 0.5f < box.X1 && z + 0.5f > box.Z0 && z + 0.5f < box.Z1);
+    /// <summary>Come <see cref="Filling"/>, senza ciò che lascia vedere il vuoto: una vetrata va bene in un edificio, da cui si vede il luogo attorno.</summary>
+    private IEnumerable<LevelBox> Closing(int x, int z) => Filling(x, z).Where(box => !box.SeeThrough || _plan.Level.Kind == LevelKind.Building);
 
-    /// <summary>Da quelle celle, dove si arriva a lato a lato; non si esce da un'uscita. Chi arriva al bordo o dove manca il pavimento è un problema.</summary>
-    private HashSet<(int X, int Z)> Reached(IEnumerable<(int X, int Z)> seeds, Func<int, int, bool> free)
+    /// <summary>
+    /// Le quote su cui si può stare. Sopra il pianterreno il pavimento riempie la cella in pianta: il piano di un tavolo no.
+    /// </summary>
+    private List<int> FloorsOf(int x, int z)
     {
-        var reached = new HashSet<(int X, int Z)>(seeds.Where(cell => HasFloor(cell.X, cell.Z) && free(cell.X, cell.Z)));
-        var queue = new Queue<(int X, int Z)>(reached);
-        var open = new SortedSet<(int, int)>();
+        var filling = Filling(x, z).ToList();
+        var tops = filling.Where(box => box.Y1 > Tolerance).Select(box => box.Y1);
+        return [.. (Filled(x + 0.5f, -0.5f, z + 0.5f) ? tops.Append(0f) : tops)
+            .Where(top => !filling.Any(box => box.Y0 < top + Tolerance && box.Y1 > top + Tolerance)).Select(Quota).Distinct().Order()];
+    }
+
+    private static int Quota(float height) => (int)MathF.Round(height * Unit);
+
+    private static float Height(int quota) => quota / (float)Unit;
+
+    /// <summary>Se a quella quota c'è un pavimento su cui si può stare.</summary>
+    private bool HasFloor(int x, int y, int z) => IsInside(x, z) && _floors[x, z].Contains(y);
+
+    /// <summary>La quota del pavimento su cui si sta in uno strato; se non c'è, la base dello strato.</summary>
+    private int FloorIn(int x, int layer, int z) =>
+        (IsInside(x, z) ? _floors[x, z] : []).Where(y => y >= (layer - 1) * Unit && y < layer * Unit).DefaultIfEmpty((layer - 1) * Unit).Max();
+
+    /// <summary>Se nel mezzo della cella, a quella quota, non ci si sta in piedi. Ciò che si rompe non conta.</summary>
+    private bool Solid(int x, int y, int z) =>
+        At(x, z).Any(box => box.Walk && !box.Breakable && box.Y0 < Height(y) + Body && box.Y1 > Height(y) + Tolerance
+            && x + 0.5f > box.X0 && x + 0.5f < box.X1 && z + 0.5f > box.Z0 && z + 0.5f < box.Z1);
+
+    /// <summary>Se lì, a quella quota, c'è il cuneo di una scala.</summary>
+    private bool InStairs(int x, int y, int z) =>
+        _plan.Ramps.Any(ramp => ramp.Covers(x + 0.5f, z + 0.5f) && ramp.Y0 < Height(y) + Body && ramp.HeightAt(x + 0.5f, z + 0.5f) > Height(y) + Tolerance);
+
+    /// <summary>
+    /// Se fra il mezzo di una cella e quello della vicina, al ginocchio di chi sta a <paramref name="y"/>, c'è qualcosa per
+    /// tutta la larghezza di una persona: un parapetto sul filo, o un muro.
+    /// </summary>
+    private bool Barred((int X, int Z) cell, (int X, int Z) step, float y, bool camera)
+    {
+        var near = new[] { cell, (X: cell.X + step.X, Z: cell.Z + step.Z) }.Where(at => IsInside(at.X, at.Z)).SelectMany(at => At(at.X, at.Z))
+            .Where(box => (box.Walk || (camera && box.Camera)) && !box.Breakable && box.Y0 < y + Knee && box.Y1 > y + Knee).ToList();
+        return near.Count > 0 && new[] { -0.3f, 0f, 0.3f }.All(aside =>
+        {
+            var (x, z) = (cell.X + 0.5f + (step.Z * aside), cell.Z + 0.5f + (step.X * aside));
+            return near.Any(box => box.X0 < Math.Max(x, x + step.X) + Tolerance && box.X1 > Math.Min(x, x + step.X) - Tolerance
+                && box.Z0 < Math.Max(z, z + step.Z) + Tolerance && box.Z1 > Math.Min(z, z + step.Z) - Tolerance);
+        });
+    }
+
+    /// <summary>
+    /// Da quelle celle, dove si arriva a lato a lato e per le scale; non si esce da un'uscita. Al pianterreno, chi arriva al
+    /// bordo o dove manca il pavimento è un problema; più su lo guarda <see cref="Ledges"/>.
+    /// </summary>
+    private (HashSet<(int X, int Y, int Z)> Cells, HashSet<LevelRamp> Stairs) Reached(
+        IEnumerable<(int X, int Y, int Z)> seeds, Func<int, int, int, bool> free, bool rails)
+    {
+        var reached = new HashSet<(int X, int Y, int Z)>(seeds.Where(cell => IsFree(cell.X, cell.Y, cell.Z)));
+        var queue = new Queue<(int X, int Y, int Z)>(reached);
+        var climbed = new HashSet<LevelRamp>();
+        var open = new SortedSet<(int X, int Y, int Z)>();
         while (queue.TryDequeue(out var cell))
         {
-            foreach (var next in Beside(cell))
+            foreach (var (side, stepX, stepZ) in Around)
             {
-                if (!HasFloor(next.X, next.Z))
+                var (x, z) = (cell.X + stepX, cell.Z + stepZ);
+                if (IsExit(cell, side) || (rails && Barred((cell.X, cell.Z), (stepX, stepZ), Height(cell.Y), false)))
                 {
-                    if (!IsInside(next.X, next.Z) || free(next.X, next.Z))
-                    {
-                        open.Add(cell);
-                    }
+                    continue;
                 }
-                else if (free(next.X, next.Z) && reached.Add(next))
+
+                if (StairsAt(x, Height(cell.Y), z, side) is { } ramp)
                 {
-                    queue.Enqueue(next);
+                    Climb(ramp);
+                }
+                else if (IsFree(x, cell.Y, z))
+                {
+                    Arrive((x, cell.Y, z));
+                }
+                else if (cell.Y == 0 && !HasFloor(x, 0, z) && !Filling(x, z).Any(box => box.Y0 < Tolerance && box.Y1 > Knee) && (!IsInside(x, z) || free(x, 0, z)))
+                {
+                    open.Add(cell);
                 }
             }
         }
 
         Report(LevelRuleCodes.OpenEdge, open);
-        return reached;
+        return (reached, climbed);
+
+        bool IsFree(int x, int y, int z) => HasFloor(x, y, z) && free(x, y, z) && !InStairs(x, y, z);
+
+        void Arrive((int X, int Y, int Z) cell)
+        {
+            if (reached.Add(cell))
+            {
+                queue.Enqueue(cell);
+            }
+        }
+
+        // Da una scala si arriva ai suoi due capi, o a un'altra scala che comincia lì.
+        void Climb(LevelRamp ramp)
+        {
+            if (!climbed.Add(ramp))
+            {
+                return;
+            }
+
+            foreach (var (x, y, z, side) in Ends(ramp))
+            {
+                if (StairsAt(x, y, z, side) is { } other)
+                {
+                    Climb(other);
+                }
+                else if (IsFree(x, Quota(y), z))
+                {
+                    Arrive((x, Quota(y), z));
+                }
+            }
+        }
     }
 
-    /// <summary>Le celle accanto, senza quella oltre la porta se questa è la cella di un'uscita.</summary>
-    private IEnumerable<(int X, int Z)> Beside((int X, int Z) cell) =>
-        from step in Around
-        where !(_doors.TryGetValue(cell, out var door) && door == step.Side)
-        select (cell.X + step.X, cell.Z + step.Z);
+    private bool IsExit((int X, int Y, int Z) cell, LevelSide side) => _doors.TryGetValue(cell, out var door) && door == side;
+
+    private static LevelSide Opposite(LevelSide side) => QuarterTurn.Side(side, 2);
+
+    /// <summary>La scala che comincia in quella cella, dal basso o dall'alto, per chi ci entra andando da quella parte.</summary>
+    private LevelRamp? StairsAt(int x, float y, int z, LevelSide side)
+    {
+        foreach (var ramp in _plan.Ramps)
+        {
+            if (ramp.Walk && ramp.Covers(x + 0.5f, z + 0.5f)
+                && ((side == ramp.Up && MathF.Abs(ramp.Y0 - y) < Tolerance) || (side == Opposite(ramp.Up) && MathF.Abs(ramp.Y1 - y) < Tolerance)))
+            {
+                return ramp;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<(int X, int Z)> CellsOf(LevelRamp ramp) =>
+        from x in Enumerable.Range((int)MathF.Floor(ramp.X0), (int)MathF.Ceiling(ramp.X1) - (int)MathF.Floor(ramp.X0))
+        from z in Enumerable.Range((int)MathF.Floor(ramp.Z0), (int)MathF.Ceiling(ramp.Z1) - (int)MathF.Floor(ramp.Z0))
+        where ramp.Covers(x + 0.5f, z + 0.5f)
+        select (x, z);
+
+    /// <summary>Le celle in cui si arriva in cima e in fondo, con la quota e il verso.</summary>
+    private static IEnumerable<(int X, float Y, int Z, LevelSide Side)> Ends(LevelRamp ramp) =>
+        from side in new[] { ramp.Up, Opposite(ramp.Up) }
+        let step = Around[(int)side]
+        from cell in CellsOf(ramp)
+        where !ramp.Covers(cell.X + step.X + 0.5f, cell.Z + step.Z + 0.5f)
+        select (cell.X + step.X, side == ramp.Up ? ramp.Y1 : ramp.Y0, cell.Z + step.Z, side);
+
+    // ---------------------------------------------------------------- scale e soppalchi
+
+    /// <summary>Sopra il pianterreno, dove il pavimento finisce c'è un parapetto; e così sul fianco di una scala.</summary>
+    private void Ledges(HashSet<(int X, int Y, int Z)> walked, HashSet<LevelRamp> climbed)
+    {
+        var floors = from cell in walked
+                     where cell.Y > 0
+                     from step in Around
+                     where !IsExit(cell, step.Side) && !HasFloor(cell.X + step.X, cell.Y, cell.Z + step.Z)
+                         && StairsAt(cell.X + step.X, Height(cell.Y), cell.Z + step.Z, step.Side) is null
+                         && !Barred((cell.X, cell.Z), (step.X, step.Z), Height(cell.Y), false)
+                     select cell;
+        var sides = from ramp in climbed
+                    from cell in CellsOf(ramp)
+                    let height = ramp.HeightAt(cell.X + 0.5f, cell.Z + 0.5f)
+                    from step in Around
+                    where step.Side != ramp.Up && step.Side != Opposite(ramp.Up)
+                        && height - GroundBelow(cell.X + step.X, height, cell.Z + step.Z) > _measures.Drop
+                        && !Barred(cell, (step.X, step.Z), height, true)
+                    select (cell.X, Quota(height), cell.Z);
+        Report(LevelRuleCodes.OpenLedge, floors.Concat(sides));
+    }
+
+    /// <summary>Dove si finisce cadendo da quell'altezza: un pavimento o una scala.</summary>
+    private float GroundBelow(int x, float height, int z)
+    {
+        var floors = (IsInside(x, z) ? _floors[x, z] : []).Select(Height).Where(y => y <= height + Tolerance);
+        var stairs = _plan.Ramps.Where(ramp => ramp.Covers(x + 0.5f, z + 0.5f)).Select(ramp => ramp.HeightAt(x + 0.5f, z + 0.5f)).Where(y => y <= height + Tolerance);
+        return floors.Concat(stairs).DefaultIfEmpty(float.NegativeInfinity).Max();
+    }
+
+    private void Stairs(HashSet<(int X, int Y, int Z)> walked, HashSet<LevelRamp> climbed)
+    {
+        Report(LevelRuleCodes.Stairs, from ramp in climbed where !IsGood(ramp) select ((int)ramp.X0, Quota(ramp.Y0), (int)ramp.Z0));
+
+        bool IsGood(LevelRamp ramp) =>
+            ramp.Width >= _measures.StairWidth - Tolerance
+            && ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance
+            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || walked.Contains((end.X, Quota(end.Y), end.Z)))
+            && !CellsOf(ramp).Any(cell => IsLow(ramp, cell.X, cell.Z));
+
+        bool IsLow(LevelRamp ramp, int cellX, int cellZ)
+        {
+            var (x, z) = (cellX + 0.5f, cellZ + 0.5f);
+            var height = ramp.HeightAt(x, z);
+            return At(cellX, cellZ).Any(box => (box.Walk || box.Camera) && box.Y1 > height + Tolerance && box.Y0 < height + _measures.StairHeadroom
+                && x > box.X0 && x < box.X1 && z > box.Z0 && z < box.Z1);
+        }
+    }
 
     // ---------------------------------------------------------------- al chiuso
 
-    private void Indoors(HashSet<(int X, int Z)> inside)
+    private void Indoors(HashSet<(int X, int Y, int Z)> inside, HashSet<LevelRamp> climbed)
     {
-        var top = _plan.Boxes.Count == 0 ? 0 : (int)MathF.Ceiling(_plan.Boxes.Max(box => box.Y1));
-        var ceilings = inside.ToDictionary(cell => cell, cell => Enumerable.Range(0, top).FirstOrDefault(y => Full(cell.X, y, cell.Z), -1));
-        Report(LevelRuleCodes.NoCeiling, inside.Where(cell => ceilings[cell] < 0));
+        // L'aria sopra ogni cella, dal pavimento al soffitto; sopra una scala c'è la stessa, e si guarda dalla sua base.
+        var stairs = climbed.SelectMany(ramp => CellsOf(ramp).Select(cell => (cell.X, Y: Quota(ramp.Y0), cell.Z)));
+        var ceilings = inside.Union(stairs).ToDictionary(cell => cell, cell => Closing(cell.X, cell.Z)
+            .Where(box => box.Y0 >= Height(cell.Y) - Tolerance).Select(box => (float?)box.Y0).FirstOrDefault());
+        Report(LevelRuleCodes.NoCeiling, ceilings.Where(pair => pair.Value is null).Select(pair => pair.Key));
 
-        // Di lato, da terra al soffitto, c'è un muro o un'altra cella dell'interno.
-        Report(LevelRuleCodes.Gap, from cell in inside
-                                   from next in Beside(cell)
-                                   where Enumerable.Range(0, Math.Max(0, ceilings[cell])).Any(y => !Full(next.X, y, next.Z) && !(ceilings.TryGetValue(next, out var other) && y < other))
-                                   select next);
+        // Di lato all'aria, a ogni altezza, c'è un muro o altra aria dell'interno.
+        var air = ceilings.Where(pair => pair.Value is not null).ToLookup(pair => (pair.Key.X, pair.Key.Z), pair => (From: Height(pair.Key.Y), To: pair.Value!.Value));
+        Report(LevelRuleCodes.Gap, from column in air
+                                   from span in column
+                                   from step in Around
+                                   where !IsExit((column.Key.X, Quota(span.From), column.Key.Z), step.Side)
+                                   let next = (X: column.Key.X + step.X, Z: column.Key.Z + step.Z)
+                                   let gap = FirstGap(span.From, span.To, Closing(next.X, next.Z).Select(box => (box.Y0, box.Y1)).Concat(air[next]))
+                                   where gap is not null
+                                   select (next.X, Quota(gap!.Value), next.Z));
 
-        var wide = Squares(inside, Corridor);
-        var lowest = _plan.Level.Kind == LevelKind.BossRoom ? BossCeilingHeight : CeilingHeight;
-        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] >= 0 && ceilings[cell] < (wide.Contains(cell) ? lowest : DoorHeight)));
-        Report(LevelRuleCodes.Narrow, inside.Where(cell => !wide.Contains(cell) && !IsDoorway(cell)));
+        var wide = Squares(inside, _measures.Corridor);
+        var boss = _plan.Level.Kind == LevelKind.BossRoom;
+        var lowest = boss ? _measures.BossCeiling : _measures.Ceiling;
+        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance + (wide.Contains(cell) ? lowest : _measures.DoorHeight)));
 
-        var side = _plan.Level.Kind == LevelKind.BossRoom ? BossRoomSide : RoomSide;
+        // Davanti a una scala basta la larghezza della scala.
+        var landings = (from ramp in climbed
+                        from end in Ends(ramp)
+                        from far in Enumerable.Range(0, _measures.DoorDepth)
+                        let step = Around[(int)end.Side]
+                        select (end.X + (step.X * far), Quota(end.Y), end.Z + (step.Z * far))).ToHashSet();
+        Report(LevelRuleCodes.Narrow, inside.Where(cell => !wide.Contains(cell) && !landings.Contains(cell) && !IsDoorway(cell)));
+
+        var side = boss ? _measures.BossRoomSide : _measures.RoomSide;
         if (Squares(inside, side).Count == 0)
         {
             _problems.Add(new Error(LevelRuleCodes.SmallRoom, $"{side} × {side}"));
         }
 
         // Nel vano di una porta: da una parte larga all'altra, o all'uscita, al più 2 m; e almeno 2 m di lato.
-        bool IsDoorway((int X, int Z) cell) =>
-            (Through(cell, LevelSide.West, LevelSide.East) <= DoorDepth && Across(cell, 0, 1) >= DoorWidth)
-            || (Through(cell, LevelSide.North, LevelSide.South) <= DoorDepth && Across(cell, 1, 0) >= DoorWidth);
+        bool IsDoorway((int X, int Y, int Z) cell) =>
+            (Through(cell, LevelSide.West, LevelSide.East) <= _measures.DoorDepth && Across(cell, 0, 1) >= _measures.DoorWidth)
+            || (Through(cell, LevelSide.North, LevelSide.South) <= _measures.DoorDepth && Across(cell, 1, 0) >= _measures.DoorWidth);
 
         // Quante celle strette di fila portano da questa a una parte larga, o fuori dalla porta, da tutti e due i lati.
-        int Through((int X, int Z) cell, LevelSide one, LevelSide other)
+        int Through((int X, int Y, int Z) cell, LevelSide one, LevelSide other)
         {
             var count = 1;
             foreach (var side in new[] { one, other })
             {
                 var (_, x, z) = Around[(int)side];
                 var at = cell;
-                while (!(_doors.TryGetValue(at, out var door) && door == side))
+                while (!IsExit(at, side))
                 {
-                    at = (at.X + x, at.Z + z);
+                    at = (at.X + x, at.Y, at.Z + z);
                     if (wide.Contains(at))
                     {
                         break;
@@ -205,15 +404,15 @@ public sealed class LevelCheck
             return count;
         }
 
-        int Across((int X, int Z) cell, int x, int z)
+        int Across((int X, int Y, int Z) cell, int x, int z)
         {
             var count = 1;
-            for (var step = 1; inside.Contains((cell.X + (x * step), cell.Z + (z * step))); step++)
+            for (var step = 1; inside.Contains((cell.X + (x * step), cell.Y, cell.Z + (z * step))); step++)
             {
                 count++;
             }
 
-            for (var step = 1; inside.Contains((cell.X - (x * step), cell.Z - (z * step))); step++)
+            for (var step = 1; inside.Contains((cell.X - (x * step), cell.Y, cell.Z - (z * step))); step++)
             {
                 count++;
             }
@@ -222,13 +421,29 @@ public sealed class LevelCheck
         }
     }
 
-    /// <summary>Le celle che stanno in almeno un quadrato di quel lato tutto fatto di celle date.</summary>
-    private static HashSet<(int X, int Z)> Squares(HashSet<(int X, int Z)> cells, int side)
+    /// <summary>La prima altezza, fra due, che nessuno dei tratti copre.</summary>
+    private static float? FirstGap(float from, float to, IEnumerable<(float From, float To)> spans)
     {
-        var covered = new HashSet<(int X, int Z)>();
-        foreach (var (x, z) in cells)
+        foreach (var span in spans.OrderBy(span => span.From))
         {
-            var square = from i in Enumerable.Range(0, side) from k in Enumerable.Range(0, side) select (x + i, z + k);
+            if (span.From > from + Tolerance)
+            {
+                break;
+            }
+
+            from = Math.Max(from, span.To);
+        }
+
+        return from < to - Tolerance ? from : null;
+    }
+
+    /// <summary>Le celle che stanno in almeno un quadrato di quel lato tutto fatto di celle date.</summary>
+    private static HashSet<(int X, int Y, int Z)> Squares(HashSet<(int X, int Y, int Z)> cells, int side)
+    {
+        var covered = new HashSet<(int X, int Y, int Z)>();
+        foreach (var (x, y, z) in cells)
+        {
+            var square = from i in Enumerable.Range(0, side) from k in Enumerable.Range(0, side) select (x + i, y, z + k);
             if (square.All(cells.Contains))
             {
                 covered.UnionWith(square);
@@ -251,30 +466,32 @@ public sealed class LevelCheck
             };
 
             // La porta di un edificio può stare sotto una gronda, dentro la pianta.
-            var free = exit.Cells.All(cell => HasFloor(cell.X, cell.Z) && Enumerable.Range(0, DoorHeight).All(y => !Full(cell.X, y, cell.Z)));
-            if ((!onItsSide && !building) || exit.Width < DoorWidth || !free)
+            var free = exit.Cells.All(cell => FloorIn(cell.X, exit.Layer, cell.Z) is var y && HasFloor(cell.X, y, cell.Z)
+                && !Filling(cell.X, cell.Z).Any(box => box.Y1 > Height(y) + Tolerance && box.Y0 < Height(y) + _measures.DoorHeight - Tolerance));
+            if ((!onItsSide && !building) || exit.Width < _measures.DoorWidth || !free)
             {
-                Report(LevelRuleCodes.Door, exit.Cells);
+                Report(LevelRuleCodes.Door, exit.Cells.Select(cell => (cell.X, FloorIn(cell.X, exit.Layer, cell.Z), cell.Z)));
             }
         }
     }
 
     // ---------------------------------------------------------------- all'aperto
 
-    /// <summary>Il bordo nasconde ciò che c'è oltre: da dove si arriva, fra le cose alte 4 m, non c'è un passaggio fino al bordo.</summary>
+    /// <summary>Il bordo nasconde ciò che c'è oltre: da dove si arriva, fra le cose alte abbastanza, non c'è un passaggio fino al bordo.</summary>
     private void Outdoors(HashSet<(int X, int Z)> walked)
     {
         var crowns = _plan.Pieces.Where(placed => placed.Piece.Hides > 0).ToList();
         var seen = new HashSet<(int X, int Z)>(walked);
         var queue = new Queue<(int X, int Z)>(walked);
-        var open = new SortedSet<(int, int)>();
+        var open = new SortedSet<(int, int, int)>();
         while (queue.TryDequeue(out var cell))
         {
-            foreach (var next in Beside(cell))
+            foreach (var step in Around.Where(step => !IsExit((cell.X, 0, cell.Z), step.Side)))
             {
+                var next = (X: cell.X + step.X, Z: cell.Z + step.Z);
                 if (!IsInside(next.X, next.Z))
                 {
-                    open.Add(cell);
+                    open.Add((cell.X, 0, cell.Z));
                 }
                 else if (!IsHigh(next.X + 0.5f, next.Z + 0.5f) && seen.Add(next))
                 {
@@ -285,32 +502,33 @@ public sealed class LevelCheck
 
         Report(LevelRuleCodes.LowEdge, open);
 
-        bool IsHigh(float x, float z) => Enumerable.Range(0, EdgeHeight).All(y => Hidden(x, y + 0.5f, z))
+        bool IsHigh(float x, float z) => Enumerable.Range(0, _measures.EdgeHeight).All(y => Hidden(x, y + 0.5f, z))
             || crowns.Any(crown => ((crown.X - x) * (crown.X - x)) + ((crown.Z - z) * (crown.Z - z)) <= crown.Piece.Hides * crown.Piece.Hides * crown.Scale * crown.Scale);
     }
 
     // ---------------------------------------------------------------- marcatori
 
-    private void Markers(HashSet<(int X, int Z)> walked)
+    private void Markers(HashSet<(int X, int Y, int Z)> walked)
     {
         foreach (var marker in _plan.Markers.Where(marker => marker.Kind != LevelMarkerKind.Light))
         {
             // Un baule o un nodo occupano la loro cella: basta arrivarci accanto.
-            var near = marker.Cells.SelectMany(cell => Around.Select(step => (cell.X + step.X, cell.Z + step.Z)).Append(cell));
-            if (marker.Layer != 1 || !near.Any(walked.Contains))
+            var near = marker.Cells.SelectMany(cell => Around.Select(step => (X: cell.X + step.X, Z: cell.Z + step.Z)).Append(cell))
+                .Select(cell => (cell.X, FloorIn(cell.X, marker.Layer, cell.Z), cell.Z));
+            if (!near.Any(walked.Contains))
             {
                 _problems.Add(new Error(LevelRuleCodes.Unreachable, $"{marker.Kind} {marker.X} {marker.Layer} {marker.Z}"));
             }
         }
     }
 
-    private void Report(string code, IEnumerable<(int X, int Z)> cells)
+    private void Report(string code, IEnumerable<(int X, int Y, int Z)> cells)
     {
         const int Named = 8;
         var found = cells.Distinct().Order().ToList();
         if (found.Count > 0)
         {
-            _problems.Add(new Error(code, $"x z: {string.Join(", ", found.Take(Named).Select(cell => $"{cell.X} {cell.Z}"))}{(found.Count > Named ? $" (+{found.Count - Named})" : string.Empty)}"));
+            _problems.Add(new Error(code, $"x y z: {string.Join(", ", found.Take(Named).Select(cell => FormattableString.Invariant($"{cell.X} {Height(cell.Y)} {cell.Z}")))}{(found.Count > Named ? $" (+{found.Count - Named})" : string.Empty)}"));
         }
     }
 }
