@@ -21,6 +21,7 @@ error.settings_write_failed,Impostazioni non salvate,Settings not saved
 error.join.version_mismatch,Versione diversa,Different version
 error.join.content_mismatch,Dati di gioco diversi,Different game data
 error.join.session_full,Partita piena,Game full
+error.join.member_in_game,"Questo membro è già in partita: con la stessa identità si entra una volta sola","This member is already in the game: the same identity can only be in once"
 error.join.unreachable,"L'ospite non risponde: controlla il codice o l'indirizzo, e che la partita sia ancora aperta","The host does not answer: check the code or the address, and that the game is still open"
 error.join.address_empty,Scrivi il codice d'invito o l'indirizzo dell'ospite,Write the invite code or the host's address
 error.join.invite_invalid,"Codice d'invito non valido: copialo di nuovo per intero, da SNZ- in poi","Invalid invite code: copy it again in full, from SNZ- onwards"
@@ -49,6 +50,7 @@ menu.main.join,Unisciti,Join
 menu.main.options,Opzioni,Options
 menu.main.quit,Esci,Quit
 menu.main.settings_warning,"{reason}: si usano le impostazioni predefinite, e la lingua scelta vale fino all'uscita senza salvarsi finché il file settings.json non si sistema.","{reason}: the default settings are in use, and the chosen language lasts until you quit without being saved until the settings.json file is fixed."
+menu.main.host_left,L'ospite ha lasciato la partita,The host left the game
 menu.common.back,Indietro,Back
 menu.continue.title,Continua una partita,Continue a game
 menu.continue.entry,{name} · giorno {day},{name} · day {day}
@@ -85,6 +87,7 @@ menu.create.race,Razza,Race
 menu.create.class,Classe (non si cambia più),Class (it cannot be changed later)
 menu.create.job,Job (non si cambia più),Job (it cannot be changed later)
 menu.create.create,Crea,Create
+menu.create.leave,Esci dalla partita,Leave the game
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls

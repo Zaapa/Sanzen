@@ -13,9 +13,10 @@ namespace Sanzen.Net;
 /// <para>Personaggi (A-04): ognuno muove il proprio, che resta il nodo locale della scena; il client manda
 /// all'ospite posizione e direzione a 30 Hz, l'ospite le controlla con <see cref="MoveAuthority"/>
 /// (Sanzen.Core) e, se non sono plausibili, riporta il client all'ultima posizione buona. Per ogni
-/// giocatore l'ospite fa nascere una pedina (segnaposto finché il personaggio vero non arriva con T-011),
-/// visibile a tutti tranne a lui, che si muove interpolata (<see cref="ReplicatedBody"/>); chi esce sparisce
-/// per tutti.</para>
+/// giocatore l'ospite fa nascere una pedina, visibile a tutti tranne a lui, che si muove interpolata
+/// (<see cref="ReplicatedBody"/>); chi esce sparisce per tutti. L'ospite ricorda l'ultima posizione buona di
+/// ogni client anche dopo che è uscito (<see cref="TryGetLastPosition"/>): è dove si salva il suo personaggio
+/// (T-011).</para>
 /// <para>Entità: le crea, le muove e le toglie solo l'ospite (<see cref="SpawnEntity"/>,
 /// <see cref="RemoveEntity"/>); la raccolta la chiede chiunque (<see cref="RequestPickup"/>) e la decide
 /// l'ospite con <see cref="EntityLedger"/>: la prima richiesta prende l'oggetto, che sparisce per tutti, le
@@ -33,6 +34,7 @@ public partial class MatchSync : Node
     private readonly Dictionary<int, Node3D> _avatars = [];
     private readonly Dictionary<int, Node3D> _entities = [];
     private readonly Dictionary<int, MoveAuthority> _moves = [];
+    private readonly Dictionary<int, Vector3> _lastPositions = [];
     private readonly EntityLedger _ledger = new();
     private Node3D _playerRoot = null!;
     private Node3D _entityRoot = null!;
@@ -84,6 +86,12 @@ public partial class MatchSync : Node
 
     /// <summary>Sul client: l'ospite ha riportato il personaggio all'ultima posizione buona.</summary>
     public event Action? OwnStateCorrected;
+
+    /// <summary>
+    /// Sull'ospite: l'ultima posizione buona del personaggio del client <paramref name="peer"/> (quella
+    /// d'ingresso finché non si muove), anche se è appena uscito; falso per un peer mai entrato.
+    /// </summary>
+    public bool TryGetLastPosition(int peer, out Vector3 position) => _lastPositions.TryGetValue(peer, out position);
 
     /// <summary>Il componente di rete di un'entità o di una pedina.</summary>
     public static ReplicatedBody BodyOf(Node3D root) => root.GetNode<ReplicatedBody>(ReplicatedBody.NodeName);
@@ -309,6 +317,7 @@ public partial class MatchSync : Node
         if (peer != HostPeer)
         {
             _moves[peer] = new MoveAuthority(new BodyState(0, _spawnPoint.X, _spawnPoint.Y, _spawnPoint.Z, 0f), _moveSpeed);
+            _lastPositions[peer] = _spawnPoint;
         }
 
         var root = (Node3D)_playerSpawner.Spawn(new Godot.Collections.Array { peer, _spawnPoint.X, _spawnPoint.Y, _spawnPoint.Z, 0f });
@@ -370,6 +379,7 @@ public partial class MatchSync : Node
         {
             case MoveVerdict.Accepted:
                 BodyOf(avatar).Feed(x, y, z, yaw);
+                _lastPositions[peer] = new Vector3(x, y, z);
                 break;
             case MoveVerdict.Rejected:
                 var good = authority.LastGood;

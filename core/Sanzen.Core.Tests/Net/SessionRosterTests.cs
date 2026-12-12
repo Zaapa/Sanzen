@@ -104,5 +104,44 @@ public sealed class SessionRosterTests
         Assert.Equal("Luigi", seat.DisplayName);
     }
 
+    [Fact]
+    public void AMemberAlreadyInTheGame_CannotEnterAgain_WithTheSameIdentity()
+    {
+        // T-011, RF-04: chi si presenta col memberId di un altro che è dentro non prende il suo personaggio.
+        var member = Guid.Parse("99999999-8888-4777-8666-555555555555");
+        var roster = new SessionRoster();
+        Assert.Null(roster.Admit(2, new JoinRequest("0.1.0", 1, "aaaa", member, "Luigi"), Host));
+        roster.Confirm(2);
+
+        Assert.Equal(JoinRejection.MemberInGame, roster.Admit(3, new JoinRequest("0.1.0", 1, "aaaa", member, "Altro"), Host));
+        Assert.Equal(2, roster.PlayerCount);
+        Assert.False(roster.Holds(3));
+
+        // Uscito lui, il suo memberId rientra: l'identità del membro non è un'autenticazione (A-09).
+        roster.Release(2);
+        Assert.Null(roster.Admit(4, new JoinRequest("0.1.0", 1, "aaaa", member, "Luigi"), Host));
+    }
+
+    [Fact]
+    public void NobodyEnters_WithTheIdentityOfTheHost()
+    {
+        var hostMember = Guid.Parse("12121212-8888-4777-8666-555555555555");
+        var roster = new SessionRoster(hostMember);
+
+        Assert.Equal(JoinRejection.MemberInGame, roster.Admit(2, new JoinRequest("0.1.0", 1, "aaaa", hostMember, null), Host));
+        Assert.Equal(1, roster.PlayerCount);
+    }
+
+    [Fact]
+    public void TheSeatOfAPeer_IsFoundByPeer()
+    {
+        var member = Guid.Parse("99999999-8888-4777-8666-555555555555");
+        var roster = new SessionRoster();
+        roster.Admit(5, new JoinRequest("0.1.0", 1, "aaaa", member, "Luigi"), Host);
+
+        Assert.Equal(member, roster.SeatOf(5)?.MemberId);
+        Assert.Null(roster.SeatOf(6));
+    }
+
     private static JoinRequest Request(string contentHash = "aaaa") => new("0.1.0", 1, contentHash, Guid.NewGuid(), null);
 }

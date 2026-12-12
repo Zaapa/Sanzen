@@ -14,4 +14,7 @@ public enum JoinRejection
 
     /// <summary>Ci sono già <see cref="NetProtocol.MaxPlayers"/> giocatori: «Partita piena».</summary>
     SessionFull,
+
+    /// <summary>Il <c>memberId</c> è già in partita (un client o l'ospite): «Questo membro è già in partita» (T-011).</summary>
+    MemberInGame,
 }

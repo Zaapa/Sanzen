@@ -4,11 +4,17 @@ namespace Sanzen.Core.Net.Protocol;
 /// I posti della partita ospitata (RF-02): l'ospite ne occupa uno, ogni client accolto ne prende uno
 /// dal momento in cui l'ospite lo accoglie (prima ancora che il collegamento sia completo, così due
 /// ingressi insieme non superano il tetto) e lo lascia quando esce o cade. Il conteggio è quello che
-/// <see cref="JoinPolicy"/> confronta con <see cref="NetProtocol.MaxPlayers"/>.
+/// <see cref="JoinPolicy"/> confronta con <see cref="NetProtocol.MaxPlayers"/>. Dalla T-011 un membro
+/// (<c>memberId</c>) occupa un posto solo: chi si presenta con l'identità di un membro già dentro, l'ospite
+/// compreso, trova «Questo membro è già in partita» e non prende il suo personaggio (RF-04).
 /// </summary>
-public sealed class SessionRoster
+public sealed class SessionRoster(Guid hostMemberId = default)
 {
     private readonly Dictionary<int, SessionSeat> _seats = [];
+    private readonly Guid _hostMemberId = hostMemberId;
+
+    /// <summary>Il membro dell'ospite: nessun client entra con la sua identità.</summary>
+    public Guid HostMemberId => _hostMemberId;
 
     /// <summary>I giocatori della partita, ospite compreso.</summary>
     public int PlayerCount => 1 + _seats.Count;
@@ -29,6 +35,13 @@ public sealed class SessionRoster
         }
 
         var rejection = JoinPolicy.Check(request, host, PlayerCount);
+
+        // T-011, RF-04: un membro gioca da un posto solo, così nessuno prende il personaggio di chi è dentro.
+        if (rejection is null && IsPresent(request!.MemberId))
+        {
+            rejection = JoinRejection.MemberInGame;
+        }
+
         if (rejection is null)
         {
             _seats[peerId] = new SessionSeat(peerId, request!.MemberId, request.DisplayName, false);
@@ -36,6 +49,9 @@ public sealed class SessionRoster
 
         return rejection;
     }
+
+    /// <summary>Il posto del peer, accolto o collegato; <c>null</c> se non ne ha.</summary>
+    public SessionSeat? SeatOf(int peerId) => _seats.GetValueOrDefault(peerId);
 
     /// <summary>Il collegamento del client accolto è completo; <c>false</c> se non era accolto.</summary>
     public bool Confirm(int peerId)
@@ -48,6 +64,10 @@ public sealed class SessionRoster
         _seats[peerId] = seat with { Connected = true };
         return true;
     }
+
+    /// <summary>Se il membro è già in partita: l'ospite, o un client accolto (collegato o no).</summary>
+    public bool IsPresent(Guid memberId) =>
+        (_hostMemberId != Guid.Empty && memberId == _hostMemberId) || _seats.Values.Any(seat => seat.MemberId == memberId);
 
     /// <summary>Il client è uscito, caduto o non ha completato l'ingresso: il posto torna libero.</summary>
     public bool Release(int peerId) => _seats.Remove(peerId);

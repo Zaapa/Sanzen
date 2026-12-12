@@ -1,0 +1,421 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay;
+using Sanzen.Net;
+using Sanzen.Net.Transport;
+using Sanzen.World;
+
+namespace Sanzen.Tests.Net;
+
+/// <summary>
+/// La prova a più processi di T-011 (entrare e uscire durante la sessione): ogni processo è una copia del
+/// gioco (la scena principale vera, coi suoi dati e la sua cartella dei salvataggi, quindi il suo
+/// <c>memberId</c>) che usa il menu come la persona. L'ospite apre da «Ospita» una partita col suo
+/// personaggio ed entra a giocare; un client che entra per la prima volta crea il suo personaggio dalla
+/// schermata sopra la scena, gioca (si muove, sale di esperienza, riempie l'inventario) ed esce; rientrando
+/// ritrova lo stesso personaggio al campo base; una copia col <c>memberId</c> di un membro già dentro è
+/// rifiutata; quando l'ospite chiude, chi è dentro torna al menu con «L'ospite ha lasciato la partita».
+/// Tutto sul loopback, con le porte date da strumenti/test-membri, l'unico che la lancia.
+/// </summary>
+public partial class MembersProbe : Node
+{
+    private const string Tag = "[test-membri]";
+    private const string MainScene = "res://scenes/main.tscn";
+    private const string CampaignName = "Prova T-011";
+    private const string HostCharacterName = "Ospite";
+    private const float PositionTolerance = 0.3f;
+    private static readonly StringName MoveRight = "move_right";
+
+    private readonly List<string> _results = [];
+    private ProbeOptions _options = null!;
+    private string _role = "?";
+    private ulong _deadlineMsec;
+    private int _failures;
+    private bool _finished;
+    private Main? _main;
+
+    private TestPlay? Play => _main is { } main && main.World.GetChildCount() > 0 ? main.World.GetChild(0) as TestPlay : null;
+
+    public override async void _Ready()
+    {
+        try
+        {
+            _options = new ProbeOptions(OS.GetCmdlineUserArgs());
+            _deadlineMsec = Time.GetTicksMsec() + (ulong)(_options.GetInt("timeout", 120) * 1000);
+            _role = _options.Require("name");
+            Localization.SetLanguage("it", persist: false);
+            if (_options.Require("role") == "host")
+            {
+                CreateCampaign();
+            }
+
+            _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            AddChild(_main);
+            await NextFrame();
+            if (_main.Menu is null || _main.Simulation is null)
+            {
+                throw new InvalidOperationException("la scena principale non mostra il menu");
+            }
+
+            var session = _main.Session;
+            session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
+            session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+            var memberId = _options.Get("member-id", string.Empty);
+            if (memberId.Length > 0)
+            {
+                // L'identità di un altro membro (la prova del criterio «non prende il personaggio di un altro»).
+                session.MemberId = Guid.Parse(memberId);
+            }
+
+            Log($"protocolVersion {session.Identity!.ProtocolVersion}, memberId {session.MemberId:D}");
+            switch (_options.Require("role"))
+            {
+                case "host":
+                    await RunHost(_main);
+                    break;
+                case "client":
+                    await RunClient(_main);
+                    break;
+                default:
+                    throw new ArgumentException("--role sconosciuto");
+            }
+        }
+        catch (Exception e)
+        {
+            Log($"ERRORE: {e.Message}");
+            GD.PrintErr(e.ToString());
+            Finish(2);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
+        {
+            Log("tempo scaduto");
+            Finish(2);
+        }
+    }
+
+    // ---------------------------------------------------------------- ospite
+
+    private async Task RunHost(Main main)
+    {
+        var session = main.Session;
+        var menu = main.Menu!;
+        var screen = menu.HostScreen;
+        var statusFile = _options.Require("status-file");
+        var rejections = new List<(string Code, Guid? Member)>();
+        session.JoinRejected += (rejection, member) => rejections.Add((rejection.Code(), member));
+
+        // «Ospita», la partita salvata, poi «Entra in partita»: l'ospite gioca col suo personaggio.
+        menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        screen.Picker.CampaignButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(session.State == SessionState.Hosting && session.Characters is not null, $"la partita è aperta e i personaggi dei membri li tiene l'ospite (stato {session.State})");
+        var campaignId = session.CampaignId!.Value;
+        var invite = screen.InviteCode.Text;
+        screen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await NextFrame();
+        var own = Play?.Play;
+        Check(own is not null && main.Campaign is { } hosted && MemberCharacters.Of(hosted, session.MemberId)?.CharacterId == own.CharacterId,
+            "«Entra in partita»: l'ospite gioca col suo personaggio");
+        WriteAtomically(_options.Require("invite-file"), invite);
+        WriteAtomically(statusFile, "aperta");
+
+        // Due membri entrano per la prima volta e creano il loro personaggio.
+        await WaitUntil(() => session.JoinedPlayers.Count == 2 && main.Campaign?.Characters.Count == 3, 60);
+        var seats = session.JoinedPlayers.ToList();
+        var onDisk = Load(main, campaignId);
+        var aldo = onDisk?.Characters.FirstOrDefault(character => character.Name == "Aldo");
+        var bruna = onDisk?.Characters.FirstOrDefault(character => character.Name == "Bruna");
+        Check(seats.Count == 2 && aldo is not null && bruna is not null
+              && seats.Select(seat => seat.MemberId).Order().SequenceEqual(new[] { aldo.MemberId, bruna.MemberId }.Order())
+              && aldo.CharacterClass.Value == "archer" && aldo.Level == 1,
+            $"i due membri nuovi hanno creato il loro personaggio, legato al loro memberId e salvato: {Describe(onDisk)}");
+        if (aldo is null || bruna is null)
+        {
+            Finish(1);
+            return;
+        }
+
+        // Aldo esce: sparisce per gli altri, e il suo personaggio è salvato come l'ha lasciato.
+        var aldoPeer = seats.First(seat => seat.MemberId == aldo.MemberId).PeerId;
+        var match = Play!.GetNode<MatchSync>("Match");
+        await WaitUntil(() => !session.JoinedPlayers.Any(seat => seat.PeerId == aldoPeer), 60);
+        await Delay(0.5);
+        Check(!match.Avatars.ContainsKey(aldoPeer), $"la pedina di Aldo (peer {aldoPeer}) è tolta");
+        var left = ReadState(_options.Require("aldo-file"));
+        var saved = Load(main, campaignId)?.Characters.FirstOrDefault(character => character.CharacterId == aldo.CharacterId);
+        Check(left is not null && saved is not null && saved.Level == left.Level && saved.Experience == left.Experience && left.Level >= 2
+              && Stacks(saved).SequenceEqual(left.Inventory) && left.Inventory.Length > 0
+              && saved.Location.LocationId == Main.BaseCampStart.LocationId
+              && new Vector3(saved.Location.X, saved.Location.Y, saved.Location.Z).DistanceTo(new Vector3(left.X, left.Y, left.Z)) < PositionTolerance,
+            $"Aldo è salvato come l'ha lasciato: su disco livello {saved?.Level}, esperienza {saved?.Experience}, {saved?.Inventory.Count(stack => stack is not null)} pile, in {saved?.Location}; lui diceva livello {left?.Level}, esperienza {left?.Experience}, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
+        WriteAtomically(statusFile, "aldo-uscito");
+
+        // Aldo rientra: ritrova lo stesso personaggio, nessuno nuovo.
+        var back = await WaitUntil(() => session.JoinedPlayers.Any(seat => seat.MemberId == aldo.MemberId), 60);
+        await Delay(1.0);
+        Check(back && main.Campaign!.Characters.Count(character => character.MemberId == aldo.MemberId) == 1 && main.Campaign.Characters.Count == 3,
+            "Aldo è rientrato col suo memberId e ha ancora un personaggio solo");
+        WriteAtomically(statusFile, "aldo-rientrato");
+
+        // Una copia col memberId di Aldo, mentre Aldo è dentro: rifiutata, e la partita non cambia.
+        await WaitUntil(() => rejections.Count > 0, 60);
+        await Delay(1.0);
+        Check(rejections.Count == 1 && rejections[0].Code == JoinRejectionCodes.MemberInGame && rejections[0].Member == aldo.MemberId
+              && session.JoinedPlayers.Count == 2 && main.Campaign!.Characters.Count == 3,
+            $"chi si presenta col memberId di Aldo è rifiutato: {string.Join(", ", rejections.Select(r => $"{r.Code} {r.Member:D}"))}; giocatori {session.PlayerCount}");
+        WriteAtomically(statusFile, "impostore-rifiutato");
+
+        // L'ospite chiude: salva, coi personaggi di chi è dentro.
+        var revision = Load(main, campaignId)?.Revision ?? 0;
+        Log(_failures == 0 ? "RIUSCITA (prima della chiusura): tutti i controlli passati" : $"FALLITA: {_failures} controlli falliti");
+        session.Leave();
+        var closed = Load(main, campaignId);
+        Check(closed is not null && closed.Revision > revision && closed.Characters.Count == 3
+              && closed.Characters.Any(character => character.CharacterId == aldo.CharacterId)
+              && closed.Characters.Any(character => character.CharacterId == bruna.CharacterId),
+            $"chiudendo, l'ospite salva la partita coi personaggi di chi è dentro (revisione {revision} -> {closed?.Revision})");
+        WriteAtomically(_options.Require("results-file"), string.Join('\n', _results) + "\n");
+        await Delay(1.0);
+        Finish(_failures == 0 ? 0 : 1);
+    }
+
+    // ---------------------------------------------------------------- client
+
+    private async Task RunClient(Main main)
+    {
+        var session = main.Session;
+        var menu = main.Menu!;
+        var hostLeft = false;
+        session.HostLeft += () => hostLeft = true;
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.JoinScreen.Address.Text = _options.Require("target");
+        menu.JoinScreen.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(() => session.State is SessionState.Joined or SessionState.Idle, 60);
+
+        var expect = _options.Get("expect", "join");
+        if (expect != "join")
+        {
+            var reason = menu.JoinScreen.Status.Text;
+            Check(session.State == SessionState.Idle && main.World.GetChildCount() == 0 && reason.Contains("Questo membro è già in partita", StringComparison.Ordinal),
+                $"col memberId di un altro membro che è dentro: rifiutato, resta nel menu con «{reason}»");
+            Finish(_failures == 0 ? 0 : 1);
+            return;
+        }
+
+        Check(session.State == SessionState.Joined && Play is not null, $"entrato nella partita dell'ospite (stato {session.State})");
+        var start = Play!.Player.GlobalPosition;
+        var name = _options.Require("character");
+        if (_options.Get("first-time", "false") == "true")
+        {
+            await CreateCharacter(main, name);
+        }
+        else
+        {
+            await WaitUntil(() => Play?.Play is not null || main.JoinCreation is not null, 30);
+            var state = ReadState(_options.Require("state-file"));
+            var mine = main.Campaign?.Characters.FirstOrDefault();
+            Check(main.JoinCreation is null && Play?.Play is not null && mine is not null && mine.Name == name && state is not null
+                  && mine.Level == state.Level && mine.Experience == state.Experience && Stacks(mine).SequenceEqual(state.Inventory),
+                $"rientrando ritrova il suo personaggio senza crearlo: {mine?.Name}, livello {mine?.Level}, esperienza {mine?.Experience}, {mine?.Inventory.Count(stack => stack is not null)} pile (uscito con livello {state?.Level}, esperienza {state?.Experience}, {state?.Inventory.Length} pile)");
+            var here = Play!.Player.GlobalPosition;
+            Check(state is not null && here.DistanceTo(start) < 0.01f && here.DistanceTo(new Vector3(state.X, state.Y, state.Z)) > 1f,
+                $"compare al campo base ({here.X:0.00}, {here.Y:0.00}, {here.Z:0.00}), non dove era uscito");
+        }
+
+        // Si aspetta di vedere gli altri due (l'ospite e l'altro client) prima di giocare.
+        var match = Play!.GetNode<MatchSync>("Match");
+        await WaitUntil(() => match.Avatars.Count >= 2, 30);
+        Check(match.Avatars.Count >= 2, $"vede gli altri giocatori ({match.Avatars.Count} pedine)");
+
+        if (_options.Get("play-and-leave", "false") == "true")
+        {
+            await PlayAndLeave(main);
+            return;
+        }
+
+        if (_options.Get("watch-leaver", "false") == "true")
+        {
+            var gone = await WaitUntil(() => match.Avatars.Count == 1, 60);
+            Check(gone, "chi esce sparisce dal mondo anche per gli altri");
+        }
+
+        await WaitUntil(() => hostLeft, _options.GetInt("timeout", 120));
+        await NextFrame();
+        var notice = main.Menu is { } back ? back.Notice.Atr(back.Notice.Text) : string.Empty;
+        Check(hostLeft && main.Menu is { } shown && shown.Notice.Visible && main.World.GetChildCount() == 0 && session.State == SessionState.Idle
+              && notice == "L'ospite ha lasciato la partita",
+            $"l'ospite ha chiuso: di nuovo nel menu con «{notice}»");
+        Finish(_failures == 0 ? 0 : 1);
+    }
+
+    private async Task CreateCharacter(Main main, string name)
+    {
+        await WaitUntil(() => main.JoinCreation is not null, 30);
+        var screen = main.JoinCreation;
+        Check(screen is not null && Play?.Play is null && !screen.CampaignNameEdit.Visible && screen.CreateButton.Disabled,
+            "la prima volta l'ospite chiede di creare il personaggio: la schermata è sopra la scena, senza il nome della partita");
+        if (screen is null)
+        {
+            return;
+        }
+
+        screen.CharacterNameEdit.Text = name;
+        screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
+        screen.ClassButtons[^1].ButtonPressed = true;
+        screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(() => Play?.Play is not null, 30);
+        var mine = main.Campaign?.Characters.FirstOrDefault();
+        Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && mine.Level == 1 && mine.MemberId == main.Session.MemberId,
+            $"«Crea»: l'ospite ha creato il personaggio {mine?.Name} ({mine?.CharacterClass}) e lo si gioca");
+    }
+
+    private async Task PlayAndLeave(Main main)
+    {
+        // Si muove, uccide un nemico (il comando di prova), riempie l'inventario: ogni cambio va all'ospite.
+        var play = Play!;
+        Input.ActionPress(MoveRight);
+        await Delay(0.8);
+        Input.ActionRelease(MoveRight);
+        await Delay(0.5);
+        for (var kill = 0; kill < 10 && main.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId).Level < 2; kill++)
+        {
+            play.SimulateKillNearby();
+        }
+
+        var content = main.Simulation!.Content;
+        var carried = play.Play!.Carried!;
+        InventoryTestFill.Fill(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried.Inventory);
+        Check(play.Play.Save().IsSuccess, "il salvataggio del client va all'ospite");
+        var mine = main.Campaign!.Characters[0];
+        var position = play.Player.GlobalPosition;
+        WriteAtomically(_options.Require("state-file"), JsonSerializer.Serialize(new LeftState(mine.Level, mine.Experience, [.. Stacks(mine)], position.X, position.Y, position.Z)));
+        Log($"esce con livello {mine.Level}, esperienza {mine.Experience}, {mine.Inventory.Count(stack => stack is not null)} pile, in ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00})");
+
+        // Il tempo che il rapporto e l'ultima posizione arrivino, poi si esce.
+        await Delay(1.0);
+        main.Session.Leave();
+        Log("uscito dalla partita");
+        await Delay(0.5);
+        Finish(_failures == 0 ? 0 : 1);
+    }
+
+    // ---------------------------------------------------------------- comuni
+
+    private sealed record LeftState(int Level, int Experience, string[] Inventory, float X, float Y, float Z);
+
+    private static IEnumerable<string> Stacks(CampaignCharacter character) =>
+        character.Inventory.Select(stack => stack is null ? "-" : $"{stack.ItemId.Value}:{stack.Quantity.ToString(CultureInfo.InvariantCulture)}");
+
+    private static LeftState? ReadState(string path) =>
+        File.Exists(path) ? JsonSerializer.Deserialize<LeftState>(File.ReadAllText(path)) : null;
+
+    private static Campaign? Load(Main main, Guid campaignId)
+    {
+        var loaded = new CampaignStore(SaveLocation.OpenStorage(), main.Simulation!.Content).Load(campaignId);
+        return loaded.IsSuccess ? loaded.Value : null;
+    }
+
+    private static string Describe(Campaign? campaign) => campaign is null
+        ? "partita non letta"
+        : string.Join(", ", campaign.Characters.Select(character => $"{character.Name} ({character.CharacterClass}, livello {character.Level}, membro {character.MemberId:D})"));
+
+    /// <summary>La partita salvata dell'ospite, col suo personaggio (il membro di questo PC).</summary>
+    private static void CreateCampaign()
+    {
+        var content = GameComposition.Compose(new GodotContentSource("res://dati")).Value.Content;
+        var storage = SaveLocation.OpenStorage();
+        var store = new CampaignStore(storage, content);
+        if (store.List().Count > 0)
+        {
+            return;
+        }
+
+        var settings = new SettingsStore(storage).LoadOrCreate(Guid.NewGuid).Value;
+        var member = new CampaignMember(settings.MemberId, HostCharacterName);
+        var request = new NewGameRequest(CampaignName, HostCharacterName, new("human"), new("warrior"), new("blacksmith"));
+        var created = NewGame.Create(store, content, Guid.NewGuid(), CampaignName, request.ToCharacter(Guid.NewGuid(), member, Main.BaseCampStart), "test", DateTimeOffset.Now);
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"partita di prova non creata: {string.Join("; ", created.Errors)}");
+        }
+    }
+
+    private void Finish(int code)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        _finished = true;
+        Callable.From(() =>
+        {
+            _main?.Session.Leave();
+            Log($"uscita col codice {code}");
+            GetTree().Quit(code);
+        }).CallDeferred();
+    }
+
+    private void Check(bool ok, string message)
+    {
+        Log((ok ? "OK " : "FALLITO ") + message);
+        if (!ok)
+        {
+            _failures++;
+        }
+    }
+
+    private void Log(string message)
+    {
+        var line = $"{Tag} {_role}: {message}";
+        _results.Add(line);
+        GD.Print(line);
+    }
+
+    private async Task<bool> WaitUntil(Func<bool> condition, double timeoutSec)
+    {
+        var deadline = Time.GetTicksMsec() + (ulong)(timeoutSec * 1000);
+        while (!condition())
+        {
+            if (_finished || Time.GetTicksMsec() > deadline)
+            {
+                return false;
+            }
+
+            await NextFrame();
+        }
+
+        return true;
+    }
+
+    private async Task NextFrame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+    private async Task Delay(double seconds) =>
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
+    private static void WriteAtomically(string path, string content)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, content);
+        File.Move(temporary, path, true);
+    }
+}

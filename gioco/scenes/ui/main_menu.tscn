@@ -69,6 +69,13 @@ auto_translate_mode = 2
 theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
 autowrap_mode = 3
 
+[node name="Notice" type="Label" parent="Center/Home"]
+visible = false
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+autowrap_mode = 3
+
 [node name="ContinueScreen" parent="Center" instance=ExtResource("2_continue")]
 visible = false
 layout_mode = 2

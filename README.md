@@ -87,9 +87,16 @@ i numeri globali in `gioco/dati/parametri.json` (T-002). Ogni file di definizion
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, per vedere il segnale del colpo subito). Nel gioco esportato non ci sono.
-   In una partita ospitata o unita il combattimento non c'è ancora: la scena di prova entra lì senza
-   personaggio (lo porta T-011), quindi niente attacco, pozioni né HUD, e il nemico di prova, se i comandi
-   di prova sono accesi, resta locale su ogni PC e non passa in rete (chi decide i colpi è di una card dopo).
+7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
+   «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
+   (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le
+   volte dopo ritrova il suo, con livello e inventario. Chi entra compare al **campo base**, che per ora è
+   la scena di prova. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
+   (e a ogni cambio) com'è e dove l'ha lasciato. Con lo stesso `memberId` (le impostazioni di un altro PC
+   copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
+   altri tornano al menu con «L'ospite ha lasciato la partita». Il combattimento in rete non c'è ancora:
+   attacchi, pozioni ed esperienza di chi si unisce restano sul suo PC (l'ospite ne salva il risultato), e
+   il nemico di prova, se i comandi di prova sono accesi, resta locale su ogni PC.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -132,6 +139,7 @@ da Git Bash).
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
+| `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
 
 ### La prova di rete (`test-net`)
 
@@ -180,6 +188,22 @@ che i `memberId` di `settings.json` siano arrivati all'ospite e che l'impronta d
 quella dell'ospite. Parametri: `-Porta` (default 47460; i client usano le sette seguenti),
 `-Cartella` (default `build/prove-sessione`, si svuota a ogni corsa), `-TimeoutSec` (default 150),
 `-SenzaImport`. Log in `build/log/test-sessione-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
+
+### La prova dei membri (`test-membri`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-membri.ps1
+```
+
+oppure `./strumenti/test-membri.sh`. Senza finestre e solo sul loopback avvia l'ospite, che apre da
+«Ospita» una partita col suo personaggio ed entra a giocare; due client che entrano per la prima volta e
+creano il loro personaggio; uno dei due gioca (si muove, sale di livello, riempie l'inventario) ed esce, e
+l'ospite controlla che sia salvato come l'ha lasciato e che sia sparito per l'altro; poi rientra con la
+stessa cartella (lo stesso `memberId`) e ritrova il suo personaggio al campo base; una copia col suo
+`memberId` è rifiutata con «Questo membro è già in partita»; infine l'ospite chiude, salva coi personaggi
+di chi è dentro, e i due client tornano al menu con «L'ospite ha lasciato la partita». Parametri: `-Porta`
+(default 47500, i client dalla seguente), `-Cartella` (default `build/prove-membri`), `-TimeoutSec`,
+`-SenzaImport`. Log in `build/log/test-membri-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

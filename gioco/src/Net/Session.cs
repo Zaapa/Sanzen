@@ -34,6 +34,13 @@ namespace Sanzen.Net;
 /// rete locale col tempo breve <c>relay.directAttemptSeconds</c>. Il passo per fotogramma del trasporto
 /// (canale di controllo dell'ospite, <c>JOIN</c> del client) lo chiama <see cref="_Process"/>. La chiave del
 /// gruppo e il segreto di partita non vanno nei log.
+/// <para>T-011 (ARCHITETTURA §6.5, §6.6): il personaggio di ogni membro vive nella partita dell'ospite. Un
+/// membro entra una volta sola (lo stesso <c>memberId</c> di chi è dentro, ospite compreso, trova «Questo
+/// membro è già in partita»). Quando un client ha la scena di gioco pronta (<see cref="EnterWorld"/>), l'ospite gli offre il suo personaggio o gli chiede di
+/// crearlo (<see cref="CharacterOffer"/>, con <see cref="Characters"/> che decide con le regole di
+/// Sanzen.Core); il client crea con <see cref="RequestCharacter"/> e, a ogni suo salvataggio, dice com'è il
+/// personaggio con <see cref="ReportCharacter"/>. Chi esce o cade si salva dall'ospite; chiudendo la partita
+/// l'ospite salva anche chi è ancora dentro.</para>
 /// </summary>
 public partial class Session : Node
 {
@@ -92,6 +99,24 @@ public partial class Session : Node
 
     /// <summary>Scatta quando cambia lo stato della partita sul relay (e con lui il codice d'invito).</summary>
     public event Action? RelayChanged;
+
+    /// <summary>
+    /// Sull'ospite: chi tiene i personaggi dei membri (T-011); lo mette chi compone il gioco quando la partita
+    /// si apre (<see cref="HostingStarted"/>). Senza, nessuna offerta: il client resta senza personaggio.
+    /// </summary>
+    public IMemberCharacters? Characters { get; set; }
+
+    /// <summary>Sul client: l'ultima offerta del personaggio arrivata dall'ospite, finché si è dentro.</summary>
+    public CharacterOffer? Offer { get; private set; }
+
+    /// <summary>Sul client: l'ospite ha mandato il personaggio, la richiesta di crearlo o il motivo del no.</summary>
+    public event Action<CharacterOffer>? CharacterOffered;
+
+    /// <summary>Questo PC ha aperto una partita (<see cref="CampaignId"/>): è il momento di dare <see cref="Characters"/>.</summary>
+    public event Action? HostingStarted;
+
+    /// <summary>La partita ospitata è chiusa (dopo il salvataggio dei personaggi).</summary>
+    public event Action? HostingEnded;
 
     /// <summary>Indirizzi e porte; le prove mettono il loopback e le loro porte.</summary>
     public NetworkSettings Settings { get; set; } = NetworkSettings.Game;
@@ -176,6 +201,12 @@ public partial class Session : Node
 
         GD.Print($"{Tag} il peer {peer} ha la scena di gioco pronta");
         PeerEnteredWorld?.Invoke(peer);
+
+        // T-011: con la scena pronta il client riceve il suo personaggio, o la richiesta di crearlo.
+        if (Characters is { } characters && _roster.SeatOf(peer) is { } seat)
+        {
+            SendOffer(peer, characters.Arrive(seat));
+        }
     }
 
     public override void _ExitTree() => Leave();
@@ -211,7 +242,7 @@ public partial class Session : Node
         ConnectHostSignals(api, true);
         api.MultiplayerPeer = peer;
         _peer = peer;
-        _roster = new SessionRoster();
+        _roster = new SessionRoster(MemberId);
         CampaignId = campaignId;
         State = SessionState.Hosting;
 
@@ -233,6 +264,7 @@ public partial class Session : Node
         _portTask = Task.Run(() => OpenPort(opener, port, cancel.Token));
         _portTask.ContinueWith(task => Callable.From(() => OnPortOpened(generation, task.Result)).CallDeferred(), TaskScheduler.Default);
         StartRelay(peer);
+        HostingStarted?.Invoke();
         return null;
     }
 
@@ -396,10 +428,102 @@ public partial class Session : Node
     private void ReleaseSeat(long id, string why)
     {
         _inWorld.Remove((int)id);
+        var seat = _roster?.SeatOf((int)id);
         if (_roster is not null && _roster.Release((int)id))
         {
             GD.Print($"{Tag} giocatore {why}: peer {id}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+            if (seat is { Connected: true })
+            {
+                Characters?.Leave(seat);
+            }
+
             PlayersChanged?.Invoke();
+        }
+    }
+
+    // ---------------------------------------------------------------- personaggi (T-011)
+
+    private void SendOffer(int peer, CharacterOffer offer)
+    {
+        var what = offer.Character is { } character ? $"il personaggio {character.CharacterId:D}" : offer.MustCreate ? "di crearlo" : $"il rifiuto {offer.Refusal}";
+        GD.Print($"{Tag} al peer {peer}: {what}");
+        RpcId(peer, MethodName.OfferCharacter, offer.ToBytes());
+    }
+
+    /// <summary>Sul client: chiede all'ospite di creare il personaggio con queste scelte; la risposta arriva con <see cref="CharacterOffered"/>.</summary>
+    public void RequestCharacter(CharacterCreateRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (State == SessionState.Joined)
+        {
+            RpcId(1, MethodName.CreateCharacter, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sul client: dice all'ospite com'è ora il proprio personaggio (a ogni salvataggio del client).</summary>
+    public void ReportCharacter(NetCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (State == SessionState.Joined)
+        {
+            RpcId(1, MethodName.SubmitCharacter, new CharacterReport(character).ToBytes());
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void OfferCharacter(byte[] data)
+    {
+        if (State != SessionState.Joined)
+        {
+            return;
+        }
+
+        var offer = CharacterOffer.FromBytes(data);
+        if (offer is null)
+        {
+            GD.PrintErr($"{Tag} offerta del personaggio illeggibile: scartata");
+            return;
+        }
+
+        Offer = offer;
+        GD.Print($"{Tag} dall'ospite: {(offer.Character is { } character ? $"il personaggio {character.CharacterId:D} ({character.Name})" : offer.MustCreate ? "crea il tuo personaggio" : $"creazione rifiutata ({offer.Refusal})")}");
+        CharacterOffered?.Invoke(offer);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void CreateCharacter(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (State != SessionState.Hosting || Characters is not { } characters || _roster?.SeatOf(peer) is not { Connected: true } seat)
+        {
+            return;
+        }
+
+        var request = CharacterCreateRequest.FromBytes(data);
+        if (request is null)
+        {
+            GD.Print($"{Tag} richiesta di creazione illeggibile dal peer {peer}: scartata");
+            return;
+        }
+
+        SendOffer(peer, characters.Create(seat, request));
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void SubmitCharacter(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (State != SessionState.Hosting || Characters is not { } characters || _roster?.SeatOf(peer) is not { Connected: true } seat)
+        {
+            return;
+        }
+
+        var report = CharacterReport.FromBytes(data);
+        var refusal = report is null ? "illeggibile" : characters.Report(seat, report);
+        if (refusal is not null)
+        {
+            // Un rapporto che non torna si scarta in silenzio (ARCHITETTURA §6.1): resta solo nel log.
+            GD.Print($"{Tag} rapporto sul personaggio dal peer {peer} (memberId {seat.MemberId:D}) scartato: {refusal}");
         }
     }
 
@@ -587,6 +711,14 @@ public partial class Session : Node
         }
 
         var wasHosting = State == SessionState.Hosting;
+        if (wasHosting && Characters is { } characters && _roster is not null)
+        {
+            // L'ospite che esce salva, coi personaggi di chi è ancora dentro (ARCHITETTURA §6.6).
+            characters.Close(_roster.Joined);
+        }
+
+        Characters = null;
+        Offer = null;
         _generation++;
         var api = Api;
         if (wasHosting)
@@ -619,6 +751,10 @@ public partial class Session : Node
         _publicAddress = null;
         ShareableAddresses = [];
         _destinations = [];
+        if (wasHosting)
+        {
+            HostingEnded?.Invoke();
+        }
     }
 
     private void ConnectHostSignals(SceneMultiplayer api, bool connect)

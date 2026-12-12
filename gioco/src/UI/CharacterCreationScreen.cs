@@ -19,11 +19,16 @@ namespace Sanzen.UI;
 /// crea chi ospita il menu. Nodo sottile: nessun elenco e nessuna regola qui.
 /// I nomi si scrivono con la tastiera; col solo controller il campo si raggiunge, ma non c'è una
 /// tastiera a schermo (dichiarato in T-013).
+/// <para>T-011: per chi entra nella partita di un altro la stessa schermata, con <see cref="ForJoinedGame"/>:
+/// senza il nome della partita (che c'è già), «Crea» chiede il personaggio all'ospite e «Esci dalla partita»
+/// prende il posto di «Indietro».</para>
 /// </summary>
 public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
 {
     private const string ErrorKeyPrefix = "error.";
     private const string CharacterNameTitleKey = "menu.create.character_name";
+    private const string BackKey = "menu.common.back";
+    private const string LeaveKey = "menu.create.leave";
     private const float OptionWidth = 300f;
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName UpAction = "ui_up";
@@ -33,12 +38,32 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
     private readonly List<(CharacterChoice Choice, Button Button)> _classes = [];
     private readonly List<(CharacterChoice Choice, Button Button)> _jobs = [];
     private CharacterChoices _choices = new([], [], []);
+    private bool _forJoinedGame;
 
     public event Action? Closed;
 
     public event Action<NewGameRequest>? CreateRequested;
 
+    /// <summary>
+    /// La schermata è per chi entra nella partita di un altro (T-011): niente nome della partita, e
+    /// «Esci dalla partita» al posto di «Indietro». Si decide prima che la schermata entri nell'albero.
+    /// </summary>
+    public bool ForJoinedGame
+    {
+        get => _forJoinedGame;
+        set
+        {
+            _forJoinedGame = value;
+            if (IsInsideTree())
+            {
+                ApplyMode();
+            }
+        }
+    }
+
     public LineEdit CampaignNameEdit => GetNode<LineEdit>("Form/CampaignName");
+
+    public Label CampaignNameTitle => GetNode<Label>("Form/CampaignNameTitle");
 
     public LineEdit CharacterNameEdit => GetNode<LineEdit>("Form/CharacterName");
 
@@ -74,6 +99,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
 
     public override void _Ready()
     {
+        ApplyMode();
         RefreshTexts();
         CampaignNameEdit.TextChanged += text => Fit(CampaignNameEdit, NameText.RemoveInvisible(text));
         CharacterNameEdit.TextChanged += text => Fit(CharacterNameEdit, CharacterName.FitField(text));
@@ -144,7 +170,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
 
         ShowError(null);
         RefreshCreate();
-        CampaignNameEdit.GrabFocus();
+        (ForJoinedGame ? CharacterNameEdit : CampaignNameEdit).GrabFocus();
     }
 
     /// <summary>Mostra il motivo per cui la partita non si è creata (la chiave <c>error.&lt;codice&gt;</c>), o lo toglie.</summary>
@@ -211,9 +237,19 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
 
     private void RefreshCreate()
     {
-        var available = NewGame.CanCreate(CampaignNameEdit.Text, CharacterNameEdit.Text, _choices);
+        var available = ForJoinedGame
+            ? NewGame.CanCreateCharacter(CharacterNameEdit.Text, _choices)
+            : NewGame.CanCreate(CampaignNameEdit.Text, CharacterNameEdit.Text, _choices);
         CreateButton.Disabled = !available;
         CreateButton.FocusMode = available ? FocusModeEnum.All : FocusModeEnum.None;
+    }
+
+    private void ApplyMode()
+    {
+        CampaignNameTitle.Visible = !ForJoinedGame;
+        CampaignNameEdit.Visible = !ForJoinedGame;
+        BackButton.Text = ForJoinedGame ? LeaveKey : BackKey;
+        RefreshCreate();
     }
 
     private void RequestCreate()
