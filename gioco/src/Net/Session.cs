@@ -112,6 +112,9 @@ public partial class Session : Node
     /// <summary>Sul client: l'ospite ha mandato il personaggio, la richiesta di crearlo o il motivo del no.</summary>
     public event Action<CharacterOffer>? CharacterOffered;
 
+    /// <summary>Sull'ospite: un membro ha il suo personaggio in partita, o è uscito (chi c'è è cambiato).</summary>
+    public event Action? CharactersChanged;
+
     /// <summary>Questo PC ha aperto una partita (<see cref="CampaignId"/>): è il momento di dare <see cref="Characters"/>.</summary>
     public event Action? HostingStarted;
 
@@ -435,6 +438,7 @@ public partial class Session : Node
             if (seat is { Connected: true })
             {
                 Characters?.Leave(seat);
+                CharactersChanged?.Invoke();
             }
 
             PlayersChanged?.Invoke();
@@ -448,6 +452,10 @@ public partial class Session : Node
         var what = offer.Character is { } character ? $"il personaggio {character.CharacterId:D}" : offer.MustCreate ? "di crearlo" : $"il rifiuto {offer.Refusal}";
         GD.Print($"{Tag} al peer {peer}: {what}");
         RpcId(peer, MethodName.OfferCharacter, offer.ToBytes());
+        if (offer.Character is not null)
+        {
+            CharactersChanged?.Invoke();
+        }
     }
 
     /// <summary>Sul client: chiede all'ospite di creare il personaggio con queste scelte; la risposta arriva con <see cref="CharacterOffered"/>.</summary>
@@ -460,13 +468,16 @@ public partial class Session : Node
         }
     }
 
-    /// <summary>Sul client: dice all'ospite com'è ora il proprio personaggio (a ogni salvataggio del client).</summary>
-    public void ReportCharacter(NetCharacter character)
+    /// <summary>
+    /// Sul client: dice all'ospite com'è ora il proprio personaggio (a ogni salvataggio del client), fin dove ha
+    /// applicato i cambi dell'ospite e che cosa non gli è entrato (<see cref="MatchItems"/>).
+    /// </summary>
+    public void ReportCharacter(NetCharacter character, int applied, IReadOnlyList<NetSpill> spilled)
     {
         ArgumentNullException.ThrowIfNull(character);
         if (State == SessionState.Joined)
         {
-            RpcId(1, MethodName.SubmitCharacter, new CharacterReport(character).ToBytes());
+            RpcId(1, MethodName.SubmitCharacter, new CharacterReport(character, applied, spilled).ToBytes());
         }
     }
 

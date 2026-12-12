@@ -203,7 +203,7 @@ public partial class TestPlay : Node3D
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
-        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Save);
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Save, () => carried.Settling);
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
     }
 

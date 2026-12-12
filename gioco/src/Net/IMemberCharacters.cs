@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Save;
 
 namespace Sanzen.Net;
 
@@ -19,9 +22,18 @@ public interface IMemberCharacters
     /// <summary>Il client dice com'è il suo personaggio ora; <c>null</c> se tenuto, se no il codice del rifiuto.</summary>
     string? Report(SessionSeat seat, CharacterReport report);
 
+    /// <summary>Il personaggio del membro in questa partita, o <c>null</c> se non ce l'ha ancora.</summary>
+    CampaignCharacter? CharacterOf(Guid memberId);
+
+    /// <summary>L'inventario del membro entrato, da cambiare e poi tenere con <see cref="Store"/>; <c>null</c> se non ha ancora il personaggio.</summary>
+    MemberInventory? InventoryOf(SessionSeat seat);
+
+    /// <summary>Tiene gli inventari cambiati, tutti insieme in un salvataggio solo; <c>null</c>, o il codice se non si è salvato (in memoria restano cambiati).</summary>
+    string? Store(IReadOnlyList<MemberInventory> changed);
+
     /// <summary>Il membro è uscito o caduto: il suo personaggio si salva come l'ha lasciato.</summary>
     void Leave(SessionSeat seat);
 
     /// <summary>L'ospite chiude la partita: si salva, coi personaggi dei membri ancora dentro.</summary>
-    void Close(System.Collections.Generic.IReadOnlyList<SessionSeat> present);
+    void Close(IReadOnlyList<SessionSeat> present);
 }

@@ -11,4 +11,7 @@ public enum BodyMode
 
     /// <summary>Sul client: gli stati arrivano dall'ospite e si mostrano interpolati.</summary>
     Remote,
+
+    /// <summary>Su tutti: l'entità sta ferma dov'è nata (un oggetto a terra); dopo la nascita non viaggia niente.</summary>
+    Still,
 }

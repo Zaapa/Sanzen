@@ -1,0 +1,40 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/GroundItem.cs" id="1_ground"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ring"]
+top_radius = 0.6
+bottom_radius = 0.6
+height = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
+albedo_color = Color(0.98, 0.82, 0.3, 1)
+emission_enabled = true
+emission = Color(0.6, 0.45, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bundle"]
+size = Vector3(0.45, 0.3, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bundle"]
+albedo_color = Color(0.55, 0.36, 0.2, 1)
+
+[node name="GroundItem" type="Node3D"]
+script = ExtResource("1_ground")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="Bundle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+mesh = SubResource("BoxMesh_bundle")
+surface_material_override/0 = SubResource("StandardMaterial3D_bundle")
+
+[node name="Label" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+auto_translate_mode = 2
+billboard = 1
+no_depth_test = true
+pixel_size = 0.006
+outline_size = 10

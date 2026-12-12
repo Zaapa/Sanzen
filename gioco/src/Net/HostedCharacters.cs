@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 
 namespace Sanzen.Net;
 
@@ -21,6 +24,9 @@ namespace Sanzen.Net;
 /// o al campo base se era in un dungeon (D-42);</item>
 /// <item>la chiusura della partita salva una volta, coi membri ancora dentro.</item>
 /// </list>
+/// Gli oggetti che passano di mano (§6.5) li decide <see cref="MatchItems"/> sugli inventari tenuti qui
+/// (<see cref="InventoryOf"/>, <see cref="Store"/>); per ogni membro entrato un <see cref="InventoryLedger"/>
+/// rimette in pari i rapporti partiti prima che il client sapesse di un cambio.
 /// Nessuna RPC: le manda <see cref="Session"/>.
 /// </summary>
 /// <param name="current">La partita ospitata com'è ora; <c>null</c> se non si è letta.</param>
@@ -28,14 +34,20 @@ namespace Sanzen.Net;
 /// <param name="content">I registri, per la creazione e per il controllo dei rapporti.</param>
 /// <param name="baseCamp">Il campo base, dove compare chi entra (oggi la scena di prova: è il segnaposto).</param>
 /// <param name="lastSeen">L'ultimo punto in cui l'ospite ha visto il personaggio del peer, o <c>null</c>.</param>
+/// <param name="spill">Mette a terra accanto al personaggio del peer una pila che non gli è entrata.</param>
 public sealed class HostedCharacters(
     Func<Campaign?> current,
     Func<Campaign, bool, Result<Campaign>> commit,
     ContentDb content,
     CharacterLocation baseCamp,
-    Func<int, CharacterLocation?> lastSeen) : IMemberCharacters
+    Func<int, CharacterLocation?> lastSeen,
+    Action<int, ItemPile> spill) : IMemberCharacters
 {
     private const string Tag = "[Sanzen] personaggi:";
+
+    // I cambi decisi dall'ospite, per i membri entrati col loro personaggio: si ricomincia da 1 a ogni ingresso.
+    private readonly Dictionary<Guid, InventoryLedger> _ledgers = [];
+    private readonly ItemRules _rules = new(content.Items, content.Parameters.Inventory, Guid.NewGuid);
 
     /// <summary>
     /// Se un luogo è un dungeon: chi esce lì si salva al campo base (D-42). I dungeon non ci sono ancora
@@ -61,6 +73,7 @@ public sealed class HostedCharacters(
         commit(arrived, false);
         var character = MemberCharacters.Of(arrived, seat.MemberId)!;
         GD.Print($"{Tag} il membro {seat.MemberId:D} ritrova il personaggio {character.CharacterId:D} ({character.Name}, livello {character.Level}), al campo base");
+        _ledgers[seat.MemberId] = new InventoryLedger(_rules);
         return CharacterOffer.Of(CharacterWire.ToNet(character));
     }
 
@@ -90,6 +103,7 @@ public sealed class HostedCharacters(
 
         var character = MemberCharacters.Of(saved.Value, seat.MemberId)!;
         GD.Print($"{Tag} il membro {seat.MemberId:D} ha creato il personaggio {character.CharacterId:D} ({character.Name}, classe {character.CharacterClass}, job {character.Job})");
+        _ledgers[seat.MemberId] = new InventoryLedger(_rules);
         return CharacterOffer.Of(CharacterWire.ToNet(character));
     }
 
@@ -102,14 +116,68 @@ public sealed class HostedCharacters(
             return SaveErrorCodes.SaveUnreadable;
         }
 
+        if (!_ledgers.TryGetValue(seat.MemberId, out var ledger))
+        {
+            return SaveErrorCodes.CharacterNotYours;
+        }
+
+        if (report.Character.Inventory.Any(item => item is not null && CharacterWire.ToPile(item) is null))
+        {
+            return SaveErrorCodes.SaveUnreadable;
+        }
+
+        // Il rapporto può essere partito prima che il client sapesse di ciò che l'ospite gli ha tolto o dato.
         var reported = CharacterWire.FromNet(report.Character, MemberCharacters.Of(campaign, seat.MemberId)?.Location ?? baseCamp);
+        var reading = ledger.Read(
+            new CharacterInventory(content.Parameters.Inventory.Slots, report.Character.Inventory.Select(CharacterWire.ToPile)),
+            report.Applied,
+            [.. report.Spilled.Select(fallen => new InventorySpill(fallen.Number, fallen.Quantity))]);
+        if (!reading.IsSuccess)
+        {
+            return string.Join("; ", reading.Errors);
+        }
+
+        reported = reported with { Inventory = [.. reading.Value.Inventory.Slots.Select(CarriedItems.ToStack)] };
         var updated = MemberCharacters.Report(campaign, content, seat.MemberId, reported);
         if (!updated.IsSuccess)
         {
             return string.Join("; ", updated.Errors);
         }
 
+        ledger.Accept(reading.Value);
         var saved = commit(updated.Value, true);
+        foreach (var pile in reading.Value.Spilled)
+        {
+            spill(seat.PeerId, pile);
+        }
+
+        return saved.IsSuccess ? null : saved.Errors[0].Code;
+    }
+
+    public CampaignCharacter? CharacterOf(Guid memberId) => current() is { } campaign ? MemberCharacters.Of(campaign, memberId) : null;
+
+    public MemberInventory? InventoryOf(SessionSeat seat)
+    {
+        ArgumentNullException.ThrowIfNull(seat);
+        return _ledgers.TryGetValue(seat.MemberId, out var ledger) && CharacterOf(seat.MemberId) is { } character
+            ? new MemberInventory(seat, new CharacterInventory(content.Parameters.Inventory.Slots, character.Inventory.Select(CarriedItems.ToPile)), ledger)
+            : null;
+    }
+
+    public string? Store(IReadOnlyList<MemberInventory> changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        if (current() is not { } campaign)
+        {
+            return SaveErrorCodes.SaveUnreadable;
+        }
+
+        foreach (var member in changed)
+        {
+            campaign = MemberCharacters.Carry(campaign, member.Seat.MemberId, [.. member.Inventory.Slots.Select(CarriedItems.ToStack)]);
+        }
+
+        var saved = commit(campaign, true);
         return saved.IsSuccess ? null : saved.Errors[0].Code;
     }
 
@@ -119,6 +187,15 @@ public sealed class HostedCharacters(
         if (current() is not { } campaign || MemberCharacters.Of(campaign, seat.MemberId) is not { } before)
         {
             return;
+        }
+
+        // Ciò che non gli sarebbe entrato non ha fatto in tempo a dirlo: a terra, dov'era.
+        if (_ledgers.Remove(seat.MemberId, out var ledger))
+        {
+            foreach (var pile in ledger.Unplaced)
+            {
+                spill(seat.PeerId, pile);
+            }
         }
 
         var left = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId), IsDungeon, baseCamp);

@@ -22,7 +22,9 @@ namespace Sanzen.UI;
 /// T-014; vita massima, danno e difesa dalle statistiche del combattente di T-018, già sommate), i dettagli
 /// dell'oggetto col focus (<see cref="ItemDetails"/>) e il mucchio a terra. Si sceglie un posto e poi
 /// un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o l'armatura per toglierla e una
-/// pila a terra per raccoglierla. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
+/// pila a terra per raccoglierla. Lasciare, raccogliere e dare passano da <see cref="Exchange"/>: decide
+/// l'ospite (da soli, questo PC), e la risposta arriva a schermo quando c'è. A terra si vedono le pile che si
+/// raccolgono da dove si sta, anche quelle lasciate dagli altri. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
 /// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
 /// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
@@ -42,6 +44,8 @@ public partial class InventoryScreen : PanelContainer
     private Stats? _stats;
     private ShownStats? _shownStats;
     private List<Companion> _nearby = [];
+    private IReadOnlyList<GroundPile> _ground = [];
+    private IItemExchange? _exchange;
     private Func<ItemPile?>? _detailSource;
     private int? _selected;
     private string? _messageCode;
@@ -49,10 +53,28 @@ public partial class InventoryScreen : PanelContainer
     /// <summary>Dopo ogni cambio riuscito: chi ha aperto la schermata salva.</summary>
     public event Action? Changed;
 
-    /// <summary>Il mucchio a terra della scena di prova: non si salva (gli oggetti a terra veri arrivano col mondo).</summary>
-    public LooseItems Ground { get; } = new();
+    /// <summary>Chi porta le richieste di lasciare, raccogliere e dare; lo mette <c>Main</c> con la partita.</summary>
+    public IItemExchange? Exchange
+    {
+        get => _exchange;
+        set
+        {
+            if (_exchange is not null)
+            {
+                _exchange.Answered -= ShowMessage;
+                _exchange.InventoryChanged -= Refresh;
+            }
 
-    /// <summary>Chi c'è intorno, per «Dai»: nella partita locale nessuno; lo sostituiranno la rete e le prove.</summary>
+            _exchange = value;
+            if (value is not null)
+            {
+                value.Answered += ShowMessage;
+                value.InventoryChanged += Refresh;
+            }
+        }
+    }
+
+    /// <summary>Chi c'è intorno, per «Dai»; lo mette <c>Main</c> con la partita.</summary>
     public ICompanionLocator Companions { get; set; } = NoCompanions.Instance;
 
     public GridContainer SlotGrid => GetNode<GridContainer>("Box/Columns/Items/Slots");
@@ -121,13 +143,17 @@ public partial class InventoryScreen : PanelContainer
 
     public override void _EnterTree() => Localization.LanguageChanged += Refresh;
 
-    public override void _ExitTree() => Localization.LanguageChanged -= Refresh;
+    public override void _ExitTree()
+    {
+        Localization.LanguageChanged -= Refresh;
+        Exchange = null;
+    }
 
     public override void _Ready()
     {
         Visible = false;
         EquipButton.Pressed += () => OnSelected((slot, rules, carried) => Apply(rules.Equip(carried.Inventory, slot, carried.Equipment, carried.CharacterClass)));
-        DropButton.Pressed += () => OnSelected((slot, rules, carried) => Apply(rules.Drop(carried.Inventory, slot, carried.Inventory.Slots[slot]!.Quantity, Ground)));
+        DropButton.Pressed += () => OnSelected((slot, _, _) => _exchange?.Drop(slot));
         WeaponButton.Pressed += () => Unequip(EquipmentSlot.Weapon);
         ArmorButton.Pressed += () => Unequip(EquipmentSlot.Armor);
         WeaponButton.FocusEntered += () => ShowDetails(() => _carried?.Equipment.Weapon);
@@ -149,6 +175,7 @@ public partial class InventoryScreen : PanelContainer
         // Il gioco non si ferma: intanto i compagni si muovono, il livello può salire e le statistiche
         // seguono l'equipaggiamento al passo di fisica dopo il cambio.
         RefreshCompanions();
+        RefreshGround();
         if (ReadStats() != _shownStats)
         {
             RefreshStats();
@@ -224,7 +251,7 @@ public partial class InventoryScreen : PanelContainer
 
     private void OnSelected(Action<int, ItemRules, CarriedItems> action)
     {
-        if (_rules is null || _carried is null || _selected is not { } slot)
+        if (_rules is null || _carried is null || _selected is not { } slot || IsHeld(_carried))
         {
             return;
         }
@@ -238,9 +265,20 @@ public partial class InventoryScreen : PanelContainer
         action(slot, _rules, _carried);
     }
 
+    /// <summary>Mentre l'ospite decide una richiesta l'inventario non si tocca, e lo si dice.</summary>
+    private bool IsHeld(CarriedItems carried)
+    {
+        if (carried.Settling)
+        {
+            ShowMessage(InventoryErrorCodes.Busy);
+        }
+
+        return carried.Settling;
+    }
+
     private void Unequip(EquipmentSlot slot)
     {
-        if (_rules is null || _carried is null)
+        if (_rules is null || _carried is null || IsHeld(_carried))
         {
             return;
         }
@@ -248,41 +286,9 @@ public partial class InventoryScreen : PanelContainer
         Apply(_rules.Unequip(_carried.Equipment, slot, _carried.Inventory));
     }
 
-    private void PickUp(int groundSlot)
-    {
-        if (_rules is null || _carried is null || Ground.Slots[groundSlot] is not { } pile)
-        {
-            return;
-        }
-
-        // Ciò che non entra resta a terra, e lo si dice: «Inventario pieno».
-        var picked = _rules.PickUp(Ground, groundSlot, pile.Quantity, _carried.Inventory);
-        if (picked.IsSuccess && picked.Value < pile.Quantity)
-        {
-            Show(InventoryErrorCodes.InventoryFull, changed: true);
-        }
-        else
-        {
-            Apply(picked);
-        }
-    }
-
-    /// <summary>Dà la pila scelta al compagno <paramref name="characterId"/>, se il mondo lo dice ancora qui.</summary>
-    private void GiveTo(Guid characterId) => OnSelected((slot, rules, carried) =>
-    {
-        var around = Companions.Around();
-        if (around.Companions.FirstOrDefault(companion => companion.CharacterId == characterId) is not { } companion)
-        {
-            Show(InventoryErrorCodes.TooFar, changed: false);
-            return;
-        }
-
-        Apply(rules.Give(carried.Inventory, slot, carried.Inventory.Slots[slot]!.Quantity, companion.Inventory, around.Giver, companion.Position));
-    });
-
     private void FillForTest()
     {
-        if (_rules is null || _carried is null || _content is null)
+        if (_rules is null || _carried is null || _content is null || IsHeld(_carried))
         {
             return;
         }
@@ -320,30 +326,41 @@ public partial class InventoryScreen : PanelContainer
         WeaponButton.Text = Fill("inventory.weapon", ("item", PileText(_carried.Equipment.Weapon) ?? Tr("inventory.nothing_worn")));
         ArmorButton.Text = Fill("inventory.armor", ("item", PileText(_carried.Equipment.Armor) ?? Tr("inventory.nothing_worn")));
 
-        var ground = new List<Control>();
-        var slots = Ground.Slots;
-        for (var index = 0; index < slots.Count; index++)
-        {
-            if (slots[index] is { } pile)
-            {
-                var groundSlot = index;
-                var button = new Button { Text = PileText(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-                button.Pressed += () => PickUp(groundSlot);
-                button.FocusEntered += () => ShowDetails(() => groundSlot < Ground.Slots.Count ? Ground.Slots[groundSlot] : null);
-                ground.Add(button);
-            }
-        }
-
-        if (ground.Count == 0)
-        {
-            ground.Add(new Label { Text = Tr("inventory.ground_empty"), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
-        }
-
-        Replace(GroundList, ground);
+        RebuildGround(_exchange?.GroundInReach() ?? []);
         RebuildGiveTargets();
         RefreshStats();
         RefreshDetails();
         RefreshMessage();
+    }
+
+    /// <summary>Le pile a terra a portata adesso: se non sono più quelle a schermo, le voci cambiano.</summary>
+    private void RefreshGround()
+    {
+        var ground = _exchange?.GroundInReach() ?? [];
+        if (!ground.SequenceEqual(_ground))
+        {
+            RebuildGround(ground);
+        }
+    }
+
+    private void RebuildGround(IReadOnlyList<GroundPile> ground)
+    {
+        _ground = ground;
+        var controls = new List<Control>();
+        foreach (var (id, pile) in ground)
+        {
+            var button = new Button { Text = ItemText.Of(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+            button.Pressed += () => _exchange?.PickUp(id);
+            button.FocusEntered += () => ShowDetails(() => pile);
+            controls.Add(button);
+        }
+
+        if (controls.Count == 0)
+        {
+            controls.Add(new Label { Text = Tr("inventory.ground_empty"), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
+        }
+
+        Replace(GroundList, controls);
     }
 
     /// <summary>I compagni vicini adesso: se non sono più quelli a schermo, le voci «Dai» cambiano.</summary>
@@ -375,7 +392,7 @@ public partial class InventoryScreen : PanelContainer
         {
             var characterId = companion.CharacterId;
             var button = new Button { Text = Fill("inventory.give_to", ("name", companion.Name)), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-            button.Pressed += () => GiveTo(characterId);
+            button.Pressed += () => OnSelected((slot, _, _) => _exchange?.Give(slot, characterId));
             buttons.Add(button);
         }
 
@@ -472,9 +489,7 @@ public partial class InventoryScreen : PanelContainer
         MessageLabel.Text = _messageCode is null ? string.Empty : Tr(ErrorKeyPrefix + _messageCode);
     }
 
-    private string? PileText(ItemPile? pile) => pile is null
-        ? null
-        : Fill("inventory.pile", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value))), ("quantity", Number(pile.Quantity)));
+    private static string? PileText(ItemPile? pile) => pile is null ? null : ItemText.Of(pile);
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 

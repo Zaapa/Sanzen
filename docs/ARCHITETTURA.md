@@ -282,8 +282,39 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   membro e non cambia nome, razza, classe o job, e se il salvataggio si rilegge; se no lo scarta in
   silenzio). Il personaggio viaggia come `NetCharacter` (gli ID come testo), senza posizione: chi entra
   compare al campo base (oggi la scena di prova, `Main.BaseCampStart`), dove sta lo sa l'ospite dalla
-  pedina. Finché il combattimento in rete non c'è, livello, esperienza e inventario del client li decide
-  il client (fra amici, come il movimento, §6.1); il client non scrive mai la partita sul suo disco.
+  pedina. Finché il combattimento in rete non c'è, livello, esperienza e ciò che il client fa col suo
+  inventario da solo (indossare, togliere, bere) li decide il client (fra amici, come il movimento, §6.1);
+  gli oggetti che passano di mano li decide l'ospite (qui sotto). Il client non scrive mai la partita sul
+  suo disco.
+- **Gli oggetti che passano di mano (RF-13: lasciare a terra, raccogliere, dare)**. Decide l'**ospite**, con
+  `ItemRules` sull'inventario che lui tiene di ogni membro (`gioco/src/Net/MatchItems`); **da soli** decide
+  questo PC, con lo stesso codice e senza messaggi. L'ordine è sempre questo:
+  1. **Il client chiede** (`ItemOffer`, 6: posto, oggetto, quantità, a chi o a terra; la raccolta è la RPC
+     `ClaimPickup` di T-010). Niente cambia: l'oggetto resta addosso a lui, e finché l'ospite non risponde il
+     suo inventario sta fermo (`CarriedItems.Settling`: non si indossa, non si toglie, non si beve, non parte
+     una seconda richiesta). I rapporti e le richieste sono RPC affidabili sullo stesso canale, quindi quando
+     la richiesta arriva l'ospite ha già l'inventario com'era quando è partita.
+  2. **L'ospite decide nell'ordine d'arrivo**: controlla il posto, la distanza (`inventory.giveDistance`,
+     `inventory.pickUpDistance`, dalle ultime posizioni buone) e quanto entra. La raccolta prende l'entità con
+     `EntityLedger` (vince la prima richiesta). Ciò che non entra resta a chi dà, o a terra.
+  3. **Nello stesso passo** toglie di qua, mette di là e salva **una volta sola**: nessun salvataggio, uscita
+     o caduta può cadere in mezzo. Chi esce prima che la richiesta arrivi ha ancora l'oggetto; chi esce dopo,
+     senza aver letto la risposta, rientrando trova ciò che l'ospite ha deciso.
+  4. **L'ospite lo dice** a chi ha chiesto e a chi riceve (`InventoryUpdate`, 7: il cambio, numerato da 1 per
+     ogni membro a ogni ingresso, e la risposta). Il client lo applica così com'è e lo conferma col rapporto
+     (`CharacterReport.applied`). Ogni richiesta ha una risposta, anche quando è un no.
+  5. **Un rapporto in ritardo** (partito prima che il client sapesse del cambio) dice un numero più basso:
+     l'ospite riapplica su quel rapporto i cambi che mancano (`InventoryLedger`), così un oggetto ceduto non
+     torna e uno ricevuto non sparisce. Un rapporto che non torna coi cambi si scarta.
+  6. Se intanto il client si è riempito da solo e il dono **non gli entra più**, lo dice nel rapporto
+     (`spilled`) e l'ospite lo mette a terra accanto a lui; se cade prima di dirlo, ce lo mette l'ospite.
+
+  A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
+  raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
+  viaggia solo alla nascita (`BodyMode.Still`). Chi c'è, col nome del personaggio per «Dai a …», lo dice
+  l'ospite a ogni ingresso e uscita (`PresentCharacters`, 8). **Gli oggetti a terra restano fuori dal
+  salvataggio**, come prima: alla chiusura della partita ciò che è a terra è perso, finché la card dei luoghi
+  non porta i `groundItems` di §8.2.
 
 ### 6.6 Uscite e cadute
 
@@ -590,7 +621,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `import`, `format`.
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `import`, `format`.
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
 

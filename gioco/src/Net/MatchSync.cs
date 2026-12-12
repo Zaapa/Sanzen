@@ -21,8 +21,12 @@ namespace Sanzen.Net;
 /// <see cref="RemoveEntity"/>); la raccolta la chiede chiunque (<see cref="RequestPickup"/>) e la decide
 /// l'ospite con <see cref="EntityLedger"/>: la prima richiesta prende l'oggetto, che sparisce per tutti, le
 /// altre ricevono un rifiuto silenzioso.</para>
+/// <para>Oggetti (RF-13): le pile a terra sono entità (<see cref="GroundItem"/>); lasciarle, raccoglierle e dare
+/// a un compagno lo decide <see cref="Items"/>, e qui ci sono le RPC che portano le richieste e le risposte, e
+/// l'elenco dei personaggi presenti (<see cref="Present"/>).</para>
 /// <para>Un client riceve qualcosa solo da quando ha detto all'ospite di avere la scena pronta
-/// (<see cref="Session.EnterWorld"/>). Senza sessione (si gioca da soli dal menu) il nodo non fa niente.
+/// (<see cref="Session.EnterWorld"/>). Senza sessione (si gioca da soli dal menu) non ci sono
+/// pedine né messaggi, ma le entità ci sono lo stesso e le decide questo PC, con lo stesso codice dell'ospite.
 /// Le RPC della partita stanno qui e in <see cref="Session"/>, e in nessun altro posto.</para>
 /// </summary>
 public partial class MatchSync : Node
@@ -49,12 +53,16 @@ public partial class MatchSync : Node
     private double _ownClockMsec = -1;
     private bool _hostInWorld;
     private bool _listening;
+    private bool _decides;
 
-    /// <summary>La sessione di questo PC; la mette <c>Main</c> aprendo la scena. Senza, il nodo non fa niente.</summary>
+    /// <summary>La sessione di questo PC; la mette <c>Main</c> aprendo la scena. Senza, non c'è nessun altro.</summary>
     public Session? Session { get; set; }
 
     /// <summary>I tipi di entità; li mette <c>Main</c> aprendo la scena.</summary>
     public ReplicatedKinds Kinds { get; set; } = new();
+
+    /// <summary>Gli oggetti che passano di mano; li mette <c>Main</c> aprendo la scena. Senza, le entità si raccolgono e basta.</summary>
+    public MatchItems? Items { get; set; }
 
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
@@ -75,6 +83,12 @@ public partial class MatchSync : Node
     /// <summary>Le entità presenti qui, per numero.</summary>
     public IReadOnlyDictionary<int, Node3D> Entities => _entities;
 
+    /// <summary>I personaggi presenti, per peer: l'elenco lo fa l'ospite; da soli è vuoto.</summary>
+    public IReadOnlyList<PresentCharacter> Present { get; private set; } = [];
+
+    /// <summary>Il peer di questo PC: 1 per chi decide (l'ospite, o chi gioca da solo).</summary>
+    public int OwnPeer => _decides ? HostPeer : Multiplayer.GetUniqueId();
+
     /// <summary>Un oggetto è stato raccolto (su tutti): il numero, il tipo e il peer che l'ha preso.</summary>
     public event Action<int, string, int>? ItemPickedUp;
 
@@ -92,6 +106,25 @@ public partial class MatchSync : Node
     /// d'ingresso finché non si muove), anche se è appena uscito; falso per un peer mai entrato.
     /// </summary>
     public bool TryGetLastPosition(int peer, out Vector3 position) => _lastPositions.TryGetValue(peer, out position);
+
+    /// <summary>
+    /// Dov'è il personaggio del peer: il proprio dal nodo locale; gli altri, sull'ospite dall'ultima posizione
+    /// buona e sul client dalla pedina; <c>null</c> se non si sa.
+    /// </summary>
+    public Vector3? PositionOf(int peer)
+    {
+        if (peer == OwnPeer)
+        {
+            return _localPlayer?.GlobalPosition;
+        }
+
+        if (_decides)
+        {
+            return _lastPositions.TryGetValue(peer, out var last) ? last : null;
+        }
+
+        return _avatars.TryGetValue(peer, out var avatar) ? avatar.GlobalPosition : null;
+    }
 
     /// <summary>Il componente di rete di un'entità o di una pedina.</summary>
     public static ReplicatedBody BodyOf(Node3D root) => root.GetNode<ReplicatedBody>(ReplicatedBody.NodeName);
@@ -120,6 +153,7 @@ public partial class MatchSync : Node
         _localPlayer = GetNodeOrNull<PlayerController>(LocalPlayerPath);
         _spawnPoint = _localPlayer?.GlobalPosition ?? Vector3.Zero;
         _moveSpeed = MoveSpeed();
+        _decides = !IsClient;
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -130,6 +164,7 @@ public partial class MatchSync : Node
         {
             Multiplayer.PeerConnected += OnPeerConnected;
             Multiplayer.PeerDisconnected += OnPeerDisconnected;
+            Session.CharactersChanged += AnnouncePresent;
             _listening = true;
             AddAvatar(HostPeer);
             foreach (var seat in Session.JoinedPlayers)
@@ -154,6 +189,7 @@ public partial class MatchSync : Node
             _listening = false;
             Multiplayer.PeerConnected -= OnPeerConnected;
             Multiplayer.PeerDisconnected -= OnPeerDisconnected;
+            Session!.CharactersChanged -= AnnouncePresent;
         }
     }
 
@@ -179,12 +215,15 @@ public partial class MatchSync : Node
         RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y);
     }
 
-    // ---------------------------------------------------------------- entità (ospite)
+    // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
 
-    /// <summary>Sull'ospite: fa nascere per tutti un'entità del tipo <paramref name="kind"/>; restituisce il suo numero, o 0 se non ospita.</summary>
-    public int SpawnEntity(string kind, Vector3 position, float yaw, bool collectible)
+    /// <summary>
+    /// Sull'ospite, o da soli: fa nascere per tutti un'entità del tipo <paramref name="kind"/>, col testo
+    /// <paramref name="detail"/> che il suo tipo sa leggere; restituisce il suo numero, o 0 su un client.
+    /// </summary>
+    public int SpawnEntity(string kind, Vector3 position, float yaw, bool collectible, string detail = "")
     {
-        if (!IsHost)
+        if (!_decides)
         {
             return 0;
         }
@@ -195,15 +234,15 @@ public partial class MatchSync : Node
         }
 
         var id = _ledger.Add(kind, collectible);
-        var root = (Node3D)_entitySpawner.Spawn(new Godot.Collections.Array { id, kind, position.X, position.Y, position.Z, yaw });
+        var root = (Node3D)_entitySpawner.Spawn(new Godot.Collections.Array { id, kind, position.X, position.Y, position.Z, yaw, detail });
         BodyOf(root).PublishCurrent();
         return id;
     }
 
-    /// <summary>Sull'ospite: toglie l'entità per tutti (un nemico ucciso, un oggetto che sparisce).</summary>
+    /// <summary>Sull'ospite, o da soli: toglie l'entità per tutti (un nemico ucciso, un oggetto che sparisce).</summary>
     public bool RemoveEntity(int id)
     {
-        if (!IsHost || !_ledger.Remove(id))
+        if (!_decides || !_ledger.Remove(id))
         {
             return false;
         }
@@ -215,7 +254,7 @@ public partial class MatchSync : Node
     /// <summary>Il giocatore locale chiede di raccogliere l'oggetto <paramref name="id"/>; decide l'ospite.</summary>
     public void RequestPickup(int id)
     {
-        if (IsHost)
+        if (_decides)
         {
             ResolvePickup(id, HostPeer);
         }
@@ -227,23 +266,45 @@ public partial class MatchSync : Node
 
     private void ResolvePickup(int id, int peer)
     {
+        if (Items is { } items && _entities.TryGetValue(id, out var entity) && entity is GroundItem item)
+        {
+            items.DecidePickUp(peer, id, item);
+            return;
+        }
+
+        if (TakeEntity(id, peer) != ClaimResult.Claimed)
+        {
+            // Chi arriva secondo riceve un no senza parole: l'oggetto sparisce anche per lui.
+            Items?.Answer(peer, null);
+        }
+    }
+
+    /// <summary>Sull'ospite, o da soli: il peer prende l'entità, che sparisce per tutti; la prima richiesta vince.</summary>
+    public ClaimResult TakeEntity(int id, int peer)
+    {
+        if (!_decides)
+        {
+            return ClaimResult.Unknown;
+        }
+
         var kind = _ledger.KindOf(id) ?? string.Empty;
         var result = _ledger.TryClaim(id, peer);
         if (result != ClaimResult.Claimed)
         {
             GD.Print($"{Tag} raccolta di {id} dal peer {peer} rifiutata ({result})");
             PickupRejected?.Invoke(id, peer, result);
-            return;
+            return result;
         }
 
         Despawn(id);
         GD.Print($"{Tag} oggetto {id} ({kind}) raccolto dal peer {peer}");
-        foreach (var other in Session!.PeersInWorld)
+        foreach (var other in Session?.PeersInWorld ?? [])
         {
             RpcId(other, MethodName.AnnouncePickup, id, kind, peer);
         }
 
         ItemPickedUp?.Invoke(id, kind, peer);
+        return result;
     }
 
     private void Despawn(int id)
@@ -259,10 +320,10 @@ public partial class MatchSync : Node
     {
         var id = data[0].AsInt32();
         var kind = data[1].AsString();
-        var root = Kinds.Create(kind);
+        var root = Kinds.Create(kind, data[6].AsString());
         if (root is null)
         {
-            GD.PushError($"{Tag} tipo di entità non registrato su questo PC: {kind}");
+            GD.PushError($"{Tag} entità che questo PC non sa costruire: {kind}");
             root = new Node3D();
         }
 
@@ -270,7 +331,7 @@ public partial class MatchSync : Node
         root.Position = new Vector3(data[2].AsSingle(), data[3].AsSingle(), data[4].AsSingle());
         root.Rotation = new Vector3(0f, data[5].AsSingle(), 0f);
         root.SetMeta("net_kind", kind);
-        ReplicatedBody.Attach(root, IsInWorld, IsHost ? BodyMode.Source : BodyMode.Remote);
+        ReplicatedBody.Attach(root, IsInWorld, Kinds.IsStill(kind) ? BodyMode.Still : _decides ? BodyMode.Source : BodyMode.Remote);
         _entities[id] = root;
         root.TreeExiting += () =>
         {
@@ -280,6 +341,62 @@ public partial class MatchSync : Node
             }
         };
         return root;
+    }
+
+    // ---------------------------------------------------------------- oggetti che passano di mano (RF-13)
+
+    /// <summary>Il giocatore di questo PC chiede di cedere una pila, a terra o a un compagno; decide l'ospite.</summary>
+    public void RequestOffer(ItemOffer offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        if (_decides)
+        {
+            Items?.DecideOffer(HostPeer, offer);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.OfferItem, offer.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: un cambio dell'inventario del client <paramref name="peer"/>, o la risposta alla sua richiesta.</summary>
+    public void SendUpdate(int peer, InventoryUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        if (IsHost && IsInWorld(peer))
+        {
+            RpcId(peer, MethodName.UpdateInventory, update.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno.</summary>
+    public void AnnouncePresent()
+    {
+        if (!IsHost || Session?.Characters is not { } characters)
+        {
+            return;
+        }
+
+        var present = new List<PresentCharacter>();
+        if (Items is { HasCharacter: true } && characters.CharacterOf(Session.MemberId) is { } own)
+        {
+            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name));
+        }
+
+        foreach (var seat in Session.JoinedPlayers)
+        {
+            if (IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character)
+            {
+                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name));
+            }
+        }
+
+        Present = present;
+        var message = new PresentCharacters(present).ToBytes();
+        foreach (var peer in Session.PeersInWorld)
+        {
+            RpcId(peer, MethodName.ShowPresent, message);
+        }
     }
 
     // ---------------------------------------------------------------- personaggi
@@ -420,7 +537,42 @@ public partial class MatchSync : Node
     {
         if (IsClient)
         {
+            // Non c'è più da subito: il nodo lo toglie lo spawner dell'ospite, un attimo dopo, e ciò che ne
+            // resta a terra (un'entità nuova) può arrivare prima.
+            if (_entities.Remove(id, out var taken))
+            {
+                taken.Visible = false;
+            }
+
             ItemPickedUp?.Invoke(id, kind, peer);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void OfferItem(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideOffer(peer, ItemOffer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void UpdateInventory(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(InventoryUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowPresent(byte[] data)
+    {
+        if (IsClient && PresentCharacters.FromBytes(data) is { } present)
+        {
+            Present = present.Characters;
         }
     }
 }

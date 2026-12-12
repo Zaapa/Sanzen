@@ -28,6 +28,7 @@ percorso (`sezione.campo`).
 | `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
+| `inventory.pickUpDistance` | Entro quale distanza si raccoglie un oggetto da terra | metri del mondo | numero > 0 | 2.5 | T-010, T-015 (oggetti a terra) |
 | `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
 | `relay.clientPort` | Porta UDP del relay per i client: va nel codice d'invito di formato 2 | porta | intero da 1 a 65535 | 27450 | R-3 |
 | `relay.controlPort` | Porta UDP del canale di controllo del relay, per chi ospita | porta | intero da 1 a 65535, diversa da `clientPort` | 27451 | R-3 |

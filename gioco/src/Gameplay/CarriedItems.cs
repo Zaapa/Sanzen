@@ -29,6 +29,12 @@ public sealed class CarriedItems
     /// <summary>La classe del personaggio, coi tags che decidono chi indossa un'arma.</summary>
     public ClassDef CharacterClass { get; }
 
+    /// <summary>
+    /// Vero mentre l'ospite decide una richiesta di questo PC (lasciare a terra, dare, raccogliere): fino alla
+    /// risposta l'inventario lo cambia solo l'ospite, niente si indossa, si toglie o si beve (ARCHITETTURA §6.5).
+    /// </summary>
+    public bool Settling { get; set; }
+
     /// <summary>Il personaggio salvato con l'inventario e l'equipaggiamento di adesso.</summary>
     public CampaignCharacter WriteTo(CampaignCharacter character) => character with
     {
@@ -36,9 +42,9 @@ public sealed class CarriedItems
         Equipment = new CampaignEquipment(ToStack(Equipment.Weapon), ToStack(Equipment.Armor)),
     };
 
-    private static ItemPile? ToPile(ItemStack? stack) =>
+    public static ItemPile? ToPile(ItemStack? stack) =>
         stack is null ? null : new ItemPile(stack.ItemInstanceId, stack.ItemId, stack.Quantity);
 
-    private static ItemStack? ToStack(ItemPile? pile) =>
+    public static ItemStack? ToStack(ItemPile? pile) =>
         pile is null ? null : new ItemStack(pile.ItemInstanceId, pile.ItemId, pile.Quantity);
 }

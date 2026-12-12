@@ -8,7 +8,7 @@ namespace Sanzen.Net;
 /// Il componente di rete di un'entità mobile (T-010, ARCHITETTURA §6.3): sta sotto la radice
 /// dell'entità, accanto al suo <see cref="MultiplayerSynchronizer"/>, che replica <see cref="NetState"/>
 /// (istante, posizione, imbardata) a 20 Hz ai peer a cui il filtro la rende visibile; lo stesso filtro
-/// decide anche se l'entità nasce o sparisce per quel peer (T-059). Tre modi:
+/// decide anche se l'entità nasce o sparisce per quel peer (T-059). Quattro modi:
 /// <list type="bullet">
 /// <item><see cref="BodyMode.Source"/>, sull'ospite: la radice la muove la logica dell'ospite (o segue il
 /// personaggio locale, <see cref="FollowTarget"/>), e il componente pubblica a ogni passo della fisica;</item>
@@ -16,6 +16,8 @@ namespace Sanzen.Net;
 /// già controllato) con <see cref="Feed"/>, e l'ospite lo mostra come un client;</item>
 /// <item><see cref="BodyMode.Remote"/>, sul client: gli stati ricevuti vanno in un
 /// <see cref="InterpolationBuffer"/> e la radice si mostra 100 ms indietro, interpolata.</item>
+/// <item><see cref="BodyMode.Still"/>, su tutti: l'entità non si muove, e il sincronizzatore serve solo al
+/// filtro di chi la vede; la posizione arriva con la nascita.</item>
 /// </list>
 /// Gli stati pubblicati restano nel registro (<see cref="History"/>): una prova controlla così che ciò che
 /// ha un client sia proprio ciò che l'ospite ha deciso. Nessuna regola qui: solo stato e presentazione.
@@ -71,7 +73,7 @@ public partial class ReplicatedBody : Node
         var state = new NodePath($"{NodeName}:{PropertyName.NetState}");
         config.AddProperty(state);
         config.PropertySetSpawn(state, true);
-        config.PropertySetReplicationMode(state, SceneReplicationConfig.ReplicationMode.Always);
+        config.PropertySetReplicationMode(state, mode == BodyMode.Still ? SceneReplicationConfig.ReplicationMode.Never : SceneReplicationConfig.ReplicationMode.Always);
         var sync = new MultiplayerSynchronizer
         {
             Name = SyncName,
@@ -113,7 +115,7 @@ public partial class ReplicatedBody : Node
 
     public override void _Process(double delta)
     {
-        if (Mode == BodyMode.Source || _clock.RenderStamp(Now) is not { } stamp || _history.Sample(stamp) is not { } shown)
+        if (Mode is BodyMode.Source or BodyMode.Still || _clock.RenderStamp(Now) is not { } stamp || _history.Sample(stamp) is not { } shown)
         {
             return;
         }

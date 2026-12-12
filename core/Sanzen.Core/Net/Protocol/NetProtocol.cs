@@ -11,9 +11,11 @@ public static class NetProtocol
     /// La versione dei messaggi di rete: 1 è quella di T-009 (l'ingresso), 2 quella di T-010 (le RPC e le
     /// repliche della partita: stato del proprio personaggio, correzione, raccolta, presenza nel mondo), 3
     /// quella di T-011 (il personaggio del membro: <see cref="CharacterOffer"/>, <see cref="CharacterCreateRequest"/>,
-    /// <see cref="CharacterReport"/>, e il rifiuto «Questo membro è già in partita»).
+    /// <see cref="CharacterReport"/>, e il rifiuto «Questo membro è già in partita»), 4
+    /// quella degli oggetti in rete (<see cref="ItemOffer"/>, <see cref="InventoryUpdate"/>,
+    /// <see cref="PresentCharacters"/>, il rapporto coi cambi applicati, gli oggetti a terra fra le entità).
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

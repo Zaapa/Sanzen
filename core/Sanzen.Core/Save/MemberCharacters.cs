@@ -68,6 +68,13 @@ public static class MemberCharacters
         return check.IsSuccess ? Result<Campaign>.Success(updated) : Result<Campaign>.Failure(check.Errors);
     }
 
+    /// <summary>Il membro ha addosso <paramref name="inventory"/>, per ciò che l'ospite gli ha tolto o dato; tutto il resto com'era.</summary>
+    public static Campaign Carry(Campaign campaign, Guid memberId, IReadOnlyList<ItemStack?> inventory)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        return Replace(campaign, memberId, character => character with { Inventory = inventory });
+    }
+
     /// <summary>
     /// Il membro esce (o cade): il suo personaggio resta com'è, nel punto <paramref name="lastSeen"/> (se
     /// l'ospite non l'ha visto, dove era); se quel luogo è un dungeon (<paramref name="isDungeon"/>), al campo

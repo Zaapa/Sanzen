@@ -140,6 +140,7 @@ da Git Bash).
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
 | `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
+| `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 
 ### La prova di rete (`test-net`)
 
@@ -204,6 +205,21 @@ stessa cartella (lo stesso `memberId`) e ritrova il suo personaggio al campo bas
 di chi è dentro, e i due client tornano al menu con «L'ospite ha lasciato la partita». Parametri: `-Porta`
 (default 47500, i client dalla seguente), `-Cartella` (default `build/prove-membri`), `-TimeoutSec`,
 `-SenzaImport`. Log in `build/log/test-membri-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
+
+### La prova degli oggetti in rete (`test-oggetti`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-oggetti.ps1
+```
+
+oppure `./strumenti/test-oggetti.sh`. Senza finestre e solo sul loopback avvia l'ospite e due client
+(`gioco/test/rete/items_probe.tscn`, con la scena principale e l'inventario veri, di cui si premono i
+pulsanti): un oggetto lasciato a terra lo vedono tutti, anche chi entra dopo; da lontano non si raccoglie; in
+due che lo raccolgono insieme lo prende uno solo; «Dai a …» passa la pila una volta sola anche coi rapporti
+in ritardo; ciò che non entra resta a chi dà o a terra; chi cade mentre riceve ritrova il dono, chi cade
+mentre dà non lo perde né lo duplica. Parametri: `-Porta` (default 52140, i client dalla seguente),
+`-Cartella` (default `build/prove-oggetti`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
+`build/log/test-oggetti-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 
