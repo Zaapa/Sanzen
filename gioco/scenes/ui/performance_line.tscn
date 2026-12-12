@@ -5,7 +5,7 @@
 [node name="PerformanceLine" type="CanvasLayer"]
 script = ExtResource("1_line")
 
-[node name="Line" type="Label" parent="."]
+[node name="Line" type="Label" parent="." groups=["hud_box"]]
 auto_translate_mode = 2
 offset_left = 16.0
 offset_top = 8.0

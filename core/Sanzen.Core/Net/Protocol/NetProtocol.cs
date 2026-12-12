@@ -17,9 +17,10 @@ public static class NetProtocol
     /// quella degli oggetti in rete (<see cref="ItemOffer"/>, <see cref="InventoryUpdate"/>,
     /// <see cref="PresentCharacters"/>, il rapporto coi cambi applicati, gli oggetti a terra fra le entità), 6
     /// quella del combattimento deciso dall'ospite (SNZ-92: <see cref="AbilityRequest"/>, <see cref="AbilityRefusal"/>,
-    /// <see cref="HealthUpdate"/>, <see cref="ProgressUpdate"/>, <see cref="AbilityUsed"/>, la pozione chiesta all'ospite, i nemici fra le entità).
+    /// <see cref="HealthUpdate"/>, <see cref="ProgressUpdate"/>, <see cref="AbilityUsed"/>, la pozione chiesta all'ospite, i nemici fra le entità), 7
+    /// quella della vita dei compagni (SNZ-94: <see cref="HealthUpdate.Max"/>).
     /// </summary>
-    public const int Version = 6;
+    public const int Version = 7;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

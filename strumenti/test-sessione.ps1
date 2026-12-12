@@ -112,7 +112,7 @@ try {
 
     $processi += Start-Copia 'c4' @('--role=client', "--local-port=$($Porta + 4)", "--target=$indirizzo", "--data-dir=$datiDiversi", '--expect=join.content_mismatch')
     $processi += Start-Copia 'c5' @('--role=client', "--local-port=$($Porta + 5)", "--target=$indirizzo", '--game-version=0.0.0-prova', '--expect=join.version_mismatch')
-    $processi += Start-Copia 'c6' @('--role=client', "--local-port=$($Porta + 6)", "--target=$codiceInvito", '--protocol=5', '--expect=join.version_mismatch')
+    $processi += Start-Copia 'c6' @('--role=client', "--local-port=$($Porta + 6)", "--target=$codiceInvito", '--protocol=6', '--expect=join.version_mismatch')
     $processi += Start-Copia 'c7' @('--role=client', "--local-port=$($Porta + 7)", "--target=$codiceInvito", '--expect=join.session_full')
 
     $limite = $inizio.AddSeconds($TimeoutSec + 15)

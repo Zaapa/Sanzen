@@ -5,7 +5,7 @@
 [node name="LevelNotice" type="CanvasLayer"]
 script = ExtResource("1_notice")
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." groups=["hud_box"]]
 visible = false
 auto_translate_mode = 2
 anchors_preset = 10

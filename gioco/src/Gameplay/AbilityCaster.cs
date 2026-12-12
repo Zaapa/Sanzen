@@ -45,7 +45,7 @@ public partial class AbilityCaster : Node3D
         }
 
         var targeting = _simulation.Content.Abilities.Get(abilityId).Targeting.WithMeleeReach(extraReach);
-        var targets = TargetFinder.Find(body.GetWorld3D(), from ?? body.GlobalPosition, aim, targeting);
+        var targets = TargetFinder.Find(body, from ?? body.GlobalPosition, aim, targeting);
         return _simulation.Abilities.Use(Caster, abilityId, targets, earlySeconds);
     }
 }
