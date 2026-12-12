@@ -628,6 +628,7 @@ public sealed class CameraCheck
         await TheFrontViewStrikesAhead();
         await TheFrontViewAimsLikeTheNormalOne();
         await TheBodyEndsItsTurnInTheFrontView(SentYaw);
+        await TheReturnKeepsThePitchLimits();
 
         // Una schermata aperta, o il fuoco perso, la chiudono anche col tasto ancora giù.
         Push(FrontKey(true));
@@ -765,6 +766,32 @@ public sealed class CameraCheck
 
         CameraOptions.Use(CameraSettings.Default);
         await Look(0f, 0f);
+    }
+
+    // Orbitando fino al limite, e col mouse che continua mentre la camera torna, l'inclinazione non lo supera.
+    private async Task TheReturnKeepsThePitchLimits()
+    {
+        foreach (var (pixels, limit) in new[] { (20f, -65f), (-20f, 45f) })
+        {
+            await Look(0.2f, 0f);
+            Push(FrontKey(true));
+            _camera._Process(5);
+            await Mouse(new Vector2(0f, pixels * 100f));
+            var reached = _camera.GlobalRotation.X / Degree;
+            Push(FrontKey(false));
+            var (farthest, upright) = (reached, true);
+            for (var frame = 0; frame < 45; frame++)
+            {
+                Push(new InputEventMouseMotion { ScreenRelative = new Vector2(0f, pixels), Relative = new Vector2(0f, pixels) });
+                _camera._Process(Frame);
+                var pitch = _camera.GlobalRotation.X / Degree;
+                farthest = limit < 0f ? Math.Min(farthest, pitch) : Math.Max(farthest, pitch);
+                upright &= _camera.GlobalBasis.Y.Y > 0f;
+            }
+
+            Expect(Near(reached, limit, 0.1f) && Near(farthest, limit, 0.1f) && upright,
+                $"tornando dalla vista frontale col mouse in moto l'inclinazione arriva a {farthest:0.0}°, il limite è {limit}° (dritta: {upright})");
+        }
     }
 
     /// <summary>
