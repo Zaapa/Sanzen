@@ -209,6 +209,10 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
   colpisce più spesso.
+- **Da morti** (vita 0) l'ospite non accetta niente: né colpi né pozioni, e nemmeno posizione, direzione, raccolta,
+  lascio e dono. Chi si sposta torna dov'è caduto (`MoveAuthority`, `canMove`); la direzione non conta; le richieste sugli
+  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, fino alla card della rinascita (SNZ-42).
+- **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar` (`AbilityUsed`, `IsDead` e
   `DeathChanged`), sull'ospite e su ogni client. Chi la anima si aggancia lì.

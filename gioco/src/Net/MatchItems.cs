@@ -133,6 +133,13 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     /// <summary>Il peer cede una pila a terra o a un compagno; una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.</summary>
     public void DecideOffer(int peer, ItemOffer? offer)
     {
+        if (match.IsDead(peer))
+        {
+            // Da morti non si cede niente, senza parole: sul client la schermata è già ferma.
+            Answer(peer, null);
+            return;
+        }
+
         var from = PartyOf(peer);
         var at = match.PositionOf(peer);
         if (offer is null || from is null || at is null
@@ -208,7 +215,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         var picked = rules.PickUp(ground, 0, pile.Quantity, to.Inventory, ToCore(at), ToCore(place));
         if (!picked.IsSuccess)
         {
-            GD.Print($"{Tag} il peer {peer} non raccoglie {id} ({picked.Errors[0]})");
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non raccoglie {id} ({picked.Errors[0]})");
             Answer(peer, picked.Errors[0].Code);
             return;
         }
@@ -240,7 +247,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         var drunk = potions.Drink(drinker, from.Inventory);
         if (pile is null || !drunk.IsSuccess)
         {
-            GD.Print($"{Tag} il peer {peer} non beve ({string.Join("; ", drunk.Errors)})");
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non beve ({string.Join("; ", drunk.Errors)})");
             Answer(peer, null);
             return;
         }

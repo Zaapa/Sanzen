@@ -107,6 +107,14 @@ public sealed class MatchCombat(
         TellChanges();
     }
 
+    /// <summary>
+    /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
+    /// ricevere sì (la rinascita è di SNZ-42).
+    /// </summary>
+    public bool IsDead(int peer) =>
+        (peer == match.OwnPeer ? simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players && _members.Values.All(member => member.Combatant != combatant))
+            : _members.GetValueOrDefault(peer)?.Combatant)?.Health.IsDead == true;
+
     // ---------------------------------------------------------------- il personaggio di questo PC
 
     public Result<AbilityUse>? Use(AbilityCaster caster, AbilityId abilityId, AimDirection aim)
@@ -174,7 +182,7 @@ public sealed class MatchCombat(
     {
         if (WhyNot(peer, request) is { } why)
         {
-            GD.Print($"{Tag} richiesta {request?.Number} del peer {peer} rifiutata ({why})");
+            match.LogRefusal(peer, $"{Tag} richiesta {request?.Number} del peer {peer} rifiutata ({why})");
             match.SendRefusal(peer, new AbilityRefusal(request?.Number ?? 0, why));
             return;
         }

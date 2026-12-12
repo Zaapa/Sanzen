@@ -37,6 +37,9 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
     /// <summary>Il tetto della deriva ammessa in un'epoca: oltre, una correzione e un'àncora nuova.</summary>
     public const long ClockDriftCapMsec = 100;
 
+    /// <summary>Entro quanto, in metri, chi non può muoversi è ancora fermo.</summary>
+    public const float StillDistance = 0.01f;
+
     private float _credit = DistanceSlack;
 
     private bool _hasClientStamp;
@@ -52,9 +55,10 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
 
     /// <summary>
     /// Uno stato del client dell'epoca <paramref name="epoch"/>, arrivato sull'ospite all'istante
-    /// <paramref name="hostNow"/> (millisecondi dell'orologio dell'ospite).
+    /// <paramref name="hostNow"/> (millisecondi dell'orologio dell'ospite). Chi è morto (<paramref name="canMove"/> falso)
+    /// resta dov'è e girato com'è: uno stato da un altro punto non passa, e la direzione non conta.
     /// </summary>
-    public MoveVerdict Submit(int epoch, BodyState state, long hostNow)
+    public MoveVerdict Submit(int epoch, BodyState state, long hostNow, bool canMove = true)
     {
         if (epoch != Epoch || (_hasClientStamp && state.Stamp <= LastGood.Stamp))
         {
@@ -65,7 +69,7 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
             : _rejectedAtHost is { } rejectedAt ? Math.Max(0, hostNow - rejectedAt) / 1000f : 0f;
         var allowed = (maxSpeed * elapsedSec * (1f + SpeedTolerance)) + _credit;
         var distance = state.IsFinite ? LastGood.DistanceTo(state) : float.PositiveInfinity;
-        if (distance > allowed || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
+        if (distance > (canMove ? allowed : StillDistance) || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
             _hasClientStamp = false;
@@ -82,7 +86,7 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
             _anchorHost = hostNow;
         }
 
-        LastGood = state;
+        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp };
         _hasClientStamp = true;
         return MoveVerdict.Accepted;
     }

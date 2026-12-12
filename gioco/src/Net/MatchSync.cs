@@ -45,6 +45,7 @@ public partial class MatchSync : Node
     private readonly Dictionary<int, MoveAuthority> _moves = [];
     private readonly Dictionary<int, Vector3> _lastPositions = [];
     private readonly EntityLedger _ledger = new();
+    private readonly RefusalLog _refusals = new();
     private Node3D _playerRoot = null!;
     private Node3D _entityRoot = null!;
     private MultiplayerSpawner _playerSpawner = null!;
@@ -136,6 +137,18 @@ public partial class MatchSync : Node
         return _avatars.TryGetValue(peer, out var avatar) ? avatar.GlobalPosition : null;
     }
 
+    /// <summary>Da chi decide: se il personaggio del peer è morto (<see cref="MatchCombat.IsDead"/>).</summary>
+    public bool IsDead(int peer) => Combat?.IsDead(peer) ?? false;
+
+    /// <summary>Sull'ospite: un rifiuto nel registro, al più una riga al secondo per client (<see cref="RefusalLog"/>).</summary>
+    public void LogRefusal(int peer, string message)
+    {
+        if (_refusals.Add(peer, message, ReplicatedBody.Now) is { } line)
+        {
+            GD.Print(line);
+        }
+    }
+
     /// <summary>Il componente di rete di un'entità o di una pedina.</summary>
     public static ReplicatedBody BodyOf(Node3D root) => root.GetNode<ReplicatedBody>(ReplicatedBody.NodeName);
 
@@ -215,6 +228,11 @@ public partial class MatchSync : Node
     public override void _PhysicsProcess(double delta)
     {
         Combat?.Step(delta);
+        foreach (var line in _refusals.Due(ReplicatedBody.Now))
+        {
+            GD.Print(line);
+        }
+
         if (!IsClient || !_hostInWorld || !_placed || _localPlayer is null)
         {
             return;
@@ -298,6 +316,12 @@ public partial class MatchSync : Node
 
     private void ResolvePickup(int id, int peer)
     {
+        if (IsDead(peer))
+        {
+            Items?.Answer(peer, null);
+            return;
+        }
+
         if (Items is { } items && _entities.TryGetValue(id, out var entity) && entity is GroundItem item)
         {
             items.DecidePickUp(peer, id, item);
@@ -323,7 +347,7 @@ public partial class MatchSync : Node
         var result = _ledger.TryClaim(id, peer);
         if (result != ClaimResult.Claimed)
         {
-            GD.Print($"{Tag} raccolta di {id} dal peer {peer} rifiutata ({result})");
+            LogRefusal(peer, $"{Tag} raccolta di {id} dal peer {peer} rifiutata ({result})");
             PickupRejected?.Invoke(id, peer, result);
             return result;
         }
@@ -604,15 +628,16 @@ public partial class MatchSync : Node
             return;
         }
 
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw), ReplicatedBody.Now))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw), ReplicatedBody.Now, canMove: !IsDead(peer)))
         {
             case MoveVerdict.Accepted:
-                BodyOf(avatar).Feed(x, y, z, yaw);
-                _lastPositions[peer] = new Vector3(x, y, z);
+                var now = authority.LastGood;
+                BodyOf(avatar).Feed(now.X, now.Y, now.Z, now.Yaw);
+                _lastPositions[peer] = new Vector3(now.X, now.Y, now.Z);
                 break;
             case MoveVerdict.Rejected:
                 var good = authority.LastGood;
-                GD.Print($"{Tag} movimento non plausibile del peer {peer}: torna a ({good.X:0.00}, {good.Y:0.00}, {good.Z:0.00})");
+                LogRefusal(peer, $"{Tag} movimento non plausibile del peer {peer}: torna a ({good.X:0.00}, {good.Y:0.00}, {good.Z:0.00})");
                 MoveRejected?.Invoke(peer);
                 RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, good.X, good.Y, good.Z);
                 break;

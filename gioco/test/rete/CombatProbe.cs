@@ -45,6 +45,8 @@ public partial class CombatProbe : Node
     private const string Carla = "Carla";
     private const double StepTimeoutSec = 60;
     private const int LastHitRounds = 5;
+    private const int EdgeStrikes = 10;
+    private const int EdgeStrikeFrames = 41;
     private const float Degree = Mathf.Pi / 180f;
     private static readonly ItemId Potion = new("healing_potion");
     private static readonly AbilityId Strike = new("basic_strike");
@@ -247,9 +249,17 @@ public partial class CombatProbe : Node
         var kept = Load(campaignId)?.Characters.FirstOrDefault(character => character.Name == Carla);
         Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count(stack => stack is not null) == 1,
             $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count(stack => stack is not null)} pila: il rapporto vale per l'inventario, non per il livello");
+        await WalkTo(Where(Carla) + new Vector3(-1.2f, 0f, 0f));
+        var fallen = Match.SpawnEntity(GroundItem.Kind, Where(Carla), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Potion, 2)));
+        var (where, turned, own) = (Where(Carla), Pawn(Carla).Rotation.Y, Potions(_main.Campaign, HostName));
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
-        Step("carla-morta");
+        Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
         await WaitStep("carla-da-morta");
+        Check(Where(Carla) == where && Math.Abs(Mathf.AngleDifference(Pawn(Carla).Rotation.Y, turned)) < 0.001f && Pawn(Carla).Position.DistanceTo(where) < 0.01f,
+            $"da morta Carla non si sposta e non si gira: in {Where(Carla)}, era in {where}");
+        Check(Match.Entities.ContainsKey(fallen) && Match.Entities.Values.OfType<GroundItem>().Count() == 1 && Potions(_main.Campaign, HostName) == own,
+            "da morta Carla non raccoglie, non lascia a terra e non dà");
+        Match.RemoveEntity(fallen);
         await WaitStep("aldo-vista-carla");
         Check(Pawn(Carla).IsDead && !Pawn(Aldo).IsDead, "la pedina di Carla è morta sull'ospite, quella di Aldo no");
         Step("carla-vista");
@@ -356,6 +366,30 @@ public partial class CombatProbe : Node
 
         await Delay(0.6);
         Check(struck >= 5 && expected == struck && _hits == struck, $"camminando attorno al nemico: {_hits} a segno su {struck} (da solo {expected})");
+
+        // 4b. Di corsa, addosso, mirando sul bordo dell'arco: la pedina che si vede sull'ospite è mezzo metro indietro, e
+        // da lì il nemico sarebbe fuori. Si colpisce solo se l'ospite parte dall'ultima posizione buona.
+        foreach (var side in new[] { 44f, -44f })
+        {
+            await Stand(0.9f);
+            (_hits, struck, expected) = (0, 0, 0);
+            for (var frame = 0; frame < EdgeStrikes * EdgeStrikeFrames; frame++)
+            {
+                var angle = frame * 5f / 0.9f / 60f;
+                Play.Player.GlobalPosition = DummyAt + new Vector3(Mathf.Sin(angle) * 0.9f, 0f, Mathf.Cos(angle) * 0.9f);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                if (frame % EdgeStrikeFrames == EdgeStrikeFrames - 1)
+                {
+                    var aim = new AimDirection(Towards(Play.Player.GlobalPosition, DummyAt).Yaw + (side * Degree), 0f);
+                    expected += TargetFinder.Find(Play.Player, aim, _main.Simulation!.Content.Abilities.Get(Strike).Targeting).Contains(Enemy!) ? 1 : 0;
+                    struck += Match.Combat!.Use(Play.PlayerCombat.Caster, Strike, aim) is { IsSuccess: true } ? 1 : 0;
+                }
+            }
+
+            await Delay(0.6);
+            Check(struck == EdgeStrikes && expected == struck && _hits == struck,
+                $"di corsa a 0,9 m, mirando a {side}° dal nemico: {_hits} a segno su {struck} (da solo {expected})");
+        }
 
         // 5. La tolleranza: mezzo metro in più, non di più.
         await Stand(2.6f);
@@ -544,7 +578,7 @@ public partial class CombatProbe : Node
         await Delay(0.5);
         Step("carla-richieste");
 
-        await WaitStep("carla-morta");
+        var fallen = int.Parse(await WaitStep("carla-morta"), CultureInfo.InvariantCulture);
         await WaitUntil(() => Own.Health.IsDead, 3);
         Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is { IsSuccess: false }, "da morta il colpo non parte nemmeno");
         refused.Clear();
@@ -553,6 +587,24 @@ public partial class CombatProbe : Node
         await WaitUntil(() => refused.Count > 0, 3);
         await Delay(0.2);
         Check(refused.SequenceEqual([$"8 {CombatErrorCodes.CasterDead}"]) && PotionCount == 1, $"e l'ospite dice di no ({string.Join(", ", refused)})");
+
+        // Un client che non si ferma da sé: cammina, si gira, raccoglie, lascia e dà. L'ospite dice di no a tutto.
+        var (answers, corrections, at) = (0, 0, Play.Player.GlobalPosition);
+        Match.Items!.Answered += _ => answers++;
+        Match.OwnStateCorrected += () => corrections++;
+        Match.RequestPickup(fallen);
+        Match.RequestOffer(new ItemOffer(0, Potion.Value, 1, null));
+        Match.RequestOffer(new ItemOffer(0, Potion.Value, 1, Match.Present.First(present => present.Name == HostName).CharacterId));
+        for (var frame = 0; frame < 60; frame++)
+        {
+            Play.Player.GlobalPosition += new Vector3(0f, 0f, -4f / 60f);
+            Play.Player.Rotation = new Vector3(0f, frame * 0.1f, 0f);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+
+        await Delay(0.4);
+        Check(answers == 3 && PotionCount == 1, $"da morta: ogni richiesta sugli oggetti ha la sua risposta ({answers}) e niente cambia");
+        Check(corrections > 0 && Play.Player.GlobalPosition.DistanceTo(at) < 0.01f, $"da morta: l'ospite la riporta dov'è caduta ({corrections} volte)");
         Step("carla-da-morta");
         await WaitStep("carla-vista");
     }

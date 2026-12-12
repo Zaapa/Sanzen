@@ -279,4 +279,25 @@ public sealed class MoveAuthorityTests
             Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(stamp, position, 0, 3, 0), stamp + 40_000 + 10));
         }
     }
+
+    // SNZ-92: chi è morto resta dov'è e girato com'è, e il tempo da morto non diventa distanza.
+    [Fact]
+    public void WhoCannotMove_StaysWhereHeIs_AndGainsNoDistance()
+    {
+        var authority = new MoveAuthority(Spawn, Speed);
+        var good = new BodyState(1000, 0.1f, 0, 3, 1);
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, good, 1000 + HostClock));
+
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, good with { Stamp = 1033, Yaw = 2 }, 1033 + HostClock, canMove: false));
+        Assert.Equal(good with { Stamp = 1033 }, authority.LastGood);
+
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, good with { Stamp = 1066, X = 0.2f }, 1066 + HostClock, canMove: false));
+        Assert.Equal(1, authority.Epoch);
+        for (var stamp = 1100; stamp <= 11_000; stamp += 33)
+        {
+            Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, good with { Stamp = stamp }, stamp + HostClock, canMove: false));
+        }
+
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(1, good with { Stamp = 11_033, X = 2 }, 11_033 + HostClock));
+    }
 }

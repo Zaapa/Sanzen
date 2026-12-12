@@ -18,7 +18,7 @@ namespace Sanzen.Net;
 /// tiene chi compone il gioco, e la salva. Chi salva cosa e quando:
 /// <list type="bullet">
 /// <item>la creazione del personaggio di un membro nuovo si salva subito;</item>
-/// <item>il rapporto del client (livello, esperienza, inventario, equipaggiamento) si tiene e si salva subito, così
+/// <item>il rapporto del client (inventario ed equipaggiamento: il livello e l'esperienza li dà l'ospite, SNZ-92) si tiene e si salva subito, così
 /// un'uscita improvvisa dell'ospite non lo perde;</item>
 /// <item>l'uscita (o la caduta) di un membro salva il suo personaggio dove l'ospite l'ha visto l'ultima volta:
 /// da lì ricomincia quando rientra (D-42);</item>
