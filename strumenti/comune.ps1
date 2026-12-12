@@ -110,6 +110,18 @@ function Reset-ImportazioniFallite {
     }
 }
 
+# Godot si fida di .godot/editor/filesystem_cache: se le date di un modello e del suo .import sono quelle
+# dell'ultima scansione non controlla altro, nemmeno la versione dell'importatore, e tiene in silenzio la
+# scena vecchia. Con la data nuova rifa' il controllo, e reimporta solo se serve (T-062): il numero della
+# versione resta solo in BbmodelImporter._GetFormatVersion.
+function Reset-DateModelli {
+    $modelli = Join-Path $script:Gioco 'asset/modelli'
+    if (-not (Test-Path -LiteralPath $modelli)) { return }
+    foreach ($file in Get-ChildItem -LiteralPath $modelli -Filter '*.bbmodel.import' -File) {
+        $file.LastWriteTimeUtc = [DateTime]::UtcNow
+    }
+}
+
 # Importazione headless del progetto Godot: compila il C# del gioco, poi importa le risorse.
 # Restituisce 0 se finisce senza errori.
 function Invoke-Importazione {
@@ -120,6 +132,7 @@ function Invoke-Importazione {
         return $codice
     }
     Reset-ImportazioniFallite
+    Reset-DateModelli
     $codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, '--import', '--log-file', (Join-Path $script:Log 'import-godot.log')) 600 'import.log'
     $errori = @(Get-ErroriGodot 'import.log')
     if ($codice -ne 0 -or $errori.Count -gt 0) {

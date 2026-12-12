@@ -1,7 +1,7 @@
 [remap]
 
 importer="sanzen.bbmodel"
-importer_version=1
+importer_version=2
 type="PackedScene"
 uid="uid://df2053gbqb75r"
 path="res://.godot/imported/base.bbmodel-e2320d42595af302d5cbbca7de9046ff.scn"

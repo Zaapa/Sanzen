@@ -76,6 +76,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
   diverso da 0 e scrive una riga per problema, `[modelli] file: elemento: motivo` (nell'editor, nel pannello
   *Output*). L'elemento è il nome del cubo, del gruppo, del locator o della texture da correggere. Se
   mancava solo il PNG, nell'editor serve *Reimporta* sul modello; `strumenti/import` lo riprova da solo.
+- **Dopo un cambio dell'importatore** (`_GetFormatVersion` più alto) si lancia `strumenti/import`, che rifà i
+  modelli, e si consegnano i `.bbmodel.import` cambiati; l'editor aperto a mano non si accorge del solo numero
+  nuovo, e lì serve *Reimporta*. Chi riceve i `.import` aggiornati non deve fare altro.
 
 ## Avviare il gioco dall'editor
 

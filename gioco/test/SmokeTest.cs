@@ -40,6 +40,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await MissingParameterIsNamedAtStartup(scene));
         failures.AddRange(ContentVisualsCheck.Run(DataDirectory));
         failures.AddRange(await ModelCheck.Run(this));
+        failures.AddRange(await BendingFigureCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await MovementCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(SaveCheck.Run(DataDirectory));
         failures.AddRange(await TextsAreTranslated(scene));
