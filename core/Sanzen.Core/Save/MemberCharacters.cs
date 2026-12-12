@@ -1,4 +1,5 @@
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Registries;
 
 namespace Sanzen.Core.Save;
@@ -7,10 +8,11 @@ namespace Sanzen.Core.Save;
 /// Il personaggio di ogni membro nella partita dell'ospite (T-011, RF-03, RF-04, D-42, ARCHITETTURA §6.5,
 /// §6.6). Il personaggio è legato al <c>memberId</c>: l'ospite dà a ogni membro il suo, o gli chiede di
 /// crearlo (con <see cref="CharacterCreation"/>) se in questa partita non ne ha; nessun membro tocca il
-/// personaggio di un altro. Chi entra compare al campo base (<see cref="Arrive"/>); il rapporto del client
+/// personaggio di un altro. Chi rientra ricomincia dall'ultimo punto in cui era (<see cref="Arrive"/>), e se
+/// è in un dungeon è protetto per qualche secondo (<see cref="ProtectionSeconds"/>); il rapporto del client
 /// (<see cref="Report"/>) aggiorna livello, esperienza, inventario ed equipaggiamento, che il client gioca da
 /// sé finché il combattimento in rete non c'è; chi esce è salvato dove l'ospite l'ha visto l'ultima volta
-/// (<see cref="Leave"/>), o al campo base con ciò che ha addosso se era in un dungeon (D-42).
+/// (<see cref="Leave"/>), in qualunque luogo.
 /// </summary>
 public static class MemberCharacters
 {
@@ -21,11 +23,31 @@ public static class MemberCharacters
         return campaign.Characters.FirstOrDefault(character => character.MemberId == memberId);
     }
 
-    /// <summary>Il membro entra nella partita: il suo personaggio compare al campo base, tutto il resto com'era.</summary>
-    public static Campaign Arrive(Campaign campaign, Guid memberId, CharacterLocation baseCamp)
+    /// <summary>
+    /// Da dove ricomincia chi era in <paramref name="last"/>: da lì, in qualunque luogo (D-42); se quel punto non
+    /// è più valido (il luogo non c'è, le coordinate non sono numeri finiti), dal campo base.
+    /// </summary>
+    public static CharacterLocation StartFrom(CharacterLocation last, WorldPlaces places)
     {
-        ArgumentNullException.ThrowIfNull(baseCamp);
-        return Replace(campaign, memberId, character => character with { Location = baseCamp });
+        ArgumentNullException.ThrowIfNull(last);
+        ArgumentNullException.ThrowIfNull(places);
+        return float.IsFinite(last.X) && float.IsFinite(last.Y) && float.IsFinite(last.Z) && places.Exists(last) ? last : places.BaseCamp;
+    }
+
+    /// <summary>
+    /// Il membro comincia a giocare nella partita (l'ospite e chi gioca da solo come chi si unisce): il suo
+    /// personaggio è nel punto di <see cref="StartFrom"/>, tutto il resto com'era.
+    /// </summary>
+    public static Campaign Arrive(Campaign campaign, Guid memberId, WorldPlaces places) =>
+        Replace(campaign, memberId, character => character with { Location = StartFrom(character.Location, places) });
+
+    /// <summary>Per quanti secondi chi ricomincia da <paramref name="start"/> non subisce danni: quelli del parametro in un dungeon, 0 altrove (D-42).</summary>
+    public static double ProtectionSeconds(CharacterLocation start, WorldPlaces places, DungeonParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        ArgumentNullException.ThrowIfNull(places);
+        ArgumentNullException.ThrowIfNull(parameters);
+        return places.IsDungeon(start.LocationId) ? parameters.ReturnProtectionSeconds : 0;
     }
 
     /// <summary>
@@ -77,19 +99,10 @@ public static class MemberCharacters
 
     /// <summary>
     /// Il membro esce (o cade): il suo personaggio resta com'è, nel punto <paramref name="lastSeen"/> (se
-    /// l'ospite non l'ha visto, dove era); se quel luogo è un dungeon (<paramref name="isDungeon"/>), al campo
-    /// base con ciò che ha addosso (D-42).
+    /// l'ospite non l'ha visto, dove era), anche in un dungeon (D-42).
     /// </summary>
-    public static Campaign Leave(Campaign campaign, Guid memberId, CharacterLocation? lastSeen, Func<string, bool> isDungeon, CharacterLocation baseCamp)
-    {
-        ArgumentNullException.ThrowIfNull(isDungeon);
-        ArgumentNullException.ThrowIfNull(baseCamp);
-        return Replace(campaign, memberId, character =>
-        {
-            var where = lastSeen ?? character.Location;
-            return character with { Location = isDungeon(where.LocationId) ? baseCamp : where };
-        });
-    }
+    public static Campaign Leave(Campaign campaign, Guid memberId, CharacterLocation? lastSeen) =>
+        Replace(campaign, memberId, character => character with { Location = lastSeen ?? character.Location });
 
     private static Campaign Replace(Campaign campaign, Guid memberId, Func<CampaignCharacter, CampaignCharacter> change)
     {

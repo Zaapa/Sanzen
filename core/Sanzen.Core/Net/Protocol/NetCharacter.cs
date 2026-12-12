@@ -3,8 +3,8 @@ namespace Sanzen.Core.Net.Protocol;
 /// <summary>
 /// Il personaggio di un membro come viaggia fra ospite e client (T-011, ARCHITETTURA §6.5): ciò che serve al
 /// client per giocarlo (nome, razza, classe e job come ID di testo, livello, esperienza, inventario a posti
-/// fissi ed equipaggiamento). La posizione non viaggia: chi entra compare al campo base, e dove sta lo sa
-/// l'ospite dalla pedina.
+/// fissi ed equipaggiamento). La posizione non è qui: da dove comincia lo dice l'offerta
+/// dell'ospite (<see cref="CharacterOffer.Place"/>), e dove sta lo sa l'ospite dalla pedina.
 /// </summary>
 public sealed record NetCharacter(
     Guid CharacterId,

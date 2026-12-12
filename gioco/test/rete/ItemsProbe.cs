@@ -309,6 +309,11 @@ public partial class ItemsProbe : Node
         await Delay(0.5);
         Select(Potion);
         GiveButton(Bruna)?.EmitSignal(BaseButton.SignalName.Pressed);
+
+        // L'ultimo rapporto ha ancora l'oggetto, e arriva dopo che l'ospite l'ha dato.
+        // Un fotogramma, perché parta davvero; poi esce senza confermare niente.
+        _main.SaveCampaign();
+        await NextFrame();
         _main.Session.Leave();
         Step("aldo-caduto");
         await Delay(0.3);
@@ -403,6 +408,11 @@ public partial class ItemsProbe : Node
         Step("bruna-cade");
         FreezeUntil("aldo-dato-a-chi-cade");
         Check(Count(Ore) == 0, "Bruna cade senza aver saputo del dono");
+
+        // L'ultimo rapporto parte senza il dono, quando l'ospite gliel'ha già messo addosso.
+        // Un fotogramma, perché parta davvero; poi esce senza confermare niente.
+        _main.SaveCampaign();
+        await NextFrame();
         _main.Session.Leave();
         await Delay(0.3);
     }

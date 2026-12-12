@@ -32,14 +32,15 @@ public static class Damage
     /// <summary>
     /// <paramref name="target"/> subisce <paramref name="amount"/> punti da <paramref name="attacker"/>: si
     /// pubblica <see cref="CombatantDamaged"/> e, se muore con questo colpo, <see cref="EnemyKilled"/> o
-    /// <see cref="PlayerKilled"/>. Chi è già morto non subisce più niente. L'esito dice i punti persi.
+    /// <see cref="PlayerKilled"/>. Chi è già morto non subisce più
+    /// niente, e nemmeno chi è protetto (<see cref="Combatant.ProtectedSeconds"/>, D-42). L'esito dice i punti persi.
     /// </summary>
     public static int Deal(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(publish);
-        if (target.Health.IsDead)
+        if (target.Health.IsDead || target.ProtectedSeconds > 0)
         {
             return 0;
         }

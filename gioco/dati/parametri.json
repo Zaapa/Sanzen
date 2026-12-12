@@ -3,7 +3,8 @@
     "dayLengthRealMinutes": 20
   },
   "dungeon": {
-    "resetGameMinutes": 720
+    "resetGameMinutes": 720,
+    "returnProtectionSeconds": 3.0
   },
   "player": {
     "maxHealth": 100,

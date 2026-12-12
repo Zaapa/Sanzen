@@ -28,7 +28,11 @@ public static class CharacterWire
         ToNet(character.Equipment.Weapon),
         ToNet(character.Equipment.Armor));
 
-    /// <summary>Il personaggio arrivato, nel luogo <paramref name="location"/> (dove compare chi entra).</summary>
+    public static NetPlace ToNet(CharacterLocation location) => new(location.LocationId, location.X, location.Y, location.Z);
+
+    public static CharacterLocation FromNet(NetPlace place) => new(place.LocationId, place.X, place.Y, place.Z);
+
+    /// <summary>Il personaggio arrivato, nel punto <paramref name="location"/> (da dove comincia).</summary>
     public static CampaignCharacter FromNet(NetCharacter character, CharacterLocation location) => new(
         character.CharacterId,
         character.MemberId,

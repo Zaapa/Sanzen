@@ -20,8 +20,8 @@ namespace Sanzen.Net;
 /// <item>la creazione del personaggio di un membro nuovo si salva subito;</item>
 /// <item>il rapporto del client (livello, esperienza, inventario, equipaggiamento) si tiene e si salva subito, così
 /// un'uscita improvvisa dell'ospite non lo perde;</item>
-/// <item>l'uscita (o la caduta) di un membro salva il suo personaggio dove l'ospite l'ha visto l'ultima volta,
-/// o al campo base se era in un dungeon (D-42);</item>
+/// <item>l'uscita (o la caduta) di un membro salva il suo personaggio dove l'ospite l'ha visto l'ultima volta:
+/// da lì ricomincia quando rientra (D-42);</item>
 /// <item>la chiusura della partita salva una volta, coi membri ancora dentro.</item>
 /// </list>
 /// Gli oggetti che passano di mano (§6.5) li decide <see cref="MatchItems"/> sugli inventari tenuti qui
@@ -32,14 +32,14 @@ namespace Sanzen.Net;
 /// <param name="current">La partita ospitata com'è ora; <c>null</c> se non si è letta.</param>
 /// <param name="commit">Tiene la partita cambiata e, col secondo argomento vero, la salva; restituisce l'esito.</param>
 /// <param name="content">I registri, per la creazione e per il controllo dei rapporti.</param>
-/// <param name="baseCamp">Il campo base, dove compare chi entra (oggi la scena di prova: è il segnaposto).</param>
+/// <param name="places">I luoghi del gioco: il campo base, dove comincia chi crea il personaggio, e quali sono dungeon.</param>
 /// <param name="lastSeen">L'ultimo punto in cui l'ospite ha visto il personaggio del peer, o <c>null</c>.</param>
 /// <param name="spill">Mette a terra accanto al personaggio del peer una pila che non gli è entrata.</param>
 public sealed class HostedCharacters(
     Func<Campaign?> current,
     Func<Campaign, bool, Result<Campaign>> commit,
     ContentDb content,
-    CharacterLocation baseCamp,
+    WorldPlaces places,
     Func<int, CharacterLocation?> lastSeen,
     Action<int, ItemPile> spill) : IMemberCharacters
 {
@@ -49,11 +49,10 @@ public sealed class HostedCharacters(
     private readonly Dictionary<Guid, InventoryLedger> _ledgers = [];
     private readonly ItemRules _rules = new(content.Items, content.Parameters.Inventory, Guid.NewGuid);
 
-    /// <summary>
-    /// Se un luogo è un dungeon: chi esce lì si salva al campo base (D-42). I dungeon non ci sono ancora
-    /// (T-040 e seguenti): finché la loro card non lo dà dai dati dei luoghi, nessun luogo lo è.
-    /// </summary>
-    public Func<string, bool> IsDungeon { get; init; } = _ => false;
+    public CharacterLocation StartOf(Guid memberId) =>
+        current() is { } campaign && MemberCharacters.Of(campaign, memberId) is { } character
+            ? MemberCharacters.StartFrom(character.Location, places)
+            : places.BaseCamp;
 
     public CharacterOffer Arrive(SessionSeat seat)
     {
@@ -69,12 +68,12 @@ public sealed class HostedCharacters(
             return CharacterOffer.Create;
         }
 
-        var arrived = MemberCharacters.Arrive(campaign, seat.MemberId, baseCamp);
+        var arrived = MemberCharacters.Arrive(campaign, seat.MemberId, places);
         commit(arrived, false);
         var character = MemberCharacters.Of(arrived, seat.MemberId)!;
-        GD.Print($"{Tag} il membro {seat.MemberId:D} ritrova il personaggio {character.CharacterId:D} ({character.Name}, livello {character.Level}), al campo base");
+        GD.Print($"{Tag} il membro {seat.MemberId:D} ritrova il personaggio {character.CharacterId:D} ({character.Name}, livello {character.Level}), in {Describe(character.Location)}");
         _ledgers[seat.MemberId] = new InventoryLedger(_rules);
-        return CharacterOffer.Of(CharacterWire.ToNet(character));
+        return Offer(character);
     }
 
     public CharacterOffer Create(SessionSeat seat, CharacterCreateRequest request)
@@ -87,7 +86,7 @@ public sealed class HostedCharacters(
         }
 
         var member = new CampaignMember(seat.MemberId, seat.DisplayName ?? NameText.Clean(request.Name));
-        var choice = new NewCharacter(Guid.NewGuid(), member, request.Name, new RaceId(request.Race), new ClassId(request.CharacterClass), new JobId(request.Job), baseCamp);
+        var choice = new NewCharacter(Guid.NewGuid(), member, request.Name, new RaceId(request.Race), new ClassId(request.CharacterClass), new JobId(request.Job), places.BaseCamp);
         var created = CharacterCreation.Add(campaign, content, choice);
         if (!created.IsSuccess)
         {
@@ -104,7 +103,7 @@ public sealed class HostedCharacters(
         var character = MemberCharacters.Of(saved.Value, seat.MemberId)!;
         GD.Print($"{Tag} il membro {seat.MemberId:D} ha creato il personaggio {character.CharacterId:D} ({character.Name}, classe {character.CharacterClass}, job {character.Job})");
         _ledgers[seat.MemberId] = new InventoryLedger(_rules);
-        return CharacterOffer.Of(CharacterWire.ToNet(character));
+        return Offer(character);
     }
 
     public string? Report(SessionSeat seat, CharacterReport report)
@@ -127,7 +126,7 @@ public sealed class HostedCharacters(
         }
 
         // Il rapporto può essere partito prima che il client sapesse di ciò che l'ospite gli ha tolto o dato.
-        var reported = CharacterWire.FromNet(report.Character, MemberCharacters.Of(campaign, seat.MemberId)?.Location ?? baseCamp);
+        var reported = CharacterWire.FromNet(report.Character, MemberCharacters.Of(campaign, seat.MemberId)?.Location ?? places.BaseCamp);
         var reading = ledger.Read(
             new CharacterInventory(content.Parameters.Inventory.Slots, report.Character.Inventory.Select(CharacterWire.ToPile)),
             report.Applied,
@@ -198,10 +197,10 @@ public sealed class HostedCharacters(
             }
         }
 
-        var left = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId), IsDungeon, baseCamp);
+        var left = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId));
         var saved = commit(left, true);
         var where = MemberCharacters.Of(left, seat.MemberId)!.Location;
-        GD.Print($"{Tag} il membro {seat.MemberId:D} è uscito: personaggio {before.CharacterId:D} salvato in {where.LocationId} ({where.X:0.00}, {where.Y:0.00}, {where.Z:0.00}), livello {before.Level}, esperienza {before.Experience}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
+        GD.Print($"{Tag} il membro {seat.MemberId:D} è uscito: personaggio {before.CharacterId:D} salvato in {Describe(where)}, livello {before.Level}, esperienza {before.Experience}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
     }
 
     public void Close(IReadOnlyList<SessionSeat> present)
@@ -214,10 +213,17 @@ public sealed class HostedCharacters(
 
         foreach (var seat in present)
         {
-            campaign = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId), IsDungeon, baseCamp);
+            campaign = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId));
         }
 
         var saved = commit(campaign, true);
         GD.Print($"{Tag} partita chiusa dall'ospite: {(saved.IsSuccess ? $"salvata (revisione {saved.Value.Revision})" : $"NON salvata ({saved.Errors[0]})")}, coi personaggi di {present.Count} membri ancora dentro");
     }
+
+    private CharacterOffer Offer(CampaignCharacter character) => CharacterOffer.Of(
+        CharacterWire.ToNet(character),
+        CharacterWire.ToNet(character.Location),
+        MemberCharacters.ProtectionSeconds(character.Location, places, content.Parameters.Dungeon));
+
+    private static string Describe(CharacterLocation at) => $"{at.LocationId} ({at.X:0.00}, {at.Y:0.00}, {at.Z:0.00})";
 }

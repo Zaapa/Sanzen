@@ -18,7 +18,7 @@ public static class TestParameters
     public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5) => $$"""
         {
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}} },
-          "dungeon": { "resetGameMinutes": {{resetGameMinutes}} },
+          "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0 },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
           {{progression}},
           "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5, "pickUpDistance": 1.5 },

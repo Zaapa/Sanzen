@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Gameplay;
@@ -16,7 +17,9 @@ namespace Sanzen.Net;
 /// giocatore l'ospite fa nascere una pedina, visibile a tutti tranne a lui, che si muove interpolata
 /// (<see cref="ReplicatedBody"/>); chi esce sparisce per tutti. L'ospite ricorda l'ultima posizione buona di
 /// ogni client anche dopo che è uscito (<see cref="TryGetLastPosition"/>): è dove si salva il suo personaggio
-/// (T-011).</para>
+/// (T-011). Dove comincia lo decide l'ospite (<see cref="IMemberCharacters.StartOf"/>, D-42): la pedina nasce
+/// lì, e il client ci mette il suo personaggio (<see cref="PlaceOwnState"/>) prima di mandare la sua prima
+/// posizione, che così non è un salto.</para>
 /// <para>Entità: le crea, le muove e le toglie solo l'ospite (<see cref="SpawnEntity"/>,
 /// <see cref="RemoveEntity"/>); la raccolta la chiede chiunque (<see cref="RequestPickup"/>) e la decide
 /// l'ospite con <see cref="EntityLedger"/>: la prima richiesta prende l'oggetto, che sparisce per tutti, le
@@ -52,6 +55,7 @@ public partial class MatchSync : Node
     private long _nextOwnState;
     private double _ownClockMsec = -1;
     private bool _hostInWorld;
+    private bool _placed;
     private bool _listening;
     private bool _decides;
 
@@ -165,11 +169,17 @@ public partial class MatchSync : Node
             Multiplayer.PeerConnected += OnPeerConnected;
             Multiplayer.PeerDisconnected += OnPeerDisconnected;
             Session.CharactersChanged += AnnouncePresent;
+            Session.PeerEnteredWorld += SendStart;
             _listening = true;
             AddAvatar(HostPeer);
             foreach (var seat in Session.JoinedPlayers)
             {
                 AddAvatar(seat.PeerId);
+            }
+
+            foreach (var peer in Session.PeersInWorld)
+            {
+                SendStart(peer);
             }
 
             GD.Print($"{Tag} l'ospite è nella scena di gioco, giocatori {Session.PlayerCount}");
@@ -190,12 +200,13 @@ public partial class MatchSync : Node
             Multiplayer.PeerConnected -= OnPeerConnected;
             Multiplayer.PeerDisconnected -= OnPeerDisconnected;
             Session!.CharactersChanged -= AnnouncePresent;
+            Session!.PeerEnteredWorld -= SendStart;
         }
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (!IsClient || !_hostInWorld || _localPlayer is null)
+        if (!IsClient || !_hostInWorld || !_placed || _localPlayer is null)
         {
             return;
         }
@@ -431,14 +442,32 @@ public partial class MatchSync : Node
             return;
         }
 
+        var start = StartOf(peer);
         if (peer != HostPeer)
         {
-            _moves[peer] = new MoveAuthority(new BodyState(0, _spawnPoint.X, _spawnPoint.Y, _spawnPoint.Z, 0f), _moveSpeed);
-            _lastPositions[peer] = _spawnPoint;
+            _moves[peer] = new MoveAuthority(new BodyState(0, start.X, start.Y, start.Z, 0f), _moveSpeed);
+            _lastPositions[peer] = start;
         }
 
-        var root = (Node3D)_playerSpawner.Spawn(new Godot.Collections.Array { peer, _spawnPoint.X, _spawnPoint.Y, _spawnPoint.Z, 0f });
+        var root = (Node3D)_playerSpawner.Spawn(new Godot.Collections.Array { peer, start.X, start.Y, start.Z, 0f });
         BodyOf(root).PublishCurrent();
+    }
+
+    // Senza personaggi (la partita non si è letta) si comincia dal punto della scena.
+    private Vector3 StartOf(int peer)
+    {
+        var member = peer == HostPeer ? Session!.MemberId : Session!.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer)?.MemberId;
+        return member is { } memberId && Session.Characters?.StartOf(memberId) is { } start ? new Vector3(start.X, start.Y, start.Z) : _spawnPoint;
+    }
+
+    /// <summary>Sull'ospite: dice al client, che ha la scena pronta, da dove comincia.</summary>
+    private void SendStart(int peer)
+    {
+        if (IsHost && _moves.TryGetValue(peer, out var authority))
+        {
+            var start = authority.LastGood;
+            RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
+        }
     }
 
     private Node SpawnAvatar(Godot.Collections.Array data)
@@ -508,7 +537,7 @@ public partial class MatchSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void CorrectOwnState(int epoch, float x, float y, float z)
+    private void PlaceOwnState(int epoch, float x, float y, float z)
     {
         if (!IsClient || _localPlayer is null)
         {
@@ -516,8 +545,20 @@ public partial class MatchSync : Node
         }
 
         _epoch = epoch;
+        _placed = true;
         _localPlayer.GlobalPosition = new Vector3(x, y, z);
         _localPlayer.Velocity = Vector3.Zero;
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void CorrectOwnState(int epoch, float x, float y, float z)
+    {
+        if (!IsClient || _localPlayer is null)
+        {
+            return;
+        }
+
+        PlaceOwnState(epoch, x, y, z);
         GD.Print($"{Tag} l'ospite ha riportato il personaggio a ({x:0.00}, {y:0.00}, {z:0.00})");
         OwnStateCorrected?.Invoke();
     }

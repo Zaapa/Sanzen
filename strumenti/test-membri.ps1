@@ -5,8 +5,10 @@
 #   ospite   apre da "Ospita" una partita col suo personaggio ed entra a giocare     -> codice d'invito
 #   aldo     entra per la prima volta: crea il personaggio, si muove, sale di esperienza,
 #            riempie l'inventario ed esce                                          -> salvato come l'ha lasciato
-#   bruna    entra per la prima volta, crea il personaggio, vede Aldo sparire, resta
-#   aldo-2   la stessa cartella di aldo (lo stesso memberId) rientra                -> ritrova il suo personaggio
+#   bruna    entra per la prima volta, crea il personaggio, vede Aldo sparire, resta e lo vede
+#            ricomparire nel suo ultimo punto
+#   aldo-2   la stessa cartella di aldo (lo stesso memberId) rientra                -> ritrova il suo personaggio,
+#            nell'ultimo punto in cui era
 #   intruso  il memberId di aldo, mentre aldo e' dentro                              -> "Questo membro e' gia' in partita"
 # poi l'ospite chiude: salva coi personaggi di chi e' dentro, e bruna e aldo-2 tornano al menu con
 # "L'ospite ha lasciato la partita". Esce con 0 se ogni processo chiude con 0, senza righe d'errore del
@@ -75,7 +77,7 @@ try {
         '--first-time=true', '--play-and-leave=true', "--state-file=$statoAldo")
     $processi += $aldo
     $processi += Start-Copia 'bruna' 'bruna' @('--role=client', "--local-port=$($Porta + 2)", "--target=$codiceInvito", '--character=Bruna',
-        '--first-time=true', '--watch-leaver=true')
+        '--first-time=true', '--watch-leaver=true', "--aldo-file=$statoAldo")
 
     Wait-Stato 'aldo-uscito' 90 $ospite
     if (-not $aldo.Processo.WaitForExit(30000)) { throw 'aldo non e'' uscito entro 30 s.' }

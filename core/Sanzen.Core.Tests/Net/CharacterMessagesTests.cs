@@ -4,7 +4,7 @@ namespace Sanzen.Core.Tests.Net;
 
 /// <summary>
 /// T-011, ARCHITETTURA §6.5 e §11.5: i messaggi del personaggio fra ospite e client (offerta, creazione,
-/// rapporto), coi loro numeri di tipo stabili, e la versione del protocollo alzata a 3.
+/// rapporto), coi loro numeri di tipo stabili, e la versione del protocollo alzata a 4 (il punto di partenza nell'offerta, D-42).
 /// </summary>
 public sealed class CharacterMessagesTests
 {
@@ -22,15 +22,15 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsFour()
+    public void TheProtocolVersion_IsFive()
     {
-        Assert.Equal(4, NetProtocol.Version);
+        Assert.Equal(5, NetProtocol.Version);
     }
 
     [Fact]
     public void TheOffer_CarriesTheCharacter_OrAsksToCreateOne_OrSaysWhyNot()
     {
-        var withCharacter = CharacterOffer.Of(Character);
+        var withCharacter = CharacterOffer.Of(Character, new NetPlace("test_play", 4.5f, 0f, -2f), 3);
         var create = CharacterOffer.Create;
         var refused = CharacterOffer.Refused("character_name_empty");
 
@@ -39,6 +39,8 @@ public sealed class CharacterMessagesTests
         Assert.Equal(Character.CharacterId, read.Character!.CharacterId);
         Assert.Equal(Character.Inventory, read.Character.Inventory);
         Assert.Equal(Character.Armor, read.Character.Armor);
+        Assert.Equal(new NetPlace("test_play", 4.5f, 0f, -2f), read.Place);
+        Assert.Equal(3, read.ProtectionSeconds);
         Assert.True(CharacterOffer.FromBytes(create.ToBytes())!.MustCreate);
         Assert.Equal("character_name_empty", CharacterOffer.FromBytes(refused.ToBytes())!.Refusal);
         Assert.False(CharacterOffer.FromBytes(refused.ToBytes())!.MustCreate);

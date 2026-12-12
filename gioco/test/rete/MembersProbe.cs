@@ -23,7 +23,8 @@ namespace Sanzen.Tests.Net;
 /// <c>memberId</c>) che usa il menu come la persona. L'ospite apre da «Ospita» una partita col suo
 /// personaggio ed entra a giocare; un client che entra per la prima volta crea il suo personaggio dalla
 /// schermata sopra la scena, gioca (si muove, sale di esperienza, riempie l'inventario) ed esce; rientrando
-/// ritrova lo stesso personaggio al campo base; una copia col <c>memberId</c> di un membro già dentro è
+/// ritrova lo stesso personaggio nell'ultimo punto in cui era, dove lo vedono subito anche l'ospite e l'altro
+/// client (e l'ospite comincia dal suo ultimo punto); una copia col <c>memberId</c> di un membro già dentro è
 /// rifiutata; quando l'ospite chiude, chi è dentro torna al menu con «L'ospite ha lasciato la partita».
 /// Tutto sul loopback, con le porte date da strumenti/test-membri, l'unico che la lancia.
 /// </summary>
@@ -34,6 +35,10 @@ public partial class MembersProbe : Node
     private const string CampaignName = "Prova T-011";
     private const string HostCharacterName = "Ospite";
     private const float PositionTolerance = 0.3f;
+    private const float FarFromBaseCamp = 2f;
+
+    // L'ultimo punto dell'ospite, salvato nella partita di prova: lontano dal campo base.
+    private static readonly CharacterLocation HostLastPlace = Main.BaseCampStart with { X = -6f, Z = 7f };
     private static readonly StringName MoveRight = "move_right";
 
     private readonly List<string> _results = [];
@@ -129,6 +134,8 @@ public partial class MembersProbe : Node
         var own = Play?.Play;
         Check(own is not null && main.Campaign is { } hosted && MemberCharacters.Of(hosted, session.MemberId)?.CharacterId == own.CharacterId,
             "«Entra in partita»: l'ospite gioca col suo personaggio");
+        Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(HostLastPlace)) < PositionTolerance,
+            $"anche l'ospite ricomincia dal suo ultimo punto {HostLastPlace}: è in {At(Play.Player.GlobalPosition)}");
         WriteAtomically(_options.Require("invite-file"), invite);
         WriteAtomically(statusFile, "aperta");
 
@@ -161,13 +168,19 @@ public partial class MembersProbe : Node
               && saved.Location.LocationId == Main.BaseCampStart.LocationId
               && new Vector3(saved.Location.X, saved.Location.Y, saved.Location.Z).DistanceTo(new Vector3(left.X, left.Y, left.Z)) < PositionTolerance,
             $"Aldo è salvato come l'ha lasciato: su disco livello {saved?.Level}, esperienza {saved?.Experience}, {saved?.Inventory.Count(stack => stack is not null)} pile, in {saved?.Location}; lui diceva livello {left?.Level}, esperienza {left?.Experience}, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
+        var moveRejections = 0;
+        match.MoveRejected += _ => moveRejections++;
         WriteAtomically(statusFile, "aldo-uscito");
 
-        // Aldo rientra: ritrova lo stesso personaggio, nessuno nuovo.
+        // Aldo rientra: ritrova lo stesso personaggio, nessuno nuovo, nel punto in cui era uscito.
         var back = await WaitUntil(() => session.JoinedPlayers.Any(seat => seat.MemberId == aldo.MemberId), 60);
         await Delay(1.0);
         Check(back && main.Campaign!.Characters.Count(character => character.MemberId == aldo.MemberId) == 1 && main.Campaign.Characters.Count == 3,
             "Aldo è rientrato col suo memberId e ha ancora un personaggio solo");
+        var backPeer = session.JoinedPlayers.FirstOrDefault(seat => seat.MemberId == aldo.MemberId)?.PeerId ?? 0;
+        var backPawn = match.Avatars.TryGetValue(backPeer, out var pawn) ? pawn.Position : Vector3.Inf;
+        Check(left is not null && backPawn.DistanceTo(PointOf(left)) < PositionTolerance && moveRejections == 0,
+            $"l'ospite vede Aldo nel suo ultimo punto: pedina in {At(backPawn)}, movimenti rifiutati {moveRejections}");
         WriteAtomically(statusFile, "aldo-rientrato");
 
         // Una copia col memberId di Aldo, mentre Aldo è dentro: rifiutata, e la partita non cambia.
@@ -181,8 +194,16 @@ public partial class MembersProbe : Node
         // L'ospite chiude: salva, coi personaggi di chi è dentro.
         var revision = Load(main, campaignId)?.Revision ?? 0;
         Log(_failures == 0 ? "RIUSCITA (prima della chiusura): tutti i controlli passati" : $"FALLITA: {_failures} controlli falliti");
+        Input.ActionPress(MoveRight);
+        await Delay(0.4);
+        Input.ActionRelease(MoveRight);
+        await Delay(0.2);
+        var hostAt = Play!.Player.GlobalPosition;
         session.Leave();
         var closed = Load(main, campaignId);
+        var hostSaved = closed is null ? null : MemberCharacters.Of(closed, session.MemberId)?.Location;
+        Check(hostSaved is not null && PointOf(hostSaved).DistanceTo(hostAt) < PositionTolerance && hostAt.DistanceTo(PointOf(HostLastPlace)) > 1f,
+            $"chiudendo, anche l'ospite è salvato dov'è: {hostSaved}, era in {At(hostAt)}");
         Check(closed is not null && closed.Revision > revision && closed.Characters.Count == 3
               && closed.Characters.Any(character => character.CharacterId == aldo.CharacterId)
               && closed.Characters.Any(character => character.CharacterId == bruna.CharacterId),
@@ -216,7 +237,9 @@ public partial class MembersProbe : Node
         }
 
         Check(session.State == SessionState.Joined && Play is not null, $"entrato nella partita dell'ospite (stato {session.State})");
-        var start = Play!.Player.GlobalPosition;
+        var match = Play!.GetNode<MatchSync>("Match");
+        var corrections = 0;
+        match.OwnStateCorrected += () => corrections++;
         var name = _options.Require("character");
         if (_options.Get("first-time", "false") == "true")
         {
@@ -231,14 +254,18 @@ public partial class MembersProbe : Node
                   && mine.Level == state.Level && mine.Experience == state.Experience && Stacks(mine).SequenceEqual(state.Inventory),
                 $"rientrando ritrova il suo personaggio senza crearlo: {mine?.Name}, livello {mine?.Level}, esperienza {mine?.Experience}, {mine?.Inventory.Count(stack => stack is not null)} pile (uscito con livello {state?.Level}, esperienza {state?.Experience}, {state?.Inventory.Length} pile)");
             var here = Play!.Player.GlobalPosition;
-            Check(state is not null && here.DistanceTo(start) < 0.01f && here.DistanceTo(new Vector3(state.X, state.Y, state.Z)) > 1f,
-                $"compare al campo base ({here.X:0.00}, {here.Y:0.00}, {here.Z:0.00}), non dove era uscito");
+            await Delay(0.5);
+            var after = Play!.Player.GlobalPosition;
+            Check(state is not null && here.DistanceTo(PointOf(state)) < PositionTolerance && after.DistanceTo(PointOf(state)) < PositionTolerance
+                  && here.DistanceTo(PointOf(Main.BaseCampStart)) > FarFromBaseCamp && corrections == 0,
+                $"compare dov'era uscito: in {At(here)}, poi in {At(after)}, e l'ospite non lo riporta indietro ({corrections} correzioni)");
         }
 
         // Si aspetta di vedere gli altri due (l'ospite e l'altro client) prima di giocare.
-        var match = Play!.GetNode<MatchSync>("Match");
         await WaitUntil(() => match.Avatars.Count >= 2, 30);
         Check(match.Avatars.Count >= 2, $"vede gli altri giocatori ({match.Avatars.Count} pedine)");
+        Check(match.Avatars.TryGetValue(1, out var hostPawn) && hostPawn.Position.DistanceTo(PointOf(HostLastPlace)) < PositionTolerance,
+            $"vede l'ospite nel suo ultimo punto: {At(hostPawn?.Position ?? Vector3.Inf)}");
 
         if (_options.Get("play-and-leave", "false") == "true")
         {
@@ -250,6 +277,7 @@ public partial class MembersProbe : Node
         {
             var gone = await WaitUntil(() => match.Avatars.Count == 1, 60);
             Check(gone, "chi esce sparisce dal mondo anche per gli altri");
+            await WatchTheReturn(match);
         }
 
         await WaitUntil(() => hostLeft, _options.GetInt("timeout", 120));
@@ -259,6 +287,30 @@ public partial class MembersProbe : Node
               && notice == "L'ospite ha lasciato la partita",
             $"l'ospite ha chiuso: di nuovo nel menu con «{notice}»");
         Finish(_failures == 0 ? 0 : 1);
+    }
+
+    /// <summary>Chi rientra si vede nel suo ultimo punto dal primo fotogramma, senza partire dal campo base.</summary>
+    private async Task WatchTheReturn(MatchSync match)
+    {
+        var back = await WaitUntil(() => match.Avatars.Count == 2, 60);
+        var left = ReadState(_options.Require("aldo-file"));
+        var pawn = match.Avatars.FirstOrDefault(avatar => avatar.Key != 1).Value;
+        if (!back || left is null || pawn is null)
+        {
+            Check(false, "chi rientra non si vede");
+            return;
+        }
+
+        var first = pawn.Position;
+        var farthest = 0f;
+        var until = Time.GetTicksMsec() + 1000;
+        while (Time.GetTicksMsec() < until)
+        {
+            farthest = Math.Max(farthest, pawn.Position.DistanceTo(PointOf(left)));
+            await NextFrame();
+        }
+
+        Check(farthest < PositionTolerance, $"vede chi rientra nel suo ultimo punto, da subito: in {At(first)}, al più a {farthest:0.00} m da {At(PointOf(left))}");
     }
 
     private async Task CreateCharacter(Main main, string name)
@@ -280,6 +332,8 @@ public partial class MembersProbe : Node
         var mine = main.Campaign?.Characters.FirstOrDefault();
         Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && mine.Level == 1 && mine.MemberId == main.Session.MemberId,
             $"«Crea»: l'ospite ha creato il personaggio {mine?.Name} ({mine?.CharacterClass}) e lo si gioca");
+        Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(Main.BaseCampStart)) < PositionTolerance,
+            $"chi crea il personaggio comincia al campo base: in {At(Play.Player.GlobalPosition)}");
     }
 
     private async Task PlayAndLeave(Main main)
@@ -316,6 +370,12 @@ public partial class MembersProbe : Node
 
     private sealed record LeftState(int Level, int Experience, string[] Inventory, float X, float Y, float Z);
 
+    private static Vector3 PointOf(LeftState state) => new(state.X, state.Y, state.Z);
+
+    private static Vector3 PointOf(CharacterLocation place) => new(place.X, place.Y, place.Z);
+
+    private static string At(Vector3 point) => $"({point.X:0.00}, {point.Y:0.00}, {point.Z:0.00})";
+
     private static IEnumerable<string> Stacks(CampaignCharacter character) =>
         character.Inventory.Select(stack => stack is null ? "-" : $"{stack.ItemId.Value}:{stack.Quantity.ToString(CultureInfo.InvariantCulture)}");
 
@@ -346,7 +406,7 @@ public partial class MembersProbe : Node
         var settings = new SettingsStore(storage).LoadOrCreate(Guid.NewGuid).Value;
         var member = new CampaignMember(settings.MemberId, HostCharacterName);
         var request = new NewGameRequest(CampaignName, HostCharacterName, new("human"), new("warrior"), new("blacksmith"));
-        var created = NewGame.Create(store, content, Guid.NewGuid(), CampaignName, request.ToCharacter(Guid.NewGuid(), member, Main.BaseCampStart), "test", DateTimeOffset.Now);
+        var created = NewGame.Create(store, content, Guid.NewGuid(), CampaignName, request.ToCharacter(Guid.NewGuid(), member, HostLastPlace), "test", DateTimeOffset.Now);
         if (!created.IsSuccess)
         {
             throw new InvalidOperationException($"partita di prova non creata: {string.Join("; ", created.Errors)}");
