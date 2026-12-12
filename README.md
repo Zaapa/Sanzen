@@ -286,7 +286,8 @@ oppure `./strumenti/test-combattimento.sh`. Senza finestre e solo sul loopback a
 ogni pacchetto 75 ms per verso. Controlla che il nemico sia uno solo con la stessa vita per tutti; che il gesto parta
 subito e la vita scenda dopo; i colpi da fermo, addosso e di lato fino a 90°, camminando, e la tolleranza della
 portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozione, anche cadendo con la risposta in
-viaggio; la protezione al rientro in un dungeon; chi entra tardi; le richieste e i rapporti che non devono passare.
+viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
+sulle pedine degli altri; il colpo con V premuto; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare.
 Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
