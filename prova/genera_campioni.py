@@ -39,10 +39,10 @@ class Scena:
 
     def distesa(self, nome, pezzo, posti, *righe):
         """Tante copie di un pezzo in un nodo solo (PieceField)."""
-        valori = ', '.join(f'Vector4({n(x)}, {n(y)}, {n(z)}, {n(g)})' for x, y, z, g in posti)
+        valori = ', '.join(f'{n(x)}, {n(y)}, {n(z)}, {n(g)}' for x, y, z, g in posti)
         self.nodo(nome, 'MultiMeshInstance3D', [*righe, f'script = {self.ext("Script", "res://src/World/PieceField.cs")}',
                                                 f'Model = {self.ext("PackedScene", f"res://asset/modelli/{pezzo}.bbmodel")}',
-                                                f'Places = Array[Vector4]([{valori}])'])
+                                                f'Places = PackedVector4Array({valori})'])
 
     def pezzo(self, nome, pezzo, x, y, z, gradi=0.0, scala=1.0):
         self.nodo(nome, None, [self.posa(x, y, z, gradi, scala)], istanza=self.ext('PackedScene', f'res://asset/modelli/{pezzo}.bbmodel'))

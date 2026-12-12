@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 
@@ -15,15 +16,50 @@ public partial class PieceField : MultiMeshInstance3D
     [Export]
     public PackedScene Model { get; set; } = null!;
 
-    /// <summary>Dove sta ogni copia: x, y, z in metri e il giro attorno a y in gradi.</summary>
+    /// <summary>
+    /// Dove sta ogni copia: x, y, z in metri e il giro attorno a y in gradi. Nella scena si scrive
+    /// <c>PackedVector4Array(…)</c>: scritta <c>Array[Vector4]([…])</c> il progetto la legge lo stesso, ma
+    /// l'esportazione la perde, e nel gioco esportato non resta nessuna copia (SNZ-6).
+    /// </summary>
     [Export]
     public Vector4[] Places { get; set; } = [];
 
     [Export]
     public bool ThinWithGraphics { get; set; }
 
+    /// <summary>Che cosa manca perché le copie si vedano, o <c>null</c> se c'è tutto.</summary>
+    public string? Missing()
+    {
+        if (Places.Length == 0)
+        {
+            return "nessun posto";
+        }
+
+        if (Multimesh is not { Mesh: { } mesh } copies || copies.InstanceCount != Places.Length || copies.VisibleInstanceCount == 0)
+        {
+            return $"{Multimesh?.InstanceCount ?? 0} copie per {Places.Length} posti, visibili {Multimesh?.VisibleInstanceCount ?? 0}";
+        }
+
+        if (mesh.GetSurfaceCount() == 0 || mesh.GetAabb().Size.Length() < 0.1f)
+        {
+            return "la mesh è vuota";
+        }
+
+        if (MaterialOverride is null && Enumerable.Range(0, mesh.GetSurfaceCount()).Any(index => mesh.SurfaceGetMaterial(index) is not BaseMaterial3D { AlbedoTexture: not null, AlbedoColor.A: 1f }))
+        {
+            return "un materiale manca, non ha la texture o è trasparente";
+        }
+
+        return IsVisibleInTree() ? null : "il nodo è nascosto";
+    }
+
     public override void _Ready()
     {
+        if (Places.Length == 0)
+        {
+            GD.PushError($"[campioni] {Name}: nessun posto, non si disegna niente");
+        }
+
         var model = Model.Instantiate();
         var fields = new MultiMesh
         {

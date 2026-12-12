@@ -783,6 +783,9 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   vertici scritto dentro il `.tres`. Il piede resta fermo, la punta oscilla, e la fase viene dal posto nel mondo: nessuna
   animazione e nessun codice a ogni fotogramma. Si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
+- **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
+  il progetto lo legge, ma l'esportazione lo perde in silenzio. `strumenti/build` apre i luoghi campione
+  nell'eseguibile esportato (`--style-samples-check`) e fallisce se a un gruppo di copie manca qualcosa.
 - **Si guarda da vicino** (dalla 1.5): il personaggio sta a 1-3 m dalla camera, quasi sempre **di spalle**.
   Schiena, nuca e dietro delle gambe si curano quanto il davanti. Di un pezzo d'ambiente si vedono tutti i lati:
   `texture: null` solo sulle facce che nessuno può vedere, e mai sotto un soffitto.

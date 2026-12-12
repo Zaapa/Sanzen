@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -37,6 +38,8 @@ public static class StyleSamplesCheck
         await Frames(host);
         failures.AddRange(TheDungeonIsClosedAndDark(play));
 
+        failures.AddRange(ThePhotoLeavesItsReport(host));
+
         // Chi riprende la partita lì ci ritrova il luogo.
         var resumed = testPlayScene.Instantiate<TestPlay>();
         resumed.DebugCommandsOverride = true;
@@ -63,6 +66,7 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
+        failures.AddRange(EveryFieldHasItsCopies(play, 7));
         var grass = camp.GetNode<PieceField>("TallGrass");
         if (grass.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME") || wind.GetShaderUniformList().Count == 0)
         {
@@ -96,6 +100,7 @@ public static class StyleSamplesCheck
         }
 
         var failures = LightsAreWithinLimits(dungeon);
+        failures.AddRange(EveryFieldHasItsCopies(play, 3));
         if (play.GetNode<DirectionalLight3D>("Sun").Visible || play.GetNode<WorldEnvironment>("WorldEnvironment").Environment.BackgroundMode != Environment.BGMode.Color)
         {
             failures.Add("campioni: nel dungeon ci sono il sole o il cielo");
@@ -111,6 +116,34 @@ public static class StyleSamplesCheck
                 failures.Add($"campioni: dal dungeon si vede fuori, da {from} verso {towards}");
                 return failures;
             }
+        }
+
+        return failures;
+    }
+
+    private static List<string> ThePhotoLeavesItsReport(Node host)
+    {
+        var before = Reports();
+        Push(host, StyleSamples.PhotoKey);
+        var made = Reports().Except(before).ToList();
+        var failures = made.Count == 1 && File.ReadAllText(made[0]).Contains("Walls: 232 posti")
+            ? new List<string>()
+            : [$"campioni: il tasto della foto lascia {made.Count} resoconti, o senza i muri"];
+        made.ForEach(File.Delete);
+        return failures;
+    }
+
+    private static string[] Reports() =>
+        Directory.Exists(SaveLocation.ResolveRoot()) ? Directory.GetFiles(SaveLocation.ResolveRoot(), "foto-*.txt") : [];
+
+    // Nell'eseguibile esportato lo stesso controllo lo fa strumenti/build, con StyleSamples.CheckArgument.
+    private static List<string> EveryFieldHasItsCopies(TestPlay play, int expected)
+    {
+        var fields = play.GetNode<StyleSamples>("StyleSamples").Fields();
+        var failures = fields.Where(field => field.Missing() is not null).Select(field => $"campioni: {field.Name} non si vede: {field.Missing()}").ToList();
+        if (fields.Count != expected)
+        {
+            failures.Add($"campioni: {fields.Count} gruppi di copie, attesi {expected}");
         }
 
         return failures;

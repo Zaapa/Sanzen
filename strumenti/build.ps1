@@ -3,6 +3,8 @@
 # 3. avvio di controllo dell'eseguibile esportato, headless, che deve aprire il menu principale e
 #    i dati di gioco di res://dati/ (T-061: i JSON entrano nel pacchetto con include_filter).
 # Log: build/log/build*.log e build/log/avvio*.log
+# -Cartella sceglie un'altra cartella sotto build/ (per esempio se il gioco di build/windows e' aperto).
+param([ValidatePattern('^windows[\w-]*$')] [string] $Cartella = 'windows')
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
 $godot = Get-GodotPath
@@ -10,7 +12,7 @@ $godot = Get-GodotPath
 $codice = Invoke-Importazione
 if ($codice -ne 0) { exit $codice }
 
-$uscita = Join-Path $script:Build 'windows'
+$uscita = Join-Path $script:Build $Cartella
 if (Test-Path -LiteralPath $uscita) { Remove-Item -LiteralPath $uscita -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $uscita | Out-Null
 $eseguibile = Join-Path $uscita 'Sanzen.exe'
@@ -23,7 +25,7 @@ if ($codice -ne 0 -or $errori.Count -gt 0 -or -not (Test-Path -LiteralPath $eseg
     if ($codice -eq 0) { $codice = 1 }
     exit $codice
 }
-Write-Host "Esportazione riuscita: build/windows/Sanzen.exe"
+Write-Host "Esportazione riuscita: build/$Cartella/Sanzen.exe"
 
 # Avvio di controllo: headless (nessuna finestra), qualche frame, poi chiusura.
 $logAvvio = Join-Path $script:Log 'avvio-godot.log'
@@ -37,4 +39,14 @@ if ($codice -ne 0 -or -not $pronta -or -not $dati -or $errori.Count -gt 0) {
     exit $codice
 }
 Write-Host "Avvio di controllo riuscito: l'eseguibile esportato apre il menu principale, carica i dati di gioco e termina (codice 0)."
+
+# I luoghi campione (SNZ-6): cio' che l'esportazione perde da una scena si vede solo nell'eseguibile.
+$codice = Invoke-Limitato $eseguibile @('--headless', '--log-file', (Join-Path $script:Log 'campioni-godot.log'), '--', '--debug-commands', '--style-samples-check', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi'))) 120 'campioni.log' -UserIsolato
+Show-Righe 'campioni.log' '^\[campioni\]'
+$errori = @(Get-ErroriGodot 'campioni.log')
+if ($codice -ne 0 -or $errori.Count -gt 0) {
+    Write-Host "Luoghi campione incompleti nell'eseguibile (codice $codice, $($errori.Count) righe d'errore): build/log/campioni.log"
+    if ($codice -eq 0) { $codice = 1 }
+    exit $codice
+}
 exit 0

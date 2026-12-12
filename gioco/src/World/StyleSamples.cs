@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Net;
@@ -8,12 +13,22 @@ namespace Sanzen.World;
 /// I due luoghi campione di SNZ-6, per giudicare lo stile dei pezzi d'ambiente: un comando di prova della scena di prova,
 /// che si toglie quando i luoghi veri ci sono. <see cref="CampKey"/> porta il personaggio nell'angolo del campo base,
 /// <see cref="DungeonKey"/> nella stanza del dungeon; stanno lontano dalla scena di prova, oltre ciò che la camera
-/// disegna, e ognuno ha la sua luce. Chi riprende la partita da uno dei due lo ritrova.
+/// disegna, e ognuno ha la sua luce. Chi riprende la partita da uno dei due lo ritrova. <see cref="PhotoKey"/> salva
+/// nella cartella dei salvataggi ciò che si vede e un resoconto, per mandarli a chi sviluppa.
 /// </summary>
 public partial class StyleSamples : Node
 {
     public const Key CampKey = Key.F7;
     public const Key DungeonKey = Key.F8;
+
+    /// <summary>La foto dello schermo e il resoconto, in ogni punto della scena di prova.</summary>
+    public const Key PhotoKey = Key.F12;
+
+    /// <summary>
+    /// Con i comandi di prova: apre da sé la scena di prova e i due luoghi, scrive il resoconto e chiude, con codice 1 se
+    /// qualcosa manca. Lo usa <c>strumenti/build</c>: ciò che l'esportazione perde si vede solo nell'eseguibile.
+    /// </summary>
+    public const string CheckArgument = "--style-samples-check";
 
     public const string CampScene = "res://scenes/world/sample_camp.tscn";
     public const string DungeonScene = "res://scenes/world/sample_dungeon.tscn";
@@ -26,15 +41,95 @@ public partial class StyleSamples : Node
     /// <summary>Il luogo campione in cui si è, se si è in uno.</summary>
     public Node3D? Shown { get; private set; }
 
+    /// <summary>Fa il controllo di <see cref="CheckArgument"/>, se la riga di comando lo chiede.</summary>
+    public static async void CheckIfAsked(Main main)
+    {
+        var arguments = OS.GetCmdlineUserArgs();
+        if (!arguments.Contains(CheckArgument) || !arguments.Contains(TestPlay.DebugCommandsArgument))
+        {
+            return;
+        }
+
+        var tree = main.GetTree();
+        await main.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        main.StartTestPlay();
+        var samples = main.World.GetChild(0).GetNode<StyleSamples>("StyleSamples");
+        var missing = 0;
+        foreach (var dungeon in new[] { false, true })
+        {
+            await main.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            var fields = samples.Show(dungeon) ? samples.Fields() : [];
+            GD.Print(samples.Report());
+            missing += fields.Count == 0 ? 1 : fields.Count(field => field.Missing() is not null);
+        }
+
+        GD.Print(missing == 0 ? "[campioni] completi" : $"[campioni] incompleti: {missing}");
+        tree.Quit(missing == 0 ? 0 : 1);
+    }
+
+    /// <summary>I gruppi di copie del luogo aperto.</summary>
+    public List<PieceField> Fields() => Shown?.GetChildren().OfType<PieceField>().ToList() ?? [];
+
+    /// <summary>Dove si è, con quale grafica, e che cosa c'è da disegnare.</summary>
+    public string Report()
+    {
+        var camera = Place.GetNode<Camera3D>("ThirdPersonCamera");
+        var text = new StringBuilder()
+            .AppendLine($"[campioni] luogo {Shown?.Name ?? "scena di prova"}, personaggio {Place.Player.GlobalPosition}, camera {camera.GlobalPosition} verso {-camera.GlobalBasis.Z}, fino a {camera.Far} m")
+            .AppendLine($"[campioni] scheda video {RenderingServer.GetVideoAdapterName()}, grafica {GraphicsOptions.Settings.Level}, {Engine.GetFramesPerSecond()} fotogrammi/s, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} chiamate, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitive");
+        foreach (var field in Fields())
+        {
+            text.AppendLine($"[campioni] {field.Name}: {field.Places.Length} posti, {field.Multimesh?.InstanceCount} copie, visibili {field.Multimesh?.VisibleInstanceCount}, riquadro {field.GetAabb()}: {field.Missing() ?? "a posto"}");
+        }
+
+        return text.ToString().TrimEnd();
+    }
+
     public override void _Ready() => Callable.From(Resume).CallDeferred();
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: CampKey or DungeonKey } key && Show(key.PhysicalKeycode == DungeonKey))
+        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PhotoKey } && Place.DebugCommandsEnabled)
+        {
+            GetViewport().SetInputAsHandled();
+            TakePhoto();
+        }
+        else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: CampKey or DungeonKey } key && Show(key.PhysicalKeycode == DungeonKey))
         {
             Place.Player.GlobalPosition = Shown!.GetNode<Node3D>("Start").GlobalPosition;
             Place.GetNode<ThirdPersonCamera>("ThirdPersonCamera").SetLook(0f, Mathf.DegToRad(-8f));
             GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // Senza finestra non c'è un'immagine: resta il resoconto.
+    private async void TakePhoto()
+    {
+        var name = Path.Combine(SaveLocation.ResolveRoot(), $"foto-{DateTime.Now:yyyyMMdd-HHmmss}");
+        var report = Report();
+        GD.Print(report);
+        try
+        {
+            Directory.CreateDirectory(SaveLocation.ResolveRoot());
+            File.WriteAllText($"{name}.txt", report + System.Environment.NewLine);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushError($"[campioni] la foto non si salva: {error.Message}");
+            return;
+        }
+
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (IsInsideTree())
+        {
+            using var image = GetViewport().GetTexture().GetImage();
+            var result = image.SavePng($"{name}.png");
+            GD.Print($"[campioni] foto {name}.png: {result}");
         }
     }
 

@@ -161,6 +161,7 @@ public partial class Main : Node3D
         PrepareSession(Simulation.Content.ContentHash, graphics.Value);
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
+        StyleSamples.CheckIfAsked(this);
     }
 
     /// <summary>Lascia il menu e apre la scena di prova (segnaposto di «Nuova partita» e «Continua»).</summary>
