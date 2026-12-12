@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bmwsu7e88veq2"
+path="res://.godot/imported/amb_scaffale_lingotti.bbmodel-a024538662962873ece8abb847d45a4a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scaffale_lingotti.bbmodel"
+dest_files=["res://.godot/imported/amb_scaffale_lingotti.bbmodel-a024538662962873ece8abb847d45a4a.scn"]
+
+[params]
+

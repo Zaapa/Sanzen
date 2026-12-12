@@ -14,6 +14,8 @@ from genera_edifici import CHIARO, FERRO, LEGNO, PIETRA, SCURO, Pezzo, mattoni, 
 
 # Un gradino di amb_scala, in voxel: la pendenza è atan(4/5), 38,7°. genera_campioni.py ci misura la collisione.
 ALZATA, PEDATA = 4, 5
+# La catena di amb_capriata è rialzata: di quanti voxel sta sopra l'orlo del muro. Sotto ci passa la camera.
+CATENA = 26
 
 
 class Arredo(Pezzo):
@@ -629,13 +631,16 @@ def timpano():
 
 
 def capriata():
-    """Regge il tetto a vista: 12 m fra i due muri, lungo X. L'origine è a metà, sull'orlo del muro."""
-    m = Arredo('amb_capriata', {'lungo': legno(208, 16, 938, SCURO), 'testa': legno(16, 64, 939, SCURO)})
-    m.sc('catena', -96, -6, -3, 192, 6, 6, 'lungo')
-    m.sc('monaco', -3, 0, -2, 6, 52, 4, 'testa')
+    """Regge il tetto a vista: 12 m fra i due muri, lungo X, con la catena rialzata, che lascia libero ciò che sta sotto. I
+    puntoni poggiano su due mensole. L'origine è a metà, sull'orlo del muro."""
+    m = Arredo('amb_capriata', {'lungo': legno(112, 16, 938, SCURO), 'testa': legno(16, 64, 939, SCURO)})
+    m.sc('catena', -55, CATENA, -2, 110, 5, 4, 'lungo')
+    m.sc('monaco', -3, CATENA + 5, -2, 6, 47 - CATENA, 4, 'testa')
     for i, x in enumerate((-48, 48)):
-        m.sc(f'appoggio_{i + 1}', -95.5 if x < 0 else 89.5, 0, -2, 6, 6, 4, 'testa')
+        m.sc(f'mensola_{i + 1}a', -96 if x < 0 else 84, 0, -3, 12, 5, 6, 'testa')
+        m.sc(f'mensola_{i + 1}b', -96 if x < 0 else 90, -6, -2, 6, 6, 4, 'testa')
         m.sc(f'puntone_{i + 1}', x - 53.5, 29.5, -2.5, 107, 5, 5, 'lungo', (0, 0, 26.565 if x < 0 else -26.565), [x, 32, 0])
+        m.sc(f'saetta_{i + 1}', -16.5 if x < 0 else 4.5, 36, -1.5, 12, 3, 3, 'testa', (0, 0, -45 if x < 0 else 45), [-10.5 if x < 0 else 10.5, 37.5, 0])
     return m
 
 

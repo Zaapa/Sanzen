@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bhdkgu7sb8nl3"
+path="res://.godot/imported/amb_alambicco.bbmodel-c897e6fdf6247ea41a5e9c3293b4472b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_alambicco.bbmodel"
+dest_files=["res://.godot/imported/amb_alambicco.bbmodel-c897e6fdf6247ea41a5e9c3293b4472b.scn"]
+
+[params]
+

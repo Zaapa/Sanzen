@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://juh5or1cp5td"
+path="res://.godot/imported/amb_banco_lavoro.bbmodel-9b0a78f9fa90815770271ad7a710c703.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_banco_lavoro.bbmodel"
+dest_files=["res://.godot/imported/amb_banco_lavoro.bbmodel-9b0a78f9fa90815770271ad7a710c703.scn"]
+
+[params]
+

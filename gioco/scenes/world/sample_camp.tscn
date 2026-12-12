@@ -1941,7 +1941,7 @@ visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
 Model = ExtResource("90_amb_catena")
-Places = PackedVector4Array(-21.8, 5.5, 27.5, 270, -21.8, 5.5, 24, 270)
+Places = PackedVector4Array(-21.8, 5.5, 24, 270, -21.8, 6.625, 24, 270, -21.8, 7.75, 24, 270, -21.8, 5.5, 27.5, 270, -21.8, 6.625, 27.5, 270, -21.8, 7.75, 27.5, 270)
 
 [node name="SmithShopLamp" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -21.8, 3.6, 25.75)

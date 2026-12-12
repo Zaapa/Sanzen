@@ -974,6 +974,8 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   disegnati; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
   muro della porta: si entra sotto, poi la stanza si apre fino alle capriate. Il piano è a 4,5 m e la
   scala a 38,7°: sono parametri di `prova/genera_campioni.py`. **Salirci chiede SNZ-110**: fino ad allora vale «un piano solo».
+- **Le travi** (SNZ-109): sopra ogni piano in cui si cammina restano 3 m senza travi né capriate, soppalco compreso: più in basso
+  la camera ci finisce dietro. La capriata ha perciò la catena rialzata.
 - **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,

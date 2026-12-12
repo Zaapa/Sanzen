@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ccrpmvys3ok6s"
+path="res://.godot/imported/amb_cesto.bbmodel-b8b83153efd9b02aaef41705a1acf58d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cesto.bbmodel"
+dest_files=["res://.godot/imported/amb_cesto.bbmodel-b8b83153efd9b02aaef41705a1acf58d.scn"]
+
+[params]
+

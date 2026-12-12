@@ -16,7 +16,7 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_campioni.py` (i due luoghi campione, le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_campioni.py` (i due luoghi campione, le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
@@ -53,7 +53,7 @@ distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe
 
 ### Arredi ed edifici in cui si entra (SNZ-109)
 
-Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco di celle e di arredi con posto e giro, e
+Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mestieri.py`. Un edificio non è un modello: è un elenco di celle e di arredi con posto e giro, e
 `python prova/genera_campioni.py --elenco` lo stampa. Un arredo contro un muro ha il muro a +Z e il davanti a −Z.
 
 | Pezzo | Triangoli | Uso |
@@ -73,7 +73,7 @@ Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
 | `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` | 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
-| `amb_timpano_legno` · `amb_capriata` | 36 · 72 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro. |
+| `amb_timpano_legno` · `amb_capriata` | 36 · 144 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro e la catena rialzata di 1,6 m (`CATENA`): sotto ci passa la camera. |
 | `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
 | `amb_finestra_vetro` | 4 | Il vetro, da posare con ogni finestra (0,5 m più su in quella alta) col materiale `materiali/vetro.tres`. La collisione è quella del muro, senza buco. |
 | `amb_soppalco` · `amb_ringhiera` | 24 · 60 | Solaio spesso 6 voxel, si cammina sulla faccia di sopra; una cella di ringhiera alta 1 m, lungo X. |
@@ -83,6 +83,17 @@ Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco
 | `amb_camino_canna` · `amb_catena` | 12 · 72 | La cappa di `amb_camino` che sale, a passi di 1,375 m; 1,1 m di catena per le lampade. |
 | `amb_comignolo` | 84 | La canna sopra il tetto, alta 2 m; sotto si continua con `amb_muro_pietra_chiara`. |
 | `amb_pilastro_legno` · `amb_trave` | 12 · 12 | Una cella di palo e una di trave a vista, in alto nella cella, lungo X. |
+| `amb_speziale` · `amb_semenzaio` · `amb_tenda` | 240 · 240 · 108 | L'erborista: il mobile a cassettini coi barattoli, il banco dei germogli, la tenda tirata dell'alcova (bastone a 2,4 m). Due celle ciascuno. |
+| `amb_pianta_vaso` · `amb_pianta_alta` · `amb_cesto` | 108 · 120 · 96 | Il cespo fiorito, l'alberello da serra alto 2,4 m, il cesto delle erbe. |
+| `amb_mazzi_erbe` · `amb_fioriera` · `amb_edera` | 180 · 180 · 168 | Da appendere: i mazzi a seccare (due celle), la cassetta di fiori sotto una finestra di fuori (due celle), il rampicante su una cella di muro alta due. |
+| `amb_mortaio` · `amb_bilancia` · `amb_ampolle` | 60 · 96 · 120 | Da posare sui banchi, senza collisione; le ampolle sono accese. |
+| `amb_forgia` | 204 | La Fucina: focolare di tre celle per due, le braci a 1 m, la cappa fino a 5 m. Fuoco e luce li mette chi la posa, a `socket_luce`. |
+| `amb_mantice` · `amb_banco_lavoro` · `amb_scaffale_lingotti` | 156 · 204 · 360 | Il mantice col becco a +X, il banco con la morsa, lo scaffale di lingotti e minerale: due celle ciascuno. |
+| `amb_carrello` · `amb_carbone` · `amb_crogiolo` · `amb_branda` | 180 · 120 · 96 · 120 | Il carrello del minerale, la cassa del carbone, il metallo fuso acceso, il giaciglio di chi guarda il fuoco. |
+| `amb_alambicco` · `amb_calderone` | 132 · 144 | Il Laboratorio: fornello, rame e boccia accesa (due celle); il paiolo verde acceso sulle braci, con `socket_luce`. |
+| `amb_scaffale_pozioni` · `amb_libreria` · `amb_banco_alchimia` | 624 · 204 · 48 | Bocce accese in fila, i libri, il piano di pietra coi cassettini: due celle ciascuno. |
+| `amb_leggio` · `amb_astrolabio` | 72 · 324 | Il libro aperto, chi legge sta a −Z; la sfera armillare d'ottone alta 1,4 m. |
+| `amb_credenza` · `amb_attaccapanni` | 228 · 132 | La casa: la credenza coi piatti (due celle); i pioli col mantello, da appendere. |
 | `amb_insegna_fabbro` | 108 | Appesa a un braccio, l'incudine disegnata sui due lati; il muro sta a +Z. |
 
 **Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:

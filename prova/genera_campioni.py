@@ -13,7 +13,7 @@ import random
 import re
 import sys
 
-from genera_arredi import ALZATA, PEDATA
+from genera_arredi import ALZATA, CATENA, PEDATA
 
 SCENE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gioco', 'scenes', 'world')
 
@@ -366,6 +366,7 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
     celle['amb_scala'] = [(2.5, i * 2 * GRADINO, piede - i * 2 * AVANTI, 180) for i in range(moduli)]
     for pezzo, posti in celle.items():
         e.celle(pezzo, posti, *(vetro(s) if pezzo == 'amb_finestra_vetro' else [SENZA_OMBRA] if pezzo == 'amb_sentiero' else []))
+    assert alto + CATENA / 16 >= SOPPALCO + 3, 'la catena della capriata passa davanti alla camera di chi è sul soppalco'
     e.celle('amb_capriata', [(i, alto, 7, 90) for i in (3.5, 7, 10.5)])
 
     e.celle('amb_porta_telaio', [(6.5, 0, 0.5, 0)])
@@ -460,7 +461,7 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
     # Le luci: il fuoco del camino fa ombra, le altre no. Due lampade pendono dalle capriate dove la stanza è alta e fanno una luce
     # sola; una terza sta sotto il soppalco, sull'ingresso: nessuna passa per dove c'è la testa di chi è di sopra.
     e.oggetti('amb_lampada_soffitto', (10.5, 3.6, 8.8, 12), (7, 3.6, 8.8, 40), (7, sotto - 1.75, 3.2, 20))
-    e.oggetti('amb_catena', (10.5, 5.5, 8.8, 0), (7, 5.5, 8.8, 0))
+    e.oggetti('amb_catena', *((i, 5.5 + 1.125 * j, 8.8, 0) for i in (7, 10.5) for j in range(3)))
     e.lampada('ShopLamp', 8.75, 3.6, 8.8, 2.0, 8)
     e.lampada('EntranceLamp', 7.5, 2.7, 3.2, 1.5, 6.5)
     e.lampada('LoftLamp', 7.5, SOPPALCO + 2, 3.2, 1.3, 6.5)
