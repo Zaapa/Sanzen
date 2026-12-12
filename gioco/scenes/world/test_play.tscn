@@ -52,6 +52,7 @@ shape = SubResource("BoxShape3D_main")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 
 [node name="PointerControl" type="Node" parent="."]
+process_mode = 3
 script = ExtResource("12_pointer")
 
 [node name="ThirdPersonCamera" parent="." instance=ExtResource("2_camera")]

@@ -208,7 +208,7 @@ inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
 inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
-inventory.hint,"I o Back: apri e chiudi · Esc o B: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc or B: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
+inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
@@ -231,3 +231,12 @@ hud.potion,Pozione ×{count},Potion ×{count}
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
+controls.action.menu_toggle,Menu in partita,In-game menu
+game_menu.title,Menu,Menu
+game_menu.resume,Riprendi,Resume
+game_menu.invite,Codice d'invito,Invite code
+game_menu.return,Torna al menu principale,Back to the main menu
+game_menu.quit,Esci dal gioco,Quit the game
+game_menu.leave,Esci,Leave
+game_menu.closes_for_all,"Uscendo, la partita si chiude per tutti: chi è collegato torna al suo menu. La partita si salva.","If you leave, the game closes for everyone: connected players go back to their menu. The game is saved."
+game_menu.not_saved,"{reason}. Se esci adesso perdi ciò che è cambiato da allora.","{reason}. If you leave now you lose what has changed since then."

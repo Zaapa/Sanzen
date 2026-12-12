@@ -378,6 +378,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - «Torna al menu principale» ed «Esci dal gioco» salvano prima; a chi ospita con qualcuno collegato chiedono conferma dicendo che la partita si chiude per tutti (RF-06).
   - In «Nuova partita» e «Continua» il menu ferma il gioco (tempo, nemici, ricariche) e chiudendolo riprende da lì; in una partita ospitata o unita non ferma niente, e il personaggio resta fermo dov'è ma si può colpire. Un test di livello 2 prova i due casi.
   - Col menu aperto il puntatore è libero, il mirino nascosto, e nessun tasto muove, gira o fa colpire; il clic su «Riprendi» non è un colpo.
+  - Se il salvataggio non riesce il menu lo dice e chiede se uscire lo stesso; la X della finestra salva allo stesso modo, senza chiedere niente (SNZ-93).
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-009, T-067 · **Stato**: Da fare
 
 ### T-070 Indicatori di ciò che è fuori schermo

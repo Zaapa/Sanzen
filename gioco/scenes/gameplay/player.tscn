@@ -59,6 +59,7 @@ shape = SubResource("CapsuleShape3D_hurtbox")
 script = ExtResource("3_caster")
 
 [node name="PlayerCombat" type="Node" parent="."]
+process_mode = 3
 script = ExtResource("4_combat")
 
 [node name="HitFlash" type="Node" parent="."]

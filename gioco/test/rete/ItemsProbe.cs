@@ -314,11 +314,12 @@ public partial class ItemsProbe : Node
         Select(Potion);
         GiveButton(Bruna)?.EmitSignal(BaseButton.SignalName.Pressed);
 
-        // L'ultimo rapporto ha ancora l'oggetto, e arriva dopo che l'ospite l'ha dato.
-        // Un fotogramma, perché parta davvero; poi esce senza confermare niente.
-        _main.SaveCampaign();
-        await NextFrame();
-        _main.Session.Leave();
+        // Esce dal menu in partita (SNZ-93) con la richiesta ancora in viaggio: l'ultimo rapporto ha ancora l'oggetto,
+        // e arriva dopo che l'ospite l'ha dato; niente è confermato.
+        _main.OpenGameMenu();
+        _main.GameMenu!.ReturnButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(() => _main.Menu is not null, 5);
+        Check(_main.Session.State == SessionState.Idle && _main.World.GetChildCount() == 0, "Aldo è uscito dal menu in partita");
         Step("aldo-caduto");
         await Delay(0.3);
     }

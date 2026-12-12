@@ -251,12 +251,6 @@ public sealed class CameraCheck
         Expect(!GodotObject.IsInstanceValid(layer), "il clic su «Indietro» non chiude la creazione del personaggio");
         await IsTaken("creazione del personaggio chiusa con un clic");
 
-        Tap(Key.Escape);
-        await IsFree("dopo Esc");
-        Expect(_play.PlayerCombat.Attack() is null, "col puntatore lasciato si colpisce");
-        await Click(Vector2.Zero);
-        await IsTaken("un clic dopo Esc");
-
         _pointer.Notification((int)Node.NotificationApplicationFocusOut);
         await IsFree("finestra senza fuoco");
         _pointer.Notification((int)Node.NotificationApplicationFocusIn);

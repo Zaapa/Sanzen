@@ -31,6 +31,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
     private const string LeaveKey = "menu.create.leave";
     private const float OptionWidth = 300f;
     private static readonly StringName CancelAction = "ui_cancel";
+    private static readonly StringName MenuAction = "menu_toggle";
     private static readonly StringName UpAction = "ui_up";
     private static readonly StringName DownAction = "ui_down";
 
@@ -138,7 +139,8 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (IsVisibleInTree() && @event.IsActionPressed(CancelAction))
+        // Sopra la partita di un altro anche Start chiude la schermata, come le altre in partita (SNZ-93).
+        if (IsVisibleInTree() && (@event.IsActionPressed(CancelAction) || (ForJoinedGame && @event.IsActionPressed(MenuAction))))
         {
             GetViewport().SetInputAsHandled();
             Closed?.Invoke();

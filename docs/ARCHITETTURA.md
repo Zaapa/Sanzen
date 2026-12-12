@@ -537,11 +537,22 @@ bilanciamento, quindi non vanno in `parametri.json`.
 `Input.MouseMode`. Il gioco lo prende se si è in partita, la finestra ha il fuoco e nessuna schermata è aperta;
 in ogni altro caso è libero, il mirino sparisce e mouse e levetta non girano la camera. Il clic che chiude una
 schermata o riprende la finestra non è un colpo. **Esc** o **Start** chiude la schermata aperta o, se non ce n'è,
-apre il menu in partita (T-069).
+apre il menu in partita (`GameMenu`, SNZ-93), che nasce la prima volta che serve: ciò che si costruisce entrando in scena
+ritarda i primi stati al client che si unisce (`test-sync`). Chiudere la creazione del personaggio aperta sopra la partita di un
+altro vuol dire uscire da quella partita, come il suo pulsante.
 
 **La pausa** (A-36): in una partita senza porte aperte («Nuova partita», «Continua») il menu in partita ferma il
 gioco; in una ospitata o unita non ferma niente, anche se non è entrato ancora nessuno. Le altre schermate
-(inventario, negozio, baule) non fermano mai.
+(inventario, negozio, baule) non fermano mai. È la pausa del motore (`SceneTree.Paused`): continuano solo i nodi con
+`process_mode = 3` nella scena, cioè il menu, `PointerControl`, la camera (la vista frontale finisce e torna dietro la
+spalla anche col gioco fermo) e `PlayerCombat`, che segue il grilletto ma col menu aperto non colpisce. Un nodo nuovo che
+fa passare il tempo del gioco non deve averlo. La pausa c'è solo senza sessione, quindi la rete non si ferma mai.
+
+**Uscire** (SNZ-93): «Torna al menu principale», «Esci dal gioco» e la X della finestra passano dallo stesso
+salvataggio (`Main.SaveCampaign`); la X non chiede conferma e chiude anche se il salvataggio non riesce, il menu invece lo
+dice e chiede. Chi ospita chiude la sessione, che salva anche i membri (§6.6). Il client manda l'ultimo rapporto e
+aspetta 0,25 s prima di chiudere: se rapporto e chiusura arrivano all'ospite nello stesso fotogramma, il motore scarta il
+rapporto. Una richiesta di oggetto ancora in viaggio la decide l'ospite, che ha gli inventari veri (§6.5).
 
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;

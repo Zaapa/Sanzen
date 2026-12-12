@@ -17,7 +17,8 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// La schermata dell'inventario e dell'equipaggiamento (T-016, sopra le regole di T-015). Si apre e si chiude
-/// con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B).
+/// con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B) e con Start;
+/// non si apre sopra un'altra schermata.
 /// Mostra i posti e le pile, l'arma e l'armatura, il livello e le statistiche (livello ed esperienza di
 /// T-014; vita massima, danno e difesa dalle statistiche del combattente di T-018, già sommate), i dettagli
 /// dell'oggetto col focus (<see cref="ItemDetails"/>) e il mucchio a terra. Si sceglie un posto e poi
@@ -35,6 +36,7 @@ public partial class InventoryScreen : PanelContainer
     private const string ErrorKeyPrefix = "error.";
     private static readonly StringName ToggleAction = "inventory_toggle";
     private static readonly StringName CancelAction = "ui_cancel";
+    private static readonly StringName MenuAction = "menu_toggle";
 
     private readonly List<Button> _slotButtons = [];
     private ItemRules? _rules;
@@ -186,12 +188,12 @@ public partial class InventoryScreen : PanelContainer
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event.IsActionPressed(ToggleAction))
+        if (@event.IsActionPressed(ToggleAction) && (Visible || GetViewport().GuiGetFocusOwner()?.IsVisibleInTree() != true))
         {
             GetViewport().SetInputAsHandled();
             Toggle();
         }
-        else if (Visible && @event.IsActionPressed(CancelAction))
+        else if (Visible && (@event.IsActionPressed(CancelAction) || @event.IsActionPressed(MenuAction)))
         {
             GetViewport().SetInputAsHandled();
             Toggle();
