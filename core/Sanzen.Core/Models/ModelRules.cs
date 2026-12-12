@@ -116,6 +116,7 @@ internal sealed partial class ModelRules
     // Di ogni osso si dice il campione peggiore: gli altri vengono con lui.
     private void CheckAnimations()
     {
+        var soles = _model.Animations.Count > 0 ? ReadSoles() : null;
         foreach (var animation in _model.Animations)
         {
             if (!IsName(animation.Name))
@@ -124,6 +125,11 @@ internal sealed partial class ModelRules
             }
 
             var clip = PoseClips.Sample(_model, animation);
+            if (soles?.Problem(clip) is { } problem)
+            {
+                Fail(animation.Name, problem);
+            }
+
             foreach (var (bone, rotations) in _model.Bones.Zip(clip.Rotations))
             {
                 if (bone.Parent < 0 || rotations is null)
@@ -141,6 +147,30 @@ internal sealed partial class ModelRules
                 }
             }
         }
+    }
+
+    // I piedi del modello o, se è un file di sole animazioni, quelli del modello base, che ha lo stesso scheletro.
+    private Soles? ReadSoles()
+    {
+        var body = _model.Cubes.Count > 0 ? _model : _skeleton;
+        if (body is null || !body.Bones.Select(bone => bone.Name).SequenceEqual(_model.Bones.Select(bone => bone.Name)))
+        {
+            return null;
+        }
+
+        var rig = PoseRig.Of(body);
+        if (rig.Find("foot_l") < 0 || rig.Find("foot_r") < 0)
+        {
+            return null;
+        }
+
+        // Un modello può avere più texture, e quindi più superfici.
+        var surfaces = ModelMeshBuilder.Build(body);
+        return new Soles(
+            rig,
+            [.. surfaces.SelectMany(surface => surface.Positions)],
+            [.. surfaces.SelectMany(surface => surface.Bones)],
+            [.. surfaces.SelectMany(surface => surface.Weights)]);
     }
 
     private void CheckName(string name)

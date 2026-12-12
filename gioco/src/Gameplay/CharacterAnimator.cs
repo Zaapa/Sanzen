@@ -11,7 +11,7 @@ namespace Sanzen.Gameplay;
 /// Anima il corpo di un personaggio (SNZ-88, ARCHITETTURA §7.4 «Le animazioni in gioco»), quello di questo PC e quelli
 /// degli altri: guarda di quanto si sposta il corpo a schermo, lo dice a <see cref="CharacterMotion"/> di Sanzen.Core e
 /// mette sulle ossa la posa che ne esce. Solo presentazione: non muove il personaggio e non decide colpi né morti, glieli
-/// dice chi li sa, con <see cref="PlayAttack"/> e <see cref="IsDead"/>. Le regolazioni stanno tutte in
+/// dice chi li sa, con <see cref="PlayAttack"/>, <see cref="IsArmed"/> e <see cref="IsDead"/>. Le regolazioni stanno tutte in
 /// <c>character_animator.tscn</c>.
 /// </summary>
 public partial class CharacterAnimator : Node
@@ -34,6 +34,7 @@ public partial class CharacterAnimator : Node
     private Vector3 _lastPosition;
     private Vector3 _velocity;
     private bool _isDead;
+    private bool _isArmed;
 
     /// <summary>Il corpo da animare, una scena <c>visual</c> col modello nel figlio <c>Model</c>.</summary>
     [Export]
@@ -83,6 +84,18 @@ public partial class CharacterAnimator : Node
     [Export]
     public float AttackFadeOutSeconds { get; set; }
 
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='GuardSeconds']"/>
+    [Export]
+    public float GuardSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='GuardFadeOutSeconds']"/>
+    [Export]
+    public float GuardFadeOutSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='JabPelvisShare']"/>
+    [Export]
+    public float JabPelvisShare { get; set; }
+
     /// <summary>Ciò che il corpo sta facendo; <c>null</c> se le animazioni o il corpo non vanno bene (l'errore è nel registro).</summary>
     public CharacterMotion? Motion { get; private set; }
 
@@ -100,6 +113,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se ha un'arma indossata: senza, i colpi sono pugni. Chi non lo sa lo lascia falso.</summary>
+    public bool IsArmed
+    {
+        get => _isArmed;
+        set
+        {
+            _isArmed = value;
+            if (Motion is not null)
+            {
+                Motion.IsArmed = value;
+            }
+        }
+    }
+
     public override void _Ready()
     {
         ProcessPriority = AfterTheBodyMoves;
@@ -113,12 +140,14 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, MinPace, MaxPace, AttackFadeInSeconds, AttackFadeOutSeconds);
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, MinPace, MaxPace, AttackFadeInSeconds, AttackFadeOutSeconds,
+            GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
         {
             Motion = created.Value;
             Motion.IsDead = _isDead;
+            Motion.IsArmed = _isArmed;
             return;
         }
 
@@ -153,7 +182,7 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// Mostra un colpo. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri lo chiamerà
+    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/>; i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri lo chiamerà
     /// chi riceve i loro attacchi dall'ospite.
     /// </summary>
     public void PlayAttack() => Motion?.PlayAttack();

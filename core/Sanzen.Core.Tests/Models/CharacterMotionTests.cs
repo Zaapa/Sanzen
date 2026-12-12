@@ -137,6 +137,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
                 motion.PlayAttack();
             }
 
+            motion.IsArmed = change % 5 == 0;
             motion.IsDead = change % 10 == 9;
             var speed = (change % 4) switch { 0 => 0f, 1 => 2f, _ => Speed };
             Run(motion, random.NextSingle() * 0.7f, (random.Next(8) * 45f) + (change % 2 * random.NextSingle() * 45f), speed, () =>
@@ -186,6 +187,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             Run(motion, 1f, 0f, Speed, () => { });
         }
 
+        hitting.IsArmed = true;
         hitting.PlayAttack();
         Run(walking, 1f / 6f, 0f, Speed, () => { });
         Run(hitting, 1f / 6f, 0f, Speed, () => { });
@@ -196,6 +198,115 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal(walking.Rotations[Rig.Find("thigh_l")], hitting.Rotations[Rig.Find("thigh_l")]);
         Run(hitting, 0.5f, 0f, Speed, () => { });
         Assert.False(hitting.IsAttacking);
+    }
+
+    // A mani nude: destro, sinistro e via così, anche cliccando prima della fine; dopo una pausa di nuovo il destro.
+    [Fact]
+    public void PlayAttack_WithoutAWeapon_AlternatesTheFistsAndStartsAgainFromTheRight()
+    {
+        var motion = Create();
+        foreach (var (after, expected) in new[] { (0f, "jab_right"), (0.5f, "jab_left"), (0.2f, "jab_right"), (0.8f, "jab_left"), (1.2f, "jab_right") })
+        {
+            Run(motion, after, 0f, 0f, () => { });
+            motion.PlayAttack();
+            Assert.Equal(expected, motion.Hit);
+        }
+
+        // Con l'arma il colpo è il suo, e toglierla fa ripartire dal destro.
+        motion.IsArmed = true;
+        motion.PlayAttack();
+        Assert.Equal("attack", motion.Hit);
+        motion.IsArmed = false;
+        motion.PlayAttack();
+        Assert.Equal("jab_right", motion.Hit);
+        Run(motion, 2f, 0f, 0f, () => { });
+        Assert.False(motion.IsAttacking);
+    }
+
+    [Theory]
+    [InlineData("hand_r", "hand_l")]
+    [InlineData("hand_l", "hand_r")]
+    public void PlayAttack_AFist_HitsWithItsHand_AndStandingItMovesTheWholeBody(string fist, string other)
+    {
+        var motion = Create();
+        Run(motion, 1f, 0f, 0f, () => { });
+        if (fist == "hand_l")
+        {
+            motion.PlayAttack();
+            Run(motion, 0.45f, 0f, 0f, () => { });
+        }
+
+        var thigh = motion.Rotations[Rig.Find("thigh_l")];
+        motion.PlayAttack();
+        Run(motion, 0.13f, 0f, 0f, () => { });
+
+        var posed = Posed(motion);
+        var ahead = (posed[Rig.Find(other)].Position.Z - posed[Rig.Find(fist)].Position.Z) * Scale;
+        Assert.True(ahead > 0.25f, $"{fist} è avanti all'altra di {ahead} m");
+        Assert.Equal(fist == "hand_r" ? 20f : -20f, Turns(motion).Pelvis, 2f);
+        Assert.Equal(0f, Turns(motion).Head, 3f);
+        Assert.True(ModelAnimationTests.Degrees(thigh, motion.Rotations[Rig.Find("thigh_l")]) > 3f, "da fermi le gambe non seguono il pugno");
+    }
+
+    // Camminando il bacino aggiunge metà del suo giro, e le gambe restano dove le porta la camminata.
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(45f)]
+    [InlineData(180f)]
+    [InlineData(-90f)]
+    public void PlayAttack_AFistWhileWalking_LeavesTheLegsToTheWalk(float degrees)
+    {
+        CharacterMotion walking = Create(), hitting = Create();
+        foreach (var motion in new[] { walking, hitting })
+        {
+            Run(motion, 1f, degrees, Speed, () => { });
+        }
+
+        hitting.PlayAttack();
+        Run(walking, 0.15f, degrees, Speed, () => { });
+        Run(hitting, 0.15f, degrees, Speed, () => { });
+
+        var (walk, hit) = (Turns(walking), Turns(hitting));
+        Assert.Equal(10f, hit.Pelvis - walk.Pelvis, 2f);
+        Assert.Equal(walk.LeftThigh, hit.LeftThigh, 2f);
+        Assert.Equal(walk.RightThigh, hit.RightThigh, 2f);
+        Assert.True(ModelAnimationTests.Degrees(walking.Rotations[Rig.Find("shin_l")], hitting.Rotations[Rig.Find("shin_l")]) < 0.1f);
+        Assert.True(MathF.Abs(hit.Head) < MathF.Abs(walk.Head) + 12f, $"la testa va a {hit.Head}°, senza pugno {walk.Head}°");
+    }
+
+    // Cliccando a ripetizione, a qualunque ritmo, con e senza arma, fermi o camminando: nessun osso fa più strada in un
+    // fotogramma di quanta ne fa il pugno da solo, se non di poco.
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(Speed, false)]
+    [InlineData(0f, true)]
+    [InlineData(Speed, true)]
+    public void PlayAttack_AgainAndAgain_NothingJumps(float speed, bool armed)
+    {
+        var most = 0f;
+        foreach (var every in new[] { 0.07f, 0.1f, 0.15f, 0.2f, 0.3f, 0.45f, 0.6f, 1f, 1.1f })
+        {
+            var motion = Create();
+            motion.IsArmed = armed;
+            Run(motion, 1f, 0f, speed, () => { });
+            var before = motion.Rotations.ToArray();
+            for (var hit = 0; hit < 8; hit++)
+            {
+                motion.PlayAttack();
+                Run(motion, every, 0f, speed, () =>
+                {
+                    for (var bone = 0; bone < before.Length; bone++)
+                    {
+                        var step = ModelAnimationTests.Degrees(before[bone], motion.Rotations[bone]);
+                        most = Math.Max(most, step);
+                        Assert.True(step < 45f, $"ogni {every} s {Rig.Names[bone]} salta di {step}° in un fotogramma");
+                        before[bone] = motion.Rotations[bone];
+                    }
+                });
+            }
+        }
+
+        output.WriteLine($"al più {most:0}° in un fotogramma");
     }
 
     [Fact]
@@ -220,6 +331,32 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var result = Create(Clips().Where(clip => clip.Name != "walk_left"));
 
         Assert.Contains("walk_left", Assert.Single(result.Errors).Detail, StringComparison.Ordinal);
+    }
+
+    // Se nessun punto della suola tocca terra il passo è lungo zero, e la posa non sarebbe più un numero.
+    [Theory]
+    [InlineData("walk", true)]
+    [InlineData("walk_left", true)]
+    [InlineData("walk_right", false)]
+    public void Create_WithAWalkThatGoesNowhere_NamesIt(string name, bool isLifted)
+    {
+        var pelvis = Rig.Find("pelvis");
+        var result = Create(Clips().Select(clip => clip.Name != name ? clip : isLifted ? Lifted(clip) : Empty(clip)));
+
+        Assert.False(result.IsSuccess);
+        Assert.StartsWith(name + ":", Assert.Single(result.Errors).Detail, StringComparison.Ordinal);
+
+        PoseClip Lifted(PoseClip clip) => clip with
+        {
+            Positions = [.. clip.Positions.Select((positions, bone) => bone != pelvis ? positions
+                : [.. Enumerable.Range(0, PoseClip.FrameCount(clip.Length)).Select(frame => (positions?[frame] ?? Vector3.Zero) + (Vector3.UnitY * 0.3f / 16f))])],
+        };
+
+        static PoseClip Empty(PoseClip clip) => clip with
+        {
+            Rotations = new Quaternion[clip.Rotations.Count][],
+            Positions = new Vector3[clip.Positions.Count][],
+        };
     }
 
     // Cammina per due secondi e guarda i quattro dopo. Il piede a terra ruota sul punto che appoggia, e il punto
@@ -335,7 +472,8 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             match => match.Groups[1].Value, match => float.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
-            values["BlendSeconds"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"]);
+            values["BlendSeconds"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
+            values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 
     [GeneratedRegex(@"(?m)^(\w+) = ([\d.]+)\r?$")]

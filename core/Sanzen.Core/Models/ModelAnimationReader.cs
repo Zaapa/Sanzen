@@ -13,6 +13,9 @@ internal sealed class ModelAnimationReader
     // I caratteri che una AnimationLibrary di Godot non vuole nei nomi.
     private const string ForbiddenNameCharacters = "/:,[";
 
+    // Più lunga è un errore di battitura, e campionarla riempirebbe la memoria.
+    private const int MaxSeconds = 60;
+
     private readonly IReadOnlyDictionary<string, string> _groupNames;
     private readonly IReadOnlyDictionary<string, int> _bones;
     private readonly Action<string, string> _fail;
@@ -45,9 +48,9 @@ internal sealed class ModelAnimationReader
             }
 
             var length = Number(Property(animation, "length")) ?? 0;
-            if (length <= 0)
+            if (length is <= 0 or > MaxSeconds)
             {
-                _fail(label, "length non è una durata in secondi maggiore di 0");
+                _fail(label, $"length non è una durata maggiore di 0 e fino a {MaxSeconds} secondi");
             }
 
             read.Add(new ModelAnimation(name, length, ReadLoop(animation, label), ReadTracks(animation, label)));

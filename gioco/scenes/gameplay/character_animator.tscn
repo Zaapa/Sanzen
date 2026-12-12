@@ -17,3 +17,6 @@ MinPace = 0.5
 MaxPace = 3.0
 AttackFadeInSeconds = 0.05
 AttackFadeOutSeconds = 0.15
+GuardSeconds = 0.5
+GuardFadeOutSeconds = 0.2
+JabPelvisShare = 0.5

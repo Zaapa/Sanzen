@@ -7,6 +7,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -107,9 +108,9 @@ public static class CombatCheck
         }
 
         var animator = body.GetNodeOrNull<CharacterAnimator>(CharacterAnimator.NodeName);
-        if (animator?.Motion?.IsAttacking != true)
+        if (animator?.Motion?.Hit != CharacterMotion.JabRight)
         {
-            failures.Add("combattimento: colpendo il personaggio non mostra il colpo");
+            failures.Add($"combattimento: colpendo a mani nude il personaggio mostra «{animator?.Motion?.Hit}», non il pugno destro");
         }
 
         // Il grilletto tenuto premuto non ripete il colpo; rilasciato e ripremuto sì.
@@ -164,6 +165,24 @@ public static class CombatCheck
         {
             failures.Add("combattimento: l'attacco colpisce il nemico alle spalle del personaggio");
         }
+
+        // Con un'arma indossata il colpo è quello con l'arma.
+        var rules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
+        var weapon = content.Items.All.First(item => item.Kind == ItemKind.Weapon && item.ClassTags.Intersect(characterClass.Tags).Any());
+        rules.Add(carried.Inventory, weapon.Id, 1);
+        var equipped = rules.Equip(carried.Inventory, 0, carried.Equipment, characterClass);
+        await Frames(host);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await Frames(host);
+        SkipCooldowns(main.Simulation);
+        testPlay.PlayerCombat.Attack();
+        if (!equipped.IsSuccess || animator?.Motion?.Hit != CharacterMotion.Attack)
+        {
+            failures.Add($"combattimento: con {weapon.Id} indossata (riuscito {equipped.IsSuccess}) si vede «{animator?.Motion?.Hit}», non il colpo con l'arma");
+        }
+
+        rules.Unequip(carried.Equipment, EquipmentSlot.Weapon, carried.Inventory);
+        rules.Remove(carried.Inventory, 0, 1);
 
         await Look(host, testPlay, 0f);
 

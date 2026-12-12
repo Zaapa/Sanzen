@@ -12,8 +12,11 @@ namespace Sanzen.Core.Models;
 /// <param name="BlendSeconds">Il passaggio fra un'animazione e l'altra (il tempo per fare due terzi della strada).</param>
 /// <param name="MinPace">Il ritmo più lento dei passi: sotto, i passi si accorciano invece di rallentare ancora.</param>
 /// <param name="MaxPace">Il ritmo più veloce dei passi.</param>
-/// <param name="AttackFadeInSeconds">In quanto l'attacco prende busto, testa e braccia.</param>
-/// <param name="AttackFadeOutSeconds">In quanto li lascia, prima della fine.</param>
+/// <param name="AttackFadeInSeconds">In quanto un colpo prende il corpo, anche da un altro colpo.</param>
+/// <param name="AttackFadeOutSeconds">In quanto il colpo con l'arma lo lascia, prima della fine.</param>
+/// <param name="GuardSeconds">Per quanto si resta in guardia dopo un pugno; finita, si riparte dal destro.</param>
+/// <param name="GuardFadeOutSeconds">In quanto dalla guardia si torna a stare fermi o a camminare.</param>
+/// <param name="JabPelvisShare">Quanta parte del giro del bacino di un pugno resta camminando, da 0 a 1.</param>
 public sealed record MotionSettings(
     float TurnFromSpeed,
     float TurnFullSpeed,
@@ -24,4 +27,7 @@ public sealed record MotionSettings(
     float MinPace,
     float MaxPace,
     float AttackFadeInSeconds,
-    float AttackFadeOutSeconds);
+    float AttackFadeOutSeconds,
+    float GuardSeconds,
+    float GuardFadeOutSeconds,
+    float JabPelvisShare);

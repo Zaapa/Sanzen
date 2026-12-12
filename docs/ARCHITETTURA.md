@@ -716,7 +716,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `walk_left`, `walk_right`, `attack`, `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -727,6 +727,9 @@ l'`AnimationPlayer`.
 - **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
   polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
   campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
+- **Le camminate** devono portare dove dice il nome: se in `walk`, `walk_left` o `walk_right` nessun punto delle suole resta entro
+  0,25 unità dal pavimento e scorre dalla parte opposta, il passo sarebbe lungo zero. È un errore che nomina l'animazione, sia di
+  `verifica_modelli` sia del gioco. Un'animazione dura al più 60 s.
 
 **Le animazioni in gioco** (SNZ-88). `CharacterAnimator` (`gioco/src/Gameplay/`), figlio del giocatore e della pedina degli altri,
 guarda di quanto si sposta il corpo a schermo, lo dice a `CharacterMotion` (`Sanzen.Core/Models`, provato senza motore) e
@@ -745,14 +748,21 @@ pausa si ferma col gioco.
   | Avanti, indietro | 0 | 0 | 0 | 0 | 0 |
   | In diagonale | 45 | 34 | 19 | 0 | 11 |
   | Di lato | 90 | 60 | 45 | 15 | 30 |
+  | A 105° (solo con la levetta) | 105 | 60 | 45 | 15 | 45 |
 
   All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
   direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
-- **Il colpo** prende busto, testa e braccia, e le gambe continuano a camminare; **la morte** prende tutto e resta a terra
-  finché il personaggio è morto. Li dice chi li sa, con `PlayAttack()` e `IsDead`: per il personaggio di questo PC
+- **Il colpo con l'arma** (`attack`) prende busto, testa e braccia, e le gambe continuano a camminare.
+- **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
+  per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
+  comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo
+  disfano. Un colpo che comincia prima della fine dell'altro parte dalla posa in cui si è, quindi cliccando a ripetizione niente
+  scatta. Danno, ricarica e istante del colpo non cambiano.
+- **La morte** prende tutto e resta a terra
+  finché il personaggio è morto. Li dice chi li sa, con `PlayAttack()`, `IsArmed` (un'arma indossata) e `IsDead`: per il personaggio di questo PC
   `PlayerCombat` e la scena. **Per gli altri collegati non arriva ancora niente che li dica**: chi riceverà attacchi e vita
-  dall'ospite chiama quei due sul `CharacterAnimator` della pedina.
+  dall'ospite li dà al `CharacterAnimator` della pedina, dove i pugni si alternano da sé.
 - **Le regolazioni** stanno tutte in `gioco/scenes/gameplay/character_animator.tscn`, come quelle della camera:
   sono presentazione, non bilanciamento. Con `TurnFromSpeed` e `TurnFullSpeed` oltre i 5 m/s le gambe non si girano più e di lato
   si vedono sempre i passi di lato.

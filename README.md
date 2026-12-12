@@ -85,7 +85,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
   è l'elenco socket → modulo e *Tint* la mappa dei colori; mentre si gioca `Mount("socket_cappello", modulo)` cambia un
   modulo. Nell'editor si vedono lanciando la scena, non mentre la si modifica. Un esempio è `gioco/test/rig_campione.tscn`.
 - **Animazioni**: quelle comuni a tutti i personaggi sono in `base_animazioni.bbmodel`, coi nomi `idle`, `walk`, `walk_left`,
-  `walk_right`, `attack` e `death`. Cambiate lì e rilanciato `strumenti/import`, il gioco usa le nuove: la lunghezza del passo la
+  `walk_right`, `attack` (con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude) e `death`. Cambiate lì e rilanciato `strumenti/import`, il gioco usa le nuove: la lunghezza del passo la
   misura da sé. Quanto si girano le gambe, i passaggi e il ritmo si regolano in
   `gioco/scenes/gameplay/character_animator.tscn`, anche dall'ispettore.
 - **Emissivo**: le facce con una texture `…_emissivo.png` fanno luce da sé.

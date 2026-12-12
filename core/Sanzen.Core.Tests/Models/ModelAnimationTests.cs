@@ -19,6 +19,7 @@ public sealed class ModelAnimationTests
         { "nome che la libreria non ammette", s => s.Animation("corsa/veloce", 1, [9, 0, 0]), "corsa/veloce", "nome" },
         { "nome ripetuto", s => { s.Animation("prova", 1, [9, 0, 0]); s.Animation("prova", 1, [5, 0, 0]); }, "prova", "ripetuto" },
         { "durata zero", s => { s.Animation("prova", 1, [9, 0, 0]); Animation(s)["length"] = 0; }, "prova", "length" },
+        { "durata senza senso", s => { s.Animation("prova", 1, [9, 0, 0]); Animation(s)["length"] = 1e30; }, "prova", "length" },
         { "fine sconosciuta", s => { s.Animation("prova", 1, [9, 0, 0]); Animation(s)["loop"] = "pingpong"; }, "prova", "pingpong" },
         { "rotazione globale", s => { s.Animation("prova", 1, [9, 0, 0]); Animation(s)["animators"]!["u1"]!["rotation_global"] = true; }, "prova, braccio", "rotation_global" },
         {
@@ -40,31 +41,28 @@ public sealed class ModelAnimationTests
         var animations = ReadAnimations().Animations;
 
         Assert.Equal(
-            [("attack", 0.5f, ModelLoop.Once), ("death", 1.2f, ModelLoop.Hold), ("idle", 2.4f, ModelLoop.Loop), ("walk", 0.8f, ModelLoop.Loop), ("walk_left", 0.8f, ModelLoop.Loop), ("walk_right", 0.8f, ModelLoop.Loop)],
-            animations.Select(animation => (animation.Name, animation.Length, animation.Loop)).OrderBy(animation => animation.Name, StringComparer.Ordinal));
+            [("attack", 0.5f, ModelLoop.Once), ("death", 1.2f, ModelLoop.Hold), ("guard", 1.2f, ModelLoop.Loop), ("idle", 2.4f, ModelLoop.Loop),
+                ("jab_left", 13f / 30f, ModelLoop.Once), ("jab_right", 13f / 30f, ModelLoop.Once), ("walk", 0.8f, ModelLoop.Loop), ("walk_left", 0.8f, ModelLoop.Loop), ("walk_right", 0.8f, ModelLoop.Loop)],
+            animations.Select(animation => (animation.Name, MathF.Round(animation.Length * 30f) / 30f, animation.Loop)).OrderBy(animation => animation.Name, StringComparer.Ordinal));
         Assert.Empty(BlockModelReaderTests.ReadBase().Animations);
     }
 
     // I valori scritti nel file da Blockbench, letti a mano: a una chiave, fra due chiavi e all'ultimo istante.
     [Theory]
-    [InlineData(0f)]
-    [InlineData(1f / 6f)]
-    [InlineData(0.5f)]
-    public void Sample_Attack_IsThePoseWrittenInTheFile(float time)
+    [InlineData("upper_arm_r", 0f, 0f, 0f, 3f)]
+    [InlineData("upper_arm_r", 1f / 6f, 66f, 0f, -12f)]
+    [InlineData("upper_arm_r", 0.2f, 53f, 0f, -13f)]
+    [InlineData("upper_arm_r", 0.5f, 0f, 0f, 3f)]
+    [InlineData("forearm_r", 4f / 30f, 46.5f, 0f, 0f)]
+    public void Sample_Attack_IsThePoseWrittenInTheFile(string bone, float time, float x, float y, float z)
     {
         var model = ReadAnimations();
         var clip = PoseClips.Sample(model, model.Animations.Single(animation => animation.Name == "attack"));
-        var expected = time switch
-        {
-            0f => new Vector3(0, 0, 3),
-            0.5f => new Vector3(0, 0, 3),
-            _ => new Vector3(66, 0, -12),
-        };
 
-        var arm = clip.Rotation(Bone(model, "upper_arm_r"), time);
+        var arm = clip.Rotation(Bone(model, bone), time);
 
         Assert.NotNull(arm);
-        Assert.True(Degrees(arm.Value, ModelPoses.RotationOf(expected)) < 0.05f, $"a {time} s il braccio è a {arm}");
+        Assert.True(Degrees(arm.Value, ModelPoses.RotationOf(new Vector3(x, y, z))) < 0.05f, $"a {time} s {bone} è a {arm}");
         Assert.Null(clip.Rotation(Bone(model, "thigh_l"), time));
     }
 

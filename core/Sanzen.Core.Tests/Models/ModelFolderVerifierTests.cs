@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Sanzen.Core.Models;
@@ -291,6 +292,27 @@ public sealed class ModelFolderVerifierTests
         string[] samples = [.. Directory.GetFiles(RepositoryPaths.ModelSamples).Where(path => Path.GetExtension(path) is ".bbmodel" or ".png")];
 
         Assert.True(VerifierApp.Run(samples, RepositoryPaths.Models, output) == 0, output.ToString());
+    }
+
+    // Il bacino di walk più su di 0,3 unità: nessuna suola tocca più terra, e il gioco non saprebbe quanto è lungo il passo.
+    [Fact]
+    public void Verify_AWalkThatNeverTouchesTheGround_NamesTheAnimation()
+    {
+        const string name = "base_animazioni.bbmodel";
+        var folder = Directory.GetFiles(RepositoryPaths.Models).Where(path => Path.GetExtension(path) is ".bbmodel" or ".png" or ".json")
+            .ToDictionary(path => Path.GetFileName(path), File.ReadAllBytes);
+        var model = JsonNode.Parse(folder[name])!;
+        var walk = model["animations"]!.AsArray().Single(animation => (string?)animation!["name"] == "walk")!;
+        var pelvis = walk["animators"]!.AsObject().Single(animator => (string?)animator.Value!["name"] == "pelvis").Value!;
+        foreach (var key in pelvis["keyframes"]!.AsArray().Where(key => (string?)key!["channel"] == "position"))
+        {
+            var point = key!["data_points"]![0]!;
+            point["y"] = double.Parse(point["y"]!.ToString(), CultureInfo.InvariantCulture) + 0.3;
+        }
+
+        folder[name] = Encoding.UTF8.GetBytes(BbmodelText.Format(model.ToJsonString()));
+
+        Assert.Equal("walk", Assert.Single(ModelFolderVerifier.Verify(folder, only: [name])).Element);
     }
 
     [Fact]
