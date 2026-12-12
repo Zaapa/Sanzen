@@ -564,11 +564,11 @@ public partial class CombatProbe : Node
         Check(PotionCount == 2 && Own.Health.Current == Own.Health.Max, $"bevuta: vita {hurt} -> {Own.Health.Current}/{Own.Health.Max}, pozioni {PotionCount}");
         Step("bruna-bevuto");
 
-        // Cade con la risposta in viaggio: la richiesta arriva (75 ms), la risposta no.
+        // Cade con la risposta in viaggio: la richiesta arriva, la risposta no (un ritardo e mezzo).
         await WaitStep("bruna-ferita");
         await WaitUntil(() => Own.Health.Current < Own.Health.Max, 3);
         Play.PlayerCombat.DrinkPotion();
-        await Delay(0.11);
+        await Delay(_options.GetInt("delay-msec", 0) * 1.5 / 1000);
         Check(PotionCount == 2, "cade senza aver saputo della pozione");
     }
 
