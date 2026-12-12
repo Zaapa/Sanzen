@@ -1162,6 +1162,12 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile anche `height`, `speed`, `radius`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
 
+**`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
+su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
+cammina: `blocksWalk`) non si usa mai, perché lascerebbe passare i colpi; un muro che si attraversa con lo sguardo si dice
+con `seeThrough`, e `blocksCamera` resta vero. Il nemico che ha la sua `Hurtbox` ha la capsula nel figlio `Collision`;
+se manca, la scena dà un errore che la nomina e il bersaglio non è colpibile (SNZ-103).
+
 Dalla 1.1 ogni file di definizioni segue §11.2 (forma comune, ID stabili, registri, validazione
 all'avvio); un numero di bilanciamento sta **in un posto solo**: in `parametri.json` se è globale,
 nella definizione se è di quel contenuto (E-3).
