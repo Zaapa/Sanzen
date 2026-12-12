@@ -115,8 +115,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-061 | Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash | Strumenti | Sì | Alta | T-001 |
 | T-062 | Giunture flessibili dei modelli | Strumenti | Sì | Alta | T-060 |
 | T-063 | Verifica dei modelli prima del commit (`strumenti/verifica_modelli`) | Strumenti | Sì | Media | T-060 |
-| T-064 | Animazioni dei personaggi dai modelli (proposta) | Strumenti | Sì | Alta | T-062 |
-| T-065 | Moduli sui socket, tinta della specie e texture emissive (proposta) | Strumenti | Sì | Media | T-060 |
+| T-064 | Animazioni dei personaggi dai modelli | Strumenti | Sì | Alta | T-062 |
+| T-065 | Moduli sui socket, tinta della specie e texture emissive | Strumenti | Sì | Media | T-060 |
 
 **MVP**: T-001 … T-047 e T-059 … T-063 (52 task), più T-064 e T-065 se approvati.
 
