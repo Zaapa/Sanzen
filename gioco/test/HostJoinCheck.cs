@@ -32,6 +32,12 @@ public static class HostJoinCheck
     private const string CampaignName = "Valle {name}";
     private const string PublicAddress = "203.0.113.7";
 
+    // Il tetto d'attesa dell'apertura della porta finta nei controlli «router:» (SNZ-63). L'apertura gira
+    // su un thread e torna al gioco con una chiamata differita: con test-game, test-net e test-sessione
+    // lanciati insieme può tardare ben oltre i 3 s di prima. Scaduto il tetto, la prova lo dice con una riga
+    // sola e non fa i controlli che ne dipendono.
+    private const double RouterWaitSec = 20;
+
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
         var failures = new List<string>();
@@ -308,7 +314,13 @@ public static class HostJoinCheck
         // 1. Chiudere la partita toglie la porta.
         menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
         screen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
-        await WaitUntil(host, () => session.PortResult is not null, 3);
+        if (!await WaitUntil(host, () => session.PortResult is not null, RouterWaitSec))
+        {
+            failures.Add($"router: attesa scaduta, l'apertura della porta finta dopo «Ospita» non è finita entro {RouterWaitSec} s");
+            Stop(host, main);
+            return failures;
+        }
+
         if (!router.IsMapped(port))
         {
             failures.Add("router: aperta la partita, la porta non è aperta sul router finto");
@@ -331,7 +343,13 @@ public static class HostJoinCheck
 
         router.OpenDelayMsec = 0;
         screen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
-        await WaitUntil(host, () => session.PortResult is not null, 3);
+        if (!await WaitUntil(host, () => session.PortResult is not null, RouterWaitSec))
+        {
+            failures.Add($"router: attesa scaduta, l'apertura della porta finta dopo il cambio di sessione non è finita entro {RouterWaitSec} s");
+            Stop(host, main);
+            return failures;
+        }
+
         await Delay(host, 1.0);
         if (session.PortResult is not { Success: true } || !router.IsMapped(port) || router.OpenCalls != 3)
         {
@@ -456,13 +474,21 @@ public static class HostJoinCheck
         main.Free();
     }
 
-    private static async Task WaitUntil(Node host, Func<bool> condition, double timeoutSec)
+    /// <summary>Aspetta la condizione al più <paramref name="timeoutSec"/> secondi: vero se si è avverata, falso se il tempo è scaduto.</summary>
+    private static async Task<bool> WaitUntil(Node host, Func<bool> condition, double timeoutSec)
     {
         var deadline = Time.GetTicksMsec() + (ulong)(timeoutSec * 1000);
-        while (!condition() && Time.GetTicksMsec() < deadline)
+        while (!condition())
         {
+            if (Time.GetTicksMsec() >= deadline)
+            {
+                return false;
+            }
+
             await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
+
+        return true;
     }
 
     private static Control? Focus(MainMenu menu) => menu.GetViewport().GuiGetFocusOwner();
