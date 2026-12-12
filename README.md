@@ -155,7 +155,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
    altri tornano al menu con «L'ospite ha lasciato la partita». **Il combattimento lo decide l'ospite**
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
-   cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno. Il nemico di prova è uno solo per tutti: lo mette
+   cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
    stessa versione (`protocolVersion` 6): se no, «Versione diversa».
 

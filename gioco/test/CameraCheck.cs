@@ -7,6 +7,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Rules.Stats;
@@ -94,6 +95,9 @@ public sealed class CameraCheck
             await check.ThePointerBelongsToTheGameOnlyWhilePlaying();
             await check.TheStrikeGoesUnderTheCrosshair();
             await check.AVeryNearEnemyIsHit();
+            await check.TheStrikeStopsAtTheWalls();
+            await check.AtACornerWhoIsSeenIsHit();
+            await check.OnlyWallsStopTheStrike();
             await check.TheAimDoesNotJumpNearAWall();
             await check.OnlyWallsMoveIt();
             await check.ItStaysInsideTheRooms();
@@ -363,6 +367,181 @@ public sealed class CameraCheck
         }
 
         CameraOptions.Use(CameraSettings.Default);
+    }
+
+    // SNZ-101: coi muri veri della stanza e del corridoio (30 cm) in mezzo, e con uno sottile, il colpo non arriva: da
+    // ogni mira che prenderebbe il nemico se il muro non ci fosse, dalle due spalle e con V premuto.
+    private async Task TheStrikeStopsAtTheWalls()
+    {
+        var home = _play.Dummy!.GlobalPosition;
+        var strike = StrikeTargeting();
+        var thin = Wall(new Vector3(3f, 2.7f, 0.05f), new Vector3(0f, 1.35f, 7f));
+        foreach (var (name, place, enemy) in new[]
+                 {
+                     ("muro sud della stanza, da fuori", new Vector3(7f, 0f, -4.95f), new Vector3(7f, 0f, -6.2f)),
+                     ("muro sud della stanza, da dentro", new Vector3(10.6f, 0f, -6.2f), new Vector3(10.9f, 0f, -4.9f)),
+                     ("muro sud del corridoio", new Vector3(2f, 0f, -8.15f), new Vector3(1.6f, 0f, -6.9f)),
+                     ("muro nord del corridoio", new Vector3(2f, 0f, -9.25f), new Vector3(2f, 0f, -10.5f)),
+                     ("muro sottile", new Vector3(0f, 0f, 7.45f), new Vector3(0.3f, 0f, 6.5f)),
+                 })
+        {
+            _play.Dummy!.GlobalPosition = enemy;
+            _player.GlobalPosition = place;
+            var ahead = Mathf.Atan2(place.X - enemy.X, place.Z - enemy.Z);
+            foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+            {
+                CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+                foreach (var front in new[] { false, true })
+                {
+                    await Look(ahead, 0f);
+                    var (inArc, hit) = (0, 0);
+                    for (var turn = -60; turn <= 60; turn += 5)
+                    {
+                        _camera.SetLook(ahead + (turn * Degree), -0.2f);
+                        _camera._Process(1);
+                        _camera._Process(5);
+                        if (front)
+                        {
+                            Push(FrontKey(true));
+                            _camera._Process(1);
+                        }
+
+                        SkipCooldowns();
+                        var health = Enemy.Health.Current;
+                        var aim = _camera.TakeAim(_player.GlobalPosition)!.Value;
+                        _play.PlayerCombat.Attack();
+                        inArc += MeleeArc.IsWithinArc(new(place.X, place.Z), aim.Yaw, new(enemy.X, enemy.Z), strike.ArcDegrees) ? 1 : 0;
+                        hit += Enemy.Health.Current < health ? 1 : 0;
+                        Enemy.Health.Restore(Enemy.Health.Max);
+                        if (front)
+                        {
+                            Push(FrontKey(false));
+                            _camera._Process(1);
+                        }
+                    }
+
+                    Expect(inArc >= 5 && hit == 0, $"{name}, spalla {shoulder}{(front ? ", con V" : string.Empty)}: colpito {hit} volte attraverso il muro su {inArc} mire nell'arco");
+                }
+            }
+        }
+
+        thin.Free();
+        CameraOptions.Use(CameraSettings.Default);
+        await PutTheDummyAt(home);
+    }
+
+    // SNZ-101: attorno agli stipiti della porta della stanza, da una parte all'altra. Che cosa si vede lo dicono raggi
+    // fitti, fatti qui: se dal centro del corpo si vede un pezzo del nemico lo si colpisce, se fra i due corpi non passa
+    // niente no.
+    private async Task AtACornerWhoIsSeenIsHit()
+    {
+        var home = _play.Dummy!.GlobalPosition;
+        var strike = StrikeTargeting();
+        var (seen, halfHidden, missed, hidden, through) = (0, 0, 0, 0, 0);
+        var (worstMissed, worstThrough) = (string.Empty, string.Empty);
+        for (var x = 6.4f; x <= 11f; x += 0.1f)
+        {
+            var enemy = new Vector3(x, 0f, -6.2f);
+            await PutTheDummyAt(enemy);
+            for (var from = 7.2f; from <= 10.2f; from += 0.1f)
+            {
+                var place = new Vector3(from, 0f, -4.95f);
+                if (place.DistanceTo(enemy) > strike.Range)
+                {
+                    continue;
+                }
+
+                _player.GlobalPosition = place;
+                var hit = TargetFinder.Find(_player, new AimDirection(Mathf.Atan2(place.X - x, place.Z - enemy.Z), 0f), strike).Contains(Enemy);
+                if (IsSeen(place, 0f, enemy, 0.35f))
+                {
+                    seen++;
+                    halfHidden += IsSeen(place, 0f, enemy, 0f) ? 0 : 1;
+                    (missed, worstMissed) = hit ? (missed, worstMissed) : (missed + 1, $"da {place} a {enemy}");
+                }
+                else if (!IsSeen(place, 0.5f, enemy, 0.55f))
+                {
+                    hidden++;
+                    (through, worstThrough) = hit ? (through + 1, $"da {place} a {enemy}") : (through, worstThrough);
+                }
+            }
+        }
+
+        Expect(halfHidden > 20 && missed == 0, $"alla porta: mancato {missed} volte su {seen} in cui si vede ({halfHidden} col centro nascosto), per esempio {worstMissed}");
+        Expect(hidden > 100 && through == 0, $"alla porta: colpito {through} volte su {hidden} in cui non si vede, per esempio {worstThrough}");
+        await PutTheDummyAt(home);
+    }
+
+    // SNZ-101: un compagno, un altro nemico, un distruttibile o un muretto sotto il petto non fermano il colpo.
+    private async Task OnlyWallsStopTheStrike()
+    {
+        var dummy = _play.Dummy!.GlobalPosition;
+        var strike = StrikeTargeting();
+        _player.GlobalPosition = dummy + new Vector3(0f, 0f, 1.7f);
+        var low = Wall(new Vector3(3f, 1.2f, 0.3f), Vector3.Zero);
+        var breakable = Wall(new Vector3(3f, 2.7f, 0.3f), Vector3.Zero);
+        breakable.CollisionLayer = ThirdPersonCamera.BodiesLayer;
+        var between = new (string Name, Node3D Node, float Height)[]
+        {
+            ("un compagno", Companion(), 0f),
+            ("un altro nemico", GD.Load<PackedScene>("res://scenes/world/test_dummy.tscn").Instantiate<Node3D>(), 0f),
+            ("un distruttibile", breakable, 1.35f),
+            ("un muretto di 1,2 m", low, 0.6f),
+        };
+        foreach (var (name, node, height) in between)
+        {
+            if (node.GetParent() is null)
+            {
+                _play.AddChild(node);
+            }
+
+            node.GlobalPosition = dummy + new Vector3(0f, height, 0.85f);
+            await Physics(_host, 2);
+            Expect(TargetFinder.Find(_player, new AimDirection(0f, 0f), strike).Contains(Enemy), $"{name} in mezzo ferma il colpo");
+            node.Free();
+        }
+    }
+
+    private TargetingDef StrikeTargeting() =>
+        _main.Simulation!.Content.Abilities.All.First(ability => ability.Targeting.Shape == TargetShape.MeleeArc).Targeting;
+
+    /// <summary>Un muro come quelli della scena: ferma chi cammina e la camera.</summary>
+    private StaticBody3D Wall(Vector3 size, Vector3 center)
+    {
+        var wall = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer };
+        wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
+        _play.AddChild(wall);
+        wall.GlobalPosition = center;
+        return wall;
+    }
+
+    private async Task PutTheDummyAt(Vector3 place)
+    {
+        _play.Dummy!.GlobalPosition = place;
+        await Physics(_host, 2);
+    }
+
+    /// <summary>Se a 0,9 m da terra un raggio passa fra i due corpi, larghi per lato come detto.</summary>
+    private bool IsSeen(Vector3 from, float fromHalf, Vector3 to, float toHalf)
+    {
+        var side = (to - from).Normalized().Cross(Vector3.Up);
+        var space = _player.GetWorld3D().DirectSpaceState;
+        using var query = new PhysicsRayQueryParameters3D { CollisionMask = ThirdPersonCamera.CameraLayer };
+        for (var start = -fromHalf; start <= fromHalf; start += 0.05f)
+        {
+            for (var end = -toHalf; end <= toHalf; end += 0.05f)
+            {
+                query.From = from + (side * start) + (Vector3.Up * 0.9f);
+                query.To = to + (side * end) + (Vector3.Up * 0.9f);
+                using var hit = space.IntersectRay(query);
+                if (hit.Count == 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // In un angolo della stanza, girando a passi di un grado: il punto di mira scorre sui muri addosso al personaggio,
