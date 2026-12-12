@@ -1,6 +1,6 @@
 {
   "entries": [
-    { "id": "warrior", "tags": ["melee"] },
-    { "id": "archer", "tags": ["ranged"] }
+    { "id": "warrior", "tags": ["melee"], "basicAttack": "basic_strike" },
+    { "id": "archer", "tags": ["ranged"], "basicAttack": "basic_strike" }
   ]
 }

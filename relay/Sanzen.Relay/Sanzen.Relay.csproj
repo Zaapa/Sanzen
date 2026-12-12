@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Il servizio sanzen-relay (A-27, RELAY.md §3.1 e §5): console .NET 10 senza pacchetti esterni, solo la
+    libreria standard e i messaggi di core/Sanzen.Core/Net/Relay. Non dipende da Godot.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Sanzen.Relay</RootNamespace>
+    <AssemblyName>Sanzen.Relay</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/Sanzen.Core/Sanzen.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sanzen.Relay.Tests" />
+  </ItemGroup>
+</Project>

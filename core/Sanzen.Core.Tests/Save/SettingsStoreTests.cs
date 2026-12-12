@@ -16,7 +16,7 @@ public sealed class SettingsStoreTests
         var first = new SettingsStore(saves.Storage).LoadOrCreate(() => Member);
         var second = new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid());
 
-        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, null, null), first.Value);
+        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, null, null, null), first.Value);
         Assert.Equal(first.Value, second.Value);
     }
 
@@ -69,5 +69,32 @@ public sealed class SettingsStoreTests
 
         Assert.Equal(SaveErrorCodes.SettingsWriteFailed, Assert.Single(failed.Errors).Code);
         Assert.Equal(previous, saves.Read(SettingsStore.SettingsFile));
+    }
+
+    [Fact]
+    public void Version1Settings_AreMigratedWithoutAGroupKey_AndKeepTheirValues()
+    {
+        // R-3: la chiave del gruppo è un campo nuovo, quindi schemaVersion 2 con la sua migrazione.
+        var text = $$"""{ "schemaVersion": 1, "memberId": "{{Member}}", "displayName": "Aiko", "language": "it" }""";
+
+        var read = SettingsStore.Read(text);
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        Assert.Equal(new LocalSettings(2, Member, "Aiko", "it", null), read.Value);
+    }
+
+    [Fact]
+    public void TheGroupKey_IsSavedAndReloaded_ButNeverWrittenInTheTextOfTheSettings()
+    {
+        using var saves = new TestSaveDirectory();
+        var store = new SettingsStore(saves.Storage);
+        var settings = store.LoadOrCreate(() => Member).Value with { GroupKey = "00112233445566778899aabbccddeeff" };
+
+        Assert.True(store.Save(settings).IsSuccess);
+
+        var reloaded = new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid()).Value;
+        Assert.Equal("00112233445566778899aabbccddeeff", reloaded.GroupKey);
+        Assert.DoesNotContain("00112233", reloaded.ToString(), StringComparison.Ordinal);
+        Assert.Contains("GroupKey = (impostata)", reloaded.ToString(), StringComparison.Ordinal);
     }
 }

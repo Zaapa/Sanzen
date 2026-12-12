@@ -1,10 +1,13 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="Script" path="res://src/World/IsoCamera.cs" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/world/test_area.tscn" id="3_area"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/level_notice.tscn" id="5_notice"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_dummy.tscn" id="6_dummy"]
+[ext_resource type="PackedScene" path="res://scenes/ui/combat_hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://src/Net/MatchSync.cs" id="8_match"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -49,4 +52,13 @@ script = ExtResource("2_camera")
 TargetPath = NodePath("../Player")
 Distance = 20.0
 
+[node name="Match" type="Node" parent="."]
+script = ExtResource("8_match")
+LocalPlayerPath = NodePath("../Player")
+
 [node name="LevelNotice" parent="." instance=ExtResource("5_notice")]
+
+[node name="TestDummy" parent="." instance=ExtResource("6_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
+
+[node name="CombatHud" parent="." instance=ExtResource("7_hud")]

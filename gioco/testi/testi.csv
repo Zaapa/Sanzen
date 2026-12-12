@@ -25,11 +25,23 @@ error.join.unreachable,"L'ospite non risponde: controlla il codice o l'indirizzo
 error.join.address_empty,Scrivi il codice d'invito o l'indirizzo dell'ospite,Write the invite code or the host's address
 error.join.invite_invalid,"Codice d'invito non valido: copialo di nuovo per intero, da SNZ- in poi","Invalid invite code: copy it again in full, from SNZ- onwards"
 error.join.address_invalid,"Indirizzo non valido: scrivilo come 100.101.102.103:27450 (numeri, due punti e la porta)","Invalid address: write it like 100.101.102.103:27450 (numbers, a colon and the port)"
+error.join.relay_unreachable,"Il relay del codice non risponde: riprova tra poco","The relay of the code does not answer: try again shortly"
+error.join.relay_outdated,"Relay da aggiornare: parla un'altra versione del gioco","Relay to be updated: it speaks another version of the game"
+error.join.match_closed,"Partita chiusa: l'ospite l'ha chiusa o il codice è scaduto, chiedigliene uno nuovo","Game closed: the host closed it or the code has expired, ask them for a new one"
+error.join.match_full,"Partita al completo, riprova tra poco","Game full, try again shortly"
 error.session.busy,Una partita in rete è già aperta su questo PC,An online game is already open on this PC
 error.host.listen_failed,"Non si è potuta aprire la partita sulla porta {port}: forse la usa già un altro programma, o un'altra copia del gioco.","The game could not be opened on port {port}: another program, or another copy of the game, may already be using it."
 error.port.discovery_failed,ricerca del router non riuscita,the router could not be found
 error.port.no_gateway,nessun router compatibile (UPnP) trovato sulla rete,no compatible router (UPnP) found on the network
 error.port.mapping_refused,il router ha rifiutato di aprire la porta,the router refused to open the port
+error.relay.unreachable,"Relay non raggiungibile: funziona solo in rete locale o con la porta aperta","Relay unreachable: it only works on the home network or with the port open"
+error.relay.key_missing,"Manca la chiave del gruppo: scrivila nelle Opzioni per far entrare dal relay gli amici di altre case. Intanto funziona solo in rete locale o con la porta aperta","The group key is missing: write it in the Options to let friends in other homes join through the relay. Meanwhile it only works on the home network or with the port open"
+error.relay.key_wrong,"Chiave del gruppo sbagliata: il relay non la riconosce, controllala nelle Opzioni. Intanto funziona solo in rete locale o con la porta aperta","Wrong group key: the relay does not recognise it, check it in the Options. Meanwhile it only works on the home network or with the port open"
+error.relay.clock_skew,"L'orologio di questo PC sbaglia di più di un minuto e il relay non apre la partita: correggi data e ora. Intanto funziona solo in rete locale o con la porta aperta","This PC's clock is off by more than a minute and the relay does not open the game: fix the date and time. Meanwhile it only works on the home network or with the port open"
+error.relay.full,"Relay pieno: ha già tutte le partite che può tenere, riprova più tardi. Intanto funziona solo in rete locale o con la porta aperta","Relay full: it already holds all the games it can, try again later. Meanwhile it only works on the home network or with the port open"
+error.relay.outdated,"Relay da aggiornare: parla un'altra versione del gioco. Intanto funziona solo in rete locale o con la porta aperta","Relay to be updated: it speaks another version of the game. Meanwhile it only works on the home network or with the port open"
+error.relay.match_closed,"Il relay ha chiuso la partita: il codice di prima non vale più. Chiudi e riapri la partita per averne uno nuovo; intanto funziona solo in rete locale o con la porta aperta","The relay closed the game: the previous code is no longer valid. Close and reopen the game to get a new one; meanwhile it only works on the home network or with the port open"
+error.relay.lost,"Il relay non risponde più: chi è entrato dal relay può uscire, e il codice ora funziona solo in rete locale o con la porta aperta","The relay no longer answers: whoever joined through the relay may drop out, and the code now only works on the home network or with the port open"
 menu.main.title,Sanzen,Sanzen
 menu.main.new_game,Nuova partita,New game
 menu.main.continue,Continua,Continue
@@ -51,6 +63,8 @@ menu.host.copied,Codice copiato negli appunti.,Code copied to the clipboard.
 menu.host.port_pending,Apertura automatica della porta {port} sul router in corso…,Opening port {port} on the router automatically…
 menu.host.port_open,"Porta {port} aperta sul router: gli amici di altre case entrano col codice d'invito.","Port {port} open on the router: friends in other homes join with the invite code."
 menu.host.port_failed,"Apertura automatica della porta {port} sul router non riuscita ({reason}). Chi è collegato alla tua stessa rete di casa entra comunque col codice; gli amici di altre case potrebbero non riuscirci.","Automatic opening of port {port} on the router failed ({reason}). Anyone on your home network can still join with the code; friends in other homes may not be able to."
+menu.host.relay_pending,"Apertura della partita sul relay in corso…","Opening the game on the relay…"
+menu.host.relay_open,"Partita aperta sul relay: gli amici di altre case entrano col codice d'invito, senza aprire porte.","Game open on the relay: friends in other homes join with the invite code, without opening ports."
 menu.host.vpn_guide,"Ripiego: installate tutti la stessa rete privata virtuale gratuita (Tailscale o ZeroTier) ed entrate nella stessa rete. Poi chi si unisce scrive in «Unisciti» l'indirizzo virtuale di questo PC seguito da :{port}, per esempio 100.101.102.103:{port}. La guida passo per passo è nel README del gioco, «Giocare con la rete privata virtuale».","Fallback: all install the same free virtual private network (Tailscale or ZeroTier) and join the same network. Then whoever joins writes in «Join» the virtual address of this PC followed by :{port}, for example 100.101.102.103:{port}. The step-by-step guide is in the game's README, «Playing over the virtual private network»."
 menu.host.addresses,Indirizzi di questo PC: {addresses} (porta {port}),Addresses of this PC: {addresses} (port {port})
 menu.host.addresses_none,"Questo PC non ha indirizzi di rete: si gioca solo da qui (porta {port}).","This PC has no network address: you can only play from here (port {port})."
@@ -80,6 +94,15 @@ menu.options.controls.keyboard,Tastiera e mouse,Keyboard and mouse
 menu.options.controls.gamepad,Controller,Controller
 menu.options.controls.unbound,—,—
 menu.options.controls.mouse_aim,Con tastiera e mouse il personaggio guarda verso il puntatore del mouse.,With keyboard and mouse the character faces the mouse pointer.
+menu.options.group_key,"Chiave del gruppo (per ospitare amici di altre case)","Group key (to host friends in other homes)"
+menu.options.group_key.field,"32 cifre esadecimali","32 hexadecimal digits"
+menu.options.group_key.save,"Salva la chiave","Save the key"
+menu.options.group_key.saved,"Chiave del gruppo salvata.","Group key saved."
+menu.options.group_key.removed,"Chiave del gruppo tolta.","Group key removed."
+menu.options.group_key.invalid,"Chiave non valida: servono 32 cifre esadecimali (0-9 e a-f).","Invalid key: it takes 32 hexadecimal digits (0-9 and a-f)."
+menu.options.group_key.set,"Chiave del gruppo impostata (per sicurezza non si mostra). Per toglierla salva il campo vuoto.","Group key set (for safety it is not shown). To remove it save an empty field."
+menu.options.group_key.none,"Nessuna chiave del gruppo: serve solo a chi ospita, per aprire la partita sul relay.","No group key: only whoever hosts needs it, to open the game on the relay."
+menu.options.group_key.unsaved,"Chiave non salvata: le impostazioni di questo PC non si leggono o non si scrivono.","Key not saved: this PC's settings cannot be read or written."
 language.it.name,Italiano,Italiano
 language.en.name,English,English
 controls.action.move_left,Muoviti a sinistra,Move left
@@ -159,8 +182,8 @@ inventory.level,Livello {level},Level {level}
 inventory.experience,Esperienza {experience} / {next},Experience {experience} / {next}
 inventory.experience_max,Esperienza {experience} (livello massimo),Experience {experience} (top level)
 inventory.max_health,Vita massima {value},Max health {value}
-inventory.damage,"Danno: +{level} dal livello, +{weapon} dall'arma","Damage: +{level} from level, +{weapon} from weapon"
-inventory.defense,Difesa: {value} dall'armatura (danno subito ridotto),Defence: {value} from armour (damage taken reduced)
+inventory.damage,Danno: {value},Damage: {value}
+inventory.defense,Difesa: {value} (danno subito ridotto),Defence: {value} (damage taken reduced)
 inventory.details,Oggetto,Item
 inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
 inventory.kind.weapon,Arma,Weapon
@@ -183,3 +206,9 @@ error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.slot_empty,Il posto è vuoto,The slot is empty
 error.invalid_quantity,Quantità non valida,Invalid quantity
+ability.basic_strike.name,Colpo,Strike
+ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
+controls.action.attack,Attacca,Attack
+controls.action.use_potion,Bevi una pozione,Drink a potion
+hud.health,Vita {current}/{max},Health {current}/{max}
+hud.potion,Pozione ×{count},Potion ×{count}

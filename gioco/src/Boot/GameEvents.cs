@@ -13,5 +13,15 @@ public sealed class GameEvents
     /// <summary>Un personaggio è salito di livello (T-014).</summary>
     public event Action<CharacterLeveledUp>? CharacterLeveledUp;
 
+    /// <summary>Qualcuno ha subito un colpo (T-018): il segnale sul colpito.</summary>
+    public event Action<CombatantDamaged>? CombatantDamaged;
+
+    /// <summary>Un nemico è stato ucciso (T-018): la scena salva la partita con l'esperienza appena data.</summary>
+    public event Action<EnemyKilled>? EnemyKilled;
+
+    internal void Raise(EnemyKilled kill) => EnemyKilled?.Invoke(kill);
+
     internal void Raise(CharacterLeveledUp leveledUp) => CharacterLeveledUp?.Invoke(leveledUp);
+
+    internal void Raise(CombatantDamaged damaged) => CombatantDamaged?.Invoke(damaged);
 }

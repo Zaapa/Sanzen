@@ -1,0 +1,48 @@
+using System.Globalization;
+using Sanzen.Core.Data.Validation;
+
+namespace Sanzen.Core.Data.Definitions;
+
+/// <summary>
+/// Il bersaglio di un'abilità (<c>targeting</c> in <c>abilita.json</c>): la forma e la sua misura.
+/// <c>self</c> non ne ha; <c>melee_arc</c> ha la portata in metri e l'ampiezza dell'arco in gradi.
+/// </summary>
+/// <param name="Shape">La forma.</param>
+/// <param name="Range">La portata, in metri: maggiore di 0 per <c>melee_arc</c>, assente per <c>self</c>.</param>
+/// <param name="ArcDegrees">L'ampiezza dell'arco, in gradi: in (0, 360] per <c>melee_arc</c>, assente per <c>self</c>.</param>
+public sealed record TargetingDef(TargetShape Shape, double Range = 0, double ArcDegrees = 0)
+{
+    private const double FullTurn = 360;
+
+    public void Validate(ValidationScope scope, string field)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        switch (Shape)
+        {
+            case TargetShape.Self:
+                if (Range != 0 || ArcDegrees != 0)
+                {
+                    scope.Report(field, ContentErrorCodes.InvalidValue, "self non ha range né arcDegrees");
+                }
+
+                break;
+            case TargetShape.MeleeArc:
+                if (!(double.IsFinite(Range) && Range > 0))
+                {
+                    scope.Report($"{field}.range", ContentErrorCodes.OutOfRange, $"{Format(Range)} ∉ (0, ∞)");
+                }
+
+                if (!(ArcDegrees is > 0 and <= FullTurn))
+                {
+                    scope.Report($"{field}.arcDegrees", ContentErrorCodes.OutOfRange, $"{Format(ArcDegrees)} ∉ (0, 360]");
+                }
+
+                break;
+            default:
+                scope.Report($"{field}.shape", ContentErrorCodes.InvalidValue, Shape.ToString());
+                break;
+        }
+    }
+
+    private static string Format(double value) => value.ToString(CultureInfo.InvariantCulture);
+}

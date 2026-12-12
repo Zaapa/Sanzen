@@ -106,6 +106,10 @@ public static partial class ModuleBoundaries
             ModuleKind.Save => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Sim,
             ModuleKind.NetProtocol => to.Kind is ModuleKind.Common || IsDataIds(targetNamespace),
             ModuleKind.Levels or ModuleKind.Voxel => to.Kind is ModuleKind.Common,
+
+            // Net/Relay (ARCHITETTURA §7.2, A-27): i messaggi del relay, usati anche da relay/; non
+            // usano nient'altro di Sanzen.Core.
+            ModuleKind.NetRelay => false,
             _ => false,
         };
     }
@@ -158,6 +162,8 @@ public static partial class ModuleBoundaries
             case "Voxel": return new Module(ModuleKind.Voxel, "Voxel");
             case "Net" when segments.Length > 1 && segments[1] == "Protocol":
                 return new Module(ModuleKind.NetProtocol, "Net/Protocol");
+            case "Net" when segments.Length > 1 && segments[1] == "Relay":
+                return new Module(ModuleKind.NetRelay, "Net/Relay");
             case "Rules" when segments.Length > 1 && BaseAreas.Contains(segments[1]):
                 return new Module(ModuleKind.BaseArea, $"Rules/{segments[1]}");
             case "Rules" when segments.Length > 1 && FunctionAreas.Contains(segments[1]):
@@ -193,6 +199,7 @@ public static partial class ModuleBoundaries
         Sim,
         Save,
         NetProtocol,
+        NetRelay,
         Levels,
         Voxel,
     }

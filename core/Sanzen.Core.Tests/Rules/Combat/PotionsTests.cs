@@ -1,0 +1,84 @@
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using static Sanzen.Core.Tests.Rules.Combat.CombatTestContent;
+
+namespace Sanzen.Core.Tests.Rules.Combat;
+
+// T-018, RF-22: il tasto rapido beve la prima pozione dell'inventario, con l'effetto heal della quantità
+// scritta nell'oggetto (heal), e ne consuma una; senza pozioni non succede niente.
+public class PotionsTests
+{
+    private readonly CharacterInventory _inventory = new(4);
+    private readonly ItemRules _rules;
+    private readonly Potions _potions;
+    private readonly Combatant _player = Player(Id(1));
+
+    public PotionsTests()
+    {
+        var next = 100;
+        _rules = new ItemRules(Content.Items, Content.Parameters.Inventory, () => Id(++next));
+        _potions = new Potions(Content.Items, _rules, NewSimulation().Abilities);
+        Damage.Deal(Enemy(Id(2)), _player, 60, _ => { });
+    }
+
+    [Fact]
+    public void Drink_HealsByTheAbilityOfThePotionAndConsumesOne()
+    {
+        _rules.Add(_inventory, Ore, 3);
+        _rules.Add(_inventory, Potion, 2);
+
+        var drunk = _potions.Drink(_player, _inventory);
+
+        Assert.True(drunk.IsSuccess);
+        Assert.Equal(Potion, drunk.Value);
+        Assert.Equal(110 - 60 + 30, _player.Health.Current);
+        Assert.Equal(1, _potions.Count(_inventory));
+        Assert.Equal(3, _inventory.Slots[0]!.Quantity);
+
+        Assert.True(_potions.Drink(_player, _inventory).IsSuccess);
+        Assert.Equal(110, _player.Health.Current);
+        Assert.Equal(0, _potions.Count(_inventory));
+        Assert.Null(_inventory.Slots[1]);
+    }
+
+    [Fact]
+    public void Drink_WithoutPotionsDoesNothing()
+    {
+        _rules.Add(_inventory, Ore, 3);
+
+        var drunk = _potions.Drink(_player, _inventory);
+
+        Assert.Equal(CombatErrorCodes.NoPotion, Assert.Single(drunk.Errors).Code);
+        Assert.Equal(110 - 60, _player.Health.Current);
+        Assert.Equal(3, _inventory.Slots[0]!.Quantity);
+        Assert.Equal(0, _potions.Count(_inventory));
+    }
+
+    [Fact]
+    public void Drink_WhenDeadConsumesNothing()
+    {
+        _rules.Add(_inventory, Potion, 2);
+        Damage.Deal(Enemy(Id(2)), _player, 1000, _ => { });
+
+        var drunk = _potions.Drink(_player, _inventory);
+
+        Assert.Equal(CombatErrorCodes.CasterDead, Assert.Single(drunk.Errors).Code);
+        Assert.Equal(2, _potions.Count(_inventory));
+        Assert.False(_potions.CanDrink(_player, _inventory));
+    }
+
+    [Fact]
+    public void Drink_AtFullHealthDoesNothingAndConsumesNothing()
+    {
+        _rules.Add(_inventory, Potion, 2);
+        Assert.True(_potions.CanDrink(_player, _inventory));
+        _player.Health.Restore(1000);
+
+        var drunk = _potions.Drink(_player, _inventory);
+
+        Assert.Equal(CombatErrorCodes.HealthFull, Assert.Single(drunk.Errors).Code);
+        Assert.Equal(_player.Health.Max, _player.Health.Current);
+        Assert.Equal(2, _potions.Count(_inventory));
+        Assert.False(_potions.CanDrink(_player, _inventory));
+    }
+}

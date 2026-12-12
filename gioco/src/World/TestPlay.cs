@@ -1,8 +1,14 @@
+using System;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Save;
+using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.UI;
 using CoreVector3 = System.Numerics.Vector3;
@@ -16,6 +22,15 @@ namespace Sanzen.World;
 /// parametro <see cref="DebugCommandsArgument"/> dopo <c>--</c>, il tasto F9 è un comando di prova:
 /// simula un nemico ucciso sul punto del personaggio, con l'esperienza di base di <c>parametri.json</c>,
 /// e salva la partita. Nessuna regola: l'esperienza la distribuisce Sanzen.Core.
+/// <para>
+/// T-018: col personaggio arriva il suo combattente di Sanzen.Core (classe, livello ed equipaggiamento come
+/// fonti delle statistiche, <see cref="PlayerCombatants"/>), che attacca e beve le pozioni
+/// (<see cref="PlayerCombat"/>), con l'HUD della vita e delle pozioni; il nemico di prova
+/// (<see cref="TestDummy"/>) entra in partita con lui. Ogni passo di fisica la scena fa avanzare la
+/// simulazione (ricariche ed effetti a tempo): con la rete lo farà solo l'ospite. Il tasto
+/// <see cref="DummyHitsKey"/>, coi comandi di prova accesi, fa colpire il personaggio dal nemico di prova, per
+/// vedere il segnale del colpo subito.
+/// </para>
 /// </summary>
 public partial class TestPlay : Node3D
 {
@@ -25,8 +40,21 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «nemico ucciso qui».</summary>
     public const Key SimulateKillKey = Key.F9;
 
+    /// <summary>Il tasto del comando di prova «il nemico di prova colpisce il personaggio» (T-018).</summary>
+    public const Key DummyHitsKey = Key.F10;
+
+    private ItemRules? _itemRules;
+    private Result<Campaign>? _lastKillSave;
+    private long _tick;
+
     /// <summary>Il personaggio di questo PC, se la scena principale l'ha dato.</summary>
     public LocalPlay? Play { get; private set; }
+
+    /// <summary>
+    /// Se impostato prima che la scena entri nell'albero, decide i comandi di prova al posto della build e del
+    /// parametro: serve alla prova di livello 2 per vedere la scena come nel gioco esportato.
+    /// </summary>
+    public bool? DebugCommandsOverride { get; set; }
 
     /// <summary>Se i comandi di prova sono accesi.</summary>
     public bool DebugCommandsEnabled { get; private set; }
@@ -35,21 +63,61 @@ public partial class TestPlay : Node3D
 
     public LevelNotice LevelNotice => GetNode<LevelNotice>("LevelNotice");
 
+    public CombatHud Hud => GetNode<CombatHud>("CombatHud");
+
+    public PlayerCombat PlayerCombat => Player.GetNode<PlayerCombat>("PlayerCombat");
+
+    public HitFlash PlayerHitFlash => Player.GetNode<HitFlash>("HitFlash");
+
+    /// <summary>Il nemico di prova, finché non sparisce.</summary>
+    public TestDummy? Dummy => GetNodeOrNull<TestDummy>("TestDummy");
+
     public override void _Ready()
     {
-        DebugCommandsEnabled = OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument);
+        DebugCommandsEnabled = DebugCommandsOverride ?? (OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument));
+
+        // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
+        // esperienza senza limite che finisce nel salvataggio vero.
+        if (!DebugCommandsEnabled && Dummy is { } dummy)
+        {
+            RemoveChild(dummy);
+            dummy.QueueFree();
+        }
     }
 
     /// <summary>Da ora la scena fa giocare il personaggio di <paramref name="play"/>.</summary>
     public void Bind(LocalPlay play)
     {
         Play = play;
+        if (play.Carried is { } carried)
+        {
+            BindCombat(play, carried);
+        }
+
+        Dummy?.Bind(play.Simulation, play.Events, play.LocationId);
+        play.Events.EnemyKilled += OnEnemyKilled;
         ReportPlace();
         LevelNotice.Bind(play.Events, play.CharacterId);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comando di prova {SimulateKillKey}: nemico ucciso qui" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce" : string.Empty)}");
     }
 
-    public override void _PhysicsProcess(double delta) => ReportPlace();
+    public override void _PhysicsProcess(double delta)
+    {
+        ReportPlace();
+        Play?.Simulation.Tick(new SimTick(++_tick, delta));
+    }
+
+    public override void _ExitTree()
+    {
+        if (Play is { } play)
+        {
+            play.Events.EnemyKilled -= OnEnemyKilled;
+            if (PlayerCombat.Combatant is { } combatant)
+            {
+                play.Simulation.State.Combat.Remove(combatant.Id);
+            }
+        }
+    }
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -58,6 +126,28 @@ public partial class TestPlay : Node3D
             SimulateKillNearby();
             GetViewport().SetInputAsHandled();
         }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false } hit && hit.PhysicalKeycode == DummyHitsKey)
+        {
+            DummyHitsPlayer();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>
+    /// Il comando di prova: il nemico di prova colpisce il personaggio col suo danno, con le regole del danno di
+    /// Sanzen.Core (il nemico vero attaccherà da sé, T-021). Vero se il colpo c'è stato.
+    /// </summary>
+    public bool DummyHitsPlayer()
+    {
+        if (Play is not { } play || Dummy?.Combatant is not { } dummy || dummy.Health.IsDead || PlayerCombat.Combatant is not { } player)
+        {
+            GD.Print("[Sanzen] comando di prova: nessun nemico di prova o nessun personaggio che combatte");
+            return false;
+        }
+
+        Damage.Deal(dummy, player, Damage.Amount(dummy, player, 1), play.Simulation.Events.Publish);
+        GD.Print($"[Sanzen] comando di prova: il nemico di prova colpisce; vita {player.Health.Current}/{player.Health.Max}");
+        return true;
     }
 
     /// <summary>
@@ -74,21 +164,64 @@ public partial class TestPlay : Node3D
 
         ReportPlace();
         var parameters = play.Simulation.Content.Parameters;
+        _lastKillSave = null;
         play.Simulation.Events.Publish(new EnemyKilled(play.LocationId, ToCore(Player.GlobalPosition), parameters.Progression.ExperiencePerKill));
 
         var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
         var bonus = Progression.Bonus(progress.Level, parameters.Progression);
-        var saved = play.Save();
+        var saved = _lastKillSave ?? play.Save();
         GD.Print(string.Create(CultureInfo.InvariantCulture,
             $"[Sanzen] comando di prova: nemico ucciso; livello {progress.Level}, esperienza {progress.Experience}, vita massima {Progression.MaxHealth(progress.Level, parameters.Player, parameters.Progression)}, danno +{bonus.Damage}; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}"));
         return saved.IsSuccess;
     }
 
+    /// <summary>
+    /// Un nemico ucciso (dal combattimento o dal comando di prova): l'esperienza l'ha già data Sanzen.Core, che
+    /// riceve l'evento prima di questa scena; qui la partita si salva subito, così l'esperienza non resta solo
+    /// in memoria.
+    /// </summary>
+    private void OnEnemyKilled(EnemyKilled kill)
+    {
+        if (Play is { } play)
+        {
+            _lastKillSave = play.Save();
+            if (!_lastKillSave.IsSuccess)
+            {
+                GD.PrintErr($"[Sanzen] nemico ucciso ma partita non salvata: {_lastKillSave.Errors[0]}");
+            }
+        }
+    }
+
+    private void BindCombat(LocalPlay play, CarriedItems carried)
+    {
+        var content = play.Simulation.Content;
+        _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
+        var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
+        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, level, _itemRules.BonusOf(carried.Equipment), content.Parameters);
+        play.Simulation.State.Combat.Add(combatant);
+        Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
+        Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
+        PlayerHitFlash.Bind(play.Events, combatant.Id);
+        var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Save);
+        Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
+    }
+
     private void ReportPlace()
     {
-        if (Play is { } play && IsInsideTree())
+        if (Play is not { } play || !IsInsideTree())
         {
-            play.Simulation.State.Progression.MoveTo(play.CharacterId, new CharacterPlace(play.LocationId, ToCore(Player.GlobalPosition)));
+            return;
+        }
+
+        var position = ToCore(Player.GlobalPosition);
+        play.Simulation.State.Progression.MoveTo(play.CharacterId, new CharacterPlace(play.LocationId, position));
+        if (PlayerCombat.Combatant is { } combatant && play.Carried is { } carried && _itemRules is not null)
+        {
+            // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).
+            combatant.MoveTo(play.LocationId, position);
+            var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
+            PlayerCombatants.Refresh(combatant, level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression);
         }
     }
 

@@ -5,10 +5,12 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.Stats;
 using Sanzen.Gameplay;
 
 namespace Sanzen.UI;
@@ -17,7 +19,7 @@ namespace Sanzen.UI;
 /// La schermata dell'inventario e dell'equipaggiamento (T-016, sopra le regole di T-015). Si apre e si chiude
 /// con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B).
 /// Mostra i posti e le pile, l'arma e l'armatura, il livello e le statistiche (livello ed esperienza di
-/// T-014, vita massima, danno e difesa coi bonus del livello e dell'equipaggiamento), i dettagli
+/// T-014; vita massima, danno e difesa dalle statistiche del combattente di T-018, già sommate), i dettagli
 /// dell'oggetto col focus (<see cref="ItemDetails"/>) e il mucchio a terra. Si sceglie un posto e poi
 /// un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o l'armatura per toglierla e una
 /// pila a terra per raccoglierla. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
@@ -37,7 +39,8 @@ public partial class InventoryScreen : PanelContainer
     private CarriedItems? _carried;
     private ContentDb? _content;
     private Func<CharacterProgress>? _progress;
-    private CharacterProgress? _shownProgress;
+    private Stats? _stats;
+    private ShownStats? _shownStats;
     private List<Companion> _nearby = [];
     private Func<ItemPile?>? _detailSource;
     private int? _selected;
@@ -99,14 +102,16 @@ public partial class InventoryScreen : PanelContainer
 
     /// <summary>
     /// Le regole, ciò che il personaggio ha addosso, i registri (per i testi, i parametri e il comando di
-    /// prova) e come leggere il livello e l'esperienza del personaggio nello stato della simulazione.
+    /// prova), come leggere il livello e l'esperienza del personaggio nello stato della simulazione e le
+    /// statistiche del suo combattente (T-018), che la scena tiene aggiornate.
     /// </summary>
-    public void Setup(ItemRules rules, CarriedItems carried, ContentDb content, Func<CharacterProgress> progress)
+    public void Setup(ItemRules rules, CarriedItems carried, ContentDb content, Func<CharacterProgress> progress, Stats stats)
     {
         _rules = rules;
         _carried = carried;
         _content = content;
         _progress = progress;
+        _stats = stats;
         if (IsNodeReady())
         {
             BuildSlots();
@@ -141,9 +146,10 @@ public partial class InventoryScreen : PanelContainer
             return;
         }
 
-        // Il gioco non si ferma: intanto i compagni si muovono, e il livello può salire.
+        // Il gioco non si ferma: intanto i compagni si muovono, il livello può salire e le statistiche
+        // seguono l'equipaggiamento al passo di fisica dopo il cambio.
         RefreshCompanions();
-        if (_progress is not null && _progress() != _shownProgress)
+        if (ReadStats() != _shownStats)
         {
             RefreshStats();
         }
@@ -416,25 +422,27 @@ public partial class InventoryScreen : PanelContainer
         }
     }
 
+    /// <summary>Livello ed esperienza, e le statistiche finali del combattente: qui non si somma niente.</summary>
+    private ShownStats? ReadStats() => _progress is null || _stats is null
+        ? null
+        : new ShownStats(_progress(), _stats.Rounded(StatId.MaxHealth), _stats.Rounded(StatId.Damage), _stats.Rounded(StatId.DamageReduction));
+
     private void RefreshStats()
     {
-        if (_progress is null || _content is null || _rules is null || _carried is null || !IsNodeReady())
+        if (_content is null || !IsNodeReady() || ReadStats() is not { } stats)
         {
             return;
         }
 
-        var progress = _progress();
-        _shownProgress = progress;
-        var parameters = _content.Parameters;
-        var level = Progression.Bonus(progress.Level, parameters.Progression);
-        var equipment = _rules.BonusOf(_carried.Equipment);
+        _shownStats = stats;
+        var progress = stats.Progress;
         LevelLabel.Text = Fill("inventory.level", ("level", Number(progress.Level)));
-        ExperienceLabel.Text = Progression.ExperienceForNextLevel(progress.Level, parameters.Progression) is { } next
+        ExperienceLabel.Text = Progression.ExperienceForNextLevel(progress.Level, _content.Parameters.Progression) is { } next
             ? Fill("inventory.experience", ("experience", Number(progress.Experience)), ("next", Number(next)))
             : Fill("inventory.experience_max", ("experience", Number(progress.Experience)));
-        MaxHealthLabel.Text = Fill("inventory.max_health", ("value", Number(Progression.MaxHealth(progress.Level, parameters.Player, parameters.Progression))));
-        DamageLabel.Text = Fill("inventory.damage", ("level", Number(level.Damage)), ("weapon", Number(equipment.Damage)));
-        DefenseLabel.Text = Fill("inventory.defense", ("value", Number(equipment.DamageReduction)));
+        MaxHealthLabel.Text = Fill("inventory.max_health", ("value", Number(stats.MaxHealth)));
+        DamageLabel.Text = Fill("inventory.damage", ("value", Number(stats.Damage)));
+        DefenseLabel.Text = Fill("inventory.defense", ("value", Number(stats.DamageReduction)));
     }
 
     private void ShowDetails(Func<ItemPile?> source)
@@ -472,4 +480,7 @@ public partial class InventoryScreen : PanelContainer
 
     private string Fill(string key, params (string Name, string Value)[] values) =>
         TextTemplate.Fill(Tr(key), values.ToDictionary(value => value.Name, value => value.Value));
+
+    /// <summary>I valori della colonna delle statistiche, per riscriverli solo quando cambiano.</summary>
+    private sealed record ShownStats(CharacterProgress Progress, int MaxHealth, int Damage, int DamageReduction);
 }

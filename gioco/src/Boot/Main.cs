@@ -29,13 +29,16 @@ namespace Sanzen.Boot;
 /// prendono il suo posto. «Ospita» e «Unisciti» (T-009) passano dalla <see cref="Session"/>: Main le dà
 /// l'identità del gioco (versioni e <c>contentHash</c>) e il <c>memberId</c> delle impostazioni locali, e
 /// porta alla scena di prova chi entra in una partita (l'ospite con «Entra in partita», il client quando
-/// l'ospite lo accoglie, per ora senza personaggio: T-011); la sincronizzazione della partita è di T-010.
+/// l'ospite lo accoglie, per ora senza personaggio: T-011). Aprendo la scena le dà la sessione e i tipi di
+/// entità replicate (<see cref="EntityKinds"/>): il suo <see cref="MatchSync"/> sincronizza la partita (T-010).
+/// Alla sessione dà anche il relay di <c>parametri.json</c> e la chiave del gruppo delle impostazioni (R-3).
 /// La versione del gioco, per il salvataggio e per l'ingresso, è una sola: <see cref="GameVersion.Current"/>.
 /// Entrando in una partita (T-014) il livello e l'esperienza dei suoi personaggi passano dal salvataggio
 /// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
 /// <see cref="SaveCampaign"/> li riscrive nel salvataggio. Il personaggio di questo PC porta nella scena di
 /// prova anche il suo inventario (T-015, <see cref="InventoryScreen"/>): ogni cambio salva la partita, con
-/// inventario ed equipaggiamento; la schermata legge livello ed esperienza dallo stato della simulazione (T-016).
+/// inventario ed equipaggiamento; la schermata legge livello ed esperienza dallo stato della simulazione (T-016)
+/// e vita massima, danno e difesa dalle statistiche del combattente (T-018).
 /// Registra nel log che la scena e la libreria Sanzen.Core sono caricate (la riga la cercano le prove
 /// headless di strumenti/).
 /// </summary>
@@ -52,6 +55,12 @@ public partial class Main : Node3D
 
     /// <summary>La sorgente dei dati; se manca si leggono quelli del gioco. La sostituiscono le prove di livello 2.</summary>
     public IContentSource? ContentSource { get; set; }
+
+    /// <summary>
+    /// I tipi di entità che l'ospite fa nascere per tutti (T-010). Nella MVP di oggi nessuno: li
+    /// registreranno le card dei nemici e degli oggetti a terra; le prove di rete ci mettono i loro.
+    /// </summary>
+    public ReplicatedKinds EntityKinds { get; } = new();
 
     /// <summary>La simulazione composta all'avvio; <c>null</c> se i dati hanno errori.</summary>
     public Simulation? Simulation { get; private set; }
@@ -94,6 +103,7 @@ public partial class Main : Node3D
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Simulation.Content.ContentHash);
+        Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
     }
 
@@ -123,7 +133,7 @@ public partial class Main : Node3D
         var local = campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId);
         _carried = local is null ? null : new CarriedItems(local, Simulation.Content);
         _carriedBy = local?.CharacterId;
-        OpenTestPlay(local is null ? null : new LocalPlay(Simulation, GameEvents, local.CharacterId, local.Location.LocationId, SaveCampaign));
+        OpenTestPlay(local is null ? null : new LocalPlay(Simulation, GameEvents, local.CharacterId, local.Location.LocationId, SaveCampaign, _carried));
         if (_carried is not null)
         {
             ShowInventory(_carried, local!.CharacterId);
@@ -136,7 +146,13 @@ public partial class Main : Node3D
         var content = Simulation!.Content;
         var screen = GD.Load<PackedScene>(InventoryScene).Instantiate<InventoryScreen>();
         var progression = Simulation.State.Progression;
-        screen.Setup(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), carried, content, () => progression.ProgressOf(characterId));
+        var testPlay = World.GetChild<TestPlay>(0);
+        screen.Setup(
+            new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid),
+            carried,
+            content,
+            () => progression.ProgressOf(characterId),
+            testPlay.PlayerCombat.Combatant!.Stats);
         screen.Changed += () =>
         {
             var saved = SaveCampaign();
@@ -145,7 +161,7 @@ public partial class Main : Node3D
                 screen.ShowMessage(saved.Errors[0].Code);
             }
         };
-        World.GetChild(0).AddChild(screen);
+        testPlay.AddChild(screen);
         GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
     }
 
@@ -204,6 +220,12 @@ public partial class Main : Node3D
         }
 
         var testPlay = GD.Load<PackedScene>(TestPlayScene).Instantiate<TestPlay>();
+        if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
+        {
+            match.Session = Session;
+            match.Kinds = EntityKinds;
+        }
+
         World.AddChild(testPlay);
         if (play is not null)
         {
@@ -245,7 +267,15 @@ public partial class Main : Node3D
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }
 
+        // La chiave del gruppo (R-3) si rilegge a ogni «Ospita»: le Opzioni la possono cambiare nel frattempo.
+        session.GroupKeySource = ReadGroupKey;
         session.Joined += StartTestPlay;
+    }
+
+    private static string? ReadGroupKey()
+    {
+        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+        return settings.IsSuccess ? settings.Value.GroupKey : null;
     }
 
     /// <summary>

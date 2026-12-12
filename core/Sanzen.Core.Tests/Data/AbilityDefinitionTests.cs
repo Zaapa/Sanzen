@@ -1,0 +1,121 @@
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Effects;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Validation;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Data;
+
+// T-018, ARCHITETTURA §11.2, §11.3 e §11.6: un'abilità ha bersaglio, cooldownSeconds ed effects; il tipo di
+// un effetto lo sceglie il campo type; la classe nomina il suo attacco base e i suoi modificatori.
+public class AbilityDefinitionTests
+{
+    private const string Strike = """
+        { "id": "x_strike", "targeting": { "shape": "melee_arc", "range": 1.5, "arcDegrees": 120 }, "cooldownSeconds": 0.5,
+          "effects": [ { "type": "damage", "scale": 1.25 }, { "type": "modifier", "stat": "damage_reduction", "kind": "add", "value": -1, "durationSeconds": 2 } ] }
+        """;
+
+    [Fact]
+    public void Load_ReadsTargetingCooldownAndEffectsOfEachType()
+    {
+        var db = Load($$"""{ "entries": [ {{Strike}}, { "id": "x_sip", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [ { "type": "heal", "amount": 12 } ] } ] }""");
+
+        var strike = db.Abilities.Get(new AbilityId("x_strike"));
+        Assert.Equal(new TargetingDef(TargetShape.MeleeArc, 1.5, 120), strike.Targeting);
+        Assert.Equal(0.5, strike.CooldownSeconds);
+        Assert.Equal(new DamageEffectDef(1.25), strike.Effects[0]);
+        Assert.Equal(new ModifierEffectDef(StatId.DamageReduction, ModifierKind.Add, -1, 2), strike.Effects[1]);
+        Assert.Equal(new HealEffectDef(12), Assert.Single(db.Abilities.Get(new AbilityId("x_sip")).Effects));
+        Assert.Equal(1.0, new DamageEffectDef().Scale);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "teleport" }""", "effects[0].type", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "type": 3 }""", "effects[0].type", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "amount": 3 }""", "effects[0].type", ContentErrorCodes.MissingField)]
+    [InlineData("""{ "amount": 3, "type": "heal" }""", "effects[0].type", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "type": "heal", "amount": 3, "radius": 2 }""", "effects[0].radius", ContentErrorCodes.UnknownField)]
+    [InlineData("""{ "type": "heal" }""", "effects[0].amount", ContentErrorCodes.MissingField)]
+    [InlineData("""{ "type": "modifier", "stat": "speed", "kind": "add", "value": 1, "durationSeconds": 1 }""", "effects[0].stat", ContentErrorCodes.InvalidValue)]
+    public void Load_AnEffectThatIsNotKnownOrNotWellFormed_IsAnErrorNamingTheField(string effect, string field, string code)
+    {
+        var error = Assert.Single(LoadErrors($$"""{ "entries": [ { "id": "x_bad", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [ {{effect}} ] } ] }"""));
+
+        Assert.Equal(("abilita.json", "x_bad", field, code), (error.File, error.EntryId, error.Field, error.Code));
+    }
+
+    [Theory]
+    [InlineData("""{ "shape": "self" }""", "-1", """{ "type": "heal", "amount": 3 }""", "cooldownSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0", """{ "type": "heal", "amount": 0 }""", "effects[0].amount", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0", """{ "type": "damage", "scale": 0 }""", "effects[0].scale", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0", """{ "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 0 }""", "effects[0].durationSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "melee_arc", "range": 0, "arcDegrees": 90 }""", "0", """{ "type": "damage" }""", "targeting.range", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "melee_arc", "range": 2, "arcDegrees": 400 }""", "0", """{ "type": "damage" }""", "targeting.arcDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self", "range": 2 }""", "0", """{ "type": "heal", "amount": 3 }""", "targeting", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "shape": "cone" }""", "0", """{ "type": "heal", "amount": 3 }""", "targeting.shape", ContentErrorCodes.InvalidValue)]
+    public void Load_WrongAbility_IsAnErrorNamingTheField(string targeting, string cooldown, string effect, string field, string code)
+    {
+        var error = Assert.Single(LoadErrors($$"""{ "entries": [ { "id": "x_bad", "targeting": {{targeting}}, "cooldownSeconds": {{cooldown}}, "effects": [ {{effect}} ] } ] }"""));
+
+        Assert.Equal(("abilita.json", "x_bad", field, code), (error.File, error.EntryId, error.Field, error.Code));
+    }
+
+    [Fact]
+    public void Load_AnAbilityWithoutEffectsOrFields_NamesThemAll()
+    {
+        var errors = LoadErrors("""{ "entries": [ { "id": "x_bad", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [] }, { "id": "x_empty" } ] }""");
+
+        Assert.Equal(
+            [("x_bad", "effects", ContentErrorCodes.OutOfRange), ("x_empty", "cooldownSeconds", ContentErrorCodes.MissingField), ("x_empty", "effects", ContentErrorCodes.MissingField), ("x_empty", "targeting", ContentErrorCodes.MissingField)],
+            errors.Select(error => (error.EntryId, error.Field, error.Code)).Order());
+    }
+
+    [Fact]
+    public void Load_ClassBasicAttackAndModifiersAreRead()
+    {
+        var db = Load(
+            $$"""{ "entries": [ {{Strike}} ] }""",
+            classes: """{ "entries": [ { "id": "x_class", "basicAttack": "x_strike", "modifiers": [ { "stat": "max_health", "kind": "multiply", "value": 0.2 } ] } ] }""");
+
+        var characterClass = db.Classes.Get(new ClassId("x_class"));
+        Assert.Equal(new AbilityId("x_strike"), characterClass.BasicAttack);
+        Assert.Equal(new StatModifierDef(StatId.MaxHealth, ModifierKind.Multiply, 0.2), Assert.Single(characterClass.Modifiers));
+    }
+
+    [Theory]
+    [InlineData("""{ "id": "x_class", "basicAttack": "nowhere" }""", "{ \"entries\": [] }", "classi.json", "basicAttack", ContentErrorCodes.UnknownReference)]
+    [InlineData("""{ "id": "x_class", "modifiers": [ { "stat": "damage", "kind": "times", "value": 1 } ] }""", "{ \"entries\": [] }", "classi.json", "modifiers[0].kind", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_class", "modifiers": [ { "stat": "damage", "value": 1 } ] }""", "{ \"entries\": [] }", "classi.json", "modifiers[0].kind", ContentErrorCodes.MissingField)]
+    [InlineData("""{ "id": "x_class" }""", """{ "entries": [ { "id": "x_item", "kind": "weapon", "heal": 5 } ] }""", "oggetti.json", "heal", ContentErrorCodes.InvalidValue)]
+    public void Load_WrongReferenceOrModifier_IsAnErrorNamingTheField(string characterClass, string items, string file, string field, string code)
+    {
+        var errors = LoadErrors($$"""{ "entries": [ {{Strike}} ] }""", $$"""{ "entries": [ {{characterClass}} ] }""", items);
+
+        var error = Assert.Single(errors);
+        Assert.Equal((file, field, code), (error.File, error.Field, error.Code));
+    }
+
+    private static Sanzen.Core.Data.Registries.ContentDb Load(string abilities, string classes = "{ \"entries\": [] }", string items = "{ \"entries\": [] }")
+    {
+        var result = Read(abilities, classes, items);
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        return result.Value;
+    }
+
+    private static IReadOnlyList<ContentError> LoadErrors(string abilities, string classes = "{ \"entries\": [] }", string items = "{ \"entries\": [] }")
+    {
+        var result = Read(abilities, classes, items);
+        Assert.False(result.IsSuccess);
+        return result.Errors.Cast<ContentError>().ToList();
+    }
+
+    private static Sanzen.Core.Common.Result<Sanzen.Core.Data.Registries.ContentDb> Read(string abilities, string classes, string items)
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("abilita.json", abilities)
+            .Write("classi.json", classes)
+            .Write("oggetti.json", items);
+        return ContentLoader.Load(data.Source);
+    }
+}

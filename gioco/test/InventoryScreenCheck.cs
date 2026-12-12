@@ -10,6 +10,7 @@ using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.Stats;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.UI;
@@ -23,7 +24,8 @@ namespace Sanzen.Tests;
 /// tastiera e controller (<see cref="Input.ParseInputEvent"/>): la schermata si apre e si chiude col tasto I e
 /// col Back del controller (e si chiude con Esc e con B); aperta, l'albero non è in pausa, la simulazione va
 /// avanti (un nemico ucciso intanto alza esperienza e livello a schermo) e il personaggio non risponde al
-/// movimento, né dalla tastiera né dalla levetta; chiusa, risponde di nuovo. Poi i dettagli di ogni oggetto
+/// movimento, né dalla tastiera né dalla levetta; chiusa, risponde di nuovo. Vita massima, danno e difesa a
+/// schermo sono quelli delle statistiche del combattente (T-018), anche indossata e tolta l'arma. Poi i dettagli di ogni oggetto
 /// (nome, descrizione, valori di oggetti.json), indossare col controller, togliere e lasciare a terra con la
 /// tastiera, raccogliere col controller (il focus torna al primo posto quando a terra non resta niente),
 /// «Dai» disattivato senza compagni e attivo con un compagno finto entro <c>inventory.giveDistance</c>, il
@@ -85,7 +87,7 @@ public static class InventoryScreenCheck
 
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
         failures.AddRange(await DetailsShowNameDescriptionAndValues(host, screen, carried, [weapon, armor, potion]));
-        failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon));
+        failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon, play.PlayerCombat.Combatant!.Stats));
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
 
@@ -148,25 +150,33 @@ public static class InventoryScreenCheck
         // La simulazione va avanti: nemici uccisi intanto (il comando di prova) alzano esperienza e livello a schermo.
         var parameters = content.Parameters.Progression;
         var kills = (parameters.LevelThresholds[0] + parameters.ExperiencePerKill - 1) / parameters.ExperiencePerKill;
+        var stats = play.PlayerCombat.Combatant!.Stats;
+        var levelBefore = play.Play!.Simulation.State.Progression.ProgressOf(play.Play.CharacterId).Level;
+        var damageBefore = stats.Rounded(StatId.Damage);
         for (var kill = 0; kill < kills; kill++)
         {
             play.SimulateKillNearby();
         }
 
-        // Dopo un fotogramma di fisica il segnale process_frame arriva prima dei _Process dello stesso giro.
-        await Frames(host, 2);
-        var progress = play.Play!.Simulation.State.Progression.ProgressOf(play.Play.CharacterId);
+        await StatsSettle(host);
+        var progress = play.Play.Simulation.State.Progression.ProgressOf(play.Play.CharacterId);
         var expected = new[]
         {
             (screen.LevelLabel, Number(progress.Level)),
             (screen.ExperienceLabel, Number(progress.Experience)),
-            (screen.MaxHealthLabel, Number(Progression.MaxHealth(progress.Level, content.Parameters.Player, parameters))),
-            (screen.DamageLabel, "+" + Number(Progression.Bonus(progress.Level, parameters).Damage)),
         };
         if (progress.Level < 2 || expected.Any(pair => !pair.Item1.Text.Contains(pair.Item2, StringComparison.Ordinal)))
         {
             failures.Add($"schermata dell'inventario: aperta, livello e statistiche non seguono la partita (livello {progress.Level}): {string.Join(" · ", expected.Select(pair => pair.Item1.Text))}");
         }
+
+        var gained = Progression.Bonus(progress.Level, parameters).Damage - Progression.Bonus(levelBefore, parameters).Damage;
+        if (stats.Rounded(StatId.Damage) != damageBefore + gained)
+        {
+            failures.Add($"schermata dell'inventario: salendo a livello {progress.Level} il danno del combattente va da {damageBefore} a {stats.Rounded(StatId.Damage)}, atteso +{gained}");
+        }
+
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, $"a livello {progress.Level}"));
 
         // Il personaggio non risponde al movimento finché la schermata ha il focus: né dalla tastiera, né dalla levetta.
         var start = player.GlobalPosition;
@@ -248,9 +258,10 @@ public static class InventoryScreenCheck
         return failures;
     }
 
-    private static async Task<List<string>> WearTakeOffDropAndPickUp(Node host, InventoryScreen screen, CarriedItems carried, ItemDef weapon)
+    private static async Task<List<string>> WearTakeOffDropAndPickUp(Node host, InventoryScreen screen, CarriedItems carried, ItemDef weapon, Stats stats)
     {
         var failures = new List<string>();
+        var unarmed = stats.Rounded(StatId.Damage);
 
         // Indossa col controller: A sul posto dell'arma, poi A su «Indossa».
         var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id);
@@ -258,10 +269,13 @@ public static class InventoryScreenCheck
         await Send(host, Button(JoyButton.A));
         screen.EquipButton.GrabFocus();
         await Send(host, Button(JoyButton.A));
-        if (carried.Equipment.Weapon?.ItemId != weapon.Id || !screen.DamageLabel.Text.Contains("+" + Number(weapon.Damage), StringComparison.Ordinal))
+        await StatsSettle(host);
+        if (carried.Equipment.Weapon?.ItemId != weapon.Id || stats.Rounded(StatId.Damage) != unarmed + weapon.Damage)
         {
-            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno non la conta: «{screen.WeaponButton.Text}» · «{screen.DamageLabel.Text}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
         }
+
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "con l'arma indossata"));
 
         // Togli con la tastiera: Invio sull'arma. L'inventario è pieno (il comando di prova), quindi prima si libera un posto.
         var first = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
@@ -280,6 +294,14 @@ public static class InventoryScreenCheck
         {
             failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
         }
+
+        await StatsSettle(host);
+        if (stats.Rounded(StatId.Damage) != unarmed)
+        {
+            failures.Add($"schermata dell'inventario: tolta l'arma il danno del combattente è {stats.Rounded(StatId.Damage)}, atteso {unarmed}");
+        }
+
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "tolta l'arma"));
 
         // Raccogli col controller l'ultima pila a terra: a terra non resta niente, e il focus va sul primo posto.
         slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id);
@@ -389,6 +411,30 @@ public static class InventoryScreenCheck
         }
 
         return failures;
+    }
+
+    /// <summary>Vita massima, danno e difesa a schermo sono quelli delle statistiche del combattente (T-018), un numero solo ciascuno.</summary>
+    internal static IEnumerable<string> ShownStatsAreTheCombatants(InventoryScreen screen, Stats stats, string when)
+    {
+        var expected = new (Label Label, string Text)[]
+        {
+            (screen.MaxHealthLabel, $"Vita massima {Number(stats.Rounded(StatId.MaxHealth))}"),
+            (screen.DamageLabel, $"Danno: {Number(stats.Rounded(StatId.Damage))}"),
+            (screen.DefenseLabel, $"Difesa: {Number(stats.Rounded(StatId.DamageReduction))} (danno subito ridotto)"),
+        };
+        return expected
+            .Where(pair => pair.Label.Text != pair.Text)
+            .Select(pair => $"schermata dell'inventario: {when} mostra «{pair.Label.Text}», le statistiche del combattente dicono «{pair.Text}»");
+    }
+
+    /// <summary>
+    /// Un passo di fisica, in cui la scena porta livello ed equipaggiamento nelle statistiche, e due fotogrammi: il
+    /// segnale process_frame arriva prima dei _Process dello stesso giro.
+    /// </summary>
+    internal static async Task StatsSettle(Node host)
+    {
+        await PhysicsFrames(host, 1);
+        await Frames(host, 2);
     }
 
     private static string Value(string key, int value) =>

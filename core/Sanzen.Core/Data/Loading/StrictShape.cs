@@ -9,7 +9,9 @@ namespace Sanzen.Core.Data.Loading;
 /// Il controllo della forma di una definizione sui metadati del serializzatore, prima di leggerla:
 /// <b>ogni</b> campo sconosciuto e <b>ogni</b> campo obbligatorio mancante, a ogni livello, col suo
 /// percorso. Il serializzatore, con le opzioni severe di <see cref="JsonDefaults"/>, si ferma al
-/// primo e nomina il campo mancante solo nel messaggio: questo controllo li nomina tutti.
+/// primo e nomina il campo mancante solo nel messaggio: questo controllo li nomina tutti. Un tipo polimorfo
+/// (gli effetti delle abilità, T-018) ha il discriminatore come primo campo, con un valore dell'elenco; poi
+/// si controllano i campi del tipo che sceglie.
 /// </summary>
 internal static class StrictShape
 {
@@ -18,9 +20,11 @@ internal static class StrictShape
         var info = JsonDefaults.Strict.GetTypeInfo(type);
         switch (info.Kind)
         {
-            // Un tipo polimorfo lo giudica il serializzatore, dal discriminatore.
-            case JsonTypeInfoKind.Object when element.ValueKind == JsonValueKind.Object && info.PolymorphismOptions is null:
-                CheckObject(element, info, path, report);
+            case JsonTypeInfoKind.Object when element.ValueKind == JsonValueKind.Object && info.PolymorphismOptions is { } polymorphism:
+                CheckPolymorphic(element, info, polymorphism, path, report);
+                break;
+            case JsonTypeInfoKind.Object when element.ValueKind == JsonValueKind.Object:
+                CheckObject(element, info, path, report, discriminator: null);
                 break;
             case JsonTypeInfoKind.Enumerable when element.ValueKind == JsonValueKind.Array && info.ElementType is not null:
                 var index = 0;
@@ -44,11 +48,44 @@ internal static class StrictShape
         }
     }
 
-    private static void CheckObject(JsonElement element, JsonTypeInfo info, string path, Action<string, string, string> report)
+    private static void CheckPolymorphic(JsonElement element, JsonTypeInfo info, JsonPolymorphismOptions polymorphism, string path, Action<string, string, string> report)
+    {
+        var name = polymorphism.TypeDiscriminatorPropertyName;
+        var field = Join(path, name);
+        if (!element.TryGetProperty(name, out var discriminator))
+        {
+            report(field, ContentErrorCodes.MissingField, $"{info.Type.Name}.{name}");
+            return;
+        }
+
+        var known = polymorphism.DerivedTypes.Select(derived => derived.TypeDiscriminator as string).OfType<string>().ToList();
+        var value = discriminator.ValueKind == JsonValueKind.String ? discriminator.GetString() : null;
+        var chosen = polymorphism.DerivedTypes.FirstOrDefault(derived => value is not null && Equals(derived.TypeDiscriminator, value));
+        if (chosen.DerivedType is null)
+        {
+            report(field, ContentErrorCodes.InvalidValue, $"{discriminator.GetRawText()} ∉ {{ {string.Join(", ", known)} }}");
+            return;
+        }
+
+        if (element.EnumerateObject().First().Name != name)
+        {
+            report(field, ContentErrorCodes.InvalidValue, $"{name} si scrive come primo campo");
+            return;
+        }
+
+        CheckObject(element, JsonDefaults.Strict.GetTypeInfo(chosen.DerivedType), path, report, name);
+    }
+
+    private static void CheckObject(JsonElement element, JsonTypeInfo info, string path, Action<string, string, string> report, string? discriminator)
     {
         var present = new HashSet<string>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
+            if (property.Name == discriminator)
+            {
+                continue;
+            }
+
             present.Add(property.Name);
             var field = Join(path, property.Name);
             var match = info.Properties.FirstOrDefault(candidate => candidate.Name == property.Name);

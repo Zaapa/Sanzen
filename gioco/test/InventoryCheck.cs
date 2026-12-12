@@ -7,9 +7,11 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.Stats;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.UI;
+using Sanzen.World;
 
 namespace Sanzen.Tests;
 
@@ -82,6 +84,7 @@ public static class InventoryCheck
         }
 
         failures.AddRange(WearingFollowsTheClassTags(screen, carried, fitting, unfit, armor));
+        failures.AddRange(await WornItemsCountInTheStats(host, main, screen, fitting, armor));
         failures.AddRange(DroppingAndPickingUpWhenFull(screen, carried));
 
         var reloaded = store.Load(campaignId);
@@ -164,12 +167,29 @@ public static class InventoryCheck
         var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, fitting.Id.Value)).ToString();
         if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment.Armor?.ItemId != armor.Id
             || !screen.WeaponButton.Text.Contains(name, StringComparison.Ordinal)
-            || !screen.DamageLabel.Text.Contains($"+{fitting.Damage}", StringComparison.Ordinal)
-            || !screen.DefenseLabel.Text.Contains($"{armor.DamageReduction}", StringComparison.Ordinal)
             || screen.MessageLabel.Text.Length != 0)
         {
-            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.DamageLabel.Text}» · «{screen.DefenseLabel.Text}» · «{screen.MessageLabel.Text}»";
+            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.MessageLabel.Text}»";
         }
+    }
+
+    /// <summary>Arma e armatura indossate contano nelle statistiche del combattente (T-018), e la schermata mostra quelle.</summary>
+    private static async Task<List<string>> WornItemsCountInTheStats(Node host, Main main, InventoryScreen screen, ItemDef weapon, ItemDef armor)
+    {
+        var failures = new List<string>();
+        var stats = ((TestPlay)main.World.GetChild(0)).PlayerCombat.Combatant!.Stats;
+        screen.Toggle();
+        await InventoryScreenCheck.StatsSettle(host);
+        var worn = stats.Modifiers.Where(modifier => modifier.Source == ModifierSources.Equipment).ToList();
+        if (!worn.Any(modifier => modifier.Stat == StatId.Damage && modifier.Value == weapon.Damage)
+            || !worn.Any(modifier => modifier.Stat == StatId.DamageReduction && modifier.Value == armor.DamageReduction))
+        {
+            failures.Add($"inventario: indossate {weapon.Id} e {armor.Id}, il combattente ha danno {stats.Rounded(StatId.Damage)} e riduzione {stats.Rounded(StatId.DamageReduction)}");
+        }
+
+        failures.AddRange(InventoryScreenCheck.ShownStatsAreTheCombatants(screen, stats, "con arma e armatura indossate"));
+        screen.Toggle();
+        return failures;
     }
 
     private static IEnumerable<string> DroppingAndPickingUpWhenFull(InventoryScreen screen, CarriedItems carried)

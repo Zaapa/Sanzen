@@ -275,4 +275,53 @@ public class GameParametersTests
         change(root);
         return root.ToJsonString();
     }
+
+    // R-3: il relay (indirizzo vuoto finché non c'è, porte, tempi di Ospita e Unisciti).
+    [Fact]
+    public void Load_ReadsTheRelayParameters()
+    {
+        var relay = LoadParameters(TestParameters.Valid).Relay;
+
+        Assert.Equal(new RelayParameters("203.0.113.9", 37450, 37451, 2.0, 5.0, 1.0), relay);
+    }
+
+    [Fact]
+    public void Load_RealRepositoryRelay_HasTheTimesOfArchitecture62()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var relay = result.Value.Parameters.Relay;
+        Assert.Equal((2.0, 5.0), (relay.DirectAttemptSeconds, relay.OpenTimeoutSeconds));
+        Assert.Equal((27450, 27451), (relay.ClientPort, relay.ControlPort));
+    }
+
+    [Fact]
+    public void Load_AnEmptyRelayAddress_IsAllowed()
+    {
+        var text = TestParameters.Valid.Replace("\"address\": \"203.0.113.9\"", "\"address\": \"\"", StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        Assert.Equal(string.Empty, LoadParameters(text).Relay.Address);
+    }
+
+    [Theory]
+    [InlineData("\"address\": \"203.0.113.9\"", "\"address\": \"relay.example\"", "relay.address", ContentErrorCodes.InvalidValue)]
+    [InlineData("\"address\": \"203.0.113.9\"", "\"address\": \"0.0.0.0\"", "relay.address", ContentErrorCodes.InvalidValue)]
+    [InlineData("\"address\": \"203.0.113.9\"", "\"address\": \"::1\"", "relay.address", ContentErrorCodes.InvalidValue)]
+    [InlineData("\"clientPort\": 37450", "\"clientPort\": 0", "relay.clientPort", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"controlPort\": 37451", "\"controlPort\": 70000", "relay.controlPort", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"controlPort\": 37451", "\"controlPort\": 37450", "relay.controlPort", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"directAttemptSeconds\": 2.0", "\"directAttemptSeconds\": 0", "relay.directAttemptSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"openTimeoutSeconds\": 5.0", "\"openTimeoutSeconds\": -1", "relay.openTimeoutSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"pollSeconds\": 1.0", "\"pollSeconds\": 0", "relay.pollSeconds", ContentErrorCodes.OutOfRange)]
+    public void Load_RelayParameterNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field, string code)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
+    }
 }

@@ -422,7 +422,7 @@ public static class HostJoinCheck
     private static async Task Delay(Node host, double seconds) =>
         await host.ToSignal(host.GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
 
-    private static int? PortFromCommandLine()
+    internal static int? PortFromCommandLine()
     {
         foreach (var argument in OS.GetCmdlineUserArgs())
         {

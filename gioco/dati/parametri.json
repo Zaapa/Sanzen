@@ -6,7 +6,8 @@
     "resetGameMinutes": 720
   },
   "player": {
-    "maxHealth": 100
+    "maxHealth": 100,
+    "damage": 5
   },
   "progression": {
     "shareRadius": 15.0,
@@ -19,5 +20,13 @@
     "slots": 12,
     "maxStack": 20,
     "giveDistance": 3.0
+  },
+  "relay": {
+    "address": "",
+    "clientPort": 27450,
+    "controlPort": 27451,
+    "directAttemptSeconds": 2.0,
+    "openTimeoutSeconds": 5.0,
+    "pollSeconds": 1.0
   }
 }

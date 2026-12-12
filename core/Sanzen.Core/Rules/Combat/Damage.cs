@@ -1,0 +1,62 @@
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Events;
+
+namespace Sanzen.Core.Rules.Combat;
+
+/// <summary>
+/// Il danno (ARCHITETTURA §11.7: una funzione sola sulle statistiche) e ciò che succede a chi lo subisce
+/// (T-018): un colpo vale il danno di chi colpisce per il moltiplicatore dell'effetto, arrotondato, meno la
+/// riduzione di chi lo subisce, mai sotto zero. I colpi non feriscono chi è della stessa parte (D-37). Chi
+/// arriva a vita zero muore, e l'evento lo dice a chi reagisce (esperienza, morte, evoluzione, bottino):
+/// il combattimento non li chiama.
+/// </summary>
+public static class Damage
+{
+    /// <summary>Se un colpo di <paramref name="attacker"/> può ferire <paramref name="target"/>: solo una parte diversa (niente fuoco amico).</summary>
+    public static bool CanHurt(Combatant attacker, Combatant target)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(target);
+        return attacker.Team != target.Team;
+    }
+
+    /// <summary>I punti di un colpo di <paramref name="attacker"/> su <paramref name="target"/>, col moltiplicatore <paramref name="scale"/>.</summary>
+    public static int Amount(Combatant attacker, Combatant target, double scale)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(target);
+        var dealt = (int)Math.Round(attacker.Stats.Value(StatId.Damage) * scale, MidpointRounding.AwayFromZero);
+        return Math.Max(0, dealt - target.Stats.Rounded(StatId.DamageReduction));
+    }
+
+    /// <summary>
+    /// <paramref name="target"/> subisce <paramref name="amount"/> punti da <paramref name="attacker"/>: si
+    /// pubblica <see cref="CombatantDamaged"/> e, se muore con questo colpo, <see cref="EnemyKilled"/> o
+    /// <see cref="PlayerKilled"/>. Chi è già morto non subisce più niente. L'esito dice i punti persi.
+    /// </summary>
+    public static int Deal(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(publish);
+        if (target.Health.IsDead)
+        {
+            return 0;
+        }
+
+        var lost = target.Health.Lose(amount);
+        publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current));
+        if (target.Health.IsDead)
+        {
+            publish(DeathOf(target, attacker));
+        }
+
+        return lost;
+    }
+
+    private static IDomainEvent DeathOf(Combatant dead, Combatant killer) => dead.Team switch
+    {
+        CombatTeam.Players => new PlayerKilled(dead.Id, killer.Id, dead.LocationId, dead.Position),
+        _ => new EnemyKilled(dead.LocationId, dead.Position, dead.ExperienceReward) { EnemyId = dead.Id, KillerId = killer.Id },
+    };
+}

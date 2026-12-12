@@ -19,6 +19,7 @@ percorso (`sezione.campo`).
 | `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
+| `player.damage` | Danno di base di un colpo del personaggio, prima di classe, livello ed equipaggiamento | punti danno | intero > 0 | 5 | T-018 (combattimento) |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -27,6 +28,12 @@ percorso (`sezione.campo`).
 | `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
+| `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
+| `relay.clientPort` | Porta UDP del relay per i client: va nel codice d'invito di formato 2 | porta | intero da 1 a 65535 | 27450 | R-3 |
+| `relay.controlPort` | Porta UDP del canale di controllo del relay, per chi ospita | porta | intero da 1 a 65535, diversa da `clientPort` | 27451 | R-3 |
+| `relay.directAttemptSeconds` | Tentativo diretto in rete locale prima del relay, con un codice di formato 2 | secondi | numero > 0 | 2.0 | R-3 (Unisciti) |
+| `relay.openTimeoutSeconds` | Entro quanto il relay apre la partita, se no «Ospita» mostra il codice di formato 1 | secondi | numero > 0 | 5.0 | R-3 (Ospita) |
+| `relay.pollSeconds` | Ogni quanto chi ospita chiede al relay i client in arrivo | secondi | numero > 0 | 1.0 | R-3 (Ospita) |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
@@ -111,8 +118,8 @@ distanza, un'armatura). Ogni oggetto di `oggetti.json` ha `kind` (`weapon`, `arm
 `resource`, `product`), `stackable` (facoltativo, `false` se manca; armi e armature non si impilano) e
 i suoi valori: `damage` per un'arma (quanto aggiunge al danno del personaggio), `damageReduction` per
 un'armatura (quanto toglie a ogni colpo subito, senza scendere sotto zero), `heal` per una pozione
-(quanta vita rimette, intero ≥ 0; lo ha aggiunto T-016 perché la schermata lo mostri, lo userà la
-pozione di T-018), `classTags` per chi li indossa (basta che la classe abbia uno di quei `tags`; se
+(quanta vita rimette, intero ≥ 0; la schermata dell'inventario lo mostra e la pozione di T-018 lo
+applica), `classTags` per chi li indossa (basta che la classe abbia uno di quei `tags`; se
 manca, la indossano tutte).
 
 | File | ID | Nome (IT) | Valori |
@@ -120,9 +127,34 @@ manca, la indossano tutte).
 | `classi.json` | `warrior` | Guerriero | `tags`: `melee` |
 | `classi.json` | `archer` | Arciere | `tags`: `ranged` |
 | `oggetti.json` | `iron_ore` | Minerale di ferro | risorsa, impilabile |
-| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile, `heal` 30 (segnaposto di T-016; la usa T-018) |
+| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile, `heal` 30 (la applica T-018) |
 | `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
 | `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
+
+### Combattimento e abilità (T-018)
+
+**Valori provvisori, da rivedere col Game designer.** Le statistiche di chi combatte sono
+`max_health`, `damage` e `damage_reduction`; quella finale è `(base + Σ add) × (1 + Σ multiply)` sui
+modificatori di tutte le fonti. Per il personaggio la base è `player.maxHealth` e `player.damage`, e le fonti
+sono la classe (`modifiers` in `classi.json`, oggi vuoti), il livello (`progression.maxHealthPerLevel` e
+`damagePerLevel`) e l'equipaggiamento (`damage` dell'arma, `damageReduction` dell'armatura). Un colpo vale
+il danno di chi colpisce per lo `scale` dell'effetto, arrotondato, meno la riduzione di chi lo subisce, mai
+sotto zero; i colpi non feriscono i compagni (D-37).
+
+Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc` con `range` in metri e
+`arcDegrees`), `cooldownSeconds` (≥ 0) ed `effects`, ognuno col suo `type` scritto per primo: `damage`
+(`scale`, > 0, 1 se manca), `heal` (`amount`, intero > 0), `modifier` (`stat`, `kind` `add`/`multiply`,
+`value`, `durationSeconds` > 0). La classe nomina il suo attacco base con `basicAttack`.
+
+| File | ID | Valori |
+|---|---|---|
+| `abilita.json` | `basic_strike` | `melee_arc`, `range` 1.8, `arcDegrees` 100, `cooldownSeconds` 0.5, un `damage` con `scale` 1 |
+| `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
+| `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |
+
+Il nemico di prova della scena di prova non è nei dati: i suoi valori (vita 30, danno 8, l'animazione della
+morte di 0,4 secondi) stanno in `scenes/world/test_dummy.tscn`, e l'esperienza che dà è
+`progression.experiencePerKill`. I nemici veri sono le specie di `specie.json` (T-021).
