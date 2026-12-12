@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Godot;
@@ -29,7 +30,7 @@ public partial class SmokeTest : Node
         if (scene is null)
         {
             GD.PrintErr($"[test-game] FALLITO: la scena principale non si carica ({mainScenePath})");
-            GetTree().Quit(1);
+            GameExit.Quit(GetTree(), 1);
             return;
         }
 
@@ -61,6 +62,8 @@ public partial class SmokeTest : Node
         failures.AddRange(await GameMenuCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.NoDummyWithoutDebugCommands(this, GD.Load<PackedScene>(TestPlayScene)));
 
+        failures.AddRange(ReopenedScenesAreKept());
+
         foreach (var failure in failures)
         {
             GD.PrintErr($"[test-game] FALLITO: {failure}");
@@ -69,8 +72,30 @@ public partial class SmokeTest : Node
         GD.Print(failures.Count == 0
             ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove e si anima, il menu, le opzioni, la creazione del personaggio, l'inventario e la sua schermata, il combattimento e le pozioni, la camera, la mira, il puntatore e il menu in partita funzionano, il livello sale e si salva, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
             : $"[test-game] {failures.Count} controlli falliti");
-        GetTree().Quit(failures.Count == 0 ? 0 : 1);
+        GameExit.Quit(GetTree(), failures.Count == 0 ? 0 : 1);
     }
+
+    /// <summary>
+    /// Le scene che il gioco riapre (SNZ-92) non sono mai abbandonate al GC: ricaricarne una abbandonata fra la raccolta e
+    /// il finalizzatore fa perdere al motore la sua maniglia. Le prove di prima le hanno aperte tutte.
+    /// </summary>
+    private static List<string> ReopenedScenesAreKept()
+    {
+        string[] paths =
+        [
+            "res://scenes/ui/main_menu.tscn", "res://scenes/ui/game_menu.tscn", "res://scenes/ui/options_screen.tscn",
+            "res://scenes/ui/inventory_screen.tscn", "res://scenes/ui/character_creation.tscn", TestPlayScene,
+            "res://scenes/world/test_dummy.tscn", "res://scenes/gameplay/ground_item.tscn", "res://scenes/gameplay/player_avatar.tscn",
+        ];
+        var known = paths.Select(Watched).ToList();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        return [.. known.Where(scene => !scene.Wrapper.IsAlive).Select(scene => $"chiusura: {scene.Path} si riapre, ma il C# l'abbandona (Boot/GameScenes)")];
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (string Path, WeakReference Wrapper) Watched(string path) => (path, new WeakReference(GD.Load<PackedScene>(path)));
 
     private async Task<List<string>> MainSceneLoads(PackedScene scene, string mainScenePath)
     {

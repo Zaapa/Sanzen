@@ -224,7 +224,7 @@ public partial class Main : Node3D
     private void ShowInventory(CarriedItems carried, Guid characterId)
     {
         var content = Simulation!.Content;
-        var screen = GD.Load<PackedScene>(InventoryScene).Instantiate<InventoryScreen>();
+        var screen = GameScenes.Instantiate<InventoryScreen>(InventoryScene);
         var progression = Simulation.State.Progression;
         var testPlay = World.GetChild<TestPlay>(0);
         screen.Setup(
@@ -363,7 +363,7 @@ public partial class Main : Node3D
 
         if (GameMenu is null)
         {
-            var menu = GD.Load<PackedScene>(GameMenuScene).Instantiate<GameMenu>();
+            var menu = GameScenes.Instantiate<GameMenu>(GameMenuScene);
             menu.Session = Session;
             menu.Save = SaveBeforeLeaving;
             menu.ReturnRequested += LeaveToMenu;
@@ -398,7 +398,7 @@ public partial class Main : Node3D
             Menu = null;
         }
 
-        var testPlay = GD.Load<PackedScene>(TestPlayScene).Instantiate<TestPlay>();
+        var testPlay = GameScenes.Instantiate<TestPlay>(TestPlayScene);
         if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
         {
             match.Session = Session;
@@ -421,7 +421,7 @@ public partial class Main : Node3D
 
     private void ShowMenu(Simulation simulation)
     {
-        var menu = GD.Load<PackedScene>(MainMenuScene).Instantiate<MainMenu>();
+        var menu = GameScenes.Instantiate<MainMenu>(MainMenuScene);
         menu.Campaigns = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content);
         menu.Choices = CharacterChoices.From(simulation.Content);
         menu.NewGameRequested += CreateNewGame;
@@ -586,7 +586,7 @@ public partial class Main : Node3D
         var layer = new CanvasLayer { Name = "JoinCreation" };
         var center = new CenterContainer();
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var screen = GD.Load<PackedScene>(CharacterCreationScene).Instantiate<CharacterCreationScreen>();
+        var screen = GameScenes.Instantiate<CharacterCreationScreen>(CharacterCreationScene);
         screen.ForJoinedGame = true;
         center.AddChild(screen);
         layer.AddChild(center);
@@ -650,7 +650,7 @@ public partial class Main : Node3D
         }
         else if (IsInstanceValid(this))
         {
-            GetTree().Quit();
+            GameExit.Quit(GetTree());
         }
     }
 
@@ -762,7 +762,7 @@ public partial class Main : Node3D
             GD.PrintErr($"[Sanzen] errore nei dati: {error}");
         }
 
-        var screen = GD.Load<PackedScene>(ContentErrorsScene).Instantiate<ContentErrorsScreen>();
+        var screen = GameScenes.Instantiate<ContentErrorsScreen>(ContentErrorsScene);
         AddChild(screen);
         screen.ShowErrors(errors);
     }

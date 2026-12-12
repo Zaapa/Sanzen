@@ -1,4 +1,5 @@
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Rules.Inventory;
 
 namespace Sanzen.Gameplay;
@@ -29,7 +30,7 @@ public partial class GroundItem : Node3D
             return null;
         }
 
-        var item = GD.Load<PackedScene>(Scene).Instantiate<GroundItem>();
+        var item = GameScenes.Instantiate<GroundItem>(Scene);
         item.Pile = pile;
         return item;
     }

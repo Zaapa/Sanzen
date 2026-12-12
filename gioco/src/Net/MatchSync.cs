@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Gameplay;
 
@@ -50,7 +51,6 @@ public partial class MatchSync : Node
     private Node3D _entityRoot = null!;
     private MultiplayerSpawner _playerSpawner = null!;
     private MultiplayerSpawner _entitySpawner = null!;
-    private PackedScene? _avatarScene;
     private PlayerController? _localPlayer;
     private Vector3 _spawnPoint;
     private float _moveSpeed;
@@ -183,7 +183,6 @@ public partial class MatchSync : Node
             return;
         }
 
-        _avatarScene = GD.Load<PackedScene>(AvatarScene);
         if (IsHost)
         {
             Multiplayer.PeerConnected += OnPeerConnected;
@@ -580,7 +579,7 @@ public partial class MatchSync : Node
     private Node SpawnAvatar(Godot.Collections.Array data)
     {
         var peer = data[0].AsInt32();
-        var root = _avatarScene?.Instantiate<Node3D>() ?? new Node3D();
+        var root = GameScenes.Instantiate<Node3D>(AvatarScene);
         root.Name = $"Player{peer}";
         root.Position = new Vector3(data[1].AsSingle(), data[2].AsSingle(), data[3].AsSingle());
         root.Rotation = new Vector3(0f, data[4].AsSingle(), 0f);

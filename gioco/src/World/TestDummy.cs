@@ -70,7 +70,7 @@ public partial class TestDummy : Node3D
             return null;
         }
 
-        var dummy = GD.Load<PackedScene>(Scene).Instantiate<TestDummy>();
+        var dummy = GameScenes.Instantiate<TestDummy>(Scene);
         dummy._gone = gone;
         dummy.Enter(id, simulation, events, locationId);
         return dummy;

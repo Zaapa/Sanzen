@@ -7,6 +7,7 @@ using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Net;
 using GameVersion = Sanzen.Core.Common.GameVersion;
@@ -566,7 +567,7 @@ public partial class NetProbe : Node
             _multiplayer.MultiplayerPeer = null;
             _peer.Close();
             Log($"uscita col codice {code}");
-            GetTree().Quit(code);
+            GameExit.Quit(GetTree(), code);
         }).CallDeferred();
     }
 

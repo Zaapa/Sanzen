@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Net;
@@ -151,7 +152,7 @@ public partial class GameMenu : CanvasLayer
     {
         if (OptionsScreen is null)
         {
-            OptionsScreen = GD.Load<PackedScene>(OptionsScene).Instantiate<OptionsScreen>();
+            OptionsScreen = GameScenes.Instantiate<OptionsScreen>(OptionsScene);
             OptionsScreen.Closed += Back;
             Panel.AddChild(OptionsScreen);
         }

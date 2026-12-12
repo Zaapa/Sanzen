@@ -1157,15 +1157,8 @@ public partial class SyncProbe : Node
         Callable.From(() =>
         {
             _main?.Session.Leave();
-
-            // Gli oggetti Godot rimasti senza riferimenti li libera adesso, col motore ancora intero (SNZ-71):
-            // se il finalizzatore di .NET ci passa mentre il motore si smonta, il processo cade o lascia
-            // risorse in giro dopo aver già dato l'esito.
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
             Log($"uscita col codice {code}");
-            GetTree().Quit(code);
+            GameExit.Quit(GetTree(), code);
         }).CallDeferred();
     }
 

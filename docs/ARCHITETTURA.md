@@ -553,6 +553,10 @@ salvataggio (`Main.SaveCampaign`); la X non chiede conferma e chiude anche se il
 dice e chiede. Chi ospita chiude la sessione, che salva anche i membri (§6.6). Il client manda l'ultimo rapporto e
 aspetta 0,25 s prima di chiudere: se rapporto e chiusura arrivano all'ospite nello stesso fotogramma, il motore scarta il
 rapporto. Una richiesta di oggetto ancora in viaggio la decide l'ospite, che ha gli inventari veri (§6.5).
+Il processo si chiude solo da `GameExit.Quit` (`Boot/`), gioco e prove: prima libera gli oggetti Godot che il C# ha
+lasciato, perché il finalizzatore di .NET non ci passi mentre il motore si smonta. Una scena che si apre più volte si istanzia con
+`GameScenes.Instantiate` (`Boot/`), mai con `GD.Load`, che a ogni apertura abbandona il suo involucro C#: se il
+motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia («Handle is not initialized», SNZ-92).
 
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;

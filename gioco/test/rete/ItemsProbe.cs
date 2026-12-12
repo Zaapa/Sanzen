@@ -630,7 +630,7 @@ public partial class ItemsProbe : Node
         {
             _main?.Session.Leave();
             Log($"uscita col codice {code}");
-            GetTree().Quit(code);
+            GameExit.Quit(GetTree(), code);
         }).CallDeferred();
     }
 
