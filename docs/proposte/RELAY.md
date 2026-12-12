@@ -39,8 +39,10 @@ Dal codice attuale (`MatchSync`, `ReplicatedBody`, §6.3):
   **9-10 GB per verso**.
 
 [da verificare] Le entità per luogo crescono col gioco (dungeon pieni di goblin); le stime vanno
-misurate nella prova tecnica (§9, card R-1) con 4 processi headless. Anche raddoppiate restano sotto
-1,5 Mbit/s e 25 GB al mese.
+misurate nella prova tecnica (§9, card R-1) con 4 processi headless. *Misurato in R-1*
+(`docs/prove/relay-prova.md`): ≈ 0,9 Mbit/s per verso con ~32 corpi in movimento, ≈ 1,8 Mbit/s
+stimati con ~60 (≈ 15 e ≈ 29 GB al mese per verso): la frase «anche raddoppiate restano sotto
+1,5 Mbit/s e 25 GB al mese» non regge.
 
 ## 3. Opzione 1 — Relay UDP puro sul server
 
@@ -75,8 +77,14 @@ Il flusso:
    un pacchetto `JOIN(numero, segreto)` con `ENetConnection.socket_send` (il peer è
    `ENetMultiplayerPeer.Host`). Il relay lega l'indirizzo del client a una porta libera `P` dell'intervallo.
    Il primo pacchetto di connessione ENet che arriva prima del `JOIN` si scarta: ENet lo ritrasmette.
+   *Dalla prova R-1, in R-2*: il `JOIN` arriva prima del primo pacchetto ENet; il relay tiene l'ultimo
+   datagramma del client arrivato prima del `BIND` e lo consegna al `BIND`, invece di aspettare che ENet
+   lo ritrasmetta (≈ 0,5 s). Un `JOIN` ripetuto da un client già legato non si inoltra.
 3. L'ospite, che interroga il controllo ogni secondo, legge «client in arrivo sulla porta `P`» e
-   manda **dal suo socket ENet** (di nuovo `socket_send`) un `BIND(numero, segreto, P)` a `relay:P`.
+   manda **dal suo socket ENet** (di nuovo `socket_send`) un `BIND(numero, segreto, P)` a `relay:P`
+   (*in R-2* il `BIND` porta anche il **gettone dell'ospite**, che il relay dà all'apertura insieme a
+   numero e segreto e che non sta nel codice d'invito: chi ha solo il codice non può legarsi al posto
+   dell'ospite; lo stesso gettone serve per interrogare e chiudere la partita).
    Questo apre il NAT dell'ospite verso `relay:P` (anche i NAT che filtrano per porta) e dice al relay
    dove sta l'ospite. Da qui il relay inoltra: client ↔ `27450` ↔ relay ↔ `P` ↔ ospite.
 4. I ping di ENet (ogni ~0,5-1 s) tengono vivi i NAT. Un legame senza traffico per 30 s si chiude.
@@ -171,7 +179,10 @@ cambiare il codice d'invito di §5.2 (il relay può già annunciare l'indirizzo 
   - al più **4 partite** contemporanee in tutto e **1 per chiave del gruppo per indirizzo** dell'ospite;
   - al più **3 client** per partita (il quinto giocatore lo rifiuta comunque l'ospite con «Partita
     piena»; il relay ne lascia passare uno in più per ricevere quel messaggio: 4 legami);
-  - **banda per partita** al più **4 Mbit/s** per verso (≈ 6 volte la stima); oltre, si scarta;
+  - **banda per partita** al più **6 Mbit/s** per verso, contati coi byte UDP/IP (≈ 6,7 volte la misura
+    di R-1, 0,9 Mbit/s con 4 giocatori e ~32 corpi in movimento, e ≈ 3,3 volte la stima con ~60;
+    ricalcolato in R-2 da 4 Mbit/s, che era ≈ 4,4 volte la misura e non «≈ 6 volte la stima»); oltre, si
+    scarta;
   - **durata**: una partita si chiude dopo **30 s senza traffico** o dopo **12 ore**;
   - **controllo**: al più 5 richieste al secondo per indirizzo; `JOIN` col segreto sbagliato: dopo 5
     in un minuto quell'indirizzo è ignorato per 10 minuti;

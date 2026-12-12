@@ -1,0 +1,22 @@
+{
+  "enabled": true,
+  "listenAddress": "0.0.0.0",
+  "clientPort": 27450,
+  "controlPort": 27451,
+  "linkPortFirst": 27460,
+  "linkPortLast": 27475,
+  "groupKeyFile": "/etc/sanzen-relay/chiave-gruppo",
+  "limits": {
+    "maxMatches": 4,
+    "maxMatchesPerHostAddress": 1,
+    "maxLinksPerMatch": 4,
+    "matchMbitPerSecond": 6.0,
+    "idleSeconds": 30,
+    "maxMatchHours": 12,
+    "requestsPerSecond": 5,
+    "failuresBeforeBlock": 5,
+    "failureWindowSeconds": 60,
+    "blockMinutes": 10,
+    "clockSkewSeconds": 60
+  }
+}

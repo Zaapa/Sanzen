@@ -9,11 +9,12 @@ architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
 
 | Cartella | Contenuto |
 |---|---|
-| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests` e il progetto C# del gioco |
+| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco e il relay |
 | `core/Sanzen.Core/` | regole di gioco pure, senza riferimenti a Godot |
 | `core/Sanzen.Core.Tests/` | test di livello 1 (xUnit, senza motore) |
 | `gioco/` | progetto Godot: `project.godot`, `Sanzen.csproj`, `export_presets.cfg`, `scenes/`, `src/` |
 | `gioco/test/` | test di livello 2, eseguiti dal motore headless (non entrano nella build esportata) |
+| `relay/` | il servizio `sanzen-relay` (A-27), i suoi test, il Dockerfile e il runbook (`relay/README.md`) |
 | `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash) |
 | `build/` | uscita delle build e log (`build/log/`), non versionata |
 
@@ -115,6 +116,7 @@ da Git Bash).
 | `build` | esportazione Windows in `build/windows/` e avvio di controllo headless |
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
+| `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |

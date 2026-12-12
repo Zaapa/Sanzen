@@ -1,0 +1,7 @@
+# Il contesto di relay/Dockerfile è la radice del repository: entra solo ciò che serve alla costruzione.
+*
+!Directory.Build.props
+!core/Sanzen.Core/**
+!relay/Sanzen.Relay/**
+**/bin/
+**/obj/
