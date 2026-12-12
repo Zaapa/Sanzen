@@ -24,7 +24,8 @@ public partial class PointerControl : Node
     /// </summary>
     public bool Captured => IsInsideTree() && _windowFocused && !IsScreenOpen;
 
-    private bool IsScreenOpen => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree();
+    /// <summary>Se una schermata è aperta: un controllo dell'interfaccia ha il focus.</summary>
+    public bool IsScreenOpen => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree();
 
     public override void _Ready()
     {

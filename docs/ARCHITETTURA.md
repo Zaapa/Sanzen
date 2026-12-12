@@ -53,6 +53,9 @@
 >
 > **Versione 1.8** (12/12/2026, card SNZ-96): i livelli di grafica come consegnati (§7.6), `grafica.json` (§8.1) e
 > `settings.json` alla versione 4 (§8.2).
+>
+> **Versione 1.9** (12/12/2026, card SNZ-94): i segni di ciò che è fuori schermo (§7.3) e la vita massima nel messaggio
+> della vita, `protocolVersion` 7 (§6.1).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -210,8 +213,8 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   così mira e posizione sono dello stesso passo, e un nemico addosso visto di lato (fino a 90°) si colpisce come da
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
-  `HealthUpdate` (11: la vita di un combattente, e chi l'ha colpito se è un colpo), a tutti a ogni cambio e tutte a chi
-  entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
+  `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
+  colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
   altri client, solo per mostrare il gesto.
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
@@ -537,7 +540,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
-  ferma la camera. Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
+  ferma la camera e i colpi in mischia (§7.6). Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
   cammina resta a quota fissa: la usano la camera, la mira e i proiettili.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
@@ -559,6 +562,28 @@ bilanciamento, quindi non vanno in `parametri.json`.
   tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
   alle spalle del personaggio.
 
+**I segni di ciò che è fuori schermo** (RF-104, SNZ-94): un componente solo, `OffscreenMarks` (`gioco/src/UI/`), nella
+scena del luogo dopo la camera e le pedine; `MarkPainter` li disegna. Quattro forme, che si distinguono senza il colore:
+
+| Segno | Quando | Forma e posto |
+|---|---|---|
+| Compagno inquadrato | sempre, anche dietro un muro | nome e barra della vita sopra la testa |
+| Compagno fuori schermo | dello stesso luogo | cerchio con la punta, nome e metri, sul bordo dalla sua parte; alle spalle in basso |
+| Colpo subito | 1 s | un arco attorno al mirino dalla parte da cui arriva; alle spalle (oltre 120°) due archi larghi |
+| Sta per colpire | finché lo dice chi attacca, e solo da fuori schermo | triangolo con l'esclamativo, sul bordo |
+
+- **Accenderne uno**: `Show(tipo, punto o nodo da seguire, secondi)`, `ShowTowards` con una direzione, `Hide(nodo)`. Chi
+  attacca (T-021) chiama `Show(MarkKind.Threat, sé stesso, i secondi della preparazione)` su ogni PC, anche se è inquadrato:
+  quando serve lo decide il componente. I compagni li dice `ICompanionSight` (in partita `MatchCompanions`, dalle pedine).
+- **I conti** sono in `Core/Rules/Characters`: `ScreenView` (dove cade un punto, da che parte sta, da dove arriva un colpo) e
+  `ScreenBox` (il posto libero più vicino). Il bordo si conta dalla camera, quindi nella vista frontale vale ciò che si vede;
+  il colpo si conta dal personaggio, rispetto a dove guarda la camera, e resta quello del punto da cui è partito. Il client
+  quel punto ce l'ha già: il messaggio dice chi ha colpito, e i nemici sono entità.
+- **Dove non stanno**: sul mirino (120 pixel di diametro a 1080 righe, in proporzione), sui riquadri dell'HUD e, compagni
+  e avvisi, l'uno sull'altro. Gli archi dei colpi stanno fermi attorno al mirino e per quel secondo possono passare sopra un nome. Un riquadro fisso dell'HUD nuovo entra nel gruppo `hud_box` nella sua scena, e i segni gli girano attorno.
+- Con una schermata aperta non ci sono. A regime un fotogramma non fa nascere oggetti, e un test lo controlla: i testi si
+  rifanno solo quando cambia il metro o la lingua.
+
 **Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca
 `Input.MouseMode`. Il gioco lo prende se si è in partita, la finestra ha il fuoco e nessuna schermata è aperta;
 in ogni altro caso è libero, il mirino sparisce e mouse e levetta non girano la camera. Il clic che chiude una
@@ -570,7 +595,7 @@ altro vuol dire uscire da quella partita, come il suo pulsante.
 **La pausa** (A-36): in una partita senza porte aperte («Nuova partita», «Continua») il menu in partita ferma il
 gioco; in una ospitata o unita non ferma niente, anche se non è entrato ancora nessuno. Le altre schermate
 (inventario, negozio, baule) non fermano mai. È la pausa del motore (`SceneTree.Paused`): continuano solo i nodi con
-`process_mode = 3` nella scena, cioè il menu, `PointerControl`, la camera (la vista frontale finisce e torna dietro la
+`process_mode = 3` nella scena, cioè il menu, `PointerControl`, i segni (per sparire dietro al menu; il loro tempo è fermo), la camera (la vista frontale finisce e torna dietro la
 spalla anche col gioco fermo) e `PlayerCombat`, che segue il grilletto ma col menu aperto non colpisce. Un nodo nuovo che
 fa passare il tempo del gioco non deve averlo. La pausa c'è solo senza sessione, quindi la rete non si ferma mai.
 
@@ -939,6 +964,10 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 
 - **In mischia** (`melee_arc`) conta solo l'**imbardata**, dal corpo al punto: portata e arco si misurano in
   orizzontale, come oggi (`basic_strike`: 1,8 m, 100°), e guardare in alto o in basso non cambia il colpo.
+  **Un muro ferma il colpo** (SNZ-101): fra i due corpi deve passare una linea libera, dal petto al petto oppure fra i
+  fianchi e le teste (non dalla camera), così chi sporge da uno spigolo o da un muretto si colpisce. La fermano le
+  cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
+  client parte dall'ultima posizione buona, come la portata. Ogni `Hurtbox` è una capsula in piedi nel figlio `Collision`.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `height` metri dai piedi) al punto di mira. Vola dritto, senza gravità, e si ferma al primo
   muro, pavimento o nemico, o alla sua portata; attraversa i compagni (D-37). `height`, `speed`, `radius` e
@@ -981,7 +1010,7 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
   un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
   **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
   alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo che sfuma, uno col lampo del colpo, una pila a terra.
-  Sono **copie**: il corpo del giocatore non si tocca. Chi aggiunge una cosa che compare giocando con un materiale di altro
+  Sono **copie**: il corpo del giocatore non si tocca. Se aprire il luogo dà un errore si torna al menu, con l'avviso. Chi aggiunge una cosa che compare giocando con un materiale di altro
   tipo (un effetto, un'arma) la aggiunge lì.
 - **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
   fotogrammi al secondo una raccolta fermava il gioco per 25-39 ms. Adesso un fotogramma alloca poche decine di byte

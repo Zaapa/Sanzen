@@ -54,6 +54,13 @@ public partial class CombatProbe : Node
     private static readonly AbilityId Strike = new("basic_strike");
     private static readonly Vector3 DummyAt = new(-3f, 0f, 0f);
 
+    // SNZ-101: fuori dalla stanza di prova, col muro sud (30 cm) in mezzo; e accanto allo stipite della sua porta, dove
+    // del nemico si vede una spalla e non il centro.
+    private static readonly Vector3 OutsideTheWall = new(7f, 0f, -4.95f);
+    private static readonly Vector3 BehindTheWall = new(7f, 0f, -6.2f);
+    private static readonly Vector3 AtTheDoor = new(8.4f, 0f, -4.95f);
+    private static readonly Vector3 BehindTheJamb = new(7.8f, 0f, -6.2f);
+
     private ProbeOptions _options = null!;
     private string _role = "?";
     private string _steps = string.Empty;
@@ -163,9 +170,17 @@ public partial class CombatProbe : Node
         await WaitStep("aldo-vite-1");
         await WaitStep("bruna-vite-1");
 
-        // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi.
+        // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi. Per i muri lo si sposta.
         _immortal = true;
         Step("mira");
+        foreach (var (asked, moved, place) in new[] { ("aldo-muro", "dietro-il-muro", BehindTheWall), ("aldo-stipite", "dietro-lo-stipite", BehindTheJamb), ("aldo-muri-fatti", "al-suo-posto", DummyAt) })
+        {
+            await WaitStep(asked);
+            Play!.Dummy!.GlobalPosition = place;
+            await Delay(0.3);
+            Step(moved);
+        }
+
         await WaitStep("aldo-mira");
 
         // 3. Chi ospita non ha la tolleranza: la mischia è quella di chi gioca da solo.
@@ -230,6 +245,7 @@ public partial class CombatProbe : Node
         // 6. Il nemico colpisce tutti: la vita cambia per tutti, e la pozione.
         await WaitStep("bruna-pozioni");
         Check(Play!.DummyHitsPlayer() && Play.DummyHitsPlayer(), "il nemico di prova colpisce tutti, due volte");
+        await CheckMarks(HostName, Aldo, Bruna);
         Step("vite-2", Lives());
         await WaitStep("bruna-vite-2");
         await WaitStep("aldo-vite-2");
@@ -445,6 +461,9 @@ public partial class CombatProbe : Node
         await StrikeWhenReady(DummyAt);
         await Delay(0.6);
         Check(_hits == 1 && refused.Count == 0, $"a 3,1 m no ({_hits}); è un colpo a vuoto, non un rifiuto ({refused.Count})");
+
+        // 5b. Un muro in mezzo ferma il colpo; accanto a uno stipite, chi si vede a metà si colpisce sempre (SNZ-101).
+        await StrikesAtTheWalls(refused);
         Step("aldo-mira");
 
         // 6. L'ultimo colpo con Bruna.
@@ -552,6 +571,54 @@ public partial class CombatProbe : Node
             $"vicinissimo al nemico: {struck - missed.Count} a segno su {struck} che da solo prenderebbe, {aside} con la vista girata di 60° o più; mancati: {string.Join("; ", missed)}");
     }
 
+    private async Task StrikesAtTheWalls(List<string> refused)
+    {
+        await WalkTo(new Vector3(-1f, 0f, -4.5f));
+        await WalkTo(OutsideTheWall);
+        Step("aldo-muro");
+        await WaitStep("dietro-il-muro");
+        await WaitUntil(() => Play!.Dummy!.GlobalPosition.DistanceTo(BehindTheWall) < 0.01f, 3);
+        var straight = Towards(OutsideTheWall, BehindTheWall);
+        var struck = 0;
+        _hits = 0;
+        foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+        {
+            CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+            foreach (var front in new[] { false, true })
+            {
+                // Col mirino dove sta il nemico oltre il muro; e dritto verso di lui, come lo manderebbe una mira perfetta.
+                await AimAt(BehindTheWall);
+                await FrontView(front);
+                await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+                struck += Play!.PlayerCombat.Attack() is { IsSuccess: true } ? 1 : 0;
+                await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+                struck += Match.Combat!.Use(Play.PlayerCombat.Caster, Strike, straight) is { IsSuccess: true } ? 1 : 0;
+                await FrontView(false);
+            }
+        }
+
+        await Delay(0.6);
+        Check(struck == 8 && _hits == 0 && refused.Count == 0, $"col muro della stanza in mezzo, dalle due spalle e con V: {_hits} a segno su {struck}, rifiutati {refused.Count}");
+
+        CameraOptions.Use(CameraSettings.Default);
+        await WalkTo(AtTheDoor);
+        Step("aldo-stipite");
+        await WaitStep("dietro-lo-stipite");
+        await WaitUntil(() => Play!.Dummy!.GlobalPosition.DistanceTo(BehindTheJamb) < 0.01f, 3);
+        (struck, _hits) = (0, 0);
+        for (var strike = 0; strike < EdgeStrikes; strike++)
+        {
+            await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+            struck += Match.Combat!.Use(Play!.PlayerCombat.Caster, Strike, Towards(AtTheDoor, BehindTheJamb)) is { IsSuccess: true } ? 1 : 0;
+        }
+
+        await Delay(0.6);
+        Check(struck == EdgeStrikes && _hits == struck && refused.Count == 0, $"accanto allo stipite, col nemico che si vede a metà: {_hits} a segno su {struck}, rifiutati {refused.Count}");
+        Step("aldo-muri-fatti");
+        await WaitStep("al-suo-posto");
+        await WalkTo(new Vector3(-1f, 0f, -4.5f));
+    }
+
     // ---------------------------------------------------------------- Bruna
 
     private async Task RunBruna()
@@ -566,6 +633,7 @@ public partial class CombatProbe : Node
         Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
         aldoGestures.Clear();
         Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
+        await WaitStep("aldo-muro"); // a metà: tutta la mira di Aldo dura più dell'attesa di un passo
         await WaitStep("aldo-mira");
         Check(aldoGestures.Count > 40 && aldoGestures[0] == CharacterMotion.Attack && aldoGestures.Count(hit => hit == CharacterMotion.Attack) == 1
               && aldoGestures.Contains(CharacterMotion.JabLeft) && aldoGestures.Contains(CharacterMotion.JabRight),
@@ -582,6 +650,7 @@ public partial class CombatProbe : Node
         Carry((Potion, 3));
         await Delay(0.5);
         Step("bruna-pozioni");
+        await CheckMarks(Bruna, HostName, Aldo);
         await CheckLives("vite-2", "bruna-vite-2");
         var hurt = Own.Health.Current;
         Play.PlayerCombat.DrinkPotion();
@@ -713,19 +782,43 @@ public partial class CombatProbe : Node
         }
     }
 
+    /// <summary>
+    /// SNZ-94: colpiti dal nemico di prova, qui c'è l'arco dalla sua parte, e sopra o dalla parte di ogni compagno il suo
+    /// segno, con la vita che gli resta.
+    /// </summary>
+    private async Task CheckMarks(string who, params string[] companions)
+    {
+        var marks = Play!.Marks;
+        var seen = await WaitUntil(() => marks.Shown.Any(mark => mark.Kind == MarkKind.Blow) && companions.All(IsMarked), StepTimeoutSec);
+        var blow = marks.Shown.FirstOrDefault(mark => mark.Kind == MarkKind.Blow);
+        var towards = Towards(Play.Player.GlobalPosition, DummyAt).Yaw;
+        var expected = Mathf.AngleDifference(towards, Play.GetNode<ThirdPersonCamera>("ThirdPersonCamera").GlobalRotation.Y);
+        Check(seen && Math.Abs(Mathf.AngleDifference(blow.Bearing, expected)) < 2f * Degree,
+            $"{who}: colpito da {blow.Bearing / Degree:0}° (atteso {expected / Degree:0}°), segni dei compagni {string.Join(", ", marks.Shown.Where(mark => mark.Text is not null).Select(mark => $"{mark.Kind} «{mark.Text}» {mark.Health:0.00}"))}");
+
+        bool IsMarked(string name)
+        {
+            var (health, most) = IdOfPresent(name) is { } id ? Match.Combat!.ToldLife(id) ?? default : default;
+            return most > 0 && marks.Shown.Any(mark => mark.Who == IdOfPresent(name)
+                && (mark.Kind == MarkKind.CompanionAway ? mark.Text!.StartsWith($"{name} · ", StringComparison.Ordinal) : mark.Text == name && mark.Health == (float)health / most && health < most));
+        }
+
+        Guid? IdOfPresent(string name) => Match.Present.FirstOrDefault(present => present.Name == name)?.CharacterId;
+    }
+
     /// <summary>Le vite dette dall'ospite nel passo sono quelle che si vedono qui.</summary>
     private async Task CheckLives(string step, string done)
     {
         var told = await WaitStep(step);
         var same = await WaitUntil(() => told.Split(' ').All(Shown), 3);
-        var here = string.Join(' ', told.Split(' ').Select(entry => $"{entry[..4]}…:{Match.Combat!.ToldHealth(Guid.Parse(entry.Split(':')[0]))}"));
+        var here = string.Join(' ', told.Split(' ').Select(entry => $"{entry[..4]}…:{Match.Combat!.ToldLife(Guid.Parse(entry.Split(':')[0]))}"));
         Check(same, $"{step}: le stesse vite dell'ospite ({here})");
         Step(done);
 
         bool Shown(string entry)
         {
-            var (id, health) = (Guid.Parse(entry.Split(':')[0]), int.Parse(entry.Split(':')[1], CultureInfo.InvariantCulture));
-            return Match.Combat!.ToldHealth(id) == health && (!Fighters.TryGet(id, out var fighter) || fighter.Health.Current == health);
+            var (id, health, most) = (Guid.Parse(entry.Split(':')[0]), int.Parse(entry.Split(':')[1], CultureInfo.InvariantCulture), int.Parse(entry.Split(':')[2], CultureInfo.InvariantCulture));
+            return Match.Combat!.ToldLife(id) == (health, most) && (!Fighters.TryGet(id, out var fighter) || fighter.Health.Current == health);
         }
     }
 
@@ -867,7 +960,7 @@ public partial class CombatProbe : Node
 
     // ---------------------------------------------------------------- lo stato
 
-    private string Lives() => string.Join(' ', Fighters.All.Select(fighter => $"{fighter.Id:D}:{fighter.Health.Current}"));
+    private string Lives() => string.Join(' ', Fighters.All.Select(fighter => $"{fighter.Id:D}:{fighter.Health.Current}:{fighter.Health.Max}"));
 
     private CampaignCharacter? Character(string name) => _main.Campaign?.Characters.FirstOrDefault(character => character.Name == name);
 

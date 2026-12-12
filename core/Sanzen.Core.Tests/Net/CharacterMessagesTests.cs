@@ -22,11 +22,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsSix_AndAClientOfFiveIsRefused()
+    public void TheProtocolVersion_IsSeven_AndAClientOfSixIsRefused()
     {
-        Assert.Equal(6, NetProtocol.Version);
+        Assert.Equal(7, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 5, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 6, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -80,8 +80,8 @@ public sealed class CharacterMessagesTests
     {
         var request = new AbilityRequest(7, "basic_strike", 1.2345678f, -0.3f);
         var refusal = new AbilityRefusal(7, "ability_not_ready");
-        var hit = new HealthUpdate(Guid.NewGuid(), 12, Character.CharacterId, 5);
-        var healed = new HealthUpdate(Character.CharacterId, 80, null, 0);
+        var hit = new HealthUpdate(Guid.NewGuid(), 12, 30, Character.CharacterId, 5);
+        var healed = new HealthUpdate(Character.CharacterId, 80, 110, null, 0);
         var progress = new ProgressUpdate(Character.CharacterId, 2, 125);
         var used = new AbilityUsed(Character.CharacterId, "basic_strike");
 
@@ -93,6 +93,19 @@ public sealed class CharacterMessagesTests
         Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));
+    }
+
+    // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.
+    [Theory]
+    [InlineData(10, 0, false)]
+    [InlineData(10, -5, false)]
+    [InlineData(-1, 30, false)]
+    [InlineData(0, 1, true)]
+    public void AHealthWithoutAMaximum_IsNotRead(int health, int max, bool isRead)
+    {
+        var update = new HealthUpdate(Character.CharacterId, health, max, null, 0);
+
+        Assert.Equal(isRead ? update : null, HealthUpdate.FromBytes(update.ToBytes()));
     }
 
     [Theory]
