@@ -626,7 +626,7 @@ pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0
   la vede in 3D e rovina i pixel).
 - `StandardMaterial3D` illuminato, filtro **Nearest senza mipmap** per personaggi, nemici, moduli e oggetti: a
   1080 righe e 60° un texel del corpo copre circa 44/d pixel a d metri, quindi scende sotto 1 pixel solo oltre i
-  40 m, dietro la nebbia; e su una texture a isole le mipmap mescolerebbero colori di facce diverse. Alfa 0:
+  40 m, poco prima della nebbia; e su una texture a isole le mipmap mescolerebbero colori di facce diverse. Alfa 0:
   ritaglio (`AlphaScissor`), mai semitrasparenza.
 - **I pezzi d'ambiente fanno eccezione** (dalla 1.5, A-35): un pavimento visto di taglio scende sotto 1 pixel per
   texel già a 10-12 m, e camminando sfarfallerebbe. Le texture dei modelli `amb_*` hanno quindi le **mipmap**
