@@ -1,6 +1,6 @@
 # Sanzen
 
-Gioco cooperativo online da 1 a 4 giocatori, 3D isometrico in stile voxel, per PC Windows.
+Gioco cooperativo online da 1 a 4 giocatori, 3D in terza persona in stile voxel, per PC Windows.
 Motore **Godot 4.8 .NET** con **C#**; le regole del gioco stanno nella libreria pura
 `core/Sanzen.Core`, senza Godot. I documenti di progetto sono in `docs/` (requisiti, backlog,
 architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
@@ -94,7 +94,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
    job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
-   vista dalla camera isometrica, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
+   vista ancora dalla camera isometrica, che T-067 sostituisce con la terza persona; col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.

@@ -1,6 +1,10 @@
 # Stile voxel — Sanzen
 
-**Versione 1.3 — proposta da approvare.** Guida di stile per chi fa i modelli `.voxt`. Il riferimento
+> **Dal 12/12/2026** i modelli sono in Blockbench e la vista è in terza persona: dove questa guida dice altro,
+> valgono `docs/ARCHITETTURA.md` §7.4 e D-53. Per lo stile cambia una cosa: il personaggio si guarda da 1-3 m,
+> quasi sempre di spalle, quindi schiena, nuca e dietro delle gambe si curano quanto il viso.
+
+**Versione 1.4 — proposta da approvare.** Guida di stile per chi fa i modelli `.voxt`. Il riferimento
 principale **per le misure del corpo** è `docs/fonti/stile/template-misure-riferimento-chatgpt.webp` (il
 «Voxel Character Template», §3.1); per lo stile, i moduli e la tavolozza resta
 `docs/fonti/stile/base-modulare-riferimento-chatgpt.webp` (un manichino a blocchi e le tavole dei moduli:
@@ -12,6 +16,8 @@ comune** e le articolazioni, in `gioco/asset/voxel/base_*.voxt`. I tratti del vi
 cappelli e le varianti di busto, braccia e gambe sono **moduli**, ognuno un **nodo figlio dell'osso** che
 lo porta (§10). Anteprime: `mockups/proposte/voxel-base.html` (il template accanto alla nostra tavola del
 corpo, nello stesso impaginato, e il confronto ingrandito alla stessa altezza) e `mockups/proposte/voxel-moduli.html` (quote, pose di prova, combinazioni).
+
+Novità della 1.4 (12/12/2026): la nota qui sopra, §2 e §13 seguono la vista in terza persona (D-53).
 
 Novità della 1.3 (rifiniture finali approvate dall'utente, solo il corpo):
 
@@ -125,8 +131,8 @@ caldi; la luce del motore è morbida e viene dall'alto, le ombre tirano al blu. 
   §7.4 già dice; la riga `scala 32` proposta nella 0.2 non serve più.
 - **Base alto 36 voxel, testa 8 voxel di lato** (decisione dell'utente dell'11/12/2026, «Sì, 36
   voxel», che sostituisce il «~28-32»): 4,5 teste, vicino alle 4,8 misurate sul riferimento. A 1/16 sono
-  2,25 m: la scena del `visual` lo **scala a 0,75** (1,69 m) senza cambiare i file; la camera del gioco
-  e le celle d'ambiente restano a 1/16. **[da recepire: architetto]** il fattore della scena.
+  2,25 m: la scena del `visual` lo **scala a 0,75** (1,69 m) senza cambiare i file; le celle
+  d'ambiente restano a 1/16. **[da recepire: architetto]** il fattore della scena.
 - Ogni dimensione di questa guida è **in voxel a 1/16 m**.
 
 ## 3. Le misure del riferimento
@@ -477,7 +483,8 @@ figli. Tempi di riferimento (dal riferimento del goblin):
 ## 13. Che cosa del riferimento non si ottiene solo coi `.voxt`
 
 - La luce morbida, le ombre fredde, l'occlusione fra i blocchi, l'ombra a terra: del motore (§8).
-- La **prospettiva** leggera del riferimento: l'anteprima è ortogonale, come la camera del gioco.
+- La **prospettiva** leggera del riferimento: l'anteprima è ortogonale, mentre la camera del gioco è prospettica (D-53),
+  più vicina al riferimento.
 - Le **proporzioni** a 4,8 teste: con la testa di 8 chiedono ~38 voxel; la decisione è 36, 4,5 teste (§2).
 
 ## 14. Domande aperte e decisioni
