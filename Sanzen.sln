@@ -19,6 +19,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sanzen.Relay", "relay\Sanze
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sanzen.Relay.Tests", "relay\Sanzen.Relay.Tests\Sanzen.Relay.Tests.csproj", "{8CF816F7-8B5A-4A15-8B7E-592161C7DA46}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "strumenti", "strumenti", "{5D0B1C52-3C5E-4B7B-9C55-0E63A7B5C0F1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sanzen.VerificaModelli", "strumenti\verifica_modelli\Sanzen.VerificaModelli.csproj", "{7B1F0F6E-2C0A-4F0E-8E0B-63A1D5E6C463}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -50,6 +54,10 @@ Global
 		{8CF816F7-8B5A-4A15-8B7E-592161C7DA46}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8CF816F7-8B5A-4A15-8B7E-592161C7DA46}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
 		{8CF816F7-8B5A-4A15-8B7E-592161C7DA46}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{7B1F0F6E-2C0A-4F0E-8E0B-63A1D5E6C463}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7B1F0F6E-2C0A-4F0E-8E0B-63A1D5E6C463}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7B1F0F6E-2C0A-4F0E-8E0B-63A1D5E6C463}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7B1F0F6E-2C0A-4F0E-8E0B-63A1D5E6C463}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -60,5 +68,6 @@ Global
 		{BB2CCB34-8FF2-4508-9708-564179D0C4F7} = {2EDECB75-5BE8-59F5-EACE-58ECFE8CCE1C}
 		{1D8ED6C3-9E69-416D-818A-CEB373180F71} = {B28F882C-511B-2D9B-F6CD-85FD0315C93C}
 		{8CF816F7-8B5A-4A15-8B7E-592161C7DA46} = {B28F882C-511B-2D9B-F6CD-85FD0315C93C}
+		{7B1F0F6E-2C0A-4F0E-8E0B-63A1D5E6C463} = {5D0B1C52-3C5E-4B7B-9C55-0E63A7B5C0F1}
 	EndGlobalSection
 EndGlobal

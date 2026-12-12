@@ -41,6 +41,11 @@ Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua se
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
 valori ammessi e controllo in `ParametersReader`.
 
+**La camera non sta qui** (D-53, `docs/ARCHITETTURA.md` §7.3): distanza, altezza, campo visivo e
+inclinazione sono presentazione e stanno nella scena della camera (T-067); sensibilità, asse invertito e spalla
+sono scelte di ogni giocatore, nelle sue opzioni. I numeri di un proiettile (altezza di partenza, velocità, raggio,
+portata) sono dell'abilità, in `abilita.json` (T-020).
+
 ### La crescita del personaggio (`progression`, T-014)
 
 **Valori provvisori, da rivedere col Game designer**: li ha messi T-014 perché la salita di livello si

@@ -26,6 +26,9 @@ public sealed class BlockModelReaderTests
         { "rotazione di una faccia", s => Block(s)["faces"]!["up"]!["rotation"] = 90, "blocco", "up" },
         { "faccia con la texture non assegnata", s => Block(s)["faces"]!["up"]!.AsObject().Remove("texture"), "blocco", "up" },
         { "texture che non c'è", s => Block(s)["faces"]!["up"]!["texture"] = 7, "blocco", "7" },
+        { "uv senza 4 numeri", s => Block(s)["faces"]!["up"]!["uv"] = new JsonArray(0, 0, 4), "blocco", "faccia up: uv" },
+        { "misura delle UV mancante", s => { s.Texture.Remove("uv_width"); s.Root.Remove("resolution"); }, "campione.png", "uv_width" },
+        { "gruppo che non è in groups", s => s.Outliner[0]!["uuid"] = "u9", "u9", "groups" },
         { "cubo fuori da un gruppo", s => s.Cube("sperso", [0, 0, 0], [1, 1, 1], null), "sperso", "gruppo" },
         { "locator fuori da un gruppo", s => s.Locator("socket_sperso", [0, 0, 0], null), "socket_sperso", "gruppo" },
         { "elemento che l'outliner non cita", s => Body(s).RemoveAt(0), "blocco", "gruppo" },
@@ -160,6 +163,35 @@ public sealed class BlockModelReaderTests
 
         Assert.False(result.IsSuccess);
         Assert.StartsWith("rotto.bbmodel: JSON: ", Assert.Single(result.Errors).ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"blocco\"")]
+    [InlineData("\"corpo\"")]
+    [InlineData("\"u0\"")]
+    [InlineData("\"inflate\"")]
+    public void Read_TextWithAnUnpairedSurrogate_IsAnError(string spoiled)
+    {
+        var sample = ModelSample.Valid();
+        Block(sample)["inflate"] = 0;
+
+        var result = BlockModelReader.Read(ModelSample.FileName, sample.ToString().Replace(spoiled, "\"\\ud800\"", StringComparison.Ordinal));
+
+        Assert.False(result.IsSuccess);
+        Assert.StartsWith("campione.bbmodel: JSON: ", Assert.Single(result.Errors).ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Read_NameWithANewLine_IsStillOneLineOfError()
+    {
+        var sample = ModelSample.Valid();
+        Block(sample)["name"] = "bloc\r\nco";
+        Block(sample)["inflate"] = 1;
+
+        var line = Assert.Single(BlockModelReader.Read(ModelSample.FileName, sample.ToString()).Errors).ToString();
+
+        Assert.DoesNotContain(line, char.IsControl);
+        Assert.StartsWith("campione.bbmodel: bloc\\u000d\\u000aco: ", line, StringComparison.Ordinal);
     }
 
     [Fact]

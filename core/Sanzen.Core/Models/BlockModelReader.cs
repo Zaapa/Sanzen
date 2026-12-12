@@ -53,7 +53,7 @@ public sealed class BlockModelReader
         ArgumentNullException.ThrowIfNull(json);
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = ModelJson.Parse(json);
             return document.RootElement.ValueKind == JsonValueKind.Object
                 ? new BlockModelReader(fileName, document.RootElement).ReadModel(textureExists)
                 : Result<BlockModel>.Failure([new ModelError(fileName, "JSON", "il file non contiene un oggetto")]);
@@ -145,7 +145,8 @@ public sealed class BlockModelReader
     private void ReadGroup(JsonElement node, Dictionary<string, JsonElement> groups, int parent, bool exported)
     {
         var uuid = Text(node, "uuid") ?? string.Empty;
-        if (!groups.TryGetValue(uuid, out var group))
+        var isKnown = groups.TryGetValue(uuid, out var group);
+        if (!isKnown)
         {
             Fail(uuid, "l'outliner cita un gruppo che non è in «groups»");
         }
@@ -156,7 +157,11 @@ public sealed class BlockModelReader
         {
             bone = _bones.Count;
             var label = Label(group, uuid);
-            CheckName(group, label, becomesNode: true);
+            if (isKnown)
+            {
+                CheckName(group, label, becomesNode: true);
+            }
+
             _bones.Add(new ModelBone(label, parent, Vector(group, "origin", label, Vector3.Zero), Vector(group, "rotation", label, Vector3.Zero)));
         }
 
