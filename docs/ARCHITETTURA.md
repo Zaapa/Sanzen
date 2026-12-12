@@ -804,7 +804,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   mipmap**: lo decide l'importatore dal nome del file (T-065). Perché i colori non si mescolino, le facce da
   16 × 16 usano l'UV per faccia e stanno su isole allineate a multipli di 16 texel. Una texture di un `amb_*` non
   si usa in altri modelli.
-- **Ciò che si muove da sé** (SNZ-6): erba, fiori, chiome e fiamme hanno shader di vertici nostri, in
+- **Ciò che si muove da sé** (SNZ-6): erba, fiori, chiome, fiamme e il velo del portale hanno shader nostri, in
   `gioco/asset/materiali/`, scritti dentro i `.tres`; l'elenco è in `gioco/asset/ELENCO.md`. La fase viene dal posto nel
   mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
   altri includono. Le foglie che cadono sono copie mosse dallo shader, non particelle: come particelle illuminate e girate

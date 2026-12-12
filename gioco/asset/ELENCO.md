@@ -14,7 +14,9 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
-Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una cella è 16 unità, 1 m.
+Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono tre e si lanciano in
+quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
+distruttibili), `prova/genera_campioni.py` (i due luoghi campione e la scena della Fucina); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
@@ -32,6 +34,23 @@ Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una
 | `amb_pavimento_pietra_scura` · `amb_muro_pietra_scura` · `amb_soffitto_pietra_scura` | 12 | Dungeon: celle piene, che combaciano girate come si vuole. |
 | `amb_stipite_pietra_scura` | 36 | Dungeon: un lato della porta, alto 3 m, il vano dalla parte di +X. L'altro lato è girato di 180°. |
 | `amb_architrave_pietra_scura` | 36 | Dungeon: sopra la porta di 2 × 3 m, largo 4 celle; l'origine è nella prima. |
+| `amb_muro_intonaco` · `amb_muro_legno` · `amb_muro_pietra_chiara` | 12 | Città e campo base: celle piene di muro; intonaco, travi per spigoli e vani, pietra per la base delle case e le mura. Quattro impilate chiudono un bordo. |
+| `amb_solaio_legno` | 12 | Città e campo base: pavimento (a y = −1) e soffitto (a y = 4) degli interni, assi sopra e sotto. |
+| `amb_finestra` | 96 | Città e campo base: cella di muro con la finestra accesa sui lati −Z e +Z. |
+| `amb_porta_telaio` · `amb_porta_anta` | 36 · 48 | Città e campo base: porta di 2 × 3 m. Il telaio ha l'origine nella prima delle due celle; l'anta ce l'ha sul cardine, a x = −5/16 m e 21/16 m dal telaio, la seconda girata di 180°. Aperte si girano di 90°. |
+| `amb_tetto` · `amb_tetto_colmo` | 48 · 24 | Città e campo base: cella di falda piena, che sale di 1 m verso +Z, coi fianchi d'intonaco; e la fila in cima. |
+| `amb_palizzata` | 120 | Bordo all'aperto: una cella, alta 4,3 m. |
+| `amb_baule` | 108 | Campo base: il baule, il davanti a −Z. |
+| `amb_lotto_vuoto` | 276 | Campo base: cinque celle per cinque da costruire, con paletti e corda. Il terreno sotto va messo a parte. |
+| `amb_fucina` | 600 | Città e campo base: la Fucina, cinque celle per quattro, il davanti a −Z, il camino alto 5,5 m. Si istanzia `scenes/visual/amb_fucina.tscn`, col fuoco e la luce. |
+| `amb_laboratorio` | 864 | Città e campo base: il Laboratorio, cinque celle per quattro, il davanti a −Z. Si istanzia `scenes/visual/amb_laboratorio.tscn`. |
+| `amb_bottega_fabbro` · `amb_bottega_erborista` | 600 · 912 | Città: le botteghe dei due mercanti, quattro celle per tre, il banco a −Z. L'insegna è un disegno, senza testo. |
+| `amb_portale` | 228 | Arco di pietra col passaggio di 2 × 3 m, alto 4,3 m. Si istanzia `scenes/visual/amb_portale.tscn`, col velo che gira. |
+| `amb_fuoco` | 60 | La fiamma delle torce da sola, per braci e bracieri. Si istanzia `scenes/visual/amb_fuoco.tscn`. |
+| `amb_nodo_minerale` | 144 | Regione: minerale da raccogliere, roccia scura e cristalli azzurri che fanno luce. I sassi da guardare (`amb_roccia`) sono chiari e senza cristalli. |
+| `amb_nodo_erba` | 216 | Regione: erba da raccogliere, cespo verde vivo coi germogli accesi. Erba alta e fiori da guardare non hanno quel verde né luce. |
+| `amb_barile` · `amb_barile_rotto` | 48 · 144 | Barile distruttibile, intero e rotto. |
+| `amb_vaso` · `amb_vaso_rotto` | 72 · 132 | Vaso distruttibile, intero e rotto. |
 
 **Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:
 
@@ -40,8 +59,9 @@ Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una
 | `vento.tres` | Il vento, uno solo: direzione e ritmo. Lo includono gli shader di erba, chiome e foglie. |
 | `stelo_vento.tres` (`erba_vento.tres` è il materiale dell'erba) | Erba alta e fiori. |
 | `chioma_vento.tres`, nelle tre scene `amb_albero_*` | Le chiome; il tronco resta fermo. |
-| `fiamma.tres`, in `amb_torcia` e `amb_torcia_palo` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce. Il parametro `vigore` lo dà l'animazione della luce. |
-| `scintille.tscn`, dentro le due torce | 7 cubetti che salgono. |
+| `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce. Il parametro `vigore` lo dà l'animazione della luce. |
+| `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
+| `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
@@ -58,6 +78,9 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 `base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75, con `ModularRig` alla radice (T-065) e nessun modulo. Non è ancora il `visual` di una
 definizione. Il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
 base (STILE-VOXEL §10.4).
+
+`amb_fucina.tscn` e `amb_laboratorio.tscn` (SNZ-6): l'aspetto delle due strutture, da citare come `visual` quando
+`strutture.json` le avrà. Le altre `amb_*.tscn` sono pezzi che si muovono (sopra).
 
 ## Modello base e moduli (non sono un `visual`)
 
