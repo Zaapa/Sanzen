@@ -31,6 +31,8 @@ Strumenti da installare una volta (`docs/ARCHITETTURA.md` §5):
 - I pacchetti NuGet, una volta sola dopo il clone (è l'unico passo che scarica):
   `dotnet restore Sanzen.sln`. La prima esportazione scarica anche il runtime .NET per Windows che
   viaggia dentro il gioco esportato. Gli script usano poi solo la cache locale (`--no-restore`).
+  Se una cartella aveva già lanciato `strumenti/build` prima dell'importatore dei modelli (SNZ-60) e
+  `strumenti/import` dà l'errore CS0246 su `EditorPlugin`, basta rilanciare `dotnet restore Sanzen.sln`.
 
 ## Dati di gioco
 
