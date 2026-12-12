@@ -484,7 +484,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
   ripremendo a metà riparte da dov'è. Mouse e levetta la fanno orbitare, ma è uno scarto a parte: la direzione e
   l'inclinazione di chi gioca non cambiano, quindi si torna com'era, si cammina come prima e in rete non parte niente
-  di diverso. Il corpo resta girato dov'era, anche colpendo. Il mirino torna quando la camera è di nuovo dietro la
+  di diverso. Il corpo finisce il giro verso la mira, se lo stava facendo, e poi resta fermo, anche colpendo. Il mirino torna quando la camera è di nuovo dietro la
   spalla, perché intanto al centro dello schermo non c'è il bersaglio; **si colpisce lo stesso, davanti al personaggio**
   (SNZ-88): `TakeAim` e `AimPoint` partono sempre dalla spalla e dal verso della vista di sempre, calcolati come se il
   tasto non fosse premuto, quindi girare o orbitare non sposta il colpo. È l'unica mira, per ogni colpo. Finisce anche quando il puntatore torna libero.

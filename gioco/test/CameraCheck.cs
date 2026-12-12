@@ -627,6 +627,7 @@ public sealed class CameraCheck
         await TheTurnCanBeReversed();
         await TheFrontViewStrikesAhead();
         await TheFrontViewAimsLikeTheNormalOne();
+        await TheBodyEndsItsTurnInTheFrontView(SentYaw);
 
         // Una schermata aperta, o il fuoco perso, la chiudono anche col tasto ancora giù.
         Push(FrontKey(true));
@@ -700,6 +701,31 @@ public sealed class CameraCheck
         }
 
         await Physics(_host, 30);
+    }
+
+    // Girando di colpo e premendo V subito, il corpo è ancora a metà: finisce il giro, e poi orbitando resta fermo.
+    private async Task TheBodyEndsItsTurnInTheFrontView(Func<double> sentYaw)
+    {
+        foreach (var steps in new[] { 3, 8 })
+        {
+            await Look(0f, 0f);
+            _camera.SetLook(171f * Degree, 0f);
+            await Physics(_host, steps);
+            var began = _player.Rotation.Y;
+            Push(FrontKey(true));
+            await Physics(_host, 30);
+            var ended = _player.Rotation.Y;
+            await Mouse(new Vector2(500f, 0f));
+            await Physics(_host, 10);
+            var aim = _camera.TakeAim(_player.GlobalPosition)!.Value.Yaw;
+            Expect(began < 150f * Degree && Same(ended, 171f * Degree) && Same(_player.Rotation.Y, ended) && Math.Abs(sentYaw() - ended) < 0.01
+                && Math.Abs(Mathf.AngleDifference(aim, _player.Rotation.Y)) < 15f * Degree,
+                $"V dopo {steps} passi di un giro di 171°: il corpo va da {began / Degree:0}° a {ended / Degree:0}° e orbitando a {_player.Rotation.Y / Degree:0}°, agli altri {sentYaw() / Degree:0}°, il colpo a {aim / Degree:0}°");
+            Push(FrontKey(false));
+            _camera._Process(1);
+        }
+
+        await Look(0f, 0f);
     }
 
     // La mira nella vista frontale è quella che si ha lasciandola, anche col nemico addosso e con la spalla contro un

@@ -306,16 +306,11 @@ public partial class ThirdPersonCamera : Camera3D
     }
 
     /// <summary>
-    /// Dove guarda il corpo adesso: dove guarda il giocatore; dopo un colpo, ancora verso la mira; nella vista
-    /// frontale resta com'è, così nemmeno gli altri giocatori lo vedono girarsi.
+    /// Dove guarda il corpo adesso: dove guarda il giocatore; dopo un colpo, ancora verso la mira. Nella vista
+    /// frontale lo sguardo non cambia: il corpo finisce il giro che stava facendo e poi resta fermo, anche per gli altri.
     /// </summary>
     public float BodyYaw(float current, double delta)
     {
-        if (FrontView)
-        {
-            return current;
-        }
-
         var target = _aimHold > 0f ? AimFrom(_player!.GlobalPosition).Yaw : _yaw;
         return Mathf.Wrap(Mathf.RotateToward(current, target, Mathf.DegToRad(BodyTurnDegreesPerSecond) * (float)delta), -Mathf.Pi, Mathf.Pi);
     }
