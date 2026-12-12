@@ -63,6 +63,14 @@ public partial class SyncProbe : Node
     private const double SteadyWaitSec = 20;
     private const long SteadyWindowMsec = 500;
     private const double FullRate = 32;
+
+    // Le attese di chi conduce finiscono in tempo per chiudere la prova e scriverne l'esito.
+    private const long ConcludeReserveMsec = 30_000;
+    private const long TrackEveryMsec = 100;
+
+    // La storia dell'ospite (gli ultimi NetTiming.HistoryMsec) può avere un buco oltre MaxSampleAgeMsec: un
+    // processo che si è fermato una volta. Di più, la fonte manda gli stati radi.
+    private const int MaxSourceGaps = 1;
     private const int CheckEverySec = 5;
     private const float BotRange = 6f;
 
@@ -83,6 +91,7 @@ public partial class SyncProbe : Node
     private readonly Dictionary<string, (long Arrived, long FirstMsec)> _bodiesArrived = [];
     private readonly HashSet<string> _bodiesSteady = [];
     private readonly Dictionary<int, long> _lastThrottled = [];
+    private long _nextTrackMsec;
     private bool _trackStreams;
     private ProbeOptions _options = null!;
     private string _role = "?";
@@ -137,7 +146,16 @@ public partial class SyncProbe : Node
             }
             if (isHost)
             {
-                await RunHost(_main);
+                try
+                {
+                    await RunHost(_main);
+                }
+                catch (StreamWaitException expired)
+                {
+                    // Senza quel flusso i controlli dopo cadrebbero a cascata: una riga, e la prova finisce.
+                    Check(false, expired.Message);
+                    await Conclude(_main);
+                }
             }
             else
             {
@@ -161,8 +179,13 @@ public partial class SyncProbe : Node
         }
 
         DriveBot(delta);
-        TrackStreams();
-        TrackThrottle();
+        if (!_finished && ReplicatedBody.Now >= _nextTrackMsec)
+        {
+            // Non a ogni fotogramma: GetPeer crea ogni volta un oggetto da finalizzare.
+            _nextTrackMsec = ReplicatedBody.Now + TrackEveryMsec;
+            TrackStreams();
+            TrackThrottle();
+        }
     }
 
     // ---------------------------------------------------------------- ospite
@@ -451,17 +474,17 @@ public partial class SyncProbe : Node
     /// Chi entra tardi (SNZ-71): prima del confronto l'ospite aspetta che c3 abbia ricevuto, per ogni pedina
     /// ed entità che c'è, il primo aggiornamento dopo lo stato della nascita e poi stati regolari
     /// (<see cref="TrackStreams"/>), e che l'istante del confronto (400 ms fa) venga dopo; non un tempo fisso,
-    /// che sotto carico può non bastare. Se il tetto scade, lo dice con una riga sola.
+    /// che sotto carico può non bastare. Se il tetto scade, la prova finisce con quella riga sola.
     /// </summary>
     private async Task WaitSteadyStreams(MatchSync match, int late)
     {
-        var steady = await WaitUntil(() => _steadyStreams.TryGetValue(late, out var streams) && Keys(match, exceptAvatar: late).All(streams.ContainsKey), SteadyWaitSec);
+        var limit = StreamWaitSec();
+        var steady = await WaitUntil(() => _steadyStreams.TryGetValue(late, out var streams) && Keys(match, exceptAvatar: late).All(streams.ContainsKey), limit);
         var streams = _steadyStreams.GetValueOrDefault(late) ?? [];
         if (!steady)
         {
             var missing = Keys(match, exceptAvatar: late).Where(key => !streams.ContainsKey(key)).Order(StringComparer.Ordinal);
-            Check(false, $"c3 entrato tardi: attesa scaduta, entro {SteadyWaitSec} s non riceve con regolarità gli stati di {string.Join(", ", missing)}");
-            return;
+            throw new StreamWaitException($"c3 entrato tardi: attesa scaduta, entro {limit:0} s non riceve con regolarità gli stati di {string.Join(", ", missing)}");
         }
 
         var first = streams.MaxBy(pair => pair.Value.FirstMsec);
@@ -477,18 +500,20 @@ public partial class SyncProbe : Node
     /// pedina), stati identici a quelli che l'ospite ha deciso, non più indietro di 150 ms rispetto all'ultimo
     /// che l'ospite aveva in quell'istante. Si misura dall'ospite e non dall'istante (SNZ-71): se l'ospite
     /// stesso non ha stati nuovi (il client di quella pedina si è fermato, o l'ospite ha saltato dei passi
-    /// della fisica), un client non può averne; ma un ospite che tace oltre 1,5 s è un errore.
+    /// della fisica), un client non può averne; ma una fonte che tace oltre 1,5 s, o che
+    /// ha più di un buco nella sua storia (<see cref="SourceGaps"/>), è un errore.
     /// </summary>
     private async Task CompareStates(MatchSync match, string label)
     {
         await WaitFullRate();
+        var sparse = await SparseSources(match);
         var at = ReplicatedBody.Now - CheckLagMsec;
         _digests.Clear();
         _lastEverSeen.Clear();
         RpcToClients(MethodName.RequestDigest, at);
         var peers = _names.Keys.Order().ToArray();
         await WaitUntil(() => peers.All(_digests.ContainsKey), 5);
-        var differences = new List<string>();
+        var differences = new List<string>(sparse);
         foreach (var peer in peers)
         {
             if (!_digests.TryGetValue(peer, out var entries))
@@ -584,37 +609,118 @@ public partial class SyncProbe : Node
     private readonly Dictionary<int, HashSet<int>> _lastEverSeen = [];
 
     /// <summary>
-    /// Prima di ogni confronto (SNZ-71): se da poco ENet mandava a un client solo una parte degli stati (il
-    /// «packet throttle», dopo che il processo del client si è fermato), aspetta che li mandi tutti da prima
-    /// della finestra del confronto. L'attesa si scrive; scaduto il tetto si confronta lo stesso.
+    /// Prima di ogni confronto (SNZ-71): se da poco ENet mandava fra l'ospite e un client, in un verso o
+    /// nell'altro, solo una parte degli stati (il «packet throttle», dopo che un processo si è fermato),
+    /// aspetta che li mandi tutti da una storia intera: così i buchi che restano sono della fonte. L'attesa si
+    /// scrive; se il tetto scade, la prova finisce con quella riga.
     /// </summary>
     private async Task WaitFullRate()
     {
         var start = ReplicatedBody.Now;
-        await WaitUntil(() => _names.Keys.All(peer => !_lastThrottled.TryGetValue(peer, out var last)
-            || ReplicatedBody.Now - last > CheckLagMsec + MaxSampleAgeMsec), SteadyWaitSec);
+        var limit = StreamWaitSec();
+        if (!await WaitUntil(() => Throttled().Count == 0, limit))
+        {
+            throw new StreamWaitException($"attesa scaduta: in {limit:0} s ENet non è tornato a mandare tutti gli stati per {NetTiming.HistoryMsec} ms di fila fra l'ospite e {string.Join(", ", Throttled().Select(NameOf))}");
+        }
+
         var waited = ReplicatedBody.Now - start;
         if (waited > MaxSampleAgeMsec)
         {
-            Log($"confronto rimandato di {waited} ms: ENet mandava a un client solo una parte degli stati");
+            Log($"confronto rimandato di {waited} ms: ENet mandava solo una parte degli stati");
         }
     }
 
-    // Sull'ospite: l'ultimo istante in cui ENet non mandava tutti gli stati (32 su 32) a ogni client.
+    private List<int> Throttled() =>
+        [.. _names.Keys.Where(peer => _lastThrottled.TryGetValue(peer, out var last) && ReplicatedBody.Now - last <= NetTiming.HistoryMsec)];
+
+    // Il tetto di un'attesa: SteadyWaitSec, o meno se la prova sta per scadere.
+    private double StreamWaitSec() =>
+        Math.Clamp(((long)_deadlineMsec - ReplicatedBody.Now - ConcludeReserveMsec) / 1000.0, 0, SteadyWaitSec);
+
+    // Segna l'ultimo istante in cui ENet non mandava tutti gli stati (32 su 32): l'ospite verso ogni client,
+    // e ogni client verso l'ospite, a cui lo dice (anche il proprio stato viaggia senza conferma).
     private void TrackThrottle()
     {
-        if (_finished || _names.Count == 0 || Multiplayer.MultiplayerPeer is not ENetMultiplayerPeer enet)
+        if (_finished || Multiplayer.MultiplayerPeer is not ENetMultiplayerPeer enet
+            || enet.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Connected)
         {
             return;
         }
 
-        foreach (var peer in Multiplayer.GetPeers().Where(_names.ContainsKey))
+        var now = ReplicatedBody.Now;
+        // Un client ha un collegamento ENet solo con l'ospite, anche se conosce gli altri peer.
+        foreach (var peer in Multiplayer.IsServer() ? Multiplayer.GetPeers() : [HostPeer])
         {
-            if (enet.GetPeer(peer) is { } link && link.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottle) < FullRate)
+            if (enet.GetPeer(peer) is not { } link || link.GetStatistic(ENetPacketPeer.PeerStatistic.PacketThrottle) >= FullRate)
             {
-                _lastThrottled[peer] = ReplicatedBody.Now;
+                continue;
+            }
+
+            if (Multiplayer.IsServer())
+            {
+                _lastThrottled[peer] = now;
+            }
+            else if (_trackStreams)
+            {
+                RpcId(HostPeer, MethodName.OwnStateThrottled);
             }
         }
+    }
+
+    /// <summary>
+    /// Le pedine e le entità di cui l'ospite ha gli stati a salti (<see cref="SourceGaps"/>) in due storie
+    /// intere di fila: una fonte guasta resta rada, i blocchi dei processi sotto carico passano. La prima
+    /// storia a salti si scrive comunque.
+    /// </summary>
+    private async Task<IReadOnlyCollection<string>> SparseSources(MatchSync match)
+    {
+        var first = Gaps(Keys(match, exceptAvatar: 0));
+        if (first.Count == 0)
+        {
+            return [];
+        }
+
+        Log($"fonte a salti, si guarda un'altra storia intera: {string.Join("; ", first.Values)}");
+        await Delay((NetTiming.HistoryMsec + CheckLagMsec) / 1000.0);
+        return Gaps(first.Keys).Values;
+
+        SortedDictionary<string, string> Gaps(IEnumerable<string> keys)
+        {
+            var found = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var key in keys.ToArray())
+            {
+                if (BodyNode(match, key) is { } root && SourceGaps(key, MatchSync.BodyOf(root).History) is { } gaps)
+                {
+                    found[key] = gaps;
+                }
+            }
+
+            return found;
+        }
+    }
+
+    /// <summary>
+    /// La fonte (SNZ-71): i buchi oltre 150 ms nella storia che l'ospite ha di una pedina o di un'entità,
+    /// compreso quello aperto fino ad adesso. Uno si tollera (un processo fermo una volta), di più no: il
+    /// confronto coi client non li vede, perché anche l'ospite non ha niente di più nuovo.
+    /// </summary>
+    private static string? SourceGaps(string key, InterpolationBuffer history)
+    {
+        var gaps = new List<long>();
+        var next = ReplicatedBody.Now;
+        for (var state = history.Latest; state is { } current; state = history.LatestAtOrBefore(current.Stamp - 1))
+        {
+            if (next - current.Stamp > MaxSampleAgeMsec)
+            {
+                gaps.Add(next - current.Stamp);
+            }
+
+            next = current.Stamp;
+        }
+
+        return gaps.Count > MaxSourceGaps
+            ? $"{key}: l'ospite ne ha lo stato a salti, {gaps.Count} buchi oltre {MaxSampleAgeMsec} ms negli ultimi {NetTiming.HistoryMsec} ms (il più lungo {gaps.Max()} ms)"
+            : null;
     }
 
     private string Throttle(int peer, long at) => _lastThrottled.TryGetValue(peer, out var last)
@@ -843,6 +949,9 @@ public partial class SyncProbe : Node
     private void Hello(string name) => _names[Multiplayer.GetRemoteSenderId()] = name;
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void OwnStateThrottled() => _lastThrottled[Multiplayer.GetRemoteSenderId()] = ReplicatedBody.Now;
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void StreamSteady(string key, long stamp, long firstMsec, long steadyMsec)
     {
         var peer = Multiplayer.GetRemoteSenderId();
@@ -998,6 +1107,13 @@ public partial class SyncProbe : Node
         Callable.From(() =>
         {
             _main?.Session.Leave();
+
+            // Gli oggetti Godot rimasti senza riferimenti li libera adesso, col motore ancora intero (SNZ-71):
+            // se il finalizzatore di .NET ci passa mentre il motore si smonta, il processo cade o lascia
+            // risorse in giro dopo aver già dato l'esito.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
             Log($"uscita col codice {code}");
             GetTree().Quit(code);
         }).CallDeferred();
@@ -1052,4 +1168,7 @@ public partial class SyncProbe : Node
         File.WriteAllText(temporary, content);
         File.Move(temporary, path, true);
     }
+
+    /// <summary>Un'attesa dei flussi è scaduta: la prova finisce con questa sola riga.</summary>
+    private sealed class StreamWaitException(string message) : Exception(message);
 }
