@@ -556,8 +556,8 @@ scena del luogo dopo la camera e le pedine; `MarkPainter` li disegna. Quattro fo
   `ScreenBox` (il posto libero più vicino). Il bordo si conta dalla camera, quindi nella vista frontale vale ciò che si vede;
   il colpo si conta dal personaggio, rispetto a dove guarda la camera, e resta quello del punto da cui è partito. Il client
   quel punto ce l'ha già: il messaggio dice chi ha colpito, e i nemici sono entità.
-- **Dove non stanno**: sul mirino (120 pixel di diametro a 1080 righe, in proporzione), sui riquadri dell'HUD e l'uno
-  sull'altro. Un riquadro fisso dell'HUD nuovo entra nel gruppo `hud_box` nella sua scena, e i segni gli girano attorno.
+- **Dove non stanno**: sul mirino (120 pixel di diametro a 1080 righe, in proporzione), sui riquadri dell'HUD e, compagni
+  e avvisi, l'uno sull'altro. Gli archi dei colpi stanno fermi attorno al mirino e per quel secondo possono passare sopra un nome. Un riquadro fisso dell'HUD nuovo entra nel gruppo `hud_box` nella sua scena, e i segni gli girano attorno.
 - Con una schermata aperta non ci sono. A regime un fotogramma non fa nascere oggetti, e un test lo controlla: i testi si
   rifanno solo quando cambia il metro o la lingua.
 

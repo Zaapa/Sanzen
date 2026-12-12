@@ -36,6 +36,20 @@ public class ScreenBoxTests
         Assert.Equal(new ScreenBox(60f, 460f, 120f, 40f), moved);
     }
 
+    // Accostato a un ostacolo lo tocca, e l'arrotondamento non lo fa sembrare sopra: il posto più vicino resta quello.
+    [Fact]
+    public void NextToAnObstacle_TheRoundingDoesNotCount()
+    {
+        for (var left = 300.1f; left < 700f; left += 0.37f)
+        {
+            var obstacle = new ScreenBox(left, 200f, 90.3f, 300f);
+            var moved = new ScreenBox(left - 70f, 300f, 95.7f, 52f).ClearOf([obstacle], Area);
+
+            Assert.Equal(left - 95.7f, moved.Left, 0.001f);
+            Assert.Equal(300f, moved.Top);
+        }
+    }
+
     [Fact]
     public void ItNeverLeavesTheArea()
     {

@@ -115,7 +115,29 @@ public class ScreenViewTests
                 _ => Area.Bottom - box.Bottom,
             };
             Assert.Equal(0f, gap, 0.01f);
-            Assert.True(new ScreenBox(Area.Left - 0.01f, Area.Top - 0.01f, Area.Width + 0.02f, Area.Height + 0.02f) is var loose && box.IsInside(loose));
+            Assert.True(box.IsInside(Area));
+        }
+    }
+
+    // Il bordo si calcola con gli arrotondamenti: senza niente addosso il segno non si sposta, se no salta verso il centro.
+    [Theory]
+    [InlineData(1152f, 648f)]
+    [InlineData(1024f, 768f)]
+    [InlineData(1920f, 1080f)]
+    [InlineData(3840f, 2160f)]
+    public void AtTheEdge_WithNothingOnIt_TheMarkStaysThere(float width, float height)
+    {
+        var area = new ScreenBox(16f, 16f, width - 32f, height - 32f);
+        ScreenBox[] crosshair = [ScreenBox.Around(new Vector2(width, height) / 2f, new Vector2(height / 9f))];
+        for (var size = 44f; size < 260f; size += 3.7f)
+        {
+            for (var angle = 0f; angle < 360f; angle += 0.5f)
+            {
+                var (sin, cos) = MathF.SinCos(angle * Degree);
+                var (box, _) = ScreenView.AtEdge(area, new Vector2(cos, sin), new Vector2(size, 52f));
+                var settled = box.ClearOf(crosshair, area);
+                Assert.True(box == settled, $"largo {size}, a {angle}° il segno va da {box} a {settled}");
+            }
         }
     }
 

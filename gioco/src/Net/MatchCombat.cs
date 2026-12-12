@@ -434,7 +434,7 @@ public sealed class MatchCombat(
     /// <summary>La vita di qualcuno, detta dall'ospite; se è un colpo, anche il suo segnale.</summary>
     public void Receive(HealthUpdate? update)
     {
-        if (update is null || update.Health < 0 || update.Max < 1)
+        if (update is null)
         {
             GD.PushError($"{Tag} vita illeggibile: scartata");
             return;

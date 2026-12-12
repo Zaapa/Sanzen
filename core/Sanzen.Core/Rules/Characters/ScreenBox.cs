@@ -9,6 +9,9 @@ namespace Sanzen.Core.Rules.Characters;
 /// <param name="Height">L'altezza.</param>
 public readonly record struct ScreenBox(float Left, float Top, float Width, float Height)
 {
+    // Meno di così, in pixel, è l'arrotondamento dei conti: un riquadro appoggiato a un bordo non lo passa.
+    private const float Rounding = 0.01f;
+
     public float Right => Left + Width;
 
     public float Bottom => Top + Height;
@@ -19,10 +22,12 @@ public readonly record struct ScreenBox(float Left, float Top, float Width, floa
     public static ScreenBox Around(Vector2 center, Vector2 size) => new(center.X - (size.X / 2f), center.Y - (size.Y / 2f), size.X, size.Y);
 
     /// <summary>Se i due si coprono; toccarsi non è coprirsi.</summary>
-    public bool Overlaps(ScreenBox other) => Left < other.Right && other.Left < Right && Top < other.Bottom && other.Top < Bottom;
+    public bool Overlaps(ScreenBox other) =>
+        Left < other.Right - Rounding && other.Left < Right - Rounding && Top < other.Bottom - Rounding && other.Top < Bottom - Rounding;
 
     /// <summary>Se sta tutto dentro <paramref name="area"/>.</summary>
-    public bool IsInside(ScreenBox area) => Left >= area.Left && Top >= area.Top && Right <= area.Right && Bottom <= area.Bottom;
+    public bool IsInside(ScreenBox area) =>
+        Left >= area.Left - Rounding && Top >= area.Top - Rounding && Right <= area.Right + Rounding && Bottom <= area.Bottom + Rounding;
 
     /// <summary>Lo stesso riquadro portato dentro <paramref name="area"/>, spostandolo il meno possibile.</summary>
     public ScreenBox Within(ScreenBox area) => this with

@@ -95,6 +95,19 @@ public sealed class CharacterMessagesTests
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));
     }
 
+    // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.
+    [Theory]
+    [InlineData(10, 0, false)]
+    [InlineData(10, -5, false)]
+    [InlineData(-1, 30, false)]
+    [InlineData(0, 1, true)]
+    public void AHealthWithoutAMaximum_IsNotRead(int health, int max, bool isRead)
+    {
+        var update = new HealthUpdate(Character.CharacterId, health, max, null, 0);
+
+        Assert.Equal(isRead ? update : null, HealthUpdate.FromBytes(update.ToBytes()));
+    }
+
     [Theory]
     [InlineData("1e99", "0")]
     [InlineData("0", "-1e99")]

@@ -16,6 +16,7 @@ public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? H
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 
-    /// <summary>La vita letta dai byte, o <c>null</c> se non si legge.</summary>
-    public static HealthUpdate? FromBytes(byte[]? data) => NetMessage.Read<HealthUpdate>(TypeId, data);
+    /// <summary>La vita letta dai byte, o <c>null</c> se non si legge o non sta in piedi (sotto zero, o senza una massima).</summary>
+    public static HealthUpdate? FromBytes(byte[]? data) =>
+        NetMessage.Read<HealthUpdate>(TypeId, data) is { Health: >= 0, Max: >= 1 } update ? update : null;
 }

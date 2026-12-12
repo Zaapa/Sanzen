@@ -18,13 +18,13 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 dei segni di ciò che è fuori schermo (SNZ-94, RF-104), dalla scena principale e in una partita da soli, coi
 /// compagni detti dalla prova: quelli veri, coi dati della rete, li guarda strumenti/test-combattimento. Senza finestra lo
-/// schermo è di 64 pixel, perciò il gioco gira qui dentro uno schermo di 1920 × 1080. Si guarda quali segni ci sono e dove
+/// schermo è di 64 pixel, perciò il gioco gira qui dentro uno schermo suo, di 1920 × 1080 e poi come la finestra di partenza. Si guarda quali segni ci sono e dove
 /// (<see cref="OffscreenMarks.Shown"/>): come sono disegnati lo giudica la persona.
 /// </summary>
 public sealed class MarksCheck : ICompanionSight
 {
     private const float Degree = Mathf.Pi / 180f;
-    private static readonly Vector2I Screen = new(1920, 1080);
+    private static readonly Vector2I[] Screens = [new(1920, 1080), new(1152, 648)];
     private static readonly Vector3 Place = new(-2f, 0f, 6f);
 
     private readonly List<string> _failures = [];
@@ -37,6 +37,8 @@ public sealed class MarksCheck : ICompanionSight
         _screen = screen;
         _main = main;
     }
+
+    private Vector2I Screen => _screen.Size;
 
     private TestPlay Play => (TestPlay)_main.World.GetChild(0);
 
@@ -54,7 +56,7 @@ public sealed class MarksCheck : ICompanionSight
         Localization.SetLanguage("it", persist: false);
         var campaigns = Path.Combine(root, CampaignStore.CampaignsDirectory);
         DeleteDirectory(campaigns);
-        var screen = new SubViewport { Size = Screen };
+        var screen = new SubViewport { Size = Screens[0] };
         host.AddChild(screen);
         var main = mainScene.Instantiate<Main>();
         screen.AddChild(main);
@@ -73,7 +75,14 @@ public sealed class MarksCheck : ICompanionSight
             await check.ABlowTurnsWithTheCamera();
             await check.TheFrontViewShowsWhatIsBehind();
             await check.TheThreat();
-            await check.NothingIsCovered();
+            foreach (var size in Screens)
+            {
+                screen.Size = size;
+                await check.ACompanionStaysOnTheEdge();
+                await check.NothingIsCovered();
+            }
+
+            screen.Size = Screens[0];
             await check.WithAScreenOpenThereAreNone();
             await check.ItIsCheap();
             return check._failures;
@@ -255,6 +264,31 @@ public sealed class MarksCheck : ICompanionSight
         await MoveDummy(start);
     }
 
+    // Girando piano la camera il segno corre lungo il bordo: un fotogramma fuori posto si vede come un lampo.
+    private async Task ACompanionStaysOnTheEdge()
+    {
+        Play.Hud.Visible = false;
+        Play.LevelNotice.Label.Visible = false;
+        foreach (var name in new[] { "Bruno", "Matteo" })
+        {
+            Companions((name, Place + new Vector3(0f, 0f, -8f)));
+            var (away, astray) = (0, 0);
+            for (var yaw = 40f; yaw <= 320f; yaw += 0.5f)
+            {
+                await Look(yaw, -12f, frames: 1);
+                var box = Marks.Shown.Count == 1 ? Marks.Shown[0].Box : default;
+                var gap = Math.Min(Math.Min(box.Left, box.Top), Math.Min(Screen.X - box.Right, Screen.Y - box.Bottom));
+                var isAway = Marks.Shown is [{ Kind: MarkKind.CompanionAway }];
+                away += isAway ? 1 : 0;
+                astray += isAway && Math.Abs(gap - Marks.Margin) > 0.5f ? 1 : 0;
+            }
+
+            Expect(away > 400 && astray == 0, $"{Screen}: girando la camera il segno di {name} è lontano dal bordo in {astray} viste su {away}");
+        }
+
+        Play.Hud.Visible = true;
+    }
+
     // Tre compagni vicini fra loro, una minaccia e tutti i riquadri dell'HUD, girando in ogni verso.
     private async Task NothingIsCovered()
     {
@@ -270,9 +304,11 @@ public sealed class MarksCheck : ICompanionSight
         await Frames(2);
         var hud = _screen.GetTree().GetNodesInGroup(OffscreenMarks.HudGroup).OfType<Control>().Where(box => box.IsVisibleInTree()).ToList();
         Expect(hud.Count == 4, $"i riquadri dell'HUD a schermo sono {hud.Count}: {string.Join(", ", hud.Select(box => box.Name))}");
-        Expect(Enumerable.Range(0, 200).All(column => hud.All(box => !box.GetGlobalRect().HasPoint(new Vector2(column * 9.6f, 540f)))), "un riquadro dell'HUD attraversa il centro");
+        Expect(Enumerable.Range(0, 200).All(column => hud.All(box => !box.GetGlobalRect().HasPoint(new Vector2(column * Screen.X / 200f, Screen.Y / 2f)))), "un riquadro dell'HUD attraversa il centro");
         var (drawn, painter) = (0, Marks.GetNode<MarkPainter>("Painter"));
         painter.Draw += () => drawn++;
+        var clear = 120f * Screen.Y / 1080f;
+        var crosshair = new ScreenBox((Screen.X - clear) / 2f, (Screen.Y - clear) / 2f, clear, clear);
         var (looks, pitches) = (0, new[] { -65f, -40f, -12f, -4f, 0f, 20f, 45f });
         for (var yaw = -180f; yaw < 180f; yaw += 5f)
         {
@@ -283,13 +319,13 @@ public sealed class MarksCheck : ICompanionSight
                 var boxes = Marks.Shown.Where(mark => mark.Kind != MarkKind.Blow).ToList();
                 var blow = Marks.Shown.First(mark => mark.Kind == MarkKind.Blow);
                 var wrong = boxes.Count < 3 ? "manca un segno"
-                    : blow.Box.Width / 2f < 60f + (4f * painter.ArcWidth) ? "l'arco entra nel cerchio del mirino"
-                    : boxes.FirstOrDefault(mark => mark.Box.Overlaps(new ScreenBox(900f, 480f, 120f, 120f))) is { Text: not null } onAim ? $"{onAim} sta sul mirino"
+                    : blow.Box.Width / 2f < (clear / 2f) + (4f * painter.ArcWidth) ? "l'arco entra nel cerchio del mirino"
+                    : boxes.FirstOrDefault(mark => mark.Box.Overlaps(crosshair)) is { Text: not null } onAim ? $"{onAim} sta sul mirino"
                     : boxes.FirstOrDefault(mark => !mark.Box.IsInside(new ScreenBox(0f, 0f, Screen.X, Screen.Y))) is { Text: not null } outside ? $"{outside} esce dallo schermo"
-                    : boxes.FirstOrDefault(mark => hud.Any(box => new Rect2(mark.Box.Left, mark.Box.Top, mark.Box.Width, mark.Box.Height).Intersects(box.GetGlobalRect()))) is { Box.Width: > 0f } onHud ? $"{onHud} sta su un riquadro dell'HUD"
+                    : boxes.FirstOrDefault(mark => hud.Any(box => mark.Box.Overlaps(ToBox(box.GetGlobalRect())))) is { Box.Width: > 0f } onHud ? $"{onHud} sta su un riquadro dell'HUD"
                     : boxes.Any(mark => boxes.Any(other => other != mark && other.Box.Overlaps(mark.Box))) ? "due segni si coprono"
                     : null;
-                Expect(wrong is null, $"con la camera a {yaw}°, {pitch}°: {wrong}");
+                Expect(wrong is null, $"{Screen}, con la camera a {yaw}°, {pitch}°: {wrong}");
             }
         }
 
@@ -346,6 +382,8 @@ public sealed class MarksCheck : ICompanionSight
         marks._Process(1000);
         _companions.Clear();
     }
+
+    private static ScreenBox ToBox(Rect2 rect) => new(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y);
 
     private bool IsFramed(Vector3 point) =>
         !Camera.IsPositionBehind(point) && new Rect2(Vector2.Zero, Screen).HasPoint(Camera.UnprojectPosition(point));
