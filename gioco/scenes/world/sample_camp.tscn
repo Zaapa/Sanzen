@@ -1,4 +1,4 @@
-[gd_scene load_steps=292 format=3]
+[gd_scene load_steps=295 format=3]
 
 [ext_resource type="Script" path="res://src/World/PieceField.cs" id="1_PieceField"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_terreno_erba.bbmodel" id="2_amb_terreno_erba"]
@@ -49,57 +49,58 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_scala.bbmodel" id="47_amb_scala"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_capriata.bbmodel" id="48_amb_capriata"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_insegna_fabbro.bbmodel" id="49_amb_insegna_fabbro"]
-[ext_resource type="PackedScene" path="res://scenes/visual/amb_camino.tscn" id="50_amb_camino"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_camino_canna.bbmodel" id="51_amb_camino_canna"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_tavolo.bbmodel" id="52_amb_tavolo"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_panca.bbmodel" id="53_amb_panca"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_sedia.bbmodel" id="54_amb_sedia"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_sgabello.bbmodel" id="55_amb_sgabello"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_scaffale.bbmodel" id="56_amb_scaffale"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_bancone.bbmodel" id="57_amb_bancone"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_barile.bbmodel" id="58_amb_barile"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_sacchi.bbmodel" id="59_amb_sacchi"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_legna.bbmodel" id="60_amb_legna"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_pelle.bbmodel" id="61_amb_pelle"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_pane.bbmodel" id="62_amb_pane"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_tazza.bbmodel" id="63_amb_tazza"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_candela.bbmodel" id="64_amb_candela"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_secchio.bbmodel" id="65_amb_secchio"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_tappeto_rosso.bbmodel" id="66_amb_tappeto_rosso"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_rastrelliera.bbmodel" id="67_amb_rastrelliera"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_manichino.bbmodel" id="68_amb_manichino"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_scudo.bbmodel" id="69_amb_scudo"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_spada.bbmodel" id="70_amb_spada"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_elmo.bbmodel" id="71_amb_elmo"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_lampada_tavolo.bbmodel" id="72_amb_lampada_tavolo"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_arazzo.bbmodel" id="73_amb_arazzo"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_incudine.bbmodel" id="74_amb_incudine"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_vasca.bbmodel" id="75_amb_vasca"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_mola.bbmodel" id="76_amb_mola"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_botte_lance.bbmodel" id="77_amb_botte_lance"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_attrezzi.bbmodel" id="78_amb_attrezzi"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_lingotti.bbmodel" id="79_amb_lingotti"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_letto_grande.bbmodel" id="80_amb_letto_grande"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_comodino.bbmodel" id="81_amb_comodino"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_armadio.bbmodel" id="82_amb_armadio"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_baule.bbmodel" id="83_amb_baule"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_specchio.bbmodel" id="84_amb_specchio"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_tappeto_blu.bbmodel" id="85_amb_tappeto_blu"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_libri.bbmodel" id="86_amb_libri"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_quadro.bbmodel" id="87_amb_quadro"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_lampada_soffitto.bbmodel" id="88_amb_lampada_soffitto"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_catena.bbmodel" id="89_amb_catena"]
-[ext_resource type="PackedScene" path="res://scenes/visual/amb_fucina.tscn" id="90_amb_fucina"]
-[ext_resource type="PackedScene" path="res://scenes/visual/amb_laboratorio.tscn" id="91_amb_laboratorio"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_bottega_erborista.bbmodel" id="92_amb_bottega_erborista"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_lotto_vuoto.bbmodel" id="93_amb_lotto_vuoto"]
-[ext_resource type="PackedScene" path="res://scenes/visual/amb_portale.tscn" id="94_amb_portale"]
-[ext_resource type="PackedScene" path="res://scenes/visual/amb_torcia.tscn" id="95_amb_torcia"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_vaso.bbmodel" id="96_amb_vaso"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_barile_rotto.bbmodel" id="97_amb_barile_rotto"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_vaso_rotto.bbmodel" id="98_amb_vaso_rotto"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_nodo_minerale.bbmodel" id="99_amb_nodo_minerale"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_nodo_erba.bbmodel" id="100_amb_nodo_erba"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_colonna.bbmodel" id="50_amb_colonna"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_camino.tscn" id="51_amb_camino"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_camino_canna.bbmodel" id="52_amb_camino_canna"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_tavolo.bbmodel" id="53_amb_tavolo"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_panca.bbmodel" id="54_amb_panca"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_sedia.bbmodel" id="55_amb_sedia"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_sgabello.bbmodel" id="56_amb_sgabello"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_scaffale.bbmodel" id="57_amb_scaffale"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_bancone.bbmodel" id="58_amb_bancone"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_barile.bbmodel" id="59_amb_barile"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_sacchi.bbmodel" id="60_amb_sacchi"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_legna.bbmodel" id="61_amb_legna"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_pelle.bbmodel" id="62_amb_pelle"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_pane.bbmodel" id="63_amb_pane"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_tazza.bbmodel" id="64_amb_tazza"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_candela.bbmodel" id="65_amb_candela"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_secchio.bbmodel" id="66_amb_secchio"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_tappeto_rosso.bbmodel" id="67_amb_tappeto_rosso"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_rastrelliera.bbmodel" id="68_amb_rastrelliera"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_manichino.bbmodel" id="69_amb_manichino"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_scudo.bbmodel" id="70_amb_scudo"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_spada.bbmodel" id="71_amb_spada"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_elmo.bbmodel" id="72_amb_elmo"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_lampada_tavolo.bbmodel" id="73_amb_lampada_tavolo"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_arazzo.bbmodel" id="74_amb_arazzo"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_incudine.bbmodel" id="75_amb_incudine"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_vasca.bbmodel" id="76_amb_vasca"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_mola.bbmodel" id="77_amb_mola"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_botte_lance.bbmodel" id="78_amb_botte_lance"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_attrezzi.bbmodel" id="79_amb_attrezzi"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_lingotti.bbmodel" id="80_amb_lingotti"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_letto_grande.bbmodel" id="81_amb_letto_grande"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_comodino.bbmodel" id="82_amb_comodino"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_armadio.bbmodel" id="83_amb_armadio"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_baule.bbmodel" id="84_amb_baule"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_specchio.bbmodel" id="85_amb_specchio"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_tappeto_blu.bbmodel" id="86_amb_tappeto_blu"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_libri.bbmodel" id="87_amb_libri"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_quadro.bbmodel" id="88_amb_quadro"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_lampada_soffitto.bbmodel" id="89_amb_lampada_soffitto"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_catena.bbmodel" id="90_amb_catena"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_fucina.tscn" id="91_amb_fucina"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_laboratorio.tscn" id="92_amb_laboratorio"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_bottega_erborista.bbmodel" id="93_amb_bottega_erborista"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_lotto_vuoto.bbmodel" id="94_amb_lotto_vuoto"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_portale.tscn" id="95_amb_portale"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_torcia.tscn" id="96_amb_torcia"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_vaso.bbmodel" id="97_amb_vaso"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_barile_rotto.bbmodel" id="98_amb_barile_rotto"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_vaso_rotto.bbmodel" id="99_amb_vaso_rotto"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_nodo_minerale.bbmodel" id="100_amb_nodo_minerale"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_nodo_erba.bbmodel" id="101_amb_nodo_erba"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_autumn"]
 sky_top_color = Color(0.36, 0.43, 0.56, 1)
@@ -548,7 +549,7 @@ size = Vector3(12, 7, 1)
 size = Vector3(12, 7, 1)
 
 [sub_resource type="BoxShape3D" id="Things_66"]
-size = Vector3(3, 8, 1)
+size = Vector3(1, 8, 3)
 
 [sub_resource type="BoxShape3D" id="Things_67"]
 size = Vector3(3, 0.5, 8)
@@ -572,43 +573,43 @@ size = Vector3(0.4, 4, 0.4)
 size = Vector3(0.4, 4, 0.4)
 
 [sub_resource type="BoxShape3D" id="Things_74"]
-size = Vector3(12, 0.375, 4)
+size = Vector3(3, 0.375, 12)
 
 [sub_resource type="BoxShape3D" id="Things_75"]
-size = Vector3(10, 0.375, 1)
+size = Vector3(2, 0.375, 10)
 
 [sub_resource type="ConvexPolygonShape3D" id="Things_76"]
-points = PackedVector3Array(-24, 0, 27.625, -24, 4.5, 22, -24, 4, 22, -24, 0, 27, -26, 0, 27.625, -26, 4.5, 22, -26, 4, 22, -26, 0, 27)
+points = PackedVector3Array(-22.625, 0, 18, -17, 4.5, 18, -17, 4, 18, -22, 0, 18, -22.625, 0, 20, -17, 4.5, 20, -17, 4, 20, -22, 0, 20)
 
 [sub_resource type="BoxShape3D" id="Things_77"]
-size = Vector3(3, 3, 1.15)
+size = Vector3(0.56, 4.125, 0.56)
 
 [sub_resource type="BoxShape3D" id="Things_78"]
-size = Vector3(2, 7.5, 0.75)
+size = Vector3(0.56, 4.125, 0.56)
 
 [sub_resource type="BoxShape3D" id="Things_79"]
-size = Vector3(0.85, 0.75, 1.9)
+size = Vector3(1.15, 3, 3)
 
 [sub_resource type="BoxShape3D" id="Things_80"]
-size = Vector3(0.566, 0.5, 1.9163)
+size = Vector3(0.75, 4.75, 2)
 
 [sub_resource type="BoxShape3D" id="Things_81"]
-size = Vector3(0.6777, 1, 0.6777)
+size = Vector3(0.85, 0.75, 1.9)
 
 [sub_resource type="BoxShape3D" id="Things_82"]
-size = Vector3(0.7273, 1, 0.7273)
+size = Vector3(0.566, 0.5, 1.9163)
 
 [sub_resource type="BoxShape3D" id="Things_83"]
-size = Vector3(0.593, 0.5, 0.593)
+size = Vector3(0.6777, 1, 0.6777)
 
 [sub_resource type="BoxShape3D" id="Things_84"]
-size = Vector3(0.65, 2.2, 2)
+size = Vector3(0.7273, 1, 0.7273)
 
 [sub_resource type="BoxShape3D" id="Things_85"]
-size = Vector3(2, 2.2, 0.65)
+size = Vector3(0.593, 0.5, 0.593)
 
 [sub_resource type="BoxShape3D" id="Things_86"]
-size = Vector3(0.6964, 0.5, 0.6964)
+size = Vector3(0.65, 2.2, 2)
 
 [sub_resource type="BoxShape3D" id="Things_87"]
 size = Vector3(0.85, 0.95, 1)
@@ -617,28 +618,28 @@ size = Vector3(0.85, 0.95, 1)
 size = Vector3(0.85, 0.95, 1)
 
 [sub_resource type="BoxShape3D" id="Things_89"]
-size = Vector3(1.0631, 1, 1.0631)
+size = Vector3(0.85, 0.95, 1)
 
 [sub_resource type="BoxShape3D" id="Things_90"]
-size = Vector3(1.0254, 1, 1.0254)
+size = Vector3(0.6964, 0.5, 0.6964)
 
 [sub_resource type="BoxShape3D" id="Things_91"]
-size = Vector3(0.8667, 1, 0.8667)
+size = Vector3(1.0631, 1, 1.0631)
 
 [sub_resource type="BoxShape3D" id="Things_92"]
-size = Vector3(1.2247, 0.7, 1.2247)
+size = Vector3(1.0254, 1, 1.0254)
 
 [sub_resource type="BoxShape3D" id="Things_93"]
-size = Vector3(1, 0.8, 0.7)
+size = Vector3(0.8667, 1, 0.8667)
 
 [sub_resource type="BoxShape3D" id="Things_94"]
-size = Vector3(0.7, 0.8, 1)
+size = Vector3(1.1271, 1, 1.1271)
 
 [sub_resource type="BoxShape3D" id="Things_95"]
-size = Vector3(1, 0.95, 0.85)
+size = Vector3(1.2247, 0.7, 1.2247)
 
 [sub_resource type="BoxShape3D" id="Things_96"]
-size = Vector3(1, 0.95, 0.85)
+size = Vector3(1, 0.8, 0.7)
 
 [sub_resource type="BoxShape3D" id="Things_97"]
 size = Vector3(1, 0.95, 0.85)
@@ -647,121 +648,121 @@ size = Vector3(1, 0.95, 0.85)
 size = Vector3(1, 0.95, 0.85)
 
 [sub_resource type="BoxShape3D" id="Things_99"]
-size = Vector3(2, 2, 0.6)
+size = Vector3(1, 0.95, 0.85)
 
 [sub_resource type="BoxShape3D" id="Things_100"]
-size = Vector3(1.0026, 2.1, 0.9175)
+size = Vector3(1, 0.95, 0.85)
 
 [sub_resource type="BoxShape3D" id="Things_101"]
-size = Vector3(1.2037, 2.1, 1.1913)
+size = Vector3(2, 2, 0.6)
 
 [sub_resource type="BoxShape3D" id="Things_102"]
-size = Vector3(0.9314, 0.95, 0.9912)
+size = Vector3(1.0026, 2.1, 0.9175)
 
 [sub_resource type="BoxShape3D" id="Things_103"]
-size = Vector3(1.9, 0.65, 0.8)
+size = Vector3(1.2037, 2.1, 1.1913)
 
 [sub_resource type="BoxShape3D" id="Things_104"]
-size = Vector3(1.2773, 1.1, 1.2309)
+size = Vector3(0.9314, 0.95, 0.9912)
 
 [sub_resource type="BoxShape3D" id="Things_105"]
-size = Vector3(0.7, 1.2, 0.7)
+size = Vector3(1.9, 0.65, 0.8)
 
 [sub_resource type="BoxShape3D" id="Things_106"]
-size = Vector3(1.8, 0.7, 2.15)
+size = Vector3(1.2773, 1.1, 1.2309)
 
 [sub_resource type="BoxShape3D" id="Things_107"]
-size = Vector3(0.8, 0.7, 0.8)
+size = Vector3(0.7, 1.2, 0.7)
 
 [sub_resource type="BoxShape3D" id="Things_108"]
-size = Vector3(2, 2.4, 0.75)
+size = Vector3(2.15, 0.7, 1.8)
 
 [sub_resource type="BoxShape3D" id="Things_109"]
-size = Vector3(0.8, 0.75, 1)
+size = Vector3(0.8, 0.7, 0.8)
 
 [sub_resource type="BoxShape3D" id="Things_110"]
-size = Vector3(0.8125, 1.8, 1.0246)
+size = Vector3(0.75, 2.4, 2)
 
 [sub_resource type="BoxShape3D" id="Things_111"]
-size = Vector3(0.6409, 0.5, 0.6409)
+size = Vector3(0.8, 0.75, 1)
 
 [sub_resource type="BoxShape3D" id="Things_112"]
-size = Vector3(0.8, 0.9, 1)
+size = Vector3(1.0246, 1.8, 0.8125)
 
 [sub_resource type="BoxShape3D" id="Things_113"]
-size = Vector3(0.8, 0.9, 1)
+size = Vector3(0.6409, 0.5, 0.6409)
 
 [sub_resource type="BoxShape3D" id="Things_114"]
-size = Vector3(0.9488, 1, 0.9488)
+size = Vector3(0.8, 0.9, 1)
 
 [sub_resource type="BoxShape3D" id="Things_115"]
-size = Vector3(1.1271, 1, 1.1271)
+size = Vector3(0.8, 0.9, 1)
 
 [sub_resource type="BoxShape3D" id="Things_116"]
-size = Vector3(3.4, 3, 4.8)
+size = Vector3(0.9488, 1, 0.9488)
 
 [sub_resource type="BoxShape3D" id="Things_117"]
-size = Vector3(3.4, 3, 4.8)
+size = Vector3(1.1271, 1, 1.1271)
 
 [sub_resource type="BoxShape3D" id="Things_118"]
-size = Vector3(2.4, 3, 4)
+size = Vector3(3.4, 3, 4.8)
 
 [sub_resource type="BoxShape3D" id="Things_119"]
-size = Vector3(1.4, 4, 1)
+size = Vector3(3.4, 3, 4.8)
 
 [sub_resource type="BoxShape3D" id="Things_120"]
-size = Vector3(1.4, 4, 1)
+size = Vector3(2.4, 3, 4)
 
 [sub_resource type="BoxShape3D" id="Things_121"]
-size = Vector3(1.4, 1, 2)
+size = Vector3(1.4, 4, 1)
 
 [sub_resource type="BoxShape3D" id="Things_122"]
-size = Vector3(0.2, 3, 2)
+size = Vector3(1.4, 4, 1)
 
 [sub_resource type="BoxShape3D" id="Things_123"]
-size = Vector3(0.9, 0.8, 0.9)
+size = Vector3(1.4, 1, 2)
 
 [sub_resource type="BoxShape3D" id="Things_124"]
-size = Vector3(0.8, 1, 0.8)
+size = Vector3(0.2, 3, 2)
 
 [sub_resource type="BoxShape3D" id="Things_125"]
-size = Vector3(0.7, 1, 0.7)
+size = Vector3(0.9, 0.8, 0.9)
 
 [sub_resource type="BoxShape3D" id="Things_126"]
 size = Vector3(0.8, 1, 0.8)
 
 [sub_resource type="BoxShape3D" id="Things_127"]
-size = Vector3(0.8, 1, 0.8)
+size = Vector3(0.7, 1, 0.7)
 
 [sub_resource type="BoxShape3D" id="Things_128"]
-size = Vector3(0.8, 0.4, 0.8)
+size = Vector3(0.8, 1, 0.8)
 
 [sub_resource type="BoxShape3D" id="Things_129"]
-size = Vector3(0.7, 1, 0.7)
+size = Vector3(0.8, 1, 0.8)
 
 [sub_resource type="BoxShape3D" id="Things_130"]
-size = Vector3(0.7, 1, 0.7)
+size = Vector3(0.8, 0.4, 0.8)
 
 [sub_resource type="BoxShape3D" id="Things_131"]
-size = Vector3(0.7, 0.4, 0.7)
+size = Vector3(0.7, 1, 0.7)
 
 [sub_resource type="BoxShape3D" id="Things_132"]
-size = Vector3(1.1, 1, 1.1)
+size = Vector3(0.7, 1, 0.7)
 
 [sub_resource type="BoxShape3D" id="Things_133"]
-size = Vector3(1.1, 1, 1.1)
+size = Vector3(0.7, 0.4, 0.7)
 
 [sub_resource type="BoxShape3D" id="Things_134"]
 size = Vector3(1.1, 1, 1.1)
 
 [sub_resource type="BoxShape3D" id="Things_135"]
-size = Vector3(1.5, 1.3, 1.5)
+size = Vector3(1.1, 1, 1.1)
 
 [sub_resource type="BoxShape3D" id="Things_136"]
-size = Vector3(0.6, 1.6, 0.6)
+size = Vector3(1.1, 1, 1.1)
 
 [sub_resource type="BoxShape3D" id="Things_137"]
-size = Vector3(0.6, 1.6, 0.6)
+size = Vector3(1.5, 1.3, 1.5)
 
 [sub_resource type="BoxShape3D" id="Things_138"]
 size = Vector3(0.6, 1.6, 0.6)
@@ -779,6 +780,12 @@ size = Vector3(0.6, 1.6, 0.6)
 size = Vector3(0.6, 1.6, 0.6)
 
 [sub_resource type="BoxShape3D" id="Things_143"]
+size = Vector3(0.6, 1.6, 0.6)
+
+[sub_resource type="BoxShape3D" id="Things_144"]
+size = Vector3(0.6, 1.6, 0.6)
+
+[sub_resource type="BoxShape3D" id="Things_145"]
 size = Vector3(0.6, 1.6, 0.6)
 
 [sub_resource type="BoxShape3D" id="DoorLeaves_1"]
@@ -803,13 +810,13 @@ size = Vector3(0.3, 2.2, 0.3)
 size = Vector3(0.3, 2.2, 0.3)
 
 [sub_resource type="BoxShape3D" id="Limits_4"]
-size = Vector3(10, 1, 0.2)
+size = Vector3(0.2, 1, 10)
 
 [sub_resource type="BoxShape3D" id="Limits_5"]
-size = Vector3(0.2, 1, 1)
+size = Vector3(2, 1, 0.2)
 
 [sub_resource type="ConvexPolygonShape3D" id="Limits_6"]
-points = PackedVector3Array(-24, 0, 27.625, -24, 4.5, 22, -24, 5.5, 22, -24, 1, 27.625, -24.15, 0, 27.625, -24.15, 4.5, 22, -24.15, 5.5, 22, -24.15, 1, 27.625)
+points = PackedVector3Array(-22.625, 0, 19.85, -17, 4.5, 19.85, -17, 5.5, 19.85, -22.625, 1, 19.85, -22.625, 0, 20, -17, 4.5, 20, -17, 5.5, 20, -22.625, 1, 20)
 
 [sub_resource type="BoxShape3D" id="Limits_7"]
 size = Vector3(0.3, 2.2, 0.3)
@@ -1527,39 +1534,39 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.8125, 0, 36.5)
 [node name="SmithFinestra" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("30_amb_finestra")
-Places = PackedVector4Array(-13.5, 1, 19.5, 270, -13.5, 1, 27.5, 270, -16.5, 1, 17.5, 0, -22.5, 1, 30.5, 180, -26.5, 1, 20.5, 90, -26.5, 1, 29.5, 90)
+Places = PackedVector4Array(-13.5, 1, 19.5, 270, -13.5, 1, 27.5, 270, -16.5, 1, 17.5, 0, -24.5, 1, 17.5, 0, -22.5, 1, 30.5, 180, -26.5, 1, 20.5, 90, -26.5, 1, 29.5, 90)
 
 [node name="SmithFinestraVetro" type="MultiMeshInstance3D" parent="."]
 material_override = ExtResource("31_vetro")
 cast_shadow = 0
 script = ExtResource("1_PieceField")
 Model = ExtResource("32_amb_finestra_vetro")
-Places = PackedVector4Array(-13.5, 1, 19.5, 270, -13.5, 1, 27.5, 270, -16.5, 1, 17.5, 0, -22.5, 1, 30.5, 180, -26.5, 1, 20.5, 90, -26.5, 1, 29.5, 90, -13.5, 5.5, 19.5, 270, -13.5, 5.5, 27.5, 270, -16.5, 5.5, 17.5, 0, -24.5, 5.5, 17.5, 0, -19.5, 5.5, 30.5, 180, -26.5, 5.5, 20.5, 90, -26.5, 5.5, 26.5, 90)
+Places = PackedVector4Array(-13.5, 1, 19.5, 270, -13.5, 1, 27.5, 270, -16.5, 1, 17.5, 0, -24.5, 1, 17.5, 0, -22.5, 1, 30.5, 180, -26.5, 1, 20.5, 90, -26.5, 1, 29.5, 90, -13.5, 5.5, 19.5, 270, -13.5, 5.5, 27.5, 270, -16.5, 5.5, 17.5, 0, -20.5, 5.5, 17.5, 0, -24.5, 5.5, 17.5, 0, -19.5, 5.5, 30.5, 180, -26.5, 5.5, 20.5, 90, -26.5, 5.5, 26.5, 90)
 
 [node name="SmithFinestraAlta" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("38_amb_finestra_alta")
-Places = PackedVector4Array(-13.5, 5, 19.5, 270, -13.5, 5, 27.5, 270, -16.5, 5, 17.5, 0, -24.5, 5, 17.5, 0, -19.5, 5, 30.5, 180, -26.5, 5, 20.5, 90, -26.5, 5, 26.5, 90)
+Places = PackedVector4Array(-13.5, 5, 19.5, 270, -13.5, 5, 27.5, 270, -16.5, 5, 17.5, 0, -20.5, 5, 17.5, 0, -24.5, 5, 17.5, 0, -19.5, 5, 30.5, 180, -26.5, 5, 20.5, 90, -26.5, 5, 26.5, 90)
 
 [node name="SmithMuroPietraChiara" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("27_amb_muro_pietra_chiara")
-Places = PackedVector4Array(-13.5, -1, 17.5, 90, -13.5, 0, 17.5, 0, -13.5, 1, 17.5, 180, -13.5, 2, 17.5, 180, -14.5, -1, 17.5, 90, -14.5, 0, 17.5, 270, -14.5, 1, 17.5, 0, -15.5, -1, 17.5, 90, -15.5, 0, 17.5, 270, -16.5, -1, 17.5, 90, -16.5, 0, 17.5, 0, -17.5, -1, 17.5, 180, -17.5, 0, 17.5, 180, -17.5, 1, 17.5, 0, -18.5, -1, 17.5, 270, -18.5, 0, 17.5, 180, -18.5, 1, 17.5, 180, -19.5, -1, 17.5, 270, -19.5, 0, 17.5, 270, -19.5, 1, 17.5, 90, -20.5, -1, 17.5, 180, -20.5, 0, 17.5, 270, -20.5, 1, 17.5, 180, -21.5, -1, 17.5, 90, -21.5, 0, 17.5, 180, -21.5, 1, 17.5, 270, -22.5, -1, 17.5, 90, -22.5, 0, 17.5, 270, -22.5, 1, 17.5, 270, -23.5, -1, 17.5, 90, -23.5, 0, 17.5, 0, -23.5, 1, 17.5, 90, -24.5, -1, 17.5, 180, -24.5, 0, 17.5, 180, -24.5, 1, 17.5, 180, -25.5, -1, 17.5, 180, -25.5, 0, 17.5, 270, -25.5, 1, 17.5, 270, -26.5, -1, 17.5, 180, -26.5, 0, 17.5, 270, -26.5, 1, 17.5, 270, -26.5, 2, 17.5, 0, -13.5, -1, 18.5, 0, -13.5, 0, 18.5, 0, -13.5, 1, 18.5, 270, -26.5, -1, 18.5, 90, -26.5, 0, 18.5, 270, -26.5, 1, 18.5, 90, -13.5, -1, 19.5, 270, -13.5, 0, 19.5, 0, -26.5, -1, 19.5, 270, -26.5, 0, 19.5, 0, -13.5, -1, 20.5, 90, -13.5, 0, 20.5, 90, -26.5, -1, 20.5, 90, -26.5, 0, 20.5, 0, -13.5, -1, 21.5, 270, -13.5, 0, 21.5, 270, -13.5, 1, 21.5, 0, -26.5, -1, 21.5, 0, -26.5, 0, 21.5, 270, -26.5, 1, 21.5, 90, -13.5, -1, 22.5, 270, -13.5, 0, 22.5, 270, -13.5, 1, 22.5, 90, -26.5, -1, 22.5, 90, -26.5, 0, 22.5, 270, -26.5, 1, 22.5, 270, -26.5, -1, 23.5, 180, -26.5, 0, 23.5, 270, -26.5, 1, 23.5, 0, -19.5, -1, 24.5, 180, -20.5, -1, 24.5, 0, -21.5, -1, 24.5, 270, -22.5, -1, 24.5, 0, -23.5, -1, 24.5, 0, -24.5, -1, 24.5, 270, -25.5, -1, 24.5, 90, -26.5, -1, 24.5, 180, -26.5, 0, 24.5, 270, -26.5, 1, 24.5, 90, -13.5, -1, 25.5, 90, -13.5, 0, 25.5, 180, -13.5, 1, 25.5, 180, -19.5, -1, 25.5, 90, -20.5, -1, 25.5, 270, -21.5, -1, 25.5, 270, -22.5, -1, 25.5, 0, -23.5, -1, 25.5, 270, -24.5, -1, 25.5, 270, -25.5, -1, 25.5, 90, -26.5, -1, 25.5, 90, -26.5, 0, 25.5, 180, -26.5, 1, 25.5, 180, -13.5, -1, 26.5, 90, -13.5, 0, 26.5, 90, -13.5, 1, 26.5, 0, -19.5, -1, 26.5, 270, -20.5, -1, 26.5, 90, -21.5, -1, 26.5, 90, -22.5, -1, 26.5, 0, -23.5, -1, 26.5, 0, -24.5, -1, 26.5, 270, -25.5, -1, 26.5, 270, -26.5, -1, 26.5, 270, -26.5, 0, 26.5, 90, -26.5, 1, 26.5, 180, -13.5, -1, 27.5, 270, -13.5, 0, 27.5, 0, -19.5, -1, 27.5, 270, -20.5, -1, 27.5, 180, -21.5, -1, 27.5, 0, -22.5, -1, 27.5, 180, -23.5, -1, 27.5, 180, -24.5, -1, 27.5, 270, -25.5, -1, 27.5, 270, -26.5, -1, 27.5, 180, -26.5, 0, 27.5, 180, -26.5, 1, 27.5, 0, -13.5, -1, 28.5, 270, -13.5, 0, 28.5, 0, -19.5, -1, 28.5, 90, -20.5, -1, 28.5, 0, -21.5, -1, 28.5, 90, -22.5, -1, 28.5, 0, -23.5, -1, 28.5, 180, -24.5, -1, 28.5, 180, -25.5, -1, 28.5, 0, -26.5, -1, 28.5, 180, -26.5, 0, 28.5, 0, -13.5, -1, 29.5, 180, -13.5, 0, 29.5, 180, -13.5, 1, 29.5, 90, -19.5, -1, 29.5, 0, -20.5, -1, 29.5, 90, -21.5, -1, 29.5, 0, -22.5, -1, 29.5, 0, -23.5, -1, 29.5, 90, -24.5, -1, 29.5, 0, -25.5, -1, 29.5, 270, -26.5, -1, 29.5, 90, -26.5, 0, 29.5, 180, -13.5, -1, 30.5, 90, -13.5, 0, 30.5, 90, -13.5, 1, 30.5, 90, -13.5, 2, 30.5, 180, -14.5, -1, 30.5, 90, -14.5, 0, 30.5, 180, -14.5, 1, 30.5, 0, -15.5, -1, 30.5, 90, -15.5, 0, 30.5, 0, -15.5, 1, 30.5, 0, -16.5, -1, 30.5, 270, -16.5, 0, 30.5, 90, -16.5, 1, 30.5, 0, -17.5, -1, 30.5, 90, -17.5, 0, 30.5, 0, -17.5, 1, 30.5, 180, -18.5, -1, 30.5, 270, -18.5, 0, 30.5, 180, -18.5, 1, 30.5, 270, -19.5, -1, 30.5, 180, -19.5, 0, 30.5, 90, -19.5, 1, 30.5, 270, -20.5, -1, 30.5, 90, -20.5, 0, 30.5, 90, -20.5, 1, 30.5, 270, -21.5, -1, 30.5, 270, -21.5, 0, 30.5, 90, -21.5, 1, 30.5, 180, -22.5, -1, 30.5, 0, -22.5, 0, 30.5, 270, -23.5, -1, 30.5, 90, -23.5, 0, 30.5, 270, -24.5, -1, 30.5, 270, -24.5, 0, 30.5, 0, -24.5, 1, 30.5, 0, -25.5, -1, 30.5, 270, -25.5, 0, 30.5, 180, -25.5, 1, 30.5, 0, -26.5, -1, 30.5, 180, -26.5, 0, 30.5, 0, -26.5, 1, 30.5, 270, -26.5, 2, 30.5, 180, -18.5, 0, 16.5, 0, -19.5, 0, 16.5, 270, -20.5, 0, 16.5, 90, -18.5, 1, 16.5, 180, -19.5, 1, 16.5, 0, -20.5, 1, 16.5, 0, -18.5, 2, 16.5, 0, -19.5, 2, 16.5, 90, -20.5, 2, 16.5, 90, -18.5, 3, 16.5, 90, -19.5, 3, 16.5, 270, -20.5, 3, 16.5, 270, -19.5, 4, 16.5, 270, -19.5, 5, 16.5, 90, -19.5, 6, 16.5, 180, -19.5, 7, 16.5, 0, -19.5, 8, 16.5, 180, -19.5, 9, 16.5, 270, -19.5, 10, 16.5, 90)
+Places = PackedVector4Array(-13.5, -1, 17.5, 90, -13.5, 0, 17.5, 0, -13.5, 1, 17.5, 180, -13.5, 2, 17.5, 180, -14.5, -1, 17.5, 90, -14.5, 0, 17.5, 270, -14.5, 1, 17.5, 0, -15.5, -1, 17.5, 90, -15.5, 0, 17.5, 270, -16.5, -1, 17.5, 90, -16.5, 0, 17.5, 0, -17.5, -1, 17.5, 180, -17.5, 0, 17.5, 180, -17.5, 1, 17.5, 0, -18.5, -1, 17.5, 270, -18.5, 0, 17.5, 180, -18.5, 1, 17.5, 180, -19.5, -1, 17.5, 270, -19.5, 0, 17.5, 270, -19.5, 1, 17.5, 90, -20.5, -1, 17.5, 270, -20.5, 0, 17.5, 270, -20.5, 1, 17.5, 180, -21.5, -1, 17.5, 0, -21.5, 0, 17.5, 90, -21.5, 1, 17.5, 180, -22.5, -1, 17.5, 180, -22.5, 0, 17.5, 90, -22.5, 1, 17.5, 0, -23.5, -1, 17.5, 270, -23.5, 0, 17.5, 90, -24.5, -1, 17.5, 90, -24.5, 0, 17.5, 0, -25.5, -1, 17.5, 90, -25.5, 0, 17.5, 180, -25.5, 1, 17.5, 180, -26.5, -1, 17.5, 180, -26.5, 0, 17.5, 270, -26.5, 1, 17.5, 270, -26.5, 2, 17.5, 270, -13.5, -1, 18.5, 180, -13.5, 0, 18.5, 270, -13.5, 1, 18.5, 270, -26.5, -1, 18.5, 0, -26.5, 0, 18.5, 0, -26.5, 1, 18.5, 270, -13.5, -1, 19.5, 90, -13.5, 0, 19.5, 270, -26.5, -1, 19.5, 0, -26.5, 0, 19.5, 270, -13.5, -1, 20.5, 270, -13.5, 0, 20.5, 0, -26.5, -1, 20.5, 270, -26.5, 0, 20.5, 0, -13.5, -1, 21.5, 90, -13.5, 0, 21.5, 90, -13.5, 1, 21.5, 90, -26.5, -1, 21.5, 270, -26.5, 0, 21.5, 270, -26.5, 1, 21.5, 0, -13.5, -1, 22.5, 0, -13.5, 0, 22.5, 270, -13.5, 1, 22.5, 90, -26.5, -1, 22.5, 270, -26.5, 0, 22.5, 270, -26.5, 1, 22.5, 90, -26.5, -1, 23.5, 0, -26.5, 0, 23.5, 90, -26.5, 1, 23.5, 90, -19.5, -1, 24.5, 270, -20.5, -1, 24.5, 90, -21.5, -1, 24.5, 180, -22.5, -1, 24.5, 270, -23.5, -1, 24.5, 270, -24.5, -1, 24.5, 90, -25.5, -1, 24.5, 180, -26.5, -1, 24.5, 90, -26.5, 0, 24.5, 180, -26.5, 1, 24.5, 0, -13.5, -1, 25.5, 180, -13.5, 0, 25.5, 270, -13.5, 1, 25.5, 90, -19.5, -1, 25.5, 90, -20.5, -1, 25.5, 180, -21.5, -1, 25.5, 180, -22.5, -1, 25.5, 270, -23.5, -1, 25.5, 0, -24.5, -1, 25.5, 90, -25.5, -1, 25.5, 270, -26.5, -1, 25.5, 180, -26.5, 0, 25.5, 90, -26.5, 1, 25.5, 270, -13.5, -1, 26.5, 270, -13.5, 0, 26.5, 90, -13.5, 1, 26.5, 90, -19.5, -1, 26.5, 90, -20.5, -1, 26.5, 90, -21.5, -1, 26.5, 0, -22.5, -1, 26.5, 90, -23.5, -1, 26.5, 90, -24.5, -1, 26.5, 270, -25.5, -1, 26.5, 270, -26.5, -1, 26.5, 180, -26.5, 0, 26.5, 270, -26.5, 1, 26.5, 90, -13.5, -1, 27.5, 270, -13.5, 0, 27.5, 270, -19.5, -1, 27.5, 180, -20.5, -1, 27.5, 270, -21.5, -1, 27.5, 0, -22.5, -1, 27.5, 270, -23.5, -1, 27.5, 270, -24.5, -1, 27.5, 0, -25.5, -1, 27.5, 0, -26.5, -1, 27.5, 90, -26.5, 0, 27.5, 270, -26.5, 1, 27.5, 180, -13.5, -1, 28.5, 180, -13.5, 0, 28.5, 180, -19.5, -1, 28.5, 90, -20.5, -1, 28.5, 0, -21.5, -1, 28.5, 270, -22.5, -1, 28.5, 0, -23.5, -1, 28.5, 270, -24.5, -1, 28.5, 0, -25.5, -1, 28.5, 90, -26.5, -1, 28.5, 180, -26.5, 0, 28.5, 90, -13.5, -1, 29.5, 180, -13.5, 0, 29.5, 0, -13.5, 1, 29.5, 180, -19.5, -1, 29.5, 180, -20.5, -1, 29.5, 180, -21.5, -1, 29.5, 90, -22.5, -1, 29.5, 0, -23.5, -1, 29.5, 0, -24.5, -1, 29.5, 180, -25.5, -1, 29.5, 0, -26.5, -1, 29.5, 270, -26.5, 0, 29.5, 0, -13.5, -1, 30.5, 0, -13.5, 0, 30.5, 270, -13.5, 1, 30.5, 90, -13.5, 2, 30.5, 180, -14.5, -1, 30.5, 90, -14.5, 0, 30.5, 90, -14.5, 1, 30.5, 90, -15.5, -1, 30.5, 90, -15.5, 0, 30.5, 180, -15.5, 1, 30.5, 0, -16.5, -1, 30.5, 90, -16.5, 0, 30.5, 0, -16.5, 1, 30.5, 0, -17.5, -1, 30.5, 270, -17.5, 0, 30.5, 90, -17.5, 1, 30.5, 0, -18.5, -1, 30.5, 90, -18.5, 0, 30.5, 0, -18.5, 1, 30.5, 180, -19.5, -1, 30.5, 270, -19.5, 0, 30.5, 180, -19.5, 1, 30.5, 270, -20.5, -1, 30.5, 0, -20.5, 0, 30.5, 0, -20.5, 1, 30.5, 180, -21.5, -1, 30.5, 90, -21.5, 0, 30.5, 270, -21.5, 1, 30.5, 90, -22.5, -1, 30.5, 270, -22.5, 0, 30.5, 90, -23.5, -1, 30.5, 180, -23.5, 0, 30.5, 0, -24.5, -1, 30.5, 0, -24.5, 0, 30.5, 90, -24.5, 1, 30.5, 90, -25.5, -1, 30.5, 270, -25.5, 0, 30.5, 0, -25.5, 1, 30.5, 0, -26.5, -1, 30.5, 270, -26.5, 0, 30.5, 180, -26.5, 1, 30.5, 0, -26.5, 2, 30.5, 90, -27.5, 0, 21.5, 0, -27.5, 0, 22.5, 270, -27.5, 0, 23.5, 0, -27.5, 1, 21.5, 90, -27.5, 1, 22.5, 90, -27.5, 1, 23.5, 90, -27.5, 2, 21.5, 0, -27.5, 2, 22.5, 90, -27.5, 2, 23.5, 0, -27.5, 3, 21.5, 270, -27.5, 3, 22.5, 90, -27.5, 3, 23.5, 180, -27.5, 4, 22.5, 0, -27.5, 5, 22.5, 0, -27.5, 6, 22.5, 0, -27.5, 7, 22.5, 90, -27.5, 8, 22.5, 90, -27.5, 9, 22.5, 90, -27.5, 10, 22.5, 270)
 
 [node name="SmithMuroLegno" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("29_amb_muro_legno")
-Places = PackedVector4Array(-13.5, 3, 17.5, 270, -13.5, 4, 17.5, 270, -13.5, 5, 17.5, 0, -13.5, 6, 17.5, 180, -14.5, 4, 17.5, 180, -15.5, 4, 17.5, 270, -16.5, 4, 17.5, 0, -17.5, 4, 17.5, 0, -18.5, 2, 17.5, 180, -18.5, 3, 17.5, 270, -18.5, 4, 17.5, 90, -18.5, 5, 17.5, 0, -18.5, 6, 17.5, 180, -19.5, 4, 17.5, 180, -20.5, 4, 17.5, 90, -21.5, 2, 17.5, 180, -21.5, 3, 17.5, 180, -21.5, 4, 17.5, 90, -21.5, 5, 17.5, 0, -21.5, 6, 17.5, 270, -22.5, 4, 17.5, 90, -23.5, 4, 17.5, 180, -24.5, 4, 17.5, 90, -25.5, 4, 17.5, 0, -26.5, 3, 17.5, 270, -26.5, 4, 17.5, 180, -26.5, 5, 17.5, 0, -26.5, 6, 17.5, 270, -13.5, 4, 18.5, 180, -26.5, 4, 18.5, 270, -13.5, 4, 19.5, 0, -26.5, 4, 19.5, 0, -13.5, 4, 20.5, 270, -26.5, 4, 20.5, 180, -13.5, 4, 21.5, 180, -26.5, 4, 21.5, 90, -13.5, 2, 22.5, 270, -13.5, 3, 22.5, 270, -13.5, 4, 22.5, 90, -13.5, 5, 22.5, 90, -13.5, 6, 22.5, 270, -26.5, 2, 22.5, 0, -26.5, 3, 22.5, 0, -26.5, 4, 22.5, 0, -26.5, 5, 22.5, 90, -26.5, 6, 22.5, 90, -13.5, 3, 23.5, 270, -13.5, 4, 23.5, 180, -26.5, 4, 23.5, 270, -13.5, 3, 24.5, 270, -13.5, 4, 24.5, 90, -26.5, 4, 24.5, 180, -13.5, 2, 25.5, 270, -13.5, 3, 25.5, 0, -13.5, 4, 25.5, 90, -13.5, 5, 25.5, 270, -13.5, 6, 25.5, 180, -26.5, 2, 25.5, 90, -26.5, 3, 25.5, 90, -26.5, 4, 25.5, 270, -13.5, 4, 26.5, 270, -26.5, 4, 26.5, 270, -13.5, 4, 27.5, 90, -26.5, 4, 27.5, 0, -13.5, 4, 28.5, 180, -26.5, 4, 28.5, 270, -13.5, 4, 29.5, 180, -26.5, 4, 29.5, 90, -13.5, 3, 30.5, 0, -13.5, 4, 30.5, 270, -13.5, 5, 30.5, 270, -13.5, 6, 30.5, 180, -14.5, 4, 30.5, 0, -15.5, 4, 30.5, 180, -16.5, 4, 30.5, 90, -17.5, 4, 30.5, 180, -18.5, 2, 30.5, 180, -18.5, 3, 30.5, 90, -18.5, 4, 30.5, 90, -18.5, 5, 30.5, 0, -18.5, 6, 30.5, 0, -19.5, 4, 30.5, 270, -20.5, 4, 30.5, 0, -21.5, 2, 30.5, 90, -21.5, 3, 30.5, 0, -21.5, 4, 30.5, 270, -21.5, 5, 30.5, 180, -21.5, 6, 30.5, 0, -22.5, 4, 30.5, 90, -23.5, 4, 30.5, 180, -24.5, 4, 30.5, 0, -25.5, 4, 30.5, 90, -26.5, 3, 30.5, 270, -26.5, 4, 30.5, 270, -26.5, 5, 30.5, 270, -26.5, 6, 30.5, 0, -14.5, 7, 17.5, 180, -15.5, 7, 17.5, 270, -16.5, 7, 17.5, 270, -17.5, 7, 17.5, 270, -18.5, 7, 17.5, 0, -19.5, 7, 17.5, 90, -20.5, 7, 17.5, 180, -21.5, 7, 17.5, 90, -22.5, 7, 17.5, 0, -23.5, 7, 17.5, 270, -24.5, 7, 17.5, 0, -25.5, 7, 17.5, 180, -16.5, 8, 17.5, 90, -17.5, 8, 17.5, 0, -18.5, 8, 17.5, 90, -19.5, 8, 17.5, 0, -20.5, 8, 17.5, 0, -21.5, 8, 17.5, 90, -22.5, 8, 17.5, 180, -23.5, 8, 17.5, 90, -18.5, 9, 17.5, 270, -19.5, 9, 17.5, 270, -20.5, 9, 17.5, 0, -21.5, 9, 17.5, 0, -14.5, 7, 30.5, 0, -15.5, 7, 30.5, 0, -16.5, 7, 30.5, 90, -17.5, 7, 30.5, 270, -18.5, 7, 30.5, 90, -19.5, 7, 30.5, 270, -20.5, 7, 30.5, 0, -21.5, 7, 30.5, 0, -22.5, 7, 30.5, 90, -23.5, 7, 30.5, 180, -24.5, 7, 30.5, 90, -25.5, 7, 30.5, 0, -16.5, 8, 30.5, 90, -17.5, 8, 30.5, 0, -18.5, 8, 30.5, 180, -19.5, 8, 30.5, 90, -20.5, 8, 30.5, 270, -21.5, 8, 30.5, 270, -22.5, 8, 30.5, 180, -23.5, 8, 30.5, 90, -18.5, 9, 30.5, 180, -19.5, 9, 30.5, 270, -20.5, 9, 30.5, 270, -21.5, 9, 30.5, 270)
+Places = PackedVector4Array(-13.5, 3, 17.5, 270, -13.5, 4, 17.5, 270, -13.5, 5, 17.5, 0, -13.5, 6, 17.5, 180, -14.5, 4, 17.5, 180, -15.5, 4, 17.5, 270, -16.5, 4, 17.5, 0, -17.5, 4, 17.5, 0, -18.5, 2, 17.5, 180, -18.5, 3, 17.5, 270, -18.5, 4, 17.5, 90, -18.5, 5, 17.5, 0, -18.5, 6, 17.5, 180, -19.5, 4, 17.5, 180, -20.5, 4, 17.5, 90, -21.5, 2, 17.5, 0, -21.5, 3, 17.5, 90, -21.5, 4, 17.5, 180, -21.5, 5, 17.5, 270, -21.5, 6, 17.5, 180, -22.5, 4, 17.5, 270, -23.5, 4, 17.5, 0, -24.5, 4, 17.5, 0, -25.5, 4, 17.5, 0, -26.5, 3, 17.5, 270, -26.5, 4, 17.5, 0, -26.5, 5, 17.5, 0, -26.5, 6, 17.5, 180, -13.5, 4, 18.5, 180, -26.5, 4, 18.5, 180, -13.5, 4, 19.5, 0, -26.5, 4, 19.5, 90, -13.5, 4, 20.5, 0, -26.5, 4, 20.5, 0, -13.5, 4, 21.5, 0, -26.5, 4, 21.5, 180, -13.5, 2, 22.5, 0, -13.5, 3, 22.5, 270, -13.5, 4, 22.5, 90, -13.5, 5, 22.5, 180, -13.5, 6, 22.5, 180, -26.5, 2, 22.5, 270, -26.5, 3, 22.5, 270, -26.5, 4, 22.5, 90, -26.5, 5, 22.5, 90, -26.5, 6, 22.5, 270, -13.5, 3, 23.5, 270, -13.5, 4, 23.5, 270, -26.5, 4, 23.5, 180, -13.5, 3, 24.5, 270, -13.5, 4, 24.5, 0, -26.5, 4, 24.5, 0, -13.5, 2, 25.5, 90, -13.5, 3, 25.5, 90, -13.5, 4, 25.5, 180, -13.5, 5, 25.5, 90, -13.5, 6, 25.5, 180, -26.5, 2, 25.5, 270, -26.5, 3, 25.5, 0, -26.5, 4, 25.5, 270, -13.5, 4, 26.5, 90, -26.5, 4, 26.5, 0, -13.5, 4, 27.5, 90, -26.5, 4, 27.5, 180, -13.5, 4, 28.5, 180, -26.5, 4, 28.5, 90, -13.5, 4, 29.5, 270, -26.5, 4, 29.5, 0, -13.5, 3, 30.5, 270, -13.5, 4, 30.5, 90, -13.5, 5, 30.5, 270, -13.5, 6, 30.5, 270, -14.5, 4, 30.5, 270, -15.5, 4, 30.5, 0, -16.5, 4, 30.5, 180, -17.5, 4, 30.5, 90, -18.5, 2, 30.5, 90, -18.5, 3, 30.5, 270, -18.5, 4, 30.5, 180, -18.5, 5, 30.5, 0, -18.5, 6, 30.5, 90, -19.5, 4, 30.5, 90, -20.5, 4, 30.5, 180, -21.5, 2, 30.5, 90, -21.5, 3, 30.5, 270, -21.5, 4, 30.5, 90, -21.5, 5, 30.5, 180, -21.5, 6, 30.5, 0, -22.5, 4, 30.5, 90, -23.5, 4, 30.5, 270, -24.5, 4, 30.5, 180, -25.5, 4, 30.5, 0, -26.5, 3, 30.5, 180, -26.5, 4, 30.5, 90, -26.5, 5, 30.5, 90, -26.5, 6, 30.5, 90, -14.5, 7, 17.5, 180, -15.5, 7, 17.5, 0, -16.5, 7, 17.5, 270, -17.5, 7, 17.5, 180, -18.5, 7, 17.5, 270, -19.5, 7, 17.5, 270, -20.5, 7, 17.5, 270, -21.5, 7, 17.5, 0, -22.5, 7, 17.5, 180, -23.5, 7, 17.5, 270, -24.5, 7, 17.5, 270, -25.5, 7, 17.5, 270, -16.5, 8, 17.5, 0, -17.5, 8, 17.5, 90, -18.5, 8, 17.5, 180, -19.5, 8, 17.5, 90, -20.5, 8, 17.5, 0, -21.5, 8, 17.5, 270, -22.5, 8, 17.5, 0, -23.5, 8, 17.5, 180, -18.5, 9, 17.5, 90, -19.5, 9, 17.5, 0, -20.5, 9, 17.5, 90, -21.5, 9, 17.5, 0, -14.5, 7, 30.5, 0, -15.5, 7, 30.5, 90, -16.5, 7, 30.5, 180, -17.5, 7, 30.5, 90, -18.5, 7, 30.5, 270, -19.5, 7, 30.5, 270, -20.5, 7, 30.5, 0, -21.5, 7, 30.5, 0, -22.5, 7, 30.5, 0, -23.5, 7, 30.5, 0, -24.5, 7, 30.5, 90, -25.5, 7, 30.5, 270, -16.5, 8, 30.5, 90, -17.5, 8, 30.5, 270, -18.5, 8, 30.5, 0, -19.5, 8, 30.5, 0, -20.5, 8, 30.5, 90, -21.5, 8, 30.5, 180, -22.5, 8, 30.5, 90, -23.5, 8, 30.5, 0, -18.5, 9, 30.5, 90, -19.5, 9, 30.5, 0, -20.5, 9, 30.5, 180, -21.5, 9, 30.5, 90)
 
 [node name="SmithMuroIntonaco" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("28_amb_muro_intonaco")
-Places = PackedVector4Array(-14.5, 2, 17.5, 180, -14.5, 3, 17.5, 90, -14.5, 5, 17.5, 0, -14.5, 6, 17.5, 90, -15.5, 3, 17.5, 0, -16.5, 3, 17.5, 0, -17.5, 2, 17.5, 180, -17.5, 3, 17.5, 90, -17.5, 5, 17.5, 0, -17.5, 6, 17.5, 270, -19.5, 2, 17.5, 180, -19.5, 3, 17.5, 90, -19.5, 5, 17.5, 270, -19.5, 6, 17.5, 270, -20.5, 2, 17.5, 90, -20.5, 3, 17.5, 0, -20.5, 5, 17.5, 180, -20.5, 6, 17.5, 0, -22.5, 2, 17.5, 0, -22.5, 3, 17.5, 270, -22.5, 5, 17.5, 90, -22.5, 6, 17.5, 0, -23.5, 2, 17.5, 0, -23.5, 3, 17.5, 90, -24.5, 2, 17.5, 0, -24.5, 3, 17.5, 270, -25.5, 2, 17.5, 270, -25.5, 3, 17.5, 270, -25.5, 5, 17.5, 0, -25.5, 6, 17.5, 180, -13.5, 2, 18.5, 0, -13.5, 3, 18.5, 270, -13.5, 5, 18.5, 180, -13.5, 6, 18.5, 0, -26.5, 2, 18.5, 0, -26.5, 3, 18.5, 0, -26.5, 5, 18.5, 270, -26.5, 6, 18.5, 90, -13.5, 3, 19.5, 180, -26.5, 3, 19.5, 90, -13.5, 3, 20.5, 90, -26.5, 3, 20.5, 0, -13.5, 2, 21.5, 90, -13.5, 3, 21.5, 0, -13.5, 5, 21.5, 270, -13.5, 6, 21.5, 270, -26.5, 2, 21.5, 0, -26.5, 3, 21.5, 270, -26.5, 5, 21.5, 180, -26.5, 6, 21.5, 180, -13.5, 5, 23.5, 270, -13.5, 6, 23.5, 270, -26.5, 2, 23.5, 90, -26.5, 3, 23.5, 90, -26.5, 5, 23.5, 90, -26.5, 6, 23.5, 180, -13.5, 5, 24.5, 180, -13.5, 6, 24.5, 90, -26.5, 2, 24.5, 90, -26.5, 3, 24.5, 90, -26.5, 5, 24.5, 90, -26.5, 6, 24.5, 180, -13.5, 2, 26.5, 90, -13.5, 3, 26.5, 90, -13.5, 5, 26.5, 270, -13.5, 6, 26.5, 180, -26.5, 2, 26.5, 270, -26.5, 3, 26.5, 0, -13.5, 3, 27.5, 0, -26.5, 2, 27.5, 180, -26.5, 3, 27.5, 90, -26.5, 5, 27.5, 270, -26.5, 6, 27.5, 0, -13.5, 3, 28.5, 90, -26.5, 3, 28.5, 90, -26.5, 5, 28.5, 180, -26.5, 6, 28.5, 0, -13.5, 2, 29.5, 0, -13.5, 3, 29.5, 0, -13.5, 5, 29.5, 0, -13.5, 6, 29.5, 270, -26.5, 3, 29.5, 270, -26.5, 5, 29.5, 270, -26.5, 6, 29.5, 270, -14.5, 2, 30.5, 0, -14.5, 3, 30.5, 0, -14.5, 5, 30.5, 90, -14.5, 6, 30.5, 90, -15.5, 2, 30.5, 180, -15.5, 3, 30.5, 180, -15.5, 5, 30.5, 90, -15.5, 6, 30.5, 0, -16.5, 2, 30.5, 90, -16.5, 3, 30.5, 0, -16.5, 5, 30.5, 90, -16.5, 6, 30.5, 180, -17.5, 2, 30.5, 90, -17.5, 3, 30.5, 270, -17.5, 5, 30.5, 0, -17.5, 6, 30.5, 90, -19.5, 2, 30.5, 180, -19.5, 3, 30.5, 90, -20.5, 2, 30.5, 90, -20.5, 3, 30.5, 180, -22.5, 3, 30.5, 0, -22.5, 5, 30.5, 0, -22.5, 6, 30.5, 90, -23.5, 3, 30.5, 0, -23.5, 5, 30.5, 90, -23.5, 6, 30.5, 180, -24.5, 2, 30.5, 180, -24.5, 3, 30.5, 0, -24.5, 5, 30.5, 90, -24.5, 6, 30.5, 0, -25.5, 2, 30.5, 90, -25.5, 3, 30.5, 180, -25.5, 5, 30.5, 90, -25.5, 6, 30.5, 90)
+Places = PackedVector4Array(-14.5, 2, 17.5, 180, -14.5, 3, 17.5, 90, -14.5, 5, 17.5, 0, -14.5, 6, 17.5, 90, -15.5, 3, 17.5, 0, -16.5, 3, 17.5, 0, -17.5, 2, 17.5, 180, -17.5, 3, 17.5, 90, -17.5, 5, 17.5, 0, -17.5, 6, 17.5, 270, -19.5, 2, 17.5, 180, -19.5, 3, 17.5, 90, -20.5, 2, 17.5, 270, -20.5, 3, 17.5, 180, -22.5, 2, 17.5, 270, -22.5, 3, 17.5, 90, -22.5, 5, 17.5, 270, -22.5, 6, 17.5, 0, -23.5, 3, 17.5, 90, -24.5, 3, 17.5, 90, -25.5, 2, 17.5, 180, -25.5, 3, 17.5, 180, -25.5, 5, 17.5, 270, -25.5, 6, 17.5, 90, -13.5, 2, 18.5, 0, -13.5, 3, 18.5, 270, -13.5, 5, 18.5, 0, -13.5, 6, 18.5, 270, -26.5, 2, 18.5, 0, -26.5, 3, 18.5, 270, -26.5, 5, 18.5, 180, -26.5, 6, 18.5, 0, -13.5, 3, 19.5, 90, -26.5, 3, 19.5, 270, -13.5, 3, 20.5, 180, -26.5, 3, 20.5, 90, -13.5, 2, 21.5, 270, -13.5, 3, 21.5, 90, -13.5, 5, 21.5, 0, -13.5, 6, 21.5, 180, -26.5, 2, 21.5, 90, -26.5, 3, 21.5, 0, -26.5, 5, 21.5, 270, -26.5, 6, 21.5, 270, -13.5, 5, 23.5, 0, -13.5, 6, 23.5, 0, -26.5, 2, 23.5, 270, -26.5, 3, 23.5, 270, -26.5, 5, 23.5, 270, -26.5, 6, 23.5, 270, -13.5, 5, 24.5, 90, -13.5, 6, 24.5, 90, -26.5, 2, 24.5, 270, -26.5, 3, 24.5, 0, -26.5, 5, 24.5, 270, -26.5, 6, 24.5, 90, -13.5, 2, 26.5, 180, -13.5, 3, 26.5, 180, -13.5, 5, 26.5, 90, -13.5, 6, 26.5, 270, -26.5, 2, 26.5, 90, -26.5, 3, 26.5, 0, -13.5, 3, 27.5, 270, -26.5, 2, 27.5, 0, -26.5, 3, 27.5, 180, -26.5, 5, 27.5, 270, -26.5, 6, 27.5, 270, -13.5, 3, 28.5, 0, -26.5, 3, 28.5, 0, -26.5, 5, 28.5, 0, -26.5, 6, 28.5, 180, -13.5, 2, 29.5, 0, -13.5, 3, 29.5, 90, -13.5, 5, 29.5, 180, -13.5, 6, 29.5, 0, -26.5, 3, 29.5, 90, -26.5, 5, 29.5, 0, -26.5, 6, 29.5, 90, -14.5, 2, 30.5, 180, -14.5, 3, 30.5, 0, -14.5, 5, 30.5, 270, -14.5, 6, 30.5, 180, -15.5, 2, 30.5, 0, -15.5, 3, 30.5, 0, -15.5, 5, 30.5, 90, -15.5, 6, 30.5, 90, -16.5, 2, 30.5, 180, -16.5, 3, 30.5, 180, -16.5, 5, 30.5, 90, -16.5, 6, 30.5, 0, -17.5, 2, 30.5, 90, -17.5, 3, 30.5, 0, -17.5, 5, 30.5, 90, -17.5, 6, 30.5, 180, -19.5, 2, 30.5, 180, -19.5, 3, 30.5, 90, -20.5, 2, 30.5, 90, -20.5, 3, 30.5, 270, -22.5, 3, 30.5, 180, -22.5, 5, 30.5, 0, -22.5, 6, 30.5, 270, -23.5, 3, 30.5, 0, -23.5, 5, 30.5, 0, -23.5, 6, 30.5, 90, -24.5, 2, 30.5, 270, -24.5, 3, 30.5, 0, -24.5, 5, 30.5, 90, -24.5, 6, 30.5, 180, -25.5, 2, 30.5, 180, -25.5, 3, 30.5, 0, -25.5, 5, 30.5, 90, -25.5, 6, 30.5, 0)
 
 [node name="SmithSolaioLegno" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("33_amb_solaio_legno")
-Places = PackedVector4Array(-14.5, -1, 18.5, 270, -15.5, -1, 18.5, 270, -16.5, -1, 18.5, 270, -17.5, -1, 18.5, 270, -18.5, -1, 18.5, 270, -19.5, -1, 18.5, 270, -20.5, -1, 18.5, 270, -21.5, -1, 18.5, 270, -22.5, -1, 18.5, 270, -23.5, -1, 18.5, 270, -24.5, -1, 18.5, 270, -25.5, -1, 18.5, 270, -14.5, -1, 19.5, 270, -15.5, -1, 19.5, 270, -16.5, -1, 19.5, 270, -17.5, -1, 19.5, 270, -18.5, -1, 19.5, 270, -19.5, -1, 19.5, 270, -20.5, -1, 19.5, 270, -21.5, -1, 19.5, 270, -22.5, -1, 19.5, 270, -23.5, -1, 19.5, 270, -24.5, -1, 19.5, 270, -25.5, -1, 19.5, 270, -14.5, -1, 20.5, 270, -15.5, -1, 20.5, 270, -16.5, -1, 20.5, 270, -17.5, -1, 20.5, 270, -18.5, -1, 20.5, 270, -19.5, -1, 20.5, 270, -20.5, -1, 20.5, 270, -21.5, -1, 20.5, 270, -22.5, -1, 20.5, 270, -23.5, -1, 20.5, 270, -24.5, -1, 20.5, 270, -25.5, -1, 20.5, 270, -14.5, -1, 21.5, 270, -15.5, -1, 21.5, 270, -16.5, -1, 21.5, 270, -17.5, -1, 21.5, 270, -18.5, -1, 21.5, 270, -19.5, -1, 21.5, 270, -20.5, -1, 21.5, 270, -21.5, -1, 21.5, 270, -22.5, -1, 21.5, 270, -23.5, -1, 21.5, 270, -24.5, -1, 21.5, 270, -25.5, -1, 21.5, 270, -14.5, -1, 22.5, 270, -15.5, -1, 22.5, 270, -16.5, -1, 22.5, 270, -17.5, -1, 22.5, 270, -18.5, -1, 22.5, 270, -19.5, -1, 22.5, 270, -20.5, -1, 22.5, 270, -21.5, -1, 22.5, 270, -22.5, -1, 22.5, 270, -23.5, -1, 22.5, 270, -24.5, -1, 22.5, 270, -25.5, -1, 22.5, 270, -13.5, -1, 23.5, 270, -14.5, -1, 23.5, 270, -15.5, -1, 23.5, 270, -16.5, -1, 23.5, 270, -17.5, -1, 23.5, 270, -18.5, -1, 23.5, 270, -19.5, -1, 23.5, 270, -20.5, -1, 23.5, 270, -21.5, -1, 23.5, 270, -22.5, -1, 23.5, 270, -23.5, -1, 23.5, 270, -24.5, -1, 23.5, 270, -25.5, -1, 23.5, 270, -13.5, -1, 24.5, 270, -14.5, -1, 24.5, 270, -15.5, -1, 24.5, 270, -16.5, -1, 24.5, 270, -17.5, -1, 24.5, 270, -18.5, -1, 24.5, 270, -14.5, -1, 25.5, 270, -15.5, -1, 25.5, 270, -16.5, -1, 25.5, 270, -17.5, -1, 25.5, 270, -18.5, -1, 25.5, 270, -14.5, -1, 26.5, 270, -15.5, -1, 26.5, 270, -16.5, -1, 26.5, 270, -17.5, -1, 26.5, 270, -18.5, -1, 26.5, 270, -14.5, -1, 27.5, 270, -15.5, -1, 27.5, 270, -16.5, -1, 27.5, 270, -17.5, -1, 27.5, 270, -18.5, -1, 27.5, 270, -14.5, -1, 28.5, 270, -15.5, -1, 28.5, 270, -16.5, -1, 28.5, 270, -17.5, -1, 28.5, 270, -18.5, -1, 28.5, 270, -14.5, -1, 29.5, 270, -15.5, -1, 29.5, 270, -16.5, -1, 29.5, 270, -17.5, -1, 29.5, 270, -18.5, -1, 29.5, 270)
+Places = PackedVector4Array(-14.5, -1, 18.5, 270, -15.5, -1, 18.5, 270, -16.5, -1, 18.5, 270, -17.5, -1, 18.5, 270, -18.5, -1, 18.5, 270, -19.5, -1, 18.5, 270, -20.5, -1, 18.5, 270, -21.5, -1, 18.5, 270, -22.5, -1, 18.5, 270, -23.5, -1, 18.5, 270, -24.5, -1, 18.5, 270, -25.5, -1, 18.5, 270, -14.5, -1, 19.5, 270, -15.5, -1, 19.5, 270, -16.5, -1, 19.5, 270, -17.5, -1, 19.5, 270, -18.5, -1, 19.5, 270, -19.5, -1, 19.5, 270, -20.5, -1, 19.5, 270, -21.5, -1, 19.5, 270, -22.5, -1, 19.5, 270, -23.5, -1, 19.5, 270, -24.5, -1, 19.5, 270, -25.5, -1, 19.5, 270, -14.5, -1, 20.5, 270, -15.5, -1, 20.5, 270, -16.5, -1, 20.5, 270, -17.5, -1, 20.5, 270, -18.5, -1, 20.5, 270, -19.5, -1, 20.5, 270, -20.5, -1, 20.5, 270, -21.5, -1, 20.5, 270, -22.5, -1, 20.5, 270, -23.5, -1, 20.5, 270, -24.5, -1, 20.5, 270, -25.5, -1, 20.5, 270, -14.5, -1, 21.5, 270, -15.5, -1, 21.5, 270, -16.5, -1, 21.5, 270, -17.5, -1, 21.5, 270, -18.5, -1, 21.5, 270, -19.5, -1, 21.5, 270, -20.5, -1, 21.5, 270, -21.5, -1, 21.5, 270, -22.5, -1, 21.5, 270, -23.5, -1, 21.5, 270, -24.5, -1, 21.5, 270, -25.5, -1, 21.5, 270, -14.5, -1, 22.5, 270, -15.5, -1, 22.5, 270, -16.5, -1, 22.5, 270, -17.5, -1, 22.5, 270, -18.5, -1, 22.5, 270, -19.5, -1, 22.5, 270, -20.5, -1, 22.5, 270, -21.5, -1, 22.5, 270, -22.5, -1, 22.5, 270, -23.5, -1, 22.5, 270, -24.5, -1, 22.5, 270, -25.5, -1, 22.5, 270, -13.5, -1, 23.5, 90, -14.5, -1, 23.5, 270, -15.5, -1, 23.5, 270, -16.5, -1, 23.5, 270, -17.5, -1, 23.5, 270, -18.5, -1, 23.5, 270, -19.5, -1, 23.5, 270, -20.5, -1, 23.5, 270, -21.5, -1, 23.5, 270, -22.5, -1, 23.5, 270, -23.5, -1, 23.5, 270, -24.5, -1, 23.5, 270, -25.5, -1, 23.5, 270, -13.5, -1, 24.5, 180, -14.5, -1, 24.5, 270, -15.5, -1, 24.5, 270, -16.5, -1, 24.5, 270, -17.5, -1, 24.5, 270, -18.5, -1, 24.5, 270, -14.5, -1, 25.5, 270, -15.5, -1, 25.5, 270, -16.5, -1, 25.5, 270, -17.5, -1, 25.5, 270, -18.5, -1, 25.5, 270, -14.5, -1, 26.5, 270, -15.5, -1, 26.5, 270, -16.5, -1, 26.5, 270, -17.5, -1, 26.5, 270, -18.5, -1, 26.5, 270, -14.5, -1, 27.5, 270, -15.5, -1, 27.5, 270, -16.5, -1, 27.5, 270, -17.5, -1, 27.5, 270, -18.5, -1, 27.5, 270, -14.5, -1, 28.5, 270, -15.5, -1, 28.5, 270, -16.5, -1, 28.5, 270, -17.5, -1, 28.5, 270, -18.5, -1, 28.5, 270, -14.5, -1, 29.5, 270, -15.5, -1, 29.5, 270, -16.5, -1, 29.5, 270, -17.5, -1, 29.5, 270, -18.5, -1, 29.5, 270)
 
 [node name="SmithTettoArdesia" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
@@ -1585,7 +1592,7 @@ Places = PackedVector4Array(-10.5, 3, 20.5, 270, -10.5, 3, 21.5, 270, -10.5, 3, 
 cast_shadow = 0
 script = ExtResource("1_PieceField")
 Model = ExtResource("4_amb_sentiero")
-Places = PackedVector4Array(-10.5, -1, 20.5, 180, -11.5, -1, 20.5, 90, -12.5, -1, 20.5, 180, -10.5, -1, 21.5, 270, -11.5, -1, 21.5, 0, -12.5, -1, 21.5, 180, -10.5, -1, 22.5, 0, -11.5, -1, 22.5, 0, -12.5, -1, 22.5, 90, -10.5, -1, 23.5, 0, -11.5, -1, 23.5, 270, -12.5, -1, 23.5, 0, -10.5, -1, 24.5, 90, -11.5, -1, 24.5, 180, -12.5, -1, 24.5, 0, -10.5, -1, 25.5, 0, -11.5, -1, 25.5, 0, -12.5, -1, 25.5, 270, -10.5, -1, 26.5, 0, -11.5, -1, 26.5, 90, -12.5, -1, 26.5, 90, -10.5, -1, 27.5, 90, -11.5, -1, 27.5, 0, -12.5, -1, 27.5, 90)
+Places = PackedVector4Array(-10.5, -1, 20.5, 270, -11.5, -1, 20.5, 270, -12.5, -1, 20.5, 180, -10.5, -1, 21.5, 90, -11.5, -1, 21.5, 180, -12.5, -1, 21.5, 270, -10.5, -1, 22.5, 270, -11.5, -1, 22.5, 270, -12.5, -1, 22.5, 180, -10.5, -1, 23.5, 90, -11.5, -1, 23.5, 180, -12.5, -1, 23.5, 270, -10.5, -1, 24.5, 0, -11.5, -1, 24.5, 180, -12.5, -1, 24.5, 0, -10.5, -1, 25.5, 0, -11.5, -1, 25.5, 90, -12.5, -1, 25.5, 0, -10.5, -1, 26.5, 270, -11.5, -1, 26.5, 0, -12.5, -1, 26.5, 90, -10.5, -1, 27.5, 180, -11.5, -1, 27.5, 0, -12.5, -1, 27.5, 0)
 
 [node name="SmithPilastroLegno" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
@@ -1595,27 +1602,27 @@ Places = PackedVector4Array(-10.5, 0, 20.5, 270, -10.5, 1, 20.5, 270, -10.5, 2, 
 [node name="SmithComignolo" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("44_amb_comignolo")
-Places = PackedVector4Array(-19.5, 11, 16.5, 270)
+Places = PackedVector4Array(-27.5, 11, 22.5, 270)
 
 [node name="SmithSoppalco" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("45_amb_soppalco")
-Places = PackedVector4Array(-14.5, 3.5, 18.5, 270, -15.5, 3.5, 18.5, 270, -16.5, 3.5, 18.5, 270, -17.5, 3.5, 18.5, 270, -18.5, 3.5, 18.5, 270, -19.5, 3.5, 18.5, 270, -20.5, 3.5, 18.5, 270, -21.5, 3.5, 18.5, 270, -22.5, 3.5, 18.5, 270, -23.5, 3.5, 18.5, 270, -24.5, 3.5, 18.5, 270, -25.5, 3.5, 18.5, 270, -14.5, 3.5, 19.5, 270, -15.5, 3.5, 19.5, 270, -16.5, 3.5, 19.5, 270, -17.5, 3.5, 19.5, 270, -18.5, 3.5, 19.5, 270, -19.5, 3.5, 19.5, 270, -20.5, 3.5, 19.5, 270, -21.5, 3.5, 19.5, 270, -22.5, 3.5, 19.5, 270, -23.5, 3.5, 19.5, 270, -24.5, 3.5, 19.5, 270, -25.5, 3.5, 19.5, 270, -14.5, 3.5, 20.5, 270, -15.5, 3.5, 20.5, 270, -16.5, 3.5, 20.5, 270, -17.5, 3.5, 20.5, 270, -18.5, 3.5, 20.5, 270, -19.5, 3.5, 20.5, 270, -20.5, 3.5, 20.5, 270, -21.5, 3.5, 20.5, 270, -22.5, 3.5, 20.5, 270, -23.5, 3.5, 20.5, 270, -24.5, 3.5, 20.5, 270, -25.5, 3.5, 20.5, 270, -14.5, 3.5, 21.5, 270, -15.5, 3.5, 21.5, 270, -16.5, 3.5, 21.5, 270, -17.5, 3.5, 21.5, 270, -18.5, 3.5, 21.5, 270, -19.5, 3.5, 21.5, 270, -20.5, 3.5, 21.5, 270, -21.5, 3.5, 21.5, 270, -22.5, 3.5, 21.5, 270, -23.5, 3.5, 21.5, 270, -24.5, 3.5, 21.5, 270, -25.5, 3.5, 21.5, 270, -14.5, 3.5, 22.5, 270, -15.5, 3.5, 22.5, 270, -16.5, 3.5, 22.5, 270, -17.5, 3.5, 22.5, 270, -18.5, 3.5, 22.5, 270, -19.5, 3.5, 22.5, 270, -20.5, 3.5, 22.5, 270, -21.5, 3.5, 22.5, 270, -22.5, 3.5, 22.5, 270, -23.5, 3.5, 22.5, 270)
+Places = PackedVector4Array(-14.5, 3.5, 18.5, 0, -15.5, 3.5, 18.5, 0, -16.5, 3.5, 18.5, 0, -14.5, 3.5, 19.5, 0, -15.5, 3.5, 19.5, 0, -16.5, 3.5, 19.5, 0, -14.5, 3.5, 20.5, 0, -15.5, 3.5, 20.5, 0, -16.5, 3.5, 20.5, 0, -17.5, 3.5, 20.5, 0, -18.5, 3.5, 20.5, 0, -14.5, 3.5, 21.5, 0, -15.5, 3.5, 21.5, 0, -16.5, 3.5, 21.5, 0, -17.5, 3.5, 21.5, 0, -18.5, 3.5, 21.5, 0, -14.5, 3.5, 22.5, 0, -15.5, 3.5, 22.5, 0, -16.5, 3.5, 22.5, 0, -17.5, 3.5, 22.5, 0, -18.5, 3.5, 22.5, 0, -14.5, 3.5, 23.5, 0, -15.5, 3.5, 23.5, 0, -16.5, 3.5, 23.5, 0, -17.5, 3.5, 23.5, 0, -18.5, 3.5, 23.5, 0, -14.5, 3.5, 24.5, 0, -15.5, 3.5, 24.5, 0, -16.5, 3.5, 24.5, 0, -17.5, 3.5, 24.5, 0, -18.5, 3.5, 24.5, 0, -14.5, 3.5, 25.5, 0, -15.5, 3.5, 25.5, 0, -16.5, 3.5, 25.5, 0, -17.5, 3.5, 25.5, 0, -18.5, 3.5, 25.5, 0, -14.5, 3.5, 26.5, 0, -15.5, 3.5, 26.5, 0, -16.5, 3.5, 26.5, 0, -17.5, 3.5, 26.5, 0, -18.5, 3.5, 26.5, 0, -14.5, 3.5, 27.5, 0, -15.5, 3.5, 27.5, 0, -16.5, 3.5, 27.5, 0, -17.5, 3.5, 27.5, 0, -18.5, 3.5, 27.5, 0, -14.5, 3.5, 28.5, 0, -15.5, 3.5, 28.5, 0, -16.5, 3.5, 28.5, 0, -17.5, 3.5, 28.5, 0, -18.5, 3.5, 28.5, 0, -14.5, 3.5, 29.5, 0, -15.5, 3.5, 29.5, 0, -16.5, 3.5, 29.5, 0, -17.5, 3.5, 29.5, 0, -18.5, 3.5, 29.5, 0)
 
 [node name="SmithRinghiera" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("46_amb_ringhiera")
-Places = PackedVector4Array(-14.5, 4.5, 22.9, 0, -15.5, 4.5, 22.9, 0, -16.5, 4.5, 22.9, 0, -17.5, 4.5, 22.9, 0, -18.5, 4.5, 22.9, 0, -19.5, 4.5, 22.9, 0, -20.5, 4.5, 22.9, 0, -21.5, 4.5, 22.9, 0, -22.5, 4.5, 22.9, 0, -23.5, 4.5, 22.9, 0, -23.9, 4.5, 22.5, 270)
+Places = PackedVector4Array(-18.9, 4.5, 20.5, 270, -18.9, 4.5, 21.5, 270, -18.9, 4.5, 22.5, 270, -18.9, 4.5, 23.5, 270, -18.9, 4.5, 24.5, 270, -18.9, 4.5, 25.5, 270, -18.9, 4.5, 26.5, 270, -18.9, 4.5, 27.5, 270, -18.9, 4.5, 28.5, 270, -18.9, 4.5, 29.5, 270, -17.5, 4.5, 20.1, 0, -18.5, 4.5, 20.1, 0)
 
 [node name="SmithScala" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("47_amb_scala")
-Places = PackedVector4Array(-24.5, 0, 27.625, 180, -24.5, 0.5, 27, 180, -24.5, 1, 26.375, 180, -24.5, 1.5, 25.75, 180, -24.5, 2, 25.125, 180, -24.5, 2.5, 24.5, 180, -24.5, 3, 23.875, 180, -24.5, 3.5, 23.25, 180, -24.5, 4, 22.625, 180)
+Places = PackedVector4Array(-22.625, 0, 19.5, 90, -22, 0.5, 19.5, 90, -21.375, 1, 19.5, 90, -20.75, 1.5, 19.5, 90, -20.125, 2, 19.5, 90, -19.5, 2.5, 19.5, 90, -18.875, 3, 19.5, 90, -18.25, 3.5, 19.5, 90, -17.625, 4, 19.5, 90)
 
 [node name="SmithCapriata" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
 Model = ExtResource("48_amb_capriata")
-Places = PackedVector4Array(-20, 7, 23.3, 0, -20, 7, 27, 0)
+Places = PackedVector4Array(-20, 7, 20.5, 0, -20, 7, 24, 0, -20, 7, 27.5, 0)
 
 [node name="SmithPortaTelaio" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
@@ -1632,312 +1639,312 @@ script = ExtResource("1_PieceField")
 Model = ExtResource("49_amb_insegna_fabbro")
 Places = PackedVector4Array(-10.5, 1.8, 26.8, 0)
 
-[node name="SmithHearth" parent="." instance=ExtResource("50_amb_camino")]
-transform = Transform3D(-1, 0, -0, 0, 1, 0, 0, 0, -1, -19, 0, 18.5)
+[node name="SmithColonna" type="MultiMeshInstance3D" parent="."]
+visibility_range_end = 60
+script = ExtResource("1_PieceField")
+Model = ExtResource("50_amb_colonna")
+Places = PackedVector4Array(-18.25, 0, 22.3, 270, -18.25, 0, 26.7, 270)
+
+[node name="SmithHearth" parent="." instance=ExtResource("51_amb_camino")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -25.5, 0, 21.5)
 
 [node name="SmithCaminoCanna" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("1_PieceField")
-Model = ExtResource("51_amb_camino_canna")
-Places = PackedVector4Array(-19, 5, 18.5, 180, -19, 6.375, 18.5, 180, -19, 7.75, 18.5, 180, -19, 9.125, 18.5, 180)
+Model = ExtResource("52_amb_camino_canna")
+Places = PackedVector4Array(-25.5, 5, 21.5, 270, -25.5, 6.375, 21.5, 270)
 
 [node name="SmithTavolo" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("52_amb_tavolo")
-Places = PackedVector4Array(-15.9, 0, 19.6, 270)
+Model = ExtResource("53_amb_tavolo")
+Places = PackedVector4Array(-15.5, 0, 19.6, 270)
 
 [node name="SmithPanca" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("53_amb_panca")
-Places = PackedVector4Array(-15.05, 0, 19.6, 272)
+Model = ExtResource("54_amb_panca")
+Places = PackedVector4Array(-14.65, 0, 19.6, 272)
 
 [node name="SmithSedia" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("54_amb_sedia")
-Places = PackedVector4Array(-16.75, 0, 19.5, 278, -16.8, 0, 20.7, 256)
+Model = ExtResource("55_amb_sedia")
+Places = PackedVector4Array(-16.35, 0, 19.5, 278, -16.4, 0, 20.7, 256)
 
 [node name="SmithSgabello" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("55_amb_sgabello")
-Places = PackedVector4Array(-15.9, 0, 18.6, 282)
+Model = ExtResource("56_amb_sgabello")
+Places = PackedVector4Array(-15.5, 0, 18.6, 282)
 
 [node name="SmithScaffale" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("56_amb_scaffale")
-Places = PackedVector4Array(-14.5, 0, 22.4, 90, -22.6, 0, 18.5, 180)
-
-[node name="SmithSgabello2" type="MultiMeshInstance3D" parent="."]
-visibility_range_end = 30
-script = ExtResource("1_PieceField")
-Model = ExtResource("55_amb_sgabello")
-Places = PackedVector4Array(-21.3, 0, 20.2, 305)
+Model = ExtResource("57_amb_scaffale")
+Places = PackedVector4Array(-14.5, 0, 22.4, 90)
 
 [node name="SmithBancone" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("57_amb_bancone")
-Places = PackedVector4Array(-25.5, 0, 19.5, 270, -25.5, 0, 20.5, 270)
+Model = ExtResource("58_amb_bancone")
+Places = PackedVector4Array(-25.5, 0, 18.5, 270, -25.5, 0, 19.5, 270, -25.5, 0, 20.5, 270)
+
+[node name="SmithSgabello2" type="MultiMeshInstance3D" parent="."]
+visibility_range_end = 30
+script = ExtResource("1_PieceField")
+Model = ExtResource("56_amb_sgabello")
+Places = PackedVector4Array(-22.3, 0, 22.7, 305)
 
 [node name="SmithBarile" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("58_amb_barile")
-Places = PackedVector4Array(-25.4, 0, 18.5, 295, -25.45, 0, 21.6, 340)
-
-[node name="SmithBarile2" type="MultiMeshInstance3D" parent="."]
-visibility_range_end = 30
-script = ExtResource("1_PieceField")
-Model = ExtResource("58_amb_barile")
-Places = PackedVector4Array(-25.6, 0, 23.3, 275)
+Model = ExtResource("59_amb_barile")
+Places = PackedVector4Array(-17.75, 0, 19.45, 295, -18.75, 0, 19.5, 340, -18.2, 0, 18.5, 275, -19.2, 0, 18.5, 310)
 
 [node name="SmithSacchi" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("59_amb_sacchi")
-Places = PackedVector4Array(-24.8, 0, 22.7, 285)
+Model = ExtResource("60_amb_sacchi")
+Places = PackedVector4Array(-20.1, 0, 18.55, 285)
 
 [node name="SmithLegna" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("60_amb_legna")
-Places = PackedVector4Array(-17.85, 0, 18.5, 180, -24.7, 0, 24, 270)
+Model = ExtResource("61_amb_legna")
+Places = PackedVector4Array(-20, 0, 19.5, 180)
 
 [node name="SmithPelle" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("61_amb_pelle")
-Places = PackedVector4Array(-20.1, 0, 20.1, 350)
+Model = ExtResource("62_amb_pelle")
+Places = PackedVector4Array(-23.6, 0, 22.5, 270)
 
 [node name="SmithPane" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("62_amb_pane")
-Places = PackedVector4Array(-15.85, 0.75, 20, 280, -25.4, 0.9375, 20.4, 70)
+Model = ExtResource("63_amb_pane")
+Places = PackedVector4Array(-15.45, 0.75, 20, 280, -25.4, 0.9375, 20.4, 70)
 
 [node name="SmithTazza" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("63_amb_tazza")
-Places = PackedVector4Array(-16.1, 0.75, 19.45, 300, -16.05, 0.75, 20.75, 70, -15.6, 0.75, 20.5, 160, -16.35, 0.9375, 26.95, 350, -25.3, 0.9375, 19.2, 110)
+Model = ExtResource("64_amb_tazza")
+Places = PackedVector4Array(-15.7, 0.75, 19.45, 300, -15.65, 0.75, 20.75, 70, -15.2, 0.75, 20.5, 160, -16.35, 0.9375, 26.95, 350, -25.3, 0.9375, 19.2, 110)
 
 [node name="SmithCandela" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("64_amb_candela")
-Places = PackedVector4Array(-15.75, 0.75, 19.4, 270, -25.5, 0.9375, 19.7, 270)
+Model = ExtResource("65_amb_candela")
+Places = PackedVector4Array(-15.35, 0.75, 19.4, 270, -25.5, 0.9375, 18.6, 270)
 
 [node name="SmithSecchio" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("65_amb_secchio")
-Places = PackedVector4Array(-22, 0, 19.5, 330, -21.2, 0, 25.2, 295)
+Model = ExtResource("66_amb_secchio")
+Places = PackedVector4Array(-24.6, 0, 20.5, 330, -21.7, 0, 24.9, 295)
 
 [node name="SmithTappetoRosso" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("66_amb_tappeto_rosso")
+Model = ExtResource("67_amb_tappeto_rosso")
 Places = PackedVector4Array(-15.3, 0, 24.5, 180)
 
 [node name="SmithBancone2" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("57_amb_bancone")
+Model = ExtResource("58_amb_bancone")
 Places = PackedVector4Array(-14.5, 0, 26.7, 0, -15.5, 0, 26.7, 0, -16.5, 0, 26.7, 0, -17.5, 0, 26.7, 0)
 
 [node name="SmithRastrelliera" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("67_amb_rastrelliera")
+Model = ExtResource("68_amb_rastrelliera")
 Places = PackedVector4Array(-17.4, 0, 29.5, 0)
 
 [node name="SmithManichino" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("68_amb_manichino")
+Model = ExtResource("69_amb_manichino")
 Places = PackedVector4Array(-20.05, 0, 29.4, 352, -14.75, 0, 29.35, 40)
 
 [node name="SmithScudo" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("69_amb_scudo")
+Model = ExtResource("70_amb_scudo")
 Places = PackedVector4Array(-17, 2.6, 29.5, 0, -18.9, 2.5, 29.5, 0, -14.5, 2.5, 26.2, 90)
 
 [node name="SmithSpada" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("70_amb_spada")
+Model = ExtResource("71_amb_spada")
 Places = PackedVector4Array(-15.5, 0.9375, 26.65, 354)
 
 [node name="SmithElmo" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("71_amb_elmo")
+Model = ExtResource("72_amb_elmo")
 Places = PackedVector4Array(-17.4, 0.9375, 26.75, 20)
 
 [node name="SmithLampadaTavolo" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("72_amb_lampada_tavolo")
+Model = ExtResource("73_amb_lampada_tavolo")
 Places = PackedVector4Array(-14.4, 0.9375, 26.65, 280)
 
 [node name="SmithArazzo" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("73_amb_arazzo")
-Places = PackedVector4Array(-21.1, 2.6, 29.5, 0, -25.5, 4.6, 28.5, 270, -25.5, 5, 24.3, 270)
+Model = ExtResource("74_amb_arazzo")
+Places = PackedVector4Array(-21.1, 2.6, 29.5, 0, -25.5, 4.6, 28.5, 270, -25.5, 4.6, 24.25, 270)
 
 [node name="SmithIncudine" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("74_amb_incudine")
-Places = PackedVector4Array(-20.5, 0, 25.9, 110)
+Model = ExtResource("75_amb_incudine")
+Places = PackedVector4Array(-21.2, 0, 25.6, 110)
 
 [node name="SmithVasca" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("75_amb_vasca")
+Model = ExtResource("76_amb_vasca")
 Places = PackedVector4Array(-23.5, 0, 29.45, 0)
 
 [node name="SmithMola" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("76_amb_mola")
-Places = PackedVector4Array(-23.3, 0, 25.6, 274)
+Model = ExtResource("77_amb_mola")
+Places = PackedVector4Array(-23.3, 0, 26.35, 274)
 
 [node name="SmithBotteLance" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("77_amb_botte_lance")
+Model = ExtResource("78_amb_botte_lance")
 Places = PackedVector4Array(-21.1, 0, 29.5, 270)
 
 [node name="SmithAttrezzi" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("78_amb_attrezzi")
+Model = ExtResource("79_amb_attrezzi")
 Places = PackedVector4Array(-25.5, 1.4, 29.5, 0)
 
 [node name="SmithLingotti" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("79_amb_lingotti")
-Places = PackedVector4Array(-20, 0, 26.8, 305, -16.8, 0.9375, 26.75, 5)
+Model = ExtResource("80_amb_lingotti")
+Places = PackedVector4Array(-20.5, 0, 26.5, 305, -16.8, 0.9375, 26.75, 5)
 
 [node name="SmithLettoGrande" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("80_amb_letto_grande")
-Places = PackedVector4Array(-16.4, 4.5, 18.5, 0)
+Model = ExtResource("81_amb_letto_grande")
+Places = PackedVector4Array(-14.5, 4.5, 24.6, 270)
 
 [node name="SmithComodino" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("81_amb_comodino")
-Places = PackedVector4Array(-17.95, 4.5, 18.55, 180)
+Model = ExtResource("82_amb_comodino")
+Places = PackedVector4Array(-14.55, 4.5, 26.1, 90)
 
 [node name="SmithArmadio" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("82_amb_armadio")
-Places = PackedVector4Array(-21.6, 4.5, 18.6, 180)
+Model = ExtResource("83_amb_armadio")
+Places = PackedVector4Array(-14.6, 4.5, 22.6, 90)
 
 [node name="SmithBaule" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("83_amb_baule")
-Places = PackedVector4Array(-14.6, 4.5, 19.9, 90)
+Model = ExtResource("84_amb_baule")
+Places = PackedVector4Array(-14.6, 4.5, 28.1, 90)
 
 [node name="SmithSpecchio" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("84_amb_specchio")
-Places = PackedVector4Array(-14.5, 4.5, 21.8, 75)
+Model = ExtResource("85_amb_specchio")
+Places = PackedVector4Array(-16.2, 4.5, 29.5, 345)
 
 [node name="SmithSgabello3" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 30
 script = ExtResource("1_PieceField")
-Model = ExtResource("55_amb_sgabello")
-Places = PackedVector4Array(-25.4, 4.5, 20, 290)
+Model = ExtResource("56_amb_sgabello")
+Places = PackedVector4Array(-14.7, 4.5, 18.6, 290)
 
 [node name="SmithTappetoBlu" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("85_amb_tappeto_blu")
-Places = PackedVector4Array(-18.3, 4.5, 21.6, 184)
+Model = ExtResource("86_amb_tappeto_blu")
+Places = PackedVector4Array(-17.2, 4.5, 24.6, 274)
 
 [node name="SmithLampadaTavolo2" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("72_amb_lampada_tavolo")
-Places = PackedVector4Array(-18.05, 5.1875, 18.45, 290)
+Model = ExtResource("73_amb_lampada_tavolo")
+Places = PackedVector4Array(-14.45, 5.1875, 26.2, 290)
 
 [node name="SmithLibri" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("86_amb_libri")
-Places = PackedVector4Array(-14.6, 5.25, 19.95, 80)
+Model = ExtResource("87_amb_libri")
+Places = PackedVector4Array(-14.65, 5.25, 28.1, 80)
 
 [node name="SmithQuadro" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("87_amb_quadro")
-Places = PackedVector4Array(-18.2, 6, 18.5, 180, -22.1, 6.2, 18.5, 180)
+Model = ExtResource("88_amb_quadro")
+Places = PackedVector4Array(-14.5, 6, 24.6, 90, -14.5, 6, 26.2, 90)
 
 [node name="SmithCandela2" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("64_amb_candela")
-Places = PackedVector4Array(-25.4, 5, 20, 270)
+Model = ExtResource("65_amb_candela")
+Places = PackedVector4Array(-14.7, 5, 18.6, 270)
 
 [node name="SmithLegna2" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 60
 script = ExtResource("1_PieceField")
-Model = ExtResource("60_amb_legna")
+Model = ExtResource("61_amb_legna")
 Places = PackedVector4Array(-12.45, 0, 20.6, 270, -12.5, 0, 21.6, 270)
 
-[node name="SmithBarile3" type="MultiMeshInstance3D" parent="."]
+[node name="SmithBarile2" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 60
 script = ExtResource("1_PieceField")
-Model = ExtResource("58_amb_barile")
+Model = ExtResource("59_amb_barile")
 Places = PackedVector4Array(-12.4, 0, 26.2, 282, -12.35, 0, 27.1, 310)
 
 [node name="SmithLampadaSoffitto" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("88_amb_lampada_soffitto")
-Places = PackedVector4Array(-17.2, 3.6, 27, 282, -21.8, 3.6, 27, 310)
+Model = ExtResource("89_amb_lampada_soffitto")
+Places = PackedVector4Array(-21.8, 3.6, 27.5, 282, -21.8, 3.6, 24, 310, -16.2, 2.375, 24, 290)
 
 [node name="SmithCatena" type="MultiMeshInstance3D" parent="."]
 visibility_range_end = 22
 cast_shadow = 0
 script = ExtResource("1_PieceField")
-Model = ExtResource("89_amb_catena")
-Places = PackedVector4Array(-17.2, 5.5, 27, 270, -21.8, 5.5, 27, 270)
+Model = ExtResource("90_amb_catena")
+Places = PackedVector4Array(-21.8, 5.5, 27.5, 270, -21.8, 5.5, 24, 270)
 
 [node name="SmithShopLamp" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19.5, 3.6, 27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -21.8, 3.6, 25.75)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 2
 omni_range = 8
@@ -1947,8 +1954,19 @@ distance_fade_begin = 12.0
 distance_fade_shadow = 12.0
 distance_fade_length = 4.0
 
+[node name="SmithEntranceLamp" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.2, 2.7, 24.5)
+light_color = Color(1, 0.74, 0.46, 1)
+light_energy = 1.5
+omni_range = 6.5
+omni_attenuation = 1.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 4.0
+
 [node name="SmithLoftLamp" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19, 6.5, 20.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.2, 6.5, 24.5)
 light_color = Color(1, 0.74, 0.46, 1)
 light_energy = 1.3
 omni_range = 6.5
@@ -1958,30 +1976,19 @@ distance_fade_begin = 12.0
 distance_fade_shadow = 12.0
 distance_fade_length = 4.0
 
-[node name="SmithCounterLamp" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.5, 1.5, 26.6)
-light_color = Color(1, 0.74, 0.46, 1)
-light_energy = 0.8
-omni_range = 4
-omni_attenuation = 1.2
-distance_fade_enabled = true
-distance_fade_begin = 12.0
-distance_fade_shadow = 12.0
-distance_fade_length = 4.0
-
-[node name="Forge" parent="." instance=ExtResource("90_amb_fucina")]
+[node name="Forge" parent="." instance=ExtResource("91_amb_fucina")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -11, 0, 39.5)
 
-[node name="Laboratory" parent="." instance=ExtResource("91_amb_laboratorio")]
+[node name="Laboratory" parent="." instance=ExtResource("92_amb_laboratorio")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.5, 0, 20.5)
 
-[node name="ShopHerbalist" parent="." instance=ExtResource("92_amb_bottega_erborista")]
+[node name="ShopHerbalist" parent="." instance=ExtResource("93_amb_bottega_erborista")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.5, 0, 27.5)
 
-[node name="EmptyLot" parent="." instance=ExtResource("93_amb_lotto_vuoto")]
+[node name="EmptyLot" parent="." instance=ExtResource("94_amb_lotto_vuoto")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.5, 0, 40.5)
 
-[node name="Portal" parent="." instance=ExtResource("94_amb_portale")]
+[node name="Portal" parent="." instance=ExtResource("95_amb_portale")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10.5, 0, 33)
 
 [node name="PortalLight" type="OmniLight3D" parent="."]
@@ -2023,7 +2030,7 @@ libraries = {
 }
 autoplay = "flicker"
 
-[node name="TorchHouse" parent="." instance=ExtResource("95_amb_torcia")]
+[node name="TorchHouse" parent="." instance=ExtResource("96_amb_torcia")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.5, 44.5)
 
 [node name="TorchHouseLight" type="OmniLight3D" parent="."]
@@ -2043,52 +2050,52 @@ libraries = {
 }
 autoplay = "flicker"
 
-[node name="Chest" parent="." instance=ExtResource("83_amb_baule")]
+[node name="Chest" parent="." instance=ExtResource("84_amb_baule")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.6, 0, 44.4)
 
-[node name="BarrelHouse" parent="." instance=ExtResource("58_amb_barile")]
+[node name="BarrelHouse" parent="." instance=ExtResource("59_amb_barile")]
 transform = Transform3D(0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, 0.9848, 3.4, 0, 44.4)
 
-[node name="VaseHouse" parent="." instance=ExtResource("96_amb_vaso")]
+[node name="VaseHouse" parent="." instance=ExtResource("97_amb_vaso")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.4, 0, 44.5)
 
-[node name="BarrelA" parent="." instance=ExtResource("58_amb_barile")]
+[node name="BarrelA" parent="." instance=ExtResource("59_amb_barile")]
 transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, -9, 0, 29.4)
 
-[node name="BarrelB" parent="." instance=ExtResource("58_amb_barile")]
+[node name="BarrelB" parent="." instance=ExtResource("59_amb_barile")]
 transform = Transform3D(0.9903, 0, -0.1392, 0, 1, 0, 0.1392, 0, 0.9903, -9.1, 0, 30.35)
 
-[node name="BarrelBroken" parent="." instance=ExtResource("97_amb_barile_rotto")]
+[node name="BarrelBroken" parent="." instance=ExtResource("98_amb_barile_rotto")]
 transform = Transform3D(0.9063, 0, 0.4226, 0, 1, 0, -0.4226, 0, 0.9063, -7.6, 0, 29.8)
 
-[node name="VaseA" parent="." instance=ExtResource("96_amb_vaso")]
+[node name="VaseA" parent="." instance=ExtResource("97_amb_vaso")]
 transform = Transform3D(0.9962, 0, 0.0872, 0, 1, 0, -0.0872, 0, 0.9962, 8.1, 0, 24)
 
-[node name="VaseB" parent="." instance=ExtResource("96_amb_vaso")]
+[node name="VaseB" parent="." instance=ExtResource("97_amb_vaso")]
 transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 7.9, 0, 24.9)
 
-[node name="VaseBroken" parent="." instance=ExtResource("98_amb_vaso_rotto")]
+[node name="VaseBroken" parent="." instance=ExtResource("99_amb_vaso_rotto")]
 transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, 6.7, 0, 24.2)
 
-[node name="OreA" parent="." instance=ExtResource("99_amb_nodo_minerale")]
+[node name="OreA" parent="." instance=ExtResource("100_amb_nodo_minerale")]
 transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -5.6, 0, 16.6)
 
-[node name="OreB" parent="." instance=ExtResource("99_amb_nodo_minerale")]
+[node name="OreB" parent="." instance=ExtResource("100_amb_nodo_minerale")]
 transform = Transform3D(-0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, -0.6428, -7.4, 0, 44.6)
 
-[node name="OreC" parent="." instance=ExtResource("99_amb_nodo_minerale")]
+[node name="OreC" parent="." instance=ExtResource("100_amb_nodo_minerale")]
 transform = Transform3D(-0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, -0.342, 12.2, 0, 36)
 
 [node name="RockByOre" parent="." instance=ExtResource("8_amb_roccia")]
 transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, -8.3, 0, 16.8)
 
-[node name="HerbA" parent="." instance=ExtResource("100_amb_nodo_erba")]
+[node name="HerbA" parent="." instance=ExtResource("101_amb_nodo_erba")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.6, 0, 16.5)
 
-[node name="HerbB" parent="." instance=ExtResource("100_amb_nodo_erba")]
+[node name="HerbB" parent="." instance=ExtResource("101_amb_nodo_erba")]
 transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 7.2, 0, 17)
 
-[node name="HerbC" parent="." instance=ExtResource("100_amb_nodo_erba")]
+[node name="HerbC" parent="." instance=ExtResource("101_amb_nodo_erba")]
 transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -7.6, 0, 37.4)
 
 [node name="SquareTree1" parent="." instance=ExtResource("11_amb_albero_arancio")]
@@ -2525,7 +2532,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 3.5, 30.5)
 shape = SubResource("Things_65")
 
 [node name="Box66" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19.5, 4, 16.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -27.5, 4, 22.5)
 shape = SubResource("Things_66")
 
 [node name="Box67" type="CollisionShape3D" parent="Things"]
@@ -2553,283 +2560,291 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 2, 27.5)
 shape = SubResource("Things_73")
 
 [node name="Box74" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 4.3125, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.5, 4.3125, 24)
 shape = SubResource("Things_74")
 
 [node name="Box75" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19, 4.3125, 22.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18, 4.3125, 25)
 shape = SubResource("Things_75")
 
 [node name="Solid76" type="CollisionShape3D" parent="Things"]
 shape = SubResource("Things_76")
 
 [node name="Box77" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 1.5, 18.575)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18.25, 2.0625, 22.3)
 shape = SubResource("Things_77")
 
 [node name="Box78" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 6.75, 18.375)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18.25, 2.0625, 26.7)
 shape = SubResource("Things_78")
 
 [node name="Box79" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.925, 0.375, 20.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.425, 1.5, 22.5)
 shape = SubResource("Things_79")
 
 [node name="Box80" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.0326, 0.25, 20.0997)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.625, 5.375, 22.5)
 shape = SubResource("Things_80")
 
 [node name="Box81" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.75, 0.5, 19.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.525, 0.375, 20.1)
 shape = SubResource("Things_81")
 
 [node name="Box82" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.8, 0.5, 20.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.6326, 0.25, 20.0997)
 shape = SubResource("Things_82")
 
 [node name="Box83" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.9, 0.25, 18.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.35, 0.5, 19.5)
 shape = SubResource("Things_83")
 
 [node name="Box84" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.325, 1.1, 21.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.4, 0.5, 20.7)
 shape = SubResource("Things_84")
 
 [node name="Box85" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -23.1, 1.1, 18.325)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.5, 0.25, 18.6)
 shape = SubResource("Things_85")
 
 [node name="Box86" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -21.3, 0.25, 20.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.325, 1.1, 21.9)
 shape = SubResource("Things_86")
 
 [node name="Box87" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.525, 0.475, 19.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.525, 0.475, 18.5)
 shape = SubResource("Things_87")
 
 [node name="Box88" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.525, 0.475, 20.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.525, 0.475, 19.5)
 shape = SubResource("Things_88")
 
 [node name="Box89" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.4, 0.5, 18.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.525, 0.475, 20.5)
 shape = SubResource("Things_89")
 
 [node name="Box90" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.45, 0.5, 21.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.3, 0.25, 22.7)
 shape = SubResource("Things_90")
 
 [node name="Box91" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.6, 0.5, 23.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -17.75, 0.5, 19.45)
 shape = SubResource("Things_91")
 
 [node name="Box92" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.8, 0.35, 22.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18.75, 0.5, 19.5)
 shape = SubResource("Things_92")
 
 [node name="Box93" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -17.85, 0.4, 18.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18.2, 0.5, 18.5)
 shape = SubResource("Things_93")
 
 [node name="Box94" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.8, 0.4, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19.2, 0.5, 18.5)
 shape = SubResource("Things_94")
 
 [node name="Box95" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.5, 0.475, 26.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20.1, 0.35, 18.55)
 shape = SubResource("Things_95")
 
 [node name="Box96" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.5, 0.475, 26.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20, 0.4, 19.4)
 shape = SubResource("Things_96")
 
 [node name="Box97" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.5, 0.475, 26.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.5, 0.475, 26.725)
 shape = SubResource("Things_97")
 
 [node name="Box98" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -17.5, 0.475, 26.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.5, 0.475, 26.725)
 shape = SubResource("Things_98")
 
 [node name="Box99" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.9, 1, 29.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.5, 0.475, 26.725)
 shape = SubResource("Things_99")
 
 [node name="Box100" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20.05, 1.05, 29.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -17.5, 0.475, 26.725)
 shape = SubResource("Things_100")
 
 [node name="Box101" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.75, 1.05, 29.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.9, 1, 29.7)
 shape = SubResource("Things_101")
 
 [node name="Box102" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20.5, 0.475, 25.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -20.05, 1.05, 29.4)
 shape = SubResource("Things_102")
 
 [node name="Box103" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -23, 0.325, 29.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.75, 1.05, 29.35)
 shape = SubResource("Things_103")
 
 [node name="Box104" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -23.2948, 0.55, 25.6748)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -21.2, 0.475, 25.6)
 shape = SubResource("Things_104")
 
 [node name="Box105" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -21.1, 0.6, 29.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -23, 0.325, 29.45)
 shape = SubResource("Things_105")
 
 [node name="Box106" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.4, 4.85, 19.075)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -23.2948, 0.55, 26.4248)
 shape = SubResource("Things_106")
 
 [node name="Box107" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -17.95, 4.85, 18.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -21.1, 0.6, 29.5)
 shape = SubResource("Things_107")
 
 [node name="Box108" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.1, 5.7, 18.475)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15.075, 4.85, 24.6)
 shape = SubResource("Things_108")
 
 [node name="Box109" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.6, 4.875, 19.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.45, 4.85, 26.1)
 shape = SubResource("Things_109")
 
 [node name="Box110" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.4517, 5.4, 21.8129)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.475, 5.7, 22.1)
 shape = SubResource("Things_110")
 
 [node name="Box111" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.4, 4.75, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.6, 4.875, 28.1)
 shape = SubResource("Things_111")
 
 [node name="Box112" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.55, 0.45, 20.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.2129, 5.4, 29.5483)
 shape = SubResource("Things_112")
 
 [node name="Box113" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.6, 0.45, 21.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.7, 4.75, 18.6)
 shape = SubResource("Things_113")
 
 [node name="Box114" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.4, 0.5, 26.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.55, 0.45, 20.6)
 shape = SubResource("Things_114")
 
 [node name="Box115" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.35, 0.5, 27.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.6, 0.45, 21.6)
 shape = SubResource("Things_115")
 
 [node name="Box116" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -11, 1.5, 39.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.4, 0.5, 26.2)
 shape = SubResource("Things_116")
 
 [node name="Box117" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10.5, 1.5, 20.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.35, 0.5, 27.1)
 shape = SubResource("Things_117")
 
 [node name="Box118" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10.5, 1.5, 27.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -11, 1.5, 39.5)
 shape = SubResource("Things_118")
 
 [node name="Box119" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 2, 31.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10.5, 1.5, 20.5)
 shape = SubResource("Things_119")
 
 [node name="Box120" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 2, 34.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10.5, 1.5, 27.5)
 shape = SubResource("Things_120")
 
 [node name="Box121" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 3.5, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 2, 31.5)
 shape = SubResource("Things_121")
 
 [node name="Box122" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 1.5, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 2, 34.5)
 shape = SubResource("Things_122")
 
 [node name="Box123" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.6, 0.4, 44.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 3.5, 33)
 shape = SubResource("Things_123")
 
 [node name="Box124" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.4, 0.5, 44.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.5, 1.5, 33)
 shape = SubResource("Things_124")
 
 [node name="Box125" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.4, 0.5, 44.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2.6, 0.4, 44.4)
 shape = SubResource("Things_125")
 
 [node name="Box126" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9, 0.5, 29.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.4, 0.5, 44.4)
 shape = SubResource("Things_126")
 
 [node name="Box127" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9.1, 0.5, 30.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.4, 0.5, 44.5)
 shape = SubResource("Things_127")
 
 [node name="Box128" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -7.6, 0.2, 29.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9, 0.5, 29.4)
 shape = SubResource("Things_128")
 
 [node name="Box129" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.1, 0.5, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9.1, 0.5, 30.35)
 shape = SubResource("Things_129")
 
 [node name="Box130" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.9, 0.5, 24.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -7.6, 0.2, 29.8)
 shape = SubResource("Things_130")
 
 [node name="Box131" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 6.7, 0.2, 24.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.1, 0.5, 24)
 shape = SubResource("Things_131")
 
 [node name="Box132" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5.6, 0.5, 16.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.9, 0.5, 24.9)
 shape = SubResource("Things_132")
 
 [node name="Box133" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -7.4, 0.5, 44.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 6.7, 0.2, 24.2)
 shape = SubResource("Things_133")
 
 [node name="Box134" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.2, 0.5, 36)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5.6, 0.5, 16.6)
 shape = SubResource("Things_134")
 
 [node name="Box135" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8.3, 0.65, 16.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -7.4, 0.5, 44.6)
 shape = SubResource("Things_135")
 
 [node name="Box136" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.8, 0.8, 35.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.2, 0.5, 36)
 shape = SubResource("Things_136")
 
 [node name="Box137" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9.6, 0.8, 45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8.3, 0.65, 16.8)
 shape = SubResource("Things_137")
 
 [node name="Box138" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -13, 0.8, 44.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.8, 0.8, 35.9)
 shape = SubResource("Things_138")
 
 [node name="Box139" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -6.4, 0.8, 35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9.6, 0.8, 45)
 shape = SubResource("Things_139")
 
 [node name="Box140" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.2, 0.8, 45.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -13, 0.8, 44.2)
 shape = SubResource("Things_140")
 
 [node name="Box141" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.8, 0.8, 45.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -6.4, 0.8, 35)
 shape = SubResource("Things_141")
 
 [node name="Box142" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.8, 0.8, 32)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.2, 0.8, 45.2)
 shape = SubResource("Things_142")
 
 [node name="Box143" type="CollisionShape3D" parent="Things"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.6, 0.8, 16.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.8, 0.8, 45.2)
 shape = SubResource("Things_143")
+
+[node name="Box144" type="CollisionShape3D" parent="Things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.8, 0.8, 32)
+shape = SubResource("Things_144")
+
+[node name="Box145" type="CollisionShape3D" parent="Things"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12.6, 0.8, 16.4)
+shape = SubResource("Things_145")
 
 [node name="DoorLeaves" type="StaticBody3D" parent="."]
 collision_layer = 2
@@ -2866,11 +2881,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5.6, 1.1, -2.6)
 shape = SubResource("Limits_3")
 
 [node name="Box4" type="CollisionShape3D" parent="Limits"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19, 5, 22.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18.9, 5, 25)
 shape = SubResource("Limits_4")
 
 [node name="Box5" type="CollisionShape3D" parent="Limits"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -23.9, 5, 22.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -18, 5, 20.1)
 shape = SubResource("Limits_5")
 
 [node name="Solid6" type="CollisionShape3D" parent="Limits"]

@@ -971,7 +971,8 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
   cammina, i colpi e la camera: la collisione è quella del muro, intera.
 - **Il soppalco** (SNZ-109): sotto almeno 4 m liberi, scala larga 2 m e al più 40°, con la collisione a rampa e i gradini solo
-  disegnati; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro il piano è a 4,5 m e la
+  disegnati; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
+  muro della porta: si entra sotto, poi la stanza si apre fino alle capriate. Il piano è a 4,5 m e la
   scala a 38,7°: sono parametri di `prova/genera_campioni.py`. **Salirci chiede SNZ-110**: fino ad allora vale «un piano solo».
 - **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):

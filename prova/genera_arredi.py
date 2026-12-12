@@ -547,6 +547,17 @@ def ringhiera():
     return m
 
 
+def colonna():
+    """Regge l'orlo del soppalco: un palo alto fino ai travetti, con lo zoccolo di pietra e le due saette."""
+    m = Arredo('amb_colonna', {'palo': legno(32, 64, 1071, SCURO), 'legno': legno(48, 16, 1072, SCURO), 'pietra': mattoni(48, 16, PIETRA, 1073)})
+    m.sc('zoccolo', -4.5, 0, -4.5, 9, 6, 9, 'pietra')
+    m.sc('palo', -3, 6, -3, 6, 56, 6, 'palo')
+    m.sc('mensola', -16, 62, -3.5, 32, 4, 7, 'legno')
+    for i, x in enumerate((-7, 7)):
+        m.sc(f'saetta_{i + 1}', x - 8, 53, -2, 16, 3, 4, 'legno', (0, 0, -45 if x < 0 else 45), [x, 54.5, 0])
+    return m
+
+
 def letto_grande():
     """Un letto vero, a due cuscini: largo 1,6 m, la testata a −Z, i piedi a z = 26."""
     m = Arredo('amb_letto_grande', {'assi': tronchi(32, 32, LEGNO[:4], 1031), 'legno': legno(48, 48, 1032), 'lino': stoffa(32, 32, T['lino'], 1033), 'coperta': stoffa(48, 32, T['tenda rossa'], 1034),
@@ -710,7 +721,7 @@ def insegna_fabbro():
 PEZZI = (tavolo, comodino, sedia, sgabello, panca, scaffale, armadio, bancone, tappeto_rosso, tappeto_blu, pelle, arazzo, quadro,
          lampada_tavolo, lampada_soffitto, candela, camino, tazza, libri, pane, sacchi, secchio, legna,
          incudine, mola, vasca, rastrelliera, scudo, manichino, botte_lance, attrezzi, lingotti, elmo, spada,
-         soppalco, scala, ringhiera, letto_grande, specchio, canna, catena,
+         soppalco, scala, ringhiera, colonna, letto_grande, specchio, canna, catena,
          finestra_bassa, finestra_alta, vetro, timpano, capriata, tetto_ardesia, colmo_ardesia, comignolo, pilastro, trave, insegna_fabbro)
 
 

@@ -77,6 +77,7 @@ Li disegna `prova/genera_arredi.py`. Un edificio non è un modello: è un elenco
 | `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
 | `amb_finestra_vetro` | 4 | Il vetro, da posare con ogni finestra (0,5 m più su in quella alta) col materiale `materiali/vetro.tres`. La collisione è quella del muro, senza buco. |
 | `amb_soppalco` · `amb_ringhiera` | 24 · 60 | Solaio spesso 6 voxel, si cammina sulla faccia di sopra; una cella di ringhiera alta 1 m, lungo X. |
+| `amb_colonna` | 60 | Regge l'orlo del soppalco: alta 4,125 m, zoccolo di pietra e due saette, con la mensola lungo X. |
 | `amb_scala` | 48 | Due gradini di una scala larga 2 m: 50 cm in su e 62 in avanti, verso +Z. La collisione è una rampa a parte. |
 | `amb_letto_grande` · `amb_specchio` | 168 · 84 | La camera: letto largo 1,6 m con la testata a −Z; specchio in piedi col dietro a +Z. |
 | `amb_camino_canna` · `amb_catena` | 12 · 72 | La cappa di `amb_camino` che sale, a passi di 1,375 m; 1,1 m di catena per le lampade. |

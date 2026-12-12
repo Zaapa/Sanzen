@@ -288,8 +288,8 @@ RINGHIERA = 1.0
 
 
 def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
-    """14 × 14 celle, l'interno di 12 × 12 aperto fino al tetto, con la camera su un soppalco a sinistra; portico, canna
-    fumaria di pietra sul fianco, tetto d'ardesia con le capriate a vista."""
+    """14 × 14 celle, l'interno di 12 × 12 aperto fino al tetto, con la camera su un soppalco sopra l'ingresso: si entra
+    sotto, poi la stanza si apre fino alle capriate. Portico, canna fumaria di pietra sul retro, tetto d'ardesia con le capriate a vista."""
     e, r = Edificio(s, 'Smith', x, z, gradi, scatole, ante), random.Random(109)
     lato, alto, colmo = 14, 7, 11
     celle, vani = {}, set()
@@ -302,9 +302,9 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
         vani.update((i, y + d, k) for i, k in occupa for d in (0, 1))
         celle.setdefault(pezzo, []).append((a, y, b, giro))
         celle.setdefault('amb_finestra_vetro', []).append((a, y + basso, b, giro))
-    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('destra', 9), ('dietro', 2), ('dietro', 11)):
+    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('sinistra', 10), ('destra', 9), ('dietro', 2), ('dietro', 11)):
         apri(quale, primo, 1, 'amb_finestra')
-    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('sinistra', 10), ('destra', 6), ('dietro', 2), ('dietro', 8)):
+    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('sinistra', 6), ('sinistra', 10), ('destra', 6), ('dietro', 2), ('dietro', 8)):
         apri(quale, primo, 5, 'amb_finestra_alta', 0.5)  # il davanzale a 1 m dal soppalco
     for i in range(lato):
         for k in range(lato):
@@ -348,25 +348,25 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
     for i in (3, 10):
         for y in range(4):
             metti('amb_pilastro_legno', i, y, -3, 0)
-    # La canna fumaria fuori, sul fianco: tre celle larga in basso, una in alto.
+    # La canna fumaria fuori, sul retro: tre celle larga in basso, una in alto.
     for y in range(colmo):
-        for k in (5, 6, 7) if y < 4 else (6,):
-            metti('amb_muro_pietra_chiara', -1, y, k)
-    metti('amb_comignolo', -1, colmo, 6, 0)
-    # Il soppalco: cinque celle di profondità, meno l'arrivo della scala, che corre lungo il muro di dietro.
-    for i in range(1, 6):
-        for k in range(1, 13):
-            if i < 5 or k < 11:
-                metti('amb_soppalco', i, SOPPALCO - 1, k, 0)
-    for k in range(1, 11):
-        celle.setdefault('amb_ringhiera', []).append((5.9, SOPPALCO, k + 0.5, 90))
-    celle['amb_ringhiera'].append((5.5, SOPPALCO, 10.9, 0))
+        for i in (4, 5, 6) if y < 4 else (5,):
+            metti('amb_muro_pietra_chiara', i, y, lato)
+    metti('amb_comignolo', 5, colmo, lato, 0)
+    # Il soppalco: tutto il muro della porta per cinque celle, meno l'arrivo della scala, che sale lungo il muro sinistro dal
+    # fondo verso l'ingresso.
+    orlo, cima_scala = 6, 4
+    for i in range(1, 13):
+        for k in range(1, orlo):
+            if i > 2 or k < cima_scala:
+                metti('amb_soppalco', i, SOPPALCO - 1, k, 90)
+    celle['amb_ringhiera'] = [(i + 0.5, SOPPALCO, orlo - 0.1, 0) for i in range(3, 13)] + [(3.1, SOPPALCO, k + 0.5, 90) for k in range(cima_scala, orlo)]
     moduli = round(SOPPALCO / (2 * GRADINO))
-    piede = 5 + moduli * 2 * AVANTI
-    celle['amb_scala'] = [(piede - i * 2 * AVANTI, i * 2 * GRADINO, 11.5, -90) for i in range(moduli)]
+    piede = cima_scala + moduli * 2 * AVANTI
+    celle['amb_scala'] = [(2.5, i * 2 * GRADINO, piede - i * 2 * AVANTI, 180) for i in range(moduli)]
     for pezzo, posti in celle.items():
         e.celle(pezzo, posti, *(vetro(s) if pezzo == 'amb_finestra_vetro' else [SENZA_OMBRA] if pezzo == 'amb_sentiero' else []))
-    e.celle('amb_capriata', [(i, alto, 7, 90) for i in (6.3, 10)])
+    e.celle('amb_capriata', [(i, alto, 7, 90) for i in (3.5, 7, 10.5)])
 
     e.celle('amb_porta_telaio', [(6.5, 0, 0.5, 0)])
     cardini = (6.5 - 5 / 16, 6.5 + 21 / 16)
@@ -375,48 +375,50 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
         e.corpo(*anta_aperta(c, 0.5), dove=e.ante)
     e.celle('amb_insegna_fabbro', [(9.8, 1.8, -2.5, 90)])
     cima = alto + 0.75
-    for c in ((0, 0, 0, 6, cima, 1), (8, 0, 0, 14, cima, 1), (6, 3, 0, 8, cima, 1), (0, 0, 13, 14, cima, 14), (0, 0, 1, 1, alto, 13), (13, 0, 1, 14, alto, 13), (-1, 0, 5, 0, 8, 8), (3, 4, -3, 11, 4.5, 0)):
+    for c in ((0, 0, 0, 6, cima, 1), (8, 0, 0, 14, cima, 1), (6, 3, 0, 8, cima, 1), (0, 0, 13, 14, cima, 14), (0, 0, 1, 1, alto, 13), (13, 0, 1, 14, alto, 13), (4, 0, lato, 7, 8, lato + 1), (3, 4, -3, 11, 4.5, 0)):
         e.corpo(*c)
     for i in (0, 13):
         e.solido([(0, alto), (lato, alto), (lato / 2, colmo)], i, i + 1)
-    for orlo in (-1, lato + 1):
-        e.solido([(orlo, alto - 0.25), (lato / 2, colmo - 0.25), (lato / 2, colmo + 0.5), (orlo, alto + 0.5)], -1, lato + 1)
+    for gronda in (-1, lato + 1):
+        e.solido([(gronda, alto - 0.25), (lato / 2, colmo - 0.25), (lato / 2, colmo + 0.5), (gronda, alto + 0.5)], -1, lato + 1)
     for i in (3.5, 10.5):
         e.corpo(i - 0.2, 0, -2.7, i + 0.2, 4, -2.3)
     # Il soppalco regge chi ci cammina; la scala è una rampa, i gradini sono solo disegnati. La ringhiera ferma chi cammina, non
     # la camera.
     sotto = SOPPALCO - 6 / 16
-    e.corpo(1, sotto, 1, 5, SOPPALCO, 13)
-    e.corpo(5, sotto, 1, 6, SOPPALCO, 11)
-    e.solido([(piede, 0), (5, SOPPALCO), (5, SOPPALCO - 0.5), (piede - 0.5 * AVANTI / GRADINO, 0)], 11, 13, 'z')
-    e.corpo(5.8, SOPPALCO, 1, 6, SOPPALCO + RINGHIERA, 11, dove=muretti)
-    e.corpo(5, SOPPALCO, 10.8, 6, SOPPALCO + RINGHIERA, 11, dove=muretti)
-    e.solido([(piede, 0), (5, SOPPALCO), (5, SOPPALCO + RINGHIERA), (piede, RINGHIERA)], 11, 11.15, 'z', dove=muretti)
+    e.corpo(1, sotto, 1, 13, SOPPALCO, cima_scala)
+    e.corpo(3, sotto, cima_scala, 13, SOPPALCO, orlo)
+    e.solido([(piede, 0), (cima_scala, SOPPALCO), (cima_scala, SOPPALCO - 0.5), (piede - 0.5 * AVANTI / GRADINO, 0)], 1, 3)
+    e.corpo(3, SOPPALCO, orlo - 0.2, 13, SOPPALCO + RINGHIERA, orlo, dove=muretti)
+    e.corpo(3, SOPPALCO, cima_scala, 3.2, SOPPALCO + RINGHIERA, orlo, dove=muretti)
+    e.solido([(piede, 0), (cima_scala, SOPPALCO), (cima_scala, SOPPALCO + RINGHIERA), (piede, RINGHIERA)], 2.85, 3, dove=muretti)
+    e.arredo('amb_colonna', (5.3, 0, orlo - 0.75, 0), (9.7, 0, orlo - 0.75, 0), ingombro=(-0.28, -0.28, 0.28, 0.28, sotto), di_altri=True, fino=60)
 
-    # Sotto il soppalco: il camino in mezzo al muro, la tavola davanti, la cucina e la dispensa dietro.
-    a, b = e.dove(1.5, 6)
-    s.pezzo('SmithHearth', 'amb_camino', a, 0, b, gradi - 90)
-    e.elenco.append(('amb_camino', 1.5, 0, 6, -90))
-    e.celle('amb_camino_canna', [(1.5, 5 + 1.375 * i, 6, -90) for i in range(4)])
-    e.ingombri.append(('amb_camino', 1, 5.5, 2.15, 8.5))
-    e.corpo(1, 0, 5.5, 2.15, 3, 8.5)
-    e.corpo(1, 3, 6, 1.75, colmo - 0.5, 8)
-    e.arredo('amb_tavolo', (2.6, 0, 2.9, 0), ingombro=(-0.45, -0.4, 1.45, 0.45, 0.75))
-    e.arredo('amb_panca', (2.6, 0, 2.05, 2), ingombro=(-0.45, -0.25, 1.45, 0.25, 0.5), di_altri=True)
-    e.arredo('amb_sedia', (2.5, 0, 3.75, 8), (3.7, 0, 3.8, -14), ingombro=(-0.3, -0.3, 0.3, 0.3, 1.0))
-    e.arredo('amb_sgabello', (1.6, 0, 2.9, 12), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5), di_altri=True)
-    e.arredo('amb_scaffale', (5.4, 0, 1.5, 180), (1.5, 0, 9.6, -90), ingombro=(-0.5, -0.15, 1.5, 0.5, 2.2))
-    e.arredo('amb_sgabello', (3.2, 0, 8.3, 35), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
-    e.arredo('amb_bancone', (2.5, 0, 12.5, 0), (3.5, 0, 12.5, 0), ingombro=(-0.5, -0.4, 0.5, 0.45, 0.95))
-    e.arredo('amb_barile', (1.5, 0, 12.4, 25), (4.6, 0, 12.45, 70), ingombro=(-0.4, -0.4, 0.4, 0.4, 1))
-    e.arredo('amb_barile', (6.3, 0, 12.6, 5), ingombro=(-0.4, -0.4, 0.4, 0.4, 1), di_altri=True)
-    e.arredo('amb_sacchi', (5.7, 0, 11.8, 15), ingombro=(-0.5, -0.5, 0.5, 0.5, 0.7))
-    e.arredo('amb_legna', (1.5, 0, 4.85, -90), (7.0, 0, 11.7, 0), ingombro=(-0.5, -0.25, 0.5, 0.45, 0.8))
-    e.oggetti('amb_pelle', (3.1, 0, 7.1, 80))
-    e.oggetti('amb_pane', (3.0, 0.75, 2.85, 10), (3.4, 0.9375, 12.4, 160))
-    e.oggetti('amb_tazza', (2.45, 0.75, 3.1, 30), (3.75, 0.75, 3.05, 160), (3.5, 0.75, 2.6, 250), (9.95, 0.9375, 3.35, 80), (2.2, 0.9375, 12.3, 200))
-    e.oggetti('amb_candela', (2.4, 0.75, 2.75, 0), (2.7, 0.9375, 12.5, 0))
-    e.oggetti('amb_secchio', (2.5, 0, 9.0, 60), (8.2, 0, 8.2, 25))
+    # A sinistra di chi guarda la pianta: la tavola sotto il soppalco, fra due finestre; il deposito nel sottoscala; la cucina in
+    # fondo, col banco sotto la finestra e il camino accanto.
+    e.ingombri.append(('scala', 1, cima_scala, 3, piede))
+    a, b = e.dove(4.5, 12.5)
+    s.pezzo('SmithHearth', 'amb_camino', a, 0, b, gradi)
+    e.elenco.append(('amb_camino', 4.5, 0, 12.5, 0))
+    e.celle('amb_camino_canna', [(4.5, 5 + 1.375 * i, 12.5, 0) for i in range(2)])
+    e.ingombri.append(('amb_camino', 4, 11.85, 7, 13))
+    e.corpo(4, 0, 11.85, 7, 3, 13)
+    e.corpo(4.5, 3, 12.25, 6.5, alto + 0.75, 13)
+    e.arredo('amb_tavolo', (2.6, 0, 2.5, 0), ingombro=(-0.45, -0.4, 1.45, 0.45, 0.75))
+    e.arredo('amb_panca', (2.6, 0, 1.65, 2), ingombro=(-0.45, -0.25, 1.45, 0.25, 0.5), di_altri=True)
+    e.arredo('amb_sedia', (2.5, 0, 3.35, 8), (3.7, 0, 3.4, -14), ingombro=(-0.3, -0.3, 0.3, 0.3, 1.0), di_altri=True)
+    e.arredo('amb_sgabello', (1.6, 0, 2.5, 12), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5), di_altri=True)
+    e.arredo('amb_scaffale', (5.4, 0, 1.5, 180), ingombro=(-0.5, -0.15, 1.5, 0.5, 2.2))
+    e.arredo('amb_bancone', *((i + 0.5, 0, 12.5, 0) for i in (1, 2, 3)), ingombro=(-0.5, -0.4, 0.5, 0.45, 0.95))
+    e.arredo('amb_sgabello', (5.7, 0, 9.3, 35), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
+    e.arredo('amb_barile', (2.45, 0, 4.75, 25), (2.5, 0, 5.75, 70), (1.5, 0, 5.2, 5), (1.5, 0, 6.2, 40), ingombro=(-0.4, -0.4, 0.4, 0.4, 1), di_altri=True)
+    e.arredo('amb_sacchi', (1.55, 0, 7.1, 15), ingombro=(-0.5, -0.5, 0.5, 0.5, 0.7), di_altri=True)
+    e.arredo('amb_legna', (2.5, 0, 7.0, -90), ingombro=(-0.5, -0.25, 0.5, 0.45, 0.8), di_altri=True)
+    e.oggetti('amb_pelle', (5.5, 0, 10.6, 0))
+    e.oggetti('amb_pane', (3.0, 0.75, 2.45, 10), (3.4, 0.9375, 12.4, 160))
+    e.oggetti('amb_tazza', (2.45, 0.75, 2.7, 30), (3.75, 0.75, 2.65, 160), (3.5, 0.75, 2.2, 250), (9.95, 0.9375, 3.35, 80), (2.2, 0.9375, 12.3, 200))
+    e.oggetti('amb_candela', (2.4, 0.75, 2.35, 0), (1.6, 0.9375, 12.5, 0))
+    e.oggetti('amb_secchio', (3.5, 0, 11.6, 60), (7.9, 0, 8.7, 25))
     e.oggetti('amb_tappeto_rosso', (7.5, 0, 2.3, -90))
     # Davanti a destra vende: il bancone, le armi in mostra sui muri, l'armatura.
     e.arredo('amb_bancone', *((9.7, 0, 1.5 + i, 90) for i in range(4)), ingombro=(-0.5, -0.4, 0.5, 0.45, 0.95))
@@ -426,42 +428,42 @@ def bottega_fabbro(s, x, z, gradi, scatole, ante, muretti):
     e.oggetti('amb_spada', (9.65, 0.9375, 2.5, 84))
     e.oggetti('amb_elmo', (9.75, 0.9375, 4.4, 110))
     e.oggetti('amb_lampada_tavolo', (9.65, 0.9375, 1.4, 10))
-    e.oggetti('amb_arazzo', (12.5, 2.6, 8.1, 90), (11.5, 4.6, 12.5, 0), (7.3, 5.0, 12.5, 0))
-    # Dietro a destra lavora, sul pavimento di pietra; la scala comincia a destra e lascia libero l'angolo.
-    e.arredo('amb_incudine', (8.9, 0, 7.5, -160), ingombro=(-0.4, -0.35, 0.4, 0.35, 0.95))
+    e.oggetti('amb_arazzo', (12.5, 2.6, 8.1, 90), (11.5, 4.6, 12.5, 0), (7.25, 4.6, 12.5, 0))
+    # Dietro a destra lavora, sul pavimento di pietra.
+    e.arredo('amb_incudine', (8.6, 0, 8.2, -160), ingombro=(-0.4, -0.35, 0.4, 0.35, 0.95))
     e.arredo('amb_vasca', (12.45, 0, 10.5, 90), ingombro=(-0.45, -0.4, 1.45, 0.4, 0.65))
-    e.arredo('amb_mola', (8.6, 0, 10.3, 4), ingombro=(-0.5, -0.6, 0.65, 0.6, 1.1))
+    e.arredo('amb_mola', (9.35, 0, 10.3, 4), ingombro=(-0.5, -0.6, 0.65, 0.6, 1.1))
     e.arredo('amb_botte_lance', (12.5, 0, 8.1, 0), ingombro=(-0.35, -0.35, 0.35, 0.35, 1.2))
     e.oggetti('amb_attrezzi', (12.5, 1.4, 12.5, 90))
-    e.oggetti('amb_lingotti', (9.8, 0, 7.0, 35), (9.75, 0.9375, 3.8, 95))
-    e.ingombri.append(('scala', 5, 11, piede, 13))
+    e.oggetti('amb_lingotti', (9.5, 0, 7.5, 35), (9.75, 0.9375, 3.8, 95))
     e.si_passa((1, 1, 13, 13), (7, 1))
 
-    # Sul soppalco dorme: il letto sotto la finestra, il guardaroba, lo specchio, il baule.
+    # Sul soppalco dorme: si arriva a sinistra, accanto alla finestra; il letto in mezzo, sopra la porta, fra guardaroba e comodino.
     e.piano = SOPPALCO
-    e.ingombri.append(('canna', 1, 6, 1.75, 8))
-    e.arredo('amb_letto_grande', (1.5, 0, 3.4, 90), ingombro=(-0.9, -0.5, 0.9, 1.65, 0.7))
-    e.arredo('amb_comodino', (1.55, 0, 4.95, -90), ingombro=(-0.4, -0.3, 0.4, 0.5, 0.7))
-    e.arredo('amb_armadio', (1.6, 0, 8.6, -90), ingombro=(-0.5, -0.25, 1.5, 0.5, 2.4))
-    e.arredo('amb_baule', (2.9, 0, 1.6, 180), ingombro=(-0.5, -0.4, 0.5, 0.4, 0.75))
-    e.arredo('amb_specchio', (4.8, 0, 1.5, 165), ingombro=(-0.45, -0.25, 0.45, 0.35, 1.8))
-    e.arredo('amb_sgabello', (3.0, 0, 12.4, 20), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
-    e.oggetti('amb_tappeto_blu', (4.6, 0, 5.3, -86))
-    e.oggetti('amb_lampada_tavolo', (1.45, 0.6875, 5.05, 20))
-    e.oggetti('amb_libri', (2.95, 0.75, 1.6, 170))
-    e.oggetti('amb_quadro', (1.5, 1.5, 5.2, -90), (1.5, 1.7, 9.1, -90))
-    e.oggetti('amb_candela', (3.0, 0.5, 12.4, 0))
-    e.si_passa((1, 1, 6, 13), (4, 12))
+    e.ingombri.append((None, 1, cima_scala, 3.2, orlo))
+    e.arredo('amb_letto_grande', (7.6, 0, 1.5, 0), ingombro=(-0.9, -0.5, 0.9, 1.65, 0.7))
+    e.arredo('amb_comodino', (9.1, 0, 1.55, 180), ingombro=(-0.4, -0.3, 0.4, 0.5, 0.7))
+    e.arredo('amb_armadio', (5.6, 0, 1.6, 180), ingombro=(-0.5, -0.25, 1.5, 0.5, 2.4))
+    e.arredo('amb_baule', (11.1, 0, 1.6, 180), ingombro=(-0.5, -0.4, 0.5, 0.4, 0.75))
+    e.arredo('amb_specchio', (12.5, 0, 3.2, 75), ingombro=(-0.45, -0.25, 0.45, 0.35, 1.8))
+    e.arredo('amb_sgabello', (1.6, 0, 1.7, 20), ingombro=(-0.25, -0.25, 0.25, 0.25, 0.5))
+    e.oggetti('amb_tappeto_blu', (7.6, 0, 4.2, 4))
+    e.oggetti('amb_lampada_tavolo', (9.2, 0.6875, 1.45, 20))
+    e.oggetti('amb_libri', (11.1, 0.75, 1.65, 170))
+    e.oggetti('amb_quadro', (7.6, 1.5, 1.5, 180), (9.2, 1.5, 1.5, 180))
+    e.oggetti('amb_candela', (1.6, 0.5, 1.7, 0))
+    e.si_passa((1, 1, 13, orlo), (2, 3))
     e.piano = 0
     # Fuori, sotto il portico: legna e barili.
     e.arredo('amb_legna', (3.6, 0, -0.55, 0), (4.6, 0, -0.5, 0), ingombro=(-0.5, -0.3, 0.5, 0.5, 0.9), fino=60)
     e.arredo('amb_barile', (9.2, 0, -0.6, 12), (10.1, 0, -0.65, 40), ingombro=(-0.4, -0.4, 0.4, 0.4, 1), fino=60)
-    # Le luci: il fuoco del camino fa ombra, le altre no. Le due lampade pendono dalla capriata e fanno una luce sola.
-    e.oggetti('amb_lampada_soffitto', (10, 3.6, 4.2, 12), (10, 3.6, 8.8, 40))
-    e.oggetti('amb_catena', (10, 5.5, 4.2, 0), (10, 5.5, 8.8, 0))
-    e.lampada('ShopLamp', 10, 3.6, 6.5, 2.0, 8)
-    e.lampada('LoftLamp', 3.4, SOPPALCO + 2, 6, 1.3, 6.5)
-    e.lampada('CounterLamp', 9.6, 1.5, 1.5, 0.8, 4)
+    # Le luci: il fuoco del camino fa ombra, le altre no. Due lampade pendono dalle capriate dove la stanza è alta e fanno una luce
+    # sola; una terza sta sotto il soppalco, sull'ingresso: nessuna passa per dove c'è la testa di chi è di sopra.
+    e.oggetti('amb_lampada_soffitto', (10.5, 3.6, 8.8, 12), (7, 3.6, 8.8, 40), (7, sotto - 1.75, 3.2, 20))
+    e.oggetti('amb_catena', (10.5, 5.5, 8.8, 0), (7, 5.5, 8.8, 0))
+    e.lampada('ShopLamp', 8.75, 3.6, 8.8, 2.0, 8)
+    e.lampada('EntranceLamp', 7.5, 2.7, 3.2, 1.5, 6.5)
+    e.lampada('LoftLamp', 7.5, SOPPALCO + 2, 3.2, 1.3, 6.5)
     return e
 
 

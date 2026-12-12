@@ -117,7 +117,7 @@ public static class StyleSamplesCheck
         foreach (var from in from y in new[] { 3.5f, 6f } from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select camp.GlobalPosition + new Vector3(-25.7f + x, y, 18.3f + z))
         {
             var place = from - camp.GlobalPosition;
-            var onTheStairs = place is { X: < -24f, Z: > 22f and < 28f };
+            var onTheStairs = place is { X: < -17f and > -23f, Z: < 20f };
             foreach (var towards in Directions())
             {
                 if (Hit(space, from, towards) is not { Count: > 0 } hit)
@@ -136,7 +136,7 @@ public static class StyleSamplesCheck
         var before = 0f;
         for (var step = 0; step < 23; step++)
         {
-            var from = camp.GlobalPosition + new Vector3(-25f, 6f, 27.5f - (step * 0.25f));
+            var from = camp.GlobalPosition + new Vector3(-22.4f + (step * 0.25f), 6f, 19f);
             var height = Hit(space, from, Vector3.Down) is { Count: > 0 } ground ? ((Vector3)ground["position"]).Y : -1f;
             if (height < before - 0.01f || height - before > 0.25f * Mathf.Tan(Mathf.DegToRad(40f)) || (step == 22 && !Mathf.IsEqualApprox(height, 4.5f, 0.01f)))
             {
@@ -144,6 +144,13 @@ public static class StyleSamplesCheck
             }
 
             before = height;
+        }
+
+        // Il soppalco sta sopra l'ingresso: si entra sotto di lui, poi la stanza si apre fino al tetto.
+        if (Hit(space, camp.GlobalPosition + new Vector3(-15f, 1f, 24f), Vector3.Up) is not { Count: > 0 } low || ((Vector3)low["position"]).Y > 4.5f
+            || Hit(space, camp.GlobalPosition + new Vector3(-21f, 1f, 24f), Vector3.Up) is not { Count: > 0 } high || ((Vector3)high["position"]).Y < 8f)
+        {
+            failures.Add("campioni: il soppalco del fabbro non sta sopra l'ingresso, o copre anche il resto della stanza");
         }
 
         // Le finestre, anche della casa: chi sta in piedi ha gli occhi a 1,5 m, e il vetro va da mezzo metro sotto a mezzo metro sopra.
