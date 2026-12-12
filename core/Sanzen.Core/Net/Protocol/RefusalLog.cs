@@ -27,6 +27,11 @@ public sealed class RefusalLog
     /// <summary>Le righe rimaste indietro: i rifiuti taciuti di chi non ne ha avuti altri dopo.</summary>
     public IReadOnlyList<string> Due(long now)
     {
+        if (_peers.Count == 0)
+        {
+            return [];
+        }
+
         var lines = new List<string>();
         foreach (var (peer, (at, silent, last)) in _peers.Where(known => now - known.Value.At >= IntervalMsec).ToList())
         {

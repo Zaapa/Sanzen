@@ -33,17 +33,16 @@ public static class PlayerCombatants
         return combatant;
     }
 
-    /// <summary>Il livello e l'equipaggiamento di adesso nelle fonti del personaggio (dopo una salita di livello o un cambio d'arma).</summary>
+    /// <summary>Il livello e l'equipaggiamento di adesso nelle fonti del personaggio. Si chiama a ogni passo: se sono quelli di prima non fa niente.</summary>
     public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression)
     {
         ArgumentNullException.ThrowIfNull(combatant);
-        ArgumentNullException.ThrowIfNull(equipment);
         var bonus = Progression.Bonus(level, progression);
-        combatant.Stats.SetSource(ModifierSources.Level,
-        [
-            new StatModifier(StatId.MaxHealth, ModifierKind.Add, bonus.MaxHealth, ModifierSources.Level),
-            new StatModifier(StatId.Damage, ModifierKind.Add, bonus.Damage, ModifierSources.Level),
-        ]);
-        combatant.Stats.SetSource(ModifierSources.Equipment, equipment.ToModifiers());
+        combatant.Stats.KeepSource(ModifierSources.Level,
+            (StatId.MaxHealth, ModifierKind.Add, bonus.MaxHealth),
+            (StatId.Damage, ModifierKind.Add, bonus.Damage));
+        combatant.Stats.KeepSource(ModifierSources.Equipment,
+            (StatId.Damage, ModifierKind.Add, equipment.Damage),
+            (StatId.DamageReduction, ModifierKind.Add, equipment.DamageReduction));
     }
 }

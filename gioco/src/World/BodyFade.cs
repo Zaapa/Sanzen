@@ -23,9 +23,11 @@ public static class BodyFade
             shape.Transparency = transparency;
         }
 
-        foreach (var child in node.GetChildren())
+        // Non GetChildren: la sua lista è un oggetto Godot da finalizzare, per ogni nodo e a ogni fotogramma (SNZ-105).
+        var count = node.GetChildCount();
+        for (var child = 0; child < count; child++)
         {
-            Apply(child, transparency);
+            Apply(node.GetChild(child), transparency);
         }
     }
 }

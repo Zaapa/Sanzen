@@ -56,9 +56,11 @@ public sealed class AbilitySlots
     public void Tick(double deltaSeconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(deltaSeconds);
-        foreach (var ability in _cooldowns.Keys.ToList())
+
+        // Un valore cambiato o tolto mentre si scorre va bene, per Dictionary; uno aggiunto no.
+        foreach (var (ability, seconds) in _cooldowns)
         {
-            var remaining = _cooldowns[ability] - deltaSeconds;
+            var remaining = seconds - deltaSeconds;
             if (remaining <= 0)
             {
                 _cooldowns.Remove(ability);

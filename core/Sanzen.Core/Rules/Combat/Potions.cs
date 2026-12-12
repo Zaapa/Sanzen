@@ -23,7 +23,13 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     public int Count(IItemContainer container)
     {
         ArgumentNullException.ThrowIfNull(container);
-        return container.Slots.Where(IsDrinkable).Sum(pile => pile!.Quantity);
+        var count = 0;
+        for (var slot = 0; slot < container.Slots.Count; slot++)
+        {
+            count += container.Slots[slot] is { } pile && IsDrinkable(pile) ? pile.Quantity : 0;
+        }
+
+        return count;
     }
 
     /// <summary>Il posto della pozione che si beve per prima; −1 se non ce n'è.</summary>

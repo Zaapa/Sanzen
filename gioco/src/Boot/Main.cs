@@ -114,6 +114,9 @@ public partial class Main : Node3D
     /// <summary>La sessione di rete: ospitare una partita o entrare in quella di un altro.</summary>
     public Session Session => GetNode<Session>("Session");
 
+    /// <summary>La schermata di caricamento, sopra tutto mentre una scena si prepara (SNZ-105).</summary>
+    public LoadingScreen Loading => GetNode<LoadingScreen>("LoadingScreen");
+
     /// <summary>Il luogo in gioco: vuoto nel menu, la scena di prova dopo «Nuova partita».</summary>
     public Node3D World => GetNode<Node3D>("World");
 
@@ -394,6 +397,8 @@ public partial class Main : Node3D
             return;
         }
 
+        // Subito a schermo, prima di ciò che blocca il gioco: caricare la scena e disegnarla la prima volta (SNZ-105).
+        Loading.Cover();
         if (Menu is not null)
         {
             Menu.GetParent().RemoveChild(Menu);
@@ -418,7 +423,13 @@ public partial class Main : Node3D
         }
 
         World.AddChild(testPlay);
-
+        testPlay.AddChild(new ScenePreparation
+        {
+            Name = ScenePreparation.NodeName,
+            Camera = testPlay.Camera,
+            FlashMaterial = testPlay.PlayerHitFlash.FlashMaterial,
+            Finished = Loading.Uncover,
+        });
         GD.Print("[Sanzen] scena di prova del movimento aperta dal menu");
     }
 

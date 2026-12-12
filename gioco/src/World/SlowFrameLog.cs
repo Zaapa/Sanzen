@@ -53,7 +53,7 @@ public partial class SlowFrameLog : Node
 
     // Che cosa mostra il fotogramma che si sta per disegnare. FirstFade: il corpo si vede trasparente per la prima volta
     // da quando la scena è aperta. Entrando da una porta prima sparisce del tutto, e allora non si disegna.
-    private readonly record struct Shown(float Distance, float Transparency, bool Preparing, bool FirstFade, Vector3 Place);
+    private readonly record struct Shown(float Distance, float Transparency, bool FirstFade, Vector3 Place);
 
     /// <summary>Oltre quanti millisecondi un fotogramma è lento.</summary>
     public double ThresholdMilliseconds { get; set; } = 25;
@@ -74,7 +74,7 @@ public partial class SlowFrameLog : Node
 
     public override void _Ready()
     {
-        Write($"APERTURA {DateTime.Now:yyyy-MM-dd HH:mm:ss} rimedio={(_camera.PreparesFade ? "acceso" : "spento")} driver={RenderingServer.GetCurrentRenderingDriverName()} scheda=\"{RenderingServer.GetVideoAdapterName()}\" sincronia={DisplayServer.WindowGetVsyncMode()} cartella-motore=\"{OS.GetUserDataDir()}\" soglia-ms={ThresholdMilliseconds:0}");
+        Write($"APERTURA {DateTime.Now:yyyy-MM-dd HH:mm:ss} driver={RenderingServer.GetCurrentRenderingDriverName()} scheda=\"{RenderingServer.GetVideoAdapterName()}\" sincronia={DisplayServer.WindowGetVsyncMode()} cartella-motore=\"{OS.GetUserDataDir()}\" soglia-ms={ThresholdMilliseconds:0}");
         RenderingServer.FramePreDraw += OnDrawBegins;
         RenderingServer.FramePostDraw += OnDrawEnds;
         ReadCounters();
@@ -97,7 +97,7 @@ public partial class SlowFrameLog : Node
         if (milliseconds > ThresholdMilliseconds)
         {
             _slow++;
-            Write($"LENTO t={Stopwatch.GetElapsedTime(_opened, now).TotalSeconds:0.00}s ms={milliseconds:0.0} disegno-ms={_drawMilliseconds:0.0} pipeline[{Describe(_compiled)}] gc={_collections[0] - gen0}/{_collections[1] - gen1}/{_collections[2] - gen2} gc-ms={_pause - pauseBefore:0.0} camera-m={_shown.Distance:0.00} trasparenza={_shown.Transparency:0.00} sfumatura={_fadeCount} prima-volta-trasparente={(_shown.FirstFade ? "si" : "no")} preparazione={(_shown.Preparing ? "si" : "no")} posto=({_shown.Place.X:0.0}; {_shown.Place.Z:0.0})");
+            Write($"LENTO t={Stopwatch.GetElapsedTime(_opened, now).TotalSeconds:0.00}s ms={milliseconds:0.0} disegno-ms={_drawMilliseconds:0.0} pipeline[{Describe(_compiled)}] gc={_collections[0] - gen0}/{_collections[1] - gen1}/{_collections[2] - gen2} gc-ms={_pause - pauseBefore:0.0} camera-m={_shown.Distance:0.00} trasparenza={_shown.Transparency:0.00} sfumatura={_fadeCount} prima-volta-trasparente={(_shown.FirstFade ? "si" : "no")} posto=({_shown.Place.X:0.0}; {_shown.Place.Z:0.0})");
         }
 
         _drawMilliseconds = 0;
@@ -125,9 +125,9 @@ public partial class SlowFrameLog : Node
 
     private Shown Look()
     {
-        var (transparency, preparing) = (_camera.BodyTransparency, _camera.IsPreparingFade);
-        var fades = transparency > 0f && !preparing;
-        if (fades && (_shown.Transparency <= 0f || _shown.Preparing))
+        var transparency = _camera.BodyTransparency;
+        var fades = transparency > 0f;
+        if (fades && _shown.Transparency <= 0f)
         {
             _fadeCount++;
             if (_fades.Count < FadesKept)
@@ -138,12 +138,12 @@ public partial class SlowFrameLog : Node
 
         var first = fades && transparency < 1f && !_hasDrawnFade;
         _hasDrawnFade |= first;
-        return new Shown(_camera.DistanceFromHead, transparency, preparing, first, _camera.GlobalPosition);
+        return new Shown(_camera.DistanceFromHead, transparency, first, _camera.GlobalPosition);
     }
 
     private void WatchFade(double milliseconds)
     {
-        if (_shown.Transparency > 0f && !_shown.Preparing && _fadeCount <= FadesKept)
+        if (_shown.Transparency > 0f && _fadeCount <= FadesKept)
         {
             _fades[^1] = Math.Max(_fades[^1], milliseconds);
         }

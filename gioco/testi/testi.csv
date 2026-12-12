@@ -270,4 +270,5 @@ menu.options.graphics.view_distance.short,Corta,Short
 menu.options.graphics.view_distance.medium,Media,Medium
 menu.options.graphics.view_distance.long,Lunga,Long
 menu.options.graphics.show_performance,Mostra prestazioni,Show performance
+menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s

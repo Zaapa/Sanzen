@@ -12,7 +12,10 @@ namespace Sanzen.UI;
 /// </summary>
 public partial class FpsCounter : CanvasLayer
 {
-    private const string TextKey = "hud.frames";
+    private static readonly StringName TextKey = "hud.frames";
+
+    // Il testo si rifà solo se cambia: un testo per fotogramma è lavoro per il GC (SNZ-105).
+    private (double Frames, string Language)? _shown;
 
     public Label Line => GetNode<Label>("Line");
 
@@ -26,11 +29,13 @@ public partial class FpsCounter : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (Visible)
+        var now = (Frames: Performance.GetMonitor(Performance.Monitor.TimeFps), Localization.Language);
+        if (Visible && _shown != now)
         {
+            _shown = now;
             Line.Text = TextTemplate.Fill(Tr(TextKey), new Dictionary<string, string>
             {
-                ["fps"] = Performance.GetMonitor(Performance.Monitor.TimeFps).ToString("0", CultureInfo.InvariantCulture),
+                ["fps"] = now.Frames.ToString("0", CultureInfo.InvariantCulture),
             });
         }
     }

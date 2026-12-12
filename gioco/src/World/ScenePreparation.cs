@@ -1,0 +1,79 @@
+using System;
+using Godot;
+using Sanzen.Boot;
+
+namespace Sanzen.World;
+
+/// <summary>
+/// Prepara un luogo appena aperto (SNZ-105). La prima volta che disegna qualcosa in un modo nuovo il motore ne compila le
+/// pipeline, e il gioco si ferma: qui succede sotto la schermata di caricamento. Nei primi fotogrammi mette davanti alla
+/// camera ciò che nel luogo si vedrà solo dopo: un corpo che sfuma, uno col lampo del colpo, una pila a terra. Sono copie,
+/// e poi spariscono: il corpo del giocatore non si tocca, la sua dissolvenza resta solo della camera.
+/// <para>Le pipeline dipendono anche dall'antialiasing: cambiandolo nelle Opzioni in partita si compilano lì.</para>
+/// </summary>
+public partial class ScenePreparation : Node
+{
+    public const string NodeName = "ScenePreparation";
+
+    private const string BodyScene = "res://scenes/visual/base_body.tscn";
+    private const string GroundItemScene = "res://scenes/gameplay/ground_item.tscn";
+
+    // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
+    private const int Frames = 4;
+
+    private Node3D? _samples;
+    private int _frames;
+
+    /// <summary>La camera del luogo: le copie le stanno davanti.</summary>
+    public required Camera3D Camera { get; init; }
+
+    /// <summary>Il materiale del lampo di chi è colpito.</summary>
+    public Material? FlashMaterial { get; init; }
+
+    /// <summary>Il luogo è pronto, o si è chiuso prima. Si chiama una volta.</summary>
+    public required Action Finished { get; init; }
+
+    public override void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always;
+        _samples = new Node3D { Name = "Samples", Position = new Vector3(0f, -1f, -3f) };
+        var faded = Sample<Node3D>(BodyScene, -0.8f);
+        BodyFade.Show(faded, 0.5f);
+        var hit = Sample<Node3D>(BodyScene, 0f);
+        hit.GetNode<GeometryInstance3D>("Model/Skeleton3D/Mesh").MaterialOverlay = FlashMaterial;
+        var ground = Sample<Gameplay.GroundItem>(GroundItemScene, 0.8f);
+        Camera.AddChild(_samples);
+        ground.Label.Text = "1"; // senza testo non si disegna
+    }
+
+    public override void _Process(double delta)
+    {
+        if (++_frames > Frames)
+        {
+            // Ciò che il caricamento ha lasciato, adesso: più tardi sarebbe uno scatto mentre si gioca.
+            GC.Collect();
+            QueueFree();
+            SetProcess(false);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        // Se è la scena a chiudersi, le copie se ne vanno con la camera.
+        if (_samples is not null && IsInstanceValid(_samples))
+        {
+            _samples.QueueFree();
+        }
+
+        Finished();
+    }
+
+    private T Sample<T>(string scene, float x)
+        where T : Node3D
+    {
+        var sample = GameScenes.Instantiate<T>(scene);
+        sample.Position = new Vector3(x, 0f, 0f);
+        _samples!.AddChild(sample);
+        return sample;
+    }
+}

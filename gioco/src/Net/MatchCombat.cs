@@ -54,6 +54,9 @@ public sealed class MatchCombat(
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
 
+    // Chi c'è in questo passo: si riusa, perché si guarda a ogni passo.
+    private readonly Dictionary<int, CampaignCharacter> _present = [];
+
     // La vita detta per ultima: sull'ospite ciò che i client sanno, sul client ciò che l'ospite ha detto.
     private readonly Dictionary<Guid, int> _told = [];
     private int _lastNumber;
@@ -108,10 +111,23 @@ public sealed class MatchCombat(
         }
 
         TellChanges();
-        if (match.IsHost && match.Present.Any(present => present.Armed != IsArmed(present.Peer)))
+        if (match.IsHost && ArmedHasChanged())
         {
             match.AnnouncePresent();
         }
+    }
+
+    private bool ArmedHasChanged()
+    {
+        for (var index = 0; index < match.Present.Count; index++)
+        {
+            if (match.Present[index].Armed != IsArmed(match.Present[index].Peer))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Sull'ospite: se il personaggio del peer ha un'arma indossata.</summary>
@@ -252,24 +268,32 @@ public sealed class MatchCombat(
     // passo, con un altro peer, ha lo stesso personaggio.
     private void UpdateMembers()
     {
-        var present = new Dictionary<int, CampaignCharacter>();
+        if (!match.IsHost && _members.Count == 0)
+        {
+            return;
+        }
+
+        _present.Clear();
         if (match.IsHost && match.Session is { Characters: { } characters } session)
         {
             foreach (var seat in session.JoinedPlayers)
             {
                 if (session.IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character && simulation.State.Progression.Characters.Contains(character.CharacterId))
                 {
-                    present[seat.PeerId] = character;
+                    _present[seat.PeerId] = character;
                 }
             }
         }
 
-        foreach (var member in _members.Values.Where(member => !present.ContainsKey(member.Peer)).ToList())
+        foreach (var member in _members.Values)
         {
-            Remove(member);
+            if (!_present.ContainsKey(member.Peer))
+            {
+                Remove(member); // togliere mentre si scorre va bene, per Dictionary
+            }
         }
 
-        foreach (var (peer, character) in present)
+        foreach (var (peer, character) in _present)
         {
             if ((_members.GetValueOrDefault(peer) ?? Enter(peer, character)) is { } member)
             {
@@ -350,8 +374,10 @@ public sealed class MatchCombat(
             return;
         }
 
-        foreach (var combatant in simulation.State.Combat.All)
+        var all = simulation.State.Combat.All;
+        for (var index = 0; index < all.Count; index++)
         {
+            var combatant = all[index];
             if (ToldHealth(combatant.Id) != combatant.Health.Current)
             {
                 Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, null, 0));
@@ -380,8 +406,9 @@ public sealed class MatchCombat(
 
     private void ShowPawns()
     {
-        foreach (var present in match.Present)
+        for (var index = 0; index < match.Present.Count; index++)
         {
+            var present = match.Present[index];
             if (match.Avatars.GetValueOrDefault(present.Peer) is PlayerAvatar pawn)
             {
                 if (ToldHealth(present.CharacterId) is { } health)
@@ -460,8 +487,10 @@ public sealed class MatchCombat(
 
     private void ShowTold()
     {
-        foreach (var combatant in simulation.State.Combat.All)
+        var all = simulation.State.Combat.All;
+        for (var index = 0; index < all.Count; index++)
         {
+            var combatant = all[index];
             if (_told.TryGetValue(combatant.Id, out var health))
             {
                 combatant.Health.Show(health);

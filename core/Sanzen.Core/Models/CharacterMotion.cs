@@ -92,7 +92,7 @@ public sealed class CharacterMotion
     public string? Hit => _hits.Playing;
 
     /// <summary>Quanto conta la camminata, da 0 (fermo) a 1.</summary>
-    public float StepWeight => _weights.Sum();
+    public float StepWeight => _weights[0] + _weights[1] + _weights[2];
 
     /// <summary>A che punto è il passo, da 0 a 1; a ritroso camminando all'indietro.</summary>
     public float Phase { get; private set; }

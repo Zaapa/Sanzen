@@ -969,15 +969,22 @@ Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test:
 schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
 
-**I blocchi di un momento** (SNZ-105). Coi comandi di prova e `--saves-dir`, `World/SlowFrameLog` scrive in
-`fotogrammi-lenti.txt`, in quella cartella, una riga per fotogramma oltre 25 ms: quanto è durato e quanto di quello è
-disegno, le pipeline compilate per tipo (i monitor `PIPELINE_COMPILATIONS_*`), le raccolte del GC, la distanza della
-camera, la trasparenza del corpo e se è la prima volta che si vede trasparente. Una riga in più all'apertura della scena e
-una alla chiusura, col fotogramma più lungo di ogni sfumatura. Senza finestra le pipeline sono sempre zero: il registro lo
-riempie la persona. **In prova, non deciso**: con `--prepare-fade` la camera disegna il corpo per 5 fotogrammi trasparente
-all'1 % appena si apre la scena, perché il motore prepari lì le pipeline della dissolvenza. Resta spento finché la misura
-non conferma che il blocco viene da quelle; un modulo o un'arma montati più tardi con un materiale di altro tipo
-non sarebbero coperti.
+**I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:
+
+- **Il primo disegno di un luogo.** La prima volta che disegna qualcosa in un modo nuovo il motore compila le pipeline: su
+  un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
+  **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
+  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo che sfuma, uno col lampo del colpo, una pila a terra.
+  Sono **copie**: il corpo del giocatore non si tocca. Chi aggiunge una cosa che compare giocando con un materiale di altro
+  tipo (un effetto, un'arma) la aggiunge lì.
+- **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
+  fotogrammi al secondo una raccolta fermava il gioco per 25-39 ms. Adesso un fotogramma alloca poche decine di byte
+  (§9.2, «Ogni fotogramma»), e una prova di `test-game` lo controlla. Le impostazioni del GC sono quelle di .NET.
+
+Coi comandi di prova e `--saves-dir`, `World/SlowFrameLog` scrive in `fotogrammi-lenti.txt`, in quella cartella, una riga
+per fotogramma oltre 25 ms: quanto è durato e quanto di quello è disegno, le pipeline compilate per tipo (i monitor
+`PIPELINE_COMPILATIONS_*`), le raccolte del GC, la distanza della camera e la trasparenza del corpo; una riga in più
+all'apertura della scena e una alla chiusura. Senza finestra le pipeline sono sempre zero: il registro lo riempie la persona.
 
 **I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
 (PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
@@ -1135,6 +1142,12 @@ Le API di Godot e .NET sono in inglese e i modelli sbagliano meno; il glossario 
   RPC solo nelle classi di `gioco/src/Net`.
 - Dalla 1.1: composizione invece di ereditarietà, ID tipizzati, eventi di dominio, punti di
   estensione e ciò che non si astrae sono in §11, e valgono come queste righe.
+
+**Ogni fotogramma** (SNZ-105). In ciò che gira a ogni `_Process` o `_PhysicsProcess` non si creano oggetti Godot che .NET
+deve finalizzare: niente `GetNode("…")` (il testo diventa un `NodePath`: il nodo si tiene in un campo), niente testi al posto
+di uno `StringName` statico, niente `GetChildren()` (`GetChildCount` e `GetChild`), niente domande a
+`PhysicsDirectSpaceState3D` (un `RayCast3D` o uno `ShapeCast3D` spento, interrogato a mano). In `Sanzen.Core`, negli stessi
+posti, niente LINQ né `foreach` su un'interfaccia.
 
 ### 9.3 Scene e risorse
 

@@ -38,6 +38,9 @@ public sealed class CameraCheck
     private const double TurnSeconds = 0.35;
     private const double Frame = 1.0 / 120;
 
+    // Un solo GetNode("…") o GetChildren() a fotogramma costa di più.
+    private const double MaxFrameBytes = 300;
+
     private readonly List<string> _failures = [];
     private readonly Node _host;
     private readonly Main _main;
@@ -86,8 +89,9 @@ public sealed class CameraCheck
             }
 
             OpenHostedGame(main, port);
-            await Physics(host, 2);
             var check = new CameraCheck(host, main);
+            await check.TheScenePreparesUnderTheLoadingScreen();
+            await Physics(host, 2);
             await check.TheViewStartsBehindTheShoulder();
             await check.MouseAndStickTurnIt();
             await check.WalkingFollowsTheView();
@@ -100,7 +104,7 @@ public sealed class CameraCheck
             await check.ItStaysInsideTheRooms();
             await check.TheBodyFadesWithWhatItWears();
             await check.SlowFramesAreWritten();
-            await check.TheFadeCanBePrepared();
+            await check.AnOrdinaryFrameLeavesNothingToTheCollector();
             await check.TheFrontView();
             await check.TheOptionsWorkWhilePlaying();
             await check.ThePerformanceLine();
@@ -134,6 +138,44 @@ public sealed class CameraCheck
         menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
         menu.HostScreen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
         menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    // SNZ-105: ciò che si vedrà più avanti si disegna subito, sotto «Caricamento…», con delle copie. Il corpo del
+    // giocatore non si tocca: che dopo sfumi e torni pieno lo guarda TheBodyFadesWithWhatItWears.
+    private async Task TheScenePreparesUnderTheLoadingScreen()
+    {
+        var mesh = _player.GetNode<GeometryInstance3D>("Body/Model/Skeleton3D/Mesh");
+        var samples = _camera.GetNodeOrNull<Node3D>("Samples");
+        var shapes = samples?.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().ToList() ?? [];
+        Expect(_main.Loading.Covers && _main.Loading.GetNode<Label>("Text").Size.X > 0f, "aprendo la partita non c'è la schermata di caricamento");
+        Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.MaterialOverlay is not null) && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0)
+            && samples!.IsVisibleInTree() && shapes.All(shape => _camera.IsPositionInFrustum(shape.GlobalPosition)),
+            $"la scena non si prepara con un corpo che sfuma, uno colpito e una pila a terra davanti alla camera ({shapes.Count} forme)");
+        for (var frame = 0; frame < 8; frame++)
+        {
+            Expect(mesh.Transparency <= 0f && mesh.MaterialOverlay is null && mesh.IsVisibleInTree(), $"fotogramma {frame}: la preparazione cambia il corpo del giocatore");
+            await Frames(_host, 1);
+        }
+
+        Expect(!_main.Loading.Covers && !_camera.HasNode("Samples") && !_play.HasNode(ScenePreparation.NodeName), "dopo la preparazione restano la schermata di caricamento o le copie");
+    }
+
+    // SNZ-105: ciò che un fotogramma alloca, e soprattutto gli oggetti Godot da finalizzare, lo paga il GC tutto insieme,
+    // con uno scatto. Camminando lungo la parete della stanza, col corpo che sfuma, per mezzo secondo.
+    private async Task AnOrdinaryFrameLeavesNothingToTheCollector()
+    {
+        _player.GlobalPosition = new Vector3(8.7f, 0f, -10.7f);
+        await Look(Mathf.Pi, 0f);
+        var faded = _camera.BodyTransparency;
+        var probe = new AllocationProbe();
+        _play.AddChild(probe);
+        Input.ActionPress("move_left");
+        await _host.ToSignal(_host.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+        Input.ActionRelease("move_left");
+        var bytes = probe.BytesPerFrame;
+        probe.Free();
+        GD.Print($"[test-game] un fotogramma in partita alloca {bytes:0} byte");
+        Expect(faded is > 0f and < 1f && bytes < MaxFrameBytes, $"un fotogramma in partita alloca {bytes:0} byte, al più {MaxFrameBytes} (corpo trasparente {faded:0.00})");
     }
 
     private async Task TheViewStartsBehindTheShoulder()
@@ -518,30 +560,38 @@ public sealed class CameraCheck
         _play.AddChild(companion);
         companion.GlobalPosition = new Vector3(2f, 0f, -8.7f);
 
-        _player.GlobalPosition = new Vector3(2f, 0f, -9.3f);
-        await Physics(_host, 2);
-        var (full, partial, hidden) = (0, 0, 0);
-        string? wrong = null;
-        foreach (var pitch in new[] { -65f, -30f, 0f, 30f })
+        // Nel corridoio e contro la parete della stanza; uscendo, il corpo torna pieno.
+        foreach (var (where, place) in new[] { ("corridoio", new Vector3(2f, 0f, -9.3f)), ("stanza", new Vector3(8.7f, 0f, -11.3f)) })
         {
-            for (var turn = 0; turn < 360; turn += 10)
+            _player.GlobalPosition = place;
+            await Physics(_host, 2);
+            var (full, partial, hidden) = (0, 0, 0);
+            string? wrong = null;
+            foreach (var pitch in new[] { -65f, -30f, 0f, 30f })
             {
-                _camera.SetLook(turn * Degree, pitch * Degree);
-                _camera._Process(1);
-                var distance = _camera.GlobalPosition.DistanceTo(Head);
-                var expected = Mathf.Clamp((1.3f - distance) / 0.6f, 0f, 1f);
-                full += expected <= 0f ? 1 : 0;
-                hidden += expected >= 1f ? 1 : 0;
-                partial += expected is > 0f and < 1f ? 1 : 0;
-                if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || body.Visible != expected < 1f)
+                for (var turn = 0; turn < 360; turn += 10)
                 {
-                    wrong ??= $"a {distance:0.00} m dalla testa il corpo è trasparente {bodyMesh.Transparency:0.00}, il modulo {moduleMesh.Transparency:0.00}, visibile {body.Visible}; atteso {expected:0.00}";
+                    _camera.SetLook(turn * Degree, pitch * Degree);
+                    _camera._Process(1);
+                    var distance = _camera.GlobalPosition.DistanceTo(Head);
+                    var expected = Mathf.Clamp((1.3f - distance) / 0.6f, 0f, 1f);
+                    full += expected <= 0f ? 1 : 0;
+                    hidden += expected >= 1f ? 1 : 0;
+                    partial += expected is > 0f and < 1f ? 1 : 0;
+                    if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || body.Visible != expected < 1f)
+                    {
+                        wrong ??= $"{where}: a {distance:0.00} m dalla testa il corpo è trasparente {bodyMesh.Transparency:0.00}, il modulo {moduleMesh.Transparency:0.00}, visibile {body.Visible}; atteso {expected:0.00}";
+                    }
                 }
             }
+
+            Expect(wrong is null, wrong ?? string.Empty);
+            Expect(full > 0 && partial > 0 && hidden > 0, $"{where}: la camera non passa da lontana a vicina ({full} pieni, {partial} sfumati, {hidden} spariti)");
+            _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+            await Look(0f, 0f);
+            Expect(body.Visible && bodyMesh.Transparency <= 0f && moduleMesh.Transparency <= 0f, $"{where}: uscendo il corpo non torna pieno ({bodyMesh.Transparency:0.00}, visibile {body.Visible})");
         }
 
-        Expect(wrong is null, wrong ?? string.Empty);
-        Expect(full > 0 && partial > 0 && hidden > 0, $"nel corridoio la camera non passa da lontana a vicina ({full} pieni, {partial} sfumati, {hidden} spariti)");
         Expect(companion.Visible && companion.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().All(mesh => mesh.Transparency <= 0f),
             "sfuma anche un altro giocatore");
         companion.Free();
@@ -581,7 +631,7 @@ public sealed class CameraCheck
         log.Free();
         var lines = File.ReadAllLines(Path.Combine(directory, SlowFrameLog.FileName));
         var slow = lines.Where(line => line.StartsWith("LENTO ", StringComparison.Ordinal)).ToList();
-        Expect(lines.Length == 5 && slow.Count == 3 && lines[0].StartsWith("APERTURA ", StringComparison.Ordinal) && lines[0].Contains("rimedio=spento", StringComparison.Ordinal)
+        Expect(lines.Length == 5 && slow.Count == 3 && lines[0].StartsWith("APERTURA ", StringComparison.Ordinal)
             && lines[^1].Contains(" lenti=3 ", StringComparison.Ordinal) && lines[^1].Contains(" sfumature=2 ", StringComparison.Ordinal),
             $"tre fotogrammi lenti, due sfumature: il registro ha scritto\n{string.Join('\n', lines)}");
         Expect(slow.Count == 3 && slow[0].Contains("sfumatura=0 prima-volta-trasparente=no", StringComparison.Ordinal) && slow[0].Contains("trasparenza=0.00", StringComparison.Ordinal)
@@ -590,25 +640,6 @@ public sealed class CameraCheck
             && slow.All(line => line.Contains("pipeline[canvas=0 mesh=0 surface=0 draw=0 specialization=0]", StringComparison.Ordinal)),
             $"le righe dei fotogrammi lenti non dicono quando sfuma:\n{string.Join('\n', slow)}");
         DeleteDirectory(directory);
-    }
-
-    // SNZ-105, il rimedio in prova: il corpo si disegna qualche fotogramma appena trasparente, e poi torna pieno.
-    private async Task TheFadeCanBePrepared()
-    {
-        _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
-        await Look(0f, 0f);
-        var mesh = _player.GetNode<MeshInstance3D>("Body/Model/Skeleton3D/Mesh");
-        var before = (mesh.Transparency, _camera.IsPreparingFade, _camera.PreparesFade);
-        _camera.PrepareFade(2);
-        var seen = new List<(float, bool)>();
-        for (var frame = 0; frame < 3; frame++)
-        {
-            _camera._Process(0.01);
-            seen.Add((mesh.Transparency, _camera.IsPreparingFade));
-        }
-
-        Expect(before == (0f, false, false) && _camera.PreparesFade && seen.SequenceEqual([(0.01f, true), (0.01f, true), (0f, false)]),
-            $"la preparazione della dissolvenza, da {before}, dà {string.Join(", ", seen)}: attesi due fotogrammi a 0,01 e poi il corpo pieno");
     }
 
     private async Task TheFrontView()
