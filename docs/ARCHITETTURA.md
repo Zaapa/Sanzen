@@ -305,7 +305,19 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   numeri.
 - ENet, di suo, scarta per qualche secondo i pacchetti non affidabili verso un peer che risponde più lento del solito,
   e chi è appena entrato vede tutto fermo. La `Session` lo spegne per ogni client (`ThrottleConfigure`, SNZ-92): la banda
-  è poca (§6.7).
+  è poca. Misure di SNZ-97 (12/12/2026, un PC solo, rete simulata), in uscita dall'ospite, intestazioni comprese:
+  | Partita | Uscita dell'ospite |
+  |---|---|
+  | 2 giocatori | 15 kbit/s |
+  | 4 giocatori | 91 kbit/s |
+  | 4 giocatori e 12 nemici mobili di prova | 387 kbit/s (129 per client) |
+
+  Ogni client ne manda circa 20. Sono senza combattimento; gli eventi affidabili aggiungono circa 4 kbit/s per client.
+- **Banda minima di chi ospita**: 0,1 Mbit/s in uscita in quattro, 0,4 con una dozzina di nemici. Se basta, lo scarto
+  spento non cambia niente. Poco sotto è peggio che con lo scarto di ENet: a 96 kbit/s in quattro gli stati arrivano
+  dopo 1,45 s invece di 0,7. La persona ha scelto di tenerlo spento (SNZ-97): un blocco di 0,8 s all'ingresso, con
+  lo scarto, dava fino a 1,2 s di figure ferme. Se un giorno la banda mancasse, la prima prova da fare è
+  `ThrottleConfigure(5000, 32, 2)`, misurato in poche corse.
 
 ### 6.4 Luoghi diversi nello stesso momento (D-40, A-05)
 
