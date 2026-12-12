@@ -1004,7 +1004,7 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
   un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
   **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
   alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo che sfuma, uno col lampo del colpo, una pila a terra.
-  Sono **copie**: il corpo del giocatore non si tocca. Chi aggiunge una cosa che compare giocando con un materiale di altro
+  Sono **copie**: il corpo del giocatore non si tocca. Se aprire il luogo dà un errore si torna al menu, con l'avviso. Chi aggiunge una cosa che compare giocando con un materiale di altro
   tipo (un effetto, un'arma) la aggiunge lì.
 - **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
   fotogrammi al secondo una raccolta fermava il gioco per 25-39 ms. Adesso un fotogramma alloca poche decine di byte

@@ -40,7 +40,7 @@ public sealed class CameraCheck
     private const double Frame = 1.0 / 120;
 
     // Un solo GetNode("…") o GetChildren() a fotogramma costa di più.
-    private const double MaxFrameBytes = 300;
+    private const long MaxFrameBytes = 300;
 
     private readonly List<string> _failures = [];
     private readonly Node _host;
@@ -165,21 +165,26 @@ public sealed class CameraCheck
     }
 
     // SNZ-105: ciò che un fotogramma alloca, e soprattutto gli oggetti Godot da finalizzare, lo paga il GC tutto insieme,
-    // con uno scatto. Camminando lungo la parete della stanza, col corpo che sfuma, per mezzo secondo.
+    // con uno scatto. Camminando lungo la parete della stanza, col corpo che sfuma e il segno di un compagno fuori vista.
+    // A fotogrammi contati, non a tempo: su un PC carico i passi di fisica per fotogramma sono di più, e si contano a parte.
     private async Task AnOrdinaryFrameLeavesNothingToTheCollector()
     {
         _player.GlobalPosition = new Vector3(8.7f, 0f, -10.7f);
         await Look(Mathf.Pi, 0f);
         var faded = _camera.BodyTransparency;
+        var real = _play.Marks.Companions!;
+        _play.Marks.Companions = new OneMoreCompanion(real, _player.GlobalPosition + new Vector3(0f, 0f, -20f));
+        Input.ActionPress("move_left");
         var probe = new AllocationProbe();
         _play.AddChild(probe);
-        Input.ActionPress("move_left");
-        await _host.ToSignal(_host.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+        await probe.Finished;
         Input.ActionRelease("move_left");
-        var bytes = probe.BytesPerFrame;
+        var marked = _play.Marks.Shown.Any(mark => mark.Kind == MarkKind.CompanionAway);
+        _play.Marks.Companions = real;
+        GD.Print($"[test-game] in partita {probe.Frames} fotogrammi e {probe.Steps} passi allocano {probe.Bytes} byte");
+        Expect(faded is > 0f and < 1f && marked && probe.Bytes < MaxFrameBytes * (probe.Frames + probe.Steps),
+            $"in partita {probe.Frames} fotogrammi e {probe.Steps} passi allocano {probe.Bytes} byte, al più {MaxFrameBytes} l'uno (corpo trasparente {faded:0.00}, segno del compagno {marked})");
         probe.Free();
-        GD.Print($"[test-game] un fotogramma in partita alloca {bytes:0} byte");
-        Expect(faded is > 0f and < 1f && bytes < MaxFrameBytes, $"un fotogramma in partita alloca {bytes:0} byte, al più {MaxFrameBytes} (corpo trasparente {faded:0.00})");
     }
 
     private async Task TheViewStartsBehindTheShoulder()
@@ -1168,6 +1173,18 @@ public sealed class CameraCheck
     }
 
     /// <summary>Un altro giocatore, col bersaglio di un combattente dei giocatori.</summary>
+    /// <summary>I compagni veri, chiesti come sempre, e uno finto in un punto.</summary>
+    private sealed class OneMoreCompanion(ICompanionSight real, Vector3 at) : ICompanionSight
+    {
+        private readonly CompanionInSight _companion = new(Guid.NewGuid(), "Aiko", at, 30, 120);
+
+        public void AddTo(List<CompanionInSight> companions)
+        {
+            real.AddTo(companions);
+            companions.Add(_companion);
+        }
+    }
+
     private static Node3D Companion()
     {
         var companion = GD.Load<PackedScene>("res://scenes/gameplay/player_avatar.tscn").Instantiate<Node3D>();

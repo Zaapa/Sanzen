@@ -51,6 +51,7 @@ menu.main.join,Unisciti,Join
 menu.main.options,Opzioni,Options
 menu.main.quit,Esci,Quit
 menu.main.settings_warning,"{reason}: si usano le impostazioni predefinite, e la lingua scelta vale fino all'uscita senza salvarsi finché il file settings.json non si sistema.","{reason}: the default settings are in use, and the chosen language lasts until you quit without being saved until the settings.json file is fixed."
+menu.main.load_failed,La partita non si è aperta,The game could not be opened
 menu.main.host_left,L'ospite ha lasciato la partita,The host left the game
 menu.common.back,Indietro,Back
 menu.continue.title,Continua una partita,Continue a game

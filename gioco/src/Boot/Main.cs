@@ -66,6 +66,7 @@ public partial class Main : Node3D
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
     private const string HostLeftNotice = "menu.main.host_left";
+    private const string LoadFailedNotice = "menu.main.load_failed";
 
     // Segnaposto: il personaggio nuovo comincia nella scena di prova, finché i luoghi (campo base) non ci sono.
     private const string TestPlayLocationId = "test_play";
@@ -167,7 +168,7 @@ public partial class Main : Node3D
     }
 
     /// <summary>Lascia il menu e apre la scena di prova (segnaposto di «Nuova partita» e «Continua»).</summary>
-    public void StartTestPlay() => OpenTestPlay();
+    public void StartTestPlay() => OpenOrReturn(OpenTestPlay);
 
     /// <summary>
     /// Entra nella partita <paramref name="campaign"/>: il livello e l'esperienza di ogni suo personaggio
@@ -182,8 +183,28 @@ public partial class Main : Node3D
             return;
         }
 
-        OpenTestPlay();
-        BindLocal(campaign, characterId);
+        OpenOrReturn(() =>
+        {
+            OpenTestPlay();
+            BindLocal(campaign, characterId);
+        });
+    }
+
+    // Qualunque cosa vada storta aprendo un luogo, non si resta su «Caricamento…» né in un luogo a metà: si torna al menu,
+    // con l'avviso, e la partita su disco resta com'era.
+    private void OpenOrReturn(Action open)
+    {
+        try
+        {
+            open();
+        }
+        catch (Exception problem)
+        {
+            GD.PrintErr($"[Sanzen] il luogo non si è aperto: {problem}");
+            Session.Leave();
+            ReturnToMenu(LoadFailedNotice);
+            Loading.Uncover();
+        }
     }
 
     /// <summary>
@@ -637,7 +658,7 @@ public partial class Main : Node3D
         var member = new CampaignMember(offered.MemberId, Session.DisplayName ?? offered.Name);
         var onlyMine = new Campaign(CampaignSchema.CurrentVersion, Guid.Empty, string.Empty, 0, DateTimeOffset.Now, GameVersion.Current, CampaignTime.Start, [member], [character]);
         _remoteCharacter = true;
-        BindLocal(onlyMine, character.CharacterId, offer.ProtectionSeconds);
+        OpenOrReturn(() => BindLocal(onlyMine, character.CharacterId, offer.ProtectionSeconds));
         GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count(stack => stack is not null)} pile nell'inventario");
     }
 
