@@ -618,9 +618,7 @@ public partial class ItemsProbe : Node
     private void Step(string name, string content = "ok")
     {
         Directory.CreateDirectory(_steps);
-        var temporary = StepPath(name) + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, StepPath(name), true);
+        StepFiles.WriteAtomically(StepPath(name), content);
     }
 
     private async Task<string> WaitStep(string name)
@@ -630,18 +628,7 @@ public partial class ItemsProbe : Node
             throw new TimeoutException($"il passo «{name}» non è arrivato");
         }
 
-        // Il file può essere ancora aperto da chi l'ha appena scritto (antivirus, indicizzazione): si riprova.
-        for (var attempt = 0; ; attempt++)
-        {
-            try
-            {
-                return File.ReadAllText(StepPath(name));
-            }
-            catch (IOException) when (attempt < 40)
-            {
-                await Delay(0.05);
-            }
-        }
+        return StepFiles.ReadAllText(StepPath(name));
     }
 
     private static string FormatPosition(Vector3 at) => string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {at.Z}");

@@ -67,6 +67,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await CombatCheck.NoDummyWithoutDebugCommands(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await StyleSamplesCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
 
+        failures.AddRange(StepFilesCheck.Run());
         failures.AddRange(ReopenedScenesAreKept());
 
         foreach (var failure in failures)
