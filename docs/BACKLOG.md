@@ -117,6 +117,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-063 | Verifica dei modelli prima del commit (`strumenti/verifica_modelli`) | Strumenti | Sì | Media | T-060 |
 | T-064 | Animazioni dei personaggi dai modelli | Strumenti | Sì | Alta | T-062 |
 | T-065 | Moduli sui socket, tinta della specie e texture emissive | Strumenti | Sì | Media | T-060 |
+| T-066 | Gli oggetti a terra restano nel salvataggio | Gameplay | Sì | Media | T-008, T-010 |
 
 **MVP**: T-001 … T-047 e T-059 … T-063 (52 task), più T-064 e T-065 se approvati.
 
@@ -286,6 +287,17 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La tinta è una mappa di colori esatti applicata alla texture al caricamento, anche ai moduli; un colore che non c'è nella texture è un errore.
   - Una texture il cui nome finisce in `_emissivo` dà un materiale emissivo.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
+
+### T-066 Gli oggetti a terra restano nel salvataggio
+- **Descrizione**: gli oggetti lasciati a terra si ritrovano quando la partita si riapre (card approvata dalla persona il 12/12/2026, «Sì, aggiungila»). Oggi si perdono alla chiusura dell'ospite (`docs/ARCHITETTURA.md` §6.5).
+- **Criteri di accettazione**:
+  - Un oggetto lasciato a terra, chiusa e riaperta la partita, è nello stesso luogo e nello stesso punto, con la stessa quantità; vale da soli e in cooperativa, anche per chi entra dopo.
+  - Chi decide e chi salva è l'ospite: un oggetto sta o in un inventario o a terra, mai in tutti e due, anche se il gioco si chiude di colpo fra un salvataggio e l'altro.
+  - Lo schema del salvataggio sale di una versione, con la sua migrazione e il suo file campione; le partite di prima si aprono senza oggetti a terra.
+  - Un oggetto a terra con un contenuto che non esiste più segue la regola dei contenuti mancanti già in uso per l'inventario.
+  - Quali luoghi dimenticano gli oggetti a terra (per esempio un dungeon che si resetta) lo decide la card di quel luogo.
+  - `docs/ARCHITETTURA.md` §6.5 e §8 aggiornate.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-008, T-010 · **Stato**: Da fare
 
 ## Cooperativa online
 
