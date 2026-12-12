@@ -81,6 +81,14 @@ public sealed class BbmodelTextTests
         Assert.False(BbmodelText.Correct("rotto.bbmodel", "{ \"meta\": ").IsSuccess);
     }
 
+    [Theory]
+    [InlineData("""{ "name": "\ud800" }""")]
+    [InlineData("""{ "\ud800": 1 }""")]
+    public void Correct_UnpairedSurrogate_IsAnError(string text)
+    {
+        Assert.IsType<ModelError>(Assert.Single(BbmodelText.Correct("rotto.bbmodel", text).Errors));
+    }
+
     private static string Sample(string name) =>
         File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Models", "Campioni", name));
 

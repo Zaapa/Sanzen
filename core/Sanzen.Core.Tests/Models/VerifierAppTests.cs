@@ -1,3 +1,4 @@
+using System.Text;
 using Sanzen.Core.Models;
 using Sanzen.Core.Tests.Support;
 using Sanzen.VerificaModelli;
@@ -67,6 +68,52 @@ public sealed class VerifierAppTests : IDisposable
         Assert.Equal(png, File.ReadAllBytes(InFolder("base.png")));
         Assert.Equal(0, Run(out lines, "--correggi"));
         Assert.Single(lines);
+    }
+
+    [Fact]
+    public void Run_CorrectOnAFileThatIsNotUtf8_LeavesItAsItWas()
+    {
+        var latin = Encoding.Latin1.GetBytes(File.ReadAllText(InFolder("base.bbmodel")).Replace("claude-code", "perché", StringComparison.Ordinal));
+        File.WriteAllBytes(InFolder("base.bbmodel"), latin);
+
+        Assert.Equal(1, Run(out var lines, "--correggi"));
+
+        Assert.StartsWith("base.bbmodel: file: ", lines[0], StringComparison.Ordinal);
+        Assert.Equal(latin, File.ReadAllBytes(InFolder("base.bbmodel")));
+    }
+
+    [Fact]
+    public void Run_CorrectThatCannotReplaceTheFile_LeavesTheOriginalAndNoTemporary()
+    {
+        var text = File.ReadAllText(InFolder("base.bbmodel")).Replace("\t", "", StringComparison.Ordinal);
+        File.WriteAllText(InFolder("base.bbmodel"), text);
+        var files = Directory.GetFiles(_folder);
+
+        // Un programma che tiene aperto il file lo lascia scrivere, ma non sostituire.
+        using (File.Open(InFolder("base.bbmodel"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            Assert.Equal(VerifierApp.BadUsage, Run(out _, "--correggi"));
+        }
+
+        Assert.Equal(text, File.ReadAllText(InFolder("base.bbmodel")));
+        Assert.Equal(files, Directory.GetFiles(_folder));
+    }
+
+    [Fact]
+    public void Replace_WriteThatStopsHalfway_LeavesTheOriginalAndNoTemporary()
+    {
+        var path = InFolder("base.bbmodel");
+        var before = File.ReadAllBytes(path);
+        var files = Directory.GetFiles(_folder);
+
+        Assert.Throws<IOException>(() => AtomicFile.Replace(path, [1, 2, 3, 4], (target, content) =>
+        {
+            File.WriteAllBytes(target, content[..2]);
+            throw new IOException("disco pieno");
+        }));
+
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Equal(files, Directory.GetFiles(_folder));
     }
 
     private string InFolder(string name) => Path.Combine(_folder, name);

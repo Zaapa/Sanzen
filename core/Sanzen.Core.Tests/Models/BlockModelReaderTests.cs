@@ -165,6 +165,35 @@ public sealed class BlockModelReaderTests
         Assert.StartsWith("rotto.bbmodel: JSON: ", Assert.Single(result.Errors).ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("\"blocco\"")]
+    [InlineData("\"corpo\"")]
+    [InlineData("\"u0\"")]
+    [InlineData("\"inflate\"")]
+    public void Read_TextWithAnUnpairedSurrogate_IsAnError(string spoiled)
+    {
+        var sample = ModelSample.Valid();
+        Block(sample)["inflate"] = 0;
+
+        var result = BlockModelReader.Read(ModelSample.FileName, sample.ToString().Replace(spoiled, "\"\\ud800\"", StringComparison.Ordinal));
+
+        Assert.False(result.IsSuccess);
+        Assert.StartsWith("campione.bbmodel: JSON: ", Assert.Single(result.Errors).ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Read_NameWithANewLine_IsStillOneLineOfError()
+    {
+        var sample = ModelSample.Valid();
+        Block(sample)["name"] = "bloc\r\nco";
+        Block(sample)["inflate"] = 1;
+
+        var line = Assert.Single(BlockModelReader.Read(ModelSample.FileName, sample.ToString()).Errors).ToString();
+
+        Assert.DoesNotContain(line, char.IsControl);
+        Assert.StartsWith("campione.bbmodel: bloc\\u000d\\u000aco: ", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Read_MissingPng_IsAnErrorThatNamesIt()
     {

@@ -75,6 +75,8 @@ public sealed class ModelFolderVerifierTests
         { "semitrasparente", PngSample.Create(64, 64, (x, y) => x == 3 && y == 7 ? [0xcb, 0x99, 0x89, 0x80] : PngSample.Clay), "(3, 7)" },
         { "fuori tavolozza", PngSample.Create(64, 64, (x, y) => x == 5 && y == 9 ? [1, 2, 3, 255] : PngSample.Clay), "#010203" },
         { "non è un PNG", "ciao"u8.ToArray(), "PNG" },
+        { "CRC sbagliato", BreakCrc(PngSample.Create(64, 64)), "PNG" },
+        { "somma di zlib sbagliata", PngSample.Create(64, 64, breakChecksum: true), "PNG" },
         { "troncato", PngSample.Create(64, 64)[..60], "PNG" },
     };
 
@@ -116,6 +118,46 @@ public sealed class ModelFolderVerifierTests
 
         Assert.True(error.Reason.Contains(reason, StringComparison.Ordinal), $"{what}: {error}");
         Assert.Equal("campione_parte.png", error.File);
+    }
+
+    [Fact]
+    public void Verify_ModelThatIsNotUtf8_IsOneErrorAndItsPngIsNotAnOrphan()
+    {
+        var sample = ModelSample.Valid();
+        sample.Root["note"] = "perché";
+        var folder = Folder(sample);
+        folder[ModelSample.FileName] = Encoding.Latin1.GetBytes(BbmodelText.Format(sample.ToString()).Replace("\\u00E9", "é", StringComparison.Ordinal));
+
+        var error = Assert.Single(Verify(folder));
+
+        Assert.Equal(ModelSample.FileName, error.File);
+        Assert.Contains("UTF-8", error.Reason, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ModelFolderVerifier.Palette)]
+    [InlineData(ModelFolderVerifier.BaseModel)]
+    public void Verify_ReferenceThatIsNotUtf8_IsOneError(string name)
+    {
+        var folder = Folder(ModelSample.Valid());
+        folder[name] = [.. "{ \""u8, 0xe9, .. "\": 1 }"u8];
+
+        var error = Assert.Single(Verify(folder));
+
+        Assert.Equal(name, error.File);
+        Assert.Contains("UTF-8", error.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verify_UnpairedSurrogate_IsAnErrorAndTheOtherFilesAreChecked()
+    {
+        var folder = Folder(ModelSample.Valid());
+        folder["orfano.png"] = PngSample.Create(2, 2);
+        folder[ModelSample.FileName] = Encoding.UTF8.GetBytes(
+            Encoding.UTF8.GetString(folder[ModelSample.FileName]).Replace("\"blocco\"", "\"\\ud800\"", StringComparison.Ordinal));
+        folder[ModelFolderVerifier.Palette] = """{ "colors": [ { "color": "#cb9989", "name": "\ud800" } ] }"""u8.ToArray();
+
+        Assert.Equal([ModelFolderVerifier.Palette, ModelSample.FileName, "orfano.png"], Verify(folder).Select(error => error.File));
     }
 
     [Fact]
@@ -263,6 +305,13 @@ public sealed class ModelFolderVerifierTests
             [ModelFolderVerifier.Palette] = Encoding.UTF8.GetBytes(PaletteJson),
             [ModelFolderVerifier.BaseModel] = Encoding.UTF8.GetBytes(BbmodelText.Format(baseTexture.ToJsonString())),
         };
+    }
+
+    // L'ultimo byte del CRC di IHDR.
+    private static byte[] BreakCrc(byte[] png)
+    {
+        png[8 + 8 + 13 + 3] ^= 1;
+        return png;
     }
 
     private static JsonObject Block(ModelSample sample) => sample.Elements[0]!.AsObject();

@@ -15,7 +15,7 @@ internal static partial class ModelPalette
         var colors = new HashSet<int>();
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = ModelJson.Parse(json);
             if (document.RootElement.ValueKind != JsonValueKind.Object
                 || !document.RootElement.TryGetProperty("colors", out var entries) || entries.ValueKind != JsonValueKind.Array)
             {

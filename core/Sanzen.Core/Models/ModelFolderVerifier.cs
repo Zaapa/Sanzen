@@ -19,6 +19,9 @@ public static partial class ModelFolderVerifier
     private const int MaxTextureSide = 256;
     private const int MaxTextureBytes = 32 * 1024;
     private const int ColorsShown = 5;
+    private const string NotUtf8 = "non è testo UTF-8: si salva in quella codifica";
+
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>Tutti i problemi, file per file in ordine di nome; nessuno se la cartella è a posto.</summary>
     /// <param name="files">I file della cartella: nome (con <c>/</c> se sta in una sottocartella) e contenuto.</param>
@@ -46,7 +49,7 @@ public static partial class ModelFolderVerifier
             }
         }
 
-        var cited = files.Where(file => IsModel(file.Key)).SelectMany(file => CitedTextures(Decode(file.Value))).ToHashSet(StringComparer.Ordinal);
+        var cited = files.Where(file => IsModel(file.Key)).SelectMany(file => CitedTextures(file.Value)).ToHashSet(StringComparer.Ordinal);
         foreach (var name in names)
         {
             CheckFileName(name, errors);
@@ -69,8 +72,21 @@ public static partial class ModelFolderVerifier
         return errors;
     }
 
-    /// <summary>Il testo di un file, col segno d'ordine dei byte se c'è: la forma canonica non lo ammette.</summary>
-    public static string Decode(byte[] content) => Encoding.UTF8.GetString(content);
+    /// <summary>
+    /// Il testo di un file, col segno d'ordine dei byte se c'è (la forma canonica non lo ammette); <c>null</c> se non è
+    /// UTF-8: sostituire i byte sbagliati farebbe perdere del testo a chi poi riscrive il file.
+    /// </summary>
+    public static string? Decode(byte[] content)
+    {
+        try
+        {
+            return StrictUtf8.GetString(content);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+    }
 
     private static void CheckFileName(string name, List<ModelError> errors)
     {
@@ -100,7 +116,12 @@ public static partial class ModelFolderVerifier
         Dictionary<string, PngImage> images,
         List<ModelError> errors)
     {
-        var text = Decode(files[name]);
+        if (Decode(files[name]) is not { } text)
+        {
+            errors.Add(new ModelError(name, "file", NotUtf8));
+            return;
+        }
+
         var read = BlockModelReader.Read(name, WithoutMark(text), files.ContainsKey);
         errors.AddRange(read.Errors.Cast<ModelError>());
         errors.AddRange(BbmodelText.Check(name, text));
@@ -194,13 +215,18 @@ public static partial class ModelFolderVerifier
             return null;
         }
 
-        var read = BlockModelReader.Read(BaseModel, WithoutMark(Decode(content)));
-        if (!read.IsSuccess && !alreadyChecked)
+        var read = Decode(content) is { } text ? BlockModelReader.Read(BaseModel, WithoutMark(text)) : null;
+        if (read is { IsSuccess: true })
         {
-            errors.Add(new ModelError(BaseModel, "file", $"senza non si controllano le ossa comuni, e non si legge: {read.Errors[0].Detail}"));
+            return read.Value;
         }
 
-        return read.IsSuccess ? read.Value : null;
+        if (!alreadyChecked)
+        {
+            errors.Add(new ModelError(BaseModel, "file", $"senza non si controllano le ossa comuni, e non si legge: {read?.Errors[0].Detail ?? NotUtf8}"));
+        }
+
+        return null;
     }
 
     // Con una tavolozza rotta i colori non si controllano: basta il suo errore, non uno per ogni PNG.
@@ -212,17 +238,23 @@ public static partial class ModelFolderVerifier
             return null;
         }
 
+        if (Decode(content) is not { } text)
+        {
+            errors.Add(new ModelError(Palette, "file", NotUtf8));
+            return null;
+        }
+
         var before = errors.Count;
-        var colors = ModelPalette.Read(Palette, WithoutMark(Decode(content)), errors);
+        var colors = ModelPalette.Read(Palette, WithoutMark(text), errors);
         return errors.Count == before ? colors : null;
     }
 
-    // Anche da un modello che l'importatore rifiuta: un suo errore non fa sembrare orfano il suo PNG.
-    private static List<string> CitedTextures(string text)
+    // Anche da un modello rifiutato, o che non è UTF-8: un suo errore non fa sembrare orfano il suo PNG.
+    private static List<string> CitedTextures(byte[] content)
     {
         try
         {
-            using var document = JsonDocument.Parse(WithoutMark(text));
+            using var document = ModelJson.Parse(WithoutMark(Encoding.UTF8.GetString(content)));
             return document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty("textures", out var textures) && textures.ValueKind == JsonValueKind.Array
                 ? [.. textures.EnumerateArray().Select(RelativePath).OfType<string>().Select(BbmodelText.WithoutFolder)]

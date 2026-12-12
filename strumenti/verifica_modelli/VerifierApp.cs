@@ -83,11 +83,15 @@ public static class VerifierApp
     private static void Correct(string path, TextWriter output)
     {
         // Un file che non si legge resta com'è: il suo errore lo dà il controllo che segue.
-        var text = ModelFolderVerifier.Decode(File.ReadAllBytes(path));
+        if (ModelFolderVerifier.Decode(File.ReadAllBytes(path)) is not { } text)
+        {
+            return;
+        }
+
         var corrected = BbmodelText.Correct(Path.GetFileName(path), text);
         if (corrected.IsSuccess && corrected.Value != text)
         {
-            File.WriteAllBytes(path, Encoding.UTF8.GetBytes(corrected.Value));
+            AtomicFile.Replace(path, Encoding.UTF8.GetBytes(corrected.Value));
             output.WriteLine($"{Path.GetFileName(path)}: corretto");
         }
     }

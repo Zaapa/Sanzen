@@ -50,7 +50,7 @@ public sealed class BlockModelReader
         ArgumentNullException.ThrowIfNull(json);
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = ModelJson.Parse(json);
             return document.RootElement.ValueKind == JsonValueKind.Object
                 ? new BlockModelReader(fileName, document.RootElement).ReadModel(textureExists)
                 : Result<BlockModel>.Failure([new ModelError(fileName, "JSON", "il file non contiene un oggetto")]);

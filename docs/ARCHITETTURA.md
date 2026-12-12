@@ -482,6 +482,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 | Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori, come la misura delle UV che manca (`uv_width`/`uv_height`, o `resolution`). `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
 | `export: false` | L'elemento non entra nella scena |
 | `animations` | Per ora **ignorate**, con una riga nel registro che non è un errore (T-064) |
+| Testi | Un nome, una chiave o un altro testo con un carattere Unicode spezzato (`\ud800` spaiato) è un errore, ovunque sia |
 | Campi sconosciuti | Ignorati (stato dell'editor, `ai_used`, `ai_agents`…) |
 
 **Ciò che ferma `verifica_modelli`.** Prima di tutto ciò che rifiuta l'importatore; poi:
@@ -497,8 +498,8 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 - **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
 - **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
   piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
-- **i PNG**: i limiti di «Texture e materiali», e un PNG che nessun modello cita. Un PNG interlacciato si rifiuta; di un
-  pixel trasparente il colore non conta;
+- **i PNG**: i limiti di «Texture e materiali», e un PNG che nessun modello cita. Un PNG interlacciato, o coi dati rotti (CRC,
+  somma di zlib), si rifiuta; di un pixel trasparente il colore non conta;
 - **la cartella**: solo i file dell'elenco qui sopra, senza sottocartelle.
 
 Un elemento con `export: false` non entra nella scena: se ne guarda solo il testo. `tavolozza.json` ha la forma
@@ -594,7 +595,8 @@ le proprie, nel file della specie; l'importatore ne fa una `AnimationLibrary` co
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
 delle chiavi: prima di ogni commit si passa `strumenti/verifica_modelli --correggi` (T-063), che lo riporta
 alla forma canonica e rende leggibile il diff: toglie `source`, `path`, la cartella da `relative_path` e lo stato
-dell'editor; geometria, nomi, uuid e PNG non li tocca.
+dell'editor; geometria, nomi, uuid e PNG non li tocca. Scrive un file temporaneo accanto e poi lo sostituisce: se
+qualcosa fallisce l'originale resta com'era. Un file che non è UTF-8 è un errore e non si riscrive.
 
 I `.voxt` sono ritirati: nessun codice li legge, e `gioco/asset/voxel/` è solo archivio.
 

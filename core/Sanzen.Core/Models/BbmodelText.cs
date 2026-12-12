@@ -52,7 +52,7 @@ public static class BbmodelText
         try
         {
             var json = text.TrimStart(ByteOrderMark);
-            using var document = JsonDocument.Parse(json);
+            using var document = ModelJson.Parse(json);
             FindUnwanted(
                 document.RootElement, Place.Root, "file", GroupNames(document.RootElement),
                 (element, reason) => errors.Add(new ModelError(fileName, element, reason)));
@@ -74,7 +74,7 @@ public static class BbmodelText
 
     private static string Rewrite(string json, bool correct)
     {
-        using var document = JsonDocument.Parse(json);
+        using var document = ModelJson.Parse(json);
         var text = new StringBuilder();
         Write(text, document.RootElement, Place.Root, 0, correct);
         return text.ToString();

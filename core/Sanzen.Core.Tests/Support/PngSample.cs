@@ -10,7 +10,8 @@ public static class PngSample
 
     /// <summary>Un PNG a 8 bit RGBA (RGB con <paramref name="colorType"/> 2); <paramref name="pixel"/> dà 4 byte.</summary>
     public static byte[] Create(
-        int width, int height, Func<int, int, byte[]>? pixel = null, byte colorType = 6, byte bitDepth = 8, byte interlace = 0, byte[]? ancillary = null)
+        int width, int height, Func<int, int, byte[]>? pixel = null, byte colorType = 6, byte bitDepth = 8, byte interlace = 0, byte[]? ancillary = null,
+        bool breakChecksum = false)
     {
         var channels = colorType == 2 ? 3 : 4;
         var rows = new byte[height][];
@@ -28,6 +29,10 @@ public static class PngSample
             }
         }
 
+        // La somma di zlib sono gli ultimi 4 byte.
+        var data = raw.ToArray();
+        data[^1] ^= (byte)(breakChecksum ? 1 : 0);
+
         var header = new byte[13];
         BinaryPrimitives.WriteInt32BigEndian(header, width);
         BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
@@ -38,7 +43,7 @@ public static class PngSample
         [
             0x89, (byte)'P', (byte)'N', (byte)'G', 0x0d, 0x0a, 0x1a, 0x0a,
             .. Chunk("IHDR", header), .. ancillary is null ? [] : Chunk("tEXt", ancillary),
-            .. Chunk("IDAT", raw.ToArray()), .. Chunk("IEND", []),
+            .. Chunk("IDAT", data), .. Chunk("IEND", []),
         ];
     }
 
@@ -64,13 +69,28 @@ public static class PngSample
         return filtered;
     }
 
-    // Il CRC è zero: il verificatore guarda i pixel, che hanno già il controllo di zlib.
     private static byte[] Chunk(string type, byte[] data)
     {
         var chunk = new byte[12 + data.Length];
         BinaryPrimitives.WriteInt32BigEndian(chunk, data.Length);
         System.Text.Encoding.ASCII.GetBytes(type).CopyTo(chunk, 4);
         data.CopyTo(chunk, 8);
+        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(8 + data.Length), Crc(chunk.AsSpan(4, 4 + data.Length)));
         return chunk;
+    }
+
+    private static uint Crc(ReadOnlySpan<byte> bytes)
+    {
+        var crc = uint.MaxValue;
+        foreach (var value in bytes)
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) == 0 ? crc >> 1 : (crc >> 1) ^ 0xedb88320;
+            }
+        }
+
+        return ~crc;
     }
 }

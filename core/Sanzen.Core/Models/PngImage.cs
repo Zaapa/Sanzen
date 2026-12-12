@@ -56,7 +56,7 @@ internal sealed class PngImage
         return image.Width > 0 && image.Height > 0 ? image : null;
     }
 
-    /// <summary>I pixel, 4 byte RGBA ciascuno per righe; <c>null</c> se i dati sono rotti o mancano.</summary>
+    /// <summary>I pixel, 4 byte RGBA ciascuno per righe; <c>null</c> se i dati sono rotti (CRC e somma di zlib compresi) o mancano.</summary>
     public byte[]? ReadPixels()
     {
         if (!IsEightBitColor || IsInterlaced)
@@ -94,6 +94,9 @@ internal sealed class PngImage
 
                 (above, row) = (row, above);
             }
+
+            // Arrivare in fondo fa controllare a zlib la sua somma.
+            zlib.ReadByte();
         }
         catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
         {
@@ -117,6 +120,12 @@ internal sealed class PngImage
             }
 
             var type = _file.AsSpan(position + 4, 4);
+            var crc = BinaryPrimitives.ReadUInt32BigEndian(_file.AsSpan(position + ChunkHead + length));
+            if (crc != Crc(_file.AsSpan(position + 4, 4 + length)))
+            {
+                return null;
+            }
+
             if (type.SequenceEqual("IEND"u8))
             {
                 return data.ToArray();
@@ -131,6 +140,22 @@ internal sealed class PngImage
         }
 
         return null;
+    }
+
+    private static uint Crc(ReadOnlySpan<byte> bytes)
+    {
+        const uint polynomial = 0xedb88320;
+        var crc = uint.MaxValue;
+        foreach (var value in bytes)
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) == 0 ? crc >> 1 : (crc >> 1) ^ polynomial;
+            }
+        }
+
+        return ~crc;
     }
 
     private void Unfilter(byte[] row, byte[] above, int filter)
