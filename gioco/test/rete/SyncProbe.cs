@@ -71,6 +71,14 @@ public partial class SyncProbe : Node
     // La storia dell'ospite (gli ultimi NetTiming.HistoryMsec) può avere un buco oltre MaxSampleAgeMsec: un
     // processo che si è fermato una volta. Di più, la fonte manda gli stati radi.
     private const int MaxSourceGaps = 1;
+
+    // Un buco solo per storia si tollera se non torna: è un errore se buchi nuovi compaiono in
+    // MaxGapChecks degli ultimi GapCheckWindow confronti. Né un numero assoluto né una quota su tutta la
+    // corsa: in 30 minuti (centinaia di confronti) i blocchi innocui, circa uno su cento sotto carico,
+    // arrivano da soli a 3, e una quota diluirebbe un guasto cominciato tardi. La corsa corta ha 7-8
+    // confronti e sta tutta in una finestra; in quella lunga la finestra scorre.
+    private const int MaxGapChecks = 3;
+    private const int GapCheckWindow = 8;
     private const int CheckEverySec = 5;
     private const float BotRange = 6f;
 
@@ -92,6 +100,9 @@ public partial class SyncProbe : Node
     private readonly HashSet<string> _bodiesSteady = [];
     private readonly Dictionary<int, long> _lastThrottled = [];
     private long _nextTrackMsec;
+    private readonly HashSet<(string Key, long Start)> _knownGaps = [];
+    private readonly Queue<string?> _gapChecks = [];
+    private bool _recurringGapsTold;
     private bool _trackStreams;
     private ProbeOptions _options = null!;
     private string _role = "?";
@@ -501,12 +512,12 @@ public partial class SyncProbe : Node
     /// che l'ospite aveva in quell'istante. Si misura dall'ospite e non dall'istante (SNZ-71): se l'ospite
     /// stesso non ha stati nuovi (il client di quella pedina si è fermato, o l'ospite ha saltato dei passi
     /// della fisica), un client non può averne; ma una fonte che tace oltre 1,5 s, o che
-    /// ha più di un buco nella sua storia (<see cref="SourceGaps"/>), è un errore.
+    /// ha più di un buco nella sua storia o buchi che tornano (<see cref="SparseSources"/>), è un errore.
     /// </summary>
     private async Task CompareStates(MatchSync match, string label)
     {
         await WaitFullRate();
-        var sparse = await SparseSources(match);
+        var sparse = await SparseSources(match, label);
         var at = ReplicatedBody.Now - CheckLagMsec;
         _digests.Clear();
         _lastEverSeen.Clear();
@@ -668,31 +679,47 @@ public partial class SyncProbe : Node
     }
 
     /// <summary>
-    /// Le pedine e le entità di cui l'ospite ha gli stati a salti (<see cref="SourceGaps"/>) in due storie
-    /// intere di fila: una fonte guasta resta rada, i blocchi dei processi sotto carico passano. La prima
-    /// storia a salti si scrive comunque.
+    /// Le pedine e le entità di cui l'ospite ha gli stati a salti, più di un buco (<see cref="SourceGaps"/>),
+    /// in due storie intere di fila: una fonte guasta resta rada, i blocchi dei processi sotto carico passano.
+    /// Ogni buco si scrive, anche uno solo, e conta per <see cref="CountGapCheck"/>.
     /// </summary>
-    private async Task<IReadOnlyCollection<string>> SparseSources(MatchSync match)
+    private async Task<IReadOnlyCollection<string>> SparseSources(MatchSync match, string label)
     {
+        var isNew = false;
         var first = Gaps(Keys(match, exceptAvatar: 0));
-        if (first.Count == 0)
+        if (first.Count > 0)
         {
-            return [];
+            Log($"fonte a salti prima di «{label}»: {string.Join("; ", first.Values.Select(gaps => gaps.Text))}");
         }
 
-        Log($"fonte a salti, si guarda un'altra storia intera: {string.Join("; ", first.Values)}");
-        await Delay((NetTiming.HistoryMsec + CheckLagMsec) / 1000.0);
-        return Gaps(first.Keys).Values;
-
-        SortedDictionary<string, string> Gaps(IEnumerable<string> keys)
+        var sparse = first.Where(pair => pair.Value.Count > MaxSourceGaps).Select(pair => pair.Key).ToArray();
+        string[] still = [];
+        if (sparse.Length > 0)
         {
-            var found = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            foreach (var key in keys.ToArray())
+            Log("più di un buco: si guarda un'altra storia intera");
+            await Delay((NetTiming.HistoryMsec + CheckLagMsec) / 1000.0);
+            still = [.. Gaps(sparse).Values.Where(gaps => gaps.Count > MaxSourceGaps).Select(gaps => gaps.Text)];
+        }
+
+        CountGapCheck(isNew ? label : null);
+        return still;
+
+        SortedDictionary<string, (int Count, string Text)> Gaps(IEnumerable<string> keys)
+        {
+            var found = new SortedDictionary<string, (int Count, string Text)>(StringComparer.Ordinal);
+            foreach (var key in keys)
             {
-                if (BodyNode(match, key) is { } root && SourceGaps(key, MatchSync.BodyOf(root).History) is { } gaps)
+                if (BodyNode(match, key) is not { } root || SourceGaps(MatchSync.BodyOf(root).History) is not { Count: > 0 } gaps)
                 {
-                    found[key] = gaps;
+                    continue;
                 }
+
+                foreach (var (start, _) in gaps)
+                {
+                    isNew |= _knownGaps.Add((key, start));
+                }
+
+                found[key] = (gaps.Count, $"{key}: buchi oltre {MaxSampleAgeMsec} ms negli ultimi {NetTiming.HistoryMsec} ms della storia dell'ospite: {gaps.Count} (il più lungo {gaps.Max(gap => gap.Length)} ms)");
             }
 
             return found;
@@ -700,27 +727,46 @@ public partial class SyncProbe : Node
     }
 
     /// <summary>
-    /// La fonte (SNZ-71): i buchi oltre 150 ms nella storia che l'ospite ha di una pedina o di un'entità,
-    /// compreso quello aperto fino ad adesso. Uno si tollera (un processo fermo una volta), di più no: il
-    /// confronto coi client non li vede, perché anche l'ospite non ha niente di più nuovo.
+    /// Un buco che torna (SNZ-71): segna se questo confronto ne ha di nuovi (<paramref name="withGaps"/> è il
+    /// suo nome) e, se è successo in troppi degli ultimi, è un errore, detto una volta. Un buco già visto non
+    /// conta di nuovo: due confronti vicini guardano in parte la stessa storia.
     /// </summary>
-    private static string? SourceGaps(string key, InterpolationBuffer history)
+    private void CountGapCheck(string? withGaps)
     {
-        var gaps = new List<long>();
+        _gapChecks.Enqueue(withGaps);
+        if (_gapChecks.Count > GapCheckWindow)
+        {
+            _gapChecks.Dequeue();
+        }
+
+        var labels = _gapChecks.OfType<string>().ToArray();
+        if (labels.Length >= MaxGapChecks && !_recurringGapsTold)
+        {
+            _recurringGapsTold = true;
+            Check(false, $"fonte a salti che torna: buchi nuovi nella storia dell'ospite in {labels.Length} degli ultimi {_gapChecks.Count} confronti (al più {MaxGapChecks - 1}): {string.Join("; ", labels)}");
+        }
+    }
+
+    /// <summary>
+    /// La fonte (SNZ-71): i buchi oltre 150 ms nella storia che l'ospite ha di una pedina o di un'entità,
+    /// compreso quello aperto fino ad adesso: l'istante in cui cominciano e quanto durano. Il confronto coi
+    /// client non li vede, perché anche l'ospite non ha niente di più nuovo.
+    /// </summary>
+    private static List<(long Start, long Length)> SourceGaps(InterpolationBuffer history)
+    {
+        var gaps = new List<(long Start, long Length)>();
         var next = ReplicatedBody.Now;
         for (var state = history.Latest; state is { } current; state = history.LatestAtOrBefore(current.Stamp - 1))
         {
             if (next - current.Stamp > MaxSampleAgeMsec)
             {
-                gaps.Add(next - current.Stamp);
+                gaps.Add((current.Stamp, next - current.Stamp));
             }
 
             next = current.Stamp;
         }
 
-        return gaps.Count > MaxSourceGaps
-            ? $"{key}: l'ospite ne ha lo stato a salti, {gaps.Count} buchi oltre {MaxSampleAgeMsec} ms negli ultimi {NetTiming.HistoryMsec} ms (il più lungo {gaps.Max()} ms)"
-            : null;
+        return gaps;
     }
 
     private string Throttle(int peer, long at) => _lastThrottled.TryGetValue(peer, out var last)
