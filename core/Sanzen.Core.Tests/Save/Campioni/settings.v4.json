@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 4,
+  "memberId": "6f1c2a4e-0b8d-4c3e-9a51-2d7e8f90ab12",
+  "displayName": "Aiko",
+  "language": "it",
+  "groupKey": "00112233445566778899aabbccddeeff",
+  "camera": {
+    "mouseSensitivity": 1.5,
+    "stickSensitivity": 0.75,
+    "invertY": true,
+    "shoulder": "left"
+  },
+  "graphics": {
+    "level": "medium",
+    "custom": true,
+    "screenMode": "fullscreen",
+    "vSync": false,
+    "maxFps": 120,
+    "renderScale": 75,
+    "shadows": "high",
+    "antialiasing": "x4",
+    "viewDistance": "short",
+    "showPerformance": true
+  }
+}

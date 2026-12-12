@@ -22,7 +22,7 @@ public sealed class SettingsStore(ISaveStorage storage)
         ArgumentNullException.ThrowIfNull(newMemberId);
         if (!_storage.FileExists(SettingsFile))
         {
-            return Save(new LocalSettings(SettingsSchema.CurrentVersion, newMemberId(), null, null, null, CameraSettings.Default));
+            return Save(new LocalSettings(SettingsSchema.CurrentVersion, newMemberId(), null, null, null, CameraSettings.Default, GraphicsSettings.Default));
         }
 
         string text;

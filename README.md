@@ -122,6 +122,12 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    partita ospitata o unita no. Uscendo, anche con la X della finestra, la partita si salva; a chi ospita con
    qualcuno collegato il menu chiede conferma, la X no. Nelle **Opzioni**, dal menu principale o da quello in
    partita: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
+   In fondo, **«Grafica»** (SNZ-96): livello Bassa, Media o Alta, oppure le singole voci (schermo intero, sincronia
+   verticale, limite di fotogrammi, risoluzione della scena 3D, ombre, antialiasing, distanza visibile), e allora il livello
+   diventa «Personalizzata». Vale subito, anche in partita, e solo per quel PC. Al primo avvio il gioco sceglie da sé:
+   Media con una scheda video dedicata, Bassa con ogni altra. **«Mostra prestazioni»** mostra i fotogrammi al secondo in
+   alto a destra, anche nel gioco esportato; con la sincronia verticale accesa non superano quelli del monitor. I
+   valori dei livelli stanno in `gioco/dati/grafica.json`.
    Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto
    (`gioco/scenes/world/test_interior.tscn`), per provare la camera contro i muri.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del

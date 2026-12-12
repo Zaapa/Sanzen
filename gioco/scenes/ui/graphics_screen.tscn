@@ -1,0 +1,111 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/GraphicsScreen.cs" id="1_graphics"]
+
+[node name="GraphicsScreen" type="VBoxContainer"]
+theme_override_constants/separation = 12
+script = ExtResource("1_graphics")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "menu.options.graphics"
+
+[node name="Voices" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="LevelLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.level"
+
+[node name="Level" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Custom" type="Label" parent="Voices/Level"]
+layout_mode = 2
+text = "menu.options.graphics.level.custom"
+
+[node name="ScreenModeLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.screen_mode"
+
+[node name="ScreenMode" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="VSyncLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.v_sync"
+
+[node name="VSync" type="CheckButton" parent="Voices"]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="MaxFpsLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.max_fps"
+
+[node name="MaxFps" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RenderScaleLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.render_scale"
+
+[node name="RenderScale" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Slider" type="HSlider" parent="Voices/RenderScale"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_vertical = 4
+min_value = 50.0
+step = 5.0
+value = 100.0
+
+[node name="Value" type="Label" parent="Voices/RenderScale"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="ShadowsLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.shadows"
+
+[node name="Shadows" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AntialiasingLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.antialiasing"
+
+[node name="Antialiasing" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ViewDistanceLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.view_distance"
+
+[node name="ViewDistance" type="HBoxContainer" parent="Voices"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ShowPerformanceLabel" type="Label" parent="Voices"]
+layout_mode = 2
+text = "menu.options.graphics.show_performance"
+
+[node name="ShowPerformance" type="CheckButton" parent="Voices"]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Back" type="Button" parent="."]
+layout_mode = 2
+text = "menu.common.back"

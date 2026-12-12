@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
@@ -75,6 +76,9 @@ public sealed class CameraCheck
         {
             await Frames(host, 1);
             CameraOptions.Use(CameraSettings.Default);
+
+            // Le misure di ARCHITETTURA §7.6 sono quelle di Alta; senza finestra il gioco parte da Bassa.
+            GraphicsOptions.Use(GraphicsOptions.Settings.Choose(GraphicsLevel.High));
             if (main.FindChildren("*", nameof(PointerControl), true, false).Count != 0)
             {
                 return ["camera: nel menu c'è chi prende il puntatore"];

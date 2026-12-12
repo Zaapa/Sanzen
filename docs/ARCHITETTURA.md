@@ -50,6 +50,9 @@
 > **Versione 1.7** (12/12/2026, card SNZ-88): le animazioni si importano e il personaggio si anima (§7.4, «Le animazioni» e
 > «Le animazioni in gioco»); il limite di 60° del polso entra nel controllo. Nella vista frontale
 > si colpisce, davanti al personaggio (§7.3).
+>
+> **Versione 1.8** (12/12/2026, card SNZ-96): i livelli di grafica come consegnati (§7.6), `grafica.json` (§8.1) e
+> `settings.json` alla versione 4 (§8.2).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -489,7 +492,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   (SNZ-88): `TakeAim` e `AimPoint` partono sempre dalla spalla e dal verso della vista di sempre, calcolati come se il
   tasto non fosse premuto, quindi girare o orbitare non sposta il colpo. È l'unica mira, per ogni colpo. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
-  asse verticale invertito, spalla di partenza.
+  asse verticale invertito, spalla di partenza. La pagina «Grafica» è in §7.6.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
   si gira, quindi agli altri va la direzione in cui è caduto; niente mirino né vista frontale, niente colpi, pozioni né oggetti da
   raccogliere, lasciare o indossare. Lo dice la vita del combattente (`PlayerCombat.IsDead`), mai l'animazione, e se torna sopra zero
@@ -913,6 +916,28 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
 Un luogo si disegna per i limiti di Alta; non si fanno modelli o livelli diversi per i PC deboli. I livelli stanno
 nei dati, la scelta in `settings.json`; non toccano rete né regole.
 
+Come sono fatti (SNZ-96):
+
+- **I dati** stanno in `gioco/dati/grafica.json`: per ogni livello sincronia verticale, limite di fotogrammi, scala della
+  scena 3D, ombre, antialiasing e distanza; poi le misure delle ombre e delle tre distanze. Il file è fuori da
+  `parametri.json` perché **non entra in `contentHash`**: chi ritocca la grafica gioca lo stesso con gli altri.
+
+  | Distanza | Nebbia da · tutto coperto da · la camera disegna fino a |
+  |---|---|
+  | Corta · Media · Lunga | 44 · 56 · 60 m — 47 · 72 · 80 m — 50 · 90 · 100 m |
+
+  Anche con la corta la nebbia comincia oltre la mira (40 m) e oltre l'arma più lunga di `abilita.json`, più i 3 m della
+  camera: un bersaglio a tiro si vede sempre uguale. Un test lo controlla, e ferma un'arma nuova che va più in là.
+- **Le scelte** (`Core/Save/GraphicsSettings`): il livello e le sole voci cambiate a mano; una voce vuota vale quanto dice il
+  livello. Lo schermo intero non è di nessun livello: cambiarlo rende «Personalizzata», ma scegliendo un livello resta.
+- **Il livello di partenza** lo dice `GraphicsData.StartLevel` dalla scheda che il motore sta usando: Media con una dedicata,
+  Bassa con ogni altra. Si sceglie e si scrive una volta, al primo avvio con una finestra; headless vale Bassa e non si scrive.
+- **Chi applica**: `Boot/GraphicsOptions` ciò che è della finestra (scala, MSAA, ombre delle lampade, limite, sincronia,
+  schermo), `World/LocationGraphics`, un nodo di ogni luogo, ciò che è del luogo (piano lontano della camera, nebbia, ombre
+  del sole). La scena di un luogo porta i valori di Alta. La nebbia è in profondità e prende il colore del cielo.
+- **Il passo della fisica resta 60 al secondo** con qualunque limite: movimento, ricariche e messaggi della partita
+  avanzano lì. Chi ospita a 30 fotogrammi riceve i messaggi a ogni fotogramma, quindi fino a 33 ms dopo.
+
 ## 8. Modello dei dati
 
 ### 8.1 Dati statici (in `gioco/dati/`, JSON, chiavi camelCase, identificatori snake_case)
@@ -920,6 +945,7 @@ nei dati, la scelta in `settings.json`; non toccano rete né regole.
 | File | Contenuto |
 |---|---|
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
+| `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
@@ -938,7 +964,9 @@ nella definizione se è di quel contenuto (E-3).
 Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_custom_user_dir`, in
 `%APPDATA%\Sanzen`), scritto in modo atomico (T-008). Impostazioni locali a parte, in
 `user://settings.json` (`memberId`, nome, lingua, chiave del gruppo; dalla T-067 `camera`:
-`mouseSensitivity`, `stickSensitivity`, `invertY`, `shoulder`, con la versione 3 e la sua migrazione).
+`mouseSensitivity`, `stickSensitivity`, `invertY`, `shoulder`, con la versione 3 e la sua migrazione; dalla SNZ-96, versione 4, `graphics`: `level`, `custom`,
+`screenMode`, `vSync`, `maxFps`, `renderScale`, `shadows`, `antialiasing`, `viewDistance`, `showPerformance`. Lì `null`, o un
+valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video).
 Schema (le liste sono array di oggetti):
 
 ```text

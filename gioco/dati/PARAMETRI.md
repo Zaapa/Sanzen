@@ -46,6 +46,9 @@ inclinazione sono presentazione e stanno nella scena della camera (T-067); sensi
 sono scelte di ogni giocatore, nelle sue opzioni. I numeri di un proiettile (altezza di partenza, velocità, raggio,
 portata) sono dell'abilità, in `abilita.json` (T-020).
 
+**La grafica non sta qui** (SNZ-96, `docs/ARCHITETTURA.md` §7.6): i valori di Bassa, Media e Alta e le misure di ombre e
+nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra nell'impronta dei dati.
+
 ### La crescita del personaggio (`progression`, T-014)
 
 **Valori provvisori, da rivedere col Game designer**: li ha messi T-014 perché la salita di livello si

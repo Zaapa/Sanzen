@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
@@ -144,17 +145,19 @@ public partial class Main : Node3D
         // La X della finestra la segue _Notification.
         GetTree().AutoAcceptQuit = false;
         EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
-        var composed = GameComposition.Compose(ContentSource ?? new GodotContentSource(DataDirectory), GameEvents);
-        if (!composed.IsSuccess)
+        var source = ContentSource ?? new GodotContentSource(DataDirectory);
+        var composed = GameComposition.Compose(source, GameEvents);
+        var graphics = GraphicsReader.Load(source);
+        if (!composed.IsSuccess || !graphics.IsSuccess)
         {
-            ShowContentErrors(composed.Errors);
+            ShowContentErrors([.. composed.Errors, .. graphics.Errors]);
             return;
         }
 
         Simulation = composed.Value;
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
-        PrepareSession(Simulation.Content.ContentHash);
+        PrepareSession(Simulation.Content.ContentHash, graphics.Value);
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
     }
@@ -431,7 +434,7 @@ public partial class Main : Node3D
         GD.Print("[Sanzen] menu principale pronto");
     }
 
-    private void PrepareSession(string contentHash)
+    private void PrepareSession(string contentHash, GraphicsData graphics)
     {
         var session = Session;
         session.Identity = new HostIdentity(GameVersion.Current, NetProtocol.Version, contentHash);
@@ -441,12 +444,19 @@ public partial class Main : Node3D
             session.MemberId = settings.Value.MemberId;
             session.DisplayName = settings.Value.DisplayName;
             CameraOptions.Use(settings.Value.Camera);
+            GraphicsOptions.Load(graphics, settings.Value.Graphics);
+            if (settings.Value.Graphics.Level is null && DisplayServer.GetName() != "headless")
+            {
+                // Il livello di partenza si sceglie una volta; senza finestra non c'è una scheda da cui sceglierlo.
+                GraphicsOptions.Save();
+            }
         }
         else
         {
             // Le impostazioni non si leggono (il menu lo dice): per questa sessione un memberId di passaggio.
             session.MemberId = Guid.NewGuid();
             CameraOptions.Use(CameraSettings.Default);
+            GraphicsOptions.Load(graphics, GraphicsSettings.Default);
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }
 

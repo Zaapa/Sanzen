@@ -346,7 +346,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-072 Impostazioni di grafica
 - **Descrizione**: dalle Opzioni si alleggerisce la grafica finché il gioco va bene sul proprio PC (RF-105, RNF-09). Parole della persona, 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire». La esegue il Developer Godot (C#).
 - **Criteri di accettazione**:
-  - Nelle Opzioni, voce «Grafica»: livello **Bassa**, **Media**, **Alta**; cambiando una singola voce il livello diventa «Personalizzata».
+  - Nelle Opzioni, voce «Grafica»: livello **Bassa**, **Media**, **Alta**; cambiando una singola voce il livello diventa «Personalizzata». *(SNZ-96: lo schermo intero non è di nessun livello, quindi resta scegliendone uno; «Mostra prestazioni» non cambia il livello.)*
   - Le singole voci: modalità a finestra o a schermo intero, sincronia verticale, limite di fotogrammi (30, 60, 120, nessuno), scala della risoluzione 3D (50-100 %; l'interfaccia resta nitida), ombre (spente, basse, alte), antialiasing (spento, 2×, 4×), distanza visibile (corta, media, lunga, con la nebbia che copre il taglio).
   - Un cambio vale subito, senza riavviare, sia dal menu principale sia da partita aperta, e resta alla riapertura. `settings.json` sale di una versione con migrazione e campione. Un valore sconosciuto o fuori limite torna a quello del livello, senza errori a schermo.
   - **Il livello di partenza**: al primo avvio si sceglie da sé dalla scheda video: Bassa con una integrata o sconosciuta, Media con una dedicata. Non si sceglie Alta da soli. Chi ha già un `settings.json` parte allo stesso modo.
