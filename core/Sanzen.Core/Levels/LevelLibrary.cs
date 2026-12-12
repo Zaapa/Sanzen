@@ -1,0 +1,153 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Data.Validation;
+
+namespace Sanzen.Core.Levels;
+
+/// <summary>
+/// Tutti i luoghi e gli edifici del gioco (ARCHITETTURA §7.5, SNZ-108), letti all'avvio come gli altri dati: gli errori si
+/// raccolgono tutti, ognuno col file e la riga.
+/// </summary>
+public sealed class LevelLibrary
+{
+    /// <summary>La fine del nome di ogni file.</summary>
+    public const string Extension = ".livello";
+
+    private readonly Dictionary<string, Level> _levels;
+    private readonly ContentDb _content;
+
+    private LevelLibrary(Dictionary<string, Level> levels, ContentDb content, string contentHash)
+    {
+        _levels = levels;
+        _content = content;
+        ContentHash = contentHash;
+    }
+
+    public IReadOnlyCollection<Level> All => _levels.Values;
+
+    /// <summary>
+    /// L'impronta che l'ingresso confronta (§11.5): i dati e i luoghi insieme, perché chi gioca insieme abbia gli stessi muri.
+    /// </summary>
+    public string ContentHash { get; }
+
+    /// <param name="files">I file, col percorso da <c>gioco/livelli/</c> e il testo, in qualunque ordine.</param>
+    /// <param name="content">I dati del gioco, coi pezzi.</param>
+    public static Result<LevelLibrary> Load(IEnumerable<(string File, string Text)> files, ContentDb content)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(content);
+        var ordered = files.OrderBy(file => file.File, StringComparer.Ordinal).ToList();
+        var errors = new List<ContentError>();
+        var levels = new Dictionary<string, Level>(StringComparer.Ordinal);
+        foreach (var (file, text) in ordered)
+        {
+            if (LevelReader.Read(file, text, errors) is not { } level)
+            {
+                continue;
+            }
+
+            var expected = file[(file.LastIndexOf('/') + 1)..];
+            if (level.Name + Extension != expected)
+            {
+                errors.Add(LevelErrorCodes.At(file, 1, "nome", LevelErrorCodes.Line, $"{level.Name} ≠ {expected[..^Math.Min(Extension.Length, expected.Length)]}"));
+            }
+            else if (!levels.TryAdd(level.Name, level))
+            {
+                errors.Add(LevelErrorCodes.At(file, 1, "nome", LevelErrorCodes.Repeated, $"{level.Name}: {levels[level.Name].File}"));
+            }
+        }
+
+        foreach (var level in levels.Values)
+        {
+            CheckReferences(level, levels, content.Pieces, errors);
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result<LevelLibrary>.Failure(errors);
+        }
+
+        var hash = Data.Loading.ContentHash.Compute([("dati", content.ContentHash), .. ordered]);
+        return Result<LevelLibrary>.Success(new LevelLibrary(levels, content, hash));
+    }
+
+    public Level Get(string name) =>
+        _levels.TryGetValue(name, out var level) ? level : throw new KeyNotFoundException($"Nessun luogo «{name}» in gioco/livelli.");
+
+    /// <summary>Il luogo pronto da costruire, con gli edifici dentro.</summary>
+    public LevelPlan PlanOf(string name) => new LevelPlanner(Get(name), _levels, _content.Pieces).Plan();
+
+    private static void CheckReferences(Level level, Dictionary<string, Level> levels, Registry<PieceId, PieceDef> pieces, List<ContentError> errors)
+    {
+        foreach (var (piece, line) in level.Legend)
+        {
+            Known(piece, line, "legenda");
+        }
+
+        foreach (var copy in level.Copies)
+        {
+            if (Known(copy.Piece, copy.Line, "copie") is { Light: null } && copy.Light is not null)
+            {
+                Report(copy.Line, "copie", LevelErrorCodes.Line, $"{copy.Piece}: light ∉ pezzi.json");
+            }
+        }
+
+        foreach (var sowing in level.Sowings)
+        {
+            foreach (var ground in sowing.On)
+            {
+                Known(ground, sowing.Line, "semina");
+            }
+
+            // Ciò che è sparso a caso non ferma nessuno.
+            if (Known(sowing.Piece, sowing.Line, "semina") is { } sown && (sown.BlocksWalk || sown.BlocksCamera))
+            {
+                Report(sowing.Line, "semina", LevelErrorCodes.Line, $"{sowing.Piece}: blocksWalk ∨ blocksCamera");
+            }
+        }
+
+        var taken = new Dictionary<(int, int, int), string>();
+        foreach (var building in level.Buildings)
+        {
+            if (!levels.TryGetValue(building.Name, out var plan) || plan.Kind != LevelKind.Building)
+            {
+                Report(building.Line, "edifici", LevelErrorCodes.UnknownBuilding, building.Name);
+                continue;
+            }
+
+            var (width, depth) = building.Quarter % 2 == 0 ? (plan.Width, plan.Depth) : (plan.Depth, plan.Width);
+            if (building.X + width > level.Width || building.Z + depth > level.Depth)
+            {
+                Report(building.Line, "edifici", LevelErrorCodes.Outside, $"{building.Name}: {building.X} + {width}, {building.Z} + {depth} ∉ {level.Width} × {level.Depth}");
+            }
+
+            var other = plan.Cells
+                .Select(cell => (Turned: QuarterTurn.CellInPlan(cell.X, cell.Z, plan.Width, plan.Depth, building.Quarter), cell.Layer))
+                .Select(cell => (building.X + cell.Turned.X, cell.Layer, building.Z + cell.Turned.Z))
+                .Where(cell => !taken.TryAdd(cell, building.Name))
+                .Select(cell => taken[cell])
+                .FirstOrDefault();
+            if (other is not null)
+            {
+                Report(building.Line, "edifici", LevelErrorCodes.Overlap, $"{building.Name} ∩ {other}");
+            }
+        }
+
+        PieceDef? Known(string piece, int line, string part)
+        {
+            if (pieces.TryGet(new PieceId(piece), out var definition))
+            {
+                return definition;
+            }
+
+            Report(line, part, ContentErrorCodes.UnknownReference, $"{piece} → {pieces.FileName}");
+            return null;
+        }
+
+        void Report(int line, string part, string code, string detail) =>
+            errors.Add(LevelErrorCodes.At(level.File, line, part, code, detail));
+    }
+}
