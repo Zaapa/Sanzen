@@ -11,6 +11,7 @@ using Sanzen.Core.Rules.Stats;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Targeting;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
 using Sanzen.Tests.Net;
@@ -29,6 +30,10 @@ namespace Sanzen.Tests;
 public sealed class CameraCheck
 {
     private const float Degree = Mathf.Pi / 180f;
+
+    // Il giro della vista frontale, dalla tabella di ARCHITETTURA §7.3, e il fotogramma a cui lo si guarda.
+    private const double TurnSeconds = 0.35;
+    private const double Frame = 1.0 / 120;
 
     private readonly List<string> _failures = [];
     private readonly Node _host;
@@ -83,6 +88,8 @@ public sealed class CameraCheck
             await check.TheShoulderChangesSmoothly();
             await check.ThePointerBelongsToTheGameOnlyWhilePlaying();
             await check.TheStrikeGoesUnderTheCrosshair();
+            await check.AVeryNearEnemyIsHit();
+            await check.TheAimDoesNotJumpNearAWall();
             await check.OnlyWallsMoveIt();
             await check.ItStaysInsideTheRooms();
             await check.TheBodyFadesWithWhatItWears();
@@ -308,6 +315,88 @@ public sealed class CameraCheck
             $"la mira verso terra finisce in {ground}, verso il muro sud in {wall}, verso il cielo in {sky}");
     }
 
+    // Addosso al nemico il punto di mira è a meno di un metro, e di lato rispetto alla vista: ogni mira che gli sta
+    // sopra lo prende lo stesso. Che il mirino gli stia sopra lo dice la geometria, non il raggio della camera.
+    private async Task AVeryNearEnemyIsHit()
+    {
+        var content = _main.Simulation!.Content;
+        var strike = content.Abilities.All.First(ability => ability.Targeting.Shape == TargetShape.MeleeArc).Targeting;
+        var collision = _play.Dummy!.GetNode<CollisionShape3D>("Hurtbox/Collision");
+        var capsule = (CapsuleShape3D)collision.Shape;
+        var axis = Vector3.Up * ((capsule.Height / 2f) - capsule.Radius);
+        foreach (var distance in new[] { 0.86f, 1f, 1.2f })
+        {
+            _player.GlobalPosition = _play.Dummy!.GlobalPosition + new Vector3(0f, 0f, distance);
+            await Physics(_host, 2);
+            foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+            {
+                CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+                var (under, turned, missed, worst) = (0, 0, 0, string.Empty);
+                for (var turn = -90; turn <= 90; turn += 3)
+                {
+                    for (var pitch = -60; pitch <= 30; pitch += 10)
+                    {
+                        _camera.SetLook(turn * Degree, pitch * Degree);
+                        _camera._Process(1);
+                        _camera._Process(5);
+                        var forward = -_camera.GlobalBasis.Z;
+                        var from = _camera.GlobalPosition + (forward * _camera.Distance);
+                        var nearest = Geometry3D.GetClosestPointsBetweenSegments(
+                            from, from + (forward * _camera.AimRange), collision.GlobalPosition - axis, collision.GlobalPosition + axis);
+                        if (nearest[0].DistanceTo(nearest[1]) > capsule.Radius - 0.02f)
+                        {
+                            continue;
+                        }
+
+                        under++;
+                        turned += Math.Abs(turn) >= 50 ? 1 : 0;
+                        if (_player.FaceAim() is not { } aim || !TargetFinder.Find(_player, aim, strike).Contains(Enemy))
+                        {
+                            missed++;
+                            worst = $"vista a {turn}° e {pitch}°, corpo a {_player.Rotation.Y / Degree:0}°";
+                        }
+                    }
+                }
+
+                Expect(turned > 0 && missed == 0, $"nemico a {distance} m, spalla {shoulder}: mancato {missed} volte su {under} mire col mirino sopra ({turned} con la vista girata di 50° o più), per esempio {worst}");
+            }
+        }
+
+        CameraOptions.Use(CameraSettings.Default);
+    }
+
+    // In un angolo della stanza, girando a passi di un grado: il punto di mira scorre sui muri addosso al personaggio,
+    // e la direzione del colpo con lui, senza saltare.
+    private async Task TheAimDoesNotJumpNearAWall()
+    {
+        _player.GlobalPosition = new Vector3(11.29f, 0f, -11.29f);
+        await Physics(_host, 2);
+        foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+        {
+            CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+            foreach (var pitch in new[] { -65f, -30f, 0f, 45f })
+            {
+                float? before = null;
+                var (jump, where, aside) = (0f, 0, 0f);
+                for (var turn = 0; turn <= 360; turn++)
+                {
+                    _camera.SetLook(turn * Degree, pitch * Degree);
+                    _camera._Process(1);
+                    _camera._Process(5);
+                    var yaw = _player.FaceAim()!.Value.Yaw;
+                    var step = before is { } last ? Math.Abs(Mathf.AngleDifference(last, yaw)) / Degree : 0f;
+                    (jump, where) = step > jump ? (step, turn) : (jump, where);
+                    aside = Math.Max(aside, Math.Abs(Mathf.AngleDifference(_camera.LookYaw, yaw)) / Degree);
+                    before = yaw;
+                }
+
+                Expect(jump < 8f && aside < 90f, $"addosso a due muri, spalla {shoulder}, inclinazione {pitch}°: girando di un grado il colpo salta di {jump:0.0}° (a {where}°), e va fino a {aside:0}° di lato");
+            }
+        }
+
+        CameraOptions.Use(CameraSettings.Default);
+    }
+
     private async Task OnlyWallsMoveIt()
     {
         _player.GlobalPosition = new Vector3(0f, 0f, 5f);
@@ -347,7 +436,7 @@ public sealed class CameraCheck
         {
             _player.GlobalPosition = place;
             await Physics(_host, 2);
-            var (seen, outside, outsideFront, moving) = (0, 0, 0, 0);
+            var (seen, outside, seenTurning, outsideFront, moved) = (0, 0, 0, 0, 0);
             var (worst, worstFront) = (Vector3.Zero, Vector3.Zero);
             foreach (var shoulder in new[] { CameraShoulder.Right, CameraShoulder.Left })
             {
@@ -367,26 +456,36 @@ public sealed class CameraCheck
                             worst = behind.Origin;
                         }
 
-                        // La vista frontale è già al suo posto nell'evento, e così il ritorno: nessun fotogramma in mezzo.
-                        Push(FrontKey(true));
-                        var front = _camera.GlobalTransform;
-                        _camera._Process(5);
-                        var settled = _camera.GlobalTransform;
-                        Push(FrontKey(false));
-                        if (!IsInside(front.Origin))
+                        // Tutto il giro della vista frontale, andata e ritorno, a 60 fotogrammi al secondo.
+                        if (turn % 15 != 0)
                         {
-                            outsideFront++;
-                            worstFront = front.Origin;
+                            continue;
                         }
 
-                        moving += IsAt(settled, front) && IsAt(_camera.GlobalTransform, behind) ? 0 : 1;
+                        foreach (var pressed in new[] { true, false })
+                        {
+                            Push(FrontKey(pressed));
+                            for (var frame = 0; frame < 22; frame++)
+                            {
+                                _camera._Process(1.0 / 60);
+                                seenTurning++;
+                                if (!IsInside(_camera.GlobalPosition))
+                                {
+                                    outsideFront++;
+                                    worstFront = _camera.GlobalPosition;
+                                }
+                            }
+                        }
+
+                        _camera._Process(5);
+                        moved += IsAt(_camera.GlobalTransform, behind) ? 0 : 1;
                     }
                 }
             }
 
             Expect(outside == 0, $"in {place} la camera esce {outside} volte su {seen}, per esempio in {worst}");
-            Expect(outsideFront == 0, $"in {place} nella vista frontale la camera esce {outsideFront} volte su {seen}, per esempio in {worstFront}");
-            Expect(moving == 0, $"in {place} la vista frontale si assesta dopo il cambio, o non torna com'era, {moving} volte su {seen}");
+            Expect(outsideFront == 0, $"in {place} girando verso la vista frontale la camera esce {outsideFront} volte su {seenTurning}, per esempio in {worstFront}");
+            Expect(moved == 0, $"in {place} dopo la vista frontale la camera non torna com'era {moved} volte");
         }
 
         CameraOptions.Use(CameraSettings.Default);
@@ -466,14 +565,16 @@ public sealed class CameraCheck
             SkipCooldowns();
             var health = Enemy.Health.Current;
 
-            // Già nell'evento, senza passaggi: la camera di sempre, girata di mezzo giro attorno al personaggio.
+            // Un giro graduale attorno al personaggio: a ogni fotogramma è la vista di sempre, solo girata.
             Push(press);
-            var front = HalfTurn(before);
-            var first = _camera.GlobalTransform;
+            var there = Sweep(before, TurnSeconds / 2, wait: 0);
+            var half = AngleToBody();
+            there = Join(there, Sweep(before, TurnSeconds / 2, there.Offset));
+            Expect(there.Wrong is null && there.Biggest is > 2f and < 8f && Near(half, 90f, 5f) && IsAt(_camera.GlobalTransform, HalfTurn(before)),
+                $"con {name} la camera non gira attorno al personaggio alla stessa distanza, altezza e inclinazione: a metà è a {half:0}°, alla fine a {AngleToBody():0}°, col passo più grande di {there.Biggest:0.0}°; {there.Wrong}");
+            Expect(there.Offset > 0f == _camera.Shoulder > 0, $"con {name} la camera non passa dalla parte della spalla ({there.Offset:0}°)");
             _camera._Process(5);
-            var later = _camera.GlobalTransform;
-            Expect(IsAt(first, front) && IsAt(later, front),
-                $"con {name} la camera è subito in {first.Origin} e poi in {later.Origin}, attesa in {front.Origin}; guarda a {first.Basis.GetEuler() / Degree}, atteso {front.Basis.GetEuler() / Degree}");
+            Expect(IsAt(_camera.GlobalTransform, HalfTurn(before)), $"tenendo {name} la camera va in {_camera.GlobalPosition}");
             var head = _camera.UnprojectPosition(Head);
             Expect(!_camera.IsPositionBehind(Head) && _host.GetViewport().GetVisibleRect().HasPoint(head) && Near(AngleToBody(), 180f, 0.1f),
                 $"con {name} il personaggio non si vede in viso: la testa è in {head}, la camera a {AngleToBody():0.0}° da lui");
@@ -498,15 +599,21 @@ public sealed class CameraCheck
             Push(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0f });
             Expect(_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current == health, $"nella vista frontale resta il mirino o parte un colpo ({health} → {Enemy.Health.Current})");
 
-            // Al rilascio è subito com'era, e si colpisce di nuovo.
+            // Al rilascio torna per la stessa strada; finché non è arrivata niente mirino e niente colpo.
+            await Mouse(new Vector2(-500f, 0f));
             Push(release);
-            Expect(IsAt(_camera.GlobalTransform, before), $"lasciando {name} la camera è in {_camera.GlobalPosition}, era in {before.Origin}");
-            _camera._Process(5);
-            Expect(IsAt(_camera.GlobalTransform, before), $"dopo aver lasciato {name} la camera va in {_camera.GlobalPosition}, era in {before.Origin}");
+            var back = Sweep(before, TurnSeconds * 0.8, there.Offset);
+            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            Expect(!_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current == health, $"lasciando {name}, prima che la camera sia tornata c'è il mirino o parte un colpo");
+            back = Join(back, Sweep(before, TurnSeconds * 0.3, back.Offset));
+            Expect(back.Wrong is null && back.Biggest < 8f && back.Offset == 0f && IsAt(_camera.GlobalTransform, before),
+                $"lasciando {name} la camera torna in {_camera.GlobalPosition}, era in {before.Origin}, col passo più grande di {back.Biggest:0.0}°; {back.Wrong}");
             Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
             Expect(_camera.Crosshair.Visible && Enemy.Health.Current < health, $"lasciando {name} non si torna a colpire");
             await Physics(_host, 30);
         }
+
+        await TheTurnCanBeReversed();
 
         // Una schermata aperta, o il fuoco perso, la chiudono anche col tasto ancora giù.
         Push(FrontKey(true));
@@ -527,6 +634,53 @@ public sealed class CameraCheck
         Expect(began && !_camera.FrontView, "perdendo il fuoco la vista frontale non finisce");
         Push(FrontKey(false));
     }
+
+    // V lasciato e ripremuto a metà giro: la camera riparte da dov'è.
+    private async Task TheTurnCanBeReversed()
+    {
+        await Look(0.2f, -0.3f);
+        var before = _camera.GlobalTransform;
+        Push(FrontKey(true));
+        var first = Sweep(before, 0.2, wait: 0);
+        Push(FrontKey(false));
+        var second = Sweep(before, 0.1, first.Offset);
+        Push(FrontKey(true));
+        var third = Sweep(before, TurnSeconds, second.Offset);
+        Push(FrontKey(false));
+        var last = Sweep(before, TurnSeconds * 1.1, third.Offset);
+        var (one, two, three) = (Math.Abs(first.Offset), Math.Abs(second.Offset), Math.Abs(third.Offset));
+        var all = Join(Join(first, second), Join(third, last));
+        Expect(all.Wrong is null && all.Biggest < 8f && one is > 60f and < 150f && two > 5f && two < one - 20f && Near(three, 180f, 0.1f) && IsAt(_camera.GlobalTransform, before),
+            $"invertendo il giro a metà la camera passa per {one:0}°, {two:0}°, {three:0}° e {Math.Abs(last.Offset):0}°, col passo più grande di {all.Biggest:0.0}°; {all.Wrong}");
+    }
+
+    /// <summary>
+    /// Segue la camera fotogramma per fotogramma, partendo da <paramref name="wait"/> gradi dalla vista
+    /// <paramref name="view"/>: di quanto è girata attorno al personaggio, il passo più grande, e il primo fotogramma
+    /// in cui non è quella vista soltanto girata (un'altra distanza, altezza o inclinazione, un altro scarto di lato).
+    /// </summary>
+    private (float Offset, float Biggest, string? Wrong) Sweep(Transform3D view, double seconds, float wait)
+    {
+        var (offset, biggest) = (wait, 0f);
+        string? wrong = null;
+        for (var time = 0.0; time < seconds - 1e-6; time += Frame)
+        {
+            _camera._Process(Frame);
+            var now = Mathf.AngleDifference(view.Basis.GetEuler().Y, _camera.GlobalRotation.Y) / Degree;
+            var step = Mathf.Wrap(now - offset, -180f, 180f);
+            biggest = Math.Max(biggest, Math.Abs(step));
+            offset = Math.Abs(offset + step) < 0.01f ? 0f : offset + step;
+            if (!IsAt(_camera.GlobalTransform, Turned(view, offset * Degree)))
+            {
+                wrong ??= $"a {offset:0}° è in {_camera.GlobalPosition}, attesa in {Turned(view, offset * Degree).Origin}";
+            }
+        }
+
+        return (offset, biggest, wrong);
+    }
+
+    private static (float Offset, float Biggest, string? Wrong) Join((float Offset, float Biggest, string? Wrong) first, (float Offset, float Biggest, string? Wrong) then) =>
+        (then.Offset, Math.Max(first.Biggest, then.Biggest), first.Wrong ?? then.Wrong);
 
     private async Task TheOptionsWorkWhilePlaying()
     {
@@ -607,10 +761,12 @@ public sealed class CameraCheck
         return companion;
     }
 
-    // La vista dietro la spalla, girata di mezzo giro attorno al personaggio.
-    private Transform3D HalfTurn(Transform3D view)
+    private Transform3D HalfTurn(Transform3D view) => Turned(view, Mathf.Pi);
+
+    // La vista dietro la spalla, girata attorno al personaggio.
+    private Transform3D Turned(Transform3D view, float angle)
     {
-        var around = new Basis(Vector3.Up, Mathf.Pi);
+        var around = new Basis(Vector3.Up, angle);
         return new Transform3D(around * view.Basis, _player.GlobalPosition + (around * (view.Origin - _player.GlobalPosition)));
     }
 

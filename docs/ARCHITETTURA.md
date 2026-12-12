@@ -45,7 +45,7 @@
 >
 > **Versione 1.6** (12/12/2026, card T-067): la persona decide che il corpo guarda sempre verso il mirino (D-54, già
 > PA-15) e chiede la **vista frontale**: §7.3 ha la regola e l'azione `camera_front_view`. Provata,
-> la vuole senza passaggio né zoom (SNZ-91): la stessa camera, girata di 180°.
+> la vuole senza zoom né cambi d'altezza (SNZ-91): la stessa camera, che ruota di 180°.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -460,6 +460,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
 | Cambio di spalla | 0,3 s, graduale |
 | Sensibilità a 1,0: mouse, levetta in orizzontale, levetta in verticale | 0,12° per pixel · 200°/s · 120°/s |
 | Il corpo sfuma | da 1,3 m (pieno) a 0,7 m (sparito) dalla testa |
+| Il mezzo giro della vista frontale, all'andata e al ritorno | 0,35 s, graduale |
 
 - **I muri**: una sfera di 0,2 m va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si
   ferma. Verso il personaggio va subito, indietro torna con dolcezza. `CastMotion` da solo non basta: a certi
@@ -474,11 +475,12 @@ bilanciamento, quindi non vanno in `parametri.json`.
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
 - **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
-  di 180° attorno al personaggio, coi valori della tabella: nessun valore suo. Il cambio è un taglio, premendo e
-  rilasciando: si calcola già nell'evento, coi muri, senza il ritorno dolce. Mouse e levetta la fanno orbitare, ma è
-  uno scarto a parte: la direzione e l'inclinazione di chi gioca non cambiano, quindi al rilascio si torna com'era, si
-  cammina come prima e in rete non parte niente di diverso. Il corpo resta girato dov'era, il mirino non c'è e non si
-  colpisce. Finisce anche quando il puntatore torna libero.
+  di 180° attorno al personaggio. Ci arriva ruotando, dalla parte della spalla, e torna per la stessa strada; perno,
+  distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
+  ripremendo a metà riparte da dov'è. Mouse e levetta la fanno orbitare, ma è uno scarto a parte: la direzione e
+  l'inclinazione di chi gioca non cambiano, quindi si torna com'era, si cammina come prima e in rete non parte niente
+  di diverso. Il corpo resta girato dov'era; mirino e colpi tornano quando la camera è di nuovo dietro la spalla, e un
+  attacco chiesto prima non parte né resta in attesa. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza.
 - Da morti la camera resta sul corpo e si può girare, fino alla rinascita (T-042). Arrivando in un luogo parte
@@ -784,7 +786,10 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   (sull'asse del corpo, a `height` metri dai piedi) al punto di mira. Vola dritto, senza gravità, e si ferma al primo
   muro, pavimento o nemico, o alla sua portata; attraversa i compagni (D-37). `height`, `speed`, `radius` e
   `range` stanno nel `targeting` dell'abilità.
-- Se il punto è a meno di 1 m dal personaggio, in orizzontale, si usa la direzione della camera.
+- Se il punto è a meno di 0,3 m dal personaggio, in orizzontale, si usa la direzione della camera. Più in là vale il
+  punto: il raggio parte di lato, sopra la spalla, e un nemico addosso sta a 0,3-1 m, anche a 90° dalla vista. Con 1 m
+  (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la
+  soglia. Se il raggio comincia già dentro un nemico, il punto è lì; dentro altro, prosegue.
 - Il calcolo (dal punto alla direzione) è una funzione pura in `Core/Rules/Characters`; il raggio lo fa Godot. Chi
   usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s. Nessun aggancio del bersaglio nella MVP.
 - In rete la direzione viaggia nella richiesta, e i bersagli li trova l'ospite (§6.1). Da soli, lo stesso codice

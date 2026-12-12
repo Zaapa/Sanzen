@@ -15,9 +15,9 @@ namespace Sanzen.World;
 /// locale, legata a lui dalla scena del luogo. La girano il mouse e la levetta destra (le azioni <c>aim_*</c>)
 /// finché il puntatore è del gioco (<see cref="PointerControl"/>), con le scelte di <see cref="CameraOptions"/>. Non
 /// entra nei muri: una sfera va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si ferma.
-/// Da vicino il corpo sfuma (<see cref="BodyFade"/>). Finché si tiene premuta <c>camera_front_view</c> è la
-/// stessa camera girata di mezzo giro attorno al personaggio (SNZ-91): lo si vede in viso, e oltre lui ciò che ha
-/// alle spalle; intanto il corpo non si gira, si cammina come prima e non si colpisce.
+/// Da vicino il corpo sfuma (<see cref="BodyFade"/>). Tenendo premuta <c>camera_front_view</c> la
+/// stessa camera fa mezzo giro attorno al personaggio (SNZ-91): lo si vede in viso, e oltre lui ciò che ha alle
+/// spalle; intanto il corpo non si gira, si cammina come prima e non si colpisce.
 /// <para>
 /// Solo presentazione: velocità, direzione del colpo e danni sono di Sanzen.Core; qui si dice al personaggio dove
 /// si guarda (<see cref="LookYaw"/>, <see cref="BodyYaw"/>) e che cosa c'è sotto il mirino (<see cref="AimPoint"/>).
@@ -43,8 +43,14 @@ public partial class ThirdPersonCamera : Camera3D
     private PlayerController? _player;
     private PointerControl? _pointer;
     private Node3D? _body;
-    private SphereShape3D? _probe;
-    private SphereShape3D? _arrival;
+
+    // Ciò che si chiede alla fisica a ogni fotogramma: si riusa, e si libera uscendo dalla scena.
+    private SphereShape3D _probe = null!;
+    private SphereShape3D _arrival = null!;
+    private PhysicsShapeQueryParameters3D _sweepQuery = null!;
+    private PhysicsShapeQueryParameters3D _touchQuery = null!;
+    private PhysicsRayQueryParameters3D _wallQuery = null!;
+
     private (Vector3 Position, float Yaw) _before;
     private (Vector3 Position, float Yaw) _now;
     private CameraShoulder _startShoulder;
@@ -56,7 +62,10 @@ public partial class ThirdPersonCamera : Camera3D
     private float _aimHold;
     private float _transparency;
 
-    // Quanto il giocatore ha girato la vista frontale da quando la tiene: lo sguardo vero resta quello di prima.
+    // La vista frontale: a che punto è il giro (0 dietro la spalla, 1 davanti), da che parte passa, e quanto il
+    // giocatore l'ha girata da sé mentre la tiene. Lo sguardo vero resta quello di prima.
+    private float _front;
+    private float _frontTurn;
     private Vector2 _frontLook;
 
     [Export]
@@ -132,6 +141,10 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public float AimMinDistance { get; set; }
 
+    /// <summary>Quanto dura il mezzo giro della vista frontale, e quello del ritorno.</summary>
+    [Export]
+    public float FrontSeconds { get; set; }
+
     /// <summary>La spalla scelta: 1 la destra, -1 la sinistra.</summary>
     public int Shoulder { get; private set; } = 1;
 
@@ -143,8 +156,8 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>Vero finché si tiene la vista frontale.</summary>
     public bool FrontView { get; private set; }
 
-    /// <summary>Se c'è il mirino, e quindi si può colpire: il puntatore è del gioco e la camera è dietro la spalla.</summary>
-    public bool CanAim => Captured && !FrontView;
+    /// <summary>Se c'è il mirino, e quindi si può colpire: il puntatore è del gioco e la camera è dietro la spalla, finito anche il ritorno dalla vista frontale.</summary>
+    public bool CanAim => Captured && !FrontView && _front <= 0f;
 
     public Control Crosshair => GetNode<Control>("Overlay/Crosshair");
 
@@ -156,11 +169,27 @@ public partial class ThirdPersonCamera : Camera3D
     // gli ultimi due passi, se no su uno schermo a più di 60 Hz il corpo trema rispetto allo sfondo.
     private Vector3 ShownPosition => _before.Position.Lerp(_now.Position, (float)Engine.GetPhysicsInterpolationFraction());
 
+    public override void _EnterTree()
+    {
+        _probe = new SphereShape3D { Radius = WallRadius };
+        _arrival = new SphereShape3D { Radius = WallRadius * 0.95f }; // appoggiata a un muro non lo tocca
+        _sweepQuery = new PhysicsShapeQueryParameters3D { Shape = _probe, CollisionMask = CameraLayer };
+        _touchQuery = new PhysicsShapeQueryParameters3D { Shape = _arrival, CollisionMask = CameraLayer };
+        _wallQuery = new PhysicsRayQueryParameters3D { CollisionMask = CameraLayer };
+    }
+
+    public override void _ExitTree()
+    {
+        _sweepQuery.Dispose();
+        _touchQuery.Dispose();
+        _wallQuery.Dispose();
+        _probe.Dispose();
+        _arrival.Dispose();
+    }
+
     public override void _Ready()
     {
         TopLevel = true;
-        _probe = new SphereShape3D { Radius = WallRadius };
-        _arrival = new SphereShape3D { Radius = WallRadius * 0.95f }; // appoggiata a un muro non lo tocca
         _pointer = GetNodeOrNull<PointerControl>(PointerPath);
         _player = GetNodeOrNull<PlayerController>(PlayerPath);
         if (_player is not null)
@@ -201,7 +230,7 @@ public partial class ThirdPersonCamera : Camera3D
     {
         if (FrontView && @event.IsActionReleased(FrontViewAction))
         {
-            SetFrontView(false);
+            EndFrontView();
         }
         else if (Captured && !FrontView && @event.IsActionPressed(SwapShoulderAction))
         {
@@ -209,7 +238,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
         else if (Captured && !FrontView && @event.IsActionPressed(FrontViewAction))
         {
-            SetFrontView(true);
+            BeginFrontView();
         }
         else
         {
@@ -243,7 +272,7 @@ public partial class ThirdPersonCamera : Camera3D
         // Aprendo una schermata o perdendo il fuoco la vista frontale finisce, anche col tasto ancora giù.
         if (FrontView && !Captured)
         {
-            SetFrontView(false);
+            EndFrontView();
         }
 
         if (CameraOptions.Current.Shoulder != _startShoulder)
@@ -296,14 +325,16 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>
     /// Ciò che sta sotto il mirino. Il raggio comincia alla profondità del personaggio (ciò che sta fra lui e la
     /// camera non è un bersaglio) e si ferma su ciò che ferma chi cammina, sul pavimento e sui nemici; il proprio
-    /// corpo e i compagni li attraversa. Se non trova niente, il punto è in fondo.
+    /// corpo e i compagni li attraversa. Se comincia già dentro un nemico addosso, il punto è lì. Se non trova
+    /// niente, è in fondo.
     /// </summary>
     public Vector3 AimPoint()
     {
         var forward = -GlobalBasis.Z;
         var from = GlobalPosition + (forward * _distance);
-        var query = PhysicsRayQueryParameters3D.Create(from, from + (forward * AimRange), BodiesLayer | CameraLayer);
+        using var query = PhysicsRayQueryParameters3D.Create(from, from + (forward * AimRange), BodiesLayer | CameraLayer);
         query.CollideWithAreas = true;
+        query.HitFromInside = true;
         var crossed = new Godot.Collections.Array<Rid>();
         if (_player is not null)
         {
@@ -319,8 +350,10 @@ public partial class ThirdPersonCamera : Camera3D
                 return query.To;
             }
 
-            // Di un'area conta solo il bersaglio di un nemico.
-            if (hit["collider"].AsGodotObject() is not Area3D area || area is Hurtbox { Combatant.Team: CombatTeam.Enemies })
+            // Di un'area conta solo il bersaglio di un nemico; di ciò in cui il raggio comincia (la normale è zero), anche.
+            var isEnemy = hit["collider"].AsGodotObject() is Hurtbox { Combatant.Team: CombatTeam.Enemies };
+            var isSolid = hit["collider"].AsGodotObject() is not Area3D && !hit["normal"].AsVector3().IsZeroApprox();
+            if (isEnemy || isSolid)
             {
                 return hit["position"].AsVector3();
             }
@@ -341,14 +374,27 @@ public partial class ThirdPersonCamera : Camera3D
         Shoulder = shoulder == CameraShoulder.Left ? -1 : 1;
     }
 
-    // Cambia la vista e mette subito la camera al suo posto: nessun fotogramma mostra il passaggio, e un colpo
-    // dato nello stesso istante parte già dalla vista giusta.
-    private void SetFrontView(bool on)
+    private void BeginFrontView()
     {
-        FrontView = on;
-        _frontLook = Vector2.Zero;
+        FrontView = true;
         _aimHold = 0f;
-        Place(0f, cut: true);
+        if (_front <= 0f)
+        {
+            // Sempre dalla parte della spalla. A metà del ritorno invece si riparte da dov'è.
+            _frontTurn = Mathf.Pi * Shoulder;
+            _frontLook = Vector2.Zero;
+        }
+    }
+
+    private void EndFrontView()
+    {
+        FrontView = false;
+        if (_front >= 1f)
+        {
+            // Chi l'ha fatta girare a lungo non rivede tutti i giri: al più tre quarti, dalla parte da cui è venuta.
+            var side = Mathf.Sign(_frontTurn);
+            _frontLook.X = side * Mathf.Wrap(_frontLook.X * side, -1.5f * Mathf.Pi, 0.5f * Mathf.Pi);
+        }
     }
 
     private float ClampPitch(float pitch) => Mathf.Clamp(pitch, Mathf.DegToRad(MinPitchDegrees), Mathf.DegToRad(MaxPitchDegrees));
@@ -371,21 +417,22 @@ public partial class ThirdPersonCamera : Camera3D
         }
     }
 
-    // `cut`: la vista è appena cambiata, la camera va al suo posto senza passare da quelli in mezzo.
-    private void Place(float delta, bool cut = false)
+    private void Place(float delta)
     {
         if (_player is null)
         {
             return;
         }
 
-        var look = FrontView ? new Vector3(_pitch + _frontLook.Y, _yaw + Mathf.Pi + _frontLook.X, 0f) : new Vector3(_pitch, _yaw, 0f);
-        var basis = Basis.FromEuler(look);
+        // La vista frontale gira e basta: perno, distanza e spalla sono gli stessi per tutto il giro.
+        _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
+        var front = Mathf.SmoothStep(0f, 1f, _front);
+        var basis = Basis.FromEuler(new Vector3(_pitch + (front * _frontLook.Y), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
         var pivot = Head;
-        var back = cut ? 1f : 1f - Mathf.Exp(-ReturnSpeed * delta);
+        var back = 1f - Mathf.Exp(-ReturnSpeed * delta);
 
         // Prima di lato, dal perno alla spalla: in un corridoio la spalla può essere già nel muro.
-        _side = cut ? Shoulder : Mathf.MoveToward(_side, Shoulder, 2f * delta / ShoulderSwapSeconds);
+        _side = Mathf.MoveToward(_side, Shoulder, 2f * delta / ShoulderSwapSeconds);
         var sideways = basis.X * (ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f));
         var sideFree = FreeFraction(pivot, sideways);
         _sideFree = sideFree < _sideFree ? sideFree : Mathf.Lerp(_sideFree, sideFree, back);
@@ -428,17 +475,14 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         var space = GetWorld3D().DirectSpaceState;
-        var query = new PhysicsShapeQueryParameters3D
-        {
-            Shape = _probe,
-            Transform = new Transform3D(Basis.Identity, from),
-            Motion = motion,
-            CollisionMask = CameraLayer,
-        };
-        var free = space.CastMotion(query)[0];
+        _sweepQuery.Transform = new Transform3D(Basis.Identity, from);
+        _sweepQuery.Motion = motion;
+        var free = space.CastMotion(_sweepQuery)[0];
 
         var (length, direction) = (motion.Length(), motion.Normalized());
-        var hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(from, from + (direction * (length + RayBeyond)), CameraLayer));
+        _wallQuery.From = from;
+        _wallQuery.To = from + (direction * (length + RayBeyond));
+        using var hit = space.IntersectRay(_wallQuery);
         if (hit.Count > 0 && -direction.Dot(hit["normal"].AsVector3()) is > 0f and var slope)
         {
             var touch = from.DistanceTo(hit["position"].AsVector3()) - (WallRadius / slope);
@@ -460,12 +504,12 @@ public partial class ThirdPersonCamera : Camera3D
         return clear;
     }
 
-    private bool IsTouching(PhysicsDirectSpaceState3D space, Vector3 at) => space.IntersectShape(new PhysicsShapeQueryParameters3D
+    private bool IsTouching(PhysicsDirectSpaceState3D space, Vector3 at)
     {
-        Shape = _arrival,
-        Transform = new Transform3D(Basis.Identity, at),
-        CollisionMask = CameraLayer,
-    }, 1).Count > 0;
+        _touchQuery.Transform = new Transform3D(Basis.Identity, at);
+        using var touched = (Godot.Collections.Array)space.IntersectShape(_touchQuery, 1);
+        return touched.Count > 0;
+    }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);
 }

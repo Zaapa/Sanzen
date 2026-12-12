@@ -24,7 +24,8 @@ FadeEnd = 0.7
 BodyTurnDegreesPerSecond = 900.0
 AimHoldSeconds = 0.4
 AimRange = 40.0
-AimMinDistance = 1.0
+AimMinDistance = 0.3
+FrontSeconds = 0.35
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 
