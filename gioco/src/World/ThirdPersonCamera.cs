@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
@@ -14,7 +15,8 @@ namespace Sanzen.World;
 /// La camera del gioco (T-067, D-53, ARCHITETTURA §7.3, §7.6): in terza persona, sopra una spalla del giocatore
 /// locale, legata a lui dalla scena del luogo. La girano il mouse e la levetta destra (le azioni <c>aim_*</c>)
 /// finché il puntatore è del gioco (<see cref="PointerControl"/>), con le scelte di <see cref="CameraOptions"/>. Non
-/// entra nei muri: una sfera va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si ferma.
+/// entra nei muri: una sfera va dalla testa alla camera, e la camera sta al più dove la sfera si ferma. Prima di arrivarci
+/// si scosta dal muro e si avvicina, guardando dove il personaggio sta andando (SNZ-107, <see cref="Reach"/>).
 /// Da vicino il corpo sfuma (<see cref="BodyFade"/>). Tenendo premuta <c>camera_front_view</c> la
 /// stessa camera fa mezzo giro attorno al personaggio (SNZ-91): lo si vede in viso, e oltre lui ciò che ha alle
 /// spalle; intanto il corpo non si gira, e si cammina e si colpisce come prima, senza il mirino (SNZ-88).
@@ -35,6 +37,15 @@ public partial class ThirdPersonCamera : Camera3D
     // Quanto il raggio guarda oltre l'arrivo, in metri: di sbieco la sfera tocca un muro ben prima del suo centro.
     private const float RayBeyond = 4f;
 
+    // La spalla resta un po' più lontana dal muro della sfera che cerca dietro: se lo toccasse già, camminando lungo il
+    // muro basterebbe un soffio perché quella si fermi subito (SNZ-107).
+    private const float SideGap = 0.04f;
+
+    // In quanti posti si prova, da una spalla all'altra, e quanti metri dietro si lasciano pur di scostarsi meno: cercando
+    // il posto migliore in assoluto, girando di un grado accanto a un muro la camera salterebbe di lato, e la mira con lei.
+    private const int SideSteps = 4;
+    private const float SpareMeters = 0.3f;
+
     private static readonly StringName SwapShoulderAction = "camera_swap_shoulder";
     private static readonly StringName FrontViewAction = "camera_front_view";
     private static readonly StringName AimLeft = "aim_left";
@@ -52,6 +63,7 @@ public partial class ThirdPersonCamera : Camera3D
     // Ciò che si chiede alla fisica a ogni fotogramma. Nodi spenti, interrogati a mano: le stesse domande fatte a
     // PhysicsDirectSpaceState3D rispondono con dizionari e liste Godot, che .NET deve finalizzare (SNZ-105).
     private ShapeCast3D _sweep = null!;
+    private ShapeCast3D _sweepAside = null!;
     private ShapeCast3D _touch = null!;
     private RayCast3D _wall = null!;
 
@@ -61,8 +73,7 @@ public partial class ThirdPersonCamera : Camera3D
     private float _yaw;
     private float _pitch;
     private float _side;
-    private float _sideFree = 1f;
-    private float _distance;
+    private Arm _arm;
     private float _aimHold;
     private float _transparency;
 
@@ -75,7 +86,7 @@ public partial class ThirdPersonCamera : Camera3D
     // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
     private Vector3 _aimFrom;
     private Vector3 _aimForward;
-    private float _aimSideFree = 1f;
+    private Arm _aimArm;
 
     [Export]
     public NodePath PlayerPath { get; set; } = new();
@@ -123,9 +134,29 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public float WallRadius { get; set; }
 
-    /// <summary>Quanto in fretta torna indietro dopo un muro (più alto, più in fretta); verso il personaggio va subito.</summary>
+    /// <summary>Quanto in fretta torna indietro dopo un muro (più alto, più in fretta).</summary>
     [Export]
     public float ReturnSpeed { get; set; }
+
+    /// <summary>Quanto in fretta si avvicina per un muro (più alto, più in fretta); se la sfera lo tocca, subito.</summary>
+    [Export]
+    public float ApproachSpeed { get; set; }
+
+    /// <summary>Quanto in fretta si scosta di lato da un muro, e torna sulla spalla.</summary>
+    [Export]
+    public float SideSpeed { get; set; }
+
+    /// <summary>Al più quanti metri al secondo fa rispetto alla testa, se non la ferma un muro.</summary>
+    [Export]
+    public float MaxSpeed { get; set; }
+
+    /// <summary>Di quanto guarda avanti: i muri attorno a dove sarà il personaggio fra tanti secondi contano già.</summary>
+    [Export]
+    public float LookAheadSeconds { get; set; }
+
+    /// <summary>Per quanto aspetta, dopo che un muro l'ha avvicinata, prima di tornare indietro.</summary>
+    [Export]
+    public float ReturnDelaySeconds { get; set; }
 
     /// <summary>Sotto questa distanza dalla testa il corpo comincia a sparire.</summary>
     [Export]
@@ -186,6 +217,9 @@ public partial class ThirdPersonCamera : Camera3D
 
     private bool IsDead => _player is { IsDead: true };
 
+    // Dove sta la spalla, di lato alla testa: la scelta o, cambiandola, un punto fra le due.
+    private float ShoulderSide => ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f);
+
     private Vector3 Head => ShownPosition + (Vector3.Up * Height);
 
     // Il personaggio si muove ai passi della fisica, la camera a ogni fotogramma: la posizione mostrata sta fra
@@ -195,6 +229,7 @@ public partial class ThirdPersonCamera : Camera3D
     public override void _EnterTree()
     {
         _sweep = Sphere(WallRadius);
+        _sweepAside = Sphere(WallRadius + SideGap);
         _touch = Sphere(WallRadius * 0.95f); // appoggiata a un muro non lo tocca
         _wall = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = CameraLayer };
         AddChild(_wall, false, InternalMode.Back);
@@ -203,6 +238,7 @@ public partial class ThirdPersonCamera : Camera3D
     public override void _ExitTree()
     {
         _sweep.Free();
+        _sweepAside.Free();
         _touch.Free();
         _wall.Free();
     }
@@ -239,7 +275,7 @@ public partial class ThirdPersonCamera : Camera3D
 
         StartOn(CameraOptions.Current.Shoulder);
         _side = Shoulder;
-        _distance = Distance;
+        _arm = new Arm(ShoulderOffset * _side, Distance, 0f);
         SetLook(_now.Yaw, Mathf.DegToRad(StartPitchDegrees));
         Place(0f);
         MakeCurrent();
@@ -457,39 +493,126 @@ public partial class ThirdPersonCamera : Camera3D
         _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
         var front = Mathf.SmoothStep(0f, 1f, _front);
         var basis = Basis.FromEuler(new Vector3(ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
-        var back = 1f - Mathf.Exp(-ReturnSpeed * delta);
 
-        // Prima di lato, dal perno alla spalla: in un corridoio la spalla può essere già nel muro.
+        // Il cambio di spalla l'ha chiesto il giocatore: ha la sua durata, e il braccio lo segue senza ritardo.
+        var swapped = -ShoulderSide;
         _side = Mathf.MoveToward(_side, Shoulder, 2f * delta / ShoulderSwapSeconds);
-        var shoulder = ShoulderPoint(basis, ref _sideFree, back);
+        swapped += ShoulderSide;
+        _arm.Side += swapped;
+        _aimArm.Side += swapped;
+        _arm = Reach(basis, _arm, delta);
 
-        // La mira è quella della vista di sempre: con la camera girata la sua spalla si cerca a parte.
-        (_aimFrom, _aimForward) = (shoulder, -basis.Z);
+        // La mira è quella della vista di sempre: con la camera girata il suo braccio si cerca a parte.
         if (_front > 0f)
         {
             var usual = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
-            (_aimFrom, _aimForward) = (ShoulderPoint(usual, ref _aimSideFree, back), -usual.Z);
+            _aimArm = Reach(usual, _aimArm, delta);
+            (_aimFrom, _aimForward) = (Head + (usual.X * _aimArm.Side), -usual.Z);
         }
         else
         {
-            _aimSideFree = _sideFree;
+            _aimArm = _arm;
+            (_aimFrom, _aimForward) = (Head + (basis.X * _arm.Side), -basis.Z);
         }
 
-        // Poi indietro.
-        var wanted = Distance * FreeFraction(shoulder, basis.Z * Distance);
-        _distance = wanted < _distance ? wanted : Mathf.Lerp(_distance, wanted, back);
-        GlobalTransform = new Transform3D(basis, shoulder + (basis.Z * _distance));
+        GlobalTransform = new Transform3D(basis, Head + _arm.Offset(basis));
         ShowPlayer();
     }
 
-    // Il punto sopra la spalla per una vista: quanto può andare di lato, subito in meno e piano in più.
-    private Vector3 ShoulderPoint(Basis view, ref float sideFree, float back)
+    // Il passo del braccio verso il posto migliore, a velocità limitata. Il posto è il più stretto fra quello di adesso e
+    // quello di dove il personaggio sarà fra poco: così un muro o un'architrave trova la camera già vicina. Poi la sfera,
+    // dalla testa alla camera: ciò che la ferma accorcia il braccio subito, quindi nei muri non si entra mai.
+    private Arm Reach(Basis view, Arm arm, float delta)
     {
-        var sideways = view.X * (ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f));
-        var free = FreeFraction(Head, sideways);
-        sideFree = free < sideFree ? free : Mathf.Lerp(sideFree, free, back);
-        return Head + (sideways * sideFree);
+        var shoulder = ShoulderSide;
+        var (side, back) = BestPlace(view, Head, shoulder);
+        var ahead = (_now.Position - _before.Position) * (Engine.PhysicsTicksPerSecond * LookAheadSeconds);
+        if (!ahead.IsZeroApprox())
+        {
+            var free = FreeFraction(Head, ahead, _sweep, WallRadius);
+            var open = free < 1f ? Mathf.Max(0f, free - (WallRadius / ahead.Length())) : 1f; // non fino a toccarlo
+            var next = BestPlace(view, Head + (ahead * open), shoulder);
+            side = shoulder > 0f ? Mathf.Min(side, next.Side) : Mathf.Max(side, next.Side);
+            back = Mathf.Min(back, next.Back);
+        }
+
+        var approach = 1f - Mathf.Exp(-ApproachSpeed * delta);
+        var most = MaxSpeed * delta;
+        arm.Side += Mathf.Clamp((side - arm.Side) * (1f - Mathf.Exp(-SideSpeed * delta)), -most, most);
+        arm.Wait = Mathf.Max(0f, arm.Wait - delta);
+        if (back < arm.Back)
+        {
+            arm.Back -= Mathf.Min((arm.Back - back) * approach, most);
+            arm.Wait = ReturnDelaySeconds;
+        }
+        else if (arm.Wait <= 0f)
+        {
+            arm.Back += Mathf.Min((back - arm.Back) * (1f - Mathf.Exp(-ReturnSpeed * delta)), most);
+        }
+
+        var clear = FreeFraction(Head, arm.Offset(view), _sweep, WallRadius);
+        if (clear >= 1f)
+        {
+            return arm;
+        }
+
+        // Allo spigolo di un passaggio la linea dritta può essere tagliata e quella dalla spalla no: vale la più lunga.
+        var aside = view.X * arm.Side;
+        var room = FreeFraction(Head, aside, _sweep, WallRadius) < 1f ? 0f : Mathf.Min(arm.Back, RoomBehind(view, Head, arm.Side));
+        if (room >= arm.Back)
+        {
+            return arm;
+        }
+
+        return room > arm.Back * clear ? new Arm(arm.Side, room, ReturnDelaySeconds) : new Arm(arm.Side * clear, arm.Back * clear, ReturnDelaySeconds);
     }
+
+    // Il posto della camera per una testa ferma lì: la spalla scelta, se dietro la distanza c'è tutta; se no ci si scosta dal
+    // muro, al più fino all'altra spalla, il meno possibile per avere quasi tutto lo spazio che si può avere.
+    private (float Side, float Back) BestPlace(Basis view, Vector3 head, float shoulder)
+    {
+        var from = shoulder * FreeFraction(head, view.X * shoulder, _sweepAside, WallRadius + SideGap);
+        Span<float> rooms = stackalloc float[SideSteps + 1];
+        rooms[0] = RoomBehind(view, head, from);
+        if (rooms[0] >= Distance)
+        {
+            return (from, rooms[0]);
+        }
+
+        var to = -shoulder * FreeFraction(head, view.X * -shoulder, _sweepAside, WallRadius + SideGap);
+        var best = rooms[0];
+        for (var step = 1; step <= SideSteps && best < Distance; step++)
+        {
+            rooms[step] = RoomBehind(view, head, Mathf.Lerp(from, to, step / (float)SideSteps));
+            best = Mathf.Max(best, rooms[step]);
+        }
+
+        var enough = best - SpareMeters;
+        if (rooms[0] >= enough)
+        {
+            return (from, rooms[0]);
+        }
+
+        // Fra l'ultimo posto stretto e il primo che basta, a metà per volta.
+        var last = 1;
+        while (rooms[last] < enough)
+        {
+            last++;
+        }
+
+        var (narrow, wide) = ((last - 1) / (float)SideSteps, last / (float)SideSteps);
+        for (var halving = 0; halving < 5; halving++)
+        {
+            var middle = (narrow + wide) / 2f;
+            (narrow, wide) = RoomBehind(view, head, Mathf.Lerp(from, to, middle)) >= enough ? (narrow, middle) : (middle, wide);
+        }
+
+        var side = Mathf.Lerp(from, to, wide);
+        return (side, RoomBehind(view, head, side));
+    }
+
+    private float RoomBehind(Basis view, Vector3 head, float side) =>
+        Distance * FreeFraction(head + (view.X * side), view.Z * Distance, _sweep, WallRadius);
 
     private void ShowPlayer()
     {
@@ -513,17 +636,17 @@ public partial class ThirdPersonCamera : Camera3D
     // Quanta parte di `motion` la sfera percorre prima di ciò che ferma la camera. CastMotion, a certi angoli
     // rispetto a un muro, non lo vede e lo attraversa. Perciò due controlli esatti: il raggio del centro, che dice
     // dove la sfera toccherebbe la faccia davanti, e all'arrivo se la sfera tocca altro (uno spigolo, il soffitto).
-    private float FreeFraction(Vector3 from, Vector3 motion)
+    private float FreeFraction(Vector3 from, Vector3 motion, ShapeCast3D sweep, float radius)
     {
         if (motion.IsZeroApprox())
         {
             return 1f;
         }
 
-        _sweep.GlobalPosition = from;
-        _sweep.TargetPosition = motion;
-        _sweep.ForceShapecastUpdate();
-        var free = _sweep.GetClosestCollisionSafeFraction();
+        sweep.GlobalPosition = from;
+        sweep.TargetPosition = motion;
+        sweep.ForceShapecastUpdate();
+        var free = sweep.GetClosestCollisionSafeFraction();
 
         var (length, direction) = (motion.Length(), motion.Normalized());
         _wall.GlobalPosition = from;
@@ -531,8 +654,13 @@ public partial class ThirdPersonCamera : Camera3D
         _wall.ForceRaycastUpdate();
         if (_wall.IsColliding() && -direction.Dot(_wall.GetCollisionNormal()) is > 0f and var slope)
         {
-            var touch = from.DistanceTo(_wall.GetCollisionPoint()) - (WallRadius / slope);
-            free = Mathf.Clamp(touch / length, 0f, free);
+            // Vale solo se la faccia arriva fin lì: di sbieco la sfera ne tocca il piano ben prima del punto del raggio, e
+            // accanto a una porta o sotto l'orlo di un soffitto in quel punto il muro può non esserci.
+            var touch = from.DistanceTo(_wall.GetCollisionPoint()) - (radius / slope);
+            if (touch < length * free && IsTouching(from + (direction * (touch + (0.1f * radius / slope)))))
+            {
+                free = Mathf.Max(0f, touch / length);
+            }
         }
 
         if (!IsTouching(from + (motion * free)))
@@ -558,4 +686,14 @@ public partial class ThirdPersonCamera : Camera3D
     }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);
+
+    /// <summary>Dove sta la camera rispetto alla testa: di lato, indietro, e quanto aspetta prima di tornare indietro.</summary>
+    private struct Arm(float side, float back, float wait)
+    {
+        public float Side = side;
+        public float Back = back;
+        public float Wait = wait;
+
+        public readonly Vector3 Offset(Basis view) => (view.X * Side) + (view.Z * Back);
+    }
 }

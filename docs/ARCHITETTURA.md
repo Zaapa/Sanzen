@@ -527,10 +527,16 @@ bilanciamento, quindi non vanno in `parametri.json`.
 | Il corpo sfuma | da 1,3 m (pieno) a 0,7 m (sparito) dalla testa |
 | Il mezzo giro della vista frontale, all'andata e al ritorno | 0,35 s, graduale |
 
-- **I muri**: una sfera di 0,2 m va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si
-  ferma. Verso il personaggio va subito, indietro torna con dolcezza. `CastMotion` da solo non basta: a certi
-  angoli rispetto a un muro non lo vede e lo attraversa, perciò la corsa si controlla anche col raggio del centro e
-  con la sfera ferma all'arrivo. La sfera guarda solo lo strato di collisione
+- **I muri** (SNZ-107): la camera sta al più dove si ferma una sfera di 0,2 m che va dalla testa a lei; in un muro non entra
+  mai. Prima di arrivarci si muove da sé, al più a 7 m al secondo: cerca **spazio dietro** scostandosi dalla spalla
+  verso l'altra (accanto a un muro 10 cm di lato valgono metri indietro), il meno che basta per averne quasi tutto: di più, e
+  girando la mira salterebbe. Guarda anche attorno a dove il personaggio
+  sarà fra **0,25 s**, così un'architrave la trova già vicina. Avvicinata, aspetta 0,25 s prima di tornare indietro, con
+  dolcezza. Tre trappole, tutte misurate nel corridoio: la sfera appoggiata a un muro si crede ferma appena parte (perciò la
+  spalla ne resta 4 cm più lontana); `CastMotion` a certi angoli un muro non lo vede e lo attraversa, perciò la corsa si
+  controlla anche col raggio del centro e con la sfera ferma all'arrivo; e il raggio dice il piano della faccia, non dove la
+  faccia finisce, perciò vale solo se lì la sfera la tocca. `CorridorCheck` ci cammina, a 2 e a 4 m, e conta gli scatti.
+  La sfera guarda solo lo strato di collisione
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che

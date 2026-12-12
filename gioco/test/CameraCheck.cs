@@ -720,10 +720,10 @@ public sealed class CameraCheck
         CameraOptions.Use(CameraSettings.Default);
     }
 
-    // Dentro, o sulla porta, a 15 cm da ogni faccia: la sfera della camera ne ha 20.
+    // Dentro, o sulla porta, a 14 cm da ogni faccia: la sfera della camera ne ha 20, e sullo spigolo della porta 14 per verso.
     private static bool IsInside(Vector3 at)
     {
-        const float gap = 0.15f;
+        const float gap = 0.14f;
         var room = at.X > 5.7f + gap && at.X < 11.7f - gap && at.Z > -11.7f + gap && at.Z < -5.7f - gap;
         var corridor = at.X <= 5.7f + gap && at.Z > -9.7f + gap && at.Z < -7.7f - gap;
         var door = at.X > 8.1f + gap && at.X < 9.3f - gap && at.Z >= -5.7f - gap && at.Y < 2.2f - gap;
