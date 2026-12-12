@@ -11,7 +11,8 @@ namespace Sanzen.Gameplay;
 /// lascia alla fisica di Godot muri e ostacoli (<see cref="CharacterBody3D.MoveAndSlide"/>). Si cammina
 /// rispetto a dove guarda il giocatore e il corpo guarda sempre di là, verso il mirino: lo dice la camera
 /// (<see cref="ThirdPersonCamera"/>, T-067). Movimento e vista valgono da tutti e due i dispositivi; quello
-/// attivo lo decide <see cref="ControlDeviceTracker"/>. Mentre una schermata ha il focus (l'inventario,
+/// attivo lo decide <see cref="ControlDeviceTracker"/>. Cammina sui pavimenti e sulle rampe delle scale, e da un bordo
+/// cade (SNZ-110); niente salto. Mentre una schermata ha il focus (l'inventario,
 /// T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
@@ -27,9 +28,22 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName[] StickActions =
         [MoveLeft, MoveRight, MoveUp, MoveDown, AimLeft, AimRight, AimUp, AimDown];
 
+    // Ciò che regge chi cammina: i pavimenti stanno solo nello strato della camera (ARCHITETTURA §7.3).
+    private const uint GroundMask = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
+
+    // Un pavimento è in piano se la sua normale è in su almeno così; ci si sta sopra se è entro LevelError dai piedi; e un
+    // passo in piano non solleva più di LevelRise.
+    private const float LevelNormal = 0.9999f;
+    private const float LevelError = 0.02f;
+    private const float LevelRise = 0.002f;
+    private const float LevelReach = 0.4f;
+    private const float SnapLift = 0.02f;
+
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
     private CharacterAnimator? _animator;
     private PlayerCombat? _combat;
+    private RayCast3D _floor = null!;
+    private bool _wasLevel;
 
     /// <summary>I parametri del movimento; se mancano si leggono dal file provvisorio (<see cref="ProvisionalParameters"/>).</summary>
     public MovementParameters? Parameters { get; set; }
@@ -45,6 +59,12 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>Il combattimento del personaggio.</summary>
     public PlayerCombat Combat => _combat ??= GetNode<PlayerCombat>("PlayerCombat");
+
+    public override void _EnterTree()
+    {
+        _floor = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = GroundMask, TargetPosition = Vector3.Down * (LevelReach + LevelError) };
+        AddChild(_floor, false, InternalMode.Back);
+    }
 
     public override void _Ready()
     {
@@ -65,10 +85,16 @@ public partial class PlayerController : CharacterBody3D
             Parameters = loaded.Value;
         }
 
+        FloorMaxAngle = Mathf.DegToRad(Parameters.MaxSlopeDegrees);
+
         Input.JoyConnectionChanged += OnJoyConnectionChanged;
     }
 
-    public override void _ExitTree() => Input.JoyConnectionChanged -= OnJoyConnectionChanged;
+    public override void _ExitTree()
+    {
+        Input.JoyConnectionChanged -= OnJoyConnectionChanged;
+        _floor.Free();
+    }
 
     public override void _Input(InputEvent @event)
     {
@@ -95,18 +121,62 @@ public partial class PlayerController : CharacterBody3D
 
         // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
         // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
-        // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti.
-        if (IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree()))
+        // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti. Chi è per aria cade lo stesso.
+        var isStill = IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
+        var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
+        Walk(Movement.Velocity(move, camera.LookYaw, Parameters.MoveSpeed), Parameters, (float)delta);
+        if (!isStill)
         {
-            Velocity = Vector3.Zero;
-            return;
+            Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
+        }
+    }
+
+    // Sul piano ci si muove come prima delle scale: solo in orizzontale, coi muri del modo fluttuante. Il modo a terra,
+    // contro un muro o uno spigolo, si comporta in un altro modo: serve sulle rampe, sui bordi e per aria.
+    private void Walk(CoreVector2 velocity, MovementParameters parameters, float seconds)
+    {
+        var across = new Vector3(velocity.X, 0f, velocity.Y);
+        if (LevelFloor() is { } level)
+        {
+            var from = Position with { Y = level };
+            Position = from;
+            Velocity = across;
+            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, ThirdPersonCamera.BodiesLayer);
+            MoveAndSlide();
+            (MotionMode, CollisionMask) = (MotionModeEnum.Grounded, GroundMask);
+            _wasLevel = true;
+            if (Position.Y - level <= LevelRise)
+            {
+                return;
+            }
+
+            // È salito contro qualcosa di inclinato: il piede di una rampa, o un ostacolo basso. Il passo si rifà a terra.
+            Position = from;
         }
 
-        var move = ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var velocity = Movement.Velocity(move, camera.LookYaw, Parameters.MoveSpeed);
-        Velocity = new Vector3(velocity.X, 0f, velocity.Y);
+        FloorSnapLength = Movement.GroundSnap(velocity.Length(), parameters, seconds);
+        if (_wasLevel)
+        {
+            // Dal piano a una rampa: il motore deve sapere che si era a terra, se no all'inizio della discesa si vola.
+            _wasLevel = false;
+            Position += Vector3.Up * SnapLift;
+            ApplyFloorSnap();
+            Position -= IsOnFloor() ? Vector3.Zero : Vector3.Up * SnapLift;
+        }
+
+        Velocity = across with { Y = Movement.FallVelocity(Velocity.Y, IsOnFloor(), parameters, seconds) };
         MoveAndSlide();
-        Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
+    }
+
+    // La quota del pavimento in piano su cui si sta, proprio sotto il centro del corpo. Lo dice un raggio: il corpo intero,
+    // già appoggiato, il motore a volte lo fa passare dentro il pavimento di qualche centimetro.
+    private float? LevelFloor()
+    {
+        _floor.GlobalPosition = GlobalPosition + (Vector3.Up * LevelReach);
+        _floor.ForceRaycastUpdate();
+        return _floor.IsColliding() && _floor.GetCollisionNormal().Y >= LevelNormal && Mathf.Abs(_floor.GetCollisionPoint().Y - GlobalPosition.Y) <= LevelError
+            ? _floor.GetCollisionPoint().Y
+            : null;
     }
 
     /// <summary>

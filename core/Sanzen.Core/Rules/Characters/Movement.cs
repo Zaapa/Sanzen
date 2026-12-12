@@ -10,6 +10,8 @@ namespace Sanzen.Core.Rules.Characters;
 /// </summary>
 public static class Movement
 {
+    private const float SnapMargin = 0.1f;
+
     /// <summary>
     /// Porta una direzione dello schermo (X a destra, Y in basso) sul piano del mondo, ruotandola
     /// con l'imbardata della camera: «su» va lontano dalla camera, «destra» alla destra della camera.
@@ -36,5 +38,26 @@ public static class Movement
         }
 
         return Vector2.Normalize(ScreenToWorld(input, cameraYaw)) * moveSpeed;
+    }
+
+    /// <summary>
+    /// La velocità in verticale dopo <paramref name="seconds"/> secondi (SNZ-110): a terra zero, per aria si cade sempre
+    /// più in fretta, al più a <see cref="MovementParameters.MaxFallSpeed"/>. Non si salta: in su non si va mai, neanche
+    /// con la spinta di una salita finita di colpo.
+    /// </summary>
+    public static float FallVelocity(float current, bool onGround, MovementParameters parameters, float seconds)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        return onGround ? 0f : MathF.Max(MathF.Min(current, 0f) - (parameters.Gravity * seconds), -parameters.MaxFallSpeed);
+    }
+
+    /// <summary>
+    /// Quanto sotto i piedi si cerca il pavimento in un passo lungo <paramref name="seconds"/>, per restarci attaccati
+    /// scendendo: quanto scende la pendenza massima a quella velocità, più un margine. Vale a ogni velocità.
+    /// </summary>
+    public static float GroundSnap(float speed, MovementParameters parameters, float seconds)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        return (speed * seconds * parameters.MaxClimb) + SnapMargin;
     }
 }

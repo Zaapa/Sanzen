@@ -309,7 +309,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         }
     }
 
-    private void PlaceOnGround(ItemPile pile, Vector3 at) => match.SpawnEntity(GroundItem.Kind, at, 0f, true, CharacterWire.PileToText(pile));
+    private void PlaceOnGround(ItemPile pile, Vector3 at) => match.SpawnEntity(GroundItem.Kind, match.FloorUnder(at), 0f, true, CharacterWire.PileToText(pile));
 
     private Party? PartyOf(int peer)
     {

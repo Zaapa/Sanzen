@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Inventory;
 using static Sanzen.Core.Tests.Rules.Inventory.InventoryTestContent;
@@ -251,6 +252,15 @@ public class ItemRulesTests
 
         Assert.True(rules.CanGive(here, near));
         Assert.False(rules.CanGive(here, far));
+
+        // SNZ-110: sopra la testa o sotto i piedi c'è un altro piano, anche entro la distanza.
+        var above = here + new Vector3(0, SameFloor.MaxHeight + 0.1f, 0);
+        var onTheStairs = here + new Vector3(0.8f, 1.2f, 0);
+        Assert.False(rules.CanGive(here, above));
+        Assert.False(rules.CanPickUp(here, above));
+        Assert.False(rules.CanPickUp(above, here));
+        Assert.True(rules.CanGive(here, onTheStairs));
+        Assert.True(rules.CanPickUp(here, onTheStairs));
 
         var refused = rules.Give(mine, 0, 3, theirs, here, far);
         Assert.Equal(InventoryErrorCodes.TooFar, refused.Errors[0].Code);

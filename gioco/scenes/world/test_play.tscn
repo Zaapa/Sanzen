@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="PackedScene" path="res://scenes/world/third_person_camera.tscn" id="2_camera"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/visual/base_body.tscn" id="9_body"]
 [ext_resource type="Script" path="res://src/World/BendingFigure.cs" id="10_bending"]
 [ext_resource type="PackedScene" path="res://scenes/world/test_interior.tscn" id="11_interior"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_loft.tscn" id="17_loft"]
 [ext_resource type="Script" path="res://src/UI/PointerControl.cs" id="12_pointer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/performance_line.tscn" id="13_performance"]
 [ext_resource type="Script" path="res://src/World/LocationGraphics.cs" id="14_graphics"]
@@ -50,6 +51,8 @@ directional_shadow_max_distance = 60.0
 [node name="TestArea" parent="." instance=ExtResource("3_area")]
 
 [node name="TestInterior" parent="." instance=ExtResource("11_interior")]
+
+[node name="TestLoft" parent="." instance=ExtResource("17_loft")]
 
 [node name="TestCube" type="MeshInstance3D" parent="."]
 mesh = SubResource("BoxMesh_main")

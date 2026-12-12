@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
@@ -12,7 +13,8 @@ namespace Sanzen.Gameplay.Targeting;
 /// Le forme dei bersagli delle abilità (ARCHITETTURA §11.3): la fisica di Godot trova chi c'è dentro, e
 /// Sanzen.Core applica gli effetti. <c>self</c> non ha bersagli da cercare (li sceglie Core); <c>melee_arc</c>
 /// prende le <see cref="Hurtbox"/> entro la portata (una sfera) e tiene quelle nell'arco della mira
-/// (<see cref="MeleeArc"/>), di cui conta solo l'imbardata, e che un muro non copre del tutto (SNZ-101). Una forma nuova è un valore di <see cref="TargetShape"/> e un ramo qui, con la
+/// (<see cref="MeleeArc"/>), di cui conta solo l'imbardata, e che un muro non copre del tutto (SNZ-101), sullo stesso piano
+/// (<see cref="SameFloor"/>, SNZ-110). Una forma nuova è un valore di <see cref="TargetShape"/> e un ramo qui, con la
 /// sua prova di livello 2.
 /// </summary>
 public static class TargetFinder
@@ -54,6 +56,7 @@ public static class TargetFinder
         {
             using var hit = entry.AsGodotDictionary();
             if (hit["collider"].AsGodotObject() is Hurtbox { Combatant: { } combatant } hurtbox
+                && SameFloor.Includes(from.Y, hurtbox.GlobalPosition.Y)
                 && MeleeArc.IsWithinArc(origin, yaw, Flat(hurtbox.GlobalPosition), targeting.ArcDegrees)
                 && !found.Contains(combatant)
                 && IsOpen(space, own, chest, hurtbox))

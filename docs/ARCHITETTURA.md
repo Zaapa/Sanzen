@@ -56,6 +56,9 @@
 >
 > **Versione 1.9** (12/12/2026, card SNZ-94): i segni di ciò che è fuori schermo (§7.3) e la vita massima nel messaggio
 > della vita, `protocolVersion` 7 (§6.1).
+>
+> **Versione 1.11** (12/12/2026, card SNZ-110): si sale, si scende e si cade. Le misure di scale e soppalchi (§7.5), il
+> movimento a terra (§7.3), ciò che l'ospite accetta in verticale (§6.1) e la regola dello stesso piano (§7.6). Decisione **A-40**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -185,7 +188,7 @@ persona imposta: nessun percorso di macchina nel repository.
 
 | Cosa | Chi decide |
 |---|---|
-| Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, collisioni grossolane) e in caso contrario lo riporta all'ultima posizione buona |
+| Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, salite e cadute: «In verticale», qui sotto) e in caso contrario lo riporta all'ultima posizione buona |
 | Intenzioni del giocatore (attacca, usa abilità, raccogli, interagisci, compra, costruisci, dormi) | Il client **chiede**, l'ospite **decide** e applica |
 | Camera, spalla e mirino | Il **client**, e non viaggiano. Viaggia solo la **direzione della mira**, dentro la richiesta di un'abilità (§7.6) |
 | Nemici, danni, morti, bottino, oggetti a terra, nodi, distruttibili, baule, lotti, monete, reputazione, tempo di gioco, dungeon | **Ospite** |
@@ -230,6 +233,15 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   torna; chi entra dopo trova già a terra chi è morto, senza vederlo cadere.
 - **I nemici sono entità** dell'ospite (`MatchSync.SpawnEntity`), con l'identità del combattente nel testo della nascita.
   Oggi c'è il nemico di prova (`TestDummy`).
+
+**In verticale** (SNZ-110). `MoveAuthority` riceve le misure del movimento (`MoveLimits`) e, a ogni stato, com'è il terreno lì
+(`Footing`, lo legge `GroundProbe` sulla scena dell'ospite). Accetta chi sale quanto cammina, cioè al più della pendenza
+massima, e chi scende non più in fretta della caduta. Rifiuta chi sale da fermo, chi passa da una parte all'altra di un solaio e chi,
+senza niente sotto i piedi per più di un decimo di secondo, non cade almeno a metà della gravità. Chi è rifiutato mentre è per
+aria torna all'ultimo punto a terra. Un morto non si sposta, ma se è per aria cade. La velocità e la pendenza vengono dai
+parametri, nessuna altezza del corpo è scritta nella regola: corsa, scatto e accucciata cambiano le misure, non il giudizio.
+I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
+saranno in luoghi diversi, deve averli tutti e due.
 
 ### 6.2 Trasporto (A-07)
 
@@ -540,8 +552,15 @@ bilanciamento, quindi non vanno in `parametri.json`.
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
-  ferma la camera e i colpi in mischia (§7.6). Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
-  cammina resta a quota fissa: la usano la camera, la mira e i proiettili.
+  ferma la camera e i colpi in mischia (§7.6). Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**: ci si
+  cammina sopra, e la usano la camera, la mira e i proiettili. Solai e pavimenti stanno solo in `camera`, muri e rampe in
+  tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. Chi cammina ha `collision_mask` 3.
+- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro il
+  solo strato `corpi`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
+  modo a terra di Godot, con la gravità: la velocità lungo la rampa è quella del piano, e chi scende resta
+  attaccato (`GroundSnap`, che segue la velocità). Niente salto; da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
+  l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
+  `parametri_provvisori.json`. I nemici restano su un piano solo.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
@@ -959,11 +978,33 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
   T-033) ha un ostacolo davanti: la sola distanza non basta.
-- **Un piano solo** (PA-14): si cammina su un'unica quota per luogo, senza salto né pendenze, come oggi. Gli
-  strati sopra sono muri, soffitti e scenario.
+- **Più quote negli edifici** (PA-14, cambiata dalla persona il 12/12/2026; SNZ-110): un soppalco si raggiunge con una scala. All'aperto
+  la quota resta una. Niente salto, in nessun luogo.
 - Il controllo sui `.livello` (livello 1) verifica al chiuso: soffitto sopra ogni cella calpestabile; ogni cella
   calpestabile dentro un quadrato libero di 4 × 4 celle oppure nel vano di una porta; porte di almeno 2 × 3. Contano solo i
   pezzi che fermano chi cammina, non i distruttibili.
+
+**Scale e soppalchi** (SNZ-110, provate da `LoftCheck` con le misure della bottega del fabbro; i limiti sono quelli di
+`Core/Levels/LevelMeasures`, SNZ-108):
+
+| Che cosa | Minimo o massimo | Consigliato |
+|---|---|---|
+| Pendenza della scala | al più 45° | 38,7°: gradini alti 4/16 e profondi 5/16 di metro |
+| Alzata di un gradino | al più 4/16 di metro | 4/16 |
+| Larghezza della scala, fra muri e ringhiere | 2 m | 2 m |
+| Piano libero davanti al primo gradino e in cima | 2 m | 2 m |
+| Altezza libera sopra ogni gradino | 3 m | 4 m |
+| Altezza libera sotto un soppalco | 4 m | 4,1 m: soppalco a 4,5 m, solaio di 6/16 |
+| Altezza libera sopra un soppalco | 4 m | 4 m |
+| Ringhiera, dove si cadrebbe da più di 1 m | 1 m | 1 m |
+
+- **La collisione di una scala è una rampa**, un cuneo pieno negli strati `corpi` e `camera`; i gradini sono solo disegnati. La rampa passa
+  per gli angoli **interni** dei gradini: comincia al piede della prima alzata e finisce a filo del piano in cima. Così la camera,
+  una sfera di 0,2 m che sta fuori dalla rampa, sta fuori anche dai gradini.
+- **Il solaio** sta nel solo strato `camera`, come i pavimenti: regge chi ci cammina, ferma camera, colpi e mira. **La
+  ringhiera** sta nel solo strato `corpi`: ferma chi cammina, non la camera né i colpi. Il bordo senza ringhiera è aperto: si cade.
+- **Su e giù a ogni velocità**: a 5 e 8 m/s i piedi restano sulla rampa; a 16 (uno scatto) lo stesso, con 8 cm oltre il piano per un passo solo in
+  cima. Un passo in orizzontale è sempre lungo al più 0,27 m: più in fretta di così serve riprovare.
 
 ### 7.6 Mira, luce e limiti della vista in terza persona (dalla 1.5)
 
@@ -974,6 +1015,9 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 
 - **In mischia** (`melee_arc`) conta solo l'**imbardata**, dal corpo al punto: portata e arco si misurano in
   orizzontale, come oggi (`basic_strike`: 1,8 m, 100°), e guardare in alto o in basso non cambia il colpo.
+  **Solo sullo stesso piano** (SNZ-110): fra i piedi dei due ci sono al più 1,8 m, se no dal bordo di un soppalco si
+  colpirebbe chi sta sotto. La regola è una, `Core/Common/SameFloor`, e vale anche per raccogliere, dare un oggetto e, quando ci
+  saranno, prendere dal corpo di un compagno (T-043) e rianimare. Non vale per i proiettili.
   **Un muro ferma il colpo** (SNZ-101): fra i due corpi deve passare una linea libera, dal petto al petto oppure fra i
   fianchi e le teste (non dalla camera), così chi sporge da uno spigolo o da un muretto si colpisce. La fermano le
   cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
@@ -1308,11 +1352,12 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 |---|---|---|
 | A-32 | Una camera sola, **in terza persona sopra la spalla**, coi valori della prova (§7.3). L'**isometrica si toglie del tutto**: `IsoCamera`, lo sguardo verso il puntatore e quello con la levetta destra. Uno strato di collisione dice che cosa ferma la camera | Due viste vorrebbero due mire, due misure dei livelli e due collaudi; nessuno ha chiesto di tenerla |
 | A-33 | **Mira dal centro dello schermo**: in mischia conta l'imbardata, a distanza anche l'altezza. La richiesta di un'abilità porta la **direzione**, l'ospite mette la posizione, trova i bersagli e applica; piccola tolleranza di portata in mischia per chi non è l'ospite (§6.1, §7.6) | La camera è di lato: colpire lungo il suo asse passerebbe accanto a un bersaglio vicino. Col danno deciso dall'ospite nessuno vede un nemico morto solo sul proprio PC |
-| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo; le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
+| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo (dalla SNZ-110 solo all'aperto); le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
 | A-35 | Luce per luogo aperto o chiuso, nebbia entro 100 m, **limiti di disegno** per i 60 fotogrammi; **mipmap solo per i pezzi `amb_*`** (cambia A-29 per loro) (§7.4, §7.6) | In prospettiva si vede l'orizzonte e il pavimento di taglio: senza nebbia si disegna tutto, senza mipmap il terreno sfarfalla |
 | A-36 | **Un solo padrone del puntatore**, `PointerControl`; Esc apre il menu in partita; il gioco si ferma solo in una partita senza porte aperte (§7.3) | Col puntatore catturato ogni schermata che lo toccasse da sé sarebbe un difetto; con altri collegati il tempo è di tutti |
 | A-37 | **L'ordine degli scambi di oggetti in rete** è uno, in sei passi (§6.5): il client chiede e tiene fermo il suo inventario; l'ospite decide in ordine d'arrivo; toglie, mette e salva **nello stesso passo, una volta sola**; lo dice con un cambio numerato; riapplica i cambi ai rapporti in ritardo; ciò che non entra più va a terra. Vale per ogni scambio futuro | Un oggetto sta sempre in un posto solo, anche se qualcuno cade a metà: né doppioni né perdite |
 | A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa. **Dalla T-071 il giunto è a filo coi pezzi**, non più stretto, e li tocca senza sovrapporsi (la persona, 12/12/2026: «non deve esserci dislivello») | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva; col giunto più stretto a riposo si vedeva una strozzatura e piegato uno scalino |
+| A-40 | **Scale come rampe, e due modi di camminare** (SNZ-110, §7.3, §7.5): sul piano il movimento di prima, al bit; su rampe, bordi e per aria quello a terra con la gravità. L'ospite giudica anche la quota, col suo terreno (§6.1); «stesso piano» è una regola sola, `SameFloor` | I gradini veri fanno scattare chi cammina e la camera; il modo a terra di Godot, usato ovunque, cambiava di centimetri muri e spigoli già collaudati |
 
 ## 11. Estendibilità (dalla 1.1)
 

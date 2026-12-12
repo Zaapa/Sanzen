@@ -7,6 +7,8 @@
 #     raccogliere un oggetto: riceve quelle che ci sono e non vede mai quelle gia' sparite;
 #   - ognuno dei 4 si muove e gli altri 3 vedono muoversi la sua pedina entro mezzo secondo;
 #   - un client salta di 25 m: l'ospite rifiuta e lo riporta all'ultima posizione buona;
+#   - lo stesso client sale la scala, va sul soppalco e cade dal bordo: nessun rifiuto, e gli altri lo vedono
+#     all'altezza giusta; poi dice di salire per aria e l'ospite lo riporta giu' (SNZ-110);
 #   - oggetti di prova contesi da piu' giocatori insieme: uno solo li prende, spariscono per tutti;
 #   - per -DurataSec secondi bot a caso, entita' di prova che nascono, si muovono, "muoiono" e si
 #     raccolgono; ogni 5 s lo stato di ogni client e' confrontato con quello dell'ospite;

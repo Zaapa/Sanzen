@@ -101,7 +101,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     public Result<int> PickUp(IItemContainer ground, int slot, int quantity, IItemContainer to) => Move(ground, slot, quantity, to);
 
     /// <summary>Vero se chi sta in <paramref name="picker"/> è abbastanza vicino a <paramref name="item"/> per raccoglierlo da terra.</summary>
-    public bool CanPickUp(Vector3 picker, Vector3 item) => Vector3.Distance(picker, item) <= _parameters.PickUpDistance;
+    public bool CanPickUp(Vector3 picker, Vector3 item) => SameFloor.Includes(picker.Y, item.Y) && Vector3.Distance(picker, item) <= _parameters.PickUpDistance;
 
     /// <summary>
     /// Raccoglie da terra chi sta in <paramref name="picker"/> un oggetto che sta in <paramref name="item"/>:
@@ -144,7 +144,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     }
 
     /// <summary>Vero se un compagno in <paramref name="receiver"/> è abbastanza vicino a <paramref name="giver"/> per ricevere un oggetto.</summary>
-    public bool CanGive(Vector3 giver, Vector3 receiver) => Vector3.Distance(giver, receiver) <= _parameters.GiveDistance;
+    public bool CanGive(Vector3 giver, Vector3 receiver) => SameFloor.Includes(giver.Y, receiver.Y) && Vector3.Distance(giver, receiver) <= _parameters.GiveDistance;
 
     /// <summary>
     /// Dà oggetti a un compagno vicino, con le regole di <see cref="Move"/>: oltre la distanza del parametro

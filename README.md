@@ -129,7 +129,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    alto a destra, anche nel gioco esportato; con la sincronia verticale accesa non superano quelli del monitor. I
    valori dei livelli stanno in `gioco/dati/grafica.json`.
    Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto
-   (`gioco/scenes/world/test_interior.tscn`), per provare la camera contro i muri.
+   (`gioco/scenes/world/test_interior.tscn`), per provare la camera contro i muri. Dietro a sinistra ci sono una **scala** e un
+   **soppalco** (SNZ-110, `gioco/scenes/world/test_loft.tscn`): si sale e si scende camminando, e dal lato in cui la ringhiera
+   manca si cade, senza danni.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
    controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
    gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma

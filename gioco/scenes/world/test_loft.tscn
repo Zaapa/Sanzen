@@ -1,0 +1,189 @@
+[gd_scene load_steps=18 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Gray"]
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.38, 0.38, 0.4, 1)
+
+[sub_resource type="StandardMaterial3D" id="Light"]
+albedo_color = Color(0.62, 0.62, 0.6, 1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Ramp"]
+points = PackedVector3Array(-12, 0, 0.375, -12, 0, 6, -12, 4.5, 6, -10, 0, 0.375, -10, 0, 6, -10, 4.5, 6)
+
+[sub_resource type="BoxMesh" id="Step"]
+material = SubResource("Gray")
+size = Vector3(2, 0.25, 0.3125)
+
+[sub_resource type="BoxShape3D" id="ShapeDeck"]
+size = Vector3(5, 0.375, 6)
+
+[sub_resource type="BoxMesh" id="MeshDeck"]
+material = SubResource("Light")
+size = Vector3(5, 0.375, 6)
+
+[sub_resource type="BoxShape3D" id="ShapeWallWest"]
+size = Vector3(0.25, 8.5, 11.625)
+
+[sub_resource type="BoxMesh" id="MeshWallWest"]
+material = SubResource("Dark")
+size = Vector3(0.25, 8.5, 11.625)
+
+[sub_resource type="BoxShape3D" id="ShapeWallSouth"]
+size = Vector3(5.25, 8.5, 0.25)
+
+[sub_resource type="BoxMesh" id="MeshWallSouth"]
+material = SubResource("Dark")
+size = Vector3(5.25, 8.5, 0.25)
+
+[sub_resource type="BoxShape3D" id="ShapeRailNorth"]
+size = Vector3(3, 1, 0.125)
+
+[sub_resource type="BoxMesh" id="MeshRailNorth"]
+material = SubResource("Dark")
+size = Vector3(3, 1, 0.125)
+
+[sub_resource type="BoxShape3D" id="ShapeRailEastA"]
+size = Vector3(0.125, 1, 0.5)
+
+[sub_resource type="BoxMesh" id="MeshRailEastA"]
+material = SubResource("Dark")
+size = Vector3(0.125, 1, 0.5)
+
+[sub_resource type="BoxShape3D" id="ShapeRailEastB"]
+size = Vector3(0.125, 1, 3.5)
+
+[sub_resource type="BoxMesh" id="MeshRailEastB"]
+material = SubResource("Dark")
+size = Vector3(0.125, 1, 3.5)
+
+[node name="TestLoft" type="StaticBody3D"]
+collision_layer = 3
+
+[node name="Ramp" type="CollisionShape3D" parent="."]
+shape = SubResource("Ramp")
+
+[node name="Deck" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 4.3125, 9)
+shape = SubResource("ShapeDeck")
+
+[node name="DeckMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 4.3125, 9)
+mesh = SubResource("MeshDeck")
+
+[node name="WallWest" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.125, 4.25, 6.1875)
+shape = SubResource("ShapeWallWest")
+
+[node name="WallWestMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.125, 4.25, 6.1875)
+mesh = SubResource("MeshWallWest")
+
+[node name="WallSouth" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.625, 4.25, 12.125)
+shape = SubResource("ShapeWallSouth")
+
+[node name="WallSouthMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.625, 4.25, 12.125)
+mesh = SubResource("MeshWallSouth")
+
+[node name="Rails" type="StaticBody3D" parent="."]
+
+[node name="RailNorth" type="CollisionShape3D" parent="Rails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 5, 6.0625)
+shape = SubResource("ShapeRailNorth")
+
+[node name="RailNorthMesh" type="MeshInstance3D" parent="Rails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 5, 6.0625)
+mesh = SubResource("MeshRailNorth")
+
+[node name="RailEastA" type="CollisionShape3D" parent="Rails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 5, 6.25)
+shape = SubResource("ShapeRailEastA")
+
+[node name="RailEastAMesh" type="MeshInstance3D" parent="Rails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 5, 6.25)
+mesh = SubResource("MeshRailEastA")
+
+[node name="RailEastB" type="CollisionShape3D" parent="Rails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 5, 10.25)
+shape = SubResource("ShapeRailEastB")
+
+[node name="RailEastBMesh" type="MeshInstance3D" parent="Rails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 5, 10.25)
+mesh = SubResource("MeshRailEastB")
+
+[node name="Steps" type="Node3D" parent="."]
+
+[node name="Step1" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0.125, 0.53125)
+mesh = SubResource("Step")
+
+[node name="Step2" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -11, 0.25, 0.84375)
+mesh = SubResource("Step")
+
+[node name="Step3" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 1, -11, 0.375, 1.15625)
+mesh = SubResource("Step")
+
+[node name="Step4" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 4, 0, 0, 0, 1, -11, 0.5, 1.46875)
+mesh = SubResource("Step")
+
+[node name="Step5" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 5, 0, 0, 0, 1, -11, 0.625, 1.78125)
+mesh = SubResource("Step")
+
+[node name="Step6" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 6, 0, 0, 0, 1, -11, 0.75, 2.09375)
+mesh = SubResource("Step")
+
+[node name="Step7" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 7, 0, 0, 0, 1, -11, 0.875, 2.40625)
+mesh = SubResource("Step")
+
+[node name="Step8" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 8, 0, 0, 0, 1, -11, 1, 2.71875)
+mesh = SubResource("Step")
+
+[node name="Step9" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 9, 0, 0, 0, 1, -11, 1.125, 3.03125)
+mesh = SubResource("Step")
+
+[node name="Step10" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 10, 0, 0, 0, 1, -11, 1.25, 3.34375)
+mesh = SubResource("Step")
+
+[node name="Step11" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 11, 0, 0, 0, 1, -11, 1.375, 3.65625)
+mesh = SubResource("Step")
+
+[node name="Step12" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 12, 0, 0, 0, 1, -11, 1.5, 3.96875)
+mesh = SubResource("Step")
+
+[node name="Step13" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 13, 0, 0, 0, 1, -11, 1.625, 4.28125)
+mesh = SubResource("Step")
+
+[node name="Step14" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 14, 0, 0, 0, 1, -11, 1.75, 4.59375)
+mesh = SubResource("Step")
+
+[node name="Step15" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 15, 0, 0, 0, 1, -11, 1.875, 4.90625)
+mesh = SubResource("Step")
+
+[node name="Step16" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 16, 0, 0, 0, 1, -11, 2, 5.21875)
+mesh = SubResource("Step")
+
+[node name="Step17" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 17, 0, 0, 0, 1, -11, 2.125, 5.53125)
+mesh = SubResource("Step")
+
+[node name="Step18" type="MeshInstance3D" parent="Steps"]
+transform = Transform3D(1, 0, 0, 0, 18, 0, 0, 0, 1, -11, 2.25, 5.84375)
+mesh = SubResource("Step")
