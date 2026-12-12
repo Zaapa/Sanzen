@@ -104,7 +104,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **I comandi della vista** (T-067): il **mouse** (o la **levetta destra**) gira la camera, e il corpo guarda
    sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
-   passa davanti al personaggio, e al rilascio torna com'era: intanto non si colpisce. In partita il puntatore è
+   guarda di colpo all'indietro, col personaggio in viso, e al rilascio torna com'era: intanto non si colpisce. In partita il puntatore è
    del gioco: **Esc** lo libera e un clic nella finestra lo riprende; con l'inventario aperto è libero. Nelle
    **Opzioni** del menu: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
    Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto

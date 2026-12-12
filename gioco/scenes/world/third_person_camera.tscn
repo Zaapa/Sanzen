@@ -25,11 +25,6 @@ BodyTurnDegreesPerSecond = 900.0
 AimHoldSeconds = 0.4
 AimRange = 40.0
 AimMinDistance = 1.0
-FrontSeconds = 0.35
-FrontDistance = 2.3
-FrontHeight = 1.1
-FrontPitchDegrees = -6.0
-FrontLookDegrees = Vector2(60, 25)
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 

@@ -15,8 +15,9 @@ namespace Sanzen.World;
 /// locale, legata a lui dalla scena del luogo. La girano il mouse e la levetta destra (le azioni <c>aim_*</c>)
 /// finché il puntatore è del gioco (<see cref="PointerControl"/>), con le scelte di <see cref="CameraOptions"/>. Non
 /// entra nei muri: una sfera va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si ferma.
-/// Da vicino il corpo sfuma (<see cref="BodyFade"/>). Tenendo premuta <c>camera_front_view</c> passa davanti al
-/// personaggio e lo inquadra in viso: intanto il corpo non si gira, si cammina come prima e non si colpisce.
+/// Da vicino il corpo sfuma (<see cref="BodyFade"/>). Finché si tiene premuta <c>camera_front_view</c> è la
+/// stessa camera girata di mezzo giro attorno al personaggio (SNZ-91): lo si vede in viso, e oltre lui ciò che ha
+/// alle spalle; intanto il corpo non si gira, si cammina come prima e non si colpisce.
 /// <para>
 /// Solo presentazione: velocità, direzione del colpo e danni sono di Sanzen.Core; qui si dice al personaggio dove
 /// si guarda (<see cref="LookYaw"/>, <see cref="BodyYaw"/>) e che cosa c'è sotto il mirino (<see cref="AimPoint"/>).
@@ -55,10 +56,7 @@ public partial class ThirdPersonCamera : Camera3D
     private float _aimHold;
     private float _transparency;
 
-    // La vista frontale: quanto ci è arrivata (0 dietro la spalla, 1 davanti), di quanto gira attorno al
-    // personaggio per arrivarci, e quanto il giocatore si sta guardando intorno.
-    private float _front;
-    private float _frontTurn;
+    // Quanto il giocatore ha girato la vista frontale da quando la tiene: lo sguardo vero resta quello di prima.
     private Vector2 _frontLook;
 
     [Export]
@@ -134,24 +132,6 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public float AimMinDistance { get; set; }
 
-    /// <summary>Quanto dura il passaggio davanti al personaggio, e quello del ritorno.</summary>
-    [Export]
-    public float FrontSeconds { get; set; }
-
-    [Export]
-    public float FrontDistance { get; set; }
-
-    /// <summary>L'altezza del punto inquadrato nella vista frontale, dai piedi: più bassa della testa, per vedere anche il corpo.</summary>
-    [Export]
-    public float FrontHeight { get; set; }
-
-    [Export]
-    public float FrontPitchDegrees { get; set; }
-
-    /// <summary>Di quanto ci si può guardare intorno nella vista frontale, da ogni parte: in orizzontale e in verticale.</summary>
-    [Export]
-    public Vector2 FrontLookDegrees { get; set; }
-
     /// <summary>La spalla scelta: 1 la destra, -1 la sinistra.</summary>
     public int Shoulder { get; private set; } = 1;
 
@@ -164,7 +144,7 @@ public partial class ThirdPersonCamera : Camera3D
     public bool FrontView { get; private set; }
 
     /// <summary>Se c'è il mirino, e quindi si può colpire: il puntatore è del gioco e la camera è dietro la spalla.</summary>
-    public bool CanAim => Captured && !FrontView && _front <= 0f;
+    public bool CanAim => Captured && !FrontView;
 
     public Control Crosshair => GetNode<Control>("Overlay/Crosshair");
 
@@ -205,7 +185,7 @@ public partial class ThirdPersonCamera : Camera3D
     public void SetLook(float yaw, float pitch)
     {
         _yaw = Mathf.Wrap(yaw, -Mathf.Pi, Mathf.Pi);
-        _pitch = Mathf.Clamp(pitch, Mathf.DegToRad(MinPitchDegrees), Mathf.DegToRad(MaxPitchDegrees));
+        _pitch = ClampPitch(pitch);
     }
 
     public override void _Input(InputEvent @event)
@@ -221,7 +201,7 @@ public partial class ThirdPersonCamera : Camera3D
     {
         if (FrontView && @event.IsActionReleased(FrontViewAction))
         {
-            FrontView = false;
+            SetFrontView(false);
         }
         else if (Captured && !FrontView && @event.IsActionPressed(SwapShoulderAction))
         {
@@ -229,7 +209,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
         else if (Captured && !FrontView && @event.IsActionPressed(FrontViewAction))
         {
-            BeginFrontView();
+            SetFrontView(true);
         }
         else
         {
@@ -261,7 +241,11 @@ public partial class ThirdPersonCamera : Camera3D
     public override void _Process(double delta)
     {
         // Aprendo una schermata o perdendo il fuoco la vista frontale finisce, anche col tasto ancora giù.
-        FrontView &= Captured;
+        if (FrontView && !Captured)
+        {
+            SetFrontView(false);
+        }
+
         if (CameraOptions.Current.Shoulder != _startShoulder)
         {
             StartOn(CameraOptions.Current.Shoulder);
@@ -357,17 +341,17 @@ public partial class ThirdPersonCamera : Camera3D
         Shoulder = shoulder == CameraShoulder.Left ? -1 : 1;
     }
 
-    private void BeginFrontView()
+    // Cambia la vista e mette subito la camera al suo posto: nessun fotogramma mostra il passaggio, e un colpo
+    // dato nello stesso istante parte già dalla vista giusta.
+    private void SetFrontView(bool on)
     {
-        FrontView = true;
+        FrontView = on;
+        _frontLook = Vector2.Zero;
         _aimHold = 0f;
-        if (_front <= 0f)
-        {
-            // Davanti al corpo com'è adesso, passando dalla parte della spalla.
-            _frontTurn = Mathf.AngleDifference(_yaw, _now.Yaw) + (Mathf.Pi * Shoulder);
-            _frontLook = Vector2.Zero;
-        }
+        Place(0f, cut: true);
     }
+
+    private float ClampPitch(float pitch) => Mathf.Clamp(pitch, Mathf.DegToRad(MinPitchDegrees), Mathf.DegToRad(MaxPitchDegrees));
 
     private void Turn(Vector2 radians, double sensitivity)
     {
@@ -379,8 +363,7 @@ public partial class ThirdPersonCamera : Camera3D
 
         if (FrontView)
         {
-            var limit = FrontLookDegrees * (Mathf.Pi / 180f);
-            _frontLook = (_frontLook + radians).Clamp(-limit, limit);
+            _frontLook = new Vector2(_frontLook.X + radians.X, ClampPitch(_pitch + _frontLook.Y + radians.Y) - _pitch);
         }
         else
         {
@@ -388,31 +371,28 @@ public partial class ThirdPersonCamera : Camera3D
         }
     }
 
-    private void Place(float delta)
+    // `cut`: la vista è appena cambiata, la camera va al suo posto senza passare da quelli in mezzo.
+    private void Place(float delta, bool cut = false)
     {
         if (_player is null)
         {
             return;
         }
 
-        _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
-        var front = Mathf.SmoothStep(0f, 1f, _front);
-        var yaw = _yaw + (front * (_frontTurn + _frontLook.X));
-        var pitch = Mathf.Lerp(_pitch, Mathf.DegToRad(FrontPitchDegrees) + _frontLook.Y, front);
-        var basis = Basis.FromEuler(new Vector3(pitch, yaw, 0f));
-        var pivot = ShownPosition + (Vector3.Up * Mathf.Lerp(Height, FrontHeight, front));
-        var back = 1f - Mathf.Exp(-ReturnSpeed * delta);
+        var look = FrontView ? new Vector3(_pitch + _frontLook.Y, _yaw + Mathf.Pi + _frontLook.X, 0f) : new Vector3(_pitch, _yaw, 0f);
+        var basis = Basis.FromEuler(look);
+        var pivot = Head;
+        var back = cut ? 1f : 1f - Mathf.Exp(-ReturnSpeed * delta);
 
         // Prima di lato, dal perno alla spalla: in un corridoio la spalla può essere già nel muro.
-        _side = Mathf.MoveToward(_side, Shoulder, 2f * delta / ShoulderSwapSeconds);
-        var sideways = basis.X * (ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f) * (1f - front));
+        _side = cut ? Shoulder : Mathf.MoveToward(_side, Shoulder, 2f * delta / ShoulderSwapSeconds);
+        var sideways = basis.X * (ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f));
         var sideFree = FreeFraction(pivot, sideways);
         _sideFree = sideFree < _sideFree ? sideFree : Mathf.Lerp(_sideFree, sideFree, back);
         var shoulder = pivot + (sideways * _sideFree);
 
         // Poi indietro.
-        var full = Mathf.Lerp(Distance, FrontDistance, front);
-        var wanted = full * FreeFraction(shoulder, basis.Z * full);
+        var wanted = Distance * FreeFraction(shoulder, basis.Z * Distance);
         _distance = wanted < _distance ? wanted : Mathf.Lerp(_distance, wanted, back);
         GlobalTransform = new Transform3D(basis, shoulder + (basis.Z * _distance));
         ShowPlayer();

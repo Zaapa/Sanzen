@@ -44,7 +44,8 @@
 > rete, §6.5) e **A-38** (le giunture come consegnate dalla T-062, §7.4).
 >
 > **Versione 1.6** (12/12/2026, card T-067): la persona decide che il corpo guarda sempre verso il mirino (D-54, già
-> PA-15) e chiede la **vista frontale**: §7.3 ha la regola, i valori e l'azione `camera_front_view`.
+> PA-15) e chiede la **vista frontale**: §7.3 ha la regola e l'azione `camera_front_view`. Provata,
+> la vuole senza passaggio né zoom (SNZ-91): la stessa camera, girata di 180°.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -459,8 +460,6 @@ bilanciamento, quindi non vanno in `parametri.json`.
 | Cambio di spalla | 0,3 s, graduale |
 | Sensibilità a 1,0: mouse, levetta in orizzontale, levetta in verticale | 0,12° per pixel · 200°/s · 120°/s |
 | Il corpo sfuma | da 1,3 m (pieno) a 0,7 m (sparito) dalla testa |
-| Vista frontale: passaggio, distanza, altezza del punto inquadrato, inclinazione | 0,35 s · 2,3 m · 1,1 m · −6° |
-| Vista frontale: quanto ci si guarda intorno, per parte | 60° in orizzontale · 25° in verticale |
 
 - **I muri**: una sfera di 0,2 m va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si
   ferma. Verso il personaggio va subito, indietro torna con dolcezza. `CastMotion` da solo non basta: a certi
@@ -474,11 +473,12 @@ bilanciamento, quindi non vanno in `parametri.json`.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
-- **La vista frontale** (D-54, RF-106): tenendo premuta `camera_front_view` la camera gira attorno al personaggio,
-  dalla parte della spalla, e lo inquadra in viso. È uno scarto a parte: la direzione e l'inclinazione di chi gioca
-  non cambiano, quindi al rilascio si torna com'era, si cammina come prima e in rete non parte niente di diverso. Il
-  corpo resta fermo dov'era girato, il mirino non c'è e non si colpisce finché la camera non è di nuovo dietro la
-  spalla. Finisce anche quando il puntatore torna libero.
+- **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
+  di 180° attorno al personaggio, coi valori della tabella: nessun valore suo. Il cambio è un taglio, premendo e
+  rilasciando: si calcola già nell'evento, coi muri, senza il ritorno dolce. Mouse e levetta la fanno orbitare, ma è
+  uno scarto a parte: la direzione e l'inclinazione di chi gioca non cambiano, quindi al rilascio si torna com'era, si
+  cammina come prima e in rete non parte niente di diverso. Il corpo resta girato dov'era, il mirino non c'è e non si
+  colpisce. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza.
 - Da morti la camera resta sul corpo e si può girare, fino alla rinascita (T-042). Arrivando in un luogo parte
