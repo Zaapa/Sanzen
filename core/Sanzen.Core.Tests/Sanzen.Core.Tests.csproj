@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Sanzen.Core/Sanzen.Core.csproj" />
+    <ProjectReference Include="../../strumenti/verifica_modelli/Sanzen.VerificaModelli.csproj" />
   </ItemGroup>
 </Project>

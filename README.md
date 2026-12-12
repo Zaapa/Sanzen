@@ -9,13 +9,13 @@ architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
 
 | Cartella | Contenuto |
 |---|---|
-| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco e il relay |
+| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay e `verifica_modelli` |
 | `core/Sanzen.Core/` | regole di gioco pure, senza riferimenti a Godot |
 | `core/Sanzen.Core.Tests/` | test di livello 1 (xUnit, senza motore) |
 | `gioco/` | progetto Godot: `project.godot`, `Sanzen.csproj`, `export_presets.cfg`, `scenes/`, `src/` |
 | `gioco/test/` | test di livello 2, eseguiti dal motore headless (non entrano nella build esportata) |
 | `relay/` | il servizio `sanzen-relay` (A-27), i suoi test, il Dockerfile e il runbook (`relay/README.md`) |
-| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash) |
+| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` il programma C# dello script omonimo |
 | `build/` | uscita delle build e log (`build/log/`), non versionata |
 
 ## Ambiente
@@ -79,6 +79,14 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 - **Dopo un cambio dell'importatore** (`_GetFormatVersion` più alto) si lancia `strumenti/import`, che rifà i
   modelli, e si consegnano i `.bbmodel.import` cambiati; l'editor aperto a mano non si accorge del solo numero
   nuovo, e lì serve *Reimporta*. Chi riceve i `.import` aggiornati non deve fare altro.
+
+- **Prima di ogni commit** che tocca quella cartella, e dopo ogni salvataggio in Blockbench (col file chiuso, se no
+  Blockbench lo riscrive): `strumenti/verifica_modelli --correggi`. Riporta i `.bbmodel` alla forma del repository
+  (toglie la texture incorporata, i percorsi e lo stato dell'editor; non tocca geometria, nomi né PNG) e poi controlla
+  tutta la cartella: una riga per problema, `file: elemento: motivo`, e codice diverso da 0 se ce n'è uno. Senza
+  `--correggi` controlla soltanto; coi percorsi di uno o più file guarda solo quelli. Non usa Godot. Le stesse regole
+  girano in `strumenti/test-core`.
+- **Un colore nuovo** in una texture si aggiunge prima a `gioco/asset/modelli/tavolozza.json`, con un nome.
 
 ## Avviare il gioco dall'editor
 
@@ -157,6 +165,7 @@ da Git Bash).
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
+| `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |

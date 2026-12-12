@@ -51,7 +51,7 @@ public sealed class ModelSample
             ["export"] = true,
         });
         var children = new JsonArray();
-        (parent ?? Outliner).Add(new JsonObject { ["uuid"] = uuid, ["isOpen"] = false, ["children"] = children });
+        (parent ?? Outliner).Add(new JsonObject { ["uuid"] = uuid, ["children"] = children });
         return children;
     }
 

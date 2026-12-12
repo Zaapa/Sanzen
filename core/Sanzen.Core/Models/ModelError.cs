@@ -9,5 +9,7 @@ namespace Sanzen.Core.Models;
 /// </summary>
 public sealed record ModelError(string File, string Element, string Reason) : Error("model_invalid", Reason)
 {
-    public override string ToString() => $"{File}: {Element}: {Reason}";
+    /// <summary>Sempre una riga sola: un a capo in un nome si scrive <c>\u000a</c>.</summary>
+    public override string ToString() =>
+        string.Concat($"{File}: {Element}: {Reason}".Select(c => char.IsControl(c) ? $"\\u{(int)c:x4}" : c.ToString()));
 }

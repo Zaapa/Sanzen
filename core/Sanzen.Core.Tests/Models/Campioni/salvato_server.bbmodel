@@ -1,0 +1,308 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": true
+	},
+	"name": "campione",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 32,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "00000001-0000-4000-8000-000000000063",
+			"name": "fusto",
+			"origin": [
+				0,
+				3,
+				0
+			],
+			"color": 0,
+			"type": "cube",
+			"from": [
+				-2,
+				0,
+				-2
+			],
+			"to": [
+				2,
+				6,
+				2
+			],
+			"box_uv": true,
+			"uv_offset": [
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						4,
+						8,
+						10
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						4,
+						4,
+						10
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						12,
+						4,
+						16,
+						10
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						8,
+						4,
+						12,
+						10
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						8,
+						4,
+						4,
+						0
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						12,
+						0,
+						8,
+						4
+					],
+					"texture": 0
+				}
+			},
+			"render_order": "default",
+			"locked": false,
+			"allow_mirror_modeling": true,
+			"autouv": 0,
+			"rescale": false,
+			"light_emission": 0
+		},
+		{
+			"uuid": "00000002-0000-4000-8000-000000000063",
+			"name": "punta",
+			"origin": [
+				0,
+				6,
+				0
+			],
+			"color": 0,
+			"type": "cube",
+			"from": [
+				-0.5,
+				6,
+				-0.5
+			],
+			"to": [
+				0.5,
+				9,
+				0.5
+			],
+			"box_uv": true,
+			"uv_offset": [
+				16,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				22.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						17,
+						1,
+						18,
+						4
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						16,
+						1,
+						17,
+						4
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						19,
+						1,
+						20,
+						4
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						18,
+						1,
+						19,
+						4
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						18,
+						1,
+						17,
+						0
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						19,
+						0,
+						18,
+						1
+					],
+					"texture": 0
+				}
+			},
+			"render_order": "default",
+			"locked": false,
+			"allow_mirror_modeling": true,
+			"autouv": 0,
+			"rescale": false,
+			"light_emission": 0
+		},
+		{
+			"uuid": "00000003-0000-4000-8000-000000000063",
+			"name": "socket_cima",
+			"type": "locator",
+			"position": [
+				0,
+				9.5,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"uuid": "0000000a-0000-4000-8000-000000000063",
+			"name": "stem",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"visibility": true,
+			"mirror_uv": false,
+			"reset": false,
+			"locked": false,
+			"color": 0,
+			"shade": true,
+			"autouv": 0
+		},
+		{
+			"uuid": "0000000b-0000-4000-8000-000000000063",
+			"name": "tip",
+			"origin": [
+				0,
+				6,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"visibility": true,
+			"mirror_uv": false,
+			"reset": false,
+			"locked": false,
+			"color": 0,
+			"shade": true,
+			"autouv": 0
+		}
+	],
+	"outliner": [
+		{
+			"uuid": "0000000a-0000-4000-8000-000000000063",
+			"isOpen": false,
+			"children": [
+				{
+					"uuid": "0000000b-0000-4000-8000-000000000063",
+					"isOpen": false,
+					"children": [
+						"00000002-0000-4000-8000-000000000063",
+						"00000003-0000-4000-8000-000000000063"
+					]
+				},
+				"00000001-0000-4000-8000-000000000063"
+			]
+		}
+	],
+	"textures": [
+		{
+			"uuid": "00000014-0000-4000-8000-000000000063",
+			"name": "campione.png",
+			"width": 32,
+			"height": 16,
+			"uv_width": 32,
+			"uv_height": 16,
+			"group": "",
+			"wrap_mode": "limited",
+			"relative_path": "campione.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"use_as_default": false,
+			"render_mode": "default",
+			"render_sides": "auto",
+			"visible": true,
+			"internal": true,
+			"saved": true,
+			"path": ""
+		}
+	],
+	"variable_placeholders": "",
+	"timeline_setups": [],
+	"animations": [],
+	"ai_used": true,
+	"ai_agents": "claude-code"
+}
