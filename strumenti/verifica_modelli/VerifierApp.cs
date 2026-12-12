@@ -91,8 +91,21 @@ public static class VerifierApp
         var corrected = BbmodelText.Correct(Path.GetFileName(path), text);
         if (corrected.IsSuccess && corrected.Value != text)
         {
-            AtomicFile.Replace(path, Encoding.UTF8.GetBytes(corrected.Value));
+            Replace(path, corrected.Value);
             output.WriteLine($"{Path.GetFileName(path)}: corretto");
+        }
+    }
+
+    // Il messaggio del sistema («Access to the path is denied») non dice quale file: si ferma al primo e lo nomina.
+    private static void Replace(string path, string text)
+    {
+        try
+        {
+            AtomicFile.Replace(path, Encoding.UTF8.GetBytes(text));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"{Path.GetFileName(path)}: non si riesce a sostituire, forse è aperto in un altro programma: {exception.Message}", exception);
         }
     }
 

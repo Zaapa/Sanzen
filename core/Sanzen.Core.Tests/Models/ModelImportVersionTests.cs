@@ -14,9 +14,10 @@ public sealed class ModelImportVersionTests
     {
         var importer = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "gioco", "addons", "sanzen_modelli", "BbmodelImporter.cs"));
         var version = Number(importer, @"_GetFormatVersion\(\)\s*=>\s*(\d+);");
-        var models = Directory.GetFiles(RepositoryPaths.Models, "*.bbmodel");
+        var models = new[] { RepositoryPaths.Models, RepositoryPaths.ModelSamples }
+            .SelectMany(folder => Directory.GetFiles(folder, "*.bbmodel")).ToList();
 
-        Assert.NotEmpty(models);
+        Assert.True(models.Count > 1, "mancano i modelli del gioco o i campioni delle prove");
         Assert.All(models, model =>
         {
             var import = model + ".import";

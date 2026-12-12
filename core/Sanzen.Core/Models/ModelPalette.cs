@@ -28,7 +28,7 @@ internal static partial class ModelPalette
             {
                 var label = $"colors[{index++}]";
                 var color = Text(entry, "color");
-                if (color is null || !ColorPattern().IsMatch(color))
+                if (ParseColor(color) is not { } value)
                 {
                     errors.Add(new ModelError(fileName, label, $"«{color}» non è un colore #rrggbb in minuscolo"));
                     continue;
@@ -36,12 +36,12 @@ internal static partial class ModelPalette
 
                 if (string.IsNullOrWhiteSpace(Text(entry, "name")))
                 {
-                    errors.Add(new ModelError(fileName, color, "non ha un nome"));
+                    errors.Add(new ModelError(fileName, color!, "non ha un nome"));
                 }
 
-                if (!colors.Add(Convert.ToInt32(color[1..], 16)))
+                if (!colors.Add(value))
                 {
-                    errors.Add(new ModelError(fileName, color, "colore ripetuto"));
+                    errors.Add(new ModelError(fileName, color!, "colore ripetuto"));
                 }
             }
         }
@@ -52,6 +52,10 @@ internal static partial class ModelPalette
 
         return colors;
     }
+
+    /// <summary>Un colore <c>#rrggbb</c> in minuscolo come <c>0xRRGGBB</c>; <c>null</c> se non lo è.</summary>
+    public static int? ParseColor(string? text) =>
+        text is not null && ColorPattern().IsMatch(text) ? Convert.ToInt32(text[1..], 16) : null;
 
     private static string? Text(JsonElement entry, string name) =>
         entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String

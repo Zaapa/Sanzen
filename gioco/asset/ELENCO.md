@@ -22,7 +22,7 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 
 ## Scene `visual`
 
-`base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75. Non è ancora il `visual` di una
+`base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75, con `ModularRig` alla radice (T-065) e nessun modulo. Non è ancora il `visual` di una
 definizione. Il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
 base (STILE-VOXEL §10.4).
 
