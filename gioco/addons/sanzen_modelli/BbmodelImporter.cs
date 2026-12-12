@@ -32,7 +32,7 @@ public partial class BbmodelImporter : EditorImportPlugin
     public override int _GetImportOrder() => AfterTextures;
 
     /// <summary>Si alza a ogni cambio della scena prodotta: le cartelle <c>.godot/</c> già piene reimportano.</summary>
-    public override int _GetFormatVersion() => 1;
+    public override int _GetFormatVersion() => 2;
 
     public override bool _CanImportThreaded() => false;
 
