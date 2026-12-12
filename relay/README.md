@@ -19,7 +19,7 @@ qui sotto sono per quel momento; nessuno li lancia prima.
 | Porta | Chi la usa | Per che cosa |
 |---|---|---|
 | 27450 | i client | traffico ENet dei client verso il relay, e il loro `JOIN` |
-| 27451 | l'ospite | canale di controllo: `OPEN`, `POLL`, `CLOSE`, e `PROBE` (la versione) da chiunque |
+| 27451 | l'ospite | canale di controllo: `OPEN`, `POLL`, `CLOSE`, `RELEASE`; `PROBE` (la versione) da chiunque e `ASK` dai client |
 | 27460-27475 | l'ospite | una porta per client verso l'ospite (`BIND`, poi l'inoltro) |
 
 Nessuna porta TCP, nessuna porta di gestione. Il firewall del server apre solo queste.
@@ -173,6 +173,19 @@ risposte più corte; a un pacchetto non valido il relay non risponde. Le forme s
    datagramma tenuto e da lì inoltra nei due versi. Un `JOIN` ripetuto non si inoltra.
 4. **Chiudere**: `CLOSE` (numero, gettone), o 30 s senza traffico dall'ospite (`POLL` compresi).
 5. `PROBE` dice la versione del relay a chiunque, per «Relay da aggiornare».
+6. **Liberare un legame** (versione 2, SNZ-74): quando il client legato su una porta non c'è più
+   (uscito, caduto, rifiutato dall'ospite, o mai arrivato entro 3 s dal `BIND`), l'ospite manda
+   `RELEASE` (numero, gettone, porta) e il relay libera subito quel legame, invece di tenerlo fino ai
+   30 s d'inattività; risponde `RELEASED` (numero, porta). Senza il gettone giusto non si stacca
+   nessuno (e conta come credenziale sbagliata); un legame ancora in attesa del `BIND` o di un'altra
+   partita non si tocca.
+7. **Partita al completo** (versione 2): il `JOIN` non ha risposta, e un socket ENet non legge i
+   messaggi del relay. Il relay ricorda per 10 s gli indirizzi a cui ha rifiutato un `JOIN` perché la
+   partita aveva tutti i legami; il client che un secondo dopo il `JOIN` non è ancora collegato manda,
+   una volta, `ASK` (numero, segreto) dal socket del `PROBE`, e il relay risponde col rifiuto
+   `MatchFull` solo se partita, segreto e indirizzo tornano; altrimenti tace (nessun oracolo sul
+   segreto, e un `ASK` sbagliato non blocca l'indirizzo). Il gioco dice «Partita al completo, riprova
+   tra poco».
 
 Rispetto alla forma di RELAY.md §3.1, il `BIND` porta anche il **gettone dell'ospite** (chi ha solo il
 codice d'invito non può legarsi al posto dell'ospite) e il primo datagramma prima del `BIND` non si

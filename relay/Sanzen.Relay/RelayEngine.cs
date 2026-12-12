@@ -21,6 +21,15 @@ public sealed class RelayEngine
     /// <summary>Il datagramma più lungo che un legame in attesa tiene per il <c>BIND</c>.</summary>
     public const int MaxEarlyDatagram = 2048;
 
+    /// <summary>
+    /// Per quanto il relay ricorda un <c>JOIN</c> rifiutato per partita al completo, per rispondere all'<c>ASK</c>
+    /// del client (che lo manda un secondo dopo il <c>JOIN</c>), in secondi.
+    /// </summary>
+    public const int FullRefusalMemorySeconds = 10;
+
+    /// <summary>Quanti indirizzi rifiutati per partita al completo una partita ricorda insieme.</summary>
+    public const int MaxFullRefusalsPerMatch = 16;
+
     private readonly RelayOptions _options;
     private readonly RelayLimits _limits;
     private readonly byte[] _groupKey;
@@ -112,6 +121,10 @@ public sealed class RelayEngine
             else if (now - match.LastHostActivity >= idle)
             {
                 CloseMatch(match, CloseReason.Idle);
+            }
+            else
+            {
+                ForgetFullRefusals(match, now);
             }
         }
 
@@ -215,7 +228,15 @@ public sealed class RelayEngine
 
         if (match.Links.Count >= _limits.MaxLinksPerMatch || _freePorts.Count == 0)
         {
+            // Il JOIN non ha risposta (il socket ENet del client non leggerebbe un messaggio del relay): il
+            // rifiuto si ricorda per l'ASK che il client manda dal socket del PROBE.
             _tally.Add(RefusalKind.LinksFull);
+            ForgetFullRefusals(match, now);
+            if (match.FullRefusals.Count < MaxFullRefusalsPerMatch || match.FullRefusals.ContainsKey(from.Address))
+            {
+                match.FullRefusals[from.Address] = now;
+            }
+
             return;
         }
 
@@ -340,7 +361,7 @@ public sealed class RelayEngine
             return;
         }
 
-        if (kind is not (RelayMessageKind.Open or RelayMessageKind.Poll or RelayMessageKind.Close))
+        if (kind is not (RelayMessageKind.Open or RelayMessageKind.Poll or RelayMessageKind.Close or RelayMessageKind.Release or RelayMessageKind.Ask))
         {
             _tally.Add(RefusalKind.InvalidRequest);
             return;
@@ -362,6 +383,12 @@ public sealed class RelayEngine
                 break;
             case RelayMessageKind.Close when RelayClose.TryDecode(data, out var close):
                 OnClose(from, data, close!);
+                break;
+            case RelayMessageKind.Release when RelayRelease.TryDecode(data, out var release):
+                OnRelease(from, data, release!);
+                break;
+            case RelayMessageKind.Ask when RelayAsk.TryDecode(data, out var ask):
+                OnAsk(from, data, ask!);
                 break;
             default:
                 _tally.Add(RefusalKind.InvalidRequest);
@@ -451,6 +478,65 @@ public sealed class RelayEngine
 
         CloseMatch(match, CloseReason.HostLeft);
         Reply(from, data, new RelayClosed(match.Id).Encode());
+    }
+
+    /// <summary>
+    /// <c>RELEASE</c>: l'ospite dice che il client legato su quella porta non c'è più. Si libera solo un legame
+    /// già legato (col <c>BIND</c>) e della partita del gettone; la risposta dice che la porta non ha più un
+    /// legame di quella partita, così l'ospite smette di ripeterla.
+    /// </summary>
+    private void OnRelease(IPEndPoint from, ReadOnlySpan<byte> data, RelayRelease release)
+    {
+        var match = HostMatch(from, release.MatchId, release.HostToken);
+        if (match is null)
+        {
+            Reply(from, data, new RelayRefusal(RelayRefusalCode.UnknownMatch).Encode());
+            return;
+        }
+
+        match.LastHostActivity = _time.GetTimestamp();
+        if (_linkByPort.TryGetValue(release.Port, out var link) && ReferenceEquals(link.Match, match) && link.Host is not null)
+        {
+            RemoveLink(link);
+        }
+
+        Reply(from, data, new RelayReleased(match.Id, release.Port).Encode());
+    }
+
+    /// <summary>
+    /// <c>ASK</c>: il client chiede se il suo <c>JOIN</c> è stato rifiutato per partita al completo. Risponde solo
+    /// <see cref="RelayRefusalCode.MatchFull"/>, solo con partita e segreto giusti e solo se da quell'indirizzo
+    /// è arrivato da poco un <c>JOIN</c> così rifiutato; altrimenti tace. Un segreto sbagliato non dà nessuna
+    /// risposta, quindi nessun oracolo, e non conta come credenziale sbagliata (il client che entra in una
+    /// partita chiusa ne ha già spese due coi suoi <c>JOIN</c>).
+    /// </summary>
+    private void OnAsk(IPEndPoint from, ReadOnlySpan<byte> data, RelayAsk ask)
+    {
+        if (!_matches.TryGetValue(ask.MatchId, out var match) || !SameSecret(match.Secret, ask.MatchSecret))
+        {
+            _tally.Add(RefusalKind.AskBadSecret);
+            return;
+        }
+
+        ForgetFullRefusals(match, _time.GetTimestamp());
+        if (match.FullRefusals.ContainsKey(from.Address))
+        {
+            Reply(from, data, new RelayRefusal(RelayRefusalCode.MatchFull).Encode());
+        }
+    }
+
+    private void ForgetFullRefusals(RelayMatch match, long now)
+    {
+        if (match.FullRefusals.Count == 0)
+        {
+            return;
+        }
+
+        var memory = FullRefusalMemorySeconds * _time.TimestampFrequency;
+        foreach (var address in match.FullRefusals.Where(r => now - r.Value >= memory).Select(r => r.Key).ToList())
+        {
+            match.FullRefusals.Remove(address);
+        }
     }
 
     /// <summary>La partita, se c'è e il gettone è il suo; un gettone sbagliato per una partita che c'è si conta.</summary>

@@ -11,7 +11,7 @@ public sealed class RelayMessagesTests
 {
     private static readonly byte[] Key = Convert.FromHexString("00112233445566778899AABBCCDDEEFF");
 
-    public static TheoryData<string> Requests() => ["open", "poll", "close", "probe", "join", "bind"];
+    public static TheoryData<string> Requests() => ["open", "poll", "close", "probe", "join", "bind", "release", "ask"];
 
     private static byte[] Request(string name) => name switch
     {
@@ -21,6 +21,8 @@ public sealed class RelayMessagesTests
         "probe" => RelayProbe.Encode(),
         "join" => new RelayJoin(0xDEADBEEF, 0x0123456789ABCDEF).Encode(),
         "bind" => new RelayBind(0xDEADBEEF, 0x0123456789ABCDEF, 42, 27461).Encode(),
+        "release" => new RelayRelease(0xDEADBEEF, 42, 27461).Encode(),
+        "ask" => new RelayAsk(0xDEADBEEF, 0x0123456789ABCDEF).Encode(),
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
 
@@ -49,6 +51,8 @@ public sealed class RelayMessagesTests
             new RelayClosed(1).Encode(),
             new RelayProbeReply(RelayWire.ProtocolVersion).Encode(),
             new RelayRefusal(RelayRefusalCode.Full).Encode(),
+            new RelayRefusal(RelayRefusalCode.MatchFull).Encode(),
+            new RelayReleased(1, 27475).Encode(),
         ];
 
         Assert.All(replies, r => Assert.True(r.Length < RelayWire.RequestLength, $"risposta di {r.Length} byte"));
@@ -66,6 +70,10 @@ public sealed class RelayMessagesTests
         Assert.True(RelayClose.TryDecode(new RelayClose(7, 9).Encode(), out var close));
         Assert.Equal(new RelayClose(7, 9), close);
         Assert.True(RelayProbe.IsProbe(RelayProbe.Encode()));
+        Assert.True(RelayRelease.TryDecode(new RelayRelease(7, 9, 27475).Encode(), out var release));
+        Assert.Equal(new RelayRelease(7, 9, 27475), release);
+        Assert.True(RelayAsk.TryDecode(new RelayAsk(7, 0xFEDCBA9876543210).Encode(), out var ask));
+        Assert.Equal(new RelayAsk(7, 0xFEDCBA9876543210), ask);
     }
 
     [Fact]
@@ -79,6 +87,10 @@ public sealed class RelayMessagesTests
         Assert.Empty(none!.Ports);
         Assert.True(RelayClosed.TryDecode(new RelayClosed(5).Encode(), out var closed));
         Assert.Equal(5u, closed!.MatchId);
+        Assert.True(RelayReleased.TryDecode(new RelayReleased(5, 27461).Encode(), out var released));
+        Assert.Equal(new RelayReleased(5, 27461), released);
+        Assert.True(RelayRefusal.TryDecode(new RelayRefusal(RelayRefusalCode.MatchFull).Encode(), out var full));
+        Assert.Equal(RelayRefusalCode.MatchFull, full!.Code);
     }
 
     [Fact]
@@ -140,5 +152,6 @@ public sealed class RelayMessagesTests
 
     private static bool Decodes(byte[] bytes) =>
         RelayOpenRequest.TryDecode(bytes, out _) || RelayPoll.TryDecode(bytes, out _) || RelayClose.TryDecode(bytes, out _)
-        || (RelayProbe.IsProbe(bytes) && bytes[3] == RelayWire.ProtocolVersion) || RelayJoin.TryDecode(bytes, out _) || RelayBind.TryDecode(bytes, out _);
+        || (RelayProbe.IsProbe(bytes) && bytes[3] == RelayWire.ProtocolVersion) || RelayJoin.TryDecode(bytes, out _) || RelayBind.TryDecode(bytes, out _)
+        || RelayRelease.TryDecode(bytes, out _) || RelayAsk.TryDecode(bytes, out _);
 }

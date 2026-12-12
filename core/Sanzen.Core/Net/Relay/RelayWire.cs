@@ -13,8 +13,11 @@ namespace Sanzen.Core.Net.Relay;
 /// </summary>
 public static class RelayWire
 {
-    /// <summary>La versione del protocollo del relay, distinta da <c>protocolVersion</c> del gioco.</summary>
-    public const byte ProtocolVersion = 1;
+    /// <summary>
+    /// La versione del protocollo del relay, distinta da <c>protocolVersion</c> del gioco. 2 dalla SNZ-74
+    /// (<c>RELEASE</c>, <c>ASK</c> e il rifiuto <see cref="RelayRefusalCode.MatchFull"/>).
+    /// </summary>
+    public const byte ProtocolVersion = 2;
 
     /// <summary>La lunghezza di ogni richiesta (controllo, <c>JOIN</c>, <c>BIND</c>).</summary>
     public const int RequestLength = 64;

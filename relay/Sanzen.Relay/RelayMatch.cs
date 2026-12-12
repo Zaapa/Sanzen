@@ -21,6 +21,12 @@ internal sealed class RelayMatch(uint id, ulong secret, ulong hostToken, IPAddre
 
     public List<RelayLink> Links { get; } = [];
 
+    /// <summary>
+    /// Gli indirizzi dei client il cui <c>JOIN</c> è stato rifiutato da poco per partita al completo, con
+    /// l'istante: la risposta all'<c>ASK</c> (SNZ-74).
+    /// </summary>
+    public Dictionary<IPAddress, long> FullRefusals { get; } = [];
+
     /// <summary>I client che sono stati legati almeno una volta (riga di chiusura).</summary>
     public int ClientsBound { get; set; }
 

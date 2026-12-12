@@ -21,7 +21,11 @@ namespace Sanzen.Net.Transport;
 /// domanda della versione (<c>PROBE</c>) al canale di controllo: la risposta, o il suo silenzio, serve solo a
 /// dire perché un ingresso già fallito non è riuscito (relay muto, da aggiornare, partita chiusa) e non
 /// ferma mai il <c>JOIN</c>: sotto un'ondata il relay può non rispondere al <c>PROBE</c> e lasciar passare il
-/// <c>JOIN</c> (SNZ-72). Si crede solo alla risposta dal relay; <see cref="Close"/> chiude il socket.</item>
+/// <c>JOIN</c> (SNZ-72). Dalla versione 2 del relay (SNZ-74), se un secondo dopo il primo <c>JOIN</c> ENet non
+/// si è ancora collegato, dallo stesso socket parte una volta <c>ASK</c> (numero e segreto di partita): il
+/// relay risponde solo se ha rifiutato il <c>JOIN</c> perché la partita ha tutti i legami, e allora l'ingresso
+/// fallito dice «Partita al completo» invece di «Partita chiusa». Il socket resta aperto finché ENet non si
+/// collega o l'ingresso finisce. Si crede solo alla risposta dal relay; <see cref="Close"/> chiude il socket.</item>
 /// </list>
 /// </summary>
 public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
@@ -29,11 +33,16 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
     private const double JoinRetrySec = 1.0;
     private const int MaxJoins = 2;
     private const double ProbeRetrySec = 1.0;
+    private const double AskAfterSec = 1.0;
 
     private RelayHostChannel? _host;
     private ENetMultiplayerPeer? _joining;
     private JoinDestination? _joinTo;
     private byte[] _join = [];
+    private byte[] _ask = [];
+    private double _firstJoinSent;
+    private bool _askSent;
+    private bool _matchFull;
     private double _lastJoinSent;
     private int _joinsSent;
     private PacketPeerUdp? _probe;
@@ -57,6 +66,8 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
         StopClient();
         _relayAttempted = false;
         _relayVersion = null;
+        _matchFull = false;
+        _askSent = false;
         var error = direct.CreateClient(destination with { Ticket = null }, bindAddress, localPort, 0, out peer);
         if (error != Error.Ok || !destination.ViaRelay || peer is not ENetMultiplayerPeer enet)
         {
@@ -67,8 +78,10 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
         _joining = enet;
         _joinTo = destination;
         _join = new RelayJoin(destination.Ticket!.MatchId, destination.Ticket.MatchSecret).Encode();
+        _ask = new RelayAsk(destination.Ticket.MatchId, destination.Ticket.MatchSecret).Encode();
         _joinsSent = 0;
         var now = Now();
+        _firstJoinSent = now;
         SendJoin(now);
         if (relayControlPort > 0)
         {
@@ -125,6 +138,11 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
         }
 
         ReadProbe();
+        if (_matchFull)
+        {
+            return RelayErrors.JoinMatchFull;
+        }
+
         return _relayVersion switch
         {
             null => RelayErrors.JoinUnreachable,
@@ -154,11 +172,24 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
             {
                 SendJoin(now);
             }
+
+            if (_probe is not null && !_askSent && now - _firstJoinSent >= AskAfterSec)
+            {
+                // Una volta sola: a un ASK il relay non risponde se non per dire «al completo».
+                _askSent = true;
+                _probe.PutPacket(_ask);
+            }
         }
         else
         {
-            // Collegato (o chiuso): il JOIN non serve più; la versione del relay resta per JoinFailureCode.
+            // Collegato (o chiuso): il JOIN non serve più; la versione del relay e il rifiuto restano per
+            // JoinFailureCode. Collegato, il socket del PROBE non serve più.
             _joining = null;
+            if (status == MultiplayerPeer.ConnectionStatus.Connected)
+            {
+                _probe?.Close();
+                _probe = null;
+            }
         }
     }
 
@@ -180,14 +211,28 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
     {
         while (_probe is not null && _probe.GetAvailablePacketCount() > 0)
         {
-            // Solo la risposta del relay (il suo indirizzo e la porta di controllo) dice la sua versione.
+            // Solo la risposta del relay (il suo indirizzo e la porta di controllo) dice la sua versione, o che
+            // la partita è al completo.
             var data = _probe.GetPacket();
-            if (_probe.GetPacketIP() == _joinTo?.Endpoint.Address.ToString() && _probe.GetPacketPort() == _probePort
-                && RelayProbeReply.TryDecode(data, out var reply))
+            if (_probe.GetPacketIP() != _joinTo?.Endpoint.Address.ToString() || _probe.GetPacketPort() != _probePort)
+            {
+                continue;
+            }
+
+            if (RelayProbeReply.TryDecode(data, out var reply))
             {
                 _relayVersion = reply!.RelayVersion;
-                _probe.Close();
-                _probe = null;
+            }
+            else if (RelayRefusal.TryDecode(data, out var refusal))
+            {
+                if (refusal!.Code == RelayRefusalCode.MatchFull && refusal.RelayVersion == RelayWire.ProtocolVersion)
+                {
+                    _matchFull = true;
+                }
+                else if (refusal.Code == RelayRefusalCode.VersionMismatch)
+                {
+                    _relayVersion ??= refusal.RelayVersion;
+                }
             }
         }
     }

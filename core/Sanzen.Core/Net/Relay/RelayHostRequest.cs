@@ -1,6 +1,6 @@
 namespace Sanzen.Core.Net.Relay;
 
-/// <summary>La forma comune di <see cref="RelayPoll"/> e <see cref="RelayClose"/>: partita e gettone dell'ospite.</summary>
+/// <summary>La forma comune di <see cref="RelayPoll"/>, <see cref="RelayClose"/> e <see cref="RelayRelease"/>: partita e gettone dell'ospite.</summary>
 internal static class RelayHostRequest
 {
     private const int UsedLength = 16;

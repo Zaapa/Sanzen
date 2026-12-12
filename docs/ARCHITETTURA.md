@@ -194,6 +194,9 @@ Steam si aggiungerà come altra implementazione, senza toccare il resto.
 - Il relay ha un proprio **numero di versione del protocollo del relay**, distinto da
   `protocolVersion` (§11.5): se non coincide, «Ospita» e «Unisciti» dicono «Relay da aggiornare». Il
   relay non guarda `protocolVersion` né `contentHash`: il controllo d'ingresso resta dell'ospite (§6.5).
+  **Versione 2** (SNZ-74): l'ospite libera col gettone (`RELEASE`) il legame di un client che non c'è
+  più, e il client il cui `JOIN` il relay ha rifiutato per partita al completo lo sa con `ASK` e legge
+  «Partita al completo, riprova tra poco» (relay/README.md, «Il protocollo in breve»).
 - Il traffico ENet resta in chiaro, come nel diretto; il relay non lo legge.
 - [da verificare in R-1] (a) `socket_send` di Godot parte dal socket di ENet sia sull'ospite (modo
   server) sia sul client; (b) l'ospite ENet accetta 3 peer dallo stesso IP con porte diverse; (c) un

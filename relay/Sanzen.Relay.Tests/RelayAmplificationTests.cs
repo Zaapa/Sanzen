@@ -31,6 +31,8 @@ public sealed class RelayAmplificationTests
             (stranger, new RelayPoll(match.MatchId, 1).Encode()),
             (stranger, new RelayClose(12345, 1).Encode()),
             (host, new RelayPoll(match.MatchId, match.HostToken).Encode()),
+            (stranger, new RelayRelease(match.MatchId, 1, 27460).Encode()),
+            (host, new RelayRelease(match.MatchId, match.HostToken, 27460).Encode()),
             (RelayHarness.Client(8), relay.OpenRequest()),
             (host, new RelayClose(match.MatchId, match.HostToken).Encode()),
         ];

@@ -14,4 +14,5 @@ public enum RefusalKind
     LinksFull,
     BandwidthDropped,
     UnknownSender,
+    AskBadSecret,
 }

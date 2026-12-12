@@ -17,4 +17,10 @@ public enum RelayRefusalCode : byte
 
     /// <summary>La partita non c'è (chiusa, scaduta) o il gettone dell'ospite non è quello giusto.</summary>
     UnknownMatch = 5,
+
+    /// <summary>
+    /// Risposta a <c>ASK</c> (dalla versione 2): il <c>JOIN</c> di questo indirizzo è stato rifiutato perché la
+    /// partita ha già tutti i legami. «Partita al completo, riprova tra poco».
+    /// </summary>
+    MatchFull = 6,
 }
