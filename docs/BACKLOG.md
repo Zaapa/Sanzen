@@ -272,20 +272,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ### T-064 Animazioni dei personaggi dai modelli
-- **Descrizione**: card **proposta** dall'Architetto il 12/12/2026. L'importatore legge le animazioni dei `.bbmodel` (`docs/ARCHITETTURA.md` §7.4 «Le animazioni») e il personaggio si anima mentre gioca. La esegue il Developer Godot (C#); le animazioni definitive le fa il Voxel artist nello stesso file, e qui bastano provvisorie.
+- **Descrizione**: card proposta dall'Architetto e approvata dalla persona il 12/12/2026 («Sì, entrambe»). L'importatore legge le animazioni dei `.bbmodel` (`docs/ARCHITETTURA.md` §7.4 «Le animazioni») e il personaggio si anima mentre gioca. La esegue il Developer Godot (C#); le animazioni definitive le fa il Voxel artist nello stesso file, e qui bastano provvisorie.
 - **Criteri di accettazione**:
   - `base_animazioni.bbmodel` contiene almeno fermo, cammina, attacca, muore; importato dà una `AnimationLibrary` con quei nomi e tracce sulle ossa, a 30 campioni al secondo. Un test di livello 1 confronta la posa a tre istanti con quella attesa; un'interpolazione diversa da lineare e a gradino, o una traccia di scala, è un errore che nomina animazione e osso.
   - Nella scena di prova il giocatore cammina quando si muove, sta fermo quando è fermo e attacca quando colpisce; lo stesso si vede sugli altri collegati. Movimento, collisione e danno non dipendono dall'animazione.
   - Nessuna animazione supera i limiti di piega di §7.4.
-- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062 · **Stato**: Proposta
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062 · **Stato**: Da fare
 
 ### T-065 Moduli sui socket, tinta della specie e texture emissive
-- **Descrizione**: card **proposta** dall'Architetto il 12/12/2026. Ciò che serve per derivare un personaggio dal corpo base coi moduli, la scelta già fatta dalla persona (moduli come nodi figli dell'osso). La esegue il Developer Godot (C#).
+- **Descrizione**: card proposta dall'Architetto e approvata dalla persona il 12/12/2026 («Sì, entrambe»). Ciò che serve per derivare un personaggio dal corpo base coi moduli, la scelta già fatta dalla persona (moduli come nodi figli dell'osso). La esegue il Developer Godot (C#).
 - **Criteri di accettazione**:
   - Un solo componente `ModularRig` riceve l'elenco socket → modulo e monta ogni modulo sul suo `%socket_*`, sia nelle scene `visual` sia mentre si gioca; cambiare un modulo toglie il precedente. Un socket che non esiste è un errore che lo nomina.
   - La tinta è una mappa di colori esatti applicata alla texture al caricamento, anche ai moduli; un colore che non c'è nella texture è un errore.
   - Una texture il cui nome finisce in `_emissivo` dà un materiale emissivo.
-- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Proposta
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ## Cooperativa online
 
