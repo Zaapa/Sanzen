@@ -188,3 +188,9 @@ error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.slot_empty,Il posto è vuoto,The slot is empty
 error.invalid_quantity,Quantità non valida,Invalid quantity
+ability.basic_strike.name,Colpo,Strike
+ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
+controls.action.attack,Attacca,Attack
+controls.action.use_potion,Bevi una pozione,Drink a potion
+hud.health,Vita {current}/{max},Health {current}/{max}
+hud.potion,Pozione ×{count},Potion ×{count}

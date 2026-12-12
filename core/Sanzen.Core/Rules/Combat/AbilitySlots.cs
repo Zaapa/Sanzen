@@ -1,0 +1,66 @@
+using Sanzen.Core.Data.Ids;
+
+namespace Sanzen.Core.Rules.Combat;
+
+/// <summary>
+/// Le abilità di chi combatte e le loro ricariche (ARCHITETTURA §11.1 E-2). Le abilità della classe (con lo
+/// sblocco ai livelli, T-019) e dello stadio di una specie (T-021) stanno in <see cref="Abilities"/>; la
+/// ricarica vale per ogni abilità usata, anche quella di un oggetto (la pozione).
+/// </summary>
+public sealed class AbilitySlots
+{
+    private readonly List<AbilityId> _abilities = [];
+    private readonly Dictionary<AbilityId, double> _cooldowns = [];
+
+    public AbilitySlots(IEnumerable<AbilityId>? abilities = null)
+    {
+        foreach (var ability in abilities ?? [])
+        {
+            Learn(ability);
+        }
+    }
+
+    /// <summary>Le abilità, nell'ordine in cui sono entrate.</summary>
+    public IReadOnlyList<AbilityId> Abilities => _abilities;
+
+    public void Learn(AbilityId ability)
+    {
+        if (!_abilities.Contains(ability))
+        {
+            _abilities.Add(ability);
+        }
+    }
+
+    /// <summary>I secondi che mancano perché <paramref name="ability"/> si possa riusare; 0 se è pronta.</summary>
+    public double RemainingCooldown(AbilityId ability) => _cooldowns.GetValueOrDefault(ability);
+
+    public bool IsReady(AbilityId ability) => RemainingCooldown(ability) <= 0;
+
+    /// <summary>Da adesso <paramref name="ability"/> si ricarica per <paramref name="seconds"/> secondi.</summary>
+    public void StartCooldown(AbilityId ability, double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        if (seconds > 0)
+        {
+            _cooldowns[ability] = seconds;
+        }
+    }
+
+    /// <summary>Passano <paramref name="deltaSeconds"/> secondi per tutte le ricariche.</summary>
+    public void Tick(double deltaSeconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(deltaSeconds);
+        foreach (var ability in _cooldowns.Keys.ToList())
+        {
+            var remaining = _cooldowns[ability] - deltaSeconds;
+            if (remaining <= 0)
+            {
+                _cooldowns.Remove(ability);
+            }
+            else
+            {
+                _cooldowns[ability] = remaining;
+            }
+        }
+    }
+}

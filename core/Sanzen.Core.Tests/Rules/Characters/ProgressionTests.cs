@@ -78,7 +78,7 @@ public class ProgressionTests
     [Fact]
     public void MaxHealth_IsTheBaseOfThePlayerPlusTheLevel()
     {
-        var player = new PlayerParameters(MaxHealth: 100);
+        var player = new PlayerParameters(MaxHealth: 100, Damage: 5);
 
         Assert.Equal(100, Progression.MaxHealth(1, player, Parameters));
         Assert.Equal(124, Progression.MaxHealth(3, player, Parameters));

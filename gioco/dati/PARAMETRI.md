@@ -19,6 +19,7 @@ percorso (`sezione.campo`).
 | `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
+| `player.damage` | Danno di base di un colpo del personaggio, prima di classe, livello ed equipaggiamento | punti danno | intero > 0 | 5 | T-018 (combattimento) |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -130,3 +131,28 @@ indossa (basta che la classe abbia uno di quei `tags`; se manca, la indossano tu
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
+
+### Combattimento e abilità (T-018)
+
+**Valori provvisori, da rivedere col Game designer.** Le statistiche di chi combatte sono
+`max_health`, `damage` e `damage_reduction`; quella finale è `(base + Σ add) × (1 + Σ multiply)` sui
+modificatori di tutte le fonti. Per il personaggio la base è `player.maxHealth` e `player.damage`, e le fonti
+sono la classe (`modifiers` in `classi.json`, oggi vuoti), il livello (`progression.maxHealthPerLevel` e
+`damagePerLevel`) e l'equipaggiamento (`damage` dell'arma, `damageReduction` dell'armatura). Un colpo vale
+il danno di chi colpisce per lo `scale` dell'effetto, arrotondato, meno la riduzione di chi lo subisce, mai
+sotto zero; i colpi non feriscono i compagni (D-37).
+
+Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc` con `range` in metri e
+`arcDegrees`), `cooldownSeconds` (≥ 0) ed `effects`, ognuno col suo `type` scritto per primo: `damage`
+(`scale`, > 0, 1 se manca), `heal` (`amount`, intero > 0), `modifier` (`stat`, `kind` `add`/`multiply`,
+`value`, `durationSeconds` > 0). La classe nomina il suo attacco base con `basicAttack`.
+
+| File | ID | Valori |
+|---|---|---|
+| `abilita.json` | `basic_strike` | `melee_arc`, `range` 1.8, `arcDegrees` 100, `cooldownSeconds` 0.5, un `damage` con `scale` 1 |
+| `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
+| `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |
+
+Il nemico di prova della scena di prova non è nei dati: i suoi valori (vita 30, danno 8, l'animazione della
+morte di 0,4 secondi) stanno in `scenes/world/test_dummy.tscn`, e l'esperienza che dà è
+`progression.experiencePerKill`. I nemici veri sono le specie di `specie.json` (T-021).
