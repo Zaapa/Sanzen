@@ -81,4 +81,27 @@ public class PotionsTests
         Assert.Equal(2, _potions.Count(_inventory));
         Assert.False(_potions.CanDrink(_player, _inventory));
     }
+
+    [Fact]
+    public void FirstSlot_IsTheOneDrinkTakesFrom()
+    {
+        Assert.Equal(-1, _potions.FirstSlot(_inventory));
+        _rules.Add(_inventory, Ore, 3);
+        _rules.Add(_inventory, Potion, 2);
+
+        Assert.Equal(1, _potions.FirstSlot(_inventory));
+    }
+
+    // SNZ-92: sul client la vita è quella detta dall'ospite, anche se la massima sale un attimo dopo.
+    [Fact]
+    public void TheHealthShownOnAClient_IsTheOneTheHostTold()
+    {
+        _player.Health.Show(42);
+        Assert.Equal(42, _player.Health.Current);
+
+        _player.Health.Show(0);
+        Assert.True(_player.Health.IsDead);
+        _player.Health.Show(10);
+        Assert.Equal(10, _player.Health.Current);
+    }
 }

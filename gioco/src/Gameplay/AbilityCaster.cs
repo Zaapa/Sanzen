@@ -14,9 +14,8 @@ namespace Sanzen.Gameplay;
 /// con la sua forma (<see cref="TargetFinder"/>, dalla posizione del corpo e dalla direzione della mira) e chiede a
 /// Sanzen.Core di applicarla (<see cref="AbilityService.Use"/>). Nessuna regola qui.
 /// <para>
-/// Rete (non di questa card): oggi tutto succede su questo PC. In multigiocatore il client manderà
-/// all'ospite la richiesta «usa l'abilità», e sarà l'ospite a cercare i bersagli e a chiamare
-/// <see cref="Cast"/> col combattente del client; la vita la replicherà la rete (ARCHITETTURA §6.1).
+/// Lo chiama solo chi decide (SNZ-92): da soli questo PC, in rete l'ospite, per il suo personaggio e per la pedina di
+/// ogni client, così i bersagli si trovano con lo stesso codice per tutti.
 /// </para>
 /// </summary>
 public partial class AbilityCaster : Node3D
@@ -33,15 +32,20 @@ public partial class AbilityCaster : Node3D
     }
 
     /// <summary>Usa <paramref name="abilityId"/> nella direzione <paramref name="aim"/>; <c>null</c> se non è in partita.</summary>
-    public Result<AbilityUse>? Cast(AbilityId abilityId, AimDirection aim)
+    /// <param name="abilityId">L'abilità.</param>
+    /// <param name="aim">La direzione della mira.</param>
+    /// <param name="from">Da dove parte; senza, da dove si vede il corpo. La pedina di un client si vede in ritardo, e parte dalla sua ultima posizione buona.</param>
+    /// <param name="extraReach">La portata in più della mischia, per un client (<c>combat.remoteReachTolerance</c>).</param>
+    /// <param name="earlySeconds">Di quanto la richiesta di un client può anticipare la ricarica (<see cref="AbilityService.Use"/>).</param>
+    public Result<AbilityUse>? Cast(AbilityId abilityId, AimDirection aim, Vector3? from = null, double extraReach = 0, double earlySeconds = 0)
     {
         if (_simulation is null || Caster is null || GetParent() is not Node3D body)
         {
             return null;
         }
 
-        var ability = _simulation.Content.Abilities.Get(abilityId);
-        IReadOnlyList<Combatant> targets = TargetFinder.Find(body, aim, ability.Targeting);
-        return _simulation.Abilities.Use(Caster, abilityId, targets);
+        var targeting = _simulation.Content.Abilities.Get(abilityId).Targeting.WithMeleeReach(extraReach);
+        var targets = TargetFinder.Find(body.GetWorld3D(), from ?? body.GlobalPosition, aim, targeting);
+        return _simulation.Abilities.Use(Caster, abilityId, targets, earlySeconds);
     }
 }

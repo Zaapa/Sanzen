@@ -44,6 +44,10 @@ namespace Sanzen.Net;
 /// </summary>
 public partial class Session : Node
 {
+    // I valori di ENet: ogni quanto misura, e la quota piena (32 su 32 pacchetti mandati).
+    private const int ThrottleIntervalMsec = 5000;
+    private const int ThrottleFull = 32;
+
     private const string Tag = "[Sanzen] rete:";
     private const int AuthTimeoutSec = 5;
     private const double AttemptTimeoutSec = 6;
@@ -415,8 +419,20 @@ public partial class Session : Node
         };
     }
 
+    // ENet, quando un peer risponde più lento del solito (chi entra carica la scena), butta via i pacchetti non
+    // affidabili per secondi: sono le posizioni e gli stati, e chi è appena entrato vede tutto fermo. La banda è poca,
+    // quindi non li butta mai; l'impostazione vale per i due versi.
+    private void KeepStatesFlowing(int id)
+    {
+        if (Multiplayer.MultiplayerPeer is ENetMultiplayerPeer enet)
+        {
+            enet.GetPeer(id)?.ThrottleConfigure(ThrottleIntervalMsec, ThrottleFull, 0);
+        }
+    }
+
     private void OnHostPeerConnected(long id)
     {
+        KeepStatesFlowing((int)id);
         if (_roster is not null && _roster.Confirm((int)id))
         {
             GD.Print($"{Tag} giocatore entrato: peer {id}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");

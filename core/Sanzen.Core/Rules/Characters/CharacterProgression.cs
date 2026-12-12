@@ -44,6 +44,12 @@ public sealed class CharacterProgression
         _places[characterId] = place;
     }
 
+    /// <summary>
+    /// Il personaggio è uscito: non è più vicino a niente, quindi non riceve esperienza. Il livello e l'esperienza
+    /// restano, e il salvataggio li scrive.
+    /// </summary>
+    public void Leave(Guid characterId) => _places.Remove(characterId);
+
     /// <summary>L'ultimo posto detto dal gioco per il personaggio; <c>null</c> se non ne ha ancora detto uno.</summary>
     public CharacterPlace? PlaceOf(Guid characterId) => _places.TryGetValue(characterId, out var place) ? place : null;
 

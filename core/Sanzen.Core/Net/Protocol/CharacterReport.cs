@@ -1,10 +1,10 @@
 namespace Sanzen.Core.Net.Protocol;
 
 /// <summary>
-/// Dal client all'ospite (T-011): il suo personaggio com'è ora (livello, esperienza, inventario,
-/// equipaggiamento), a ogni salvataggio del client. Il combattimento e l'inventario restano locali (T-018,
-/// T-015): l'ospite tiene il rapporto solo se il personaggio è di quel membro e non cambia nome, razza,
-/// classe o job, e lo salva quando il membro esce; un rapporto che non torna si scarta in silenzio.
+/// Dal client all'ospite (T-011): il suo personaggio com'è ora, a ogni salvataggio del client. Vale per
+/// l'inventario e l'equipaggiamento, che il client indossa e toglie da sé (T-015); il livello e l'esperienza li
+/// tiene l'ospite (SNZ-92) e qui non contano. L'ospite tiene il rapporto solo se il personaggio è di quel membro e
+/// non cambia nome, razza, classe o job; un rapporto che non torna si scarta in silenzio.
 /// <para>Gli oggetti che l'ospite ha spostato (ARCHITETTURA §6.5) il client li sa dopo: <paramref name="Applied"/>
 /// dice fin dove ha applicato i cambi dell'ospite (<see cref="InventoryUpdate"/>), e <paramref name="Spilled"/>
 /// che cosa non gli è entrato.</para>

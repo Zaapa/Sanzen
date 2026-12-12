@@ -10,6 +10,7 @@ using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Net;
 using Sanzen.UI;
 using CoreVector3 = System.Numerics.Vector3;
 
@@ -27,7 +28,7 @@ namespace Sanzen.World;
 /// fonti delle statistiche, <see cref="PlayerCombatants"/>), che attacca e beve le pozioni
 /// (<see cref="PlayerCombat"/>), con l'HUD della vita e delle pozioni; il nemico di prova
 /// (<see cref="TestDummy"/>) entra in partita con lui. Ogni passo di fisica la scena fa avanzare la
-/// simulazione (ricariche ed effetti a tempo): con la rete lo farà solo l'ospite. Il tasto
+/// simulazione (ricariche ed effetti a tempo). In rete decide l'ospite, e il nemico di prova è uno solo per tutti (SNZ-92). Il tasto
 /// <see cref="DummyHitsKey"/>, coi comandi di prova accesi, fa colpire il personaggio dal nemico di prova, per
 /// vedere il segnale del colpo subito. <see cref="PerformanceKey"/>, anche lui fra i comandi di prova, mostra la
 /// riga di misura (<see cref="PerformanceLine"/>, T-067).
@@ -73,8 +74,13 @@ public partial class TestPlay : Node3D
 
     public HitFlash PlayerHitFlash => Player.GetNode<HitFlash>("HitFlash");
 
-    /// <summary>Il nemico di prova, finché non sparisce.</summary>
-    public TestDummy? Dummy => GetNodeOrNull<TestDummy>("TestDummy");
+    /// <summary>Il nemico di prova, finché non sparisce: in rete è lo stesso per tutti (SNZ-92).</summary>
+    public TestDummy? Dummy => Match?.Entities.Values.OfType<TestDummy>().FirstOrDefault();
+
+    // I comandi di prova F9 e F10 cambiano la partita: in rete li ha solo l'ospite.
+    private bool IsClient => Match is { IsClient: true };
+
+    private MatchSync? Match => GetNodeOrNull<MatchSync>("Match");
 
     /// <summary>La riga di misura; coi comandi di prova spenti non c'è.</summary>
     public PerformanceLine? Performance => GetNodeOrNull<PerformanceLine>("PerformanceLine");
@@ -87,11 +93,16 @@ public partial class TestPlay : Node3D
         // esperienza senza limite che finisce nel salvataggio vero.
         if (!DebugCommandsEnabled)
         {
-            foreach (var testOnly in new Node?[] { Dummy, Performance }.OfType<Node>())
+            if (Performance is { } testOnly)
             {
                 RemoveChild(testOnly);
                 testOnly.QueueFree();
             }
+        }
+        else if (Match is { } match && match.Kinds.Contains(TestDummy.Kind))
+        {
+            // Lo fa nascere chi decide, per tutti; su un client non succede niente.
+            match.SpawnEntity(TestDummy.Kind, GetNode<Node3D>("DummyStart").Position, 0f, false, Guid.NewGuid().ToString("D"));
         }
     }
 
@@ -104,7 +115,6 @@ public partial class TestPlay : Node3D
             BindCombat(play, carried);
         }
 
-        Dummy?.Bind(play.Simulation, play.Events, play.LocationId);
         play.Events.EnemyKilled += OnEnemyKilled;
         ReportPlace();
         LevelNotice.Bind(play.Events, play.CharacterId);
@@ -149,18 +159,22 @@ public partial class TestPlay : Node3D
     }
 
     /// <summary>
-    /// Il comando di prova: il nemico di prova colpisce il personaggio col suo danno, con le regole del danno di
-    /// Sanzen.Core (il nemico vero attaccherà da sé, T-021). Vero se il colpo c'è stato.
+    /// Il comando di prova: il nemico di prova colpisce il personaggio, e in rete quelli di tutti, col suo danno e con le
+    /// regole del danno di Sanzen.Core (il nemico vero attaccherà da sé, T-021). Vero se il colpo c'è stato.
     /// </summary>
     public bool DummyHitsPlayer()
     {
-        if (Play is not { } play || Dummy?.Combatant is not { } dummy || dummy.Health.IsDead || PlayerCombat.Combatant is not { } player)
+        if (IsClient || Play is not { } play || Dummy?.Combatant is not { } dummy || dummy.Health.IsDead || PlayerCombat.Combatant is not { } player)
         {
             GD.Print("[Sanzen] comando di prova: nessun nemico di prova o nessun personaggio che combatte");
             return false;
         }
 
-        Damage.Deal(dummy, player, Damage.Amount(dummy, player, 1), play.Simulation.Events.Publish);
+        foreach (var target in play.Simulation.State.Combat.All.Where(target => Damage.CanHurt(dummy, target)).ToList())
+        {
+            Damage.Deal(dummy, target, Damage.Amount(dummy, target, 1), play.Simulation.Events.Publish);
+        }
+
         GD.Print($"[Sanzen] comando di prova: il nemico di prova colpisce; vita {player.Health.Current}/{player.Health.Max}");
         return true;
     }
@@ -171,7 +185,7 @@ public partial class TestPlay : Node3D
     /// </summary>
     public bool SimulateKillNearby()
     {
-        if (Play is not { } play)
+        if (IsClient || Play is not { } play)
         {
             GD.Print("[Sanzen] comando di prova: nessun personaggio in partita");
             return false;
@@ -219,7 +233,7 @@ public partial class TestPlay : Node3D
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
-        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Save, () => carried.Settling);
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
     }
 

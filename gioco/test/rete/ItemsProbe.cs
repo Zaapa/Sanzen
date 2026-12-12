@@ -10,6 +10,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
 using Sanzen.UI;
@@ -55,6 +56,9 @@ public partial class ItemsProbe : Node
     private TestPlay? Play => _main.World.GetChildCount() > 0 ? _main.World.GetChild(0) as TestPlay : null;
 
     private MatchSync Match => Play!.GetNode<MatchSync>("Match");
+
+    // Gli oggetti a terra, senza il nemico di prova, che è un'entità anche lui (SNZ-92).
+    private Dictionary<int, Node3D> Ground => Match.Entities.Where(entity => entity.Value is GroundItem).ToDictionary();
 
     private InventoryScreen Screen => _main.Inventory ?? throw new InvalidOperationException("la scena non ha l'inventario");
 
@@ -138,7 +142,7 @@ public partial class ItemsProbe : Node
 
         // 1. Aldo lascia a terra: il segnaposto compare anche qui, dove stava lui.
         var at = ParsePosition(await WaitStep("aldo-lasciato"));
-        await WaitUntil(() => Match.Entities.Count == 1, 5);
+        await WaitUntil(() => Ground.Count == 1, 5);
         CheckPlaceholder("quello lasciato da Aldo", at);
         Check(Truth(Aldo, Ore) == 0, $"l'ospite sa che Aldo non ha più il minerale ({Truth(Aldo, Ore)})");
         Step("ospite-visto");
@@ -150,8 +154,8 @@ public partial class ItemsProbe : Node
         await WaitStep("aldo-contesa");
         await WaitStep("bruna-contesa");
         await WaitUntil(() => Truth(Aldo, Ore) + Truth(Bruna, Ore) == 7, 5);
-        Check(new[] { Truth(Aldo, Ore), Truth(Bruna, Ore) }.Order().SequenceEqual([0, 7]) && Match.Entities.Count == 0,
-            $"contesa: lo prende uno solo (Aldo {Truth(Aldo, Ore)}, Bruna {Truth(Bruna, Ore)}) e a terra non resta niente ({Match.Entities.Count})");
+        Check(new[] { Truth(Aldo, Ore), Truth(Bruna, Ore) }.Order().SequenceEqual([0, 7]) && Ground.Count == 0,
+            $"contesa: lo prende uno solo (Aldo {Truth(Aldo, Ore)}, Bruna {Truth(Bruna, Ore)}) e a terra non resta niente ({Ground.Count})");
         Step("contesa-vista");
 
         // 5. Il dono, coi salvataggi dell'ospite e i rapporti dei due client a ogni fotogramma.
@@ -168,15 +172,15 @@ public partial class ItemsProbe : Node
 
         // 7. Raccolta con l'inventario quasi pieno: il resto resta a terra per tutti.
         await WaitStep("bruna-raccolto-in-parte");
-        await WaitUntil(() => Match.Entities.Count == 1, 5);
-        Check(Match.Entities.Count == 1 && Truth(Bruna, Ore) == 20, $"raccolto in parte: a terra {Match.Entities.Count} mucchio, Bruna {Truth(Bruna, Ore)}");
+        await WaitUntil(() => Ground.Count == 1, 5);
+        Check(Ground.Count == 1 && Truth(Bruna, Ore) == 20, $"raccolto in parte: a terra {Ground.Count} mucchio, Bruna {Truth(Bruna, Ore)}");
         Step("parte-vista");
 
         // 8. Bruna cambia l'inventario mentre il dono viaggia: ciò che non le entra è a terra, non perso.
         await WaitStep("bruna-traboccata");
-        await WaitUntil(() => Match.Entities.Count == 1, 5);
-        Check(Match.Entities.Count == 1 && Truth(Bruna, Ore) == 0 && Truth(Aldo, Ore) == 0 && Truth(Bruna, Armor) == 1,
-            $"dono che non entra più: a terra {Match.Entities.Count} mucchio, Bruna {Truth(Bruna, Ore)} minerali e {Truth(Bruna, Armor)} armatura, Aldo {Truth(Aldo, Ore)}");
+        await WaitUntil(() => Ground.Count == 1, 5);
+        Check(Ground.Count == 1 && Truth(Bruna, Ore) == 0 && Truth(Aldo, Ore) == 0 && Truth(Bruna, Armor) == 1,
+            $"dono che non entra più: a terra {Ground.Count} mucchio, Bruna {Truth(Bruna, Ore)} minerali e {Truth(Bruna, Armor)} armatura, Aldo {Truth(Aldo, Ore)}");
         Step("trabocco-visto");
 
         // 9. Bruna cade col dono in viaggio: l'ospite lo ha già salvato addosso a lei.
@@ -184,7 +188,7 @@ public partial class ItemsProbe : Node
         await WaitUntil(() => session.JoinedPlayers.Count == 1, 30);
         await Delay(0.3);
         disk = Load(campaignId);
-        Check(OnDisk(disk, Bruna, Ore) == 4 && OnDisk(disk, Aldo, Ore) == 0 && Match.Entities.Count == 0,
+        Check(OnDisk(disk, Bruna, Ore) == 4 && OnDisk(disk, Aldo, Ore) == 0 && Ground.Count == 0,
             $"il compagno cade col dono in viaggio: su disco Bruna {OnDisk(disk, Bruna, Ore)}, Aldo {OnDisk(disk, Aldo, Ore)}");
         Step("bruna-caduta");
 
@@ -226,7 +230,7 @@ public partial class ItemsProbe : Node
         // 1. Lascia a terra, dopo aver fatto due passi.
         await Walk("move_right", 0.3);
         await PressItem(Ore, () => Screen.DropButton);
-        await WaitUntil(() => Match.Entities.Count == 1, 5);
+        await WaitUntil(() => Ground.Count == 1, 5);
         var here = Play!.Player.GlobalPosition;
         Check(Count(Ore) == 0 && Screen.GroundButtons.Count == 1 && Screen.GroundButtons[0].Text.Contains("×7", StringComparison.Ordinal),
             $"lasciato a terra: addosso {Count(Ore)}, a terra «{GroundText()}»");
@@ -277,7 +281,7 @@ public partial class ItemsProbe : Node
         Check(GroundText().Contains("×2", StringComparison.Ordinal), $"ciò che a Bruna non è entrato è ancora a terra: «{GroundText()}»");
         Screen.GroundButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
         await WaitUntil(() => Count(Ore) == 2, 5);
-        Check(Count(Ore) == 2 && await WaitUntil(() => Match.Entities.Count == 0, 5), $"Aldo raccoglie il resto ({Count(Ore)}), a terra non resta niente");
+        Check(Count(Ore) == 2 && await WaitUntil(() => Ground.Count == 0, 5), $"Aldo raccoglie il resto ({Count(Ore)}), a terra non resta niente");
 
         // 8. Il dono mentre Bruna è ferma e poi si toglie l'armatura.
         Step("aldo-raccolto");
@@ -326,15 +330,15 @@ public partial class ItemsProbe : Node
         await Enter(Bruna);
 
         // 2. Chi entra dopo vede ciò che è già a terra.
-        var seen = await WaitUntil(() => Match.Entities.Count == 1, 5);
-        Check(seen, $"chi entra dopo vede l'oggetto a terra ({Match.Entities.Count})");
+        var seen = await WaitUntil(() => Ground.Count == 1, 5);
+        Check(seen, $"chi entra dopo vede l'oggetto a terra ({Ground.Count})");
         if (seen)
         {
             CheckPlaceholder("quello lasciato prima che entrasse", ParsePosition(await WaitStep("aldo-lasciato")));
         }
 
         // 3. Da lontano non si raccoglie, nemmeno chiedendolo all'ospite senza passare dalla schermata.
-        var id = Match.Entities.Keys.FirstOrDefault();
+        var id = Ground.Keys.FirstOrDefault();
         var start = Play!.Player.GlobalPosition;
         await Walk("move_down", 1.2);
         Screen.ShowMessage(null);
@@ -376,8 +380,8 @@ public partial class ItemsProbe : Node
         Check(Count(Ore) == 20, $"Bruna ha riempito la sua pila col dono ({Count(Ore)})");
         Screen.GroundButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
         await Delay(0.5);
-        Check(Count(Ore) == 20 && Match.Entities.Count == 1 && Screen.MessageLabel.Text == FullMessage,
-            $"con l'inventario pieno non raccoglie: {Count(Ore)}, a terra {Match.Entities.Count}, «{Screen.MessageLabel.Text}»");
+        Check(Count(Ore) == 20 && Ground.Count == 1 && Screen.MessageLabel.Text == FullMessage,
+            $"con l'inventario pieno non raccoglie: {Count(Ore)}, a terra {Ground.Count}, «{Screen.MessageLabel.Text}»");
         Carry([.. Enumerable.Repeat((Sword, 1), Mine.Slots.Count - 1), (Ore, 19)]);
         Screen.GroundButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
         await WaitUntil(() => Count(Ore) == 20, 5);
@@ -506,9 +510,9 @@ public partial class ItemsProbe : Node
         Carry();
         await WaitStep("via-contesa");
         Screen.GroundButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
-        await WaitUntil(() => Match.Entities.Count == 0, 5);
+        await WaitUntil(() => Ground.Count == 0, 5);
         await Delay(0.3);
-        Check(Match.Entities.Count == 0 && Count(Ore) is 0 or 7, $"contesa: sparito anche qui, addosso {Count(Ore)}");
+        Check(Ground.Count == 0 && Count(Ore) is 0 or 7, $"contesa: sparito anche qui, addosso {Count(Ore)}");
         Step(step);
     }
 
@@ -548,7 +552,7 @@ public partial class ItemsProbe : Node
 
     private void CheckPlaceholder(string which, Vector3 at)
     {
-        var entity = Match.Entities.Values.FirstOrDefault();
+        var entity = Ground.Values.FirstOrDefault();
         var visible = entity is not null && entity.IsVisibleInTree() && entity.FindChildren("*", nameof(MeshInstance3D), true, false).Count > 0;
         Check(visible && entity!.GlobalPosition.DistanceTo(at) < 0.3f,
             $"il segnaposto nel mondo ({which}) si vede a {entity?.GlobalPosition.ToString() ?? "-"}, lasciato in {at}");

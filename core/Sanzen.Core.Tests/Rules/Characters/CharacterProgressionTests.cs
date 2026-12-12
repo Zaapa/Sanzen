@@ -48,6 +48,20 @@ public class CharacterProgressionTests
         Assert.Equal(CharacterProgress.Start, progression.ProgressOf(Chiara));
     }
 
+    // SNZ-92: chi è uscito non riceve l'esperienza dei nemici uccisi dove stava, e tiene la sua.
+    [Fact]
+    public void ACharacterWhoLeft_GetsNothingMoreAndKeepsTheRest()
+    {
+        var (simulation, _) = Compose();
+        var progression = simulation.State.Progression;
+        Enter(progression, Aiko, new CharacterProgress(2, 120), Valley, Vector3.Zero);
+
+        progression.Leave(Aiko);
+        simulation.Events.Publish(new EnemyKilled(Valley, Vector3.Zero, 30));
+
+        Assert.Equal(new CharacterProgress(2, 120), progression.ProgressOf(Aiko));
+    }
+
     [Fact]
     public void ACharacterWhosePlaceIsUnknown_GetsNothing()
     {

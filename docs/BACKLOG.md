@@ -365,6 +365,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Vita, livello ed esperienza di chi si unisce li tiene l'ospite: un rapporto del client che li alza non vale. La pozione segue l'ordine di §6.5 (A-37): l'ospite la toglie e cura nello stesso passo, e nessuna caduta la raddoppia o la perde.
   - Nessun colpo toglie vita a un compagno (D-37). Chi è protetto al rientro in un dungeon non perde vita (D-42).
   - Da soli tutto resta com'è, con lo stesso codice e senza messaggi. `protocolVersion` sale, e §6.1, §6.5 e il README lo dicono.
+- **Com'è fatto** (SNZ-92): `docs/ARCHITETTURA.md` §6.1 («Com'è fatto») e §6.5 (la pozione); la prova a più processi è `strumenti/test-combattimento`. Restano ad altre card: quali luoghi sono dungeon, per la protezione (T-041); i nemici veri, che nascono come il nemico di prova (T-021); la rinascita (T-042).
 - **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-010, T-011, T-018, T-067 · **Stato**: Da fare
 
 ### T-069 Menu in partita

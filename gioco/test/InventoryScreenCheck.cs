@@ -303,11 +303,11 @@ public static class InventoryScreenCheck
         player.GlobalPosition = near + new Vector3(50f, 0f, 0f);
         await Frames(host, 2);
         var offeredFar = screen.GroundButtons.Count;
-        match.RequestPickup(match.Entities.Keys.First());
+        match.RequestPickup(match.Entities.First(entity => entity.Value is GroundItem).Key);
         var answeredFar = screen.MessageLabel.Text;
         player.GlobalPosition = near;
         await Frames(host, 2);
-        if (offeredFar != 0 || match.Entities.Count != 1 || answeredFar != Translate("error." + InventoryErrorCodes.PickUpTooFar) || screen.GroundButtons.Count != 1)
+        if (offeredFar != 0 || match.Entities.Values.OfType<GroundItem>().Count() != 1 || answeredFar != Translate("error." + InventoryErrorCodes.PickUpTooFar) || screen.GroundButtons.Count != 1)
         {
             failures.Add($"schermata dell'inventario: da lontano la pila si raccoglie o è fra le voci ({offeredFar}, «{answeredFar}»), o da vicino non torna ({screen.GroundButtons.Count})");
         }

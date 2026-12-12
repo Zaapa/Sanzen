@@ -15,9 +15,11 @@ public static class NetProtocol
     /// nell'ultimo punto (D-42: il punto e la protezione nell'offerta, e la posizione di partenza detta
     /// dall'ospite prima che il client mandi la sua), 5
     /// quella degli oggetti in rete (<see cref="ItemOffer"/>, <see cref="InventoryUpdate"/>,
-    /// <see cref="PresentCharacters"/>, il rapporto coi cambi applicati, gli oggetti a terra fra le entità).
+    /// <see cref="PresentCharacters"/>, il rapporto coi cambi applicati, gli oggetti a terra fra le entità), 6
+    /// quella del combattimento deciso dall'ospite (SNZ-92: <see cref="AbilityRequest"/>, <see cref="AbilityRefusal"/>,
+    /// <see cref="HealthUpdate"/>, <see cref="ProgressUpdate"/>, <see cref="AbilityUsed"/>, la pozione chiesta all'ospite, i nemici fra le entità).
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

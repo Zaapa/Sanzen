@@ -1,6 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/visual/base_body.tscn" id="1_body"]
+[ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="2_hurtbox"]
+[ext_resource type="Script" path="res://src/Gameplay/AbilityCaster.cs" id="3_caster"]
+[ext_resource type="Script" path="res://src/Gameplay/PlayerAvatar.cs" id="4_avatar"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_disc"]
 top_radius = 0.5
@@ -10,7 +13,12 @@ height = 0.02
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_disc"]
 albedo_color = Color(0.85, 0.45, 0.3, 1)
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.5
+height = 1.9
+
 [node name="PlayerAvatar" type="Node3D"]
+script = ExtResource("4_avatar")
 
 [node name="Body" parent="." instance=ExtResource("1_body")]
 
@@ -19,3 +27,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_disc")
 surface_material_override/0 = SubResource("StandardMaterial3D_disc")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+monitoring = false
+script = ExtResource("2_hurtbox")
+
+[node name="Collision" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="AbilityCaster" type="Node3D" parent="."]
+script = ExtResource("3_caster")

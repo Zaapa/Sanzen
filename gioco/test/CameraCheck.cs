@@ -751,13 +751,8 @@ public sealed class CameraCheck
     private static Node3D Companion()
     {
         var companion = GD.Load<PackedScene>("res://scenes/gameplay/player_avatar.tscn").Instantiate<Node3D>();
-        var hurtbox = new Hurtbox
-        {
-            Monitoring = false,
-            Combatant = new Combatant(Guid.NewGuid(), CombatTeam.Players, new Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 10 })),
-        };
-        hurtbox.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.5f, Height = 1.9f }, Position = new Vector3(0f, 0.9f, 0f) });
-        companion.AddChild(hurtbox);
+        companion.GetNode<Hurtbox>("Hurtbox").Combatant =
+            new Combatant(Guid.NewGuid(), CombatTeam.Players, new Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 10 }));
         return companion;
     }
 

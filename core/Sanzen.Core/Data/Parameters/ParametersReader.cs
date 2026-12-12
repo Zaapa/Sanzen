@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"progression\": { … }, \"inventory\": { … }, \"relay\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"relay\": { … } }");
                 return null;
             }
 
@@ -62,6 +62,12 @@ internal static class ParametersReader
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
             RequirePositive(parameters.Player.Damage, Path(nameof(GameParameters.Player), nameof(PlayerParameters.Damage)), Report);
+            if (!(parameters.Combat.RemoteReachTolerance >= 0 && double.IsFinite(parameters.Combat.RemoteReachTolerance)))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.RemoteReachTolerance)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.RemoteReachTolerance.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)");
+            }
+
             CheckProgression(parameters.Progression, Report);
             RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
             RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);

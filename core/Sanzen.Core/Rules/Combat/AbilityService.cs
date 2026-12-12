@@ -30,19 +30,21 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
     /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità che il registro non ha è un difetto.
     /// L'esito dice su chi si sono applicati gli effetti (anche nessuno: un colpo a vuoto ricarica lo stesso).
     /// </summary>
-    public Result<AbilityUse> Use(Combatant caster, AbilityId abilityId, IReadOnlyList<Combatant> targets)
+    /// <param name="caster">Chi la usa.</param>
+    /// <param name="abilityId">L'abilità.</param>
+    /// <param name="targets">Chi c'è nella sua forma.</param>
+    /// <param name="earlySeconds">
+    /// Di quanti secondi si può anticipare la ricarica: 0, tranne che per la richiesta di un client, che la rete può
+    /// portare un po' prima. L'anticipo si paga con la ricarica seguente, quindi non si colpisce più spesso.
+    /// </param>
+    public Result<AbilityUse> Use(Combatant caster, AbilityId abilityId, IReadOnlyList<Combatant> targets, double earlySeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
         var ability = _abilities.Get(abilityId);
-        if (caster.Health.IsDead)
+        if (WhyNotNow(caster, abilityId, earlySeconds) is { } why)
         {
-            return Refused(CombatErrorCodes.CasterDead, abilityId);
-        }
-
-        if (!caster.Abilities.IsReady(abilityId))
-        {
-            return Refused(CombatErrorCodes.AbilityNotReady, abilityId);
+            return Refused(why, abilityId);
         }
 
         var steps = ability.Effects.Select(effect => (Effect: effect, Handler: HandlerOf(effect))).ToList();
@@ -50,7 +52,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
             ? [caster]
             : [.. targets.Where(target => target != caster && !target.Health.IsDead).Distinct()];
 
-        caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds);
+        caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds + caster.Abilities.RemainingCooldown(abilityId));
         foreach (var (effect, handler) in steps)
         {
             foreach (var target in affected)
@@ -61,6 +63,38 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
         return Result<AbilityUse>.Success(new AbilityUse(abilityId, [.. affected.Select(target => target.Id)]));
     }
+
+    /// <summary>
+    /// Sul client: <paramref name="caster"/> comincia a usare un'abilità che deciderà l'ospite. Gli stessi no di
+    /// <see cref="Use"/>, e la ricarica parte subito; gli effetti no.
+    /// </summary>
+    public Result<AbilityUse> Begin(Combatant caster, AbilityId abilityId)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        var ability = _abilities.Get(abilityId);
+        if (WhyNotNow(caster, abilityId, 0) is { } why)
+        {
+            return Refused(why, abilityId);
+        }
+
+        caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds);
+        return Result<AbilityUse>.Success(new AbilityUse(abilityId, []));
+    }
+
+    /// <summary>
+    /// Sull'ospite, per la richiesta di un client: se <paramref name="caster"/> ha <paramref name="abilityId"/> (la
+    /// classe e il livello) e la può usare adesso. <c>null</c> se sì, se no il codice del perché.
+    /// </summary>
+    public string? WhyNot(Combatant caster, AbilityId abilityId, double earlySeconds = 0)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        return caster.Abilities.Abilities.Contains(abilityId) ? WhyNotNow(caster, abilityId, earlySeconds) : CombatErrorCodes.AbilityUnknown;
+    }
+
+    private static string? WhyNotNow(Combatant caster, AbilityId abilityId, double earlySeconds) =>
+        caster.Health.IsDead ? CombatErrorCodes.CasterDead
+        : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
+        : null;
 
     /// <summary>
     /// Un effetto solo, fuori da un'abilità, col suo gestore registrato: lo usano gli oggetti che hanno il loro

@@ -130,4 +130,63 @@ public class AbilityServiceTests
 
         Assert.Throws<KeyNotFoundException>(() => simulation.Abilities.Use(Player(Id(1)), new AbilityId("nowhere"), []));
     }
+
+    // SNZ-92: la richiesta di un client arriva un po' prima o un po' dopo; l'anticipo si paga con la ricarica seguente.
+    [Fact]
+    public void Use_AnEarlyRequestIsTakenWithinTheMarginButDoesNotBuyMoreStrikes()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1), armed: true);
+        simulation.State.Combat.Add(player);
+        simulation.Abilities.Use(player, Strike, [], 0.25);
+
+        simulation.Tick(new SimTick(1, 0.8));
+        Assert.True(simulation.Abilities.Use(player, Strike, [], 0.25).IsSuccess);
+        Assert.Equal(1.2, player.Abilities.RemainingCooldown(Strike), 6);
+
+        simulation.Tick(new SimTick(2, 0.8));
+        Assert.False(simulation.Abilities.Use(player, Strike, [], 0.25).IsSuccess);
+        simulation.Tick(new SimTick(3, 0.2));
+        Assert.True(simulation.Abilities.Use(player, Strike, [], 0.25).IsSuccess);
+    }
+
+    [Fact]
+    public void WhyNot_ChecksTheClassThenLifeThenTheCooldown()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1));
+
+        Assert.Equal(CombatErrorCodes.AbilityUnknown, simulation.Abilities.WhyNot(player, Rage));
+        Assert.Equal(CombatErrorCodes.AbilityUnknown, simulation.Abilities.WhyNot(player, new AbilityId("nowhere")));
+        Assert.Null(simulation.Abilities.WhyNot(player, Strike));
+        simulation.Abilities.Use(player, Strike, []);
+        Assert.Equal(CombatErrorCodes.AbilityNotReady, simulation.Abilities.WhyNot(player, Strike));
+        Damage.Deal(Enemy(Id(2)), player, 1000, _ => { });
+        Assert.Equal(CombatErrorCodes.CasterDead, simulation.Abilities.WhyNot(player, Strike));
+    }
+
+    [Fact]
+    public void Begin_OnAClientStartsTheCooldownAndNothingElse()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1));
+        var damage = player.Stats.Value(StatId.Damage);
+
+        Assert.True(simulation.Abilities.Begin(player, Rage).IsSuccess);
+
+        Assert.Equal(damage, player.Stats.Value(StatId.Damage));
+        Assert.False(simulation.Abilities.Begin(player, Rage).IsSuccess);
+        player.Abilities.CancelCooldown(Rage);
+        Assert.True(player.Abilities.IsReady(Rage));
+    }
+
+    [Fact]
+    public void TheMeleeReach_GrowsForAClientAndTheOtherShapesDoNot()
+    {
+        var strike = Content.Abilities.Get(Strike).Targeting;
+        var rage = Content.Abilities.Get(Rage).Targeting;
+
+        Assert.Equal(strike with { Range = strike.Range + 0.5 }, strike.WithMeleeReach(0.5));
+        Assert.Equal(rage, rage.WithMeleeReach(0.5));
+    }
 }

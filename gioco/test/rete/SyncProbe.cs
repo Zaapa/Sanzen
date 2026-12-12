@@ -12,6 +12,7 @@ using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
+using Sanzen.World;
 using CoreVector2 = System.Numerics.Vector2;
 
 namespace Sanzen.Tests.Net;
@@ -541,13 +542,16 @@ public partial class SyncProbe : Node
             keys.Add($"A{peer}");
         }
 
-        foreach (var id in match.Entities.Keys)
+        foreach (var (id, _) in Compared(match))
         {
             keys.Add($"E{id}");
         }
 
         return keys;
     }
+
+    // Il nemico di prova sta fermo e si manda solo alla nascita: non ha stati da confrontare istante per istante.
+    private static IEnumerable<KeyValuePair<int, Node3D>> Compared(MatchSync match) => match.Entities.Where(entity => entity.Value is not TestDummy);
 
     private static Node3D? BodyNode(MatchSync match, string key)
     {
@@ -784,7 +788,7 @@ public partial class SyncProbe : Node
             entries.Add(Entry($"A{peer}", MatchSync.BodyOf(avatar).History.LatestAtOrBefore(at)));
         }
 
-        foreach (var (id, entity) in match.Entities)
+        foreach (var (id, entity) in Compared(match))
         {
             entries.Add(Entry($"E{id}", MatchSync.BodyOf(entity).History.LatestAtOrBefore(at)));
         }

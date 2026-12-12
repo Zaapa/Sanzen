@@ -20,6 +20,7 @@ public static class TestParameters
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}} },
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0 },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
+          "combat": { "remoteReachTolerance": 0.75 },
           {{progression}},
           "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5, "pickUpDistance": 1.5 },
           "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 }

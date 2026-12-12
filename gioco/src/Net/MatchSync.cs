@@ -27,6 +27,8 @@ namespace Sanzen.Net;
 /// <para>Oggetti (RF-13): le pile a terra sono entità (<see cref="GroundItem"/>); lasciarle, raccoglierle e dare
 /// a un compagno lo decide <see cref="Items"/>, e qui ci sono le RPC che portano le richieste e le risposte, e
 /// l'elenco dei personaggi presenti (<see cref="Present"/>).</para>
+/// <para>Combattimento (SNZ-92): lo decide <see cref="Combat"/>, e qui ci sono le RPC delle richieste (l'abilità, la
+/// pozione), dei no, dei gesti, della vita di tutti e del livello di ognuno.</para>
 /// <para>Un client riceve qualcosa solo da quando ha detto all'ospite di avere la scena pronta
 /// (<see cref="Session.EnterWorld"/>). Senza sessione (si gioca da soli dal menu) non ci sono
 /// pedine né messaggi, ma le entità ci sono lo stesso e le decide questo PC, con lo stesso codice dell'ospite.
@@ -53,6 +55,7 @@ public partial class MatchSync : Node
     private float _moveSpeed;
     private int _epoch;
     private long _nextOwnState;
+    private long _lastOwnState = -1;
     private double _ownClockMsec = -1;
     private bool _hostInWorld;
     private bool _placed;
@@ -67,6 +70,9 @@ public partial class MatchSync : Node
 
     /// <summary>Gli oggetti che passano di mano; li mette <c>Main</c> aprendo la scena. Senza, le entità si raccolgono e basta.</summary>
     public MatchItems? Items { get; set; }
+
+    /// <summary>Il combattimento; lo mette <c>Main</c> aprendo la scena. Senza, non combatte nessuno.</summary>
+    public MatchCombat? Combat { get; set; }
 
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
@@ -158,6 +164,7 @@ public partial class MatchSync : Node
         _spawnPoint = _localPlayer?.GlobalPosition ?? Vector3.Zero;
         _moveSpeed = MoveSpeed();
         _decides = !IsClient;
+        Combat?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -194,6 +201,7 @@ public partial class MatchSync : Node
 
     public override void _ExitTree()
     {
+        Combat?.Close();
         if (_listening)
         {
             _listening = false;
@@ -206,6 +214,7 @@ public partial class MatchSync : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        Combat?.Step(delta);
         if (!IsClient || !_hostInWorld || !_placed || _localPlayer is null)
         {
             return;
@@ -215,12 +224,21 @@ public partial class MatchSync : Node
         // fotogramma lento il motore recupera più passi di fila, e l'orologio di sistema li vedrebbe
         // nello stesso millisecondo con la distanza di molti (MoveAuthority li rifiuterebbe).
         _ownClockMsec = _ownClockMsec < 0 ? ReplicatedBody.Now : _ownClockMsec + (delta * 1000);
+        if ((long)_ownClockMsec >= _nextOwnState)
+        {
+            SendOwnState();
+        }
+    }
+
+    private void SendOwnState()
+    {
         var now = (long)_ownClockMsec;
-        if (now < _nextOwnState)
+        if (!_placed || _localPlayer is null || now <= _lastOwnState)
         {
             return;
         }
 
+        _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
         RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y);
@@ -261,6 +279,9 @@ public partial class MatchSync : Node
         Despawn(id);
         return true;
     }
+
+    /// <summary>Sull'ospite, o da soli: toglie per tutti l'entità di cui <paramref name="root"/> è la radice.</summary>
+    public bool RemoveEntity(Node3D root) => RemoveEntity(_entities.FirstOrDefault(entity => entity.Value == root).Key);
 
     /// <summary>Il giocatore locale chiede di raccogliere l'oggetto <paramref name="id"/>; decide l'ospite.</summary>
     public void RequestPickup(int id)
@@ -410,6 +431,67 @@ public partial class MatchSync : Node
         }
     }
 
+    // ---------------------------------------------------------------- combattimento (SNZ-92)
+
+    /// <summary>
+    /// Sul client: il personaggio usa un'abilità, e decide l'ospite. Prima parte la posizione di adesso, quella da cui il
+    /// giocatore ha mirato: se no l'ospite partirebbe da quella di un trentesimo di secondo fa.
+    /// </summary>
+    public void RequestAbility(AbilityRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (IsClient && _hostInWorld)
+        {
+            SendOwnState();
+            RpcId(HostPeer, MethodName.UseAbility, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sul client: il personaggio beve la prima pozione, e decide l'ospite; la risposta è un cambio dell'inventario.</summary>
+    public void RequestPotion()
+    {
+        if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.DrinkPotion);
+        }
+    }
+
+    /// <summary>Sull'ospite: il no a una richiesta del client <paramref name="peer"/>.</summary>
+    public void SendRefusal(int peer, AbilityRefusal refusal)
+    {
+        ArgumentNullException.ThrowIfNull(refusal);
+        Send(peer, MethodName.RefuseAbility, refusal.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la vita di qualcuno, al client <paramref name="peer"/>.</summary>
+    public void SendHealth(int peer, HealthUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowHealth, update.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: il gesto di un altro giocatore, al client <paramref name="peer"/>.</summary>
+    public void SendUsed(int peer, AbilityUsed used)
+    {
+        ArgumentNullException.ThrowIfNull(used);
+        Send(peer, MethodName.ShowAbility, used.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: il livello del suo personaggio, al client <paramref name="peer"/>.</summary>
+    public void SendProgress(int peer, ProgressUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowProgress, update.ToBytes());
+    }
+
+    private void Send(int peer, StringName method, byte[] message)
+    {
+        if (IsHost && IsInWorld(peer))
+        {
+            RpcId(peer, method, message);
+        }
+    }
+
     // ---------------------------------------------------------------- personaggi
 
     private void OnPeerConnected(long id)
@@ -467,6 +549,7 @@ public partial class MatchSync : Node
         {
             var start = authority.LastGood;
             RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
+            Combat?.Welcome(peer);
         }
     }
 
@@ -605,6 +688,62 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Items?.Receive(InventoryUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void UseAbility(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Combat?.DecideAbility(peer, AbilityRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void DrinkPotion()
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Combat?.DecidePotion(peer);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void RefuseAbility(byte[] data)
+    {
+        if (IsClient)
+        {
+            Combat?.Receive(AbilityRefusal.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowHealth(byte[] data)
+    {
+        if (IsClient)
+        {
+            Combat?.Receive(HealthUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowAbility(byte[] data)
+    {
+        if (IsClient)
+        {
+            Combat?.Receive(AbilityUsed.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowProgress(byte[] data)
+    {
+        if (IsClient)
+        {
+            Combat?.Receive(ProgressUpdate.FromBytes(data));
         }
     }
 

@@ -12,9 +12,8 @@ namespace Sanzen.Gameplay;
 /// <summary>
 /// Il combattimento del personaggio di questo PC (T-018). Nodo sottile, figlio del corpo: legge le azioni
 /// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e <c>use_potion</c> (il
-/// tasto rapido), e chiede a Sanzen.Core l'attacco base della classe (con <see cref="AbilityCaster"/>, verso
-/// il mirino) e la pozione (<see cref="Potions"/>). Bevuta una pozione la partita si salva, perché
-/// l'inventario è cambiato. Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
+/// tasto rapido), e chiede a chi decide (<see cref="ICombatAuthority"/>: questo PC, o l'ospite) l'attacco base della
+/// classe verso il mirino e la pozione (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
 /// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Senza mirino
 /// (il puntatore lasciato, la vista frontale) non si colpisce (T-067).
@@ -27,7 +26,7 @@ public partial class PlayerCombat : Node
     private ClassDef? _class;
     private Potions? _potions;
     private IItemContainer? _inventory;
-    private Func<Result<Campaign>>? _save;
+    private ICombatAuthority? _authority;
     private Func<bool>? _inventoryHeld;
     private bool _triggerDown;
 
@@ -50,13 +49,13 @@ public partial class PlayerCombat : Node
     /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>;
     /// mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
     /// </summary>
-    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, Func<Result<Campaign>> save, Func<bool>? inventoryHeld = null)
+    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, ICombatAuthority authority, Func<bool>? inventoryHeld = null)
     {
         Combatant = combatant;
         _class = characterClass;
         _potions = potions;
         _inventory = inventory;
-        _save = save;
+        _authority = authority;
         _inventoryHeld = inventoryHeld;
     }
 
@@ -104,22 +103,8 @@ public partial class PlayerCombat : Node
 
     /// <summary>L'attacco base della classe verso il mirino; <c>null</c> se la classe non ne ha o se adesso il mirino non c'è.</summary>
     public Result<AbilityUse>? Attack() =>
-        _class?.BasicAttack is { } basicAttack && GetParent<PlayerController>().FaceAim() is { } aim ? Caster.Cast(basicAttack, aim) : null;
+        _class?.BasicAttack is { } basicAttack && GetParent<PlayerController>().FaceAim() is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
-    public Result<ItemId>? DrinkPotion()
-    {
-        if (Combatant is null || _potions is null || _inventory is null || InventoryHeld)
-        {
-            return null;
-        }
-
-        var drunk = _potions.Drink(Combatant, _inventory);
-        if (drunk.IsSuccess && _save?.Invoke() is { IsSuccess: false } saved)
-        {
-            GD.PrintErr($"[Sanzen] pozione bevuta ma partita non salvata: {saved.Errors[0]}");
-        }
-
-        return drunk;
-    }
+    public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld ? null : _authority?.Drink(Combatant);
 }

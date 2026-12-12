@@ -1,0 +1,468 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Events;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Save;
+using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
+using CoreVector3 = System.Numerics.Vector3;
+
+namespace Sanzen.Net;
+
+/// <summary>
+/// Il combattimento della partita (SNZ-92, ARCHITETTURA §6.1, A-33). Decide l'ospite: i colpi, le pozioni, la vita, il
+/// livello e l'esperienza di tutti; da soli decide questo PC, con lo stesso codice e senza messaggi.
+/// <para>Sull'ospite ogni client che ha un personaggio e la scena pronta ha il suo combattente di Sanzen.Core, fatto col
+/// livello e l'equipaggiamento della partita dell'ospite, e la sua pedina ha l'area da colpire e il nodo che usa le
+/// abilità. Una richiesta dice dove mira; da dove parte lo sa l'ospite, dall'ultima posizione buona. Ciò che cambia lo
+/// dice a tutti: la vita di ognuno, e a ogni client il suo livello.</para>
+/// <para>Che cosa fanno gli altri giocatori (il gesto di un'abilità, la morte) lo sa la loro pedina, su ogni PC:
+/// <see cref="PlayerAvatar"/>.</para>
+/// <para>Sul client una richiesta fa partire il gesto e la ricarica e nient'altro: i combattenti di qui mostrano la vita
+/// detta dall'ospite (<see cref="HealthUpdate"/>) e nessuno muore o prende esperienza da sé.</para>
+/// Nessuna RPC: le manda <see cref="MatchSync"/>.
+/// </summary>
+/// <param name="match">La partita: chi c'è, dove, e le pedine.</param>
+/// <param name="simulation">La simulazione di questo PC.</param>
+/// <param name="events">I fatti verso la UI, e quelli che l'ospite manda ai client.</param>
+/// <param name="rules">Le regole degli oggetti, per l'equipaggiamento e le pozioni.</param>
+/// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
+/// <param name="locationId">Il luogo della scena.</param>
+/// <param name="protection">Per quanti secondi un personaggio non subisce danni da dove comincia (D-42).</param>
+/// <param name="save">Salva la partita.</param>
+public sealed class MatchCombat(
+    MatchSync match,
+    Simulation simulation,
+    GameEvents events,
+    ItemRules rules,
+    Func<CarriedItems?> carried,
+    string locationId,
+    Func<CampaignCharacter, double> protection,
+    Func<Result<Campaign>> save) : ICombatAuthority
+{
+    private const string Tag = "[Sanzen] combattimento:";
+    private const double EarlySeconds = NetTiming.CooldownMarginMsec / 1000.0;
+
+    private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
+    private readonly Dictionary<int, Member> _members = [];
+
+    // La vita detta per ultima: sull'ospite ciò che i client sanno, sul client ciò che l'ospite ha detto.
+    private readonly Dictionary<Guid, int> _told = [];
+    private int _lastNumber;
+    private AbilityId _lastAbility;
+    private long _tick;
+
+    /// <summary>Sul client: l'ospite non ha accettato la richiesta con questo numero, per questo motivo.</summary>
+    public event Action<int, string>? Refused;
+
+    /// <summary>La vita detta per ultima dall'ospite per un personaggio o un nemico; <c>null</c> se non se ne sa niente.</summary>
+    public int? ToldHealth(Guid combatantId) => _told.TryGetValue(combatantId, out var health) ? health : null;
+
+    /// <summary>La scena è pronta: da ora chi decide segue i colpi e le morti.</summary>
+    public void Open()
+    {
+        if (!match.IsClient)
+        {
+            events.CombatantDamaged += OnDamaged;
+            events.EnemyKilled += OnEnemyKilled;
+        }
+    }
+
+    /// <summary>La scena si chiude: i combattenti dei membri escono con lei.</summary>
+    public void Close()
+    {
+        events.CombatantDamaged -= OnDamaged;
+        events.EnemyKilled -= OnEnemyKilled;
+        foreach (var member in _members.Values.ToList())
+        {
+            Remove(member);
+        }
+    }
+
+    /// <summary>Un passo di fisica: sull'ospite chi c'è e ciò che è cambiato, sul client la vita detta dall'ospite.</summary>
+    public void Step(double delta)
+    {
+        ShowDeaths();
+        if (match.IsClient)
+        {
+            ShowTold();
+            return;
+        }
+
+        UpdateMembers();
+        if (match.IsHost && carried() is null)
+        {
+            // Senza personaggio la scena non fa avanzare la simulazione: qui, per i membri.
+            simulation.Tick(new SimTick(++_tick, delta));
+        }
+
+        TellChanges();
+    }
+
+    // ---------------------------------------------------------------- il personaggio di questo PC
+
+    public Result<AbilityUse>? Use(AbilityCaster caster, AbilityId abilityId, AimDirection aim)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        if (!match.IsClient)
+        {
+            var used = caster.Cast(abilityId, aim);
+            if (used is { IsSuccess: true } && caster.Caster is { } host)
+            {
+                Announce(host.Id, abilityId, match.OwnPeer);
+            }
+
+            return used;
+        }
+
+        if (caster.Caster is not { } own)
+        {
+            return null;
+        }
+
+        var begun = simulation.Abilities.Begin(own, abilityId);
+        if (begun.IsSuccess && match.HostInWorld)
+        {
+            _lastAbility = abilityId;
+            match.RequestAbility(new AbilityRequest(++_lastNumber, abilityId.Value, aim.Yaw, aim.Pitch));
+        }
+
+        return begun;
+    }
+
+    public Result<ItemId>? Drink(Combatant drinker)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        if (carried() is not { } own)
+        {
+            return null;
+        }
+
+        if (match.IsClient)
+        {
+            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory))
+            {
+                // Come per gli oggetti che passano di mano: fino alla risposta l'inventario lo cambia solo l'ospite.
+                own.Settling = true;
+                match.RequestPotion();
+            }
+
+            return null;
+        }
+
+        var drunk = _potions.Drink(drinker, own.Inventory);
+        if (drunk.IsSuccess && save() is { IsSuccess: false } saved)
+        {
+            GD.PrintErr($"[Sanzen] pozione bevuta ma partita non salvata: {saved.Errors[0]}");
+        }
+
+        return drunk;
+    }
+
+    // ---------------------------------------------------------------- ospite: decide
+
+    /// <summary>Il client <paramref name="peer"/> usa un'abilità; una richiesta che non passa non cambia niente e ha il suo no.</summary>
+    public void DecideAbility(int peer, AbilityRequest? request)
+    {
+        if (WhyNot(peer, request) is { } why)
+        {
+            GD.Print($"{Tag} richiesta {request?.Number} del peer {peer} rifiutata ({why})");
+            match.SendRefusal(peer, new AbilityRefusal(request?.Number ?? 0, why));
+            return;
+        }
+
+        var tolerance = simulation.Content.Parameters.Combat.RemoteReachTolerance;
+        var (member, abilityId) = (_members[peer], new AbilityId(request!.AbilityId));
+        if (member.Caster.Cast(abilityId, new AimDirection(request.Yaw, request.Pitch), match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
+        {
+            PawnOf(member.Combatant.Id)?.ShowAbility(abilityId);
+            Announce(member.Combatant.Id, abilityId, peer);
+        }
+    }
+
+    // Il gesto di un giocatore, agli altri client: chi l'ha fatto l'ha già visto.
+    private void Announce(Guid characterId, AbilityId abilityId, int by)
+    {
+        if (!match.IsHost)
+        {
+            return;
+        }
+
+        foreach (var peer in match.Session!.PeersInWorld.Where(peer => peer != by))
+        {
+            match.SendUsed(peer, new AbilityUsed(characterId, abilityId.Value));
+        }
+    }
+
+    /// <summary>Il client <paramref name="peer"/> beve: la pozione tolta e la cura stanno nello stesso passo (A-37).</summary>
+    public void DecidePotion(int peer)
+    {
+        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions);
+        TellChanges();
+    }
+
+    /// <summary>Il client <paramref name="peer"/> ha la scena pronta: la vita di tutti, com'è adesso.</summary>
+    public void Welcome(int peer)
+    {
+        foreach (var combatant in simulation.State.Combat.All)
+        {
+            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, null, 0));
+        }
+    }
+
+    private string? WhyNot(int peer, AbilityRequest? request)
+    {
+        if (request is null || !_members.TryGetValue(peer, out var member) || request.Number <= member.LastNumber)
+        {
+            return CombatErrorCodes.InvalidRequest;
+        }
+
+        member.LastNumber = request.Number;
+        return request.IsFinite ? simulation.Abilities.WhyNot(member.Combatant, new AbilityId(request.AbilityId), EarlySeconds) : CombatErrorCodes.InvalidAim;
+    }
+
+    // I membri con un personaggio e la scena pronta combattono. Prima esce chi non c'è più: chi rientra nello stesso
+    // passo, con un altro peer, ha lo stesso personaggio.
+    private void UpdateMembers()
+    {
+        var present = new Dictionary<int, CampaignCharacter>();
+        if (match.IsHost && match.Session is { Characters: { } characters } session)
+        {
+            foreach (var seat in session.JoinedPlayers)
+            {
+                if (session.IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character && simulation.State.Progression.Characters.Contains(character.CharacterId))
+                {
+                    present[seat.PeerId] = character;
+                }
+            }
+        }
+
+        foreach (var member in _members.Values.Where(member => !present.ContainsKey(member.Peer)).ToList())
+        {
+            Remove(member);
+        }
+
+        foreach (var (peer, character) in present)
+        {
+            if ((_members.GetValueOrDefault(peer) ?? Enter(peer, character)) is { } member)
+            {
+                Follow(member, character);
+            }
+        }
+    }
+
+    private Member? Enter(int peer, CampaignCharacter character)
+    {
+        if (!match.Avatars.TryGetValue(peer, out var avatar) || simulation.State.Combat.TryGet(character.CharacterId, out _))
+        {
+            return null;
+        }
+
+        var worn = new CarriedItems(character, simulation.Content);
+        var level = simulation.State.Progression.ProgressOf(character.CharacterId).Level;
+        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters);
+        combatant.Protect(protection(character));
+        simulation.State.Combat.Add(combatant);
+        avatar.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
+        var caster = avatar.GetNode<AbilityCaster>("AbilityCaster");
+        caster.Bind(simulation, combatant);
+        GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: livello {level}, vita {combatant.Health.Current}");
+        return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);
+    }
+
+    // Dove si trova, e il livello e l'equipaggiamento di adesso nelle fonti delle statistiche.
+    private void Follow(Member member, CampaignCharacter character)
+    {
+        if (match.PositionOf(member.Peer) is { } at)
+        {
+            var position = new CoreVector3(at.X, at.Y, at.Z);
+            member.Combatant.MoveTo(locationId, position);
+            simulation.State.Progression.MoveTo(character.CharacterId, new CharacterPlace(locationId, position));
+        }
+
+        if (!ReferenceEquals(member.Equipment, character.Equipment))
+        {
+            member.Equipment = character.Equipment;
+            member.Worn = new CarriedItems(character, simulation.Content);
+        }
+
+        var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
+        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression);
+        if (member.Told != progress)
+        {
+            member.Told = progress;
+            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience));
+        }
+    }
+
+    private void Remove(Member member)
+    {
+        _members.Remove(member.Peer);
+        simulation.State.Combat.Remove(member.Combatant.Id);
+        simulation.State.Progression.Leave(member.Combatant.Id);
+        _told.Remove(member.Combatant.Id);
+    }
+
+    private void OnDamaged(CombatantDamaged damaged) =>
+        Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, damaged.SourceId, damaged.Amount));
+
+    // La partita la salva la scena, col personaggio di questo PC; chi ospita senza personaggio la salva qui.
+    private void OnEnemyKilled(EnemyKilled kill)
+    {
+        if (match.IsHost && carried() is null && save() is { IsSuccess: false } saved)
+        {
+            GD.PrintErr($"{Tag} nemico ucciso ma partita non salvata: {saved.Errors[0]}");
+        }
+    }
+
+    // Le cure, chi comincia a combattere e la vita massima che scende non hanno un evento: si vedono dalla differenza.
+    private void TellChanges()
+    {
+        if (!match.IsHost)
+        {
+            return;
+        }
+
+        foreach (var combatant in simulation.State.Combat.All)
+        {
+            if (ToldHealth(combatant.Id) != combatant.Health.Current)
+            {
+                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, null, 0));
+            }
+        }
+    }
+
+    private void Tell(HealthUpdate update)
+    {
+        if (!match.IsHost)
+        {
+            return;
+        }
+
+        _told[update.CombatantId] = update.Health;
+        foreach (var peer in match.Session!.PeersInWorld)
+        {
+            match.SendHealth(peer, update);
+        }
+    }
+
+    // ---------------------------------------------------------------- le pedine degli altri
+
+    private PlayerAvatar? PawnOf(Guid characterId) =>
+        match.Present.FirstOrDefault(present => present.CharacterId == characterId) is { } present ? match.Avatars.GetValueOrDefault(present.Peer) as PlayerAvatar : null;
+
+    private void ShowDeaths()
+    {
+        foreach (var present in match.Present)
+        {
+            if (match.Avatars.GetValueOrDefault(present.Peer) is PlayerAvatar pawn)
+            {
+                pawn.IsDead = ToldHealth(present.CharacterId) == 0;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- client: mostra
+
+    /// <summary>Un altro giocatore ha usato un'abilità: lo mostra la sua pedina.</summary>
+    public void Receive(AbilityUsed? used)
+    {
+        if (used is not null)
+        {
+            PawnOf(used.CharacterId)?.ShowAbility(new AbilityId(used.AbilityId));
+        }
+    }
+
+    /// <summary>L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più.</summary>
+    public void Receive(AbilityRefusal? refusal)
+    {
+        if (refusal is null)
+        {
+            return;
+        }
+
+        if (refusal.Number == _lastNumber)
+        {
+            // Sul client i soli combattenti sono i nemici e il personaggio di questo PC.
+            simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players)?.Abilities.CancelCooldown(_lastAbility);
+        }
+
+        GD.Print($"{Tag} l'ospite non ha accettato la richiesta {refusal.Number} ({refusal.Code})");
+        Refused?.Invoke(refusal.Number, refusal.Code);
+    }
+
+    /// <summary>La vita di qualcuno, detta dall'ospite; se è un colpo, anche il suo segnale.</summary>
+    public void Receive(HealthUpdate? update)
+    {
+        if (update is null || update.Health < 0)
+        {
+            GD.PushError($"{Tag} vita illeggibile: scartata");
+            return;
+        }
+
+        _told[update.CombatantId] = update.Health;
+        ShowTold();
+        if (update.HitBy is { } source)
+        {
+            events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health));
+        }
+    }
+
+    /// <summary>Il livello e l'esperienza del personaggio di questo PC, detti dall'ospite.</summary>
+    public void Receive(ProgressUpdate? update)
+    {
+        var progression = simulation.State.Progression;
+        if (update is null || update.Level < 1 || update.Experience < 0 || !progression.Characters.Contains(update.CharacterId))
+        {
+            GD.PushError($"{Tag} livello illeggibile o di un altro personaggio: scartato");
+            return;
+        }
+
+        var before = progression.ProgressOf(update.CharacterId).Level;
+        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience));
+        if (update.Level > before)
+        {
+            events.Raise(new CharacterLeveledUp(update.CharacterId, before, update.Level));
+        }
+    }
+
+    private void ShowTold()
+    {
+        foreach (var combatant in simulation.State.Combat.All)
+        {
+            if (_told.TryGetValue(combatant.Id, out var health))
+            {
+                combatant.Health.Show(health);
+            }
+        }
+    }
+
+    /// <summary>Sull'ospite, il personaggio di un client che combatte.</summary>
+    private sealed class Member(int peer, Combatant combatant, AbilityCaster caster, CampaignEquipment equipment, CarriedItems worn)
+    {
+        public int Peer { get; } = peer;
+
+        public Combatant Combatant { get; } = combatant;
+
+        public AbilityCaster Caster { get; } = caster;
+
+        /// <summary>L'equipaggiamento della partita da cui viene <see cref="Worn"/>.</summary>
+        public CampaignEquipment Equipment { get; set; } = equipment;
+
+        public CarriedItems Worn { get; set; } = worn;
+
+        /// <summary>Il livello e l'esperienza che il client sa.</summary>
+        public CharacterProgress? Told { get; set; }
+
+        /// <summary>Il numero dell'ultima richiesta arrivata.</summary>
+        public int LastNumber { get; set; }
+    }
+}

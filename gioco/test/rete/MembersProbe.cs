@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -157,6 +158,16 @@ public partial class MembersProbe : Node
         {
             Finish(1);
             return;
+        }
+
+        // L'esperienza la dà l'ospite (SNZ-92): un nemico muore accanto ad Aldo, che si è spostato, finché sale.
+        var aldoSeat = seats.First(seat => seat.MemberId == aldo.MemberId);
+        var sync = Play!.GetNode<MatchSync>("Match");
+        await WaitUntil(() => sync.PositionOf(aldoSeat.PeerId) is { } at && at.DistanceTo(PointOf(Main.BaseCampStart)) > FarFromBaseCamp, 30);
+        var simulation = main.Simulation!;
+        for (var kill = 0; kill < 10 && simulation.State.Progression.ProgressOf(aldo.CharacterId).Level < 2 && sync.PositionOf(aldoSeat.PeerId) is { } near; kill++)
+        {
+            simulation.Events.Publish(new EnemyKilled(Main.BaseCampStart.LocationId, new(near.X, near.Y, near.Z), simulation.Content.Parameters.Progression.ExperiencePerKill));
         }
 
         // Aldo esce: sparisce per gli altri, e il suo personaggio è salvato come l'ha lasciato.
@@ -350,17 +361,16 @@ public partial class MembersProbe : Node
 
     private async Task PlayAndLeave(Main main)
     {
-        // Si muove, uccide un nemico (il comando di prova), riempie l'inventario: ogni cambio va all'ospite.
+        // Si muove, prende dall'ospite l'esperienza di un nemico ucciso lì vicino, riempie l'inventario: ogni cambio va all'ospite.
         var play = Play!;
         play.GetNode<ThirdPersonCamera>("ThirdPersonCamera").SetLook(LeaverLook, -0.2f);
         Input.ActionPress(MoveRight);
         await Delay(0.8);
         Input.ActionRelease(MoveRight);
         await Delay(0.5);
-        for (var kill = 0; kill < 10 && main.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId).Level < 2; kill++)
-        {
-            play.SimulateKillNearby();
-        }
+        Check(!play.SimulateKillNearby(), "sul client il comando di prova «nemico ucciso» non fa niente");
+        var risen = await WaitUntil(() => main.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId).Level >= 2, 20);
+        Check(risen, "il livello sale quando lo dice l'ospite");
 
         var content = main.Simulation!.Content;
         var carried = play.Play!.Carried!;

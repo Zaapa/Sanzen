@@ -14,6 +14,12 @@ public sealed record TargetingDef(TargetShape Shape, double Range = 0, double Ar
 {
     private const double FullTurn = 360;
 
+    /// <summary>
+    /// La stessa forma con la portata più lunga di <paramref name="metres"/>, solo in mischia: è la tolleranza per
+    /// chi vede i nemici in ritardo (ARCHITETTURA §6.1). Le altre forme non cambiano.
+    /// </summary>
+    public TargetingDef WithMeleeReach(double metres) => Shape == TargetShape.MeleeArc ? this with { Range = Range + metres } : this;
+
     public void Validate(ValidationScope scope, string field)
     {
         ArgumentNullException.ThrowIfNull(scope);

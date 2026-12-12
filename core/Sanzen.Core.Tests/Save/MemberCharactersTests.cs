@@ -68,7 +68,7 @@ public sealed class MemberCharactersTests
     }
 
     [Fact]
-    public void AReport_UpdatesLevelExperienceInventoryAndEquipment_OfTheMembersOwnCharacter()
+    public void AReport_UpdatesInventoryAndEquipment_ButNotLevelNorExperience_OfTheMembersOwnCharacter()
     {
         var campaign = TwoMembers();
         var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
@@ -86,8 +86,9 @@ public sealed class MemberCharactersTests
 
         Assert.True(result.IsSuccess, string.Join("; ", result.Errors));
         var saved = MemberCharacters.Of(result.Value, SampleCampaigns.MemberId)!;
-        Assert.Equal(4, saved.Level);
-        Assert.Equal(410, saved.Experience);
+
+        // SNZ-92: un rapporto che alza il livello non vale, lo tiene l'ospite.
+        Assert.Equal((own.Level, own.Experience), (saved.Level, saved.Experience));
         Assert.Equal(reported.Inventory, saved.Inventory);
         Assert.Equal(sword, saved.Equipment.Weapon);
 

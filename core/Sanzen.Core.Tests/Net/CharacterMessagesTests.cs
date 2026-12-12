@@ -4,7 +4,7 @@ namespace Sanzen.Core.Tests.Net;
 
 /// <summary>
 /// T-011, ARCHITETTURA §6.5 e §11.5: i messaggi del personaggio fra ospite e client (offerta, creazione,
-/// rapporto), coi loro numeri di tipo stabili, e la versione del protocollo alzata a 4 (il punto di partenza nell'offerta, D-42).
+/// rapporto), coi loro numeri di tipo stabili, e la versione del protocollo.
 /// </summary>
 public sealed class CharacterMessagesTests
 {
@@ -22,9 +22,14 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsFive()
+    public void TheProtocolVersion_IsSix_AndAClientOfFiveIsRefused()
     {
-        Assert.Equal(5, NetProtocol.Version);
+        Assert.Equal(6, NetProtocol.Version);
+        var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
+        var before = new JoinRequest("0.1.0", 5, "impronta", Character.MemberId, "Aiko");
+
+        Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
+        Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
     }
 
     [Fact]
@@ -65,8 +70,39 @@ public sealed class CharacterMessagesTests
     {
         Assert.Equal(
             [JoinRequest.TypeId, JoinReply.TypeId, CharacterOffer.TypeId, CharacterCreateRequest.TypeId, CharacterReport.TypeId,
-                ItemOffer.TypeId, InventoryUpdate.TypeId, PresentCharacters.TypeId],
-            new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+                ItemOffer.TypeId, InventoryUpdate.TypeId, PresentCharacters.TypeId,
+                AbilityRequest.TypeId, AbilityRefusal.TypeId, HealthUpdate.TypeId, ProgressUpdate.TypeId, AbilityUsed.TypeId],
+            new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 });
+    }
+
+    [Fact]
+    public void TheCombatMessages_GoAndComeBack()
+    {
+        var request = new AbilityRequest(7, "basic_strike", 1.2345678f, -0.3f);
+        var refusal = new AbilityRefusal(7, "ability_not_ready");
+        var hit = new HealthUpdate(Guid.NewGuid(), 12, Character.CharacterId, 5);
+        var healed = new HealthUpdate(Character.CharacterId, 80, null, 0);
+        var progress = new ProgressUpdate(Character.CharacterId, 2, 125);
+        var used = new AbilityUsed(Character.CharacterId, "basic_strike");
+
+        Assert.Equal(request, AbilityRequest.FromBytes(request.ToBytes()));
+        Assert.True(request.IsFinite);
+        Assert.Equal(refusal, AbilityRefusal.FromBytes(refusal.ToBytes()));
+        Assert.Equal(hit, HealthUpdate.FromBytes(hit.ToBytes()));
+        Assert.Equal(healed, HealthUpdate.FromBytes(healed.ToBytes()));
+        Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
+        Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
+        Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));
+    }
+
+    [Theory]
+    [InlineData("1e99", "0")]
+    [InlineData("0", "-1e99")]
+    public void AnAimOutOfTheNumbers_IsReadButIsNotFinite(string yaw, string pitch)
+    {
+        var json = System.Text.Encoding.UTF8.GetBytes($"{{\"number\":1,\"abilityId\":\"basic_strike\",\"yaw\":{yaw},\"pitch\":{pitch}}}");
+
+        Assert.False(AbilityRequest.FromBytes([AbilityRequest.TypeId, .. json])!.IsFinite);
     }
 
     [Fact]

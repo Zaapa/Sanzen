@@ -19,24 +19,28 @@ public static class TargetFinder
     private const int MaxResults = 32;
 
     /// <summary>I combattenti nella forma <paramref name="targeting"/> di chi sta in <paramref name="caster"/> e mira verso <paramref name="aim"/>.</summary>
-    public static IReadOnlyList<Combatant> Find(Node3D caster, AimDirection aim, TargetingDef targeting) => targeting.Shape switch
+    public static IReadOnlyList<Combatant> Find(Node3D caster, AimDirection aim, TargetingDef targeting) =>
+        Find(caster.GetWorld3D(), caster.GlobalPosition, aim, targeting);
+
+    /// <summary>I combattenti di <paramref name="world"/> nella forma <paramref name="targeting"/> che parte da <paramref name="from"/> verso <paramref name="aim"/>.</summary>
+    public static IReadOnlyList<Combatant> Find(World3D world, Vector3 from, AimDirection aim, TargetingDef targeting) => targeting.Shape switch
     {
-        TargetShape.MeleeArc => InMeleeArc(caster, aim.Yaw, targeting),
+        TargetShape.MeleeArc => InMeleeArc(world, from, aim.Yaw, targeting),
         _ => [],
     };
 
-    private static List<Combatant> InMeleeArc(Node3D caster, float yaw, TargetingDef targeting)
+    private static List<Combatant> InMeleeArc(World3D world, Vector3 from, float yaw, TargetingDef targeting)
     {
         var found = new List<Combatant>();
         var query = new PhysicsShapeQueryParameters3D
         {
             Shape = new SphereShape3D { Radius = (float)targeting.Range },
-            Transform = new Transform3D(Basis.Identity, caster.GlobalPosition),
+            Transform = new Transform3D(Basis.Identity, from),
             CollideWithAreas = true,
             CollideWithBodies = false,
         };
-        var origin = Flat(caster.GlobalPosition);
-        foreach (var hit in caster.GetWorld3D().DirectSpaceState.IntersectShape(query, MaxResults))
+        var origin = Flat(from);
+        foreach (var hit in world.DirectSpaceState.IntersectShape(query, MaxResults))
         {
             if (hit["collider"].AsGodotObject() is Hurtbox { Combatant: { } combatant } hurtbox
                 && MeleeArc.IsWithinArc(origin, yaw, Flat(hurtbox.GlobalPosition), targeting.ArcDegrees)

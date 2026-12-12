@@ -26,6 +26,13 @@ public sealed class Health
 
     public bool IsDead => Current <= 0;
 
+    /// <summary>Sul client: la vita è <paramref name="current"/>, come l'ha detta l'ospite.</summary>
+    public void Show(int current)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(current);
+        _current = current;
+    }
+
     /// <summary>Toglie fino a <paramref name="amount"/> punti (0 o più); l'esito dice quanti.</summary>
     public int Lose(int amount)
     {

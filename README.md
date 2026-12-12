@@ -127,7 +127,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
-   colpisce il personaggio, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
+   colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
    secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono.
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
@@ -137,9 +137,11 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    finestra. Solo il personaggio nuovo comincia al **campo base**, che per ora è la scena di prova. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
    (e a ogni cambio) com'è e dove l'ha lasciato. Con lo stesso `memberId` (le impostazioni di un altro PC
    copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
-   altri tornano al menu con «L'ospite ha lasciato la partita». Il combattimento in rete non c'è ancora:
-   attacchi, pozioni ed esperienza di chi si unisce restano sul suo PC (l'ospite ne salva il risultato), e
-   il nemico di prova, se i comandi di prova sono accesi, resta locale su ogni PC.
+   altri tornano al menu con «L'ospite ha lasciato la partita». **Il combattimento lo decide l'ospite**
+   (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
+   cambiano quando lo dice l'ospite. Nessuno ferisce un compagno. Il nemico di prova è uno solo per tutti: lo mette
+   l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
+   stessa versione (`protocolVersion` 6): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -185,6 +187,7 @@ da Git Bash).
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
 | `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
+| `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)
 
@@ -227,7 +230,7 @@ cartella dei salvataggi e quindi il suo `memberId`: l'**ospite** apre da «Ospit
 **c2** con `127.0.0.1:porta` scritto a mano e una copia identica dei dati, **c3** con la sola tabella
 dei testi cambiata; a partita piena **c4** ha un solo valore diverso in `gioco/dati/`
 (`parametri.json`, `player.maxHealth`) e resta nel menu con «Dati di gioco diversi», **c5** (versione
-del gioco) e **c6** (`protocolVersion`) con «Versione diversa», **c7** (il quinto giocatore) con
+del gioco) e **c6** (`protocolVersion` 5, quello di prima) con «Versione diversa», **c7** (il quinto giocatore) con
 «Partita piena». L'ospite controlla giocatori, rifiuti e salvataggio invariato; lo script controlla
 che i `memberId` di `settings.json` siano arrivati all'ospite e che l'impronta dei dati di c3 sia
 quella dell'ospite. Parametri: `-Porta` (default 47460; i client usano le sette seguenti),
@@ -266,6 +269,22 @@ in ritardo; ciò che non entra resta a chi dà o a terra; chi cade mentre riceve
 mentre dà non lo perde né lo duplica. Parametri: `-Porta` (default 52140, i client dalla seguente),
 `-Cartella` (default `build/prove-oggetti`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-oggetti-*.log`.
+
+### La prova del combattimento in rete (`test-combattimento`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-combattimento.ps1
+```
+
+oppure `./strumenti/test-combattimento.sh`. Senza finestre e solo sul loopback avvia l'ospite e i client
+(`gioco/test/rete/combat_probe.tscn`, con la scena principale vera); due stanno dietro un passacarte UDP che tiene
+ogni pacchetto 75 ms per verso. Controlla che il nemico sia uno solo con la stessa vita per tutti; che il gesto parta
+subito e la vita scenda dopo; i colpi da fermo, addosso e di lato fino a 90°, camminando, e la tolleranza della
+portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozione, anche cadendo con la risposta in
+viaggio; la protezione al rientro in un dungeon; chi entra tardi; le richieste e i rapporti che non devono passare.
+Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
+`build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
+`build/log/test-combattimento-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

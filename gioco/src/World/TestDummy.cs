@@ -17,10 +17,18 @@ namespace Sanzen.World;
 /// comando di prova F9. Non attacca (il comportamento è di T-021). A vita zero Sanzen.Core pubblica
 /// <c>EnemyKilled</c>; qui il corpo si rimpicciolisce per <see cref="DeathSeconds"/> (l'animazione segnaposto)
 /// e sparisce.
+/// <para>In rete è un'entità dell'ospite (SNZ-92): uno solo per tutti, con la stessa identità ovunque; sul client la sua
+/// vita è quella detta dall'ospite, e il corpo lo toglie l'ospite.</para>
 /// </summary>
 public partial class TestDummy : Node3D
 {
+    /// <summary>Il tipo di entità (<c>ReplicatedKinds</c>); il suo testo è l'identità del combattente.</summary>
+    public const string Kind = "test_dummy";
+
+    private const string Scene = "res://scenes/world/test_dummy.tscn";
+
     private Simulation? _simulation;
+    private Action<TestDummy>? _gone;
 
     /// <summary>La vita massima di prova.</summary>
     [Export]
@@ -48,10 +56,28 @@ public partial class TestDummy : Node3D
 
     private Hurtbox Hurtbox => GetNode<Hurtbox>("Hurtbox");
 
-    /// <summary>Entra in partita nel luogo <paramref name="locationId"/>.</summary>
-    public void Bind(Simulation simulation, GameEvents events, string locationId)
+    /// <summary>Il nemico di prova in partita, dal testo della sua entità; <c>null</c> se il testo non è un'identità.</summary>
+    /// <param name="detail">L'identità del combattente.</param>
+    /// <param name="simulation">La simulazione di questo PC.</param>
+    /// <param name="events">I fatti, per il lampo dei colpi.</param>
+    /// <param name="locationId">Il luogo.</param>
+    /// <param name="gone">È morto e l'animazione è finita: chi decide lo toglie per tutti.</param>
+    public static TestDummy? Create(string detail, Simulation simulation, GameEvents events, string locationId, Action<TestDummy> gone)
     {
         ArgumentNullException.ThrowIfNull(simulation);
+        if (!Guid.TryParse(detail, out var id))
+        {
+            return null;
+        }
+
+        var dummy = GD.Load<PackedScene>(Scene).Instantiate<TestDummy>();
+        dummy._gone = gone;
+        dummy.Enter(id, simulation, events, locationId);
+        return dummy;
+    }
+
+    private void Enter(Guid id, Simulation simulation, GameEvents events, string locationId)
+    {
         _simulation = simulation;
         var stats = new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double>
         {
@@ -59,11 +85,11 @@ public partial class TestDummy : Node3D
             [StatId.Damage] = Damage,
             [StatId.DamageReduction] = DamageReduction,
         });
-        Combatant = new Combatant(Guid.NewGuid(), CombatTeam.Enemies, stats)
+        Combatant = new Combatant(id, CombatTeam.Enemies, stats)
         {
             ExperienceReward = simulation.Content.Parameters.Progression.ExperiencePerKill,
         };
-        Combatant.MoveTo(locationId, ToCore(GlobalPosition));
+        Combatant.MoveTo(locationId, ToCore(Position));
         simulation.State.Combat.Add(Combatant);
         Hurtbox.Combatant = Combatant;
         HitFlash.Bind(events, Combatant.Id);
@@ -97,7 +123,11 @@ public partial class TestDummy : Node3D
         Hurtbox.Combatant = null;
         var tween = CreateTween();
         tween.TweenProperty(this, "scale", new Vector3(0.05f, 0.05f, 0.05f), DeathSeconds);
-        tween.TweenCallback(Callable.From(QueueFree));
+        tween.TweenCallback(Callable.From(() =>
+        {
+            Visible = false;
+            _gone?.Invoke(this);
+        }));
     }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);

@@ -16,6 +16,12 @@ public static class NetTiming
     /// <summary>Il ritardo con cui chi riceve mostra uno stato, per avere sempre due campioni fra cui interpolare.</summary>
     public const int InterpolationDelayMsec = 100;
 
+    /// <summary>
+    /// Di quanto una richiesta può arrivare prima che sull'ospite finisca la ricarica: sul client è finita, ma la rete
+    /// porta un messaggio più in fretta del precedente. Lo stesso margine di <see cref="MoveAuthority.ClockMarginMsec"/>.
+    /// </summary>
+    public const int CooldownMarginMsec = 250;
+
     /// <summary>Quanto passato tiene il registro degli stati di un'entità.</summary>
     public const int HistoryMsec = 3000;
 }

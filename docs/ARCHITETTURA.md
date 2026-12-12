@@ -185,7 +185,7 @@ Fra amici non serve un anticheat: la fiducia sul movimento rende il proprio pers
 predizione e correzione. Ogni conflitto (due raccolgono lo stesso oggetto, T-010) lo risolve l'ospite
 nell'ordine d'arrivo: vince la prima richiesta, la seconda riceve un rifiuto silenzioso.
 
-**L'abilità chiesta da un client** (T-068; finché non c'è, il combattimento resta sul PC di ognuno). La
+**L'abilità chiesta da un client** (SNZ-92, già T-068; `protocolVersion` 6). La
 richiesta è una RPC affidabile con l'ID dell'abilità, un numero progressivo e la direzione della mira
 (imbardata e inclinazione, in radianti, numeri finiti). L'ospite controlla che l'abilità sia di quella classe e di
 quel livello, la ricarica e che il personaggio sia vivo; parte dall'**ultima posizione buona** della pedina, non
@@ -193,6 +193,27 @@ da una posizione scritta nella richiesta; trova i bersagli, applica gli effetti 
 subito il gesto e la ricarica, e aspetta l'ospite per vita, morti ed esperienza; un rifiuto gli rimette la
 ricarica com'era. Il client vede i nemici in ritardo: per chi non è l'ospite la portata **della mischia** è
 allungata di `combat.remoteReachTolerance` metri. Nessun'altra compensazione del ritardo.
+
+Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync`, affidabili, col corpo in JSON):
+
+- **Un codice solo**: chi decide (da soli questo PC, in rete l'ospite) usa `AbilityCaster.Cast` per il suo personaggio
+  e per la pedina di ogni client; sull'ospite la pedina ha il combattente di Sanzen.Core, la `Hurtbox` e l'`AbilityCaster`.
+- **Andata**: `AbilityRequest` (9: numero progressivo da 1 a ogni ingresso, abilità, imbardata, inclinazione) e la RPC
+  `DrinkPotion`, senza corpo. Appena prima della richiesta parte la posizione di adesso, se l'ospite non l'ha ancora:
+  così mira e posizione sono dello stesso passo, e un nemico addosso visto di lato (fino a 90°) si colpisce come da
+  soli, senza scrivere la posizione nella richiesta.
+- **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
+  `HealthUpdate` (11: la vita di un combattente, e chi l'ha colpito se è un colpo), a tutti a ogni cambio e tutte a chi
+  entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
+  altri client, solo per mostrare il gesto.
+- **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
+  rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
+  colpisce più spesso.
+- **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
+- **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar` (`AbilityUsed`, `IsDead` e
+  `DeathChanged`), sull'ospite e su ogni client. Chi la anima si aggancia lì.
+- **I nemici sono entità** dell'ospite (`MatchSync.SpawnEntity`), con l'identità del combattente nel testo della nascita.
+  Oggi c'è il nemico di prova (`TestDummy`).
 
 ### 6.2 Trasporto (A-07)
 
@@ -269,6 +290,9 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   interpolato sul client con 100 ms di ritardo; eventi (colpi, morti, raccolte) come RPC affidabili.
 - Il criterio di T-010 (vedersi muovere entro mezzo secondo in rete domestica) sta largamente in questi
   numeri.
+- ENet, di suo, scarta per qualche secondo i pacchetti non affidabili verso un peer che risponde più lento del solito,
+  e chi è appena entrato vede tutto fermo. La `Session` lo spegne per ogni client (`ThrottleConfigure`, SNZ-92): la banda
+  è poca (§6.7).
 
 ### 6.4 Luoghi diversi nello stesso momento (D-40, A-05)
 
@@ -315,13 +339,13 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   secondi senza danni, o «crealo», o il codice del rifiuto della creazione), `CharacterCreateRequest`
   (4, client → ospite: nome, razza, classe e job come testo;
   decide `CharacterCreation`), `CharacterReport` (5, client → ospite, a ogni salvataggio del client:
-  livello, esperienza, inventario ed equipaggiamento; l'ospite lo tiene solo se il personaggio è di quel
-  membro e non cambia nome, razza, classe o job, e se il salvataggio si rilegge; se no lo scarta in
-  silenzio). Il personaggio viaggia come `NetCharacter` (gli ID come testo), senza posizione: dove
-  sta lo sa l'ospite dalla pedina. Finché il combattimento in rete non c'è, livello, esperienza e ciò che
-  il client fa col suo inventario da solo (indossare, togliere, bere) li decide il client (fra amici, come il
-  movimento, §6.1); gli oggetti che passano di mano li decide l'ospite (qui sotto). Il client non scrive mai
-  la partita sul suo disco.
+  inventario ed equipaggiamento; il livello e l'esperienza che porta non contano, li tiene l'ospite (SNZ-92);
+  l'ospite lo tiene solo se il personaggio è di quel membro e non cambia nome, razza, classe o job, e se il
+  salvataggio si rilegge; se no lo scarta in silenzio). Il personaggio viaggia come `NetCharacter` (gli ID come testo), senza posizione: dove
+  sta lo sa l'ospite dalla pedina. Che cosa indossa e toglie lo decide il client (fra amici, come il
+  movimento, §6.1); la vita, il livello, l'esperienza, le pozioni e gli oggetti che passano di mano li decide
+  l'ospite (§6.1 e qui sotto). La vita non si salva: chi rientra comincia a vita piena, come con «Continua». Il
+  client non scrive mai la partita sul suo disco.
 - **Da dove si comincia (D-42, dal 12/12/2026)**: dall'ultimo punto salvato, in qualunque luogo; il
   personaggio nuovo dal campo base (oggi l'inizio della scena di prova, `Main.BaseCampStart`). La regola è
   una, `MemberCharacters.StartFrom`, per chi gioca da solo, per l'ospite (`Main.BindLocal`) e per chi si
@@ -331,7 +355,9 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   pedina e l'arbitro del movimento (`MatchSync`, `MoveAuthority`) e lo dice al client con la RPC
   `PlaceOwnState`; il client non manda la sua posizione prima di averla ricevuta, così la prima non è un
   salto. In un dungeon il combattente è protetto per `dungeon.returnProtectionSeconds`
-  (`Combatant.Protect`): `Damage.Deal` non toglie vita e non pubblica il colpo.
+  (`Combatant.Protect`): `Damage.Deal` non toglie vita e non pubblica il colpo. Per chi si unisce vale il
+  combattente che ha l'ospite, da quando ha la scena pronta (SNZ-92). Quali luoghi sono dungeon lo dirà la loro card
+  (`WorldPlaces.IsDungeon`): oggi nessuno.
 - **Gli oggetti che passano di mano (RF-13: lasciare a terra, raccogliere, dare; `protocolVersion` 5; regola
   fissata da A-37)**. Decide l'**ospite**, con
   `ItemRules` sull'inventario che lui tiene di ogni membro (`gioco/src/Net/MatchItems`); **da soli** decide
@@ -356,6 +382,11 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
      torna e uno ricevuto non sparisce. Un rapporto che non torna coi cambi si scarta.
   6. Se intanto il client si è riempito da solo e il dono **non gli entra più**, lo dice nel rapporto
      (`spilled`) e l'ospite lo mette a terra accanto a lui; se cade prima di dirlo, ce lo mette l'ospite.
+
+  **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
+  inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
+  (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
+  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
 
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
@@ -1003,7 +1034,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

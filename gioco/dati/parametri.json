@@ -10,6 +10,9 @@
     "maxHealth": 100,
     "damage": 5
   },
+  "combat": {
+    "remoteReachTolerance": 0.5
+  },
   "progression": {
     "shareRadius": 15.0,
     "experiencePerKill": 25,

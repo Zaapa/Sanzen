@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -219,6 +220,33 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         }
 
         Settle(null, to, null, pile with { Quantity = picked.Value }, picked.Value < pile.Quantity ? InventoryErrorCodes.InventoryFull : null);
+    }
+
+    /// <summary>
+    /// Il peer beve la prima pozione del suo inventario, con le regole di <see cref="Potions"/>: cura e pozione tolta nello
+    /// stesso passo e un salvataggio solo, poi lo sa il client. <paramref name="drinker"/> è il suo combattente, se combatte.
+    /// </summary>
+    public void DecideDrink(int peer, Combatant? drinker, Potions potions)
+    {
+        ArgumentNullException.ThrowIfNull(potions);
+        if (drinker is null || PartyOf(peer) is not { } from)
+        {
+            Answer(peer, null);
+            return;
+        }
+
+        var slot = potions.FirstSlot(from.Inventory);
+        var pile = slot < 0 ? null : from.Inventory.Slots[slot];
+        var drunk = potions.Drink(drinker, from.Inventory);
+        if (pile is null || !drunk.IsSuccess)
+        {
+            GD.Print($"{Tag} il peer {peer} non beve ({string.Join("; ", drunk.Errors)})");
+            Answer(peer, null);
+            return;
+        }
+
+        GD.Print($"{Tag} il peer {peer} beve {pile.ItemId.Value}: vita {drinker.Health.Current}/{drinker.Health.Max}");
+        Settle(from, null, slot, pile with { Quantity = 1 }, null);
     }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>

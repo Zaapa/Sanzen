@@ -9,6 +9,15 @@ public static class CombatErrorCodes
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 
+    /// <summary>Chi la chiede non ha quell'abilità (non è della sua classe, o del suo livello).</summary>
+    public const string AbilityUnknown = "ability_unknown";
+
+    /// <summary>La direzione della mira non è fatta di numeri finiti.</summary>
+    public const string InvalidAim = "invalid_aim";
+
+    /// <summary>La richiesta non si legge, è già arrivata, o chi la manda non ha un personaggio in partita.</summary>
+    public const string InvalidRequest = "invalid_request";
+
     /// <summary>Nell'inventario non c'è una pozione da bere.</summary>
     public const string NoPotion = "no_potion";
 

@@ -85,8 +85,8 @@ public partial class Main : Node3D
     public IContentSource? ContentSource { get; set; }
 
     /// <summary>
-    /// I tipi di entità che l'ospite fa nascere per tutti (T-010): gli oggetti a terra; i nemici li
-    /// registrerà la loro card, e le prove di rete ci mettono i loro.
+    /// I tipi di entità che l'ospite fa nascere per tutti (T-010): gli oggetti a terra e il nemico di
+    /// prova; i nemici veri li registrerà la loro card, e le prove di rete ci mettono i loro.
     /// </summary>
     public ReplicatedKinds EntityKinds { get; } = new();
 
@@ -139,7 +139,8 @@ public partial class Main : Node3D
             return;
         }
 
-        Simulation = composed.Value;
+        var simulation = Simulation = composed.Value;
+        EntityKinds.RegisterStill(TestDummy.Kind, detail => TestDummy.Create(detail, simulation, GameEvents, TestPlayLocationId, gone => _match?.RemoveEntity(gone)));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Simulation.Content.ContentHash);
@@ -200,7 +201,7 @@ public partial class Main : Node3D
         var start = local.Location;
         testPlay.Player.GlobalPosition = new Vector3(start.X, start.Y, start.Z);
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
-        testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _carried, protection));
+        testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
         ShowInventory(_carried, local.CharacterId);
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
@@ -334,6 +335,8 @@ public partial class Main : Node3D
             {
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
+                match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
+                    character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
             }
 
             _match = match;
@@ -429,14 +432,14 @@ public partial class Main : Node3D
     }
 
     /// <summary>
-    /// Tiene la partita ospitata cambiata dai membri (il livello e l'esperienza dei loro personaggi passano allo
-    /// stato della simulazione, così il salvataggio li scrive come sono) e, se chiesto, la salva.
+    /// Tiene la partita ospitata cambiata dai membri e, se chiesto, la salva. Il livello e l'esperienza di un personaggio
+    /// nuovo passano allo stato della simulazione; di chi c'è già valgono quelli dello stato, che li dà l'ospite (SNZ-92).
     /// </summary>
     private Result<Campaign> CommitHosted(Campaign campaign, bool save)
     {
         Campaign = campaign;
         var progression = Simulation!.State.Progression;
-        foreach (var character in campaign.Characters.Where(character => character.CharacterId != _carriedBy))
+        foreach (var character in campaign.Characters.Where(character => !progression.Characters.Contains(character.CharacterId)))
         {
             progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
         }

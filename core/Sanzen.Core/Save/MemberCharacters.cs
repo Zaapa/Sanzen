@@ -10,8 +10,8 @@ namespace Sanzen.Core.Save;
 /// crearlo (con <see cref="CharacterCreation"/>) se in questa partita non ne ha; nessun membro tocca il
 /// personaggio di un altro. Chi rientra ricomincia dall'ultimo punto in cui era (<see cref="Arrive"/>), e se
 /// è in un dungeon è protetto per qualche secondo (<see cref="ProtectionSeconds"/>); il rapporto del client
-/// (<see cref="Report"/>) aggiorna livello, esperienza, inventario ed equipaggiamento, che il client gioca da
-/// sé finché il combattimento in rete non c'è; chi esce è salvato dove l'ospite l'ha visto l'ultima volta
+/// (<see cref="Report"/>) aggiorna inventario ed equipaggiamento, mai livello ed esperienza, che dà l'ospite
+/// (SNZ-92); chi esce è salvato dove l'ospite l'ha visto l'ultima volta
 /// (<see cref="Leave"/>), in qualunque luogo.
 /// </summary>
 public static class MemberCharacters
@@ -55,8 +55,8 @@ public static class MemberCharacters
     /// <see cref="SaveErrorCodes.CharacterNotYours"/> se il personaggio non è suo (o non c'è), con
     /// <see cref="SaveErrorCodes.CharacterIdentityChanged"/> se cambia nome, razza, classe o job, con
     /// <see cref="SaveErrorCodes.SaveUnreadable"/> se il salvataggio che ne verrebbe non si rileggerebbe
-    /// (un oggetto che i registri non hanno, una pila sbagliata, un livello sotto 1). La posizione non la
-    /// prende dal rapporto: la sa l'ospite.
+    /// (un oggetto che i registri non hanno, una pila sbagliata). La posizione, il livello e l'esperienza non li
+    /// prende dal rapporto: li sa l'ospite.
     /// </summary>
     public static Result<Campaign> Report(Campaign campaign, ContentDb content, Guid memberId, CampaignCharacter reported)
     {
@@ -81,8 +81,6 @@ public static class MemberCharacters
         {
             Inventory = [.. reported.Inventory],
             Equipment = reported.Equipment,
-            Level = reported.Level,
-            Experience = reported.Experience,
         });
 
         // Le regole della lettura del salvataggio valgono anche qui: ciò che l'ospite tiene si rilegge.

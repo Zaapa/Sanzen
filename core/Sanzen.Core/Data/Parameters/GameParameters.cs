@@ -11,6 +11,7 @@ public sealed record GameParameters(
     TimeParameters Time,
     DungeonParameters Dungeon,
     PlayerParameters Player,
+    CombatParameters Combat,
     ProgressionParameters Progression,
     InventoryParameters Inventory,
     RelayParameters Relay);

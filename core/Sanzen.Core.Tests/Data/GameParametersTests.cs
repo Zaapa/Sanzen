@@ -340,4 +340,23 @@ public class GameParametersTests
 
         Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
     }
+
+    // SNZ-92: la portata in più della mischia per chi non è l'ospite, provvisoria a mezzo metro.
+    [Fact]
+    public void Load_ReadsTheRemoteReachTolerance()
+    {
+        Assert.Equal(0.75, LoadParameters(TestParameters.Valid).Combat.RemoteReachTolerance);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(0.5, real.Value.Parameters.Combat.RemoteReachTolerance);
+    }
+
+    [Fact]
+    public void Load_ANegativeRemoteReachTolerance_IsAnErrorNamingItsPath()
+    {
+        var error = Assert.Single(LoadErrors(TestParameters.Valid.Replace("0.75", "-0.1", StringComparison.Ordinal)));
+
+        Assert.Equal((Parameters, "combat.remoteReachTolerance", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
 }

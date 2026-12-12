@@ -26,6 +26,13 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         return container.Slots.Where(IsDrinkable).Sum(pile => pile!.Quantity);
     }
 
+    /// <summary>Il posto della pozione che si beve per prima; −1 se non ce n'è.</summary>
+    public int FirstSlot(IItemContainer container)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        return container.Slots.ToList().FindIndex(IsDrinkable);
+    }
+
     /// <summary>Se <paramref name="drinker"/> può bere adesso: ha una pozione, è vivo e non ha la vita piena.</summary>
     public bool CanDrink(Combatant drinker, IItemContainer container)
     {
@@ -38,7 +45,7 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     {
         ArgumentNullException.ThrowIfNull(drinker);
         ArgumentNullException.ThrowIfNull(container);
-        var slot = container.Slots.ToList().FindIndex(IsDrinkable);
+        var slot = FirstSlot(container);
         if (slot < 0)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.NoPotion, "nessuna pozione nell'inventario")]);

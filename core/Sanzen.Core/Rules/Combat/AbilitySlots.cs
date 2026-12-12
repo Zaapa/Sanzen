@@ -46,6 +46,12 @@ public sealed class AbilitySlots
         }
     }
 
+    /// <summary>
+    /// La ricarica di <paramref name="ability"/> non c'è più: sul client, quando l'ospite non accetta la richiesta che
+    /// l'aveva fatta partire.
+    /// </summary>
+    public void CancelCooldown(AbilityId ability) => _cooldowns.Remove(ability);
+
     /// <summary>Passano <paramref name="deltaSeconds"/> secondi per tutte le ricariche.</summary>
     public void Tick(double deltaSeconds)
     {

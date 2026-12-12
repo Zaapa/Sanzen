@@ -1,0 +1,831 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Events;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay;
+using Sanzen.Gameplay.Targeting;
+using Sanzen.Net;
+using Sanzen.Net.Transport;
+using Sanzen.UI;
+using Sanzen.World;
+
+namespace Sanzen.Tests.Net;
+
+/// <summary>
+/// La prova a più processi del combattimento deciso dall'ospite (SNZ-92): l'ospite e due client, ognuno una copia del
+/// gioco con la scena principale vera, e i client dietro una rete lenta (<see cref="DelayedLoopback"/>). Il nemico di
+/// prova è uno solo, con la stessa vita per tutti; il client vede subito il gesto e la ricarica, e la vita cambia quando
+/// lo dice l'ospite; da fermo, girato di lato e camminando colpisce ciò che colpirebbe da solo; la sua mischia arriva
+/// più lontano solo della tolleranza; l'ultimo colpo dato in due uccide una volta; nessuno ferisce un compagno; la
+/// pozione non si raddoppia né si perde, nemmeno cadendo con la risposta in viaggio; chi rientra in un dungeon è
+/// protetto. Un terzo client entra tardi, trova le vite com'erano, e manda richieste e rapporti che non devono passare.
+/// I processi si aspettano coi file dei passi nella cartella comune. Tutto sul loopback, con le porte date da
+/// strumenti/test-combattimento, l'unico che la lancia.
+/// </summary>
+public partial class CombatProbe : Node
+{
+    private const string Tag = "[test-combattimento]";
+    private const string MainScene = "res://scenes/main.tscn";
+    private const string CampaignName = "Prova combattimento";
+    private const string HostName = "Ospite";
+    private const string Aldo = "Aldo";
+    private const string Bruna = "Bruna";
+    private const string Carla = "Carla";
+    private const double StepTimeoutSec = 60;
+    private const int LastHitRounds = 5;
+    private const float Degree = Mathf.Pi / 180f;
+    private static readonly ItemId Potion = new("healing_potion");
+    private static readonly AbilityId Strike = new("basic_strike");
+    private static readonly Vector3 DummyAt = new(-3f, 0f, 0f);
+
+    private ProbeOptions _options = null!;
+    private string _role = "?";
+    private string _steps = string.Empty;
+    private ulong _deadlineMsec;
+    private int _failures;
+    private bool _finished;
+    private bool _dungeon;
+    private bool _immortal;
+    private int _hits;
+    private Main _main = null!;
+    private DelayedLoopback? _slow;
+
+    private TestPlay? Play => _main.World.GetChildCount() > 0 ? _main.World.GetChild(0) as TestPlay : null;
+
+    private MatchSync Match => Play!.GetNode<MatchSync>("Match");
+
+    private CombatState Fighters => _main.Simulation!.State.Combat;
+
+    private Combatant Own => Play!.PlayerCombat.Combatant!;
+
+    private Combatant? Enemy => Play?.Dummy?.Combatant;
+
+    private CharacterInventory Mine => Play!.Play!.Carried!.Inventory;
+
+    public override async void _Ready()
+    {
+        try
+        {
+            _options = new ProbeOptions(OS.GetCmdlineUserArgs());
+            _deadlineMsec = Time.GetTicksMsec() + (ulong)(_options.GetInt("timeout", 180) * 1000);
+            _role = _options.Require("name");
+            _steps = _options.Require("steps-dir");
+            Localization.SetLanguage("it", persist: false);
+            if (_role == "ospite")
+            {
+                CreateCampaign();
+            }
+
+            _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.Places = _main.Places with { IsDungeon = _ => _dungeon };
+            AddChild(_main);
+            await NextFrame();
+            _main.Session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
+            _main.Session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+            _main.GameEvents.CombatantDamaged += damaged => _hits += damaged.SourceId == Play?.Play?.CharacterId && damaged.Amount > 0 ? 1 : 0;
+            await (_role switch
+            {
+                "ospite" => RunHost(),
+                "aldo" => RunAldo(),
+                "bruna" => RunBruna(),
+                "bruna-2" => RunBrunaAgain(),
+                "carla" => RunCarla(),
+                _ => throw new ArgumentException("--name sconosciuto"),
+            });
+            Finish(_failures == 0 ? 0 : 1);
+        }
+        catch (Exception e)
+        {
+            Log($"ERRORE: {e.Message}");
+            GD.PrintErr(e.ToString());
+            Finish(2);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
+        {
+            Log("tempo scaduto");
+            Finish(2);
+        }
+
+        if (_immortal && !_finished && Enemy is { } enemy)
+        {
+            enemy.Health.Restore(1000);
+        }
+    }
+
+    public override void _ExitTree() => _slow?.Dispose();
+
+    // ---------------------------------------------------------------- ospite
+
+    private async Task RunHost()
+    {
+        var session = _main.Session;
+        var menu = _main.Menu!;
+        menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.HostScreen.Picker.CampaignButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
+        var campaignId = session.CampaignId!.Value;
+        menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await NextFrame();
+        await WalkTo(new Vector3(-6f, 0f, 3f));
+        Step("aperta");
+        await WaitUntil(() => IdOf(Aldo) is { } a && IdOf(Bruna) is { } b && Fighters.TryGet(a, out _) && Fighters.TryGet(b, out _), StepTimeoutSec);
+        var (aldo, bruna) = (Fighter(Aldo), Fighter(Bruna));
+        var aldoGestures = Gestures(Aldo);
+        Step("pronti", $"{Enemy!.Id:D}");
+        await WaitStep("bruna-guarda");
+        Step("primo");
+
+        // 1. Un colpo di Aldo: lo stesso nemico, la stessa vita per tutti.
+        await WaitStep("aldo-primo");
+        await Delay(0.3);
+        Check(Enemy!.Health.Current == Enemy.Health.Max - Damage.Amount(aldo, Enemy, 1), $"un colpo di Aldo: il nemico ha {Enemy.Health.Current}/{Enemy.Health.Max}");
+        Check(aldoGestures() == 1, $"la pedina di Aldo fa il gesto sull'ospite ({aldoGestures()})");
+        Step("vite-1", Lives());
+        await WaitStep("aldo-vite-1");
+        await WaitStep("bruna-vite-1");
+
+        // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi.
+        _immortal = true;
+        Step("mira");
+        await WaitStep("aldo-mira");
+
+        // 3. Chi ospita non ha la tolleranza: la mischia è quella di chi gioca da solo.
+        await Stand(2.6f);
+        _hits = 0;
+        await StrikeWhenReady(DummyAt);
+        Check(_hits == 0, $"da 2,6 m l'ospite non arriva ({_hits} colpi)");
+        await Stand(2.2f);
+        await StrikeWhenReady(DummyAt);
+        Check(_hits == 1, $"da 2,2 m l'ospite arriva ({_hits} colpi)");
+        _immortal = false;
+
+        // 4. L'ultimo colpo in due, più volte.
+        var kills = new List<Guid?>();
+        _main.GameEvents.EnemyKilled += kill => kills.Add(kill.EnemyId);
+        await Stand(5f);
+        await WaitStep("bruna-vicina");
+        await WaitStep("aldo-vicino");
+        var together = 0;
+        for (var round = 1; round <= LastHitRounds; round++)
+        {
+            var enemy = Enemy!;
+            var before = new[] { HostName, Aldo, Bruna }.Select(Earned).ToList();
+            enemy.Health.Lose(enemy.Health.Current - 1);
+            kills.Clear();
+            var damaged = 0;
+            void Count(CombatantDamaged hit) => damaged += hit.TargetId == enemy.Id ? 1 : 0;
+            _main.GameEvents.CombatantDamaged += Count;
+            await Delay(0.4);
+            Step($"via-{round}", (UnixMsec() + 500).ToString(CultureInfo.InvariantCulture));
+            await WaitUntil(() => enemy.Health.IsDead, 5);
+            var both = await WaitUntil(() => !aldo.Abilities.IsReady(Strike) && !bruna.Abilities.IsReady(Strike), 0.3);
+            together += both ? 1 : 0;
+            await WaitUntil(() => Enemy is null, 5);
+            _main.GameEvents.CombatantDamaged -= Count;
+            var gained = new[] { HostName, Aldo, Bruna }.Select(Earned).Zip(before, (now, then) => now - then).ToList();
+            var each = _main.Simulation!.Content.Parameters.Progression.ExperiencePerKill;
+            Check(kills.Count == 1 && kills[0] == enemy.Id && damaged == 1 && gained.All(one => one == each),
+                $"ultimo colpo in due, giro {round}: {(both ? "insieme" : "non insieme")}, morti {kills.Count}, colpi arrivati {damaged}, esperienza {string.Join("/", gained)} (attesa {each} a testa)");
+            await WaitStep($"aldo-morto-{round}");
+            await WaitStep($"bruna-morto-{round}");
+            Match.SpawnEntity(TestDummy.Kind, DummyAt, 0f, false, Guid.NewGuid().ToString("D"));
+            Step($"nuovo-{round}", $"{Enemy!.Id:D}");
+        }
+
+        Check(together == LastHitRounds, $"i due colpi erano tutti e due accettati e in ricarica in {together} giri su {LastHitRounds}");
+        Step("livelli", $"{Progress(Aldo).Level} {Progress(Aldo).Experience}");
+
+        // 5. Nessun colpo toglie vita a un compagno (D-37).
+        await WaitStep("addosso");
+        var lives = Lives();
+        var inReach = TargetFinder.Find(Match.Avatars[PeerOf(Aldo)], Towards(Where(Aldo), Where(Bruna)), _main.Simulation!.Content.Abilities.Get(Strike).Targeting);
+        Check(inReach.Contains(bruna), "Bruna sta nell'arco del colpo di Aldo");
+        Step("colpisci-bruna");
+        await WaitStep("bruna-colpita");
+        await WalkTo(Where(Bruna) + new Vector3(0f, 0f, 1.2f));
+        var struck = await StrikeWhenReady(Where(Bruna));
+        Check(struck.Contains(bruna.Id), "anche il colpo dell'ospite prende Bruna");
+        await Delay(0.3);
+        Check(Lives() == lives, "i colpi fra compagni non hanno tolto vita a nessuno");
+
+        // 6. Il nemico colpisce tutti: la vita cambia per tutti, e la pozione.
+        await WaitStep("bruna-pozioni");
+        Check(Play!.DummyHitsPlayer() && Play.DummyHitsPlayer(), "il nemico di prova colpisce tutti, due volte");
+        Step("vite-2", Lives());
+        await WaitStep("bruna-vite-2");
+        await WaitStep("aldo-vite-2");
+        await WaitStep("bruna-bevuto");
+        await Delay(0.3);
+        Check(bruna.Health.Current == bruna.Health.Max && Potions(_main.Campaign, Bruna) == 2 && Potions(Load(campaignId), Bruna) == 2,
+            $"Bruna ha bevuto una volta sola (premuto due volte): vita {bruna.Health.Current}/{bruna.Health.Max}, pozioni {Potions(_main.Campaign, Bruna)}, su disco {Potions(Load(campaignId), Bruna)}");
+
+        // 7. Carla entra tardi, trova le vite com'erano, e manda ciò che non deve passare.
+        Enemy!.Health.Lose(7);
+        Step("vite-3", Lives());
+        await WaitStep("carla-dentro");
+        var carla = Fighter(Carla);
+        lives = Lives();
+        var (level, most) = (Progress(Carla), carla.Health.Max);
+        await WaitStep("carla-richieste");
+        Check(Lives() == lives && Progress(Carla) == level && carla.Health.Max == most,
+            $"le richieste e il rapporto di Carla non hanno cambiato niente: livello {Progress(Carla).Level}, esperienza {Progress(Carla).Experience}, vita massima {carla.Health.Max}");
+        var kept = Load(campaignId)?.Characters.FirstOrDefault(character => character.Name == Carla);
+        Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count(stack => stack is not null) == 1,
+            $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count(stack => stack is not null)} pila: il rapporto vale per l'inventario, non per il livello");
+        Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
+        Step("carla-morta");
+        await WaitStep("carla-da-morta");
+        await WaitStep("aldo-vista-carla");
+        Check(Pawn(Carla).IsDead && !Pawn(Aldo).IsDead, "la pedina di Carla è morta sull'ospite, quella di Aldo no");
+        Step("carla-vista");
+        Check(carla.Health.IsDead && Enemy.Health.Current == Enemy.Health.Max - 7 && Potions(_main.Campaign, Carla) == 1, "da morta Carla non colpisce e non beve");
+        await WaitUntil(() => IdOf(Carla) is { } id && !Fighters.TryGet(id, out _), StepTimeoutSec);
+        var earned = Progress(Carla);
+        _main.Simulation.Events.Publish(new EnemyKilled(Main.BaseCampStart.LocationId, new(carla.Position.X, carla.Position.Y, carla.Position.Z), 25));
+        Check(Progress(Carla) == earned, "uscita, Carla non prende l'esperienza di chi muore dove stava");
+
+        // 8. Bruna beve e cade con la risposta in viaggio: la pozione è tolta e la vita è resa, una volta.
+        Damage.Deal(Enemy, bruna, 20, _main.Simulation.Events.Publish);
+        Step("bruna-ferita");
+        await WaitUntil(() => session.JoinedPlayers.Count == 1, StepTimeoutSec);
+        await Delay(0.3);
+        Check(Potions(Load(campaignId), Bruna) == 1 && bruna.Health.Current == bruna.Health.Max,
+            $"Bruna cade con la risposta in viaggio: su disco pozioni {Potions(Load(campaignId), Bruna)}, vita {bruna.Health.Current}/{bruna.Health.Max}");
+
+        // 9. Rientra in un dungeon (D-42): protetta per qualche secondo, poi no.
+        _dungeon = true;
+        Step("bruna-caduta");
+        await WaitUntil(() => IdOf(Bruna) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec);
+        bruna = Fighter(Bruna);
+        var ownBefore = Own.Health.Current;
+        Play.DummyHitsPlayer();
+        Check(bruna.ProtectedSeconds > 0 && bruna.Health.Current == bruna.Health.Max && Own.Health.Current < ownBefore,
+            $"appena rientrata in un dungeon Bruna non perde vita ({bruna.Health.Current}/{bruna.Health.Max}, protetta per {bruna.ProtectedSeconds:0.0} s); l'ospite sì");
+        await WaitStep("bruna-2-protetta");
+        await WaitUntil(() => bruna.ProtectedSeconds <= 0, 10);
+        Play.DummyHitsPlayer();
+        Check(bruna.Health.Current < bruna.Health.Max, $"finita la protezione la perde ({bruna.Health.Current}/{bruna.Health.Max})");
+        Step("vite-4", Lives());
+        await WaitStep("bruna-2-vite-4");
+
+        var levels = new[] { HostName, Aldo, Bruna }.ToDictionary(name => name, Progress);
+        session.Leave();
+        var disk = Load(campaignId);
+        Check(levels.All(pair => disk?.Characters.FirstOrDefault(character => character.Name == pair.Key) is { } saved && new CharacterProgress(saved.Level, saved.Experience) == pair.Value),
+            $"alla chiusura su disco i livelli dell'ospite: {string.Join(", ", levels.Select(pair => $"{pair.Key} {pair.Value.Level} ({pair.Value.Experience})"))}");
+        await Delay(0.5);
+    }
+
+    // ---------------------------------------------------------------- Aldo
+
+    private async Task RunAldo()
+    {
+        await Enter(Aldo);
+        var id = Guid.Parse(await WaitStep("pronti"));
+        await WaitUntil(() => Enemy is not null, 5);
+        Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
+        var refused = new List<string>();
+        Match.Combat!.Refused += (number, code) => refused.Add($"{number} {code}");
+
+        // 1. Il gesto e la ricarica subito, la vita quando lo dice l'ospite.
+        await Stand(1.6f);
+        await WaitStep("primo");
+        await WaitUntil(() => Match.Present.Count == 3, 5);
+        var hostGestures = Gestures(HostName);
+        await AimAt(DummyAt);
+        var full = Enemy!.Health.Current;
+        var begun = Play!.PlayerCombat.Attack();
+        var since = Time.GetTicksMsec();
+        Check(begun is { IsSuccess: true } && !Own.Abilities.IsReady(Strike) && Enemy.Health.Current == full,
+            "il gesto e la ricarica partono subito, e la vita del nemico è quella di prima");
+        await WaitUntil(() => Enemy.Health.Current < full, 3);
+        var waited = Time.GetTicksMsec() - since;
+        Check(Enemy.Health.Current < full && waited >= 140, $"la vita scende quando lo dice l'ospite, dopo {waited} ms ({full} -> {Enemy.Health.Current})");
+        Step("aldo-primo");
+        await CheckLives("vite-1", "aldo-vite-1");
+
+        // 2. Fermo a portata, un colpo appena la ricarica finisce: tutti a segno.
+        await WaitStep("mira");
+        await Stand(2.2f);
+        (_hits, var struck) = (0, 0);
+        var until = Time.GetTicksMsec() + 12000;
+        while (Time.GetTicksMsec() < until)
+        {
+            await AimAt(DummyAt);
+            struck += Play.PlayerCombat.Attack() is { IsSuccess: true } ? 1 : 0;
+            await NextFrame();
+        }
+
+        await Delay(0.6);
+        Check(struck >= 20 && _hits == struck && refused.Count == 0,
+            $"con la rete lenta, fermo a 2,2 m, appena la ricarica finisce: {_hits} a segno su {struck}, rifiutati {refused.Count} {string.Join(", ", refused.Take(3))}");
+
+        // 3. Vicinissimo, con la vista girata di lato: gli stessi bersagli di chi gioca da solo.
+        await NearStrikes();
+
+        // 4. Camminando di lato attorno al nemico.
+        (_hits, struck) = (0, 0);
+        var expected = 0;
+        for (var angle = 0f; angle < 4f * Mathf.Pi; angle += 5f / 1.2f / 60f)
+        {
+            Play.Player.GlobalPosition = DummyAt + new Vector3(Mathf.Sin(angle) * 1.2f, 0f, Mathf.Cos(angle) * 1.2f);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (Own.Abilities.IsReady(Strike))
+            {
+                Look(DummyAt);
+                struck++;
+                expected += WouldHit() ? 1 : 0;
+                Play.PlayerCombat.Attack();
+            }
+        }
+
+        await Delay(0.6);
+        Check(struck >= 5 && expected == struck && _hits == struck, $"camminando attorno al nemico: {_hits} a segno su {struck} (da solo {expected})");
+
+        // 5. La tolleranza: mezzo metro in più, non di più.
+        await Stand(2.6f);
+        _hits = 0;
+        Look(DummyAt);
+        Check(!WouldHit(), "a 2,6 m da solo non si arriva");
+        await StrikeWhenReady(DummyAt);
+        await Delay(0.6);
+        Check(_hits == 1, $"a 2,6 m il client arriva, con la tolleranza ({_hits})");
+        await Stand(3.1f);
+        await StrikeWhenReady(DummyAt);
+        await Delay(0.6);
+        Check(_hits == 1 && refused.Count == 0, $"a 3,1 m no ({_hits}); è un colpo a vuoto, non un rifiuto ({refused.Count})");
+        Step("aldo-mira");
+
+        // 6. L'ultimo colpo con Bruna.
+        var before = hostGestures();
+        await Stand(1.6f);
+        await WaitUntil(() => hostGestures() == before + 2, 10);
+        Check(hostGestures() == before + 2, $"la pedina dell'ospite fa il gesto per i suoi due colpi ({hostGestures() - before})");
+        Step("aldo-vicino");
+        await LastHits("aldo", id);
+        var level = (await WaitStep("livelli")).Split(' ').Select(text => int.Parse(text, CultureInfo.InvariantCulture)).ToArray();
+        var known = new CharacterProgress(level[0], level[1]);
+        await WaitUntil(() => _main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) == known, 3);
+        Check(_main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) == known && level[0] == 2,
+            $"il livello e l'esperienza sono quelli dell'ospite: {level[0]}, {level[1]}");
+
+        // 7. Colpisce Bruna, che gli sta accanto.
+        var beside = ParsePosition(await WaitStep("bruna-accanto"));
+        await WalkTo(beside + new Vector3(1.2f, 0f, 0f));
+        Step("addosso");
+        await WaitStep("colpisci-bruna");
+        await StrikeWhenReady(beside);
+        await Delay(0.6);
+        Step("bruna-colpita");
+        await CheckLives("vite-2", "aldo-vite-2");
+        await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
+        await WaitUntil(() => Pawn(Carla).IsDead, 3);
+        Check(Pawn(Carla).IsDead && !Pawn(HostName).IsDead && !Pawn(Bruna).IsDead, "la pedina di Carla è morta anche qui, le altre no");
+        Step("aldo-vista-carla");
+        await WaitUntil(() => _main.Session.State != SessionState.Joined, 120);
+    }
+
+    /// <summary>
+    /// Vicinissimo al nemico, guardando da davanti a 90° di lato: dove il colpo, da solo, lo prende, lo prende anche
+    /// deciso dall'ospite, che ha solo la direzione e la posizione buona del client.
+    /// </summary>
+    private async Task NearStrikes()
+    {
+        var camera = Play!.GetNode<ThirdPersonCamera>("ThirdPersonCamera");
+        var (struck, aside) = (0, 0);
+        var missed = new List<string>();
+        foreach (var distance in new[] { 0.86f, 1f, 1.2f })
+        {
+            await Stand(distance);
+            foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+            {
+                CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+                foreach (var turn in new[] { -90, -75, -60, 0, 60, 75, 90 })
+                {
+                    await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+                    for (var pitch = -60; pitch <= 30; pitch += 10)
+                    {
+                        camera.SetLook(turn * Degree, pitch * Degree);
+                        camera._Process(1);
+                        camera._Process(5);
+                        if (!CrosshairOnEnemy(camera) || !WouldHit())
+                        {
+                            continue;
+                        }
+
+                        var before = _hits;
+                        Play.PlayerCombat.Attack();
+                        struck++;
+                        aside += Math.Abs(turn) >= 60 ? 1 : 0;
+                        if (!await WaitUntil(() => _hits > before, 1))
+                        {
+                            missed.Add($"a {distance} m, spalla {shoulder}, vista a {turn}° e {pitch}°");
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+
+        CameraOptions.Use(CameraSettings.Default);
+        Check(aside >= 6 && missed.Count == 0,
+            $"vicinissimo al nemico: {struck - missed.Count} a segno su {struck} che da solo prenderebbe, {aside} con la vista girata di 60° o più; mancati: {string.Join("; ", missed)}");
+    }
+
+    // ---------------------------------------------------------------- Bruna
+
+    private async Task RunBruna()
+    {
+        await Enter(Bruna);
+        var id = Guid.Parse(await WaitStep("pronti"));
+        await WalkTo(DummyAt + new Vector3(-1.6f, 0f, 3f));
+        await WaitUntil(() => Match.Present.Count == 3, 5);
+        var aldoGestures = Gestures(Aldo);
+        Step("bruna-guarda");
+        await CheckLives("vite-1", "bruna-vite-1");
+        Check(aldoGestures() == 1, $"la pedina di Aldo fa il gesto anche qui, una volta ({aldoGestures()})");
+        Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
+        await WaitStep("aldo-mira");
+        await WalkTo(DummyAt + new Vector3(-1.6f, 0f, 0f));
+        Step("bruna-vicina");
+        await LastHits("bruna", id);
+
+        await WalkTo(DummyAt + new Vector3(-3f, 0f, 0f));
+        Step("bruna-accanto", FormatPosition(Play!.Player.GlobalPosition));
+        await WaitStep("bruna-colpita");
+
+        // La pozione: due pressioni nello stesso fotogramma, una bevuta.
+        Carry((Potion, 3));
+        await Delay(0.5);
+        Step("bruna-pozioni");
+        await CheckLives("vite-2", "bruna-vite-2");
+        var hurt = Own.Health.Current;
+        Play.PlayerCombat.DrinkPotion();
+        Play.PlayerCombat.DrinkPotion();
+        Check(Own.Health.Current == hurt && PotionCount == 3, "premuto il tasto della pozione niente cambia finché l'ospite non risponde");
+        await WaitUntil(() => PotionCount == 2 && Own.Health.Current > hurt, 3);
+        await Delay(0.4);
+        Check(PotionCount == 2 && Own.Health.Current == Own.Health.Max, $"bevuta: vita {hurt} -> {Own.Health.Current}/{Own.Health.Max}, pozioni {PotionCount}");
+        Step("bruna-bevuto");
+
+        // Cade con la risposta in viaggio: la richiesta arriva (75 ms), la risposta no.
+        await WaitStep("bruna-ferita");
+        await WaitUntil(() => Own.Health.Current < Own.Health.Max, 3);
+        Play.PlayerCombat.DrinkPotion();
+        await Delay(0.11);
+        Check(PotionCount == 2, "cade senza aver saputo della pozione");
+    }
+
+    private async Task RunBrunaAgain()
+    {
+        await Enter(Bruna, create: false);
+        Check(PotionCount == 1, $"rientrando Bruna ha {PotionCount} pozioni (attesa 1)");
+        await Delay(0.4);
+        Check(Own.Health.Current == Own.Health.Max, $"protetta: vita {Own.Health.Current}/{Own.Health.Max}");
+        Step("bruna-2-protetta");
+        await CheckLives("vite-4", "bruna-2-vite-4");
+        await WaitUntil(() => _main.Session.State != SessionState.Joined, 60);
+    }
+
+    // ---------------------------------------------------------------- Carla: ciò che non deve passare
+
+    private async Task RunCarla()
+    {
+        await WaitStep("vite-3");
+        await Enter(Carla);
+        Carry((Potion, 1));
+        await CheckLives("vite-3", "carla-vite-3");
+        await Stand(1.6f, new Vector3(0f, 0f, -1f));
+        await Delay(0.3);
+        Step("carla-dentro");
+        var refused = new List<string>();
+        Match.Combat!.Refused += (number, code) => refused.Add($"{number} {code}");
+        var yaw = Towards(Play!.Player.GlobalPosition, DummyAt).Yaw;
+
+        Send(new AbilityRequest(1, "rage", yaw, 0f).ToBytes());
+        Send(new AbilityRequest(2, "nowhere", yaw, 0f).ToBytes());
+        SendText("{\"number\":3,\"abilityId\":\"basic_strike\",\"yaw\":1e99,\"pitch\":0}");
+        SendText("{\"number\":4,\"abilityId\":\"basic_strike\",\"yaw\":0,\"pitch\":-1e99}");
+        Send(new AbilityRequest(4, Strike.Value, yaw, 0f).ToBytes());
+        SendText("{\"number\":5,\"abilityId\":");
+        Send([200]);
+
+        // Due di fila: la prima colpirebbe, ma verso il vuoto; la seconda è in ricarica.
+        Send(new AbilityRequest(6, Strike.Value, yaw + Mathf.Pi, 0f).ToBytes());
+        Send(new AbilityRequest(7, Strike.Value, yaw, 0f).ToBytes());
+        await WaitUntil(() => refused.Count >= 8, 3);
+        await Delay(0.2);
+        var expected = new[]
+        {
+            $"1 {CombatErrorCodes.AbilityUnknown}", $"2 {CombatErrorCodes.AbilityUnknown}", $"3 {CombatErrorCodes.InvalidAim}", $"4 {CombatErrorCodes.InvalidAim}",
+            $"4 {CombatErrorCodes.InvalidRequest}", $"0 {CombatErrorCodes.InvalidRequest}", $"0 {CombatErrorCodes.InvalidRequest}", $"7 {CombatErrorCodes.AbilityNotReady}",
+        };
+        Check(refused.SequenceEqual(expected), $"ogni richiesta sbagliata ha il suo no: {string.Join(", ", refused)}");
+
+        // Un rapporto che si alza il livello.
+        _main.Simulation!.State.Progression.Track(Play.Play!.CharacterId, new CharacterProgress(9, 5000));
+        _main.SaveCampaign();
+        await Delay(0.5);
+        Step("carla-richieste");
+
+        await WaitStep("carla-morta");
+        await WaitUntil(() => Own.Health.IsDead, 3);
+        Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is { IsSuccess: false }, "da morta il colpo non parte nemmeno");
+        refused.Clear();
+        Send(new AbilityRequest(8, Strike.Value, yaw, 0f).ToBytes());
+        Match.RequestPotion();
+        await WaitUntil(() => refused.Count > 0, 3);
+        await Delay(0.2);
+        Check(refused.SequenceEqual([$"8 {CombatErrorCodes.CasterDead}"]) && PotionCount == 1, $"e l'ospite dice di no ({string.Join(", ", refused)})");
+        Step("carla-da-morta");
+        await WaitStep("carla-vista");
+    }
+
+    private void Send(byte[] request) => Match.RpcId(1, "UseAbility", request);
+
+    private void SendText(string json) => Send([AbilityRequest.TypeId, .. Encoding.UTF8.GetBytes(json)]);
+
+    // ---------------------------------------------------------------- giri comuni ai client
+
+    private async Task LastHits(string who, Guid id)
+    {
+        for (var round = 1; round <= LastHitRounds; round++)
+        {
+            var at = long.Parse(await WaitStep($"via-{round}"), CultureInfo.InvariantCulture);
+            await WaitUntil(() => Enemy?.Id == id && Enemy.Health.Current == 1 && Own.Abilities.IsReady(Strike), 3);
+            await AimAt(DummyAt);
+            await WaitUntil(() => UnixMsec() >= at, 5);
+            Play!.PlayerCombat.Attack();
+            var dead = await WaitUntil(() => Enemy is null || Enemy.Health.IsDead, 3);
+            var gone = await WaitUntil(() => Enemy is null && !Match.Entities.Values.OfType<TestDummy>().Any(), 5);
+            Check(dead && gone, $"giro {round}: il nemico muore e sparisce anche qui");
+            Step($"{who}-morto-{round}");
+            id = Guid.Parse(await WaitStep($"nuovo-{round}"));
+            await WaitUntil(() => Enemy?.Id == id, 5);
+        }
+    }
+
+    /// <summary>Le vite dette dall'ospite nel passo sono quelle che si vedono qui.</summary>
+    private async Task CheckLives(string step, string done)
+    {
+        var told = await WaitStep(step);
+        var same = await WaitUntil(() => told.Split(' ').All(Shown), 3);
+        var here = string.Join(' ', told.Split(' ').Select(entry => $"{entry[..4]}…:{Match.Combat!.ToldHealth(Guid.Parse(entry.Split(':')[0]))}"));
+        Check(same, $"{step}: le stesse vite dell'ospite ({here})");
+        Step(done);
+
+        bool Shown(string entry)
+        {
+            var (id, health) = (Guid.Parse(entry.Split(':')[0]), int.Parse(entry.Split(':')[1], CultureInfo.InvariantCulture));
+            return Match.Combat!.ToldHealth(id) == health && (!Fighters.TryGet(id, out var fighter) || fighter.Health.Current == health);
+        }
+    }
+
+    private async Task Enter(string name, bool create = true)
+    {
+        var delay = _options.GetInt("delay-msec", 0);
+        var target = _options.RequireInt("port");
+        if (delay > 0)
+        {
+            var proxy = _options.RequireInt("delay-port");
+            _slow = new DelayedLoopback(proxy, proxy + 1, target, delay);
+            _slow.Start();
+            target = proxy;
+        }
+
+        var menu = _main.Menu!;
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.JoinScreen.Address.Text = $"127.0.0.1:{target}";
+        menu.JoinScreen.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (create)
+        {
+            await WaitUntil(() => _main.JoinCreation is not null, StepTimeoutSec);
+            var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
+            screen.CharacterNameEdit.Text = name;
+            screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
+            screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        await WaitUntil(() => Play?.Play is not null && Match.HostInWorld, StepTimeoutSec);
+        Check(Play?.Play is not null, $"{name} è in partita{(delay > 0 ? $", con {2 * delay} ms di ritardo andata e ritorno" : string.Empty)}");
+    }
+
+    // ---------------------------------------------------------------- le pedine degli altri
+
+    /// <summary>Da ora conta i gesti che la pedina di <paramref name="name"/> mostra qui.</summary>
+    private Func<int> Gestures(string name)
+    {
+        var seen = 0;
+        Pawn(name).AbilityUsed += ability => seen += ability == Strike ? 1 : 0;
+        return () => seen;
+    }
+
+    private PlayerAvatar Pawn(string name) => (PlayerAvatar)Match.Avatars[PeerOf(name)];
+
+    // ---------------------------------------------------------------- mira e passi
+
+    /// <summary>A <paramref name="distance"/> metri dal nemico, da una parte (senza, verso +Z).</summary>
+    private Task Stand(float distance, Vector3? side = null) => WalkTo(DummyAt + ((side ?? Vector3.Back) * distance));
+
+    /// <summary>Cammina fin lì a 4 m/s, meno di quanto l'ospite ammette, e dà il tempo che l'ospite lo sappia.</summary>
+    private async Task WalkTo(Vector3 target)
+    {
+        var player = Play!.Player;
+        while (player.GlobalPosition.DistanceTo(target) > 0.001f)
+        {
+            player.GlobalPosition = player.GlobalPosition.MoveToward(target, 4f / 60f);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+
+        await Delay(0.3);
+    }
+
+    private void Look(Vector3 target)
+    {
+        var camera = Play!.GetNode<ThirdPersonCamera>("ThirdPersonCamera");
+        for (var step = 0; step < 12; step++)
+        {
+            var from = camera.GlobalPosition - (camera.GlobalBasis.Z * camera.Distance);
+            var to = target + (Vector3.Up * 0.85f) - from;
+            camera.SetLook(Mathf.Atan2(-to.X, -to.Z), Mathf.Atan2(to.Y, new Vector2(to.X, to.Z).Length()));
+            camera._Process(1);
+        }
+    }
+
+    private async Task AimAt(Vector3 target)
+    {
+        Look(target);
+        await NextFrame();
+    }
+
+    /// <summary>Se il colpo di adesso, deciso da questo PC come da soli, prende il nemico.</summary>
+    private bool WouldHit() => Play!.Player.FaceAim() is { } aim && Enemy is { } enemy
+        && TargetFinder.Find(Play.Player, aim, _main.Simulation!.Content.Abilities.Get(Strike).Targeting).Contains(enemy);
+
+    private bool CrosshairOnEnemy(ThirdPersonCamera camera)
+    {
+        var collision = Play!.Dummy!.GetNode<CollisionShape3D>("Hurtbox/Collision");
+        var capsule = (CapsuleShape3D)collision.Shape;
+        var axis = Vector3.Up * ((capsule.Height / 2f) - capsule.Radius);
+        var forward = -camera.GlobalBasis.Z;
+        var from = camera.GlobalPosition + (forward * camera.Distance);
+        var nearest = Geometry3D.GetClosestPointsBetweenSegments(from, from + (forward * camera.AimRange), collision.GlobalPosition - axis, collision.GlobalPosition + axis);
+        return nearest[0].DistanceTo(nearest[1]) <= capsule.Radius - 0.02f;
+    }
+
+    private async Task<IReadOnlyList<Guid>> StrikeWhenReady(Vector3 target)
+    {
+        await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+        await AimAt(target);
+        return Play!.PlayerCombat.Attack() is { IsSuccess: true } use ? [.. use.Value.Targets] : [];
+    }
+
+    private static AimDirection Towards(Vector3 from, Vector3 to) => new(Mathf.Atan2(from.X - to.X, from.Z - to.Z), 0f);
+
+    // ---------------------------------------------------------------- lo stato
+
+    private string Lives() => string.Join(' ', Fighters.All.Select(fighter => $"{fighter.Id:D}:{fighter.Health.Current}"));
+
+    private CampaignCharacter? Character(string name) => _main.Campaign?.Characters.FirstOrDefault(character => character.Name == name);
+
+    private Guid? IdOf(string name) => Character(name)?.CharacterId;
+
+    private Combatant Fighter(string name) => Fighters.TryGet(IdOf(name) ?? Guid.Empty, out var fighter) ? fighter : throw new InvalidOperationException($"{name} non combatte");
+
+    private CharacterProgress Progress(string name) => _main.Simulation!.State.Progression.ProgressOf(IdOf(name)!.Value);
+
+    private int Earned(string name) => Progress(name).Experience;
+
+    private int PeerOf(string name) => Match.Present.First(present => present.Name == name).Peer;
+
+    private Vector3 Where(string name) => Match.PositionOf(PeerOf(name))!.Value;
+
+    private int PotionCount => Mine.Slots.Where(pile => pile?.ItemId == Potion).Sum(pile => pile!.Quantity);
+
+    private static int Potions(Campaign? campaign, string name) =>
+        campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory.Where(stack => stack?.ItemId == Potion).Sum(stack => stack!.Quantity) ?? -1;
+
+    private void Carry(params (ItemId Item, int Quantity)[] piles)
+    {
+        for (var slot = 0; slot < Mine.Slots.Count; slot++)
+        {
+            Mine.Set(slot, slot < piles.Length ? new ItemPile(Guid.NewGuid(), piles[slot].Item, piles[slot].Quantity) : null);
+        }
+
+        _main.SaveCampaign();
+    }
+
+    private Campaign? Load(Guid campaignId)
+    {
+        var loaded = new CampaignStore(SaveLocation.OpenStorage(), _main.Simulation!.Content).Load(campaignId);
+        return loaded.IsSuccess ? loaded.Value : null;
+    }
+
+    private static void CreateCampaign()
+    {
+        var content = GameComposition.Compose(new GodotContentSource("res://dati")).Value.Content;
+        var storage = SaveLocation.OpenStorage();
+        var settings = new SettingsStore(storage).LoadOrCreate(Guid.NewGuid).Value;
+        var member = new CampaignMember(settings.MemberId, HostName);
+        var request = new NewGameRequest(CampaignName, HostName, new("human"), new("warrior"), new("blacksmith"));
+        var created = NewGame.Create(new CampaignStore(storage, content), content, Guid.NewGuid(), CampaignName, request.ToCharacter(Guid.NewGuid(), member, Main.BaseCampStart), "test", DateTimeOffset.Now);
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"partita di prova non creata: {string.Join("; ", created.Errors)}");
+        }
+    }
+
+    // ---------------------------------------------------------------- passi e comuni
+
+    private static long UnixMsec() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    private string StepPath(string name) => Path.Combine(_steps, name + ".txt");
+
+    private void Step(string name, string content = "ok")
+    {
+        var temporary = StepPath(name) + ".tmp";
+        File.WriteAllText(temporary, content);
+        File.Move(temporary, StepPath(name), true);
+    }
+
+    private async Task<string> WaitStep(string name)
+    {
+        if (!await WaitUntil(() => File.Exists(StepPath(name)), StepTimeoutSec))
+        {
+            throw new TimeoutException($"il passo «{name}» non è arrivato");
+        }
+
+        return File.ReadAllText(StepPath(name));
+    }
+
+    private static string FormatPosition(Vector3 at) => string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {at.Z}");
+
+    private static Vector3 ParsePosition(string text)
+    {
+        var parts = text.Split(' ').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+        return new Vector3(parts[0], parts[1], parts[2]);
+    }
+
+    private void Finish(int code)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        _finished = true;
+        Callable.From(() =>
+        {
+            _main?.Session.Leave();
+            Log($"uscita col codice {code}");
+            GetTree().Quit(code);
+        }).CallDeferred();
+    }
+
+    private void Check(bool ok, string message)
+    {
+        Log((ok ? "OK " : "FALLITO ") + message);
+        if (!ok)
+        {
+            _failures++;
+        }
+    }
+
+    private void Log(string message) => GD.Print($"{Tag} {_role}: {message}");
+
+    private async Task<bool> WaitUntil(Func<bool> condition, double timeoutSec)
+    {
+        var deadline = Time.GetTicksMsec() + (ulong)(timeoutSec * 1000);
+        while (!condition())
+        {
+            if (_finished || Time.GetTicksMsec() > deadline)
+            {
+                return false;
+            }
+
+            await NextFrame();
+        }
+
+        return true;
+    }
+
+    private async Task NextFrame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+    private async Task Delay(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+}

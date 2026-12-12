@@ -16,6 +16,7 @@ namespace Sanzen.Gameplay;
 /// <param name="CharacterId">Il personaggio del giocatore di questo PC.</param>
 /// <param name="LocationId">Il luogo in cui si trova, come in <c>characters[].location.locationId</c>.</param>
 /// <param name="Save">Salva la partita con lo stato di adesso.</param>
+/// <param name="Combat">Chi decide i suoi colpi e le sue pozioni (SNZ-92).</param>
 /// <param name="Carried">L'inventario, l'equipaggiamento e la classe del personaggio; senza, il personaggio non combatte.</param>
 /// <param name="ProtectionSeconds">Per quanti secondi non subisce danni da quando comincia (il rientro in un dungeon, D-42).</param>
-public sealed record LocalPlay(Simulation Simulation, GameEvents Events, Guid CharacterId, string LocationId, Func<Result<Campaign>> Save, CarriedItems? Carried = null, double ProtectionSeconds = 0);
+public sealed record LocalPlay(Simulation Simulation, GameEvents Events, Guid CharacterId, string LocationId, Func<Result<Campaign>> Save, ICombatAuthority Combat, CarriedItems? Carried = null, double ProtectionSeconds = 0);
