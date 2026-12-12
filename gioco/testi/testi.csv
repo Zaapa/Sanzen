@@ -96,7 +96,14 @@ menu.options.controls.action,Azione,Action
 menu.options.controls.keyboard,Tastiera e mouse,Keyboard and mouse
 menu.options.controls.gamepad,Controller,Controller
 menu.options.controls.unbound,—,—
-menu.options.controls.mouse_aim,Con tastiera e mouse il personaggio guarda verso il puntatore del mouse.,With keyboard and mouse the character faces the mouse pointer.
+menu.options.controls.mouse_aim,"La vista si gira anche col mouse. Il personaggio guarda e cammina verso il mirino, al centro dello schermo.","The mouse turns the view too. The character faces and walks towards the crosshair, at the centre of the screen."
+menu.options.camera,Camera,Camera
+menu.options.camera.mouse_sensitivity,Sensibilità del mouse,Mouse sensitivity
+menu.options.camera.stick_sensitivity,Sensibilità della levetta,Stick sensitivity
+menu.options.camera.invert_y,Asse verticale invertito,Inverted vertical axis
+menu.options.camera.shoulder,Spalla di partenza,Starting shoulder
+menu.options.camera.shoulder.left,Sinistra,Left
+menu.options.camera.shoulder.right,Destra,Right
 menu.options.group_key,"Chiave del gruppo (per ospitare amici di altre case)","Group key (to host friends in other homes)"
 menu.options.group_key.field,"32 cifre esadecimali","32 hexadecimal digits"
 menu.options.group_key.save,"Salva la chiave","Save the key"
@@ -110,8 +117,8 @@ language.it.name,Italiano,Italiano
 language.en.name,English,English
 controls.action.move_left,Muoviti a sinistra,Move left
 controls.action.move_right,Muoviti a destra,Move right
-controls.action.move_up,Muoviti in su,Move up
-controls.action.move_down,Muoviti in giù,Move down
+controls.action.move_up,Muoviti avanti,Move forward
+controls.action.move_down,Muoviti indietro,Move back
 controls.action.aim_left,Guarda a sinistra,Look left
 controls.action.aim_right,Guarda a destra,Look right
 controls.action.aim_up,Guarda in su,Look up
@@ -220,3 +227,6 @@ controls.action.attack,Attacca,Attack
 controls.action.use_potion,Bevi una pozione,Drink a potion
 hud.health,Vita {current}/{max},Health {current}/{max}
 hud.potion,Pozione ×{count},Potion ×{count}
+controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
+controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
+debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives

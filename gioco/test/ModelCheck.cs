@@ -192,7 +192,7 @@ public static class ModelCheck
         {
             foreach (var target in new[] { new CoreVector2(7f, -1f), new CoreVector2(2f, 4f), new CoreVector2(-1f, -4f) })
             {
-                character.Rotation = new Vector3(0f, Facing.TowardsPoint(new CoreVector2(position.X, position.Z), target, 0f), 0f);
+                character.Rotation = new Vector3(0f, Facing.YawOf(target - new CoreVector2(position.X, position.Z), 0f), 0f);
                 await Frames(host);
                 var heights = Vertices(mesh).Select(vertex => (mesh.GlobalTransform * vertex).Y - character.GlobalPosition.Y).ToList();
                 if (Math.Abs(heights.Min()) > Tolerance || Math.Abs(heights.Max() - 1.6875f) > Tolerance)

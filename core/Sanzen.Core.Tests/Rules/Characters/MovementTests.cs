@@ -3,18 +3,18 @@ using Sanzen.Core.Rules.Characters;
 
 namespace Sanzen.Core.Tests.Rules.Characters;
 
-// T-004: il movimento in 8 direzioni, alla velocità del parametro, relativo alla camera isometrica.
+// T-004: il movimento in 8 direzioni, alla velocità del parametro, relativo alla camera.
 public class MovementTests
 {
     private const float Speed = 5f;
     private const float Tolerance = 1e-4f;
-    private static readonly float IsoYaw = MathF.PI / 4f;
+    private static readonly float CameraYaw = MathF.PI / 4f;
     private static readonly float Diagonal = MathF.Sqrt(0.5f);
 
     [Fact]
     public void Velocity_WithoutInput_IsZero()
     {
-        Assert.Equal(Vector2.Zero, Movement.Velocity(Vector2.Zero, IsoYaw, Speed));
+        Assert.Equal(Vector2.Zero, Movement.Velocity(Vector2.Zero, CameraYaw, Speed));
     }
 
     [Theory]
@@ -28,7 +28,7 @@ public class MovementTests
     [InlineData(-1f, -1f)]
     public void Velocity_InEachOfTheEightDirections_HasTheParameterSpeed(float x, float y)
     {
-        var velocity = Movement.Velocity(new Vector2(x, y), IsoYaw, Speed);
+        var velocity = Movement.Velocity(new Vector2(x, y), CameraYaw, Speed);
 
         Assert.Equal(Speed, velocity.Length(), Tolerance);
     }
@@ -36,7 +36,7 @@ public class MovementTests
     [Fact]
     public void Velocity_WithAPartialStick_StillHasTheParameterSpeed()
     {
-        var velocity = Movement.Velocity(new Vector2(0.3f, 0f), IsoYaw, Speed);
+        var velocity = Movement.Velocity(new Vector2(0.3f, 0f), CameraYaw, Speed);
 
         Assert.Equal(Speed, velocity.Length(), Tolerance);
     }
@@ -50,18 +50,18 @@ public class MovementTests
     }
 
     [Fact]
-    public void Velocity_WithTheIsometricCamera_UpOnScreenGoesAwayFromTheCamera()
+    public void Velocity_WithTheCameraTurned_UpOnScreenGoesAwayFromTheCamera()
     {
-        // Camera di ARCHITETTURA §7.3: yaw 45°, guarda verso -X -Z.
-        var velocity = Movement.Velocity(new Vector2(0f, -1f), IsoYaw, Speed);
+        // La camera girata di 45° guarda verso -X -Z.
+        var velocity = Movement.Velocity(new Vector2(0f, -1f), CameraYaw, Speed);
 
         AssertClose(new Vector2(-Diagonal, -Diagonal) * Speed, velocity);
     }
 
     [Fact]
-    public void Velocity_WithTheIsometricCamera_RightOnScreenIsTheCameraRight()
+    public void Velocity_WithTheCameraTurned_RightOnScreenIsTheCameraRight()
     {
-        var velocity = Movement.Velocity(new Vector2(1f, 0f), IsoYaw, Speed);
+        var velocity = Movement.Velocity(new Vector2(1f, 0f), CameraYaw, Speed);
 
         AssertClose(new Vector2(Diagonal, -Diagonal) * Speed, velocity);
     }
@@ -69,7 +69,7 @@ public class MovementTests
     [Fact]
     public void ScreenToWorld_KeepsTheLengthOfTheInput()
     {
-        var world = Movement.ScreenToWorld(new Vector2(0.3f, 0.4f), IsoYaw);
+        var world = Movement.ScreenToWorld(new Vector2(0.3f, 0.4f), CameraYaw);
 
         Assert.Equal(0.5f, world.Length(), Tolerance);
     }

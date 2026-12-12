@@ -97,10 +97,18 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
    job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
-   vista ancora dalla camera isometrica, che T-067 sostituisce con la terza persona; col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
+   vista in terza persona da sopra la spalla, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
+   **I comandi della vista** (T-067): il **mouse** (o la **levetta destra**) gira la camera, e il corpo guarda
+   sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; **Tab** (o il
+   **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
+   passa davanti al personaggio, e al rilascio torna com'era: intanto non si colpisce. In partita il puntatore è
+   del gioco: **Esc** lo libera e un clic nella finestra lo riprende; con l'inventario aperto è libero. Nelle
+   **Opzioni** del menu: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
+   Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto
+   (`gioco/scenes/world/test_interior.tscn`), per provare la camera contro i muri.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
    controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
    gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
@@ -109,12 +117,13 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
-   è l'attacco base, verso dove guarda il personaggio; **Q** (o **croce in su**) beve una pozione di cura,
+   è l'attacco base, verso ciò che sta sotto il **mirino**; **Q** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
-   colpisce il personaggio, per vedere il segnale del colpo subito). Nel gioco esportato non ci sono.
+   colpisce il personaggio, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
+   secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono.
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le

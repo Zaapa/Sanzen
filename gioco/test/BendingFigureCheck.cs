@@ -34,7 +34,7 @@ public static class BendingFigureCheck
         }
         else
         {
-            failures.AddRange(TheFigureStandsInFrontOfTheCamera(world, figure));
+            failures.AddRange(TheFigureFacesWhereThePlayerStarts(world, figure));
             failures.AddRange(TheImportedMeshBendsAtTheJoints(skeleton));
             failures.AddRange(await TheFigureBendsAndComesBack(host, figure, skeleton));
         }
@@ -50,14 +50,13 @@ public static class BendingFigureCheck
         return failures;
     }
 
-    private static List<string> TheFigureStandsInFrontOfTheCamera(Node3D world, Node3D figure)
+    private static List<string> TheFigureFacesWhereThePlayerStarts(Node3D world, Node3D figure)
     {
         var failures = new List<string>();
-        var toCamera = world.GetNode<Camera3D>("IsoCamera").GlobalBasis.Z;
-        var towards = new Vector3(toCamera.X, 0f, toCamera.Z).Normalized();
+        var towards = (world.GetNode<Node3D>("Player").GlobalPosition - figure.GlobalPosition).Normalized();
         if (figure.GlobalPosition.DistanceTo(new Vector3(3f, 0f, 0f)) > 0.001f || (-figure.GlobalBasis.Z).DistanceTo(towards) > 0.001f)
         {
-            failures.Add($"giunture: la figura è in {figure.GlobalPosition} e guarda verso {-figure.GlobalBasis.Z}, non in (3, 0, 0) verso la camera {towards}");
+            failures.Add($"giunture: la figura è in {figure.GlobalPosition} e guarda verso {-figure.GlobalBasis.Z}, non in (3, 0, 0) verso chi comincia {towards}");
         }
 
         if (figure.FindChildren("*", nameof(CollisionObject3D), owned: false).Count != 0)

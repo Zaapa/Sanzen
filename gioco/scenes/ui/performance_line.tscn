@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/PerformanceLine.cs" id="1_line"]
+
+[node name="PerformanceLine" type="CanvasLayer"]
+script = ExtResource("1_line")
+
+[node name="Line" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 616.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 5

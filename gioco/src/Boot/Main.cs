@@ -368,11 +368,13 @@ public partial class Main : Node3D
         {
             session.MemberId = settings.Value.MemberId;
             session.DisplayName = settings.Value.DisplayName;
+            CameraOptions.Use(settings.Value.Camera);
         }
         else
         {
             // Le impostazioni non si leggono (il menu lo dice): per questa sessione un memberId di passaggio.
             session.MemberId = Guid.NewGuid();
+            CameraOptions.Use(CameraSettings.Default);
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }
 

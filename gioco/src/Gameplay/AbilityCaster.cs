@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay.Targeting;
@@ -10,7 +11,7 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Chi usa le abilità (ARCHITETTURA §11.1 E-2): un nodo figlio del corpo che, per un'abilità, trova i bersagli
-/// con la sua forma (<see cref="TargetFinder"/>, dalla posizione e dallo sguardo del corpo) e chiede a
+/// con la sua forma (<see cref="TargetFinder"/>, dalla posizione del corpo e dalla direzione della mira) e chiede a
 /// Sanzen.Core di applicarla (<see cref="AbilityService.Use"/>). Nessuna regola qui.
 /// <para>
 /// Rete (non di questa card): oggi tutto succede su questo PC. In multigiocatore il client manderà
@@ -31,8 +32,8 @@ public partial class AbilityCaster : Node3D
         Caster = caster;
     }
 
-    /// <summary>Usa <paramref name="abilityId"/> verso dove guarda il corpo; <c>null</c> se non è in partita.</summary>
-    public Result<AbilityUse>? Cast(AbilityId abilityId)
+    /// <summary>Usa <paramref name="abilityId"/> nella direzione <paramref name="aim"/>; <c>null</c> se non è in partita.</summary>
+    public Result<AbilityUse>? Cast(AbilityId abilityId, AimDirection aim)
     {
         if (_simulation is null || Caster is null || GetParent() is not Node3D body)
         {
@@ -40,7 +41,7 @@ public partial class AbilityCaster : Node3D
         }
 
         var ability = _simulation.Content.Abilities.Get(abilityId);
-        IReadOnlyList<Combatant> targets = TargetFinder.Find(body, ability.Targeting);
+        IReadOnlyList<Combatant> targets = TargetFinder.Find(body, aim, ability.Targeting);
         return _simulation.Abilities.Use(Caster, abilityId, targets);
     }
 }

@@ -1,0 +1,673 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Stats;
+using Sanzen.Core.Save;
+using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
+using Sanzen.Net;
+using Sanzen.Net.Transport;
+using Sanzen.Tests.Net;
+using Sanzen.UI;
+using Sanzen.World;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 di T-067, dalla scena principale: una partita ospitata sul loopback, così si vede anche ciò che
+/// parte verso gli altri. La vista e come gira, la spalla, il puntatore, il mirino e il colpo, i muri della
+/// stanza e del corridoio di prova, la dissolvenza, la vista frontale, le opzioni in gioco e la riga di misura.
+/// Senza finestra il motore non cattura il puntatore e non disegna: si guarda che cosa chiede
+/// <see cref="PointerControl"/> e dove sta la camera.
+/// </summary>
+public sealed class CameraCheck
+{
+    private const float Degree = Mathf.Pi / 180f;
+
+    private readonly List<string> _failures = [];
+    private readonly Node _host;
+    private readonly Main _main;
+    private readonly TestPlay _play;
+    private readonly PlayerController _player;
+    private readonly ThirdPersonCamera _camera;
+    private readonly PointerControl _pointer;
+
+    private CameraCheck(Node host, Main main)
+    {
+        _host = host;
+        _main = main;
+        _play = (TestPlay)main.World.GetChild(0);
+        _player = _play.Player;
+        _camera = _play.GetNode<ThirdPersonCamera>("ThirdPersonCamera");
+        _pointer = _play.GetNode<PointerControl>("PointerControl");
+    }
+
+    private Vector3 Head => _player.GlobalPosition + (Vector3.Up * _camera.Height);
+
+    private Combatant Enemy => _play.Dummy!.Combatant!;
+
+    public static async Task<List<string>> Run(Node host, PackedScene mainScene)
+    {
+        var root = SaveLocation.FromCommandLine();
+        if (root is null || SyncCheck.PortFromCommandLine() is not { } port)
+        {
+            return ["camera: la prova non ha la cartella di prova o la porta dopo --"];
+        }
+
+        var campaigns = Path.Combine(root, CampaignStore.CampaignsDirectory);
+        DeleteDirectory(campaigns);
+        Localization.SetLanguage("it", persist: false);
+        var main = mainScene.Instantiate<Main>();
+        host.AddChild(main);
+        try
+        {
+            await Frames(host, 1);
+            CameraOptions.Use(CameraSettings.Default);
+            if (main.FindChildren("*", nameof(PointerControl), true, false).Count != 0)
+            {
+                return ["camera: nel menu c'è chi prende il puntatore"];
+            }
+
+            OpenHostedGame(main, port);
+            await Physics(host, 2);
+            var check = new CameraCheck(host, main);
+            await check.TheViewStartsBehindTheShoulder();
+            await check.MouseAndStickTurnIt();
+            await check.WalkingFollowsTheView();
+            await check.TheShoulderChangesSmoothly();
+            await check.ThePointerBelongsToTheGameOnlyWhilePlaying();
+            await check.TheStrikeGoesUnderTheCrosshair();
+            await check.OnlyWallsMoveIt();
+            await check.ItStaysInsideTheRooms();
+            await check.TheBodyFadesWithWhatItWears();
+            await check.TheFrontView();
+            await check.TheOptionsWorkWhilePlaying();
+            await check.ThePerformanceLine();
+            return check._failures;
+        }
+        finally
+        {
+            CameraOptions.Use(CameraSettings.Default);
+            main.Session.Leave();
+            host.RemoveChild(main);
+            main.Free();
+            DeleteDirectory(campaigns);
+        }
+    }
+
+    private static void OpenHostedGame(Main main, int port)
+    {
+        var content = main.Simulation!.Content;
+        var fighter = content.Classes.All.First(definition => definition.BasicAttack is not null);
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var campaign = CharacterCreation.Add(
+            store.Create(Guid.NewGuid(), "Prova T-067", "test", DateTimeOffset.Now).Value,
+            content,
+            new NewCharacter(Guid.NewGuid(), new CampaignMember(main.Session.MemberId, "Prova"), "Prova", content.Races.All[0].Id, fighter.Id, content.Jobs.All[0].Id, Main.BaseCampStart)).Value;
+        store.Save(campaign, DateTimeOffset.Now);
+        main.Session.Settings = NetworkSettings.Loopback(port, port + 1);
+        main.Session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+        var menu = main.Menu!;
+        menu.RefreshCampaigns();
+        menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.HostScreen.Picker.CampaignButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    private async Task TheViewStartsBehindTheShoulder()
+    {
+        await Frames(_host, 2);
+        Expect(_host.GetViewport().GetCamera3D() == _camera && _pointer.Captured && _camera.Crosshair.Visible,
+            $"entrando in partita non c'è la terza persona col puntatore preso e il mirino");
+        Expect(_camera.Projection == Camera3D.ProjectionType.Perspective && Near(_camera.Fov, 60f) && Near(_camera.Near, 0.05f) && Near(_camera.Far, 100f),
+            $"la lente è {_camera.Projection}, {_camera.Fov}°, da {_camera.Near} a {_camera.Far} m");
+
+        // La tabella di ARCHITETTURA §7.3: 2,8 m indietro, perno a 1,5 m, 0,55 m di lato, a −12°.
+        var basis = Basis.FromEuler(new Vector3(-12f * Degree, 0f, 0f));
+        var place = _player.GlobalPosition + new Vector3(0.55f, 1.5f, 0f) + (basis.Z * 2.8f);
+        Expect(_camera.GlobalPosition.DistanceTo(place) < 0.01f, $"all'inizio la camera è in {_camera.GlobalPosition}, non sopra la spalla destra in {place}");
+        Expect(ProjectSettings.GetSetting("layer_names/3d_physics/layer_1").AsString() == "corpi" && ProjectSettings.GetSetting("layer_names/3d_physics/layer_2").AsString() == "camera",
+            "gli strati di collisione non hanno il loro nome");
+        Expect(ProjectSettings.GetSetting("rendering/anti_aliasing/quality/msaa_3d").AsInt32() == (int)Viewport.Msaa.Msaa4X, "il progetto non ha l'MSAA 4×");
+    }
+
+    private async Task MouseAndStickTurnIt()
+    {
+        _camera.SetLook(0f, 0f);
+        await Mouse(new Vector2(100f, 50f));
+        Expect(Same(_camera.LookYaw, -12f * Degree) && Same(_camera.LookPitch, -6f * Degree) && Same(_camera.GlobalRotation.Y, -12f * Degree),
+            $"100 × 50 pixel girano di {_camera.LookYaw / Degree:0.0}° e {_camera.LookPitch / Degree:0.0}°, attesi -12 e -6");
+        await Mouse(new Vector2(0f, 5000f));
+        var lowest = _camera.GlobalRotation.X;
+        await Mouse(new Vector2(0f, -5000f));
+        Expect(Same(lowest, -65f * Degree) && Same(_camera.GlobalRotation.X, 45f * Degree), $"l'inclinazione va da {lowest / Degree:0.0}° a {_camera.GlobalRotation.X / Degree:0.0}°, attesi -65 e 45");
+
+        // Subito dopo il mouse, la levetta: mezzo secondo a fondo, prima di lato e poi in giù.
+        _camera.SetLook(0f, 0f);
+        Stick(JoyAxis.RightX, 0.5);
+        Stick(JoyAxis.RightY, 0.5);
+        Expect(Same(_camera.LookYaw, -100f * Degree) && Same(_camera.LookPitch, -60f * Degree),
+            $"la levetta destra a fondo, in mezzo secondo per lato, gira di {_camera.LookYaw / Degree:0.0}° e {_camera.LookPitch / Degree:0.0}°, attesi -100 e -60");
+        await Mouse(new Vector2(-100f, 0f));
+        Expect(Same(_camera.LookYaw, -88f * Degree), "dopo la levetta il mouse non gira più");
+    }
+
+    private async Task WalkingFollowsTheView()
+    {
+        // Verso ovest: avanti è −X, indietro +X, e il corpo guarda sempre a ovest. Il verso «destra» è di MovementCheck.
+        await Look(Mathf.Pi / 2f, -0.5f);
+        foreach (var (action, direction) in new[] { ("move_up", Vector3.Left), ("move_down", Vector3.Right) })
+        {
+            _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+            await Physics(_host, 2);
+            var from = _player.GlobalPosition;
+            Input.ActionPress(action);
+            await Physics(_host, 30);
+            Input.ActionRelease(action);
+            await Physics(_host, 2);
+            var walked = _player.GlobalPosition - from;
+            Expect(walked.DistanceTo(direction * _player.Parameters!.MoveSpeed * 0.5f) < 0.5f && Math.Abs(walked.Z) < 0.01f && Same(_player.GlobalRotation.Y, Mathf.Pi / 2f),
+                $"guardando a ovest {action} porta a {walked}, col corpo a {_player.GlobalRotation.Y / Degree:0}°");
+        }
+    }
+
+    private async Task TheShoulderChangesSmoothly()
+    {
+        await Look(0f, 0f);
+        float Side() => _player.ToLocal(_camera.GlobalPosition).X;
+        foreach (var (change, to) in new (InputEvent, float)[]
+                 {
+                     (new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = true }, -0.55f),
+                     (new InputEventJoypadButton { ButtonIndex = JoyButton.LeftShoulder, Pressed = true }, 0.55f),
+                 })
+        {
+            Push(change);
+            _camera._Process(0.15);
+            var half = Side();
+            _camera._Process(0.15);
+            Expect(Math.Abs(half) < 0.1f && Near(Side(), to, 0.01f), $"cambio di spalla: a metà tempo la camera è a {half:0.00} m, dopo 0,3 s a {Side():0.00}, atteso {to}");
+        }
+    }
+
+    private async Task ThePointerBelongsToTheGameOnlyWhilePlaying()
+    {
+        _player.GlobalPosition = _play.Dummy!.GlobalPosition + new Vector3(0f, 0f, 1.3f);
+        await Look(0f, 0f);
+        SkipCooldowns();
+        var health = Enemy.Health.Current;
+
+        async Task IsFree(string when)
+        {
+            await Frames(_host, 2);
+            var look = (_camera.LookYaw, _camera.LookPitch);
+            await Mouse(new Vector2(300f, 80f));
+            Stick(JoyAxis.RightX, 0.2);
+            Expect(!_pointer.Captured && !_camera.Crosshair.Visible && look == (_camera.LookYaw, _camera.LookPitch),
+                $"{when}: il puntatore non è libero, il mirino resta o la camera gira");
+        }
+
+        async Task IsTaken(string when)
+        {
+            await Frames(_host, 2);
+            Expect(_pointer.Captured && _camera.Crosshair.Visible, $"{when}: il gioco non riprende il puntatore");
+            Expect(Enemy.Health.Current == health, $"{when}: è partito un colpo");
+        }
+
+        Tap(Key.I);
+        await IsFree("inventario aperto");
+        Tap(Key.I);
+        await IsTaken("inventario chiuso");
+
+        // La creazione del personaggio sopra la scena, come la apre il gioco a chi si unisce; la chiude un clic.
+        var layer = new CanvasLayer();
+        var creation = GD.Load<PackedScene>("res://scenes/ui/character_creation.tscn").Instantiate<CharacterCreationScreen>();
+        creation.ForJoinedGame = true;
+        layer.AddChild(creation);
+        _play.AddChild(layer);
+        creation.FocusFirst();
+        creation.Closed += layer.QueueFree;
+        await IsFree("creazione del personaggio aperta");
+
+        // Senza finestra lo schermo è di 64 pixel: il pulsante si porta lì.
+        var visible = new Vector2(32f, 32f);
+        layer.Offset = visible - creation.BackButton.GetGlobalRect().GetCenter();
+        await Frames(_host, 2);
+        await Click(visible);
+        Expect(!GodotObject.IsInstanceValid(layer), "il clic su «Indietro» non chiude la creazione del personaggio");
+        await IsTaken("creazione del personaggio chiusa con un clic");
+
+        Tap(Key.Escape);
+        await IsFree("dopo Esc");
+        Expect(_play.PlayerCombat.Attack() is null, "col puntatore lasciato si colpisce");
+        await Click(Vector2.Zero);
+        await IsTaken("un clic dopo Esc");
+
+        _pointer.Notification((int)Node.NotificationApplicationFocusOut);
+        await IsFree("finestra senza fuoco");
+        _pointer.Notification((int)Node.NotificationApplicationFocusIn);
+        await Click(Vector2.Zero);
+        await IsTaken("finestra ripresa con un clic");
+
+        // Passato il clic che ha ripreso la finestra, il clic dopo colpisce.
+        await _host.ToSignal(_host.GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+        await Click(Vector2.Zero);
+        Expect(Enemy.Health.Current < health, "ripresa la finestra, il clic dopo non colpisce");
+    }
+
+    private async Task TheStrikeGoesUnderTheCrosshair()
+    {
+        var dummy = _play.Dummy!.GlobalPosition;
+        var chest = dummy + (Vector3.Up * 0.85f);
+        foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+        {
+            CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+            _player.GlobalPosition = dummy + new Vector3(0f, 0f, 1.6f);
+            await Physics(_host, 2);
+            _camera._Process(1);
+            await AimAt(chest);
+            SkipCooldowns();
+            var health = Enemy.Health.Current;
+            var before = _player.Rotation.Y;
+            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            Expect(Enemy.Health.Current < health, $"spalla {shoulder}: il nemico sotto il mirino non è colpito");
+
+            // Con la camera di lato il corpo guardava di sbieco; il punto di mira è sulla faccia del nemico.
+            var (turnedFrom, turnedTo) = (Mathf.Abs(before) / Degree, Mathf.Abs(_player.Rotation.Y) / Degree);
+            Expect(turnedFrom > 10f && turnedTo < turnedFrom / 2f,
+                $"spalla {shoulder}: nel colpo il corpo va da {turnedFrom:0.0}° a {turnedTo:0.0}° dal nemico");
+        }
+
+        // Un compagno fra il personaggio e il nemico: col suo bersaglio, come quando combatterà (T-068).
+        _player.GlobalPosition = dummy + new Vector3(0f, 0f, 5f);
+        await Physics(_host, 2);
+        await AimAt(chest);
+        var alone = _camera.AimPoint();
+        var companion = Companion();
+        _play.AddChild(companion);
+        companion.GlobalPosition = alone.Lerp(_camera.GlobalPosition, 0.3f) with { Y = 0f };
+        await Physics(_host, 2);
+        var through = _camera.AimPoint();
+        Expect(alone.DistanceTo(chest) < 0.7f && through.DistanceTo(alone) < 0.05f,
+            $"il punto di mira col nemico in {chest} è {alone}, e con un compagno in mezzo {through}");
+        companion.QueueFree();
+
+        // Il pavimento e i muri fermano la mira; nel vuoto il punto è in fondo.
+        await Look(Mathf.Pi, -40f * Degree);
+        var ground = _camera.AimPoint();
+        await Look(Mathf.Pi, 0f);
+        var wall = _camera.AimPoint();
+        await Look(Mathf.Pi, 40f * Degree);
+        var sky = _camera.AimPoint();
+        Expect(Near(ground.Y, 0f, 0.01f) && Near(wall.Z, 12f, 0.01f) && Near(sky.DistanceTo(Head), _camera.AimRange, 0.05f),
+            $"la mira verso terra finisce in {ground}, verso il muro sud in {wall}, verso il cielo in {sky}");
+    }
+
+    private async Task OnlyWallsMoveIt()
+    {
+        _player.GlobalPosition = new Vector3(0f, 0f, 5f);
+        await Look(0f, 0f);
+        var free = _camera.GlobalPosition;
+        var between = new Vector3(free.X, 0f, free.Z - 1.4f);
+        var breakable = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer };
+        breakable.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1.2f, 4f, 0.5f) } });
+        var crossed = new Dictionary<string, Node3D>
+        {
+            ["un nemico"] = GD.Load<PackedScene>("res://scenes/world/test_dummy.tscn").Instantiate<Node3D>(),
+            ["un compagno"] = Companion(),
+            ["un oggetto a terra"] = GD.Load<PackedScene>("res://scenes/gameplay/ground_item.tscn").Instantiate<Node3D>(),
+            ["un distruttibile"] = breakable,
+        };
+        foreach (var (name, node) in crossed)
+        {
+            _play.AddChild(node);
+            node.GlobalPosition = between;
+            await Physics(_host, 2);
+            _camera._Process(1);
+            Expect(_camera.GlobalPosition.DistanceTo(free) < 0.01f, $"{name} fra la camera e il personaggio la sposta da {free} a {_camera.GlobalPosition}");
+            node.Free();
+        }
+    }
+
+    private async Task ItStaysInsideTheRooms()
+    {
+        // La stanza 6 × 6 e il corridoio di 2 m di test_interior.tscn, addosso a ogni muro e in ogni angolo.
+        Vector3[] places =
+        [
+            new(8.7f, 0f, -11.3f), new(11.3f, 0f, -8.7f), new(6.1f, 0f, -10.7f), new(6.75f, 0f, -6.1f),
+            new(6.1f, 0f, -11.3f), new(11.3f, 0f, -11.3f), new(11.3f, 0f, -6.1f), new(6.1f, 0f, -6.1f),
+            new(2f, 0f, -8.1f), new(2f, 0f, -9.3f), new(4.6f, 0f, -8.1f), new(4.6f, 0f, -9.3f),
+        ];
+        foreach (var front in new[] { false, true })
+        {
+            foreach (var place in places)
+            {
+                _player.GlobalPosition = place;
+                await Physics(_host, 2);
+                if (front)
+                {
+                    Push(FrontKey(true));
+                    Expect(_camera.FrontView, "nella stanza la vista frontale non parte");
+                }
+
+                var (seen, outside, worst) = (0, 0, Vector3.Zero);
+                foreach (var shoulder in new[] { CameraShoulder.Right, CameraShoulder.Left })
+                {
+                    CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+                    foreach (var pitch in new[] { -65f, 0f, 45f })
+                    {
+                        for (var turn = 0; turn < 360; turn += 5)
+                        {
+                            _camera.SetLook(turn * Degree, pitch * Degree);
+                            _camera._Process(1);
+                            seen++;
+                            if (!IsInside(_camera.GlobalPosition))
+                            {
+                                outside++;
+                                worst = _camera.GlobalPosition;
+                            }
+                        }
+                    }
+                }
+
+                Push(FrontKey(false));
+                _camera._Process(1);
+                Expect(outside == 0, $"in {place}{(front ? " nella vista frontale" : string.Empty)} la camera esce {outside} volte su {seen}, per esempio in {worst}");
+            }
+        }
+
+        CameraOptions.Use(CameraSettings.Default);
+    }
+
+    // Dentro, o sulla porta, a 15 cm da ogni faccia: la sfera della camera ne ha 20.
+    private static bool IsInside(Vector3 at)
+    {
+        const float gap = 0.15f;
+        var room = at.X > 5.7f + gap && at.X < 11.7f - gap && at.Z > -11.7f + gap && at.Z < -5.7f - gap;
+        var corridor = at.X <= 5.7f + gap && at.Z > -9.7f + gap && at.Z < -7.7f - gap;
+        var door = at.X > 8.1f + gap && at.X < 9.3f - gap && at.Z >= -5.7f - gap && at.Y < 2.2f - gap;
+        return at.Y is > gap and < 2.7f - gap && (room || corridor || door);
+    }
+
+    private async Task TheBodyFadesWithWhatItWears()
+    {
+        // Un modulo montato a partita aperta su un socket, con un pezzo sotto di lui.
+        var body = _player.GetNode<Node3D>("Body");
+        var socket = body.GetNode("Model").GetNode<Node3D>("%socket_naso");
+        var module = new Node3D();
+        var moduleMesh = new MeshInstance3D { Mesh = new BoxMesh() };
+        module.AddChild(moduleMesh);
+        socket.AddChild(module);
+        var bodyMesh = body.GetNode<MeshInstance3D>("Model/Skeleton3D/Mesh");
+        var companion = Companion();
+        _play.AddChild(companion);
+        companion.GlobalPosition = new Vector3(2f, 0f, -8.7f);
+
+        _player.GlobalPosition = new Vector3(2f, 0f, -9.3f);
+        await Physics(_host, 2);
+        var (full, partial, hidden) = (0, 0, 0);
+        string? wrong = null;
+        foreach (var pitch in new[] { -65f, -30f, 0f, 30f })
+        {
+            for (var turn = 0; turn < 360; turn += 10)
+            {
+                _camera.SetLook(turn * Degree, pitch * Degree);
+                _camera._Process(1);
+                var distance = _camera.GlobalPosition.DistanceTo(Head);
+                var expected = Mathf.Clamp((1.3f - distance) / 0.6f, 0f, 1f);
+                full += expected <= 0f ? 1 : 0;
+                hidden += expected >= 1f ? 1 : 0;
+                partial += expected is > 0f and < 1f ? 1 : 0;
+                if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || body.Visible != expected < 1f)
+                {
+                    wrong ??= $"a {distance:0.00} m dalla testa il corpo è trasparente {bodyMesh.Transparency:0.00}, il modulo {moduleMesh.Transparency:0.00}, visibile {body.Visible}; atteso {expected:0.00}";
+                }
+            }
+        }
+
+        Expect(wrong is null, wrong ?? string.Empty);
+        Expect(full > 0 && partial > 0 && hidden > 0, $"nel corridoio la camera non passa da lontana a vicina ({full} pieni, {partial} sfumati, {hidden} spariti)");
+        Expect(companion.Visible && companion.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().All(mesh => mesh.Transparency <= 0f),
+            "sfuma anche un altro giocatore");
+        companion.Free();
+        module.Free();
+    }
+
+    private async Task TheFrontView()
+    {
+        // Ciò che parte verso gli altri: l'ultimo stato della pedina dell'ospite.
+        var match = _play.GetNode<MatchSync>("Match");
+        double SentYaw() => MatchSync.BodyOf(match.Avatars[1]).NetState[4];
+
+        _player.GlobalPosition = _play.Dummy!.GlobalPosition + new Vector3(0f, 0f, 1.3f);
+        foreach (var (press, release, name) in new (InputEvent, InputEvent, string)[]
+                 {
+                     (FrontKey(true), FrontKey(false), "V"),
+                     (new InputEventJoypadButton { ButtonIndex = JoyButton.RightStick, Pressed = true }, new InputEventJoypadButton { ButtonIndex = JoyButton.RightStick, Pressed = false }, "la levetta destra premuta"),
+                 })
+        {
+            await Look(0.2f, -0.3f);
+            var before = _camera.GlobalTransform;
+            var sent = SentYaw();
+            Expect(Math.Abs(sent - 0.2) < 0.001, $"agli altri va la direzione {sent:0.000}, la camera guarda a 0.200");
+            SkipCooldowns();
+            var health = Enemy.Health.Current;
+
+            // Il passaggio è graduale, e arriva davanti al viso.
+            Push(press);
+            _camera._Process(_camera.FrontSeconds / 2);
+            var half = AngleToBody();
+            _camera._Process(_camera.FrontSeconds);
+            _camera._Process(5);
+            var reached = AngleToBody();
+            var offset = _player.ToLocal(_camera.GlobalPosition);
+            Expect(half is > 60f and < 120f && reached > 179f && Math.Abs(offset.X) < 0.05f && offset.Z < -2f,
+                $"con {name} la camera gira di {half:0}° a metà e {reached:0.0}° alla fine, in {offset} rispetto al personaggio");
+            var (feet, top) = (_camera.UnprojectPosition(_player.GlobalPosition), _camera.UnprojectPosition(_player.GlobalPosition + (Vector3.Up * 1.7f)));
+            var screen = _host.GetViewport().GetVisibleRect();
+            Expect(screen.HasPoint(feet) && screen.HasPoint(top), $"con {name} il personaggio non è inquadrato intero: piedi in {feet}, testa in {top}, schermo {screen}");
+
+            // Ci si guarda un po' intorno, e si cammina come prima; il corpo non si gira, nemmeno per gli altri.
+            await Mouse(new Vector2(5000f, 0f));
+            _camera._Process(5);
+            Expect(Near(AngleToBody(), 180f - _camera.FrontLookDegrees.X, 1f), $"guardandosi intorno nella vista frontale si arriva a {AngleToBody():0}° dal corpo");
+            var from = _player.GlobalPosition;
+            Input.ActionPress("move_down");
+            await Physics(_host, 15);
+            Input.ActionRelease("move_down");
+            await Physics(_host, 3);
+            var walked = _player.GlobalPosition - from;
+            Expect(walked.Normalized().Dot(new Vector3(Mathf.Sin(0.2f), 0f, Mathf.Cos(0.2f))) > 0.99f && walked.Length() > 0.5f, $"nella vista frontale «indietro» porta a {walked}");
+            Expect(Math.Abs(SentYaw() - sent) < 0.001 && Same(_player.GlobalRotation.Y, (float)sent), $"nella vista frontale agli altri va la direzione {SentYaw():0.000}, prima {sent:0.000}");
+
+            // Niente mirino e niente colpo, né col clic né col grilletto.
+            _player.GlobalPosition = from;
+            await Physics(_host, 2);
+            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            Push(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
+            Push(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0f });
+            Expect(_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current == health, $"nella vista frontale resta il mirino o parte un colpo ({health} → {Enemy.Health.Current})");
+
+            // Al rilascio torna com'era, e si colpisce di nuovo.
+            Push(release);
+            _camera._Process(_camera.FrontSeconds / 2);
+            var returning = _camera.Crosshair.Visible;
+            _camera._Process(_camera.FrontSeconds);
+            _camera._Process(5);
+            Expect(!returning && _camera.GlobalPosition.DistanceTo(before.Origin) < 0.02f && (-_camera.GlobalBasis.Z).AngleTo(-before.Basis.Z) < 0.1f * Degree,
+                $"lasciando {name} la camera torna in {_camera.GlobalPosition}, era in {before.Origin}");
+            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            Expect(_camera.Crosshair.Visible && Enemy.Health.Current < health, $"lasciando {name} non si torna a colpire");
+            await Physics(_host, 30);
+        }
+
+        // Una schermata aperta, o il fuoco perso, la chiudono anche col tasto ancora giù.
+        Push(FrontKey(true));
+        var began = _camera.FrontView;
+        Tap(Key.I);
+        await Frames(_host, 2);
+        var withScreen = _camera.FrontView;
+        Tap(Key.I);
+        await Frames(_host, 2);
+        Expect(began && !withScreen && !_camera.FrontView, "aprendo l'inventario la vista frontale non finisce");
+        Push(FrontKey(false));
+        Push(FrontKey(true));
+        began = _camera.FrontView;
+        _pointer.Notification((int)Node.NotificationApplicationFocusOut);
+        await Frames(_host, 2);
+        _pointer.Notification((int)Node.NotificationApplicationFocusIn);
+        await Frames(_host, 2);
+        Expect(began && !_camera.FrontView, "perdendo il fuoco la vista frontale non finisce");
+        Push(FrontKey(false));
+    }
+
+    private async Task TheOptionsWorkWhilePlaying()
+    {
+        _camera._Process(5);
+        await Look(0f, 0f);
+        CameraOptions.Use(new CameraSettings(2, 0.5, true, CameraShoulder.Left));
+        await Mouse(new Vector2(100f, 50f));
+        Expect(Same(_camera.LookYaw, -24f * Degree) && Same(_camera.LookPitch, 12f * Degree),
+            $"col mouse a 2 e l'asse invertito 100 × 50 pixel girano di {_camera.LookYaw / Degree:0.0}° e {_camera.LookPitch / Degree:0.0}°, attesi -24 e 12");
+        Expect(_camera.Shoulder == -1, "la spalla di partenza scelta in gioco non vale subito");
+        _camera.SetLook(0f, 0f);
+        Stick(JoyAxis.RightX, 0.5);
+        Stick(JoyAxis.RightY, 0.5);
+        Expect(Same(_camera.LookYaw, -50f * Degree) && Same(_camera.LookPitch, 30f * Degree),
+            $"con la levetta a 0,5 e l'asse invertito in mezzo secondo per lato si gira di {_camera.LookYaw / Degree:0.0}° e {_camera.LookPitch / Degree:0.0}°, attesi -50 e 30");
+        CameraOptions.Use(CameraSettings.Default);
+    }
+
+    private async Task ThePerformanceLine()
+    {
+        var before = _play.Performance?.Visible;
+        Push(new InputEventKey { PhysicalKeycode = TestPlay.PerformanceKey, Pressed = true });
+        await Frames(_host, 2);
+        var text = _play.Performance?.Line.Text ?? string.Empty;
+        Expect(before == false && _play.Performance!.Visible && text.Contains("primitive", StringComparison.Ordinal) && !text.Contains('{', StringComparison.Ordinal),
+            $"coi comandi di prova {TestPlay.PerformanceKey} non mostra la riga di misura (prima {before}, «{text}»)");
+    }
+
+    private void Expect(bool condition, string failure)
+    {
+        if (!condition)
+        {
+            _failures.Add($"camera: {failure}");
+        }
+    }
+
+    /// <summary>Gira la vista e aspetta che camera e corpo ci arrivino.</summary>
+    private async Task Look(float yaw, float pitch)
+    {
+        _camera.SetLook(yaw, pitch);
+        await Physics(_host, 30);
+        _camera._Process(5);
+    }
+
+    /// <summary>Porta il mirino su <paramref name="target"/>: la camera è di lato, quindi ci si arriva per passi.</summary>
+    private async Task AimAt(Vector3 target)
+    {
+        for (var step = 0; step < 12; step++)
+        {
+            var from = _camera.GlobalPosition - (_camera.GlobalBasis.Z * _camera.Distance);
+            var to = target - from;
+            _camera.SetLook(Mathf.Atan2(-to.X, -to.Z), Mathf.Atan2(to.Y, new Vector2(to.X, to.Z).Length()));
+            _camera._Process(1);
+        }
+
+        await Physics(_host, 30);
+    }
+
+    /// <summary>La levetta destra a fondo per <paramref name="seconds"/> secondi, lungo un asse.</summary>
+    private void Stick(JoyAxis axis, double seconds)
+    {
+        Push(new InputEventJoypadMotion { Axis = axis, AxisValue = 1f });
+        _camera._Process(seconds);
+        Push(new InputEventJoypadMotion { Axis = axis, AxisValue = 0f });
+    }
+
+    /// <summary>Un altro giocatore, col bersaglio di un combattente dei giocatori.</summary>
+    private static Node3D Companion()
+    {
+        var companion = GD.Load<PackedScene>("res://scenes/gameplay/player_avatar.tscn").Instantiate<Node3D>();
+        var hurtbox = new Hurtbox
+        {
+            Monitoring = false,
+            Combatant = new Combatant(Guid.NewGuid(), CombatTeam.Players, new Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 10 })),
+        };
+        hurtbox.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.5f, Height = 1.9f }, Position = new Vector3(0f, 0.9f, 0f) });
+        companion.AddChild(hurtbox);
+        return companion;
+    }
+
+    // Di quanti gradi la camera guarda in un verso diverso dal personaggio: 180 è in faccia.
+    private float AngleToBody() => FacingOf(_camera).AngleTo(FacingOf(_player)) / Degree;
+
+    private static Vector3 FacingOf(Node3D node) => ((-node.GlobalBasis.Z) with { Y = 0f }).Normalized();
+
+    private void SkipCooldowns() => _main.Simulation!.Tick(new SimTick(0, 60));
+
+    private static bool Near(float value, float expected, float tolerance = 0.001f) => Math.Abs(value - expected) <= tolerance;
+
+    private static bool Same(float angle, float expected) => Math.Abs(Mathf.AngleDifference(angle, expected)) < 0.01f;
+
+    private static InputEventKey FrontKey(bool pressed) => new() { PhysicalKeycode = Key.V, Keycode = Key.V, Pressed = pressed };
+
+    private static void Tap(Key key)
+    {
+        Push(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
+        Push(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = false });
+    }
+
+    private async Task Mouse(Vector2 pixels)
+    {
+        Push(new InputEventMouseMotion { ScreenRelative = pixels, Relative = pixels });
+        await Frames(_host, 2);
+    }
+
+    private async Task Click(Vector2 at)
+    {
+        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
+        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
+        await Frames(_host, 2);
+    }
+
+    /// <summary>L'evento arriva subito, dalla strada di quelli veri: cambia anche lo stato delle azioni (le levette).</summary>
+    private static void Push(InputEvent inputEvent)
+    {
+        Input.ParseInputEvent(inputEvent);
+        Input.FlushBufferedEvents();
+    }
+
+    // Il segnale process_frame arriva prima dei _Process dei nodi: con due, quelli del primo sono passati.
+    private static async Task Frames(Node host, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private static async Task Physics(Node host, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+
+        await Frames(host, 2);
+    }
+
+    private static void DeleteDirectory(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
+        }
+    }
+}

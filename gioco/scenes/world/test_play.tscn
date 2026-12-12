@@ -1,7 +1,7 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
-[ext_resource type="Script" path="res://src/World/IsoCamera.cs" id="2_camera"]
+[ext_resource type="PackedScene" path="res://scenes/world/third_person_camera.tscn" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/world/test_area.tscn" id="3_area"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/level_notice.tscn" id="5_notice"]
@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://src/Net/MatchSync.cs" id="8_match"]
 [ext_resource type="PackedScene" path="res://scenes/visual/base_body.tscn" id="9_body"]
 [ext_resource type="Script" path="res://src/World/BendingFigure.cs" id="10_bending"]
+[ext_resource type="PackedScene" path="res://scenes/world/test_interior.tscn" id="11_interior"]
+[ext_resource type="Script" path="res://src/UI/PointerControl.cs" id="12_pointer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/performance_line.tscn" id="13_performance"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -35,10 +38,13 @@ transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0
 
 [node name="TestArea" parent="." instance=ExtResource("3_area")]
 
+[node name="TestInterior" parent="." instance=ExtResource("11_interior")]
+
 [node name="TestCube" type="MeshInstance3D" parent="."]
 mesh = SubResource("BoxMesh_main")
 
 [node name="Obstacle" type="StaticBody3D" parent="TestCube"]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="TestCube/Obstacle"]
 shape = SubResource("BoxShape3D_main")
@@ -46,13 +52,12 @@ shape = SubResource("BoxShape3D_main")
 [node name="Player" parent="." instance=ExtResource("4_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 
-[node name="IsoCamera" type="Camera3D" parent="."]
-transform = Transform3D(0.707107, -0.408248, 0.57735, 0, 0.816497, 0.57735, -0.707107, -0.408248, 0.57735, 5, 5, 5)
-projection = 1
-size = 12.0
-script = ExtResource("2_camera")
-TargetPath = NodePath("../Player")
-Distance = 20.0
+[node name="PointerControl" type="Node" parent="."]
+script = ExtResource("12_pointer")
+
+[node name="ThirdPersonCamera" parent="." instance=ExtResource("2_camera")]
+PlayerPath = NodePath("../Player")
+PointerPath = NodePath("../PointerControl")
 
 [node name="Match" type="Node" parent="."]
 script = ExtResource("8_match")
@@ -65,8 +70,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
 
 [node name="CombatHud" parent="." instance=ExtResource("7_hud")]
 
+[node name="PerformanceLine" parent="." instance=ExtResource("13_performance")]
+
 [node name="BendingFigure" parent="." instance=ExtResource("9_body")]
-transform = Transform3D(-0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707107, 3, 0, 0)
+transform = Transform3D(-0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707107, 3, 0, 0)
 script = ExtResource("10_bending")
 CycleSeconds = 4.0
 ElbowDegrees = 90.0

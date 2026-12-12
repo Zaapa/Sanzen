@@ -16,7 +16,7 @@ public sealed class SettingsStoreTests
         var first = new SettingsStore(saves.Storage).LoadOrCreate(() => Member);
         var second = new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid());
 
-        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, null, null, null), first.Value);
+        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, null, null, null, CameraSettings.Default), first.Value);
         Assert.Equal(first.Value, second.Value);
     }
 
@@ -80,7 +80,48 @@ public sealed class SettingsStoreTests
         var read = SettingsStore.Read(text);
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.Equal(new LocalSettings(2, Member, "Aiko", "it", null), read.Value);
+        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, "Aiko", "it", null, CameraSettings.Default), read.Value);
+    }
+
+    [Fact]
+    public void Version2Settings_AreMigratedWithTheDefaultCamera_AndKeepTheirValues()
+    {
+        // T-067: le scelte della camera sono un campo nuovo, quindi schemaVersion 3 con la sua migrazione.
+        var text = $$"""{ "schemaVersion": 2, "memberId": "{{Member}}", "displayName": "Aiko", "language": "it", "groupKey": "00112233445566778899aabbccddeeff" }""";
+
+        var read = SettingsStore.Read(text);
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        Assert.Equal(new LocalSettings(3, Member, "Aiko", "it", "00112233445566778899aabbccddeeff", new CameraSettings(1, 1, false, CameraShoulder.Right)), read.Value);
+    }
+
+    [Fact]
+    public void TheCameraChoices_AreSavedAndReloaded_WithTheNamesOfTheDocument()
+    {
+        using var saves = new TestSaveDirectory();
+        var store = new SettingsStore(saves.Storage);
+        var camera = new CameraSettings(0.25, 3, true, CameraShoulder.Left);
+
+        Assert.True(store.Save(store.LoadOrCreate(() => Member).Value with { Camera = camera }).IsSuccess);
+
+        Assert.Equal(camera, new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid()).Value.Camera);
+        var written = saves.Read(SettingsStore.SettingsFile);
+        foreach (var field in new[] { "\"mouseSensitivity\": 0.25", "\"stickSensitivity\": 3", "\"invertY\": true", "\"shoulder\": \"left\"" })
+        {
+            Assert.Contains(field, written, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData(1.5, 1.5)]
+    [InlineData(0, 0.25)]
+    [InlineData(-2, 0.25)]
+    [InlineData(40, 3)]
+    public void ASensitivityWrittenByHandOutsideTheLimits_IsBroughtBackInside(double written, double used)
+    {
+        var camera = (CameraSettings.Default with { MouseSensitivity = written, StickSensitivity = written, InvertY = true }).WithinLimits();
+
+        Assert.Equal(new CameraSettings(used, used, true, CameraShoulder.Right), camera);
     }
 
     [Fact]

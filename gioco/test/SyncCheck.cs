@@ -159,7 +159,7 @@ public static class SyncCheck
 
     private static bool StillInTree(Node? node) => node is not null && GodotObject.IsInstanceValid(node) && node.IsInsideTree();
 
-    private static int? PortFromCommandLine()
+    internal static int? PortFromCommandLine()
     {
         foreach (var argument in OS.GetCmdlineUserArgs())
         {

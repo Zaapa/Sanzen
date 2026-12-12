@@ -42,6 +42,9 @@
 > riscritte, nuova **§7.6** (mira e colpo, luce, limiti di prestazioni); ritocchi in §0, §6.1, §7.2, §7.4,
 > §8.1, §8.2, §9.5, §11.3. Decisioni **A-32 … A-36**. Inoltre **A-37** (l'ordine degli scambi di oggetti in
 > rete, §6.5) e **A-38** (le giunture come consegnate dalla T-062, §7.4).
+>
+> **Versione 1.6** (12/12/2026, card T-067): la persona decide che il corpo guarda sempre verso il mirino (D-54, già
+> PA-15) e chiede la **vista frontale**: §7.3 ha la regola, i valori e l'azione `camera_front_view`.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -456,16 +459,26 @@ bilanciamento, quindi non vanno in `parametri.json`.
 | Cambio di spalla | 0,3 s, graduale |
 | Sensibilità a 1,0: mouse, levetta in orizzontale, levetta in verticale | 0,12° per pixel · 200°/s · 120°/s |
 | Il corpo sfuma | da 1,3 m (pieno) a 0,7 m (sparito) dalla testa |
+| Vista frontale: passaggio, distanza, altezza del punto inquadrato, inclinazione | 0,35 s · 2,3 m · 1,1 m · −6° |
+| Vista frontale: quanto ci si guarda intorno, per parte | 60° in orizzontale · 25° in verticale |
 
 - **I muri**: una sfera di 0,2 m va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si
-  ferma. Verso il personaggio va subito, indietro torna con dolcezza. La sfera guarda solo lo strato di collisione
+  ferma. Verso il personaggio va subito, indietro torna con dolcezza. `CastMotion` da solo non basta: a certi
+  angoli rispetto a un muro non lo vede e lo attraversa, perciò la corsa si controlla anche col raggio del centro e
+  con la sfera ferma all'arrivo. La sfera guarda solo lo strato di collisione
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
   ferma la camera. Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
   cammina resta a quota fissa: la usano la camera, la mira e i proiettili.
-- **Il corpo** guarda dove guarda la camera (PA-15) e cammina rispetto a lei: avanti, indietro e di lato.
+- **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
+  indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
+- **La vista frontale** (D-54, RF-106): tenendo premuta `camera_front_view` la camera gira attorno al personaggio,
+  dalla parte della spalla, e lo inquadra in viso. È uno scarto a parte: la direzione e l'inclinazione di chi gioca
+  non cambiano, quindi al rilascio si torna com'era, si cammina come prima e in rete non parte niente di diverso. Il
+  corpo resta fermo dov'era girato, il mirino non c'è e non si colpisce finché la camera non è di nuovo dietro la
+  spalla. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza.
 - Da morti la camera resta sul corpo e si può girare, fino alla rinascita (T-042). Arrivando in un luogo parte
@@ -484,6 +497,7 @@ gioco; in una ospitata o unita non ferma niente, anche se non è entrato ancora 
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
+vista frontale (`camera_front_view`), tenuta premuta: V o la pressione della levetta destra;
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 
@@ -796,7 +810,7 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 | Un personaggio coi suoi moduli | 3 000 triangoli, 6 materiali |
 
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
-schermo mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
+schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
 
 ## 8. Modello dei dati

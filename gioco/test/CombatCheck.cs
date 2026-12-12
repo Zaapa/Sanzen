@@ -89,14 +89,12 @@ public static class CombatCheck
             failures.Add($"combattimento: senza pozioni l'HUD mostra «{hud.HealthLabel.Text}» e «{hud.PotionButton.Text}» (disattivato {hud.PotionButton.Disabled}), non «Vita {max}/{max}», «Pozione ×0» disattivato");
         }
 
-        // L'attacco: il personaggio davanti al nemico di prova, che guarda verso di lui (−Z), col controller attivo.
+        // L'attacco: il personaggio davanti al nemico di prova, con la camera che guarda verso di lui (−Z).
         var dummy = testPlay.Dummy!;
         var body = testPlay.Player;
-        body.Devices.GamepadUsed();
         body.GlobalPosition = dummy.GlobalPosition + new Vector3(0f, 0f, 1.2f);
-        body.Rotation = Vector3.Zero;
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
-        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await Look(host, testPlay, 0f);
 
         var full = enemy.Health.Current;
         Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
@@ -151,8 +149,7 @@ public static class CombatCheck
         }
 
         // Voltato dall'altra parte non lo colpisce.
-        body.Devices.GamepadUsed();
-        body.Rotation = new Vector3(0f, Mathf.Pi, 0f);
+        await Look(host, testPlay, Mathf.Pi);
         SkipCooldowns(main.Simulation);
         testPlay.PlayerCombat.Attack();
         if (enemy.Health.Current != afterClick)
@@ -160,7 +157,7 @@ public static class CombatCheck
             failures.Add("combattimento: l'attacco colpisce il nemico alle spalle del personaggio");
         }
 
-        body.Rotation = Vector3.Zero;
+        await Look(host, testPlay, 0f);
 
         // Il colpo subito: il nemico colpisce (comando di prova), il personaggio lampeggia e l'HUD scende.
         for (var hit = 0; hit < 3; hit++)
@@ -187,8 +184,6 @@ public static class CombatCheck
         // Il nemico a vita zero: EnemyKilled dà l'esperienza, poi l'animazione e la sparizione.
         var progression = main.Simulation.State.Progression;
         var experience = progression.ProgressOf(characterId).Experience;
-        body.Devices.GamepadUsed();
-        body.Rotation = Vector3.Zero;
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
         for (var swing = 0; swing < 100 && !enemy.Health.IsDead; swing++)
         {
@@ -311,9 +306,10 @@ public static class CombatCheck
         testPlay.DebugCommandsOverride = false;
         host.AddChild(testPlay);
         await Frames(host);
-        if (testPlay.DebugCommandsEnabled || testPlay.Dummy is not null)
+        Push(host, new InputEventKey { PhysicalKeycode = TestPlay.PerformanceKey, Pressed = true });
+        if (testPlay.DebugCommandsEnabled || testPlay.Dummy is not null || testPlay.Performance is not null)
         {
-            failures.Add($"combattimento: coi comandi di prova spenti la scena di prova ha il nemico di prova (comandi {testPlay.DebugCommandsEnabled})");
+            failures.Add($"combattimento: coi comandi di prova spenti la scena di prova ha il nemico di prova o la riga di misura (comandi {testPlay.DebugCommandsEnabled})");
         }
 
         host.RemoveChild(testPlay);
@@ -367,7 +363,7 @@ public static class CombatCheck
 
     private static async Task ToggleInventory(Node host, Main main, bool open, List<string> failures)
     {
-        // Col Back del controller: il controller resta il dispositivo attivo e lo sguardo non segue il mouse.
+        // Col Back del controller, come chi ci gioca.
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = true });
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = false });
         await Frames(host);
@@ -376,6 +372,13 @@ public static class CombatCheck
         {
             failures.Add($"combattimento: l'inventario non si {(open ? "apre col focus" : "chiude")} con Back (visibile {main.Inventory?.Visible}, focus {focused})");
         }
+    }
+
+    /// <summary>Gira la vista verso <paramref name="yaw"/> e aspetta che la camera ci arrivi.</summary>
+    private static async Task Look(Node host, TestPlay testPlay, float yaw)
+    {
+        testPlay.GetNode<ThirdPersonCamera>("ThirdPersonCamera").SetLook(yaw, 0f);
+        await Frames(host);
     }
 
     /// <summary>Le ricariche finiscono subito: la prova non aspetta il tempo vero.</summary>

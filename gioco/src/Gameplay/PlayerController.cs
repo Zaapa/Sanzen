@@ -1,16 +1,17 @@
 using Godot;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.World;
 using CoreVector2 = System.Numerics.Vector2;
 
 namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Il personaggio del giocatore locale (T-004). Nodo sottile: legge le azioni della InputMap
-/// (tastiera e mouse o controller), chiede a <see cref="Movement"/> e <see cref="Facing"/> di
-/// Sanzen.Core la velocità e lo sguardo, e lascia alla fisica di Godot muri e ostacoli
-/// (<see cref="CharacterBody3D.MoveAndSlide"/>). Il dispositivo attivo lo decide
-/// <see cref="ControlDeviceTracker"/>: i movimenti valgono da tutti e due, lo sguardo segue il
-/// mouse o la levetta destra a seconda di quale è attivo. Mentre una schermata ha il focus (l'inventario,
+/// (tastiera e mouse o controller), chiede a <see cref="Movement"/> di Sanzen.Core la velocità e
+/// lascia alla fisica di Godot muri e ostacoli (<see cref="CharacterBody3D.MoveAndSlide"/>). Si cammina
+/// rispetto a dove guarda il giocatore e il corpo guarda sempre di là, verso il mirino: lo dice la camera
+/// (<see cref="ThirdPersonCamera"/>, T-067). Movimento e vista valgono da tutti e due i dispositivi; quello
+/// attivo lo decide <see cref="ControlDeviceTracker"/>. Mentre una schermata ha il focus (l'inventario,
 /// T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
@@ -74,8 +75,7 @@ public partial class PlayerController : CharacterBody3D
 
     public override void _PhysicsProcess(double delta)
     {
-        var camera = GetViewport().GetCamera3D();
-        if (Parameters is null || camera is null)
+        if (Parameters is null || GetViewport().GetCamera3D() is not ThirdPersonCamera camera)
         {
             return;
         }
@@ -88,28 +88,26 @@ public partial class PlayerController : CharacterBody3D
             return;
         }
 
-        var cameraYaw = camera.GlobalRotation.Y;
         var move = ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var velocity = Movement.Velocity(move, cameraYaw, Parameters.MoveSpeed);
+        var velocity = Movement.Velocity(move, camera.LookYaw, Parameters.MoveSpeed);
         Velocity = new Vector3(velocity.X, 0f, velocity.Y);
         MoveAndSlide();
-
-        var yaw = Devices.Active == ControlDevice.Gamepad
-            ? Facing.ForGamepad(ToCore(Input.GetVector(AimLeft, AimRight, AimUp, AimDown)), move, cameraYaw, Rotation.Y)
-            : FacingTowardsPointer(camera);
-        Rotation = new Vector3(0f, yaw, 0f);
+        Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
     }
 
-    private float FacingTowardsPointer(Camera3D camera)
+    /// <summary>
+    /// Si colpisce ora: il corpo si gira subito verso la mira. Restituisce la direzione, o <c>null</c> se adesso
+    /// non c'è il mirino e non si colpisce.
+    /// </summary>
+    public AimDirection? FaceAim()
     {
-        var pointer = GetViewport().GetMousePosition();
-        var ground = new Plane(Vector3.Up, GlobalPosition.Y);
-        if (ground.IntersectsRay(camera.ProjectRayOrigin(pointer), camera.ProjectRayNormal(pointer)) is not { } hit)
+        if ((GetViewport().GetCamera3D() as ThirdPersonCamera)?.TakeAim(GlobalPosition) is not { } aim)
         {
-            return Rotation.Y;
+            return null;
         }
 
-        return Facing.TowardsPoint(new CoreVector2(GlobalPosition.X, GlobalPosition.Z), new CoreVector2(hit.X, hit.Z), Rotation.Y);
+        Rotation = new Vector3(0f, aim.Yaw, 0f);
+        return aim;
     }
 
     private void OnJoyConnectionChanged(long device, bool connected)

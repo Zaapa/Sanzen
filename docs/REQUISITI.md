@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.9** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.10** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -16,6 +16,7 @@
 > Dalla 0.9 (12/12/2026): la persona, giocata la prova della camera, decide «approvo la terza persona»:
 > D-53 supera la vista isometrica di D-01. Nuovi §5.11 (RF-100 … RF-104), RNF-09 e i punti aperti
 > PA-13 … PA-15; ritocchi in §1, §7 e RF-01. Il come è in `docs/ARCHITETTURA.md` 1.5 (§7.3, §7.5, §7.6).
+> Dalla 0.10 (12/12/2026, card T-067): la persona chiude PA-15 e chiede la vista frontale (D-54, RF-106).
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -104,6 +105,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-51 | Stessa versione, stessi dati (A-24) | All'ingresso in una partita online il gioco confronta versione del protocollo e impronta dei dati di gioco (`protocolVersion`, `contentHash`); nessuna compatibilità fra versioni diverse. Un giocatore con **dati di gioco diversi** da quelli dell'ospite **viene rifiutato** con «Dati di gioco diversi» | decisione dell'utente del 09/12/2026 |
 | D-52 | Niente mod | Per ora niente mod né contenuti caricati da cartelle esterne: i dati stanno nel gioco e viaggiano con lui | decisione dell'utente del 09/12/2026 |
 | D-53 | Vista in terza persona | La camera sta **dietro e sopra la spalla** del personaggio, con un tasto che **cambia spalla**; la gira il giocatore, col mouse o con la levetta destra, e al centro dello schermo c'è un mirino. Sostituisce la vista isometrica di D-01, che si toglie del tutto | decisione della persona del 12/12/2026, dopo aver giocato la prova (ramo `prova-camera`): «approvo la terza persona» |
+| D-54 | Dove guarda il corpo, e vista frontale | Il corpo guarda **sempre verso il mirino**, cioè dove guarda la camera (già PA-15). Un tasto **tenuto premuto** porta la camera davanti al personaggio, per vederlo in viso; al rilascio torna dietro la spalla | decisione della persona del 12/12/2026: «Per quanto riguarda la telecamera prevediamo semplicemente un tasto che ci gira la telecamera verso il fronte del player, per il resto l'omino guarda e si muove verso puntatore» |
 
 ## 4. Glossario
 
@@ -201,6 +203,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RF-102 Nelle opzioni si regolano la sensibilità del mouse e quella della levetta, l'asse verticale invertito e la spalla di partenza; le scelte restano alla riapertura.
 - RF-103 Un menu in partita, da un tasto e da un pulsante del controller, restituisce il puntatore e permette di riprendere, aprire le opzioni, rivedere il codice d'invito (chi ospita) e uscire salvando. Da soli il gioco si ferma; con una partita aperta agli altri continua.
 - RF-104 Ciò che la camera non inquadra si segnala a schermo: i compagni dello stesso luogo fuori dalla vista (direzione e distanza), la direzione da cui arriva un colpo subito, e un nemico che sta per colpire da fuori schermo.
+- RF-106 Tenendo premuto un tasto, o un comando del controller, la camera gira davanti al personaggio e lo mostra in viso (D-54); al rilascio torna com'era. Intanto il personaggio non si gira, cammina come prima e non colpisce, e gli altri giocatori non vedono cambiamenti.
 
 ## 6. Requisiti trasversali
 
@@ -244,6 +247,7 @@ finché l'utente non decide altrimenti (D-52).
 
 PA-01 … PA-06 e PA-10 … PA-12 sono state confermate dall'utente il 09/12/2026: ora sono le decisioni D-34 … D-42 (§3).
 PA-07 (motore di gioco e architettura di rete) è chiuso dalla scelta dell'utente del 09/12/2026: decisioni D-43 … D-45 (§3); motore, modello di rete e prova tecnica sono descritti in `docs/ARCHITETTURA.md` (§3, §6, §6.7).
+PA-15 (dove guarda il corpo mentre si cammina) è chiuso dalla decisione della persona del 12/12/2026: D-54 (§3).
 PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 09/12/2026: decisione D-46 (§3); la corrispondenza fra aree del backlog e ruoli è in testa a `docs/BACKLOG.md`.
 
 | # | Punto | Proposta dell'analista |
@@ -251,4 +255,3 @@ PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 
 | PA-09 | Valori di bilanciamento | Durata del giorno, timer di reset (proposta ChatGPT: 15/30/60/120 minuti per tipo di dungeon), soglie di reputazione e di evoluzione: li fissa il **Game designer** (D-46) |
 | PA-13 | PC di riferimento per le prestazioni (RNF-09) | Il PC **meno potente** fra quelli del gruppo, coi modelli di processore e scheda video detti dalla persona. Finché non c'è, vale il PC della persona |
 | PA-14 | Salto e dislivelli | **Niente** nella MVP: il personaggio cammina su un solo piano, come oggi, e rilievi e gradini sono solo scenario. Salto, scale e pendenze sarebbero una card a parte dopo la MVP |
-| PA-15 | Dove guarda il corpo mentre si cammina | Guarda **sempre dove guarda la camera**, la variante con cui si apriva la prova. L'altra (il corpo guarda dove cammina e si gira verso il mirino solo quando colpisce) vuole una sola animazione di camminata, ma un arciere che arretra dà le spalle al nemico |

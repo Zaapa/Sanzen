@@ -37,8 +37,8 @@
 > Il motore è Godot 4 .NET con C# (D-43), la rete è il collegamento diretto con codice d'invito
 > (D-44); chi esegue un task lo dice la sua area, nella tabella qui sotto (D-46). Dove un criterio
 > cita "il parametro", il valore sta nei parametri di bilanciamento (T-002) e lo fissa il Game
-> designer (PA-09). Restano aperti PA-09 (bilanciamento) e, dalla 1.7, PA-13 … PA-15, con una proposta che vale
-> finché la persona non decide.
+> designer (PA-09). Restano aperti PA-09 (bilanciamento) e, dalla 1.7, PA-13 e PA-14, con una proposta che vale
+> finché la persona non decide; PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in T-067.
 
 ## Area → ruolo
 
@@ -321,7 +321,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ## Terza persona
 
 ### T-067 Camera in terza persona e mirino, al posto dell'isometrica
-- **Descrizione**: la camera definitiva, sopra la spalla, con cambio di lato (D-53, RF-100 … RF-102; `docs/ARCHITETTURA.md` §7.3, §7.6, A-32, A-33, A-36). L'isometrica si toglie. Si parte da un ramo nuovo nato da `develop`, **non** da `prova-camera`, dove le due viste convivono; dalla prova (commit b7859b3, sola lettura) si copia ciò che serve. Le voci delle Opzioni stanno qui. La esegue il Developer Godot (C#).
+- **Descrizione**: la camera definitiva, sopra la spalla, con cambio di lato (D-53, D-54, RF-100 … RF-102, RF-106; `docs/ARCHITETTURA.md` §7.3, §7.6, A-32, A-33, A-36). L'isometrica si toglie. Il corpo guarda sempre verso il mirino (PA-15, decisa con D-54). Si parte da un ramo nuovo nato da `develop`, **non** da `prova-camera`, dove le due viste convivono; dalla prova (commit b7859b3, sola lettura) si copia ciò che serve. Le voci delle Opzioni stanno qui. La esegue il Developer Godot (C#).
   - *Si tengono della prova*: il calcolo di posizione e collisione di `ThirdPersonCamera`, l'interpolazione fra i passi della fisica, la dissolvenza, il punto di mira, i valori della scena, i casi di `CameraCheck` e la stanza `test_interior.tscn` (col corridoio di 2 m, il caso peggiore), che resta il banco di prova della camera finché c'è `test_play.tscn`.
   - *Si buttano*: `CameraView`, il cambio di vista (V), la variante del corpo (C), `StartView`, i testi `camera.trial.*` e il loro riquadro, i gruppi `third_person_roof` e `camera_ignored`, il calcolo a parte del pavimento.
 - **Criteri di accettazione**:
@@ -332,6 +332,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - **La dissolvenza**: sotto 1,3 m dalla testa il corpo sfuma, sotto 0,7 m non si vede, e torna pieno allontanandosi; vale anche per i moduli e gli oggetti montati sui socket. Gli altri giocatori non sfumano.
   - **Il mirino e il colpo**: col nemico di prova sotto il mirino, entro portata e da tutte e due le spalle, l'attacco base lo prende; il corpo si gira subito verso la mira. Con un altro collegato fra il personaggio e il nemico il punto di mira resta sul nemico. Il calcolo dal punto di mira alla direzione (imbardata, inclinazione, caso sotto 1 m) è in Core, con prove di livello 1; `TargetFinder` riceve la direzione e non legge più lo sguardo del corpo.
   - **Il puntatore** (livello 2): lo tocca solo `PointerControl`. In partita è preso; aprendo l'inventario o la creazione del personaggio, o perdendo il fuoco la finestra, è libero, il mirino sparisce e la camera non gira; chiudendo torna preso. Il clic che chiude la schermata o riprende la finestra non fa partire un colpo. Nei menu fuori partita è sempre libero. Finché non c'è T-069, Esc lo libera e un clic lo riprende.
+  - **Vista frontale** (D-54, RF-106; la persona, 12/12/2026: «Per quanto riguarda la telecamera prevediamo semplicemente un tasto che ci gira la telecamera verso il fronte del player, per il resto l'omino guarda e si muove verso puntatore»): tenendo premuto V, o la levetta destra del controller (pressione), la camera gira con dolcezza davanti al personaggio e lo inquadra di fronte, viso e corpo; al rilascio torna dietro la spalla com'era, stessa direzione e stessa inclinazione. Mentre il tasto è premuto il corpo non si gira, mouse e levetta guardano un po' intorno, muri e soffitti fermano la camera come sempre, il mirino sparisce e non parte nessun attacco; chi cammina va nella sua direzione di prima, coi comandi non invertiti. Gli altri giocatori non vedono cambiamenti. Aprendo una schermata o perdendo il fuoco finisce. Livello 2: l'angolo raggiunto, il ritorno, la direzione mandata in rete che non cambia, nessun colpo.
   - **Opzioni**: sensibilità del mouse e della levetta (da 0,25 a 3), asse verticale invertito, spalla di partenza; valgono subito e restano alla riapertura. `settings.json` sale alla versione 3 con migrazione e campione. Lo schema dei comandi mostra le azioni nuove. Testi in italiano e inglese.
   - **Rete**: un altro giocatore si vede girato dove guarda la sua camera; nessun messaggio cambia e `protocolVersion` resta quello di oggi. `strumenti/test-sync` passa.
   - **Riga di misura**: coi comandi di prova accesi un tasto mostra fotogrammi al secondo, chiamate di disegno e primitive (§7.6); nel gioco esportato non c'è. Nel progetto MSAA 4×.
@@ -517,7 +518,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Le abilità si sbloccano ai livelli del parametro (al più tardi una al livello 1) e restano dopo la morte.
   - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `melee`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` e usano effetti registrati (T-018). Un effetto nuovo che servisse (es. `knockback`) ha il suo record, il suo gestore registrato in `SimulationBuilder` e un test di livello 1.
   - Nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1): cercando quegli ID nei sorgenti C# fuori dai test non se ne trova nessuno.
-  - Le abilità vanno verso il mirino e le decide l'ospite (T-068, `docs/ARCHITETTURA.md` §7.6); i loro tasti non usano quelli della camera (Tab, dorsale sinistro, levetta destra).
+  - Le abilità vanno verso il mirino e le decide l'ospite (T-068, `docs/ARCHITETTURA.md` §7.6); i loro tasti non usano quelli della camera (Tab, dorsale sinistro, V, levetta destra e la sua pressione).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-068 · **Stato**: Da fare
 
 ### T-020 Classe a distanza
