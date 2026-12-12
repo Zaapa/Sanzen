@@ -16,8 +16,8 @@ namespace Sanzen.Gameplay;
 /// il mirino) e la pozione (<see cref="Potions"/>). Bevuta una pozione la partita si salva, perché
 /// l'inventario è cambiato. Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
-/// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Senza mirino
-/// (il puntatore lasciato, la vista frontale) non si colpisce (T-067).
+/// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Col
+/// puntatore lasciato o da morti non si colpisce; nella vista frontale sì, davanti al personaggio (SNZ-88).
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -105,7 +105,7 @@ public partial class PlayerCombat : Node
         }
     }
 
-    /// <summary>L'attacco base della classe verso il mirino; <c>null</c> se la classe non ne ha o se adesso il mirino non c'è.</summary>
+    /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()
     {
         var player = GetParent<PlayerController>();

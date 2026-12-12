@@ -48,7 +48,8 @@
 > la vuole senza zoom né cambi d'altezza (SNZ-91): la stessa camera, che ruota di 180°.
 >
 > **Versione 1.7** (12/12/2026, card SNZ-88): le animazioni si importano e il personaggio si anima (§7.4, «Le animazioni» e
-> «Le animazioni in gioco»); il limite di 60° del polso entra nel controllo.
+> «Le animazioni in gioco»); il limite di 60° del polso entra nel controllo. Nella vista frontale
+> si colpisce, davanti al personaggio (§7.3).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -483,8 +484,10 @@ bilanciamento, quindi non vanno in `parametri.json`.
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
   ripremendo a metà riparte da dov'è. Mouse e levetta la fanno orbitare, ma è uno scarto a parte: la direzione e
   l'inclinazione di chi gioca non cambiano, quindi si torna com'era, si cammina come prima e in rete non parte niente
-  di diverso. Il corpo resta girato dov'era; mirino e colpi tornano quando la camera è di nuovo dietro la spalla, e un
-  attacco chiesto prima non parte né resta in attesa. Finisce anche quando il puntatore torna libero.
+  di diverso. Il corpo resta girato dov'era, anche colpendo. Il mirino torna quando la camera è di nuovo dietro la
+  spalla, perché intanto al centro dello schermo non c'è il bersaglio; **si colpisce lo stesso, davanti al personaggio**
+  (SNZ-88): `TakeAim` e `AimPoint` partono sempre dalla spalla e dal verso della vista di sempre, calcolati come se il
+  tasto non fosse premuto, quindi girare o orbitare non sposta il colpo. È l'unica mira, per ogni colpo. Finisce anche quando il puntatore torna libero.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
@@ -863,7 +866,7 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la
   soglia. Se il raggio comincia già dentro un nemico, il punto è lì; dentro altro, prosegue.
 - Il calcolo (dal punto alla direzione) è una funzione pura in `Core/Rules/Characters`; il raggio lo fa Godot. Chi
-  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s. Nessun aggancio del bersaglio nella MVP.
+  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s, salvo nella vista frontale (§7.3). Nessun aggancio del bersaglio nella MVP.
 - In rete la direzione viaggia nella richiesta, e i bersagli li trova l'ospite (§6.1). Da soli, lo stesso codice
   senza messaggi. Un nemico usa le stesse forme, con la direzione decisa dal suo cervello.
 

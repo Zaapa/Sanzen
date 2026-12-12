@@ -103,17 +103,21 @@ public partial class PlayerController : CharacterBody3D
     }
 
     /// <summary>
-    /// Si colpisce ora: il corpo si gira subito verso la mira. Restituisce la direzione, o <c>null</c> se adesso
-    /// non c'è il mirino e non si colpisce.
+    /// Si colpisce ora: il corpo si gira subito verso la mira, ma non nella vista frontale. Restituisce la direzione, o
+    /// <c>null</c> se adesso non si colpisce.
     /// </summary>
     public AimDirection? FaceAim()
     {
-        if ((GetViewport().GetCamera3D() as ThirdPersonCamera)?.TakeAim(GlobalPosition) is not { } aim)
+        if (GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition) is not { } aim)
         {
             return null;
         }
 
-        Rotation = new Vector3(0f, aim.Yaw, 0f);
+        if (camera.HasCrosshair)
+        {
+            Rotation = new Vector3(0f, aim.Yaw, 0f);
+        }
+
         return aim;
     }
 

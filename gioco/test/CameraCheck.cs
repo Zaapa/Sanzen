@@ -565,6 +565,7 @@ public sealed class CameraCheck
             var sent = SentYaw();
             Expect(Math.Abs(sent - 0.2) < 0.001, $"agli altri va la direzione {sent:0.000}, la camera guarda a 0.200");
             SkipCooldowns();
+            Enemy.Health.Restore(Enemy.Health.Max);
             var health = Enemy.Health.Current;
 
             // Un giro graduale attorno al personaggio: a ogni fotogramma è la vista di sempre, solo girata.
@@ -593,29 +594,39 @@ public sealed class CameraCheck
             Expect(walked.Normalized().Dot(new Vector3(Mathf.Sin(0.2f), 0f, Mathf.Cos(0.2f))) > 0.99f && walked.Length() > 0.5f, $"nella vista frontale «indietro» porta a {walked}");
             Expect(Math.Abs(SentYaw() - sent) < 0.001 && Same(_player.GlobalRotation.Y, (float)sent), $"nella vista frontale agli altri va la direzione {SentYaw():0.000}, prima {sent:0.000}");
 
-            // Niente mirino e niente colpo, né col clic né col grilletto.
+            // Niente mirino, ma si colpisce davanti al personaggio, col clic e col grilletto.
             _player.GlobalPosition = from;
             await Physics(_host, 2);
             Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            var clicked = Enemy.Health.Current;
+            SkipCooldowns();
             Push(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
             Push(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0f });
-            Expect(_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current == health, $"nella vista frontale resta il mirino o parte un colpo ({health} → {Enemy.Health.Current})");
+            Expect(_camera.FrontView && !_camera.Crosshair.Visible && clicked < health && Enemy.Health.Current < clicked,
+                $"con {name} resta il mirino ({_camera.Crosshair.Visible}) o non si colpisce davanti ({health} → {clicked} col clic → {Enemy.Health.Current} col grilletto)");
+            Enemy.Health.Restore(Enemy.Health.Max);
+            SkipCooldowns();
 
-            // Al rilascio torna per la stessa strada; finché non è arrivata niente mirino e niente colpo.
+            // Al rilascio torna per la stessa strada; finché non è arrivata niente mirino, e si colpisce lo stesso.
             await Mouse(new Vector2(-500f, 0f));
             Push(release);
             var back = Sweep(before, TurnSeconds * 0.8, there.Offset);
             Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
-            Expect(!_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current == health, $"lasciando {name}, prima che la camera sia tornata c'è il mirino o parte un colpo");
+            Expect(!_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current < health, $"lasciando {name}, prima che la camera sia tornata c'è il mirino ({_camera.Crosshair.Visible}) o non si colpisce");
+            Enemy.Health.Restore(Enemy.Health.Max);
+            SkipCooldowns();
             back = Join(back, Sweep(before, TurnSeconds * 0.3, back.Offset));
             Expect(back.Wrong is null && back.Biggest < 8f && back.Offset == 0f && IsAt(_camera.GlobalTransform, before),
                 $"lasciando {name} la camera torna in {_camera.GlobalPosition}, era in {before.Origin}, col passo più grande di {back.Biggest:0.0}°; {back.Wrong}");
             Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
             Expect(_camera.Crosshair.Visible && Enemy.Health.Current < health, $"lasciando {name} non si torna a colpire");
+            Enemy.Health.Restore(Enemy.Health.Max);
             await Physics(_host, 30);
         }
 
         await TheTurnCanBeReversed();
+        await TheFrontViewStrikesAhead();
+        await TheFrontViewAimsLikeTheNormalOne();
 
         // Una schermata aperta, o il fuoco perso, la chiudono anche col tasto ancora giù.
         Push(FrontKey(true));
@@ -654,6 +665,80 @@ public sealed class CameraCheck
         var all = Join(Join(first, second), Join(third, last));
         Expect(all.Wrong is null && all.Biggest < 8f && one is > 60f and < 150f && two > 5f && two < one - 20f && Near(three, 180f, 0.1f) && IsAt(_camera.GlobalTransform, before),
             $"invertendo il giro a metà la camera passa per {one:0}°, {two:0}°, {three:0}° e {Math.Abs(last.Offset):0}°, col passo più grande di {all.Biggest:0.0}°; {all.Wrong}");
+    }
+
+    // SNZ-88: con V si colpisce dove guarda il corpo, a ogni punto del giro, e mai verso il centro della vista girata.
+    private async Task TheFrontViewStrikesAhead()
+    {
+        foreach (var (ahead, armed) in new[] { (true, false), (true, true), (false, false) })
+        {
+            var place = _play.Dummy!.GlobalPosition + new Vector3(0f, 0f, 1.3f);
+            _player.GlobalPosition = place;
+            await Look(ahead ? 0f : Mathf.Pi, -0.2f);
+            var turn = _player.Rotation.Y;
+            foreach (var (when, act) in new (string, Action)[]
+                     {
+                         ("a metà andata", () => { Push(FrontKey(true)); _camera._Process(TurnSeconds / 2); }),
+                         ("a giro finito", () => _camera._Process(1)),
+                         ("dopo aver orbitato", () => { Push(new InputEventMouseMotion { ScreenRelative = new Vector2(700f, 200f), Relative = new Vector2(700f, 200f) }); _camera._Process(1); }),
+                         ("a metà ritorno", () => { Push(FrontKey(false)); _camera._Process(TurnSeconds / 2); }),
+                     })
+            {
+                act();
+                SkipCooldowns();
+                var health = Enemy.Health.Current;
+                _player.Animator.IsArmed = armed;
+                Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+                var hit = _player.Animator.Motion!.Hit;
+                Expect(Enemy.Health.Current < health == ahead && (armed ? hit == "attack" : hit is "jab_right" or "jab_left") && !_camera.Crosshair.Visible,
+                    $"vista frontale {when}, nemico {(ahead ? "davanti" : "dietro")}: vita {health} → {Enemy.Health.Current}, animazione «{hit}», mirino {_camera.Crosshair.Visible}");
+                Expect(Same(_player.Rotation.Y, turn), $"vista frontale {when}: col colpo il corpo gira da {turn / Degree:0}° a {_player.Rotation.Y / Degree:0}°");
+                Enemy.Health.Restore(Enemy.Health.Max);
+            }
+
+            _camera._Process(1);
+        }
+
+        await Physics(_host, 30);
+    }
+
+    // La mira nella vista frontale è quella che si ha lasciandola, anche col nemico addosso e con la spalla contro un
+    // muro, dove la camera girata ha più o meno posto di quella dietro la spalla.
+    private async Task TheFrontViewAimsLikeTheNormalOne()
+    {
+        var dummy = _play.Dummy!.GlobalPosition;
+        foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+        {
+            CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+            foreach (var (place, yaw) in new[]
+                     {
+                         (dummy + new Vector3(0f, 0f, 0.86f), 0.3f), (dummy + new Vector3(0f, 0f, 1.6f), 0f),
+                         (new Vector3(11.6f, 0f, 0f), 0f), (new Vector3(11.6f, 0f, 0f), Mathf.Pi),
+                     })
+            {
+                _player.GlobalPosition = place;
+                await Look(yaw, -0.2f);
+                Push(FrontKey(true));
+                _camera._Process(TurnSeconds / 2);
+                _camera._Process(5);
+                var half = _camera.TakeAim(_player.GlobalPosition);
+                _camera._Process(1);
+                Push(new InputEventMouseMotion { ScreenRelative = new Vector2(400f, 300f), Relative = new Vector2(400f, 300f) });
+                _camera._Process(5);
+                var held = _camera.TakeAim(_player.GlobalPosition);
+                var point = _camera.AimPoint();
+                Push(FrontKey(false));
+                _camera._Process(1);
+                _camera._Process(5);
+                var (normal, normalPoint) = (_camera.TakeAim(_player.GlobalPosition), _camera.AimPoint());
+                Expect(half == normal && held == normal && normal is not null && point.DistanceTo(normalPoint) < 0.001f,
+                    $"spalla {shoulder}, da {place} verso {yaw:0.0}: la mira nella vista frontale è {half} e {held} (punto {point}), quella normale {normal} ({normalPoint})");
+                await Physics(_host, 20);
+            }
+        }
+
+        CameraOptions.Use(CameraSettings.Default);
+        await Look(0f, 0f);
     }
 
     /// <summary>
