@@ -1,6 +1,5 @@
 #if TOOLS
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using Godot.Collections;
 using Sanzen.Core.Models;
@@ -57,11 +56,20 @@ public partial class BbmodelImporter : EditorImportPlugin
         }
 
         var model = read.Value;
-        var textures = model.Textures.Select(texture => ResourceLoader.Load<Texture2D>(directory.PathJoin(texture.FileName))).ToList();
-        var unreadable = model.Textures
-            .Where((_, index) => textures[index] is null)
-            .Select(texture => new ModelError(model.FileName, texture.FileName, "la texture non si importa: non è un PNG leggibile"))
-            .ToList();
+        var textures = new List<Texture2D>();
+        var unreadable = new List<ModelError>();
+        foreach (var texture in model.Textures)
+        {
+            if (LoadTexture(directory.PathJoin(texture.FileName)) is { } loaded)
+            {
+                textures.Add(loaded);
+            }
+            else
+            {
+                unreadable.Add(new ModelError(model.FileName, texture.FileName, "la texture non si importa: non è un PNG leggibile"));
+            }
+        }
+
         if (unreadable.Count > 0)
         {
             return Refuse(unreadable);
@@ -77,6 +85,18 @@ public partial class BbmodelImporter : EditorImportPlugin
         var result = scene.Pack(root);
         root.Free();
         return result == Error.Ok ? ResourceSaver.Save(scene, $"{savePath}.{_GetSaveExtension()}") : result;
+    }
+
+    // L'ordine d'importazione non basta quando si riprova un modello a cui mancava il PNG: il motore può
+    // arrivare qui prima di averlo importato, e allora glielo si chiede.
+    private Texture2D? LoadTexture(string path)
+    {
+        if (!ResourceLoader.Exists(path))
+        {
+            AppendImportExternalResource(path);
+        }
+
+        return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
     }
 
     private static Error Refuse(IEnumerable<Sanzen.Core.Common.Error> errors)

@@ -412,9 +412,9 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 |---|---|
 | `meta.format_version` | Accetta `"5.0"`; un'altra versione è un errore. Si allarga con una card e un file campione |
 | `meta.model_format` | Accetta `"free"` |
-| Elementi `cube`, `locator`, gruppi | Letti. Ogni altro tipo (mesh, null object…) è un errore, come un nome ripetuto |
+| Elementi `cube`, `locator`, gruppi | Letti. Ogni altro tipo (mesh, null object…) è un errore, come un nome ripetuto o assente, o il nome di un osso o di un locator con un carattere che Godot toglie dai nodi (`. : @ / " %`) |
 | Cubi | `from < to` su ogni asse; `origin`, `rotation`. Errore: `inflate` ≠ 0, `rescale` vero, `mirror_uv` vero |
-| Facce | Vale `faces.<lato>.uv`, per i cubi in `box_uv` e per quelli a UV per faccia (`uv_offset` non si legge). Errore: un lato che manca, `rotation` ≠ 0. `texture: null` = faccia non disegnata |
+| Facce | Vale `faces.<lato>.uv`, per i cubi in `box_uv` e per quelli a UV per faccia (`uv_offset` non si legge). Errore: un lato che manca, `rotation` ≠ 0, una texture non assegnata. `texture: null` = faccia non disegnata |
 | Gruppi | Ogni cubo e ogni locator sta in un gruppo: un elemento alla radice è un errore |
 | Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori. `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
 | `export: false` | L'elemento non entra nella scena |
@@ -423,7 +423,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 
 **Chi fa che cosa**
 
-- `Sanzen.Core/Models/` (puro, provato con `dotnet test`): `BlockModelReader.Read(fileName, json)` dà il
+- `Sanzen.Core/Models/` (puro, provato con `dotnet test`): `BlockModelReader.Read(fileName, json, textureExists)` dà il
   `BlockModel` (ossa col padre prima dei figli, cubi, locator, texture) o **tutti** i problemi insieme,
   ognuno con file, elemento (nome, o uuid se non ne ha) e motivo. `ModelMeshBuilder.Build(model)` dà, per
   ogni texture usata, gli array pronti: posizioni in metri nello spazio del modello, normali, UV 0-1,
