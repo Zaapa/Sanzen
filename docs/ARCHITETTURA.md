@@ -958,6 +958,7 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
 
 **I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
 (PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
+Bassa tiene però l'antialiasing 2× e la scala all'85 %, per non essere sgranata (SNZ-102, scelta della persona).
 Un luogo si disegna per i limiti di Alta; non si fanno modelli o livelli diversi per i PC deboli. I livelli stanno
 nei dati, la scelta in `settings.json`; non toccano rete né regole.
 
