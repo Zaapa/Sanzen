@@ -145,6 +145,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
    secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono.
+   Coi comandi di prova e una cartella data con `--saves-dir=<cartella>` la scena scrive anche il **registro dei
+   fotogrammi lenti** (SNZ-105), `fotogrammi-lenti.txt` in quella cartella: una riga per ogni fotogramma oltre 25 ms.
+   `--prepare-fade`, anche lui dopo `--`, accende il rimedio in prova di SNZ-105; senza, il gioco è quello di sempre.
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le

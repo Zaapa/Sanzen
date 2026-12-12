@@ -952,6 +952,16 @@ Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test:
 schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
 
+**I blocchi di un momento** (SNZ-105). Coi comandi di prova e `--saves-dir`, `World/SlowFrameLog` scrive in
+`fotogrammi-lenti.txt`, in quella cartella, una riga per fotogramma oltre 25 ms: quanto è durato e quanto di quello è
+disegno, le pipeline compilate per tipo (i monitor `PIPELINE_COMPILATIONS_*`), le raccolte del GC, la distanza della
+camera, la trasparenza del corpo e se è la prima volta che si vede trasparente. Una riga in più all'apertura della scena e
+una alla chiusura, col fotogramma più lungo di ogni sfumatura. Senza finestra le pipeline sono sempre zero: il registro lo
+riempie la persona. **In prova, non deciso**: con `--prepare-fade` la camera disegna il corpo per 5 fotogrammi trasparente
+all'1 % appena si apre la scena, perché il motore prepari lì le pipeline della dissolvenza. Resta spento finché la misura
+non conferma che il blocco viene da quelle; un modulo o un'arma montati più tardi con un materiale di altro tipo
+non sarebbero coperti.
+
 **I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
 (PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
 Bassa tiene però l'antialiasing 2× e la scala all'85 %, per non essere sgranata (SNZ-102, scelta della persona).

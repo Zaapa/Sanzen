@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
@@ -98,6 +99,8 @@ public sealed class CameraCheck
             await check.OnlyWallsMoveIt();
             await check.ItStaysInsideTheRooms();
             await check.TheBodyFadesWithWhatItWears();
+            await check.SlowFramesAreWritten();
+            await check.TheFadeCanBePrepared();
             await check.TheFrontView();
             await check.TheOptionsWorkWhilePlaying();
             await check.ThePerformanceLine();
@@ -543,6 +546,69 @@ public sealed class CameraCheck
             "sfuma anche un altro giocatore");
         companion.Free();
         module.Free();
+    }
+
+    // SNZ-105: il registro dei fotogrammi lenti. Un'attesa vera nel fotogramma dopo quello in cui il corpo comincia a
+    // sfumare: è lì che il motore disegna la prima volta il corpo trasparente.
+    private async Task SlowFramesAreWritten()
+    {
+        Expect(_play.GetNodeOrNull<SlowFrameLog>(SlowFrameLog.NodeName) is not null, "coi comandi di prova e una cartella di prova non c'è il registro dei fotogrammi lenti");
+        var directory = Path.Combine(SaveLocation.FromCommandLine()!, "registro");
+        DeleteDirectory(directory);
+        _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+        await Look(0f, 0f);
+        var log = SlowFrameLog.Create(directory, _camera);
+        log.ThresholdMilliseconds = 150; // un PC carico non deve contare
+        _play.AddChild(log);
+        await Frames(_host, 3);
+        Thread.Sleep(200);
+        await Frames(_host, 2);
+
+        // In piedi vicino alla parete nord della stanza, guardando a sud: la camera ha la parete subito dietro.
+        for (var entering = 0; entering < 2; entering++)
+        {
+            _player.GlobalPosition = new Vector3(8.7f, 0f, -10.7f);
+            await Physics(_host, 2);
+            _camera.SetLook(0f, 0f);
+            _camera._Process(5);
+            await Frames(_host, 2);
+            _camera.SetLook(Mathf.Pi, 0f);
+            await Frames(_host, 1);
+            Thread.Sleep(200);
+            await Frames(_host, 2);
+        }
+
+        log.Free();
+        var lines = File.ReadAllLines(Path.Combine(directory, SlowFrameLog.FileName));
+        var slow = lines.Where(line => line.StartsWith("LENTO ", StringComparison.Ordinal)).ToList();
+        Expect(lines.Length == 5 && slow.Count == 3 && lines[0].StartsWith("APERTURA ", StringComparison.Ordinal) && lines[0].Contains("rimedio=spento", StringComparison.Ordinal)
+            && lines[^1].Contains(" lenti=3 ", StringComparison.Ordinal) && lines[^1].Contains(" sfumature=2 ", StringComparison.Ordinal),
+            $"tre fotogrammi lenti, due sfumature: il registro ha scritto\n{string.Join('\n', lines)}");
+        Expect(slow.Count == 3 && slow[0].Contains("sfumatura=0 prima-volta-trasparente=no", StringComparison.Ordinal) && slow[0].Contains("trasparenza=0.00", StringComparison.Ordinal)
+            && slow[1].Contains("sfumatura=1 prima-volta-trasparente=si", StringComparison.Ordinal)
+            && slow[2].Contains("sfumatura=2 prima-volta-trasparente=no", StringComparison.Ordinal)
+            && slow.All(line => line.Contains("pipeline[canvas=0 mesh=0 surface=0 draw=0 specialization=0]", StringComparison.Ordinal)),
+            $"le righe dei fotogrammi lenti non dicono quando sfuma:\n{string.Join('\n', slow)}");
+        DeleteDirectory(directory);
+    }
+
+    // SNZ-105, il rimedio in prova: il corpo si disegna qualche fotogramma appena trasparente, e poi torna pieno.
+    private async Task TheFadeCanBePrepared()
+    {
+        _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
+        await Look(0f, 0f);
+        var mesh = _player.GetNode<MeshInstance3D>("Body/Model/Skeleton3D/Mesh");
+        var before = (mesh.Transparency, _camera.IsPreparingFade, _camera.PreparesFade);
+        _camera.PrepareFade(2);
+        var seen = new List<(float, bool)>();
+        for (var frame = 0; frame < 3; frame++)
+        {
+            _camera._Process(0.01);
+            seen.Add((mesh.Transparency, _camera.IsPreparingFade));
+        }
+
+        Expect(before == (0f, false, false) && _camera.PreparesFade && seen.SequenceEqual([(0.01f, true), (0.01f, true), (0f, false)]),
+            $"la preparazione della dissolvenza, da {before}, dà {string.Join(", ", seen)}: attesi due fotogrammi a 0,01 e poi il corpo pieno");
     }
 
     private async Task TheFrontView()

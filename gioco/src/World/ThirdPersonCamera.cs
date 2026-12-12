@@ -62,6 +62,11 @@ public partial class ThirdPersonCamera : Camera3D
     private float _aimHold;
     private float _transparency;
 
+    // SNZ-105, rimedio in prova: per quanti fotogrammi disegnati il corpo resta appena trasparente, e quanto. A occhio è
+    // pieno, ma il motore lo disegna con le pipeline del corpo che sfuma: sotto 1/1000 le salterebbe.
+    private const float PreparationTransparency = 0.01f;
+    private int _framesToPrepare;
+
     // La vista frontale: a che punto è il giro (0 dietro la spalla, 1 davanti), da che parte passa, e quanto il
     // giocatore l'ha girata da sé mentre la tiene. Lo sguardo vero resta quello di prima.
     private float _front;
@@ -170,6 +175,18 @@ public partial class ThirdPersonCamera : Camera3D
     /// </summary>
     public bool HasCrosshair => CanAim && !FrontView && _front <= 0f;
 
+    /// <summary>Quanto il corpo è trasparente adesso: 0 pieno, 1 non si vede.</summary>
+    public float BodyTransparency => _transparency;
+
+    /// <summary>Quanto dista la camera dalla testa, in metri.</summary>
+    public float DistanceFromHead => GlobalPosition.DistanceTo(Head);
+
+    /// <summary>Se aprendo la scena ha preparato le pipeline del corpo che sfuma (<see cref="PrepareFade"/>).</summary>
+    public bool PreparesFade { get; private set; }
+
+    /// <summary>Vero mentre il corpo è appena trasparente solo per quello, e non perché la camera gli è addosso.</summary>
+    public bool IsPreparingFade { get; private set; }
+
     public Control Crosshair => GetNode<Control>("Overlay/Crosshair");
 
     private bool Captured => _pointer is { Captured: true };
@@ -221,6 +238,16 @@ public partial class ThirdPersonCamera : Camera3D
         SetLook(_now.Yaw, Mathf.DegToRad(StartPitchDegrees));
         Place(0f);
         MakeCurrent();
+    }
+
+    /// <summary>
+    /// Il rimedio in prova di SNZ-105: per i primi <paramref name="frames"/> fotogrammi il corpo si disegna con le pipeline
+    /// di quando sfuma, così il motore le compila aprendo la scena e non alla prima parete.
+    /// </summary>
+    public void PrepareFade(int frames)
+    {
+        PreparesFade = true;
+        _framesToPrepare = frames;
     }
 
     /// <summary>Porta lo sguardo in una direzione (radianti), per esempio arrivando in un luogo.</summary>
@@ -479,7 +506,14 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         // Anche a trasparenza ferma, finché c'è: un modulo montato in quel momento sfuma col resto.
-        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, GlobalPosition.DistanceTo(Head)), 0f, 1f);
+        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f);
+        IsPreparingFade = _framesToPrepare > 0 && transparency < PreparationTransparency;
+        if (IsPreparingFade)
+        {
+            _framesToPrepare--;
+            transparency = PreparationTransparency;
+        }
+
         if (transparency > 0f || _transparency > 0f)
         {
             BodyFade.Show(_body!, transparency);

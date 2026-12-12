@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Characters;
@@ -38,6 +39,15 @@ public partial class TestPlay : Node3D
 {
     /// <summary>Il parametro (dopo <c>--</c>) che accende i comandi di prova anche in una build esportata.</summary>
     public const string DebugCommandsArgument = "--debug-commands";
+
+    /// <summary>
+    /// Il parametro (dopo <c>--</c>, coi comandi di prova accesi) che accende il rimedio in prova di SNZ-105
+    /// (<see cref="ThirdPersonCamera.PrepareFade"/>); senza, il gioco è quello di sempre.
+    /// </summary>
+    public const string PrepareFadeArgument = "--prepare-fade";
+
+    // Uno basta se il corpo è inquadrato; gli altri sono per l'apertura della scena, che ha ancora cose da sistemare.
+    private const int PrepareFadeFrames = 5;
 
     /// <summary>Il tasto del comando di prova «nemico ucciso qui».</summary>
     public const Key SimulateKillKey = Key.F9;
@@ -99,7 +109,12 @@ public partial class TestPlay : Node3D
                 testOnly.QueueFree();
             }
         }
-        else if (Match is { } match && match.Kinds.Contains(TestDummy.Kind))
+        else
+        {
+            MeasureSlowFrames();
+        }
+
+        if (DebugCommandsEnabled && Match is { } match && match.Kinds.Contains(TestDummy.Kind))
         {
             // Lo fa nascere chi decide, per tutti; su un client non succede niente.
             match.SpawnEntity(TestDummy.Kind, GetNode<Node3D>("DummyStart").Position, 0f, false, Guid.NewGuid().ToString("D"));
@@ -218,6 +233,21 @@ public partial class TestPlay : Node3D
             {
                 GD.PrintErr($"[Sanzen] nemico ucciso ma partita non salvata: {_lastKillSave.Errors[0]}");
             }
+        }
+    }
+
+    // Il registro dei fotogrammi lenti (SNZ-105), solo con una cartella data dalla riga di comando: mai in quella utente.
+    private void MeasureSlowFrames()
+    {
+        var camera = GetNode<ThirdPersonCamera>("ThirdPersonCamera");
+        if (OS.GetCmdlineUserArgs().Contains(PrepareFadeArgument))
+        {
+            camera.PrepareFade(PrepareFadeFrames);
+        }
+
+        if (SaveLocation.FromCommandLine() is { } directory)
+        {
+            AddChild(SlowFrameLog.Create(directory, camera));
         }
     }
 
