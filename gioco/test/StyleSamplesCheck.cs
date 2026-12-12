@@ -67,7 +67,7 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
-        failures.AddRange(EveryFieldHasItsCopies(play, 10));
+        failures.AddRange(EveryFieldHasItsCopies(play, 11));
         var grass = camp.GetNode<PieceField>("TallGrass");
         if (grass.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME") || wind.GetShaderUniformList().Count == 0)
         {
@@ -80,16 +80,15 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(FlamesFollowTheirLights(camp, 3));
-        var leaves = camp.GetNode<FallingLeaves>("FallingLeaves");
-        failures.AddRange(TheLeavesFallWithTheWind(leaves));
+        var leaves = camp.GetNode<PieceField>("FallingLeaves");
 
         var chosen = GraphicsOptions.Settings;
         GraphicsOptions.Use(GraphicsSettings.Default with { Level = Core.Data.Graphics.GraphicsLevel.High });
         var high = grass.Multimesh.VisibleInstanceCount;
-        var falling = leaves.Visible;
+        var falling = leaves.Multimesh.VisibleInstanceCount == leaves.Places.Length;
         GraphicsOptions.Use(GraphicsSettings.Default with { Level = Core.Data.Graphics.GraphicsLevel.Low });
         var low = grass.Multimesh.VisibleInstanceCount;
-        falling &= !leaves.Visible;
+        falling &= leaves.Multimesh.VisibleInstanceCount == 0;
         GraphicsOptions.Use(chosen);
         if (!falling)
         {
@@ -137,26 +136,18 @@ public static class StyleSamplesCheck
     // L'animazione della luce dà il vigore alla fiamma accanto: la sua traccia deve trovarla.
     private static List<string> FlamesFollowTheirLights(Node3D sample, int expected)
     {
+        // Il passo del fuoco sta in fiamma.tres: le chiavi della luce devono averlo uguale.
+        var pace = Regex.Match(GD.Load<Shader>("res://asset/materiali/fiamma.tres").Code, @"const float SCATTI = ([\d.]+);").Groups[1].Value.ToFloat();
         var following = 0;
         foreach (var light in sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>())
         {
-            var path = light.GetNode<AnimationPlayer>("Flicker").GetAnimation("flicker").TrackGetPath(1);
+            var flicker = light.GetNode<AnimationPlayer>("Flicker").GetAnimation("flicker");
+            var path = flicker.TrackGetPath(1);
             var flame = light.GetNodeOrNull<MeshInstance3D>(path.GetConcatenatedNames().ToString());
-            following += path.GetConcatenatedSubNames() == "instance_shader_parameters/vigore" && flame?.GetInstanceShaderParameter("vigore").VariantType == Variant.Type.Float ? 1 : 0;
+            following += Mathf.IsEqualApprox((float)flicker.TrackGetKeyTime(0, 1) * pace, 1f) && path.GetConcatenatedSubNames() == "instance_shader_parameters/vigore" && flame?.GetInstanceShaderParameter("vigore").VariantType == Variant.Type.Float ? 1 : 0;
         }
 
         return following == expected ? [] : [$"campioni: in {sample.Name} {following} fiamme seguono la loro luce, attese {expected}"];
-    }
-
-    // Il vento è uno solo: la direzione sta in vento.tres, e le foglie, che non hanno uno shader nostro, la ripetono.
-    private static List<string> TheLeavesFallWithTheWind(FallingLeaves leaves)
-    {
-        var numbers = Regex.Match(GD.Load<ShaderInclude>("res://asset/materiali/vento.tres").Code, @"DIREZIONE = vec2\(([\d.-]+), ([\d.-]+)\)");
-        var wind = new Vector2(numbers.Groups[1].Value.ToFloat(), numbers.Groups[2].Value.ToFloat());
-        var fall = ((ParticleProcessMaterial)leaves.ProcessMaterial).Direction;
-        return numbers.Success && wind.Normalized().Dot(new Vector2(fall.X, fall.Z).Normalized()) > 0.999f && fall.Y < 0f
-            ? []
-            : [$"campioni: il vento va verso {wind}, le foglie verso {fall}"];
     }
 
     private static List<string> ThePhotoLeavesItsReport(Node host)

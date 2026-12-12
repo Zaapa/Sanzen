@@ -23,8 +23,8 @@ emission_shape = 3
 emission_box_extents = Vector3(0.09, 0.06, 0.09)
 direction = Vector3(0, 1, 0)
 spread = 14.0
-initial_velocity_min = 0.45
-initial_velocity_max = 0.95
+initial_velocity_min = 0.28
+initial_velocity_max = 0.6
 gravity = Vector3(0, 0, 0)
 scale_min = 0.35
 scale_max = 1.0
@@ -42,10 +42,10 @@ size = Vector3(0.0625, 0.0625, 0.0625)
 
 [node name="Sparks" type="GPUParticles3D"]
 cast_shadow = 0
-amount = 10
-lifetime = 1.1
-preprocess = 1.1
-fixed_fps = 20
+amount = 7
+lifetime = 1.6
+preprocess = 1.6
+fixed_fps = 15
 interpolate = false
 visibility_aabb = AABB(-0.5, -0.2, -0.5, 1, 1.6, 1)
 process_material = SubResource("ParticleProcessMaterial_sparks")

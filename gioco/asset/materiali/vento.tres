@@ -1,8 +1,7 @@
 [gd_resource type="ShaderInclude" format=3]
 
 [resource]
-code = "// Il vento di tutto il gioco (SNZ-6), uno solo: lo includono stelo_vento.tres e chioma_vento.tres, e le foglie che cadono
-// (scenes/visual/foglie_al_vento.tscn) vanno dalla stessa parte: lo controlla StyleSamplesCheck.
+code = "// Il vento di tutto il gioco (SNZ-6), uno solo: lo includono stelo_vento.tres, chioma_vento.tres e foglia_cade.tres.
 const vec2 DIREZIONE = vec2(0.86, 0.5);
 
 // Di quanto il vento spinge in quel punto del mondo, in x e z, da 0 a circa 1. Le raffiche attraversano il luogo;

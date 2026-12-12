@@ -18,6 +18,14 @@ public partial class ScenePreparation : Node
     private const string BodyScene = "res://scenes/visual/base_body.tscn";
     private const string GroundItemScene = "res://scenes/gameplay/ground_item.tscn";
 
+    // Gli shader e le particelle dei luoghi (SNZ-6): uno per tipo, l'elenco è in ELENCO.md. Chi ne aggiunge uno lo mette qui.
+    private static readonly string[] MovingScenes = ["res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_torcia.tscn"];
+    private static readonly (string Model, string Material)[] MovingFields =
+    [
+        ("res://asset/modelli/amb_erba_alta.bbmodel", "res://asset/materiali/erba_vento.tres"),
+        ("res://asset/modelli/amb_foglia.bbmodel", "res://asset/materiali/foglia_cade.tres"),
+    ];
+
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
     private const int Frames = 4;
 
@@ -42,6 +50,16 @@ public partial class ScenePreparation : Node
         var hit = Sample<Node3D>(BodyScene, 0f);
         hit.GetNode<GeometryInstance3D>("Model/Skeleton3D/Mesh").MaterialOverlay = FlashMaterial;
         var ground = Sample<Gameplay.GroundItem>(GroundItemScene, 0.8f);
+        foreach (var scene in MovingScenes)
+        {
+            Sample<Node3D>(scene, 0f);
+        }
+
+        foreach (var (model, material) in MovingFields)
+        {
+            _samples.AddChild(new PieceField { Model = GD.Load<PackedScene>(model), Places = [Vector4.Zero], MaterialOverride = GD.Load<Material>(material) });
+        }
+
         Camera.AddChild(_samples);
         ground.Label.Text = "1"; // senza testo non si disegna
     }

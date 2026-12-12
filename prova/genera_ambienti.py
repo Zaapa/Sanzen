@@ -406,6 +406,15 @@ def foglie_a_terra():
     return m
 
 
+def foglia():
+    """Una foglia sola, che cade: materiali/foglia_cade.tres le dà uno dei tre colori e la fa scendere."""
+    m = Modello('amb_foglia', 48, 16)
+    for nome in ('arancio', 'rosse', 'ocra'):
+        m.toppa(nome, piastrelle(16, 16, T['foglie ' + nome][2:5], 171, 30, (1, 2)))
+    m.cubo('foglia', (-1, 0, -1), (1, 1, 1), {lato: ('arancio', 2 + 2 * i, 4) for i, lato in enumerate(LATI)})
+    return m
+
+
 def erba_alta():
     """Un ciuffo alto fino a 1 m. Lo muove il vento di asset/materiali/erba_vento.tres: piede fermo, punta che oscilla."""
     m = Modello('amb_erba_alta', 32, 16)
@@ -692,7 +701,7 @@ def torcia_palo():
     return m
 
 
-PEZZI = (terreno_erba, terreno_terra, sentiero, erba_alta, fiore_viola, fiore_bianco, fiore_rosso, foglie_a_terra, ciottoli, albero_arancio, albero_rosso, albero_ocra,
+PEZZI = (terreno_erba, terreno_terra, sentiero, erba_alta, fiore_viola, fiore_bianco, fiore_rosso, foglie_a_terra, foglia, ciottoli, albero_arancio, albero_rosso, albero_ocra,
          roccia, cassa, cassa_rotta, letto, torcia_palo,
          torcia, pavimento_pietra, muro_pietra, soffitto_pietra, stipite, architrave)
 

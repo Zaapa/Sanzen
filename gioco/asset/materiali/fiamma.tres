@@ -4,8 +4,11 @@
 code = "shader_type spatial;
 render_mode cull_back, unshaded, shadows_disabled;
 
-// La fiamma a blocchi delle torce (SNZ-6): a scatti, nove volte al secondo, ogni cubo si sposta intero di mezzo voxel e le
-// punte salgono. Il cubo si riconosce dalle sue colonne nella texture (fuoco() di prova/genera_ambienti.py).
+// La fiamma a blocchi delle torce (SNZ-6): a scatti, ogni cubo si sposta intero di mezzo voxel e le punte salgono.
+// Il ritmo di tutto il fuoco è questo valore solo, in scatti al secondo: prova/genera_campioni.py lo legge e dà lo stesso
+// passo alla luce (StyleSamplesCheck controlla che sia lo stesso).
+const float SCATTI = 4.0;
+// Il cubo si riconosce dalle sue colonne nella texture (fuoco() di prova/genera_ambienti.py).
 uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_enable;
 uniform float piede = 0.0; // dove comincia la fiamma, in metri
 // Lo muove l'animazione della luce: 1 è la torcia com'è, sopra è più viva. Fiamma e luce tremano insieme.
@@ -13,12 +16,18 @@ instance uniform float vigore = 1.0;
 
 varying flat float scatto;
 
+float caso_di(float quando, float quale) {
+	return fract(sin(quando * 12.9898 + quale * 78.233) * 43758.5453);
+}
+
+// Ogni tre scatti una forma nuova, e in mezzo ci si arriva per gradi: da uno scatto all'altro cambia poco.
 float caso(float quale) {
-	return fract(sin(scatto * 12.9898 + quale * 78.233) * 43758.5453);
+	float prima = floor(scatto / 3.0);
+	return mix(caso_di(prima, quale), caso_di(prima + 1.0, quale), fract(scatto / 3.0));
 }
 
 void vertex() {
-	scatto = mod(floor(TIME * 9.0 + dot(MODEL_MATRIX[3].xz, vec2(3.7, 5.3))), 512.0);
+	scatto = mod(floor(TIME * SCATTI + dot(MODEL_MATRIX[3].xz, vec2(3.7, 5.3))), 512.0);
 	float colonna = UV.x * 16.0;
 	// In voxel. Le due punte in mezzo stanno una sull'altra, quindi la più alta segue anche l'altra.
 	vec3 mezzo = floor(vec3(caso(1.0), caso(2.0), caso(3.0)) * vec3(3.0, 3.0, 3.0)) * 0.5 - vec3(0.5, 0.0, 0.5);
@@ -33,7 +42,7 @@ void vertex() {
 	} else if (colonna > 4.5) {
 		sposta = mezzo + 0.06;
 	}
-	float alta = clamp(1.0 + (vigore - 1.0) * 3.0, 0.6, 1.4);
+	float alta = clamp(1.0 + (vigore - 1.0) * 2.5, 0.7, 1.3);
 	VERTEX.y = piede + (VERTEX.y - piede) * alta;
 	VERTEX += sposta / 16.0;
 	// La luce sta in mezzo alla fiamma: se la fiamma facesse ombra, la farebbe su tutto il luogo.
@@ -43,7 +52,7 @@ void vertex() {
 }
 
 void fragment() {
-	// I toni salgono di due texel a ogni scatto.
-	ALBEDO = texture(colori, UV + vec2(0.0, scatto * 2.0 / 16.0)).rgb * clamp(0.5 + 0.5 * vigore, 0.8, 1.1);
+	// I toni salgono di un texel a ogni scatto.
+	ALBEDO = texture(colori, UV + vec2(0.0, scatto / 16.0)).rgb * clamp(0.5 + 0.5 * vigore, 0.8, 1.1);
 }
 "

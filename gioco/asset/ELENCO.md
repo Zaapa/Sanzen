@@ -21,6 +21,7 @@ Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una
 | `amb_terreno_erba` · `amb_terreno_terra` · `amb_sentiero` | 12 | Campo base: cella di terreno d'autunno, di terra con sassi, di ciottoli. Si cammina sulla faccia di sopra; si girano di 90° a caso. |
 | `amb_erba_alta` | 168 | Campo base: un ciuffo alto fino a 1 m. Si disegna a gruppi (`PieceField`) col materiale `materiali/erba_vento.tres`, che lo muove. |
 | `amb_fiore_viola` · `amb_fiore_bianco` · `amb_fiore_rosso` | 108 | Campo base: una piantina con due corolle, alta mezzo metro, da mettere rada dove l'erba è bassa. Si disegna come l'erba, con lo stesso shader (`materiali/stelo_vento.tres`). Solo da vedere: non si raccoglie. |
+| `amb_foglia` | 12 | Campo base: la foglia che cade (`materiali/foglia_cade.tres`). |
 | `amb_foglie_a_terra` · `amb_ciottoli` | 120 · 84 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
 | `amb_albero_arancio` · `amb_albero_rosso` · `amb_albero_ocra` | 408 | Campo base: tre alberi d'autunno alti circa 4,7 m, per chiudere il bordo. La chioma esce dalla cella, il tronco no. Corteccia e chioma hanno due texture, perché il vento muove solo la seconda: si istanzia `scenes/visual/amb_albero_*.tscn`. |
 | `amb_roccia` | 120 | Campo base: masso con erba in cima, alto 1,4 m e largo 1,8. |
@@ -36,12 +37,12 @@ Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una
 
 | File | Che cosa muove |
 |---|---|
-| `vento.tres` | Il vento, uno solo: direzione e ritmo. Lo includono i due shader qui sotto. |
+| `vento.tres` | Il vento, uno solo: direzione e ritmo. Lo includono gli shader di erba, chiome e foglie. |
 | `stelo_vento.tres` (`erba_vento.tres` è il materiale dell'erba) | Erba alta e fiori. |
 | `chioma_vento.tres`, nelle tre scene `amb_albero_*` | Le chiome; il tronco resta fermo. |
-| `fiamma.tres`, in `amb_torcia` e `amb_torcia_palo` | La fiamma a scatti. Il parametro `vigore` lo dà l'animazione della luce. |
-| `scintille.tscn`, dentro le due torce | 10 cubetti che salgono. |
-| `foglie_al_vento.tscn` | Foglie che cadono ad anello attorno al campo: 48 in Alta, 24 in Media, nessuna in Bassa. |
+| `fiamma.tres`, in `amb_torcia` e `amb_torcia_palo` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce. Il parametro `vigore` lo dà l'animazione della luce. |
+| `scintille.tscn`, dentro le due torce | 7 cubetti che salgono. |
+| `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

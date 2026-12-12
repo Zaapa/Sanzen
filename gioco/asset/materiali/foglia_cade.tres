@@ -1,0 +1,52 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_foglia.png" id="1_colori"]
+
+[sub_resource type="Shader" id="Shader_caduta"]
+code = "shader_type spatial;
+render_mode cull_back;
+#include \"res://asset/materiali/vento.tres\"
+
+// Le foglie che cadono (SNZ-6): solo vertici, niente particelle. Ogni copia è il punto in cui la sua foglia tocca terra: lì
+// arriva di traverso, portata dal vento di tutti, girando; resta un momento e ricomincia. Con la luce del luogo.
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform float alta = 3.4; // da dove parte, in metri
+uniform float durata = 9.0; // quanto dura un giro, in secondi
+uniform float deriva = 2.2; // quanta strada fa col vento, in metri
+
+varying flat float colonna;
+
+mat3 gira(vec3 asse, float angolo) {
+	float c = cos(angolo);
+	float s = sin(angolo);
+	vec3 a = asse * (1.0 - c);
+	return mat3(
+		vec3(c + a.x * asse.x, a.x * asse.y + s * asse.z, a.x * asse.z - s * asse.y),
+		vec3(a.y * asse.x - s * asse.z, c + a.y * asse.y, a.y * asse.z + s * asse.x),
+		vec3(a.z * asse.x + s * asse.y, a.z * asse.y - s * asse.x, c + a.z * asse.z));
+}
+
+void vertex() {
+	vec2 posto = MODEL_MATRIX[3].xz;
+	float seme = fract(sin(dot(posto, vec2(12.9898, 78.233))) * 43758.5453);
+	colonna = floor(seme * 2.999);
+	float giro = fract(TIME / durata + seme * 7.0);
+	float manca = max(0.0, 1.0 - giro / 0.85); // 1 sulla chioma, 0 a terra
+	// Si piega e gira sempre meno, e a terra è piatta.
+	mat3 posa = gira(vec3(0.0, 1.0, 0.0), manca * (6.0 + 5.0 * seme)) * gira(normalize(vec3(1.0, 0.0, seme - 0.5)), sin(manca * 17.0 + seme * 6.0) * 0.9 * min(1.0, manca * 4.0));
+	float grande = smoothstep(0.0, 0.04, giro) * (1.0 - smoothstep(0.96, 1.0, giro)) * (0.8 + 0.4 * seme);
+	NORMAL = posa * NORMAL;
+	vec3 strada = vec3(0.0, manca * alta * (0.8 + 0.3 * seme), 0.0);
+	strada.xz = DIREZIONE * -deriva * manca + vec2(-DIREZIONE.y, DIREZIONE.x) * sin(manca * 11.0 + seme * 6.0) * 0.25 * min(1.0, manca * 4.0);
+	VERTEX = posa * VERTEX * grande + inverse(mat3(MODEL_MATRIX)) * strada;
+}
+
+void fragment() {
+	ALBEDO = texture(colori, UV + vec2(colonna / 3.0, 0.0)).rgb;
+	ROUGHNESS = 1.0;
+}
+"
+
+[resource]
+shader = SubResource("Shader_caduta")
+shader_parameter/colori = ExtResource("1_colori")

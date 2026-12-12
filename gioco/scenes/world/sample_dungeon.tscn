@@ -19,7 +19,7 @@ ambient_light_energy = 0.45
 
 [sub_resource type="Animation" id="Animation_TorchNorthWestLight"]
 resource_name = "flicker"
-length = 2.1
+length = 4
 loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -28,10 +28,10 @@ tracks/0/path = NodePath(".:light_energy")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [2.2, 2.046, 2.288, 2.134, 2.332, 1.98, 2.244, 2.09, 2.31, 2.112, 2.2]
+"values": [2.2, 2.297, 2.246, 2.088, 2.149, 2.202, 2.222, 2.211, 2.108, 2.075, 2.097, 2.259, 2.215, 2.174, 2.075, 2.198, 2.2]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -40,10 +40,10 @@ tracks/1/path = NodePath("../TorchNorthWest/Mesh:instance_shader_parameters/vigo
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [1.0, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1.0]
+"values": [1.0, 1.044, 1.021, 0.949, 0.977, 1.001, 1.01, 1.005, 0.958, 0.943, 0.953, 1.027, 1.007, 0.988, 0.943, 0.999, 1.0]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchNorthWestLight"]
@@ -53,7 +53,7 @@ _data = {
 
 [sub_resource type="Animation" id="Animation_TorchNorthEastLight"]
 resource_name = "flicker"
-length = 2.1
+length = 4
 loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -62,10 +62,10 @@ tracks/0/path = NodePath(".:light_energy")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [2.2, 2.046, 2.288, 2.134, 2.332, 1.98, 2.244, 2.09, 2.31, 2.112, 2.2]
+"values": [2.2, 2.279, 2.231, 2.281, 2.18, 2.189, 2.209, 2.308, 2.299, 2.251, 2.121, 2.13, 2.193, 2.279, 2.11, 2.297, 2.2]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -74,10 +74,10 @@ tracks/1/path = NodePath("../TorchNorthEast/Mesh:instance_shader_parameters/vigo
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [1.0, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1.0]
+"values": [1.0, 1.036, 1.014, 1.037, 0.991, 0.995, 1.004, 1.049, 1.045, 1.023, 0.964, 0.968, 0.997, 1.036, 0.959, 1.044, 1.0]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchNorthEastLight"]
@@ -87,7 +87,7 @@ _data = {
 
 [sub_resource type="Animation" id="Animation_TorchCorridorLight"]
 resource_name = "flicker"
-length = 2.1
+length = 4
 loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -96,10 +96,10 @@ tracks/0/path = NodePath(".:light_energy")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [1.7, 1.581, 1.768, 1.649, 1.802, 1.53, 1.734, 1.615, 1.785, 1.632, 1.7]
+"values": [1.7, 1.734, 1.668, 1.719, 1.708, 1.646, 1.782, 1.695, 1.654, 1.77, 1.678, 1.78, 1.61, 1.719, 1.656, 1.707, 1.7]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -108,10 +108,10 @@ tracks/1/path = NodePath("../TorchCorridor/Mesh:instance_shader_parameters/vigor
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [1.0, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1.0]
+"values": [1.0, 1.02, 0.981, 1.011, 1.005, 0.968, 1.048, 0.997, 0.973, 1.041, 0.987, 1.047, 0.947, 1.011, 0.974, 1.004, 1.0]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchCorridorLight"]
@@ -210,7 +210,6 @@ libraries = {
 &"": SubResource("AnimationLibrary_TorchNorthWestLight")
 }
 autoplay = "flicker"
-speed_scale = 1
 
 [node name="TorchNorthEast" parent="." instance=ExtResource("7_amb_torcia")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 7.5, 1.5, 0.5)
@@ -227,7 +226,6 @@ libraries = {
 &"": SubResource("AnimationLibrary_TorchNorthEastLight")
 }
 autoplay = "flicker"
-speed_scale = 0.87
 
 [node name="TorchCorridor" parent="." instance=ExtResource("7_amb_torcia")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 1.5, 12.5)
@@ -244,7 +242,6 @@ libraries = {
 &"": SubResource("AnimationLibrary_TorchCorridorLight")
 }
 autoplay = "flicker"
-speed_scale = 1.16
 
 [node name="CrateA" parent="." instance=ExtResource("8_amb_cassa")]
 transform = Transform3D(0.9945, 0, 0.1045, 0, 1, 0, -0.1045, 0, 0.9945, 8.9, 0, 6.6)

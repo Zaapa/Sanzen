@@ -807,11 +807,9 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 - **Ciò che si muove da sé** (SNZ-6): erba, fiori, chiome e fiamme hanno shader di vertici nostri, in
   `gioco/asset/materiali/`, scritti dentro i `.tres`; l'elenco è in `gioco/asset/ELENCO.md`. La fase viene dal posto nel
   mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
-  altri includono. Scintille e foglie che cadono sono particelle con cubetti. Ogni shader nuovo si compila al primo
-  disegno: per prepararlo sotto la schermata di caricamento (SNZ-105) basta disegnare una volta, davanti alla camera,
-  `amb_albero_arancio.tscn` (vale per i tre colori), `amb_torcia.tscn` (fiamma e scintille), `foglie_al_vento.tscn`
-  (saltata in Bassa) e un `PieceField` di `amb_erba_alta` con `erba_vento.tres` (vale anche per i fiori). Chi aggiunge
-  uno shader o una particella aggiunge la scena a questo elenco. L'erba si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
+  altri includono. Le foglie che cadono sono copie mosse dallo shader, non particelle: come particelle illuminate e girate
+  (`particle_flag_rotate_y`) nel gioco si vedevano nere. Le scintille sono particelle, e fanno luce da sé. Ogni shader nuovo si compila al
+  primo disegno: chi ne aggiunge uno, o una particella, lo mette in `World/ScenePreparation` (§7.6). L'erba si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
   il progetto lo legge, ma l'esportazione lo perde in silenzio. `strumenti/build` apre i luoghi campione
@@ -1011,7 +1009,9 @@ schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la p
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
 
 **Misure della persona**, Radeon RX 6600, livello Alta: campo base campione (SNZ-6, commit 8d247e6, prima di fuoco, chiome e
-fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne faceva 1100. I PC più deboli non sono misurati.
+fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne faceva 1100. Con fuoco, chiome e fiori animati (commit 11bde9b,
+1152 × 648): **837, 838, 820 e 681** secondo l'inquadratura, con 198-242 chiamate di disegno e 546-746 mila primitive. I PC
+più deboli non sono misurati.
 
 **I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:
 

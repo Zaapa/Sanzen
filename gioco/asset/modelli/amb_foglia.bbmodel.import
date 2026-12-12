@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://iwaj0c17cw8r"
+path="res://.godot/imported/amb_foglia.bbmodel-65deaaedc987c16ea211481342515cc9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_foglia.bbmodel"
+dest_files=["res://.godot/imported/amb_foglia.bbmodel-65deaaedc987c16ea211481342515cc9.scn"]
+
+[params]
+

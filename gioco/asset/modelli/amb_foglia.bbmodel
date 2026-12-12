@@ -1,0 +1,149 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						12,
+						4,
+						14,
+						6
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						4,
+						6,
+						5
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						4,
+						4,
+						5
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						4,
+						8,
+						5
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10,
+						4,
+						12,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						8,
+						4,
+						10,
+						5
+					]
+				}
+			},
+			"from": [
+				-1,
+				0,
+				-1
+			],
+			"locked": false,
+			"name": "foglia",
+			"origin": [
+				0.0,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				1,
+				1
+			],
+			"type": "cube",
+			"uuid": "ae5a984d-4620-512a-a01e-80e799c71e8a"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "b428a37b-ea35-5c97-8db4-d916010b8508",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_foglia",
+	"outliner": [
+		{
+			"children": [
+				"ae5a984d-4620-512a-a01e-80e799c71e8a"
+			],
+			"uuid": "b428a37b-ea35-5c97-8db4-d916010b8508"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 48
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "amb_foglia.png",
+			"relative_path": "amb_foglia.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "6428883b-3175-5453-af5f-a33a842bcd34",
+			"uv_height": 16,
+			"uv_width": 48,
+			"visible": true,
+			"width": 48,
+			"wrap_mode": "limited"
+		}
+	]
+}

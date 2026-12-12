@@ -27,6 +27,10 @@ public partial class PieceField : MultiMeshInstance3D
     [Export]
     public bool ThinWithGraphics { get; set; }
 
+    /// <summary>La parte che resta con la distanza corta (Bassa), da 0 a 1: ciò che è solo di contorno può sparire.</summary>
+    [Export]
+    public float LowShare { get; set; } = 0.5f;
+
     /// <summary>Che cosa manca perché le copie si vedano, o <c>null</c> se c'è tutto.</summary>
     public string? Missing()
     {
@@ -35,7 +39,7 @@ public partial class PieceField : MultiMeshInstance3D
             return "nessun posto";
         }
 
-        if (Multimesh is not { Mesh: { } mesh } copies || copies.InstanceCount != Places.Length || copies.VisibleInstanceCount == 0)
+        if (Multimesh is not { Mesh: { } mesh } copies || copies.InstanceCount != Places.Length || (copies.VisibleInstanceCount == 0 && LowShare > 0f))
         {
             return $"{Multimesh?.InstanceCount ?? 0} copie per {Places.Length} posti, visibili {Multimesh?.VisibleInstanceCount ?? 0}";
         }
@@ -48,6 +52,11 @@ public partial class PieceField : MultiMeshInstance3D
         if (MaterialOverride is null && Enumerable.Range(0, mesh.GetSurfaceCount()).Any(index => mesh.SurfaceGetMaterial(index) is not BaseMaterial3D { AlbedoTexture: not null, AlbedoColor.A: 1f }))
         {
             return "un materiale manca, non ha la texture o è trasparente";
+        }
+
+        if (MaterialOverride is ShaderMaterial moving && (moving.Shader is not { } shader || shader.GetShaderUniformList().Count == 0))
+        {
+            return "lo shader non si compila";
         }
 
         return IsVisibleInTree() ? null : "il nodo è nascosto";
@@ -84,12 +93,12 @@ public partial class PieceField : MultiMeshInstance3D
 
     public override void _ExitTree() => GraphicsOptions.Changed -= Thin;
 
-    // Metà con la distanza corta (Bassa), tre quarti con la media, tutte con la lunga (Alta).
+    // LowShare con la distanza corta (Bassa), tre quarti con la media, tutte con la lunga (Alta).
     private void Thin()
     {
         var share = GraphicsOptions.Values?.ViewDistance switch
         {
-            Core.Data.Graphics.ViewDistance.Short => 0.5f,
+            Core.Data.Graphics.ViewDistance.Short => LowShare,
             Core.Data.Graphics.ViewDistance.Medium => 0.75f,
             _ => 1f,
         };

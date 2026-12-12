@@ -8,12 +8,18 @@ cella (i, k) è a (i + 0,5, k + 0,5), si cammina a y = 0 e il terreno occupa la 
 import math
 import os
 import random
+import re
 
 SCENE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gioco', 'scenes', 'world')
 
 
 def n(v):
     return f'{round(v, 4):g}'
+
+
+# Gli scatti al secondo del fuoco stanno in un posto solo, nello shader della fiamma.
+with open(os.path.join(SCENE, '..', '..', 'asset', 'materiali', 'fiamma.tres'), encoding='utf-8') as f:
+    SCATTI = float(re.search(r'const float SCATTI = ([0-9.]+);', f.read())[1])
 
 
 class Scena:
@@ -57,14 +63,16 @@ class Scena:
             forma = self.sub('BoxShape3D', f'{nome}_{i + 1}', [f'size = Vector3({n(x1 - x0)}, {n(y1 - y0)}, {n(z1 - z0)})'])
             self.nodo(f'Box{i + 1}', 'CollisionShape3D', [self.posa((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), f'shape = {forma}'], padre=nome)
 
-    def fiammella(self, torcia, x, y, z, energia, raggio, ritmo, ombra):
-        """La luce calda di una torcia, che trema: la muove un'animazione della scena, ogni torcia col suo ritmo. La stessa
+    def fiammella(self, torcia, x, y, z, energia, raggio, ombra):
+        """La luce calda di una torcia, che trema: la muove un'animazione della scena, ogni torcia a modo suo. La stessa
         animazione dà il vigore alla fiamma, così si alzano insieme."""
         nome = torcia + 'Light'
-        tempi = (0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1)
-        valori = (1, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1)
+        # Il passo è quello della fiamma; ogni torcia ha la sua sequenza, e torna al valore da cui parte.
+        r = random.Random(torcia)
+        tempi = [i / SCATTI for i in range(17)]
+        valori = [1.0] + [round(r.uniform(0.94, 1.05), 3) for _ in tempi[2:]] + [1.0]
         anima = self.sub('Animation', f'Animation_{nome}', [
-            'resource_name = "flicker"', 'length = 2.1', 'loop_mode = 1', 'tracks/0/type = "value"', 'tracks/0/imported = false', 'tracks/0/enabled = true',
+            'resource_name = "flicker"', f'length = {n(tempi[-1])}', 'loop_mode = 1', 'tracks/0/type = "value"', 'tracks/0/imported = false', 'tracks/0/enabled = true',
             'tracks/0/path = NodePath(".:light_energy")', 'tracks/0/interp = 1', 'tracks/0/loop_wrap = true',
             'tracks/0/keys = {\n"times": PackedFloat32Array(' + ', '.join(map(n, tempi)) + '),\n"transitions": PackedFloat32Array(' + ', '.join('1' for _ in tempi)
             + '),\n"update": 0,\n"values": [' + ', '.join(str(round(v * energia, 3)) for v in valori) + ']\n}',
@@ -75,7 +83,7 @@ class Scena:
         raccolta = self.sub('AnimationLibrary', f'AnimationLibrary_{nome}', [f'_data = {{\n&"flicker": {anima}\n}}'])
         self.nodo(nome, 'OmniLight3D', [self.posa(x, y, z), 'light_color = Color(1, 0.66, 0.36, 1)', f'light_energy = {n(energia)}',
                                         *(['shadow_enabled = true', 'shadow_bias = 0.05'] if ombra else []), f'omni_range = {n(raggio)}', 'omni_attenuation = 1.2'])
-        self.nodo('Flicker', 'AnimationPlayer', [f'libraries = {{\n&"": {raccolta}\n}}', 'autoplay = "flicker"', f'speed_scale = {n(ritmo)}'], padre=nome)
+        self.nodo('Flicker', 'AnimationPlayer', [f'libraries = {{\n&"": {raccolta}\n}}', 'autoplay = "flicker"'], padre=nome)
 
     def scrivi(self):
         testa = f'[gd_scene load_steps={len(self.risorse) + len(self.sotto) + 1} format=3]\n\n'
@@ -122,7 +130,7 @@ def campo():
     cose = [('Bed', 'amb_letto', -5.5, -5.5, 90, None, 0), ('CrateA', 'amb_cassa', 3.6, -6.4, 8, (0.45, 0.45), 0.88), ('CrateB', 'amb_cassa', 4.7, -6.1, -14, (0.45, 0.45), 0.88),
             ('CrateBroken', 'amb_cassa_rotto', 5.0, -4.4, 30, (0.45, 0.45), 0.6), ('RockA', 'amb_roccia', -6.4, 1.2, 20, (0.8, 0.7), 1.3), ('RockB', 'amb_roccia', 6.6, 1.6, 200, (0.8, 0.7), 1.3),
             ('RockC', 'amb_roccia', 1.2, -8.2, 100, (0.75, 0.8), 1.3)]
-    torce = [('TorchBed', -2.6, -6.4, 2.6, 9, 1.0, True), ('TorchPath', 3.2, 2.4, 2.0, 7.5, 0.83, False), ('TorchCrates', 5.6, -2.6, 1.8, 7, 1.19, False)]
+    torce = [('TorchBed', -2.6, -6.4, 2.6, 9, True), ('TorchPath', 3.2, 2.4, 2.0, 7.5, False), ('TorchCrates', 5.6, -2.6, 1.8, 7, False)]
     ingombri = [(x, z) for _, _, x, z, *_ in cose] + [(x, z) for _, x, z, *_ in torce]
     scatole, muretti = [(-7.0, 0, -6, -5.0, 0.6, -5)], []
     for nome, pezzo, x, z, gradi, mezzi, alto in cose:
@@ -131,9 +139,9 @@ def campo():
             continue
         s.pezzo(nome, pezzo, x, 0, z, gradi)
         scatole.append((x - mezzi[0], 0, z - mezzi[1], x + mezzi[0], alto, z + mezzi[1]))
-    for nome, x, z, energia, raggio, ritmo, ombra in torce:
+    for nome, x, z, energia, raggio, ombra in torce:
         s.pezzo(nome, 'amb_torcia_palo', x, 0, z, r.randint(0, 3) * 90)
-        s.fiammella(nome, x, 2.35, z, energia, raggio, ritmo, ombra)
+        s.fiammella(nome, x, 2.35, z, energia, raggio, ombra)
         muretti.append((x - 0.15, 0, z - 0.15, x + 0.15, 2.2, z + 0.15))
 
     # Due giri d'alberi e, fra un tronco e l'altro, rocce: da dentro non si vede dove finisce il terreno.
@@ -197,7 +205,14 @@ def campo():
                                                                       'shader_parameter/altezza = 0.6', 'shader_parameter/ampiezza = 0.12'])
         s.distesa(nome, f'amb_fiore_{colore}', fiori[colore], f'material_override = {materiale}', 'cast_shadow = 0', 'extra_cull_margin = 0.3')
         s.nodi[-1] += '\nThinWithGraphics = true'
-    s.nodo('FallingLeaves', None, [s.posa(0, 3.4, 0)], istanza=s.ext('PackedScene', 'res://scenes/visual/foglie_al_vento.tscn'))
+    # Le foglie che cadono dalle chiome più vicine: ogni copia è il punto dove la sua foglia tocca terra, il resto lo fa lo shader.
+    vicini = [a for a in alberi if max(abs(a[0]), abs(a[1])) < 11]
+    cadute = []
+    for _ in range(48):
+        (x, z), giro, d = f.choice(vicini), f.uniform(0, 2 * math.pi), f.uniform(0.4, 2.2)
+        cadute.append((x + d * math.cos(giro), 0.02, z + d * math.sin(giro), f.randint(0, 359)))
+    s.distesa('FallingLeaves', 'amb_foglia', cadute, f'material_override = {s.ext("Material", "res://asset/materiali/foglia_cade.tres")}', 'cast_shadow = 0', 'extra_cull_margin = 5.0')
+    s.nodi[-1] += '\nThinWithGraphics = true\nLowShare = 0.0'
 
     r.shuffle(ciuffi)  # PieceField ne toglie dalla coda
     s.distesa('TallGrass', 'amb_erba_alta', ciuffi, f'material_override = {s.ext("Material", "res://asset/materiali/erba_vento.tres")}',
@@ -245,12 +260,12 @@ def dungeon():
     s.pezzo('JambEast', 'amb_stipite_pietra_scura', 6.5, 0, 8.5, 180)
     s.pezzo('Lintel', 'amb_architrave_pietra_scura', 3.5, 3, 8.5)
     # Il giro porta il dietro della torcia (+Z) sul muro.
-    for nome, x, z, gradi, energia, raggio, ritmo, ombra in (
-            ('TorchNorthWest', 2.5, 0.5, 180, 2.2, 8, 1.0, True), ('TorchNorthEast', 7.5, 0.5, 180, 2.2, 8, 0.87, False),
-            ('TorchCorridor', 3.5, 12.5, -90, 1.7, 7, 1.16, False)):
+    for nome, x, z, gradi, energia, raggio, ombra in (
+            ('TorchNorthWest', 2.5, 0.5, 180, 2.2, 8, True), ('TorchNorthEast', 7.5, 0.5, 180, 2.2, 8, False),
+            ('TorchCorridor', 3.5, 12.5, -90, 1.7, 7, False)):
         s.pezzo(nome, 'amb_torcia', x, 1.5, z, gradi)
         davanti = math.radians(gradi)
-        s.fiammella(nome, x - 0.15 * math.sin(davanti), 2.75, z - 0.15 * math.cos(davanti), energia, raggio, ritmo, ombra)
+        s.fiammella(nome, x - 0.15 * math.sin(davanti), 2.75, z - 0.15 * math.cos(davanti), energia, raggio, ombra)
     s.pezzo('CrateA', 'amb_cassa', 8.9, 0, 6.6, 6)
     s.pezzo('CrateB', 'amb_cassa', 8.8, 0, 5.5, -10)
     s.pezzo('CrateBroken', 'amb_cassa_rotto', 1.3, 0, 5.9, 40)
