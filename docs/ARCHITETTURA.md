@@ -58,7 +58,7 @@
 > della vita, `protocolVersion` 7 (§6.1).
 >
 > **Versione 1.10** (12/12/2026, card SNZ-108): i luoghi si costruiscono dai `.livello`; §7.5 fissa la sintassi, i campi di
-> `pezzi.json` e gli edifici. Decisione **A-39**; ritocchi in §7.1, §7.2, §7.4, §8.1, §11.4, §11.5 e §11.6.
+> `pezzi.json` e gli edifici, anche con soppalchi e scale. Decisione **A-39**; ritocchi in §7.1, §7.2, §7.4, §8.1, §11.4, §11.5 e §11.6.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -948,6 +948,9 @@ Le regole della sintassi:
   Lo strato *s* sta fra y = *s* − 1 e y = *s*, quindi si cammina a y = 0. Il giro è quello di Godot attorno a Y.
 - **Uno strato** ha z righe di x simboli, senza spazi; `.` è il vuoto, e non va in legenda. Gli strati vuoti non si scrivono.
   Da `//` in poi è un commento, e le righe vuote non contano, ma non dentro uno strato o dei `giri`.
+- **Le quote**: un pavimento nello strato *s* si calpesta a y = *s*, e i marcatori di quella quota dicono lo strato sopra
+  (*s* + 1). Un pavimento in alto riempie la cella in pianta, ma può essere sottile e stare a qualunque sedicesimo di metro (un
+  impalcato messo con `copie` a 3 m, spesso 3/16): il suo marcatore dice lo strato in cui cade la sua cima. Da una quota all'altra si passa solo con un pezzo che ha `ramp`.
 - **`copie`**: `<pezzo> <x> <y> <z> <gradi> [scala <n>] [luce <forza> <portata> [ombra]]`. `luce` vale solo per un pezzo che
   ne ha una, e cambia i suoi valori di partenza.
 - **`semina`**: `<pezzo> <quanti per cella> su <pezzo> [<pezzo>…]` sparge erba, fiori, ciottoli e foglie sulle celle di
@@ -968,6 +971,8 @@ Le regole della sintassi:
 | `model` o `visual` | Il modello `.bbmodel`, o la scena di `scenes/visual/` se ha un materiale suo o si muove. Senza nessuno dei due non si vede: `limite` | — |
 | `blocksWalk`, `blocksCamera` | Se ferma chi cammina, se ferma la camera e i colpi (§7.3) | sì |
 | `boxes` | Le scatole che fermano, `[x0, y0, z0, x1, y1, z1]` in metri dal centro della cella, alla base | la cella intera |
+| `ramp` | La collisione di una scala, `[x0, y0, z0, x1, y1, z1]`: un cuneo pieno che sale da `y0` (lato `z1`) a `y1` (lato `z0`), cioè verso nord a 0 gradi, e gira col pezzo. Va da sola o con `boxes` | nessuna |
+| `seeThrough` | Ci si vede attraverso, come una vetrata. Ciò che ferma lo dicono `blocksWalk` e `blocksCamera`; questo dice al controllo che non nasconde: va bene nel muro di un edificio, non sul bordo di un luogo né in un dungeon | no |
 | `breakable` | Si rompe: il controllo dei luoghi non lo conta | no |
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
@@ -1006,7 +1011,9 @@ legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Car
 
 **Il controllo** (`Levels/LevelCheck`, provato a livello 1 su ogni file di `gioco/livelli/`) lavora su ciò che ferma davvero,
 edifici compresi: al chiuso un soffitto alto abbastanza, nessun buco nei muri, corridoi, stanze e porte con le misure qui
-sotto; all'aperto un bordo che non si passa e alto 4 m; dappertutto, marcatori in cui si arriva a piedi.
+sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m; dappertutto, scale, parapetti e marcatori in cui si
+arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`): i pezzi veri, scala,
+parapetto e vetrata, li portano SNZ-109 e SNZ-110, e far salire il personaggio è di SNZ-110.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
@@ -1027,8 +1034,10 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
   T-033) ha un ostacolo davanti: la sola distanza non basta.
-- **Un piano solo** (PA-14): si cammina su un'unica quota per luogo, senza salto né pendenze, come oggi. Gli
-  strati sopra sono muri, soffitti e scenario.
+- **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
+  una scala. Ogni quota ha le stesse misure: il soffitto si conta dal suo pavimento, e sotto un soppalco restano 4 m. Una scala
+  è larga almeno 2 m, sale al più di 45°, ha 3 m liberi sopra e porta a un pavimento da tutti e due i capi; dove si cadrebbe
+  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
 - Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle oppure nel vano di una porta. Contano i muri (le
   celle piene): arredi e distruttibili no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo.
 
@@ -1375,12 +1384,12 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 |---|---|---|
 | A-32 | Una camera sola, **in terza persona sopra la spalla**, coi valori della prova (§7.3). L'**isometrica si toglie del tutto**: `IsoCamera`, lo sguardo verso il puntatore e quello con la levetta destra. Uno strato di collisione dice che cosa ferma la camera | Due viste vorrebbero due mire, due misure dei livelli e due collaudi; nessuno ha chiesto di tenerla |
 | A-33 | **Mira dal centro dello schermo**: in mischia conta l'imbardata, a distanza anche l'altezza. La richiesta di un'abilità porta la **direzione**, l'ospite mette la posizione, trova i bersagli e applica; piccola tolleranza di portata in mischia per chi non è l'ospite (§6.1, §7.6) | La camera è di lato: colpire lungo il suo asse passerebbe accanto a un bersaglio vicino. Col danno deciso dall'ospite nessuno vede un nemico morto solo sul proprio PC |
-| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo; le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
+| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo (dalla SNZ-108 solo all'aperto); le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
 | A-35 | Luce per luogo aperto o chiuso, nebbia entro 100 m, **limiti di disegno** per i 60 fotogrammi; **mipmap solo per i pezzi `amb_*`** (cambia A-29 per loro) (§7.4, §7.6) | In prospettiva si vede l'orizzonte e il pavimento di taglio: senza nebbia si disegna tutto, senza mipmap il terreno sfarfalla |
 | A-36 | **Un solo padrone del puntatore**, `PointerControl`; Esc apre il menu in partita; il gioco si ferma solo in una partita senza porte aperte (§7.3) | Col puntatore catturato ogni schermata che lo toccasse da sé sarebbe un difetto; con altri collegati il tempo è di tutti |
 | A-37 | **L'ordine degli scambi di oggetti in rete** è uno, in sei passi (§6.5): il client chiede e tiene fermo il suo inventario; l'ospite decide in ordine d'arrivo; toglie, mette e salva **nello stesso passo, una volta sola**; lo dice con un cambio numerato; riapplica i cambi ai rapporti in ritardo; ciò che non entra più va a terra. Vale per ogni scambio futuro | Un oggetto sta sempre in un posto solo, anche se qualcuno cade a metà: né doppioni né perdite |
 | A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa. **Dalla T-071 il giunto è a filo coi pezzi**, non più stretto, e li tocca senza sovrapporsi (la persona, 12/12/2026: «non deve esserci dislivello») | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva; col giunto più stretto a riposo si vedeva una strozzatura e piegato uno scalino |
-| A-39 | I luoghi si costruiscono in **`MultiMesh` a blocchi di 16 × 16 celle**, non in `GridMap`; gli edifici sono `.livello` loro; i `.livello` entrano in `contentHash`; `Levels` può usare `Data` (SNZ-108, §7.5) | Copie al centimetro, diradamento e ombre per pezzo, con la metà delle chiamate; stesse collisioni per tutto il gruppo; un pezzo si legge dal suo registro e non da una copia |
+| A-39 | I luoghi si costruiscono in **`MultiMesh` a blocchi di 16 × 16 celle**, non in `GridMap`; gli edifici sono `.livello` loro, anche a più quote, con le scale a rampa; i `.livello` entrano in `contentHash`; `Levels` può usare `Data` (SNZ-108, §7.5) | Copie al centimetro, diradamento e ombre per pezzo, con la metà delle chiamate; stesse collisioni per tutto il gruppo; un pezzo si legge dal suo registro e non da una copia |
 
 ## 11. Estendibilità (dalla 1.1)
 

@@ -266,8 +266,8 @@ public partial class StyleSamples : Node
         var shown = dungeon ? new Node3D { Name = "SampleDungeon" } : GameScenes.Instantiate<Node3D>(SquareScene);
         shown.Position = new Vector3(dungeon ? DungeonX : CampX, 0f, 0f);
         shown.AddChild(level);
-        var (x, z) = plan.Start ?? throw new InvalidOperationException($"{plan.Level.File}: manca il marcatore inizio.");
-        shown.AddChild(new Marker3D { Name = "Start", Position = level.Position + new Vector3(x, 0f, z) });
+        var (x, y, z) = plan.Start ?? throw new InvalidOperationException($"{plan.Level.File}: manca il marcatore inizio.");
+        shown.AddChild(new Marker3D { Name = "Start", Position = level.Position + new Vector3(x, y, z) });
 
         if (Shown is { } before)
         {

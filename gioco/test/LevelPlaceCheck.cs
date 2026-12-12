@@ -13,7 +13,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 dei luoghi costruiti dai <c>.livello</c> (SNZ-108): ogni ambiente ha la sua scena; un edificio sta in un luogo nei
 /// quattro giri, con la porta libera, i muri pieni, gli arredi e la luce; un file sbagliato ferma il gioco con la schermata
-/// degli errori, che dice file e riga; se un luogo non si costruisce si torna al menu con l'avviso.
+/// degli errori, che dice file e riga; una scala è una rampa alta come dice il piano; se un luogo non si costruisce si torna al menu con l'avviso.
 /// </summary>
 public static class LevelPlaceCheck
 {
@@ -38,6 +38,7 @@ public static class LevelPlaceCheck
             failures.AddRange(meadow.IsSuccess ? await AHouseStandsThere(host, meadow.Value.PlanOf("prato"), degrees) : [$"luoghi: il prato con la casa a {degrees} gradi non si legge: {meadow.Errors[0]}"]);
         }
 
+        failures.AddRange(await StairsAreRamps(host, library.Value.PlanOf("casa")));
         failures.AddRange(await AWrongFileStopsTheGame(host, mainScene, files));
         failures.AddRange(await APlaceThatDoesNotOpenGoesBackToTheMenu(host, mainScene, files));
         return failures;
@@ -93,6 +94,46 @@ public static class LevelPlaceCheck
         if (lights.Count != 1 || lights[0].Flame is null || !ahead.IsEqualApprox(outwards) || !lights[0].DistanceFadeEnabled)
         {
             failures.Add($"luoghi: con la casa a {degrees} gradi ci sono {lights.Count} luci, la prima verso {ahead} e non verso la porta ({outwards})");
+        }
+
+        host.RemoveChild(place);
+        place.Free();
+        return failures;
+    }
+
+    // Una scala ferma corpi e camera come il suo piano inclinato, nei quattro versi; una vetrata ferma gli uni e l'altra.
+    private static async Task<List<string>> StairsAreRamps(Node host, LevelPlan any)
+    {
+        var ramps = Enum.GetValues<LevelSide>().Select((side, index) => side is LevelSide.North or LevelSide.South
+            ? new LevelRamp(20f * index, 0f, 0f, (20f * index) + 2f, 5f, 6f, side, true, true)
+            : new LevelRamp(20f * index, 0f, 0f, (20f * index) + 6f, 5f, 2f, side, true, true)).ToList();
+        var place = LevelPlace.Build(any with { Pieces = [], Lights = [], Ramps = ramps, Boxes = [new LevelBox(0f, 0f, 20f, 4f, 3f, 21f, true, true, false, true)] });
+        place.Position = new Vector3(-600f, 0f, 0f);
+        host.AddChild(place);
+        await Frames(host, 2);
+        var space = place.GetWorld3D().DirectSpaceState;
+        var failures = new List<string>();
+        foreach (var layer in new[] { ThirdPersonCamera.CameraLayer, 1u })
+        {
+            foreach (var ramp in ramps)
+            {
+                foreach (var (x, z) in from i in new[] { 0.1f, 0.5f, 0.9f } from k in new[] { 0.1f, 0.5f, 0.9f } select (Mathf.Lerp(ramp.X0, ramp.X1, i), Mathf.Lerp(ramp.Z0, ramp.Z1, k)))
+                {
+                    var from = place.Position + new Vector3(x, 9f, z);
+                    using var ray = PhysicsRayQueryParameters3D.Create(from, from + (Vector3.Down * 12f), layer);
+                    var hit = space.IntersectRay(ray);
+                    if (hit.Count == 0 || Mathf.Abs(hit["position"].AsVector3().Y - ramp.HeightAt(x, z)) > 0.01f)
+                    {
+                        failures.Add($"luoghi: la scala verso {ramp.Up}, strato {layer}, in ({x}, {z}) non è alta {ramp.HeightAt(x, z)}");
+                    }
+                }
+            }
+
+            using var across = PhysicsRayQueryParameters3D.Create(place.Position + new Vector3(2f, 1f, 18f), place.Position + new Vector3(2f, 1f, 24f), layer);
+            if (space.IntersectRay(across).Count == 0)
+            {
+                failures.Add($"luoghi: la vetrata non ferma lo strato {layer}");
+            }
         }
 
         host.RemoveChild(place);

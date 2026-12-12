@@ -52,7 +52,7 @@ public partial class LevelPlace : Node3D
         }
 
         place.BuildMilliseconds = watch.Elapsed.TotalMilliseconds;
-        GD.Print($"[livelli] {plan.Level.Name}: {plan.Pieces.Count} pezzi in {place.Blocks().Count()} blocchi, {plan.Boxes.Count} scatole, costruito in {place.BuildMilliseconds:0.0} ms");
+        GD.Print($"[livelli] {plan.Level.Name}: {plan.Pieces.Count} pezzi in {place.Blocks().Count()} blocchi, {plan.Boxes.Count + plan.Ramps.Count} scatole, costruito in {place.BuildMilliseconds:0.0} ms");
         return place;
     }
 
@@ -136,17 +136,42 @@ public partial class LevelPlace : Node3D
 
     private void AddBodies()
     {
-        foreach (var layer in Plan.Boxes.GroupBy(box => (box.Walk ? BodiesLayer : 0) | (box.Camera ? CameraLayer : 0)))
+        var solids = Plan.Boxes.Select(box => (Layer: LayerOf(box.Walk, box.Camera), Shape: ShapeOf(box), At: new Vector3(box.X0 + box.X1, box.Y0 + box.Y1, box.Z0 + box.Z1) / 2f))
+            .Concat(Plan.Ramps.Select(ramp => (Layer: LayerOf(ramp.Walk, ramp.Camera), Shape: ShapeOf(ramp), At: new Vector3(ramp.X0, ramp.Y0, ramp.Z0))));
+        foreach (var layer in solids.GroupBy(solid => solid.Layer))
         {
             var body = new StaticBody3D { Name = $"Solid{layer.Key}", CollisionLayer = layer.Key, CollisionMask = 0 };
-            foreach (var box in layer)
+            foreach (var (_, shape, at) in layer)
             {
                 var owner = body.CreateShapeOwner(body);
-                body.ShapeOwnerSetTransform(owner, new Transform3D(Basis.Identity, new Vector3(box.X0 + box.X1, box.Y0 + box.Y1, box.Z0 + box.Z1) / 2f));
-                body.ShapeOwnerAddShape(owner, new BoxShape3D { Size = new Vector3(box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0) });
+                body.ShapeOwnerSetTransform(owner, new Transform3D(Basis.Identity, at));
+                body.ShapeOwnerAddShape(owner, shape);
             }
 
             AddChild(body);
         }
+    }
+
+    private static uint LayerOf(bool walk, bool camera) => (walk ? BodiesLayer : 0) | (camera ? CameraLayer : 0);
+
+    private static Shape3D ShapeOf(LevelBox box) => new BoxShape3D { Size = new Vector3(box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0) };
+
+    // Il cuneo di una scala: i quattro angoli della base, e i due in alto.
+    private static Shape3D ShapeOf(LevelRamp ramp)
+    {
+        var points = new List<Vector3>();
+        foreach (var x in new[] { ramp.X0, ramp.X1 })
+        {
+            foreach (var z in new[] { ramp.Z0, ramp.Z1 })
+            {
+                points.Add(new Vector3(x - ramp.X0, 0f, z - ramp.Z0));
+                if (ramp.HeightAt(x, z) > ramp.Y0)
+                {
+                    points.Add(new Vector3(x - ramp.X0, ramp.HeightAt(x, z) - ramp.Y0, z - ramp.Z0));
+                }
+            }
+        }
+
+        return new ConvexPolygonShape3D { Points = [.. points] };
     }
 }
