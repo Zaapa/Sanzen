@@ -54,6 +54,13 @@ public partial class CombatProbe : Node
     private static readonly AbilityId Strike = new("basic_strike");
     private static readonly Vector3 DummyAt = new(-3f, 0f, 0f);
 
+    // SNZ-101: fuori dalla stanza di prova, col muro sud (30 cm) in mezzo; e accanto allo stipite della sua porta, dove
+    // del nemico si vede una spalla e non il centro.
+    private static readonly Vector3 OutsideTheWall = new(7f, 0f, -4.95f);
+    private static readonly Vector3 BehindTheWall = new(7f, 0f, -6.2f);
+    private static readonly Vector3 AtTheDoor = new(8.4f, 0f, -4.95f);
+    private static readonly Vector3 BehindTheJamb = new(7.8f, 0f, -6.2f);
+
     private ProbeOptions _options = null!;
     private string _role = "?";
     private string _steps = string.Empty;
@@ -163,9 +170,17 @@ public partial class CombatProbe : Node
         await WaitStep("aldo-vite-1");
         await WaitStep("bruna-vite-1");
 
-        // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi.
+        // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi. Per i muri lo si sposta.
         _immortal = true;
         Step("mira");
+        foreach (var (asked, moved, place) in new[] { ("aldo-muro", "dietro-il-muro", BehindTheWall), ("aldo-stipite", "dietro-lo-stipite", BehindTheJamb), ("aldo-muri-fatti", "al-suo-posto", DummyAt) })
+        {
+            await WaitStep(asked);
+            Play!.Dummy!.GlobalPosition = place;
+            await Delay(0.3);
+            Step(moved);
+        }
+
         await WaitStep("aldo-mira");
 
         // 3. Chi ospita non ha la tolleranza: la mischia è quella di chi gioca da solo.
@@ -446,6 +461,9 @@ public partial class CombatProbe : Node
         await StrikeWhenReady(DummyAt);
         await Delay(0.6);
         Check(_hits == 1 && refused.Count == 0, $"a 3,1 m no ({_hits}); è un colpo a vuoto, non un rifiuto ({refused.Count})");
+
+        // 5b. Un muro in mezzo ferma il colpo; accanto a uno stipite, chi si vede a metà si colpisce sempre (SNZ-101).
+        await StrikesAtTheWalls(refused);
         Step("aldo-mira");
 
         // 6. L'ultimo colpo con Bruna.
@@ -553,6 +571,54 @@ public partial class CombatProbe : Node
             $"vicinissimo al nemico: {struck - missed.Count} a segno su {struck} che da solo prenderebbe, {aside} con la vista girata di 60° o più; mancati: {string.Join("; ", missed)}");
     }
 
+    private async Task StrikesAtTheWalls(List<string> refused)
+    {
+        await WalkTo(new Vector3(-1f, 0f, -4.5f));
+        await WalkTo(OutsideTheWall);
+        Step("aldo-muro");
+        await WaitStep("dietro-il-muro");
+        await WaitUntil(() => Play!.Dummy!.GlobalPosition.DistanceTo(BehindTheWall) < 0.01f, 3);
+        var straight = Towards(OutsideTheWall, BehindTheWall);
+        var struck = 0;
+        _hits = 0;
+        foreach (var shoulder in new[] { CameraShoulder.Left, CameraShoulder.Right })
+        {
+            CameraOptions.Use(CameraSettings.Default with { Shoulder = shoulder });
+            foreach (var front in new[] { false, true })
+            {
+                // Col mirino dove sta il nemico oltre il muro; e dritto verso di lui, come lo manderebbe una mira perfetta.
+                await AimAt(BehindTheWall);
+                await FrontView(front);
+                await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+                struck += Play!.PlayerCombat.Attack() is { IsSuccess: true } ? 1 : 0;
+                await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+                struck += Match.Combat!.Use(Play.PlayerCombat.Caster, Strike, straight) is { IsSuccess: true } ? 1 : 0;
+                await FrontView(false);
+            }
+        }
+
+        await Delay(0.6);
+        Check(struck == 8 && _hits == 0 && refused.Count == 0, $"col muro della stanza in mezzo, dalle due spalle e con V: {_hits} a segno su {struck}, rifiutati {refused.Count}");
+
+        CameraOptions.Use(CameraSettings.Default);
+        await WalkTo(AtTheDoor);
+        Step("aldo-stipite");
+        await WaitStep("dietro-lo-stipite");
+        await WaitUntil(() => Play!.Dummy!.GlobalPosition.DistanceTo(BehindTheJamb) < 0.01f, 3);
+        (struck, _hits) = (0, 0);
+        for (var strike = 0; strike < EdgeStrikes; strike++)
+        {
+            await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+            struck += Match.Combat!.Use(Play!.PlayerCombat.Caster, Strike, Towards(AtTheDoor, BehindTheJamb)) is { IsSuccess: true } ? 1 : 0;
+        }
+
+        await Delay(0.6);
+        Check(struck == EdgeStrikes && _hits == struck && refused.Count == 0, $"accanto allo stipite, col nemico che si vede a metà: {_hits} a segno su {struck}, rifiutati {refused.Count}");
+        Step("aldo-muri-fatti");
+        await WaitStep("al-suo-posto");
+        await WalkTo(new Vector3(-1f, 0f, -4.5f));
+    }
+
     // ---------------------------------------------------------------- Bruna
 
     private async Task RunBruna()
@@ -567,6 +633,7 @@ public partial class CombatProbe : Node
         Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
         aldoGestures.Clear();
         Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
+        await WaitStep("aldo-muro"); // a metà: tutta la mira di Aldo dura più dell'attesa di un passo
         await WaitStep("aldo-mira");
         Check(aldoGestures.Count > 40 && aldoGestures[0] == CharacterMotion.Attack && aldoGestures.Count(hit => hit == CharacterMotion.Attack) == 1
               && aldoGestures.Contains(CharacterMotion.JabLeft) && aldoGestures.Contains(CharacterMotion.JabRight),

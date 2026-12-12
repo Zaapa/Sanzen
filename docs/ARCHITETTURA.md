@@ -534,7 +534,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
-  ferma la camera. Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
+  ferma la camera e i colpi in mischia (§7.6). Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
   cammina resta a quota fissa: la usano la camera, la mira e i proiettili.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
@@ -958,6 +958,10 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 
 - **In mischia** (`melee_arc`) conta solo l'**imbardata**, dal corpo al punto: portata e arco si misurano in
   orizzontale, come oggi (`basic_strike`: 1,8 m, 100°), e guardare in alto o in basso non cambia il colpo.
+  **Un muro ferma il colpo** (SNZ-101): fra i due corpi deve passare una linea libera, dal petto al petto oppure fra i
+  fianchi e le teste (non dalla camera), così chi sporge da uno spigolo o da un muretto si colpisce. La fermano le
+  cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
+  client parte dall'ultima posizione buona, come la portata. Ogni `Hurtbox` è una capsula in piedi nel figlio `Collision`.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `height` metri dai piedi) al punto di mira. Vola dritto, senza gravità, e si ferma al primo
   muro, pavimento o nemico, o alla sua portata; attraversa i compagni (D-37). `height`, `speed`, `radius` e
