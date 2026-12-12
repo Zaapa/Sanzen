@@ -427,7 +427,7 @@ public partial class ThirdPersonCamera : Camera3D
         // La vista frontale gira e basta: perno, distanza e spalla sono gli stessi per tutto il giro.
         _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
         var front = Mathf.SmoothStep(0f, 1f, _front);
-        var basis = Basis.FromEuler(new Vector3(_pitch + (front * _frontLook.Y), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
+        var basis = Basis.FromEuler(new Vector3(ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
         var pivot = Head;
         var back = 1f - Mathf.Exp(-ReturnSpeed * delta);
 

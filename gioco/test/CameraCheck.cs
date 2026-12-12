@@ -614,6 +614,7 @@ public sealed class CameraCheck
         }
 
         await TheTurnCanBeReversed();
+        await TheReturnKeepsThePitchLimits();
 
         // Una schermata aperta, o il fuoco perso, la chiudono anche col tasto ancora giù.
         Push(FrontKey(true));
@@ -652,6 +653,32 @@ public sealed class CameraCheck
         var all = Join(Join(first, second), Join(third, last));
         Expect(all.Wrong is null && all.Biggest < 8f && one is > 60f and < 150f && two > 5f && two < one - 20f && Near(three, 180f, 0.1f) && IsAt(_camera.GlobalTransform, before),
             $"invertendo il giro a metà la camera passa per {one:0}°, {two:0}°, {three:0}° e {Math.Abs(last.Offset):0}°, col passo più grande di {all.Biggest:0.0}°; {all.Wrong}");
+    }
+
+    // Orbitando fino al limite, e col mouse che continua mentre la camera torna, l'inclinazione non lo supera.
+    private async Task TheReturnKeepsThePitchLimits()
+    {
+        foreach (var (pixels, limit) in new[] { (20f, -65f), (-20f, 45f) })
+        {
+            await Look(0.2f, 0f);
+            Push(FrontKey(true));
+            _camera._Process(5);
+            await Mouse(new Vector2(0f, pixels * 100f));
+            var reached = _camera.GlobalRotation.X / Degree;
+            Push(FrontKey(false));
+            var (farthest, upright) = (reached, true);
+            for (var frame = 0; frame < 45; frame++)
+            {
+                Push(new InputEventMouseMotion { ScreenRelative = new Vector2(0f, pixels), Relative = new Vector2(0f, pixels) });
+                _camera._Process(Frame);
+                var pitch = _camera.GlobalRotation.X / Degree;
+                farthest = limit < 0f ? Math.Min(farthest, pitch) : Math.Max(farthest, pitch);
+                upright &= _camera.GlobalBasis.Y.Y > 0f;
+            }
+
+            Expect(Near(reached, limit, 0.1f) && Near(farthest, limit, 0.1f) && upright,
+                $"tornando dalla vista frontale col mouse in moto l'inclinazione arriva a {farthest:0.0}°, il limite è {limit}° (dritta: {upright})");
+        }
     }
 
     /// <summary>
