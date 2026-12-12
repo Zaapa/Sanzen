@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=1
+type="PackedScene"
+uid="uid://df2053gbqb75r"
+path="res://.godot/imported/base.bbmodel-e2320d42595af302d5cbbca7de9046ff.scn"
+
+[deps]
+
+source_file="res://asset/modelli/base.bbmodel"
+dest_files=["res://.godot/imported/base.bbmodel-e2320d42595af302d5cbbca7de9046ff.scn"]
+
+[params]
+

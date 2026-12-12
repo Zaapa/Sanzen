@@ -40,7 +40,7 @@ public class ModuleBoundariesTests
     [InlineData("Sim/SimulationBuilder.cs", "Sanzen.Core.Sim", "Sanzen.Core.Rules.Economy")]
     [InlineData("Save/SaveFile.cs", "Sanzen.Core.Save", "Sanzen.Core.Sim")]
     [InlineData("Net/Protocol/Join.cs", "Sanzen.Core.Net.Protocol", "Sanzen.Core.Data.Ids")]
-    [InlineData("Voxel/Mesh.cs", "Sanzen.Core.Voxel", "Sanzen.Core.Common")]
+    [InlineData("Models/Mesh.cs", "Sanzen.Core.Models", "Sanzen.Core.Common")]
     public void AllowedDependencies_PassTheCheck(string path, string ownNamespace, string used)
     {
         Assert.Empty(ModuleBoundaries.Check(path, $"using {used};\n\nnamespace {ownNamespace};\n"));
@@ -56,7 +56,7 @@ public class ModuleBoundariesTests
     [InlineData("Sim/SimulationBuilder.cs", "Sanzen.Core.Sim", "Sanzen.Core.Save")]
     [InlineData("Save/SaveFile.cs", "Sanzen.Core.Save", "Sanzen.Core.Events")]
     [InlineData("Net/Protocol/Join.cs", "Sanzen.Core.Net.Protocol", "Sanzen.Core.Data.Registries")]
-    [InlineData("Levels/Level.cs", "Sanzen.Core.Levels", "Sanzen.Core.Voxel")]
+    [InlineData("Levels/Level.cs", "Sanzen.Core.Levels", "Sanzen.Core.Models")]
     public void ForbiddenDependencies_AreViolations(string path, string ownNamespace, string used)
     {
         var violation = Assert.Single(ModuleBoundaries.Check(path, $"using {used};\n\nnamespace {ownNamespace};\n"));

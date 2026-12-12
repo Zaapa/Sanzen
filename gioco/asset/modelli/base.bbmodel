@@ -294,12 +294,12 @@
 			"from": [
 				-2,
 				26,
-				-2
+				-2.5
 			],
 			"to": [
 				2,
 				28,
-				2
+				1.5
 			],
 			"box_uv": true,
 			"uv_offset": [
@@ -2214,7 +2214,7 @@
 		},
 		{
 			"uuid": "c6717181-c96a-476d-af08-02c158a75ef4",
-			"name": "socket_occhio_sx",
+			"name": "socket_occhio_l",
 			"type": "locator",
 			"position": [
 				-2,
@@ -2233,7 +2233,7 @@
 		},
 		{
 			"uuid": "5a4c0d1d-429e-4ca3-b55e-bb035c1e1ac1",
-			"name": "socket_occhio_dx",
+			"name": "socket_occhio_r",
 			"type": "locator",
 			"position": [
 				2,
@@ -2290,7 +2290,7 @@
 		},
 		{
 			"uuid": "5bc96946-4fd3-499d-80f6-b1e09d0d853d",
-			"name": "socket_orecchio_sx",
+			"name": "socket_orecchio_l",
 			"type": "locator",
 			"position": [
 				-4,
@@ -2309,7 +2309,7 @@
 		},
 		{
 			"uuid": "db2b7317-6af1-42bc-bbd4-03d4c500cffa",
-			"name": "socket_orecchio_dx",
+			"name": "socket_orecchio_r",
 			"type": "locator",
 			"position": [
 				4,
