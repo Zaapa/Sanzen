@@ -36,6 +36,12 @@
 > prima di avere un lettore; **§7.4 è riscritta**: `.bbmodel`, texture in PNG separati, scheletro, giunture
 > flessibili. Decisioni **A-28 … A-31** (sostituiscono A-10, rileggono A-11); ritocchi in §0, §1, §4, §5,
 > §7.1, §7.2, §8.1, §9.5, §9.6, §11.4, §11.6.
+>
+> **Versione 1.5** (12/12/2026): la persona, giocata la prova, decide «approvo la terza persona» (D-53). La
+> camera isometrica esce; **§7.3** (camera, puntatore, comandi) e **§7.5** (misure degli interni) sono
+> riscritte, nuova **§7.6** (mira e colpo, luce, limiti di prestazioni); ritocchi in §0, §6.1, §7.2, §7.4,
+> §8.1, §8.2, §9.5, §11.3. Decisioni **A-32 … A-36**. Inoltre **A-37** (l'ordine degli scambi di oggetti in
+> rete, §6.5) e **A-38** (le giunture come consegnate dalla T-062, §7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -46,7 +52,8 @@
 2. **Cooperativa online 1-4 con un giocatore che ospita** (D-24, RF-02), i giocatori in **luoghi
    diversi nello stesso momento** (D-40), la **copia della partita a tutti i presenti** a ogni
    salvataggio (D-34), niente migrazione dell'ospite a caldo (RF-06: se l'ospite cade, si torna al menu).
-3. **3D isometrico, voxel come stile** (D-01, D-29): il mondo non si modifica a blocchi, quindi
+3. **3D in terza persona, voxel come stile** (D-01, D-29, D-53): modelli e ambienti si vedono da vicino e da
+   ogni lato, gli interni hanno un soffitto, all'aperto si vede l'orizzonte. Il mondo non si modifica a blocchi, quindi
    **non serve un motore voxel** a chunk; bastano modelli a blocchi, pezzi d'ambiente a griglia e
    poche interazioni mirate (nodi, distruttibili, lotti). Grafica segnaposto (D-33), sostituibile (RNF-03).
 4. **PC Windows, tastiera/mouse e controller con cambio a caldo** (D-26, RNF-02, T-004), **IT+EN**
@@ -165,12 +172,22 @@ persona imposta: nessun percorso di macchina nel repository.
 |---|---|
 | Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, collisioni grossolane) e in caso contrario lo riporta all'ultima posizione buona |
 | Intenzioni del giocatore (attacca, usa abilità, raccogli, interagisci, compra, costruisci, dormi) | Il client **chiede**, l'ospite **decide** e applica |
+| Camera, spalla e mirino | Il **client**, e non viaggiano. Viaggia solo la **direzione della mira**, dentro la richiesta di un'abilità (§7.6) |
 | Nemici, danni, morti, bottino, oggetti a terra, nodi, distruttibili, baule, lotti, monete, reputazione, tempo di gioco, dungeon | **Ospite** |
 | Salvataggio | **Ospite**, poi copia ai presenti (§6.5) |
 
 Fra amici non serve un anticheat: la fiducia sul movimento rende il proprio personaggio reattivo senza
 predizione e correzione. Ogni conflitto (due raccolgono lo stesso oggetto, T-010) lo risolve l'ospite
 nell'ordine d'arrivo: vince la prima richiesta, la seconda riceve un rifiuto silenzioso.
+
+**L'abilità chiesta da un client** (T-068; finché non c'è, il combattimento resta sul PC di ognuno). La
+richiesta è una RPC affidabile con l'ID dell'abilità, un numero progressivo e la direzione della mira
+(imbardata e inclinazione, in radianti, numeri finiti). L'ospite controlla che l'abilità sia di quella classe e di
+quel livello, la ricarica e che il personaggio sia vivo; parte dall'**ultima posizione buona** della pedina, non
+da una posizione scritta nella richiesta; trova i bersagli, applica gli effetti e lo dice a tutti. Il client mostra
+subito il gesto e la ricarica, e aspetta l'ospite per vita, morti ed esperienza; un rifiuto gli rimette la
+ricarica com'era. Il client vede i nemici in ritardo: per chi non è l'ospite la portata **della mischia** è
+allungata di `combat.remoteReachTolerance` metri. Nessun'altra compensazione del ritardo.
 
 ### 6.2 Trasporto (A-07)
 
@@ -310,9 +327,11 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `PlaceOwnState`; il client non manda la sua posizione prima di averla ricevuta, così la prima non è un
   salto. In un dungeon il combattente è protetto per `dungeon.returnProtectionSeconds`
   (`Combatant.Protect`): `Damage.Deal` non toglie vita e non pubblica il colpo.
-- **Gli oggetti che passano di mano (RF-13: lasciare a terra, raccogliere, dare; `protocolVersion` 5)**. Decide l'**ospite**, con
+- **Gli oggetti che passano di mano (RF-13: lasciare a terra, raccogliere, dare; `protocolVersion` 5; regola
+  fissata da A-37)**. Decide l'**ospite**, con
   `ItemRules` sull'inventario che lui tiene di ogni membro (`gioco/src/Net/MatchItems`); **da soli** decide
-  questo PC, con lo stesso codice e senza messaggi. L'ordine è sempre questo:
+  questo PC, con lo stesso codice e senza messaggi. L'ordine è sempre questo, e vale per **ogni** scambio
+  futuro (baule, compravendita, lavorazione, corpo, pozione bevuta in rete): nessuna card ne inventa un altro.
   1. **Il client chiede** (`ItemOffer`, 6: posto, oggetto, quantità, a chi o a terra; la raccolta è la RPC
      `ClaimPickup` di T-010). Niente cambia: l'oggetto resta addosso a lui, e finché l'ospite non risponde il
      suo inventario sta fermo (`CarriedItems.Settling`: non si indossa, non si toglie, non si beve, non parte
@@ -407,7 +426,7 @@ Sanzen/
 |---|---|---|
 | **Strumenti** | `Data/` caricamento e validazione di parametri e definizioni (T-002); `Save/` modello, serializzazione, migrazioni, scrittura atomica (T-008) | `Boot/` avvio, lettura impostazioni, errori di parametri a schermo; importatore dei modelli in `gioco/addons/sanzen_modelli` (plugin editor C#, fuori da `src/`) |
 | **Gameplay** | `Rules/` personaggio, statistiche, inventario, combattimento (calcolo danni e cooldown), economia, costruzione, lavorazione, tempo e calendario, dungeon (composizione col seme, timer, reset), morte e corpi, evoluzione, decisione dell'IA (dalla 1.1, §11.3); `Sim/GameState` lo stato vivo della partita | `Gameplay/` nodi di giocatori, nemici (percezione, esecuzione dell'IA e animazione), proiettili, interazioni; traducono input e fisica in chiamate a `Rules/` |
-| **Mondo** | `Levels/` lettura del formato `.livello` e dei marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` in `GridMap`, `World`, `Location`, camera isometrica |
+| **Mondo** | `Levels/` lettura del formato `.livello` e dei marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` in `GridMap`, `World`, `Location`, camera in terza persona, luce dei luoghi |
 | **Rete** | `Net/Protocol` messaggi (record C#) e loro serializzazione, handshake, confronto di revisioni, codice d'invito; `Net/Relay` messaggi del relay (controllo, `JOIN`, `BIND`), usati dal gioco e da `relay/` (dalla 1.3, A-27) | `Net/` sessione, trasporto (§6.2), RPC, sincronizzatori, copia della partita |
 | **UI** | — (nessuna regola) | `UI/` menu, opzioni, creazione personaggio, inventario, negozio, lavorazione, mappa, HUD; focus per controller |
 | **Asset** | `Models/` lettura dei `.bbmodel`, geometria e pesi come array di vertici, regole di `verifica_modelli` | `asset/modelli/` e `scenes/visual/`; l'importatore traduce gli array in una scena (§7.4) |
@@ -424,9 +443,49 @@ dipendenze fra loro sono in §11.4 (dalla 1.1).
 avviano comunque una sessione ENet da ospite **senza porte aperte** (si gioca da soli con lo stesso
 codice della cooperativa: T-009, «anche da soli»); «Ospita» la apre agli altri.
 
-Camera: `Camera3D` ortogonale, rotazione (-35,264°, 45°, 0), che segue il giocatore locale (T-004).
-Input: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
-il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004).
+**La camera** (D-53, A-32, T-067): una sola, `ThirdPersonCamera`, in `gioco/src/World/` e
+`gioco/scenes/world/third_person_camera.tscn`, figlia del luogo e legata al giocatore locale. Prospettica. I
+valori sono quelli che la persona ha provato e stanno nella scena, come `[Export]`: sono presentazione, non
+bilanciamento, quindi non vanno in `parametri.json`.
+
+| Valore | Quanto |
+|---|---|
+| Distanza, altezza del perno dai piedi, scarto di lato | 2,8 m · 1,5 m · 0,55 m |
+| Campo visivo verticale · piano vicino · piano lontano | 60° · 0,05 m · 100 m |
+| Inclinazione: minima, massima, di partenza | −65° · +45° · −12° |
+| Cambio di spalla | 0,3 s, graduale |
+| Sensibilità a 1,0: mouse, levetta in orizzontale, levetta in verticale | 0,12° per pixel · 200°/s · 120°/s |
+| Il corpo sfuma | da 1,3 m (pieno) a 0,7 m (sparito) dalla testa |
+
+- **I muri**: una sfera di 0,2 m va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si
+  ferma. Verso il personaggio va subito, indietro torna con dolcezza. La sfera guarda solo lo strato di collisione
+  `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
+  oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
+- **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
+  ferma la camera. Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**, anche se chi
+  cammina resta a quota fissa: la usano la camera, la mira e i proiettili.
+- **Il corpo** guarda dove guarda la camera (PA-15) e cammina rispetto a lei: avanti, indietro e di lato.
+  Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
+- **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
+  asse verticale invertito, spalla di partenza.
+- Da morti la camera resta sul corpo e si può girare, fino alla rinascita (T-042). Arrivando in un luogo parte
+  alle spalle del personaggio.
+
+**Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca
+`Input.MouseMode`. Il gioco lo prende se si è in partita, la finestra ha il fuoco e nessuna schermata è aperta;
+in ogni altro caso è libero, il mirino sparisce e mouse e levetta non girano la camera. Il clic che chiude una
+schermata o riprende la finestra non è un colpo. **Esc** o **Start** chiude la schermata aperta o, se non ce n'è,
+apre il menu in partita (T-069).
+
+**La pausa** (A-36): in una partita senza porte aperte («Nuova partita», «Continua») il menu in partita ferma il
+gioco; in una ospitata o unita non ferma niente, anche se non è entrato ancora nessuno. Le altre schermate
+(inventario, negozio, baule) non fermano mai.
+
+**Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
+il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
+attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
+menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
+se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
@@ -520,7 +579,7 @@ Node3D                          modello con un gruppo solo (moduli, pezzi d'ambi
 - Le scene di gioco non istanziano un `.bbmodel` da sole: passano da `gioco/scenes/visual/<visual>.tscn`,
   dove stanno la scala e il montaggio.
 
-**Le giunture pesate** (T-062; fino ad allora un `giunto_*` è un cubo rigido del suo osso)
+**Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
 Un cubo `giunto_<nome>[_l|_r]` sta nel gruppo dell'osso **figlio**, centrato sul suo pivot, più stretto dei
 pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0,5. In Blockbench resta rigido.
@@ -531,9 +590,11 @@ pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0
 2. **Quale estremità è del figlio**: quella dalla parte dei cubi normali dell'osso figlio (il centro del
    loro riquadro, proiettato sull'asse a partire dal centro del giunto). Gomiti, polsi e ginocchia pendono,
    un collo sale: la regola è la stessa. Osso senza cubi normali, centro a meno di 0,5 unità, o giunto in
-   un osso senza padre: errore che nomina il cubo.
+   un osso senza padre: errore che nomina il cubo (`ModelJoints.Problem`). Se l'osso ha già un cubo sbagliato si
+   riporta solo quello.
 3. **Fette**: 4 uguali lungo l'asse, quindi 5 anelli, coi pesi del figlio 0, 0,25, 0,5, 0,75, 1 e il resto
    al padre: mai più di 2 ossa per vertice. Le UV si dividono in proporzione; le due basi restano intere.
+   Le diagonali dei due triangoli di ogni fetta seguono una regola, al punto 7.
 4. **Un osso con più figli** (il bacino con le cosce, il busto con le braccia e la testa): ogni figlio ha il
    suo giunto, fra sé e il padre. Un giunto non lega mai due fratelli.
 5. **Busto e collo restano rigidi**: nel modello base non hanno `giunto_*`, e non serve. I pezzi sono
@@ -541,8 +602,18 @@ pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0
    Limiti per chi anima: `head` 30°, `torso` 15°. Se un giorno si volessero morbidi basta un
    `giunto_collo` o un `giunto_vita` nel modello: il codice è lo stesso. Lo stesso vale per spalle, anche
    e caviglie.
-6. **Limite di piega 90°**: lì la sezione centrale è al 71 % (a 120° al 50 %).
-   Segni: il gomito si piega in avanti con **+X**, il ginocchio all'indietro con **−X**.
+6. **Limite di piega 90°**, per ogni animazione e posa. La **sezione** è un anello di vertici della giuntura, e
+   il suo spessore è la distanza fra il bordo davanti e quello dietro: il più stretto è l'anello centrale, a metà
+   fra le due ossa, che a 90° è al **70,7 %** dello spessore a riposo (coseno di metà piega; a 120° al 50 %). Il
+   minimo ammesso è il 70 %: oltre i 90° la giuntura si schiaccia. Segni: il gomito si piega in avanti con
+   **+X**, il ginocchio all'indietro con **−X**.
+7. **Le diagonali dei lati est e ovest**: in ogni fetta la diagonale passa per l'angolo **+Z** dell'anello più
+   vicino al centro della giuntura, quindi nelle due fette di mezzo per quello dell'anello centrale; fra le due
+   fette sopra e le due sotto è specchiata. Serve
+   alle giunture alte quanto sono spesse (il ginocchio, 3 × 3 × 3): a 90° tre angoli interni e quello
+   esterno dell'anello centrale finiscono in fila, e con l'altra diagonale un triangolo si ridurrebbe a una riga.
+   L'angolo +Z è quello interno di una piega **−X**. Per chi modella: una giuntura che si piega verso **+X** è
+   più alta che spessa (il gomito, 2 × 3 × 2). Nord, sud e i cubi normali hanno la diagonale di sempre.
 
 **Texture e materiali**
 
@@ -553,10 +624,19 @@ pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0
   senza reimportare il modello. In `project.godot`, `[importer_defaults]` per `texture`: compressione
   **Lossless**, **mipmap spente**, `detect_3d/compress_to` **spento** (se no l'editor la ricomprime appena
   la vede in 3D e rovina i pixel).
-- `StandardMaterial3D` illuminato, filtro **Nearest senza mipmap**: con la camera di gioco un texel copre
-  almeno 2-3 pixel, quindi le mipmap non servono, e su una texture a isole mescolerebbero colori di facce
-  diverse. Si rivede solo se una camera scende sotto 1 pixel per texel. Alfa 0: ritaglio (`AlphaScissor`),
-  mai semitrasparenza.
+- `StandardMaterial3D` illuminato, filtro **Nearest senza mipmap** per personaggi, nemici, moduli e oggetti: a
+  1080 righe e 60° un texel del corpo copre circa 44/d pixel a d metri, quindi scende sotto 1 pixel solo oltre i
+  40 m, dietro la nebbia; e su una texture a isole le mipmap mescolerebbero colori di facce diverse. Alfa 0:
+  ritaglio (`AlphaScissor`), mai semitrasparenza.
+- **I pezzi d'ambiente fanno eccezione** (dalla 1.5, A-35): un pavimento visto di taglio scende sotto 1 pixel per
+  texel già a 10-12 m, e camminando sfarfallerebbe. Le texture dei modelli `amb_*` hanno quindi le **mipmap**
+  (`mipmaps/generate=true` nel loro `.import`, che si versiona) e il loro materiale il filtro **Nearest con
+  mipmap**: lo decide l'importatore dal nome del file (T-065). Perché i colori non si mescolino, le facce da
+  16 × 16 usano l'UV per faccia e stanno su isole allineate a multipli di 16 texel. Una texture di un `amb_*` non
+  si usa in altri modelli.
+- **Si guarda da vicino** (dalla 1.5): il personaggio sta a 1-3 m dalla camera, quasi sempre **di spalle**.
+  Schiena, nuca e dietro delle gambe si curano quanto il davanti. Di un pezzo d'ambiente si vedono tutti i lati:
+  `texture: null` solo sulle facce che nessuno può vedere, e mai sotto un soffitto.
 - La tinta della specie e le texture `_emissivo` sono nella T-065.
 
 **Errori.** Un file sbagliato non ferma gli altri: per ogni problema una riga d'errore
@@ -567,7 +647,9 @@ diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 Forma prevista per la T-064: animazioni in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo) e, per
 le proprie, nel file della specie; l'importatore ne fa una `AnimationLibrary` con tracce
 `Skeleton3D:<osso>` di rotazione e posizione, campionate a 30 al secondo (così l'interpolazione fra angoli
-è quella di Blockbench). I keyframe hanno lo stesso segno delle rotazioni dei gruppi.
+è quella di Blockbench). I keyframe hanno lo stesso segno delle rotazioni dei gruppi. Nessuna giuntura supera i
+90° (punto 6 qui sopra). Il personaggio cammina anche di lato e all'indietro (§7.3): all'indietro è l'animazione
+di camminata al contrario, di lato ce n'è una per parte.
 
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
@@ -591,7 +673,7 @@ una spiegazione e non fa parte del formato; la sintassi esatta la fissa la card 
 sanzen-livello 1
 nome stanza_cripta_01
 tipo stanza                 // campo_base | citta | regione | stanza_ingresso | stanza | stanza_boss
-dimensioni 16 3 16          // x, strati (y), z, in celle
+dimensioni 16 6 16          // x, strati (y), z, in celle
 legenda
 # pavimento_pietra_scura
 M muro_pietra_scura
@@ -599,21 +681,93 @@ M muro_pietra_scura
 strato 0
 ################
 ...
-strato 1
+strato 1                    // dall'1 al 4 i muri; la porta è un vuoto di 2 celle, alto 3
+MMMMMMM..MMMMMMM
 M..............M
 ...
+strato 5                    // il soffitto
+################
+...
 marcatori
-uscita nord 8 0 0
+uscita nord 7 1 0           // la prima delle due celle della porta
 nemico 5 1 7
 bottino 10 1 3
 distruttibile 3 1 12
+luce 3 3 3
 ```
 
 I marcatori nominano i punti funzionali (uscite N/S/E/O di T-038; nemici, bottino, distruttibili;
-portale, ingresso del dungeon, nodi, lotti, letto, baule, mercanti). Gli identificatori dei pezzi sono
+portale, ingresso del dungeon, nodi, lotti, letto, baule, mercanti; dalla 1.5 le luci). Gli identificatori dei pezzi sono
 quelli di `gioco/dati/pezzi.json` e di `asset/ELENCO.md`. Un controllo in `Sanzen.Core.Tests`
 verifica per ogni `.livello` che simboli e marcatori siano noti e, per la regione, che ogni marcatore
 sia raggiungibile dal portale (criterio di T-033) con una visita in ampiezza sulle celle calpestabili.
+
+**Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
+spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
+1 m. Le misure sono libere, da muro a muro:
+
+| Che cosa | Minimo | Consigliato |
+|---|---|---|
+| Corridoio, larghezza | 4 m | 5 m |
+| Stanza o bottega, lato | 8 m | 12-16 m |
+| Stanza del boss, lato | 16 m | 20 m |
+| Soffitto (altezza libera) | 4 m; stanza del boss 6 m | — |
+| Porta o passaggio | 2 m di larghezza, 3 m di altezza, al più 2 m di profondità | al centro del lato |
+| Passaggio fra due ostacoli alti più di 1 m | 2 m | 3 m |
+
+- **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
+  muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
+- **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
+- **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
+  dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
+  T-033) ha un ostacolo davanti: la sola distanza non basta.
+- **Un piano solo** (PA-14): si cammina su un'unica quota per luogo, senza salto né pendenze, come oggi. Gli
+  strati sopra sono muri, soffitti e scenario.
+- Il controllo sui `.livello` (livello 1) verifica al chiuso: soffitto sopra ogni cella calpestabile; ogni cella
+  calpestabile dentro un quadrato libero di 4 × 4 celle oppure nel vano di una porta; porte di almeno 2 × 3. Contano solo i
+  pezzi che fermano chi cammina, non i distruttibili.
+
+### 7.6 Mira, luce e limiti della vista in terza persona (dalla 1.5)
+
+**La mira** (A-33). Il **punto di mira** si cerca così: un raggio dal centro dello schermo, che parte alla
+profondità del personaggio (ciò che sta fra lui e la camera non è un bersaglio), lungo al più 40 m, che si
+ferma su ciò che ferma chi cammina, sul pavimento e sulle `Hurtbox` dei nemici. Il proprio corpo e i **compagni**
+non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la direzione:
+
+- **In mischia** (`melee_arc`) conta solo l'**imbardata**, dal corpo al punto: portata e arco si misurano in
+  orizzontale, come oggi (`basic_strike`: 1,8 m, 100°), e guardare in alto o in basso non cambia il colpo.
+- **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
+  (sull'asse del corpo, a `height` metri dai piedi) al punto di mira. Vola dritto, senza gravità, e si ferma al primo
+  muro, pavimento o nemico, o alla sua portata; attraversa i compagni (D-37). `height`, `speed`, `radius` e
+  `range` stanno nel `targeting` dell'abilità.
+- Se il punto è a meno di 1 m dal personaggio, in orizzontale, si usa la direzione della camera.
+- Il calcolo (dal punto alla direzione) è una funzione pura in `Core/Rules/Characters`; il raggio lo fa Godot. Chi
+  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s. Nessun aggancio del bersaglio nella MVP.
+- In rete la direzione viaggia nella richiesta, e i bersagli li trova l'ospite (§6.1). Da soli, lo stesso codice
+  senza messaggi. Un nemico usa le stesse forme, con la direzione decisa dal suo cervello.
+
+**La luce** (A-35). Ogni luogo dichiara se è **all'aperto** o **al chiuso**, e con quale ambiente.
+
+- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (T-023);
+  nebbia che comincia a 50 m e copre tutto a 90 m, dentro il piano lontano di 100 m.
+- **Al chiuso**: niente sole né cielo; una luce d'ambiente bassa e le luci dei marcatori `luce`. Cupo non vuol dire
+  illeggibile: un nemico fermo a 10 m si distingue dal fondo senza torce vicine, e lo stesso vale di notte.
+- L'ambiente è quello del luogo del giocatore locale (§6.4). `Forward+`, MSAA 4×, niente SSAO né illuminazione
+  globale finché una misura non dice che ci stanno.
+
+**I limiti per i 60 fotogrammi** (RNF-09, A-35), per ciò che la camera inquadra nel punto peggiore di un luogo, coi
+giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
+
+| Che cosa | Al più |
+|---|---|
+| Chiamate di disegno | 2 000 |
+| Primitive (triangoli) | 1 000 000 |
+| Luci `luce` accese entro 20 m l'una dall'altra · di queste, con le ombre | 8 · 2 |
+| Un personaggio coi suoi moduli | 3 000 triangoli, 6 materiali |
+
+Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
+schermo mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
+luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
 
 ## 8. Modello dei dati
 
@@ -627,9 +781,9 @@ sia raggiungibile dal portale (criterio di T-033) con una visita in ampiezza sul
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
-| `pezzi.json` | Pezzi d'ambiente: id, modello `.bbmodel`, calpestabile, distruttibile |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio, tempo di ricarica, elenco di effetti (§11.3) |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente |
+| `pezzi.json` | Pezzi d'ambiente: id, modello `.bbmodel`, calpestabile, distruttibile, `blocksCamera` (facoltativo, vero se manca: §7.3) |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile anche `height`, `speed`, `radius`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
 
 Dalla 1.1 ogni file di definizioni segue §11.2 (forma comune, ID stabili, registri, validazione
 all'avvio); un numero di bilanciamento sta **in un posto solo**: in `parametri.json` se è globale,
@@ -639,7 +793,9 @@ nella definizione se è di quel contenuto (E-3).
 
 Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_custom_user_dir`, in
 `%APPDATA%\Sanzen`), scritto in modo atomico (T-008). Impostazioni locali a parte, in
-`user://settings.json` (`memberId`, nome, lingua). Schema (le liste sono array di oggetti):
+`user://settings.json` (`memberId`, nome, lingua, chiave del gruppo; dalla T-067 `camera`:
+`mouseSensitivity`, `stickSensitivity`, `invertY`, `shoulder`, con la versione 3 e la sua migrazione).
+Schema (le liste sono array di oggetti):
 
 ```text
 Campaign
@@ -764,7 +920,10 @@ chiave abbia entrambe le lingue.
 
 Ogni card di Gameplay porta test di livello 1 (rosso prima, verde dopo); le card di Rete un test di
 livello 3; ciò che si giudica solo a occhio (aspetto, tono, leggibilità) va nella lista di collaudo
-manuale della card, per la persona. Le prove del relay non usano le porte del gioco né si aprono alla
+manuale della card, per la persona. **La vista** (dalla 1.5): senza finestra il motore non cattura il puntatore e
+non disegna, quindi i test guardano ciò che il gioco chiede (`PointerControl`) e dove sta la camera, non i pixel;
+comodità, leggibilità e fotogrammi al secondo li giudica la persona.
+Le prove del relay non usano le porte del gioco né si aprono alla
 rete (come `NetworkSettings.Loopback`); il comportamento coi router veri non esiste sul loopback e si
 giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
@@ -833,9 +992,23 @@ punti lasciati aperti dalla prova, è dell'Architetto. Dettaglio in §7.4.
 | # | Decisione | Motivo |
 |---|---|---|
 | A-28 | Tutti i modelli, ambiente compreso, in **Blockbench** (`.bbmodel`), importati da un plugin nostro: lettura e geometria in `Sanzen.Core/Models`, in Godot solo il passaggio. 1 unità = 1 texel = 1/16 m; **nessuna conversione di assi** (il modello guarda −Z, `_l` a −x, come i nodi Godot); suffissi `_l`/`_r` ovunque. **Sostituisce A-10** (`.voxt`, greedy meshing) e rilegge A-11 | È la tecnica dei riferimenti, la persona ritocca i modelli da sé, e la geometria si prova con `dotnet test` |
-| A-29 | Texture in **PNG separati**, eccezione binaria di §4 (256 px, 32 KB, tavolozza); le importa Godot e la scena le cita; Lossless, filtro Nearest, **senza mipmap**; i `.import` si versionano | Un ritocco della sola texture si vede subito; le mipmap mescolerebbero facce diverse e a questa camera non servono |
+| A-29 | *Dalla 1.5 i pezzi `amb_*` hanno le mipmap (A-35).* Texture in **PNG separati**, eccezione binaria di §4 (256 px, 32 KB, tavolozza); le importa Godot e la scena le cita; Lossless, filtro Nearest, **senza mipmap**; i `.import` si versionano | Un ritocco della sola texture si vede subito; le mipmap mescolerebbero facce diverse e a questa camera non servono |
 | A-30 | Ossa → **`Skeleton3D`** con una mesh sola (invece dei `Node3D` annidati di P-6); modelli con un gruppo solo → mesh statica; locator → `Marker3D` col nome unico. **Giunture** `giunto_*`: asse = Y locale del cubo, estremità del figlio dalla parte dei suoi cubi, 4 fette, al più 2 ossa; busto e collo rigidi; ogni figlio ha il suo giunto | Una giuntura pesata vuole lo scheletro; bastano regole geometriche, senza casi speciali per cubi ruotati o ossa con più figli |
 | A-31 | **Due controlli**: l'importatore rifiuta ciò che non sa mostrare e ignora `source`, `path` e le animazioni (queste fino alla T-064); `strumenti/verifica_modelli` ferma ciò che non deve entrare nel repository e, con `--correggi`, riporta il file alla forma canonica. Cambia il dettaglio di P-4 per cui l'importatore rifiutava `source` | Chi ritocca in Blockbench vede subito il risultato, e il diff resta leggibile |
+
+Dalla versione 1.5 (12/12/2026). Fonte di A-32: la persona, dopo aver giocato la prova del ramo `prova-camera`
+(commit b7859b3), «approvo la terza persona» (D-53). Da A-33 ad A-36 sono le conseguenze tecniche, decise
+dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra la consegna della T-062.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-32 | Una camera sola, **in terza persona sopra la spalla**, coi valori della prova (§7.3). L'**isometrica si toglie del tutto**: `IsoCamera`, lo sguardo verso il puntatore e quello con la levetta destra. Uno strato di collisione dice che cosa ferma la camera | Due viste vorrebbero due mire, due misure dei livelli e due collaudi; nessuno ha chiesto di tenerla |
+| A-33 | **Mira dal centro dello schermo**: in mischia conta l'imbardata, a distanza anche l'altezza. La richiesta di un'abilità porta la **direzione**, l'ospite mette la posizione, trova i bersagli e applica; piccola tolleranza di portata in mischia per chi non è l'ospite (§6.1, §7.6) | La camera è di lato: colpire lungo il suo asse passerebbe accanto a un bersaglio vicino. Col danno deciso dall'ospite nessuno vede un nemico morto solo sul proprio PC |
+| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo; le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
+| A-35 | Luce per luogo aperto o chiuso, nebbia entro 100 m, **limiti di disegno** per i 60 fotogrammi; **mipmap solo per i pezzi `amb_*`** (cambia A-29 per loro) (§7.4, §7.6) | In prospettiva si vede l'orizzonte e il pavimento di taglio: senza nebbia si disegna tutto, senza mipmap il terreno sfarfalla |
+| A-36 | **Un solo padrone del puntatore**, `PointerControl`; Esc apre il menu in partita; il gioco si ferma solo in una partita senza porte aperte (§7.3) | Col puntatore catturato ogni schermata che lo toccasse da sé sarebbe un difetto; con altri collegati il tempo è di tutti |
+| A-37 | **L'ordine degli scambi di oggetti in rete** è uno, in sei passi (§6.5): il client chiede e tiene fermo il suo inventario; l'ospite decide in ordine d'arrivo; toglie, mette e salva **nello stesso passo, una volta sola**; lo dice con un cambio numerato; riapplica i cambi ai rapporti in ritardo; ciò che non entra più va a terra. Vale per ogni scambio futuro | Un oggetto sta sempre in un posto solo, anche se qualcuno cade a metà: né doppioni né perdite |
+| A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva |
 
 ## 11. Estendibilità (dalla 1.1)
 
@@ -922,7 +1095,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 |---|---|---|---|
 | **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
 | **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback`, `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
-| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`) |
+| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
