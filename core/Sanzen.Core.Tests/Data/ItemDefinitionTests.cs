@@ -18,7 +18,8 @@ public class ItemDefinitionTests
             { "entries": [
               { "id": "iron_ore", "kind": "resource", "stackable": true },
               { "id": "iron_sword", "kind": "weapon", "damage": 6, "classTags": ["melee"] },
-              { "id": "leather_armor", "kind": "armor", "damageReduction": 2 }
+              { "id": "leather_armor", "kind": "armor", "damageReduction": 2 },
+              { "id": "healing_potion", "kind": "potion", "stackable": true, "heal": 30 }
             ] }
             """,
             """{ "entries": [ { "id": "warrior", "tags": ["melee", "front"] }, { "id": "test_mage" } ] }""");
@@ -29,6 +30,7 @@ public class ItemDefinitionTests
         Assert.Equal((ItemKind.Resource, true, false), (ore.Kind, ore.Stackable, ore.IsEquipment));
         Assert.Equal((ItemKind.Weapon, false, 6, "melee"), (sword.Kind, sword.Stackable, sword.Damage, Assert.Single(sword.ClassTags)));
         Assert.Equal((ItemKind.Armor, 2, 0), (armor.Kind, armor.DamageReduction, armor.ClassTags.Count));
+        Assert.Equal((ItemKind.Potion, 30, 0), (db.Items.Get(new ItemId("healing_potion")).Kind, db.Items.Get(new ItemId("healing_potion")).Heal, sword.Heal));
         Assert.Equal(["melee", "front"], db.Classes.Get(new ClassId("warrior")).Tags);
         Assert.Empty(db.Classes.Get(new ClassId("test_mage")).Tags);
     }
@@ -40,6 +42,8 @@ public class ItemDefinitionTests
     [InlineData("""{ "id": "x_item", "kind": "weapon", "damage": -1 }""", "damage", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "x_item", "kind": "potion", "damage": 3 }""", "damage", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "weapon", "damageReduction": 3 }""", "damageReduction", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "potion", "heal": -1 }""", "heal", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "id": "x_item", "kind": "weapon", "heal": 5 }""", "heal", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "armor", "stackable": true }""", "stackable", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "resource", "classTags": ["melee"] }""", "classTags", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "weapon", "classTags": ["Melee"] }""", "classTags[0]", ContentErrorCodes.InvalidValue)]

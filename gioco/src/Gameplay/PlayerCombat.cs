@@ -34,8 +34,10 @@ public partial class PlayerCombat : Node
 
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
-    /// <summary>Se adesso si può bere una pozione (ce n'è una e la vita non è piena).</summary>
-    public bool CanDrinkPotion => Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
+    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena e nessuna schermata ha il focus (anche per il tasto dell'HUD).</summary>
+    public bool CanDrinkPotion => !UiHasFocus && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
+
+    private bool UiHasFocus => GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree();
 
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
@@ -57,7 +59,7 @@ public partial class PlayerCombat : Node
             return;
         }
 
-        var uiFocused = GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree();
+        var uiFocused = UiHasFocus;
         if (@event is InputEventJoypadMotion && @event.IsAction(AttackAction))
         {
             // Il grilletto è un asse: manda eventi finché è premuto, e colpisce solo quando passa la soglia. Il suo

@@ -75,6 +75,29 @@ public class ProgressionTests
         Assert.Equal(new LevelBonus(maxHealth, damage), Progression.Bonus(level, Parameters));
     }
 
+    // T-016: la schermata dell'inventario mostra l'esperienza che porta al livello seguente.
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(2, 250)]
+    [InlineData(3, 450)]
+    public void ExperienceForNextLevel_IsTheThresholdOfTheCurrentLevel(int level, int threshold)
+    {
+        Assert.Equal(threshold, Progression.ExperienceForNextLevel(level, Parameters));
+    }
+
+    [Fact]
+    public void ExperienceForNextLevel_AtTheLastLevel_IsNone()
+    {
+        Assert.Null(Progression.ExperienceForNextLevel(4, Parameters));
+        Assert.Null(Progression.ExperienceForNextLevel(9, Parameters));
+    }
+
+    [Fact]
+    public void ExperienceForNextLevel_BelowTheFirstLevel_IsADefect()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Progression.ExperienceForNextLevel(0, Parameters));
+    }
+
     [Fact]
     public void MaxHealth_IsTheBaseOfThePlayerPlusTheLevel()
     {

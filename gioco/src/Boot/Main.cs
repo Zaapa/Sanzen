@@ -37,7 +37,8 @@ namespace Sanzen.Boot;
 /// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
 /// <see cref="SaveCampaign"/> li riscrive nel salvataggio. Il personaggio di questo PC porta nella scena di
 /// prova anche il suo inventario (T-015, <see cref="InventoryScreen"/>): ogni cambio salva la partita, con
-/// inventario ed equipaggiamento.
+/// inventario ed equipaggiamento; la schermata legge livello ed esperienza dallo stato della simulazione (T-016)
+/// e vita massima, danno e difesa dalle statistiche del combattente (T-018).
 /// <para>T-011 (ARCHITETTURA §6.5, §6.6): il personaggio di ogni membro vive nella partita dell'ospite. Quando
 /// questo PC apre una partita, Main la legge e la dà alla sessione con <see cref="HostedCharacters"/>, che
 /// offre a ogni membro che entra il suo personaggio (o gli chiede di crearlo), tiene i rapporti dei client e
@@ -181,7 +182,14 @@ public partial class Main : Node3D
     {
         var content = Simulation!.Content;
         var screen = GD.Load<PackedScene>(InventoryScene).Instantiate<InventoryScreen>();
-        screen.Setup(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), carried, content);
+        var progression = Simulation.State.Progression;
+        var testPlay = World.GetChild<TestPlay>(0);
+        screen.Setup(
+            new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid),
+            carried,
+            content,
+            () => progression.ProgressOf(characterId),
+            testPlay.PlayerCombat.Combatant!.Stats);
         screen.Changed += () =>
         {
             var saved = SaveCampaign();
@@ -190,7 +198,7 @@ public partial class Main : Node3D
                 screen.ShowMessage(saved.Errors[0].Code);
             }
         };
-        World.GetChild(0).AddChild(screen);
+        testPlay.AddChild(screen);
         GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
     }
 

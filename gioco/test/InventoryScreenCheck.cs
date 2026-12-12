@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.Stats;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay;
+using Sanzen.UI;
+using Sanzen.World;
+using CoreVector3 = System.Numerics.Vector3;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 di T-016, dalla scena principale coi dati veri e la cartella di prova, con eventi veri di
+/// tastiera e controller (<see cref="Input.ParseInputEvent"/>): la schermata si apre e si chiude col tasto I e
+/// col Back del controller (e si chiude con Esc e con B); aperta, l'albero non è in pausa, la simulazione va
+/// avanti (un nemico ucciso intanto alza esperienza e livello a schermo) e il personaggio non risponde al
+/// movimento, né dalla tastiera né dalla levetta; chiusa, risponde di nuovo. Vita massima, danno e difesa a
+/// schermo sono quelli delle statistiche del combattente (T-018), anche indossata e tolta l'arma. Poi i dettagli di ogni oggetto
+/// (nome, descrizione, valori di oggetti.json), indossare col controller, togliere e lasciare a terra con la
+/// tastiera, raccogliere col controller (il focus torna al primo posto quando a terra non resta niente),
+/// «Dai» disattivato senza compagni e attivo con un compagno finto entro <c>inventory.giveDistance</c>, il
+/// cambio di lingua con la schermata aperta senza perdere il focus, e «Riempi (prova)» solo in debug.
+/// </summary>
+public static class InventoryScreenCheck
+{
+    private const string CampaignName = "Prova T-016";
+    private const int SettleFrames = 12;
+
+    public static async Task<List<string>> Run(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var probe = await Start(host, mainScene);
+        var content = probe.Simulation!.Content;
+        var memberId = probe.Session.MemberId;
+        Stop(host, probe);
+
+        var characterClass = content.Classes.All.FirstOrDefault(definition => definition.Tags.Count > 0);
+        var weapon = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Weapon && item.Damage > 0 && item.ClassTags.Any(characterClass!.Tags.Contains));
+        var armor = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Armor && item.DamageReduction > 0 && item.ClassTags.Count == 0);
+        var potion = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Potion && item.Heal > 0);
+        if (characterClass is null || weapon is null || armor is null || potion is null)
+        {
+            failures.Add("schermata dell'inventario: i dati non hanno una classe coi tags, un'arma adatta col danno, un'armatura con la difesa e una pozione con la cura");
+            return failures;
+        }
+
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var campaignId = Guid.NewGuid();
+        var campaign = CharacterCreation.Add(
+            store.Create(campaignId, CampaignName, "test", DateTimeOffset.Now).Value,
+            content,
+            new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Prova"), "Prova", content.Races.All[0].Id, characterClass.Id, content.Jobs.All[0].Id, new CharacterLocation("test_play", 0f, 0f, 0f))).Value;
+        store.Save(campaign, DateTimeOffset.Now);
+
+        var main = await Start(host, mainScene);
+        Localization.SetLanguage("it", persist: false);
+        main.ContinueCampaign(campaignId);
+        await Frames(host, 1);
+        if (main.Inventory is not { Carried: { } carried } screen || main.World.GetChild(0) is not TestPlay play)
+        {
+            failures.Add("schermata dell'inventario: con «Continua» la scena di prova non ha l'inventario del personaggio");
+            Stop(host, main);
+            return failures;
+        }
+
+        failures.AddRange(await OpensAndClosesWithRealEvents(host, screen));
+        failures.AddRange(await TheGameGoesOnAndThePlayerStaysStill(host, screen, play, content));
+        if (!screen.Visible)
+        {
+            await Send(host, KeyPress(Godot.Key.I));
+        }
+
+        if (screen.FillButton.Visible != OS.IsDebugBuild())
+        {
+            failures.Add($"schermata dell'inventario: «Riempi (prova)» è {(screen.FillButton.Visible ? "visibile" : "nascosto")} in una build {(OS.IsDebugBuild() ? "di debug" : "esportata")}");
+        }
+
+        screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await DetailsShowNameDescriptionAndValues(host, screen, carried, [weapon, armor, potion]));
+        failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon, play.PlayerCombat.Combatant!.Stats));
+        failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
+        failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
+
+        await Send(host, KeyPress(Godot.Key.Escape, physical: false));
+        if (screen.Visible)
+        {
+            failures.Add("schermata dell'inventario: Esc non la chiude");
+        }
+
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task<List<string>> OpensAndClosesWithRealEvents(Node host, InventoryScreen screen)
+    {
+        var failures = new List<string>();
+        var steps = new (string Name, InputEvent Event, bool Open)[]
+        {
+            ("tasto I", KeyPress(Godot.Key.I), true),
+            ("tasto I", KeyPress(Godot.Key.I), false),
+            ("Back del controller", Button(JoyButton.Back), true),
+            ("Back del controller", Button(JoyButton.Back), false),
+            ("Back del controller", Button(JoyButton.Back), true),
+            ("B del controller", Button(JoyButton.B), false),
+        };
+        foreach (var (name, inputEvent, open) in steps)
+        {
+            await Send(host, inputEvent);
+            if (screen.Visible != open)
+            {
+                failures.Add($"schermata dell'inventario: con {name} è {(screen.Visible ? "aperta" : "chiusa")}, attesa {(open ? "aperta" : "chiusa")}");
+            }
+            else if (open && Focus(screen) != screen.SlotButtons.FirstOrDefault())
+            {
+                failures.Add($"schermata dell'inventario: aperta con {name}, il focus è su «{Focus(screen)?.Name}», atteso il primo posto");
+            }
+            else if (!open && Focus(screen) is { } owner && screen.IsAncestorOf(owner))
+            {
+                failures.Add($"schermata dell'inventario: chiusa con {name}, il focus resta su «{owner.Name}»");
+            }
+        }
+
+        return failures;
+    }
+
+    private static async Task<List<string>> TheGameGoesOnAndThePlayerStaysStill(Node host, InventoryScreen screen, TestPlay play, ContentDb content)
+    {
+        var failures = new List<string>();
+        var player = play.Player;
+        player.GlobalPosition = new Vector3(60f, 0f, 60f);
+        await Send(host, KeyPress(Godot.Key.I));
+        var tree = host.GetTree();
+        var physicsBefore = Engine.GetPhysicsFrames();
+        await PhysicsFrames(host, 3);
+        if (tree.Paused || Engine.GetPhysicsFrames() <= physicsBefore || !player.CanProcess())
+        {
+            failures.Add("schermata dell'inventario: aperta, il gioco si ferma (albero in pausa o fisica ferma)");
+        }
+
+        // La simulazione va avanti: nemici uccisi intanto (il comando di prova) alzano esperienza e livello a schermo.
+        var parameters = content.Parameters.Progression;
+        var kills = (parameters.LevelThresholds[0] + parameters.ExperiencePerKill - 1) / parameters.ExperiencePerKill;
+        var stats = play.PlayerCombat.Combatant!.Stats;
+        var levelBefore = play.Play!.Simulation.State.Progression.ProgressOf(play.Play.CharacterId).Level;
+        var damageBefore = stats.Rounded(StatId.Damage);
+        for (var kill = 0; kill < kills; kill++)
+        {
+            play.SimulateKillNearby();
+        }
+
+        await StatsSettle(host);
+        var progress = play.Play.Simulation.State.Progression.ProgressOf(play.Play.CharacterId);
+        var expected = new[]
+        {
+            (screen.LevelLabel, Number(progress.Level)),
+            (screen.ExperienceLabel, Number(progress.Experience)),
+        };
+        if (progress.Level < 2 || expected.Any(pair => !pair.Item1.Text.Contains(pair.Item2, StringComparison.Ordinal)))
+        {
+            failures.Add($"schermata dell'inventario: aperta, livello e statistiche non seguono la partita (livello {progress.Level}): {string.Join(" · ", expected.Select(pair => pair.Item1.Text))}");
+        }
+
+        var gained = Progression.Bonus(progress.Level, parameters).Damage - Progression.Bonus(levelBefore, parameters).Damage;
+        if (stats.Rounded(StatId.Damage) != damageBefore + gained)
+        {
+            failures.Add($"schermata dell'inventario: salendo a livello {progress.Level} il danno del combattente va da {damageBefore} a {stats.Rounded(StatId.Damage)}, atteso +{gained}");
+        }
+
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, $"a livello {progress.Level}"));
+
+        // Il personaggio non risponde al movimento finché la schermata ha il focus: né dalla tastiera, né dalla levetta.
+        var start = player.GlobalPosition;
+        Input.ParseInputEvent(KeyPress(Godot.Key.D));
+        await PhysicsFrames(host, SettleFrames);
+        Input.ParseInputEvent(KeyPress(Godot.Key.D, pressed: false));
+        Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = 1f });
+        await PhysicsFrames(host, SettleFrames);
+        Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = 0f });
+        await PhysicsFrames(host, 2);
+        if (Flat(player.GlobalPosition - start).Length() > 0.01f)
+        {
+            failures.Add($"schermata dell'inventario: aperta, il personaggio si muove ({Flat(player.GlobalPosition - start).Length():0.00} m)");
+        }
+
+        if (Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        {
+            failures.Add("schermata dell'inventario: dopo la levetta il focus non è più sulla schermata");
+        }
+
+        await Send(host, KeyPress(Godot.Key.I));
+        start = player.GlobalPosition;
+        Input.ParseInputEvent(KeyPress(Godot.Key.D));
+        await PhysicsFrames(host, SettleFrames);
+        Input.ParseInputEvent(KeyPress(Godot.Key.D, pressed: false));
+        await PhysicsFrames(host, 2);
+        if (Flat(player.GlobalPosition - start).Length() < 0.1f)
+        {
+            failures.Add("schermata dell'inventario: chiusa, il personaggio non risponde più al movimento");
+        }
+
+        return failures;
+    }
+
+    private static async Task<List<string>> DetailsShowNameDescriptionAndValues(Node host, InventoryScreen screen, CarriedItems carried, IReadOnlyList<ItemDef> items)
+    {
+        var failures = new List<string>();
+
+        // Col controller: dal primo posto la croce a destra porta al secondo, e i dettagli lo seguono.
+        screen.SlotButtons[0].GrabFocus();
+        await Send(host, Button(JoyButton.DpadRight));
+        if (Focus(screen) != screen.SlotButtons[1] || screen.Details.Item?.Id != carried.Inventory.Slots[1]?.ItemId)
+        {
+            failures.Add($"schermata dell'inventario: con la croce a destra il focus è su «{Focus(screen)?.Name}» e i dettagli su «{screen.Details.Item?.Id.Value}», attesi il secondo posto e il suo oggetto");
+        }
+
+        foreach (var language in new[] { "it", "en" })
+        {
+            Localization.SetLanguage(language, persist: false);
+            foreach (var item in items)
+            {
+                var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == item.Id);
+                if (slot < 0)
+                {
+                    failures.Add($"schermata dell'inventario: «Riempi (prova)» non ha messo {item.Id.Value} nell'inventario");
+                    continue;
+                }
+
+                screen.SlotButtons[slot].GrabFocus();
+                var name = Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, item.Id.Value));
+                var description = Translate(ContentTextKeys.DescriptionKey(ContentTextKeys.ItemType, item.Id.Value));
+                var values = new[]
+                {
+                    item.Damage > 0 ? Value("inventory.value.damage", item.Damage) : null,
+                    item.DamageReduction > 0 ? Value("inventory.value.defense", item.DamageReduction) : null,
+                    item.Heal > 0 ? Value("inventory.value.heal", item.Heal) : null,
+                }.OfType<string>().ToList();
+                var details = screen.Details;
+                if (!details.NameLabel.Text.Contains(name, StringComparison.Ordinal) || details.DescriptionLabel.Text != description
+                    || values.Count == 0 || values.Any(value => !details.ValuesLabel.Text.Contains(value, StringComparison.Ordinal))
+                    || details.ValuesLabel.Text.Contains("inventory.", StringComparison.Ordinal))
+                {
+                    failures.Add($"schermata dell'inventario ({language}): i dettagli di {item.Id.Value} sono «{details.NameLabel.Text}» · «{details.DescriptionLabel.Text}» · «{details.ValuesLabel.Text.Replace('\n', '/')}», attesi «{name}», «{description}» e «{string.Join("/", values)}»");
+                }
+            }
+        }
+
+        Localization.SetLanguage("it", persist: false);
+        return failures;
+    }
+
+    private static async Task<List<string>> WearTakeOffDropAndPickUp(Node host, InventoryScreen screen, CarriedItems carried, ItemDef weapon, Stats stats)
+    {
+        var failures = new List<string>();
+        var unarmed = stats.Rounded(StatId.Damage);
+
+        // Indossa col controller: A sul posto dell'arma, poi A su «Indossa».
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id);
+        screen.SlotButtons[slot].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        screen.EquipButton.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        await StatsSettle(host);
+        if (carried.Equipment.Weapon?.ItemId != weapon.Id || stats.Rounded(StatId.Damage) != unarmed + weapon.Damage)
+        {
+            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
+        }
+
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "con l'arma indossata"));
+
+        // Togli con la tastiera: Invio sull'arma. L'inventario è pieno (il comando di prova), quindi prima si libera un posto.
+        var first = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
+        screen.SlotButtons[first].GrabFocus();
+        await Send(host, KeyPress(Godot.Key.Enter, physical: false));
+        screen.DropButton.GrabFocus();
+        await Send(host, KeyPress(Godot.Key.Enter, physical: false));
+        if (carried.Inventory.Slots[first] is not null || screen.GroundButtons.Count != 1)
+        {
+            failures.Add($"schermata dell'inventario: con la tastiera «Lascia a terra» non porta la pila a terra ({screen.GroundButtons.Count} pile a terra, «{screen.MessageLabel.Text}»)");
+        }
+
+        screen.WeaponButton.GrabFocus();
+        await Send(host, KeyPress(Godot.Key.Enter, physical: false));
+        if (carried.Equipment.Weapon is not null || !carried.Inventory.Slots.Any(pile => pile?.ItemId == weapon.Id) || screen.Details.Item is not null)
+        {
+            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
+        }
+
+        await StatsSettle(host);
+        if (stats.Rounded(StatId.Damage) != unarmed)
+        {
+            failures.Add($"schermata dell'inventario: tolta l'arma il danno del combattente è {stats.Rounded(StatId.Damage)}, atteso {unarmed}");
+        }
+
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "tolta l'arma"));
+
+        // Raccogli col controller l'ultima pila a terra: a terra non resta niente, e il focus va sul primo posto.
+        slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id);
+        screen.SlotButtons[slot].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        screen.DropButton.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        while (screen.GroundButtons.Count > 1)
+        {
+            screen.GroundButtons[0].GrabFocus();
+            await Send(host, Button(JoyButton.A));
+        }
+
+        screen.GroundButtons.FirstOrDefault()?.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        if (screen.GroundButtons.Count != 0 || Focus(screen) != screen.SlotButtons[0])
+        {
+            failures.Add($"schermata dell'inventario: raccolta l'ultima pila a terra ({screen.GroundButtons.Count} restano) il focus è su «{Focus(screen)?.Name}», atteso il primo posto");
+        }
+
+        await Send(host, Button(JoyButton.DpadDown));
+        if (Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        {
+            failures.Add("schermata dell'inventario: dopo la raccolta la schermata non si naviga più col controller");
+        }
+
+        return failures;
+    }
+
+    private static async Task<List<string>> GiveOnlyToANearbyCompanion(Node host, InventoryScreen screen, CarriedItems carried, ContentDb content)
+    {
+        var failures = new List<string>();
+        await Frames(host, 1);
+        if (!screen.GiveButton.Visible || !screen.GiveButton.Disabled || screen.GiveTargetButtons.Count != 0)
+        {
+            failures.Add("schermata dell'inventario: senza compagni «Dai a un compagno vicino» non è disattivato");
+        }
+
+        var distance = (float)content.Parameters.Inventory.GiveDistance;
+        var companions = new FakeCompanions { Giver = new CoreVector3(10f, 0f, 10f) };
+        var friend = new Companion(Guid.NewGuid(), "Ettore", new CoreVector3(10f + (distance * 0.9f), 0f, 10f), new CharacterInventory(content.Parameters.Inventory.Slots, []));
+        companions.Companions.Add(friend with { Position = new CoreVector3(10f + (distance * 1.1f), 0f, 10f) });
+        screen.Companions = companions;
+        await Frames(host, 1);
+        if (screen.GiveTargetButtons.Count != 0 || !screen.GiveButton.Disabled)
+        {
+            failures.Add("schermata dell'inventario: un compagno oltre inventory.giveDistance accende «Dai»");
+        }
+
+        companions.Companions[0] = friend;
+        await Frames(host, 1);
+        if (screen.GiveTargetButtons.Count != 1 || screen.GiveButton.Visible || !screen.GiveTargetButtons[0].Text.Contains(friend.Name, StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: un compagno entro inventory.giveDistance non accende «Dai a {friend.Name}» ({screen.GiveTargetButtons.Count} voci)");
+            return failures;
+        }
+
+        // Col controller: A sul posto, poi A su «Dai a …»: la pila passa al compagno, con la sua identità.
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
+        var given = carried.Inventory.Slots[slot]!;
+        screen.SlotButtons[slot].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        screen.GiveTargetButtons[0].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        if (carried.Inventory.Slots[slot] is not null || !friend.Inventory.Slots.Contains(given) || screen.MessageLabel.Text.Length != 0)
+        {
+            failures.Add($"schermata dell'inventario: «Dai a {friend.Name}» non passa la pila al compagno («{screen.MessageLabel.Text}»)");
+        }
+
+        // Il compagno si allontana con la schermata aperta: la voce si spegne, e il focus resta sulla schermata.
+        companions.Companions[0] = friend with { Position = new CoreVector3(10f + (distance * 2f), 0f, 10f) };
+        await Frames(host, 2);
+        if (screen.GiveTargetButtons.Count != 0 || !screen.GiveButton.Visible || !screen.GiveButton.Disabled
+            || Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        {
+            failures.Add($"schermata dell'inventario: il compagno lontano lascia «Dai» acceso, o il focus esce dalla schermata («{Focus(screen)?.Name}»)");
+        }
+
+        screen.Companions = NoCompanions.Instance;
+        return failures;
+    }
+
+    private static async Task<List<string>> LanguageChangeKeepsTheFocus(Node host, InventoryScreen screen, CarriedItems carried)
+    {
+        var failures = new List<string>();
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
+        screen.SlotButtons[slot].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        screen.DropButton.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        screen.GroundButtons.FirstOrDefault()?.GrabFocus();
+        var groundItem = screen.Details.Item;
+
+        Localization.SetLanguage("en", persist: false);
+        await Frames(host, 1);
+        if (screen.GroundButtons.Count != 1 || Focus(screen) != screen.GroundButtons[0] || screen.Details.Item != groundItem
+            || !screen.LevelLabel.Text.StartsWith(Translate("inventory.level").Split('{')[0], StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: cambiando lingua con la schermata aperta il focus è su «{Focus(screen)?.Name}» (atteso il pulsante a terra) o i testi restano in italiano («{screen.LevelLabel.Text}»)");
+        }
+
+        Localization.SetLanguage("it", persist: false);
+        await Frames(host, 1);
+        if (Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        {
+            failures.Add("schermata dell'inventario: tornando all'italiano il focus esce dalla schermata");
+        }
+
+        return failures;
+    }
+
+    /// <summary>Vita massima, danno e difesa a schermo sono quelli delle statistiche del combattente (T-018), un numero solo ciascuno.</summary>
+    internal static IEnumerable<string> ShownStatsAreTheCombatants(InventoryScreen screen, Stats stats, string when)
+    {
+        var expected = new (Label Label, string Text)[]
+        {
+            (screen.MaxHealthLabel, $"Vita massima {Number(stats.Rounded(StatId.MaxHealth))}"),
+            (screen.DamageLabel, $"Danno: {Number(stats.Rounded(StatId.Damage))}"),
+            (screen.DefenseLabel, $"Difesa: {Number(stats.Rounded(StatId.DamageReduction))} (danno subito ridotto)"),
+        };
+        return expected
+            .Where(pair => pair.Label.Text != pair.Text)
+            .Select(pair => $"schermata dell'inventario: {when} mostra «{pair.Label.Text}», le statistiche del combattente dicono «{pair.Text}»");
+    }
+
+    /// <summary>
+    /// Un passo di fisica, in cui la scena porta livello ed equipaggiamento nelle statistiche, e due fotogrammi: il
+    /// segnale process_frame arriva prima dei _Process dello stesso giro.
+    /// </summary>
+    internal static async Task StatsSettle(Node host)
+    {
+        await PhysicsFrames(host, 1);
+        await Frames(host, 2);
+    }
+
+    private static string Value(string key, int value) =>
+        TextTemplate.Fill(Translate(key), new Dictionary<string, string> { ["value"] = Number(value) });
+
+    private static string Translate(string key) => TranslationServer.Translate(key).ToString();
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static Control? Focus(Control screen) => screen.GetViewport().GuiGetFocusOwner();
+
+    private static InputEventKey KeyPress(Key key, bool physical = true, bool pressed = true) => physical
+        ? new InputEventKey { PhysicalKeycode = key, Pressed = pressed }
+        : new InputEventKey { Keycode = key, Pressed = pressed };
+
+    private static InputEventJoypadButton Button(JoyButton button) => new() { Device = 0, ButtonIndex = button, Pressed = true };
+
+    /// <summary>Un evento vero, premuto e poi lasciato, come arriva dal dispositivo; poi un fotogramma.</summary>
+    private static async Task Send(Node host, InputEvent pressed)
+    {
+        Input.ParseInputEvent(pressed);
+        await Frames(host, 1);
+        var released = (InputEvent)pressed.Duplicate();
+        switch (released)
+        {
+            case InputEventKey key:
+                key.Pressed = false;
+                break;
+            case InputEventJoypadButton button:
+                button.Pressed = false;
+                break;
+        }
+
+        Input.ParseInputEvent(released);
+        await Frames(host, 1);
+    }
+
+    private static async Task Frames(Node host, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private static async Task PhysicsFrames(Node host, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+
+    private static Vector2 Flat(Vector3 vector) => new(vector.X, vector.Z);
+
+    private static async Task<Main> Start(Node host, PackedScene mainScene)
+    {
+        var main = mainScene.Instantiate<Main>();
+        host.AddChild(main);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        return main;
+    }
+
+    private static void Stop(Node host, Main main)
+    {
+        host.RemoveChild(main);
+        main.Free();
+    }
+}

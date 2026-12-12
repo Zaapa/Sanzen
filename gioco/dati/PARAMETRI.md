@@ -117,15 +117,17 @@ abbia qualcosa da mostrare (un materiale e una pozione che si impilano, un'arma 
 distanza, un'armatura). Ogni oggetto di `oggetti.json` ha `kind` (`weapon`, `armor`, `potion`,
 `resource`, `product`), `stackable` (facoltativo, `false` se manca; armi e armature non si impilano) e
 i suoi valori: `damage` per un'arma (quanto aggiunge al danno del personaggio), `damageReduction` per
-un'armatura (quanto toglie a ogni colpo subito, senza scendere sotto zero), `classTags` per chi li
-indossa (basta che la classe abbia uno di quei `tags`; se manca, la indossano tutte).
+un'armatura (quanto toglie a ogni colpo subito, senza scendere sotto zero), `heal` per una pozione
+(quanta vita rimette, intero ≥ 0; la schermata dell'inventario lo mostra e la pozione di T-018 lo
+applica), `classTags` per chi li indossa (basta che la classe abbia uno di quei `tags`; se
+manca, la indossano tutte).
 
 | File | ID | Nome (IT) | Valori |
 |---|---|---|---|
 | `classi.json` | `warrior` | Guerriero | `tags`: `melee` |
 | `classi.json` | `archer` | Arciere | `tags`: `ranged` |
 | `oggetti.json` | `iron_ore` | Minerale di ferro | risorsa, impilabile |
-| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile (la cura la aggiunge T-018) |
+| `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile, `heal` 30 (la applica T-018) |
 | `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
 | `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |

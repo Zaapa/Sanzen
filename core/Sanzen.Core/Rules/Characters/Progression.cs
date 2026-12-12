@@ -53,6 +53,17 @@ public static class Progression
         return new LevelBonus(levelsGained * parameters.MaxHealthPerLevel, levelsGained * parameters.DamagePerLevel);
     }
 
+    /// <summary>
+    /// L'esperienza totale che porta oltre il livello <paramref name="level"/>: la sua soglia in
+    /// <c>levelThresholds</c>, o nessuna all'ultimo livello (T-016, la schermata dell'inventario).
+    /// </summary>
+    public static int? ExperienceForNextLevel(int level, ProgressionParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        ArgumentOutOfRangeException.ThrowIfLessThan(level, 1);
+        return level - 1 < parameters.LevelThresholds.Count ? parameters.LevelThresholds[level - 1] : null;
+    }
+
     /// <summary>La vita massima al livello <paramref name="level"/>: quella di base del personaggio più quella del livello.</summary>
     public static int MaxHealth(int level, PlayerParameters player, ProgressionParameters parameters)
     {
