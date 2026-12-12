@@ -308,7 +308,24 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   numeri.
 - ENet, di suo, scarta per qualche secondo i pacchetti non affidabili verso un peer che risponde più lento del solito,
   e chi è appena entrato vede tutto fermo. La `Session` lo spegne per ogni client (`ThrottleConfigure`, SNZ-92): la banda
-  è poca (§6.7).
+  è poca. Misure di SNZ-97 (12/12/2026, un PC solo, rete simulata), in uscita dall'ospite, intestazioni comprese:
+
+  | Partita | Uscita dell'ospite |
+  |---|---|
+  | 2 giocatori | 15 kbit/s |
+  | 4 giocatori | 91 kbit/s |
+  | 4 giocatori e 12 nemici mobili di prova | 387 kbit/s (129 per client) |
+
+  Ogni client ne manda circa 20. È solo movimento: colpi, morti e raccolte si aggiungono. La prova li imitava con
+  messaggi affidabili finti, 4 al secondo, che pesano circa 4 kbit/s per client.
+- **Banda minima di chi ospita**: 0,13 Mbit/s in uscita in quattro, 0,5 con una dozzina di nemici. Con questa, lo scarto
+  spento non cambia niente. Sotto è peggio che con lo scarto di ENet: a 96 kbit/s in quattro gli stati arrivano dopo
+  1,45 s invece di 0,7, e gli eventi affidabili dopo circa 3,3 s di mediana invece di 0,8, con punte di 16-40 s
+  invece di 3-5.
+- Lo scarto resta spento lo stesso (SNZ-97, scelta della persona): con lo scarto, un blocco di 0,8 s all'ingresso
+  fermava le figure fino a 1,2-1,3 s. Un'alternativa provata in poche corse è `ThrottleConfigure(5000, 32, 2)`: toglie
+  anche lei il blocco all'ingresso e aiuta con 12 nemici a 128 kbit/s per client (stati a 0,35 s invece di 1,15), ma non
+  a 96 kbit/s in quattro (1,44 s).
 
 ### 6.4 Luoghi diversi nello stesso momento (D-40, A-05)
 
@@ -979,6 +996,7 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
 
 **I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
 (PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
+Bassa tiene però l'antialiasing 2× e la scala all'85 %, per non essere sgranata (SNZ-102, scelta della persona).
 Un luogo si disegna per i limiti di Alta; non si fanno modelli o livelli diversi per i PC deboli. I livelli stanno
 nei dati, la scelta in `settings.json`; non toccano rete né regole.
 

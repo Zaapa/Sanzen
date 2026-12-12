@@ -29,9 +29,12 @@ public sealed class GraphicsDataTests
         var (low, medium, high) = (data.ValuesOf(GraphicsLevel.Low), data.ValuesOf(GraphicsLevel.Medium), data.ValuesOf(GraphicsLevel.High));
 
         Assert.True(low.Shadows < medium.Shadows && medium.Shadows < high.Shadows);
-        Assert.True(low.Antialiasing < medium.Antialiasing && medium.Antialiasing < high.Antialiasing);
+        Assert.True(low.Antialiasing <= medium.Antialiasing && medium.Antialiasing < high.Antialiasing);
         Assert.True(low.ViewDistance < medium.ViewDistance && medium.ViewDistance < high.ViewDistance);
         Assert.True(low.RenderScale < medium.RenderScale && medium.RenderScale <= high.RenderScale);
+
+        // Bassa non è sgranata: scelta della persona, SNZ-102.
+        Assert.Equal((85, Antialiasing.X2), (low.RenderScale, low.Antialiasing));
 
         // Alta è la grafica di ARCHITETTURA §7.6.
         Assert.Equal((ShadowQuality.High, Antialiasing.X4, 100), (high.Shadows, high.Antialiasing, high.RenderScale));

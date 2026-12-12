@@ -1,6 +1,6 @@
 {
   "levels": {
-    "low": { "vSync": true, "maxFps": 0, "renderScale": 70, "shadows": "off", "antialiasing": "off", "viewDistance": "short" },
+    "low": { "vSync": true, "maxFps": 0, "renderScale": 85, "shadows": "off", "antialiasing": "x2", "viewDistance": "short" },
     "medium": { "vSync": true, "maxFps": 0, "renderScale": 100, "shadows": "low", "antialiasing": "x2", "viewDistance": "medium" },
     "high": { "vSync": true, "maxFps": 0, "renderScale": 100, "shadows": "high", "antialiasing": "x4", "viewDistance": "long" }
   },
