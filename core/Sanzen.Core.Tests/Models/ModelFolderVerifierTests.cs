@@ -41,12 +41,13 @@ public sealed class ModelFolderVerifierTests
         { "faccia stirata", s => Block(s)["faces"]!["north"]!["uv"] = new JsonArray(4, 4, 8, 6), "blocco", "north" },
         { "osso comune senza il suo padre", s => Group(s)["name"] = "torso", "torso", "pelvis" },
         { "osso comune col padre sbagliato", s => s.Group("pelvis", parent: Body(s)), "pelvis", "corpo" },
-        { "giunto fuori dal pivot", s => s.Cube("giunto_prova", [-1, 1, -1], [1, 3, 1], Body(s)), "giunto_prova", "pivot" },
+        { "giunto fuori dal pivot", s => s.Cube("giunto_prova", [7, 9, -1], [9, 11, 1], Limb(s)), "giunto_prova", "pivot" },
         {
             "giunto ruotato attorno a un altro punto",
-            s => s.Cube("giunto_prova", [-1, -1, -1], [1, 1, 1], Body(s), origin: [0, 1, 0], rotation: [90, 0, 0]),
+            s => s.Cube("giunto_prova", [7, 7, -1], [9, 9, 1], Limb(s), origin: [8, 9, 0], rotation: [90, 0, 0]),
             "giunto_prova", "pivot"
         },
+        { "giunto in un osso senza padre", s => s.Cube("giunto_prova", [-1, -1, -1], [1, 1, 1], Body(s)), "giunto_prova", "padre" },
         { "sfarfallio", s => s.Cube("toppa", [-1, 1, -2], [1, 3, 0], Body(s)), "toppa", "blocco" },
     };
 
@@ -59,7 +60,7 @@ public sealed class ModelFolderVerifierTests
         { "stesso piano, uno accanto all'altro", s => s.Cube("accanto", [2, 0, -2], [4, 4, 2], Body(s)) },
         { "stesso piano, ma uno è ruotato", s => s.Cube("toppa", [-1, 1, -2], [1, 3, 0], Body(s), rotation: [0, 0, 45]) },
         { "stesso piano, ma la faccia non è disegnata", s => s.Cube("toppa", [-1, 1, -2], [1, 3, 0], Body(s))["faces"]!["north"]!["texture"] = null },
-        { "giunto centrato sul pivot", s => s.Cube("giunto_prova", [-1, -1, -1], [1, 1, 1], Body(s), rotation: [0, 0, 30]) },
+        { "giunto centrato sul pivot", s => s.Cube("giunto_prova", [7, 7, -1], [9, 9, 1], Limb(s), origin: [8, 8, 0], rotation: [0, 0, 30]) },
         { "un osso in più sotto uno comune", s => { Group(s)["name"] = "pelvis"; s.Group("tail", parent: Body(s)); } },
         { "mezze unità", s => s.Cube("mezzo", [4.5f, 0.5f, 0], [5.5f, 1.5f, 1], Body(s), origin: [4.5f, 0, 0]) },
     };
@@ -319,4 +320,12 @@ public sealed class ModelFolderVerifierTests
     private static JsonObject Group(ModelSample sample) => sample.Root["groups"]![0]!.AsObject();
 
     private static JsonArray Body(ModelSample sample) => sample.Outliner[0]!["children"]!.AsArray();
+
+    // Un osso figlio col pivot in (8, 8, 0) e un suo cubo normale sotto: dove può stare un giunto.
+    private static JsonArray Limb(ModelSample sample)
+    {
+        var limb = sample.Group("ramo", [8, 8, 0], parent: Body(sample));
+        sample.Cube("manica", [7, 0, -1], [9, 7, 1], limb);
+        return limb;
+    }
 }
