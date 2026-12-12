@@ -24,7 +24,7 @@ namespace Sanzen.Net;
 /// livello e l'equipaggiamento della partita dell'ospite, e la sua pedina ha l'area da colpire e il nodo che usa le
 /// abilità. Una richiesta dice dove mira; da dove parte lo sa l'ospite, dall'ultima posizione buona. Ciò che cambia lo
 /// dice a tutti: la vita di ognuno, e a ogni client il suo livello.</para>
-/// <para>Che cosa fanno gli altri giocatori (il gesto di un'abilità, la morte) lo sa la loro pedina, su ogni PC:
+/// <para>Che cosa fanno gli altri giocatori (il gesto di un'abilità, l'arma, la morte) lo sa la loro pedina, su ogni PC:
 /// <see cref="PlayerAvatar"/>.</para>
 /// <para>Sul client una richiesta fa partire il gesto e la ricarica e nient'altro: i combattenti di qui mostrano la vita
 /// detta dall'ospite (<see cref="HealthUpdate"/>) e nessuno muore o prende esperienza da sé.</para>
@@ -90,7 +90,7 @@ public sealed class MatchCombat(
     /// <summary>Un passo di fisica: sull'ospite chi c'è e ciò che è cambiato, sul client la vita detta dall'ospite.</summary>
     public void Step(double delta)
     {
-        ShowDeaths();
+        ShowPawns();
         if (match.IsClient)
         {
             ShowTold();
@@ -105,7 +105,15 @@ public sealed class MatchCombat(
         }
 
         TellChanges();
+        if (match.IsHost && match.Present.Any(present => present.Armed != IsArmed(present.Peer)))
+        {
+            match.AnnouncePresent();
+        }
     }
+
+    /// <summary>Sull'ospite: se il personaggio del peer ha un'arma indossata.</summary>
+    public bool IsArmed(int peer) =>
+        (peer == match.OwnPeer ? carried()?.Equipment.Weapon : _members.GetValueOrDefault(peer)?.Worn.Equipment.Weapon) is not null;
 
     /// <summary>
     /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
@@ -367,13 +375,14 @@ public sealed class MatchCombat(
     private PlayerAvatar? PawnOf(Guid characterId) =>
         match.Present.FirstOrDefault(present => present.CharacterId == characterId) is { } present ? match.Avatars.GetValueOrDefault(present.Peer) as PlayerAvatar : null;
 
-    private void ShowDeaths()
+    private void ShowPawns()
     {
         foreach (var present in match.Present)
         {
             if (match.Avatars.GetValueOrDefault(present.Peer) is PlayerAvatar pawn)
             {
                 pawn.IsDead = ToldHealth(present.CharacterId) == 0;
+                pawn.IsArmed = present.Armed;
             }
         }
     }

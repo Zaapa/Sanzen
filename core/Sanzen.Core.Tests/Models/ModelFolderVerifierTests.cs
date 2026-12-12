@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Sanzen.Core.Models;
@@ -48,6 +49,11 @@ public sealed class ModelFolderVerifierTests
             "giunto_prova", "pivot"
         },
         { "giunto in un osso senza padre", s => s.Cube("giunto_prova", [-1, -1, -1], [1, 1, 1], Body(s)), "giunto_prova", "padre" },
+        { "giuntura oltre i 90°", s => Bend(s, "forearm_l", 91), "prova, forearm_l", "90°" },
+        { "polso oltre i 60°", s => Bend(s, "hand_r", 61), "prova, hand_r", "60°" },
+        { "testa oltre i 30°", s => Bend(s, "head", 31), "prova, head", "30°" },
+        { "busto oltre i 15°", s => Bend(s, "torso", 16), "prova, torso", "15°" },
+        { "nome di animazione maiuscolo", s => Bend(s, "coda", 10, "Prova"), "Prova", "^[a-z]" },
         { "sfarfallio", s => s.Cube("toppa", [-1, 1, -2], [1, 3, 0], Body(s)), "toppa", "blocco" },
     };
 
@@ -62,6 +68,11 @@ public sealed class ModelFolderVerifierTests
         { "stesso piano, ma la faccia non è disegnata", s => s.Cube("toppa", [-1, 1, -2], [1, 3, 0], Body(s))["faces"]!["north"]!["texture"] = null },
         { "giunto centrato sul pivot", s => s.Cube("giunto_prova", [7, 7, -1], [9, 9, 1], Limb(s), origin: [8, 8, 0], rotation: [0, 0, 30]) },
         { "un osso in più sotto uno comune", s => { Group(s)["name"] = "pelvis"; s.Group("tail", parent: Body(s)); } },
+        { "giuntura a 90°", s => Bend(s, "forearm_l", 90) },
+        { "polso a 60°", s => Bend(s, "hand_r", 60) },
+        { "testa a 30°", s => Bend(s, "head", 30) },
+        { "busto a 15°", s => Bend(s, "torso", 15) },
+        { "la radice può girare quanto vuole", s => { s.Group("coda", parent: Body(s)); s.Animation("caduta", 0, [170, 0, 0]); } },
         { "mezze unità", s => s.Cube("mezzo", [4.5f, 0.5f, 0], [5.5f, 1.5f, 1], Body(s), origin: [4.5f, 0, 0]) },
     };
 
@@ -283,6 +294,27 @@ public sealed class ModelFolderVerifierTests
         Assert.True(VerifierApp.Run(samples, RepositoryPaths.Models, output) == 0, output.ToString());
     }
 
+    // Il bacino di walk più su di 0,3 unità: nessuna suola tocca più terra, e il gioco non saprebbe quanto è lungo il passo.
+    [Fact]
+    public void Verify_AWalkThatNeverTouchesTheGround_NamesTheAnimation()
+    {
+        const string name = "base_animazioni.bbmodel";
+        var folder = Directory.GetFiles(RepositoryPaths.Models).Where(path => Path.GetExtension(path) is ".bbmodel" or ".png" or ".json")
+            .ToDictionary(path => Path.GetFileName(path), File.ReadAllBytes);
+        var model = JsonNode.Parse(folder[name])!;
+        var walk = model["animations"]!.AsArray().Single(animation => (string?)animation!["name"] == "walk")!;
+        var pelvis = walk["animators"]!.AsObject().Single(animator => (string?)animator.Value!["name"] == "pelvis").Value!;
+        foreach (var key in pelvis["keyframes"]!.AsArray().Where(key => (string?)key!["channel"] == "position"))
+        {
+            var point = key!["data_points"]![0]!;
+            point["y"] = double.Parse(point["y"]!.ToString(), CultureInfo.InvariantCulture) + 0.3;
+        }
+
+        folder[name] = Encoding.UTF8.GetBytes(BbmodelText.Format(model.ToJsonString()));
+
+        Assert.Equal("walk", Assert.Single(ModelFolderVerifier.Verify(folder, only: [name])).Element);
+    }
+
     [Fact]
     public void Verify_RealRepositoryModels_HaveNoErrors()
     {
@@ -322,6 +354,27 @@ public sealed class ModelFolderVerifierTests
     {
         png[8 + 8 + 13 + 3] ^= 1;
         return png;
+    }
+
+    // Un osso in più sotto il corpo, e un'animazione che lo piega.
+    private static void Bend(ModelSample sample, string bone, float degrees, string animation = "prova")
+    {
+        // Un osso comune vuole il suo padre: nel campione lo si dà al corpo, o a un busto sotto di lui.
+        var parent = Body(sample);
+        Group(sample)["name"] = "pelvis";
+        foreach (var between in bone switch
+        {
+            "forearm_l" => ["torso", "upper_arm_l"],
+            "hand_r" => ["torso", "upper_arm_r", "forearm_r"],
+            "head" => ["torso"],
+            _ => Array.Empty<string>(),
+        })
+        {
+            parent = sample.Group(between, parent: parent);
+        }
+
+        sample.Group(bone, parent: parent);
+        sample.Animation(animation, sample.Root["groups"]!.AsArray().Count - 1, [0, degrees, 0]);
     }
 
     private static JsonObject Block(ModelSample sample) => sample.Elements[0]!.AsObject();

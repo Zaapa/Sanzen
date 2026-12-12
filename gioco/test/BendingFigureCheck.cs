@@ -8,8 +8,8 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 di T-062: la mesh importata ha le giunture pesate, e la figura di prova di
-/// <c>test_play.tscn</c> passa dal riposo alla posa di prova e torna, mentre il giocatore resta fermo nella
-/// posa di riposo. Fette, pesi e forma della piega si provano senza motore, nel livello 1.
+/// <c>test_play.tscn</c> passa dal riposo alla posa di prova e torna. Fette, pesi e forma della piega si
+/// provano senza motore, nel livello 1.
 /// </summary>
 public static class BendingFigureCheck
 {
@@ -37,12 +37,6 @@ public static class BendingFigureCheck
             failures.AddRange(TheFigureFacesWhereThePlayerStarts(world, figure));
             failures.AddRange(TheImportedMeshBendsAtTheJoints(skeleton));
             failures.AddRange(await TheFigureBendsAndComesBack(host, figure, skeleton));
-        }
-
-        if (world.GetNodeOrNull<Skeleton3D>("Player/Body/Model/Skeleton3D") is not { } player
-            || Enumerable.Range(0, player.GetBoneCount()).Any(bone => Angle(player, bone) > MaxAngle))
-        {
-            failures.Add("giunture: il corpo del giocatore non sta nella posa di riposo");
         }
 
         host.RemoveChild(world);

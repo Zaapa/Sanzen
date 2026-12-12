@@ -7,8 +7,10 @@ using System.Text;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Events;
+using Sanzen.Core.Models;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
@@ -156,7 +158,7 @@ public partial class CombatProbe : Node
         await WaitStep("aldo-primo");
         await Delay(0.3);
         Check(Enemy!.Health.Current == Enemy.Health.Max - Damage.Amount(aldo, Enemy, 1), $"un colpo di Aldo: il nemico ha {Enemy.Health.Current}/{Enemy.Health.Max}");
-        Check(aldoGestures() == 1, $"la pedina di Aldo fa il gesto sull'ospite ({aldoGestures()})");
+        Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno sull'ospite ({string.Join(", ", aldoGestures)})");
         Step("vite-1", Lives());
         await WaitStep("aldo-vite-1");
         await WaitStep("bruna-vite-1");
@@ -261,9 +263,15 @@ public partial class CombatProbe : Node
             "da morta Carla non raccoglie, non lascia a terra e non dà");
         Match.RemoveEntity(fallen);
         await WaitStep("aldo-vista-carla");
-        Check(Pawn(Carla).IsDead && !Pawn(Aldo).IsDead, "la pedina di Carla è morta sull'ospite, quella di Aldo no");
-        Step("carla-vista");
+        Check(Lies(Carla) && !Lies(Aldo), "la pedina di Carla è a terra sull'ospite, quella di Aldo no");
         Check(carla.Health.IsDead && Enemy.Health.Current == Enemy.Health.Max - 7 && Potions(_main.Campaign, Carla) == 1, "da morta Carla non colpisce e non beve");
+
+        // Nessuno fa rinascere ancora (SNZ-42): qui la vita la rimette la prova.
+        carla.Health.Show(50);
+        Step("carla-viva");
+        await WaitStep("aldo-carla-viva");
+        Check(!Lies(Carla), "tornata la vita, la pedina di Carla si rialza sull'ospite");
+        Step("carla-vista");
         await WaitUntil(() => IdOf(Carla) is { } id && !Fighters.TryGet(id, out _), StepTimeoutSec);
         var earned = Progress(Carla);
         _main.Simulation.Events.Publish(new EnemyKilled(Main.BaseCampStart.LocationId, new(carla.Position.X, carla.Position.Y, carla.Position.Z), 25));
@@ -277,7 +285,8 @@ public partial class CombatProbe : Node
         Check(Potions(Load(campaignId), Bruna) == 1 && bruna.Health.Current == bruna.Health.Max,
             $"Bruna cade con la risposta in viaggio: su disco pozioni {Potions(Load(campaignId), Bruna)}, vita {bruna.Health.Current}/{bruna.Health.Max}");
 
-        // 9. Rientra in un dungeon (D-42): protetta per qualche secondo, poi no.
+        // 9. Rientra in un dungeon (D-42): protetta per qualche secondo, poi no. Intanto Aldo è morto.
+        Damage.Deal(Enemy, aldo, 1000, _main.Simulation.Events.Publish);
         _dungeon = true;
         Step("bruna-caduta");
         await WaitUntil(() => IdOf(Bruna) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec);
@@ -329,8 +338,37 @@ public partial class CombatProbe : Node
         Step("aldo-primo");
         await CheckLives("vite-1", "aldo-vite-1");
 
-        // 2. Fermo a portata, un colpo appena la ricarica finisce: tutti a segno.
+        // 2a. Con un'arma indossata il gesto è l'altro, qui subito e sulla pedina degli altri (lo guarda Bruna).
         await WaitStep("mira");
+        var content = _main.Simulation!.Content;
+        var rules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
+        var worn = Play.Play!.Carried!;
+        var weapon = content.Items.All.First(item => item.Kind == ItemKind.Weapon && item.ClassTags.Intersect(worn.CharacterClass.Tags).Any());
+        rules.Add(worn.Inventory, weapon.Id, 1);
+        var slot = worn.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id);
+        await Wear(() => rules.Equip(worn.Inventory, slot, worn.Equipment, worn.CharacterClass));
+        var animator = Play.Player.Animator;
+        await StrikeWhenReady(DummyAt);
+        var first = animator.Motion?.Hit;
+        await Delay(0.3);
+        Check(first == CharacterMotion.Attack && refused.Count == 0, $"con {weapon.Id} il gesto qui è {first}");
+        await Wear(() => rules.Unequip(worn.Equipment, EquipmentSlot.Weapon, worn.Inventory));
+
+        // 2b. Con V premuto: la camera guarda in viso, il corpo non si gira, e il colpo va davanti e lo decide l'ospite.
+        var camera = Play.GetNode<ThirdPersonCamera>("ThirdPersonCamera");
+        await AimAt(DummyAt);
+        await FrontView(true);
+        var facing = Play.Player.Rotation.Y;
+        await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+        _hits = 0;
+        var blind = Play.PlayerCombat.Attack();
+        Check(blind is { IsSuccess: true } && !camera.HasCrosshair && camera.GlobalBasis.Z.Dot(Vector3.Back) < 0f && Play.Player.Rotation.Y == facing && _hits == 0,
+            "con V premuto il gesto parte, senza mirino e senza girare il corpo");
+        await WaitUntil(() => _hits > 0, 2);
+        Check(_hits == 1 && refused.Count == 0, $"e l'ospite lo conta sul nemico davanti ({_hits} a segno, {refused.Count} rifiutati)");
+        await FrontView(false);
+
+        // 2. Fermo a portata, un colpo appena la ricarica finisce: tutti a segno.
         await Stand(2.2f);
         (_hits, var struck) = (0, 0);
         var until = Time.GetTicksMsec() + 12000;
@@ -406,10 +444,10 @@ public partial class CombatProbe : Node
         Step("aldo-mira");
 
         // 6. L'ultimo colpo con Bruna.
-        var before = hostGestures();
+        var before = hostGestures.Count;
         await Stand(1.6f);
-        await WaitUntil(() => hostGestures() == before + 2, 10);
-        Check(hostGestures() == before + 2, $"la pedina dell'ospite fa il gesto per i suoi due colpi ({hostGestures() - before})");
+        await WaitUntil(() => hostGestures.Count == before + 2, 10);
+        Check(hostGestures.Count == before + 2, $"la pedina dell'ospite fa il gesto per i suoi due colpi ({hostGestures.Count - before})");
         Step("aldo-vicino");
         await LastHits("aldo", id);
         var level = (await WaitStep("livelli")).Split(' ').Select(text => int.Parse(text, CultureInfo.InvariantCulture)).ToArray();
@@ -428,9 +466,13 @@ public partial class CombatProbe : Node
         Step("bruna-colpita");
         await CheckLives("vite-2", "aldo-vite-2");
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
-        await WaitUntil(() => Pawn(Carla).IsDead, 3);
-        Check(Pawn(Carla).IsDead && !Pawn(HostName).IsDead && !Pawn(Bruna).IsDead, "la pedina di Carla è morta anche qui, le altre no");
+        await WaitUntil(() => Lies(Carla), 3);
+        Check(Lies(Carla) && !Lies(HostName) && !Lies(Bruna), "la pedina di Carla cade anche qui, le altre no");
         Step("aldo-vista-carla");
+        await WaitStep("carla-viva");
+        await WaitUntil(() => !Lies(Carla), 3);
+        Check(!Lies(Carla), "tornata la vita, la pedina di Carla si rialza anche qui");
+        Step("aldo-carla-viva");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 120);
     }
 
@@ -493,9 +535,13 @@ public partial class CombatProbe : Node
         var aldoGestures = Gestures(Aldo);
         Step("bruna-guarda");
         await CheckLives("vite-1", "bruna-vite-1");
-        Check(aldoGestures() == 1, $"la pedina di Aldo fa il gesto anche qui, una volta ({aldoGestures()})");
+        Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
+        aldoGestures.Clear();
         Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
         await WaitStep("aldo-mira");
+        Check(aldoGestures.Count > 40 && aldoGestures[0] == CharacterMotion.Attack && aldoGestures.Count(hit => hit == CharacterMotion.Attack) == 1
+              && aldoGestures.Contains(CharacterMotion.JabLeft) && aldoGestures.Contains(CharacterMotion.JabRight),
+            $"la pedina di Aldo: prima il colpo con l'arma, poi, tolta, pugni a turno ({string.Join(", ", aldoGestures.Take(5))}; {aldoGestures.Count} colpi)");
         await WalkTo(DummyAt + new Vector3(-1.6f, 0f, 0f));
         Step("bruna-vicina");
         await LastHits("bruna", id);
@@ -532,6 +578,8 @@ public partial class CombatProbe : Node
         Check(PotionCount == 1, $"rientrando Bruna ha {PotionCount} pozioni (attesa 1)");
         await Delay(0.4);
         Check(Own.Health.Current == Own.Health.Max, $"protetta: vita {Own.Health.Current}/{Own.Health.Max}");
+        await WaitUntil(() => Match.Present.Count == 3 && Lies(Aldo), 5);
+        Check(Lies(Aldo) && !Lies(HostName), "chi entra dopo vede a terra chi è già morto, e gli altri in piedi");
         Step("bruna-2-protetta");
         await CheckLives("vite-4", "bruna-2-vite-4");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 60);
@@ -580,7 +628,7 @@ public partial class CombatProbe : Node
 
         var fallen = int.Parse(await WaitStep("carla-morta"), CultureInfo.InvariantCulture);
         await WaitUntil(() => Own.Health.IsDead, 3);
-        Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is { IsSuccess: false }, "da morta il colpo non parte nemmeno");
+        Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is null, "da morta il colpo non parte nemmeno");
         refused.Clear();
         Send(new AbilityRequest(8, Strike.Value, yaw, 0f).ToBytes());
         Match.RequestPotion();
@@ -607,6 +655,7 @@ public partial class CombatProbe : Node
         Check(corrections > 0 && Play.Player.GlobalPosition.DistanceTo(at) < 0.01f, $"da morta: l'ospite la riporta dov'è caduta ({corrections} volte)");
         Step("carla-da-morta");
         await WaitStep("carla-vista");
+        Check(await WaitUntil(() => !Play.Player.IsDead && Own.Health.Current == 50, 3), "tornata la vita, Carla può di nuovo giocare");
     }
 
     private void Send(byte[] request) => Match.RpcId(1, "UseAbility", request);
@@ -680,12 +729,28 @@ public partial class CombatProbe : Node
 
     // ---------------------------------------------------------------- le pedine degli altri
 
-    /// <summary>Da ora conta i gesti che la pedina di <paramref name="name"/> mostra qui.</summary>
-    private Func<int> Gestures(string name)
+    /// <summary>Da ora segna i colpi che la pedina di <paramref name="name"/> mostra qui, col nome dell'animazione.</summary>
+    private List<string> Gestures(string name)
     {
-        var seen = 0;
-        Pawn(name).AbilityUsed += ability => seen += ability == Strike ? 1 : 0;
-        return () => seen;
+        var (seen, pawn) = (new List<string>(), Pawn(name));
+        pawn.AbilityUsed += _ => seen.Add(pawn.Animator.Motion?.Hit ?? "-");
+        return seen;
+    }
+
+    private bool Lies(string name) => Pawn(name).IsDead && Pawn(name).Animator.Motion is { IsDead: true };
+
+    private async Task Wear(Action change)
+    {
+        change();
+        _main.SaveCampaign();
+        await Delay(0.4);
+    }
+
+    /// <summary>Tiene premuta o lascia la vista frontale, come la persona, e aspetta che la camera si fermi.</summary>
+    private async Task FrontView(bool pressed)
+    {
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.V, Keycode = Key.V, Pressed = pressed });
+        await Delay(0.6);
     }
 
     private PlayerAvatar Pawn(string name) => (PlayerAvatar)Match.Avatars[PeerOf(name)];

@@ -17,10 +17,10 @@ namespace Sanzen.World;
 /// entra nei muri: una sfera va dal perno alla spalla e poi indietro, e la camera sta dove la sfera si ferma.
 /// Da vicino il corpo sfuma (<see cref="BodyFade"/>). Tenendo premuta <c>camera_front_view</c> la
 /// stessa camera fa mezzo giro attorno al personaggio (SNZ-91): lo si vede in viso, e oltre lui ciò che ha alle
-/// spalle; intanto il corpo non si gira, si cammina come prima e non si colpisce.
+/// spalle; intanto il corpo non si gira, e si cammina e si colpisce come prima, senza il mirino (SNZ-88).
 /// <para>
 /// Solo presentazione: velocità, direzione del colpo e danni sono di Sanzen.Core; qui si dice al personaggio dove
-/// si guarda (<see cref="LookYaw"/>, <see cref="BodyYaw"/>) e che cosa c'è sotto il mirino (<see cref="AimPoint"/>).
+/// si guarda (<see cref="LookYaw"/>, <see cref="BodyYaw"/>) e dove si colpisce (<see cref="AimPoint"/>).
 /// I valori stanno tutti in <c>scenes/world/third_person_camera.tscn</c>.
 /// </para>
 /// </summary>
@@ -67,6 +67,11 @@ public partial class ThirdPersonCamera : Camera3D
     private float _front;
     private float _frontTurn;
     private Vector2 _frontLook;
+
+    // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
+    private Vector3 _aimFrom;
+    private Vector3 _aimForward;
+    private float _aimSideFree = 1f;
 
     [Export]
     public NodePath PlayerPath { get; set; } = new();
@@ -156,12 +161,20 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>Vero finché si tiene la vista frontale.</summary>
     public bool FrontView { get; private set; }
 
-    /// <summary>Se c'è il mirino, e quindi si può colpire: il puntatore è del gioco e la camera è dietro la spalla, finito anche il ritorno dalla vista frontale.</summary>
-    public bool CanAim => Captured && !FrontView && _front <= 0f;
+    /// <summary>Se si può colpire: si è vivi e il puntatore è del gioco. Anche nella vista frontale.</summary>
+    public bool CanAim => Captured && !IsDead;
+
+    /// <summary>
+    /// Se c'è il mirino: si può colpire e la camera è dietro la spalla, finito anche il ritorno dalla vista frontale.
+    /// Senza, si colpisce dove guarda il corpo, che per il colpo non si gira.
+    /// </summary>
+    public bool HasCrosshair => CanAim && !FrontView && _front <= 0f;
 
     public Control Crosshair => GetNode<Control>("Overlay/Crosshair");
 
     private bool Captured => _pointer is { Captured: true };
+
+    private bool IsDead => _player is { IsDead: true };
 
     private Vector3 Head => ShownPosition + (Vector3.Up * Height);
 
@@ -236,7 +249,7 @@ public partial class ThirdPersonCamera : Camera3D
         {
             Shoulder = -Shoulder;
         }
-        else if (Captured && !FrontView && @event.IsActionPressed(FrontViewAction))
+        else if (Captured && !FrontView && !IsDead && @event.IsActionPressed(FrontViewAction))
         {
             BeginFrontView();
         }
@@ -269,8 +282,8 @@ public partial class ThirdPersonCamera : Camera3D
 
     public override void _Process(double delta)
     {
-        // Aprendo una schermata o perdendo il fuoco la vista frontale finisce, anche col tasto ancora giù.
-        if (FrontView && !Captured)
+        // Aprendo una schermata, perdendo il fuoco o morendo la vista frontale finisce, anche col tasto ancora giù.
+        if (FrontView && (!Captured || IsDead))
         {
             EndFrontView();
         }
@@ -289,27 +302,23 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         Place((float)delta);
-        Crosshair.Visible = CanAim;
+        Crosshair.Visible = HasCrosshair;
     }
 
     /// <summary>
-    /// Dove guarda il corpo adesso: dove guarda il giocatore; dopo un colpo, ancora verso la mira; nella vista
-    /// frontale resta com'è, così nemmeno gli altri giocatori lo vedono girarsi.
+    /// Dove guarda il corpo adesso: dove guarda il giocatore; dopo un colpo, ancora verso la mira. Nella vista
+    /// frontale lo sguardo non cambia: il corpo finisce il giro che stava facendo e poi resta fermo, anche per gli altri.
     /// </summary>
     public float BodyYaw(float current, double delta)
     {
-        if (FrontView)
-        {
-            return current;
-        }
-
         var target = _aimHold > 0f ? AimFrom(_player!.GlobalPosition).Yaw : _yaw;
         return Mathf.Wrap(Mathf.RotateToward(current, target, Mathf.DegToRad(BodyTurnDegreesPerSecond) * (float)delta), -Mathf.Pi, Mathf.Pi);
     }
 
     /// <summary>
-    /// Si colpisce ora da <paramref name="origin"/>: la direzione della mira, a cui il corpo resta girato per
-    /// <see cref="AimHoldSeconds"/>; <c>null</c> se adesso non si può mirare (<see cref="CanAim"/>).
+    /// Si colpisce ora da <paramref name="origin"/>: la direzione della mira, l'unica per ogni colpo, o <c>null</c> se
+    /// adesso non si può mirare (<see cref="CanAim"/>). Col mirino il corpo ci resta girato per
+    /// <see cref="AimHoldSeconds"/>; nella vista frontale è la stessa che si avrebbe senza, e il corpo resta com'è.
     /// </summary>
     public AimDirection? TakeAim(Vector3 origin)
     {
@@ -318,21 +327,19 @@ public partial class ThirdPersonCamera : Camera3D
             return null;
         }
 
-        _aimHold = AimHoldSeconds;
+        _aimHold = HasCrosshair ? AimHoldSeconds : 0f;
         return AimFrom(origin);
     }
 
     /// <summary>
-    /// Ciò che sta sotto il mirino. Il raggio comincia alla profondità del personaggio (ciò che sta fra lui e la
+    /// Ciò che sta sotto il mirino; nella vista frontale, ciò che ci starebbe lasciandola. Il raggio comincia alla profondità del personaggio (ciò che sta fra lui e la
     /// camera non è un bersaglio) e si ferma su ciò che ferma chi cammina, sul pavimento e sui nemici; il proprio
     /// corpo e i compagni li attraversa. Se comincia già dentro un nemico addosso, il punto è lì. Se non trova
     /// niente, è in fondo.
     /// </summary>
     public Vector3 AimPoint()
     {
-        var forward = -GlobalBasis.Z;
-        var from = GlobalPosition + (forward * _distance);
-        using var query = PhysicsRayQueryParameters3D.Create(from, from + (forward * AimRange), BodiesLayer | CameraLayer);
+        using var query = PhysicsRayQueryParameters3D.Create(_aimFrom, _aimFrom + (_aimForward * AimRange), BodiesLayer | CameraLayer);
         query.CollideWithAreas = true;
         query.HitFromInside = true;
         var crossed = new Godot.Collections.Array<Rid>();
@@ -427,22 +434,39 @@ public partial class ThirdPersonCamera : Camera3D
         // La vista frontale gira e basta: perno, distanza e spalla sono gli stessi per tutto il giro.
         _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
         var front = Mathf.SmoothStep(0f, 1f, _front);
-        var basis = Basis.FromEuler(new Vector3(_pitch + (front * _frontLook.Y), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
-        var pivot = Head;
+        var basis = Basis.FromEuler(new Vector3(ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
         var back = 1f - Mathf.Exp(-ReturnSpeed * delta);
 
         // Prima di lato, dal perno alla spalla: in un corridoio la spalla può essere già nel muro.
         _side = Mathf.MoveToward(_side, Shoulder, 2f * delta / ShoulderSwapSeconds);
-        var sideways = basis.X * (ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f));
-        var sideFree = FreeFraction(pivot, sideways);
-        _sideFree = sideFree < _sideFree ? sideFree : Mathf.Lerp(_sideFree, sideFree, back);
-        var shoulder = pivot + (sideways * _sideFree);
+        var shoulder = ShoulderPoint(basis, ref _sideFree, back);
+
+        // La mira è quella della vista di sempre: con la camera girata la sua spalla si cerca a parte.
+        (_aimFrom, _aimForward) = (shoulder, -basis.Z);
+        if (_front > 0f)
+        {
+            var usual = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
+            (_aimFrom, _aimForward) = (ShoulderPoint(usual, ref _aimSideFree, back), -usual.Z);
+        }
+        else
+        {
+            _aimSideFree = _sideFree;
+        }
 
         // Poi indietro.
         var wanted = Distance * FreeFraction(shoulder, basis.Z * Distance);
         _distance = wanted < _distance ? wanted : Mathf.Lerp(_distance, wanted, back);
         GlobalTransform = new Transform3D(basis, shoulder + (basis.Z * _distance));
         ShowPlayer();
+    }
+
+    // Il punto sopra la spalla per una vista: quanto può andare di lato, subito in meno e piano in più.
+    private Vector3 ShoulderPoint(Basis view, ref float sideFree, float back)
+    {
+        var sideways = view.X * (ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f));
+        var free = FreeFraction(Head, sideways);
+        sideFree = free < sideFree ? free : Mathf.Lerp(sideFree, free, back);
+        return Head + (sideways * sideFree);
     }
 
     private void ShowPlayer()

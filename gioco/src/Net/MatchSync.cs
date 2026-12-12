@@ -425,7 +425,7 @@ public partial class MatchSync : Node
         }
     }
 
-    /// <summary>Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno.</summary>
+    /// <summary>Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno, o cambia chi ha un'arma.</summary>
     public void AnnouncePresent()
     {
         if (!IsHost || Session?.Characters is not { } characters)
@@ -436,14 +436,14 @@ public partial class MatchSync : Node
         var present = new List<PresentCharacter>();
         if (Items is { HasCharacter: true } && characters.CharacterOf(Session.MemberId) is { } own)
         {
-            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name));
+            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false));
         }
 
         foreach (var seat in Session.JoinedPlayers)
         {
             if (IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character)
             {
-                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name));
+                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false));
             }
         }
 

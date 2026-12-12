@@ -71,6 +71,9 @@ public static class ModularRigCheck
         var failures = new List<string>();
         var player = GD.Load<PackedScene>("res://scenes/gameplay/player_avatar.tscn").Instantiate<Node3D>();
         host.AddChild(player);
+
+        // Qui la testa la gira la prova: chi anima il corpo la rimetterebbe dritta.
+        player.GetNode<CharacterAnimator>(CharacterAnimator.NodeName).SetProcess(false);
         if (player.GetNode("Body") is not ModularRig rig)
         {
             failures.Add("moduli: il corpo base non è un ModularRig, i moduli non si cambiano mentre si gioca");

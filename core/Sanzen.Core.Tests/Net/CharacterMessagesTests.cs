@@ -112,7 +112,7 @@ public sealed class CharacterMessagesTests
         var drop = new ItemOffer(0, "iron_sword", 1, null);
         var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3), true, "companion_full");
         var refused = new InventoryUpdate(0, null, null, true, "give_too_far");
-        var present = new PresentCharacters([new PresentCharacter(1, Character.CharacterId, "Aiko")]);
+        var present = new PresentCharacters([new PresentCharacter(1, Character.CharacterId, "Aiko", true)]);
 
         Assert.Equal(give, ItemOffer.FromBytes(give.ToBytes()));
         Assert.Equal(drop, ItemOffer.FromBytes(drop.ToBytes()));

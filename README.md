@@ -84,6 +84,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 - **Moduli e tinta**: la scena `visual` ha per radice `ModularRig` e il corpo nel figlio `Model`. Nell'ispettore *Modules*
   è l'elenco socket → modulo e *Tint* la mappa dei colori; mentre si gioca `Mount("socket_cappello", modulo)` cambia un
   modulo. Nell'editor si vedono lanciando la scena, non mentre la si modifica. Un esempio è `gioco/test/rig_campione.tscn`.
+- **Animazioni**: quelle comuni a tutti i personaggi sono in `base_animazioni.bbmodel`, coi nomi `idle`, `walk`, `walk_left`,
+  `walk_right`, `attack` (con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude) e `death`. Cambiate lì e rilanciato `strumenti/import`, il gioco usa le nuove: la lunghezza del passo la
+  misura da sé. Quanto si girano le gambe, i passaggi e il ritmo si regolano in
+  `gioco/scenes/gameplay/character_animator.tscn`, anche dall'ispettore.
 - **Emissivo**: le facce con una texture `…_emissivo.png` fanno luce da sé.
 - **Prima di ogni commit** che tocca quella cartella, e dopo ogni salvataggio in Blockbench (col file chiuso, se no
   Blockbench lo riscrive): `strumenti/verifica_modelli --correggi`. Riporta i `.bbmodel` alla forma del repository
@@ -109,7 +113,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **I comandi della vista** (T-067): il **mouse** (o la **levetta destra**) gira la camera, e il corpo guarda
    sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
-   gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto non si colpisce. In partita il puntatore è
+   gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
+   colpisce lo stesso, davanti al personaggio. In partita il puntatore è
    del gioco: **Esc** lo libera e un clic nella finestra lo riprende; con l'inventario aperto è libero. Nelle
    **Opzioni** del menu: sensibilità del mouse e della levetta, asse verticale invertito, spalla di partenza.
    Nella scena di prova, davanti a destra di dove si comincia, ci sono una **stanza** e un **corridoio** di 2 m col soffitto
@@ -139,7 +144,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
    altri tornano al menu con «L'ospite ha lasciato la partita». **Il combattimento lo decide l'ospite**
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
-   cambiano quando lo dice l'ospite. Nessuno ferisce un compagno. Il nemico di prova è uno solo per tutti: lo mette
+   cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno. Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
    stessa versione (`protocolVersion` 6): se no, «Versione diversa».
 

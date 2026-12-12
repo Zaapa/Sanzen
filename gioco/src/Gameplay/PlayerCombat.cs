@@ -15,8 +15,8 @@ namespace Sanzen.Gameplay;
 /// tasto rapido), e chiede a chi decide (<see cref="ICombatAuthority"/>: questo PC, o l'ospite) l'attacco base della
 /// classe verso il mirino e la pozione (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
-/// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Senza mirino
-/// (il puntatore lasciato, la vista frontale) non si colpisce (T-067).
+/// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Col
+/// puntatore lasciato o da morti non si colpisce; nella vista frontale sì, davanti al personaggio (SNZ-88).
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -32,6 +32,9 @@ public partial class PlayerCombat : Node
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
     public Combatant? Combatant { get; private set; }
+
+    /// <summary>Vero a vita zero: il corpo resta dov'è e il giocatore può solo girare la camera (SNZ-88).</summary>
+    public bool IsDead => Combatant is { Health.IsDead: true };
 
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
@@ -101,9 +104,18 @@ public partial class PlayerCombat : Node
         }
     }
 
-    /// <summary>L'attacco base della classe verso il mirino; <c>null</c> se la classe non ne ha o se adesso il mirino non c'è.</summary>
-    public Result<AbilityUse>? Attack() =>
-        _class?.BasicAttack is { } basicAttack && GetParent<PlayerController>().FaceAim() is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
+    /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
+    public Result<AbilityUse>? Attack()
+    {
+        var player = GetParent<PlayerController>();
+        var use = _class?.BasicAttack is { } basicAttack && player.FaceAim() is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
+        if (use is { IsSuccess: true })
+        {
+            player.Animator.PlayAttack();
+        }
+
+        return use;
+    }
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld ? null : _authority?.Drink(Combatant);

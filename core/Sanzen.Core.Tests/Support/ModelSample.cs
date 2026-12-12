@@ -55,6 +55,39 @@ public sealed class ModelSample
         return children;
     }
 
+    /// <summary>
+    /// Aggiunge un'animazione di 1 s che muove l'osso <paramref name="bone"/> (il numero del gruppo) da zero a
+    /// <paramref name="end"/>, coi valori scritti come testi, come fa Blockbench. Restituisce le due chiavi.
+    /// </summary>
+    public JsonArray Animation(string name, int bone, float[] end, string channel = "rotation", string interpolation = "linear")
+    {
+        var keyframes = new JsonArray(Key(0, [0, 0, 0]), Key(1, end));
+        var group = Root["groups"]![bone]!;
+        var animations = Root["animations"]?.AsArray() ?? [];
+        Root["animations"] = animations;
+        animations.Add(new JsonObject
+        {
+            ["name"] = name,
+            ["length"] = 1,
+            ["loop"] = "once",
+            ["animators"] = new JsonObject
+            {
+                [(string)group["uuid"]!] = new JsonObject { ["name"] = (string)group["name"]!, ["type"] = "bone", ["keyframes"] = keyframes },
+            },
+        });
+        return keyframes;
+
+        JsonObject Key(float time, float[] value) => new()
+        {
+            ["channel"] = channel,
+            ["interpolation"] = interpolation,
+            ["time"] = time,
+            ["data_points"] = new JsonArray(new JsonObject { ["x"] = Text(value[0]), ["y"] = Text(value[1]), ["z"] = Text(value[2]) }),
+        };
+
+        static string Text(float value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Aggiunge un cubo in <c>box_uv</c> con l'isola che comincia in (0, 0), come fa Blockbench.</summary>
     public JsonObject Cube(string name, float[] from, float[] to, JsonArray? parent, float[]? origin = null, float[]? rotation = null)
     {

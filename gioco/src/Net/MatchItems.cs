@@ -69,7 +69,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         return new CompanionsAround(ToCore(own), companions);
     }
 
-    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own
+    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true }
         ? []
         : [.. match.Entities
             .Where(entity => entity.Value is GroundItem { Pile: not null } item && rules.CanPickUp(ToCore(own), ToCore(item.Position)))
@@ -116,9 +116,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return null;
         }
 
-        var why = own.Settling ? InventoryErrorCodes.Busy
-            : match.IsClient && !match.HostInWorld ? InventoryErrorCodes.HostNotInWorld
-            : null;
+        var why = own.HeldBecause ?? (match.IsClient && !match.HostInWorld ? InventoryErrorCodes.HostNotInWorld : null);
         if (why is null)
         {
             return own;

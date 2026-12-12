@@ -35,6 +35,10 @@ public sealed class BlockModelReader
     // L'osso di ogni elemento citato dall'outliner, per uuid; null se il suo gruppo non si esporta.
     private readonly Dictionary<string, int?> _boneOfElement = new(StringComparer.Ordinal);
 
+    // I gruppi del file e le ossa che ne escono, per uuid: li citano le animazioni.
+    private readonly Dictionary<string, string> _groupNames = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _boneOfGroup = new(StringComparer.Ordinal);
+
     // Le ossa con un cubo sbagliato: lì un giunto non si giudica, l'errore vero è già nell'elenco.
     private readonly HashSet<int> _doubtfulBones = [];
 
@@ -72,9 +76,10 @@ public sealed class BlockModelReader
         ReadOutliner();
         ReadElements(textures.Count);
         CheckJoints();
+        var animations = ReadAnimations();
         return _errors.Count > 0
             ? Result<BlockModel>.Failure(_errors)
-            : Result<BlockModel>.Success(new BlockModel(_fileName, _bones, _cubes, _locators, textures, Items(_root, "animations").Count()));
+            : Result<BlockModel>.Success(new BlockModel(_fileName, _bones, _cubes, _locators, textures, animations));
     }
 
     private void CheckMeta(string field, string expected)
@@ -151,11 +156,13 @@ public sealed class BlockModelReader
             Fail(uuid, "l'outliner cita un gruppo che non è in «groups»");
         }
 
+        _groupNames[uuid] = Label(group, uuid);
         exported = exported && IsExported(group);
         int? bone = null;
         if (exported)
         {
             bone = _bones.Count;
+            _boneOfGroup[uuid] = _bones.Count;
             var label = Label(group, uuid);
             if (isKnown)
             {
@@ -259,6 +266,17 @@ public sealed class BlockModelReader
                 Fail(joint.Name, problem);
             }
         }
+    }
+
+    private List<ModelAnimation> ReadAnimations()
+    {
+        var animations = new ModelAnimationReader(_groupNames, _boneOfGroup, Fail).Read(Items(_root, "animations"));
+        if (animations.Count > 0 && _bones.Count == 1)
+        {
+            Fail("animations", "un modello con un gruppo solo non ha uno scheletro da muovere");
+        }
+
+        return animations;
     }
 
     private List<ModelFace> ReadFaces(JsonElement faces, string label, int textureCount)

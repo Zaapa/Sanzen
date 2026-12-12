@@ -33,6 +33,12 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Il dispositivo attivo del giocatore locale.</summary>
     public ControlDeviceTracker Devices { get; } = new();
 
+    /// <summary>Chi anima il corpo (SNZ-88).</summary>
+    public CharacterAnimator Animator => GetNode<CharacterAnimator>(CharacterAnimator.NodeName);
+
+    /// <summary>Vero a vita zero: non cammina, non si gira e non mira (<see cref="PlayerCombat.IsDead"/>).</summary>
+    public bool IsDead => GetNode<PlayerCombat>("PlayerCombat").IsDead;
+
     public override void _Ready()
     {
         if (Parameters is null)
@@ -82,7 +88,8 @@ public partial class PlayerController : CharacterBody3D
 
         // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
         // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
-        if (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree())
+        // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti.
+        if (IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree()))
         {
             Velocity = Vector3.Zero;
             return;
@@ -96,17 +103,21 @@ public partial class PlayerController : CharacterBody3D
     }
 
     /// <summary>
-    /// Si colpisce ora: il corpo si gira subito verso la mira. Restituisce la direzione, o <c>null</c> se adesso
-    /// non c'è il mirino e non si colpisce.
+    /// Si colpisce ora: il corpo si gira subito verso la mira, ma non nella vista frontale. Restituisce la direzione, o
+    /// <c>null</c> se adesso non si colpisce.
     /// </summary>
     public AimDirection? FaceAim()
     {
-        if ((GetViewport().GetCamera3D() as ThirdPersonCamera)?.TakeAim(GlobalPosition) is not { } aim)
+        if (GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition) is not { } aim)
         {
             return null;
         }
 
-        Rotation = new Vector3(0f, aim.Yaw, 0f);
+        if (camera.HasCrosshair)
+        {
+            Rotation = new Vector3(0f, aim.Yaw, 0f);
+        }
+
         return aim;
     }
 

@@ -36,7 +36,7 @@ public partial class BbmodelImporter : EditorImportPlugin
     /// rifatti da <c>strumenti/import</c>: è il loro cambio che fa reimportare le cartelle <c>.godot/</c> già
     /// piene, perché il motore non confronta la versione finché i file non cambiano.
     /// </summary>
-    public override int _GetFormatVersion() => 3;
+    public override int _GetFormatVersion() => 4;
 
     public override bool _CanImportThreaded() => false;
 
@@ -77,11 +77,6 @@ public partial class BbmodelImporter : EditorImportPlugin
         if (unreadable.Count > 0)
         {
             return Refuse(unreadable);
-        }
-
-        if (model.IgnoredAnimations > 0)
-        {
-            GD.Print($"[modelli] {model.FileName}: {model.IgnoredAnimations} animazioni ignorate (T-064)");
         }
 
         var root = ModelSceneBuilder.Build(model, textures);

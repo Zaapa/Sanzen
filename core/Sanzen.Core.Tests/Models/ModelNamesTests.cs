@@ -12,7 +12,7 @@ public sealed class ModelNamesTests
     [InlineData("mod_amb_prova.bbmodel", false)]
     [InlineData("ambra.bbmodel", false)]
     public void IsEnvironment_IsThePrefixOfTheModel(string fileName, bool expected) =>
-        Assert.Equal(expected, new BlockModel(fileName, [], [], [], [], 0).IsEnvironment);
+        Assert.Equal(expected, new BlockModel(fileName, [], [], [], [], []).IsEnvironment);
 
     [Theory]
     [InlineData("goblin_occhi_emissivo.png", true)]

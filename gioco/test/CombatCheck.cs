@@ -7,9 +7,12 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Models;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -104,6 +107,12 @@ public static class CombatCheck
             failures.Add($"combattimento: col grilletto destro l'attacco non toglie vita al nemico davanti ({full} → {afterButton})");
         }
 
+        var animator = body.GetNodeOrNull<CharacterAnimator>(CharacterAnimator.NodeName);
+        if (animator?.Motion?.Hit != CharacterMotion.JabRight)
+        {
+            failures.Add($"combattimento: colpendo a mani nude il personaggio mostra «{animator?.Motion?.Hit}», non il pugno destro");
+        }
+
         // Il grilletto tenuto premuto non ripete il colpo; rilasciato e ripremuto sì.
         SkipCooldowns(main.Simulation);
         Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.9f });
@@ -156,6 +165,24 @@ public static class CombatCheck
         {
             failures.Add("combattimento: l'attacco colpisce il nemico alle spalle del personaggio");
         }
+
+        // Con un'arma indossata il colpo è quello con l'arma.
+        var rules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
+        var weapon = content.Items.All.First(item => item.Kind == ItemKind.Weapon && item.ClassTags.Intersect(characterClass.Tags).Any());
+        rules.Add(carried.Inventory, weapon.Id, 1);
+        var equipped = rules.Equip(carried.Inventory, 0, carried.Equipment, characterClass);
+        await Frames(host);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await Frames(host);
+        SkipCooldowns(main.Simulation);
+        testPlay.PlayerCombat.Attack();
+        if (!equipped.IsSuccess || animator?.Motion?.Hit != CharacterMotion.Attack)
+        {
+            failures.Add($"combattimento: con {weapon.Id} indossata (riuscito {equipped.IsSuccess}) si vede «{animator?.Motion?.Hit}», non il colpo con l'arma");
+        }
+
+        rules.Unequip(carried.Equipment, EquipmentSlot.Weapon, carried.Inventory);
+        rules.Remove(carried.Inventory, 0, 1);
 
         await Look(host, testPlay, 0f);
 
@@ -223,6 +250,15 @@ public static class CombatCheck
         if (!hud.HealthLabel.Text.StartsWith("Health ", StringComparison.Ordinal) || !hud.PotionButton.Text.StartsWith("Potion ", StringComparison.Ordinal))
         {
             failures.Add($"combattimento: in inglese l'HUD mostra «{hud.HealthLabel.Text}» e «{hud.PotionButton.Text}»");
+        }
+
+        // A vita zero il personaggio cade: lo dice il combattente, non l'animazione.
+        Damage.Deal(enemy, player, player.Health.Current, main.Simulation.Events.Publish);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        if (!player.Health.IsDead || animator?.IsDead != true)
+        {
+            failures.Add("combattimento: a vita zero il personaggio non mostra la morte");
         }
     }
 

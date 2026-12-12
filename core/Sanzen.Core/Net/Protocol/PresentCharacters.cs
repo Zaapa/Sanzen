@@ -1,8 +1,8 @@
 namespace Sanzen.Core.Net.Protocol;
 
 /// <summary>
-/// Dall'ospite ai client nella scena di gioco: i personaggi presenti, uno per pedina, a ogni ingresso e uscita.
-/// Serve a «Dai a …»: la posizione è quella della pedina, il nome e il personaggio stanno qui.
+/// Dall'ospite ai client nella scena di gioco: i personaggi presenti, uno per pedina, a ogni ingresso e uscita
+/// e quando uno prende o posa un'arma. Serve a «Dai a …» e alle pedine: la posizione è la loro, il resto sta qui.
 /// </summary>
 public sealed record PresentCharacters(IReadOnlyList<PresentCharacter> Characters)
 {

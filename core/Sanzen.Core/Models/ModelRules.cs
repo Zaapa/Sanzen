@@ -16,6 +16,9 @@ internal sealed partial class ModelRules
     // Per i conti con le rotazioni e con le UV; le misure del file si confrontano esatte.
     private const float Tolerance = 1e-3f;
 
+    // In gradi: una piega scritta a 90 può venire 90,0001.
+    private const float BendTolerance = 0.01f;
+
     private readonly BlockModel _model;
     private readonly BlockModel? _skeleton;
     private readonly IReadOnlyDictionary<string, PngImage> _images;
@@ -38,6 +41,7 @@ internal sealed partial class ModelRules
         rules.CheckCubes();
         rules.CheckLocators();
         rules.CheckFlicker();
+        rules.CheckAnimations();
         return rules._errors;
     }
 
@@ -107,6 +111,66 @@ internal sealed partial class ModelRules
 
             CheckHalves(locator.Name, "position", locator.Position);
         }
+    }
+
+    // Di ogni osso si dice il campione peggiore: gli altri vengono con lui.
+    private void CheckAnimations()
+    {
+        var soles = _model.Animations.Count > 0 ? ReadSoles() : null;
+        foreach (var animation in _model.Animations)
+        {
+            if (!IsName(animation.Name))
+            {
+                Fail(animation.Name, "il nome di un'animazione non è della forma ^[a-z][a-z0-9_]*$");
+            }
+
+            var clip = PoseClips.Sample(_model, animation);
+            if (soles?.Problem(clip) is { } problem)
+            {
+                Fail(animation.Name, problem);
+            }
+
+            foreach (var (bone, rotations) in _model.Bones.Zip(clip.Rotations))
+            {
+                if (bone.Parent < 0 || rotations is null)
+                {
+                    continue;
+                }
+
+                var limit = BendLimits.Of(bone.Name);
+                var (angle, frame) = rotations.Select((rotation, index) => (BendLimits.Angle(rotation), index)).Max();
+                if (angle > limit + BendTolerance)
+                {
+                    Fail($"{animation.Name}, {bone.Name}", string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"piega di {angle:0.#}° a {PoseClip.TimeOf(frame, animation.Length):0.###} s: al più {limit:0}°"));
+                }
+            }
+        }
+    }
+
+    // I piedi del modello o, se è un file di sole animazioni, quelli del modello base, che ha lo stesso scheletro.
+    private Soles? ReadSoles()
+    {
+        var body = _model.Cubes.Count > 0 ? _model : _skeleton;
+        if (body is null || !body.Bones.Select(bone => bone.Name).SequenceEqual(_model.Bones.Select(bone => bone.Name)))
+        {
+            return null;
+        }
+
+        var rig = PoseRig.Of(body);
+        if (rig.Find("foot_l") < 0 || rig.Find("foot_r") < 0)
+        {
+            return null;
+        }
+
+        // Un modello può avere più texture, e quindi più superfici.
+        var surfaces = ModelMeshBuilder.Build(body);
+        return new Soles(
+            rig,
+            [.. surfaces.SelectMany(surface => surface.Positions)],
+            [.. surfaces.SelectMany(surface => surface.Bones)],
+            [.. surfaces.SelectMany(surface => surface.Weights)]);
     }
 
     private void CheckName(string name)
