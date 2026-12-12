@@ -235,7 +235,7 @@ public sealed class CharacterMotion
         ? Math.Clamp(Math.Min(_attackTime / _settings.AttackFadeInSeconds, (_attack.Length - _attackTime) / _settings.AttackFadeOutSeconds), 0f, 1f)
         : 0f;
 
-    // Le gambe verso il cammino, metà col bacino e metà con le cosce; busto e testa disfano il giro del bacino, il
+    // Le gambe verso il cammino: quasi tutto il giro lo fa il bacino, le cosce ciò che manca. Busto e testa disfano il giro del bacino, il
     // busto quanto può e la testa il resto.
     private void TurnTowardsTheWay()
     {

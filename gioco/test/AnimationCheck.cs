@@ -127,6 +127,27 @@ public static class AnimationCheck
                 Input.ActionRelease(action);
             }
 
+            // Sulle ossa vere: il bacino segue le cosce, dalla stessa parte; all'indietro da quella opposta al cammino.
+            foreach (var (actions, side) in new[] { ("move_left", 1), ("move_right", -1), ("move_down,move_left", -1), ("move_down,move_right", 1) })
+            {
+                foreach (var action in actions.Split(','))
+                {
+                    Input.ActionPress(action);
+                }
+
+                await Seconds(host, 0.6);
+                var (pelvis, thigh) = (Turn(skeleton, "pelvis"), Turn(skeleton, "thigh_l"));
+                if (pelvis * side < 30f || (thigh - pelvis) * side is < 0f or > 32f)
+                {
+                    failures.Add($"animazioni: con {actions} il bacino è girato di {pelvis:0}° e le cosce di {thigh:0}°");
+                }
+
+                foreach (var action in actions.Split(','))
+                {
+                    Input.ActionRelease(action);
+                }
+            }
+
             await Seconds(host, 0.6);
             if (motion.StepWeight > 0.05f)
             {
@@ -183,6 +204,13 @@ public static class AnimationCheck
         host.RemoveChild(avatar);
         avatar.Free();
         return failures;
+    }
+
+    // Di quanto è girato un osso attorno alla verticale rispetto al corpo, in gradi, positivo a sinistra.
+    private static float Turn(Skeleton3D skeleton, string bone)
+    {
+        var side = skeleton.GetBoneGlobalPose(skeleton.FindBone(bone)).Basis.X;
+        return Mathf.RadToDeg(Mathf.Atan2(-side.Z, side.X));
     }
 
     private static Quaternion Knees(Skeleton3D skeleton) => skeleton.GetBonePoseRotation(skeleton.FindBone("shin_l"));

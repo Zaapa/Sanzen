@@ -734,8 +734,16 @@ pausa si ferma col gioco.
   suole che toccano il pavimento), quindi un'animazione nuova non chiede numeri. All'indietro il ritmo è negativo.
 - **Di lato** un ciclo fa metà strada che in avanti: a 5 m/s i passi andrebbero a quasi tre volte il ritmo. Perciò, alla
   velocità del giocatore, **le gambe si girano verso dove si va** e si usa la camminata in avanti (o al contrario, se si va
-  indietro). Il giro lo fanno bacino (45 %) e cosce; busto e testa lo disfano, entro i limiti: la testa resta sulla mira,
-  il busto ci resta a meno di 5° in diagonale e 25° di lato. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
+  indietro). Il bacino segue le gambe per il 75 % del giro, fino a 60°, e le cosce fanno il resto, così all'anca la torsione è
+  poca; busto (15°) e testa (30°) disfano il giro del bacino fin dove arrivano i limiti. In gradi, verso la mira 0:
+
+  | Si va | Cosce | Bacino | Busto | Testa | Torsione all'anca |
+  |---|---|---|---|---|---|
+  | Avanti, indietro | 0 | 0 | 0 | 0 | 0 |
+  | In diagonale | 45 | 34 | 19 | 0 | 11 |
+  | Di lato | 90 | 60 | 45 | 15 | 30 |
+
+  All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
   direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
 - **Il colpo** prende busto, testa e braccia, e le gambe continuano a camminare; **la morte** prende tutto e resta a terra

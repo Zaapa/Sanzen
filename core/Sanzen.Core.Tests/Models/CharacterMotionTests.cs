@@ -81,16 +81,46 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal(MathF.Abs(degrees) > 110f, pace < 0f);
     }
 
+    // In gradi, positivi a sinistra: all'indietro le gambe si girano dalla parte opposta a dove si va.
     [Theory]
-    [MemberData(nameof(Ways))]
-    public void Step_InEveryDirection_HeadAndBodyStayOnTheAim(float degrees)
+    [InlineData(0f, 0f, 0f)]
+    [InlineData(45f, 45f, 34f)]
+    [InlineData(90f, 90f, 60f)]
+    [InlineData(135f, -45f, -34f)]
+    [InlineData(180f, 0f, 0f)]
+    [InlineData(-135f, 45f, 34f)]
+    [InlineData(-90f, -90f, -60f)]
+    [InlineData(-45f, -45f, -34f)]
+    public void Step_InEveryDirection_ThePelvisFollowsTheLegsAndTheHeadTheAim(float degrees, float legs, float pelvis)
     {
         var motion = Create();
         Run(motion, 1f, degrees, Speed, () => { });
 
-        var posed = Posed(motion);
-        Assert.True(MathF.Abs(Yaw(posed[Rig.Find("head")])) < 3f, $"la testa è girata di {Yaw(posed[Rig.Find("head")])}°");
-        Assert.True(MathF.Abs(Yaw(posed[Rig.Find("torso")])) < 35f, $"il busto è girato di {Yaw(posed[Rig.Find("torso")])}°");
+        var turns = Turns(motion);
+        Assert.Equal(legs, turns.LeftThigh, 2f);
+        Assert.Equal(legs, turns.RightThigh, 2f);
+        Assert.Equal(pelvis, turns.Pelvis, 2f);
+
+        // Il busto disfa 15° del giro e la testa altri 30°: solo di lato la testa non torna del tutto sulla mira.
+        Assert.True(MathF.Abs(turns.Torso) < MathF.Abs(pelvis) - 12f || pelvis == 0f, $"il busto è girato di {turns.Torso}°");
+        Assert.True(MathF.Abs(turns.Head) < (MathF.Abs(degrees) == 90f ? 17f : 3f), $"la testa è girata di {turns.Head}°");
+    }
+
+    // Anche mentre si cambia direzione: bacino e cosce girano insieme, dalla stessa parte, e all'anca la torsione è poca.
+    [Fact]
+    public void Step_ChangingDirection_ThePelvisNeverLeavesTheLegs()
+    {
+        var motion = Create();
+        foreach (var degrees in new[] { 0f, 90f, 135f, 90f, -90f, 180f, 45f, -135f, -90f, 0f })
+        {
+            Run(motion, 0.5f, degrees, Speed, () =>
+            {
+                var turns = Turns(motion);
+                var twist = turns.LeftThigh - turns.Pelvis;
+                Assert.True(MathF.Abs(twist) < 32f, $"verso {degrees}° fra bacino ({turns.Pelvis}°) e cosce ({turns.LeftThigh}°) ci sono {twist}°");
+                Assert.True(turns.LeftThigh * turns.Pelvis > -4f, $"verso {degrees}° il bacino ({turns.Pelvis}°) gira al contrario delle cosce ({turns.LeftThigh}°)");
+            });
+        }
     }
 
     // Ogni cambio di direzione, partenza, fermata, colpo e morte, a ogni fotogramma.
@@ -255,11 +285,18 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
 
     private static float Lowest(ModelPose[] posed) => Soles.Min(sole => sole.Points.Min(point => posed[sole.Bone].Apply(point).Y));
 
-    // Di quanto è girato un osso attorno alla verticale, in gradi.
-    private static float Yaw(ModelPose pose)
+    private static (float Pelvis, float LeftThigh, float RightThigh, float Torso, float Head) Turns(CharacterMotion motion)
     {
-        var ahead = Vector3.Transform(-Vector3.UnitZ, pose.Rotation);
-        return float.RadiansToDegrees(MathF.Atan2(-ahead.X, -ahead.Z));
+        var posed = Posed(motion);
+        return (Yaw("pelvis"), Yaw("thigh_l"), Yaw("thigh_r"), Yaw("torso"), Yaw("head"));
+
+        // Di quanto è girato un osso attorno alla verticale, in gradi. Si guarda il suo asse X: il passo fa oscillare la
+        // coscia attorno a quello, e non lo sposta.
+        float Yaw(string bone)
+        {
+            var side = Vector3.Transform(Vector3.UnitX, posed[Rig.Find(bone)].Rotation);
+            return float.RadiansToDegrees(MathF.Atan2(-side.Z, side.X));
+        }
     }
 
     private static IReadOnlyList<Vector3> SolePoints(int foot)
