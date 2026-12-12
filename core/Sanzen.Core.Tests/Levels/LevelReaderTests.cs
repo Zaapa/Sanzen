@@ -88,6 +88,45 @@ public class LevelReaderTests
         Assert.Contains(errors, error => error.File == $"{File}:{line}" && error.Code == code);
     }
 
+    // Un numero che non è un numero passa ogni confronto, e uno enorme costa minuti e gigabyte.
+    [Theory]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia NaN 1.5 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia Infinity 1.5 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 NaN 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 -Infinity 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 99999999999999999999999999999999999999999999999999 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 33 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 -2 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 NaN 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 NaN", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 3600000000", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala NaN", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala 301", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala 0", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala 0.00001", 80)]
+    [InlineData("luce 2.2 8", "luce NaN 8", 80)]
+    [InlineData("luce 2.2 8", "luce 2.2 Infinity", 80)]
+    [InlineData("luce 2.2 8", "luce 1000 8", 80)]
+    [InlineData("luce 2.2 8", "luce 2.2 1000", 80)]
+    [InlineData("luce 2.2 8", "luce 0 8", 80)]
+    [InlineData("marcatori\n", "semina\nerba_alta NaN su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta Infinity su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta 20000 su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta 0 su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta -1 su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("nemico 3 1 3", "luce 3 1 3 NaN 8", 84)]
+    public void ANumberOutOfItsRange_NamesFileAndLine(string right, string wrong, int line)
+    {
+        var errors = new List<ContentError>();
+        var level = LevelReader.Read(File, LevelSample.Room.ReplaceLineEndings("\n").Replace(right, wrong), errors);
+
+        Assert.Null(level);
+        var error = Assert.Single(errors);
+        Assert.Equal($"{File}:{line}", error.File);
+        Assert.Contains(error.Code, new[] { ContentErrorCodes.OutOfRange, LevelErrorCodes.Outside });
+        Assert.Contains("∉", error.Detail, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("nome sala            // il nome del file\n", "nome")]
     [InlineData("ambiente chiuso cripta\n", "ambiente")]

@@ -21,6 +21,7 @@ error.content.level_unknown_building,Edificio che non esiste,Building that does 
 error.content.level_unknown_marker,Marcatore sconosciuto,Unknown marker
 error.content.level_outside,Fuori dalle dimensioni del luogo,Outside the size of the place
 error.content.level_overlap,Due edifici nello stesso posto,Two buildings in the same spot
+error.content.level_too_many,Troppi pezzi in un luogo solo,Too many pieces in a single place
 error.save_unreadable,Salvataggio non leggibile,Save file unreadable
 error.save_newer_version,Salvataggio di una versione più recente del gioco,Save file from a newer version of the game
 error.save_write_failed,Salvataggio non riuscito: resta quello precedente,Saving failed: the previous save is kept

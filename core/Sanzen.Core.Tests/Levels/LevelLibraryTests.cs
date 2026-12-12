@@ -43,6 +43,29 @@ public class LevelLibraryTests
         Assert.Equal(($"prova/sala.livello:{line}", code), (error.File, error.Code));
     }
 
+    // Un prato di 256 × 256 con 16 copie per cella supera il tetto; e così le copie di tanti edifici insieme.
+    [Fact]
+    public void APlaceHasACeilingOnItsPieces_BuildingsAndSownOnesIncluded()
+    {
+        var ground = string.Join('\n', Enumerable.Repeat(new string('e', 256), 256));
+        string Meadow(string rest) => $"sanzen-livello 1\nnome prato\ntipo regione\nambiente aperto autunno\nseme 1\ndimensioni 256 2 256\nlegenda\ne terreno_erba\nstrato 0\n{ground}\n{rest}\n";
+        var packed = $"{Hut.ReplaceLineEndings("\n")}\ncopie\n{string.Join('\n', Enumerable.Repeat("cassa 1 0 1 0", 5000))}\n";
+        var huts = string.Join('\n', Enumerable.Range(0, 100).Select(i => $"capanna {i % 10 * 5} {i / 10 * 5} 0"));
+
+        Assert.Empty(LevelSample.Load(("prato.livello", Meadow("semina\nerba_alta 2 su terreno_erba"))).Errors);
+        var sown = Assert.IsType<ContentError>(Assert.Single(LevelSample.Load(("prato.livello", Meadow("semina\nerba_alta 16 su terreno_erba"))).Errors));
+        Assert.Equal(("prato.livello:267", LevelErrorCodes.TooMany), (sown.File, sown.Code));
+        var built = Assert.IsType<ContentError>(Assert.Single(LevelSample.Load(("prato.livello", Meadow($"edifici\n{huts}")), ("capanna.livello", packed)).Errors));
+        Assert.Equal(("prato.livello:358", LevelErrorCodes.TooMany), (built.File, built.Code));
+
+        // Ciò che è sparso cade anche sul pavimento degli edifici.
+        var floor = $"sanzen-livello 1\nnome capanna\ntipo edificio\ndimensioni 250 2 250\nlegenda\ne terreno_erba\nstrato 0\n{string.Join('\n', Enumerable.Repeat(new string('e', 250), 250))}\n";
+        var bare = Meadow("edifici\ncapanna 1 1 0\nsemina\nerba_alta 7 su terreno_erba").Replace(ground, string.Join('\n', Enumerable.Repeat(new string('.', 256), 256)));
+        Assert.Empty(LevelSample.Load(("prato.livello", bare), ("capanna.livello", floor)).Errors);
+        var inside = Assert.Single(LevelSample.Load(("prato.livello", bare.Replace("erba_alta 7", "erba_alta 8")), ("capanna.livello", floor)).Errors);
+        Assert.Equal(LevelErrorCodes.TooMany, inside.Code);
+    }
+
     [Fact]
     public void TwoFilesWithTheSameName_AreAnError()
     {

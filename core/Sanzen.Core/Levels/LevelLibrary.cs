@@ -16,6 +16,12 @@ public sealed class LevelLibrary
     /// <summary>La fine del nome di ogni file.</summary>
     public const string Extension = ".livello";
 
+    /// <summary>
+    /// Quanti pezzi può avere un luogo, con le celle, le copie, gli edifici e ciò che è sparso: il doppio del pavimento del più
+    /// grande. Oltre, si costruirebbe in troppo tempo e troppa memoria.
+    /// </summary>
+    public const int MaxPieces = 2 * 512 * 512;
+
     private readonly Dictionary<string, Level> _levels;
     private readonly ContentDb _content;
 
@@ -136,6 +142,8 @@ public sealed class LevelLibrary
             }
         }
 
+        CheckCount(level, levels, errors);
+
         PieceDef? Known(string piece, int line, string part)
         {
             if (pieces.TryGet(new PieceId(piece), out var definition))
@@ -149,5 +157,25 @@ public sealed class LevelLibrary
 
         void Report(int line, string part, string code, string detail) =>
             errors.Add(LevelErrorCodes.At(level.File, line, part, code, detail));
+    }
+
+    /// <summary>Il tetto ai pezzi: l'errore è uno, sulla prima riga che lo passa.</summary>
+    private static void CheckCount(Level level, Dictionary<string, Level> levels, List<ContentError> errors)
+    {
+        // Ciò che è sparso cade anche sui pavimenti degli edifici.
+        var grounds = level.Buildings.SelectMany(building => levels.TryGetValue(building.Name, out var plan) ? plan.Cells : []).Concat(level.Cells).Where(cell => cell.Layer == 0).GroupBy(cell => cell.Piece, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var parts = level.Copies.Select(copy => (copy.Line, Part: "copie", Count: 1.0))
+            .Concat(level.Sowings.Select(sowing => (sowing.Line, Part: "semina", Count: Math.Ceiling(sowing.PerCell) * sowing.On.Distinct(StringComparer.Ordinal).Sum(piece => grounds.GetValueOrDefault(piece)))))
+            .Concat(level.Buildings.Select(building => (building.Line, Part: "edifici", Count: levels.TryGetValue(building.Name, out var plan) ? (double)plan.Cells.Count + plan.Copies.Count : 0.0)));
+        double total = level.Cells.Count;
+        foreach (var (line, part, count) in parts.Prepend((Line: 1, Part: "strato", Count: 0.0)))
+        {
+            total += count;
+            if (total > MaxPieces)
+            {
+                errors.Add(LevelErrorCodes.At(level.File, line, part, LevelErrorCodes.TooMany, $"> {MaxPieces}"));
+                return;
+            }
+        }
     }
 }

@@ -6,6 +6,15 @@ namespace Sanzen.Core.Tests.Levels;
 /// <summary>Da un luogo scritto a uno pronto da costruire (SNZ-108): giri, edifici, scatole e ciò che è sparso.</summary>
 public class LevelPlanTests
 {
+    // Una scatola grande resta sola: spezzarla in celle per riunirla costerebbe tempo e memoria.
+    [Fact]
+    public void ABigWholeBox_StaysOne()
+    {
+        var text = LevelSample.Room.ReplaceLineEndings("\n").Replace("copie\n", "copie\nmuro_legno 5 0 5 0 scala 10\n");
+
+        Assert.Contains(new LevelBox(0f, 0f, 0f, 10f, 10f, 10f, true, true, false, false), LevelSample.Plan(text).Boxes);
+    }
+
     // Una parete di 4 con una porta, un pavimento, una cassa, una torcia sul muro e una luce: tutto ciò che un giro sposta.
     private const string Hut = """
         sanzen-livello 1

@@ -35,6 +35,22 @@ public class PieceDefinitionTests
     [InlineData("\"light\": { \"at\": [0, 1, 0], \"color\": \"giallo\", \"energy\": 1, \"range\": 1 }", "light.color")]
     [InlineData("\"light\": { \"at\": [0, 1, 0], \"color\": \"#ffffff\", \"energy\": 0, \"range\": 1 }", "light.energy")]
     [InlineData("\"light\": { \"at\": [0, 1, 0], \"color\": \"#ffffff\", \"energy\": 1, \"range\": 0 }", "light.range")]
+    [InlineData("\"boxes\": [[0, 0, 0, 1, 1e999, 1]]", "boxes[0]")]
+    [InlineData("\"boxes\": [[-1e999, 0, 0, 1, 1, 1]]", "boxes[0]")]
+    [InlineData("\"boxes\": [[0, 0, 0, 1, 1e300, 1]]", "boxes[0]")]
+    [InlineData("\"boxes\": [[0, 0, 0, 1, 33, 1]]", "boxes[0]")]
+    [InlineData("\"boxes\": [null]", "boxes[0]")]
+    [InlineData("\"ramp\": [0, 0, 0, 1, 1e999, 1]", "ramp")]
+    [InlineData("\"ramp\": [0, 0, 0, 1, 1, 33]", "ramp")]
+    [InlineData("\"visibleTo\": 1e999", "visibleTo")]
+    [InlineData("\"hides\": 1e999", "hides")]
+    [InlineData("\"hides\": 33", "hides")]
+    [InlineData("\"lowShare\": 1e999", "lowShare")]
+    [InlineData("\"light\": { \"at\": [0, 1e999, 0], \"color\": \"#ffffff\", \"energy\": 1, \"range\": 1 }", "light.at")]
+    [InlineData("\"light\": { \"at\": [0, 33, 0], \"color\": \"#ffffff\", \"energy\": 1, \"range\": 1 }", "light.at")]
+    [InlineData("\"light\": { \"at\": [0, 1, 0], \"color\": \"#ffffff\", \"energy\": 1e999, \"range\": 1 }", "light.energy")]
+    [InlineData("\"light\": { \"at\": [0, 1, 0], \"color\": \"#ffffff\", \"energy\": 1, \"range\": 1e999 }", "light.range")]
+    [InlineData("\"light\": { \"at\": [0, 1, 0], \"color\": \"#ffffff\", \"energy\": 1, \"range\": 1000 }", "light.range")]
     public void AWrongField_IsNamed(string fields, string field)
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);

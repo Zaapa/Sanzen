@@ -952,9 +952,13 @@ Le regole della sintassi:
   (*s* + 1). Un pavimento in alto riempie la cella in pianta, ma può essere sottile e stare a qualunque sedicesimo di metro (un
   impalcato messo con `copie` a 3 m, spesso 3/16): il suo marcatore dice lo strato in cui cade la sua cima. Da una quota all'altra si passa solo con un pezzo che ha `ramp`.
 - **`copie`**: `<pezzo> <x> <y> <z> <gradi> [scala <n>] [luce <forza> <portata> [ombra]]`. `luce` vale solo per un pezzo che
-  ne ha una, e cambia i suoi valori di partenza.
+  ne ha una, e cambia i suoi valori di partenza. I limiti: y da −1 a 32, gradi da −360 a 360, scala da 0,1 a 10, forza e
+  portata da 0,01 a 64.
 - **`semina`**: `<pezzo> <quanti per cella> su <pezzo> [<pezzo>…]` sparge erba, fiori, ciottoli e foglie sulle celle di
-  pavimento fatte di quei pezzi, lontano da ciò che ferma. Solo pezzi che non fermano niente. Vuole `seme`.
+  pavimento fatte di quei pezzi, lontano da ciò che ferma. Solo pezzi che non fermano niente, al più 16 per
+  cella. Vuole `seme`.
+- **Il tetto**: un luogo ha al più 524 288 pezzi, con le celle, le copie, gli edifici e ciò che è sparso. Un numero fuori dai
+  limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
 - **`edifici`**: `<nome> <x> <z> <gradi>` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
   quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
   pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. L'esempio è
@@ -964,7 +968,8 @@ Le regole della sintassi:
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
   `mercante`. Per ora si leggono e si controllano soltanto: li fanno agire le loro card.
 
-**I pezzi** (`gioco/dati/pezzi.json`). L'identificatore è quello del modello senza `amb_`. Per ognuno:
+**I pezzi** (`gioco/dati/pezzi.json`). L'identificatore è quello del modello senza `amb_`. Ogni misura sta entro 32 m dal
+centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 
 | Campo | Che cosa dice | Se manca |
 |---|---|---|
@@ -995,15 +1000,15 @@ i numeri veri li legge la persona con F11):
 | Lato del blocco | Campo campione: chiamate · migliaia di primitive (con le ombre) | Regione di 120 × 120, 16 campi accostati |
 |---|---|---|
 | ogni copia da sola | 1 810 · 209 | 15 692 · 1 869 |
-| 8 celle (anche `GridMap`, che ha ottanti di 8) | 249 · 278 | 2 089 · 2 275 |
+| 8 celle (il valore di partenza degli ottanti di `GridMap`, che si può cambiare) | 249 · 278 | 2 089 · 2 275 |
 | **16 celle** | **152 · 381** | **1 068 · 2 666** |
 | 32 celle | 54 · 416 | 459 · 3 496 |
 | tutto insieme | 54 · 416 | 75 · 7 230 |
 
 Se tutti i pezzi facessero ombra, quelle del campo sarebbero 765 mila primitive e non 68: `castsShadow` conta più del blocco. Una
 regione fitta di erba come il campo supera il milione di §7.6: vuole meno erba o un `visibleTo`. `GridMap` non si usa: mette i
-pezzi solo nelle celle e non li dirada, quindi erba, rocce e arredi starebbero comunque in un `MultiMesh`. Il suo conto è quello
-dei suoi ottanti: non è stato costruito.
+pezzi solo nelle celle e non li dirada, quindi erba, rocce e arredi starebbero comunque in un `MultiMesh`. Le sue
+chiamate dipendono dal lato degli ottanti come qui da quello del blocco: non è stato costruito.
 
 **Tempo di costruzione**, sul PC di sviluppo, senza finestra: il campo (2 947 pezzi, 179 scatole) 47-53 ms la prima volta, che
 legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Caricamento…» (§7.6), e il registro lo scrive

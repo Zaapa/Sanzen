@@ -1,4 +1,5 @@
 using System.Globalization;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Validation;
 
 namespace Sanzen.Core.Levels;
@@ -19,6 +20,15 @@ public sealed class LevelReader
 
     private const int MaxSide = 512;
     private const int MaxLayers = 32;
+    private const float MaxDegrees = 360f;
+
+    // Il modello più grande, ingrandito al massimo, resta più piccolo di una regione.
+    private const float MinScale = 0.1f;
+    private const float MaxScale = 10f;
+
+    // Un ciuffo ogni 25 cm: di più non si vede, e costa.
+    private const float MinPerCell = 0.001f;
+    private const float MaxPerCell = 16f;
 
     private static readonly Dictionary<string, LevelKind> Kinds = new(StringComparer.Ordinal)
     {
@@ -323,21 +333,22 @@ public sealed class LevelReader
         if (words.Length >= 5 && Number(words[1]) is { } x && Number(words[2]) is { } y && Number(words[3]) is { } z && Number(words[4]) is { } degrees)
         {
             var rest = words.AsSpan(5);
-            var scale = 1f;
+            var (scale, readable) = (1f, true);
             if (rest.Length >= 2 && rest[0] == "scala")
             {
-                scale = Number(rest[1]) ?? 0f;
+                (scale, readable) = Number(rest[1]) is { } written ? (written, true) : (1f, false);
                 rest = rest[2..];
             }
 
             var light = rest.Length > 0 && rest[0] == "luce" ? Light(rest[1..]) : null;
-            if (scale > 0f && (rest.Length == 0 || light is not null))
+            if (readable && (rest.Length == 0 || light is not null))
             {
-                if (x < 0f || z < 0f || x > _size.X || z > _size.Z)
+                if (!(x >= 0f && z >= 0f && x <= _size.X && z <= _size.Z))
                 {
                     Report(_line, "copie", LevelErrorCodes.Outside, $"{words[1]} {words[3]} ∉ {_size.X} × {_size.Z}");
                 }
-                else
+                else if (InRange("copie", "y", y, -1f, MaxLayers) && InRange("copie", "gradi", degrees, -MaxDegrees, MaxDegrees)
+                    && InRange("copie", "scala", scale, MinScale, MaxScale) && InRange("copie", light))
                 {
                     _copies.Add(new LevelCopy(words[0], x, y, z, degrees, scale, light, _line));
                 }
@@ -351,9 +362,13 @@ public sealed class LevelReader
 
     private void ReadSowing(string[] words)
     {
-        if (words.Length >= 4 && words[2] == "su" && Number(words[1]) is { } perCell and > 0f)
+        if (words.Length >= 4 && words[2] == "su" && Number(words[1]) is { } perCell)
         {
-            _sowings.Add(new LevelSowing(words[0], perCell, words[3..], _line));
+            if (InRange("semina", words[0], perCell, MinPerCell, MaxPerCell))
+            {
+                _sowings.Add(new LevelSowing(words[0], perCell, words[3..], _line));
+            }
+
             return;
         }
 
@@ -392,7 +407,7 @@ public sealed class LevelReader
         {
             Report(_line, "marcatori", LevelErrorCodes.Outside, $"{string.Join(' ', words[1..])} ∉ {_size.X} × {_size.Layers} × {_size.Z}");
         }
-        else
+        else if (InRange("marcatori", marker.Light))
         {
             _markers.Add(marker);
         }
@@ -485,6 +500,7 @@ public sealed class LevelReader
     private static int? Whole(string text, int min, int max) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= min && value <= max ? value : null;
 
+    /// <summary>Un numero scritto; <c>NaN</c> e gli infiniti, che .NET legge, li rifiuta <see cref="InRange(string, string, float, float, float)"/>.</summary>
     private static float? Number(string text) =>
         float.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) ? value : null;
 
@@ -498,9 +514,24 @@ public sealed class LevelReader
     };
 
     private static LevelLightSpec? Light(ReadOnlySpan<string> words) =>
-        words.Length is 2 or 3 && Number(words[0]) is { } energy and > 0f && Number(words[1]) is { } range and > 0f && (words.Length == 2 || words[2] == "ombra")
+        words.Length is 2 or 3 && Number(words[0]) is { } energy && Number(words[1]) is { } range && (words.Length == 2 || words[2] == "ombra")
             ? new LevelLightSpec(energy, range, words.Length == 3)
             : null;
+
+    /// <summary>Se un numero sta fra due; se no l'errore della riga. Il confronto è scritto così perché <c>NaN</c> non lo passi.</summary>
+    private bool InRange(string part, string name, float value, float min, float max)
+    {
+        if (value >= min && value <= max)
+        {
+            return true;
+        }
+
+        Report(_line, part, ContentErrorCodes.OutOfRange, string.Create(CultureInfo.InvariantCulture, $"{name} {value} ∉ [{min}, {max}]"));
+        return false;
+    }
+
+    private bool InRange(string part, LevelLightSpec? light) => light is not { } spec
+        || (InRange(part, "forza", spec.Energy, PieceLightDef.Least, PieceLightDef.MaxEnergy) && InRange(part, "portata", spec.Range, PieceLightDef.Least, PieceLightDef.MaxRange));
 
     private void Report(int line, string part, string code, string detail) =>
         _errors.Add(LevelErrorCodes.At(_file, line, part, code, detail));

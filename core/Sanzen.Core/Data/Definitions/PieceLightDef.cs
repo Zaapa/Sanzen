@@ -13,14 +13,21 @@ namespace Sanzen.Core.Data.Definitions;
 /// <param name="Range">La portata, in metri.</param>
 public sealed partial record PieceLightDef(IReadOnlyList<double> At, string Color, double Energy, double Range)
 {
+    /// <summary>La forza e la portata più piccole: con meno la luce non c'è.</summary>
+    public const float Least = 0.01f;
+
+    public const float MaxEnergy = 64f;
+
+    public const float MaxRange = 64f;
+
     /// <summary>Se trema come un fuoco, insieme alla fiamma del pezzo.</summary>
     public bool Flickers { get; init; }
 
     internal void Validate(ValidationScope scope)
     {
-        if (At.Count != 3)
+        if (At.Count != 3 || !At.All(PieceDef.IsASize))
         {
-            scope.Report("light.at", ContentErrorCodes.InvalidValue, "[x, y, z]");
+            scope.Report("light.at", ContentErrorCodes.InvalidValue, $"[x, y, z], |n| ≤ {PieceDef.MaxSize}");
         }
 
         if (!ColorForm().IsMatch(Color))
@@ -28,14 +35,14 @@ public sealed partial record PieceLightDef(IReadOnlyList<double> At, string Colo
             scope.Report("light.color", ContentErrorCodes.InvalidValue, $"{Color} ≠ #rrggbb");
         }
 
-        if (!(Energy > 0))
+        if (!(Energy >= Least && Energy <= MaxEnergy))
         {
-            scope.Report("light.energy", ContentErrorCodes.OutOfRange, $"{Energy} ∉ (0, ∞)");
+            scope.Report("light.energy", ContentErrorCodes.OutOfRange, $"{Energy} ∉ [{Least}, {MaxEnergy}]");
         }
 
-        if (!(Range > 0))
+        if (!(Range >= Least && Range <= MaxRange))
         {
-            scope.Report("light.range", ContentErrorCodes.OutOfRange, $"{Range} ∉ (0, ∞)");
+            scope.Report("light.range", ContentErrorCodes.OutOfRange, $"{Range} ∉ [{Least}, {MaxRange}]");
         }
     }
 

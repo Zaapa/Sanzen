@@ -40,7 +40,8 @@ public static class LevelPlaceCheck
 
         failures.AddRange(await StairsAreRamps(host, library.Value.PlanOf("casa")));
         failures.AddRange(await AWrongFileStopsTheGame(host, mainScene, files));
-        failures.AddRange(await APlaceThatDoesNotOpenGoesBackToTheMenu(host, mainScene, files));
+        failures.AddRange(await APlaceThatDoesNotOpenGoesBackToTheMenu(host, mainScene, files, ("ambiente chiuso cripta", "ambiente chiuso luna")));
+        failures.AddRange(await APlaceThatDoesNotOpenGoesBackToTheMenu(host, mainScene, files, ("inizio 5 1 16", "nemico 5 1 16")));
         return failures;
     }
 
@@ -155,11 +156,11 @@ public static class LevelPlaceCheck
         return failures;
     }
 
-    private static async Task<List<string>> APlaceThatDoesNotOpenGoesBackToTheMenu(Node host, PackedScene mainScene, List<(string File, string Text)> files)
+    private static async Task<List<string>> APlaceThatDoesNotOpenGoesBackToTheMenu(Node host, PackedScene mainScene, List<(string File, string Text)> files, (string Right, string Wrong) mistake)
     {
         var main = mainScene.Instantiate<Main>();
         main.DebugCommandsOverride = true;
-        main.LevelSource = [.. files.Select(file => (file.File, file.Text.Replace("ambiente chiuso cripta", "ambiente chiuso luna", StringComparison.Ordinal)))];
+        main.LevelSource = [.. files.Select(file => (file.File, file.Text.Replace(mistake.Right, mistake.Wrong, StringComparison.Ordinal)))];
         host.AddChild(main);
         await Frames(host, 2);
         main.StartTestPlay();
@@ -176,11 +177,18 @@ public static class LevelPlaceCheck
             failures.Add($"luoghi: aprendo il campo «Caricamento…» non copre ({covered}) o non si toglie ({main.Loading.Covers}), luogo {samples.Level?.Name ?? "nessuno"}");
         }
 
+        var orphans = Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         host.GetViewport().PushInput(new InputEventKey { PhysicalKeycode = StyleSamples.DungeonKey, Pressed = true });
         await Frames(host, 8);
         if (main.Loading.Covers || main.Menu is not { } menu || main.World.GetChildCount() != 0 || menu.Tr(menu.Notice.Text) != "La partita non si è aperta")
         {
             failures.Add($"luoghi: se un luogo non si costruisce non si torna al menu con l'avviso (schermata {main.Loading.Covers}, menu {main.Menu is not null}, scene {main.World.GetChildCount()})");
+        }
+
+        var lost = Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount) - orphans;
+        if (lost > 0)
+        {
+            failures.Add($"luoghi: con «{mistake.Wrong}» ciò che non si apre resta in memoria: {lost} nodi");
         }
 
         host.RemoveChild(main);

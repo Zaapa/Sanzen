@@ -261,12 +261,23 @@ public partial class StyleSamples : Node
             throw new InvalidOperationException($"{plan.Level.File}: l'ambiente {plan.Level.Surroundings} non c'è.");
         }
 
-        var level = LevelPlace.Build(plan);
-        level.Position = dungeon ? DungeonCorner : CampCorner;
+        // Ciò che può mancare si guarda prima di costruire, e ciò che è nato a metà si libera.
+        var (x, y, z) = plan.Start ?? throw new InvalidOperationException($"{plan.Level.File}: manca il marcatore inizio.");
         var shown = dungeon ? new Node3D { Name = "SampleDungeon" } : GameScenes.Instantiate<Node3D>(SquareScene);
+        LevelPlace level;
+        try
+        {
+            level = LevelPlace.Build(plan);
+        }
+        catch
+        {
+            shown.Free();
+            throw;
+        }
+
+        level.Position = dungeon ? DungeonCorner : CampCorner;
         shown.Position = new Vector3(dungeon ? DungeonX : CampX, 0f, 0f);
         shown.AddChild(level);
-        var (x, y, z) = plan.Start ?? throw new InvalidOperationException($"{plan.Level.File}: manca il marcatore inizio.");
         shown.AddChild(new Marker3D { Name = "Start", Position = level.Position + new Vector3(x, y, z) });
 
         if (Shown is { } before)

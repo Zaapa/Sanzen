@@ -10,6 +10,13 @@ namespace Sanzen.Core.Data.Definitions;
 /// </summary>
 public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
 {
+    /// <summary>Quanto può stare lontana dal centro della cella ogni misura di un pezzo, in metri.</summary>
+    public const double MaxSize = 32;
+
+    private const double MaxVisibleTo = 1000;
+
+    private const string BoxForm = "[x0, y0, z0, x1, y1, z1], x0 < x1, y0 < y1, z0 < z1, |n| ≤ 32";
+
     private static readonly IReadOnlyList<IReadOnlyList<double>> WholeCell = [[-0.5, 0, -0.5, 0.5, 1, 0.5]];
 
     /// <summary>Il modello, <c>asset/modelli/&lt;model&gt;.bbmodel</c>. Senza modello né aspetto il pezzo non si vede: un limite.</summary>
@@ -79,13 +86,13 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
             var box = Boxes![index];
             if (!IsABox(box))
             {
-                scope.Report($"boxes[{index}]", ContentErrorCodes.InvalidValue, "[x0, y0, z0, x1, y1, z1], x0 < x1, y0 < y1, z0 < z1");
+                scope.Report($"boxes[{index}]", ContentErrorCodes.InvalidValue, BoxForm);
             }
         }
 
         if (Ramp is not null && (!IsABox(Ramp) || (!BlocksWalk && !BlocksCamera)))
         {
-            scope.Report("ramp", ContentErrorCodes.InvalidValue, "[x0, y0, z0, x1, y1, z1], x0 < x1, y0 < y1, z0 < z1, blocksWalk ∨ blocksCamera");
+            scope.Report("ramp", ContentErrorCodes.InvalidValue, $"{BoxForm}, blocksWalk ∨ blocksCamera");
         }
 
         if (LowShare is { } share)
@@ -93,18 +100,23 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
             scope.RequireProbability(share, "lowShare");
         }
 
-        if (VisibleTo is <= 0)
+        // Da JSON 1e999 arriva come infinito.
+        if (VisibleTo is { } end && !(end > 0 && end <= MaxVisibleTo))
         {
-            scope.Report("visibleTo", ContentErrorCodes.OutOfRange, $"{VisibleTo} ∉ (0, ∞)");
+            scope.Report("visibleTo", ContentErrorCodes.OutOfRange, $"{end} ∉ (0, {MaxVisibleTo}]");
         }
 
-        if (Hides < 0)
+        if (!(Hides >= 0 && Hides <= MaxSize))
         {
-            scope.Report("hides", ContentErrorCodes.OutOfRange, $"{Hides} ∉ [0, ∞)");
+            scope.Report("hides", ContentErrorCodes.OutOfRange, $"{Hides} ∉ [0, {MaxSize}]");
         }
 
         Light?.Validate(scope);
     }
 
-    private static bool IsABox(IReadOnlyList<double> box) => box.Count == 6 && box[0] < box[3] && box[1] < box[4] && box[2] < box[5];
+    /// <summary>Se un numero del file è una misura che un pezzo può avere.</summary>
+    internal static bool IsASize(double value) => Math.Abs(value) <= MaxSize;
+
+    // In un elenco JSON può esserci un null, anche dove il tipo non lo prevede.
+    private static bool IsABox(IReadOnlyList<double>? box) => box is { Count: 6 } && box.All(IsASize) && box[0] < box[3] && box[1] < box[4] && box[2] < box[5];
 }

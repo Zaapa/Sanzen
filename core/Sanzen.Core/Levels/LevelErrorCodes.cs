@@ -39,6 +39,9 @@ public static class LevelErrorCodes
     /// <summary>Due edifici nelle stesse celle.</summary>
     public const string Overlap = "level_overlap";
 
+    /// <summary>Più pezzi di quanti un luogo ne può avere, edifici e cose sparse compresi.</summary>
+    public const string TooMany = "level_too_many";
+
     /// <summary>L'errore di una riga: <c>campo.livello:12</c>, come lo scrive un compilatore.</summary>
     internal static ContentError At(string file, int line, string part, string code, string detail) =>
         new(string.Create(CultureInfo.InvariantCulture, $"{file}:{line}"), string.Empty, part, code, detail);

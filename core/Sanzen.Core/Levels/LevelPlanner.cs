@@ -16,6 +16,9 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
     // Entro quanto una scatola conta come fatta di celle intere.
     private const float WholeCellTolerance = 0.001f;
 
+    // Oltre queste celle una scatola resta com'è: è già grande, e spezzarla per riunirla alle vicine costerebbe troppo.
+    private const int MergedCells = 64;
+
     private readonly Dictionary<(int X, int Layer, int Z), (string Piece, float Degrees, bool InBuilding)> _cells = [];
     private readonly List<PlacedPiece> _placed = [];
     private readonly List<PlacedLight> _lights = [];
@@ -39,11 +42,11 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         var ramps = _placed.Where(placed => placed.Piece.Ramp is not null).Select(Ramp).ToList();
         var obstacles = boxes.Select(box => (box.X0, box.Y0, box.Z0, box.X1, box.Y1, box.Z1))
             .Concat(ramps.Select(ramp => (ramp.X0, ramp.Y0, ramp.Z0, ramp.X1, ramp.Y1, ramp.Z1)))
-            .Where(box => box.Y1 > 0f && box.Y0 < 1f)
-            .Select(box => (box.X0, box.Z0, box.X1, box.Z1)).ToList();
+            .Where(box => box.Y1 > 0f && box.Y0 < 1f);
+        var kept = level.Sowings.Count == 0 ? [] : KeptClear(obstacles.Select(box => (box.X0 - SownGap, box.Z0 - SownGap, box.X1 + SownGap, box.Z1 + SownGap)));
         for (var index = 0; index < level.Sowings.Count; index++)
         {
-            Sow(level.Sowings[index], index, obstacles);
+            Sow(level.Sowings[index], index, kept);
         }
 
         return new LevelPlan(level, _placed, boxes, ramps, _lights, _markers);
@@ -101,7 +104,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
             foreach (var numbers in placed.Piece.SolidBoxes)
             {
                 var box = Turned(placed, numbers);
-                if (box.Breakable || !IsMadeOfCells(box) || (box.SeeThrough && !(box.Walk && box.Camera)))
+                if (box.Breakable || !IsMadeOfCells(box) || (box.X1 - box.X0) * (box.Y1 - box.Y0) * (box.Z1 - box.Z0) > MergedCells || (box.SeeThrough && !(box.Walk && box.Camera)))
                 {
                     others.Add(box);
                     continue;
@@ -200,7 +203,40 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
 
     // ---------------------------------------------------------------- ciò che è sparso
 
-    private void Sow(LevelSowing sowing, int index, List<(float X0, float Z0, float X1, float Z1)> obstacles)
+    /// <summary>Per ogni cella, dove non si sparge niente: così una copia guarda solo gli ostacoli vicini.</summary>
+    private Dictionary<(int X, int Z), List<(float X0, float Z0, float X1, float Z1)>> KeptClear(IEnumerable<(float X0, float Z0, float X1, float Z1)> areas)
+    {
+        var kept = new Dictionary<(int X, int Z), List<(float X0, float Z0, float X1, float Z1)>>();
+        foreach (var area in areas)
+        {
+            for (var x = Math.Max(0, (int)MathF.Floor(area.X0)); x < Math.Min(level.Width, area.X1); x++)
+            {
+                for (var z = Math.Max(0, (int)MathF.Floor(area.Z0)); z < Math.Min(level.Depth, area.Z1); z++)
+                {
+                    if (!kept.TryGetValue((x, z), out var here))
+                    {
+                        kept.Add((x, z), here = []);
+                    }
+
+                    // Una cella già tutta occupata non ha bisogno di altro.
+                    if (area.X0 < x && area.X1 > x + 1 && area.Z0 < z && area.Z1 > z + 1)
+                    {
+                        here.Clear();
+                    }
+                    else if (here is [var first, ..] && first.X0 < x && first.X1 > x + 1 && first.Z0 < z && first.Z1 > z + 1)
+                    {
+                        continue;
+                    }
+
+                    here.Add(area);
+                }
+            }
+        }
+
+        return kept;
+    }
+
+    private void Sow(LevelSowing sowing, int index, Dictionary<(int X, int Z), List<(float X0, float Z0, float X1, float Z1)>> kept)
     {
         var piece = Piece(sowing.Piece);
         var sown = new List<(ulong Order, PlacedPiece Piece)>();
@@ -213,6 +249,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
                     continue;
                 }
 
+                var near = kept.GetValueOrDefault((x, z));
                 var random = new LevelRandom(level.Seed, index, x, 0, z);
                 var count = (int)sowing.PerCell + (random.Fraction() < sowing.PerCell - (int)sowing.PerCell ? 1 : 0);
                 for (var one = 0; one < count; one++)
@@ -220,7 +257,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
                     var (atX, atZ) = (x + random.Fraction(), z + random.Fraction());
                     var copy = new PlacedPiece(piece, atX, random.Fraction() * SownLift, atZ, random.Below(360), 1f, null, false);
                     var order = random.Next();
-                    if (!obstacles.Any(box => atX > box.X0 - SownGap && atX < box.X1 + SownGap && atZ > box.Z0 - SownGap && atZ < box.Z1 + SownGap))
+                    if (near is null || !near.Any(area => atX > area.X0 && atX < area.X1 && atZ > area.Z0 && atZ < area.Z1))
                     {
                         sown.Add((order, copy));
                     }
