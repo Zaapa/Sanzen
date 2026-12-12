@@ -18,6 +18,7 @@ percorso (`sezione.campo`).
 |---|---|---|---|---|---|
 | `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
+| `dungeon.returnProtectionSeconds` | Per quanto tempo chi rientra in partita dentro un dungeon non subisce danni, da quando ricompare (D-42) | secondi | numero > 0 | 3.0 | T-011 (entrare e uscire); si vedrà coi dungeon (T-041) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
 | `player.damage` | Danno di base di un colpo del personaggio, prima di classe, livello ed equipaggiamento | punti danno | intero > 0 | 5 | T-018 (combattimento) |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |

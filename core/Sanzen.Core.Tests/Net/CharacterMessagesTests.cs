@@ -1,0 +1,77 @@
+using Sanzen.Core.Net.Protocol;
+
+namespace Sanzen.Core.Tests.Net;
+
+/// <summary>
+/// T-011, ARCHITETTURA §6.5 e §11.5: i messaggi del personaggio fra ospite e client (offerta, creazione,
+/// rapporto), coi loro numeri di tipo stabili, e la versione del protocollo alzata a 4 (il punto di partenza nell'offerta, D-42).
+/// </summary>
+public sealed class CharacterMessagesTests
+{
+    private static readonly NetCharacter Character = new(
+        Guid.Parse("0c9a7b3e-5d21-4f68-8e4a-1b2c3d4e5f60"),
+        Guid.Parse("6f1c2a4e-0b8d-4c3e-9a51-2d7e8f90ab12"),
+        "Aiko",
+        "human",
+        "warrior",
+        "blacksmith",
+        3,
+        260,
+        [new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1), null],
+        null,
+        new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
+
+    [Fact]
+    public void TheProtocolVersion_IsFour()
+    {
+        Assert.Equal(4, NetProtocol.Version);
+    }
+
+    [Fact]
+    public void TheOffer_CarriesTheCharacter_OrAsksToCreateOne_OrSaysWhyNot()
+    {
+        var withCharacter = CharacterOffer.Of(Character, new NetPlace("test_play", 4.5f, 0f, -2f), 3);
+        var create = CharacterOffer.Create;
+        var refused = CharacterOffer.Refused("character_name_empty");
+
+        var read = CharacterOffer.FromBytes(withCharacter.ToBytes());
+        Assert.NotNull(read);
+        Assert.Equal(Character.CharacterId, read.Character!.CharacterId);
+        Assert.Equal(Character.Inventory, read.Character.Inventory);
+        Assert.Equal(Character.Armor, read.Character.Armor);
+        Assert.Equal(new NetPlace("test_play", 4.5f, 0f, -2f), read.Place);
+        Assert.Equal(3, read.ProtectionSeconds);
+        Assert.True(CharacterOffer.FromBytes(create.ToBytes())!.MustCreate);
+        Assert.Equal("character_name_empty", CharacterOffer.FromBytes(refused.ToBytes())!.Refusal);
+        Assert.False(CharacterOffer.FromBytes(refused.ToBytes())!.MustCreate);
+        Assert.Equal(CharacterOffer.TypeId, withCharacter.ToBytes()[0]);
+    }
+
+    [Fact]
+    public void TheCreationRequestAndTheReport_GoAndComeBack()
+    {
+        var request = new CharacterCreateRequest("Aiko", "human", "archer", "alchemist");
+        var report = new CharacterReport(Character);
+
+        Assert.Equal(request, CharacterCreateRequest.FromBytes(request.ToBytes()));
+        Assert.Equal(Character.CharacterId, CharacterReport.FromBytes(report.ToBytes())!.Character.CharacterId);
+        Assert.Null(CharacterReport.FromBytes(request.ToBytes()));
+        Assert.Null(CharacterCreateRequest.FromBytes(report.ToBytes()));
+    }
+
+    [Fact]
+    public void TheTypeNumbers_AreStableAndDistinct()
+    {
+        Assert.Equal(
+            [JoinRequest.TypeId, JoinReply.TypeId, CharacterOffer.TypeId, CharacterCreateRequest.TypeId, CharacterReport.TypeId],
+            new byte[] { 1, 2, 3, 4, 5 });
+    }
+
+    [Fact]
+    public void AFullInventory_FitsInAMessage()
+    {
+        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(_ => (NetItem?)new NetItem(Guid.NewGuid(), "healing_herb", 99))] };
+
+        Assert.NotNull(CharacterReport.FromBytes(new CharacterReport(full).ToBytes()));
+    }
+}

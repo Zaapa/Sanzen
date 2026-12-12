@@ -115,8 +115,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-061 | Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash | Strumenti | Sì | Alta | T-001 |
 | T-062 | Giunture flessibili dei modelli | Strumenti | Sì | Alta | T-060 |
 | T-063 | Verifica dei modelli prima del commit (`strumenti/verifica_modelli`) | Strumenti | Sì | Media | T-060 |
-| T-064 | Animazioni dei personaggi dai modelli (proposta) | Strumenti | Sì | Alta | T-062 |
-| T-065 | Moduli sui socket, tinta della specie e texture emissive (proposta) | Strumenti | Sì | Media | T-060 |
+| T-064 | Animazioni dei personaggi dai modelli | Strumenti | Sì | Alta | T-062 |
+| T-065 | Moduli sui socket, tinta della specie e texture emissive | Strumenti | Sì | Media | T-060 |
 
 **MVP**: T-001 … T-047 e T-059 … T-063 (52 task), più T-064 e T-065 se approvati.
 
@@ -272,20 +272,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ### T-064 Animazioni dei personaggi dai modelli
-- **Descrizione**: card **proposta** dall'Architetto il 12/12/2026. L'importatore legge le animazioni dei `.bbmodel` (`docs/ARCHITETTURA.md` §7.4 «Le animazioni») e il personaggio si anima mentre gioca. La esegue il Developer Godot (C#); le animazioni definitive le fa il Voxel artist nello stesso file, e qui bastano provvisorie.
+- **Descrizione**: card proposta dall'Architetto e approvata dalla persona il 12/12/2026 («Sì, entrambe»). L'importatore legge le animazioni dei `.bbmodel` (`docs/ARCHITETTURA.md` §7.4 «Le animazioni») e il personaggio si anima mentre gioca. La esegue il Developer Godot (C#); le animazioni definitive le fa il Voxel artist nello stesso file, e qui bastano provvisorie.
 - **Criteri di accettazione**:
   - `base_animazioni.bbmodel` contiene almeno fermo, cammina, attacca, muore; importato dà una `AnimationLibrary` con quei nomi e tracce sulle ossa, a 30 campioni al secondo. Un test di livello 1 confronta la posa a tre istanti con quella attesa; un'interpolazione diversa da lineare e a gradino, o una traccia di scala, è un errore che nomina animazione e osso.
   - Nella scena di prova il giocatore cammina quando si muove, sta fermo quando è fermo e attacca quando colpisce; lo stesso si vede sugli altri collegati. Movimento, collisione e danno non dipendono dall'animazione.
   - Nessuna animazione supera i limiti di piega di §7.4.
-- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062 · **Stato**: Proposta
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062 · **Stato**: Da fare
 
 ### T-065 Moduli sui socket, tinta della specie e texture emissive
-- **Descrizione**: card **proposta** dall'Architetto il 12/12/2026. Ciò che serve per derivare un personaggio dal corpo base coi moduli, la scelta già fatta dalla persona (moduli come nodi figli dell'osso). La esegue il Developer Godot (C#).
+- **Descrizione**: card proposta dall'Architetto e approvata dalla persona il 12/12/2026 («Sì, entrambe»). Ciò che serve per derivare un personaggio dal corpo base coi moduli, la scelta già fatta dalla persona (moduli come nodi figli dell'osso). La esegue il Developer Godot (C#).
 - **Criteri di accettazione**:
   - Un solo componente `ModularRig` riceve l'elenco socket → modulo e monta ogni modulo sul suo `%socket_*`, sia nelle scene `visual` sia mentre si gioca; cambiare un modulo toglie il precedente. Un socket che non esiste è un errore che lo nomina.
   - La tinta è una mappa di colori esatti applicata alla texture al caricamento, anche ai moduli; un colore che non c'è nella texture è un errore.
   - Una texture il cui nome finisce in `_emissivo` dà un materiale emissivo.
-- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Proposta
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
 
 ## Cooperativa online
 
@@ -330,8 +330,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Criteri di accettazione**:
   - Un membro che si unisce per la prima volta crea il suo personaggio (T-013); le volte dopo ritrova il suo, con inventario e livello.
   - Un membro non può prendere il personaggio di un altro.
-  - Chi si unisce a sessione avviata compare al campo base.
-  - Un giocatore che esce sparisce dal mondo per gli altri e il suo personaggio è salvato come l'ha lasciato; se esce dentro un dungeon, rientrando compare al campo base con ciò che aveva addosso.
+  - Chi crea il personaggio compare al campo base. Chi rientra compare nell'ultimo punto in cui era (luogo e coordinate), e lì lo vedono anche gli altri; vale anche per l'ospite e per chi gioca da solo con «Continua» (D-42, cambiata dalla persona il 12/12/2026).
+  - Un giocatore che esce sparisce dal mondo per gli altri e il suo personaggio è salvato come l'ha lasciato, dov'era.
+  - Se l'ultimo punto è in un dungeon, al rientro non subisce danni per i secondi di `dungeon.returnProtectionSeconds`.
+  - Se l'ultimo punto non è più valido (il luogo non c'è, le coordinate non sono numeri finiti), si ricomincia dal campo base, senza errori.
   - Se l'ospite si disconnette, gli altri tornano al menu con il messaggio "L'ospite ha lasciato la partita".
 - **Area**: Rete · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-010, T-013 · **Stato**: Da fare
 
@@ -640,6 +642,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Rientrare prima della scadenza ferma il timer; all'uscita dell'ultimo, riparte da capo.
   - A gioco chiuso il timer non avanza (D-17): con 10 minuti di gioco rimasti alla chiusura, alla riapertura ne restano 10.
   - Alla scadenza il dungeon si ricompone (T-039): nemici ordinari, bottino e boss rigenerati; la memoria evolutiva (T-045, T-047) resta.
+  - Chi esce dal gioco dentro il dungeon e rientra in partita compare nell'ultimo punto in cui era, senza subire danni per i secondi del parametro (D-42): la regola c'è già (T-011), questa card dice al gioco quali luoghi sono dungeon (`WorldPlaces.IsDungeon`).
   - All'ingresso del dungeon un cartello mostra se il dungeon è "In attesa di reset" e quanto manca.
   - L'ingresso di un giocatore nel dungeon pubblica `DungeonEntered`, il reset pubblica `DungeonReset` (T-061): la memoria evolutiva (T-045, T-047) reagisce all'evento, il reset non la chiama.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-023 · **Stato**: Da fare

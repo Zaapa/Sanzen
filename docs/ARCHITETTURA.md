@@ -283,14 +283,47 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   accoglie (personaggio esistente o creazione, T-011).
 - **Identità del membro**: al primo avvio il gioco genera un `memberId` (UUID) e lo salva nelle
   impostazioni locali; il personaggio è legato al `memberId` (RF-04). Non è un'autenticazione: tra
-  amici basta (A-09).
+  amici basta (A-09). Dalla T-011 un `memberId` entra una volta sola: chi si presenta con quello di un
+  membro già dentro (l'ospite compreso) trova «Questo membro è già in partita» (`join.member_in_game`,
+  dopo i controlli di versione, dati e posti), così nessuno prende il personaggio di chi gioca.
+- **Il personaggio del membro (T-011, `protocolVersion` 4)**: vive nella partita dell'ospite, che lo dà e
+  lo salva (`Core/Save/MemberCharacters`, le regole; `gioco/src/Net/HostedCharacters`, chi le applica).
+  I messaggi, RPC affidabili di `Session` col corpo in JSON (`Net/Protocol`, tipo nel primo byte):
+  `CharacterOffer` (3, ospite → client entrato: il suo personaggio col punto da cui comincia e i
+  secondi senza danni, o «crealo», o il codice del rifiuto della creazione), `CharacterCreateRequest`
+  (4, client → ospite: nome, razza, classe e job come testo;
+  decide `CharacterCreation`), `CharacterReport` (5, client → ospite, a ogni salvataggio del client:
+  livello, esperienza, inventario ed equipaggiamento; l'ospite lo tiene solo se il personaggio è di quel
+  membro e non cambia nome, razza, classe o job, e se il salvataggio si rilegge; se no lo scarta in
+  silenzio). Il personaggio viaggia come `NetCharacter` (gli ID come testo), senza posizione: dove
+  sta lo sa l'ospite dalla pedina. Finché il combattimento in rete non c'è, livello, esperienza e
+  inventario del client li decide
+  il client (fra amici, come il movimento, §6.1); il client non scrive mai la partita sul suo disco.
+- **Da dove si comincia (D-42, dal 12/12/2026)**: dall'ultimo punto salvato, in qualunque luogo; il
+  personaggio nuovo dal campo base (oggi l'inizio della scena di prova, `Main.BaseCampStart`). La regola è
+  una, `MemberCharacters.StartFrom`, per chi gioca da solo, per l'ospite (`Main.BindLocal`) e per chi si
+  unisce (`HostedCharacters`): se il punto non è più valido (il luogo non c'è per `WorldPlaces.Exists`, o le
+  coordinate non sono finite), dal campo base. Il punto (0, 0, 0) della scena di prova, che avevano tutti i
+  salvataggi di prima e sta dentro il cubo, conta come non valido. Per chi si unisce l'ospite fa nascere lì la
+  pedina e l'arbitro del movimento (`MatchSync`, `MoveAuthority`) e lo dice al client con la RPC
+  `PlaceOwnState`; il client non manda la sua posizione prima di averla ricevuta, così la prima non è un
+  salto. In un dungeon il combattente è protetto per `dungeon.returnProtectionSeconds`
+  (`Combatant.Protect`): `Damage.Deal` non toglie vita e non pubblica il colpo.
 
 ### 6.6 Uscite e cadute
 
-- Un client che esce o cade: l'ospite salva il suo personaggio nello stato attuale (o al campo base
-  con ciò che ha addosso, se era nel dungeon: D-42) e lo toglie dal mondo.
+- Un client che esce o cade: l'ospite salva il suo personaggio nello stato attuale, dov'è, anche in un
+  dungeon (D-42), e lo toglie dal mondo. Dalla T-011: lo stato è
+  l'ultimo rapporto del client (che l'ospite salva anche appena arriva) e la posizione è l'ultima buona
+  della sua pedina (`MatchSync.TryGetLastPosition`). Se il luogo è un dungeon lo dice
+  `Main.Places` (`WorldPlaces.IsDungeon`): oggi nessun luogo lo è, e la card dei dungeon lo prende dai dati
+  dei luoghi.
+- Il personaggio dell'ospite, e quello di chi gioca da solo, si salva nel punto in cui si trova a ogni
+  salvataggio e chiudendo il gioco (`Main.SaveCampaign`, `Main._ExitTree`). Se il processo muore di colpo
+  resta il punto dell'ultimo salvataggio.
 - L'ospite che esce: salva e chiude la sessione, i client tornano al menu con «L'ospite ha lasciato la
-  partita» (RF-06). Un'uscita improvvisa dell'ospite lascia valida l'ultima copia ricevuta da tutti.
+  partita» (RF-06). Dalla T-011 il salvataggio della chiusura porta anche i personaggi dei membri ancora
+  dentro, ognuno dove l'ospite l'ha visto l'ultima volta. Un'uscita improvvisa dell'ospite lascia valida l'ultima copia ricevuta da tutti.
 
 ### 6.7 Prova tecnica sulla rete (A-15)
 
