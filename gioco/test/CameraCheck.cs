@@ -709,7 +709,13 @@ public sealed class CameraCheck
         {
             await Look(0f, 0f);
             _camera.SetLook(171f * Degree, 0f);
-            await Physics(_host, steps);
+
+            // Solo i passi: Physics aspetta anche due fotogrammi, che sotto carico ne contengono altri e il giro finisce.
+            for (var step = 0; step < steps; step++)
+            {
+                await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            }
+
             var began = _player.Rotation.Y;
             Push(FrontKey(true));
             await Physics(_host, 30);
