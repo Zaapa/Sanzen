@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bh0n04ktlocxn"
+path="res://.godot/imported/amb_fiore_viola.bbmodel-29eeb0f0acb0215c33e1041c896b1153.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fiore_viola.bbmodel"
+dest_files=["res://.godot/imported/amb_fiore_viola.bbmodel-29eeb0f0acb0215c33e1041c896b1153.scn"]
+
+[params]
+

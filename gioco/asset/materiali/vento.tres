@@ -1,0 +1,16 @@
+[gd_resource type="ShaderInclude" format=3]
+
+[resource]
+code = "// Il vento di tutto il gioco (SNZ-6), uno solo: lo includono stelo_vento.tres e chioma_vento.tres, e le foglie che cadono
+// (scenes/visual/foglie_al_vento.tscn) vanno dalla stessa parte: lo controlla StyleSamplesCheck.
+const vec2 DIREZIONE = vec2(0.86, 0.5);
+
+// Di quanto il vento spinge in quel punto del mondo, in x e z, da 0 a circa 1. Le raffiche attraversano il luogo;
+// il tremore (0 niente, 1 tutto) ci aggiunge il tremito delle cose sottili.
+vec2 vento(vec2 posto, float tempo, float tremore) {
+	float lungo = dot(posto, DIREZIONE);
+	float raffica = 0.5 + 0.5 * sin(tempo * 0.8 - lungo * 0.35);
+	float tremito = 0.6 * sin(tempo * 2.3 - lungo * 1.4) + 0.3 * sin(tempo * 4.3 + posto.x * 2.7 - posto.y * 1.9);
+	return DIREZIONE * (raffica * 0.7 + tremore * tremito * (0.25 + 0.5 * raffica));
+}
+"

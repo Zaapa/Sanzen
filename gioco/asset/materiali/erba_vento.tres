@@ -1,41 +1,10 @@
 [gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Texture2D" path="res://asset/modelli/amb_erba_alta.png" id="1_steli"]
-
-[sub_resource type="Shader" id="Shader_vento"]
-code = "shader_type spatial;
-render_mode cull_back;
-
-// L'erba alta mossa dal vento (SNZ-6): solo vertici, niente codice a ogni fotogramma. Il piede resta fermo e la punta
-// oscilla col quadrato dell'altezza; la fase viene dal posto nel mondo, quindi ogni stelo ha la sua e le raffiche
-// attraversano il prato.
-uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
-uniform float altezza = 1.0;
-uniform float ampiezza = 0.2;
-uniform vec2 direzione = vec2(0.86, 0.5);
-
-void vertex() {
-	vec2 posto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	float quota = clamp(VERTEX.y / altezza, 0.0, 1.0);
-	float lungo = dot(posto, direzione);
-	float raffica = 0.5 + 0.5 * sin(TIME * 0.8 - lungo * 0.35);
-	float tremito = 0.6 * sin(TIME * 2.3 - lungo * 1.4) + 0.3 * sin(TIME * 4.3 + posto.x * 2.7 - posto.y * 1.9);
-	vec2 spinta = direzione * (raffica * 0.7 + tremito * (0.25 + 0.5 * raffica)) * ampiezza * quota * quota;
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(spinta.x, -0.5 * dot(spinta, spinta), spinta.y);
-	// Luce quasi da prato: gli steli sottili non lampeggiano fra lato chiaro e lato scuro.
-	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.5));
-}
-
-void fragment() {
-	ALBEDO = texture(colori, UV).rgb;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.1;
-}
-"
+[ext_resource type="Shader" path="res://asset/materiali/stelo_vento.tres" id="2_vento"]
 
 [resource]
-shader = SubResource("Shader_vento")
+shader = ExtResource("2_vento")
 shader_parameter/colori = ExtResource("1_steli")
 shader_parameter/altezza = 1.0
 shader_parameter/ampiezza = 0.2
-shader_parameter/direzione = Vector2(0.86, 0.5)

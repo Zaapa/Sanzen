@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_albero_rosso.bbmodel" id="1_model"]
+[ext_resource type="Shader" path="res://asset/materiali/chioma_vento.tres" id="2_wind"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_albero_rosso_chioma.png" id="3_leaves"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crown"]
+shader = ExtResource("2_wind")
+shader_parameter/colori = ExtResource("3_leaves")
+
+[node name="Tree" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+extra_cull_margin = 0.2
+surface_material_override/1 = SubResource("ShaderMaterial_crown")

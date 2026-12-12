@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
@@ -66,7 +67,7 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
-        failures.AddRange(EveryFieldHasItsCopies(play, 7));
+        failures.AddRange(EveryFieldHasItsCopies(play, 10));
         var grass = camp.GetNode<PieceField>("TallGrass");
         if (grass.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME") || wind.GetShaderUniformList().Count == 0)
         {
@@ -78,12 +79,23 @@ public static class StyleSamplesCheck
             failures.Add("campioni: l'erba alta ha una collisione");
         }
 
+        failures.AddRange(FlamesFollowTheirLights(camp, 3));
+        var leaves = camp.GetNode<FallingLeaves>("FallingLeaves");
+        failures.AddRange(TheLeavesFallWithTheWind(leaves));
+
         var chosen = GraphicsOptions.Settings;
         GraphicsOptions.Use(GraphicsSettings.Default with { Level = Core.Data.Graphics.GraphicsLevel.High });
         var high = grass.Multimesh.VisibleInstanceCount;
+        var falling = leaves.Visible;
         GraphicsOptions.Use(GraphicsSettings.Default with { Level = Core.Data.Graphics.GraphicsLevel.Low });
         var low = grass.Multimesh.VisibleInstanceCount;
+        falling &= !leaves.Visible;
         GraphicsOptions.Use(chosen);
+        if (!falling)
+        {
+            failures.Add("campioni: le foglie non cadono in Alta, o cadono anche in Bassa");
+        }
+
         if (high != grass.Places.Length || low > (high / 2) + 1)
         {
             failures.Add($"campioni: i ciuffi sono {high} in Alta (attesi {grass.Places.Length}) e {low} in Bassa");
@@ -100,6 +112,7 @@ public static class StyleSamplesCheck
         }
 
         var failures = LightsAreWithinLimits(dungeon);
+        failures.AddRange(FlamesFollowTheirLights(dungeon, 3));
         failures.AddRange(EveryFieldHasItsCopies(play, 3));
         if (play.GetNode<DirectionalLight3D>("Sun").Visible || play.GetNode<WorldEnvironment>("WorldEnvironment").Environment.BackgroundMode != Environment.BGMode.Color)
         {
@@ -119,6 +132,31 @@ public static class StyleSamplesCheck
         }
 
         return failures;
+    }
+
+    // L'animazione della luce dà il vigore alla fiamma accanto: la sua traccia deve trovarla.
+    private static List<string> FlamesFollowTheirLights(Node3D sample, int expected)
+    {
+        var following = 0;
+        foreach (var light in sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>())
+        {
+            var path = light.GetNode<AnimationPlayer>("Flicker").GetAnimation("flicker").TrackGetPath(1);
+            var flame = light.GetNodeOrNull<MeshInstance3D>(path.GetConcatenatedNames().ToString());
+            following += path.GetConcatenatedSubNames() == "instance_shader_parameters/vigore" && flame?.GetInstanceShaderParameter("vigore").VariantType == Variant.Type.Float ? 1 : 0;
+        }
+
+        return following == expected ? [] : [$"campioni: in {sample.Name} {following} fiamme seguono la loro luce, attese {expected}"];
+    }
+
+    // Il vento è uno solo: la direzione sta in vento.tres, e le foglie, che non hanno uno shader nostro, la ripetono.
+    private static List<string> TheLeavesFallWithTheWind(FallingLeaves leaves)
+    {
+        var numbers = Regex.Match(GD.Load<ShaderInclude>("res://asset/materiali/vento.tres").Code, @"DIREZIONE = vec2\(([\d.-]+), ([\d.-]+)\)");
+        var wind = new Vector2(numbers.Groups[1].Value.ToFloat(), numbers.Groups[2].Value.ToFloat());
+        var fall = ((ParticleProcessMaterial)leaves.ProcessMaterial).Direction;
+        return numbers.Success && wind.Normalized().Dot(new Vector2(fall.X, fall.Z).Normalized()) > 0.999f && fall.Y < 0f
+            ? []
+            : [$"campioni: il vento va verso {wind}, le foglie verso {fall}"];
     }
 
     private static List<string> ThePhotoLeavesItsReport(Node host)
@@ -141,6 +179,7 @@ public static class StyleSamplesCheck
     {
         var fields = play.GetNode<StyleSamples>("StyleSamples").Fields();
         var failures = fields.Where(field => field.Missing() is not null).Select(field => $"campioni: {field.Name} non si vede: {field.Missing()}").ToList();
+        failures.AddRange(play.GetNode<StyleSamples>("StyleSamples").StillParts().Select(still => $"campioni: {still}"));
         if (fields.Count != expected)
         {
             failures.Add($"campioni: {fields.Count} gruppi di copie, attesi {expected}");

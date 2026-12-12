@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_muro_pietra_scura.bbmodel" id="4_amb_muro_pietra_scura"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_stipite_pietra_scura.bbmodel" id="5_amb_stipite_pietra_scura"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_architrave_pietra_scura.bbmodel" id="6_amb_architrave_pietra_scura"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_torcia.bbmodel" id="7_amb_torcia"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_torcia.tscn" id="7_amb_torcia"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_cassa.bbmodel" id="8_amb_cassa"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_cassa_rotto.bbmodel" id="9_amb_cassa_rotto"]
 
@@ -33,6 +33,18 @@ tracks/0/keys = {
 "update": 0,
 "values": [2.2, 2.046, 2.288, 2.134, 2.332, 1.98, 2.244, 2.09, 2.31, 2.112, 2.2]
 }
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../TorchNorthWest/Mesh:instance_shader_parameters/vigore")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1.0]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchNorthWestLight"]
 _data = {
@@ -55,6 +67,18 @@ tracks/0/keys = {
 "update": 0,
 "values": [2.2, 2.046, 2.288, 2.134, 2.332, 1.98, 2.244, 2.09, 2.31, 2.112, 2.2]
 }
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../TorchNorthEast/Mesh:instance_shader_parameters/vigore")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1.0]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchNorthEastLight"]
 _data = {
@@ -76,6 +100,18 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [1.7, 1.581, 1.768, 1.649, 1.802, 1.53, 1.734, 1.615, 1.785, 1.632, 1.7]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../TorchCorridor/Mesh:instance_shader_parameters/vigore")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.93, 1.04, 0.97, 1.06, 0.9, 1.02, 0.95, 1.05, 0.96, 1.0]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchCorridorLight"]

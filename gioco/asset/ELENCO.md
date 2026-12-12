@@ -12,7 +12,7 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
 | `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
 
-### Pezzi d'ambiente (SNZ-6, campione di stile da approvare)
+### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
 Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una cella è 16 unità, 1 m.
 
@@ -20,16 +20,28 @@ Accanto a ogni `.bbmodel` il suo PNG. Li disegna `prova/genera_ambienti.py`. Una
 |---|---|---|
 | `amb_terreno_erba` · `amb_terreno_terra` · `amb_sentiero` | 12 | Campo base: cella di terreno d'autunno, di terra con sassi, di ciottoli. Si cammina sulla faccia di sopra; si girano di 90° a caso. |
 | `amb_erba_alta` | 168 | Campo base: un ciuffo alto fino a 1 m. Si disegna a gruppi (`PieceField`) col materiale `materiali/erba_vento.tres`, che lo muove. |
+| `amb_fiore_viola` · `amb_fiore_bianco` · `amb_fiore_rosso` | 108 | Campo base: una piantina con due corolle, alta mezzo metro, da mettere rada dove l'erba è bassa. Si disegna come l'erba, con lo stesso shader (`materiali/stelo_vento.tres`). Solo da vedere: non si raccoglie. |
 | `amb_foglie_a_terra` · `amb_ciottoli` | 120 · 84 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
-| `amb_albero_arancio` · `amb_albero_rosso` · `amb_albero_ocra` | 408 | Campo base: tre alberi d'autunno alti circa 4,7 m, per chiudere il bordo. La chioma esce dalla cella, il tronco no. |
+| `amb_albero_arancio` · `amb_albero_rosso` · `amb_albero_ocra` | 408 | Campo base: tre alberi d'autunno alti circa 4,7 m, per chiudere il bordo. La chioma esce dalla cella, il tronco no. Corteccia e chioma hanno due texture, perché il vento muove solo la seconda: si istanzia `scenes/visual/amb_albero_*.tscn`. |
 | `amb_roccia` | 120 | Campo base: masso con erba in cima, alto 1,4 m e largo 1,8. |
 | `amb_cassa` · `amb_cassa_rotto` | 156 · 216 | Cassa distruttibile, intera e rotta. |
 | `amb_letto` | 144 | Campo base: il letto, due celle, la testata a −Z. |
-| `amb_torcia_palo` | 144 | Torcia all'aperto, alta 2,4 m. La fiamma è emissiva; la luce va in `socket_luce`. |
-| `amb_torcia` | 144 | Torcia da muro: il muro sta dalla parte di +Z della sua cella. La luce va in `socket_luce`. |
+| `amb_torcia_palo` | 168 | Torcia all'aperto, alta 2,4 m. La fiamma è emissiva; la luce va in `socket_luce`. |
+| `amb_torcia` | 168 | Torcia da muro: il muro sta dalla parte di +Z della sua cella. La luce va in `socket_luce`. |
 | `amb_pavimento_pietra_scura` · `amb_muro_pietra_scura` · `amb_soffitto_pietra_scura` | 12 | Dungeon: celle piene, che combaciano girate come si vuole. |
 | `amb_stipite_pietra_scura` | 36 | Dungeon: un lato della porta, alto 3 m, il vano dalla parte di +X. L'altro lato è girato di 180°. |
 | `amb_architrave_pietra_scura` | 36 | Dungeon: sopra la porta di 2 × 3 m, largo 4 celle; l'origine è nella prima. |
+
+**Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:
+
+| File | Che cosa muove |
+|---|---|
+| `vento.tres` | Il vento, uno solo: direzione e ritmo. Lo includono i due shader qui sotto. |
+| `stelo_vento.tres` (`erba_vento.tres` è il materiale dell'erba) | Erba alta e fiori. |
+| `chioma_vento.tres`, nelle tre scene `amb_albero_*` | Le chiome; il tronco resta fermo. |
+| `fiamma.tres`, in `amb_torcia` e `amb_torcia_palo` | La fiamma a scatti. Il parametro `vigore` lo dà l'animazione della luce. |
+| `scintille.tscn`, dentro le due torce | 10 cubetti che salgono. |
+| `foglie_al_vento.tscn` | Foglie che cadono ad anello attorno al campo: 48 in Alta, 24 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

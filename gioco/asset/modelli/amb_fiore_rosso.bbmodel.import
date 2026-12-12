@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b1650ij3ec480"
+path="res://.godot/imported/amb_fiore_rosso.bbmodel-b41d4b9e0cbe6a1f1100b2a32a164445.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fiore_rosso.bbmodel"
+dest_files=["res://.godot/imported/amb_fiore_rosso.bbmodel-b41d4b9e0cbe6a1f1100b2a32a164445.scn"]
+
+[params]
+

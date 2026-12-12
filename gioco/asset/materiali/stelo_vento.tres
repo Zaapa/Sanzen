@@ -1,0 +1,29 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back;
+#include \"res://asset/materiali/vento.tres\"
+
+// L'erba alta e i fiori mossi dal vento (SNZ-6): solo vertici, niente codice a ogni fotogramma. Il piede resta fermo e la punta
+// oscilla col quadrato dell'altezza; la fase viene dal posto nel mondo, quindi ogni stelo ha la sua e le raffiche
+// attraversano il prato.
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform float altezza = 1.0;
+uniform float ampiezza = 0.2;
+
+void vertex() {
+	vec2 posto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	float quota = clamp(VERTEX.y / altezza, 0.0, 1.0);
+	vec2 spinta = vento(posto, TIME, 1.0) * ampiezza * quota * quota;
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(spinta.x, -0.5 * dot(spinta, spinta), spinta.y);
+	// Luce quasi da prato: gli steli sottili non lampeggiano fra lato chiaro e lato scuro.
+	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.5));
+}
+
+void fragment() {
+	ALBEDO = texture(colori, UV).rgb;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.1;
+}
+"

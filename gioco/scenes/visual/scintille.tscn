@@ -1,0 +1,52 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="Gradient" id="Gradient_fire"]
+offsets = PackedFloat32Array(0, 0.35, 0.7)
+colors = PackedColorArray(1.000, 0.941, 0.706, 1, 1.000, 0.647, 0.227, 1, 0.941, 0.478, 0.141, 1)
+interpolation_mode = 1
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_fire"]
+gradient = SubResource("Gradient_fire")
+width = 32
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.25), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_shrink"]
+width = 32
+curve = SubResource("Curve_shrink")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_sparks"]
+lifetime_randomness = 0.6
+emission_shape = 3
+emission_box_extents = Vector3(0.09, 0.06, 0.09)
+direction = Vector3(0, 1, 0)
+spread = 14.0
+initial_velocity_min = 0.45
+initial_velocity_max = 0.95
+gravity = Vector3(0, 0, 0)
+scale_min = 0.35
+scale_max = 1.0
+scale_curve = SubResource("CurveTexture_shrink")
+color_ramp = SubResource("GradientTexture1D_fire")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spark"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_spark"]
+material = SubResource("StandardMaterial3D_spark")
+size = Vector3(0.0625, 0.0625, 0.0625)
+
+[node name="Sparks" type="GPUParticles3D"]
+cast_shadow = 0
+amount = 10
+lifetime = 1.1
+preprocess = 1.1
+fixed_fps = 20
+interpolate = false
+visibility_aabb = AABB(-0.5, -0.2, -0.5, 1, 1.6, 1)
+process_material = SubResource("ParticleProcessMaterial_sparks")
+draw_pass_1 = SubResource("BoxMesh_spark")

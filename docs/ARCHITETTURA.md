@@ -779,9 +779,14 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   mipmap**: lo decide l'importatore dal nome del file (T-065). Perché i colori non si mescolino, le facce da
   16 × 16 usano l'UV per faccia e stanno su isole allineate a multipli di 16 texel. Una texture di un `amb_*` non
   si usa in altri modelli.
-- **L'erba alta** (SNZ-6) è l'unico pezzo con un materiale nostro: `gioco/asset/materiali/erba_vento.tres`, uno shader di
-  vertici scritto dentro il `.tres`. Il piede resta fermo, la punta oscilla, e la fase viene dal posto nel mondo: nessuna
-  animazione e nessun codice a ogni fotogramma. Si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
+- **Ciò che si muove da sé** (SNZ-6): erba, fiori, chiome e fiamme hanno shader di vertici nostri, in
+  `gioco/asset/materiali/`, scritti dentro i `.tres`; l'elenco è in `gioco/asset/ELENCO.md`. La fase viene dal posto nel
+  mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
+  altri includono. Scintille e foglie che cadono sono particelle con cubetti. Ogni shader nuovo si compila al primo
+  disegno: per prepararlo sotto la schermata di caricamento (SNZ-105) basta disegnare una volta, davanti alla camera,
+  `amb_albero_arancio.tscn` (vale per i tre colori), `amb_torcia.tscn` (fiamma e scintille), `foglie_al_vento.tscn`
+  (saltata in Bassa) e un `PieceField` di `amb_erba_alta` con `erba_vento.tres` (vale anche per i fiori). Chi aggiunge
+  uno shader o una particella aggiunge la scena a questo elenco. L'erba si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
   il progetto lo legge, ma l'esportazione lo perde in silenzio. `strumenti/build` apre i luoghi campione
@@ -979,6 +984,9 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
 schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
+
+**Misure della persona**, Radeon RX 6600, livello Alta: campo base campione (SNZ-6, commit 8d247e6, prima di fuoco, chiome e
+fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne faceva 1100. I PC più deboli non sono misurati.
 
 **I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
 (PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.

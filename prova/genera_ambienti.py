@@ -26,6 +26,9 @@ COLORI = {
     'campo base, foglie arancio': ['#7c3f22', '#9a4e26', '#b8622c', '#cf7a35', '#e09746', '#efb867'],
     'campo base, foglie rosse': ['#5c2925', '#78342a', '#944031', '#ad4f38', '#c56746', '#d98b5d'],
     'campo base, foglie ocra': ['#71541f', '#8e6f2c', '#aa8737', '#c19d45', '#d5b55c', '#e8d084'],
+    'campo base, fiori viola': ['#4b3566', '#634683', '#7d5ba0', '#9a7abb'],
+    'campo base, fiori bianchi': ['#b9b3ac', '#d6d0c6', '#ece7dc', '#faf6ee'],
+    'campo base, fiori rossi': ['#4a1522', '#651c2c', '#832839', '#a33b48'],
     'campo base, roccia': ['#776e65', '#887e73', '#998e81', '#aa9e90', '#bcb0a0'],
     'campo base, legno': ['#664229', '#8a5c39', '#9f6e45', '#b18051', '#c39362'],
     'campo base, coperta': ['#2f4a53', '#3a5a64', '#466a74', '#567b84'],
@@ -428,11 +431,13 @@ def erba_alta():
 
 
 def albero(nome, colore):
-    m = Modello(nome, 128, 128)
-    m.toppa('chiare', foglie(48, 48, colore, (1, 3, 4, 4, 5), 61))
-    m.toppa('medie', foglie(48, 48, colore, (0, 2, 3, 3, 4), 62))
+    # La chioma ha una texture sua, quindi una superficie sua: il vento muove quella e il tronco resta fermo.
+    m = Modello(nome, 32, 48)
+    m.immagini.append((nome + '_chioma', Toppa(96, 96, None), []))
     m.toppa('corteccia', corteccia(32, 48, 64))
-    m.toppa('scure', foglie(48, 48, colore, (0, 0, 1, 2, 2), 63))
+    m.toppa('chiare', foglie(48, 48, colore, (1, 3, 4, 4, 5), 61), 1)
+    m.toppa('medie', foglie(48, 48, colore, (0, 2, 3, 3, 4), 62), 1)
+    m.toppa('scure', foglie(48, 48, colore, (0, 0, 1, 2, 2), 63), 1)
     chioma = {'lati': 'medie', 'up': 'chiare', 'down': 'scure'}
     bassa = {'lati': 'scure', 'up': 'medie', 'down': 'scure'}
     m.cubo('tronco', (-4, 0, -4), (4, 38, 4), 'corteccia')
@@ -618,9 +623,42 @@ def fuoco(m, y, z):
     m.cubo('cesto', (-3, y, z - 3), (3, y + 2, z + 3), 'ferro')
     for i, (a, b) in enumerate(((-3, -3), (2, -3), (-3, 2), (2, 2))):
         m.cubo(f'punta_{i + 1}', (a, y + 2, z + b), (a + 1, y + 4, z + b + 1), 'ferro')
-    m.cubo('fiamma_1', (-2, y + 2, z - 2), (2, y + 6, z + 2), 'fiamma')
-    m.cubo('fiamma_2', (-1, y + 6, z - 2), (1, y + 9, z + 1), 'fiamma')
-    m.cubo('fiamma_3', (0, y + 9, z - 1), (1, y + 11, z), 'fiamma')
+    # Ogni blocco ha le sue colonne di texel, con una libera in mezzo: materiali/fiamma.tres lo riconosce da lì e lo
+    # muove intero. Ognuno comincia dentro quello sotto, così salendo non si stacca.
+    for i, (x, b, k, w, alto, u) in enumerate(((-2, 2, -2, 4, 4, 0), (-1, 5, -1, 2, 4, 5), (-0.5, 8, -0.5, 1, 3, 8),
+                                              (-2.5, 3, -0.5, 2, 5, 10), (0.5, 3, -2.5, 2, 4, 13))):
+        m.cubo(f'fiamma_{i + 1}', (x, y + b, z + k), (x + w, y + b + alto, z + k + w), ('fiamma', u, 0))
+
+
+def fiore(nome, colore):
+    """Una piantina con due corolle, alta mezzo metro: sta dove l'erba è rada. Si muove col vento dell'erba."""
+    m = Modello(nome, 48, 16)
+    c, e = T[colore], T['steli']
+    m.toppa('petali', piastrelle(16, 16, c[1:], 161, 60, (1, 2)))
+    m.toppa('stelo', piastrelle(16, 16, e[:3], 162, 40, (1, 3)))
+    m.toppa('cuore', piastrelle(16, 16, T['filo di lana'] + T['foglie ocra'][3:5], 163, 60, (1, 2)))
+    petali = {'lati': 'petali', 'up': 'petali', 'down': 'petali'}
+    for i, (x, z, alto, gradi) in enumerate(((-1, -1, 7, (0, 0, 5)), (2, 1, 5, (4, 0, -8)))):
+        piede = [x + 0.5, 0, z + 0.5]
+        m.cubo(f'stelo_{i + 1}', (x, 0, z), (x + 1, alto, z + 1), 'stelo', gradi, piede)
+        # La corolla è una croce: due petali lunghi incrociati, a mezzo voxel di quota, e il cuore che sporge.
+        m.cubo(f'petali_{i + 1}a', (x - 1, alto, z), (x + 2, alto + 1, z + 1), petali, gradi, piede)
+        m.cubo(f'petali_{i + 1}b', (x, alto - 0.5, z - 1), (x + 1, alto + 0.5, z + 2), petali, gradi, piede)
+        m.cubo(f'cuore_{i + 1}', (x, alto + 0.5, z), (x + 1, alto + 1.5, z + 1), 'cuore', gradi, piede)
+    m.cubo('foglia', (-3, 0, 0), (0, 1, 1), 'stelo', (0, 30, 20), [0, 0, 0.5])
+    return m
+
+
+def fiore_viola():
+    return fiore('amb_fiore_viola', 'fiori viola')
+
+
+def fiore_bianco():
+    return fiore('amb_fiore_bianco', 'fiori bianchi')
+
+
+def fiore_rosso():
+    return fiore('amb_fiore_rosso', 'fiori rossi')
 
 
 def torcia_toppe(m):
@@ -654,7 +692,7 @@ def torcia_palo():
     return m
 
 
-PEZZI = (terreno_erba, terreno_terra, sentiero, erba_alta, foglie_a_terra, ciottoli, albero_arancio, albero_rosso, albero_ocra,
+PEZZI = (terreno_erba, terreno_terra, sentiero, erba_alta, fiore_viola, fiore_bianco, fiore_rosso, foglie_a_terra, ciottoli, albero_arancio, albero_rosso, albero_ocra,
          roccia, cassa, cassa_rotta, letto, torcia_palo,
          torcia, pavimento_pietra, muro_pietra, soffitto_pietra, stipite, architrave)
 

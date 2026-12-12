@@ -61,6 +61,7 @@ public partial class StyleSamples : Node
             var fields = samples.Show(dungeon) ? samples.Fields() : [];
             GD.Print(samples.Report());
             missing += fields.Count == 0 ? 1 : fields.Count(field => field.Missing() is not null);
+            missing += samples.StillParts().Count;
         }
 
         GD.Print(missing == 0 ? "[campioni] completi" : $"[campioni] incompleti: {missing}");
@@ -69,6 +70,47 @@ public partial class StyleSamples : Node
 
     /// <summary>I gruppi di copie del luogo aperto.</summary>
     public List<PieceField> Fields() => Shown?.GetChildren().OfType<PieceField>().ToList() ?? [];
+
+    /// <summary>
+    /// Le chiome, le fiamme e le particelle del luogo aperto a cui manca ciò che le muove o le colora. Le chiome e le
+    /// fiamme si riconoscono dal nome della superficie, che è quello della texture.
+    /// </summary>
+    public List<string> StillParts()
+    {
+        // Ogni luogo ha almeno una torcia: senza fiamme o scintille da guardare il controllo non direbbe niente.
+        var still = new List<string>();
+        if (MovingSurfaces().Count == 0 || Particles().Count == 0)
+        {
+            still.Add("non si trovano le fiamme o le scintille");
+        }
+
+        foreach (var (mesh, surface) in MovingSurfaces())
+        {
+            if (mesh.GetActiveMaterial(surface) is not ShaderMaterial { Shader: { } shader } material || shader.GetShaderUniformList().Count == 0 || material.GetShaderParameter("colori").AsGodotObject() is not Texture2D)
+            {
+                still.Add($"{mesh.GetParent().Name}/{((ArrayMesh)mesh.Mesh).SurfaceGetName(surface)} non ha il suo shader");
+            }
+        }
+
+        foreach (var particles in Particles())
+        {
+            if (particles.ProcessMaterial is not ParticleProcessMaterial || particles.DrawPass1 is not PrimitiveMesh { Material: not null } || particles.Amount == 0)
+            {
+                still.Add($"{particles.GetParent().Name}/{particles.Name} non ha di che disegnare");
+            }
+        }
+
+        return still;
+    }
+
+    private List<(MeshInstance3D Mesh, int Surface)> MovingSurfaces() =>
+        [.. from mesh in Shown?.FindChildren("Mesh", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>() ?? []
+            from surface in Enumerable.Range(0, mesh.Mesh.GetSurfaceCount())
+            where mesh.Mesh is ArrayMesh named && (named.SurfaceGetName(surface).EndsWith("_chioma", StringComparison.Ordinal) || named.SurfaceGetName(surface).EndsWith("_emissivo", StringComparison.Ordinal))
+            select (mesh, surface)];
+
+    private List<GpuParticles3D> Particles() =>
+        Shown?.FindChildren("*", "GPUParticles3D", true, false).Cast<GpuParticles3D>().ToList() ?? [];
 
     /// <summary>Dove si è, con quale grafica, e che cosa c'è da disegnare.</summary>
     public string Report()
@@ -80,6 +122,13 @@ public partial class StyleSamples : Node
         foreach (var field in Fields())
         {
             text.AppendLine($"[campioni] {field.Name}: {field.Places.Length} posti, {field.Multimesh?.InstanceCount} copie, visibili {field.Multimesh?.VisibleInstanceCount}, riquadro {field.GetAabb()}: {field.Missing() ?? "a posto"}");
+        }
+
+        var particles = Particles().Where(one => one.IsVisibleInTree()).ToList();
+        text.AppendLine($"[campioni] si muovono {MovingSurfaces().Count} chiome e fiamme, {particles.Sum(one => (int)(one.Amount * one.AmountRatio))} particelle in {particles.Count} gruppi");
+        foreach (var still in StillParts())
+        {
+            text.AppendLine($"[campioni] {still}");
         }
 
         return text.ToString().TrimEnd();

@@ -1,0 +1,26 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back;
+#include \"res://asset/materiali/vento.tres\"
+
+// La chioma di un albero nel vento (SNZ-6): solo vertici. La fase viene dal posto dell'albero, quindi ognuno ha la sua;
+// dentro un albero conta solo l'altezza, così i blocchi scorrono insieme e le facce vicine non si incrociano mai.
+// Il tronco è un'altra superficie, col materiale del modello: resta fermo.
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform float base = 1.0; // dove comincia la chioma, in metri
+uniform float cima = 4.6;
+uniform float ampiezza = 0.16; // lo spostamento in cima, in metri, con la raffica piena
+
+void vertex() {
+	float quota = mix(0.2, 1.0, (VERTEX.y - base) / (cima - base));
+	vec2 spinta = vento(MODEL_MATRIX[3].xz, TIME, 0.5) * ampiezza * quota;
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(spinta.x, 0.0, spinta.y);
+}
+
+void fragment() {
+	ALBEDO = texture(colori, UV).rgb;
+	ROUGHNESS = 1.0;
+}
+"
