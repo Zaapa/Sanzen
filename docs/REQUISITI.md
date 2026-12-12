@@ -203,6 +203,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RF-102 Nelle opzioni si regolano la sensibilità del mouse e quella della levetta, l'asse verticale invertito e la spalla di partenza; le scelte restano alla riapertura.
 - RF-103 Un menu in partita, da un tasto e da un pulsante del controller, restituisce il puntatore e permette di riprendere, aprire le opzioni, rivedere il codice d'invito (chi ospita) e uscire salvando. Da soli il gioco si ferma; con una partita aperta agli altri continua.
 - RF-104 Ciò che la camera non inquadra si segnala a schermo: i compagni dello stesso luogo fuori dalla vista (direzione e distanza), la direzione da cui arriva un colpo subito, e un nemico che sta per colpire da fuori schermo.
+- RF-105 Nelle opzioni si regola la grafica: tre livelli pronti (Bassa, Media, Alta) e le singole voci. Al primo avvio il gioco sceglie da sé il livello di partenza; le scelte valgono subito, restano alla riapertura e sono di ciascun PC, anche in cooperativa (persona, 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire»).
 - RF-106 Tenendo premuto un tasto, o un comando del controller, la camera di sempre guarda all'indietro: fa con dolcezza mezzo giro attorno al personaggio, sempre alla stessa distanza, altezza e inclinazione, e lo mostra in viso con ciò che ha alle spalle (D-54); al rilascio torna allo stesso modo com'era. Intanto il personaggio non si gira, cammina come prima e non colpisce, e gli altri giocatori non vedono cambiamenti.
 
 ## 6. Requisiti trasversali
@@ -215,7 +216,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RNF-06 Estendibilità (D-47, D-48): una razza, una classe, un job, un'abilità con effetti già esistenti, una specie, uno stadio o un bioma in più si aggiungono con dati, modelli e testi, **senza modificare il codice esistente** (le liste di controllo sono in `docs/ARCHITETTURA.md` §11.6). Le liste a schermo (razze, classi, job, strutture, ricette, merce) si costruiscono dai dati. Un errore nei dati si vede all'avvio, con file, contenuto, campo e motivo, non in partita.
 - RNF-07 Salvataggi e aggiornamenti (D-50): una partita salvata con una versione precedente del gioco si apre dopo l'aggiornamento; una salvata con una versione più recente si rifiuta con «Salvataggio di una versione più recente del gioco». Lo stesso vale per le impostazioni locali.
 - RNF-08 In una sessione online tutti giocano con la stessa versione e gli stessi dati di gioco (D-51, RF-08). Niente mod né contenuti da cartelle esterne (D-52).
-- RNF-09 Prestazioni (D-53): con 4 giocatori e 20 nemici nello stesso luogo il gioco tiene **60 fotogrammi al secondo a 1920 × 1080** sul PC di riferimento (PA-13), all'aperto e al chiuso. I limiti di geometria e di luci con cui ci si arriva sono in `docs/ARCHITETTURA.md` §7.6.
+- RNF-09 Prestazioni (D-53): con 4 giocatori e 20 nemici nello stesso luogo il gioco tiene **60 fotogrammi al secondo a 1920 × 1080** sul PC di riferimento (PA-13) col livello di grafica **Alta**, all'aperto e al chiuso; su PC più deboli ci si arriva abbassando la grafica (RF-105). I limiti di geometria e di luci con cui ci si arriva sono in `docs/ARCHITETTURA.md` §7.6.
 
 ## 7. MVP — "un giro completo"
 
@@ -253,5 +254,5 @@ PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 
 | # | Punto | Proposta dell'analista |
 |---|-------|------------------------|
 | PA-09 | Valori di bilanciamento | Durata del giorno, timer di reset (proposta ChatGPT: 15/30/60/120 minuti per tipo di dungeon), soglie di reputazione e di evoluzione: li fissa il **Game designer** (D-46) |
-| PA-13 | PC di riferimento per le prestazioni (RNF-09) | Il PC **meno potente** fra quelli del gruppo, coi modelli di processore e scheda video detti dalla persona. Finché non c'è, vale il PC della persona |
+| PA-13 | PC di riferimento per le prestazioni (RNF-09) | **Deciso** il 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire». Riferimento: il PC della persona (Ryzen 7 5800X, Radeon RX 6600), col livello Alta. Il PC meno potente non si conosce: lo coprono le impostazioni di grafica (RF-105, T-072) |
 | PA-14 | Salto e dislivelli | **Niente** nella MVP: il personaggio cammina su un solo piano, come oggi, e rilievi e gradini sono solo scenario. Salto, scale e pendenze sarebbero una card a parte dopo la MVP |

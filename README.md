@@ -79,7 +79,12 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 - **Dopo un cambio dell'importatore** (`_GetFormatVersion` più alto) si lancia `strumenti/import`, che rifà i
   modelli, e si consegnano i `.bbmodel.import` cambiati; l'editor aperto a mano non si accorge del solo numero
   nuovo, e lì serve *Reimporta*. Chi riceve i `.import` aggiornati non deve fare altro.
-
+- **Un pezzo d'ambiente** (`amb_*`): dopo la prima importazione, nel `.png.import` si scrive `mipmaps/generate=true` (o
+  nell'editor, scheda *Importazione*: *Mipmaps → Generate*, poi *Reimporta*). `strumenti/test-game` nomina chi non le ha.
+- **Moduli e tinta**: la scena `visual` ha per radice `ModularRig` e il corpo nel figlio `Model`. Nell'ispettore *Modules*
+  è l'elenco socket → modulo e *Tint* la mappa dei colori; mentre si gioca `Mount("socket_cappello", modulo)` cambia un
+  modulo. Nell'editor si vedono lanciando la scena, non mentre la si modifica. Un esempio è `gioco/test/rig_campione.tscn`.
+- **Emissivo**: le facce con una texture `…_emissivo.png` fanno luce da sé.
 - **Prima di ogni commit** che tocca quella cartella, e dopo ogni salvataggio in Blockbench (col file chiuso, se no
   Blockbench lo riscrive): `strumenti/verifica_modelli --correggi`. Riporta i `.bbmodel` alla forma del repository
   (toglie la texture incorporata, i percorsi e lo stato dell'editor; non tocca geometria, nomi né PNG) e poi controlla

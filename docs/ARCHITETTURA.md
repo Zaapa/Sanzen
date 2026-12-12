@@ -128,7 +128,8 @@ Le legge ogni agente all'inizio di ogni card.
    `gioco/asset/font/`, e le **texture PNG dei modelli**, in `gioco/asset/modelli/`, accanto al
    `.bbmodel` che le cita per nome (dalla 1.4): al più **256 × 256 px** e **32 KB** per file, colori pieni
    della tavolozza comune, nessun PNG non citato (§7.4). Il `.bbmodel` non porta texture incorporate
-   (`source`) né percorsi assoluti (`path`). Lo controlla `strumenti/verifica_modelli` (T-063).
+   (`source`) né percorsi assoluti (`path`). Lo controlla `strumenti/verifica_modelli` (T-063). I modelli campione
+   dei test di livello 2 stanno in `gioco/test/modelli/` (dalla T-065), con le stesse regole e gli stessi limiti.
 2. **Niente finestre**: il motore si lancia sempre con `--headless`; i test e le build solo dagli
    script di `strumenti/` (§9.6). Le prove che richiedono di vedere il gioco le fa la persona, con la
    lista di collaudo della card.
@@ -594,6 +595,8 @@ Un elemento con `export: false` non entra nella scena: se ne guarda solo il test
   in nodi. Nessuna regola di geometria qui. Sta in `addons/` perché Godot cerca i plugin solo lì.
   `_GetImportOrder` viene dopo le texture, `_CanImportThreaded` è falso, e `_GetFormatVersion` si alza a
   ogni cambio del risultato, se no le cartelle `.godot/` già piene tengono la scena vecchia.
+- **Col numero nuovo dell'importatore si consegnano anche i `.bbmodel.import` aggiornati** da `strumenti/import`, quelli
+  del gioco e quelli dei campioni: un test di livello 1 ferma chi li dimentica.
 
 **La scena prodotta** (`PackedScene`, in `gioco/.godot/imported/`, mai versionata)
 
@@ -610,12 +613,26 @@ Node3D                          modello con un gruppo solo (moduli, pezzi d'ambi
 ```
 
 - Ogni `Marker3D` ha il nome unico nella scena: si prende con `%socket_naso` dalla radice del modello, che
-  abbia lo scheletro o no. Un modulo o un'arma si aggiunge come figlio del marker.
+  abbia lo scheletro o no. Un modulo lo monta `ModularRig` (qui sotto); un'arma si aggiunge come figlio del marker.
 - **Pesi**: ogni cubo è rigido, al 100 % sull'osso del suo gruppo. Fanno eccezione i `giunto_*`.
 - **Collisioni**: l'importatore non ne crea. Personaggi e nemici hanno la capsula della loro scena, un
   pezzo d'ambiente un box per cella.
 - Le scene di gioco non istanziano un `.bbmodel` da sole: passano da `gioco/scenes/visual/<visual>.tscn`,
   dove stanno la scala e il montaggio.
+
+**I moduli e la tinta** (T-065). Uno solo li applica: `ModularRig` (`gioco/src/Gameplay/`), la radice della scena
+`visual`, col corpo nel figlio `Model`. `base_body.tscn` lo è già, senza moduli.
+
+- `Modules`, nella scena: nome intero del socket → scena del modulo (`"socket_naso"` → `mod_naso_….bbmodel`). Lo stesso
+  modulo può stare su più socket. Mentre si gioca `Mount(socket, modulo)` toglie il modulo di prima e mette il nuovo;
+  con `null` lo toglie soltanto. Gli altri nodi sul socket (un'arma) restano. `Mount` vale anche prima che il nodo entri
+  nella scena, e vince su `Modules` per quel socket.
+- `Tint`, nella scena o dal codice prima che il nodo entri nella scena: `"#cb9989"` → `"#789550"`, colori esatti in
+  minuscolo, cambiati tutti insieme. Cambia una copia della texture di quel personaggio: gli altri restano com'erano.
+  Vale per il corpo e per ogni modulo, montato prima o dopo. Cambiata mentre si gioca, si applica con `Assemble()`.
+- **Errori**: un socket che non esiste (gli altri moduli si montano), un testo che non è un colore e un colore che non
+  c'è nella texture **del corpo** (la tinta non si applica). I moduli di pelle ripetono i toni del corpo; un modulo che
+  non ne ha, come un elmo o un occhio, non è un errore. `strumenti/test-game` controlla così tutte le scene `visual`.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
@@ -674,14 +691,17 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   ritaglio (`AlphaScissor`), mai semitrasparenza.
 - **I pezzi d'ambiente fanno eccezione** (dalla 1.5, A-35): un pavimento visto di taglio scende sotto 1 pixel per
   texel già a 10-12 m, e camminando sfarfallerebbe. Le texture dei modelli `amb_*` hanno quindi le **mipmap**
-  (`mipmaps/generate=true` nel loro `.import`, che si versiona) e il loro materiale il filtro **Nearest con
+  (`mipmaps/generate=true` nel loro `.import`, che si versiona; Godot le importa senza, e `strumenti/test-game` nomina
+  quella dimenticata) e il loro materiale il filtro **Nearest con
   mipmap**: lo decide l'importatore dal nome del file (T-065). Perché i colori non si mescolino, le facce da
   16 × 16 usano l'UV per faccia e stanno su isole allineate a multipli di 16 texel. Una texture di un `amb_*` non
   si usa in altri modelli.
 - **Si guarda da vicino** (dalla 1.5): il personaggio sta a 1-3 m dalla camera, quasi sempre **di spalle**.
   Schiena, nuca e dietro delle gambe si curano quanto il davanti. Di un pezzo d'ambiente si vedono tutti i lati:
   `texture: null` solo sulle facce che nessuno può vedere, e mai sotto un soffitto.
-- La tinta della specie e le texture `_emissivo` sono nella T-065.
+- **Emissivo** (T-065): una texture col nome che finisce in `_emissivo` dà alle sue facce un materiale che fa luce da sé
+  coi colori della texture, uguali al buio e al sole. Le parti che non brillano usano un'altra texture nello stesso
+  modello. Non illumina ciò che sta intorno.
 
 **Errori.** Un file sbagliato non ferma gli altri: per ogni problema una riga d'errore
 `[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce
@@ -817,6 +837,11 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
 schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
 luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione fra le stanze; si decide con la misura.
+
+**I livelli di grafica** (RF-105, T-072). I limiti qui sopra valgono col livello Alta sul PC di riferimento
+(PA-13). Bassa e Media tolgono, nell'ordine: ombre, antialiasing, distanza visibile, scala della risoluzione 3D.
+Un luogo si disegna per i limiti di Alta; non si fanno modelli o livelli diversi per i PC deboli. I livelli stanno
+nei dati, la scelta in `settings.json`; non toccano rete né regole.
 
 ## 8. Modello dei dati
 

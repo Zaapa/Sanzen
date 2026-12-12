@@ -275,6 +275,15 @@ public sealed class ModelFolderVerifierTests
     }
 
     [Fact]
+    public void Verify_SamplesOfTheGameTests_HaveNoErrors()
+    {
+        var output = new StringWriter();
+        string[] samples = [.. Directory.GetFiles(RepositoryPaths.ModelSamples).Where(path => Path.GetExtension(path) is ".bbmodel" or ".png")];
+
+        Assert.True(VerifierApp.Run(samples, RepositoryPaths.Models, output) == 0, output.ToString());
+    }
+
+    [Fact]
     public void Verify_RealRepositoryModels_HaveNoErrors()
     {
         var output = new StringWriter();

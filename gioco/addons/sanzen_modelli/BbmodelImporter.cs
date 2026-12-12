@@ -36,7 +36,7 @@ public partial class BbmodelImporter : EditorImportPlugin
     /// rifatti da <c>strumenti/import</c>: è il loro cambio che fa reimportare le cartelle <c>.godot/</c> già
     /// piene, perché il motore non confronta la versione finché i file non cambiano.
     /// </summary>
-    public override int _GetFormatVersion() => 2;
+    public override int _GetFormatVersion() => 3;
 
     public override bool _CanImportThreaded() => false;
 

@@ -20,7 +20,11 @@ public static class ModelCheck
 {
     private const string BaseModel = "res://asset/modelli/base.bbmodel";
     private const string BaseTexture = "res://asset/modelli/base.png";
+    private const string EnvironmentPrefix = "amb_";
     private const float Tolerance = 0.001f;
+
+    // I modelli del gioco e i campioni delle prove, che nel gioco esportato non entrano.
+    private static readonly string[] Folders = ["res://asset/modelli/", "res://test/modelli/"];
 
     private static readonly Color LocalColor = new(0.25f, 0.5f, 0.85f);
     private static readonly Color OthersColor = new(0.85f, 0.45f, 0.3f);
@@ -39,6 +43,9 @@ public static class ModelCheck
             failures.AddRange(TheTextureIsSharpAndUntouched(scene));
         }
 
+        failures.AddRange(TheFilterFollowsTheNameOfTheModel());
+        failures.AddRange(EnvironmentTexturesHaveMipmaps());
+        failures.AddRange(AnEmissiveTextureGlows());
 #if TOOLS
         failures.AddRange(AModelWithOneGroupIsStatic());
 #endif
@@ -129,6 +136,88 @@ public static class ModelCheck
 
         model.Free();
         return failures;
+    }
+
+    // T-065, A-35: un pezzo d'ambiente si guarda di taglio e vuole le mipmap; su un personaggio mescolerebbero facce diverse.
+    private static List<string> TheFilterFollowsTheNameOfTheModel()
+    {
+        var failures = new List<string>();
+        var models = FilesIn(Folders, ".bbmodel");
+        if (!models.Contains(BaseModel) || !models.Any(IsEnvironment))
+        {
+            failures.Add("modelli: mancano base.bbmodel o il campione amb_ da confrontare");
+        }
+
+        foreach (var path in models)
+        {
+            var expected = IsEnvironment(path) ? BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps : BaseMaterial3D.TextureFilterEnum.Nearest;
+            failures.AddRange(Materials(path).Where(material => material.TextureFilter != expected)
+                .Select(material => $"modelli: {path.GetFile()} ha il filtro {material.TextureFilter}, atteso {expected}"));
+        }
+
+        return failures;
+    }
+
+    // Godot importa un PNG nuovo senza mipmap: quelli dell'ambiente vanno cambiati nel loro .import.
+    private static List<string> EnvironmentTexturesHaveMipmaps()
+    {
+        var textures = FilesIn(Folders, ".png").Where(IsEnvironment)
+            .Select(path => (path.GetFile(), GD.Load<Texture2D>(path)))
+            .Concat(FilesIn(Folders, ".bbmodel").Where(IsEnvironment).SelectMany(Materials)
+                .Select(material => (material.AlbedoTexture.ResourcePath.GetFile(), material.AlbedoTexture)))
+            .Distinct();
+        var failures = WithoutMipmaps(textures);
+
+        // Il controllo stesso: base.png, che non le ha, va trovata e nominata.
+        var probe = WithoutMipmaps([("amb_prova.png", GD.Load<Texture2D>(BaseTexture))]);
+        if (probe.Count != 1 || !probe[0].Contains("amb_prova.png", StringComparison.Ordinal))
+        {
+            failures.Add("modelli: il controllo delle mipmap non trova una texture che non le ha");
+        }
+
+        return failures;
+    }
+
+    private static List<string> WithoutMipmaps(IEnumerable<(string File, Texture2D Texture)> textures) =>
+        [.. textures.Where(item => !item.Texture.GetImage().HasMipmaps())
+            .Select(item => $"modelli: {item.File} è importata senza mipmap: nel suo .import serve mipmaps/generate=true")];
+
+    private static List<string> AnEmissiveTextureGlows()
+    {
+        var failures = new List<string>();
+        var materials = Materials("res://test/modelli/mod_occhio_campione.bbmodel").ToDictionary(material => material.AlbedoTexture.ResourcePath.GetFile());
+        var glowing = materials.GetValueOrDefault("mod_occhio_campione_emissivo.png");
+        var plain = materials.GetValueOrDefault("mod_occhio_campione.png");
+        if (glowing is not { EmissionEnabled: true } || glowing.EmissionTexture != glowing.AlbedoTexture || glowing.AlbedoColor != Colors.Black)
+        {
+            failures.Add("modelli: la texture _emissivo non dà un materiale che fa luce coi suoi colori");
+        }
+
+        if (glowing is not { MetallicSpecular: 0f })
+        {
+            failures.Add($"modelli: il materiale _emissivo riflette la luce del luogo (MetallicSpecular {glowing?.MetallicSpecular})");
+        }
+
+        if (plain is not { EmissionEnabled: false })
+        {
+            failures.Add("modelli: una texture senza _emissivo nello stesso modello non deve fare luce");
+        }
+
+        return failures;
+    }
+
+    private static List<string> FilesIn(IEnumerable<string> folders, string extension) =>
+        [.. folders.SelectMany(folder => DirAccess.GetFilesAt(folder).Select(file => folder + file))
+            .Where(path => path.EndsWith(extension, StringComparison.Ordinal))];
+
+    private static bool IsEnvironment(string path) => path.GetFile().StartsWith(EnvironmentPrefix, StringComparison.Ordinal);
+
+    private static List<StandardMaterial3D> Materials(string path)
+    {
+        var model = GD.Load<PackedScene>(path).Instantiate();
+        var mesh = model.FindChildren("*", nameof(MeshInstance3D)).OfType<MeshInstance3D>().Single().Mesh;
+        model.Free();
+        return [.. Enumerable.Range(0, mesh.GetSurfaceCount()).Select(mesh.SurfaceGetMaterial).Cast<StandardMaterial3D>()];
     }
 
 #if TOOLS

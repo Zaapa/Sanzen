@@ -37,8 +37,8 @@
 > Il motore è Godot 4 .NET con C# (D-43), la rete è il collegamento diretto con codice d'invito
 > (D-44); chi esegue un task lo dice la sua area, nella tabella qui sotto (D-46). Dove un criterio
 > cita "il parametro", il valore sta nei parametri di bilanciamento (T-002) e lo fissa il Game
-> designer (PA-09). Restano aperti PA-09 (bilanciamento) e, dalla 1.7, PA-13 e PA-14, con una proposta che vale
-> finché la persona non decide; PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in T-067.
+> designer (PA-09). Restano aperti PA-09 (bilanciamento) e, dalla 1.7, PA-14, con una proposta che vale
+> finché la persona non decide; PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in SNZ-91.
 
 ## Area → ruolo
 
@@ -131,8 +131,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-069 | Menu in partita | UI | Sì | Alta | T-007, T-009, T-067 |
 | T-070 | Indicatori di ciò che è fuori schermo | UI | Sì | Alta | T-067, T-068 |
 | T-071 | Giunture a filo nel modello base | Asset | Sì | Alta | T-062, T-063 |
+| T-072 | Impostazioni di grafica | UI | Sì | Alta | T-007, T-067 |
 
-**MVP**: T-001 … T-047 e T-059 … T-071 (60 task).
+**MVP**: T-001 … T-047 e T-059 … T-072 (61 task).
 
 ---
 
@@ -339,6 +340,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - README aggiornato: comandi, scena di prova, niente più camera isometrica.
   - **Collaudo della persona** (a occhio): la vista è quella approvata nella prova; niente tremolii camminando e girando; il corridoio di 2 m si attraversa; le opzioni si sentono.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-018, T-062 · **Stato**: Da fare
+
+### T-072 Impostazioni di grafica
+- **Descrizione**: dalle Opzioni si alleggerisce la grafica finché il gioco va bene sul proprio PC (RF-105, RNF-09). Parole della persona, 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire». La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - Nelle Opzioni, voce «Grafica»: livello **Bassa**, **Media**, **Alta**; cambiando una singola voce il livello diventa «Personalizzata».
+  - Le singole voci: modalità a finestra o a schermo intero, sincronia verticale, limite di fotogrammi (30, 60, 120, nessuno), scala della risoluzione 3D (50-100 %; l'interfaccia resta nitida), ombre (spente, basse, alte), antialiasing (spento, 2×, 4×), distanza visibile (corta, media, lunga, con la nebbia che copre il taglio).
+  - Un cambio vale subito, senza riavviare, sia dal menu principale sia da partita aperta, e resta alla riapertura. `settings.json` sale di una versione con migrazione e campione. Un valore sconosciuto o fuori limite torna a quello del livello, senza errori a schermo.
+  - **Il livello di partenza**: al primo avvio si sceglie da sé dalla scheda video: Bassa con una integrata o sconosciuta, Media con una dedicata. Non si sceglie Alta da soli. Chi ha già un `settings.json` parte allo stesso modo.
+  - **Mostra prestazioni**: una voce delle opzioni mostra i fotogrammi al secondo in un angolo, anche nel gioco esportato (la riga di misura completa di T-067 resta per i comandi di prova).
+  - Le impostazioni sono del PC: non viaggiano in rete e non cambiano regole né ciò che l'ospite decide. Con la distanza corta un nemico entro la portata di un'arma a distanza si vede sempre.
+  - I valori dei tre livelli stanno nei dati, non nel codice; un test di livello 1 li legge. Livello 2: ogni livello applicato cambia davvero ciò che dichiara.
+  - Testi in italiano e inglese; tutto si regola anche col controller.
+  - **Collaudo della persona** (a occhio): sul suo PC Alta tiene 60 fotogrammi nella scena di prova; passando a Bassa il gioco resta leggibile e i fotogrammi salgono. Quando un amico gioca, si leggono i suoi.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-067 · **Stato**: Da fare
 
 ### T-068 Mira e combattimento decisi dall'ospite
 - **Descrizione**: oggi attacchi, pozioni ed esperienza di chi si unisce restano sul suo PC. Da qui li decide l'ospite, che riceve la **direzione della mira** (RF-101; `docs/ARCHITETTURA.md` §6.1, §7.6, A-33). Vale per la mischia di oggi e prepara la direzione con l'altezza che userà il proiettile di T-020. La esegue il Developer rete.

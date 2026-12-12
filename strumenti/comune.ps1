@@ -8,6 +8,8 @@ Set-StrictMode -Version Latest
 
 $script:Radice = Split-Path -Parent $PSScriptRoot
 $script:Gioco = Join-Path $script:Radice 'gioco'
+# I modelli del gioco e i campioni delle prove di livello 2.
+$script:CartelleModelli = @('asset/modelli', 'test/modelli' | ForEach-Object { Join-Path $script:Gioco $_ })
 $script:Build = Join-Path $script:Radice 'build'
 $script:Log = Join-Path $script:Build 'log'
 $script:Soluzione = Join-Path $script:Radice 'Sanzen.sln'
@@ -101,9 +103,7 @@ function Show-Righe([string]$NomeLog, [string]$Modello) {
 # il file non cambia: una seconda importazione riuscirebbe in silenzio, e un modello rifiutato perche'
 # mancava il PNG non tornerebbe da solo. Senza quella riga il motore lo riprova (T-060).
 function Reset-ImportazioniFallite {
-    $modelli = Join-Path $script:Gioco 'asset/modelli'
-    if (-not (Test-Path -LiteralPath $modelli)) { return }
-    foreach ($file in Get-ChildItem -LiteralPath $modelli -Filter '*.import' -File) {
+    foreach ($file in Get-ChildItem -LiteralPath $script:CartelleModelli -Filter '*.import' -File) {
         $testo = [System.IO.File]::ReadAllText($file.FullName)
         $nuovo = $testo -replace '(?m)^valid=false\r?\n', ''
         if ($nuovo -ne $testo) { [System.IO.File]::WriteAllText($file.FullName, $nuovo) }
@@ -115,9 +115,7 @@ function Reset-ImportazioniFallite {
 # scena vecchia. Con la data nuova rifa' il controllo, e reimporta solo se serve (T-062): il numero della
 # versione resta solo in BbmodelImporter._GetFormatVersion.
 function Reset-DateModelli {
-    $modelli = Join-Path $script:Gioco 'asset/modelli'
-    if (-not (Test-Path -LiteralPath $modelli)) { return }
-    foreach ($file in Get-ChildItem -LiteralPath $modelli -Filter '*.bbmodel.import' -File) {
+    foreach ($file in Get-ChildItem -LiteralPath $script:CartelleModelli -Filter '*.bbmodel.import' -File) {
         $file.LastWriteTimeUtc = [DateTime]::UtcNow
     }
 }

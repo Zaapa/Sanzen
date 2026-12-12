@@ -25,5 +25,8 @@ public static class RepositoryPaths
 
     public static string Models => Path.Combine(Root, "gioco", "asset", "modelli");
 
+    /// <summary>I modelli campione delle prove di livello 2: non sono asset del gioco, ma seguono le stesse regole.</summary>
+    public static string ModelSamples => Path.Combine(Root, "gioco", "test", "modelli");
+
     public static string CoreSources => Path.Combine(Root, "core", "Sanzen.Core");
 }

@@ -92,7 +92,8 @@ public sealed class VerifierAppTests : IDisposable
         // Un programma che tiene aperto il file lo lascia scrivere, ma non sostituire.
         using (File.Open(InFolder("base.bbmodel"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
         {
-            Assert.Equal(VerifierApp.BadUsage, Run(out _, "--correggi"));
+            Assert.Equal(VerifierApp.BadUsage, Run(out var lines, "--correggi"));
+            Assert.StartsWith("verifica_modelli: base.bbmodel: ", Assert.Single(lines), StringComparison.Ordinal);
         }
 
         Assert.Equal(text, File.ReadAllText(InFolder("base.bbmodel")));

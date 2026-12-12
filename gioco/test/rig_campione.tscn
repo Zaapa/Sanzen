@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="1_rig"]
+[ext_resource type="PackedScene" path="res://asset/modelli/base.bbmodel" id="2_base"]
+[ext_resource type="PackedScene" path="res://test/modelli/mod_naso_campione.bbmodel" id="3_naso"]
+[ext_resource type="PackedScene" path="res://test/modelli/mod_occhio_campione.bbmodel" id="4_occhio"]
+
+[node name="RigCampione" type="Node3D"]
+script = ExtResource("1_rig")
+Modules = Dictionary[String, PackedScene]({
+"socket_naso": ExtResource("3_naso"),
+"socket_occhio_l": ExtResource("4_occhio"),
+"socket_occhio_r": ExtResource("4_occhio")
+})
+Tint = Dictionary[String, String]({
+"#bf9081": "#6b8446",
+"#cb9989": "#789550"
+})
+
+[node name="Model" parent="." instance=ExtResource("2_base")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
