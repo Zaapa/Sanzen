@@ -62,6 +62,9 @@ public sealed class RelayEngine
 
     public int LinkCount => _linkByPort.Count;
 
+    /// <summary>Gli indirizzi che la tabella dei limiti ricorda ora (per le prove).</summary>
+    internal int TrackedAddressCount => _guard.Count;
+
     /// <summary>I conteggi dei rifiuti dall'ultima riga riassuntiva (per le prove).</summary>
     public long RefusalCount(RefusalKind kind) => _tally.Count(kind);
 
@@ -222,6 +225,7 @@ public sealed class RelayEngine
         match.Links.Add(link);
         _linkByClient[from] = link;
         _linkByPort[port] = link;
+        _guard.Protect(from.Address);
     }
 
     private void OnLinkPort(int port, IPEndPoint from, ReadOnlySpan<byte> data)
@@ -417,6 +421,7 @@ public sealed class RelayEngine
             Down = new TokenBucket(bytesPerSecond, bytesPerSecond, now, _time.TimestampFrequency),
         };
         _matches[match.Id] = match;
+        _guard.Protect(match.HostAddress);
         _log.Write($"partita {match.Id} aperta (partite aperte {_matches.Count})");
         Reply(from, data, new RelayOpened(match.Id, match.Secret, match.HostToken).Encode());
     }
@@ -474,6 +479,7 @@ public sealed class RelayEngine
         }
 
         _matches.Remove(match.Id);
+        _guard.Unprotect(match.HostAddress);
         var duration = _time.GetElapsedTime(match.OpenedAt);
         _log.Write(string.Create(CultureInfo.InvariantCulture,
             $"partita {match.Id} chiusa ({Describe(reason)}): durata {(int)duration.TotalHours}:{duration:mm\\:ss}, client {match.ClientsBound}, "
@@ -486,6 +492,7 @@ public sealed class RelayEngine
         _linkByClient.Remove(link.Client);
         _linkByPort.Remove(link.Port);
         _freePorts.Add(link.Port);
+        _guard.Unprotect(link.Client.Address);
     }
 
     /// <summary>La risposta va solo a chi ha chiesto, ed è sempre più corta della richiesta.</summary>

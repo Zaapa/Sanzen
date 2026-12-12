@@ -322,4 +322,73 @@ public sealed class RelayLimitsTests
         relay.Control(newcomer, RelayProbe.Encode());
         Assert.Single(relay.Sender.Sent);
     }
+
+    /// <summary>Un'ondata di mittenti nuovi (finti), a passi: ogni passo ne manda tanti da riempire la tabella.</summary>
+    private static int FakeSenders(RelayHarness relay, int start, int count)
+    {
+        for (var n = start; n < start + count; n++)
+        {
+            relay.Control(new IPEndPoint(new IPAddress([10, (byte)(n >> 16), (byte)(n >> 8), (byte)n]), 40000), RelayProbe.Encode());
+        }
+
+        return start + count;
+    }
+
+    [Fact]
+    public void AddressTable_UnderAFloodOfFakeSenders_TheHostOfAnOpenMatchIsAlwaysAnswered_AndAClientWithTheCodeJoins()
+    {
+        var relay = new RelayHarness();
+        var client = RelayHarness.Client(1);
+        var (match, ports) = relay.OpenWithClients(client);
+        var next = FakeSenders(relay, 0, AddressGuard.MaxTracked);
+
+        // 40 s d'ondata a passi di 250 ms: il passo periodico pota, l'ondata riempie di nuovo la tabella fra
+        // un POLL dell'ospite e l'altro (SNZ-72).
+        var joiner = RelayHarness.Client(2);
+        for (var step = 0; step < 160; step++)
+        {
+            next = FakeSenders(relay, next, AddressGuard.MaxTracked);
+            if (step == 80)
+            {
+                relay.Join(joiner, match);
+            }
+
+            if (step % 4 == 0)
+            {
+                var pending = relay.Poll(match);
+                Assert.True(RelayPending.TryDecode(relay.LastTo(RelayHarness.HostControl) ?? [], out _), $"POLL dell'ospite senza risposta al passo {step}");
+                if (step == 84)
+                {
+                    var port = Assert.Single(pending);
+                    relay.Bind(match, port);
+                }
+            }
+
+            relay.FromHost(RelayHarness.HostEnet, ports[0], RelayHarness.Enet(20));
+            relay.Advance(TimeSpan.FromMilliseconds(250));
+        }
+
+        Assert.Equal(1, relay.Engine.MatchCount);
+        Assert.Equal(2, relay.Engine.LinkCount);
+        relay.Sender.Sent.Clear();
+        relay.FromClient(joiner, RelayHarness.Enet(30));
+        Assert.Single(relay.Sender.Sent);
+
+        // La tabella non cresce per i mittenti finti: al più il tetto e gli indirizzi delle partite aperte.
+        Assert.True(relay.Engine.TrackedAddressCount <= AddressGuard.MaxTracked + 3);
+    }
+
+    [Fact]
+    public void AddressTable_TheHostAddress_IsForgottenAgain_WhenItsMatchCloses()
+    {
+        var relay = new RelayHarness();
+        var (match, _) = relay.OpenWithClients(RelayHarness.Client(1));
+        relay.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(1, relay.Engine.TrackedAddressCount);
+
+        relay.Control(RelayHarness.HostControl, new RelayClose(match.MatchId, match.HostToken).Encode());
+        relay.Advance(TimeSpan.FromSeconds(2));
+
+        Assert.Equal(0, relay.Engine.TrackedAddressCount);
+    }
 }
