@@ -2,11 +2,10 @@
 
 > **Proposta dell'Architetto, 11/12/2026, approvata dall'utente l'11/12/2026** (decisioni in §8): tutto
 > in Blockbench, importatore nostro del `.bbmodel`, texture in PNG separati, prima la prova di §7.
-> `docs/ARCHITETTURA.md` (1.2), `docs/STILE-VOXEL.md` e `docs/BACKLOG.md` restano come sono fino alla
-> prova: si riscrivono dopo, coi suoi risultati. Le decisioni qui sotto
-> sono numerate **P-1 … P-9**; entrano nel registro di ARCHITETTURA come A-27 e seguenti quando la si
-> riscrive, dopo la prova. Nessuno strumento è stato installato né provato per scriverla: i punti **[da verificare]** si
-> chiudono nella prova di §7.
+> **Dal 12/12/2026 il contenuto è passato in `docs/ARCHITETTURA.md` 1.4** (§4 regola 1, §5, §7.4, registro
+> A-28 … A-31) e in `docs/BACKLOG.md` 1.6 (T-060, T-062 … T-065): dove questo documento dice altro, valgono
+> quelli. Qui restano il confronto, le ragioni e l'esito della prova. Ogni sezione passata lo dice in testa.
+> `docs/STILE-VOXEL.md` si riscrive a parte. Le decisioni qui sotto sono numerate **P-1 … P-9**.
 
 ## 0. Il problema, in breve
 
@@ -59,6 +58,9 @@ entrano nel gioco, e i modelli che produciamo sono nostri. Nessun peso su una pu
 
 ## 2. L'export verso Godot, ripetibile e senza mano umana
 
+> **Passata** in ARCHITETTURA §7.4 (A-28, A-30). Cambiati: `Skeleton3D` invece di un `Node3D` per osso; il plugin sta
+> in `gioco/addons/sanzen_modelli`; la texture la importa Godot.
+
 Il server headless non esporta glTF; Blockbench desktop sì, ma è una finestra in mano all'utente.
 
 | Via | Ripetibile senza persona | Dipendenze | Giudizio |
@@ -92,6 +94,8 @@ Blockbench desktop.
 
 ### 3.1 Dove stanno i file
 
+> **Passata** in ARCHITETTURA §7.4.
+
 ```
 gioco/asset/
 ├─ modelli/                  .bbmodel (sostituisce voxel/)
@@ -104,6 +108,9 @@ gioco/asset/
 ```
 
 ### 3.2 Il sottoinsieme ammesso (lo controlla l'importatore e `strumenti/verifica_modelli`)
+
+> **Passata** in ARCHITETTURA §7.4 e BACKLOG T-063. Cambiati: i controlli sono divisi fra importatore e verificatore
+> (A-31); `mirror_uv` per ora è rifiutato.
 
 - Formato **Generic Model** (`meta.model_format` `free`), rotazioni libere sui tre assi.
 - **1 unità di Blockbench = 1/16 m = 1 texel** (P-2): ogni faccia porta una regione di texture grande
@@ -120,6 +127,9 @@ gioco/asset/
   dicono il vero e non costano niente).
 
 ### 3.3 Le texture: PNG separati (P-4, decisione dell'utente dell'11/12/2026)
+
+> **Passata** in ARCHITETTURA §4 e §7.4 (A-29). Cambiato: l'importatore ignora `source` e `path` invece di rifiutarli; li
+> ferma `verifica_modelli`.
 
 L'utente ha scelto i **PNG separati** («PNG separati»): niente texture in base64 dentro il `.bbmodel`.
 
@@ -175,6 +185,8 @@ Fra i formati di testo della stessa regola entra `.bbmodel`.
 
 ### 3.4 Lo scheletro e le animazioni condivise
 
+> **Passata** in ARCHITETTURA §7.4 (A-30) e BACKLOG T-064. Cambiato: `Skeleton3D`, non `Node3D` annidati.
+
 - Lo **scheletro comune** di STILE §9.1 (nomi, padri, pivot) diventa la gerarchia dei gruppi di
   `base.bbmodel`. Ogni specie lo ripete con gli stessi nomi e la stessa gerarchia; può cambiare le
   posizioni dei pivot (le lunghezze), non i nomi.
@@ -186,6 +198,8 @@ Fra i formati di testo della stessa regola entra `.bbmodel`.
 - Ossa in più (coda, ali) sono gruppi figli aggiunti dalla specie; le animazioni comuni le ignorano.
 
 ## 4. Che cosa installa l'utente, e come
+
+> **Passata** in ARCHITETTURA §5, senza percorsi di macchina.
 
 Oggi la macchina ha **Node 14.21.3** attivo (nvm4w) e una **AMD Radeon RX 6600** (più l'adattatore
 virtuale di Parsec). Il server headless vuole Node ≥ 23.6 e una GPU per il render (WebGPU; su Windows
@@ -221,6 +235,8 @@ spento, acceso solo quando serve, e mai insieme ad altri servizi locali sulla po
 
 ## 5. Le scelte di stile aperte, tradotte
 
+> **Passata** in ARCHITETTURA §7.4 (scala, socket) e BACKLOG T-065 (moduli, tinta, emissivo).
+
 | Scelta | In Blockbench (proposta) |
 |---|---|
 | **Scala 1/16 per tutto** (decisa) | 1 unità = 1/16 m = 1 texel, per personaggi, moduli, oggetti e ambiente (P-2). Il base resta alto 36 e la scena `visual` lo scala a 0,75 come deciso; la cella d'ambiente è 16 unità. |
@@ -233,6 +249,8 @@ spento, acceso solo quando serve, e mai insieme ad altri servizi locali sulla po
 | **Occlusione** (aperta in STILE §14) | Non più per vertice nell'importatore (non c'è greedy meshing): SSAO del motore, da decidere quando si vede il gioco. |
 
 ## 6. Impatto su backlog, formati e documenti
+
+> **Passata** in BACKLOG 1.6 e ARCHITETTURA 1.4; resta da riscrivere STILE-VOXEL.
 
 **Che cosa cambia** (le card le riscrive l'Analista dopo l'approvazione):
 
@@ -295,12 +313,12 @@ dell'Architetto, non ancora chiesta, si conferma con la riscrittura di ARCHITETT
 |---|---|---|---|
 | P-1 | Importatore Godot diretto `.bbmodel` → scena (Core + `EditorImportPlugin`), niente glTF | **Approvata** 11/12/2026 («Importatore nostro del .bbmodel») | Un salto solo, headless, testabile con `dotnet test`; nessun file generato |
 | P-2 | Tutti i modelli in `.bbmodel`, ambiente compreso; 1 unità = 1 texel = 1/16 m | **Approvata** 11/12/2026 («Sì, tutto Blockbench», opzione A) | È la tecnica dei riferimenti; una sola catena per personaggi e ambiente |
-| P-3 | Dimensioni intere, posizioni e pivot a multipli di 0,5 | Proposta | Texel interi, e il mezzo voxel delle cosce e delle braccia larghe 3 |
+| P-3 | Dimensioni intere, posizioni e pivot a multipli di 0,5 | Recepita dall'Architetto il 12/12/2026: ARCHITETTURA §7.4, BACKLOG T-063 | Texel interi, e il mezzo voxel delle cosce e delle braccia larghe 3 |
 | P-4 | Texture in **PNG separati** accanto al `.bbmodel`, citati per nome (`relative_path`), senza `source` né `path`; nuova eccezione binaria in §4.1 coi limiti di §3.3; `*.png binary` | **Approvata** 11/12/2026 («PNG separati») | Niente base64 nel modello; i limiti tengono il binario piccolo e controllato |
-| P-5 | MCP solo headless, versione fissata, `--root` sui worktree, registrato fuori dal repo; niente plugin desktop; regola di progetto | Proposta | Niente porte, niente `risky_eval`, niente aggiornamenti non voluti |
-| P-6 | Ossa come `Node3D` annidati; moduli montati sui `Marker3D` dei socket da un solo `ModularRig` | Proposta | Opzione C dell'utente, stesso codice per scene e gioco |
-| P-7 | Tinta della specie come mappa di colori esatti sulla texture, al caricamento | Proposta | Il `tinta` di oggi, senza shader |
-| P-8 | Emissivo per texture `_emissivo`; occlusione al motore | Proposta | Chiude le domande 1-2 di STILE §14 col nuovo formato |
+| P-5 | MCP solo headless, versione fissata, `--root` sui worktree, registrato fuori dal repo; niente plugin desktop; regola di progetto | Recepita dall'Architetto il 12/12/2026: ARCHITETTURA §5 | Niente porte, niente `risky_eval`, niente aggiornamenti non voluti |
+| P-6 | Ossa come `Node3D` annidati; moduli montati sui `Marker3D` dei socket da un solo `ModularRig` | Recepita dall'Architetto il 12/12/2026 **in parte**: `Skeleton3D` al posto dei `Node3D` (A-30); `ModularRig` in T-065 (proposta) | Opzione C dell'utente, stesso codice per scene e gioco |
+| P-7 | Tinta della specie come mappa di colori esatti sulla texture, al caricamento | BACKLOG T-065 (proposta) | Il `tinta` di oggi, senza shader |
+| P-8 | Emissivo per texture `_emissivo`; occlusione al motore | BACKLOG T-065 (proposta) | Chiude le domande 1-2 di STILE §14 col nuovo formato |
 | P-9 | Una prova di una sessione (§7), dopo le installazioni dell'utente (§4), prima di riscrivere ARCHITETTURA, STILE e BACKLOG | **Approvata** 11/12/2026 («Sì, prima la prova») | Il render su questa GPU e il giro utente↔agente sono la ragione del cambio: si verificano prima |
 
 ## 9. Esito della prova (P-9), 11/12/2026
@@ -341,6 +359,10 @@ Prova fuori card del Voxel artist sul ramo `prova-blockbench`: corpo base in `mo
   - usare pesi lineari da 100% padre a 100% figlio, al massimo 2 ossa per vertice.
 
   Da decidere: l'asse con cubo o osso ruotati a riposo, le giunture di busto e collo, i giunti con due ossa figlie.
+
+  **Deciso il 12/12/2026** (ARCHITETTURA §7.4, A-30): l'asse è la Y locale del cubo, comunque sia ruotato; l'estremità
+  del figlio è quella dalla parte dei suoi cubi (non «la bassa»: un collo sale); busto e collo restano rigidi;
+  ogni osso figlio ha il suo giunto col padre.
 - **verifica_modelli** (non esiste ancora). Il controllo di compenetrazione del server segnala ogni `giunto_*` dentro il pezzo padre (6 avvisi da 1.5 unità sul corpo base): i `giunto_*` vanno esclusi da quel controllo.
 - **Altri fatti emersi.**
   - I locator non si spostano con `update_node`: si tolgono e si rimettono.

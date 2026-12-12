@@ -1,14 +1,18 @@
 # Backlog — Sanzen
 
-> **Versione 1.5** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.6 (i rimandi D-nn,
+> **Versione 1.6** — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.6 (i rimandi D-nn,
 > RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
 > decisioni dell'utente (D-34 … D-42, conferma del 09/12/2026). Dalla 1.2 motore e rete sono decisi
 > (D-43 … D-45, scelta dell'utente del 09/12/2026, già PA-07; dettaglio in `docs/ARCHITETTURA.md`):
 > nuovo T-059 (prova tecnica della rete), da cui dipende T-009. Dalla 1.3 i ruoli del team sono
 > decisi (D-46, scelta dell'utente del 09/12/2026, già PA-08): tabella «Area → ruolo» qui sotto.
 > Dalla 1.4 (scelta dell'utente del 09/12/2026, su segnalazione del PM) c'è T-060, l'importatore dei
-> modelli voxel `.voxt` di `docs/ARCHITETTURA.md` §7.4, che nessuna card copriva: ne dipendono i
+> modelli di `docs/ARCHITETTURA.md` §7.4, che nessuna card copriva: ne dipendono i
 > segnaposto (T-005, T-006) e i luoghi che mostrano i pezzi voxel (T-024, T-030, T-033, T-038).
+> Dalla 1.6 (12/12/2026, decisioni della persona dell'11/12/2026 in `docs/proposte/BLOCKBENCH.md`) i modelli
+> sono file Blockbench `.bbmodel`, non più `.voxt`: T-060 è riscritta e si ferma al corpo fermo nella
+> scena; nuovi T-062 (giunture flessibili) e T-063 (`strumenti/verifica_modelli`); **proposte**, da
+> approvare, T-064 (animazioni) e T-065 (moduli, tinta, emissivo). T-005 e T-006 ne tengono conto.
 > Dalla 1.5 (decisioni dell'utente del 09/12/2026 sull'estendibilità, D-47 … D-52, `docs/ARCHITETTURA.md`
 > §11) c'è T-061, il nucleo estendibile (registri dei contenuti, ID tipizzati, eventi di dominio,
 > `SimulationBuilder`, test dei confini, `contentHash`). Ne dipendono direttamente T-003, T-005, T-006,
@@ -52,8 +56,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-002 | Parametri di bilanciamento modificabili | Strumenti | Sì | Alta | T-001 |
 | T-003 | Testi in italiano e inglese | UI | Sì | Alta | T-001, T-061 |
 | T-004 | Camera isometrica e movimento | Gameplay | Sì | Alta | T-001 |
-| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060, T-061 |
-| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | T-060, T-061 |
+| T-005 | Segnaposto di personaggi, nemici e NPC | Asset | Sì | Alta | T-060, T-061, T-062, T-063, T-064, T-065 |
+| T-006 | Segnaposto degli ambienti | Asset | Sì | Alta | T-060, T-061, T-063 |
 | T-007 | Menu principale e opzioni | UI | Sì | Alta | T-003 |
 | T-008 | Salvataggio e caricamento della partita | Strumenti | Sì | Alta | T-001, T-061 |
 | T-009 | Ospitare e unirsi a una partita | Rete | Sì | Alta | T-004, T-007, T-008, T-059 |
@@ -107,10 +111,14 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-057 | Gilda e spedizioni automatiche | Gameplay | No | Bassa | T-051, T-041 |
 | T-058 | Stagioni | Gameplay | No | Bassa | T-023 |
 | T-059 | Prova tecnica della rete | Strumenti/Rete | Sì | Alta | T-001 |
-| T-060 | Importatore dei modelli voxel (.voxt → mesh) | Strumenti | Sì | Alta | T-001 |
+| T-060 | Importatore dei modelli Blockbench (.bbmodel → scena) | Strumenti | Sì | Alta | T-001 |
 | T-061 | Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash | Strumenti | Sì | Alta | T-001 |
+| T-062 | Giunture flessibili dei modelli | Strumenti | Sì | Alta | T-060 |
+| T-063 | Verifica dei modelli prima del commit (`strumenti/verifica_modelli`) | Strumenti | Sì | Media | T-060 |
+| T-064 | Animazioni dei personaggi dai modelli (proposta) | Strumenti | Sì | Alta | T-062 |
+| T-065 | Moduli sui socket, tinta della specie e texture emissive (proposta) | Strumenti | Sì | Media | T-060 |
 
-**MVP**: T-001 … T-047, T-059, T-060 e T-061 (50 task).
+**MVP**: T-001 … T-047 e T-059 … T-063 (52 task), più T-064 e T-065 se approvati.
 
 ---
 
@@ -156,24 +164,26 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
 
 ### T-005 Segnaposto di personaggi, nemici e NPC
-- **Descrizione**: modelli voxel semplici, sostituibili in seguito (RNF-03), per ciò che si muove nella MVP.
+- **Descrizione**: modelli semplici in Blockbench, sostituibili in seguito (RNF-03), per ciò che si muove nella MVP. Stanno in `gioco/asset/modelli/` (`.bbmodel` e PNG, `docs/ARCHITETTURA.md` §7.4), con lo scheletro di `base.bbmodel`.
 - **Criteri di accettazione**:
   - Esistono i modelli: personaggio della razza MVP nelle 2 classi (distinguibili a colpo d'occhio), Goblin, Goblin Veterano, boss, fabbro ed erborista della città.
   - Il Goblin Veterano si distingue dal Goblin per l'aspetto, non solo per la dimensione (D-31).
-  - Ogni modello ha almeno le pose o animazioni: fermo, cammina, attacca, muore.
+  - Ogni modello ha almeno le animazioni fermo, cammina, attacca, muore, prese da `base_animazioni.bbmodel` (T-064) o proprie nel suo file.
+  - `strumenti/verifica_modelli` (T-063) e `strumenti/import` passano su tutti i modelli. I `.voxt` rimasti in `gioco/asset/voxel/` vanno in `gioco/asset/voxel/archivio/` e le loro righe escono dall'elenco.
   - Un elenco nel repository dice, per ogni modello, il nome del file e a che cosa serve.
   - Ogni modello è montato in una scena `gioco/scenes/visual/<visual>.tscn`, dove `<visual>` è il nome che le definizioni citano nel campo `visual` (es. `goblin`, `goblin_veteran`); l'elenco dice, per ogni scena, il suo `visual`. Con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061 · **Stato**: Da fare
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065 · **Stato**: Da fare
 
 ### T-006 Segnaposto degli ambienti
-- **Descrizione**: i pezzi voxel con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
+- **Descrizione**: i pezzi (`amb_*.bbmodel` in `gioco/asset/modelli/`, `docs/ARCHITETTURA.md` §7.4) con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
 - **Criteri di accettazione**:
   - Esistono i pezzi per: terreno, muri, porte, alberi, rocce, nodi di minerale e di erba, il portale, il letto, il baule, i lotti vuoti, la Fucina, il Laboratorio, due botteghe.
-  - Esistono almeno 3 oggetti distruttibili (es. cassa, barile, vaso), ciascuno con un aspetto "rotto".
+  - Esistono almeno 3 oggetti distruttibili (es. cassa, barile, vaso), ciascuno con un aspetto "rotto" in un secondo modello (`amb_<pezzo>_rotto.bbmodel`).
+  - Ogni pezzo ha un gruppo solo (mesh statica), sta nelle celle da 16 unità con l'appoggio a y = 0, e passa `strumenti/verifica_modelli` (T-063).
   - I pezzi del dungeon hanno una tavolozza più scura di quelli degli hub.
   - Un elenco nel repository dice, per ogni pezzo, il nome del file e a che cosa serve.
   - Ciò che una definizione cita con un campo `visual` (la Fucina, il Laboratorio e le altre strutture di `strutture.json`) è montato in una scena `gioco/scenes/visual/<visual>.tscn`; con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061 · **Stato**: Da fare
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Da fare
 
 ### T-007 Menu principale e opzioni
 - **Descrizione**: il menu con cui comincia il gioco (RF-01).
@@ -198,18 +208,24 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Le impostazioni locali (`settings.json`) hanno la loro `schemaVersion`, con la stessa regola: migrazioni, campioni e rifiuto della versione più recente.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001, T-061 · **Stato**: Da fare
 
-### T-060 Importatore dei modelli voxel (.voxt → mesh)
-- **Descrizione**: i modelli voxel del gioco sono file di testo `.voxt` (`docs/ARCHITETTURA.md` §7.4, A-10, A-11); l'importatore li trasforma in mesh dentro Godot. Senza di lui i segnaposto (T-005, T-006) non si vedono nel gioco. La lettura del formato e la costruzione della mesh stanno in `Sanzen.Core/Voxel` (libreria pura), il passaggio in Godot nel plugin `Tools/VoxtImporter`. La esegue il Developer Godot (C#).
+### T-060 Importatore dei modelli Blockbench (.bbmodel → scena)
+- **Descrizione**: i modelli del gioco sono file Blockbench `.bbmodel` con le texture in PNG accanto (`docs/ARCHITETTURA.md` §7.4, A-28 … A-31); l'importatore li trasforma in scene Godot. Senza di lui i segnaposto (T-005, T-006) non si vedono nel gioco. Lettura e geometria stanno in `Sanzen.Core/Models` (libreria pura), il passaggio in Godot nel plugin `gioco/addons/sanzen_modelli`. La card finisce col corpo base della prova al posto della capsula del giocatore. Qui i `giunto_*` sono cubi rigidi: si piegano con la T-062. Le animazioni sono della T-064. La esegue il Developer Godot (C#).
 - **Criteri di accettazione**:
-  - La sintassi esatta del formato `.voxt` versione 1 (intestazione `sanzen-voxt 1`, `nome`, `dimensioni`, `pivot`, `tavolozza`, `strato`, il simbolo `.` per il vuoto, i commenti se ammessi) è scritta in un documento del repository, con un esempio completo.
-  - Nel repository c'è un modello d'esempio `.voxt`; un test automatico di livello 1 (`dotnet test`) lo legge e verifica dimensioni, pivot, tavolozza e numero di voxel pieni attesi.
-  - Scala 1 voxel = 1/16 m: un test verifica che un modello di dimensioni 16 × 1 × 16 diventi una mesh larga 1 m, alta 1/16 m e profonda 1 m, col punto `pivot` nell'origine della mesh.
-  - Greedy meshing: un test verifica che un blocco pieno di 2 × 2 × 2 voxel dello stesso colore produca 6 facce rettangolari (12 triangoli) e nessuna faccia fra voxel adiacenti.
-  - I colori dei vertici sono quelli della tavolozza del file; la mesh usa un solo materiale.
-  - Un file malformato non blocca l'importazione degli altri: l'errore nomina il file, la riga e il motivo. Un test copre almeno: intestazione o versione sconosciuta, simbolo assente dalla tavolozza, riga di lunghezza diversa da `dimensioni`, numero di strati diverso da `dimensioni`.
-  - Con un file `.voxt` in `gioco/asset/voxel/`, lo script `strumenti/import` (Godot `--headless`, senza finestre) lo importa senza errori, e un test di livello 2 carica la mesh risultante in una scena e ne verifica il riquadro (AABB) atteso.
-  - Nessun file binario prodotto dall'importazione entra nel repository (`.scn`, `.res` vietati, §4 di ARCHITETTURA).
-  - Il README dice come scrivere un `.voxt`, dove metterlo e come importarlo.
+  - **Lettura** (livello 1): `base.bbmodel` dà 15 ossa coi padri giusti, 25 cubi, 16 locator e una texture `base.png`.
+  - **Scala e facce** (livello 1): un cubo 16 × 1 × 16 diventa 1 m × 1/16 m × 1 m, col pivot del gruppo nell'origine dell'osso. Un cubo 4 × 4 × 4 in `box_uv` dà 6 facce, 24 vertici, 12 triangoli; ogni faccia copre 4 × 4 texel, coi quattro angoli UV attesi per ognuno dei sei lati; ogni triangolo gira in senso orario visto da fuori.
+  - **Assi e rotazioni** (livello 1): nessun asse si ribalta (un cubo a x negativa resta a x negativa). Con rotazione `[90, 90, 0]` il punto (0,1,0) va in (1,0,0); un cubo ruotato dentro un osso ruotato sta dove dice la composizione padre · figlio.
+  - **Rifiuti** (livello 1, un caso per ogni errore della tabella «sottoinsieme ammesso» di §7.4): almeno versione sconosciuta, tipo di elemento non ammesso, `inflate`, `mirror_uv`, rotazione di una faccia, elemento fuori da un gruppo, nome ripetuto, `relative_path` con una cartella, JSON rotto. Un file con tre problemi li dice tutti e tre, ognuno con file, elemento e motivo. `source` e `path` nella texture non sono un errore.
+  - **Un file sbagliato non ferma gli altri**: con un `.bbmodel` rotto messo per prova in `gioco/asset/modelli/`, `strumenti/import` esce diverso da 0 e nomina file, elemento e motivo, mentre `base.bbmodel` risulta importato. Anche un PNG che manca è un errore che lo nomina. Il rapporto riporta l'uscita.
+  - **Scena** (livello 2): quella di `base.bbmodel` ha `Skeleton3D` con 15 ossa, una `Mesh` col riquadro a riposo x −0,5 … 0,5, y 0 … 2,25, z −0,3125 … 0,25 m, e `%socket_naso` è un `Marker3D` a (0, 1,875, −0,25) m. Ruotando l'osso `head` il socket lo segue. Un modello campione con un gruppo solo non ha `Skeleton3D` e ha la sua `Mesh`.
+  - **Texture** (livello 2): quella caricata è 64 × 64, senza mipmap, coi pixel uguali a quelli di `base.png`; il materiale è illuminato, con filtro Nearest senza mipmap.
+  - **Il modello della prova passa nel gioco**: `modelli/prova/base.bbmodel` e `base.png` si spostano con `git mv` in `gioco/asset/modelli/` e la cartella `modelli/` sparisce. Nello spostamento i quattro locator `socket_occhio_*` e `socket_orecchio_*` passano da `_sx`/`_dx` a `_l`/`_r`, e il cubo `collo` si sposta di 0,5 verso il davanti (z da −2,5 a 1,5): oggi la sua faccia dietro è sullo stesso piano di quella del petto e sfarfallerebbe. `gioco/asset/ELENCO.md` ha la riga del modello.
+  - **Il corpo al posto della capsula**: `gioco/scenes/visual/base_body.tscn` monta il modello a scala 0,75; `player.tscn` e `player_avatar.tscn` mostrano quella scena al posto di `Body` (capsula) e `Nose`. Livello 2, sul giocatore locale e sull'avatar di un altro collegato: il punto più basso della mesh è a y = 0 rispetto al personaggio (± 1 mm), l'altezza è 1,69 m, e per almeno due direzioni di sguardo il socket del naso sta davanti (−Z del personaggio) e `socket_orecchio_l` alla sua sinistra.
+  - **Chi è chi**: un disco piatto ai piedi, senza collisione, blu per il giocatore locale e arancio per gli altri (i colori di oggi delle due capsule), finché i modelli delle classi non li distinguono (T-005).
+  - **Collisione, movimento e colpi restano quelli di oggi**: le due `CapsuleShape3D` di `player.tscn` non cambiano, e `MovementCheck`, `CombatCheck` e `SyncCheck` passano senza modifiche alle loro attese. Il lampo del colpo (`HitFlash`) copre il corpo nuovo.
+  - **Confini**: il modulo `Voxel` del test dei confini diventa `Models` (può usare solo `Common`, §11.4).
+  - **Niente binari prodotti**: dopo `strumenti/import` `git status` non mostra `.scn`, `.res` né altri binari; i `.import` di modelli e texture sono versionati. Un clone pulito importa tutto con un solo `strumenti/import`.
+  - Il README dice dove mettere un `.bbmodel` e il suo PNG, come importarli e come leggere un errore, rimandando a §7.4. La build esportata mostra il corpo (il plugin dell'editor non entra nel gioco).
+  - **Collaudo della persona** (a occhio): nella scena di prova il personaggio è il corpo base, coi piedi a terra, girato verso il puntatore, coi pixel netti; una seconda copia collegata lo vede uguale, col disco arancio.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
 
 ### T-061 Nucleo estendibile: registri dei contenuti, ID tipizzati, eventi di dominio, SimulationBuilder, test dei confini, contentHash
@@ -230,6 +246,46 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - `contentHash`: SHA-256 di `parametri.json` e dei file di definizioni, in ordine di nome, con gli a capo normalizzati a LF, esclusi i testi; lo calcola `ContentLoader` all'avvio. Test di livello 1: lo stesso file con a capo CRLF o LF dà la stessa impronta; cambiare un valore in un file di definizioni la cambia; cambiare la tabella dei testi non la cambia.
   - Il README spiega dove stanno i file di dati, come si aggiunge una definizione e dove si legge un errore di validazione, rimandando alle liste di controllo di §11.6.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-001 · **Stato**: Da fare
+
+### T-062 Giunture flessibili dei modelli
+- **Descrizione**: i cubi `giunto_*` (gomiti, polsi, ginocchia) si piegano fra osso padre e osso figlio invece di restare rigidi: è la scelta della persona nella prova di Blockbench (`docs/ARCHITETTURA.md` §7.4 «Le giunture pesate», A-30). Nella scena di prova una figura piega gomiti e ginocchia, così si giudica a occhio. La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - **Fette e pesi** (livello 1): un `giunto_*` ha 4 fette lungo la sua Y locale e pesi del figlio 0, 0,25, 0,5, 0,75, 1 anello per anello; la somma è 1 e nessun vertice ha più di 2 ossa. Le UV sono divise in proporzione. I cubi normali restano rigidi.
+  - **Verso** (livello 1): l'estremità del figlio è quella in basso per `giunto_gomito_l` e `giunto_ginocchio_l` del modello base, quella in alto per un collo campione col cubo `giunto_collo` nell'osso della testa.
+  - **Casi del §9 della prova** (livello 1, file campione): cubo ruotato a riposo, osso ruotato a riposo, un osso con due figli che hanno ognuno il suo giunto. In tutti la forma a riposo è identica a quella del cubo rigido, e ogni giunto lega solo suo padre e suo figlio.
+  - **Errori** (livello 1): un giunto in un osso senza padre, e uno in un osso senza cubi normali, danno ognuno un errore che nomina il cubo.
+  - **La piega non si spacca** (livello 1, sul modello base, gomito +90° e ginocchio −90° su X): l'anello del padre non si muove, quello del figlio segue rigido il suo osso, nessun triangolo del giunto ha area nulla, e nessuna sezione scende sotto il 70 % dello spessore a riposo.
+  - **La figura di prova**: in `test_play.tscn`, a (3, 0, 0), un secondo corpo base rivolto alla camera, senza collisione né bersaglio, passa dalla posa di riposo a quella di prova e torna, in circa 4 secondi: gomiti +90°, e a turno una gamba alzata (`thigh` +45°, `shin` −90°). Livello 2: a metà ciclo le ossa hanno quegli angoli. È un nodo della sola scena di prova, e si toglie con lei.
+  - Il corpo del giocatore resta fermo nella posa di riposo: nessuna animazione di gioco (T-064). I test di T-060 passano.
+  - **Collaudo della persona** (a occhio): guardando la figura mentre si muove, gomiti e ginocchia si piegano senza buchi né pezzi staccati.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060 · **Stato**: Da fare
+
+### T-063 Verifica dei modelli prima del commit (`strumenti/verifica_modelli`)
+- **Descrizione**: il controllo di ciò che l'importatore lascia passare ma nel repository non deve entrare (`docs/ARCHITETTURA.md` §7.4, A-31). Serve a chi fa i modelli (T-005, T-006) e dopo ogni ritocco della persona in Blockbench. Un programma C# in `strumenti/verifica_modelli/`, senza pacchetti, che usa `Sanzen.Core/Models`; le regole stanno in Core. La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - `strumenti/verifica_modelli` controlla tutti i file di `gioco/asset/modelli/`, o quelli che gli si danno; scrive una riga per problema con file, elemento e motivo, ed esce diverso da 0 se ce n'è uno. Un test di livello 1 esegue gli stessi controlli sui modelli veri del repository.
+  - **Modelli**, un caso di prova ciascuno: tutto ciò che rifiuta l'importatore; `source` presente o `path` non vuoto; stato dell'editor nei gruppi (`selected`, `isOpen`, `_static`, `children` nell'elenco dei gruppi); file non in forma canonica; nomi fuori da §7.4 (anche `_sx`/`_dx`, o un cubo col nome di un osso); dimensioni dei cubi non intere; posizioni, pivot e locator non a multipli di 0,5; una faccia che non copre tanti texel quante unità; un osso comune col padre sbagliato rispetto a `base.bbmodel`; un `giunto_*` non centrato sul pivot; due cubi non ruotati con facce sullo stesso piano, stesso verso e sovrapposte (sfarfallio). Due cubi che si compenetrano **non** sono un errore.
+  - **PNG**, un caso di prova ciascuno: lato oltre 256 px; più di 32 KB; formato diverso da 8 bit RGB/RGBA; alfa diversa da 0 e 255; un colore fuori da `tavolozza.json`; un PNG che nessun modello cita.
+  - `gioco/asset/modelli/tavolozza.json` esiste (colore e nome) e contiene i 6 colori di `base.png`; gli altri li aggiunge il Voxel artist.
+  - `--correggi` toglie `source`, `path`, la cartella da `relative_path` e lo stato dell'editor, e riscrive il file in forma canonica (tabulazioni, LF, una voce per riga, chiavi in ordine alfabetico, numeri com'erano scritti). Non tocca geometria, nomi, uuid né PNG. Prova: lo stesso modello salvato dal server e da Blockbench desktop (file campione) diventa, a meno dei campi che solo uno dei due scrive, lo stesso testo; applicarlo due volte non cambia niente.
+  - `base.bbmodel` passa la verifica. Il README dice quando lanciarla.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Da fare
+
+### T-064 Animazioni dei personaggi dai modelli
+- **Descrizione**: card **proposta** dall'Architetto il 12/12/2026. L'importatore legge le animazioni dei `.bbmodel` (`docs/ARCHITETTURA.md` §7.4 «Le animazioni») e il personaggio si anima mentre gioca. La esegue il Developer Godot (C#); le animazioni definitive le fa il Voxel artist nello stesso file, e qui bastano provvisorie.
+- **Criteri di accettazione**:
+  - `base_animazioni.bbmodel` contiene almeno fermo, cammina, attacca, muore; importato dà una `AnimationLibrary` con quei nomi e tracce sulle ossa, a 30 campioni al secondo. Un test di livello 1 confronta la posa a tre istanti con quella attesa; un'interpolazione diversa da lineare e a gradino, o una traccia di scala, è un errore che nomina animazione e osso.
+  - Nella scena di prova il giocatore cammina quando si muove, sta fermo quando è fermo e attacca quando colpisce; lo stesso si vede sugli altri collegati. Movimento, collisione e danno non dipendono dall'animazione.
+  - Nessuna animazione supera i limiti di piega di §7.4.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-062 · **Stato**: Proposta
+
+### T-065 Moduli sui socket, tinta della specie e texture emissive
+- **Descrizione**: card **proposta** dall'Architetto il 12/12/2026. Ciò che serve per derivare un personaggio dal corpo base coi moduli, la scelta già fatta dalla persona (moduli come nodi figli dell'osso). La esegue il Developer Godot (C#).
+- **Criteri di accettazione**:
+  - Un solo componente `ModularRig` riceve l'elenco socket → modulo e monta ogni modulo sul suo `%socket_*`, sia nelle scene `visual` sia mentre si gioca; cambiare un modulo toglie il precedente. Un socket che non esiste è un errore che lo nomina.
+  - La tinta è una mappa di colori esatti applicata alla texture al caricamento, anche ai moduli; un colore che non c'è nella texture è un errore.
+  - Una texture il cui nome finisce in `_emissivo` dà un materiale emissivo.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-060 · **Stato**: Proposta
 
 ## Cooperativa online
 

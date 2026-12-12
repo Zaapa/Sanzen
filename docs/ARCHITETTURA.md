@@ -30,6 +30,12 @@
 > §2, §3, §6.2, §7.1, §9.5, Appendice A. Il dettaglio di protocollo, limiti, log e sicurezza resta in
 > `docs/proposte/RELAY.md` §3.1, §5, §6, ed è vincolante come questo documento. I punti marcati
 > **[da verificare in R-1]** li conferma o corregge la prova tecnica del relay (SNZ-66).
+>
+> **Versione 1.4** (12/12/2026): la persona approva i modelli in **Blockbench**
+> (`docs/proposte/BLOCKBENCH.md`, §8) e la prova P-9 riesce (§9, 11/12/2026). Il formato `.voxt` è ritirato
+> prima di avere un lettore; **§7.4 è riscritta**: `.bbmodel`, texture in PNG separati, scheletro, giunture
+> flessibili. Decisioni **A-28 … A-31** (sostituiscono A-10, rileggono A-11); ritocchi in §0, §1, §4, §5,
+> §7.1, §7.2, §8.1, §9.5, §9.6, §11.4, §11.6.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -41,7 +47,7 @@
    diversi nello stesso momento** (D-40), la **copia della partita a tutti i presenti** a ogni
    salvataggio (D-34), niente migrazione dell'ospite a caldo (RF-06: se l'ospite cade, si torna al menu).
 3. **3D isometrico, voxel come stile** (D-01, D-29): il mondo non si modifica a blocchi, quindi
-   **non serve un motore voxel** a chunk; bastano modelli voxel statici, pezzi d'ambiente a griglia e
+   **non serve un motore voxel** a chunk; bastano modelli a blocchi, pezzi d'ambiente a griglia e
    poche interazioni mirate (nodi, distruttibili, lotti). Grafica segnaposto (D-33), sostituibile (RNF-03).
 4. **PC Windows, tastiera/mouse e controller con cambio a caldo** (D-26, RNF-02, T-004), **IT+EN**
    (RNF-01), **parametri fuori dal codice** (RNF-05).
@@ -62,8 +68,8 @@
 - **Rete**: `MultiplayerAPI` integrata (RPC, `MultiplayerSpawner`, `MultiplayerSynchronizer` con
   visibilità per peer) su ENet (UDP), classe `UPNP` integrata; il trasporto è sostituibile sotto
   `MultiplayerPeer` (§6.2).
-- **Voxel**: mesh statiche (`ArrayMesh`) generate da un importatore nostro a partire da un formato
-  voxel testuale (§7.4). Il modulo `godot_voxel` (terreno a chunk) non serve (D-29).
+- **Modelli**: scene generate da un importatore nostro a partire dai modelli Blockbench `.bbmodel`, che
+  sono testo (§7.4). Il modulo `godot_voxel` (terreno a chunk) non serve (D-29).
 - **Attenzioni note**: esempi e componenti aggiuntivi spesso in GDScript (si possono usare, il codice
   nostro è C#); i modelli a volte confondono le API di Godot 3 e 4 (lo frenano compilatore e
   convenzioni, §9); niente predizione di rete pronta (per una cooperativa PvE non serve, §6.1).
@@ -106,9 +112,12 @@ fatti finché la persona non lo dice. Il repository git invece esiste (§4).
 Le legge ogni agente all'inizio di ogni card.
 
 1. **Solo formati di testo** sotto `gioco/` e `core/`: `.tscn`, `.tres`, `.cs`, `.json`, `.csv`,
-   `.voxt`, `.livello`, `.cfg`, `.md`. **Vietati** `.scn`, `.res` e ogni risorsa binaria salvata
-   dall'editor. Le uniche eccezioni binarie ammesse sono audio e font, in `gioco/asset/audio/` e
-   `gioco/asset/font/`.
+   `.bbmodel`, `.livello`, `.cfg`, `.import`, `.md`. **Vietati** `.scn`, `.res` e ogni risorsa binaria
+   salvata dall'editor. Le uniche eccezioni binarie ammesse sono audio e font, in `gioco/asset/audio/` e
+   `gioco/asset/font/`, e le **texture PNG dei modelli**, in `gioco/asset/modelli/`, accanto al
+   `.bbmodel` che le cita per nome (dalla 1.4): al più **256 × 256 px** e **32 KB** per file, colori pieni
+   della tavolozza comune, nessun PNG non citato (§7.4). Il `.bbmodel` non porta texture incorporate
+   (`source`) né percorsi assoluti (`path`). Lo controlla `strumenti/verifica_modelli` (T-063).
 2. **Niente finestre**: il motore si lancia sempre con `--headless`; i test e le build solo dagli
    script di `strumenti/` (§9.6). Le prove che richiedono di vedere il gioco le fa la persona, con la
    lista di collaudo della card.
@@ -139,6 +148,11 @@ questi strumenti si ferma e lo dice nel rapporto.
 - I **pacchetti NuGet** al primo `dotnet restore` (i pacchetti di Godot 4.8.0, quelli dei test
   xUnit, e il runtime .NET per Windows che l'esportazione mette nel gioco): un download, quindi
   anch'esso col permesso della persona; le versioni sono fissate nei `.csproj`.
+- **Blockbench** e il suo server MCP headless, con un Node suo (dalla 1.4): servono **solo a chi fa i
+  modelli**, mai a importare, provare o costruire il gioco. Il server è registrato fuori dal repository, a
+  una versione fissata, con la radice sui worktree; niente plugin MCP nell'editor desktop e niente
+  `risky_eval`. I suoi collegamenti `web_app` non si usano. Un render di prova va nello scratchpad o in
+  `mockups/proposte/`, mai in `gioco/`.
 
 Il percorso dell'eseguibile di Godot lo legge `strumenti/` dalla variabile `SANZEN_GODOT`, che la
 persona imposta: nessun percorso di macchina nel repository.
@@ -299,13 +313,15 @@ Sanzen/
 │  ├─ Sanzen.Core/               regole di gioco pure, senza Godot (§7.2)
 │  └─ Sanzen.Core.Tests/         xUnit: livello 1 dei test
 ├─ gioco/                        progetto Godot (project.godot, Sanzen.csproj, export_presets.cfg)
+│  ├─ addons/sanzen_modelli/     plugin dell'editor: importatore dei .bbmodel (§7.4)
 │  ├─ src/                       C# che dipende da Godot, per area (§7.2)
 │  ├─ scenes/                    .tscn: una cartella per area, stessa divisione di src/
 │  ├─ dati/                      JSON: parametri e definizioni (§8.1)
 │  ├─ testi/testi.csv            traduzioni IT/EN
 │  ├─ livelli/                   .livello: campo base, città, regione, stanze (§7.5)
 │  ├─ asset/
-│  │  ├─ voxel/                  .voxt: modelli e pezzi (§7.4)
+│  │  ├─ modelli/                .bbmodel e i loro PNG (§7.4)
+│  │  ├─ voxel/                  archivio dei .voxt ritirati: nessuno li legge
 │  │  ├─ materiali/              .tres
 │  │  ├─ audio/ · font/          binari ammessi (§4)
 │  │  └─ ELENCO.md               file → uso (criterio di T-005 e T-006)
@@ -326,12 +342,12 @@ Sanzen/
 
 | Area (backlog) | In `core/Sanzen.Core/` (puro) | In `gioco/src/` (Godot) |
 |---|---|---|
-| **Strumenti** | `Data/` caricamento e validazione di parametri e definizioni (T-002); `Save/` modello, serializzazione, migrazioni, scrittura atomica (T-008) | `Boot/` avvio, lettura impostazioni, errori di parametri a schermo; importatore voxel `Tools/VoxtImporter` (plugin editor C#) |
+| **Strumenti** | `Data/` caricamento e validazione di parametri e definizioni (T-002); `Save/` modello, serializzazione, migrazioni, scrittura atomica (T-008) | `Boot/` avvio, lettura impostazioni, errori di parametri a schermo; importatore dei modelli in `gioco/addons/sanzen_modelli` (plugin editor C#, fuori da `src/`) |
 | **Gameplay** | `Rules/` personaggio, statistiche, inventario, combattimento (calcolo danni e cooldown), economia, costruzione, lavorazione, tempo e calendario, dungeon (composizione col seme, timer, reset), morte e corpi, evoluzione, decisione dell'IA (dalla 1.1, §11.3); `Sim/GameState` lo stato vivo della partita | `Gameplay/` nodi di giocatori, nemici (percezione, esecuzione dell'IA e animazione), proiettili, interazioni; traducono input e fisica in chiamate a `Rules/` |
 | **Mondo** | `Levels/` lettura del formato `.livello` e dei marcatori, grafo delle stanze | `World/` costruzione dei luoghi da `.livello` in `GridMap`, `World`, `Location`, camera isometrica |
 | **Rete** | `Net/Protocol` messaggi (record C#) e loro serializzazione, handshake, confronto di revisioni, codice d'invito; `Net/Relay` messaggi del relay (controllo, `JOIN`, `BIND`), usati dal gioco e da `relay/` (dalla 1.3, A-27) | `Net/` sessione, trasporto (§6.2), RPC, sincronizzatori, copia della partita |
 | **UI** | — (nessuna regola) | `UI/` menu, opzioni, creazione personaggio, inventario, negozio, lavorazione, mappa, HUD; focus per controller |
-| **Asset** | `Voxel/` lettura `.voxt` e generazione della mesh (greedy meshing) come array di vertici | `asset/` e `Tools/VoxtImporter` che produce `ArrayMesh` |
+| **Asset** | `Models/` lettura dei `.bbmodel`, geometria e pesi come array di vertici, regole di `verifica_modelli` | `asset/modelli/` e `scenes/visual/`; l'importatore traduce gli array in una scena (§7.4) |
 | **Audio** | — | `Audio/` bus Musica ed Effetti (dopo la MVP, T-054) |
 
 Dipendenze ammesse: `gioco/src` → `Sanzen.Core`; mai il contrario. Dentro `gioco/src`, `UI` legge lo
@@ -349,45 +365,163 @@ Camera: `Camera3D` ortogonale, rotazione (-35,264°, 45°, 0), che segue il gioc
 Input: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004).
 
-### 7.4 Il voxel: formato testuale `.voxt` (A-10)
+### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
-Un modello voxel è un file di testo che un agente scrive e legge, sul modello del ritratto di BroTeam:
+Personaggi, nemici, moduli, oggetti e pezzi d'ambiente sono modelli **Blockbench** (`.bbmodel`, JSON) con
+le texture in PNG separati. Un importatore nostro li trasforma in scene Godot: niente glTF, nessun file
+generato nel repository. Il cammino della scelta è in `docs/proposte/BLOCKBENCH.md`; **vale questa sezione**.
 
-```text
-sanzen-voxt 1
-nome goblin_corpo
-dimensioni 12 14 8          // x (larghezza), y (altezza), z (profondità), in voxel
-pivot 6 0 4                 // punto d'appoggio, in voxel
-tavolozza
-g #5a8f3c pelle
-G #3f6b2a pelle in ombra
-s #6b4a2b stracci
-strato 0                    // y = 0, poi z righe di x simboli; '.' è vuoto
-....gg....gg
-...
-strato 1
-...
+**Dove stanno e come si chiamano**
+
+```
+gioco/asset/modelli/            una cartella sola, senza sottocartelle
+├─ base.bbmodel · base.png      corpo comune: scheletro, giunture, locator dei socket
+├─ <specie>[_<parte>].bbmodel   personaggi, nemici, NPC
+├─ mod_<parte>_<nome>.bbmodel   un modulo per file, con l'origine sul punto del socket
+├─ amb_<pezzo>[_rotto].bbmodel  pezzi d'ambiente e oggetti; `_rotto` è il secondo aspetto (T-006, T-034)
+├─ tavolozza.json               i colori ammessi nelle texture (dalla T-063)
+└─ *.import                     testo, scritti da Godot: si versionano, come `testi.csv.import`
 ```
 
-- Negli esempi di §7.4 e §7.5 ciò che segue `//` è una spiegazione e non fa parte del formato; la
-  sintassi esatta (commenti, errori di lettura) la fissa la card che scrive il lettore.
-- **Scala**: 1 voxel = **1/16 m** (A-11); un pezzo d'ambiente occupa una cella di griglia di 1 m
-  (16×16 voxel di base). Personaggi alti ~26 voxel (~1,6 m).
-- L'importatore (`Tools/VoxtImporter`, con la logica in `Sanzen.Core/Voxel`) genera una mesh con
-  **greedy meshing** e colori per vertice, un solo materiale per tavolozza; la collisione dei pezzi
-  d'ambiente è un box per cella, non la mesh.
-- **Animazioni segnaposto** (T-005: fermo, cammina, attacca, muore): un modello è un insieme di
-  **parti rigide** (`goblin_testa.voxt`, `goblin_corpo.voxt`, …) montate in un `.tscn` con un
-  `AnimationPlayer` (tracce di posizione e rotazione in `.tres`, testo).
-- **Aspetto "rotto"** e nodi esauriti (T-006, T-034): un secondo `.voxt` per lo stato, scambiato dal
-  nodo Godot.
-- Per un artista umano più avanti: un convertitore `.vox` (MagicaVoxel) → `.voxt` in `strumenti/`,
-  così la sorgente del repository resta testo.
+- Nomi `^[a-z][a-z0-9_]*$`. Le **ossa** (i gruppi) in inglese, come nello scheletro di `base.bbmodel`:
+  `pelvis`, `torso`, `head`, `upper_arm`, `forearm`, `hand`, `thigh`, `shin`, `foot`; i **cubi** in
+  italiano, mai col nome di un osso; i **locator** `socket_<nome>`; le giunture `giunto_<nome>`.
+- Un nome è unico nel file. Il lato è il suffisso `_l` / `_r` per ossa, cubi, giunti **e locator** (non
+  `_sx`/`_dx`): sinistra e destra **del personaggio**.
+- Lo scheletro comune si ripete con gli stessi nomi e gli stessi padri in ogni personaggio; cambiano solo
+  le posizioni dei pivot. Ossa in più (coda, ali) sono figlie di ossa comuni.
+
+**Scala e assi**
+
+- **1 unità di Blockbench = 1 texel = 1/16 m** (A-11 riletta). Il corpo base è alto 36 unità (2,25 m) e la
+  sua scena `visual` lo scala a 0,75 (1,69 m). Un pezzo d'ambiente sta in celle da 16 unità, con x e z da
+  −8 a 8 attorno all'origine e il piano d'appoggio a y = 0.
+- **Nessuna conversione di assi.** Blockbench e Godot sono entrambi destrorsi con y in alto; il modello
+  guarda **−Z**, che è il davanti di un nodo Godot (`-Basis.Z`, come `Facing` e `TargetFinder`): il
+  sinistro `_l` sta a −x e il destro a +x in tutti e due. L'importatore divide per 16 e basta: niente
+  specchi, niente mezzi giri, e nessuna scena `visual` ruota il modello per raddrizzarlo.
+- **Rotazioni**: gradi `[x, y, z]`, applicate attorno all'`origin` nell'ordine x, poi y, poi z (matrice
+  `Rz·Ry·Rx`). Vale per cubi, gruppi e locator. Prova di riferimento: `[90, 90, 0]` porta (0,1,0) in
+  (1,0,0). Nel file `from`, `to`, `origin` e la `position` dei locator sono **assoluti**, in unità, prima
+  delle rotazioni degli antenati: la posizione locale di un osso è `origin − origin del padre`.
+
+**Il sottoinsieme ammesso.** Due controlli con due compiti: l'**importatore** rifiuta ciò che non saprebbe
+mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma non deve entrare nel repository.
+
+| Cosa | L'importatore |
+|---|---|
+| `meta.format_version` | Accetta `"5.0"`; un'altra versione è un errore. Si allarga con una card e un file campione |
+| `meta.model_format` | Accetta `"free"` |
+| Elementi `cube`, `locator`, gruppi | Letti. Ogni altro tipo (mesh, null object…) è un errore, come un nome ripetuto |
+| Cubi | `from < to` su ogni asse; `origin`, `rotation`. Errore: `inflate` ≠ 0, `rescale` vero, `mirror_uv` vero |
+| Facce | Vale `faces.<lato>.uv`, per i cubi in `box_uv` e per quelli a UV per faccia (`uv_offset` non si legge). Errore: un lato che manca, `rotation` ≠ 0. `texture: null` = faccia non disegnata |
+| Gruppi | Ogni cubo e ogni locator sta in un gruppo: un elemento alla radice è un errore |
+| Texture | Solo `relative_path`, un nome di file `.png` accanto al modello: cartelle o file assente sono errori. `source` e `path` **si ignorano**: Blockbench desktop riscrive `source` a ogni salvataggio e la persona deve vedere subito il suo ritocco; li ferma `verifica_modelli` |
+| `export: false` | L'elemento non entra nella scena |
+| `animations` | Per ora **ignorate**, con una riga nel registro che non è un errore (T-064) |
+| Campi sconosciuti | Ignorati (stato dell'editor, `ai_used`, `ai_agents`…) |
+
+**Chi fa che cosa**
+
+- `Sanzen.Core/Models/` (puro, provato con `dotnet test`): `BlockModelReader.Read(fileName, json)` dà il
+  `BlockModel` (ossa col padre prima dei figli, cubi, locator, texture) o **tutti** i problemi insieme,
+  ognuno con file, elemento (nome, o uuid se non ne ha) e motivo. `ModelMeshBuilder.Build(model)` dà, per
+  ogni texture usata, gli array pronti: posizioni in metri nello spazio del modello, normali, UV 0-1,
+  indici, 4 ossa e 4 pesi per vertice. Niente Godot e niente accesso ai file. Anche il verso dei
+  triangoli si decide qui: **orario visto da fuori**, come vuole Godot.
+- `gioco/addons/sanzen_modelli/` (`plugin.cfg`, `BbmodelPlugin`, `BbmodelImporter`; C# sotto `#if TOOLS`,
+  abilitato in `project.godot`): un `EditorImportPlugin` che legge il file, chiama Core e traduce gli array
+  in nodi. Nessuna regola di geometria qui. Sta in `addons/` perché Godot cerca i plugin solo lì.
+  `_GetImportOrder` viene dopo le texture, `_CanImportThreaded` è falso, e `_GetFormatVersion` si alza a
+  ogni cambio del risultato, se no le cartelle `.godot/` già piene tengono la scena vecchia.
+
+**La scena prodotta** (`PackedScene`, in `gioco/.godot/imported/`, mai versionata)
+
+```
+Node3D                          modello con più di un gruppo
+└─ Skeleton3D                   un osso per gruppo: nome, padre, riposo = (origin − origin del padre)/16 e rotazione
+   ├─ Mesh (MeshInstance3D)     una mesh sola con Skin dai riposi; una superficie per texture
+   └─ Attach_<osso> (BoneAttachment3D)      solo per le ossa con locator
+      └─ socket_<nome> (Marker3D)
+
+Node3D                          modello con un gruppo solo (moduli, pezzi d'ambiente, oggetti): statico
+├─ Mesh (MeshInstance3D)        nessuno scheletro: è la mesh che entra nella MeshLibrary del GridMap (§7.5)
+└─ socket_<nome> (Marker3D)
+```
+
+- Ogni `Marker3D` ha il nome unico nella scena: si prende con `%socket_naso` dalla radice del modello, che
+  abbia lo scheletro o no. Un modulo o un'arma si aggiunge come figlio del marker.
+- **Pesi**: ogni cubo è rigido, al 100 % sull'osso del suo gruppo. Fanno eccezione i `giunto_*`.
+- **Collisioni**: l'importatore non ne crea. Personaggi e nemici hanno la capsula della loro scena, un
+  pezzo d'ambiente un box per cella.
+- Le scene di gioco non istanziano un `.bbmodel` da sole: passano da `gioco/scenes/visual/<visual>.tscn`,
+  dove stanno la scala e il montaggio.
+
+**Le giunture pesate** (T-062; fino ad allora un `giunto_*` è un cubo rigido del suo osso)
+
+Un cubo `giunto_<nome>[_l|_r]` sta nel gruppo dell'osso **figlio**, centrato sul suo pivot, più stretto dei
+pezzi vicini di 0,5 per lato, e con le due estremità dentro i pezzi di almeno 0,5. In Blockbench resta rigido.
+
+1. **Asse**: la **Y locale del cubo**, sempre. Se il cubo o l'osso sono ruotati a riposo non cambia niente:
+   i pesi si calcolano sulla Y del cubo prima di ruotarlo. Per una giuntura coricata (una coda) chi modella
+   ruota il cubo finché la sua Y segue l'arto.
+2. **Quale estremità è del figlio**: quella dalla parte dei cubi normali dell'osso figlio (il centro del
+   loro riquadro, proiettato sull'asse a partire dal centro del giunto). Gomiti, polsi e ginocchia pendono,
+   un collo sale: la regola è la stessa. Osso senza cubi normali, centro a meno di 0,5 unità, o giunto in
+   un osso senza padre: errore che nomina il cubo.
+3. **Fette**: 4 uguali lungo l'asse, quindi 5 anelli, coi pesi del figlio 0, 0,25, 0,5, 0,75, 1 e il resto
+   al padre: mai più di 2 ossa per vertice. Le UV si dividono in proporzione; le due basi restano intere.
+4. **Un osso con più figli** (il bacino con le cosce, il busto con le braccia e la testa): ogni figlio ha il
+   suo giunto, fra sé e il padre. Un giunto non lega mai due fratelli.
+5. **Busto e collo restano rigidi**: nel modello base non hanno `giunto_*`, e non serve. I pezzi sono
+   scatole chiuse che si toccano sul pivot: inclinandosi uno entra nell'altro e non si vede il vuoto.
+   Limiti per chi anima: `head` 30°, `torso` 15°. Se un giorno si volessero morbidi basta un
+   `giunto_collo` o un `giunto_vita` nel modello: il codice è lo stesso. Lo stesso vale per spalle, anche
+   e caviglie.
+6. **Limite di piega 90°**: lì la sezione centrale è al 71 % (a 120° al 50 %).
+   Segni: il gomito si piega in avanti con **+X**, il ginocchio all'indietro con **−X**.
+
+**Texture e materiali**
+
+- PNG a 8 bit RGB o RGBA, colori pieni (alfa 0 o 255), lati al più **256 px**, al più **32 KB**, coi soli
+  colori della tavolozza comune (§4, regola 1). Una texture di un modello porta il suo nome (`base.png`,
+  `base_<parte>.png`); una usata da più modelli ha un nome proprio. Nessun PNG che nessun modello cita.
+- Il PNG lo importa **Godot** e la scena lo cita come risorsa: così un ritocco della sola texture si vede
+  senza reimportare il modello. In `project.godot`, `[importer_defaults]` per `texture`: compressione
+  **Lossless**, **mipmap spente**, `detect_3d/compress_to` **spento** (se no l'editor la ricomprime appena
+  la vede in 3D e rovina i pixel).
+- `StandardMaterial3D` illuminato, filtro **Nearest senza mipmap**: con la camera di gioco un texel copre
+  almeno 2-3 pixel, quindi le mipmap non servono, e su una texture a isole mescolerebbero colori di facce
+  diverse. Si rivede solo se una camera scende sotto 1 pixel per texel. Alfa 0: ritaglio (`AlphaScissor`),
+  mai semitrasparenza.
+- La tinta della specie e le texture `_emissivo` sono nella T-065.
+
+**Errori.** Un file sbagliato non ferma gli altri: per ogni problema una riga d'errore
+`[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce
+diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
+
+**Le animazioni.** La prima versione (T-060, T-062) **non** le importa: il modello sta nella posa di riposo.
+Forma prevista per la T-064: animazioni in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo) e, per
+le proprie, nel file della specie; l'importatore ne fa una `AnimationLibrary` con tracce
+`Skeleton3D:<osso>` di rotazione e posizione, campionate a 30 al secondo (così l'interpolazione fra angoli
+è quella di Blockbench). I keyframe hanno lo stesso segno delle rotazioni dei gruppi.
+
+**Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
+lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
+delle chiavi: prima di ogni commit si passa `strumenti/verifica_modelli --correggi` (T-063), che lo riporta
+alla forma canonica e rende leggibile il diff.
+
+I `.voxt` sono ritirati: nessun codice li legge, e `gioco/asset/voxel/` è solo archivio.
+
+**[da verificare in T-060]**: che un clone pulito (senza `.godot/`) importi tutto con una sola
+`strumenti/import`, plugin C# compreso; se il motore carica i plugin dopo la prima scansione, lo script
+lancia `--import` due volte, e lo si scrive qui.
 
 ### 7.5 Luoghi e stanze: formato `.livello` (A-12)
 
 Ogni luogo e ogni stanza del dungeon è un file di testo a strati, letto a runtime da `Sanzen.Core/Levels`
-e costruito in un `GridMap` (celle di 1 m) con la `MeshLibrary` dei pezzi:
+e costruito in un `GridMap` (celle di 1 m) con la `MeshLibrary` dei pezzi. Nell'esempio ciò che segue `//` è
+una spiegazione e non fa parte del formato; la sintassi esatta la fissa la card che scrive il lettore.
 
 ```text
 sanzen-livello 1
@@ -429,7 +563,7 @@ sia raggiungibile dal portale (criterio di T-033) con una visita in ampiezza sul
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
-| `pezzi.json` | Pezzi d'ambiente: id, file `.voxt`, calpestabile, distruttibile |
+| `pezzi.json` | Pezzi d'ambiente: id, modello `.bbmodel`, calpestabile, distruttibile |
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio, tempo di ricarica, elenco di effetti (§11.3) |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente |
 
@@ -558,7 +692,7 @@ chiave abbia entrambe le lingue.
 
 | Livello | Dove | Come si lancia | Per che cosa |
 |---|---|---|---|
-| 1 | `core/Sanzen.Core.Tests` | `dotnet test` | Ogni regola di gioco, salvataggio e migrazioni, formati `.voxt`/`.livello`, parametri |
+| 1 | `core/Sanzen.Core.Tests` | `dotnet test` | Ogni regola di gioco, salvataggio e migrazioni, formati `.bbmodel`/`.livello`, parametri |
 | 2 | `gioco/test` | Godot `--headless` con gdUnit4Net (o runner nostro) | Scene che si caricano, input simulato, costruzione dei luoghi, UI navigabile col solo controller |
 | 3 | `strumenti/test-net` | 1 ospite + 1-3 client headless sulla stessa macchina, bot che giocano | Ingresso, partita piena, repliche, conflitti, copia del salvataggio, e la prova di durata di T-010 con confronto periodico dell'hash dello stato fra le macchine |
 | 1 (relay, dalla 1.3) | `relay/Sanzen.Relay.Tests` e `core/Sanzen.Core.Tests` (`Net/Relay`, `InviteCode`) | `dotnet test` | Codec dei messaggi del relay, codice d'invito formato 2 (e formato 1 invariato), HMAC, tabella di partite e legami, ogni limite di RELAY.md §5.1 con un orologio finto, nessuna risposta più lunga della richiesta, nessun IP intero nei log |
@@ -572,7 +706,8 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `import`, `format`.
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `import`, `format`,
+`verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
 
@@ -592,8 +727,8 @@ rete diretta con UPnP e codice d'invito, prova tecnica sulla rete prima di T-009
 | A-07 | Trasporto MVP: ENet diretto + UPnP con codice d'invito, ripiego rete privata virtuale; Steam dopo, dietro `ITransportFactory` | Costo zero e gioco privato; pubblicare non richiede di rifare la rete |
 | A-08 | Copia della partita: JSON compresso, `revision` crescente, hash, scrittura atomica sul client | D-34 e T-012 con un solo formato di salvataggio |
 | A-09 | Identità del membro: `memberId` generato al primo avvio, senza autenticazione | RF-04 fra amici, nessun account |
-| A-10 | Voxel in formato testuale `.voxt`, mesh generata dall'importatore con greedy meshing | Gli agenti scrivono gli asset come testo; nessun motore voxel (D-29) |
-| A-11 | Scala: 1 voxel = 1/16 m, griglia d'ambiente di 1 m | Coerenza fra pezzi, personaggi e collisioni |
+| A-10 | *Dalla 1.4 sostituita da A-28.* Voxel in formato testuale `.voxt`, mesh generata dall'importatore con greedy meshing | Gli agenti scrivono gli asset come testo; nessun motore voxel (D-29) |
+| A-11 | *Dalla 1.4 si legge «1 unità di Blockbench = 1 texel = 1/16 m» (A-28).* Scala: 1 voxel = 1/16 m, griglia d'ambiente di 1 m | Coerenza fra pezzi, personaggi e collisioni |
 | A-12 | Luoghi e stanze in formato testuale `.livello`, costruiti a runtime in `GridMap` | Livelli leggibili, verificabili da test, nessun editor obbligatorio |
 | A-13 | Salvataggio JSON con `schemaVersion` e migrazioni in Core | Leggibile, diffabile, testabile; regge le card che aggiungono dati |
 | A-14 | Codice in inglese, documenti e commenti in italiano, con glossario | API e modelli in inglese; dominio e team in italiano |
@@ -625,6 +760,18 @@ quello consigliato); A-03 resta: il relay inoltra e non simula.
 | # | Decisione | Motivo |
 |---|---|---|
 | A-27 | Fra case diverse le partite passano per un **relay UDP puro** (`sanzen-relay`, C# .NET 10, cartella `relay/`) sul server di BroTeam, in un **contenitore isolato** (o unità systemd con utente proprio, secondo RELAY.md §8), **sempre acceso** coi limiti di RELAY.md §5.1 e un **interruttore**; **chiave del gruppo** per aprire le partite, **segreto di partita** nel **codice d'invito formato 2**; formato 1, diretto in rete locale, UPnP e `ip:porta` restano; `RelayTransport` dietro `ITransportFactory`. Tailscale/ZeroTier escono dal ripiego consigliato; niente punch-through ora. Il rilascio e ogni aggiornamento li fa il **devops**, con un **permesso della persona per ogni rilascio** e dopo il parere del security engineer (RELAY.md §5.5, §6); nessun inoltro manuale della porta nel frattempo. Le informazioni sul server (RELAY.md §8, S1-S12) arrivano dalla persona prima del rilascio | Funziona con ogni NAT e router, senza account né programmi per gli amici e a 0 € in più (se il traffico è incluso, [da verificare] S6); gli amici entrano incollando un codice. Il prezzo, un servizio in più sul server di produzione, è contenuto dall'isolamento e dai limiti |
+
+Dalla versione 1.4 (12/12/2026). Fonte: le decisioni della persona dell'11/12/2026 su
+`docs/proposte/BLOCKBENCH.md` (§8: «Sì, tutto Blockbench», «Importatore nostro del .bbmodel», «PNG
+separati», «Sì, prima la prova»; §9: giunture flessibili fatte dall'importatore). Il resto, che chiude i
+punti lasciati aperti dalla prova, è dell'Architetto. Dettaglio in §7.4.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-28 | Tutti i modelli, ambiente compreso, in **Blockbench** (`.bbmodel`), importati da un plugin nostro: lettura e geometria in `Sanzen.Core/Models`, in Godot solo il passaggio. 1 unità = 1 texel = 1/16 m; **nessuna conversione di assi** (il modello guarda −Z, `_l` a −x, come i nodi Godot); suffissi `_l`/`_r` ovunque. **Sostituisce A-10** (`.voxt`, greedy meshing) e rilegge A-11 | È la tecnica dei riferimenti, la persona ritocca i modelli da sé, e la geometria si prova con `dotnet test` |
+| A-29 | Texture in **PNG separati**, eccezione binaria di §4 (256 px, 32 KB, tavolozza); le importa Godot e la scena le cita; Lossless, filtro Nearest, **senza mipmap**; i `.import` si versionano | Un ritocco della sola texture si vede subito; le mipmap mescolerebbero facce diverse e a questa camera non servono |
+| A-30 | Ossa → **`Skeleton3D`** con una mesh sola (invece dei `Node3D` annidati di P-6); modelli con un gruppo solo → mesh statica; locator → `Marker3D` col nome unico. **Giunture** `giunto_*`: asse = Y locale del cubo, estremità del figlio dalla parte dei suoi cubi, 4 fette, al più 2 ossa; busto e collo rigidi; ogni figlio ha il suo giunto | Una giuntura pesata vuole lo scheletro; bastano regole geometriche, senza casi speciali per cubi ruotati o ossa con più figli |
+| A-31 | **Due controlli**: l'importatore rifiuta ciò che non sa mostrare e ignora `source`, `path` e le animazioni (queste fino alla T-064); `strumenti/verifica_modelli` ferma ciò che non deve entrare nel repository e, con `--correggi`, riporta il file alla forma canonica. Cambia il dettaglio di P-4 per cui l'importatore rifiutava `source` | Chi ritocca in Blockbench vede subito il risultato, e il diff resta leggibile |
 
 ## 11. Estendibilità (dalla 1.1)
 
@@ -742,7 +889,7 @@ Sanzen.Core/
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/
 ├─ Net/Protocol/ messaggi, protocolVersion
-└─ Levels/ · Voxel/
+└─ Levels/ · Models/
 ```
 
 | Modulo | Può usare |
@@ -754,7 +901,7 @@ Sanzen.Core/
 | `Sim` | tutto `Rules` (è il punto di composizione) |
 | `Save` | `Common`, `Data`, `Sim` |
 | `Net/Protocol` | `Common`, gli ID di `Data` |
-| `Levels`, `Voxel` | `Common` |
+| `Levels`, `Models` (dalla 1.4, già `Voxel`) | `Common` |
 
 Un test di livello 1 (nella card di fondazione, T-061 da creare) legge i sorgenti di `Sanzen.Core` e fallisce se un file viola la
 tabella (un `using Sanzen.Core.Rules.Economy` in `Rules/Combat`, per esempio): basta il testo, nessun
@@ -793,7 +940,7 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
    `abilities`, `loot`) ed `evolutionPoints`.
 2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti.
 3. `gioco/dati/biomi.json`: la specie nell'elenco di uno o più biomi, col suo peso.
-4. `gioco/asset/voxel/`: le parti `.voxt`; `gioco/scenes/visual/<visual>.tscn`; `asset/ELENCO.md`.
+4. `gioco/asset/modelli/`: il modello `.bbmodel` e i suoi PNG (§7.4); `gioco/scenes/visual/<visual>.tscn`; `asset/ELENCO.md`.
 5. `gioco/testi/testi.csv`: `species.<id>.name` e `species.<id>.stage.<stadio>.name`, IT ed EN.
 6. Codice: nessuno. Un comportamento nuovo è un cervello nuovo (§11.3), con la sua prova.
 
@@ -803,7 +950,7 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 3. `gioco/dati/ricette.json`: le ricette (`structureId`, ingredienti, prodotto, `job`).
 4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi; `mercanti.json`: la versione di base dei
    prodotti in vendita in città (D-36).
-5. Aspetto (`.voxt`, `scenes/visual/`, `ELENCO.md`) e testi (`job.`, `structure.`, `item.`).
+5. Aspetto (`.bbmodel` e PNG, `scenes/visual/`, `ELENCO.md`) e testi (`job.`, `structure.`, `item.`).
 6. Codice: nessuno. Lotti, costruzione, lavorazione e la sua schermata leggono i registri.
 
 **Un'abilità nuova**
