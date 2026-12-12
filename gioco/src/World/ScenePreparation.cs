@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 
@@ -20,11 +21,9 @@ public partial class ScenePreparation : Node
 
     // Gli shader e le particelle dei luoghi (SNZ-6): uno per tipo, l'elenco è in ELENCO.md. Chi ne aggiunge uno lo mette qui.
     private static readonly string[] MovingScenes = ["res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_torcia.tscn", "res://scenes/visual/amb_portale.tscn"];
-    private static readonly (string Model, string Material)[] MovingFields =
-    [
-        ("res://asset/modelli/amb_erba_alta.bbmodel", "res://asset/materiali/erba_vento.tres"),
-        ("res://asset/modelli/amb_foglia.bbmodel", "res://asset/materiali/foglia_cade.tres"),
-    ];
+
+    // Gli stessi materiali nei blocchi di copie dei luoghi (SNZ-108), che il motore disegna a modo suo.
+    private static readonly string[] MovingBlocks = ["res://scenes/visual/amb_erba_alta.tscn", "res://scenes/visual/amb_foglia.tscn", "res://scenes/visual/amb_albero_arancio.tscn"];
 
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
     private const int Frames = 4;
@@ -55,9 +54,11 @@ public partial class ScenePreparation : Node
             Sample<Node3D>(scene, 0f);
         }
 
-        foreach (var (model, material) in MovingFields)
+        foreach (var look in MovingBlocks.Select(PieceLook.OfScene))
         {
-            _samples.AddChild(new PieceField { Model = GD.Load<PackedScene>(model), Places = [Vector4.Zero], MaterialOverride = GD.Load<Material>(material) });
+            var copies = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = look.Mesh, InstanceCount = 1 };
+            copies.SetInstanceTransform(0, Transform3D.Identity);
+            _samples.AddChild(new MultiMeshInstance3D { Multimesh = copies, MaterialOverride = look.MaterialOverride });
         }
 
         Camera.AddChild(_samples);

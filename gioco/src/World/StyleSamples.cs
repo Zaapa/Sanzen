@@ -10,8 +10,9 @@ using Sanzen.Net;
 namespace Sanzen.World;
 
 /// <summary>
-/// I due luoghi campione di SNZ-6, per giudicare lo stile dei pezzi d'ambiente: un comando di prova della scena di prova,
-/// che si toglie quando i luoghi veri ci sono. <see cref="CampKey"/> porta il personaggio nell'angolo del campo base,
+/// I due luoghi campione di SNZ-6, per giudicare lo stile dei pezzi d'ambiente, costruiti dai loro <c>.livello</c> (SNZ-108);
+/// accanto al campo c'è la piazza, che è ancora una scena. Sono un comando di prova della scena di prova, che si toglie quando
+/// i luoghi veri ci sono. <see cref="CampKey"/> porta il personaggio nell'angolo del campo base,
 /// <see cref="DungeonKey"/> nella stanza del dungeon; stanno lontano dalla scena di prova, oltre ciò che la camera
 /// disegna, e ognuno ha la sua luce. Chi riprende la partita da uno dei due lo ritrova. <see cref="PhotoKey"/> salva
 /// nella cartella dei salvataggi ciò che si vede e un resoconto, per mandarli a chi sviluppa.
@@ -30,8 +31,11 @@ public partial class StyleSamples : Node
     /// </summary>
     public const string CheckArgument = "--style-samples-check";
 
-    public const string CampScene = "res://scenes/world/sample_camp.tscn";
-    public const string DungeonScene = "res://scenes/world/sample_dungeon.tscn";
+    public const string CampLevel = "campo_campione";
+    public const string DungeonLevel = "dungeon_campione";
+
+    /// <summary>La piazza campione, in fondo al sentiero del campo.</summary>
+    public const string SquareScene = "res://scenes/world/sample_camp.tscn";
 
     // Le superfici che fanno luce e si muovono.
     private static readonly string[] MovingLights = ["amb_torcia_emissivo", "amb_torcia_palo_emissivo", "amb_fuoco_emissivo", "amb_portale_emissivo"];
@@ -39,10 +43,20 @@ public partial class StyleSamples : Node
     private const float CampX = 200f;
     private const float DungeonX = 400f;
 
+    // Dove sta l'angolo di ogni luogo: il mezzo del campo è nell'origine del campione, quello del dungeon è l'angolo della stanza.
+    private static readonly Vector3 CampCorner = new(-15f, 0f, -15f);
+    private static readonly Vector3 DungeonCorner = new(-1f, 0f, -1f);
+
     private TestPlay Place => GetParent<TestPlay>();
 
     /// <summary>Il luogo campione in cui si è, se si è in uno.</summary>
     public Node3D? Shown { get; private set; }
+
+    /// <summary>Il luogo campione in cui si è, costruito dal suo <c>.livello</c>.</summary>
+    public LevelPlace? Level { get; private set; }
+
+    /// <summary>Se un punto della scena di prova sta in un luogo campione: senza i comandi di prova lì non c'è niente.</summary>
+    public static bool Covers(float x) => x > CampX / 2f;
 
     /// <summary>Fa il controllo di <see cref="CheckArgument"/>, se la riga di comando lo chiede.</summary>
     public static async void CheckIfAsked(Main main)
@@ -61,23 +75,28 @@ public partial class StyleSamples : Node
         foreach (var dungeon in new[] { false, true })
         {
             await main.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            var fields = samples.Show(dungeon) ? samples.Fields() : [];
+            samples.Go(dungeon);
             GD.Print(samples.Report());
-            missing += fields.Count == 0 ? 1 : fields.Count(field => field.Missing() is not null);
-            missing += samples.StillParts().Count;
+            missing += samples.Level?.Name != (dungeon ? DungeonLevel : CampLevel) ? 1 : 0;
+            missing += samples.Missing().Count + samples.StillParts().Count;
         }
 
         GD.Print(missing == 0 ? "[campioni] completi" : $"[campioni] incompleti: {missing}");
         tree.Quit(missing == 0 ? 0 : 1);
     }
 
-    /// <summary>I gruppi di copie del luogo aperto.</summary>
+    /// <summary>I gruppi di copie della piazza, accanto al campo.</summary>
     public List<PieceField> Fields() => Shown?.GetChildren().OfType<PieceField>().ToList() ?? [];
 
+    /// <summary>I gruppi di copie del luogo aperto che non si vedono, e perché.</summary>
+    public List<string> Missing() =>
+        [.. from field in Fields() let why = field.Missing() where why is not null select $"{field.Name} non si vede: {why}",
+            .. from block in Level?.Blocks() ?? [] let why = block.Missing() where why is not null select $"{block.Name} non si vede: {why}"];
+
     /// <summary>
-    /// Le chiome, le fiamme e le particelle del luogo aperto a cui manca ciò che le muove o le colora. Le chiome e le
-    /// fiamme si riconoscono dal nome della superficie, che è quello della texture; le altre luci dipinte (vetri, bocce,
-    /// cristalli) stanno ferme.
+    /// Le chiome, le fiamme e le particelle del luogo aperto a cui manca ciò che le muove o le colora (le chiome del campo
+    /// stanno coi blocchi, e le guarda <see cref="Missing"/>). Si riconoscono dal nome della superficie, che è quello della
+    /// texture; le altre luci dipinte (vetri, bocce, cristalli) stanno ferme.
     /// </summary>
     public List<string> StillParts()
     {
@@ -123,9 +142,19 @@ public partial class StyleSamples : Node
         var text = new StringBuilder()
             .AppendLine($"[campioni] luogo {Shown?.Name ?? "scena di prova"}, personaggio {Place.Player.GlobalPosition}, camera {camera.GlobalPosition} verso {-camera.GlobalBasis.Z}, fino a {camera.Far} m")
             .AppendLine($"[campioni] scheda video {RenderingServer.GetVideoAdapterName()}, grafica {GraphicsOptions.Settings.Level}, {Engine.GetFramesPerSecond()} fotogrammi/s, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} chiamate, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitive");
+        foreach (var piece in (Level?.Blocks() ?? []).GroupBy(block => block.Piece.Id.Value))
+        {
+            text.AppendLine($"[campioni] {piece.Key}: {piece.Sum(block => block.Copies)} copie in {piece.Count()} blocchi, visibili {piece.Sum(block => block.Multimesh.VisibleInstanceCount < 0 ? block.Copies : block.Multimesh.VisibleInstanceCount)}");
+        }
+
         foreach (var field in Fields())
         {
-            text.AppendLine($"[campioni] {field.Name}: {field.Places.Length} posti, {field.Multimesh?.InstanceCount} copie, visibili {field.Multimesh?.VisibleInstanceCount}, riquadro {field.GetAabb()}: {field.Missing() ?? "a posto"}");
+            text.AppendLine($"[campioni] {field.Name}: {field.Places.Length} posti, {field.Multimesh?.InstanceCount} copie, visibili {field.Multimesh?.VisibleInstanceCount}, riquadro {field.GetAabb()}");
+        }
+
+        foreach (var missing in Missing())
+        {
+            text.AppendLine($"[campioni] {missing}");
         }
 
         var particles = Particles().Where(one => one.IsVisibleInTree()).ToList();
@@ -147,11 +176,39 @@ public partial class StyleSamples : Node
             GetViewport().SetInputAsHandled();
             TakePhoto();
         }
-        else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: CampKey or DungeonKey } key && Show(key.PhysicalKeycode == DungeonKey))
+        else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: CampKey or DungeonKey } key && CanShow)
         {
-            Place.Player.GlobalPosition = Shown!.GetNode<Node3D>("Start").GlobalPosition;
-            Place.GetNode<ThirdPersonCamera>("ThirdPersonCamera").SetLook(0f, Mathf.DegToRad(-8f));
             GetViewport().SetInputAsHandled();
+            Go(key.PhysicalKeycode == DungeonKey);
+        }
+    }
+
+    /// <summary>Apre un luogo campione e ci porta il personaggio, se i comandi di prova sono accesi.</summary>
+    public void Go(bool dungeon) => Open(() =>
+    {
+        Show(dungeon);
+        Place.Player.GlobalPosition = Shown!.GetNode<Node3D>("Start").GlobalPosition;
+        Place.Camera.SetLook(0f, Mathf.DegToRad(-8f));
+    });
+
+    // Su un client il posto del personaggio lo controlla l'ospite, che lo riporterebbe indietro.
+    private bool CanShow => Place.DebugCommandsEnabled && Place.GetNodeOrNull<MatchSync>("Match") is not { IsClient: true };
+
+    // Sotto «Caricamento…», che è della scena principale: se il luogo non si costruisce, riporta lei al menu.
+    private void Open(Action open)
+    {
+        if (!CanShow)
+        {
+            return;
+        }
+
+        if (Place.UnderLoading is { } underLoading)
+        {
+            underLoading(open);
+        }
+        else
+        {
+            open();
         }
     }
 
@@ -189,19 +246,28 @@ public partial class StyleSamples : Node
     // La scena principale mette il personaggio dov'era nello stesso fotogramma in cui apre la scena di prova.
     private void Resume()
     {
-        if (IsInsideTree() && Place.Player.GlobalPosition.X > (CampX / 2f))
+        if (IsInsideTree() && Covers(Place.Player.GlobalPosition.X))
         {
-            Show(Place.Player.GlobalPosition.X > (CampX + DungeonX) / 2f);
+            Open(() => Show(Place.Player.GlobalPosition.X > (CampX + DungeonX) / 2f));
         }
     }
 
-    private bool Show(bool dungeon)
+    private void Show(bool dungeon)
     {
-        // Su un client il posto del personaggio lo controlla l'ospite, che lo riporterebbe indietro.
-        if (!Place.DebugCommandsEnabled || Place.GetNodeOrNull<MatchSync>("Match") is { IsClient: true })
+        var levels = Place.Levels ?? throw new InvalidOperationException("La scena di prova non ha i luoghi.");
+        var plan = levels.PlanOf(dungeon ? DungeonLevel : CampLevel);
+        if (!ResourceLoader.Exists(LevelPlace.SurroundingsScene(plan.Level.Surroundings)))
         {
-            return false;
+            throw new InvalidOperationException($"{plan.Level.File}: l'ambiente {plan.Level.Surroundings} non c'è.");
         }
+
+        var level = LevelPlace.Build(plan);
+        level.Position = dungeon ? DungeonCorner : CampCorner;
+        var shown = dungeon ? new Node3D { Name = "SampleDungeon" } : GameScenes.Instantiate<Node3D>(SquareScene);
+        shown.Position = new Vector3(dungeon ? DungeonX : CampX, 0f, 0f);
+        shown.AddChild(level);
+        var (x, z) = plan.Start ?? throw new InvalidOperationException($"{plan.Level.File}: manca il marcatore inizio.");
+        shown.AddChild(new Marker3D { Name = "Start", Position = level.Position + new Vector3(x, 0f, z) });
 
         if (Shown is { } before)
         {
@@ -209,25 +275,25 @@ public partial class StyleSamples : Node
             before.QueueFree();
         }
 
-        Shown = GameScenes.Instantiate<Node3D>(dungeon ? DungeonScene : CampScene);
-        Shown.Position = new Vector3(dungeon ? DungeonX : CampX, 0f, 0f);
+        (Shown, Level) = (shown, level);
+        Place.AddChild(shown);
+        UseSurroundings(plan.Level.Surroundings);
+    }
 
-        // Un luogo ha un ambiente e un sole soli: quelli del campione prendono il posto dei valori della scena di prova.
-        var light = Shown.GetNode<WorldEnvironment>("WorldEnvironment");
-        Place.GetNode<WorldEnvironment>("WorldEnvironment").Environment = light.Environment;
-        Shown.RemoveChild(light);
-        light.QueueFree();
+    // Un luogo ha un ambiente e un sole soli: i suoi prendono il posto di quelli della scena di prova.
+    private void UseSurroundings(string name)
+    {
+        var surroundings = GameScenes.Instantiate<Node3D>(LevelPlace.SurroundingsScene(name));
+        Place.GetNode<WorldEnvironment>("WorldEnvironment").Environment = surroundings.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
         var sun = Place.GetNode<DirectionalLight3D>("Sun");
-        sun.Visible = !dungeon;
-        if (Shown.GetNodeOrNull<DirectionalLight3D>("Sun") is { } own)
+        var own = surroundings.GetNodeOrNull<DirectionalLight3D>("Sun");
+        sun.Visible = own is not null;
+        if (own is not null)
         {
             (sun.Basis, sun.LightColor, sun.LightEnergy) = (own.Basis, own.LightColor, own.LightEnergy);
-            Shown.RemoveChild(own);
-            own.QueueFree();
         }
 
-        Place.AddChild(Shown);
+        surroundings.Free();
         Place.GetNode<LocationGraphics>("Graphics").Apply();
-        return true;
     }
 }

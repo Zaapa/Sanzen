@@ -5,6 +5,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Events;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
@@ -70,6 +71,15 @@ public partial class TestPlay : Node3D
     /// </summary>
     public bool? DebugCommandsOverride { get; set; }
 
+    /// <summary>I luoghi del gioco, per i due campioni (<see cref="StyleSamples"/>).</summary>
+    public LevelLibrary? Levels { get; set; }
+
+    /// <summary>Come si apre un luogo sotto «Caricamento…»: lo dà la scena principale; senza, si apre e basta.</summary>
+    public Action<Action>? UnderLoading { get; set; }
+
+    /// <summary>Se questa copia del gioco ha i comandi di prova: una build di debug, o il parametro.</summary>
+    public static bool HasDebugCommands => OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument);
+
     /// <summary>Se i comandi di prova sono accesi.</summary>
     public bool DebugCommandsEnabled { get; private set; }
 
@@ -100,7 +110,7 @@ public partial class TestPlay : Node3D
 
     public override void _Ready()
     {
-        DebugCommandsEnabled = DebugCommandsOverride ?? (OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument));
+        DebugCommandsEnabled = DebugCommandsOverride ?? HasDebugCommands;
 
         // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
         // esperienza senza limite che finisce nel salvataggio vero.
