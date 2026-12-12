@@ -286,7 +286,11 @@ public partial class CombatProbe : Node
             $"Bruna cade con la risposta in viaggio: su disco pozioni {Potions(Load(campaignId), Bruna)}, vita {bruna.Health.Current}/{bruna.Health.Max}");
 
         // 9. Rientra in un dungeon (D-42): protetta per qualche secondo, poi no. Intanto Aldo è morto.
+        await WaitStep("aldo-menu");
+        Damage.Deal(Enemy, aldo, 20, _main.Simulation.Events.Publish);
+        await WaitStep("aldo-colpito");
         Damage.Deal(Enemy, aldo, 1000, _main.Simulation.Events.Publish);
+        await WaitStep("aldo-morto");
         _dungeon = true;
         Step("bruna-caduta");
         await WaitUntil(() => IdOf(Bruna) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec);
@@ -473,6 +477,30 @@ public partial class CombatProbe : Node
         await WaitUntil(() => !Lies(Carla), 3);
         Check(!Lies(Carla), "tornata la vita, la pedina di Carla si rialza anche qui");
         Step("aldo-carla-viva");
+
+        // Col menu in partita aperto (SNZ-93) niente si ferma: non si colpisce, ma si può essere colpiti e morire.
+        await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+        _main.OpenGameMenu();
+        var menu = _main.GameMenu!;
+        // Col grilletto: un clic, nella finestra minuscola delle prove, cadrebbe su «Riprendi».
+        Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0.9f });
+        await Delay(0.1);
+        Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 0f });
+        await Delay(0.1);
+        var ready = Own.Abilities.IsReady(Strike);
+        var direct = Play.PlayerCombat.Attack();
+        Check(menu.Visible && !GetTree().Paused && ready && direct is null,
+            $"col menu aperto la partita va avanti e il colpo non parte (menu {menu.Visible}, pausa {GetTree().Paused}, pronto {ready}, chiesto {direct is not null}, focus {GetViewport().GuiGetFocusOwner()?.Name})");
+        var healthy = Own.Health.Current;
+        Step("aldo-menu");
+        await WaitUntil(() => Own.Health.Current < healthy, StepTimeoutSec);
+        Check(menu.Visible && Own.Health.Current == healthy - 20, $"col menu aperto si può essere colpiti: {healthy} -> {Own.Health.Current}");
+        Step("aldo-colpito");
+        await WaitUntil(() => Play.Player.IsDead && Play.Player.Animator.IsDead, StepTimeoutSec);
+        Check(menu.Visible && Play.Player.IsDead && Play.Player.Animator.IsDead, "e morire");
+        menu.Close();
+        Check(Play.PlayerCombat.Attack() is null && !GetTree().Paused, "chiuso il menu, da morto non si colpisce");
+        Step("aldo-morto");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 120);
     }
 
