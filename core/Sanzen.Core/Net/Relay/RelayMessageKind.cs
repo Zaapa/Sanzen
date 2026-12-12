@@ -24,6 +24,15 @@ public enum RelayMessageKind : byte
     /// <summary>Risposta a <see cref="Close"/>.</summary>
     Closed = (byte)'c',
 
+    /// <summary>Controllo: l'ospite dice che il client legato su una porta non c'è più (dalla versione 2).</summary>
+    Release = (byte)'R',
+
+    /// <summary>Risposta a <see cref="Release"/>: la porta non ha più un legame.</summary>
+    Released = (byte)'r',
+
+    /// <summary>Controllo: il client chiede se il suo <c>JOIN</c> è stato rifiutato per partita al completo (dalla versione 2).</summary>
+    Ask = (byte)'A',
+
     /// <summary>Controllo: chiunque chiede la versione del protocollo del relay («Relay da aggiornare»).</summary>
     Probe = (byte)'V',
 

@@ -29,6 +29,7 @@ error.join.address_invalid,"Indirizzo non valido: scrivilo come 100.101.102.103:
 error.join.relay_unreachable,"Il relay del codice non risponde: riprova tra poco","The relay of the code does not answer: try again shortly"
 error.join.relay_outdated,"Relay da aggiornare: parla un'altra versione del gioco","Relay to be updated: it speaks another version of the game"
 error.join.match_closed,"Partita chiusa: l'ospite l'ha chiusa o il codice è scaduto, chiedigliene uno nuovo","Game closed: the host closed it or the code has expired, ask them for a new one"
+error.join.match_full,"Partita al completo, riprova tra poco","Game full, try again shortly"
 error.session.busy,Una partita in rete è già aperta su questo PC,An online game is already open on this PC
 error.host.listen_failed,"Non si è potuta aprire la partita sulla porta {port}: forse la usa già un altro programma, o un'altra copia del gioco.","The game could not be opened on port {port}: another program, or another copy of the game, may already be using it."
 error.port.discovery_failed,ricerca del router non riuscita,the router could not be found

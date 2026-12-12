@@ -19,6 +19,11 @@ namespace Sanzen.Net.Transport;
 /// <c>OPENED</c> di un'altra partita si ignora (un datagramma falso non fa fallire né cambia la partita, e
 /// non fa mandare <c>POLL</c> con un gettone sbagliato, che il relay conterebbe come credenziale sbagliata).
 /// Un <c>OPENED</c> arrivato dopo il tempo d'attesa riceve subito un <c>CLOSE</c>.
+/// Dalla versione 2 del relay (SNZ-74), a ogni giro di <c>POLL</c> l'ospite guarda i peer del suo socket ENet:
+/// per una porta di legame il cui client non c'è più (uscito, caduto, rifiutato e chiuso; o mai arrivato
+/// entro <see cref="UnseenReleaseSec"/> dal <c>BIND</c>) manda <c>RELEASE</c> col gettone, ripetuto a ogni giro
+/// finché il relay non risponde <c>RELEASED</c> (al più <see cref="MaxReleases"/> volte): il legame si libera
+/// subito invece di occupare un posto della partita per i 30 s d'inattività.
 /// </summary>
 internal sealed class RelayHostChannel : IRelayHost
 {
@@ -34,11 +39,23 @@ internal sealed class RelayHostChannel : IRelayHost
     private const int LostAfterPolls = 5;
     private const double LostAfterMinSec = 10;
 
+    // Un legame a cui dopo il BIND non arriva nessun peer ENet si libera dopo tanto.
+    private const double UnseenReleaseSec = 3.0;
+
+    // RELEASE senza risposta si ripete a ogni giro di POLL, al più tante volte (poi resta l'inattività del relay).
+    private const int MaxReleases = 3;
+
     private readonly ENetMultiplayerPeer _peer;
     private readonly RelayParameters _relay;
     private readonly byte[] _groupKey;
     private readonly PacketPeerUdp _control = new();
     private readonly Dictionary<int, double> _bindsSent = [];
+
+    // Le porte legate col BIND: l'istante del BIND, e se il loro peer ENet si è già visto.
+    private readonly Dictionary<int, (double BoundAt, bool Seen)> _bound = [];
+
+    // Le porte per cui si manda RELEASE, coi tentativi fatti.
+    private readonly Dictionary<int, int> _releasing = [];
     private readonly double _openedAt;
     private ulong _hostToken;
     private double _lastOpenSent = double.NegativeInfinity;
@@ -121,6 +138,7 @@ internal sealed class RelayHostChannel : IRelayHost
         {
             _lastPoll = now;
             _control.PutPacket(new RelayPoll(Ticket!.MatchId, _hostToken).Encode());
+            ReleaseGoneClients(now);
         }
     }
 
@@ -163,6 +181,8 @@ internal sealed class RelayHostChannel : IRelayHost
                 Ticket = new RelayTicket(opened!.MatchId, opened.MatchSecret);
                 _hostToken = opened.HostToken;
                 _bindsSent.Clear();
+                _bound.Clear();
+                _releasing.Clear();
                 Status = RelayHostStatus.Open;
                 _lastPoll = double.NegativeInfinity;
                 GD.Print($"{Tag} {Ticket} aperta sul relay in {(now - _openedAt) * 1000:F0} ms");
@@ -178,6 +198,17 @@ internal sealed class RelayHostChannel : IRelayHost
             if (Status == RelayHostStatus.Open)
             {
                 Bind(pending!.Ports, now);
+            }
+
+            return;
+        }
+
+        if (RelayReleased.TryDecode(data, out var released))
+        {
+            _lastReply = now;
+            if (released!.MatchId == Ticket?.MatchId)
+            {
+                _releasing.Remove(released.Port);
             }
 
             return;
@@ -210,16 +241,82 @@ internal sealed class RelayHostChannel : IRelayHost
     {
         foreach (var port in ports)
         {
+            // In attesa del BIND: un client nuovo su quella porta, che non si libera.
+            _releasing.Remove(port);
             if (now - _bindsSent.GetValueOrDefault(port, double.NegativeInfinity) < BindRetrySec)
             {
                 continue;
             }
 
             _bindsSent[port] = now;
+            _bound[port] = (now, false);
             _peer.Host.SocketSend(_relay.Address, port, new RelayBind(Ticket!.MatchId, Ticket.MatchSecret, _hostToken, port).Encode());
             GD.Print($"{Tag} client in arrivo sulla porta {port} del relay: BIND dal socket ENet dell'ospite");
         }
     }
+
+    /// <summary>
+    /// Le porte legate il cui client non c'è più passano a <c>RELEASE</c>; quelle già lì lo rimandano finché il
+    /// relay non risponde. Un client c'è se il socket ENet ha un peer attivo da <c>relay:porta</c>.
+    /// </summary>
+    private void ReleaseGoneClients(double now)
+    {
+        if (_bound.Count == 0 && _releasing.Count == 0)
+        {
+            return;
+        }
+
+        var alive = LinkPortsWithAPeer();
+        foreach (var (port, (boundAt, seen)) in new List<KeyValuePair<int, (double, bool)>>(_bound))
+        {
+            if (alive.Contains(port))
+            {
+                _bound[port] = (boundAt, true);
+            }
+            else if (seen || now - boundAt >= UnseenReleaseSec)
+            {
+                _bound.Remove(port);
+                _bindsSent.Remove(port);
+                _releasing[port] = 0;
+                GD.Print($"{Tag} il client della porta {port} del relay non c'è più: RELEASE");
+            }
+        }
+
+        foreach (var port in new List<int>(_releasing.Keys))
+        {
+            if (_releasing[port] >= MaxReleases)
+            {
+                _releasing.Remove(port);
+                continue;
+            }
+
+            _releasing[port]++;
+            _control.PutPacket(new RelayRelease(Ticket!.MatchId, _hostToken, port).Encode());
+        }
+    }
+
+    private HashSet<int> LinkPortsWithAPeer()
+    {
+        var ports = new HashSet<int>();
+        if (_peer.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Connected)
+        {
+            return ports;
+        }
+
+        foreach (var peer in _peer.Host.GetPeers())
+        {
+            if (peer.IsActive() && IsUp(peer.GetState()) && peer.GetRemoteAddress() == _relay.Address)
+            {
+                ports.Add(peer.GetRemotePort());
+            }
+        }
+
+        return ports;
+    }
+
+    private static bool IsUp(ENetPacketPeer.PeerState state) => state is ENetPacketPeer.PeerState.Connecting
+        or ENetPacketPeer.PeerState.AcknowledgingConnect or ENetPacketPeer.PeerState.ConnectionPending
+        or ENetPacketPeer.PeerState.ConnectionSucceeded or ENetPacketPeer.PeerState.Connected;
 
     private void SendOpen(double now)
     {

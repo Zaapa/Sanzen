@@ -18,6 +18,7 @@ internal sealed class RefusalTally
         (RefusalKind.LinksFull, "JOIN con la partita al completo"),
         (RefusalKind.BandwidthDropped, "pacchetti scartati per il limite di banda"),
         (RefusalKind.UnknownSender, "pacchetti da mittenti sconosciuti"),
+        (RefusalKind.AskBadSecret, "ASK con partita o segreto sbagliati"),
     ];
 
     private readonly long[] _counts = new long[Labels.Length];

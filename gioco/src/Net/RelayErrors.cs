@@ -38,4 +38,10 @@ public static class RelayErrors
 
     /// <summary>Unisciti: il relay risponde ma la partita del codice non c'è più (chiusa dall'ospite o scaduta).</summary>
     public const string JoinMatchClosed = "join.match_closed";
+
+    /// <summary>
+    /// Unisciti: il relay ha rifiutato il <c>JOIN</c> perché la partita ha già tutti i legami (risposta all'<c>ASK</c>,
+    /// SNZ-74): «Partita al completo, riprova tra poco».
+    /// </summary>
+    public const string JoinMatchFull = "join.match_full";
 }
