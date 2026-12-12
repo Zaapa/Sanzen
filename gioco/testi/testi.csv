@@ -240,3 +240,34 @@ game_menu.quit,Esci dal gioco,Quit the game
 game_menu.leave,Esci,Leave
 game_menu.closes_for_all,"Uscendo, la partita si chiude per tutti: chi è collegato torna al suo menu. La partita si salva.","If you leave, the game closes for everyone: connected players go back to their menu. The game is saved."
 game_menu.not_saved,"{reason}. Se esci adesso perdi ciò che è cambiato da allora.","{reason}. If you leave now you lose what has changed since then."
+menu.options.graphics,Grafica,Graphics
+menu.options.graphics.level,Livello,Quality
+menu.options.graphics.level.low,Bassa,Low
+menu.options.graphics.level.medium,Media,Medium
+menu.options.graphics.level.high,Alta,High
+menu.options.graphics.level.custom,Personalizzata,Custom
+menu.options.graphics.screen_mode,Schermo,Display
+menu.options.graphics.screen_mode.windowed,Finestra,Windowed
+menu.options.graphics.screen_mode.fullscreen,Schermo intero,Full screen
+menu.options.graphics.v_sync,Sincronia verticale,Vertical sync
+menu.options.graphics.max_fps,Limite di fotogrammi,Frame limit
+menu.options.graphics.max_fps.30,30,30
+menu.options.graphics.max_fps.60,60,60
+menu.options.graphics.max_fps.120,120,120
+menu.options.graphics.max_fps.0,Nessuno,None
+menu.options.graphics.render_scale,Risoluzione della scena 3D,3D resolution
+menu.options.graphics.render_scale.percent,{value} %,{value}%
+menu.options.graphics.shadows,Ombre,Shadows
+menu.options.graphics.shadows.off,Spente,Off
+menu.options.graphics.shadows.low,Basse,Low
+menu.options.graphics.shadows.high,Alte,High
+menu.options.graphics.antialiasing,Antialiasing,Antialiasing
+menu.options.graphics.antialiasing.off,Spento,Off
+menu.options.graphics.antialiasing.x2,2×,2×
+menu.options.graphics.antialiasing.x4,4×,4×
+menu.options.graphics.view_distance,Distanza visibile,View distance
+menu.options.graphics.view_distance.short,Corta,Short
+menu.options.graphics.view_distance.medium,Media,Medium
+menu.options.graphics.view_distance.long,Lunga,Long
+menu.options.graphics.show_performance,Mostra prestazioni,Show performance
+hud.frames,{fps} fotogrammi/s,{fps} frames/s

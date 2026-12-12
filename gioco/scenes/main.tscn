@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/Boot/Main.cs" id="1_main"]
 [ext_resource type="Script" path="res://src/Net/Session.cs" id="2_session"]
+[ext_resource type="PackedScene" path="res://scenes/ui/fps_counter.tscn" id="3_fps"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -12,3 +13,5 @@ script = ExtResource("2_session")
 [node name="World" type="Node3D" parent="."]
 
 [node name="UiRoot" type="Node" parent="."]
+
+[node name="FpsCounter" parent="." instance=ExtResource("3_fps")]

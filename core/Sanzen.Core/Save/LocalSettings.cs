@@ -7,16 +7,16 @@ namespace Sanzen.Core.Save;
 /// <c>memberId</c> generato al primo avvio, il nome e la lingua scelti (<c>null</c> finché non si
 /// scelgono) e, dalla versione 2 (R-3), la chiave del gruppo per aprire le partite sul relay (32 cifre
 /// esadecimali minuscole, <see cref="Net.Relay.GroupKey"/>; <c>null</c> finché non si scrive nelle
-/// Opzioni); dalla versione 3 (T-067), le scelte della camera. Hanno la loro <see cref="SettingsSchema.CurrentVersion"/>. La chiave non va mai in un log:
+/// Opzioni); dalla versione 3 (T-067), le scelte della camera; dalla versione 4 (SNZ-96), quelle di grafica. Hanno la loro <see cref="SettingsSchema.CurrentVersion"/>. La chiave non va mai in un log:
 /// il testo del record (<see cref="ToString"/>) dice solo se c'è.
 /// </summary>
-public sealed record LocalSettings(int SchemaVersion, Guid MemberId, string? DisplayName, string? Language, string? GroupKey, CameraSettings Camera)
+public sealed record LocalSettings(int SchemaVersion, Guid MemberId, string? DisplayName, string? Language, string? GroupKey, CameraSettings Camera, GraphicsSettings Graphics)
 {
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append($"SchemaVersion = {SchemaVersion}, MemberId = {MemberId}, DisplayName = {DisplayName}, Language = {Language}, ");
         builder.Append(GroupKey is null ? "GroupKey = (nessuna)" : "GroupKey = (impostata)");
-        builder.Append($", Camera = {Camera}");
+        builder.Append($", Camera = {Camera}, Graphics = {Graphics}");
         return true;
     }
 }

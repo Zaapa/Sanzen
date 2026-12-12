@@ -20,7 +20,8 @@ namespace Sanzen.UI;
 /// normale di <see cref="GroupKey"/>, e salvando il campo vuoto si toglie. La schermata dice solo se la
 /// chiave c'è; la chiave non va nei log né a schermo.
 /// Le voci della camera (T-067, RF-102), sensibilità, asse verticale e spalla di partenza, cambiano
-/// <see cref="CameraOptions"/>: valgono subito, e si scrivono finito il gesto.
+/// <see cref="CameraOptions"/>: valgono subito, e si scrivono finito il gesto. «Grafica» (SNZ-96) apre la sua pagina,
+/// <see cref="GraphicsScreen"/>, al posto di queste voci.
 /// </summary>
 public partial class OptionsScreen : VBoxContainer, IMenuScreen
 {
@@ -35,7 +36,12 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
 
     public event Action? Closed;
 
-    public Button BackButton => GetNode<Button>("Back");
+    public Button BackButton => GetNode<Button>("Pages/Back");
+
+    /// <summary>«Grafica»: apre <see cref="GraphicsScreen"/>.</summary>
+    public Button GraphicsButton => GetNode<Button>("Pages/Graphics");
+
+    public GraphicsScreen GraphicsScreen => GetNode<GraphicsScreen>("GraphicsScreen");
 
     public GridContainer Controls => GetNode<GridContainer>("Columns/Scheme/Controls");
 
@@ -97,6 +103,16 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
         }
 
         BackButton.Pressed += () => Closed?.Invoke();
+        GraphicsButton.Pressed += () =>
+        {
+            ShowPage(graphics: true);
+            GraphicsScreen.FocusFirst();
+        };
+        GraphicsScreen.Closed += () =>
+        {
+            ShowPage(graphics: false);
+            GraphicsButton.GrabFocus();
+        };
         GroupKeySaveButton.Pressed += SaveGroupKey;
         GroupKeyField.TextSubmitted += _ => SaveGroupKey();
         _groupKeyStatusKey = StoredGroupKey() is null ? "menu.options.group_key.none" : "menu.options.group_key.set";
@@ -112,8 +128,20 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
         }
     }
 
-    public void FocusFirst() =>
+    public void FocusFirst()
+    {
+        // Start, nel menu in partita, chiude le Opzioni anche dalla pagina «Grafica»: riaprendole si ricomincia da qui.
+        ShowPage(graphics: false);
         (_languageButtons.GetValueOrDefault(Localization.Language) ?? BackButton).GrabFocus();
+    }
+
+    private void ShowPage(bool graphics)
+    {
+        foreach (var each in GetChildren().OfType<Control>())
+        {
+            each.Visible = each == GraphicsScreen == graphics;
+        }
+    }
 
     private void ConnectCamera()
     {

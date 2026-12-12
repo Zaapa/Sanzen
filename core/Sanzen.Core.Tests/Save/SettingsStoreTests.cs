@@ -16,7 +16,7 @@ public sealed class SettingsStoreTests
         var first = new SettingsStore(saves.Storage).LoadOrCreate(() => Member);
         var second = new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid());
 
-        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, null, null, null, CameraSettings.Default), first.Value);
+        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, null, null, null, CameraSettings.Default, GraphicsSettings.Default), first.Value);
         Assert.Equal(first.Value, second.Value);
     }
 
@@ -80,7 +80,7 @@ public sealed class SettingsStoreTests
         var read = SettingsStore.Read(text);
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, "Aiko", "it", null, CameraSettings.Default), read.Value);
+        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, "Aiko", "it", null, CameraSettings.Default, GraphicsSettings.Default), read.Value);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class SettingsStoreTests
         var read = SettingsStore.Read(text);
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.Equal(new LocalSettings(3, Member, "Aiko", "it", "00112233445566778899aabbccddeeff", new CameraSettings(1, 1, false, CameraShoulder.Right)), read.Value);
+        Assert.Equal(new LocalSettings(SettingsSchema.CurrentVersion, Member, "Aiko", "it", "00112233445566778899aabbccddeeff", new CameraSettings(1, 1, false, CameraShoulder.Right), GraphicsSettings.Default), read.Value);
     }
 
     [Fact]

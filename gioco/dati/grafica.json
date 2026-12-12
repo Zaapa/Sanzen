@@ -1,0 +1,16 @@
+{
+  "levels": {
+    "low": { "vSync": true, "maxFps": 0, "renderScale": 70, "shadows": "off", "antialiasing": "off", "viewDistance": "short" },
+    "medium": { "vSync": true, "maxFps": 0, "renderScale": 100, "shadows": "low", "antialiasing": "x2", "viewDistance": "medium" },
+    "high": { "vSync": true, "maxFps": 0, "renderScale": 100, "shadows": "high", "antialiasing": "x4", "viewDistance": "long" }
+  },
+  "shadows": {
+    "low": { "atlasSize": 2048, "sunDistance": 30 },
+    "high": { "atlasSize": 4096, "sunDistance": 60 }
+  },
+  "viewDistances": {
+    "short": { "fogBegin": 44, "fogEnd": 56, "cameraFar": 60 },
+    "medium": { "fogBegin": 47, "fogEnd": 72, "cameraFar": 80 },
+    "long": { "fogBegin": 50, "fogEnd": 90, "cameraFar": 100 }
+  }
+}

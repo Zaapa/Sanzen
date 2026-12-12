@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="PackedScene" path="res://scenes/world/third_person_camera.tscn" id="2_camera"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/test_interior.tscn" id="11_interior"]
 [ext_resource type="Script" path="res://src/UI/PointerControl.cs" id="12_pointer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/performance_line.tscn" id="13_performance"]
+[ext_resource type="Script" path="res://src/World/LocationGraphics.cs" id="14_graphics"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -21,6 +22,13 @@ sky_material = SubResource("SkyMaterial_main")
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 2
 sky = SubResource("Sky_main")
+fog_enabled = true
+fog_mode = 1
+fog_density = 1.0
+fog_aerial_perspective = 1.0
+fog_sky_affect = 0.0
+fog_depth_begin = 50.0
+fog_depth_end = 90.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_main"]
 
@@ -34,6 +42,8 @@ environment = SubResource("Environment_main")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 0, 4, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
 
 [node name="TestArea" parent="." instance=ExtResource("3_area")]
 
@@ -58,6 +68,12 @@ script = ExtResource("12_pointer")
 [node name="ThirdPersonCamera" parent="." instance=ExtResource("2_camera")]
 PlayerPath = NodePath("../Player")
 PointerPath = NodePath("../PointerControl")
+
+[node name="Graphics" type="Node" parent="."]
+script = ExtResource("14_graphics")
+CameraPath = NodePath("../ThirdPersonCamera")
+EnvironmentPath = NodePath("../WorldEnvironment")
+SunPath = NodePath("../Sun")
 
 [node name="Match" type="Node" parent="."]
 script = ExtResource("8_match")

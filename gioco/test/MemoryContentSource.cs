@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Godot;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
 
 namespace Sanzen.Tests;
@@ -9,17 +10,19 @@ namespace Sanzen.Tests;
 /// <summary>Sorgente dei dati in memoria, per le prove di livello 2 con dati sbagliati.</summary>
 public sealed class MemoryContentSource(IReadOnlyDictionary<string, string> files) : IContentSource
 {
+    // I file dei dati che non sono definizioni.
+    private static readonly string[] OtherFiles = [ContentLoader.ParametersFile, GraphicsReader.FileName];
+
     /// <summary>
-    /// Ogni file del catalogo vuoto e i parametri del gioco (letti da <paramref name="dataDirectory"/>),
+    /// Ogni file del catalogo vuoto, i parametri e la grafica del gioco (letti da <paramref name="dataDirectory"/>),
     /// salvo i file dati.
     /// </summary>
     public static MemoryContentSource WithEmptyFiles(string dataDirectory, IReadOnlyDictionary<string, string> overrides)
     {
         var files = ContentCatalog.Standard.Files.ToDictionary(file => file.FileName, _ => "{ \"entries\": [] }");
-        var parameters = $"{dataDirectory}/{ContentLoader.ParametersFile}";
-        if (FileAccess.FileExists(parameters))
+        foreach (var name in OtherFiles)
         {
-            files[ContentLoader.ParametersFile] = FileAccess.GetFileAsString(parameters);
+            files[name] = FileAccess.GetFileAsString($"{dataDirectory}/{name}");
         }
 
         foreach (var (name, text) in overrides)
@@ -37,7 +40,7 @@ public sealed class MemoryContentSource(IReadOnlyDictionary<string, string> file
     public static MemoryContentSource FromDirectory(string dataDirectory, IReadOnlyDictionary<string, string> overrides)
     {
         var files = new Dictionary<string, string>();
-        foreach (var name in ContentCatalog.Standard.Files.Select(file => file.FileName).Append(ContentLoader.ParametersFile))
+        foreach (var name in ContentCatalog.Standard.Files.Select(file => file.FileName).Concat(OtherFiles))
         {
             var path = $"{dataDirectory}/{name}";
             if (FileAccess.FileExists(path))
