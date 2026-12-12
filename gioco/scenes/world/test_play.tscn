@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="PackedScene" path="res://scenes/world/third_person_camera.tscn" id="2_camera"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://src/UI/PointerControl.cs" id="12_pointer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/performance_line.tscn" id="13_performance"]
 [ext_resource type="Script" path="res://src/World/LocationGraphics.cs" id="14_graphics"]
+[ext_resource type="Script" path="res://src/World/StyleSamples.cs" id="15_samples"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -95,3 +96,6 @@ CycleSeconds = 4.0
 ElbowDegrees = 90.0
 ThighDegrees = 45.0
 ShinDegrees = -90.0
+
+[node name="StyleSamples" type="Node" parent="."]
+script = ExtResource("15_samples")

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bf46ls6uurmv"
+path="res://.godot/imported/amb_soffitto_pietra_scura.bbmodel-6d7575ce9d2f490e100a0b17a637be96.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_soffitto_pietra_scura.bbmodel"
+dest_files=["res://.godot/imported/amb_soffitto_pietra_scura.bbmodel-6d7575ce9d2f490e100a0b17a637be96.scn"]
+
+[params]
+

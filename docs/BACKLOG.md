@@ -201,7 +201,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Ciò che una definizione cita con un campo `visual` (la Fucina, il Laboratorio e le altre strutture di `strutture.json`) è montato in una scena `gioco/scenes/visual/<visual>.tscn`; con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
   - Le misure reggono la terza persona (`docs/ARCHITETTURA.md` §7.5, A-34): coi pezzi si monta un interno coi muri alti 4 m, il soffitto e una porta larga 2 m e alta 3, senza fessure. Di ogni pezzo si vedono tutti i lati, anche da sotto.
   - Le texture `amb_*` hanno le mipmap nel loro `.import`, e le facce da 16 × 16 stanno su isole allineate a multipli di 16 texel (§7.4, A-35).
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Da fare
+- **Prima fase (SNZ-6)**: un campione di stile, da approvare prima degli altri pezzi. Indicazioni della persona (12/12/2026): campo base d'autunno, erba alta animata, terra, pietre e ciottoli, punti luce di torce; il dungeon resta cupo, con le stesse torce. I pezzi sono in `gioco/asset/ELENCO.md`; i due luoghi campione si aprono con F7 e F8 nella scena di prova (README). Mancano: barile o vaso, nodi, portale, baule, lotti, Fucina, Laboratorio, botteghe, i muri degli hub e le scene `visual`.
+- **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), foglie che cadono, muri del dungeon con pietre sporgenti.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: In corso
 
 ### T-007 Menu principale e opzioni
 - **Descrizione**: il menu con cui comincia il gioco (RF-01).

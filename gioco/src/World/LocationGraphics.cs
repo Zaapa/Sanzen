@@ -33,7 +33,8 @@ public partial class LocationGraphics : Node
 
     public override void _ExitTree() => GraphicsOptions.Changed -= Apply;
 
-    private void Apply()
+    /// <summary>Rimette in uso la grafica scelta; serve a chi cambia l'ambiente del luogo.</summary>
+    public void Apply()
     {
         if (GraphicsOptions.Data is not { } data || GraphicsOptions.Values is not { } values)
         {

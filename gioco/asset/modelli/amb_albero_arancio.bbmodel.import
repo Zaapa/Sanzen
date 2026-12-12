@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cvmw15j8224mw"
+path="res://.godot/imported/amb_albero_arancio.bbmodel-634d52c302f159961664be44a8bd1577.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_albero_arancio.bbmodel"
+dest_files=["res://.godot/imported/amb_albero_arancio.bbmodel-634d52c302f159961664be44a8bd1577.scn"]
+
+[params]
+

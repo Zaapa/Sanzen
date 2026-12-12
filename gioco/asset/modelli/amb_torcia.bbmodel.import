@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bd67nosexdxc7"
+path="res://.godot/imported/amb_torcia.bbmodel-e941d8761c902c57097b3057d60e8363.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_torcia.bbmodel"
+dest_files=["res://.godot/imported/amb_torcia.bbmodel-e941d8761c902c57097b3057d60e8363.scn"]
+
+[params]
+

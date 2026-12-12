@@ -779,6 +779,10 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   mipmap**: lo decide l'importatore dal nome del file (T-065). Perché i colori non si mescolino, le facce da
   16 × 16 usano l'UV per faccia e stanno su isole allineate a multipli di 16 texel. Una texture di un `amb_*` non
   si usa in altri modelli.
+- **L'erba alta** (SNZ-6) è l'unico pezzo con un materiale nostro: `gioco/asset/materiali/erba_vento.tres`, uno shader di
+  vertici scritto dentro il `.tres`. Il piede resta fermo, la punta oscilla, e la fase viene dal posto nel mondo: nessuna
+  animazione e nessun codice a ogni fotogramma. Si disegna a gruppi con `PieceField` (`gioco/src/World/`), un
+  `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Si guarda da vicino** (dalla 1.5): il personaggio sta a 1-3 m dalla camera, quasi sempre **di spalle**.
   Schiena, nuca e dietro delle gambe si curano quanto il davanti. Di un pezzo d'ambiente si vedono tutti i lati:
   `texture: null` solo sulle facce che nessuno può vedere, e mai sotto un soffitto.

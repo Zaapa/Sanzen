@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b8hejmkxud2to"
+path="res://.godot/imported/amb_letto.bbmodel-bb12161d2d0ccf47cd87bf1ec774cb9b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_letto.bbmodel"
+dest_files=["res://.godot/imported/amb_letto.bbmodel-bb12161d2d0ccf47cd87bf1ec774cb9b.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c7vxd82duye6b"
+path="res://.godot/imported/amb_sentiero.bbmodel-19855f9ac852e0694fbb7e30c330c9cd.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_sentiero.bbmodel"
+dest_files=["res://.godot/imported/amb_sentiero.bbmodel-19855f9ac852e0694fbb7e30c330c9cd.scn"]
+
+[params]
+

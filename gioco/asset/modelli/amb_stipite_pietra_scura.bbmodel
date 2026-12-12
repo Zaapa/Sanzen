@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						48,
+						16
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						40,
+						32,
+						48
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						40,
+						16,
+						48
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						40,
+						16,
+						48
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						48,
+						16
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						16,
+						40,
+						32,
+						48
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "base",
+			"origin": [
+				0.0,
+				4.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"uuid": "4130bd1e-f664-5e01-88f9-c9de2cab0452"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						47,
+						14
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						8,
+						30,
+						40
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						8,
+						15,
+						40
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						8,
+						15,
+						40
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						47,
+						14
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						16,
+						8,
+						30,
+						40
+					]
+				}
+			},
+			"from": [
+				-8,
+				8,
+				-7
+			],
+			"locked": false,
+			"name": "fusto",
+			"origin": [
+				-0.5,
+				24.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				7,
+				40,
+				7
+			],
+			"type": "cube",
+			"uuid": "bafee67d-d829-53c1-991b-cb08dfb696f9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						48,
+						16
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						32,
+						8
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						16,
+						8
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						48,
+						16
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						32,
+						8
+					]
+				}
+			},
+			"from": [
+				-8,
+				40,
+				-8
+			],
+			"locked": false,
+			"name": "capitello",
+			"origin": [
+				0.0,
+				44.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				48,
+				8
+			],
+			"type": "cube",
+			"uuid": "c706700c-1a71-5979-b74e-8e8f6d66bd39"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "527c4c46-7aa0-5192-9c86-170d2dd3928d",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_stipite_pietra_scura",
+	"outliner": [
+		{
+			"children": [
+				"4130bd1e-f664-5e01-88f9-c9de2cab0452",
+				"bafee67d-d829-53c1-991b-cb08dfb696f9",
+				"c706700c-1a71-5979-b74e-8e8f6d66bd39"
+			],
+			"uuid": "527c4c46-7aa0-5192-9c86-170d2dd3928d"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "amb_stipite_pietra_scura.png",
+			"relative_path": "amb_stipite_pietra_scura.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "a599bd4c-6118-5eab-a69e-4359e49c2405",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

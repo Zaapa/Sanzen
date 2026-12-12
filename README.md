@@ -144,7 +144,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
-   secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono.
+   secondo, chiamate di disegno e primitive). Nel gioco esportato non ci sono. Con gli stessi comandi **F7** porta
+   nell'angolo del campo base e **F8** nella stanza del dungeon (SNZ-6): due luoghi campione per giudicare lo stile dei
+   pezzi d'ambiente, non i luoghi veri. Li monta `prova/genera_campioni.py`; chi si unisce a una partita non li ha.
 7. In una partita ospitata o unita (T-011) ognuno gioca il **suo** personaggio: l'ospite il suo, con
    «Entra in partita»; chi si unisce per la prima volta lo crea con la schermata che compare sopra la scena
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le

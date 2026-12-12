@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ebqvqbc70els"
+path="res://.godot/imported/amb_stipite_pietra_scura.bbmodel-d38e9c7db2a84eb5b70525c49eccc12e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_stipite_pietra_scura.bbmodel"
+dest_files=["res://.godot/imported/amb_stipite_pietra_scura.bbmodel-d38e9c7db2a84eb5b70525c49eccc12e.scn"]
+
+[params]
+

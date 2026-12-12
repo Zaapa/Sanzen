@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cmbj0d8820inj"
+path="res://.godot/imported/amb_architrave_pietra_scura.bbmodel-8675d5be1e97f0e99b6b0cc6d558aab6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_architrave_pietra_scura.bbmodel"
+dest_files=["res://.godot/imported/amb_architrave_pietra_scura.bbmodel-8675d5be1e97f0e99b6b0cc6d558aab6.scn"]
+
+[params]
+

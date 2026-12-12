@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://deimix6nb7u4q"
+path="res://.godot/imported/amb_muro_pietra_scura.bbmodel-c3acb0e6e7acf7ad7d8aeaa11369f1bd.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muro_pietra_scura.bbmodel"
+dest_files=["res://.godot/imported/amb_muro_pietra_scura.bbmodel-c3acb0e6e7acf7ad7d8aeaa11369f1bd.scn"]
+
+[params]
+

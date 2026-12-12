@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bmhsec8sbrvu2"
+path="res://.godot/imported/amb_erba_alta.bbmodel-f42662738ddd1ebe2e1e0b179565580e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_erba_alta.bbmodel"
+dest_files=["res://.godot/imported/amb_erba_alta.bbmodel-f42662738ddd1ebe2e1e0b179565580e.scn"]
+
+[params]
+

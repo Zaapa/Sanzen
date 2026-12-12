@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dkbfmgl1kqtun"
+path="res://.godot/imported/amb_albero_ocra.bbmodel-c3eb873214852125b9af11f8ccd5cc5a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_albero_ocra.bbmodel"
+dest_files=["res://.godot/imported/amb_albero_ocra.bbmodel-c3eb873214852125b9af11f8ccd5cc5a.scn"]
+
+[params]
+

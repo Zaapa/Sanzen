@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b504qdwks30ud"
+path="res://.godot/imported/amb_cassa_rotto.bbmodel-b0c1cf71b4a39a45f724e19549ab773d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cassa_rotto.bbmodel"
+dest_files=["res://.godot/imported/amb_cassa_rotto.bbmodel-b0c1cf71b4a39a45f724e19549ab773d.scn"]
+
+[params]
+

@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						16,
+						16,
+						32,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						16,
+						32
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						16,
+						16,
+						32,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						16,
+						32
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "testa_1",
+			"origin": [
+				0.0,
+				8.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "ffd3e9d2-12df-58bd-8d4e-1c98000194df"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						16,
+						16,
+						48,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						16,
+						32
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						48,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						48,
+						16
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						16,
+						16,
+						48,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						16,
+						32
+					]
+				}
+			},
+			"from": [
+				8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "campata",
+			"origin": [
+				24.0,
+				8.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "dd9977ce-1852-57ab-90a0-9c5e5f1c3aa0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						16,
+						16,
+						32,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						16,
+						32
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						48,
+						0,
+						64,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						48,
+						0,
+						64,
+						16
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						16,
+						16,
+						32,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						16,
+						32
+					]
+				}
+			},
+			"from": [
+				40,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "testa_2",
+			"origin": [
+				48.0,
+				8.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "e90bae57-be36-50b6-91c1-512fede4fefe"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "376fadc3-1b2f-5ea5-ad42-5fc919515379",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_architrave_pietra_scura",
+	"outliner": [
+		{
+			"children": [
+				"ffd3e9d2-12df-58bd-8d4e-1c98000194df",
+				"dd9977ce-1852-57ab-90a0-9c5e5f1c3aa0",
+				"e90bae57-be36-50b6-91c1-512fede4fefe"
+			],
+			"uuid": "376fadc3-1b2f-5ea5-ad42-5fc919515379"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_architrave_pietra_scura.png",
+			"relative_path": "amb_architrave_pietra_scura.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "a8533336-ed18-59a9-83b0-33072d7929fa",
+			"uv_height": 48,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

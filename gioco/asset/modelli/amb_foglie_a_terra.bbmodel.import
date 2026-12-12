@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://clvgs1vuxv3y3"
+path="res://.godot/imported/amb_foglie_a_terra.bbmodel-51740ed4105de9c5b0f6696e8719f789.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_foglie_a_terra.bbmodel"
+dest_files=["res://.godot/imported/amb_foglie_a_terra.bbmodel-51740ed4105de9c5b0f6696e8719f789.scn"]
+
+[params]
+

@@ -1,0 +1,279 @@
+[gd_scene load_steps=31 format=3]
+
+[ext_resource type="Script" path="res://src/World/PieceField.cs" id="1_PieceField"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_pavimento_pietra_scura.bbmodel" id="2_amb_pavimento_pietra_scura"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_soffitto_pietra_scura.bbmodel" id="3_amb_soffitto_pietra_scura"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_muro_pietra_scura.bbmodel" id="4_amb_muro_pietra_scura"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_stipite_pietra_scura.bbmodel" id="5_amb_stipite_pietra_scura"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_architrave_pietra_scura.bbmodel" id="6_amb_architrave_pietra_scura"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_torcia.bbmodel" id="7_amb_torcia"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_cassa.bbmodel" id="8_amb_cassa"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_cassa_rotto.bbmodel" id="9_amb_cassa_rotto"]
+
+[sub_resource type="Environment" id="Environment_dungeon"]
+background_mode = 1
+background_color = Color(0.02, 0.02, 0.03, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.6, 0.8, 1)
+ambient_light_energy = 0.45
+
+[sub_resource type="Animation" id="Animation_TorchNorthWestLight"]
+resource_name = "flicker"
+length = 2.1
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.046, 2.288, 2.134, 2.332, 1.98, 2.244, 2.09, 2.31, 2.112, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchNorthWestLight"]
+_data = {
+&"flicker": SubResource("Animation_TorchNorthWestLight")
+}
+
+[sub_resource type="Animation" id="Animation_TorchNorthEastLight"]
+resource_name = "flicker"
+length = 2.1
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.2, 2.046, 2.288, 2.134, 2.332, 1.98, 2.244, 2.09, 2.31, 2.112, 2.2]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchNorthEastLight"]
+_data = {
+&"flicker": SubResource("Animation_TorchNorthEastLight")
+}
+
+[sub_resource type="Animation" id="Animation_TorchCorridorLight"]
+resource_name = "flicker"
+length = 2.1
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.31, 0.52, 0.74, 0.9, 1.2, 1.36, 1.6, 1.85, 2.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.7, 1.581, 1.768, 1.649, 1.802, 1.53, 1.734, 1.615, 1.785, 1.632, 1.7]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_TorchCorridorLight"]
+_data = {
+&"flicker": SubResource("Animation_TorchCorridorLight")
+}
+
+[sub_resource type="BoxShape3D" id="Solid_1"]
+size = Vector3(12, 1, 19)
+
+[sub_resource type="BoxShape3D" id="Solid_2"]
+size = Vector3(12, 1, 19)
+
+[sub_resource type="BoxShape3D" id="Solid_3"]
+size = Vector3(12, 4, 1)
+
+[sub_resource type="BoxShape3D" id="Solid_4"]
+size = Vector3(1, 4, 8)
+
+[sub_resource type="BoxShape3D" id="Solid_5"]
+size = Vector3(1, 4, 8)
+
+[sub_resource type="BoxShape3D" id="Solid_6"]
+size = Vector3(5, 4, 1)
+
+[sub_resource type="BoxShape3D" id="Solid_7"]
+size = Vector3(5, 4, 1)
+
+[sub_resource type="BoxShape3D" id="Solid_8"]
+size = Vector3(2, 1, 1)
+
+[sub_resource type="BoxShape3D" id="Solid_9"]
+size = Vector3(1, 4, 8)
+
+[sub_resource type="BoxShape3D" id="Solid_10"]
+size = Vector3(1, 4, 8)
+
+[sub_resource type="BoxShape3D" id="Solid_11"]
+size = Vector3(6, 4, 1)
+
+[sub_resource type="BoxShape3D" id="Solid_12"]
+size = Vector3(0.9, 0.88, 0.9)
+
+[sub_resource type="BoxShape3D" id="Solid_13"]
+size = Vector3(0.9, 0.88, 0.9)
+
+[sub_resource type="BoxShape3D" id="Solid_14"]
+size = Vector3(0.9, 0.6, 0.9)
+
+[node name="SampleDungeon" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_dungeon")
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 0, 15.5)
+
+[node name="Floor" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("1_PieceField")
+Model = ExtResource("2_amb_pavimento_pietra_scura")
+Places = Array[Vector4]([Vector4(0.5, -1, 0.5, 180), Vector4(0.5, -1, 1.5, 90), Vector4(0.5, -1, 2.5, 270), Vector4(0.5, -1, 3.5, 0), Vector4(0.5, -1, 4.5, 0), Vector4(0.5, -1, 5.5, 0), Vector4(0.5, -1, 6.5, 180), Vector4(0.5, -1, 7.5, 0), Vector4(1.5, -1, 0.5, 90), Vector4(1.5, -1, 1.5, 0), Vector4(1.5, -1, 2.5, 0), Vector4(1.5, -1, 3.5, 270), Vector4(1.5, -1, 4.5, 270), Vector4(1.5, -1, 5.5, 0), Vector4(1.5, -1, 6.5, 90), Vector4(1.5, -1, 7.5, 0), Vector4(2.5, -1, 0.5, 270), Vector4(2.5, -1, 1.5, 0), Vector4(2.5, -1, 2.5, 0), Vector4(2.5, -1, 3.5, 90), Vector4(2.5, -1, 4.5, 0), Vector4(2.5, -1, 5.5, 270), Vector4(2.5, -1, 6.5, 0), Vector4(2.5, -1, 7.5, 90), Vector4(3.5, -1, 0.5, 0), Vector4(3.5, -1, 1.5, 90), Vector4(3.5, -1, 2.5, 180), Vector4(3.5, -1, 3.5, 270), Vector4(3.5, -1, 4.5, 90), Vector4(3.5, -1, 5.5, 0), Vector4(3.5, -1, 6.5, 180), Vector4(3.5, -1, 7.5, 90), Vector4(3.5, -1, 9.5, 0), Vector4(3.5, -1, 10.5, 90), Vector4(3.5, -1, 11.5, 180), Vector4(3.5, -1, 12.5, 0), Vector4(3.5, -1, 13.5, 0), Vector4(3.5, -1, 14.5, 0), Vector4(3.5, -1, 15.5, 90), Vector4(3.5, -1, 16.5, 270), Vector4(4.5, -1, 0.5, 270), Vector4(4.5, -1, 1.5, 180), Vector4(4.5, -1, 2.5, 270), Vector4(4.5, -1, 3.5, 270), Vector4(4.5, -1, 4.5, 180), Vector4(4.5, -1, 5.5, 180), Vector4(4.5, -1, 6.5, 90), Vector4(4.5, -1, 7.5, 90), Vector4(4.5, -1, 8.5, 90), Vector4(4.5, -1, 9.5, 0), Vector4(4.5, -1, 10.5, 180), Vector4(4.5, -1, 11.5, 270), Vector4(4.5, -1, 12.5, 180), Vector4(4.5, -1, 13.5, 270), Vector4(4.5, -1, 14.5, 180), Vector4(4.5, -1, 15.5, 0), Vector4(4.5, -1, 16.5, 0), Vector4(5.5, -1, 0.5, 270), Vector4(5.5, -1, 1.5, 90), Vector4(5.5, -1, 2.5, 180), Vector4(5.5, -1, 3.5, 90), Vector4(5.5, -1, 4.5, 270), Vector4(5.5, -1, 5.5, 270), Vector4(5.5, -1, 6.5, 0), Vector4(5.5, -1, 7.5, 0), Vector4(5.5, -1, 8.5, 180), Vector4(5.5, -1, 9.5, 180), Vector4(5.5, -1, 10.5, 180), Vector4(5.5, -1, 11.5, 270), Vector4(5.5, -1, 12.5, 270), Vector4(5.5, -1, 13.5, 0), Vector4(5.5, -1, 14.5, 0), Vector4(5.5, -1, 15.5, 180), Vector4(5.5, -1, 16.5, 270), Vector4(6.5, -1, 0.5, 0), Vector4(6.5, -1, 1.5, 0), Vector4(6.5, -1, 2.5, 180), Vector4(6.5, -1, 3.5, 270), Vector4(6.5, -1, 4.5, 180), Vector4(6.5, -1, 5.5, 270), Vector4(6.5, -1, 6.5, 180), Vector4(6.5, -1, 7.5, 0), Vector4(6.5, -1, 9.5, 270), Vector4(6.5, -1, 10.5, 180), Vector4(6.5, -1, 11.5, 90), Vector4(6.5, -1, 12.5, 0), Vector4(6.5, -1, 13.5, 270), Vector4(6.5, -1, 14.5, 0), Vector4(6.5, -1, 15.5, 90), Vector4(6.5, -1, 16.5, 180), Vector4(7.5, -1, 0.5, 90), Vector4(7.5, -1, 1.5, 90), Vector4(7.5, -1, 2.5, 270), Vector4(7.5, -1, 3.5, 270), Vector4(7.5, -1, 4.5, 270), Vector4(7.5, -1, 5.5, 0), Vector4(7.5, -1, 6.5, 90), Vector4(7.5, -1, 7.5, 270), Vector4(8.5, -1, 0.5, 270), Vector4(8.5, -1, 1.5, 180), Vector4(8.5, -1, 2.5, 90), Vector4(8.5, -1, 3.5, 270), Vector4(8.5, -1, 4.5, 180), Vector4(8.5, -1, 5.5, 270), Vector4(8.5, -1, 6.5, 180), Vector4(8.5, -1, 7.5, 270), Vector4(9.5, -1, 0.5, 90), Vector4(9.5, -1, 1.5, 90), Vector4(9.5, -1, 2.5, 0), Vector4(9.5, -1, 3.5, 90), Vector4(9.5, -1, 4.5, 90), Vector4(9.5, -1, 5.5, 90), Vector4(9.5, -1, 6.5, 90), Vector4(9.5, -1, 7.5, 0)])
+
+[node name="Ceiling" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("1_PieceField")
+Model = ExtResource("3_amb_soffitto_pietra_scura")
+Places = Array[Vector4]([Vector4(0.5, 4, 0.5, 270), Vector4(0.5, 4, 1.5, 90), Vector4(0.5, 4, 2.5, 180), Vector4(0.5, 4, 3.5, 180), Vector4(0.5, 4, 4.5, 0), Vector4(0.5, 4, 5.5, 90), Vector4(0.5, 4, 6.5, 270), Vector4(0.5, 4, 7.5, 180), Vector4(1.5, 4, 0.5, 180), Vector4(1.5, 4, 1.5, 90), Vector4(1.5, 4, 2.5, 0), Vector4(1.5, 4, 3.5, 270), Vector4(1.5, 4, 4.5, 270), Vector4(1.5, 4, 5.5, 270), Vector4(1.5, 4, 6.5, 270), Vector4(1.5, 4, 7.5, 270), Vector4(2.5, 4, 0.5, 0), Vector4(2.5, 4, 1.5, 270), Vector4(2.5, 4, 2.5, 270), Vector4(2.5, 4, 3.5, 0), Vector4(2.5, 4, 4.5, 90), Vector4(2.5, 4, 5.5, 0), Vector4(2.5, 4, 6.5, 90), Vector4(2.5, 4, 7.5, 270), Vector4(3.5, 4, 0.5, 90), Vector4(3.5, 4, 1.5, 0), Vector4(3.5, 4, 2.5, 180), Vector4(3.5, 4, 3.5, 0), Vector4(3.5, 4, 4.5, 0), Vector4(3.5, 4, 5.5, 0), Vector4(3.5, 4, 6.5, 90), Vector4(3.5, 4, 7.5, 0), Vector4(3.5, 4, 9.5, 180), Vector4(3.5, 4, 10.5, 0), Vector4(3.5, 4, 11.5, 0), Vector4(3.5, 4, 12.5, 90), Vector4(3.5, 4, 13.5, 270), Vector4(3.5, 4, 14.5, 90), Vector4(3.5, 4, 15.5, 180), Vector4(3.5, 4, 16.5, 180), Vector4(4.5, 4, 0.5, 180), Vector4(4.5, 4, 1.5, 270), Vector4(4.5, 4, 2.5, 0), Vector4(4.5, 4, 3.5, 0), Vector4(4.5, 4, 4.5, 270), Vector4(4.5, 4, 5.5, 270), Vector4(4.5, 4, 6.5, 270), Vector4(4.5, 4, 7.5, 270), Vector4(4.5, 4, 9.5, 180), Vector4(4.5, 4, 10.5, 0), Vector4(4.5, 4, 11.5, 90), Vector4(4.5, 4, 12.5, 0), Vector4(4.5, 4, 13.5, 180), Vector4(4.5, 4, 14.5, 180), Vector4(4.5, 4, 15.5, 270), Vector4(4.5, 4, 16.5, 90), Vector4(5.5, 4, 0.5, 0), Vector4(5.5, 4, 1.5, 90), Vector4(5.5, 4, 2.5, 180), Vector4(5.5, 4, 3.5, 90), Vector4(5.5, 4, 4.5, 0), Vector4(5.5, 4, 5.5, 180), Vector4(5.5, 4, 6.5, 0), Vector4(5.5, 4, 7.5, 180), Vector4(5.5, 4, 9.5, 180), Vector4(5.5, 4, 10.5, 90), Vector4(5.5, 4, 11.5, 180), Vector4(5.5, 4, 12.5, 90), Vector4(5.5, 4, 13.5, 180), Vector4(5.5, 4, 14.5, 90), Vector4(5.5, 4, 15.5, 90), Vector4(5.5, 4, 16.5, 90), Vector4(6.5, 4, 0.5, 270), Vector4(6.5, 4, 1.5, 90), Vector4(6.5, 4, 2.5, 90), Vector4(6.5, 4, 3.5, 270), Vector4(6.5, 4, 4.5, 180), Vector4(6.5, 4, 5.5, 0), Vector4(6.5, 4, 6.5, 0), Vector4(6.5, 4, 7.5, 180), Vector4(6.5, 4, 9.5, 270), Vector4(6.5, 4, 10.5, 180), Vector4(6.5, 4, 11.5, 90), Vector4(6.5, 4, 12.5, 180), Vector4(6.5, 4, 13.5, 270), Vector4(6.5, 4, 14.5, 180), Vector4(6.5, 4, 15.5, 180), Vector4(6.5, 4, 16.5, 0), Vector4(7.5, 4, 0.5, 90), Vector4(7.5, 4, 1.5, 0), Vector4(7.5, 4, 2.5, 90), Vector4(7.5, 4, 3.5, 270), Vector4(7.5, 4, 4.5, 90), Vector4(7.5, 4, 5.5, 180), Vector4(7.5, 4, 6.5, 90), Vector4(7.5, 4, 7.5, 270), Vector4(8.5, 4, 0.5, 0), Vector4(8.5, 4, 1.5, 270), Vector4(8.5, 4, 2.5, 180), Vector4(8.5, 4, 3.5, 0), Vector4(8.5, 4, 4.5, 0), Vector4(8.5, 4, 5.5, 270), Vector4(8.5, 4, 6.5, 90), Vector4(8.5, 4, 7.5, 270), Vector4(9.5, 4, 0.5, 90), Vector4(9.5, 4, 1.5, 270), Vector4(9.5, 4, 2.5, 180), Vector4(9.5, 4, 3.5, 0), Vector4(9.5, 4, 4.5, 270), Vector4(9.5, 4, 5.5, 270), Vector4(9.5, 4, 6.5, 270), Vector4(9.5, 4, 7.5, 0)])
+
+[node name="Walls" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("1_PieceField")
+Model = ExtResource("4_amb_muro_pietra_scura")
+Places = Array[Vector4]([Vector4(-0.5, 0, -0.5, 90), Vector4(-0.5, 0, 0.5, 90), Vector4(-0.5, 0, 1.5, 90), Vector4(-0.5, 0, 2.5, 0), Vector4(-0.5, 0, 3.5, 90), Vector4(-0.5, 0, 4.5, 270), Vector4(-0.5, 0, 5.5, 90), Vector4(-0.5, 0, 6.5, 270), Vector4(-0.5, 0, 7.5, 180), Vector4(-0.5, 0, 8.5, 90), Vector4(-0.5, 1, -0.5, 90), Vector4(-0.5, 1, 0.5, 0), Vector4(-0.5, 1, 1.5, 0), Vector4(-0.5, 1, 2.5, 0), Vector4(-0.5, 1, 3.5, 90), Vector4(-0.5, 1, 4.5, 270), Vector4(-0.5, 1, 5.5, 90), Vector4(-0.5, 1, 6.5, 90), Vector4(-0.5, 1, 7.5, 0), Vector4(-0.5, 1, 8.5, 180), Vector4(-0.5, 2, -0.5, 90), Vector4(-0.5, 2, 0.5, 180), Vector4(-0.5, 2, 1.5, 90), Vector4(-0.5, 2, 2.5, 180), Vector4(-0.5, 2, 3.5, 180), Vector4(-0.5, 2, 4.5, 270), Vector4(-0.5, 2, 5.5, 90), Vector4(-0.5, 2, 6.5, 0), Vector4(-0.5, 2, 7.5, 180), Vector4(-0.5, 2, 8.5, 270), Vector4(-0.5, 3, -0.5, 270), Vector4(-0.5, 3, 0.5, 90), Vector4(-0.5, 3, 1.5, 90), Vector4(-0.5, 3, 2.5, 0), Vector4(-0.5, 3, 3.5, 270), Vector4(-0.5, 3, 4.5, 90), Vector4(-0.5, 3, 5.5, 0), Vector4(-0.5, 3, 6.5, 90), Vector4(-0.5, 3, 7.5, 90), Vector4(-0.5, 3, 8.5, 90), Vector4(0.5, 0, -0.5, 270), Vector4(0.5, 0, 8.5, 0), Vector4(0.5, 1, -0.5, 0), Vector4(0.5, 1, 8.5, 180), Vector4(0.5, 2, -0.5, 270), Vector4(0.5, 2, 8.5, 0), Vector4(0.5, 3, -0.5, 0), Vector4(0.5, 3, 8.5, 90), Vector4(1.5, 0, -0.5, 90), Vector4(1.5, 0, 8.5, 180), Vector4(1.5, 1, -0.5, 0), Vector4(1.5, 1, 8.5, 0), Vector4(1.5, 2, -0.5, 270), Vector4(1.5, 2, 8.5, 0), Vector4(1.5, 3, -0.5, 0), Vector4(1.5, 3, 8.5, 270), Vector4(2.5, 0, -0.5, 180), Vector4(2.5, 0, 8.5, 90), Vector4(2.5, 0, 9.5, 180), Vector4(2.5, 0, 10.5, 270), Vector4(2.5, 0, 11.5, 270), Vector4(2.5, 0, 12.5, 90), Vector4(2.5, 0, 13.5, 180), Vector4(2.5, 0, 14.5, 90), Vector4(2.5, 0, 15.5, 270), Vector4(2.5, 0, 16.5, 90), Vector4(2.5, 0, 17.5, 270), Vector4(2.5, 1, -0.5, 0), Vector4(2.5, 1, 8.5, 270), Vector4(2.5, 1, 9.5, 270), Vector4(2.5, 1, 10.5, 180), Vector4(2.5, 1, 11.5, 0), Vector4(2.5, 1, 12.5, 90), Vector4(2.5, 1, 13.5, 270), Vector4(2.5, 1, 14.5, 0), Vector4(2.5, 1, 15.5, 90), Vector4(2.5, 1, 16.5, 180), Vector4(2.5, 1, 17.5, 0), Vector4(2.5, 2, -0.5, 90), Vector4(2.5, 2, 8.5, 180), Vector4(2.5, 2, 9.5, 90), Vector4(2.5, 2, 10.5, 180), Vector4(2.5, 2, 11.5, 90), Vector4(2.5, 2, 12.5, 270), Vector4(2.5, 2, 13.5, 90), Vector4(2.5, 2, 14.5, 0), Vector4(2.5, 2, 15.5, 270), Vector4(2.5, 2, 16.5, 270), Vector4(2.5, 2, 17.5, 90), Vector4(2.5, 3, -0.5, 90), Vector4(2.5, 3, 8.5, 90), Vector4(2.5, 3, 9.5, 270), Vector4(2.5, 3, 10.5, 270), Vector4(2.5, 3, 11.5, 180), Vector4(2.5, 3, 12.5, 270), Vector4(2.5, 3, 13.5, 90), Vector4(2.5, 3, 14.5, 180), Vector4(2.5, 3, 15.5, 180), Vector4(2.5, 3, 16.5, 0), Vector4(2.5, 3, 17.5, 180), Vector4(3.5, 0, -0.5, 0), Vector4(3.5, 0, 17.5, 180), Vector4(3.5, 1, -0.5, 270), Vector4(3.5, 1, 17.5, 270), Vector4(3.5, 2, -0.5, 0), Vector4(3.5, 2, 17.5, 270), Vector4(3.5, 3, -0.5, 180), Vector4(3.5, 3, 17.5, 180), Vector4(4.5, 0, -0.5, 0), Vector4(4.5, 0, 17.5, 0), Vector4(4.5, 1, -0.5, 90), Vector4(4.5, 1, 17.5, 0), Vector4(4.5, 2, -0.5, 0), Vector4(4.5, 2, 17.5, 180), Vector4(4.5, 3, -0.5, 180), Vector4(4.5, 3, 17.5, 0), Vector4(5.5, 0, -0.5, 90), Vector4(5.5, 0, 17.5, 180), Vector4(5.5, 1, -0.5, 90), Vector4(5.5, 1, 17.5, 270), Vector4(5.5, 2, -0.5, 180), Vector4(5.5, 2, 17.5, 270), Vector4(5.5, 3, -0.5, 90), Vector4(5.5, 3, 17.5, 270), Vector4(6.5, 0, -0.5, 180), Vector4(6.5, 0, 17.5, 0), Vector4(6.5, 1, -0.5, 180), Vector4(6.5, 1, 17.5, 0), Vector4(6.5, 2, -0.5, 90), Vector4(6.5, 2, 17.5, 270), Vector4(6.5, 3, -0.5, 0), Vector4(6.5, 3, 17.5, 180), Vector4(7.5, 0, -0.5, 0), Vector4(7.5, 0, 8.5, 0), Vector4(7.5, 0, 9.5, 180), Vector4(7.5, 0, 10.5, 0), Vector4(7.5, 0, 11.5, 90), Vector4(7.5, 0, 12.5, 0), Vector4(7.5, 0, 13.5, 180), Vector4(7.5, 0, 14.5, 0), Vector4(7.5, 0, 15.5, 270), Vector4(7.5, 0, 16.5, 0), Vector4(7.5, 0, 17.5, 180), Vector4(7.5, 1, -0.5, 270), Vector4(7.5, 1, 8.5, 180), Vector4(7.5, 1, 9.5, 90), Vector4(7.5, 1, 10.5, 0), Vector4(7.5, 1, 11.5, 90), Vector4(7.5, 1, 12.5, 0), Vector4(7.5, 1, 13.5, 90), Vector4(7.5, 1, 14.5, 180), Vector4(7.5, 1, 15.5, 0), Vector4(7.5, 1, 16.5, 90), Vector4(7.5, 1, 17.5, 90), Vector4(7.5, 2, -0.5, 180), Vector4(7.5, 2, 8.5, 180), Vector4(7.5, 2, 9.5, 90), Vector4(7.5, 2, 10.5, 180), Vector4(7.5, 2, 11.5, 270), Vector4(7.5, 2, 12.5, 90), Vector4(7.5, 2, 13.5, 180), Vector4(7.5, 2, 14.5, 180), Vector4(7.5, 2, 15.5, 0), Vector4(7.5, 2, 16.5, 180), Vector4(7.5, 2, 17.5, 0), Vector4(7.5, 3, -0.5, 0), Vector4(7.5, 3, 8.5, 0), Vector4(7.5, 3, 9.5, 90), Vector4(7.5, 3, 10.5, 270), Vector4(7.5, 3, 11.5, 90), Vector4(7.5, 3, 12.5, 270), Vector4(7.5, 3, 13.5, 0), Vector4(7.5, 3, 14.5, 270), Vector4(7.5, 3, 15.5, 270), Vector4(7.5, 3, 16.5, 270), Vector4(7.5, 3, 17.5, 180), Vector4(8.5, 0, -0.5, 90), Vector4(8.5, 0, 8.5, 90), Vector4(8.5, 1, -0.5, 180), Vector4(8.5, 1, 8.5, 90), Vector4(8.5, 2, -0.5, 90), Vector4(8.5, 2, 8.5, 270), Vector4(8.5, 3, -0.5, 180), Vector4(8.5, 3, 8.5, 0), Vector4(9.5, 0, -0.5, 90), Vector4(9.5, 0, 8.5, 0), Vector4(9.5, 1, -0.5, 0), Vector4(9.5, 1, 8.5, 180), Vector4(9.5, 2, -0.5, 270), Vector4(9.5, 2, 8.5, 90), Vector4(9.5, 3, -0.5, 0), Vector4(9.5, 3, 8.5, 0), Vector4(10.5, 0, -0.5, 270), Vector4(10.5, 0, 0.5, 180), Vector4(10.5, 0, 1.5, 90), Vector4(10.5, 0, 2.5, 180), Vector4(10.5, 0, 3.5, 0), Vector4(10.5, 0, 4.5, 270), Vector4(10.5, 0, 5.5, 90), Vector4(10.5, 0, 6.5, 90), Vector4(10.5, 0, 7.5, 180), Vector4(10.5, 0, 8.5, 270), Vector4(10.5, 1, -0.5, 0), Vector4(10.5, 1, 0.5, 180), Vector4(10.5, 1, 1.5, 180), Vector4(10.5, 1, 2.5, 180), Vector4(10.5, 1, 3.5, 180), Vector4(10.5, 1, 4.5, 90), Vector4(10.5, 1, 5.5, 0), Vector4(10.5, 1, 6.5, 180), Vector4(10.5, 1, 7.5, 90), Vector4(10.5, 1, 8.5, 180), Vector4(10.5, 2, -0.5, 90), Vector4(10.5, 2, 0.5, 0), Vector4(10.5, 2, 1.5, 180), Vector4(10.5, 2, 2.5, 270), Vector4(10.5, 2, 3.5, 0), Vector4(10.5, 2, 4.5, 270), Vector4(10.5, 2, 5.5, 180), Vector4(10.5, 2, 6.5, 90), Vector4(10.5, 2, 7.5, 90), Vector4(10.5, 2, 8.5, 0), Vector4(10.5, 3, -0.5, 0), Vector4(10.5, 3, 0.5, 180), Vector4(10.5, 3, 1.5, 0), Vector4(10.5, 3, 2.5, 90), Vector4(10.5, 3, 3.5, 270), Vector4(10.5, 3, 4.5, 0), Vector4(10.5, 3, 5.5, 270), Vector4(10.5, 3, 6.5, 0), Vector4(10.5, 3, 7.5, 180), Vector4(10.5, 3, 8.5, 180)])
+
+[node name="JambWest" parent="." instance=ExtResource("5_amb_stipite_pietra_scura")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.5, 0, 8.5)
+
+[node name="JambEast" parent="." instance=ExtResource("5_amb_stipite_pietra_scura")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 6.5, 0, 8.5)
+
+[node name="Lintel" parent="." instance=ExtResource("6_amb_architrave_pietra_scura")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.5, 3, 8.5)
+
+[node name="TorchNorthWest" parent="." instance=ExtResource("7_amb_torcia")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 2.5, 1.5, 0.5)
+
+[node name="TorchNorthWestLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.5, 2.75, 0.65)
+light_color = Color(1, 0.66, 0.36, 1)
+light_energy = 2.2
+shadow_enabled = true
+shadow_bias = 0.05
+omni_range = 8
+omni_attenuation = 1.2
+
+[node name="Flicker" type="AnimationPlayer" parent="TorchNorthWestLight"]
+libraries = {
+&"": SubResource("AnimationLibrary_TorchNorthWestLight")
+}
+autoplay = "flicker"
+speed_scale = 1
+
+[node name="TorchNorthEast" parent="." instance=ExtResource("7_amb_torcia")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 7.5, 1.5, 0.5)
+
+[node name="TorchNorthEastLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.5, 2.75, 0.65)
+light_color = Color(1, 0.66, 0.36, 1)
+light_energy = 2.2
+omni_range = 8
+omni_attenuation = 1.2
+
+[node name="Flicker" type="AnimationPlayer" parent="TorchNorthEastLight"]
+libraries = {
+&"": SubResource("AnimationLibrary_TorchNorthEastLight")
+}
+autoplay = "flicker"
+speed_scale = 0.87
+
+[node name="TorchCorridor" parent="." instance=ExtResource("7_amb_torcia")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 1.5, 12.5)
+
+[node name="TorchCorridorLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.65, 2.75, 12.5)
+light_color = Color(1, 0.66, 0.36, 1)
+light_energy = 1.7
+omni_range = 7
+omni_attenuation = 1.2
+
+[node name="Flicker" type="AnimationPlayer" parent="TorchCorridorLight"]
+libraries = {
+&"": SubResource("AnimationLibrary_TorchCorridorLight")
+}
+autoplay = "flicker"
+speed_scale = 1.16
+
+[node name="CrateA" parent="." instance=ExtResource("8_amb_cassa")]
+transform = Transform3D(0.9945, 0, 0.1045, 0, 1, 0, -0.1045, 0, 0.9945, 8.9, 0, 6.6)
+
+[node name="CrateB" parent="." instance=ExtResource("8_amb_cassa")]
+transform = Transform3D(0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, 0.9848, 8.8, 0, 5.5)
+
+[node name="CrateBroken" parent="." instance=ExtResource("9_amb_cassa_rotto")]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 1.3, 0, 5.9)
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_layer = 3
+
+[node name="Box1" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, -0.5, 8.5)
+shape = SubResource("Solid_1")
+
+[node name="Box2" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 4.5, 8.5)
+shape = SubResource("Solid_2")
+
+[node name="Box3" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 2, -0.5)
+shape = SubResource("Solid_3")
+
+[node name="Box4" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.5, 2, 4)
+shape = SubResource("Solid_4")
+
+[node name="Box5" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10.5, 2, 4)
+shape = SubResource("Solid_5")
+
+[node name="Box6" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.5, 2, 8.5)
+shape = SubResource("Solid_6")
+
+[node name="Box7" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.5, 2, 8.5)
+shape = SubResource("Solid_7")
+
+[node name="Box8" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 3.5, 8.5)
+shape = SubResource("Solid_8")
+
+[node name="Box9" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.5, 2, 13)
+shape = SubResource("Solid_9")
+
+[node name="Box10" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.5, 2, 13)
+shape = SubResource("Solid_10")
+
+[node name="Box11" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 2, 17.5)
+shape = SubResource("Solid_11")
+
+[node name="Box12" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.9, 0.44, 6.6)
+shape = SubResource("Solid_12")
+
+[node name="Box13" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.8, 0.44, 5.5)
+shape = SubResource("Solid_13")
+
+[node name="Box14" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.3, 0.3, 5.9)
+shape = SubResource("Solid_14")

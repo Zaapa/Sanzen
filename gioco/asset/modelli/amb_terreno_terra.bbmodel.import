@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://oovjskga0sge"
+path="res://.godot/imported/amb_terreno_terra.bbmodel-64f5cf60873c55a2cdc1805eb1b54a33.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_terreno_terra.bbmodel"
+dest_files=["res://.godot/imported/amb_terreno_terra.bbmodel-64f5cf60873c55a2cdc1805eb1b54a33.scn"]
+
+[params]
+
