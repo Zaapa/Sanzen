@@ -77,7 +77,7 @@ public sealed class DaylightTests
         }
     }
 
-    // La notte resta giocabile: quanta luce arriva su un terreno piatto, in confronto al pieno giorno dello stesso luogo. I colori
+    // La notte resta giocabile, buia come l'ha scelta la persona (13/12/2026, il quarto di cinque livelli): quanta luce arriva su un terreno piatto, in confronto al pieno giorno dello stesso luogo. I colori
     // del cielo e del sole sono quelli di gioco/scenes/world/ambienti/autunno.tscn.
     [Fact]
     public void InTheRealFile_AtNightTheGroundIsDarkButReadable()
@@ -88,12 +88,12 @@ public sealed class DaylightTests
         for (var minute = 0; minute < 1440; minute += 5)
         {
             var now = GroundLight(light.At(minute / 60.0));
-            Assert.True(now >= day * 0.1f, $"alle {minute / 60}:{minute % 60:00} sul terreno arriva {now:0.000}, di giorno {day:0.000}");
+            Assert.True(now >= day * 0.02f, $"alle {minute / 60}:{minute % 60:00} sul terreno arriva {now:0.000}, di giorno {day:0.000}");
         }
 
         foreach (var hour in new[] { 22.0, 0, 2, 4 })
         {
-            Assert.InRange(GroundLight(light.At(hour)) / day, 0.15f, 0.45f);
+            Assert.InRange(GroundLight(light.At(hour)) / day, 0.12f, 0.2f);
         }
     }
 
