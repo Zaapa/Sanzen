@@ -66,7 +66,7 @@ public partial class PlayerAvatar : Node3D
             if (value != _impulse)
             {
                 _impulse = value;
-                Animator.IsSliding = value == ImpulseKind.Slide;
+                (Animator.IsSliding, Animator.IsDashing) = (value == ImpulseKind.Slide, value == ImpulseKind.Dash);
             }
         }
     }

@@ -656,7 +656,7 @@ public partial class MatchSync : Node
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, default, 0f, 0f, 0f);
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, default, default, 0f, 0f, 0f);
     }
 
     /// <summary>Ciò che l'ospite ammette a un client, dai parametri del movimento.</summary>
@@ -664,7 +664,7 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(movement);
         return new MoveLimits(
-            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.Jump, movement.GaitAcceleration,
+            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.Dash, movement.Jump, movement.GaitAcceleration,
             movement.MaxClimb, movement.Gravity, movement.MaxFallSpeed);
     }
 
@@ -687,6 +687,11 @@ public partial class MatchSync : Node
             case MoveVerdict.Accepted:
                 var now = authority.LastGood;
                 Put(peer, avatar, now);
+                if (authority.Started is { DodgeSeconds: > 0f } started)
+                {
+                    Combat?.Dodge(peer, started.DodgeSeconds);
+                }
+
                 break;
             case MoveVerdict.Rejected:
                 var good = authority.LastGood;

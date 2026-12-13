@@ -43,6 +43,9 @@ namespace Sanzen.Core.Net.Protocol;
 /// comincia e dove finisce non si sa, e lì vale la più lunga fra la regola di chi corre e la forma. Non dura di più, e non ne comincia un altro
 /// prima dell'attesa dall'ultimo stato in cui si vedeva. La direzione la sceglie chi parte, e lo sguardo può girarsi: all'indietro
 /// non conta. Durante un colpo invece sì.</para>
+/// <para><b>In un dash</b> (SNZ-113), che è uno slancio più veloce della corsa. Passa avanti agli altri (<see cref="ImpulseShape.Outranks"/>):
+/// può interrompere una scivolata, non aspetta la sua attesa, e si fa anche durante un colpo. Comincia solo da terra. Il margine sulla
+/// velocità resta quello di chi corre, così un dash non si può allungare di un quarto. Quando ne comincia uno lo dice <see cref="Started"/>.</para>
 /// <para><b>Saltando</b> (SNZ-118). Quanti salti ha fatto lo dice il client (<see cref="BodyState.Jumps"/>), e quando il numero cambia ne è
 /// cominciato uno. Ci si stacca da dove c'è un pavimento, o un attimo dopo il bordo; se l'atterraggio di prima si è perso per strada, dopo il
 /// tempo che ci voleva per toccare terra e risalire. Da lì si sale per il tempo e fino all'altezza della <see cref="JumpShape"/>, e
@@ -115,7 +118,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     // A chi dice di esserci ancora si crede per LandingMsec in più: qualche messaggio può essersi perso.
     private long _flightEnd = long.MinValue;
 
-    // Fin quando dura l'ultimo colpo, nel tempo del client.
+    // Fin quando non si corre, nel tempo del client: l'ultimo colpo, o il fiato dopo un dash.
     private long _strikeEnd;
 
     // Quanta velocità può restare, oltre quella di chi è accovacciato, a chi si è appena abbassato.
@@ -124,6 +127,12 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     // Da quando si vede l'ultimo slancio, e prima di quando non ne può cominciare un altro, nel tempo del client.
     private long _impulseStart;
     private long _restUntil = long.MinValue;
+    private ImpulseShape _lastShape;
+
+    // Il conto di tutto il dash (SNZ-113): da quando può essere cominciato, quanto prima di vederlo, e quanta strada si è già fatta.
+    private long _impulseFrom;
+    private float _unseenSec;
+    private float _impulseDone;
 
     private bool _hasClientStamp;
     private long _anchorStamp;
@@ -132,6 +141,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 
     /// <summary>L'ultima posizione buona: dove l'ospite e gli altri vedono il personaggio.</summary>
     public BodyState LastGood { get; private set; } = start;
+
+    /// <summary>Lo slancio che si è visto cominciare con l'ultimo stato accettato, o <c>null</c>: da qui si conta la schivata (SNZ-113), una volta per slancio.</summary>
+    public ImpulseShape? Started { get; private set; }
 
     /// <summary>Il numero di correzioni mandate; il client lo rimanda con ogni stato.</summary>
     public int Epoch { get; private set; }
@@ -147,6 +159,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     /// </summary>
     public MoveVerdict Submit(int epoch, BodyState state, long hostNow, bool canMove = true, Footing? footing = null)
     {
+        Started = null;
         if (IsStale(epoch, state.Stamp))
         {
             return MoveVerdict.Stale;
@@ -163,7 +176,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         var shape = limits.ShapeOf(state.Impulse);
         var isNewImpulse = shape is { } now && (state.Impulse != LastGood.Impulse || state.Stamp - _impulseStart > (long)(now.Seconds * 1000f));
         var breaksImpulse = state.Impulse != ImpulseKind.None
-            && (shape is null || (isNewImpulse && state.Stamp < _restUntil) || (state.Impulse == ImpulseKind.Slide && !state.IsLow));
+            && (shape is null || (isNewImpulse && state.Stamp < _restUntil && !shape.Value.Outranks(_lastShape)) || (state.Impulse == ImpulseKind.Slide && !state.IsLow));
         var sinceSec = (LastGood.Stamp - _impulseStart) / 1000f;
         if (isNewImpulse)
         {
@@ -172,12 +185,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         else if (shape is not null)
         {
             var most = ReachOf(shape, sinceSec, elapsedSec, limits.MaxSpeed);
-            reach = walkingSec > 0f ? MathF.Min(reach, most) : most;
+            most = MathF.Min(most, LeftOf(shape.Value, state.Stamp, limits.MaxSpeed));
+            reach = walkingSec > 0f && !shape.Value.Interrupts ? MathF.Min(reach, most) : most;
         }
         else if (limits.ShapeOf(LastGood.Impulse) is { } ended)
         {
             // Finito lì in mezzo: chi resta basso frena da dove lo slancio l'ha lasciato, chi si rialza può già correre.
-            reach = state.IsLow ? ReachOf(ended, sinceSec, elapsedSec, limits.CrouchSpeed) : MathF.Max(reach, ReachOf(ended, sinceSec, elapsedSec, limits.MaxSpeed));
+            reach = state.IsLow && LastGood.IsLow ? ReachOf(ended, sinceSec, elapsedSec, limits.CrouchSpeed)
+                : MathF.Max(reach, MathF.Min(ReachOf(ended, sinceSec, elapsedSec, limits.MaxSpeed), LeftOf(ended, state.Stamp, limits.MaxSpeed)));
             slowing = MathF.Max(0f, (ended.SpeedAt(sinceSec + elapsedSec) * limits.MaxSpeed) - limits.CrouchSpeed);
         }
         else if (state.IsLow && LastGood.IsLow)
@@ -187,7 +202,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             reach = MathF.Min(reach, (limits.CrouchSpeed * elapsedSec) + ((_slowing + slowing) / 2f * slowingSec));
         }
 
-        var allowed = (reach * (1f + SpeedTolerance)) + _credit;
+        var allowed = reach + (SpeedTolerance * MathF.Min(reach, limits.MaxSpeed * elapsedSec)) + _credit;
         var rise = state.Y - LastGood.Y;
         var across = (state with { Y = LastGood.Y }).DistanceTo(LastGood);
         var distance = rise > 0f && !isLeaping ? LastGood.DistanceTo(state) : across; // chi cade o salta non è chi corre
@@ -207,6 +222,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || rise > climb
             || -rise > fall
             || breaksImpulse
+            || (isUp && shape is { Interrupts: true } && !hasLanded && (isLeaping || (isNewImpulse && _airborne)))
             || (isNewJump && leavesFrom is null)
             || (isUp && isLeaping && state.Y > MathF.Max(top, _grounded.Y + ClimbSlack))
             || footing is { CrossesFloor: true }
@@ -226,9 +242,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 
         _credit = MathF.Min(DistanceSlack, allowed - distance);
         _slowing = slowing;
+        _impulseDone = isNewImpulse ? distance : _impulseDone + distance;
         if (shape is { } seen)
         {
-            _impulseStart = isNewImpulse ? state.Stamp : _impulseStart;
+            (_impulseFrom, _unseenSec) = isNewImpulse ? (LastGood.Stamp, elapsedSec) : (_impulseFrom, _unseenSec);
+            // Cominciato al più presto subito dopo l'ultimo stato: da lì, e non da quando si vede, finito il dash si va al passo.
+            _strikeEnd = isNewImpulse && seen.WalkSeconds > 0f ? Math.Max(_strikeEnd, LastGood.Stamp + (long)((seen.Seconds + seen.WalkSeconds) * 1000f)) : _strikeEnd;
+            (_impulseStart, Started) = isNewImpulse ? (state.Stamp, (ImpulseShape?)seen) : (_impulseStart, null);
+            _lastShape = seen;
             _restUntil = state.Stamp + (long)(seen.RestSeconds * 1000f) - StampRounding;
         }
 
@@ -346,6 +367,12 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private float ReachOf(ImpulseShape? shape, float since, float elapsed, float after) => shape is { } form
         ? (form.Distance(since, since + elapsed) * limits.MaxSpeed) + (MathF.Max(0f, since + elapsed - MathF.Max(since, form.Seconds)) * after)
         : 0f;
+
+    // Di un dash si contano anche i metri di tutto il movimento: fra due messaggi non si sa quando è cominciato, e il tratto più veloce
+    // non si fa due volte. Prima di vederlo si poteva già correre.
+    private float LeftOf(ImpulseShape shape, long stamp, float after) => shape.Interrupts
+        ? MathF.Max(0f, ReachOf(shape, 0f, (stamp - _impulseFrom) / 1000f, after) + (limits.MaxSpeed * (1f - shape.EndShare) * MathF.Min(_unseenSec, shape.Seconds)) - _impulseDone)
+        : float.PositiveInfinity;
 
     // Per quanto di questo tempo non si poteva correre: tutto andando all'indietro, se no ciò che cade dentro il colpo.
     private float WalkingSeconds(BodyState state, float elapsedSec) =>

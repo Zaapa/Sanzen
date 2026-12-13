@@ -52,13 +52,16 @@ internal sealed class AirMotion
     public AirMotion(PoseRig rig, PoseClip? jump, PoseClip? leap, PoseClip? land, MotionSettings settings)
     {
         (_rig, _jump, _leap, _land, _settings) = (rig, jump, leap ?? jump, land, settings);
-        _twins = [.. rig.Names.Select(name => name[^2..] switch
-        {
-            "_l" => rig.Find(name[..^2] + "_r"),
-            "_r" => rig.Find(name[..^2] + "_l"),
-            _ => rig.Find(name),
-        })];
+        _twins = TwinsOf(rig);
     }
+
+    /// <summary>Per ogni osso, quello dell'altra parte; chi sta in mezzo è il suo.</summary>
+    public static int[] TwinsOf(PoseRig rig) => [.. rig.Names.Select(name => name[^2..] switch
+    {
+        "_l" => rig.Find(name[..^2] + "_r"),
+        "_r" => rig.Find(name[..^2] + "_l"),
+        _ => rig.Find(name),
+    })];
 
     /// <summary>Quanto conta il volo, da 0 a 1.</summary>
     public float Weight => _jump is null ? 0f : _linear * _linear * (3f - (2f * _linear));
@@ -158,14 +161,14 @@ internal sealed class AirMotion
 
     private (Quaternion Rotation, Vector3 Position) Flight(int bone, float phase, float share, bool isMirrored)
     {
-        var (jump, leap) = (Of(_jump!, bone, phase, false), Of(_leap!, bone, phase, isMirrored));
+        var (jump, leap) = (Of(_jump!, _twins, bone, phase, false), Of(_leap!, _twins, bone, phase, isMirrored));
         return (Quaternion.Slerp(jump.Rotation, leap.Rotation, share), Vector3.Lerp(jump.Position, leap.Position, share));
     }
 
-    // Allo specchio: l'osso dell'altra parte, con destra e sinistra scambiate. A riposo le ossa non sono girate.
-    private (Quaternion Rotation, Vector3 Position) Of(PoseClip clip, int bone, float phase, bool isMirrored)
+    /// <summary>Un osso di una posa, anche allo specchio: l'osso dell'altra parte, con destra e sinistra scambiate. A riposo le ossa non sono girate.</summary>
+    public static (Quaternion Rotation, Vector3 Position) Of(PoseClip clip, int[] twins, int bone, float phase, bool isMirrored)
     {
-        var from = isMirrored ? _twins[bone] : bone;
+        var from = isMirrored ? twins[bone] : bone;
         var (rotation, position) = (clip.Rotation(from, phase * clip.Length) ?? Quaternion.Identity, clip.Position(from, phase * clip.Length) ?? Vector3.Zero);
         return isMirrored ? (new Quaternion(rotation.X, -rotation.Y, -rotation.Z, rotation.W), position with { X = -position.X }) : (rotation, position);
     }

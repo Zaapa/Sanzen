@@ -30,6 +30,10 @@ public sealed class CharacterMotion
     public const string Leap = "leap";
     public const string Land = "land";
 
+    // Il dash in avanti e di lato, e quello all'indietro (SNZ-113).
+    public const string Dash = "dash";
+    public const string DashBack = "dash_back";
+
     // Il posto della corsa e del passo da accovacciati in _steps, dopo le tre camminate.
     private const int RunStep = 3;
     private const int CrouchStep = 4;
@@ -55,6 +59,7 @@ public sealed class CharacterMotion
     private readonly PoseClip _death;
     private readonly HitMotion _hits;
     private readonly AirMotion _air;
+    private readonly DashMotion _dash;
     private readonly Soles _soles;
     private readonly int _pelvis;
     private readonly int _torso;
@@ -105,6 +110,7 @@ public sealed class CharacterMotion
         _isOfLegs = [.. rig.Names.Select(name => name is "pelvis" or "thigh_l" or "thigh_r" or "shin_l" or "shin_r" or "foot_l" or "foot_r")];
         _hits = new HitMotion(clips[Attack], clips[Guard], clips[JabRight], clips[JabLeft], _pelvis, settings);
         _air = new AirMotion(rig, clips.GetValueOrDefault(Jump), clips.GetValueOrDefault(Leap), clips.GetValueOrDefault(Land), settings);
+        _dash = new DashMotion(rig, clips.GetValueOrDefault(Dash), clips.GetValueOrDefault(DashBack), settings);
         _strides = [.. _steps.Select(clip => soles.SpeedOf(clip) * clip.Length * scale)];
     }
 
@@ -134,6 +140,15 @@ public sealed class CharacterMotion
 
     /// <summary>Quanto conta la scivolata, da 0 a 1.</summary>
     public float SlideWeight => _slideLinear * _slideLinear * (3f - (2f * _slideLinear));
+
+    /// <summary>Vero mentre scatta (SNZ-113): la posa arriva in <see cref="MotionSettings.DashInSeconds"/>, pendendo verso dove va, e sta sopra tutte le altre tranne il volo e la morte.</summary>
+    public bool IsDashing { get; set; }
+
+    /// <summary>Quanto dura un dash di questo personaggio: l'animazione dura quanto lui.</summary>
+    public float DashSeconds { get; set; }
+
+    /// <summary>Quanto conta il dash, da 0 a 1.</summary>
+    public float DashWeight => _dash.Weight * (1f - AirWeight);
 
     /// <summary>Vero se non ha un pavimento sotto i piedi (SNZ-118): chi lo è già quando compare è in volo da subito.</summary>
     public bool IsAirborne { get; set; }
@@ -262,9 +277,11 @@ public sealed class CharacterMotion
 
         // Prima delle gambe: ciò che conta è com'erano le cosce allo stacco.
         var ahead = _reversed || RunSpeed <= 0f ? 0f : Math.Clamp(velocity.Length() / RunSpeed, 0f, 1f);
-        _air.Step(seconds, IsAirborne && !IsDead, VerticalSpeed, TakeOffSpeed, FlightSeconds, ahead, _rotations[_thighs[1]].X > _rotations[_thighs[0]].X, SlideWeight, !_started);
-        _started = true;
+        var isRightAhead = _rotations[_thighs[1]].X > _rotations[_thighs[0]].X;
+        _air.Step(seconds, IsAirborne && !IsDead, VerticalSpeed, TakeOffSpeed, FlightSeconds, ahead, isRightAhead, SlideWeight, !_started);
         StepLegs(seconds, velocity);
+        _dash.Step(seconds, IsDashing && !IsDead, _backward, isRightAhead, SlideWeight, !_started);
+        _started = true;
         _idleTime = (_idleTime + seconds) % _idle.Length;
         _crouchTime = (_crouchTime + seconds) % _crouchIdle.Length;
         _hits.Step(seconds);
@@ -299,7 +316,7 @@ public sealed class CharacterMotion
             turn = LegTurn + MathF.IEEERemainder(MathF.Atan2(velocity.Y, velocity.X) - LegTurn, MathF.Tau);
         }
 
-        LegTurn = float.Lerp(LegTurn, turn, Ease(seconds, _settings.TurnSeconds));
+        LegTurn = float.Lerp(LegTurn, turn, Ease(seconds, IsDashing ? _settings.DashInSeconds : _settings.TurnSeconds));
         LegTurn = MathF.IEEERemainder(LegTurn, MathF.Tau);
 
         // Ciò che resta da fare alle animazioni, visto dalle gambe.
@@ -367,6 +384,7 @@ public sealed class CharacterMotion
         slideOfThighs *= 1f - flight;
         var slideTime = SlideSeconds > 0f ? _slideTime * _slide.Length / SlideSeconds : _slideTime;
         slideTime = _slide.Loops ? slideTime % _slide.Length : Math.Min(slideTime, _slide.Length);
+        var dash = DashWeight;
         var (hit, hitOfLegs) = (_hits.Weight, _hits.Weight * HitOfLegs * still);
         for (var bone = 0; bone < _rotations.Length; bone++)
         {
@@ -395,11 +413,18 @@ public sealed class CharacterMotion
                 _rotations[bone] = Quaternion.Slerp(_rotations[bone], _slide.Rotation(bone, slideTime) ?? Quaternion.Identity, bone == _thighs[0] || bone == _thighs[1] ? slideOfThighs : slide);
                 _positions[bone] = Vector3.Lerp(position, _slide.Position(bone, slideTime) ?? Vector3.Zero, slide);
             }
+
+            if (dash > 0f)
+            {
+                var (turn, shift) = _dash.Pose(bone, DashSeconds);
+                _rotations[bone] = Quaternion.Slerp(_rotations[bone], turn, dash);
+                _positions[bone] = Vector3.Lerp(_positions[bone], shift, dash);
+            }
         }
     }
 
     // Da bassi, e in volo, un pugno lo fanno busto, testa e braccia: le gambe restano come sono.
-    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight) * (1f - SlideWeight) * (1f - AirWeight);
+    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight) * (1f - SlideWeight) * (1f - AirWeight) * (1f - DashWeight);
 
     // Le gambe verso il cammino: quasi tutto il giro lo fa il bacino, le cosce ciò che manca. Busto e testa disfano il
     // giro del bacino, il busto quanto può e la testa il resto. Anche un pugno gira il bacino: da fermi quanto dice
@@ -416,6 +441,10 @@ public sealed class CharacterMotion
         // Dove guarderebbero busto e testa senza il giro delle gambe: è lì che devono restare.
         var torso = Quaternion.Slerp(steps, hit, ofLegs) * _rotations[_torso];
         var head = torso * _rotations[_head];
+
+        // Scattando il busto guarda ancora la mira, ma pende verso dove si va.
+        var lean = Around(LegTurn * DashWeight);
+        (torso, head) = (lean * torso * Quaternion.Conjugate(lean), lean * head * Quaternion.Conjugate(lean));
 
         var legs = Around(LegTurn) * Quaternion.Slerp(steps, hit, standing);
         var turned = Around(ofPelvis + (YawOf(hit) * _settings.JabPelvisShare * (ofLegs - standing))) * Quaternion.Slerp(steps, hit, standing);

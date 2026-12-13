@@ -17,6 +17,7 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
     private readonly Posture _posture = new();
     private readonly Impulse _impulse = new();
     private Slide? _slide;
+    private Dash? _dash;
 
     public bool HoldsRun { get; set; } = true;
 
@@ -45,6 +46,10 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
 
     public BodyState State => new(1000 + (long)(Steps * 1000.0 / 60.0), Position.X, 0f, Position.Y, Look, IsLow, _impulse.Kind);
 
+    public bool IsDashing => DashKeys.IsDashing;
+
+    private Dash DashKeys => _dash ??= new Dash(_posture, _impulse, Keys);
+
     private Slide Keys => _slide ??= new Slide(_posture, _impulse);
 
     private bool IsRunning => _pace.IsRunning && IsSupported && Movement.GaitOf(Input, HoldsRun, false, parameters) == Gait.Run;
@@ -52,24 +57,41 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
     public void PressCrouch()
     {
         HoldsCrouch = true;
-        Keys.Press(IsRunning);
+        if (!IsDashing)
+        {
+            Keys.Press(IsRunning);
+        }
     }
+
+    public void PressDash() => DashKeys.Press(parameters);
 
     public void Strike() => _pace.Strike(parameters);
 
     public void Stop() => _impulse.Stop();
 
+    /// <summary>L'ospite lo rimette lì.</summary>
+    public void PutBack(BodyState at)
+    {
+        Position = new Vector2(at.X, at.Z);
+        Stop();
+    }
+
     public void Step()
     {
         var wouldRun = Movement.GaitOf(Input, HoldsRun, false, parameters) == Gait.Run;
+        if (DashKeys.Step(Movement.Velocity(Input == Vector2.Zero ? new Vector2(0f, -1f) : Input, Look, 1f), IsSupported && Fits, parameters, Frame))
+        {
+            _pace.Tire(parameters.Dash.Seconds + parameters.Dash.WalkSeconds);
+        }
+
         Keys.Step(HoldsCrouch, IsRunning, Movement.Velocity(Input, Look, 1f), _pace.Speed, parameters);
         _posture.Step(HoldsRun, wouldRun, Fits, IsSliding);
+        var isDash = IsDashing;
         var isImpulse = _impulse.Kind != ImpulseKind.None;
         var velocity = Vector2.Zero;
         if (isImpulse)
         {
             velocity = _impulse.Way * _impulse.Step(parameters, Frame);
-            _pace.Follow(_impulse.Speed, parameters, Frame);
         }
         else
         {
@@ -81,7 +103,11 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
         Speed = moved.Length() / Frame;
         Steps++;
         _impulse.Moved(moved.Length(), IsSupported, Frame);
-        if (!isImpulse)
+        if (isImpulse)
+        {
+            _pace.Follow(isDash && !IsDashing ? MathF.Min(_impulse.Speed, parameters.MoveSpeed) : _impulse.Speed, parameters, Frame);
+        }
+        else
         {
             _pace.Moved(moved, Look, parameters);
         }

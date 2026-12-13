@@ -33,6 +33,10 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     // E quanto dura una scivolata (player.slideSeconds).
     private const float SlideSeconds = 0.8f;
 
+    // E un dash (player.dashSeconds), e da che velocità parte (player.dashStartShare della corsa).
+    private const float DashSeconds = 0.3f;
+    private const float DashSpeed = 24.4f;
+
     private static readonly BlockModel Body = BlockModelReaderTests.ReadBase();
     private static readonly PoseRig Rig = PoseRig.Of(Body);
     private static readonly (int Bone, IReadOnlyList<Vector3> Points)[] Soles =
@@ -711,6 +715,104 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal(0f, motion.SlideWeight);
     }
 
+    // SNZ-113: un affondo. Il corpo pende verso dove va, da ogni parte, il busto resta verso la mira quanto può, le gambe sono larghe, e niente
+    // va sotto il pavimento.
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(90f, false)]
+    [InlineData(-90f, false)]
+    [InlineData(180f, true)]
+    public void Step_Dashing_IsALungeTowardsTheWay(float degrees, bool isBack)
+    {
+        var motion = Create();
+        Run(motion, 1f, 0f, 0f, () => { });
+        motion.IsDashing = true;
+        Run(motion, 0.12f, degrees, DashSpeed, () => { });
+        Assert.Equal(1f, motion.DashWeight, 0.001f);
+        var way = float.DegreesToRadians(degrees);
+        var (most, wide, low) = (float.MinValue, 0f, float.MaxValue);
+        Run(motion, 0.1f, degrees, DashSpeed * 0.6f, () =>
+        {
+            var posed = Posed(motion);
+            var up = Vector3.Transform(Vector3.UnitY, posed[Rig.Find("pelvis")].Rotation);
+            most = Math.Max(most, float.RadiansToDegrees(MathF.Asin((up.X * -MathF.Sin(way)) + (up.Z * -MathF.Cos(way)))));
+            var apart = posed[Rig.Find("foot_l")].Position - posed[Rig.Find("foot_r")].Position;
+            wide = Math.Max(wide, MathF.Abs((apart.X * -MathF.Sin(way)) + (apart.Z * -MathF.Cos(way))) * Scale);
+            low = Math.Min(low, Lowest(posed) * Scale);
+        });
+        var (_, _, _, torso, head) = Turns(motion);
+        output.WriteLine($"{degrees}°: il bacino pende di {most:0}°, piedi larghi {wide:0.00} m, suole a {low * 1000:0} mm, busto a {torso:0}°, testa a {head:0}°");
+        Assert.True(most > (isBack ? 4f : 20f), $"il corpo pende di {most}°");
+        Assert.True(wide > (isBack ? 0.35f : 0.7f), $"i piedi sono larghi {wide} m");
+        Assert.True(low > -0.001f);
+        Assert.True(MathF.Abs(head) < 50f, $"la testa guarda a {head}°");
+    }
+
+    // Dentro e fuori, da fermi, al passo, di corsa, da una scivolata e cambiando direzione: in un fotogramma non salta niente. È uno scatto: il
+    // limite è il doppio di quello della scivolata, che ci mette cinque volte tanto, e nella spinta il corpo scende di dieci centimetri d'un colpo.
+    [Theory]
+    [InlineData(0f, 60f)]
+    [InlineData(0f, 144f)]
+    [InlineData(90f, 60f)]
+    [InlineData(180f, 60f)]
+    [InlineData(-135f, 60f)]
+    public void Step_DashingInAndOut_NothingSnaps(float degrees, float rate)
+    {
+        var (most, drop, rise, low, pelvis, who) = (0f, 0f, 0f, 0f, Rig.Find("pelvis"), string.Empty);
+        for (var start = 0; start < 36; start++)
+        {
+            var isLying = start % 4 == 3;
+            var motion = Create();
+            var before = motion.Rotations.ToArray();
+            (motion.IsLow, motion.IsSliding) = (isLying, isLying);
+            Run(motion, 1f + (start * 0.03f), start % 3 == 0 ? degrees : 0f, (start % 4) switch { 0 => 0f, 1 => Speed, _ => RunSpeed }, () => { });
+            before = [.. motion.Rotations];
+            var height = Posed(motion)[pelvis].Position.Y;
+            (motion.IsLow, motion.IsSliding, motion.IsDashing) = (false, false, true);
+            for (var time = 0f; time < DashSeconds; time += 1f / rate)
+            {
+                Run(motion, 1f / rate, degrees, float.Lerp(DashSpeed, 2.4f, time / DashSeconds), Look, 1f / rate);
+            }
+
+            motion.IsDashing = false;
+            Run(motion, 0.5f, degrees, start % 2 == 0 ? 0f : Speed, Look, 1f / rate);
+            Assert.Equal(0f, motion.DashWeight);
+
+            void Look()
+            {
+                for (var bone = 0; bone < before.Length; bone++)
+                {
+                    var step = ModelAnimationTests.Degrees(before[bone], motion.Rotations[bone]);
+                    (most, who) = step > most ? (step, Rig.Names[bone]) : (most, who);
+                    before[bone] = motion.Rotations[bone];
+                }
+
+                var now = Posed(motion)[pelvis].Position.Y;
+                (drop, rise) = (Math.Max(drop, isLying ? 0f : MathF.Abs(now - height) * Scale), Math.Max(rise, isLying ? MathF.Abs(now - height) * Scale : 0f));
+                height = now;
+                low = Math.Min(low, Lowest(Posed(motion)) * Scale);
+            }
+        }
+
+        output.WriteLine($"{degrees}° a {rate}: al più {most:0}° ({who}) e {drop * 1000:0} mm in un fotogramma ({rise * 1000:0} da sdraiati), suole a {low * 1000:0} mm");
+        Assert.True(rise < 0.22f * 60f / rate, $"da sdraiati il bacino salta di {rise * 1000} mm in un fotogramma"); // mezzo metro in un decimo di secondo
+        Assert.True(most < 80f * 60f / rate, $"{who} salta di {most}° in un fotogramma");
+        Assert.True(drop < Math.Max(0.1f, 0.13f * 60f / rate), $"il bacino salta di {drop * 1000} mm in un fotogramma");
+        Assert.True(low > -0.001f);
+    }
+
+    [Fact]
+    public void IsDashing_AtTheFirstStep_IsAlreadyLunging_AndTheDeadDoNotDash()
+    {
+        var motion = Create();
+        motion.IsDashing = true;
+        motion.Step(Frame, DashSpeed, 0f);
+        Assert.Equal(1f, motion.DashWeight);
+        motion.IsDead = true;
+        Run(motion, 0.5f, 0f, 0f, () => { });
+        Assert.Equal(0f, motion.DashWeight);
+    }
+
     // Chi entra dopo in una partita vede subito basso chi lo è già; chi si abbassa davanti a lui lo fa in un attimo.
     [Fact]
     public void IsLow_AtTheFirstStep_IsAlreadyDown()
@@ -1214,6 +1316,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var created = Create(Clips());
         Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
         (created.Value.WalkSpeed, created.Value.RunSpeed, created.Value.SlideSeconds) = (Speed, RunSpeed, SlideSeconds);
+        created.Value.DashSeconds = DashSeconds;
         (created.Value.TakeOffSpeed, created.Value.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
         return created.Value;
     }
@@ -1232,7 +1335,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             match => match.Groups[1].Value, match => float.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
-            values["BlendSeconds"], values["CrouchSeconds"], values["SlideInSeconds"], values["SlideOutSeconds"], values["AirInSeconds"], values["AirOutSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
+            values["BlendSeconds"], values["CrouchSeconds"], values["SlideInSeconds"], values["SlideOutSeconds"], values["DashInSeconds"], values["DashOutSeconds"], values["AirInSeconds"], values["AirOutSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
             values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 

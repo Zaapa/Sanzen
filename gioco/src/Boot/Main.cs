@@ -508,6 +508,7 @@ public partial class Main : Node3D
             Name = ScenePreparation.NodeName,
             Camera = testPlay.Camera,
             FlashMaterial = testPlay.PlayerHitFlash.FlashMaterial,
+            DodgeMaterial = testPlay.PlayerHitFlash.DodgeMaterial,
             Wardrobe = Wardrobe,
             Finished = Loading.Uncover,
         });

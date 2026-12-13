@@ -430,6 +430,18 @@ public partial class Session : Node
         }
     }
 
+    /// <summary>Sull'ospite: quanto ci mette un messaggio ad andare da <paramref name="id"/> e tornare, in secondi, come lo misura ENet; 0 se non si sa.</summary>
+    public double RoundTripSeconds(int id)
+    {
+        if (Multiplayer.MultiplayerPeer is not ENetMultiplayerPeer enet)
+        {
+            return 0;
+        }
+
+        using var peer = enet.GetPeer(id);
+        return (peer?.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTime) ?? 0) / 1000;
+    }
+
     private void OnHostPeerConnected(long id)
     {
         KeepStatesFlowing((int)id);

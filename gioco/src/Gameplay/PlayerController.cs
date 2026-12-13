@@ -16,6 +16,7 @@ namespace Sanzen.Gameplay;
 /// cade (SNZ-110). Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>.
 /// Premendo <c>crouch</c> ci si accovaccia e ci si rialza (SNZ-112): lo dice <see cref="Posture"/>, e qui si abbassano le capsule; di corsa
 /// invece si scivola (SNZ-119): lo dicono <see cref="Slide"/> e <see cref="Impulse"/>, che dà direzione e velocità finché dura. Premendo
+/// <c>dash</c> si scatta dove ci si sta muovendo (SNZ-113, <see cref="Core.Rules.Characters.Dash"/>). Premendo
 /// <c>jump</c> si salta (SNZ-118): quando si può, quanto si sale e dove si va in aria lo dice <see cref="Core.Rules.Characters.Jump"/>. Mentre
 /// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento.
 /// </summary>
@@ -28,6 +29,7 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName Run = "run";
     private static readonly StringName Crouch = "crouch";
     private static readonly StringName JumpAction = "jump";
+    private static readonly StringName DashAction = "dash";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
     private static readonly StringName AimUp = "aim_up";
@@ -53,6 +55,7 @@ public partial class PlayerController : CharacterBody3D
     private readonly Posture _posture = new();
     private readonly Impulse _impulse = new();
     private readonly Slide _slide;
+    private readonly Dash _dash;
     private readonly Jump _jump = new();
 
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
@@ -65,7 +68,11 @@ public partial class PlayerController : CharacterBody3D
     private bool _wasLevel;
     private bool _isOnGround;
 
-    public PlayerController() => _slide = new Slide(_posture, _impulse);
+    public PlayerController()
+    {
+        _slide = new Slide(_posture, _impulse);
+        _dash = new Dash(_posture, _impulse, _slide);
+    }
 
     /// <summary>I parametri del movimento; se mancano si leggono dal file provvisorio (<see cref="ProvisionalParameters"/>).</summary>
     public MovementParameters? Parameters { get; set; }
@@ -159,7 +166,7 @@ public partial class PlayerController : CharacterBody3D
     {
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
-            if (!_jump.IsJumping)
+            if (!_jump.IsJumping && !_dash.IsDashing)
             {
                 _slide.Press(IsRunning);
             }
@@ -171,7 +178,26 @@ public partial class PlayerController : CharacterBody3D
             _jump.Press(Parameters);
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed(DashAction) && !IsStill)
+        {
+            AskDash();
+            GetViewport().SetInputAsHandled();
+        }
     }
+
+    /// <summary>Vero mentre scatta (SNZ-113).</summary>
+    public bool IsDashing => _dash.IsDashing;
+
+    /// <summary>Scatta appena può, verso dove si sta muovendo o in avanti (SNZ-113): il comando, e le abilità che useranno lo stesso movimento.</summary>
+    public void AskDash()
+    {
+        if (Parameters is not null)
+        {
+            _dash.Press(Parameters);
+        }
+    }
+
+    private static readonly CoreVector2 Ahead = new(0f, -1f);
 
     // Di corsa davvero, coi piedi a terra: un colpo partito in questo stesso passo l'ha già tolto.
     private bool IsRunning => _pace.IsRunning && _isOnGround && !_jump.IsJumping;
@@ -195,8 +221,9 @@ public partial class PlayerController : CharacterBody3D
         var holdsCrouch = !isStill && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;
-        var jumps = Stand(move, holdsRun, holdsCrouch, way, Parameters, out var leap);
+        var jumps = Stand(move, holdsRun, holdsCrouch, way, Parameters, seconds, out var leap);
         var isImpulse = _impulse.Kind != ImpulseKind.None;
+        var isDash = _dash.IsDashing;
         if (jumps)
         {
             _jump.Start(leap ?? Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds)), Parameters);
@@ -229,7 +256,7 @@ public partial class PlayerController : CharacterBody3D
                 Position = new Vector3(from.X, Mathf.Min(from.Y, height), from.Z);
             }
 
-            Stand(move, holdsRun, holdsCrouch, way, Parameters, out _);
+            Stand(move, holdsRun, holdsCrouch, way, Parameters, seconds, out _);
         }
 
         var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
@@ -244,7 +271,8 @@ public partial class PlayerController : CharacterBody3D
         }
         else if (isImpulse)
         {
-            _pace.Follow(_impulse.Speed, Parameters, seconds);
+            // Un dash che un muro ha fermato a metà non lascia la sua velocità a chi cammina.
+            _pace.Follow(isDash && !_dash.IsDashing ? Mathf.Min(_impulse.Speed, Parameters.MoveSpeed) : _impulse.Speed, Parameters, seconds);
         }
         else
         {
@@ -259,21 +287,22 @@ public partial class PlayerController : CharacterBody3D
 
     // In piedi o accovacciato, e le capsule di conseguenza. Da morto il corpo resta com'è caduto. Vero se adesso si salta: prima ci si
     // rialza, se c'è posto, e la scivolata finisce e dà la sua velocità (leap).
-    private bool Stand(CoreVector2 move, bool holdsRun, bool holdsCrouch, CoreVector2 way, MovementParameters parameters, out CoreVector2? leap)
+    private bool Stand(CoreVector2 move, bool holdsRun, bool holdsCrouch, CoreVector2 way, MovementParameters parameters, float seconds, out CoreVector2? leap)
     {
         leap = null;
         if (IsDead)
         {
             _jump.Stop();
             _slide.Forget();
+            _dash.Forget();
             _posture.Forget();
             _isOnGround = false;
-            Animator.IsSliding = false;
+            (Animator.IsSliding, Animator.IsDashing) = (false, false);
             return false;
         }
 
         var fits = IsLow ? _headroom.CanRise(GlobalPosition) : _headroom.IsClear(GlobalPosition);
-        var jumps = _jump.IsDue(parameters) && fits;
+        var jumps = _jump.IsDue(parameters) && fits && !_dash.IsDashing;
         if (jumps)
         {
             leap = _slide.Leap(parameters);
@@ -281,13 +310,20 @@ public partial class PlayerController : CharacterBody3D
         }
 
         var wouldRun = Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run;
+        var dashWay = way == CoreVector2.Zero && GetViewport().GetCamera3D() is ThirdPersonCamera camera ? Movement.Velocity(Ahead, camera.LookYaw, 1f) : way;
+        if (_dash.Step(dashWay, _isOnGround && !_jump.IsJumping && !jumps && fits, parameters, seconds))
+        {
+            _pace.Tire(parameters.Dash.Seconds + parameters.Dash.WalkSeconds);
+            Combat.Combatant?.Dodge(parameters.Dash.DodgeSeconds); // conta solo per chi decide: su un client lo dice l'ospite
+        }
+
         _slide.Step(holdsCrouch, IsRunning && wouldRun, way, _pace.Speed, parameters);
         _posture.Step(holdsRun, wouldRun, fits, _slide.IsSliding);
         var drop = parameters.StandHeight - parameters.HeightOf(IsLow);
         _capsule.Lower(drop);
         _hurtbox.Lower(drop);
         Animator.IsLow = IsLow;
-        Animator.IsSliding = _slide.IsSliding;
+        (Animator.IsSliding, Animator.IsDashing) = (_slide.IsSliding, _dash.IsDashing);
         return jumps;
     }
 
@@ -351,7 +387,7 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>
     /// Si colpisce ora: il corpo si gira subito verso la mira, ma non nella vista frontale. Restituisce la direzione, o
-    /// <c>null</c> se adesso non si colpisce: anche scivolando, che è un movimento di tutto il corpo (SNZ-119).
+    /// <c>null</c> se adesso non si colpisce: anche scivolando (SNZ-119) e scattando (SNZ-113), che sono movimenti di tutto il corpo.
     /// </summary>
     public AimDirection? FaceAim()
     {

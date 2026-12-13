@@ -23,8 +23,10 @@ public partial class CharacterAnimator : Node
     // Dopo chi sposta il corpo a schermo (la camera, la rete): prima, si vedrebbe a metà strada fra due passi della fisica.
     private const int AfterTheBodyMoves = 100;
 
-    // Più veloce di così, in metri al secondo, è uno spostamento (una rinascita, una correzione dell'ospite), non un passo.
+    // Più veloce di così, in metri al secondo, è uno spostamento (una rinascita, una correzione dell'ospite), non un passo. Chi scatta
+    // (SNZ-113) può di più: di tanto oltre la velocità del suo dash, perché le posizioni degli altri arrivano a scatti.
     private const float JumpSpeed = 15f;
+    private const float DashMargin = 1.5f;
 
     // Le posizioni degli altri arrivano a scatti di un millisecondo: si liscia la velocità su questo tempo.
     private const float SpeedSeconds = 0.04f;
@@ -40,9 +42,13 @@ public partial class CharacterAnimator : Node
     private float _walkSpeed;
     private float _runSpeed;
     private float _slideSeconds;
+    private float _dashSeconds;
+    private float _dashSpeed;
+    private float _sinceDash = float.PositiveInfinity;
     private float _takeOffSpeed;
     private float _flightSeconds;
     private bool _isSliding;
+    private bool _isDashing;
     private bool _isAirborne;
 
     /// <summary>Il corpo da animare, una scena <c>visual</c> col modello nel figlio <c>Model</c>.</summary>
@@ -88,6 +94,14 @@ public partial class CharacterAnimator : Node
     /// <inheritdoc cref="MotionSettings" path="/param[@name='SlideOutSeconds']"/>
     [Export]
     public float SlideOutSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='DashInSeconds']"/>
+    [Export]
+    public float DashInSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='DashOutSeconds']"/>
+    [Export]
+    public float DashOutSeconds { get; set; }
 
     /// <inheritdoc cref="MotionSettings" path="/param[@name='AirInSeconds']"/>
     [Export]
@@ -195,6 +209,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se sta scattando (SNZ-113).</summary>
+    public bool IsDashing
+    {
+        get => _isDashing;
+        set
+        {
+            _isDashing = value;
+            if (Motion is not null)
+            {
+                Motion.IsDashing = value;
+            }
+        }
+    }
+
     /// <summary>Vero se non ha un pavimento sotto i piedi (SNZ-118): salta o cade.</summary>
     public bool IsAirborne
     {
@@ -222,7 +250,7 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, SlideInSeconds, SlideOutSeconds, AirInSeconds, AirOutSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, SlideInSeconds, SlideOutSeconds, DashInSeconds, DashOutSeconds, AirInSeconds, AirOutSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
             AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
@@ -232,6 +260,7 @@ public partial class CharacterAnimator : Node
             Motion.IsArmed = _isArmed;
             Motion.IsLow = _isLow;
             Motion.IsSliding = _isSliding;
+            Motion.IsDashing = _isDashing;
             Motion.IsAirborne = _isAirborne;
             ShowSpeeds(Motion);
             return;
@@ -256,7 +285,9 @@ public partial class CharacterAnimator : Node
         var position = _body.GlobalPosition;
         var velocity = (position - _lastPosition) / seconds;
         _lastPosition = position;
-        _velocity = velocity.Length() > JumpSpeed ? Vector3.Zero : _velocity.Lerp(velocity, 1f - Mathf.Exp(-seconds / SpeedSeconds));
+        _sinceDash = _isDashing ? 0f : _sinceDash + seconds;
+        var most = _sinceDash < SpeedSeconds ? Mathf.Max(JumpSpeed, _dashSpeed * DashMargin) : JumpSpeed;
+        _velocity = velocity.Length() > most ? Vector3.Zero : _velocity.Lerp(velocity, 1f - Mathf.Exp(-seconds / SpeedSeconds));
 
         var basis = _body.GlobalBasis.Orthonormalized();
         Motion.Incline = Mathf.Atan2(_velocity.Y, new Vector2(_velocity.X, _velocity.Z).Length());
@@ -270,12 +301,13 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), quanto dura una sua scivolata e com'è un suo salto: da lì si capisce quando corre. Lo
+    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), quanto durano una sua scivolata e un suo dash, e com'è un suo salto: da lì si capisce quando corre. Lo
     /// dice chi ne sa le regole; finché nessuno lo dice, va solo al passo.
     /// </summary>
     public void SetSpeeds(MovementParameters movement)
     {
         (_walkSpeed, _runSpeed, _slideSeconds) = (movement.MoveSpeed, movement.RunSpeed, movement.Slide.Seconds);
+        (_dashSeconds, _dashSpeed) = (movement.Dash.Seconds, movement.Dash.StartShare * movement.RunSpeed);
         (_takeOffSpeed, _flightSeconds) = (movement.Jump.SpeedUnder(movement.Gravity), 2f * movement.Jump.SecondsUp(movement.Gravity));
         if (Motion is not null)
         {
@@ -286,6 +318,7 @@ public partial class CharacterAnimator : Node
     private void ShowSpeeds(CharacterMotion motion)
     {
         (motion.WalkSpeed, motion.RunSpeed, motion.SlideSeconds) = (_walkSpeed, _runSpeed, _slideSeconds);
+        motion.DashSeconds = _dashSeconds;
         (motion.TakeOffSpeed, motion.FlightSeconds) = (_takeOffSpeed, _flightSeconds);
     }
 

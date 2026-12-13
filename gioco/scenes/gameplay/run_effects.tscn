@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/RunEffects.cs" id="1_effects"]
 [ext_resource type="PackedScene" path="res://scenes/visual/foot_dust.tscn" id="2_dust"]
 [ext_resource type="PackedScene" path="res://scenes/visual/wind_trails.tscn" id="3_wind"]
+[ext_resource type="PackedScene" path="res://scenes/visual/dash_wind.tscn" id="4_dash"]
 
 [node name="RunEffects" type="Node3D"]
 script = ExtResource("1_effects")
@@ -18,7 +19,14 @@ WindSide = Vector2(0.4, 0.75)
 WindHeight = Vector2(0.3, 1.5)
 WindBehind = Vector2(0.1, 0.7)
 WindFollows = 0.45
+DashWindEveryMeters = 0.28
+DashWindSide = Vector2(0.12, 0.5)
+DashWindHeight = Vector2(0.2, 1.45)
+DashWindFollows = 0.12
+DashDust = 6
 
 [node name="Dust" parent="." instance=ExtResource("2_dust")]
 
 [node name="Wind" parent="." instance=ExtResource("3_wind")]
+
+[node name="DashWind" parent="." instance=ExtResource("4_dash")]

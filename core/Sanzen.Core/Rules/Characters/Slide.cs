@@ -79,6 +79,9 @@ public sealed class Slide(Posture posture, Impulse impulse)
     public void Forget()
     {
         impulse.Stop();
-        (_isAsked, _wasSliding) = (false, false);
+        Interrupt();
     }
+
+    /// <summary>Un altro slancio l'ha interrotta (SNZ-113): finisce lì, e ciò che era chiesto non vale più.</summary>
+    public void Interrupt() => (_isAsked, _wasSliding) = (false, false);
 }
