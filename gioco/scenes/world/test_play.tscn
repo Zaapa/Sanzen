@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="PackedScene" path="res://scenes/world/third_person_camera.tscn" id="2_camera"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://src/World/LocationGraphics.cs" id="14_graphics"]
 [ext_resource type="Script" path="res://src/World/StyleSamples.cs" id="16_samples"]
 [ext_resource type="PackedScene" path="res://scenes/ui/offscreen_marks.tscn" id="15_marks"]
+[ext_resource type="Script" path="res://src/World/LevelTrial.cs" id="18_trial"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -108,3 +109,6 @@ ShinDegrees = -90.0
 
 [node name="StyleSamples" type="Node" parent="."]
 script = ExtResource("16_samples")
+
+[node name="LevelTrial" type="Node" parent="."]
+script = ExtResource("18_trial")
