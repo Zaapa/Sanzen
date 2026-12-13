@@ -8,6 +8,10 @@
     "standHeight": 1.8,
     "crouchHeight": 1.45,
     "crouchSpeed": 2.5,
+    "slideStartShare": 1.1,
+    "slideEndShare": 0.3,
+    "slideSeconds": 0.8,
+    "slideRestSeconds": 0.5,
     "gravity": 15.0,
     "maxFallSpeed": 20.0,
     "maxSlopeDegrees": 45.0

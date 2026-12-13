@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
@@ -313,6 +314,7 @@ public partial class SyncProbe : Node
         await CheckTheStairs(match);
         await CheckTheRun(match);
         await CheckTheCrouch(match);
+        await CheckTheSlide(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
@@ -576,6 +578,31 @@ public partial class SyncProbe : Node
         }
     }
 
+    // SNZ-119: chi scivola non è mai respinto, e gli altri vedono la scivolata intera; chi la fa più lunga della regola, o la ripete
+    // senza aspettare, sì.
+    private async Task CheckTheSlide(MatchSync match)
+    {
+        var sliding = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        var before = _moveRejections;
+        _cheatReport = null;
+        _heights.Clear();
+        RpcToClients(MethodName.SlideTheLane, sliding);
+        _ = OnSlideTheLane(sliding);
+        await WaitUntil(() => _cheatReport is not null && _heights.Count == _names.Count, 30);
+        var refused = _moveRejections - before;
+        Check(refused == 0 && _cheatReport == "ok" && _heights.Count == _names.Count && _heights.Values.All(seen => seen == "ok"),
+            $"c1 scivola in corsa ({_cheatReport ?? "nessuna risposta"}): {refused} stati rifiutati; visto da {string.Join(", ", _heights.Select(seen => $"{NameOf(seen.Key)}: {seen.Value}"))}");
+
+        foreach (var (lie, longer) in new[] { ("più a lungo della regola", true), ("di nuovo senza aspettare", false) })
+        {
+            before = _moveRejections;
+            _cheatReport = null;
+            RpcId(sliding, MethodName.SlideAgainstTheRule, longer);
+            await WaitUntil(() => _cheatReport is not null, 15);
+            Check(_moveRejections > before && _cheatReport == "ok", $"c1 scivola {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
+        }
+    }
+
     private async Task Contest(MatchSync match, int id, bool withHost)
     {
         var participants = _names.Count + (withHost ? 1 : 0);
@@ -693,7 +720,7 @@ public partial class SyncProbe : Node
                     continue;
                 }
 
-                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]), parts[6] == "1");
+                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]), parts[6] == "1", (ImpulseKind)int.Parse(parts[7], CultureInfo.InvariantCulture));
                 var body = MatchSync.BodyOf(BodyNode(match, key)!);
                 if (!body.History.TryGetExact(state.Stamp, out var decided) || decided != state)
                 {
@@ -1083,8 +1110,9 @@ public partial class SyncProbe : Node
 
         SetInput(input);
 
-        // Ogni tanto ci si accovaccia o ci si rialza (SNZ-112).
-        if (_random.Next(5) == 0)
+        // Ogni tanto ci si accovaccia o ci si rialza (SNZ-112), e ogni tanto si corre: lì si scivola (SNZ-119).
+        SetAction(RunAction, _random.Next(3) == 0);
+        if (_random.Next(4) == 0)
         {
             ToggleCrouch();
         }
@@ -1389,7 +1417,8 @@ public partial class SyncProbe : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void CrouchTheLane(int crouched) => _ = OnCrouchTheLane(crouched);
 
-    // Nello stesso prato della corsa: di corsa fino a metà, lì ci si accovaccia, e si arriva in fondo così.
+    // Nello stesso prato della corsa: di corsa fino a metà, lì si scivola fin sotto la trave col tasto tenuto giù (SNZ-119), e
+    // si arriva in fondo accovacciati.
     private async Task OnCrouchTheLane(int crouched)
     {
         if (Multiplayer.GetUniqueId() == crouched)
@@ -1402,10 +1431,13 @@ public partial class SyncProbe : Node
                 SetAction(RunAction, true);
                 report = await WalkTo((-1f, 9f));
                 SetInput(new CoreVector2(0, -1));
+                SetAction("crouch", true);
                 ToggleCrouch();
                 await Delay(0.1);
                 SetAction(RunAction, false);
-                report ??= await WalkTo((4f, 9f), (8f, 9f));
+                report ??= await WalkTo((4.5f, 9f));
+                SetAction("crouch", false);
+                report ??= await WalkTo((8f, 9f));
                 var wasLow = LocalPlayer.IsLow;
                 ToggleCrouch();
                 await Delay(1.0);
@@ -1427,9 +1459,9 @@ public partial class SyncProbe : Node
             {
                 shown = Math.Max(shown, avatar.Animator.Motion?.LowWeight ?? 0f);
                 lowest = Math.Min(lowest, hurtbox.HalfHeight);
-                if (history.Latest is { Z: > 8f, IsLow: true } now)
+                if (history.Latest is { Z: > 8f, IsLow: true, Impulse: ImpulseKind.None } now)
                 {
-                    first = first is null && now.X is > 1f and < 4f ? now : first;
+                    first = first is null && now.X is > 1f and < 5.5f ? now : first;
                     last = first is not null && last is null && now.X > 7f ? now : last;
                 }
 
@@ -1449,6 +1481,128 @@ public partial class SyncProbe : Node
         {
             RpcId(HostPeer, MethodName.ReportHeights, seen);
         }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void SlideTheLane(int sliding) => _ = OnSlideTheLane(sliding);
+
+    // Nello stesso prato, la trave non c'è più: di corsa, una scivolata col solo tocco del tasto, e di nuovo di corsa.
+    private async Task OnSlideTheLane(int sliding)
+    {
+        if (Multiplayer.GetUniqueId() == sliding)
+        {
+            var report = await WalkTo((-4f, 3f), (-5f, 9f));
+            if (report is null)
+            {
+                await Delay(0.5);
+                _corrected = false;
+                SetAction(RunAction, true);
+                report = await WalkTo((-1f, 9f));
+                SetInput(new CoreVector2(0, -1));
+                ToggleCrouch();
+                report ??= await WalkTo((8f, 9f));
+                SetAction(RunAction, false);
+                await Delay(1.0);
+                report ??= _corrected || LocalPlayer.IsLow ? $"corretto {_corrected}, basso {LocalPlayer.IsLow}" : "ok";
+            }
+
+            Log($"scivolata: {report}");
+            RpcId(HostPeer, MethodName.ReportCheat, report);
+            return;
+        }
+
+        // Durata e distanza si misurano sugli stati arrivati, coi loro istanti, come per la corsa.
+        var avatar = (PlayerAvatar)Match.Avatars[sliding];
+        var (history, effects) = (MatchSync.BodyOf(avatar).History, avatar.GetNode<RunEffects>("RunEffects"));
+        var (shown, dust) = (0f, 0);
+        var ended = await WaitUntil(
+            () =>
+            {
+                if (avatar.Impulse == ImpulseKind.Slide)
+                {
+                    shown = Math.Max(shown, avatar.Animator.Motion?.SlideWeight ?? 0f);
+                    dust = Math.Max(dust, effects.Dust.Count);
+                }
+
+                return shown > 0f && avatar is { Impulse: ImpulseKind.None, IsLow: false } && avatar.Animator.Motion?.SlideWeight is 0f or null;
+            },
+            25);
+
+        // Gli stati arrivano radi, e di più sotto carico: la scivolata vera, 4,48 m in 0,8 s, sta fra quella vista dentro i suoi stati e
+        // quella fra l'ultimo prima e il primo dopo. E di stati suoi se ne devono vedere almeno quattro.
+        BodyState? before = null, first = null, last = null, after = null;
+        var count = 0;
+        for (var state = history.Latest; state is { } one && before is null; state = history.LatestAtOrBefore(one.Stamp - 1))
+        {
+            if (one.Impulse == ImpulseKind.Slide)
+            {
+                (first, last) = (one, last ?? one);
+                count++;
+            }
+            else if (last is null)
+            {
+                after = one;
+            }
+            else
+            {
+                before = one;
+            }
+        }
+
+        var (way, time) = first is { } from && last is { } to ? (from.DistanceTo(to), to.Stamp - from.Stamp) : (0f, 0L);
+        var (around, longest) = before is { } start && after is { } end ? (start.DistanceTo(end), end.Stamp - start.Stamp) : (0f, 0L);
+        var seen = ended && count >= 4 && way < 4.6f && around > 4.4f && time < 850 && longest > 750 && shown > 0.95f && dust > 0
+            ? "ok" : $"finita {ended}, {count} stati, fra {way:0.0} e {around:0.0} m in {time}-{longest} ms, la posa conta {shown:0.00}, {dust} cubetti di polvere";
+        Log($"c1 scivola, visto da qui: {count} stati, fra {way:0.0} e {around:0.0} m, in {time}-{longest} ms, la posa conta {shown:0.00}, fino a {dust} cubetti di polvere");
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            _heights[HostPeer] = seen;
+        }
+        else
+        {
+            RpcId(HostPeer, MethodName.ReportHeights, seen);
+        }
+    }
+
+    // Un client coi parametri cambiati: una scivolata di 2 s, o una dietro l'altra. Torna a ovest, dov'è libero.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void SlideAgainstTheRule(bool longer)
+    {
+        var (player, camera) = (LocalPlayer, (ThirdPersonCamera)GetViewport().GetCamera3D());
+        var report = await WalkTo((-4f, 3f), (-5f, 9f), (8f, 9f));
+        var honest = player.Parameters!;
+        player.Parameters = honest with { Slide = longer ? honest.Slide with { Seconds = 2f } : honest.Slide with { RestSeconds = 0f } };
+        camera.SetLook(Mathf.Pi / 2f, 0f);
+        await Delay(0.6);
+        _corrected = false;
+        SetInput(new CoreVector2(0, -1));
+        SetAction(RunAction, true);
+        await Delay(0.3);
+        var slides = 0;
+        await WaitUntil(
+            () =>
+            {
+                if (player.Impulse == ImpulseKind.None && !_corrected)
+                {
+                    slides++;
+                    ToggleCrouch();
+                }
+
+                return _corrected;
+            },
+            1.6);
+        SetAction(RunAction, false);
+        SetInput(CoreVector2.Zero);
+        player.Parameters = honest;
+        await Delay(1.0);
+        if (player.IsLow)
+        {
+            ToggleCrouch();
+            await Delay(0.3);
+        }
+
+        report ??= _corrected && slides > 0 ? "ok" : $"corretto {_corrected} dopo {slides} tentativi, finito in {player.GlobalPosition}";
+        RpcId(HostPeer, MethodName.ReportCheat, report);
     }
 
     // In piedi verso la trave, che qui non c'è; o accovacciato, coi parametri cambiati, a 8 m/s.
@@ -1537,7 +1691,7 @@ public partial class SyncProbe : Node
     private void ReportDigest(string[] entries) => _digests[Multiplayer.GetRemoteSenderId()] = [.. entries];
 
     private static string Entry(string key, BodyState? state) => state is { } s
-        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}|{(s.IsLow ? 1 : 0)}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}|{(s.IsLow ? 1 : 0)}|{(int)s.Impulse}")
         : $"{key}|-";
 
     // ---------------------------------------------------------------- comuni

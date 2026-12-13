@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Gameplay;
@@ -14,7 +15,7 @@ namespace Sanzen.Net;
 /// ospite e client, con due <see cref="MultiplayerSpawner"/> dell'ospite, uno per i personaggi e uno per le
 /// entità (nemici, oggetti a terra: i tipi li registra chi compone il gioco in <see cref="Kinds"/>).
 /// <para>Personaggi (A-04): ognuno muove il proprio, che resta il nodo locale della scena; il client manda
-/// all'ospite posizione, direzione e se è accovacciato a 30 Hz, l'ospite le controlla con <see cref="MoveAuthority"/>
+/// all'ospite posizione, direzione, se è accovacciato e se scivola a 30 Hz, l'ospite le controlla con <see cref="MoveAuthority"/>
 /// (Sanzen.Core) e, se non sono plausibili, riporta il client all'ultima posizione buona. Per ogni
 /// giocatore l'ospite fa nascere una pedina, visibile a tutti tranne a lui, che si muove interpolata
 /// (<see cref="ReplicatedBody"/>); chi esce sparisce per tutti. L'ospite ricorda l'ultima posizione buona di
@@ -282,7 +283,7 @@ public partial class MatchSync : Node
         _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
-        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow);
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse);
     }
 
     // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
@@ -613,7 +614,7 @@ public partial class MatchSync : Node
         root.Name = $"Player{peer}";
         root.Position = new Vector3(data[1].AsSingle(), data[2].AsSingle(), data[3].AsSingle());
         root.Rotation = new Vector3(0f, data[4].AsSingle(), 0f);
-        ((PlayerAvatar)root).Animator.SetSpeeds(_movement.MoveSpeed, _movement.RunSpeed);
+        ((PlayerAvatar)root).Animator.SetSpeeds(_movement);
         ((PlayerAvatar)root).CrouchDrop = _movement.StandHeight - _movement.CrouchHeight;
         var mode = !IsHost ? BodyMode.Remote : peer == HostPeer ? BodyMode.Source : BodyMode.Fed;
         var body = ReplicatedBody.Attach(root, other => other != peer && IsInWorld(other), mode);
@@ -655,7 +656,7 @@ public partial class MatchSync : Node
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, 0f, 0f, 0f);
     }
 
     /// <summary>Ciò che l'ospite ammette a un client, dai parametri del movimento.</summary>
@@ -663,14 +664,14 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(movement);
         return new MoveLimits(
-            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.GaitAcceleration,
+            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.GaitAcceleration,
             movement.MaxClimb, movement.Gravity, movement.MaxFallSpeed);
     }
 
     // ---------------------------------------------------------------- RPC
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow)
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
@@ -681,7 +682,7 @@ public partial class MatchSync : Node
         // Il terreno lo si guarda sulla scena dell'ospite, che oggi ha lo stesso luogo di tutti.
         var last = authority.LastGood;
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse)), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
                 var now = authority.LastGood;
@@ -696,6 +697,9 @@ public partial class MatchSync : Node
                 break;
         }
     }
+
+    // Un numero che non è di nessuno slancio resta tale anche stretto in un byte, e l'ospite lo respinge.
+    private static ImpulseKind ToKind(int impulse) => impulse is >= 0 and <= byte.MaxValue ? (ImpulseKind)impulse : (ImpulseKind)byte.MaxValue;
 
     private void Put(int peer, Node3D avatar, BodyState at)
     {
@@ -713,8 +717,7 @@ public partial class MatchSync : Node
 
         _epoch = epoch;
         _placed = true;
-        _localPlayer.GlobalPosition = new Vector3(x, y, z);
-        _localPlayer.Velocity = Vector3.Zero;
+        _localPlayer.PutBack(new Vector3(x, y, z));
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

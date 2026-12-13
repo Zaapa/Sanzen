@@ -20,9 +20,10 @@ public static class NetProtocol
     /// <see cref="HealthUpdate"/>, <see cref="ProgressUpdate"/>, <see cref="AbilityUsed"/>, la pozione chiesta all'ospite, i nemici fra le entità), 7
     /// quella della vita dei compagni (SNZ-94: <see cref="HealthUpdate.Max"/>), 8
     /// quella dell'aspetto dei personaggi (SNZ-121: nella creazione, nel personaggio offerto e fra i presenti), 9
-    /// quella di chi si accovaccia (SNZ-112: <see cref="BodyState.IsLow"/>, negli stati del proprio personaggio e in quelli delle pedine).
+    /// quella di chi si accovaccia (SNZ-112: <see cref="BodyState.IsLow"/>, negli stati del proprio personaggio e in quelli delle pedine), 10
+    /// quella degli slanci (SNZ-119: <see cref="BodyState.Impulse"/>, negli stessi stati).
     /// </summary>
-    public const int Version = 9;
+    public const int Version = 10;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

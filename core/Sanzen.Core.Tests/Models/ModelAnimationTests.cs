@@ -42,7 +42,7 @@ public sealed class ModelAnimationTests
 
         Assert.Equal(
             [("attack", 0.5f, ModelLoop.Once), ("crouch_idle", 2.4f, ModelLoop.Loop), ("crouch_walk", 0.8f, ModelLoop.Loop), ("death", 1.2f, ModelLoop.Hold), ("guard", 1.2f, ModelLoop.Loop), ("idle", 2.4f, ModelLoop.Loop),
-                ("jab_left", 13f / 30f, ModelLoop.Once), ("jab_right", 13f / 30f, ModelLoop.Once), ("run", 0.8f, ModelLoop.Loop), ("walk", 0.8f, ModelLoop.Loop), ("walk_left", 0.8f, ModelLoop.Loop), ("walk_right", 0.8f, ModelLoop.Loop)],
+                ("jab_left", 13f / 30f, ModelLoop.Once), ("jab_right", 13f / 30f, ModelLoop.Once), ("run", 0.8f, ModelLoop.Loop), ("slide", 0.8f, ModelLoop.Hold), ("walk", 0.8f, ModelLoop.Loop), ("walk_left", 0.8f, ModelLoop.Loop), ("walk_right", 0.8f, ModelLoop.Loop)],
             animations.Select(animation => (animation.Name, MathF.Round(animation.Length * 30f) / 30f, animation.Loop)).OrderBy(animation => animation.Name, StringComparer.Ordinal));
         Assert.Empty(BlockModelReaderTests.ReadBase().Animations);
     }

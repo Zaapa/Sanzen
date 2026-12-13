@@ -145,9 +145,10 @@ def in_cima(ossa: dict) -> float:
     return (y + max(ruota(p + b + t, 8, z)[0] for z in (-4, 4))) * 0.75 / 16
 
 
-def animazione(modello: dict, nome_animazione: str, campioni: int, ogni: int, posa) -> dict:
+def animazione(modello: dict, nome_animazione: str, campioni: int, ogni: int, posa, chiude: bool = True) -> dict:
+    """Le chiavi della posa, ogni tanti campioni; un ciclo finisce dov'è cominciato, il resto dove arriva."""
     esempio = next(a for a in modello["animations"] if a["name"] == "walk")
-    pose = [posa(i) for i in range(0, campioni, ogni)] + [posa(0)]
+    pose = [posa(i) for i in range(0, campioni, ogni)] + [posa(0 if chiude else campioni)]
     animatori = {}
     for identita, osso in esempio["animators"].items():
         nome = osso["name"]

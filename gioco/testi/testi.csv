@@ -143,7 +143,7 @@ controls.action.move_right,Muoviti a destra,Move right
 controls.action.move_up,Muoviti avanti,Move forward
 controls.action.move_down,Muoviti indietro,Move back
 controls.action.run,Corri (tieni premuto),Run (hold)
-controls.action.crouch,Accovacciati o rialzati,Crouch or stand up
+controls.action.crouch,Accovacciati; correndo scivola,Crouch; slide while running
 controls.action.aim_left,Guarda a sinistra,Look left
 controls.action.aim_right,Guarda a destra,Look right
 controls.action.aim_up,Guarda in su,Look up

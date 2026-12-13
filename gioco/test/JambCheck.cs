@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.World;
@@ -14,7 +15,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 di SNZ-126, alle porte vere della piazza campione: al passo, di corsa e accovacciati, rasentando gli stipiti e le
 /// ante aperte, il corpo non entra in ciò che si vede pieno, l'ospite non respinge nessuno e nel vano si passa; chi bara e sta in
-/// piedi dentro un muro è respinto. Passi della fisica dati a mano, come in <see cref="LoftCheck"/>, di cui usa l'ospite.
+/// piedi dentro un muro è respinto. Lo stesso scivolando (SNZ-119). Passi della fisica dati a mano, come in <see cref="LoftCheck"/>, di cui usa l'ospite.
 /// </summary>
 public sealed class JambCheck
 {
@@ -74,6 +75,8 @@ public sealed class JambCheck
                     check.TheBodyStaysOut(middle, gait);
                     check.TheDoorIsPassed(middle, gait);
                 }
+
+                check.TheSlideGoesThrough(middle);
             }
 
             check.WhoCheatsIsNotInAWall();
@@ -175,6 +178,62 @@ public sealed class JambCheck
 
         GD.Print($"[test-game] nel vano in {middle}, «{gait}»: {tries} cammini, {grazing} strisciando, {stopped.Count} non passano");
         Expect(grazing > 20 && stopped.Count == 0, $"nel vano in {middle}, «{gait}», di {tries} cammini ({grazing} strisciando) {stopped.Count} non passano: {string.Join(" | ", stopped.Take(5))}");
+    }
+
+    // Di corsa e poi scivolando, verso il vano e verso un'anta o uno stipite, dritti e di sbieco.
+    private void TheSlideGoesThrough(Vector3 middle)
+    {
+        const float Start = 3f;
+        const float End = 0.9f;
+        var (tries, sliding, rejected, worst, stopped, where) = (0, 0, 0, 0f, new List<string>(), string.Empty);
+        foreach (var side in new[] { -1f, 1f })
+        {
+            for (var aim = -1.1f; aim <= 1.15f; aim += 0.1f)
+            {
+                foreach (var angle in new[] { -45f, -20f, -10f, 0f, 10f, 20f, 45f })
+                {
+                    Place(middle + new Vector3(side * Start, 0f, aim - (side * Mathf.Tan(Mathf.DegToRad(angle)) * Start)), (side * 90f) + angle, "move_up");
+                    for (var step = 0; step < 35; step++)
+                    {
+                        Step(); // la velocità e l'attesa di prima
+                    }
+
+                    if (Inside() > MostInside)
+                    {
+                        continue;
+                    }
+
+                    var host = new LoftCheck.HostView(_play, _player.Parameters!, _player.GlobalPosition, _player.Rotation.Y, _player.IsLow);
+                    Press("run,move_up");
+                    var (begin, hasSlid, isThrough) = (14 + (tries % 3 * 4), false, false);
+                    for (var step = 1; step <= 100; step++)
+                    {
+                        if (step == begin)
+                        {
+                            _host.GetViewport().PushInput(new InputEventAction { Action = "crouch", Pressed = true });
+                            _host.GetViewport().PushInput(new InputEventAction { Action = "crouch", Pressed = false });
+                        }
+
+                        Step();
+                        hasSlid |= _player.Impulse == ImpulseKind.Slide;
+                        host.See(_player.GlobalPosition, step, _player.Rotation.Y, _player.IsLow, _player.Impulse);
+                        worst = Mathf.Max(worst, Inside());
+                        isThrough |= (_player.GlobalPosition.X - middle.X) * side < -End;
+                    }
+
+                    Release();
+                    (tries, sliding, rejected) = (tries + 1, sliding + (hasSlid ? 1 : 0), rejected + (host.Rejected > 0 ? 1 : 0));
+                    where = host.Rejected > 0 && where.Length == 0 ? $"; verso {aim:0.0} a {angle}° {host.Last}" : where;
+                    if (!isThrough && Mathf.Abs(aim) < 0.51f && Mathf.Abs(angle) < 21f)
+                    {
+                        stopped.Add($"verso {aim:0.0} a {angle}° fermo in {_player.GlobalPosition - middle}");
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[test-game] scivolando nella porta in {middle}: {tries} volte, {sliding} scivolate, dentro al più {worst * 100f:0.0} cm, {rejected} respinte, {stopped.Count} ferme nel vano");
+        Expect(sliding > 150 && worst <= MostInside && rejected == 0 && stopped.Count == 0, $"scivolando nella porta in {middle}, di {tries} volte ({sliding} scivolate) il corpo entra fino a {worst * 100f:0.0} cm, l'ospite ne respinge {rejected}{where}, e {stopped.Count} non passano: {string.Join(" | ", stopped.Take(4))}");
     }
 
     // In piedi dentro un muro pieno, o sotto una lastra più bassa della testa di chi è accovacciato.

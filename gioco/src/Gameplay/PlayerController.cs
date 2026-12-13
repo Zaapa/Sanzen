@@ -1,4 +1,5 @@
 using Godot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.World;
 using CoreVector2 = System.Numerics.Vector2;
@@ -13,7 +14,8 @@ namespace Sanzen.Gameplay;
 /// (<see cref="ThirdPersonCamera"/>, T-067). Movimento e vista valgono da tutti e due i dispositivi; quello
 /// attivo lo decide <see cref="ControlDeviceTracker"/>. Cammina sui pavimenti e sulle rampe delle scale, e da un bordo
 /// cade (SNZ-110); niente salto. Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>.
-/// Premendo <c>crouch</c> ci si accovaccia e ci si rialza (SNZ-112): lo dice <see cref="Posture"/>, e qui si abbassano le capsule. Mentre
+/// Premendo <c>crouch</c> ci si accovaccia e ci si rialza (SNZ-112): lo dice <see cref="Posture"/>, e qui si abbassano le capsule; di corsa
+/// invece si scivola (SNZ-119): lo dicono <see cref="Slide"/> e <see cref="Impulse"/>, che dà direzione e velocità finché dura. Mentre
 /// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
@@ -44,6 +46,8 @@ public partial class PlayerController : CharacterBody3D
 
     private readonly Pace _pace = new();
     private readonly Posture _posture = new();
+    private readonly Impulse _impulse = new();
+    private readonly Slide _slide;
 
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
     private CharacterAnimator? _animator;
@@ -53,6 +57,9 @@ public partial class PlayerController : CharacterBody3D
     private LowerableCapsule _capsule = null!;
     private Hurtbox _hurtbox = null!;
     private bool _wasLevel;
+    private bool _isOnGround;
+
+    public PlayerController() => _slide = new Slide(_posture, _impulse);
 
     /// <summary>I parametri del movimento; se mancano si leggono dal file provvisorio (<see cref="ProvisionalParameters"/>).</summary>
     public MovementParameters? Parameters { get; set; }
@@ -68,6 +75,9 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>Vero se è accovacciato (SNZ-112): il corpo che urta e quello che si colpisce sono più bassi, qui e per l'ospite.</summary>
     public bool IsLow => _posture.IsLow;
+
+    /// <summary>Lo slancio in corso (SNZ-119), che si manda all'ospite e agli altri con la posizione.</summary>
+    public ImpulseKind Impulse => _impulse.Kind;
 
     /// <summary>Il combattimento del personaggio.</summary>
     public PlayerCombat Combat => _combat ??= GetNode<PlayerCombat>("PlayerCombat");
@@ -103,7 +113,7 @@ public partial class PlayerController : CharacterBody3D
         _hurtbox = GetNode<Hurtbox>("Hurtbox");
         _headroom.Prepare(Parameters, _capsule.Radius, this);
         FloorMaxAngle = Mathf.DegToRad(Parameters.MaxSlopeDegrees);
-        Animator.SetSpeeds(Parameters.MoveSpeed, Parameters.RunSpeed);
+        Animator.SetSpeeds(Parameters);
 
         Input.JoyConnectionChanged += OnJoyConnectionChanged;
     }
@@ -136,10 +146,13 @@ public partial class PlayerController : CharacterBody3D
     {
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
-            _posture.Toggle();
+            _slide.Press(IsRunning);
             GetViewport().SetInputAsHandled();
         }
     }
+
+    // Di corsa davvero, coi piedi a terra: un colpo partito in questo stesso passo l'ha già tolto.
+    private bool IsRunning => _pace.IsRunning && _isOnGround;
 
     // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
     // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
@@ -157,19 +170,35 @@ public partial class PlayerController : CharacterBody3D
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
         var holdsRun = Input.IsActionPressed(Run);
-        Stand(move, holdsRun, Parameters);
-        var speed = _pace.Step(move, holdsRun, Parameters, (float)delta, IsLow);
+        var holdsCrouch = !isStill && Input.IsActionPressed(Crouch);
+        var way = Movement.Velocity(move, camera.LookYaw, 1f);
+        Stand(move, holdsRun, holdsCrouch, way, Parameters);
+        var isImpulse = _impulse.Kind != ImpulseKind.None;
+        var velocity = isImpulse
+            ? _impulse.Way * _impulse.Step(Parameters, (float)delta)
+            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, (float)delta, IsLow));
         var from = Position;
-        Walk(Movement.Velocity(move, camera.LookYaw, speed), Parameters, (float)delta);
+        Walk(velocity, Parameters, (float)delta);
         if (!IsLow && !_headroom.IsClear(GlobalPosition))
         {
             // Premendo contro il bordo di un ostacolo basso il motore ci fa scivolare sotto: in piedi lì non si va, e si resta
             // dov'era prima del passo, ma chi cade cade. Se il posto non c'è nemmeno così ci si abbassa ora: parte questo stato.
+            // Chi scivola (SNZ-119) è basso, e lì sotto ci passa.
             Position = new Vector3(from.X, Mathf.Min(from.Y, Position.Y), from.Z);
-            Stand(move, holdsRun, Parameters);
+            Stand(move, holdsRun, holdsCrouch, way, Parameters);
         }
 
-        _pace.Moved(new CoreVector2(Position.X - from.X, Position.Z - from.Z), camera.LookYaw, Parameters);
+        var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
+        _isOnGround = _wasLevel || IsOnFloor();
+        _impulse.Moved(moved.Length(), _isOnGround, (float)delta);
+        if (isImpulse)
+        {
+            _pace.Follow(_impulse.Speed, Parameters);
+        }
+        else
+        {
+            _pace.Moved(moved, camera.LookYaw, Parameters);
+        }
         if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
@@ -177,20 +206,26 @@ public partial class PlayerController : CharacterBody3D
     }
 
     // In piedi o accovacciato, e le capsule di conseguenza. Da morto il corpo resta com'è caduto.
-    private void Stand(CoreVector2 move, bool holdsRun, MovementParameters parameters)
+    private void Stand(CoreVector2 move, bool holdsRun, bool holdsCrouch, CoreVector2 way, MovementParameters parameters)
     {
         if (IsDead)
         {
+            _slide.Forget();
             _posture.Forget();
+            _isOnGround = false;
+            Animator.IsSliding = false;
             return;
         }
 
         var fits = IsLow ? _headroom.CanRise(GlobalPosition) : _headroom.IsClear(GlobalPosition);
-        _posture.Step(holdsRun, Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run, fits);
+        var wouldRun = Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run;
+        _slide.Step(holdsCrouch, IsRunning && wouldRun, way, _pace.Speed, parameters);
+        _posture.Step(holdsRun, wouldRun, fits, _slide.IsSliding);
         var drop = parameters.StandHeight - parameters.HeightOf(IsLow);
         _capsule.Lower(drop);
         _hurtbox.Lower(drop);
         Animator.IsLow = IsLow;
+        Animator.IsSliding = _slide.IsSliding;
     }
 
     // Sul piano ci si muove come prima delle scale: solo in orizzontale, coi muri del modo fluttuante. Il modo a terra,
@@ -249,11 +284,11 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>
     /// Si colpisce ora: il corpo si gira subito verso la mira, ma non nella vista frontale. Restituisce la direzione, o
-    /// <c>null</c> se adesso non si colpisce.
+    /// <c>null</c> se adesso non si colpisce: anche scivolando, che è un movimento di tutto il corpo (SNZ-119).
     /// </summary>
     public AimDirection? FaceAim()
     {
-        if (GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition) is not { } aim)
+        if (_impulse.Kind != ImpulseKind.None || GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition) is not { } aim)
         {
             return null;
         }
@@ -264,6 +299,14 @@ public partial class PlayerController : CharacterBody3D
         }
 
         return aim;
+    }
+
+    /// <summary>L'ospite lo rimette dove dice lui: fermo, e senza finire lo slancio che aveva (SNZ-119).</summary>
+    public void PutBack(Vector3 at)
+    {
+        GlobalPosition = at;
+        Velocity = Vector3.Zero;
+        _impulse.Stop();
     }
 
     /// <summary>È partito un colpo: finché dura non si corre (SNZ-111).</summary>
