@@ -85,7 +85,7 @@
 >
 > **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
 >
-> **Versione 1.19** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca (§7.4).
+> **Versione 1.19** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1017,6 +1017,8 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   modello. Non illumina ciò che sta intorno.
   Il suo colore, se cambia mentre si gioca (SNZ-5, la lanterna del boss), sta nella scena `visual` e non nel `.bbmodel`: una texture emissiva
   sua, un materiale della scena al posto di quello importato (`resource_local_to_scene`, emissione in moltiplicazione) e un `AnimationPlayer` a parte.
+- **Chi si sposta mentre attacca** (SNZ-5): l'animazione resta sul posto, e il corpo lo muove il codice. `ELENCO.md` dice di quanto, da quando a quando e a che velocità: i
+  piedi sono disegnati per quella strada, e a un'altra velocità scivolano. Se una mossa prosegue da metà di un'altra, l'elenco dice da che istante.
 
 **Errori.** Un file sbagliato non ferma gli altri: per ogni problema una riga d'errore
 `[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce

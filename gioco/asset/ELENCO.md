@@ -68,7 +68,7 @@ Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre
 ### Il Re dei Lumi (SNZ-5)
 
 Il boss del primo dungeon, `goblin_king`: alto 2,6 m nella posa di guardia, lungo e curvo, la corona di candele accese, il mantello di tende e un
-lampione per scettro. Lo disegna `prova/genera_re.py` (`--misure` lo controlla; `--guarda CARTELLA` scrive le copie da aprire in Blockbench) sulla
+lampione per scettro. Lo disegna `prova/genera_re.py`, con gli attacchi in `prova/mosse_re.py` (`--misure` lo controlla; `--guarda CARTELLA` scrive le copie da aprire in Blockbench) sulla
 figura di `prova/genera_boss.py`. Ossa in più delle 15: `ear_l`, `ear_r`, `weapon` (il lampione, figlia di `hand_r`), `crown` (figlia di `head`), `cloak`
 (figlia di `torso`), `flames` e `blaze` (figlie di `crown`: le fiamme, e le lingue nascoste nella cera). Tre texture, tre materiali: la sua,
 `_emissivo` per gli occhi, `_luce_emissivo` per il vetro e le fiamme.
@@ -78,28 +78,36 @@ figura di `prova/genera_boss.py`. Ossa in più delle 15: `ear_l`, `ear_r`, `weap
 | `idle` | 2,4 s, ciclo | Respira e si guarda attorno; il lampione è piantato a terra. |
 | `walk` | 1,07 s, ciclo di 1,41 m (1,3 m/s) | Impettito, il lampione in mano come uno scettro. |
 | `hit` | 0,5 s | Scatta indietro (il colmo a 0,1 s) e torna in guardia. |
-| `attack_sweep`, la Falciata | 2,6 s | Prepara per 0,93 s: si avvolge, la lanterna alta a destra, la mano sinistra che indica. **Colpisce da 0,933 a 1,233 s**, con l'osso `weapon` (la punta è `socket_lanterna`): la lanterna va dalla sua destra alla sua sinistra, da −90° a +50° da dove guarda, fra 1,9 e 3,4 m dal centro; parte alta 3 m, ed è fra 1,3 e 1,7 m da 1,03 s in poi. Poi resta piegato e scoperto da 1,3 a 2 s, e torna in guardia. |
-| `attack_edict`, l'Editto | 2,67 s | Alza il lampione e lo **pianta a 0,567 s** (`weapon`); la mano sinistra sale e le candele divampano fino a 1,2 s. **L'effetto comincia a 1,3 s**, quando `hand_l` cala a indicare davanti: è un istante solo, la fine la decide l'effetto. Da 1,5 a 2,2 s è piegato e scoperto. Lo stesso gesto per il fuoco a terra e per i goblin in aiuto. |
+| `attack_sweep`, la Giravolta | 3,33 s | Prepara per 0,93 s: si avvolge, la lanterna alta a destra, la mano sinistra che indica. **Colpisce da 0,933 a 2,133 s**, con l'osso `weapon` (la punta è `socket_lanterna`): due giri interi verso la sua sinistra, uno ogni 0,6 s circa, la lanterna a 3,5 m dal centro e a 1,4-1,7 m da terra (da 1,1 s in poi). **Avanza di 3 m**, dritto davanti a sé, da 0,933 a 2,133 s, a velocità costante (2,5 m/s): l'animazione resta sul posto e il corpo lo sposta il codice; così i piedi, che girano uno alla volta sulla pianta, non scivolano. Se non lo si sposta, o lo si sposta a un'altra velocità, pattinano. Poi il lampione lo trascina ancora un po' (2,47 s), resta piegato e scoperto fino a 2,9 s, e torna in guardia. |
+| `attack_vault`, il Salto del lampione | 2,93 s | Carica il lampione dietro la spalla, lo **pianta a 0,8 s** e si accuccia; si stacca da terra a 1,03 s, in cima il bacino è a 2,1 m (da 1,45 a 1,6 s), poi si butta giù. **Batte a 1,9 s**: è un istante solo, e l'anello parte da dove si trova `socket_puntale` (osso `weapon`), 0,5 m a destra e 1,1 m davanti ai suoi piedi. Scoperto da 2 a 2,7 s. Le fiamme arrivano a 4,03 m: la stanza del boss vuole un soffitto più alto di 4 m. |
+| `attack_edict`, l'Editto | 2,67 s | Chiama i goblin. Alza il lampione e lo **pianta a 0,567 s** (`weapon`); la mano sinistra sale e le candele divampano fino a 1,2 s. **L'effetto comincia a 1,3 s**, quando `hand_l` cala a indicare davanti: è un istante solo. Da 1,5 a 2,2 s è piegato e scoperto. |
+| `blow_out`, il buio | 2,67 s, resta spento | Si toglie la corona, se la porta davanti, prende fiato fino a 1,1 s e soffia: **le candele si spengono a 1,23 s**. Alza la testa e **a 1,8 s spegne anche il lampione**: da lì è buio, e gli occhi restano accesi. Si rimette la corona (2,13 s) e finisce in guardia, con le candele spente. Per farlo sparire, da 1,8 s in poi. |
+| `relight`, la riaccensione | 1,13 s | Comincia come `blow_out` finisce: in guardia, spento. Sta fermo; **a 0,2 s si riaccende il lampione**, poi schiocca le dita e **a 0,5 s divampa la corona**. Finisce come `idle`: l'attacco può partire subito. |
+| `stumble`, l'inciampo | 2,33 s | Prosegue la Giravolta **dal suo istante 2,467 s**: si ferma lì `attack_sweep` e si fa partire questa, senza mescolare. Pesta il mantello e lo strappo lo tira indietro (0,23 s), la corona gli cade sugli occhi (0,47 s), barcolla a destra (0,77 s) e a sinistra (1,07 s), annaspa, se la rimette a posto (1,8 s) e torna in guardia. Scoperto per tutta la durata. |
 | `death` | 1,53 s, resta | Lascia il lampione a 0,17 s e cade all'indietro tutto d'un pezzo, lungo disteso sul mantello (a terra a 0,83 s). Il lampione cade accanto, a terra a 0,97 s. Le candele si spengono entro 0,47 s. |
 
 **Il colore della luce dice l'attacco.** In `goblin_king.tscn` il vetro e le fiamme hanno un materiale della scena, uno per ogni copia, e il nodo
 `Lantern`, un `AnimationPlayer`, ne cambia il colore insieme alla sola luce vera, `LanternLight`, dentro la lanterna. Chi fa partire un attacco fa
 partire insieme, e interrompe insieme, l'animazione di `Model/AnimationPlayer` e quella di `Lantern`; dopo, `Lantern` torna a `idle`, che parte da sola e vale
-anche per `walk` e `hit`.
+anche per `walk` e `hit`. Il colore c'è dal primo istante della preparazione.
 
-| Attacco | `Model/AnimationPlayer` | `Lantern` | Colore | Pieno da · torna ambra | Come si distingue senza il colore |
+| Che cosa fa | `Model/AnimationPlayer` | `Lantern` | Colore | Torna ambra | Come si distingue senza il colore |
 |---|---|---|---|---|---|
 | riposo | `idle`, `walk`, `hit` | `idle` | ambra | — | quasi fermo |
-| Falciata | `attack_sweep` | `attack_sweep` | rosso acceso | 0,2 s · da 1,55 a 2,1 s | più scuro, cresce senza tremare; il lampo è il colpo |
-| Editto, il fuoco a terra | `attack_edict` | `attack_edict_fire` | azzurro, bianco al culmine (1,2-1,35 s) | 0,2 s · da 1,6 a 2,1 s | divampa a strappi, e diventa la cosa più chiara della stanza |
-| Editto, i goblin in aiuto | `attack_edict` | `attack_edict_summon` | verde | 0,2 s · da 1,6 a 2,1 s | due onde lente, quasi buio a 0,85 s |
+| Giravolta | `attack_sweep` | `attack_sweep` | rosso acceso | da 2,47 a 2,9 s | più scuro, cresce senza tremare; pieno mentre gira |
+| Salto del lampione | `attack_vault` | `attack_vault` | azzurro, bianco quando batte (1,9-2,05 s) | da 2,3 a 2,6 s | divampa a strappi, e diventa la cosa più chiara della stanza |
+| Editto, i goblin in aiuto | `attack_edict` | `attack_edict_summon` | verde | da 1,6 a 2,1 s | due onde lente, quasi buio a 0,85 s |
+| buio | `blow_out` | `blow_out` | ambra, poi spento del tutto a 1,8 s | — | si spegne e resta spento |
+| riaccensione | `relight` | `relight_sweep`, `relight_vault`, `relight_summon`, secondo l'attacco che segue; `relight` se non ne segue nessuno | rosso, azzurro, verde; ambra | resta del suo colore: l'attacco comincia dallo stesso | un lampo del lampione, poi uno della corona |
+| inciampo | `stumble` | `stumble` | il rosso di dove la Giravolta si ferma, poi ambra | da 0,25 a 0,42 s | sfarfalla come se stesse per spegnersi |
 | morte | `death` | `death` | ambra, poi spento | si spegne da 0,97 a 1,3 s | — |
 
-Il fuoco è azzurro e non arancio perché l'arancio sta troppo vicino all'ambra e al rosso, e chi è daltonico non lo separerebbe da nessuno dei due.
+Il Salto è azzurro e non arancio perché l'arancio sta troppo vicino all'ambra e al rosso, e chi è daltonico non lo separerebbe da nessuno dei due. Finita
+`blow_out`, si resta su quella posa fino a `relight`: `idle` ha le fiamme alzate, che al buio si vedrebbero nere.
 
 **Che cosa si stacca.** Gli stessi punti di taglio e gli stessi socket del Goblin, orecchie comprese: tappi `grande`, `giunto_grande` sul corpo al gomito
 e al ginocchio, `orecchio`. La corona (`crown`, con le sue fiamme) e il lampione (`weapon`) si staccano intere, senza tappo: sono ossa loro.
-`socket_corona` (`head`) dice dove poggia la corona, `socket_lanterna` (`weapon`) dov'è la luce: se il lampione si stacca, la luce va con lui.
+`socket_corona` (`head`) dice dove poggia la corona, `socket_lanterna` (`weapon`) dov'è la luce, `socket_puntale` (`weapon`) il piede del palo: se il lampione si stacca, la luce va con lui.
 
 **Il Campanaro**, l'altra proposta di boss, non è nel gioco: sta in `prova/genera_boss.py` (`campanaro`), con la figura, le pose «fermo» e «sta per colpire»
 e i suoi attacchi descritti in testa al file. È pronto da completare per un altro dungeon.

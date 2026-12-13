@@ -19,18 +19,18 @@ import os
 import sys
 
 import creature
+import mosse_re
 from creature import CARTELLA, FPS, ZERO, Passo, accanto, angolo, dentro, gira, matrice, meno, misure, piu, pista, schianto
 from foglio_vestiti import leggi_png
 from genera_ambienti import Toppa, scrivi_png
 from genera_boss import FERMO_B, FIAMMA, NUOVI, appoggia, attraversano, da_aprire, in_fila, re_dei_lumi
 from genera_goblin import TAGLIO, cammina, con, lascia, scossa, tagli, tavolozza
 
-NOME = 'goblin_king'
+NOME, QUI = 'goblin_king', sys.modules[__name__]
 creature.SUOLA = -11.0, 3.0     # dalla punta della scarpa al tacco
 
 # Dove sta il lampione quando è piantato: i gradi, e il punto del palo che la mano stringe.
 POSATO = (86, 0, -4), (18, 30.2, -19.5)
-FALCIA, EDITTO = (28, 37), (17, 39)     # campioni: quando la lanterna comincia e finisce di spazzare; il colpo a terra e l'effetto
 
 
 def re():
@@ -51,6 +51,7 @@ def re():
           orecchio=((-5, 54, -8), (-4.5, 52.5, -8.5), (0, 24, -26)))
     m.socket('socket_corona', 'head', (0, 58, -9))
     m.socket('socket_lanterna', 'weapon', (9, 13.5, -36))
+    m.socket('socket_puntale', 'weapon', mosse_re.PUNTALE)
     return m
 
 
@@ -72,9 +73,14 @@ class Ferma:
 BRACCIO = 24.0, 30.0     # quanto la stretta può stare vicina o lontana dalla spalla, col gomito chiuso o teso
 
 
-def impugna(m, pose, dove, ciclo=False):
+def braccio_di(o):
+    """I comandi del braccio destro in una posa già fatta."""
+    return {f'{k}_r': o[f'{b}_r']['rotation'] for b, k in (('upper_arm', 'braccio'), ('forearm', 'gomito'), ('hand', 'mano'))}
+
+
+def impugna(m, pose, dove, ciclo=False, capi=None):
     """La mano destra sul lampione, che nel campione `i` sta in `dove(i)`: tre gradi e un punto. Se il palo è troppo vicino o troppo lontano dalla
-    spalla, la mano ci scorre sopra del minimo che basta."""
+    spalla, la mano ci scorre sopra del minimo che basta. `capi`: com'è il braccio all'inizio e alla fine, se deve cominciare e finire così."""
     scorre, n = [], len(pose)
     for i, o in enumerate(pose):
         v = dove(i)
@@ -87,13 +93,33 @@ def impugna(m, pose, dove, ciclo=False):
 
     def a(i):
         return scorre[i % (n - 1)] if ciclo else scorre[max(0, min(n - 1, i))]
+
+    def stringe(i, c):
+        o, v = pose[i], dove(i)
+        asse, s = gira(matrice(v[:3]), (0, 0, 1)), sum(a(i + k) for k in range(-3, 4)) / 7
+        if capi:
+            # Dove il palo corre, la media non basta: si va al punto più vicino a cui il braccio arriva.
+            spalla = m.mondo(o)['upper_arm_r'][1]
+            lontano = [(math.dist(spalla, piu(v[3:], [(s + k / 4) * w for w in asse])), abs(k / 4), s + k / 4) for k in range(-60, 61)]
+            s = min((max(0.0, BRACCIO[0] - 3 - d, d - BRACCIO[1]) * 20 + k, q) for d, k, q in lontano)[1]
+        return appoggia(Ferma(m, o), c, v[:3], v[3:], piu(v[3:], [s * k for k in asse]))
+    if capi:
+        # Avanti da com'era e indietro da come finirà: negli ultimi campioni si passa dall'una all'altra, e la mano non lascia il palo.
+        fuori, c = [], capi[0]
+        for i in range(n):
+            fuori.append(stringe(i, c))
+            c = braccio_di(fuori[-1])
+        c, largo = capi[1], min(16, n // 2)
+        for i in range(n - 1, n - 1 - largo, -1):
+            c = braccio_di(stringe(i, c))
+            t = creature.ANDATURE['dolce'](1 - (n - 1 - i) / largo)
+            prima = braccio_di(fuori[i])
+            fuori[i] = stringe(i, {k: creature.mischia(prima[k], creature.vicini(c[k], prima[k]), t) for k in c})
+        return fuori
     fuori, prima = [], None
     for i in [*range(n)] * (2 if ciclo else 1):
-        o, v = pose[i], dove(i)
-        s = sum(a(i + k) for k in range(-3, 4)) / 7
-        c = prima or {f'{k}_r': o[f'{b}_r']['rotation'] for b, k in (('upper_arm', 'braccio'), ('forearm', 'gomito'), ('hand', 'mano'))}
-        o = appoggia(Ferma(m, o), c, v[:3], v[3:], piu(v[3:], [s * k for k in gira(matrice(v[:3]), (0, 0, 1))]))
-        prima = {f'{k}_r': o[f'{b}_r']['rotation'] for b, k in (('upper_arm', 'braccio'), ('forearm', 'gomito'), ('hand', 'mano'))}
+        o = stringe(i, prima or braccio_di(pose[i]))
+        prima = braccio_di(o)
         fuori.append(o)
     return fuori[-n:]
 
@@ -122,15 +148,24 @@ def stretto(v, limite):
     return limite * math.tanh(v / limite)
 
 
-def segue(m, pose, ciclo):
-    """Mantello e corona: pesano, e arrivano dopo. Il mantello non entra nel corpo né sotto il pavimento."""
+def inclinata(m, o, osso):
+    """Quanto l'osso guarda in su, senza badare a dove è voltato: per chi gira su se stesso."""
+    avanti = gira(m.mondo(o)[osso][0], (0, 0, -1))
+    return math.degrees(math.asin(max(-1.0, min(1.0, avanti[1])))), 0.0, 0.0
+
+
+def segue(m, pose, ciclo, apre=None):
+    """Mantello e corona: pesano, e arrivano dopo. Il mantello non entra nel corpo né sotto il pavimento. `apre(i)`: i gradi in più del mantello, dove lo
+    muovono l'aria e la corsa; allora chi gira su se stesso non conta."""
     giri, n, rotti = 3 if ciclo else 1, len(pose), []
-    dritto, capo = ([tuple(gradi_di(m, o, osso)) for o in pose] for osso in ('torso', 'head'))
+    dritto, capo = ([tuple((inclinata if apre else gradi_di)(m, o, osso)) for o in pose] for osso in ('torso', 'head'))
     # Appeso alle spalle starebbe a piombo: nel mondo si piega un terzo del busto, e ci arriva in ritardo.
     dopo, capo_dopo = insegue([(0.3 * x - 3, y, z) for x, y, z in dritto], 0.2, giri), insegue(capo, 0.3, giri)
     for i, o in enumerate(pose):
         storto = stretto(dopo[i][1] - dritto[i][1], 22)
         o['cloak'] = {'rotation': (max(-34.0, min(14.0, dopo[i][0] - dritto[i][0])), 0.6 * storto, 0.5 * storto)}
+        if apre:
+            o['cloak'] = {'rotation': piu(o['cloak']['rotation'], apre(i))}
         o['crown'] = {'rotation': (stretto(0.35 * (capo_dopo[i][0] - capo[i][0]), 4), 0, stretto(0.25 * (capo_dopo[i][1] - capo[i][1]), 4))}
         rotti.append(serve(m, o))
 
@@ -170,10 +205,11 @@ def arde(pose, quanto, ciclo_di=8):
     return pose
 
 
-def finisci(m, pose, dove=None, ciclo=False, quanto=lambda i: 0.0):
+def finisci(m, pose, dove=None, ciclo=False, quanto=lambda i: 0.0, apre=None, braccio=None):
     if dove:
-        pose = impugna(m, pose, dove, ciclo)
-    pose = arde(segue(m, pose, ciclo), quanto)
+        # Le mosse nuove cominciano e finiscono col braccio di `idle`, o da quello della posa `braccio`.
+        pose = impugna(m, pose, dove, ciclo, (braccio_di(braccio or m.guardia), braccio_di(m.guardia)) if apre else None)
+    pose = arde(segue(m, pose, ciclo, apre), quanto)
     if ciclo:
         pose[-1] = copy.deepcopy(pose[0])
     return pose
@@ -202,6 +238,7 @@ def animazioni(m):
         c['orecchio_r'] = (0, 0, -10 * scossa(f, 0.78) + 3 * giu)
         quieto.append(m.ossa({k: tuple(v) for k, v in c.items()}))
     quieto = finisci(m, quieto, lambda i: fermo, True)
+    m.guardia = quieto[0]
 
     # Cammina: lungo e impettito, il lampione in mano come uno scettro, staccato da terra.
     passi = 32
@@ -224,27 +261,10 @@ def animazioni(m):
     colpito = finisci(m, m.film([(0, '', b), (3, 'arriva', urto), (8, 'dolce', cede), (15, 'dolce', b)]), lambda i: fermo,
                       quanto=lambda i: brucia(i)[0])
 
-    return [('idle', quieto, 'loop'), ('walk', cammino, 'loop'), ('hit', colpito, 'once'), ('attack_sweep', falciata(m, b, fermo), 'once'),
-            ('attack_edict', editto(m, b, fermo), 'once'), ('death', morte(m, b, fermo), 'hold')]
-
-
-def falciata(m, b, fermo):
-    """Quasi un secondo avvolto su se stesso, la lanterna alta dietro la spalla e la mano che indica; poi spazza a mezza altezza da destra a sinistra, e
-    resta piegato sul lampione, scoperto."""
-    carica = con(b, bacino=(0.8, -3.6, 2.0, 1, -26, 0), busto=(5, -12, 0), testa=(-1, 27, 0), braccio_l=(66, 10, -12), gomito_l=(10, 0, 0), mano_l=(26, 0, 0),
-                 piede_l=(-1.5, 0, -9.0, 0, 20), piede_r=(2.4, 0, 5, 0, -34), orecchio_l=(0, 16, 12), orecchio_r=(0, -16, -12))
-    tiene = con(carica, bacino=(1.0, -4.4, 2.6, 2, -36, 0), busto=(6, -13, 0), testa=(-2, 28, 0))
-    colpo = con(b, bacino=(0, -5.0, -3.4, -10, 8, 0), busto=(-11, 8, 0), testa=(14, -8, 0), braccio_l=(-18, 0, -48), gomito_l=(30, 0, 0), mano_l=(10, 0, 0),
-                piede_l=(-1.5, 0, -9.0, 0, 20), piede_r=(2.4, 0, 5, -20, -20), orecchio_l=(0, 24, 4), orecchio_r=(0, -24, -4))
-    fondo = con(colpo, bacino=(-1.0, -5.2, -3.8, -12, 38, 0), busto=(-9, 10, 0), testa=(14, -23, 0), braccio_l=(-34, 0, -52), gomito_l=(40, 0, 0))
-    ansima = con(fondo, bacino=(-1.0, -6.2, -3.4, -16, 36, 0), busto=(-13, 6, 0), testa=(-8, -14, 0), braccio_l=(6, 0, -18), gomito_l=(16, 0, 0), orecchio_l=(0, -6, -14), orecchio_r=(0, 6, 14))
-    fiato = con(ansima, bacino=(-1.0, -5.6, -3.2, -14, 35, 0), busto=(-11, 6, 0), testa=(-4, -12, 0))
-    pose = m.film([(0, '', b), (14, 'dolce', carica), (27, 'dolce', tiene), (32, 'parte', colpo), (36, 'arriva', fondo), (44, 'dolce', ansima), (52, 'dolce', fiato), (60, 'dolce', ansima), (78, 'dolce', b)])
-    # Gradi del palo (quanto è alta la lanterna, e verso dove: 0 avanti, + a sinistra) e dove lo stringe.
-    lampo = pista([(0, fermo), (7, (76, -44, 0, 25, 38, -17)), (14, (56, -92, 0, 23, 45, -5)), (27, (46, -112, 0, 25, 46, -1)), (30, (16, -62, 0, 29, 32, -20)), (33, (7, 10, 0, 21, 26, -33)), (36, (4, 98, 0, 3, 26, -36)),
-                   (40, (-5, 124, 0, 1, 25, -36)), (46, (-19, 122, 0, 1, 22, -35)), (60, (-19, 122, 0, 1, 22, -35)), (69, (46, 40, -2, 17, 29, -29)), (78, fermo)])
-    fuoco = pista([(0, (0,)), (14, (1.0,)), (27, (2.4,)), (34, (3.4,)), (46, (0,))])
-    return finisci(m, pose, lampo, quanto=lambda i: fuoco(i)[0])
+    giro, comandi, palo = mosse_re.giravolta(QUI, m, b, fermo)
+    return [('idle', quieto, 'loop'), ('walk', cammino, 'loop'), ('hit', colpito, 'once'), ('attack_sweep', giro, 'once'), ('attack_vault', mosse_re.salto(QUI, m, b, fermo), 'once'),
+            ('attack_edict', editto(m, b, fermo), 'once'), ('blow_out', mosse_re.soffia(QUI, m, b, fermo), 'once'), ('relight', mosse_re.riaccende(QUI, m, b, fermo), 'once'),
+            ('stumble', mosse_re.inciampo(QUI, m, b, fermo, giro[mosse_re.INCIAMPA], comandi, palo), 'once'), ('death', morte(m, b, fermo), 'hold')]
 
 
 def editto(m, b, fermo):
@@ -378,6 +398,33 @@ def lanterna(m, posa):
     return piu(p, gira(r, meno((9, 13.5, -36), m.perni['weapon'])))
 
 
+def giravolta(m, pose, guai):
+    """I piedi nel mondo, col corpo portato avanti come farà il codice: chi sta a terra gira sulla pianta, e la pianta non si sposta."""
+    metri, (da, a) = 0.75 / 16, mosse_re.GIRI
+    for lato in 'lr':
+        perno, prima, peggio = m.perni[f'foot_{lato}'], None, (0.0, 0)
+        for i in range(14, 87):
+            avanti = mosse_re.AVANZA * max(0.0, min(1.0, (i - da) / (a - da)))
+            pianta = mosse_re.sul(m, pose[i], f'foot_{lato}', (perno[0], 0, perno[2] - 4))
+            if pianta[1] < 0.02:
+                if prima:
+                    peggio = max(peggio, (math.dist((pianta[0], pianta[2] - avanti), prima), i))
+                prima = pianta[0], pianta[2] - avanti
+            else:
+                prima = None
+        print(f'     attack_sweep, piede {lato}: a terra la pianta si sposta al più di {peggio[0]:.2f} unità a campione, al {peggio[1]}')
+        if peggio[0] > 0.6:
+            guai.append(f'attack_sweep: il piede {lato} scivola di {peggio[0]:.2f} unità al campione {peggio[1]}')
+    giro, prima = 0.0, None
+    for i in range(24, 84):
+        x, y, z = lanterna(m, pose[i])
+        verso = math.degrees(math.atan2(-x, -z))
+        giro = verso if prima is None else giro + (verso - prima + 180) % 360 - 180
+        prima = verso
+        if i % 4 == 0 or i == mosse_re.INCIAMPA:
+            print(f'     attack_sweep {i} ({i / FPS:.2f} s): lanterna a {giro:.0f}°, {math.hypot(x, z) * metri:.2f} m dal centro, alta {y * metri:.2f}')
+
+
 def controlla(m):
     metri, film, guai = 0.75 / 16, {n: p for n, p, _ in m.animazioni}, []
     # `misure` conosce la morte dei goblin, che posano a terra da soli: il Re giace sul mantello e sulla pelliccia, e ha il suo controllo qui sotto.
@@ -393,8 +440,16 @@ def controlla(m):
             guai.append(f'{nome}: {giu[1]} va sotto terra di {-giu[0]:.2f} unità al campione {giu[2]}')
         if lontana[0] > 1.0:
             guai.append(f'{nome}: il palo esce dal pugno di {lontana[0]:.2f} unità al campione {lontana[1]}')
-        if nome != 'walk' and max(math.dist(pose[0][o].get('rotation', ZERO), film['idle'][0][o].get('rotation', ZERO)) for o in m.padri if o != 'cloak') > 4:
-            guai.append(f'{nome}: non comincia dalla posa di idle')
+        # Da dove comincia e dove finisce: le ossa, nel mondo. Le fiamme non contano, al buio sono spente.
+        capi = [('comincia', pose[0], film['attack_sweep'][mosse_re.INCIAMPA] if nome == 'stumble' else film['idle'][0])]
+        if nome != 'death':
+            capi.append(('finisce', pose[-1], film['idle'][0]))
+        for che, qui, meta in capi if nome != 'walk' else ():
+            a, c = m.mondo(qui), m.mondo(meta)
+            lontano = max((max(math.dist(piu(a[o][1], gira(a[o][0], v)), piu(c[o][1], gira(c[o][0], v))) for v in ((0, 0, 0), (0, -12, 0), (0, 0, 12))), o) for o in m.padri if o not in ('flames', 'blaze'))
+            print(f'     {che} a {lontano[0]:.2f} unità da {"dove la Giravolta si ferma" if nome == "stumble" and che == "comincia" else "idle"} ({lontano[1]})')
+            if lontano[0] > 1.5:
+                guai.append(f'{nome}: {lontano[1]} {che} a {lontano[0]:.1f} unità da dove deve')
         for chi, dove in (('cloak', ('shin_l', 'shin_r', 'foot_l', 'foot_r')), ('weapon', ('crown', 'cloak', 'ear_l', 'ear_r', 'hand_l', 'forearm_l', 'foot_l', 'foot_r'))):
             trovati = [(q, i, d) for i in range(0, len(pose), 2) for q, d in [dentro(m, pose[i], chi, dove, 1)] if q]
             if trovati:
@@ -408,17 +463,18 @@ def controlla(m):
         print(f'     walk, piede {lato}: piatto a terra in {len(piatti)} campioni, scorre di {min(scorre):.2f}…{max(scorre):.2f} unità')
         if max(scorre) - min(scorre) > 0.1:
             guai.append(f'walk: il piede {lato} scivola')
-    prima = None
-    for i in range(24, 48):
-        x, y, z = lanterna(m, film['attack_sweep'][i])
-        a = math.degrees(math.atan2(-x, -z))
-        corre = math.dist((x, y, z), prima) * metri * FPS if prima else 0
-        prima = (x, y, z)
-        print(f'     attack_sweep {i} ({i / FPS:.2f} s): lanterna a {a:.0f}°, {math.hypot(x, z) * metri:.2f} m dal centro, alta {y * metri:.2f}, {corre:.0f} m/s')
-    alto = max(max(v[1] for _, _, otto in m.vertici(p) for v in otto) for pose in film.values() for p in pose) * metri
-    print(f'     il punto più alto di tutte le animazioni: {alto:.2f} m')
+    giravolta(m, film['attack_sweep'], guai)
+    colpo = film['attack_vault']
+    for i in range(44, 62):
+        x, y, z = mosse_re.sul(m, colpo[i], 'weapon', mosse_re.PUNTALE)
+        print(f'     attack_vault {i} ({i / FPS:.2f} s): il bacino a {m.mondo(colpo[i])["pelvis"][1][1] * metri:.2f} m, i piedi a {m.basso(colpo[i], lambda o: o.startswith("foot")) * metri:.2f}; il puntale a {y * metri:.2f}, {x * metri:.2f} a destra e {-z * metri:.2f} avanti')
+    for nome, pose in film.items():
+        alto = max((max(v[1] for _, _, otto in m.vertici(p) for v in otto) * metri, i) for i, p in enumerate(pose))
+        scatto = max((max(angolo(creature.gradi(creature.per(creature.inversa(a[o][0]), c[o][0]))) for o in a), i) for i, (a, c) in enumerate(zip([m.mondo(p) for p in pose], [m.mondo(p) for p in pose[1:]])))
+        print(f'     {nome}: il punto più alto {alto[0]:.2f} m, al {alto[1]}; un osso gira nel mondo al più di {scatto[0]:.0f}° in un campione, al {scatto[1]}')
     veri = m.animazioni
-    m.animazioni = [(f'{n} {i}', [film[n][i]], '') for n, quali in (('idle', (0,)), ('walk', (0, 8, 16, 24)), ('hit', (3,)), ('attack_sweep', (14, 27, 30, 33, 36, 46)), ('attack_edict', (11, 17, 36, 39, 56)), ('death', (10, 18, 26, 46))) for i in quali]
+    m.animazioni = [(f'{n} {i}', [film[n][i]], '') for n, quali in (('idle', (0,)), ('walk', (0, 8, 16, 24)), ('hit', (3,)), ('attack_sweep', (14, 27, 33, 43, 53, 66, 74, 84)), ('attack_vault', (12, 24, 31, 38, 46, 52, 57, 62, 74)),
+                                                                                   ('attack_edict', (11, 17, 36, 39, 56)), ('blow_out', (10, 16, 33, 41, 54, 63)), ('relight', (15,)), ('stumble', (7, 14, 23, 32, 40, 48, 54)), ('death', (10, 18, 26, 46))) for i in quali]
     unite = m.accese
     m.accese = m.accese + m.luce
     m.lato_acceso = 32
@@ -434,7 +490,7 @@ def controlla(m):
 # ---- da guardare fuori dal gioco ------------------------------------------------------------------------------------------------
 
 # Per quanto si moltiplicano i colori di vetro e fiamme: gli stessi numeri di goblin_king.tscn.
-COLORI = {'ambra': (1, 1, 1), 'falciata': (1, 0.2, 0.14), 'editto_fuoco': (0.25, 0.95, 4), 'editto_goblin': (0.12, 0.95, 1.15)}
+COLORI = {'ambra': (1, 1, 1), 'giravolta': (1, 0.2, 0.14), 'salto': (0.25, 0.95, 4), 'editto': (0.12, 0.95, 1.15)}
 
 
 def guarda(cartella):
@@ -445,7 +501,7 @@ def guarda(cartella):
     os.replace(os.path.join(cartella, NOME + '.bbmodel'), os.path.join(cartella, 'boss_finale.bbmodel'))
     da_aprire(cartella, 'boss_finale')
     fila = []
-    for i, (colore, posa) in enumerate((('ambra', film['idle'][0]), ('falciata', film['attack_sweep'][27]), ('editto_fuoco', film['attack_edict'][36]), ('editto_goblin', film['attack_edict'][36]))):
+    for i, (colore, posa) in enumerate((('ambra', film['idle'][0]), ('giravolta', film['attack_sweep'][27]), ('salto', film['attack_vault'][19]), ('editto', film['attack_edict'][36]))):
         m = re()
         m.nome = 're_' + colore
         m.animazioni = [('idle', [posa, posa], 'loop')]
