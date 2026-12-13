@@ -73,7 +73,7 @@
 > **Versione 1.14** (13/12/2026, card SNZ-121): l'aspetto del personaggio: i vestiti, la guida per chi li modella e la tinta
 > (§7.4), `vestiti.json` e `tinte.json` (§8.1), salvataggio alla versione 4 (§8.2), `protocolVersion` 8 (§6.5), la lista di §11.6.
 >
-> **Versione 1.13** (13/12/2026, card SNZ-120): i primi vestiti; la guida di §7.4 dice come stanno uno sull'altro e come si cerca la
+> **Versione 1.15** (13/12/2026, card SNZ-120): i primi vestiti; la guida di §7.4 dice come stanno uno sull'altro e come si cerca la
 > pelle che spunta.
 
 ## 0. Requisiti che guidano l'architettura
