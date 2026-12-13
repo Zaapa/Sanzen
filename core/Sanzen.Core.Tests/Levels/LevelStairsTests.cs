@@ -72,6 +72,11 @@ public class LevelStairsTests
         Assert.Contains(LevelRuleCodes.LowCeiling, Codes(new LevelMeasures { UpperCeiling = 5.5f }));
         Assert.Contains(LevelRuleCodes.Narrow, Codes(new LevelMeasures { Corridor = 5 }));
 
+        // Una scala a 45°: di suo è troppo ripida, il massimo è 40°.
+        plan = StairsSample.Plan(StairsSample.House.Replace(StairsSample.Stairs, "scala_ripida_prova 5 0 2 90"));
+        Assert.Equal([LevelRuleCodes.Stairs], Codes(new LevelMeasures()));
+        Assert.Empty(Codes(new LevelMeasures { StairSlope = 1f }));
+
         IEnumerable<string> Codes(LevelMeasures measures) => LevelCheck.Check(plan, measures).Select(problem => problem.Code);
     }
 

@@ -31,6 +31,11 @@ public class BuildingMeasuresTests
 
     private static readonly string Folder = Path.Combine(RepositoryPaths.Root, "gioco", "livelli", "edifici");
 
+    // Il vetro è un pezzo a parte, che si chiama come il suo telaio e sta nello stesso posto; quello della finestra alta è lo
+    // stesso della finestra, mezzo metro più su.
+    private const string Glass = "_vetro";
+    private const string TallWindow = "finestra_alta";
+
     private static readonly Dictionary<string, BlockModel> Models = [];
 
     public static TheoryData<string> Buildings => [.. Directory.EnumerateFiles(Folder).Select(path => Path.GetFileNameWithoutExtension(path))];
@@ -59,6 +64,18 @@ public class BuildingMeasuresTests
         var text = Text(name);
 
         Assert.Contains(Problems(text.Replace("\ncopie\n", $"\ncopie\n{copies}\n"), name), one => one.Contains(problem, StringComparison.Ordinal));
+    }
+
+    // Ogni finestra e ogni vetrata ha il suo vetro: toltone uno qualsiasi, la prova lo dice.
+    [Theory]
+    [MemberData(nameof(Buildings))]
+    public void AMissingPane_IsStopped(string name)
+    {
+        var lines = Text(name).Split('\n');
+        var panes = Enumerable.Range(0, lines.Length).Where(at => lines[at].Split(' ')[0].EndsWith(Glass, StringComparison.Ordinal)).ToList();
+
+        Assert.NotEmpty(panes);
+        Assert.All(panes, pane => Assert.Single(MissingPanes(LevelSample.Load(($"{name}.livello", string.Join('\n', lines.Where((_, at) => at != pane)))).Value.PlanOf(name))));
     }
 
     private static string Text(string name) => File.ReadAllText(Path.Combine(Folder, name + LevelLibrary.Extension)).ReplaceLineEndings("\n");
@@ -93,6 +110,7 @@ public class BuildingMeasuresTests
         problems.AddRange(from placed in plan.Pieces
                           where placed.Piece.Id.Value == "ringhiera" && BoxesOf(placed).Max(box => box.High.Y) - placed.Y < RailHeight
                           select $"la ringhiera in {placed.X} {placed.Z} è bassa");
+        problems.AddRange(MissingPanes(plan));
         return problems;
 
         // Un piano: dove si passa, che cosa si raggiunge, che cosa pende.
@@ -128,6 +146,18 @@ public class BuildingMeasuresTests
                                where floors.Any(area => area.Distance(middle) <= 0f) && tall.All(wall => wall.Distance(middle) >= FromWalls)
                                select $"a {floor} m {placed.Piece.Id.Value} in {placed.X} {placed.Z} è all'altezza della camera").Distinct());
         }
+    }
+
+    private static List<string> MissingPanes(LevelPlan plan)
+    {
+        var glasses = LevelSample.Content.Pieces.All.Select(piece => piece.Id.Value).Where(id => id.EndsWith(Glass, StringComparison.Ordinal)).ToHashSet();
+        return [.. from frame in plan.Pieces
+                   let id = frame.Piece.Id.Value
+                   let pane = (id == TallWindow ? "finestra" : id) + Glass
+                   let height = frame.Y + (id == TallWindow ? 0.5f : 0f)
+                   where glasses.Contains(pane) && !plan.Pieces.Any(placed => placed.Piece.Id.Value == pane && placed.Degrees == frame.Degrees
+                       && Vector3.Distance(new Vector3(placed.X, placed.Y, placed.Z), new Vector3(frame.X, height, frame.Z)) < 0.01f)
+                   select $"manca il vetro di {id} in {frame.X} {frame.Y} {frame.Z}"];
     }
 
     // Il mezzo del pianerottolo, in cima o in fondo a una scala.

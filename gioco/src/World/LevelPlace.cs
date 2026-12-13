@@ -20,8 +20,8 @@ public partial class LevelPlace : Node3D
     public const int BlockSide = 16;
 
     // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6). Fa eccezione
-    // un pezzo con la sua distanza (visibleTo): la lampada della serra, che si guarda da fuori.
-    private const float BuildingLightEnd = 16f;
+    // un pezzo con la sua distanza (visibleTo): la lampada della serra, che si guarda da fuori, e quelle che si vedono solo da vicino.
+    private const float BuildingLightEnd = 14f;
     private const float FadeLength = 4f;
 
     private const uint BodiesLayer = 1;

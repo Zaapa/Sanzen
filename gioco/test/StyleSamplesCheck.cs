@@ -21,8 +21,12 @@ public static class StyleSamplesCheck
 {
     private const uint Walls = 2; // lo strato della camera: muri, soffitto e pavimento
     private const float LightReach = 20f; // entro quanto si contano le luci accese (ARCHITETTURA §7.6)
+    private const float LightStep = 0.5f; // ogni quanti metri si contano
     private const string Greenhouse = "dell'erborista"; // la bottega con la serra
     private const float GreenhouseSeenFrom = 30f; // fin dove le piante della serra si vedono da fuori
+
+    // Gli occhi di chi sta a terra, e di chi sta su un soppalco a 4,5 m.
+    private static readonly float[] EyeHeights = [1.7f, 6.2f];
 
     private static LevelLibrary Levels => LevelLibrary.Load(LevelFiles.ReadAll(), ContentLoader.Load(new GodotContentSource("res://dati")).Value).Value;
 
@@ -287,12 +291,31 @@ public static class StyleSamplesCheck
     {
         var lights = sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>().ToList();
 
-        // Il limite vale per le luci accese entro 20 m da chi guarda, dovunque sia: lo si prova da ogni luce.
-        var near = lights.Max(seen => lights.Count(light => light.GlobalPosition.DistanceTo(seen.GlobalPosition) < Reach(light)));
-        var shadows = lights.Max(seen => lights.Count(light => light.ShadowEnabled && light.GlobalPosition.DistanceTo(seen.GlobalPosition) < Reach(light)));
+        // Il limite vale per le luci accese entro 20 m da chi guarda, dovunque sia: si contano ogni mezzo metro, agli occhi di chi
+        // sta a terra e di chi sta su un soppalco, fin dove la prima luce è lontana.
+        var reaches = lights.Select(light => (light.GlobalPosition, Reach: Reach(light), light.ShadowEnabled)).ToList();
+        var (near, shadows, worst) = (0, 0, Vector3.Zero);
+        foreach (var eyes in EyeHeights)
+        {
+            for (var x = lights.Min(light => light.GlobalPosition.X) - LightReach; x <= lights.Max(light => light.GlobalPosition.X) + LightReach; x += LightStep)
+            {
+                for (var z = lights.Min(light => light.GlobalPosition.Z) - LightReach; z <= lights.Max(light => light.GlobalPosition.Z) + LightReach; z += LightStep)
+                {
+                    var at = new Vector3(x, sample.GlobalPosition.Y + eyes, z);
+                    var on = reaches.Where(light => light.GlobalPosition.DistanceSquaredTo(at) < light.Reach * light.Reach).ToList();
+                    shadows = Mathf.Max(shadows, on.Count(light => light.ShadowEnabled));
+                    if (on.Count > near)
+                    {
+                        (near, worst) = (on.Count, at - sample.GlobalPosition);
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[campioni] {sample.Name}: {lights.Count} luci, al più {near} accese entro {LightReach} m, in {worst}, e {shadows} con l'ombra");
         var still = lights.Count(light => light.GetNodeOrNull<AnimationPlayer>("Flicker") is { } flicker && !flicker.IsPlaying());
         return lights.Count < 2 || near > 8 || shadows > 2 || still > 0
-            ? [$"campioni: {sample.Name} ha {lights.Count} luci, {near} accese entro 20 m, {shadows} con l'ombra, {still} che non tremano"]
+            ? [$"campioni: {sample.Name} ha {lights.Count} luci, {near} accese entro 20 m in {worst}, {shadows} con l'ombra, {still} che non tremano"]
             : [];
 
         static float Reach(OmniLight3D light) => light.DistanceFadeEnabled ? Mathf.Min(LightReach, light.DistanceFadeBegin + light.DistanceFadeLength) : LightReach;

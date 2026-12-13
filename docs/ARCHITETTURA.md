@@ -1019,7 +1019,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
-| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 16 m |
+| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 14 m |
 | `hides` | Il raggio della chioma, che nasconde il bordo all'aperto ma non ferma | 0 |
 | `light` | Dove sta la luce, colore, forza, portata e se trema (`flickers`) | nessuna |
 
@@ -1030,7 +1030,7 @@ Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
-edificio si spegne oltre i 16 m. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
+edificio si spegne oltre i 14 m, un fuoco oltre i 16. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
 posizioni e dai triangoli dei pezzi, con la camera a 1,7 m e le ombre del sole a 60 m (senza finestra il motore non disegna:
 i numeri veri li legge la persona con F11):
 
@@ -1093,7 +1093,7 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Il soppalco** (SNZ-109): sotto almeno 4 m liberi, scala larga 2 m e al più 40°, con la collisione a rampa e i gradini solo
   disegnati; sopra restano 3 m; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
   muro della porta: si entra sotto, poi la stanza si apre fino alle capriate. Il piano è a 4,5 m e la
-  scala a 38,7°: sono parametri di `prova/genera_campioni.py`. **Salirci chiede SNZ-110**: fino ad allora vale «un piano solo».
+  scala a 38,7°: sono parametri di `prova/genera_campioni.py`. Ci si sale e se ne cade con le regole di SNZ-110 (§7.3).
 - **Le travi** (SNZ-109): sopra ogni piano in cui si cammina restano 3 m senza travi né capriate, soppalco compreso: più in basso
   la camera ci finisce dietro. La capriata ha perciò la catena rialzata.
 - **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
@@ -1105,7 +1105,8 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
   di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
 - Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
-  nicchia profonda al più 3 m: l'angolo accanto a un camino o a una scala. Contano i muri (le celle piene): arredi e distruttibili
+  nicchia profonda al più 3 m **da cui non si passa**: l'angolo accanto a un camino o a una scala. Un passaggio fra due parti, anche
+  della stessa stanza, è una porta: largo almeno 2 m. Contano i muri (le celle piene): arredi e distruttibili
   no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo; negli edifici, la prova degli arredi.
 
 **Scale e soppalchi** (SNZ-110, provate da `LoftCheck` con le misure della bottega del fabbro; i limiti sono quelli di
@@ -1175,7 +1176,7 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 |---|---|
 | Chiamate di disegno | 2 000 |
 | Primitive (triangoli) | 1 000 000 |
-| Luci `luce` accese entro 20 m l'una dall'altra · di queste, con le ombre | 8 · 2 |
+| Luci accese entro 20 m da chi guarda, in ogni punto del luogo · di queste, con le ombre | 8 · 2 |
 | Un personaggio coi suoi moduli | 3 000 triangoli, 6 materiali |
 
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
@@ -1197,7 +1198,9 @@ copre **[da misurare dalla persona con F11]**. Con due edifici la stima era 0,85
 fotogrammi al secondo, in Media.
 
 **Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
-distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da fuori la stanza spenta non si vede: il
+distanza (`distance_fade_*`), lunga 4 m: un fuoco è spento a 16 m, una lampada a 14, e chi ha un `visibleTo` lì: la luce verde del
+calderone a 10 e `luce_camera`, per una stanzetta dietro una tenda, a 9. Così gli edifici in cui non si è non costano. Fra due edifici
+vicini si sommano: `StyleSamplesCheck` conta le luci ogni mezzo metro, a terra e all'altezza di un soppalco, e nella piazza sono al più 8. Da fuori la stanza spenta non si vede: il
 vetro delle finestre (`materiali/vetro.tres`) sfuma in un vetro scuro, appena caldo, fra 6 e 11 m dalla camera, prima che le luci si
 spengano. Da lontano spariscono anche gli arredi (30 m) e le cose piccole (22 m), con `visibility_range_end`. La serra fa eccezione, perché il
 suo vetro (`vetro_serra.tres`) non si chiude a nessuna distanza: le piante e i semenzai si disegnano fino a 60 m e la sua lampada, senza

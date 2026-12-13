@@ -363,11 +363,11 @@ def bottega_erborista():
     e.copia('tappeto_blu', (3.4, 0, 10.4, 2))
     e.copia('quadro', (2.0, 1.9, 12.5, 0))
     # Le luci: il camino fa ombra; due lampade pendono dalle capriate e una dall'arco di mezzo della serra, che resta accesa anche da
-    # lontano: attraverso i vetri si vedono le piante.
-    for i, k, coda in ((5.4, 7, ' luce 1.8 7.5'), (4.2, 10.5, ' luce 1.3 5.5')):
+    # lontano: attraverso i vetri si vedono le piante. Quella della camera, dietro la tenda, si spegne prima delle altre.
+    for i, k, luce, coda in ((5.4, 7, 'luce_lampada', ' luce 1.8 7.5'), (4.2, 10.5, 'luce_camera', '')):
         e.copia('lampada_soffitto', (i, 3.6, k, 25 * i))
         e.copia('catena', (i, 5.5, k, 0))
-        e.copia('luce_lampada', (i, 3.6, k, 0), coda=coda)
+        e.copia(luce, (i, 3.6, k, 0), coda=coda)
     e.copia('lampada_soffitto', (10.6, 3.6, 7, 265))
     e.copia('luce_serra', (10.6, 3.6, 7, 0))
     e.scrivi()
@@ -718,7 +718,9 @@ def piazza():
 
     s.copia('lotto_vuoto', (42, 0, 45.5, 90))
     s.copia('portale', (13, 0, 45.5, 270))
-    s.copia('torcia_palo', (23.6, 0, 16, 0), (32.4, 0, 24.5, 90))
+    # Una torcia accoglie chi arriva dal campo e una sta in fondo alla piazza: tutte e due nel mezzo, con le luci di due edifici
+    # vicini, facevano più delle 8 accese di ARCHITETTURA §7.6.
+    s.copia('torcia_palo', (24.6, 0, 3, 0), (32.4, 0, 24.5, 90))
     s.copia('barile', (21.6, 0, 6.4, 12), (21.5, 0, 7.35, 352), (34.4, 0, 33.4, 40))
     s.copia('barile_rotto', (22.4, 0, 33.6, 25))
     s.copia('vaso', (33.9, 0, 6.3, 5), (22.6, 0, 38.9, 40))
@@ -742,7 +744,7 @@ def piazza():
 with open(os.path.join(GIOCO, 'asset', 'materiali', 'fiamma.tres'), encoding='utf-8') as f:
     SCATTI = float(re.search(r'const float SCATTI = ([0-9.]+);', f.read())[1])
 
-# Una luce d'interno si spegne da lontano: oltre 16 m non costa niente. Quelle scritte nei .livello le spegne LevelPlace.
+# Un fuoco d'interno si spegne da lontano: oltre 16 m non costa niente. Le lampade scritte nei .livello le spegne LevelPlace, a 14.
 DA_VICINO = ['distance_fade_enabled = true', 'distance_fade_begin = 12.0', 'distance_fade_shadow = 12.0', 'distance_fade_length = 4.0']
 
 
