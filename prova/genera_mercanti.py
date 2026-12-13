@@ -34,7 +34,7 @@ FERRO = toni('ferro chiaro', 3, 2, 1, 0)
 NERO_FERRO = [T['ferro chiaro'][0], T['ardesia'][3], T['ardesia'][2], T['ardesia'][1]]
 RAME = toni('rame', 3, 2, 1, 0)
 MANICO = toni('legno', 3, 2, 1, 0)
-LENTE = [T['vortice'][1], T['vortice'][1], T['vortice'][0], T['vortice'][0]]
+LENTE = T['soffitto'][0]     # vetro affumicato: chiaro sembrerebbe un secondo paio d'occhi
 VIOLA = toni('tegole viola', 4, 3, 2, 1)
 SCIALLE = toni('erba fresca', 3, 2, 1, 0)
 PAGLIA = toni('foglie ocra', 4, 3, 2, 1)
@@ -193,7 +193,7 @@ def fabbro():
 
 def lente(lato, t, c):
     if lato == 'north':
-        t.rett(1, 1, 1, 1, LENTE[0])
+        t.rett(1, 1, 1, 1, LENTE)
         t.rett(0, 0, 1, 1, c[0])
 
 
