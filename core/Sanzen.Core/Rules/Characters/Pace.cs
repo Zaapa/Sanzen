@@ -32,11 +32,12 @@ public sealed class Pace
     /// <summary>L'andatura dell'ultimo passo.</summary>
     public Gait Gait { get; private set; }
 
-    /// <summary>È partito un colpo: fino alla fine non si corre. Un altro colpo fa ripartire il tempo.</summary>
+    /// <summary>È partito un colpo: fino alla fine non si corre, e da subito non si scivola. Un altro colpo fa ripartire il tempo.</summary>
     public void Strike(MovementParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         _strikeLeft = parameters.StrikeSeconds;
+        IsRunning = false;
     }
 
     /// <summary>In questo passo, di <paramref name="seconds"/>, la velocità l'ha data uno slancio (<see cref="Impulse"/>) o un salto (<see cref="Jump"/>): quando finisce si riparte da lì.</summary>

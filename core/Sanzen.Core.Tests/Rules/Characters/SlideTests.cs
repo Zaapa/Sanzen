@@ -43,6 +43,19 @@ public sealed class SlideTests
         Assert.All(speeds.Skip(peak).Zip(speeds.Skip(peak + 1)), pair => Assert.True(pair.Second <= pair.First));
     }
 
+    // Il colpo e il comando nello stesso passo: vale il colpo, e non si scivola.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Press_InTheSameStepAsAStrike_DoesNotSlide(bool strikesFirst)
+    {
+        var player = new SlidingPlayer(Parameters);
+        player.Run(1f);
+        Action[] commands = strikesFirst ? [player.Strike, player.PressCrouch] : [player.PressCrouch, player.Strike];
+        Assert.All(commands, command => command());
+        player.Run(0.4f, () => Assert.False(player.IsSliding));
+    }
+
     // Anche col fotogramma più lungo o più corto la strada è quella.
     [Fact]
     public void Step_AtAnyRate_GoesAsFar()

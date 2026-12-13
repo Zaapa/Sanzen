@@ -23,10 +23,6 @@ public partial class GroundProbe : Node3D
     private const float Above = 0.2f;
     private const float Below = 0.2f;
 
-    // Di quanto è più stretto del vero il corpo in piedi di cui si guarda se ci sta (SNZ-112): premendo contro un muro il
-    // motore per un passo lo affonda fino a 8 cm.
-    private const float StandingSpare = 0.12f;
-
     // Fin quanto sotto si cerca il pavimento da cui si è saltati o su cui si è atterrati: più del soppalco.
     private const float FloorDepth = 8f;
 
@@ -68,7 +64,7 @@ public partial class GroundProbe : Node3D
     public void Prepare(CollisionObject3D? body, MovementParameters parameters)
     {
         _parameters = parameters;
-        _headroom.Prepare(parameters, BodyRadius, StandingSpare);
+        _headroom.Prepare(parameters, BodyRadius, body);
 
         // Sullo stesso spigolo una sfera più stretta vede una normale più inclinata di quella che vede il corpo.
         var reach = Mathf.Sin(Mathf.DegToRad(parameters.MaxSlopeDegrees) + SlopeSpare) * BodyRadius / Radius;
@@ -76,13 +72,12 @@ public partial class GroundProbe : Node3D
         if (body is not null)
         {
             _feet.AddException(body);
-            _headroom.AddException(body);
         }
     }
 
     /// <summary>Com'è il terreno per chi era in <paramref name="from"/> e dice di essere in <paramref name="to"/>, in piedi o basso.</summary>
     public Footing Read(Vector3 from, bool wasLow, Vector3 to, bool isLow) =>
-        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.Fits(to), FloorUnder(from), FloorUnder(to)) : new Footing(false, false);
+        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.IsClear(to), FloorUnder(from), FloorUnder(to)) : new Footing(false, false);
 
     /// <summary>Dove si posa ciò che si lascia in <paramref name="at"/>: lì, o sul pavimento sotto se si è per aria.</summary>
     public Vector3 Under(Vector3 at)

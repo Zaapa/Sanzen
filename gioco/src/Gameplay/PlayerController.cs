@@ -49,11 +49,6 @@ public partial class PlayerController : CharacterBody3D
     private const float LevelReach = 0.4f;
     private const float SnapLift = 0.02f;
 
-    // Per rialzarsi serve lo spazio vero, meno un soffio: chi tocca un muro non ci sta dentro. Per abbassarsi da sé ne deve
-    // mancare un bel po': premendo contro un muro il motore per un passo affonda il corpo fino a 8 cm.
-    private const float RisingSpare = 0.01f;
-    private const float StandingSpare = 0.12f;
-
     private readonly Pace _pace = new();
     private readonly Posture _posture = new();
     private readonly Impulse _impulse = new();
@@ -64,12 +59,11 @@ public partial class PlayerController : CharacterBody3D
     private CharacterAnimator? _animator;
     private PlayerCombat? _combat;
     private RayCast3D _floor = null!;
-    private Headroom _roomToRise = null!;
-    private Headroom _roomToStand = null!;
+    private Headroom _headroom = null!;
     private LowerableCapsule _capsule = null!;
     private Hurtbox _hurtbox = null!;
     private bool _wasLevel;
-    private bool _isRunning;
+    private bool _isOnGround;
 
     public PlayerController() => _slide = new Slide(_posture, _impulse);
 
@@ -104,9 +98,8 @@ public partial class PlayerController : CharacterBody3D
     {
         _floor = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = GroundMask, TargetPosition = Vector3.Down * (LevelReach + LevelError) };
         AddChild(_floor, false, InternalMode.Back);
-        (_roomToRise, _roomToStand) = (new Headroom(), new Headroom());
-        AddChild(_roomToRise, false, InternalMode.Back);
-        AddChild(_roomToStand, false, InternalMode.Back);
+        _headroom = new Headroom();
+        AddChild(_headroom, false, InternalMode.Back);
     }
 
     public override void _Ready()
@@ -130,10 +123,7 @@ public partial class PlayerController : CharacterBody3D
 
         _capsule = new LowerableCapsule(GetNode<CollisionShape3D>("Collision"));
         _hurtbox = GetNode<Hurtbox>("Hurtbox");
-        _roomToRise.Prepare(Parameters, _capsule.Radius, RisingSpare);
-        _roomToStand.Prepare(Parameters, _capsule.Radius, StandingSpare);
-        _roomToRise.AddException(this);
-        _roomToStand.AddException(this);
+        _headroom.Prepare(Parameters, _capsule.Radius, this);
         FloorMaxAngle = Mathf.DegToRad(Parameters.MaxSlopeDegrees);
         Animator.SetSpeeds(Parameters);
 
@@ -144,8 +134,7 @@ public partial class PlayerController : CharacterBody3D
     {
         Input.JoyConnectionChanged -= OnJoyConnectionChanged;
         _floor.Free();
-        _roomToRise.Free();
-        _roomToStand.Free();
+        _headroom.Free();
     }
 
     public override void _Input(InputEvent @event)
@@ -172,7 +161,7 @@ public partial class PlayerController : CharacterBody3D
         {
             if (!_jump.IsJumping)
             {
-                _slide.Press(_isRunning);
+                _slide.Press(IsRunning);
             }
 
             GetViewport().SetInputAsHandled();
@@ -183,6 +172,9 @@ public partial class PlayerController : CharacterBody3D
             GetViewport().SetInputAsHandled();
         }
     }
+
+    // Di corsa davvero, coi piedi a terra: un colpo partito in questo stesso passo l'ha già tolto.
+    private bool IsRunning => _pace.IsRunning && _isOnGround && !_jump.IsJumping;
 
     // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
     // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
@@ -200,8 +192,10 @@ public partial class PlayerController : CharacterBody3D
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
         var holdsRun = Input.IsActionPressed(Run);
+        var holdsCrouch = !isStill && Input.IsActionPressed(Crouch);
+        var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;
-        var jumps = Stand(move, holdsRun, !isStill && Input.IsActionPressed(Crouch), Movement.Velocity(move, camera.LookYaw, 1f), Parameters, out var leap);
+        var jumps = Stand(move, holdsRun, holdsCrouch, way, Parameters, out var leap);
         var isImpulse = _impulse.Kind != ImpulseKind.None;
         if (jumps)
         {
@@ -223,10 +217,25 @@ public partial class PlayerController : CharacterBody3D
             Walk(velocity, Parameters, seconds);
         }
 
+        if (!IsLow && !_headroom.IsClear(GlobalPosition))
+        {
+            // Premendo contro il bordo di un ostacolo basso il motore ci fa scivolare sotto: in piedi lì non si va, e si resta
+            // dov'era prima del passo, ma chi cade cade, e chi salta (SNZ-118) sale se lì c'è posto, se no resterebbe appeso. Se il
+            // posto non c'è nemmeno così ci si abbassa ora: parte questo stato. Chi scivola (SNZ-119) è basso, e lì sotto ci passa.
+            var height = Position.Y;
+            Position = new Vector3(from.X, height, from.Z);
+            if (!isJump || !_headroom.IsClear(GlobalPosition))
+            {
+                Position = new Vector3(from.X, Mathf.Min(from.Y, height), from.Z);
+            }
+
+            Stand(move, holdsRun, holdsCrouch, way, Parameters, out _);
+        }
+
         var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
-        var isOnGround = _wasLevel || IsOnFloor();
-        _impulse.Moved(moved.Length(), isOnGround, seconds);
-        _jump.Moved(moved, Velocity.Y, isOnGround, seconds);
+        _isOnGround = _wasLevel || IsOnFloor();
+        _impulse.Moved(moved.Length(), _isOnGround, seconds);
+        _jump.Moved(moved, Velocity.Y, _isOnGround, seconds);
         Animator.IsAirborne = _jump.IsAirborne;
         if (isJump)
         {
@@ -242,7 +251,6 @@ public partial class PlayerController : CharacterBody3D
             _pace.Moved(moved, camera.LookYaw, Parameters);
         }
 
-        _isRunning = _pace.IsRunning && isOnGround && !_jump.IsJumping;
         if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
@@ -259,13 +267,13 @@ public partial class PlayerController : CharacterBody3D
             _jump.Stop();
             _slide.Forget();
             _posture.Forget();
-            _isRunning = false;
+            _isOnGround = false;
             Animator.IsSliding = false;
             return false;
         }
 
-        var fits = (IsLow ? _roomToRise : _roomToStand).Fits(GlobalPosition);
-        var jumps = _jump.IsDue(parameters) && (!IsLow || fits);
+        var fits = IsLow ? _headroom.CanRise(GlobalPosition) : _headroom.IsClear(GlobalPosition);
+        var jumps = _jump.IsDue(parameters) && fits;
         if (jumps)
         {
             leap = _slide.Leap(parameters);
@@ -273,7 +281,7 @@ public partial class PlayerController : CharacterBody3D
         }
 
         var wouldRun = Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run;
-        _slide.Step(holdsCrouch, _isRunning && wouldRun, way, _pace.Speed, parameters);
+        _slide.Step(holdsCrouch, IsRunning && wouldRun, way, _pace.Speed, parameters);
         _posture.Step(holdsRun, wouldRun, fits, _slide.IsSliding);
         var drop = parameters.StandHeight - parameters.HeightOf(IsLow);
         _capsule.Lower(drop);
@@ -307,6 +315,8 @@ public partial class PlayerController : CharacterBody3D
             _wasLevel = true;
             if (Position.Y - level <= LevelRise)
             {
+                // Il bordo di un ostacolo basso spinge in giù, e qui il pavimento non ferma: coi piedi sottoterra ci si passerebbe.
+                Position = Position with { Y = Mathf.Max(Position.Y, level) };
                 return;
             }
 

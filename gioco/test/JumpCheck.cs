@@ -59,6 +59,7 @@ public sealed class JumpCheck
             check.JustBeforeTheGroundAndJustAfterTheEdge();
             await check.TheHeadStops();
             check.NoOneGetsOverTheRails();
+            check.NearSomethingLow();
             check.WhateverHappens();
             check.CrouchedAndSliding();
             check.BlowsDeathAndPuttingBack();
@@ -297,12 +298,60 @@ public sealed class JumpCheck
         return isOnRail || isOnWall ? $"ci si ferma in {at}" : null;
     }
 
+    // Contro l'architrave a 1,6 m, da ogni parte e in ogni momento: in piedi lì sotto non si va (SNZ-112), ma non si resta appesi, non si
+    // torna indietro e a terra si riparte. Il motore scosta da uno spigolo al più di 6 cm in un passo, anche chi ci cammina contro.
+    private void NearSomethingLow()
+    {
+        var (tries, rejected, longest, back, worst) = (0, 0, 0, 0f, string.Empty);
+        foreach (var keys in new[] { "move_up", "run,move_up", "run,move_up,move_left" })
+        {
+            for (var x = -1.3f; x <= 1.31f; x += 0.2f)
+            {
+                for (var away = 1.3f; away < 4.6f; away += 0.3f)
+                {
+                    Place(Passage + new Vector3(x, 0f, away), steps: 2);
+                    var (host, step, flown) = (View(), 0, 0);
+                    Press(keys);
+                    StepAndSee(host, ref step, 8);
+                    Jump();
+                    for (var fly = 0; fly < 75; fly++)
+                    {
+                        var at = _player.GlobalPosition;
+                        StepAndSee(host, ref step, 1);
+                        flown = _player.IsAirborne ? flown + 1 : 0;
+                        longest = Math.Max(longest, flown);
+                        back = Mathf.Max(back, _player.GlobalPosition.Z - at.Z);
+                    }
+
+                    var stopped = _player.GlobalPosition;
+                    Release();
+                    Press("move_down");
+                    StepAndSee(host, ref step, 30);
+                    Release();
+                    if (worst.Length == 0 && (host.Rejected > 0 || _player.IsAirborne || _player.GlobalPosition.Z - stopped.Z < 1.5f))
+                    {
+                        worst = $"con «{keys}» da {x:0.0}, {away:0.0}: da {stopped - Passage} a {_player.GlobalPosition - Passage}, bassi {_player.IsLow}; {host.Last}";
+                    }
+
+                    tries++;
+                    rejected += host.Rejected;
+                    Place(Meadow);
+                    StandUp();
+                }
+            }
+        }
+
+        GD.Print($"[test-game] saltando contro un ostacolo basso: {tries} salti, {rejected} stati rifiutati, in aria al più {longest} passi, indietro al più {back * 1000f:0} mm in un passo");
+        Expect(worst.Length == 0 && rejected == 0 && longest < 50 && back < 0.07f, $"contro un ostacolo basso si sta in aria {longest} passi e si torna indietro di {back:0.000} m; {worst}");
+    }
+
     // Comandi e sguardi a caso, saltando spesso, attorno alla scala, alla roccia e al passaggio basso: l'ospite accetta tutto, non si esce,
-    // non si sale dove non si deve, e non si va mai più in fretta di chi corre.
+    // non si sale dove non si deve, e non si va mai più in fretta di chi corre: oltre c'è solo la spinta
+    // del motore che rimette fuori da uno spigolo, e senza saltare è la stessa (fino a 9,7 m/s).
     private void WhateverHappens()
     {
         var random = new Random(118);
-        var (jumps, seen, rejected, atTheJamb, worst) = (0, 0, 0, 0, string.Empty);
+        var (jumps, seen, rejected, worst) = (0, 0, 0, string.Empty);
         for (var walk = 0; walk < 120; walk++)
         {
             var middle = (walk % 3) switch { 0 => new Vector3(-10f, 0f, 4f), 1 => new Vector3(-5f, 0f, -4f), _ => Passage };
@@ -328,18 +377,11 @@ public sealed class JumpCheck
                     }
 
                     var at = _player.GlobalPosition;
-                    var bad = host.Rejected;
                     StepAndSee(host, ref step, 1);
-                    if (host.Rejected > bad && !_player.IsAirborne && host.Last.Contains("FitsStanding = False", StringComparison.Ordinal))
-                    {
-                        // Correndo a terra contro lo spigolo dello stipite, non saltando: è il difetto che SNZ-112 corregge. Unita quella, si toglie.
-                        (atTheJamb, rejected) = (atTheJamb + 1, rejected - 1);
-                    }
-
                     var flat = (_player.GlobalPosition - at) with { Y = 0f };
                     var place = _player.GlobalPosition - Passage;
                     worst = worst.Length == 0 && !_player.IsLow && place.Y < 1f && Mathf.Abs(place.X) < 1.4f && Mathf.Abs(place.Z) < 1f ? $"in piedi sotto l'architrave in {place}" : worst;
-                    worst = worst.Length == 0 && flat.Length() * 60f > _player.Parameters!.RunSpeed * 1.12f ? $"a {flat.Length() * 60f:0.0} m/s in {at}" : worst;
+                    worst = worst.Length == 0 && flat.Length() * 60f > _player.Parameters!.RunSpeed * 1.25f ? $"a {flat.Length() * 60f:0.0} m/s in {at}" : worst;
                     worst = worst.Length == 0 && middle != Passage && Strays(_player.GlobalPosition) is { } how ? how : worst;
                 }
             }
@@ -348,13 +390,13 @@ public sealed class JumpCheck
             jumps += (byte)(_player.Jumps - count);
             seen += host.Seen;
             rejected += host.Rejected;
-            worst = rejected > 0 && worst.Length == 0 ? host.Last : worst;
+            worst = host.Rejected > 0 && worst.Length == 0 ? host.Last : worst;
             Place(Meadow);
             StandUp();
         }
 
-        GD.Print($"[test-game] saltando a caso: {jumps} salti, {seen} stati, {rejected} rifiutati, e {atTheJamb} di corsa contro lo stipite (SNZ-112)");
-        Expect(jumps > 1000 && rejected == 0 && atTheJamb < 5 && worst.Length == 0, $"saltando a caso: {jumps} salti, {rejected} stati rifiutati su {seen}; {worst}");
+        GD.Print($"[test-game] saltando a caso: {jumps} salti, {seen} stati, {rejected} rifiutati");
+        Expect(jumps > 1000 && rejected == 0 && worst.Length == 0, $"saltando a caso: {jumps} salti, {rejected} stati rifiutati su {seen}; {worst}");
     }
 
     private void CrouchedAndSliding()
