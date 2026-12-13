@@ -1,12 +1,16 @@
 {
   "entries": [
     { "id": "hair_short", "part": "hair", "model": "abito_capelli_corti", "dye": "hair_brown" },
-    { "id": "hair_long", "part": "hair", "model": "abito_capelli_lunghi", "dye": "hair_brown" },
+    { "id": "hair_long", "part": "hair", "model": "abito_capelli_lunghi", "dye": "hair_chestnut" },
+    { "id": "hair_braid", "part": "hair", "model": "abito_capelli_treccia", "dye": "hair_red" },
     { "id": "hair_none", "part": "hair", "model": null, "dye": "hair_brown" },
     { "id": "shirt", "part": "top", "model": "abito_sopra_camicia", "dye": "cloth_linen" },
     { "id": "tunic", "part": "top", "model": "abito_sopra_tunica", "dye": "cloth_green" },
+    { "id": "vest", "part": "top", "model": "abito_sopra_gilet", "dye": "cloth_brown" },
     { "id": "trousers", "part": "bottom", "model": "abito_sotto_pantaloni", "dye": "cloth_blue" },
     { "id": "shorts", "part": "bottom", "model": "abito_sotto_corti", "dye": "cloth_brown" },
-    { "id": "low_shoes", "part": "shoes", "model": "abito_scarpe_basse", "dye": "cloth_brown" }
+    { "id": "kilt", "part": "bottom", "model": "abito_sotto_gonnellino", "dye": "cloth_red" },
+    { "id": "low_shoes", "part": "shoes", "model": "abito_scarpe_basse", "dye": "cloth_brown" },
+    { "id": "boots", "part": "shoes", "model": "abito_scarpe_stivali", "dye": "cloth_brown" }
   ]
 }

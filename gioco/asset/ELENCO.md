@@ -12,17 +12,25 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
 | `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
 
-### Vestiti e capelli (SNZ-121) — PROVVISORI
+### Vestiti e capelli (SNZ-120)
 
-Li scrive `prova/genera_vestiti.py`, per provare la scelta dell'aspetto; quelli veri sono di SNZ-120, con la guida di `docs/ARCHITETTURA.md`
-§7.4. Accanto a ogni `.bbmodel` il suo PNG. Li mostra `Wardrobe`, da `gioco/dati/vestiti.json`; i colori sono in `gioco/dati/tinte.json`.
+La prima serie. Li scrive `prova/genera_vestiti.py`, con la guida di `docs/ARCHITETTURA.md` §7.4; `prova/foglio_vestiti.py` li disegna addosso
+al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li mostra `Wardrobe`, da `gioco/dati/vestiti.json`; i colori sono in
+`gioco/dati/tinte.json`. Fra parentesi l'ID.
 
 | File | Triangoli | Uso |
 |---|---|---|
-| `abito_capelli_corti` · `abito_capelli_lunghi` | 24 · 36 | Le due capigliature (`hair_short`, `hair_long`). La terza, `hair_none`, non ha modello. |
-| `abito_sopra_camicia` · `abito_sopra_tunica` | 96 · 60 | Sopra: camicia a maniche lunghe (`shirt`), tunica corta con cintura (`tunic`). |
-| `abito_sotto_pantaloni` · `abito_sotto_corti` | 84 · 36 | Sotto: pantaloni lunghi (`trousers`) e corti (`shorts`). |
-| `abito_scarpe_basse` | 24 | Le scarpe (`low_shoes`). |
+| `abito_capelli_corti` | 120 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
+| `abito_capelli_lunghi` | 108 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
+| `abito_capelli_treccia` | 132 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). La quarta scelta, `hair_none`, non ha modello. |
+| `abito_sopra_camicia` | 206 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, il busto che ricade sulla cintura. |
+| `abito_sopra_tunica` | 226 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella di dietro, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
+| `abito_sopra_gilet` | 148 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
+| `abito_sotto_pantaloni` | 132 | Pantaloni lunghi (`trousers`), con una toppa di cuoio sul ginocchio. |
+| `abito_sotto_corti` | 156 | Brache corte e gonfie, e le gambe fasciate di lino (`shorts`). |
+| `abito_sotto_gonnellino` | 168 | Gonnellino a pieghe sulle calzebraghe di lana (`kilt`): ogni coscia porta la sua metà. |
+| `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
+| `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 

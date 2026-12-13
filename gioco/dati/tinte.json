@@ -1,7 +1,7 @@
 {
   "entries": [
     { "id": "skin_clay", "use": "skin", "tones": ["#d29e8e", "#cb9989", "#bf9081", "#b98b7d"] },
-    { "id": "skin_light", "use": "skin", "tones": ["#eadcc2", "#decdae", "#d1bd9d", "#c3ad8f"] },
+    { "id": "skin_light", "use": "skin", "tones": ["#f2d3b8", "#e8c3a6", "#dab193", "#cb9f82"] },
     { "id": "skin_amber", "use": "skin", "tones": ["#c39362", "#b18051", "#9f6e45", "#8a5c39"] },
     { "id": "skin_brown", "use": "skin", "tones": ["#8e6f55", "#7d6049", "#6d523e", "#5d4535"] },
     { "id": "skin_dark", "use": "skin", "tones": ["#604737", "#5a4436", "#4f3a2e", "#4a362b"] },

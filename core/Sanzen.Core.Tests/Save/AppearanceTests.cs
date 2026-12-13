@@ -196,13 +196,18 @@ public sealed class AppearanceTests
         var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
 
         Assert.True(Appearances.IsValid(content, Appearances.Starting(content)));
-        Assert.True(Appearances.Of(content, WearablePart.Hair).Count >= 3 && Appearances.Of(content, WearablePart.Hair).Any(hair => hair.Model is null));
-        Assert.True(Appearances.Of(content, WearablePart.Top).Count >= 2 && Appearances.Of(content, WearablePart.Bottom).Count >= 2);
-        Assert.NotEmpty(Appearances.Of(content, WearablePart.Shoes));
+        Assert.True(Appearances.Of(content, WearablePart.Hair).Count >= 4 && Appearances.Of(content, WearablePart.Hair).Any(hair => hair.Model is null));
+        Assert.True(Appearances.Of(content, WearablePart.Top).Count >= 3 && Appearances.Of(content, WearablePart.Bottom).Count >= 3);
+        Assert.True(Appearances.Of(content, WearablePart.Shoes).Count >= 2);
         Assert.True(Appearances.Of(content, DyeUse.Skin).Count >= 5 && Appearances.Of(content, DyeUse.Hair).Count >= 6 && Appearances.Of(content, DyeUse.Cloth).Count >= 6);
         var palette = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.Models, ModelFolderVerifier.Palette)))!["colors"]!.AsArray()
             .Select(color => color!["color"]!.GetValue<string>()).ToHashSet();
+
+        // La pelle non ha il colore della camicia di lino: se no, vestito, il personaggio sembra nudo (SNZ-120).
+        Assert.Empty(Appearances.Of(content, DyeUse.Skin).Where(skin => Appearances.Of(content, DyeUse.Cloth).Any(cloth => Distance(skin.Tones[1], cloth.Tones[1]) < 12)).Select(skin => skin.Id));
         Assert.Subset(palette, content.Dyes.All.SelectMany(dye => dye.Tones).Concat(DyeDef.SkinKeys).Concat(DyeDef.ClothKeys).ToHashSet());
+
+        static double Distance(string a, string b) => Math.Sqrt(new[] { 1, 3, 5 }.Sum(at => Math.Pow(Convert.ToInt32(a.Substring(at, 2), 16) - Convert.ToInt32(b.Substring(at, 2), 16), 2)));
     }
 
     [Theory]
