@@ -151,9 +151,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
-   case, botteghe, Fucina, Laboratorio, portale e nodi. **F12** salva nella cartella dei salvataggi la foto dello schermo
-   e un resoconto (`foto-….png` e `.txt`). Il campo e il dungeon sono i file di
-   `gioco/livelli/prova/` (`docs/ARCHITETTURA.md` §7.5); la piazza la monta `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py` e `prova/genera_edifici.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi. **F12** salva nella cartella dei salvataggi la foto dello schermo
+   e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
+   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
    fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
    per un secondo un arco attorno al mirino dalla parte da cui arriva: alle spalle sono due archi larghi. Un triangolo con

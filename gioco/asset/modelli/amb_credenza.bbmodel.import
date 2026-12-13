@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c2w5ea68iux28"
+path="res://.godot/imported/amb_credenza.bbmodel-4493b990dc93c93b29809b2e15d488b3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_credenza.bbmodel"
+dest_files=["res://.godot/imported/amb_credenza.bbmodel-4493b990dc93c93b29809b2e15d488b3.scn"]
+
+[params]
+

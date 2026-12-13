@@ -50,7 +50,7 @@ public class LevelStairsTests
             "senza la scala" => house.Replace(StairsSample.Stairs + "\n", string.Empty),
             "senza un pezzo di parapetto" => house.Replace("parapetto_prova 4.95 5 8.5 0\n", string.Empty),
             "una trave bassa sulla scala" => house.Replace("marcatori", Beam + "\nmarcatori"),
-            "il soffitto basso sopra il soppalco" => house.Replace("marcatori", "muro_legno 2.5 8 8.5 0\nmarcatori"),
+            "il soffitto basso sopra il soppalco" => house.Replace("marcatori", "muro_legno 2.5 7 8.5 0\nmarcatori"),
             "il soppalco basso sopra il pianterreno" => house.Replace("marcatori", "muro_legno 2.5 3 8.5 0\nmarcatori"),
             "il soppalco largo tre" => house.Replace("Mssss........M", "Msss.........M").Replace("parapetto_prova 4.95", "parapetto_prova 3.95").Replace(StairsSample.Stairs, "scala_prova 4 0 2 90"),
             _ => Changed(house, 8, 7, "M............M", ".............M"),
@@ -67,8 +67,15 @@ public class LevelStairsTests
 
         Assert.Equal([LevelRuleCodes.Stairs], Codes(new LevelMeasures { StairWidth = 3 }));
         Assert.Equal([LevelRuleCodes.Stairs], Codes(new LevelMeasures { StairSlope = 0.5f }));
+        Assert.Equal([LevelRuleCodes.Stairs], Codes(new LevelMeasures { StairLanding = 5 }));
         Assert.Contains(LevelRuleCodes.LowCeiling, Codes(new LevelMeasures { Ceiling = 4.5f }));
+        Assert.Contains(LevelRuleCodes.LowCeiling, Codes(new LevelMeasures { UpperCeiling = 5.5f }));
         Assert.Contains(LevelRuleCodes.Narrow, Codes(new LevelMeasures { Corridor = 5 }));
+
+        // Una scala a 45°: di suo è troppo ripida, il massimo è 40°.
+        plan = StairsSample.Plan(StairsSample.House.Replace(StairsSample.Stairs, "scala_ripida_prova 5 0 2 90"));
+        Assert.Equal([LevelRuleCodes.Stairs], Codes(new LevelMeasures()));
+        Assert.Empty(Codes(new LevelMeasures { StairSlope = 1f }));
 
         IEnumerable<string> Codes(LevelMeasures measures) => LevelCheck.Check(plan, measures).Select(problem => problem.Code);
     }
@@ -80,6 +87,9 @@ public class LevelStairsTests
 
         Assert.Empty(LevelCheck.Check(plan, new LevelMeasures { Ceiling = 3f }));
         Assert.Equal([LevelRuleCodes.LowCeiling], LevelCheck.Check(plan).Select(problem => problem.Code));
+
+        // Le sue celle sono una scatola sola, senza giunture per chi ci cammina.
+        Assert.Equal(new LevelBox(1f, 3f, 1f, 5f, 3.1875f, 13f, true, true, false, false), Assert.Single(plan.Boxes, box => box.Y1 == 3.1875f));
     }
 
     [Fact]

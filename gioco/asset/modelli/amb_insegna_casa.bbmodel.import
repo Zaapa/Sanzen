@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bq8kjpfq7dc4b"
+path="res://.godot/imported/amb_insegna_casa.bbmodel-ec591cecd27e70bc0c57ccb2a27da327.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_casa.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_casa.bbmodel-ec591cecd27e70bc0c57ccb2a27da327.scn"]
+
+[params]
+

@@ -9,12 +9,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						38,
-						1,
-						42,
-						5
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -95,12 +95,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						42,
-						5,
-						44,
-						7
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -181,12 +181,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						38,
-						12,
-						42,
-						16
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -267,12 +267,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						38,
 						0,
-						40,
-						2
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -353,12 +353,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						36,
-						12,
-						40,
-						16.0
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -439,12 +439,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						35,
-						5,
-						37,
-						7.0
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -525,12 +525,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						34,
-						3,
-						38,
-						7.0
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -611,12 +611,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						37,
-						10,
-						39,
-						12.0
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {

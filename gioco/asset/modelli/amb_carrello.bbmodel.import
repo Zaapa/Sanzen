@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://lxnky05qi8cl"
+path="res://.godot/imported/amb_carrello.bbmodel-d16e782954ed4cb46b4f6bc02cb5cd46.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_carrello.bbmodel"
+dest_files=["res://.godot/imported/amb_carrello.bbmodel-d16e782954ed4cb46b4f6bc02cb5cd46.scn"]
+
+[params]
+

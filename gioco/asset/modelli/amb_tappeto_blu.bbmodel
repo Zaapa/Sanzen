@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						46,
+						31
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						66,
+						46,
+						67
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						79,
+						46,
+						80
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						66,
+						44,
+						67
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						46,
+						31
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						67,
+						39,
+						68
+					]
+				}
+			},
+			"from": [
+				-6,
+				0,
+				-7
+			],
+			"locked": false,
+			"name": "tappeto",
+			"origin": [
+				16.0,
+				0.5,
+				8.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				38,
+				1,
+				23
+			],
+			"type": "cube",
+			"uuid": "32460ce2-2dab-55b1-b721-b55569f073e3"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						22,
+						35,
+						24,
+						63
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						51,
+						30,
+						52
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						25,
+						34,
+						27,
+						35
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						43,
+						15,
+						44
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						7,
+						33,
+						9,
+						61
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						61,
+						29,
+						62
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-6
+			],
+			"locked": false,
+			"name": "frangia_1",
+			"origin": [
+				-7.0,
+				0.5,
+				8.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-6,
+				1,
+				22
+			],
+			"type": "cube",
+			"uuid": "741033a6-dd42-5e03-b7cc-2b42b9da17bc"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						6,
+						35,
+						8,
+						63
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						59,
+						28,
+						60
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						18,
+						45,
+						20,
+						46
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						42,
+						7,
+						43
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						33,
+						3,
+						61
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						60,
+						29,
+						61
+					]
+				}
+			},
+			"from": [
+				38,
+				0,
+				-6
+			],
+			"locked": false,
+			"name": "frangia_2",
+			"origin": [
+				39.0,
+				0.5,
+				8.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				1,
+				22
+			],
+			"type": "cube",
+			"uuid": "3d2c94b8-bea3-505c-9dc7-77abdec67fba"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "ac346e32-9088-5ec8-a420-13b43d91d219",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_tappeto_blu",
+	"outliner": [
+		{
+			"children": [
+				"32460ce2-2dab-55b1-b721-b55569f073e3",
+				"741033a6-dd42-5e03-b7cc-2b42b9da17bc",
+				"3d2c94b8-bea3-505c-9dc7-77abdec67fba"
+			],
+			"uuid": "ac346e32-9088-5ec8-a420-13b43d91d219"
+		}
+	],
+	"resolution": {
+		"height": 80,
+		"width": 48
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 80,
+			"id": "0",
+			"internal": true,
+			"name": "amb_tappeto_blu.png",
+			"relative_path": "amb_tappeto_blu.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "3ffd8c41-4473-540c-a9d3-6fac6d4f3869",
+			"uv_height": 80,
+			"uv_width": 48,
+			"visible": true,
+			"width": 48,
+			"wrap_mode": "limited"
+		}
+	]
+}

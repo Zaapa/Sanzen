@@ -1,0 +1,339 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						0,
+						7,
+						4
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						10,
+						10,
+						14,
+						11
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						7,
+						8,
+						11,
+						9
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						2,
+						11,
+						3
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						3,
+						5,
+						7
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						12,
+						11,
+						13
+					]
+				}
+			},
+			"from": [
+				-2,
+				0,
+				-2
+			],
+			"locked": false,
+			"name": "piatto",
+			"origin": [
+				0.0,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2,
+				1,
+				2
+			],
+			"type": "cube",
+			"uuid": "f0df72ce-bb3e-596c-bc30-66a560d25eb8"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						11,
+						28,
+						13,
+						30
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						17,
+						11,
+						20
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						16,
+						4,
+						19
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						3,
+						16,
+						5,
+						19
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						2,
+						18
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						23,
+						4,
+						26
+					]
+				}
+			},
+			"from": [
+				-1,
+				1,
+				-1
+			],
+			"locked": false,
+			"name": "cera",
+			"origin": [
+				0.0,
+				2.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				4,
+				1
+			],
+			"type": "cube",
+			"uuid": "c56efc68-4932-5a26-9b26-bda6b419b1b3"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 1,
+					"uv": [
+						8,
+						2,
+						9.0,
+						3.0
+					]
+				},
+				"east": {
+					"texture": 1,
+					"uv": [
+						10,
+						4,
+						11.0,
+						6
+					]
+				},
+				"north": {
+					"texture": 1,
+					"uv": [
+						13,
+						2,
+						14.0,
+						4
+					]
+				},
+				"south": {
+					"texture": 1,
+					"uv": [
+						11,
+						2,
+						12.0,
+						4
+					]
+				},
+				"up": {
+					"texture": 1,
+					"uv": [
+						15,
+						11,
+						16.0,
+						12.0
+					]
+				},
+				"west": {
+					"texture": 1,
+					"uv": [
+						14,
+						4,
+						15.0,
+						6
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				4,
+				-0.5
+			],
+			"locked": false,
+			"name": "fiamma",
+			"origin": [
+				0.0,
+				5.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				6,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "4bb2c0bd-736f-5878-9043-b056e2ebb5a7"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "f62c4942-5873-54bf-8e64-59c0d7d94673",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_candela",
+	"outliner": [
+		{
+			"children": [
+				"f0df72ce-bb3e-596c-bc30-66a560d25eb8",
+				"c56efc68-4932-5a26-9b26-bda6b419b1b3",
+				"4bb2c0bd-736f-5878-9043-b056e2ebb5a7"
+			],
+			"uuid": "f62c4942-5873-54bf-8e64-59c0d7d94673"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_candela.png",
+			"relative_path": "amb_candela.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "547a63b6-751d-5ef0-a18e-fca3b0fc11f8",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		},
+		{
+			"folder": "",
+			"height": 16,
+			"id": "1",
+			"internal": true,
+			"name": "amb_candela_emissivo.png",
+			"relative_path": "amb_candela_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "3dabb54a-39a6-5552-995f-9247235e5f53",
+			"uv_height": 16,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

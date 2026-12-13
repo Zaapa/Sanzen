@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://oofpt02i7jpe"
+path="res://.godot/imported/amb_timpano_legno.bbmodel-c936d34adcd9e8eb201268283cef6566.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_timpano_legno.bbmodel"
+dest_files=["res://.godot/imported/amb_timpano_legno.bbmodel-c936d34adcd9e8eb201268283cef6566.scn"]
+
+[params]
+

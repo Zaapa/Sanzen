@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b3gigrul02bl5"
+path="res://.godot/imported/amb_incudine.bbmodel-b6f320de7f6e9ee94347e44ee24864cc.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_incudine.bbmodel"
+dest_files=["res://.godot/imported/amb_incudine.bbmodel-b6f320de7f6e9ee94347e44ee24864cc.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ugynqtobpri0"
+path="res://.godot/imported/amb_manichino.bbmodel-b8dd19c8d1245c54bd1046c86f436cb6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_manichino.bbmodel"
+dest_files=["res://.godot/imported/amb_manichino.bbmodel-b8dd19c8d1245c54bd1046c86f436cb6.scn"]
+
+[params]
+

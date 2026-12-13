@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bu5jau7txdiqe"
+path="res://.godot/imported/amb_tetto_ardesia_colmo.bbmodel-8a3bfecb96b611db1ea8c04a722cdd99.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_ardesia_colmo.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_ardesia_colmo.bbmodel-8a3bfecb96b611db1ea8c04a722cdd99.scn"]
+
+[params]
+

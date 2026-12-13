@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ch21gprty7wbb"
+path="res://.godot/imported/amb_pianta_alta.bbmodel-dedb27817f8c99bef30226c71f9922a7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pianta_alta.bbmodel"
+dest_files=["res://.godot/imported/amb_pianta_alta.bbmodel-dedb27817f8c99bef30226c71f9922a7.scn"]
+
+[params]
+

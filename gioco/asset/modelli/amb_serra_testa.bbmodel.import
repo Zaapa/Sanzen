@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bf4tco54otjyl"
+path="res://.godot/imported/amb_serra_testa.bbmodel-640465c758ac1979188f24f4098c623b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_serra_testa.bbmodel"
+dest_files=["res://.godot/imported/amb_serra_testa.bbmodel-640465c758ac1979188f24f4098c623b.scn"]
+
+[params]
+

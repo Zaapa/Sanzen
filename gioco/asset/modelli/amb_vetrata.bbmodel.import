@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://nktoybmo33p2"
+path="res://.godot/imported/amb_vetrata.bbmodel-f2bc78498cc689e984b95bf02af4f00f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vetrata.bbmodel"
+dest_files=["res://.godot/imported/amb_vetrata.bbmodel-f2bc78498cc689e984b95bf02af4f00f.scn"]
+
+[params]
+

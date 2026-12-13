@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d0x4afkvl7qhy"
+path="res://.godot/imported/amb_lampada_tavolo.bbmodel-fb5ef19e8b3f6d484f68cf930b4159b1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lampada_tavolo.bbmodel"
+dest_files=["res://.godot/imported/amb_lampada_tavolo.bbmodel-fb5ef19e8b3f6d484f68cf930b4159b1.scn"]
+
+[params]
+

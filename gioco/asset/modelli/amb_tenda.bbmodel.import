@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dhowp6ftnksdc"
+path="res://.godot/imported/amb_tenda.bbmodel-0f12fe6520644f445fa1b6122fa209f8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tenda.bbmodel"
+dest_files=["res://.godot/imported/amb_tenda.bbmodel-0f12fe6520644f445fa1b6122fa209f8.scn"]
+
+[params]
+

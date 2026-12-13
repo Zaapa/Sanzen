@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bd7fuew2pjewt"
+path="res://.godot/imported/amb_specchio.bbmodel-43d2c73a918ede359e97fbe7c4ab74db.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_specchio.bbmodel"
+dest_files=["res://.godot/imported/amb_specchio.bbmodel-43d2c73a918ede359e97fbe7c4ab74db.scn"]
+
+[params]
+

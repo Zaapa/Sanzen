@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bwnc2s8dksh1p"
+path="res://.godot/imported/amb_mezza_capriata.bbmodel-edf20d2c17ba63306eff1e25734ffe3c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mezza_capriata.bbmodel"
+dest_files=["res://.godot/imported/amb_mezza_capriata.bbmodel-edf20d2c17ba63306eff1e25734ffe3c.scn"]
+
+[params]
+

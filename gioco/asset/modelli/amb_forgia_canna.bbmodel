@@ -1,0 +1,236 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						11,
+						3,
+						27,
+						17
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						10,
+						4,
+						24,
+						40
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						9,
+						8,
+						25,
+						44
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						16,
+						0,
+						32,
+						36
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						7,
+						21,
+						23,
+						35
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						2,
+						23,
+						38
+					]
+				}
+			},
+			"from": [
+				8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "canna",
+			"origin": [
+				16.0,
+				18.0,
+				-1.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				36,
+				6
+			],
+			"type": "cube",
+			"uuid": "492a2d8d-e5c8-597d-9d91-7a377c1c2875"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						48,
+						23,
+						64
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						52,
+						20,
+						54
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						9,
+						54,
+						27,
+						56
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						12,
+						51,
+						30,
+						53
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						13,
+						48,
+						31,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						50,
+						23,
+						52
+					]
+				}
+			},
+			"from": [
+				7,
+				10,
+				-9
+			],
+			"locked": false,
+			"name": "fascia",
+			"origin": [
+				16.0,
+				11.0,
+				-1.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				25,
+				12,
+				7
+			],
+			"type": "cube",
+			"uuid": "ea1b363e-1858-54db-8275-90911b98e98c"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "5d9b58db-122d-5397-abfb-aef999068812",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_forgia_canna",
+	"outliner": [
+		{
+			"children": [
+				"492a2d8d-e5c8-597d-9d91-7a377c1c2875",
+				"ea1b363e-1858-54db-8275-90911b98e98c"
+			],
+			"uuid": "5d9b58db-122d-5397-abfb-aef999068812"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "amb_forgia_canna.png",
+			"relative_path": "amb_forgia_canna.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "1730f603-8058-5bb5-bfac-2fcaa6d6717f",
+			"uv_height": 64,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

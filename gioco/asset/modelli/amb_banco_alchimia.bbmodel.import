@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://v7rl10iur84a"
+path="res://.godot/imported/amb_banco_alchimia.bbmodel-07e1817d31441a3a6dc6e83a175f6c9b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_banco_alchimia.bbmodel"
+dest_files=["res://.godot/imported/amb_banco_alchimia.bbmodel-07e1817d31441a3a6dc6e83a175f6c9b.scn"]
+
+[params]
+

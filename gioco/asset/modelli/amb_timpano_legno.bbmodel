@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						48,
+						8
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						1,
+						8,
+						5
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						9,
+						2,
+						25,
+						6
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						4,
+						23,
+						8
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						4,
+						48,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						20,
+						7,
+						28,
+						11
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				0
+			],
+			"locked": false,
+			"name": "gradino_1",
+			"origin": [
+				0.0,
+				2.0,
+				4.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				4,
+				8
+			],
+			"type": "cube",
+			"uuid": "7834f876-9af7-5f45-9547-22b6dd268c32"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						32,
+						6,
+						48,
+						14
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						18,
+						5,
+						26,
+						13
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						4,
+						32,
+						12
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						3,
+						21,
+						11
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						0,
+						48,
+						8
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						3,
+						14,
+						11
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				8
+			],
+			"locked": false,
+			"name": "gradino_2",
+			"origin": [
+				0.0,
+				4.0,
+				12.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				8,
+				16
+			],
+			"type": "cube",
+			"uuid": "6f9a4baa-af74-5ee5-860e-5586d36db6e7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						32,
+						4,
+						48,
+						12
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						15,
+						1,
+						23,
+						13
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						15,
+						3,
+						31,
+						15
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						3,
+						18,
+						15
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						1,
+						48,
+						9
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						23,
+						2,
+						31,
+						14
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				16
+			],
+			"locked": false,
+			"name": "gradino_3",
+			"origin": [
+				0.0,
+				6.0,
+				20.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				12,
+				24
+			],
+			"type": "cube",
+			"uuid": "82464d49-628d-5203-90e6-2495929ca20c"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "e3a16ba5-6437-5a47-8e28-1b66829107f8",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_timpano_legno",
+	"outliner": [
+		{
+			"children": [
+				"7834f876-9af7-5f45-9547-22b6dd268c32",
+				"6f9a4baa-af74-5ee5-860e-5586d36db6e7",
+				"82464d49-628d-5203-90e6-2495929ca20c"
+			],
+			"uuid": "e3a16ba5-6437-5a47-8e28-1b66829107f8"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 48
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "amb_timpano_legno.png",
+			"relative_path": "amb_timpano_legno.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "db1cd641-4fef-554b-ac5d-127a70649f65",
+			"uv_height": 16,
+			"uv_width": 48,
+			"visible": true,
+			"width": 48,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://3ylfd406sh4g"
+path="res://.godot/imported/amb_secchio.bbmodel-beea9530af7dab9a22c79e0ff589a7b5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_secchio.bbmodel"
+dest_files=["res://.godot/imported/amb_secchio.bbmodel-beea9530af7dab9a22c79e0ff589a7b5.scn"]
+
+[params]
+

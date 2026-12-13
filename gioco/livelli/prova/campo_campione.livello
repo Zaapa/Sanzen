@@ -1,5 +1,5 @@
 sanzen-livello 1
-// Il campo base campione di SNZ-6, rifatto in SNZ-108. A sud continua nella piazza, che è ancora una scena.
+// Il campo base campione di SNZ-6, rifatto in SNZ-108. A sud continua in piazza_campione.
 nome campo_campione
 tipo campo_base
 ambiente aperto autunno

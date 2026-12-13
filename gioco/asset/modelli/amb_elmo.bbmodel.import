@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bmcc2pwf0r7yy"
+path="res://.godot/imported/amb_elmo.bbmodel-f98404ec25498bce6a45a070cc6b63e5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_elmo.bbmodel"
+dest_files=["res://.godot/imported/amb_elmo.bbmodel-f98404ec25498bce6a45a070cc6b63e5.scn"]
+
+[params]
+

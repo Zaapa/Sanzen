@@ -9,12 +9,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						15,
-						4,
-						16,
-						6
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -95,12 +95,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						27,
 						0,
-						29,
-						3
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -181,12 +181,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						32,
-						4,
-						33,
-						6
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -267,12 +267,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						8,
-						4,
-						11,
-						6
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -353,12 +353,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						22,
-						4,
-						24,
-						7
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -439,12 +439,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						32,
-						13,
-						33,
-						15
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -525,12 +525,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						1,
-						10,
-						2,
-						12
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -611,12 +611,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						22,
-						4,
-						24,
-						7
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -697,12 +697,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						39,
-						13,
-						41,
-						15
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
@@ -783,12 +783,12 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 0,
+					"texture": null,
 					"uv": [
-						4,
-						2,
-						7,
-						4
+						0,
+						0,
+						0,
+						0
 					]
 				},
 				"east": {
