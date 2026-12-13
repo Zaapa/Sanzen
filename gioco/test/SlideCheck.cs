@@ -6,6 +6,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Save;
+using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.World;
 
@@ -23,6 +24,11 @@ public sealed class SlideCheck
     private const float Run = 8f;
     private const float Crouch = 2.5f;
     private const float Way = 4.48f; // (1,1 + 0,3) / 2 della corsa, per 0,8 s
+
+    // Della camera sotto il passaggio: metri di cambio di passo, e fotogrammi di fila (a 60 al secondo).
+    private const float MostCameraJump = 0.27f;
+    private const int MostBuried = 10;
+    private const int MostHidden = 12;
 
     private static readonly Vector3 Meadow = new(100f, 0f, 100f);
     private static readonly Vector3 Passage = new(100f, 0f, 160f);
@@ -64,7 +70,7 @@ public sealed class SlideCheck
             await check.TheWallsHold();
             check.TheStairsAndTheEdge();
             check.WhateverHappens();
-            check.NoBlowWhileSliding();
+            check.NoBlowWhileSliding(() => main.Simulation!.Tick(new SimTick(0, 60)));
             check.DeathAndPuttingBack();
             check.TheCameraFollowsWithoutJumps();
             await check.ItIsSeen();
@@ -340,7 +346,7 @@ public sealed class SlideCheck
         Expect(slides > 300 && rejected == 0 && worst.Length == 0, $"comandi a caso: {slides} scivolate, {rejected} stati rifiutati su {seen}; {worst}");
     }
 
-    private void NoBlowWhileSliding()
+    private void NoBlowWhileSliding(Action skipCooldowns)
     {
         Place(Meadow + new Vector3(0f, 0f, 15f));
         RunUp(View());
@@ -349,6 +355,24 @@ public sealed class SlideCheck
         var during = _play.PlayerCombat.Attack();
         Steps(60);
         var after = _play.PlayerCombat.Attack();
+
+        // Nello stesso passo, prima l'uno o prima l'altro: il colpo parte, e non si scivola.
+        foreach (var strikesFirst in new[] { true, false })
+        {
+            Release();
+            Steps(60);
+            Place(Meadow + new Vector3(0f, 0f, 15f));
+            RunUp(View());
+            skipCooldowns();
+            var blow = strikesFirst ? _play.PlayerCombat.Attack() : null;
+            Slide();
+            blow ??= _play.PlayerCombat.Attack();
+            Step();
+            Expect(blow is { IsSuccess: true } && !IsSliding, $"colpo e scivolata nello stesso passo ({(strikesFirst ? "prima il colpo" : "prima il tasto")}): colpisce {blow is { IsSuccess: true }}, scivola {IsSliding}");
+            Release();
+            StandUp();
+        }
+
         Expect(during is null && after is { IsSuccess: true }, $"scivolando si colpisce: {during is not null}, e dopo: {after is { IsSuccess: true }}");
         Release();
         Steps(60);
@@ -384,44 +408,75 @@ public sealed class SlideCheck
         Release();
     }
 
-    // Di quanto cambia, da un fotogramma all'altro, lo spostamento della camera: mai uno scatto. Guardando in giù è l'architrave che
-    // accorcia il braccio, e la pietra non aspetta: meno però di chi ci entra accovacciato (SNZ-112).
+    // Sotto il passaggio basso la pietra si mette fra la testa e la camera, entrando; e uscendo, quando ci si rialza. Da ogni distanza
+    // e con ogni sguardo la camera ci passa con un movimento solo: di quanto cambia il suo spostamento da un fotogramma
+    // all'altro, per quanti fotogrammi di fila la pietra la tocca, e per quanti copre la testa.
     private void TheCameraFollowsWithoutJumps()
     {
         var query = new PhysicsShapeQueryParameters3D { Shape = new SphereShape3D { Radius = 0.1f }, CollisionMask = ThirdPersonCamera.CameraLayer };
         var space = _player.GetWorld3D().DirectSpaceState;
-        foreach (var (name, middle, pitch) in new[] { ("sul prato", Meadow, 0f), ("sul prato guardando in giù", Meadow, -35f), ("sotto l'architrave", Passage, 0f), ("sotto l'architrave guardando in giù", Passage, -35f) })
+        foreach (var mode in new[] { "scivolando sul prato", "scivolando, e poi di corsa", "scivolando, e fermandosi", "accovacciati al passo" })
         {
-            Place(middle + new Vector3(0.2f, 0f, 10f));
-            _camera.SetLook(0f, Mathf.DegToRad(pitch));
-            Show(60);
-            Press("run,move_up");
-            var (before, velocity, jump, buried, when) = (_camera.GlobalPosition, Vector3.Zero, 0f, 0, 0);
-            for (var frame = 0; frame < 130; frame++)
+            var isMeadow = mode == "scivolando sul prato";
+            var (worst, when) = ((Jump: 0f, Buried: 0, Hidden: 0), ("-", "-", "-"));
+            var turn = 0;
+            foreach (var pitch in new[] { -60f, -45f, -35f, -25f, -20f, -15f, -10f, -5f, 0f, 10f, 25f })
             {
-                if (frame == 45)
+                for (var start = 1.5f; start <= (isMeadow ? 1.5f : 5f); start += 0.5f)
                 {
-                    Slide();
-                }
+                    var aside = new[] { 0.9f, 0.2f, -0.8f }[turn++ % 3];
+                    var runs = mode != "accovacciati al passo";
+                    Place((isMeadow ? Meadow : Passage) + new Vector3(aside, 0f, start + 4f));
+                    _camera.SetLook(0f, Mathf.DegToRad(pitch));
+                    Show(60);
+                    Press(runs ? "run,move_up" : "move_up");
+                    var (before, velocity, pressed, buried, hidden) = (_camera.GlobalPosition, Vector3.Zero, -1, 0, 0);
+                    for (var frame = 0; frame < (isMeadow ? 130 : 260); frame++)
+                    {
+                        var z = _player.GlobalPosition.Z - Passage.Z;
+                        if (pressed < 0 && (isMeadow ? frame == 30 : z <= start))
+                        {
+                            Slide();
+                            pressed = frame;
+                        }
 
-                Show(1);
-                var moved = _camera.GlobalPosition - before;
-                before = _camera.GlobalPosition;
-                if (frame > 30 && (moved - velocity).Length() > jump)
-                {
-                    (jump, when) = ((moved - velocity).Length(), frame);
-                }
+                        if (mode == "scivolando, e fermandosi" && pressed >= 0 && frame == pressed + 2)
+                        {
+                            Release();
+                        }
+                        else if (mode == "scivolando, e fermandosi" && frame == pressed + 90)
+                        {
+                            Press("move_up");
+                        }
+                        else if (!runs && pressed >= 0 && z < 0f && z > -0.05f && _player.IsLow)
+                        {
+                            Slide(); // chiede di rialzarsi: succede appena fuori
+                        }
 
-                velocity = moved;
-                query.Transform = new Transform3D(Basis.Identity, _camera.GlobalPosition);
-                buried += _camera.GlobalPosition.Y > 0.15f && space.IntersectShape(query, 1).Count > 0 ? 1 : 0;
+                        Show(1);
+                        var at = _camera.GlobalPosition;
+                        var moved = at - before;
+                        before = at;
+                        query.Transform = new Transform3D(Basis.Identity, at);
+                        buried = at.Y > 0.15f && space.IntersectShape(query, 1).Count > 0 ? buried + 1 : 0;
+                        var head = _player.GlobalPosition + (Vector3.Up * 1.2f);
+                        hidden = space.IntersectRay(PhysicsRayQueryParameters3D.Create(head, at, ThirdPersonCamera.CameraLayer)).Count > 0 ? hidden + 1 : 0;
+                        var jump = frame > 5 ? (moved - velocity).Length() : 0f;
+                        velocity = moved;
+                        var place = $"da {start} m a {pitch}°, {aside} m di lato, fotogramma {frame}, in {z:0.0}";
+                        when = (jump > worst.Jump ? place : when.Item1, buried > worst.Buried ? place : when.Item2, hidden > worst.Hidden ? place : when.Item3);
+                        worst = (Mathf.Max(worst.Jump, jump), Math.Max(worst.Buried, buried), Math.Max(worst.Hidden, hidden));
+                    }
+
+                    Release();
+                    Place(Meadow);
+                    StandUp();
+                }
             }
 
-            Release();
-            GD.Print($"[test-game] scivolando {name} la camera cambia passo al più di {jump * 1000f:0} mm in un fotogramma, al {when}");
-            Expect(jump < (middle == Meadow ? 0.02f : 0.15f) && buried == 0, $"scivolando {name} la camera scatta di {jump:0.000} m al fotogramma {when}, e sta nella pietra in {buried}");
-            Place(Meadow);
-            StandUp();
+            GD.Print($"[test-game] la camera {mode}: cambia passo al più di {worst.Jump * 1000f:0} mm ({when.Item1}); tocca la pietra per {worst.Buried} fotogrammi ({when.Item2}); la testa è coperta per {worst.Hidden} ({when.Item3})");
+            Expect(worst.Jump < (isMeadow ? 0.08f : MostCameraJump) && worst.Buried <= (isMeadow ? 0 : MostBuried) && worst.Hidden <= (isMeadow ? 0 : MostHidden),
+                $"{mode} la camera scatta di {worst.Jump:0.000} m ({when.Item1}), tocca la pietra per {worst.Buried} fotogrammi ({when.Item2}), e la testa è coperta per {worst.Hidden} ({when.Item3})");
         }
     }
 

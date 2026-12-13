@@ -1514,17 +1514,10 @@ public partial class SyncProbe : Node
         // Durata e distanza si misurano sugli stati arrivati, coi loro istanti, come per la corsa.
         var avatar = (PlayerAvatar)Match.Avatars[sliding];
         var (history, effects) = (MatchSync.BodyOf(avatar).History, avatar.GetNode<RunEffects>("RunEffects"));
-        BodyState? first = null, last = null;
         var (shown, dust) = (0f, 0);
         var ended = await WaitUntil(
             () =>
             {
-                if (history.Latest is { Impulse: ImpulseKind.Slide } now)
-                {
-                    first ??= now;
-                    last = now;
-                }
-
                 if (avatar.Impulse == ImpulseKind.Slide)
                 {
                     shown = Math.Max(shown, avatar.Animator.Motion?.SlideWeight ?? 0f);
@@ -1534,10 +1527,33 @@ public partial class SyncProbe : Node
                 return shown > 0f && avatar is { Impulse: ImpulseKind.None, IsLow: false } && avatar.Animator.Motion?.SlideWeight is 0f or null;
             },
             25);
+
+        // Gli stati arrivano radi, e di più sotto carico: la scivolata vera, 4,48 m in 0,8 s, sta fra quella vista dentro i suoi stati e
+        // quella fra l'ultimo prima e il primo dopo. E di stati suoi se ne devono vedere almeno quattro.
+        BodyState? before = null, first = null, last = null, after = null;
+        var count = 0;
+        for (var state = history.Latest; state is { } one && before is null; state = history.LatestAtOrBefore(one.Stamp - 1))
+        {
+            if (one.Impulse == ImpulseKind.Slide)
+            {
+                (first, last) = (one, last ?? one);
+                count++;
+            }
+            else if (last is null)
+            {
+                after = one;
+            }
+            else
+            {
+                before = one;
+            }
+        }
+
         var (way, time) = first is { } from && last is { } to ? (from.DistanceTo(to), to.Stamp - from.Stamp) : (0f, 0L);
-        var seen = ended && way is > 3.5f and < 4.8f && time is > 550 and < 900 && shown > 0.95f && dust > 0
-            ? "ok" : $"finita {ended}, {way:0.0} m in {time} ms, la posa conta {shown:0.00}, {dust} cubetti di polvere";
-        Log($"c1 scivola, visto da qui: {way:0.0} m in {time} ms, la posa conta {shown:0.00}, fino a {dust} cubetti di polvere");
+        var (around, longest) = before is { } start && after is { } end ? (start.DistanceTo(end), end.Stamp - start.Stamp) : (0f, 0L);
+        var seen = ended && count >= 4 && way < 4.6f && around > 4.4f && time < 850 && longest > 750 && shown > 0.95f && dust > 0
+            ? "ok" : $"finita {ended}, {count} stati, fra {way:0.0} e {around:0.0} m in {time}-{longest} ms, la posa conta {shown:0.00}, {dust} cubetti di polvere";
+        Log($"c1 scivola, visto da qui: {count} stati, fra {way:0.0} e {around:0.0} m, in {time}-{longest} ms, la posa conta {shown:0.00}, fino a {dust} cubetti di polvere");
         if (Multiplayer.GetUniqueId() == HostPeer)
         {
             _heights[HostPeer] = seen;

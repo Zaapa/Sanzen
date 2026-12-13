@@ -642,7 +642,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   (`slideSeconds`): 4,5 m. Dalla fine, 0,5 s di attesa (`slideRestSeconds`): correre e basta porta più lontano. Chi preme e tiene giù durante l'attesa scivola
   appena può; un tocco solo non fa niente. Si è bassi da subito; alla fine ci si rialza, o si resta accovacciati se il comando è
   giù o sopra non c'è spazio. Finisce prima contro un muro (0,1 s senza avanzare) e per aria (0,05 s senza pavimento: si cade in
-  piedi). Intanto non si colpisce (`FaceAim`); morire o essere riportati indietro dall'ospite la ferma; aprire una schermata no.
+  piedi). Intanto non si colpisce (`FaceAim`); morire o essere riportati indietro dall'ospite la ferma; aprire una schermata no. Se nello stesso passo parte anche un colpo, vale il colpo.
   **Lo slancio è un pezzo a sé, per lo scatto (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
   della corsa, durata, attesa, con la distanza esatta, che non dipende dal passo). Uno nuovo vuole una voce in `ImpulseKind`, una
   forma in `MovementParameters` e in `MoveLimits.ShapeOf`, e chi lo fa partire, come `Slide`; rete e ospite ci sono già.
@@ -651,6 +651,11 @@ bilanciamento, quindi non vanno in `parametri.json`.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
 - **La camera di chi è accovacciato** (SNZ-112): il perno scende di 0,35 m (`CrouchDrop`) in 0,3 s, partendo e arrivando piano, e così
   risale. Se intanto c'è già un ostacolo sopra, il perno gli resta sotto con la sfera di sempre.
+  **Sotto un'architrave** (SNZ-119) la pietra si mette fra la testa e la camera d'un tratto. Entrando, la camera guarda avanti già dalla
+  testa abbassata; e se non basta, per chi è basso e per 1 s dopo, il braccio si accorcia a 10 m/s (`UnderSpeed`) invece di saltare. È un
+  compromesso: per 3-4 fotogrammi a 60 al secondo (8 guardando a -60°) taglia la pietra. Vale solo per ciò che sta in alto e lascia libera la
+  via all'altezza di chi è accovacciato: i muri, e tutto per chi sta in piedi, fermano la camera subito. Uscendo, la testa
+  risale solo quando l'architrave non le coprirebbe più la camera: chi si ferma appena fuori la tiene bassa.
 - **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
   di 180° attorno al personaggio. Ci arriva ruotando, dalla parte della spalla, e torna per la stessa strada; perno,
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o

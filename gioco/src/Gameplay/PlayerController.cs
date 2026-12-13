@@ -63,7 +63,7 @@ public partial class PlayerController : CharacterBody3D
     private LowerableCapsule _capsule = null!;
     private Hurtbox _hurtbox = null!;
     private bool _wasLevel;
-    private bool _isRunning;
+    private bool _isOnGround;
 
     public PlayerController() => _slide = new Slide(_posture, _impulse);
 
@@ -157,10 +157,13 @@ public partial class PlayerController : CharacterBody3D
     {
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
-            _slide.Press(_isRunning);
+            _slide.Press(IsRunning);
             GetViewport().SetInputAsHandled();
         }
     }
+
+    // Di corsa davvero, coi piedi a terra: un colpo partito in questo stesso passo l'ha già tolto.
+    private bool IsRunning => _pace.IsRunning && _isOnGround;
 
     // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
     // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
@@ -186,8 +189,8 @@ public partial class PlayerController : CharacterBody3D
         var from = Position;
         Walk(velocity, Parameters, (float)delta);
         var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
-        var isOnGround = _wasLevel || IsOnFloor();
-        _impulse.Moved(moved.Length(), isOnGround, (float)delta);
+        _isOnGround = _wasLevel || IsOnFloor();
+        _impulse.Moved(moved.Length(), _isOnGround, (float)delta);
         if (isImpulse)
         {
             _pace.Follow(_impulse.Speed, Parameters);
@@ -196,8 +199,6 @@ public partial class PlayerController : CharacterBody3D
         {
             _pace.Moved(moved, camera.LookYaw, Parameters);
         }
-
-        _isRunning = _pace.IsRunning && isOnGround;
         if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
@@ -211,14 +212,14 @@ public partial class PlayerController : CharacterBody3D
         {
             _slide.Forget();
             _posture.Forget();
-            _isRunning = false;
+            _isOnGround = false;
             Animator.IsSliding = false;
             return;
         }
 
         var fits = (IsLow ? _roomToRise : _roomToStand).Fits(GlobalPosition);
         var wouldRun = Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run;
-        _slide.Step(holdsCrouch, _isRunning && wouldRun, way, _pace.Speed, parameters);
+        _slide.Step(holdsCrouch, IsRunning && wouldRun, way, _pace.Speed, parameters);
         _posture.Step(holdsRun, wouldRun, fits, _slide.IsSliding);
         var drop = parameters.StandHeight - parameters.HeightOf(IsLow);
         _capsule.Lower(drop);

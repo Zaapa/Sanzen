@@ -55,6 +55,8 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
         Keys.Press(IsRunning);
     }
 
+    public void Strike() => _pace.Strike(parameters);
+
     public void Stop() => _impulse.Stop();
 
     public void Step()

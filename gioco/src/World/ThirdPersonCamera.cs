@@ -46,6 +46,14 @@ public partial class ThirdPersonCamera : Camera3D
     private const int SideSteps = 4;
     private const float SpareMeters = 0.3f;
 
+    // Passando sotto un'architrave: da quanti metri in su è un salto, quanto in fretta finisce la strada che manca,
+    // e da quanti metri la finisce tutta. Vale per chi è basso, e per un momento dopo che si è rialzato: ciò da cui è
+    // uscito è ancora dietro di lui. Per chi sta in piedi ogni ostacolo ferma la camera subito.
+    private const float UnderStart = 0.1f;
+    private const float UnderSeconds = 1f;
+    private const float UnderEase = 25f;
+    private const float UnderEnd = 0.05f;
+
     private static readonly StringName SwapShoulderAction = "camera_swap_shoulder";
     private static readonly StringName FrontViewAction = "camera_front_view";
     private static readonly StringName AimLeft = "aim_left";
@@ -85,6 +93,7 @@ public partial class ThirdPersonCamera : Camera3D
 
     // Quanto la testa è scesa verso quella di chi è accovacciato, da 0 a 1.
     private float _low;
+    private float _lowLeft;
 
     // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
     private Vector3 _aimFrom;
@@ -161,6 +170,13 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public float MaxSpeed { get; set; }
 
+    /// <summary>
+    /// Al più quanti metri al secondo fa quando ciò che sta sopra la testa (un'architrave, un solaio) si mette fra lei e la camera:
+    /// la camera lo attraversa in un attimo invece di saltare di qua. I muri la fermano sempre subito.
+    /// </summary>
+    [Export]
+    public float UnderSpeed { get; set; }
+
     /// <summary>Di quanto guarda avanti: i muri attorno a dove sarà il personaggio fra tanti secondi contano già.</summary>
     [Export]
     public float LookAheadSeconds { get; set; }
@@ -232,6 +248,8 @@ public partial class ThirdPersonCamera : Camera3D
     private float ShoulderSide => ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f);
 
     private Vector3 Head => ShownPosition + (Vector3.Up * HeadHeight);
+
+    private Vector3 LowHead => ShownPosition + (Vector3.Up * (Height - CrouchDrop));
 
     private float HeadHeight => Height - (CrouchDrop * Mathf.SmoothStep(0f, 1f, _low));
 
@@ -502,12 +520,12 @@ public partial class ThirdPersonCamera : Camera3D
             return;
         }
 
-        Lower(_player.IsLow, delta);
-
         // La vista frontale gira e basta: perno, distanza e spalla sono gli stessi per tutto il giro.
         _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
         var front = Mathf.SmoothStep(0f, 1f, _front);
         var basis = Basis.FromEuler(new Vector3(ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
+        Lower(_player.IsLow || WouldCoverHead(basis), delta);
+        _lowLeft = _low > 0f ? UnderSeconds : Mathf.Max(0f, _lowLeft - delta);
 
         // Il cambio di spalla l'ha chiesto il giocatore: ha la sua durata, e il braccio lo segue senza ritardo.
         var swapped = -ShoulderSide;
@@ -553,19 +571,42 @@ public partial class ThirdPersonCamera : Camera3D
         }
     }
 
+    // Chi esce da sotto un'architrave si alza quando lei è ancora fra lui e la camera: la testa resta bassa finché
+    // da giù la via all'indietro è libera e da su no. Un soffitto non conta: copre solo chi guarda in giù, alto o basso.
+    private bool WouldCoverHead(Basis view)
+    {
+        if (_low <= 0f)
+        {
+            return false;
+        }
+
+        var offset = view.Z with { Y = 0f } * _arm.Back;
+        return FreeFraction(ShownPosition + (Vector3.Up * Height), offset, _sweep, WallRadius) < 1f && FreeFraction(Head, offset, _sweep, WallRadius) >= 1f;
+    }
+
     // Il passo del braccio verso il posto migliore, a velocità limitata. Il posto è il più stretto fra quello di adesso e
     // quello di dove il personaggio sarà fra poco: così un muro o un'architrave trova la camera già vicina. Poi la sfera,
     // dalla testa alla camera: ciò che la ferma accorcia il braccio subito, quindi nei muri non si entra mai.
     private Arm Reach(Basis view, Arm arm, float delta)
     {
+        var was = arm;
+        arm.IsPassing = false;
         var shoulder = ShoulderSide;
         var (side, back) = BestPlace(view, Head, shoulder);
         var ahead = (_now.Position - _before.Position) * (Engine.PhysicsTicksPerSecond * LookAheadSeconds);
         if (!ahead.IsZeroApprox())
         {
-            var free = FreeFraction(Head, ahead, _sweep, WallRadius);
+            // Chi si è appena abbassato fra poco avrà la testa già giù: da lì si guarda sotto l'architrave che ha davanti.
+            var head = Head;
+            var free = FreeFraction(head, ahead, _sweep, WallRadius);
+            if (free < 1f && _player!.IsLow)
+            {
+                head = LowHead;
+                free = FreeFraction(head, ahead, _sweep, WallRadius);
+            }
+
             var open = free < 1f ? Mathf.Max(0f, free - (WallRadius / ahead.Length())) : 1f; // non fino a toccarlo
-            var next = BestPlace(view, Head + (ahead * open), shoulder);
+            var next = BestPlace(view, head + (ahead * open), shoulder);
             side = shoulder > 0f ? Mathf.Min(side, next.Side) : Mathf.Max(side, next.Side);
             back = Mathf.Min(back, next.Back);
         }
@@ -598,7 +639,43 @@ public partial class ThirdPersonCamera : Camera3D
             return arm;
         }
 
-        return room > arm.Back * clear ? new Arm(arm.Side, room, ReturnDelaySeconds) : new Arm(arm.Side * clear, arm.Back * clear, ReturnDelaySeconds);
+        var stopped = room > arm.Back * clear ? new Arm(arm.Side, room, ReturnDelaySeconds) : new Arm(arm.Side * clear, arm.Back * clear, ReturnDelaySeconds);
+        // Un'architrave o un solaio si sono messi in mezzo d'un tratto: si passa sotto in fretta, arrivando piano, invece di saltare.
+        var under = was with { Side = SideWhenLow(view, was) };
+        var gap = under.Offset(view).Length() - stopped.Offset(view).Length();
+        if (_lowLeft <= 0f || gap <= (was.IsPassing ? UnderEnd : UnderStart) || !IsFromAbove(view, under))
+        {
+            return stopped;
+        }
+
+        var share = Mathf.Min(1f - Mathf.Exp(-UnderEase * delta), UnderSpeed * delta / gap);
+        return new Arm(Mathf.Lerp(under.Side, stopped.Side, share), Mathf.Lerp(under.Back, stopped.Back, share), ReturnDelaySeconds) { IsPassing = true };
+    }
+
+    // Di lato i muri fermano la camera sempre subito: quanto della spalla resta, all'altezza di chi è accovacciato,
+    // perché anche la via all'indietro sia libera.
+    private float SideWhenLow(Basis view, Arm arm)
+    {
+        var side = arm.Side * FreeFraction(LowHead, view.X * arm.Side, _sweepAside, WallRadius + SideGap);
+        var behind = view.Z with { Y = 0f } * arm.Back;
+        for (var step = SideSteps; step > 0; step--)
+        {
+            var aside = side * step / SideSteps;
+            if (FreeFraction(LowHead + (view.X * aside), behind, _sweep, WallRadius) >= 1f)
+            {
+                return aside;
+            }
+        }
+
+        return 0f;
+    }
+
+    // Vero se ciò che ferma il braccio sta solo in alto: all'altezza di chi è accovacciato la via all'indietro è libera.
+    // Guardando in su no: la camera sta in basso, e ciò che la ferma è il pavimento.
+    private bool IsFromAbove(Basis view, Arm arm)
+    {
+        var offset = arm.Offset(view);
+        return offset.Y >= -CrouchDrop && FreeFraction(LowHead + (view.X * arm.Side), view.Z with { Y = 0f } * arm.Back, _sweep, WallRadius) >= 1f && FreeFraction(Head, offset, _sweep, WallRadius) < 1f;
     }
 
     // Il posto della camera per una testa ferma lì: la spalla scelta, se dietro la distanza c'è tutta; se no ci si scosta dal
@@ -727,6 +804,9 @@ public partial class ThirdPersonCamera : Camera3D
         public float Side = side;
         public float Back = back;
         public float Wait = wait;
+
+        // Sta passando sotto qualcosa che si è messo fra la testa e la camera.
+        public bool IsPassing = false;
 
         public readonly Vector3 Offset(Basis view) => (view.X * Side) + (view.Z * Back);
     }

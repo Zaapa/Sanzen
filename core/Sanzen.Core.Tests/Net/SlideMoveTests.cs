@@ -103,6 +103,29 @@ public sealed class SlideMoveTests(ITestOutputHelper output)
         Assert.Equal(expected, Math.Min(1, client.Rejected));
     }
 
+    // Uno che al passo va piano: lì la differenza fra passo e scivolata supera il margine dell'ospite. Chi ha appena colpito
+    // non corre, e dirsi in scivolata non gli dà la velocità che non ha.
+    [Fact]
+    public void Submit_ASlideDuringAStrike_IsRejected()
+    {
+        var client = new Client(Limits with { WalkSpeed = 2.5f });
+        client.Go(1f, Run, ImpulseKind.None, false);
+        client.Authority.Strike();
+        client.Slide(0.5f);
+        Assert.Equal(1, Math.Min(1, client.Rejected));
+    }
+
+    // Scivolando lo sguardo gira: andare dove non si guarda, lì, non è correre all'indietro.
+    [Fact]
+    public void Submit_ASlideLookingBack_IsAccepted()
+    {
+        var client = new Client(Limits with { WalkSpeed = 2.5f });
+        client.Go(1f, Run, ImpulseKind.None, false);
+        client.Yaw = MathF.PI;
+        client.Slide(0.8f);
+        Assert.Equal(0, client.Rejected);
+    }
+
     // Il numero di uno slancio che non c'è non passa.
     [Fact]
     public void Submit_AnUnknownImpulse_IsRejected()
@@ -169,16 +192,18 @@ public sealed class SlideMoveTests(ITestOutputHelper output)
         Assert.Equal(ImpulseKind.None, buffer.Sample(900)!.Value.Impulse);
     }
 
-    private sealed class Client
+    private sealed class Client(MoveLimits? limits = null)
     {
         private readonly List<BodyState> _accepted = [];
         private long _stamp = 1000;
 
-        public MoveAuthority Authority { get; } = new(new BodyState(0, 0, 0, 0, 0), Limits);
+        public MoveAuthority Authority { get; } = new(new BodyState(0, 0, 0, 0, 0), limits ?? Limits);
 
         public int Rejected { get; private set; }
 
         public Footing? Footing { get; set; }
+
+        public float Yaw { get; set; }
 
         public bool CanMove { get; set; } = true;
 
@@ -216,7 +241,7 @@ public sealed class SlideMoveTests(ITestOutputHelper output)
             Assert.Equal(0, Rejected);
         }
 
-        private BodyState State(float way, ImpulseKind impulse, bool isLow, long stamp) => new(stamp, 0, 0, Authority.LastGood.Z - way, 0, isLow, impulse);
+        private BodyState State(float way, ImpulseKind impulse, bool isLow, long stamp) => new(stamp, 0, 0, Authority.LastGood.Z - way, Yaw, isLow, impulse);
 
         private void Step(float way, ImpulseKind impulse, bool isLow, int every)
         {
