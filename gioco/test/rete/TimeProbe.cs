@@ -87,6 +87,7 @@ public partial class TimeProbe : Node
             }
 
             _main = GD.Load<PackedScene>("res://scenes/main.tscn").Instantiate<Main>();
+            _main.StartsInTestScene = true;
             _main.ContentSource = content;
             _main.ProcessMode = ProcessModeEnum.Pausable;
             _main.DebugCommandsOverride = true;
@@ -145,7 +146,9 @@ public partial class TimeProbe : Node
             Log($"un giorno intero in {(_samples[^1].At - _samples[0].At) / 1000.0:0} s: {_samples[0].Elapsed:0} -> {_samples[^1].Elapsed:0}");
             Step("notte");
             await WaitStep($"{Late}-dentro");
-            await Delay(3);
+
+            // Con 3 s i suoi segni, uno ogni 60 ms quando il PC è carico, erano appena meno dei 100 che servono.
+            await Delay(5);
         }
 
         Step("fine");

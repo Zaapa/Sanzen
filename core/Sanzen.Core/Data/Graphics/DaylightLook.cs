@@ -11,4 +11,8 @@ public readonly record struct DaylightLook(
     float PlaceColor,
     float SunGlow,
     Vector3 Sky,
-    float AmbientEnergy);
+    float AmbientEnergy)
+{
+    /// <summary>La forza del sole senza quella della luna: di notte, quando il sole non ha il colore del luogo, è 0.</summary>
+    public float DayEnergy => PlaceColor > 0f ? SunEnergy : 0f;
+}

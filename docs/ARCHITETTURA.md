@@ -92,6 +92,7 @@
 > è fatto di blocchi chiusi, e `prova/foglio_vestiti.py --profilo` misura quanto sporge il bacino, i bordi di foglio e il panno in vista (§7.4).
 >
 > **Versione 1.21** (13/12/2026, card SNZ-24): il campo base nella conca, e la casa comune con le stanze scavate nella montagna (§7.5).
+> La partita comincia lì, e fra campo e città si viaggia (§6.4, §7.5).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -416,6 +417,9 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   1.1, A-22): l'ospite lo assegna quando carica il luogo, il primo libero da 0, e lo libera quando il
   luogo si svuota; così un bioma o un dungeon in più non tocca questa regola. Il posto non si salva e
   non viaggia nei dati di gioco: i client lo ricevono col luogo.
+- **Com'è oggi** (SNZ-24): i luoghi sono due e fissi, e il posto viene dall'ordine dei file, uguali su ogni PC che entra (`contentHash`): `PlaceMap`, il campo
+  base a 2000 m e la città a 4000. Così nessun messaggio lo porta. Il posto assegnato dall'ospite servirà coi luoghi generati (dungeon, regione). L'ospite
+  tiene costruiti i due luoghi, e le pedine di chi è altrove restano replicate: a 2000 m non si vedono, e non hanno segni a schermo.
 - L'ospite **carica e simula solo i luoghi con almeno un giocatore**. Un luogo vuoto vive solo nei
   dati di salvataggio: ciò che deve cambiare col tempo (ricrescita dei nodi, ritorno dei goblin,
   timer di reset) è scritto come **istante di gioco di scadenza** e si applica quando il luogo si
@@ -474,7 +478,7 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   l'ospite (§6.1 e qui sotto). La vita non si salva: chi rientra comincia a vita piena, come con «Continua». Il
   client non scrive mai la partita sul suo disco.
 - **Da dove si comincia (D-42, dal 12/12/2026)**: dall'ultimo punto salvato, in qualunque luogo; il
-  personaggio nuovo dal campo base (oggi l'inizio della scena di prova, `Main.BaseCampStart`). La regola è
+  personaggio nuovo dal campo base (il marcatore `inizio` di `campo_base.livello`, SNZ-24). La regola è
   una, `MemberCharacters.StartFrom`, per chi gioca da solo, per l'ospite (`Main.BindLocal`) e per chi si
   unisce (`HostedCharacters`): se il punto non è più valido (il luogo non c'è per `WorldPlaces.Exists`, o le
   coordinate non sono finite), dal campo base. Il punto (0, 0, 0) della scena di prova, che avevano tutti i
@@ -1233,12 +1237,25 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
 | `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 14 m |
 | `hides` | Il raggio della chioma, che nasconde il bordo all'aperto ma non ferma | 0 |
-| `light` | Dove sta la luce, colore, forza, portata e se trema (`flickers`) | nessuna |
+| `light` | Dove sta la luce, colore, forza, portata, se trema (`flickers`) e se è la luce del giorno che entra da un'apertura (`daylight`, SNZ-24): segue la forza del sole, e di notte, anche con la luna, è spenta | nessuna |
 
 **Uguale per tutto il gruppo.** I luoghi e `pezzi.json` entrano in `contentHash` (§11.5): chi ha un muro diverso non entra
 nella partita. Il caso è solo quello del `seme`, con un generatore di soli interi (`LevelRandom`), che non dipende dalla
 versione di .NET; i giri a quarti sono conti esatti, e la scatola di un pezzo messo di traverso si gira al quarto più vicino.
 Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli in cui impigliarsi.
+
+**I luoghi in gioco** (SNZ-24). I luoghi del gioco sono il campo base e la città (`tipo campo_base` e `tipo citta`, fuori da `prova/`).
+
+- `PlaceMap` (Core/Levels) dà a ognuno il suo posto nel mondo (§6.4) e dice dove si comincia, dove portano le uscite e se un viaggio è vero. `GamePlaces`
+  (`gioco/src/World/`) costruisce il luogo la prima volta che serve e mostra quello in cui sta il personaggio di questo PC, chiunque ce l'abbia
+  messo. La scena resta `test_play.tscn`: coi comandi di prova le partite salvate lì si riaprono lì, senza cominciano dal campo base.
+- **Nel salvataggio** `location` è il nome del luogo coi metri dal suo angolo. Un luogo che non c'è più, o un punto fuori dal luogo, vale l'`inizio` del campo.
+- **Le uscite**: valgono solo i marcatori `uscita` scritti nel luogo (`Level.Markers`), non quelli dei suoi edifici (`LevelPlan.Markers`). Dal campo si va
+  in città, dalla città al campo. Si usa con `interact` quando c'è l'invito («Vai in città», «Torna al campo base»), e si arriva 4 m dentro
+  l'uscita dell'altro luogo, girati verso l'interno: quel tratto va lasciato libero.
+- **Ognuno viaggia per conto suo** (D-40). L'ospite decide senza messaggi nuovi: lo stato di un client che salta da un'uscita al suo arrivo è un viaggio
+  (`PlaceMap.IsTravel`, poi `MoveAuthority.Arrive`); ogni altro salto torna indietro. L'ospite tiene costruiti tutti i luoghi, perché guarda il terreno di tutti.
+- **«Lotto libero»** (`PlotHint`) si legge su un lotto, 18 × 16 m attorno al marcatore, e fino a `interaction.reach` metri dal bordo; un invito ha la precedenza.
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
@@ -1325,7 +1342,7 @@ stanze della casa comune (SNZ-24) alle misure della pianta; lo scrive `prova/gen
 - **`grotta_pavimento`** è una cella dello strato 0. **`grotta_soffitto`** è una copia a y = 0 ogni 4 × 4 m, con l'origine nel mezzo: 4 m liberi sotto, e la roccia finisce a 5. In una stanza che non è multipla di 4 due lastre si sovrappongono.
 - **`grotta_arco`** prende 4 m di parete, spessa 1, col vano di 2 × 3 m nel mezzo e le travi dalla parte della stanza; il dietro fa da parete alla stanza di là. Per un passaggio di 2 m se ne mettono due,
   schiena a schiena. Contro la casa il dietro tocca il muro di fondo, col vano di fronte al suo. Sul pavimento del vano, celle di `grotta_pavimento`.
-- **`grotta_fenditura`**, nello stesso posto e con gli stessi gradi di un arco, ne chiude il vano: ci si vede attraverso, non ci si passa, e porta la luce del giorno. La luce è fissa: di notte resta accesa.
+- **`grotta_fenditura`**, nello stesso posto e con gli stessi gradi di un arco, ne chiude il vano: ci si vede attraverso, non ci si passa, e porta la luce del giorno (`daylight`): segue il sole, e di notte è spenta.
 - **`montagna_sbocco`** è un modulo della prima fascia, 8 m, con due vani a 2 m dal mezzo, per l'uscita e la fenditura: dietro, a 3 m dalla linea, ci vanno i due archi della stanza, voltati dalla sua parte. Il passaggio è lungo 3 m e una
   porta può esserlo 2 (tabella qui sotto): l'`uscita` dell'edificio sta nella seconda cella. Sotto il modulo ci va il terreno, anche nei vani.
 - **`montagna_giunto`** copre lo spigolo in cui il fianco della casa entra nella montagna: origine sulla linea delle pareti, mezzo metro fuori dal fianco. Serve uguale dalle due parti.

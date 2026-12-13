@@ -17,9 +17,10 @@ public partial class LoadingScreen : CanvasLayer
 
     public override void _Ready() => Offset = Away;
 
-    /// <summary>Copre lo schermo, e il fotogramma è già a schermo quando torna.</summary>
-    public void Cover()
+    /// <summary>Copre lo schermo, e il fotogramma è già a schermo quando torna; dice anche il nome del luogo, se <paramref name="place"/> è la sua chiave.</summary>
+    public void Cover(string? place = null)
     {
+        GetNode<Label>("Place").Text = place ?? string.Empty;
         Offset = Vector2.Zero;
         RenderingServer.ForceDraw();
     }

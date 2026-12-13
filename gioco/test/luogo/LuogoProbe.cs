@@ -67,7 +67,7 @@ public partial class LuogoProbe : Node
         {
             campaignId = Guid.NewGuid();
             var character = new NewCharacter(Guid.NewGuid(), new CampaignMember(main.Session.MemberId, "Prova"), "Prova",
-                content.Races.All[0].Id, content.Classes.All[0].Id, content.Jobs.All[0].Id, Main.BaseCampStart);
+                content.Races.All[0].Id, content.Classes.All[0].Id, content.Jobs.All[0].Id, main.Places.BaseCamp);
             var created = CharacterCreation.Add(store.Create(campaignId, "Prova luogo", "test", DateTimeOffset.Now).Value, content, character);
             store.Save(created.Value, DateTimeOffset.Now);
             File.WriteAllText(idFile, campaignId.ToString("D"));
@@ -94,7 +94,8 @@ public partial class LuogoProbe : Node
         {
             Check(trial.Shown is null && trial.Level is null, $"nessun luogo atteso, ma è aperto {trial.Level?.Plan.Level.Name}");
             Check(!LevelTrial.Covers(player.GlobalPosition.X), $"il personaggio è nella zona dei luoghi da provare ({player.GlobalPosition})");
-            var start = new Vector3(Main.BaseCampStart.X, Main.BaseCampStart.Y, Main.BaseCampStart.Z);
+            var start = main.PointOf(main.Places.BaseCamp);
+            Check(play.Places?.Current?.Name == "campo_base", $"il campo base non si vede: {play.Places?.Current?.Name}");
             Check(player.GlobalPosition.DistanceTo(start) <= Sink, $"il personaggio è in {player.GlobalPosition}, non al campo base {start}");
         }
         else

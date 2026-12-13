@@ -43,6 +43,9 @@ public partial class StyleSamples : Node
     private const float CampX = 200f;
     private const float DungeonX = 400f;
 
+    // Da qui ci sono i luoghi del gioco (SNZ-24).
+    private const float PlacesFrom = 1000f;
+
     // Dove sta l'angolo di ogni luogo: il mezzo del campo è nell'origine del campione, quello del dungeon è l'angolo della stanza.
     private static readonly Vector3 CampCorner = new(-15f, 0f, -15f);
     private static readonly Vector3 DungeonCorner = new(-1f, 0f, -1f);
@@ -62,7 +65,7 @@ public partial class StyleSamples : Node
     public IEnumerable<PieceBlock> Blocks() => Shown?.GetChildren().OfType<LevelPlace>().SelectMany(place => place.Blocks()) ?? [];
 
     /// <summary>Se un punto della scena di prova sta in un luogo campione: senza i comandi di prova lì non c'è niente.</summary>
-    public static bool Covers(float x) => x > CampX / 2f;
+    public static bool Covers(float x) => x is > CampX / 2f and < PlacesFrom;
 
     /// <summary>Fa il controllo di <see cref="CheckArgument"/>, se la riga di comando lo chiede.</summary>
     public static async void CheckIfAsked(Main main)

@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Levels;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay.Interactions;
+using Sanzen.Net;
+using Sanzen.UI;
+using CoreVector3 = System.Numerics.Vector3;
+
+namespace Sanzen.World;
+
+/// <summary>
+/// I luoghi del gioco nella scena in cui si gioca (SNZ-24, ARCHITETTURA §7.5): il campo base e la città, ognuno al suo posto di
+/// <see cref="PlaceMap"/>. Mostra quello in cui si trova il personaggio di questo PC, chiunque ce l'abbia messo (il salvataggio, un
+/// viaggio, l'ospite che lo riporta indietro), con l'ambiente e la luce del luogo, le interazioni, «Lotto libero» e le uscite. Un
+/// luogo si costruisce la prima volta che serve e poi resta; l'ospite li costruisce tutti, perché un altro può essere dove lui non è.
+/// <para>Si viaggia da un'uscita con <c>interact</c>, ognuno per conto suo (D-40). In gruppo il client ci va e lo dice con la sua
+/// posizione: l'ospite la accetta solo se partiva dall'uscita ed è dove si arriva (<see cref="PlaceMap.IsTravel"/>), se no lo
+/// riporta dov'era. Nessun messaggio in più.</para>
+/// </summary>
+public partial class GamePlaces : Node3D, IMatchPlaces
+{
+    public const string NodeName = "GamePlaces";
+
+    // Un attimo prima dei personaggi: chi è in un luogo che non c'è ancora cadrebbe.
+    private const int BeforeTheBodies = -10;
+
+    private static readonly float ArrivalPitch = Mathf.DegToRad(-8f);
+
+    private readonly Dictionary<string, LevelPlace> _built = [];
+    private bool _opening;
+
+    /// <summary>Dove sta ogni luogo.</summary>
+    public required PlaceMap Map { get; init; }
+
+    /// <summary>Fa qualcosa sotto «Caricamento…», col nome di un luogo: lo dà la scena principale.</summary>
+    public required Action<string, Action> Open { get; init; }
+
+    /// <summary>Il luogo in cui si trova il personaggio di questo PC; <c>null</c> nella scena di prova.</summary>
+    public GamePlace? Current { get; private set; }
+
+    /// <summary>Com'è costruito il luogo in cui ci si trova.</summary>
+    public LevelPlace? Level => Current is { } place ? _built[place.Name] : null;
+
+    /// <summary>I luoghi costruiti su questo PC.</summary>
+    public IReadOnlyCollection<string> Built => _built.Keys;
+
+    /// <summary>Le interazioni del luogo in cui ci si trova, uscite comprese.</summary>
+    public InteractionInvite? Invite => Level?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite));
+
+    private TestPlay Place => GetParent<TestPlay>();
+
+    private float Reach => Place.Interactions?.Reach ?? 0f;
+
+    /// <summary>La chiave del testo col nome di un luogo.</summary>
+    public static string NameKey(string place) => $"place.{place}.name";
+
+    /// <summary>La chiave dell'invito a viaggiare verso un luogo.</summary>
+    public static string TravelKey(string place) => $"interaction.travel.{place}";
+
+    public override void _Ready() => ProcessPhysicsPriority = BeforeTheBodies;
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (_opening || ReferenceEquals(Map.At(Place.Player.GlobalPosition.X), Current))
+        {
+            return;
+        }
+
+        if (Map.At(Place.Player.GlobalPosition.X) is { } place && !_built.ContainsKey(place.Name))
+        {
+            _opening = true;
+            Callable.From(() => Open(place.Name, Follow)).CallDeferred();
+        }
+        else
+        {
+            Follow();
+        }
+    }
+
+    /// <summary>Mostra il luogo in cui è adesso il personaggio di questo PC.</summary>
+    public void Follow()
+    {
+        _opening = false;
+        var place = Map.At(Place.Player.GlobalPosition.X);
+        if (ReferenceEquals(place, Current))
+        {
+            return;
+        }
+
+        var level = place is null ? null : BuiltOf(place);
+        if (Level is { } before)
+        {
+            before.Visible = false;
+        }
+
+        Current = place;
+        if (level is null)
+        {
+            return;
+        }
+
+        level.Visible = true;
+        LevelTrial.UseSurroundings(Place, level);
+        GD.Print($"[luoghi] il personaggio di questo PC è in {place!.Name}");
+        if (Place.GetNodeOrNull<MatchSync>("Match") is { IsHost: true })
+        {
+            // Adesso, sotto «Caricamento…»: la prima volta che un altro ci va sarebbe uno scatto mentre qui si gioca.
+            foreach (var other in Map.All)
+            {
+                BuiltOf(other);
+            }
+        }
+    }
+
+    /// <summary>Il personaggio di questo PC usa <paramref name="exit"/>: arriva nell'altro luogo, girato verso l'interno.</summary>
+    public void Travel(PlaceExit exit)
+    {
+        ArgumentNullException.ThrowIfNull(exit);
+        Open(exit.To, () =>
+        {
+            var (point, yaw) = Map.ArrivalOf(exit);
+            Place.Player.PutBack(ToGodot(point));
+            Place.Camera.SetLook(yaw, ArrivalPitch);
+            Follow();
+        });
+    }
+
+    public Vector3 PointOf(CharacterLocation location)
+    {
+        ArgumentNullException.ThrowIfNull(location);
+        return ToGodot(Map.PointOf(location.LocationId, new CoreVector3(location.X, location.Y, location.Z)));
+    }
+
+    public string NameAt(Vector3 point) => Map.NameAt(point.X);
+
+    public void Prepare(Vector3 point)
+    {
+        if (Map.At(point.X) is { } place)
+        {
+            BuiltOf(place);
+        }
+    }
+
+    public bool IsTravel(Vector3 from, Vector3 to) => Map.IsTravel(ToCore(from), ToCore(to), Reach);
+
+    private static Vector3 ToGodot(CoreVector3 vector) => new(vector.X, vector.Y, vector.Z);
+
+    private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);
+
+    private LevelPlace BuiltOf(GamePlace place)
+    {
+        if (_built.TryGetValue(place.Name, out var built))
+        {
+            return built;
+        }
+
+        var level = LevelPlace.Build(Place.Levels!.PlanOf(place.Name));
+        level.Position = new Vector3(place.CornerX, 0f, 0f);
+        level.Visible = false;
+        AddInvites(place, level);
+        AddChild(level);
+        _built[place.Name] = level;
+        return level;
+    }
+
+    private void AddInvites(GamePlace place, LevelPlace level)
+    {
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level))];
+        (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, Reach);
+        invite.CanAct = () => level.Visible && Place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead;
+        level.AddChild(invite);
+        var plots = GameScenes.Instantiate<PlotHint>(PlotHint.Scene);
+        (plots.Level, plots.Player, plots.Invite, plots.Reach) = (level, Place.Player, invite, Reach);
+        level.AddChild(plots);
+    }
+
+    private InteractionSpot SpotOf(PlaceExit exit, LevelPlace level)
+    {
+        var spot = InteractionSpot.At(exit.Marker, () => TranslationServer.Translate(TravelKey(exit.To)).ToString(), () => Travel(exit));
+        spot.Position = ToGodot(exit.Middle);
+        level.AddChild(spot);
+        return spot;
+    }
+}

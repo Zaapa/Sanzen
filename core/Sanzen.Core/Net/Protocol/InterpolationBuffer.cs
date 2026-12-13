@@ -10,6 +10,9 @@ namespace Sanzen.Core.Net.Protocol;
 /// </summary>
 public sealed class InterpolationBuffer
 {
+    /// <summary>Oltre quanti metri fra due stati non si è camminato ma viaggiato (SNZ-24): in mezzo non c'è niente da mostrare.</summary>
+    public const float TravelDistance = 100f;
+
     private readonly List<BodyState> _states = [];
 
     /// <summary>L'ultimo stato ricevuto, o <c>null</c> se non ne è arrivato nessuno.</summary>
@@ -58,6 +61,11 @@ public sealed class InterpolationBuffer
         var after = FirstAfter(stamp);
         var a = _states[after - 1];
         var b = _states[after];
+        if (a.DistanceTo(b) > TravelDistance)
+        {
+            return a;
+        }
+
         var t = (float)(stamp - a.Stamp) / (b.Stamp - a.Stamp);
         return new BodyState(
             stamp,

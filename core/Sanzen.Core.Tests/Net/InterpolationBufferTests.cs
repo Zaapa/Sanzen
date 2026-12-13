@@ -32,6 +32,18 @@ public sealed class InterpolationBufferTests
         Assert.Equal(new BodyState(150, 2, 0, 0, 0), buffer.Latest);
     }
 
+    // SNZ-24: chi va in un altro luogo non attraversa ciò che sta in mezzo.
+    [Fact]
+    public void WhoTravels_IsWhereHeWas_UntilHeIsThere()
+    {
+        var buffer = new InterpolationBuffer();
+        buffer.Add(new BodyState(100, 2040, 0, 78, 0));
+        buffer.Add(new BodyState(150, 4030, 0, 32, 0));
+
+        Assert.Equal(2040f, buffer.Sample(149)!.Value.X);
+        Assert.Equal(4030f, buffer.Sample(150)!.Value.X);
+    }
+
     [Fact]
     public void ANonFiniteState_IsDiscarded()
     {
