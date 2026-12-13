@@ -502,6 +502,7 @@ public partial class Main : Node3D
             match.Wardrobe = Wardrobe;
             if (Simulation is { } simulation)
             {
+                match.Clock = new MatchClock(match, simulation, () => _carried is not null);
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
@@ -512,6 +513,12 @@ public partial class Main : Node3D
         }
 
         World.AddChild(testPlay);
+        if (Simulation is not null)
+        {
+            // Già da qui, e non dal personaggio: chi si unisce e lo sta creando vede la luce dell'ora (SNZ-23).
+            testPlay.GetNode<DayLight>("DayLight").Follow(Simulation.State.Calendar, _daylight);
+        }
+
         Prepare(testPlay);
         GD.Print("[Sanzen] scena di prova del movimento aperta dal menu");
     }

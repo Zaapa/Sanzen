@@ -80,10 +80,85 @@ public sealed class GameCalendarTests
         Assert.Equal((true, false, new GameTime(3, 0, 1)), (calendar.IsRunning, calendar.IsDeciding, calendar.Now));
         Assert.Empty(_events);
 
-        // La parola dell'ospite vale sempre, anche se il client era andato più in là.
-        calendar.Follow(3, 0, 2880);
-        Assert.Equal((new GameTime(3, 0, 0), 2880L, 0.0), (calendar.Now, calendar.TotalGameMinutes, calendar.HourOfDay));
+        // Un salto vale subito; all'indietro, che l'ospite non fa mai, dal secondo messaggio.
+        calendar.Follow(3, 60, 2940, 0.5);
+        Assert.Equal((new GameTime(3, 1, 0), 2940.5), (calendar.Now, calendar.ElapsedMinutes));
+        calendar.Follow(1, 0, 0);
+        Assert.Equal(2940.5, calendar.ElapsedMinutes);
+        calendar.Follow(1, 1, 1);
+        Assert.Equal((new GameTime(1, 0, 1), 1.0), (calendar.Now, calendar.ElapsedMinutes));
         Assert.Throws<InvalidOperationException>(() => calendar.PassToMorning(Parameters, _events.Add, () => Result<int>.Success(1)));
+    }
+
+    [Theory]
+    [InlineData(3.0)]
+    [InlineData(-3.0)]
+    [InlineData(0.3)]
+    [InlineData(-0.3)]
+    public void OnAClient_ASmallDifference_IsCaughtUpLittleByLittle_NeverGoingBack(double gap)
+    {
+        // A cavallo di mezzanotte, come il resto.
+        var (calendar, host) = (new GameCalendar(), 1438.5);
+        calendar.Follow(1, 1438, 1438, 0.5);
+        host += gap;
+        for (var message = 0; message < 2; message++)
+        {
+            calendar.Follow(host < 1440 ? 1 : 2, (int)host % 1440, (int)host, host - Math.Floor(host));
+        }
+
+        Assert.Equal(1438.5, calendar.ElapsedMinutes);
+
+        // Passi di un decimo di minuto: ognuno vale fra mezzo e uno e mezzo, e dopo il doppio della differenza è la stessa ora.
+        for (var step = 0; step < 70; step++)
+        {
+            var before = calendar.ElapsedMinutes;
+            calendar.Advance(0.1, _events.Add);
+            Assert.InRange(calendar.ElapsedMinutes - before, 0.05 - 1e-9, 0.15 + 1e-9);
+            host += 0.1;
+        }
+
+        Assert.Equal(host, calendar.ElapsedMinutes, 6);
+        Assert.Equal((2, 1440L), (calendar.Day, calendar.TotalGameMinutes - calendar.MinuteOfDay));
+        Assert.Empty(_events);
+    }
+
+    [Fact]
+    public void OnAClient_OneLateMessage_ChangesNothing_AndOfTwoTheLessLateIsBelieved()
+    {
+        var calendar = new GameCalendar();
+        calendar.Follow(1, 600, 600);
+        calendar.Advance(20, _events.Add);
+
+        calendar.Follow(1, 617, 617);
+        calendar.Advance(1, _events.Add);
+        Assert.Equal(621, calendar.ElapsedMinutes, 9);
+
+        // Il seguente è puntuale, quindi quello di prima era solo in ritardo.
+        calendar.Follow(1, 621, 621);
+        calendar.Follow(1, 616, 616);
+        calendar.Follow(1, 619, 619);
+        calendar.Advance(10, _events.Add);
+        Assert.Equal(629, calendar.ElapsedMinutes, 9);
+    }
+
+    [Fact]
+    public void OnAClient_AHeldTime_StandsStill_UntilTheHostSpeaksAgain()
+    {
+        var calendar = new GameCalendar();
+        calendar.Follow(1, 600, 600);
+        calendar.Hold();
+        calendar.Advance(5, _events.Add);
+        Assert.Equal(new GameTime(1, 10, 0), calendar.Now);
+
+        calendar.Follow(1, 600, 600);
+        calendar.Advance(5, _events.Add);
+        Assert.Equal(new GameTime(1, 10, 5), calendar.Now);
+
+        // Chi decide il tempo non lo ferma nessuno.
+        var host = At(1, 10, 0);
+        host.Hold();
+        host.Advance(5, _events.Add);
+        Assert.Equal(new GameTime(1, 10, 5), host.Now);
     }
 
     [Theory]

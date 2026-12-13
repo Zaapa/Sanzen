@@ -21,9 +21,10 @@ public static class NetProtocol
     /// quella della vita dei compagni (SNZ-94: <see cref="HealthUpdate.Max"/>), 8
     /// quella dell'aspetto dei personaggi (SNZ-121: nella creazione, nel personaggio offerto e fra i presenti), 9
     /// quella di chi si accovaccia (SNZ-112: <see cref="BodyState.IsLow"/>, negli stati del proprio personaggio e in quelli delle pedine), 10
-    /// quella degli slanci (SNZ-119: <see cref="BodyState.Impulse"/>, negli stessi stati).
+    /// quella degli slanci (SNZ-119: <see cref="BodyState.Impulse"/>, negli stessi stati), 13
+    /// quella dell'ora uguale per tutti (SNZ-23: <see cref="TimeUpdate"/>); 11 e 12 sono di SNZ-118 e SNZ-113, nati insieme a questa.
     /// </summary>
-    public const int Version = 10;
+    public const int Version = 13;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

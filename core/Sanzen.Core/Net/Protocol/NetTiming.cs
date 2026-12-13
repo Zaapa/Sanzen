@@ -22,6 +22,12 @@ public static class NetTiming
     /// </summary>
     public const int CooldownMarginMsec = 250;
 
+    /// <summary>Ogni quanto l'ospite ridice l'ora della partita ai client, in secondi (SNZ-23).</summary>
+    public const double TimeIntervalSec = 2;
+
+    /// <summary>Dopo quanto silenzio dell'ospite un client ferma la sua ora, in secondi: più di due messaggi, uno può tardare.</summary>
+    public const double TimeSilenceSec = 5;
+
     /// <summary>Quanto passato tiene il registro degli stati di un'entità.</summary>
     public const int HistoryMsec = 3000;
 }

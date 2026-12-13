@@ -85,7 +85,8 @@
 >
 > **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
 >
-> **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1).
+> **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1);
+> l'ora dell'ospite ai client (§6.4), `protocolVersion` 13.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -419,10 +420,18 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
-- **L'ora** (SNZ-23) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un client, che fra un
-  messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. Basta quindi un messaggio a chi entra, a ogni salto (il sonno, il
-  comando di prova) e ogni tanto per correggere. **Il messaggio non c'è ancora** (Developer rete): finché non arriva, sul client
-  `GameCalendar.Now` è `null` e i luoghi hanno la luce disegnata, quella di metà giornata.
+- **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
+  client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
+  minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
+  abbia un personaggio, a ogni salto (il mattino dopo, il comando di prova) e ogni 2 s. Lo fa `gioco/src/Net/MatchClock`, uno per PC.
+  - Una differenza oltre 10 minuti di gioco è un salto e vale subito; una più piccola il client la recupera andando a una volta e mezza o
+    a metà velocità, mai indietro, così la luce non scatta. Un messaggio può solo tardare: a uno che dice un'ora più indietro di quella
+    attesa il client crede dal secondo di fila.
+  - In pausa dell'ospite il client si ferma; se l'ospite tace per più di 5 s (un PC bloccato) anche. Se l'ospite non è ancora in partita il
+    client non sa l'ora, `GameCalendar.Now` è `null` e il luogo ha la luce disegnata.
+  - Un'ora che non esiste si scarta, e resta quella di prima. Un client non ha modo di cambiarla: nessuna richiesta, e F5 vale solo per chi decide.
+  - L'ora del client è quella dell'ospite meno il ritardo della rete: con 100 ms per verso e il 10 % di pacchetti persi al più 1 s reale,
+    cioè 1,2 minuti di gioco, e 2 s appena entrato (`test-tempo`).
 
 ### 6.5 Copia della partita e cambio di ospite (D-34, T-012, A-08)
 
@@ -1530,7 +1539,8 @@ anche per le partite già salvate.
 **Il tempo** (SNZ-23). `time` c'era già, quindi lo schema non cambia. Una partita nuova comincia al mattino del giorno 1
 (`time.morningHour`); un giorno o un minuto che non esistono rendono il salvataggio illeggibile. In partita il tempo sta in
 `Rules/Time/GameCalendar` (`GameState.Calendar`), lo fa scorrere `Sim/TimeSystem`, e `Main` lo riporta nel salvataggio a ogni scrittura e alla
-chiusura. I timer leggono `IGameClock.TotalGameMinutes`.
+chiusura. I timer leggono `IGameClock.TotalGameMinutes`. Prima che il tempo scorresse ogni partita si salvava alla mezzanotte del giorno 1, con
+niente trascorso: un'ora così si legge come il mattino del giorno 1 (`CampaignCodec`), se no riaprirebbe al buio. Oggi nessuna partita ci passa.
 
 **Nel codice (T-008)**: `Core/Save` — `Campaign` e i suoi record, `CampaignCodec` (versione, migrazioni,
 lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca per «Continua»),
@@ -1629,7 +1639,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-tempo`, `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

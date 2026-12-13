@@ -83,10 +83,16 @@ public static class CampaignCodec
         return unknown.Count == 0
             ? Result<Campaign>.Success(read.Value with
             {
+                Time = MorningIfNeverRun(read.Value.Time, content),
                 Characters = [.. characters.Select(character => character with { Appearance = Appearances.OrStarting(content, character.Appearance) })],
             })
             : Result<Campaign>.Failure(unknown);
     }
+
+    // SNZ-23: prima che il tempo scorresse ogni partita si salvava alla prima mezzanotte, e riaprirebbe al buio. Oggi una partita nuova
+    // comincia al mattino, quindi a quell'ora non ce n'è nessun'altra.
+    private static CampaignTime MorningIfNeverRun(CampaignTime time, ContentDb content) =>
+        time == CampaignTime.Start ? CampaignTime.FirstMorning(content.Parameters.Time.MorningHour) : time;
 
     /// <summary>SNZ-23: un giorno da 1, un minuto del giorno e un tempo trascorso da 0; altro non lo scrive il gioco.</summary>
     private static void CheckTime(CampaignTime time, List<Error> unknown)

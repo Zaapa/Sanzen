@@ -599,7 +599,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il calendario espone il "tempo di gioco trascorso", che usano i timer (T-034, T-041).
   - A ogni nuovo giorno si pubblica l'evento `DayStarted` (T-061): ciò che è giornaliero vi si sottoscrive in `SimulationBuilder`, senza che il calendario lo chiami; un test di livello 1 lo verifica.
   - Il cielo, ora visibile, segue l'ora. Di notte, all'aperto e senza torce, un nemico fermo a 10 m si distingue dallo sfondo (collaudo della persona).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: in parte fatta (SNZ-23). Mancano il sonno (letto, tasto e chi dorme: la regola «si passa al mattino dopo e si salva» c'è già, `GameCalendar.PassToMorning`) e il messaggio con cui l'ospite dice l'ora ai client (`GameCalendar.Follow`, Developer rete)
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: in parte fatta (SNZ-23). L'ora e la luce sono uguali per tutti in gruppo (`docs/ARCHITETTURA.md` §6.4). Manca il sonno (letto, tasto e chi dorme): la regola «si passa al mattino dopo e si salva» c'è già, `GameCalendar.PassToMorning`, e il salto arriva da sé ai client
 
 ## Campo base
 

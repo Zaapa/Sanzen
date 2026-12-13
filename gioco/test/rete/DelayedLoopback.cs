@@ -9,14 +9,15 @@ namespace Sanzen.Tests.Net;
 
 /// <summary>
 /// Una rete lenta finta, per le prove a più processi (SNZ-92): un passacarte UDP sul loopback fra un client e l'ospite,
-/// che tiene ogni pacchetto per un tempo fisso, in tutti e due i versi, senza perderne e senza cambiarne l'ordine. Il
-/// client si collega a <paramref name="port"/> invece che all'ospite. Solo 127.0.0.1.
+/// che tiene ogni pacchetto per un tempo fisso, in tutti e due i versi, senza cambiarne l'ordine e, se non gli si chiede, senza
+/// perderne. Il client si collega a <paramref name="port"/> invece che all'ospite. Solo 127.0.0.1.
 /// </summary>
 /// <param name="port">La porta a cui si collega il client.</param>
 /// <param name="hostSide">La porta da cui l'ospite vede arrivare il client.</param>
 /// <param name="hostPort">La porta dell'ospite.</param>
 /// <param name="delayMsec">Il ritardo di un verso, in millisecondi.</param>
-public sealed class DelayedLoopback(int port, int hostSide, int hostPort, int delayMsec) : IDisposable
+/// <param name="lossPercent">Quanti pacchetti su cento si perdono, in tutti e due i versi (SNZ-23).</param>
+public sealed class DelayedLoopback(int port, int hostSide, int hostPort, int delayMsec, int lossPercent = 0) : IDisposable
 {
     // Su Windows un pacchetto verso una porta chiusa fa fallire la lettura seguente: qui non interessa.
     private const int SioUdpConnReset = -1744830452;
@@ -25,6 +26,7 @@ public sealed class DelayedLoopback(int port, int hostSide, int hostPort, int de
     private readonly Socket _toHost = Open(hostSide);
     private readonly Queue<(long Due, bool FromClient, byte[] Data)> _waiting = new();
     private readonly byte[] _buffer = new byte[65536];
+    private readonly Random _luck = new(port);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private EndPoint? _client;
     private Thread? _thread;
@@ -89,6 +91,11 @@ public sealed class DelayedLoopback(int port, int hostSide, int hostPort, int de
             if (fromClient)
             {
                 _client = from;
+            }
+
+            if (_luck.Next(100) < lossPercent)
+            {
+                continue;
             }
 
             _waiting.Enqueue((_clock.ElapsedMilliseconds + delayMsec, fromClient, _buffer[..length]));
