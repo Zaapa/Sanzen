@@ -78,14 +78,17 @@ public sealed class CrouchCheck
             check.NobodyGetsStuck();
             check.TheStairs();
             check.AWallDoesNotLower();
+            check.TheLowSlabs();
             await check.ItIsSeen();
             check.TheCameraGoesDownGently();
             check.TheCameraStaysOutOfTheLintel();
+            check.TheCameraDivesUnderTheLintel();
             check.DeathAndReturn();
             await check.AWallCoversWhoIsLow(main);
             check.AStepAllocatesNothing();
             LoftCheck.Close(host, main);
             await OneComesBackUnderThePassage(host, mainScene, failures);
+            await ARealDoor(host, mainScene, failures);
             return failures;
         }
         finally
@@ -409,6 +412,63 @@ public sealed class CrouchCheck
         Expect(lowered == 0, $"premendo contro un muro ci si abbassa da soli in {lowered} passi");
     }
 
+    // Lastre col sotto a ogni altezza: premendo in piedi contro il bordo, con partenze sfasate di poco, l'ospite non trova mai che
+    // lì in piedi non ci si sta, e non ci si abbassa da sé; chi bara e ci sta sotto in piedi è respinto, anche vicino al bordo.
+    private void TheLowSlabs()
+    {
+        // Ogni lastra ha il suo pavimento, nuovo: di quanto il motore affonda il corpo dipende anche da chi dei due trova prima.
+        var center = Passage;
+        foreach (var bottom in new[] { 1.5f, 1.65f, 1.7f, 1.75f, 1.82f })
+        {
+            center += new Vector3(0f, 0f, 60f);
+            TestFloor.Add(_play, center);
+            var slab = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = center + new Vector3(0f, bottom + 0.25f, 0f) };
+            slab.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(3f, 0.5f, 2f) } });
+            _play.AddChild(slab);
+            var (lowered, unfit, where) = (0, 0, string.Empty);
+            var passed = 0;
+            foreach (var keys in new[] { "move_up", "run,move_up" })
+            {
+                foreach (var heading in new[] { 0f, 30f, 60f, 90f, 135f, 180f, 225f, 270f })
+                {
+                    for (var late = 0f; late < 0.14f; late += 0.01f)
+                    {
+                        var (sin, cos) = Mathf.SinCos(Mathf.DegToRad(heading));
+                        Place(center + (new Vector3(sin, 0f, cos) * (2.9f + late)), heading);
+                        var host = View();
+                        Press(keys);
+                        for (var step = 1; step <= 60; step++)
+                        {
+                            Step();
+                            See(host, step * 2); // ogni passo, non uno su due
+                            lowered += _player.IsLow ? 1 : 0;
+                            var at = _player.GlobalPosition - center;
+                            passed += Mathf.Abs(at.X) < 1.5f && Mathf.Abs(at.Z) < 1f ? 1 : 0;
+                        }
+
+                        Release();
+                        unfit += host.Unfit;
+                        where = host.Unfit > 0 && where.Length == 0 ? $"{keys} a {heading}°, {host.Last}" : where;
+                        Place(Meadow);
+                        StandUp();
+                    }
+                }
+            }
+
+            GD.Print($"[test-game] contro una lastra a {bottom} m: {passed} passi lì sotto, {lowered} bassi da soli, {unfit} stati dove per l'ospite non ci si sta");
+            Expect(lowered == 0 && unfit == 0 && passed > 0 == bottom > High, $"contro una lastra a {bottom} m ci si abbassa da soli in {lowered} passi, in piedi si arriva sotto in {passed}, e per l'ospite non ci si sta {unfit} volte: {where}");
+            foreach (var under in new[] { center, center + new Vector3(0f, 0f, 0.95f), center + new Vector3(1.45f, 0f, 0f) })
+            {
+                var liar = new LoftCheck.HostView(_play, _player.Parameters!, under, isLow: true);
+                liar.See(under, 2);
+                Expect(liar.Rejected == (bottom < High ? 1 : 0), $"in piedi sotto una lastra a {bottom} m, in {under - center} dal centro, l'ospite rifiuta {liar.Rejected} stati su 1");
+            }
+
+            _play.RemoveChild(slab);
+            slab.Free();
+        }
+    }
+
     // Ai fotogrammi veri: la posa e il passo. Ciò che vedono gli altri è in strumenti/test-sync.
     private async Task ItIsSeen()
     {
@@ -501,6 +561,47 @@ public sealed class CrouchCheck
         }
 
         Expect(buried == 0, $"sotto l'architrave la camera entra nella pietra in {buried} fotogrammi su {shown}: {where}");
+    }
+
+    // Abbassandosi all'ultimo, di corsa, sotto l'ostacolo più basso che c'è: il perno della camera non è ancora sceso tutto, e
+    // deve stare sotto la pietra con la sfera intera (il ciclo di ThirdPersonCamera.Lower). Guardando in piano è alto come lei.
+    private void TheCameraDivesUnderTheLintel()
+    {
+        var center = Meadow + new Vector3(0f, 0f, -3f);
+        var slab = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = center + new Vector3(0f, 1.75f, 0f) };
+        slab.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(6f, 0.5f, 3f) } });
+        _play.AddChild(slab);
+        var (under, where, highest) = (0, string.Empty, 0f);
+        for (var late = 1; late <= 30; late++)
+        {
+            Place(Meadow);
+            Show(30);
+            Press("run,move_up");
+            for (var step = 1; step <= 60; step++)
+            {
+                if (step == late)
+                {
+                    Toggle();
+                }
+
+                Show(1);
+                var isUnder = Mathf.Abs(_player.GlobalPosition.Z - center.Z) < 1.35f;
+                under += isUnder ? 1 : 0;
+                if (isUnder && _camera.GlobalPosition.Y > highest)
+                {
+                    highest = _camera.GlobalPosition.Y;
+                    where = $"personaggio in {_player.GlobalPosition - center}, Ctrl al passo {late}, adesso {step}";
+                }
+            }
+
+            Release();
+            Place(Meadow);
+            StandUp();
+        }
+
+        _play.RemoveChild(slab);
+        slab.Free();
+        Expect(under > 300 && highest > 1f && highest < 1.5f - (0.95f * _camera.WallRadius), $"abbassandosi all'ultimo sotto una lastra a 1,5 m il perno della camera sta a {highest:0.00} m, con la sfera nella pietra, {under} passi lì sotto: {where}");
     }
 
     private void DeathAndReturn()
@@ -620,6 +721,58 @@ public sealed class CrouchCheck
         }
 
         LoftCheck.Close(host, main);
+    }
+
+    // Le porte vere della piazza campione, con gli stipiti di 25 cm: passandoci in piedi, dritti e di sbieco, anche strisciando, non
+    // ci si abbassa mai da soli, e l'ospite non trova mai che lì in piedi non ci si sta.
+    private static async Task ARealDoor(Node host, PackedScene mainScene, List<string> failures)
+    {
+        var main = await LoftCheck.Open(host, mainScene, Guid.NewGuid(), Main.BaseCampStart with { X = 210f, Y = 0f, Z = 53f }, debugCommands: true);
+        var check = new CrouchCheck(host, (TestPlay)main.World.GetChild(0), failures);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        foreach (var jamb in new[] { new Vector3(211.09375f, 0f, 43.1875f), new Vector3(188.90625f, 0f, 25.1875f) })
+        {
+            check.PassTheDoor(jamb);
+        }
+
+        LoftCheck.Close(host, main);
+    }
+
+    private void PassTheDoor(Vector3 jamb)
+    {
+        var (lowered, unfit, tries, where) = (0, 0, 0, string.Empty);
+        foreach (var keys in new[] { "move_up", "run,move_up" })
+        {
+            foreach (var side in new[] { -1f, 1f })
+            {
+                for (var offset = -0.4f; offset <= 1.2f; offset += 0.2f)
+                {
+                    for (var angle = -30f; angle <= 30f; angle += 15f)
+                    {
+                        var (from, heading) = (jamb + new Vector3(side * 1.6f, 0f, offset), (side * 90f) + angle);
+                        Place(from, heading);
+                        var view = View();
+                        Press(keys);
+                        var low = 0;
+                        for (var step = 1; step <= 50; step++)
+                        {
+                            Step();
+                            See(view, step);
+                            low += _player.IsLow ? 1 : 0;
+                        }
+
+                        Release();
+                        (lowered, unfit, tries) = (lowered + low, unfit + view.Unfit, tries + 1);
+                        where = low + view.Unfit > 0 && where.Length == 0 ? $"da {from - jamb} dallo stipite, verso {heading}° con «{keys}»: bassi {low} passi su 50" : where;
+                        Place(Meadow);
+                        StandUp();
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[test-game] alla porta in {jamb}: {tries} passaggi, {lowered} passi bassi da soli, {unfit} stati dove per l'ospite non ci si sta");
+        Expect(lowered == 0 && unfit == 0, $"alla porta in {jamb}, in piedi, ci si abbassa da soli in {lowered} passi e per l'ospite non ci si sta {unfit} volte, in {tries} passaggi; {where}");
     }
 
     private static InputEventKey CtrlKey(bool pressed) => new() { PhysicalKeycode = Key.Ctrl, Keycode = Key.Ctrl, Pressed = pressed };

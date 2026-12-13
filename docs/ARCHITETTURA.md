@@ -278,7 +278,8 @@ direzione, dal client all'ospite e dall'ospite a tutti (il sesto valore di `NetS
 vede basso da subito. Ogni PC abbassa con quello la pedina, ciò che si vede e ciò che si colpisce (`PlayerAvatar.IsLow`): l'ospite
 giudica i colpi su quella. Fra due stati bassi la velocità massima è `player.crouchSpeed`, più ciò che resta della corsa di chi si è appena
 abbassato, che cala a `gaitAcceleration` come sul client; nel passaggio da uno stato all'altro vale la regola di chi è in piedi.
-Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`, `Headroom`) torna indietro, com'era. La linea che cerca un solaio
+Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`) torna indietro, com'era: lo decide `Headroom.IsClear`, la stessa
+domanda che il client si fa dopo ogni passo, prima di mandare lo stato. La linea che cerca un solaio
 in mezzo passa a metà del corpo, alto o basso.
 
 Limiti noti, per le card che vengono:
@@ -625,9 +626,11 @@ bilanciamento, quindi non vanno in `parametri.json`.
   ripremuta. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
   `resource_local_to_scene`, se no si abbasserebbero tutte le pedine insieme.
-  **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom` guarda la parte di corpo che chi è basso non occupa. Se non c'è, la
-  richiesta resta, e ci si rialza appena fuori. Chi si trova in piedi dove non ci sta (rientrato, o tornato in vita, sotto un ostacolo) si
-  abbassa da sé, ma per questo ne deve mancare un bel po' (12 cm): premendo contro un muro il motore per un passo affonda il corpo. Chi
+  **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom.CanRise` guarda la parte di corpo che chi è basso non occupa. Se non
+  c'è, la richiesta resta, e ci si rialza appena fuori. Chi si trova in piedi con un ostacolo **sopra la testa** (rientrato, o tornato in
+  vita, lì sotto) si abbassa da sé: lo dice `Headroom.IsClear`, con raggi che salgono dalla testa di chi è basso a quella di chi è in
+  piedi. Ciò che sta di fianco non conta mai: contro uno stipite sottile il motore affonda il corpo anche di 40 cm. Camminando in piedi
+  sotto un ostacolo basso non si va: se dopo il passo ci si è finiti, si resta dov'era prima. Chi
   muore resta com'è caduto, e tornando in vita si rialza. Da bassi si attacca restando bassi. Non si salva: chi rientra è in piedi.
   Un ostacolo basso ha il sotto fra 1,5 e 1,75 m: quello della piazza campione, accanto alla casa, è a 1,6.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,

@@ -698,6 +698,9 @@ public sealed class LoftCheck
 
         public int Rejected { get; private set; }
 
+        /// <summary>Quante volte chi è in piedi, per l'ospite, lì in piedi non ci sta (SNZ-112).</summary>
+        public int Unfit { get; private set; }
+
         public string Last { get; private set; } = string.Empty;
 
         public Vector3 Good => new(_authority.LastGood.X, _authority.LastGood.Y, _authority.LastGood.Z);
@@ -714,6 +717,7 @@ public sealed class LoftCheck
 
             Seen++;
             var footing = _ground.Read(Good, _authority.LastGood.IsLow, at, isLow);
+            Unfit += footing.FitsStanding ? 0 : 1;
             var stamp = 1000 + (long)(step * Frame * 1000);
             if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw, isLow), stamp, true, footing) == MoveVerdict.Rejected)
             {
