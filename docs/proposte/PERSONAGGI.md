@@ -97,6 +97,8 @@ Ruoli: **T** regge e attira i nemici, **D** danno, **S** supporto, **C** control
 | `paladin` | **Paladino** | T/S | martello o spada, scudo grande | **Votato** (regge e cura chi gli sta vicino) · **Giudice** (punizioni sacre, danno sui nemici forti) |
 | `necromancer` | **Negromante** | D/C | falce o grimorio, lanterna | **Signore delle Ossa** (scheletri che combattono) · **Mietitore** (drena vita, maledizioni) |
 
+Schede delle classi: **Guerriero e Arciere** in `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata il 13/12/2026), con le regole comuni a tutte le classi CL-1 … CL-6.
+
 Copertura dei ruoli: ogni ruolo ha almeno tre classi, così un gruppo di 4 trova sempre un supporto e un
 tank anche senza ripetere le classi.
 
