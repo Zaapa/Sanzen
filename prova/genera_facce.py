@@ -135,13 +135,13 @@ def fine():
         *d('pupil_low_l', -3.5, 29.5, ['....', '....', 'IPI.', 'iii.'], piano=-0.5),
         *d('pupil_small_l', -3.5, 29.5, ['....', '.P..', '.P..', '....'], piano=0),
         *d('cheek_l', -4, 28.5, ['..gg', '..gg'], piano=-3),
-        uno('mouth_neutral', -3, 28, [vuota, vuota, '...mmmmmm...', '....nnnn....']),
-        uno('mouth_smile', -3, 28, [vuota, '.m........m.', '..mmmmmmmm..', '....nnnn....'], piano=-2.5),
-        uno('mouth_sad', -3, 28, [vuota, vuota, '....mmmm....', '..mmnnnnmm..'], piano=-2),
-        uno('mouth_angry', -3, 28, [vuota, vuota, '..mmmmmmmm..', '..TTTTTTTT..'], piano=-1.5),
-        uno('mouth_scared', -3, 28, [vuota, vuota, '...m.mm.m...', '....m..m....'], piano=-1),
-        uno('mouth_surprised', -3, 28, [vuota, '....DDDD....', '....DRRD....', '....nnnn....'], piano=-0.5),
-        uno('mouth_open', -3, 28, [vuota, '...TTTTTT...', '...DRRRRD...', '....DDDD....'], piano=0)]
+        uno('mouth_neutral', -3, 28, [vuota, vuota, '...mmmmmm...', '....nnnn....'], piano=-5.5),
+        uno('mouth_smile', -3, 28, [vuota, '.m........m.', '..mmmmmmmm..', '....nnnn....'], piano=0.5),
+        uno('mouth_sad', -3, 28, [vuota, vuota, '....mmmm....', '..mmnnnnmm..'], piano=1),
+        uno('mouth_angry', -3, 28, [vuota, vuota, '..mmmmmmmm..', '..TTTTTTTT..'], piano=1.5),
+        uno('mouth_scared', -3, 28, [vuota, vuota, '...m.mm.m...', '....m..m....'], piano=2),
+        uno('mouth_surprised', -3, 28, [vuota, '....DDDD....', '....DRRD....', '....nnnn....'], piano=2.5),
+        uno('mouth_open', -3, 28, [vuota, '...TTTTTT...', '...DRRRRD...', '....DDDD....'], piano=3)]
     occhio, bocca = {'pupil': (SOPRA, 0, 0, 0)}, {n: {'mouth_' + n: (CIMA, 0, 0, 0)} for n in ('neutral', 'smile', 'sad', 'angry', 'scared', 'surprised', 'open')}
     bocca['smile']['cheek'] = (PIASTRA, 0, 0, 0)
     return Stile('c2', pezzi, {
