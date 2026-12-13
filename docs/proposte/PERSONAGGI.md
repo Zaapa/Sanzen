@@ -123,6 +123,8 @@ D-36) e gli NPC assunti dopo la MVP.
 | `breeder` | **Allevatore** | Stalla | uova, cuccioli | compagni animali, materiali |
 | `tea_master` | **Maestro del tè** | Casa del tè | foglie di tè | tè con buff per tutto il gruppo; rapporti con gli NPC |
 
+Scheda dei job: **Fabbro e Alchimista** in `PERSONAGGI-FABBRO-ALCHIMISTA.md` (approvata il 14/12/2026), con le regole comuni a tutti i job JB-1 … JB-6.
+
 Le rune incastonate si perdono con l'equipaggiamento quando si muore: è una scelta voluta, perché
 rinnova la domanda all'Incisore.
 
