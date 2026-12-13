@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cs27mlitv2v64"
+path="res://.godot/imported/amb_manichino_allenamento.bbmodel-d16321bb1ee686bc1b41c225d3dec3af.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_manichino_allenamento.bbmodel"
+dest_files=["res://.godot/imported/amb_manichino_allenamento.bbmodel-d16321bb1ee686bc1b41c225d3dec3af.scn"]
+
+[params]
+
