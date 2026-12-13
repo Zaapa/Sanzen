@@ -1,0 +1,63 @@
+{
+  "keys": [
+    { "use": "skin", "tones": ["#d29e8e", "#cb9989", "#bf9081", "#b98b7d"] },
+    { "use": "brow", "tones": ["#babac2", "#a0a0aa"] },
+    { "use": "eyes", "tones": ["#4a9bd0", "#2f6fa8"] },
+    { "use": "face", "tones": ["#7c4a35", "#ad6c4b", "#c27a48"] }
+  ],
+  "eyeShapes": [
+    { "id": "eyes_large", "model": "mod_faccia_grandi" },
+    { "id": "eyes_round", "model": "mod_faccia_tondi" },
+    { "id": "eyes_almond", "model": "mod_faccia_mandorla" },
+    { "id": "eyes_button", "model": "mod_faccia_bottone" }
+  ],
+  "eyeColors": [
+    { "id": "eyes_green", "use": "eyes", "tones": ["#74b95f", "#3b7a41"] },
+    { "id": "eyes_blue", "use": "eyes", "tones": ["#7cc3ea", "#2f6fa8"] },
+    { "id": "eyes_amber", "use": "eyes", "tones": ["#dba55c", "#a5662c"] },
+    { "id": "eyes_brown", "use": "eyes", "tones": ["#a5662c", "#653f28"] },
+    { "id": "eyes_grey", "use": "eyes", "tones": ["#939aa5", "#5b606b"] },
+    { "id": "eyes_violet", "use": "eyes", "tones": ["#9a7abb", "#634683"] },
+    { "id": "eyes_teal", "use": "eyes", "tones": ["#3f9aa6", "#235c78"] }
+  ],
+  "faceTones": [
+    { "skin": "skin_clay", "tones": ["#7c4a35", "#ad6c4b", "#c27a48"] },
+    { "skin": "skin_light", "tones": ["#95593e", "#c2825d", "#d29e8e"] },
+    { "skin": "skin_amber", "tones": ["#5a2f26", "#95593e", "#ac6a4d"] },
+    { "skin": "skin_brown", "tones": ["#3a2a22", "#ac6a4d", "#95593e"] },
+    { "skin": "skin_dark", "tones": ["#1b1c22", "#ad6c4b", "#7c4a35"] }
+  ],
+  "browTones": [
+    { "hair": "hair_black", "tones": ["#2a2b33", "#1b1c22"] },
+    { "hair": "hair_brown", "tones": ["#4f3a2e", "#3a2a22"] },
+    { "hair": "hair_chestnut", "tones": ["#7c3f22", "#5a2f26"] },
+    { "hair": "hair_blond", "tones": ["#8e6f2c", "#71541f"] },
+    { "hair": "hair_red", "tones": ["#78342a", "#5c2925"] },
+    { "hair": "hair_grey", "tones": ["#776e65", "#6d655d"] },
+    { "hair": "hair_blond", "skin": "skin_brown", "tones": ["#c19d45", "#aa8737"] },
+    { "hair": "hair_grey", "skin": "skin_brown", "tones": ["#aa9e90", "#998e81"] },
+    { "hair": "hair_brown", "skin": "skin_dark", "tones": ["#2a2b33", "#1b1c22"] },
+    { "hair": "hair_chestnut", "skin": "skin_dark", "tones": ["#b8622c", "#9a4e26"] },
+    { "hair": "hair_blond", "skin": "skin_dark", "tones": ["#c19d45", "#aa8737"] },
+    { "hair": "hair_red", "skin": "skin_dark", "tones": ["#c56746", "#ad4f38"] },
+    { "hair": "hair_grey", "skin": "skin_dark", "tones": ["#aa9e90", "#998e81"] }
+  ],
+  "expressions": [
+    { "id": "neutral", "brows": "neutral", "eyes": "open", "mouth": "neutral" },
+    { "id": "happy", "brows": "happy", "eyes": "happy", "mouth": "smile", "blinks": false },
+    { "id": "sad", "brows": "sad", "eyes": "sad", "mouth": "sad" },
+    { "id": "angry", "brows": "angry", "eyes": "angry", "mouth": "angry" },
+    { "id": "scared", "brows": "scared", "eyes": "scared", "mouth": "scared" },
+    { "id": "surprised", "brows": "surprised", "eyes": "wide", "mouth": "surprised" },
+    { "id": "hurt", "brows": "angry", "eyes": "hurt", "mouth": "hurt", "blinks": false },
+    { "id": "asleep", "brows": "happy", "eyes": "closed", "mouth": "ajar", "blinks": false },
+    { "id": "fainted", "brows": "sad", "eyes": "fainted", "mouth": "open", "blinks": false },
+    { "id": "suspicious", "brows": "suspicious", "eyes": "half", "mouth": "neutral" },
+    { "id": "disgusted", "brows": "disgusted", "eyes": "half", "mouth": "disgusted" }
+  ],
+  "talkMouths": [
+    { "mouth": "neutral" },
+    { "mouth": "ajar" },
+    { "mouth": "open" }
+  ]
+}

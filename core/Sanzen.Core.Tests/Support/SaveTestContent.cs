@@ -19,6 +19,7 @@ public static class SaveTestContent
         new ContentFile<JobId, JobDef>("job.json"),
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
         new ContentFile<DyeId, DyeDef>("tinte.json"),
+        new ContentFile<EyesId, EyesDef>("occhi.json"),
     ]);
 
     public static ContentDb Load(int humanMaxHealth = 100)
@@ -41,11 +42,13 @@ public static class SaveTestContent
                   { "id": "trousers", "part": "bottom", "model": "m", "dye": "cloth_blue" }, { "id": "shorts", "part": "bottom", "model": "m", "dye": "cloth_red" },
                   { "id": "low_shoes", "part": "shoes", "model": "m", "dye": "cloth_linen" } ] }
                 """)
+            .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")
             .Write("tinte.json", """
                 { "entries": [
                   { "id": "skin_clay", "use": "skin", "tones": ["#d29e8e", "#cb9989", "#bf9081", "#b98b7d"] }, { "id": "skin_dark", "use": "skin", "tones": ["#604737", "#5a4436", "#4f3a2e", "#4a362b"] },
                   { "id": "hair_brown", "use": "hair", "tones": ["#715542", "#604737", "#4f3a2e", "#3a2a22"] }, { "id": "hair_black", "use": "hair", "tones": ["#3a3b45", "#2a2b33", "#25252e", "#1b1c22"] },
                   { "id": "cloth_linen", "use": "cloth", "tones": ["#ebdcc1", "#ddcbad", "#cdb99a", "#b09a7d"] }, { "id": "cloth_blue", "use": "cloth", "tones": ["#567b84", "#466a74", "#3a5a64", "#2f4a53"] },
-                  { "id": "cloth_red", "use": "cloth", "tones": ["#a33b48", "#832839", "#651c2c", "#4a1522"] } ] }
+                  { "id": "cloth_red", "use": "cloth", "tones": ["#a33b48", "#832839", "#651c2c", "#4a1522"] },
+                  { "id": "eyes_green", "use": "eyes", "tones": ["#74b95f", "#3b7a41"] }, { "id": "eyes_blue", "use": "eyes", "tones": ["#7cc3ea", "#2f6fa8"] } ] }
                 """);
 }

@@ -40,12 +40,19 @@ public sealed class Pace
         IsRunning = false;
     }
 
-    /// <summary>In questo passo la velocità l'ha data uno slancio (<see cref="Impulse"/>): quando finisce si riparte da lì.</summary>
-    public void Follow(float speed, MovementParameters parameters)
+    /// <summary>Per <paramref name="seconds"/> si va al più al passo: è appena partito un dash (SNZ-113), e il fiato torna un poco dopo la fine.</summary>
+    public void Tire(float seconds) => _strikeLeft = MathF.Max(_strikeLeft, seconds);
+
+    /// <summary>L'ospite l'ha rimesso indietro: si riparte al più dal passo, e non dalla velocità dello slancio che non c'è più.</summary>
+    public void PutBack() => _fromWalking = MathF.Min(0f, _fromWalking);
+
+    /// <summary>In questo passo, di <paramref name="seconds"/>, la velocità l'ha data uno slancio (<see cref="Impulse"/>) o un salto (<see cref="Jump"/>): quando finisce si riparte da lì.</summary>
+    public void Follow(float speed, MovementParameters parameters, float seconds)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         (Gait, IsRunning, _slidesBack) = (Gait.Crouch, false, false);
         Speed = speed;
+        _strikeLeft = MathF.Max(0f, _strikeLeft - seconds);
         _fromWalking = speed - parameters.MoveSpeed;
     }
 

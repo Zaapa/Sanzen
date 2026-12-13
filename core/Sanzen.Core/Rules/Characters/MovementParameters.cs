@@ -19,11 +19,13 @@ namespace Sanzen.Core.Rules.Characters;
 /// <param name="CrouchHeight">E da accovacciati, per il corpo che urta e per quello che si colpisce, su ogni PC; più basso che in piedi.</param>
 /// <param name="CrouchSpeed">La velocità da accovacciati, non più in fretta di chi cammina.</param>
 /// <param name="Slide">La scivolata di chi corre (SNZ-119): in media non va più in fretta della corsa.</param>
+/// <param name="Dash">Il dash (SNZ-113): in proporzione alla corsa di quel personaggio, come la scivolata.</param>
+/// <param name="Jump">Il salto (SNZ-118): quanto in alto, le tolleranze sul comando e quanto si corregge in aria.</param>
 /// <param name="Gravity">Quanto accelera chi cade, in metri al secondo per secondo (SNZ-110).</param>
 /// <param name="MaxFallSpeed">La velocità massima di chi cade.</param>
 /// <param name="MaxSlopeDegrees">Fino a che pendenza si cammina: oltre è un muro. Le scale stanno più basse (ARCHITETTURA §7.5).</param>
 public sealed record MovementParameters(
-    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, ImpulseShape Slide, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
+    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, ImpulseShape Slide, ImpulseShape Dash, JumpShape Jump, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
 {
     /// <summary>Il file provvisorio, in <c>gioco/dati/</c>.</summary>
     public const string ProvisionalFile = "parametri_provvisori.json";
@@ -47,7 +49,7 @@ public sealed record MovementParameters(
         _ => MoveSpeed,
     };
 
-    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90°, la corsa non più piano del passo, chi si abbassa più basso e non più veloce, e la scivolata in media non più in fretta della corsa.</summary>
+    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90°, la corsa non più piano del passo, chi si abbassa più basso e non più veloce, la scivolata in media non più in fretta della corsa, e il dash che frena e non si schiva oltre la sua fine.</summary>
     public static Result<MovementParameters> FromJson(string json)
     {
         ParametersFile? file;
@@ -75,6 +77,16 @@ public sealed record MovementParameters(
             ("player.slideEndShare", player?.SlideEndShare, float.PositiveInfinity),
             ("player.slideSeconds", player?.SlideSeconds, float.PositiveInfinity),
             ("player.slideRestSeconds", player?.SlideRestSeconds, float.PositiveInfinity),
+            ("player.dashStartShare", player?.DashStartShare, float.PositiveInfinity),
+            ("player.dashEndShare", player?.DashEndShare, float.PositiveInfinity),
+            ("player.dashSeconds", player?.DashSeconds, float.PositiveInfinity),
+            ("player.dashRestSeconds", player?.DashRestSeconds, float.PositiveInfinity),
+            ("player.dashWalkSeconds", player?.DashWalkSeconds, float.PositiveInfinity),
+            ("player.dashDodgeSeconds", player?.DashDodgeSeconds, float.PositiveInfinity),
+            ("player.jumpHeight", player?.JumpHeight, float.PositiveInfinity),
+            ("player.jumpEarlySeconds", player?.JumpEarlySeconds, float.PositiveInfinity),
+            ("player.jumpLateSeconds", player?.JumpLateSeconds, float.PositiveInfinity),
+            ("player.airAcceleration", player?.AirAcceleration, float.PositiveInfinity),
             ("player.gravity", player?.Gravity, float.PositiveInfinity),
             ("player.maxFallSpeed", player?.MaxFallSpeed, float.PositiveInfinity),
             ("player.maxSlopeDegrees", player?.MaxSlopeDegrees, 90f),
@@ -90,12 +102,16 @@ public sealed record MovementParameters(
         float[] values = [.. read.Select(one => one.Value!.Value)];
         var parameters = new MovementParameters(
             values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
-            new ImpulseShape(values[8], values[9], values[10], values[11]), values[12], values[13], values[14]);
+            new ImpulseShape(values[8], values[9], values[10], values[11]),
+            new ImpulseShape(values[12], values[13], values[14], values[15], values[16], values[17], Interrupts: true),
+            new JumpShape(values[18], values[19], values[20], values[21]), values[22], values[23], values[24]);
         return parameters.RunSpeed < parameters.MoveSpeed ? Invalid("player.runSpeed non può essere minore di player.moveSpeed")
             : parameters.CrouchHeight >= parameters.StandHeight ? Invalid("player.crouchHeight deve essere minore di player.standHeight")
             : parameters.CrouchSpeed > parameters.MoveSpeed ? Invalid("player.crouchSpeed non può essere maggiore di player.moveSpeed")
             : parameters.Slide.EndShare > parameters.Slide.StartShare ? Invalid("player.slideEndShare non può essere maggiore di player.slideStartShare")
             : parameters.Slide.StartShare + parameters.Slide.EndShare > 2f ? Invalid("player.slideStartShare e player.slideEndShare insieme non possono passare 2: scivolando si andrebbe più in fretta che correndo")
+            : parameters.Dash.EndShare > parameters.Dash.StartShare ? Invalid("player.dashEndShare non può essere maggiore di player.dashStartShare")
+            : parameters.Dash.DodgeSeconds > parameters.Dash.Seconds ? Invalid("player.dashDodgeSeconds non può essere maggiore di player.dashSeconds")
             : Result<MovementParameters>.Success(parameters);
     }
 
@@ -117,6 +133,16 @@ public sealed record MovementParameters(
         float? SlideEndShare = null,
         float? SlideSeconds = null,
         float? SlideRestSeconds = null,
+        float? DashStartShare = null,
+        float? DashEndShare = null,
+        float? DashSeconds = null,
+        float? DashRestSeconds = null,
+        float? DashWalkSeconds = null,
+        float? DashDodgeSeconds = null,
+        float? JumpHeight = null,
+        float? JumpEarlySeconds = null,
+        float? JumpLateSeconds = null,
+        float? AirAcceleration = null,
         float? Gravity = null,
         float? MaxFallSpeed = null,
         float? MaxSlopeDegrees = null);

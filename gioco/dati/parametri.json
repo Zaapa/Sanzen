@@ -1,6 +1,7 @@
 {
   "time": {
-    "dayLengthRealMinutes": 20
+    "dayLengthRealMinutes": 20,
+    "morningHour": 7
   },
   "dungeon": {
     "resetGameMinutes": 720,
@@ -26,6 +27,9 @@
     "giveDistance": 3.0,
     "pickUpDistance": 2.5
   },
+  "interaction": {
+    "reach": 3.0
+  },
   "relay": {
     "address": "",
     "clientPort": 27450,
@@ -33,5 +37,17 @@
     "directAttemptSeconds": 2.0,
     "openTimeoutSeconds": 5.0,
     "pollSeconds": 1.0
+  },
+  "face": {
+    "blinkMinSeconds": 3.0,
+    "blinkMaxSeconds": 6.0,
+    "blinkSeconds": 0.12,
+    "browSeconds": 0.12,
+    "talkMouthSeconds": 0.1,
+    "talkMouths": ["neutral", "ajar", "open"],
+    "hurtSeconds": 0.6,
+    "visibleDistance": 20.0,
+    "maxSeconds": 60.0,
+    "requestSeconds": 0.2
   }
 }

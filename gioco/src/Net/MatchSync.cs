@@ -41,7 +41,8 @@ public partial class MatchSync : Node
 {
     private const string Tag = "[Sanzen] partita:";
     private const string AvatarScene = "res://scenes/gameplay/player_avatar.tscn";
-    private const int HostPeer = 1;
+    /// <summary>Il peer dell'ospite.</summary>
+    public const int HostPeer = 1;
 
     private readonly Dictionary<int, Node3D> _avatars = [];
     private readonly Dictionary<int, Node3D> _entities = [];
@@ -77,6 +78,12 @@ public partial class MatchSync : Node
 
     /// <summary>Il combattimento; lo mette <c>Main</c> aprendo la scena. Senza, non combatte nessuno.</summary>
     public MatchCombat? Combat { get; set; }
+
+    /// <summary>L'ora della partita (SNZ-23); la mette <c>Main</c> aprendo la scena. Senza, i client non la sanno.</summary>
+    public MatchClock? Clock { get; set; }
+
+    /// <summary>Le espressioni (SNZ-147); le mette <c>Main</c> aprendo la scena. Senza, nessuno ne chiede.</summary>
+    public MatchFaces? Faces { get; set; }
 
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
@@ -153,6 +160,10 @@ public partial class MatchSync : Node
 
         return _avatars.TryGetValue(peer, out var avatar) ? avatar.GlobalPosition : null;
     }
+
+    /// <summary>La faccia del personaggio del peer (SNZ-147): il proprio dal nodo locale, gli altri dalla pedina; <c>null</c> se non c'è.</summary>
+    public CharacterFace? FaceOf(int peer) =>
+        (peer == OwnPeer ? _localPlayer : _avatars.GetValueOrDefault(peer)) is { } character ? CharacterFace.Of(character) : null;
 
     /// <summary>Da chi decide: se il personaggio del peer è morto (<see cref="MatchCombat.IsDead"/>).</summary>
     public bool IsDead(int peer) => Combat?.IsDead(peer) ?? false;
@@ -251,6 +262,8 @@ public partial class MatchSync : Node
     public override void _PhysicsProcess(double delta)
     {
         Combat?.Step(delta);
+        Clock?.Step(delta);
+        Faces?.Step(delta);
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -272,6 +285,15 @@ public partial class MatchSync : Node
         }
     }
 
+    // In pausa i passi non arrivano: l'ospite dice ai client che l'ora è ferma, e poi che riprende (SNZ-23).
+    public override void _Notification(int what)
+    {
+        if (what == NotificationPaused || what == NotificationUnpaused)
+        {
+            Clock?.TellAll(what == NotificationUnpaused);
+        }
+    }
+
     private void SendOwnState()
     {
         var now = (long)_ownClockMsec;
@@ -283,7 +305,7 @@ public partial class MatchSync : Node
         _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
-        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse);
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps);
     }
 
     // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
@@ -538,6 +560,30 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowProgress, update.ToBytes());
     }
 
+    /// <summary>Sull'ospite: l'ora della partita, al client <paramref name="peer"/> (SNZ-23).</summary>
+    public void SendTime(int peer, TimeUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowTime, update.ToBytes());
+    }
+
+    /// <summary>Sul client: una faccia per il personaggio di questo PC, e decide l'ospite (SNZ-147).</summary>
+    public void RequestFace(FaceRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AskFace, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: la faccia di qualcuno, al client <paramref name="peer"/> (SNZ-147).</summary>
+    public void SendFace(int peer, FaceShown shown)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
+        Send(peer, MethodName.ShowFace, shown.ToBytes());
+    }
+
     private void Send(int peer, StringName method, byte[] message)
     {
         if (IsHost && IsInWorld(peer))
@@ -564,6 +610,7 @@ public partial class MatchSync : Node
         }
 
         _moves.Remove((int)id);
+        Faces?.Forget((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
             avatar.QueueFree();
@@ -604,6 +651,8 @@ public partial class MatchSync : Node
             var start = authority.LastGood;
             RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
             Combat?.Welcome(peer);
+            Clock?.Welcome(peer);
+            Faces?.Welcome(peer);
         }
     }
 
@@ -656,7 +705,7 @@ public partial class MatchSync : Node
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, 0f, 0f, 0f);
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, default, default, 0f, 0f, 0f);
     }
 
     /// <summary>Ciò che l'ospite ammette a un client, dai parametri del movimento.</summary>
@@ -664,14 +713,14 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(movement);
         return new MoveLimits(
-            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.GaitAcceleration,
+            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.Dash, movement.Jump, movement.GaitAcceleration,
             movement.MaxClimb, movement.Gravity, movement.MaxFallSpeed);
     }
 
     // ---------------------------------------------------------------- RPC
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse)
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
@@ -682,11 +731,16 @@ public partial class MatchSync : Node
         // Il terreno lo si guarda sulla scena dell'ospite, che oggi ha lo stesso luogo di tutti.
         var last = authority.LastGood;
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse)), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
                 var now = authority.LastGood;
                 Put(peer, avatar, now);
+                if (authority.Started is { DodgeSeconds: > 0f } started)
+                {
+                    Combat?.Dodge(peer, started.DodgeSeconds);
+                }
+
                 break;
             case MoveVerdict.Rejected:
                 var good = authority.LastGood;
@@ -831,6 +885,34 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Combat?.Receive(ProgressUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowTime(byte[] data)
+    {
+        if (IsClient)
+        {
+            Clock?.Receive(TimeUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskFace(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Faces?.Decide(peer, FaceRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowFace(byte[] data)
+    {
+        if (IsClient)
+        {
+            Faces?.Receive(FaceShown.FromBytes(data));
         }
     }
 

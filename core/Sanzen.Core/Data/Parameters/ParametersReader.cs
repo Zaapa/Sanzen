@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"relay\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … } }");
                 return null;
             }
 
@@ -58,6 +58,12 @@ internal static class ParametersReader
             }
 
             RequirePositive(parameters.Time.DayLengthRealMinutes, Path(nameof(GameParameters.Time), nameof(TimeParameters.DayLengthRealMinutes)), Report);
+            if (parameters.Time.MorningHour is < 0 or > 23)
+            {
+                Report(Path(nameof(GameParameters.Time), nameof(TimeParameters.MorningHour)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Time.MorningHour.ToString(CultureInfo.InvariantCulture)} ∉ [0, 23]");
+            }
+
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
@@ -73,7 +79,9 @@ internal static class ParametersReader
             RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
+            RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
             CheckRelay(parameters.Relay, Report);
+            CheckFace(parameters.Face, Report);
             return errors.Count > before ? null : parameters;
         }
     }
@@ -145,6 +153,34 @@ internal static class ParametersReader
         RequirePositive(relay.DirectAttemptSeconds, Field(nameof(RelayParameters.DirectAttemptSeconds)), report);
         RequirePositive(relay.OpenTimeoutSeconds, Field(nameof(RelayParameters.OpenTimeoutSeconds)), report);
         RequirePositive(relay.PollSeconds, Field(nameof(RelayParameters.PollSeconds)), report);
+    }
+
+    /// <summary>SNZ-147: tempi e distanza maggiori di 0, il battito più lungo non prima del più corto, almeno due bocche diverse per parlare.</summary>
+    private static void CheckFace(FaceParameters face, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Face), name);
+
+        foreach (var (value, name) in new[]
+        {
+            (face.BlinkMinSeconds, nameof(FaceParameters.BlinkMinSeconds)), (face.BlinkSeconds, nameof(FaceParameters.BlinkSeconds)),
+            (face.BrowSeconds, nameof(FaceParameters.BrowSeconds)), (face.TalkMouthSeconds, nameof(FaceParameters.TalkMouthSeconds)),
+            (face.HurtSeconds, nameof(FaceParameters.HurtSeconds)), (face.VisibleDistance, nameof(FaceParameters.VisibleDistance)),
+            (face.MaxSeconds, nameof(FaceParameters.MaxSeconds)), (face.RequestSeconds, nameof(FaceParameters.RequestSeconds)),
+        })
+        {
+            RequirePositive(value, Field(name), report);
+        }
+
+        if (!(face.BlinkMaxSeconds >= face.BlinkMinSeconds && double.IsFinite(face.BlinkMaxSeconds)))
+        {
+            report(Field(nameof(FaceParameters.BlinkMaxSeconds)), ContentErrorCodes.OutOfRange,
+                $"{face.BlinkMaxSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [{face.BlinkMinSeconds.ToString(CultureInfo.InvariantCulture)}, ∞)");
+        }
+
+        if (face.TalkMouths.Count < 2 || face.TalkMouths.Any(string.IsNullOrEmpty) || face.TalkMouths.Distinct(StringComparer.Ordinal).Count() != face.TalkMouths.Count)
+        {
+            report(Field(nameof(FaceParameters.TalkMouths)), ContentErrorCodes.InvalidValue, "almeno due pose diverse della bocca");
+        }
     }
 
     private static void RequireNotNegative(int value, string field, Action<string, string, string> report)

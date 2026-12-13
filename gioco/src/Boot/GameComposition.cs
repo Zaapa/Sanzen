@@ -1,7 +1,10 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
 
 namespace Sanzen.Boot;
 
@@ -27,6 +30,7 @@ public static class GameComposition
         {
             builder.Subscribe<CharacterLeveledUp>(gameEvents.Raise);
             builder.Subscribe<CombatantDamaged>(gameEvents.Raise);
+            builder.Subscribe<CombatantDodged>(gameEvents.Raise);
 
             // Dopo l'esperienza (sottoscritta in CreateStandard): chi salva trova già i valori nuovi.
             builder.Subscribe<EnemyKilled>(gameEvents.Raise);
@@ -34,4 +38,12 @@ public static class GameComposition
 
         return Result<Simulation>.Success(builder.Build());
     }
+
+    /// <summary>
+    /// Le interazioni dei luoghi (ARCHITETTURA §11.3, SNZ-30), una per tipo di marcatore: qui, e solo qui, se ne aggiunge una.
+    /// </summary>
+    /// <param name="content">I dati del gioco.</param>
+    /// <param name="wardrobe">Chi veste i personaggi, per i mercanti; senza, restano nudi.</param>
+    public static InteractionCatalog Interactions(ContentDb content, Wardrobe? wardrobe) =>
+        new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content, wardrobe));
 }

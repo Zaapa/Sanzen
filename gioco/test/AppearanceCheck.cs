@@ -213,6 +213,14 @@ public static class AppearanceCheck
             }
         }
 
+        // SNZ-147: la faccia si vede anche qui, si muove, ed è quella scelta.
+        if (picker.Body.Mounted(Wardrobe.FaceSocket) is not { } face || !face.IsVisibleInTree() || face.SceneFilePath.GetFile().GetBaseName() != wardrobe.Content.Eyes.Get(picker.Chosen!.Eyes).Model
+            || CharacterFace.Of(picker.Body)?.Motion is null)
+        {
+            failures.Add("aspetto: nell'anteprima non c'è la faccia scelta");
+        }
+
+        failures.AddRange(EveryHairAndTheFace_StayInThePreview(picker, wardrobe));
         failures.AddRange(await TheCharacterTurns(host, menu, picker));
         failures.AddRange(await EveryButtonIsReachedByArrows(host, menu, screen));
 
@@ -286,6 +294,42 @@ public static class AppearanceCheck
         }
 
         return all.Where(button => !reached.Contains(button)).Select(button => $"aspetto: con frecce e croce non si raggiunge {button.GetPath()}").ToList();
+    }
+
+    // SNZ-147 e SNZ-145: girando il personaggio le scarpe, la faccia e ogni capigliatura, anche la più alta, stanno nel riquadro dell'anteprima.
+    private static List<string> EveryHairAndTheFace_StayInThePreview(AppearancePicker picker, Wardrobe wardrobe)
+    {
+        var failures = new List<string>();
+        var (body, turned, look) = (picker.Body, picker.Body.Rotation, picker.Body.Look!);
+        var viewport = body.GetViewport();
+        var (camera, size) = (viewport.GetCamera3D(), viewport.GetVisibleRect().Size);
+        var (highest, name) = (float.MaxValue, string.Empty);
+        foreach (var hair in wardrobe.Content.Wearables.All.Where(wearable => wearable.Part == WearablePart.Hair))
+        {
+            wardrobe.Dress(body, look with { Hair = hair.Id });
+            for (var angle = 0; angle < 8; angle++)
+            {
+                body.Rotation = new Vector3(0f, angle * Mathf.Pi / 4f, 0f);
+                foreach (var mesh in new[] { Wardrobe.Worn(body, WearablePart.Hair), Wardrobe.Worn(body, WearablePart.Shoes), body.Mounted(Wardrobe.FaceSocket)!.GetNode<MeshInstance3D>("Skeleton3D/Mesh") }.OfType<MeshInstance3D>())
+                {
+                    var vertices = mesh.Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                    foreach (var corner in vertices.Select(vertex => camera.UnprojectPosition(mesh.GlobalTransform * vertex)))
+                    {
+                        (highest, name) = corner.Y < highest ? (corner.Y, hair.Id.Value) : (highest, name);
+                        if (!new Rect2(Vector2.Zero, size).HasPoint(corner))
+                        {
+                            failures.Add($"aspetto: nell'anteprima {hair.Id} girato di {angle * 45}° esce dal riquadro ({corner} in {size})");
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[test-game] anteprima: il punto più alto è {name}, a {highest:0} pixel dal bordo su {size.Y:0}");
+        wardrobe.Dress(body, look);
+        body.Rotation = turned;
+        return failures;
     }
 
     private static async Task<List<string>> TheCharacterTurns(Node host, MainMenu menu, AppearancePicker picker)

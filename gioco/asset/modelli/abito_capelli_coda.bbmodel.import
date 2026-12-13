@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d36gq2n31m67c"
+path="res://.godot/imported/abito_capelli_coda.bbmodel-2c6066875cfd8547506642fd3e924a42.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_coda.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_coda.bbmodel-2c6066875cfd8547506642fd3e924a42.scn"]
+
+[params]
+

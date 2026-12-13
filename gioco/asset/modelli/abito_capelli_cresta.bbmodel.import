@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bp78qf0pxkmay"
+path="res://.godot/imported/abito_capelli_cresta.bbmodel-af27d4d01b9f132359fa389e368abed7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_cresta.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_cresta.bbmodel-af27d4d01b9f132359fa389e368abed7.scn"]
+
+[params]
+

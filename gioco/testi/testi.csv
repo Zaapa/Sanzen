@@ -104,6 +104,8 @@ menu.create.leave,Esci dalla partita,Leave the game
 menu.create.skin,Pelle,Skin
 menu.create.hair,Capelli,Hair
 menu.create.hair_dye,Colore capelli,Hair colour
+menu.create.eyes,Occhi,Eyes
+menu.create.eyes_dye,Colore occhi,Eye colour
 menu.create.top,Sopra,Top
 menu.create.top_dye,Colore sopra,Top colour
 menu.create.bottom,Sotto,Bottom
@@ -144,6 +146,8 @@ controls.action.move_up,Muoviti avanti,Move forward
 controls.action.move_down,Muoviti indietro,Move back
 controls.action.run,Corri (tieni premuto),Run (hold)
 controls.action.crouch,Accovacciati; correndo scivola,Crouch; slide while running
+controls.action.jump,Salta,Jump
+controls.action.dash,Scatta e schiva,Dash and dodge
 controls.action.aim_left,Guarda a sinistra,Look left
 controls.action.aim_right,Guarda a destra,Look right
 controls.action.aim_up,Guarda in su,Look up
@@ -190,6 +194,19 @@ job.alchemist.desc,"Lavora al Laboratorio: prepara pozioni migliori di quelle in
 wearable.hair_short.name,Corti,Short
 wearable.hair_long.name,Lunghi,Long
 wearable.hair_braid.name,Treccia,Braid
+wearable.hair_bob.name,Caschetto,Bob
+wearable.hair_curls.name,Ricci,Curly
+wearable.hair_ponytail.name,Coda alta,Ponytail
+wearable.hair_bun.name,Chignon,Bun
+wearable.hair_two_braids.name,Due trecce,Two braids
+wearable.hair_dreadlocks.name,Dreadlock,Dreadlocks
+wearable.hair_mohawk.name,Cresta,Mohawk
+wearable.hair_buzz.name,Rasati,Buzz cut
+wearable.hair_quiff.name,Ciuffo di lato,Side quiff
+wearable.hair_swept_back.name,All'indietro,Swept back
+wearable.hair_wavy.name,Mossi,Wavy
+wearable.hair_half_up.name,Mezza coda,Half up
+wearable.hair_horseshoe.name,A corona,Horseshoe
 wearable.hair_none.name,Nessuno,None
 wearable.shirt.name,Camicia,Shirt
 wearable.tunic.name,Tunica,Tunic
@@ -210,6 +227,17 @@ dye.hair_chestnut.name,Ramati,Auburn
 dye.hair_blond.name,Biondi,Blond
 dye.hair_red.name,Rossi,Red
 dye.hair_grey.name,Grigi,Grey
+dye.eyes_green.name,Verdi,Green
+dye.eyes_blue.name,Azzurri,Blue
+dye.eyes_amber.name,Ambra,Amber
+dye.eyes_brown.name,Castani,Brown
+dye.eyes_grey.name,Grigi,Grey
+dye.eyes_violet.name,Viola,Violet
+dye.eyes_teal.name,Ottanio,Teal
+eyes.eyes_large.name,Grandi,Large
+eyes.eyes_round.name,Tondi,Round
+eyes.eyes_almond.name,A mandorla,Almond
+eyes.eyes_button.name,A bottone,Button
 dye.cloth_linen.name,Lino,Linen
 dye.cloth_blue.name,Azzurro,Blue
 dye.cloth_red.name,Rosso,Red
@@ -286,6 +314,7 @@ hud.companion_away,{name} · {distance} m,{name} · {distance} m
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
+debug.time, · giorno {day} · {time}, · day {day} · {time}
 controls.action.menu_toggle,Menu in partita,In-game menu
 game_menu.title,Menu,Menu
 game_menu.resume,Riprendi,Resume
@@ -327,3 +356,7 @@ menu.options.graphics.view_distance.long,Lunga,Long
 menu.options.graphics.show_performance,Mostra prestazioni,Show performance
 menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s
+merchant.blacksmith.name,il fabbro,the blacksmith
+merchant.herbalist.name,l'erborista,the herbalist
+interaction.talk,Parla con {name},Talk to {name}
+controls.action.interact,Interagisci (parla),Interact (talk)

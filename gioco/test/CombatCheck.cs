@@ -200,7 +200,7 @@ public static class CombatCheck
         }
 
         // Senza pozioni il tasto rapido non fa niente.
-        Push(host, new InputEventKey { PhysicalKeycode = Key.Q, Keycode = Key.Q, Pressed = true });
+        Push(host, new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
         if (player.Health.Current != hurt)
         {
             failures.Add("combattimento: senza pozioni il tasto rapido cambia la vita");
@@ -277,7 +277,7 @@ public static class CombatCheck
 
         // Con l'inventario aperto non si beve: né coi tasti rapidi, né dal tasto dell'HUD, che la schermata non copre.
         await ToggleInventory(host, main, open: true, failures);
-        Push(host, new InputEventKey { PhysicalKeycode = Key.Q, Keycode = Key.Q, Pressed = true });
+        Push(host, new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp, Pressed = true });
         if (player.Health.Current != hurt || testPlay.PlayerCombat.PotionCount != 2 || !hud.PotionButton.Disabled)
         {
@@ -290,7 +290,7 @@ public static class CombatCheck
             failures.Add("combattimento: chiuso l'inventario il tasto della pozione dell'HUD resta disattivato");
         }
 
-        Push(host, new InputEventKey { PhysicalKeycode = Key.Q, Keycode = Key.Q, Pressed = true });
+        Push(host, new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
         var expected = Math.Min(player.Health.Max, hurt + potion.Heal);
         if (player.Health.Current != expected || testPlay.PlayerCombat.PotionCount != 1)
         {

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://btpfi5g84y83e"
+path="res://.godot/imported/abito_capelli_trecce.bbmodel-a5256b326abfd1e98e9d32763c7f65eb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_trecce.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_trecce.bbmodel-a5256b326abfd1e98e9d32763c7f65eb.scn"]
+
+[params]
+

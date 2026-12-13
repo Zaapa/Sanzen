@@ -117,7 +117,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **levetta sinistra**, come pulsante) si **corre** (SNZ-111), ma non all'indietro né mentre si colpisce; **Ctrl** (o la
    **levetta destra**, come pulsante) fa **accovacciare** e, premuto ancora, rialzare (SNZ-112): si passa sotto gli ostacoli
    bassi, dove non ci si può rialzare, e correre rialza; lo stesso tasto **mentre si corre** fa **scivolare** per 4,5 m (SNZ-119): tenendolo
-   premuto si finisce accovacciati; **Tab** (o il
+   premuto si finisce accovacciati; **Spazio** (o il **pulsante in basso** del controller: A, croce) fa **saltare** (SNZ-118), di circa 1,1 m e più
+   lontano correndo; **Q** (o il **pulsante a destra** del controller: B, cerchio) fa **scattare** di circa 4 m dove ci si muove, anche a mezz'aria una
+   volta per salto (SNZ-113),
+   e all'inizio i colpi si schivano; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **croce direzionale in giù**) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
    colpisce lo stesso, davanti al personaggio. In partita il puntatore è
@@ -146,13 +149,17 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
-   è l'attacco base, verso ciò che sta sotto il **mirino**; **Q** (o **croce in su**) beve una pozione di cura,
+   è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
-   secondo, chiamate di disegno e primitive). **F8** accende per due secondi il segno «sta per colpire» del nemico di
+   secondo, chiamate di disegno e primitive, e il giorno e l'ora). **F5** fa passare **un'ora di gioco** (SNZ-23), per guardare
+   la notte: una partita nuova comincia alle 7, quindi la si vede premendolo 14 volte, e altre 10 riportano al mattino. Vale solo
+   per chi decide il tempo, cioè da soli o da ospite, e chi è collegato lo vede subito; su un client non fa niente; lo spostamento resta nella partita salvata. Nel gioco normale l'ora e il giorno non si leggono mai: il tempo si capisce dalla luce, che cambia solo all'aperto (nel dungeon no) coi
+   valori di `gioco/dati/luce.json`. **F2** fa fare al personaggio l'espressione dopo, e ricomincia dalla prima, e **F3** lo fa parlare
+   per tre secondi guardando a sinistra, poi a destra, poi avanti (SNZ-147): per guardarlo in faccia da vicino si tiene premuto **V**; in rete lo vedono tutti. **F8** accende per due secondi il segno «sta per colpire» del nemico di
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
@@ -188,7 +195,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 10): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 15): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -227,6 +234,7 @@ da Git Bash).
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, menu in partita, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
+| `test-incastri` | test di livello 2, lungo (una mezz'ora): nei luoghi campione il personaggio cammina, salta e scatta contro gli arredi, nei posti in cui si era incastrato e a caso coi semi dati, e non deve restare incastrato né essere respinto dall'ospite. Una parte breve sta in `test-game` |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
@@ -234,6 +242,7 @@ da Git Bash).
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
 | `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
+| `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)
@@ -336,6 +345,21 @@ sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vi
 Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
+
+### La prova dell'ora (`test-tempo`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-tempo.ps1
+```
+
+oppure `./strumenti/test-tempo.sh`. Senza finestre e solo sul loopback avvia l'ospite, un client dietro una rete con ritardo e
+perdite e uno che entra a notte fatta (`gioco/test/rete/time_probe.tscn`, con la scena principale vera). Ognuno segna la sua ora e la
+sua luce venti volte al secondo, e alla fine l'ospite le confronta con le sue: al più 1 secondo reale di scarto (1,2 minuti di gioco; 2 secondi appena entrati), la
+stessa luce alla stessa ora, mai indietro e senza scatti. Due giri: uno con la durata vera del giorno (F5 sull'ospite e su un
+client, messaggi impossibili, la pausa, il mattino dopo) e uno con un giorno di tre minuti, che passa tutto. Dura circa cinque minuti.
+Parametri: `-Porta` (default 58020, usa le quattro seguenti), `-Ritardo` (default 100 ms per verso), `-Perdite` (default 10 %),
+`-MinutiGiorno` (default 3), `-Giro vero|giorno|tutti`, `-Cartella` (default `build/prove-tempo`, si svuota a ogni corsa), `-TimeoutSec`,
+`-SenzaImport`. Log in `build/log/test-tempo-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

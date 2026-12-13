@@ -16,7 +16,8 @@ percorso (`sezione.campo`).
 
 | Percorso | Che cosa regola | Unità | Valori ammessi | Segnaposto | Chi lo usa |
 |---|---|---|---|---|---|
-| `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
+| `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | SNZ-23 (il tempo di gioco) |
+| `time.morningHour` | Ora del mattino: ci comincia una partita nuova, e ci si sveglia dopo aver dormito | ora del giorno | intero da 0 a 23 | 7 | SNZ-23 |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `dungeon.returnProtectionSeconds` | Per quanto tempo chi rientra in partita dentro un dungeon non subisce danni, da quando ricompare (D-42) | secondi | numero > 0 | 3.0 | T-011 (entrare e uscire); si vedrà coi dungeon (T-041) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
@@ -31,6 +32,7 @@ percorso (`sezione.campo`).
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
 | `inventory.pickUpDistance` | Entro quale distanza si raccoglie un oggetto da terra | metri del mondo | numero > 0 | 2.5 | T-010, T-015 (oggetti a terra) |
+| `interaction.reach` | Entro quale distanza dal corpo del personaggio compare l'invito di un'interazione (parlare con un mercante; poi il baule, il letto, il portale): basta oltre un bancone | metri del mondo | numero > 0 | 3.0 | SNZ-30 (T-030, la città) |
 | `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
 | `relay.clientPort` | Porta UDP del relay per i client: va nel codice d'invito di formato 2 | porta | intero da 1 a 65535 | 27450 | R-3 |
 | `relay.controlPort` | Porta UDP del canale di controllo del relay, per chi ospita | porta | intero da 1 a 65535, diversa da `clientPort` | 27451 | R-3 |
@@ -49,6 +51,9 @@ portata) sono dell'abilità, in `abilita.json` (T-020).
 
 **La grafica non sta qui** (SNZ-96, `docs/ARCHITETTURA.md` §7.6): i valori di Bassa, Media e Alta e le misure di ombre e
 nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra nell'impronta dei dati.
+
+**La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo e la luce
+d'ambiente sta in `gioco/dati/luce.json`, anche lui fuori dall'impronta dei dati.
 
 ### La crescita del personaggio (`progression`, T-014)
 
@@ -144,6 +149,21 @@ manca, la indossano tutte).
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
+
+### Le facce (`face`, SNZ-147)
+
+Solo aspetto: nessuna regola del gioco li guarda. Li legge `FaceMotion`, per tutti i personaggi.
+
+| Chiave | Valore | Che cosa fa |
+|---|---|---|
+| `blinkMinSeconds`, `blinkMaxSeconds` | 3, 6 | Ogni quanto si battono le ciglia: a caso fra i due |
+| `blinkSeconds` | 0.12 | Per quanto gli occhi restano chiusi |
+| `browSeconds` | 0.12 | In quanto le sopracciglia cambiano posto; occhi e bocca scattano |
+| `talkMouthSeconds`, `talkMouths` | 0.1, `neutral` `ajar` `open` | Parlando: ogni quanto cambia la bocca, e fra quali pose |
+| `hurtSeconds` | 0.6 | Quanto dura la faccia di dolore |
+| `visibleDistance` | 20 | Oltre questi metri dalla camera la faccia sta ferma |
+| `maxSeconds` | 60 | La durata più lunga di un'espressione o di un parlato in rete |
+| `requestSeconds` | 0.2 | Il tempo minimo fra due richieste dello stesso client |
 
 ### Combattimento e abilità (T-018)
 

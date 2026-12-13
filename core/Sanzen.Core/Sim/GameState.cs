@@ -1,5 +1,6 @@
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Time;
 
 namespace Sanzen.Core.Sim;
 
@@ -10,6 +11,9 @@ namespace Sanzen.Core.Sim;
 /// </summary>
 public sealed class GameState
 {
+    /// <summary>Il giorno e l'ora della partita (SNZ-23).</summary>
+    public GameCalendar Calendar { get; } = new();
+
     /// <summary>Livello, esperienza e posto dei personaggi presenti (T-014).</summary>
     public CharacterProgression Progression { get; } = new();
 

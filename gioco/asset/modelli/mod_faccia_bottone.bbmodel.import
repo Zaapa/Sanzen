@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b1xbjwy8l5fmy"
+path="res://.godot/imported/mod_faccia_bottone.bbmodel-4093872184f9887518a84f0080437f75.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_bottone.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_bottone.bbmodel-4093872184f9887518a84f0080437f75.scn"]
+
+[params]
+

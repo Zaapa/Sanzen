@@ -4,7 +4,9 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Levels;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
+using Sanzen.UI;
 
 namespace Sanzen.World;
 
@@ -112,6 +114,7 @@ public partial class LevelTrial : Node
         var level = LevelPlace.Build(plan);
         var shown = new Node3D { Name = "TrialPlace", Position = new Vector3(CornerX, 0f, 0f) };
         shown.AddChild(level);
+        Invite(plan, level, shown);
         if (Shown is { } before)
         {
             Place.RemoveChild(before);
@@ -131,6 +134,21 @@ public partial class LevelTrial : Node
         GD.Print($"[luogo] {plan.Level.File}: il personaggio è in {x} {y} {z} dall'angolo{(plan.Start is null ? ", senza il marcatore inizio" : string.Empty)}");
     }
 
+    // Le interazioni del luogo (SNZ-30), coi loro posti nel luogo e l'invito del personaggio di questo PC, che se ne va col luogo.
+    private void Invite(LevelPlan plan, LevelPlace level, Node3D shown)
+    {
+        if (Place.Interactions is not { } interactions)
+        {
+            return;
+        }
+
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Spots = interactions.Place(plan, level);
+        (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, interactions.Reach);
+        invite.CanAct = () => Place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead;
+        shown.AddChild(invite);
+    }
+
     // Un luogo ha un ambiente e un sole soli: i suoi prendono il posto di quelli della scena di prova.
     private void UseSurroundings(string name)
     {
@@ -145,6 +163,7 @@ public partial class LevelTrial : Node
         }
 
         surroundings.Free();
+        Place.GetNode<DayLight>("DayLight").TakePlace();
         Place.GetNode<LocationGraphics>("Graphics").Apply();
     }
 }

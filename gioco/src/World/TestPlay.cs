@@ -4,11 +4,13 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Events;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.Time;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
@@ -33,7 +35,8 @@ namespace Sanzen.World;
 /// simulazione (ricariche ed effetti a tempo). In rete decide l'ospite, e il nemico di prova è uno solo per tutti (SNZ-92). Il tasto
 /// <see cref="DummyHitsKey"/>, coi comandi di prova accesi, fa colpire il personaggio dal nemico di prova, per
 /// vedere il segnale del colpo subito. <see cref="PerformanceKey"/>, anche lui fra i comandi di prova, mostra la
-/// riga di misura (<see cref="PerformanceLine"/>, T-067). I segni di ciò che è fuori schermo
+/// riga di misura (<see cref="PerformanceLine"/>, T-067), e <see cref="HourKey"/> fa passare un'ora di gioco (SNZ-23): l'ora,
+/// fuori dai comandi di prova, non si legge mai a schermo. I segni di ciò che è fuori schermo
 /// (<see cref="OffscreenMarks"/>, SNZ-94) seguono il personaggio; <see cref="ThreatKey"/> accende quello di chi sta per colpire.
 /// </para>
 /// </summary>
@@ -54,6 +57,18 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «il nemico di prova sta per colpire» (SNZ-94): solo il segno, su questo PC.</summary>
     public const Key ThreatKey = Key.F8;
 
+    /// <summary>Il tasto del comando di prova «un'ora dopo» (SNZ-23), per guardare la notte.</summary>
+    public const Key HourKey = Key.F5;
+
+    /// <summary>Il tasto del comando di prova «un'altra espressione» (SNZ-147): le scorre tutte, nell'ordine dei dati.</summary>
+    public const Key ExpressionKey = Key.F2;
+
+    /// <summary>Il tasto del comando di prova «parla» (SNZ-147), guardando ogni volta da un'altra parte.</summary>
+    public const Key TalkKey = Key.F3;
+
+    // Quanto parla chi parla per prova.
+    private const double TalkSeconds = 3;
+
     // Quanto dura il segno del comando di prova; il nemico vero dirà per quanto prepara l'attacco (T-021).
     private const double ThreatSeconds = 2;
 
@@ -61,6 +76,8 @@ public partial class TestPlay : Node3D
     private ItemRules? _itemRules;
     private Result<Campaign>? _lastKillSave;
     private long _tick;
+    private int _expression;
+    private FaceLook _look;
 
     /// <summary>Il personaggio di questo PC, se la scena principale l'ha dato.</summary>
     public LocalPlay? Play { get; private set; }
@@ -73,6 +90,12 @@ public partial class TestPlay : Node3D
 
     /// <summary>I luoghi del gioco, per i due campioni (<see cref="StyleSamples"/>).</summary>
     public LevelLibrary? Levels { get; set; }
+
+    /// <summary>Come cambia la luce con l'ora (SNZ-23); senza, resta quella del luogo.</summary>
+    public Daylight? Daylight { get; set; }
+
+    /// <summary>Le interazioni dei luoghi da provare (SNZ-30): senza, un luogo non ne ha.</summary>
+    public Gameplay.Interactions.InteractionCatalog? Interactions { get; set; }
 
     /// <summary>Come si apre un luogo sotto «Caricamento…»: lo dà la scena principale; senza, si apre e basta.</summary>
     public Action<Action>? UnderLoading { get; set; }
@@ -145,9 +168,16 @@ public partial class TestPlay : Node3D
 
         play.Events.EnemyKilled += OnEnemyKilled;
         ReportPlace();
+        var calendar = play.Simulation.State.Calendar;
+        GetNode<DayLight>("DayLight").Follow(calendar, Daylight);
+        if (Performance is { } line)
+        {
+            line.Calendar = calendar;
+        }
+
         LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -185,6 +215,21 @@ public partial class TestPlay : Node3D
             Marks.Show(MarkKind.Threat, dummy, ThreatSeconds);
             GetViewport().SetInputAsHandled();
         }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: HourKey })
+        {
+            AnHourLater();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: ExpressionKey })
+        {
+            NextExpression();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: TalkKey })
+        {
+            TalkForAWhile();
+            GetViewport().SetInputAsHandled();
+        }
         else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PerformanceKey } && Performance is { } line)
         {
             line.Visible = !line.Visible;
@@ -211,6 +256,49 @@ public partial class TestPlay : Node3D
 
         GD.Print($"[Sanzen] comando di prova: il nemico di prova colpisce; vita {player.Health.Current}/{player.Health.Max}");
         return true;
+    }
+
+    /// <summary>
+    /// Il comando di prova: passa un'ora di gioco, con le regole del calendario di Sanzen.Core (SNZ-23). In rete solo da chi
+    /// decide il tempo. Vero se l'ora è passata.
+    /// </summary>
+    public bool AnHourLater()
+    {
+        if (Play is not { } play || play.Simulation.State.Calendar is not { IsDeciding: true } calendar)
+        {
+            GD.Print("[Sanzen] comando di prova: il tempo lo decide l'ospite, o non c'è una partita");
+            return false;
+        }
+
+        calendar.Advance(GameCalendar.MinutesPerHour, play.Simulation.Events.Publish);
+        GD.Print($"[Sanzen] comando di prova: un'ora dopo, {calendar.Now}");
+        return true;
+    }
+
+    /// <summary>Il comando di prova: il personaggio fa l'espressione dopo, e in rete la vedono tutti (SNZ-147).</summary>
+    public void NextExpression()
+    {
+        if (Play is not { } play || Match?.Faces is not { } faces)
+        {
+            return;
+        }
+
+        var all = play.Simulation.Content.Expressions.All;
+        _expression = (_expression + 1) % all.Count;
+        faces.Request(all[_expression].Id);
+        GD.Print($"[Sanzen] comando di prova: espressione {_expression + 1} di {all.Count}, {all[_expression].Id}");
+    }
+
+    /// <summary>Il comando di prova: il personaggio parla per un po' con la faccia che ha, guardando a sinistra, a destra e avanti (SNZ-147).</summary>
+    public void TalkForAWhile()
+    {
+        if (Play is not { } play || Match?.Faces is not { } faces)
+        {
+            return;
+        }
+
+        _look = _look switch { FaceLook.Ahead => FaceLook.Left, FaceLook.Left => FaceLook.Right, _ => FaceLook.Ahead };
+        faces.Request(play.Simulation.Content.Expressions.All[_expression].Id, TalkSeconds, _look, TalkSeconds);
     }
 
     /// <summary>

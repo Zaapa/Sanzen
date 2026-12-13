@@ -22,6 +22,18 @@ public static class NetTiming
     /// </summary>
     public const int CooldownMarginMsec = 250;
 
+    /// <summary>
+    /// Al più quanto dopo l'ospite decide un colpo su chi è collegato (SNZ-113): il giro della rete più <see cref="InterpolationDelayMsec"/>,
+    /// fino a questo tetto. Con un giro più lungo di 200 ms la schivata va fatta un poco prima di ciò che si vede.
+    /// </summary>
+    public const int MaxBlowDelayMsec = 300;
+
+    /// <summary>Ogni quanto l'ospite ridice l'ora della partita ai client, in secondi (SNZ-23).</summary>
+    public const double TimeIntervalSec = 2;
+
+    /// <summary>Dopo quanto silenzio dell'ospite un client ferma la sua ora, in secondi: più di due messaggi, uno può tardare.</summary>
+    public const double TimeSilenceSec = 5;
+
     /// <summary>Quanto passato tiene il registro degli stati di un'entità.</summary>
     public const int HistoryMsec = 3000;
 }

@@ -23,7 +23,7 @@ public static class Appearances
         return [.. content.Dyes.All.Where(dye => dye.Use == use)];
     }
 
-    /// <summary>L'aspetto di partenza: la prima pelle e, per ogni parte, il primo vestito con la sua tinta.</summary>
+    /// <summary>L'aspetto di partenza: la prima pelle, i primi occhi col primo colore e, per ogni parte, il primo vestito con la sua tinta.</summary>
     public static CharacterAppearance Starting(ContentDb content)
     {
         var hair = First(WearablePart.Hair);
@@ -39,7 +39,9 @@ public static class Appearances
             bottom.Wearable,
             bottom.Dye,
             shoes.Wearable,
-            shoes.Dye);
+            shoes.Dye,
+            content.Eyes.All.FirstOrDefault()?.Id ?? default,
+            Of(content, DyeUse.Eyes).FirstOrDefault()?.Id ?? default);
 
         (WearableId Wearable, DyeId Dye) First(WearablePart part) =>
             Of(content, part).FirstOrDefault() is { } wearable ? (wearable.Id, wearable.Dye) : default;
@@ -49,8 +51,15 @@ public static class Appearances
     public static bool IsValid(ContentDb content, CharacterAppearance? appearance)
     {
         ArgumentNullException.ThrowIfNull(content);
-        return appearance is not null
-            && IsDye(appearance.Skin, DyeUse.Skin)
+        return appearance is not null && HasValidClothes(content, appearance) && HasValidEyes(content, appearance);
+    }
+
+    private static bool HasValidEyes(ContentDb content, CharacterAppearance appearance) =>
+        content.Contains(appearance.Eyes) && content.Contains(appearance.EyesDye) && content.Dyes.Get(appearance.EyesDye).Use == DyeUse.Eyes;
+
+    private static bool HasValidClothes(ContentDb content, CharacterAppearance appearance)
+    {
+        return IsDye(appearance.Skin, DyeUse.Skin)
             && Wears(appearance.Hair, WearablePart.Hair, appearance.HairDye)
             && Wears(appearance.Top, WearablePart.Top, appearance.TopDye)
             && Wears(appearance.Bottom, WearablePart.Bottom, appearance.BottomDye)
@@ -62,15 +71,33 @@ public static class Appearances
         bool IsDye(DyeId id, DyeUse use) => content.Contains(id) && content.Dyes.Get(id).Use == use;
     }
 
-    /// <summary>L'aspetto com'è se si può portare; se no, o se non c'è, tutto quello di partenza.</summary>
-    public static CharacterAppearance OrStarting(ContentDb content, CharacterAppearance? appearance) =>
-        IsValid(content, appearance) ? appearance! : Starting(content);
+    /// <summary>
+    /// L'aspetto com'è se si può portare; se no, o se non c'è, tutto quello di partenza. Gli occhi da soli non tolgono il resto:
+    /// un personaggio di prima di SNZ-147 tiene pelle e vestiti, e prende gli occhi di partenza.
+    /// </summary>
+    public static CharacterAppearance OrStarting(ContentDb content, CharacterAppearance? appearance)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (appearance is null || !HasValidClothes(content, appearance))
+        {
+            return Starting(content);
+        }
+
+        if (HasValidEyes(content, appearance))
+        {
+            return appearance;
+        }
+
+        var starting = Starting(content);
+        return appearance with { Eyes = starting.Eyes, EyesDye = starting.EyesDye };
+    }
 
     /// <summary>Un aspetto a caso («A caso» nella creazione del personaggio).</summary>
     /// <param name="content">I registri.</param>
     /// <param name="pick">Dà un numero da 0 a quello ricevuto, escluso.</param>
     public static CharacterAppearance Random(ContentDb content, Func<int, int> pick)
     {
+        ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(pick);
         return new CharacterAppearance(
             Dye(DyeUse.Skin),
@@ -81,7 +108,9 @@ public static class Appearances
             Wearable(WearablePart.Bottom),
             Dye(DyeUse.Cloth),
             Wearable(WearablePart.Shoes),
-            Dye(DyeUse.Cloth));
+            Dye(DyeUse.Cloth),
+            content.Eyes.All is { Count: > 0 } eyes ? eyes[pick(eyes.Count)].Id : default,
+            Dye(DyeUse.Eyes));
 
         DyeId Dye(DyeUse use) => Of(content, use) is { Count: > 0 } dyes ? dyes[pick(dyes.Count)].Id : default;
 

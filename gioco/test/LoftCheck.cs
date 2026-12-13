@@ -123,13 +123,13 @@ public sealed class LoftCheck
         Expect(_player.GlobalPosition.DistanceTo(OnDeck) < 0.02f, $"{how} il personaggio è in {_player.GlobalPosition}, non sul soppalco in {OnDeck}");
 
     // Accanto al personaggio cammina un corpo mosso come prima di SNZ-110: fluttuante, senza pavimento né gravità. Stessi
-    // tasti, stessi muri e spigoli, stessi passi: devono stare nello stesso punto, al bit.
+    // tasti, stessi muri e spigoli, anche quelli che non si vedono (SNZ-118), stessi passi: devono stare nello stesso punto, al bit.
     private async Task TheFlatWalkIsTheSameAsBefore()
     {
         var loft = _play.GetNode("TestLoft");
         _play.RemoveChild(loft);
-        var before = new CharacterBody3D { MotionMode = CharacterBody3D.MotionModeEnum.Floating, CollisionLayer = 0, CollisionMask = ThirdPersonCamera.BodiesLayer };
-        before.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.4f, Height = 1.8f }, Position = new Vector3(0f, 0.9f, 0f) });
+        var before = new CharacterBody3D { MotionMode = CharacterBody3D.MotionModeEnum.Floating, CollisionLayer = 0, CollisionMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer };
+        before.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.398f, Height = 1.8f }, Position = new Vector3(0f, 0.9f, 0f) });
         _play.AddChild(before);
         before.AddCollisionExceptionWith(_player);
         await Physics(_host, 2);
@@ -689,11 +689,11 @@ public sealed class LoftCheck
         private readonly GroundProbe _ground;
         private readonly MoveAuthority _authority;
 
-        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f, bool isLow = false)
+        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f, bool isLow = false, byte jumps = 0)
         {
             _ground = play.GetNode<GroundProbe>("Match/GroundProbe");
-            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw, isLow), MatchSync.LimitsOf(movement));
-            See(from, 0, yaw, isLow);
+            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw, isLow, Jumps: jumps), MatchSync.LimitsOf(movement));
+            See(from, 0, yaw, isLow, jumps: jumps);
         }
 
         public int Seen { get; private set; }
@@ -710,7 +710,7 @@ public sealed class LoftCheck
         /// <summary>Il client ha colpito.</summary>
         public void Strike() => _authority.Strike();
 
-        public void See(Vector3 at, int step, float yaw = 0f, bool isLow = false, ImpulseKind impulse = ImpulseKind.None)
+        public void See(Vector3 at, int step, float yaw = 0f, bool isLow = false, ImpulseKind impulse = ImpulseKind.None, bool isAirborne = false, byte jumps = 0)
         {
             if (step % 2 != 0)
             {
@@ -721,7 +721,7 @@ public sealed class LoftCheck
             var footing = _ground.Read(Good, _authority.LastGood.IsLow, at, isLow);
             Unfit += footing.FitsStanding ? 0 : 1;
             var stamp = 1000 + (long)(step * Frame * 1000);
-            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw, isLow, impulse), stamp, true, footing) == MoveVerdict.Rejected)
+            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw, isLow, impulse, isAirborne, jumps), stamp, true, footing) == MoveVerdict.Rejected)
             {
                 Rejected++;
                 Last = $"al passo {step} in {at}, basso {isLow}, {impulse}, {footing}";

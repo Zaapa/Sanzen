@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://2m6h831sj146"
+path="res://.godot/imported/abito_capelli_mossi.bbmodel-86ff4b0326587b675e7ec28324f3e15d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_mossi.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_mossi.bbmodel-86ff4b0326587b675e7ec28324f3e15d.scn"]
+
+[params]
+

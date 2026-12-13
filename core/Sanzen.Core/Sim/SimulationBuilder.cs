@@ -37,6 +37,9 @@ public sealed class SimulationBuilder(ContentDb content)
         builder.AddStrategy<IEffectHandler>(HealEffectDef.Name, new HealEffectHandler());
         builder.AddStrategy<IEffectHandler>(ModifierEffectDef.Name, new ModifierEffectHandler());
 
+        // SNZ-23: il tempo, prima di tutto il resto. Ciò che è giornaliero si sottoscrive qui sopra, a DayStarted.
+        builder.AddSystem(new TimeSystem(state.Calendar, content, events.Publish));
+
         // T-018: le ricariche e gli effetti a tempo di chi combatte.
         builder.AddSystem(new CombatSystem(state.Combat));
         return builder;

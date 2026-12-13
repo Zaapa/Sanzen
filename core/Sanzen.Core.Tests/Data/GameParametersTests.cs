@@ -125,6 +125,19 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-23: l'ora del mattino.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(24)]
+    public void Load_MorningHourOutsideTheDay_IsOutOfRangeNamingItsPath(int hour)
+    {
+        Assert.Equal(7, LoadParameters(TestParameters.Valid).Time.MorningHour);
+
+        var error = Assert.Single(LoadErrors(TestParameters.With(morningHour: hour)));
+
+        Assert.Equal((Parameters, "time.morningHour", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-011, D-42: la protezione di chi rientra in un dungeon.
     [Theory]
     [InlineData("0")]
@@ -137,6 +150,38 @@ public class GameParametersTests
         var error = Assert.Single(LoadErrors(text));
 
         Assert.Equal((Parameters, "dungeon.returnProtectionSeconds", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-30: la portata dell'invito di un'interazione (un mercante, poi il baule, il letto, il portale).
+    [Fact]
+    public void Load_ReadsTheInteractionReach() => Assert.Equal(2.0, LoadParameters(TestParameters.Valid).Interaction.Reach);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1.5")]
+    public void Load_AnInteractionReachNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        var text = TestParameters.Valid.Replace("\"reach\": 2.0", $"\"reach\": {value}", StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "interaction.reach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-147: i tempi delle facce.
+    [Theory]
+    [InlineData("\"hurtSeconds\": 0.5", "\"hurtSeconds\": 0", "face.hurtSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"blinkMaxSeconds\": 4.0", "\"blinkMaxSeconds\": 1.0", "face.blinkMaxSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
+    public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)
+    {
+        var text = TestParameters.Valid.Replace(before, after, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
     }
 
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.

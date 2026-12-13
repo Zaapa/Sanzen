@@ -38,7 +38,7 @@
 > (D-44); chi esegue un task lo dice la sua area, nella tabella qui sotto (D-46). Dove un criterio
 > cita "il parametro", il valore sta nei parametri di bilanciamento (T-002) e lo fissa il Game
 > designer (PA-09). Resta aperto PA-09 (bilanciamento); PA-14 è decisa (12/12/2026: negli edifici scale e
-> soppalchi, SNZ-110; niente salto); PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in SNZ-91.
+> soppalchi, SNZ-110; dal 13/12/2026 anche il salto, SNZ-118); PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in SNZ-91.
 
 ## Area → ruolo
 
@@ -209,6 +209,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Corsa (SNZ-111)**: tenendo premuto Maiusc, o la levetta sinistra, si corre a 8 m/s; non all'indietro né durante un colpo (`docs/ARCHITETTURA.md` §7.3, §6.1). Polvere dai piedi e poche scie d'aria (§7.4). L'animazione `run` è provvisoria, come le altre di `base_animazioni.bbmodel`: la rifà chi fa i modelli. Seguono SNZ-112 (accovacciarsi) e SNZ-113 (scatto).
 - **Accovacciarsi (SNZ-112)**: Ctrl, o la levetta destra premuta, abbassa e rialza; da bassi si va a 2,5 m/s e si passa sotto gli ostacoli bassi (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Il corpo che urta e quello che si colpisce scendono a 1,45 m, anche per l'ospite; correre rialza, se c'è spazio. La vista frontale sul controller passa alla croce direzionale in giù. `crouch_idle` e `crouch_walk` sono provvisorie, come `run`. Per provarlo c'è un passaggio basso nella piazza del campo campione. Seguono SNZ-118 (salto) e SNZ-113 (scatto).
 - **Scivolata (SNZ-119)**: Ctrl, o la levetta destra premuta, mentre si corre: 4,5 m in 0,8 s, bassi, partendo poco sopra la corsa e frenando; poi 0,5 s di attesa (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Col tasto giù, o senza spazio sopra, si finisce accovacciati. La direzione è quella in cui si correva, e intanto non si colpisce. I numeri stanno in `parametri_provvisori.json` (`slide…`). `slide` è provvisoria, come `run`. Lo slancio (`Impulse`) serve anche a SNZ-113 (scatto).
+- **Salto (SNZ-118)**: Spazio, o il pulsante in basso del controller: 1,1 m di altezza, 3,8 m di lunghezza camminando e 6,1 correndo, 0,77 s in aria, dove si corregge poco (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4, §7.5). Vale anche un attimo prima di terra e un attimo dopo il bordo. Si sale su casse, tavoli e letti, non su muri, rocce, tetti e ringhiere. Fra gli arredi non si resta incastrati, nemmeno scattando: lo prova `strumenti/test-incastri`. I numeri stanno in `parametri_provvisori.json` (`jump…`, `airAcceleration`). `jump`, `leap` e `land` sono provvisorie, come `run`.
+- **Dash e schivata (SNZ-113)**: Q, o il pulsante a destra del controller (B, cerchio): 4 m in 0,3 s dove ci si muove, o in avanti da fermi; poi 1 s di attesa, e per mezzo secondo non si corre (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Nei primi 0,15 s i colpi non fanno danno, e chi schiva vede un velo chiaro su di sé. Da accovacciati rialza, interrompe la scivolata. In aria si può una volta per volo: la quota resta quella, poi si cade; di corsa si passano così fino a 11,5 m invece di 6,1. La pozione passa da Q a R. I numeri stanno in `parametri_provvisori.json` (`dash…`). `dash` e `dash_back` sono provvisorie, come `run`.
 - **Le porte (SNZ-126)**: le ante aperte fermano chi cammina. Prima fermavano solo la camera: il corpo ci passava dentro e l'ospite lo riportava indietro. Nel vano restano 1,37 m (`docs/ARCHITETTURA.md` §7.5). Il corpo non entra più neanche per un passo negli spigoli dei muri (§7.3).
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
@@ -486,6 +488,11 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   personaggio in 3D che cambia subito e si gira, e «A caso». L'aspetto si salva e in gruppo lo vedono tutti; le voci vengono da
   `vestiti.json` e `tinte.json` (`docs/ARCHITETTURA.md` §7.4). La prima serie (SNZ-120): camicia,
   tunica e gilet di cuoio; pantaloni, brache con le fasce e gonnellino; scarpe basse e stivali alti; capelli corti, lunghi, con la treccia o niente.
+  Altre capigliature (SNZ-145): caschetto, ricci, coda alta, chignon, due trecce, dreadlock, cresta, rasati,
+  ciuffo di lato, all'indietro, mossi, mezza coda e a corona.
+- **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
+  si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
+  (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
 
 ### T-014 Esperienza, livello e statistiche
@@ -593,14 +600,14 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-023 Calendario, giorno/notte e sonno
 - **Descrizione**: il tempo di gioco (D-23, D-38, RF-30 … RF-33).
 - **Criteri di accettazione**:
-  - Il gioco mostra "Giorno N" e l'ora; un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte.
+  - Un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte. Né il giorno né l'ora si leggono a schermo (D-56, decisione della persona del 13/12/2026, che toglie «Il gioco mostra "Giorno N" e l'ora»: «non voglio che sia scritto e a vista l'orario ne il calendario, se si consulta un orologio a livello di oggetto in mappa possiamo saperlo»). Sanzen.Core li dà a chi li consulta, uguali per ospite e client: l'orologio, un oggetto nel mondo, è una card a parte.
   - Il tempo scorre solo a partita aperta: chiudendo il gioco al giorno 3 alle 14:00 e riaprendo, si riparte da giorno 3 alle 14:00.
-  - Quando tutti i giocatori collegati sono a letto al campo base, si passa al mattino del giorno dopo (ora del parametro) e la partita si salva.
+  - Quando tutti i giocatori collegati sono a letto al campo base, si passa al prossimo mattino che viene (ora del parametro) e la partita si salva: alle 22:00 quello del giorno dopo, dopo mezzanotte quello dello stesso giorno (decisione della persona del 13/12/2026: «Sì, stesso giorno»).
   - Se non tutti dormono, il tempo continua; a mezzanotte il giorno avanza di uno.
   - Il calendario espone il "tempo di gioco trascorso", che usano i timer (T-034, T-041).
   - A ogni nuovo giorno si pubblica l'evento `DayStarted` (T-061): ciò che è giornaliero vi si sottoscrive in `SimulationBuilder`, senza che il calendario lo chiami; un test di livello 1 lo verifica.
   - Il cielo, ora visibile, segue l'ora. Di notte, all'aperto e senza torce, un nemico fermo a 10 m si distingue dallo sfondo (collaudo della persona).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: in parte fatta (SNZ-23). L'ora e la luce sono uguali per tutti in gruppo (`docs/ARCHITETTURA.md` §6.4). Manca il sonno (letto, tasto e chi dorme): la regola «si passa al prossimo mattino e si salva» c'è già, `GameCalendar.PassToMorning`, e il salto arriva da sé ai client
 
 ## Campo base
 
@@ -938,6 +945,6 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-058 Stagioni
 - **Descrizione**: il calendario a stagioni, escluso dalla MVP (D-23).
 - **Criteri di accettazione**:
-  - L'anno ha 4 stagioni di un numero di giorni del parametro; il calendario mostra stagione e giorno.
+  - L'anno ha 4 stagioni di un numero di giorni del parametro; chi consulta un orologio legge stagione e giorno (D-56).
   - Ogni stagione cambia almeno l'aspetto della regione e le risorse disponibili.
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-023 · **Stato**: Da fare

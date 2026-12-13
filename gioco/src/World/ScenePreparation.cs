@@ -8,7 +8,7 @@ namespace Sanzen.World;
 /// <summary>
 /// Prepara un luogo appena aperto (SNZ-105). La prima volta che disegna qualcosa in un modo nuovo il motore ne compila le
 /// pipeline, e il gioco si ferma: qui succede sotto la schermata di caricamento. Nei primi fotogrammi mette davanti alla
-/// camera ciò che nel luogo si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, una pila a terra. Sono copie,
+/// camera ciò che nel luogo si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, uno col velo della schivata, una pila a terra. Sono copie,
 /// e poi spariscono: il corpo del giocatore non si tocca, la sua dissolvenza resta solo della camera.
 /// <para>Le pipeline dipendono anche dall'antialiasing: cambiandolo nelle Opzioni in partita si compilano lì.</para>
 /// </summary>
@@ -26,7 +26,7 @@ public partial class ScenePreparation : Node
     private static readonly string[] MovingBlocks = ["res://scenes/visual/amb_erba_alta.tscn", "res://scenes/visual/amb_foglia.tscn", "res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_finestra_vetro.tscn", "res://scenes/visual/amb_serra_volta_vetro.tscn"];
 
     // Gli effetti di chi corre (SNZ-111): compaiono la prima volta che si corre.
-    private static readonly string[] Swarms = ["res://scenes/visual/foot_dust.tscn", "res://scenes/visual/wind_trails.tscn"];
+    private static readonly string[] Swarms = ["res://scenes/visual/foot_dust.tscn", "res://scenes/visual/wind_trails.tscn", "res://scenes/visual/dash_wind.tscn"];
 
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
     private const int Frames = 4;
@@ -39,6 +39,9 @@ public partial class ScenePreparation : Node
 
     /// <summary>Il materiale del lampo di chi è colpito.</summary>
     public Material? FlashMaterial { get; init; }
+
+    /// <summary>E il velo di chi ha schivato (SNZ-113).</summary>
+    public Material? DodgeMaterial { get; init; }
 
     /// <summary>Chi veste le copie del corpo (SNZ-121); senza, restano nude.</summary>
     public Gameplay.Wardrobe? Wardrobe { get; init; }
@@ -56,6 +59,9 @@ public partial class ScenePreparation : Node
         var hit = Sample<Gameplay.ModularRig>(BodyScene, 0f);
         Wardrobe?.Dress(hit, null);
         hit.GetNode<GeometryInstance3D>("Model/Skeleton3D/Mesh").MaterialOverlay = FlashMaterial;
+        var dodged = Sample<Gameplay.ModularRig>(BodyScene, -0.4f);
+        Wardrobe?.Dress(dodged, null);
+        Gameplay.HitFlash.Veil(dodged.GetNode<GeometryInstance3D>("Model/Skeleton3D/Mesh"), DodgeMaterial);
         var ground = Sample<Gameplay.GroundItem>(GroundItemScene, 0.8f);
         foreach (var scene in MovingScenes)
         {

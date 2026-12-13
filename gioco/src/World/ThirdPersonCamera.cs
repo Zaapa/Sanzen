@@ -46,6 +46,9 @@ public partial class ThirdPersonCamera : Camera3D
     private const int SideSteps = 4;
     private const float SpareMeters = 0.3f;
 
+    // Al più di quanto resta indietro chi salta o cade, in metri.
+    private const float MostBehind = 0.5f;
+
     // Passando sotto un'architrave: da quanti metri in su è un salto, quanto in fretta finisce la strada che manca,
     // e da quanti metri la finisce tutta. Vale per chi è basso, e per un momento dopo che si è rialzato: ciò da cui è
     // uscito è ancora dietro di lui. Per chi sta in piedi ogni ostacolo ferma la camera subito.
@@ -95,6 +98,26 @@ public partial class ThirdPersonCamera : Camera3D
     private float _low;
     private float _lowLeft;
 
+    // Saltando e cadendo (SNZ-118) la testa per la camera resta un po' indietro, e toccando terra la raggiunge: di quanto adesso, in
+    // metri, e a che quota si vedeva il personaggio.
+    private float _behind;
+    private float _shownY = float.NaN;
+
+    // Per quanti passi della fisica si segue ancora come chi è per aria: si vede fra gli ultimi due, quindi tocca terra dopo.
+    private const int AloftSteps = 3;
+    private int _aloft;
+
+    // Scattando (SNZ-113) la testa per la camera parte con la velocità di prima, resta indietro e arriva dolce: di quanto adesso, a che
+    // velocità andava, quanto conta ancora ciò che il corpo fa, e dove si vedeva.
+    private Vector3 _lag;
+    private Vector3 _lagBase;
+    private Vector3 _shownVelocity;
+    private Vector3? _shownAt;
+    private float _lagShare;
+
+    // Chi scatta rallenta subito: guarda avanti di meno, se no conterebbero muri a cui non arriva.
+    private const float DashLookShare = 0.5f;
+
     // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
     private Vector3 _aimFrom;
     private Vector3 _aimForward;
@@ -121,6 +144,18 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>In quanto scende e risale, partendo e arrivando piano.</summary>
     [Export]
     public float CrouchSeconds { get; set; }
+
+    /// <summary>Di quanto, in secondi, la camera resta indietro a chi salta o cade (SNZ-118): lo stacco e l'arrivo non danno uno strappo.</summary>
+    [Export]
+    public float AirSoftSeconds { get; set; }
+
+    /// <summary>Di quanto, in secondi, la camera resta indietro a chi scatta (SNZ-113): il corpo schizza via e lei lo raggiunge.</summary>
+    [Export]
+    public float DashSoftSeconds { get; set; }
+
+    /// <summary>E di quanti metri al più.</summary>
+    [Export]
+    public float DashMostBehind { get; set; }
 
     /// <summary>Lo scarto di lato: la camera sta sopra la spalla, il personaggio dall'altra parte del mirino.</summary>
     [Export]
@@ -247,7 +282,7 @@ public partial class ThirdPersonCamera : Camera3D
     // Dove sta la spalla, di lato alla testa: la scelta o, cambiandola, un punto fra le due.
     private float ShoulderSide => ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f);
 
-    private Vector3 Head => ShownPosition + (Vector3.Up * HeadHeight);
+    private Vector3 Head => ShownPosition + _lag + (Vector3.Up * (HeadHeight + _behind));
 
     private Vector3 LowHead => ShownPosition + (Vector3.Up * (Height - CrouchDrop));
 
@@ -360,10 +395,12 @@ public partial class ThirdPersonCamera : Camera3D
         // Dopo il passo del personaggio, che nella scena viene prima.
         _before = _now;
         _now = (_player.GlobalPosition, _player.Rotation.Y);
+        _aloft = _player.IsAirborne ? AloftSteps : Math.Max(0, _aloft - 1);
         if (_before.Position.DistanceTo(_now.Position) > 1f)
         {
             // Non ha camminato: è stato messo altrove (il rientro, una correzione dell'ospite).
-            _before = _now;
+            (_before, _shownY, _behind) = (_now, float.NaN, 0f);
+            (_lag, _shownAt, _lagShare) = (Vector3.Zero, null, 0f);
         }
 
         _aimHold = Mathf.Max(0f, _aimHold - (float)delta);
@@ -525,6 +562,8 @@ public partial class ThirdPersonCamera : Camera3D
         var front = Mathf.SmoothStep(0f, 1f, _front);
         var basis = Basis.FromEuler(new Vector3(ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
         Lower(_player.IsLow || WouldCoverHead(basis), delta);
+        Soften(delta);
+        Trail(delta);
         _lowLeft = _low > 0f ? UnderSeconds : Mathf.Max(0f, _lowLeft - delta);
 
         // Il cambio di spalla l'ha chiesto il giocatore: ha la sua durata, e il braccio lo segue senza ritardo.
@@ -571,6 +610,59 @@ public partial class ThirdPersonCamera : Camera3D
         }
     }
 
+    // A terra la quota si segue subito, come sempre, e ciò che manca si recupera. Scendendo la testa sta sopra il corpo: non oltre ciò
+    // che c'è lì; salendo sta dov'è già passato.
+    private void Soften(float delta)
+    {
+        var y = ShownPosition.Y;
+        _behind = _aloft > 0 && !float.IsNaN(_shownY) ? Mathf.Clamp(_behind + _shownY - y, -MostBehind, MostBehind) : _behind;
+        _shownY = y;
+        _behind *= Mathf.Exp(-delta / AirSoftSeconds);
+        if (Mathf.Abs(_behind) < 0.001f)
+        {
+            _behind = 0f;
+        }
+        else if (_behind > 0f)
+        {
+            _behind *= FreeFraction(ShownPosition + (Vector3.Up * HeadHeight), Vector3.Up * _behind, _sweep, WallRadius);
+        }
+    }
+
+    // Scattando la camera non prende la velocità del corpo di colpo: parte con quella che aveva e la raggiunge. Resta dove il corpo è
+    // già passato, e se lì c'è qualcosa (una porta che si chiude, uno spigolo) sta più vicina.
+    private void Trail(float delta)
+    {
+        var shown = ShownPosition;
+        var moved = _shownAt is { } last ? (shown - last) with { Y = 0f } : Vector3.Zero;
+        _shownAt = shown;
+        if (delta <= 0f)
+        {
+            return;
+        }
+
+        var fade = Mathf.Exp(-delta / DashSoftSeconds);
+        if (_player!.IsDashing)
+        {
+            _lagBase = _lagShare < 1f ? _shownVelocity : _lagBase * fade;
+            _lagShare = 1f;
+        }
+        else
+        {
+            _lagBase *= fade;
+            _lagShare = _lagShare > 0.01f ? _lagShare * fade : 0f;
+        }
+
+        _shownVelocity = moved / delta;
+        if (_lagShare <= 0f && _lag.IsZeroApprox())
+        {
+            _lag = Vector3.Zero;
+            return;
+        }
+
+        _lag = ((_lag - ((moved - (_lagBase * delta)) * _lagShare)) * fade).LimitLength(DashMostBehind);
+        _lag *= _lag.LengthSquared() > 1e-6f ? FreeFraction(shown + (Vector3.Up * (HeadHeight + _behind)), _lag, _sweep, WallRadius) : 1f;
+    }
+
     // Chi esce da sotto un'architrave si alza quando lei è ancora fra lui e la camera: la testa resta bassa finché
     // da giù la via all'indietro è libera e da su no. Un soffitto non conta: copre solo chi guarda in giù, alto o basso.
     private bool WouldCoverHead(Basis view)
@@ -593,7 +685,16 @@ public partial class ThirdPersonCamera : Camera3D
         arm.IsPassing = false;
         var shoulder = ShoulderSide;
         var (side, back) = BestPlace(view, Head, shoulder);
-        var ahead = (_now.Position - _before.Position) * (Engine.PhysicsTicksPerSecond * LookAheadSeconds);
+        var ahead = (_now.Position - _before.Position) * (Engine.PhysicsTicksPerSecond * LookAheadSeconds * (_player!.IsDashing ? DashLookShare : 1f));
+        if (_aloft > 0 && ahead.Y < 0f)
+        {
+            // Cadendo la testa si ferma dove i piedi toccano terra: guardando più giù il braccio si accorcerebbe troppo, e per niente.
+            _wall.GlobalPosition = ShownPosition + (Vector3.Up * WallRadius);
+            _wall.TargetPosition = Vector3.Up * (ahead.Y - WallRadius);
+            _wall.ForceRaycastUpdate();
+            ahead.Y = _wall.IsColliding() ? Mathf.Min(0f, _wall.GetCollisionPoint().Y - ShownPosition.Y - Mathf.Max(0f, _behind)) : ahead.Y;
+        }
+
         if (!ahead.IsZeroApprox())
         {
             // Chi si è appena abbassato fra poco avrà la testa già giù: da lì si guarda sotto l'architrave che ha davanti.

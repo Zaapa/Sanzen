@@ -14,16 +14,19 @@ public static class AppearanceSlots
     public static IReadOnlyList<AppearanceSlot> All { get; } = Enum.GetValues<AppearanceSlot>();
 
     /// <summary>Se la scelta è una tinta, e non un vestito.</summary>
-    public static bool IsDye(AppearanceSlot slot) => slot is AppearanceSlot.Skin or AppearanceSlot.HairDye or AppearanceSlot.TopDye or AppearanceSlot.BottomDye or AppearanceSlot.ShoesDye;
+    public static bool IsDye(AppearanceSlot slot) => slot is AppearanceSlot.Skin or AppearanceSlot.HairDye or AppearanceSlot.EyesDye or AppearanceSlot.TopDye or AppearanceSlot.BottomDye or AppearanceSlot.ShoesDye;
 
     /// <summary>Gli ID fra cui si sceglie, nell'ordine del file.</summary>
     public static IReadOnlyList<string> Choices(ContentDb content, AppearanceSlot slot)
     {
+        ArgumentNullException.ThrowIfNull(content);
         return slot switch
         {
             AppearanceSlot.Skin => Dyes(DyeUse.Skin),
             AppearanceSlot.Hair => Wearables(WearablePart.Hair),
             AppearanceSlot.HairDye => Dyes(DyeUse.Hair),
+            AppearanceSlot.Eyes => [.. content.Eyes.All.Select(eyes => eyes.Id.Value)],
+            AppearanceSlot.EyesDye => Dyes(DyeUse.Eyes),
             AppearanceSlot.Top => Wearables(WearablePart.Top),
             AppearanceSlot.Bottom => Wearables(WearablePart.Bottom),
             AppearanceSlot.Shoes => Wearables(WearablePart.Shoes),
@@ -44,6 +47,8 @@ public static class AppearanceSlots
             AppearanceSlot.Skin => look.Skin.Value,
             AppearanceSlot.Hair => look.Hair.Value,
             AppearanceSlot.HairDye => look.HairDye.Value,
+            AppearanceSlot.Eyes => look.Eyes.Value,
+            AppearanceSlot.EyesDye => look.EyesDye.Value,
             AppearanceSlot.Top => look.Top.Value,
             AppearanceSlot.TopDye => look.TopDye.Value,
             AppearanceSlot.Bottom => look.Bottom.Value,
@@ -62,6 +67,8 @@ public static class AppearanceSlots
             AppearanceSlot.Skin => look with { Skin = new(id) },
             AppearanceSlot.Hair => look with { Hair = new(id) },
             AppearanceSlot.HairDye => look with { HairDye = new(id) },
+            AppearanceSlot.Eyes => look with { Eyes = new(id) },
+            AppearanceSlot.EyesDye => look with { EyesDye = new(id) },
             AppearanceSlot.Top => look with { Top = new(id) },
             AppearanceSlot.TopDye => look with { TopDye = new(id) },
             AppearanceSlot.Bottom => look with { Bottom = new(id) },
@@ -86,5 +93,5 @@ public static class AppearanceSlots
 
     /// <summary>La chiave del nome della voce <paramref name="id"/>.</summary>
     public static string NameKey(AppearanceSlot slot, string id) =>
-        ContentTextKeys.NameKey(IsDye(slot) ? ContentTextKeys.DyeType : ContentTextKeys.WearableType, id);
+        ContentTextKeys.NameKey(IsDye(slot) ? ContentTextKeys.DyeType : slot == AppearanceSlot.Eyes ? ContentTextKeys.EyesType : ContentTextKeys.WearableType, id);
 }

@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "id": "eyes_large", "model": "mod_faccia_grandi" },
+    { "id": "eyes_round", "model": "mod_faccia_tondi" },
+    { "id": "eyes_almond", "model": "mod_faccia_mandorla" },
+    { "id": "eyes_button", "model": "mod_faccia_bottone" }
+  ]
+}

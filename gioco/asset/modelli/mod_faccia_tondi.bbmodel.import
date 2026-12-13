@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dmvf8e0ttgt5t"
+path="res://.godot/imported/mod_faccia_tondi.bbmodel-a5d39bde55304a25f20983961d7dcaed.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_tondi.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_tondi.bbmodel-a5d39bde55304a25f20983961d7dcaed.scn"]
+
+[params]
+

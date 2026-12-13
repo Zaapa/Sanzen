@@ -85,7 +85,27 @@
 >
 > **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
 >
-> **Versione 1.19** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
+> **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1);
+> l'ora dell'ospite ai client (§6.4), `protocolVersion` 13.
+>
+> **Versione 1.20** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
+> l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
+> Decisione **A-44**.
+>
+> **Versione 1.21** (13/12/2026, card SNZ-113): si scatta, anche a mezz'aria, e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
+> un colpo su chi è collegato (§6.1), le animazioni `dash` e `dash_back` e il vento (§7.4); la pozione passa a R; `protocolVersion` 12.
+> Decisione **A-45**.
+>
+> **Versione 1.22** (13/12/2026, card SNZ-118 e SNZ-113): chi gioca non resta più incastrato fra gli arredi, né a terra né per aria (§7.3); ciò che
+> l'ospite accetta da chi si posa per un attimo su un bordo (§6.1) e la prova `test-incastri` (§9.6). Con la SNZ-23 unita, `protocolVersion` 14.
+>
+> **Versione 1.23** (13/12/2026, card SNZ-120): i vestiti a filo. Petto, bacino e cosce hanno tutti mezza unità di margine, ciò che si vede
+> è fatto di blocchi chiusi, e `prova/foglio_vestiti.py --profilo` misura quanto sporge il bacino, i bordi di foglio e il panno in vista (§7.4).
+>
+> **Versione 1.24** (13/12/2026, card SNZ-147): le facce nel gioco (§7.4 «La faccia»), `occhi.json` ed `espressioni.json` (§8.1), salvataggio
+> alla versione 5 (§8.2), le espressioni uguali per tutti (§6.1), `protocolVersion` 15.
+>
+> **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -246,6 +266,10 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
   colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
   altri client, solo per mostrare il gesto.
+- **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
+  quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
+  `face.requestSeconds` dalla precedente (`FaceRequests`); `FaceShown` (16, ospite → client, RPC `ShowFace`) dice di chi è: il peer, o il numero dell'entità per
+  un NPC o un nemico (`MatchFaces.ShowEntity`). A chi entra arrivano quelle in corso. **Dolore e morte non viaggiano**: ogni PC li ricava da `HealthUpdate`.
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
   colpisce più spesso.
@@ -279,6 +303,7 @@ dalla velocità della pedina. La velocità massima è `player.runSpeed`, col mar
 `player.moveSpeed` andando all'indietro, cioè a più di `runMaxDegrees` + 20° da dove il corpo guardava prima **e** da dove
 guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`). Il limite è di ogni pedina (`MoveLimits`), quindi può
 essere diverso da un giocatore all'altro. Un rifiuto non dà credito e non toglie quello che c'era: un errore breve non diventa una raffica.
+Nemmeno ridà il margine dell'orologio già usato (SNZ-123): chi si faceva respingere apposta per riaverlo faceva centinaia di metri in 10 s.
 
 **Da accovacciati** (SNZ-112, `protocolVersion` 9). Chi è accovacciato lo dice: `BodyState.IsLow` viaggia con posizione e
 direzione, dal client all'ospite e dall'ospite a tutti (il sesto valore di `NetState`), quindi arriva anche a chi entra dopo, che lo
@@ -295,13 +320,50 @@ stessa forma del client (`MoveLimits.ShapeOf`): fra due stati dello stesso slanc
 tempo; respinge chi lo fa durare di più, chi ne comincia un altro prima dell'attesa (una sola per tutti i tipi), chi scivola in piedi e un
 tipo che non conosce. Finito lo slancio valgono i limiti di sempre, con la frenata. Chi è riportato indietro è fermo, senza slancio.
 
+**Scattando** (SNZ-113, `protocolVersion` 12) lo slancio è `Dash`, più veloce della corsa, e vale di più (`ImpulseShape.Interrupts`): può
+interrompere una scivolata, non ne aspetta l'attesa e si fa anche durante un colpo; dopo un dash, invece, aspettano tutti. L'ospite conta anche i metri di tutto il dash da quando può essere cominciato, e il margine del 25 % lo dà solo sulla velocità della
+corsa: chi mente coi dash in 10 s fa 97-100 m, chi mente correndo 100. Un giocatore onesto non è respinto fino a 300 ms e al 20 %
+di messaggi persi; a metà persi ogni tanto si perde un dash intero, e si torna indietro. Gli altri lo vedono dal primo metro: fra uno stato
+senza dash e uno col dash `InterpolationBuffer` mostra già il dash.
+
+**L'attesa e il passo dopo un dash** (SNZ-113) li conta anche l'orologio dell'ospite, che un rifiuto non azzera. Dopo un rifiuto il tempo del
+client riparte da dove dice lui: chi si faceva respingere apposta saltava l'attesa e schivava sempre. Ora schiva al più una volta al secondo.
+La tolleranza è di 250 ms in tutto (`ClockMarginMsec`), per il ritardo che cambia, e chi la usa non la riprende. Chi è onesto e torna
+indietro a metà dash riparte dal passo (`Pace.PutBack`), non dalla velocità che aveva: se no sarebbe respinto ancora, a raffica.
+
+**Scattando in volo** (SNZ-113) l'ospite riconosce da sé che chi scatta era per aria: il messaggio non cambia. Accetta un dash per volo e
+respinge il secondo, finché non si è toccato terra. La quota non supera quella dell'inizio, oltre la solita tolleranza. Restare sospesi è
+giusto solo finché dura il dash: il tempo della caduta riparte dalla sua fine, e un salto di grazia dopo non c'è. Il mezzo secondo al passo
+conta da quando si atterra. Chi dopo lo scatto si posa per un passo su un bordo, fra due messaggi, da lì può saltare: vale il pavimento che
+l'ospite gli ha visto subito sotto (SNZ-118). Strisciando sopra uno spigolo si può salire fino a 0,2 m da ciò che si ha sotto i piedi.
+E chi è retto da due cose insieme, uno spigolo e un muro, per `GroundProbe` è a terra: non è dentro niente, ma 10 cm più in basso toccherebbe
+qualcosa. Chi è già dentro qualcosa per più di 2 cm no: un muro, o la scatola invisibile che gli sta sopra, non regge nessuno, e chi bara entrandoci
+è respinto entro un secondo e mezzo, sospeso, saltando o camminando per aria (`WedgeCheck`). All'aperto, chi trucca per restare in aria in 2 s scende comunque di 7-9 m.
+
+**La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
+`Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
+all'arrivo del primo stato di un dash accettato (`MoveAuthority.Started`), una volta per dash e sull'orologio dell'ospite: nessun messaggio la
+allunga. Chi è collegato però vede i colpi in ritardo, e il suo dash arriva in ritardo: un colpo su di lui si decide dopo
+`BlowDelaySeconds`, cioè il giro di rete misurato da ENet più i 100 ms dell'interpolazione, al più 300 ms (`MaxBlowDelayMsec`). Così
+schiva allo stesso istante, a schermo, di chi ospita; ciò che è già deciso non torna indietro, e chi finge una rete lenta rimanda il danno di
+0,3 s senza evitarlo. Oltre 200 ms di giro bisogna scattare un poco prima. Il segno arriva con `HealthUpdate.Dodged`.
+
+**Saltando** (SNZ-118, `protocolVersion` 11). Con la posizione viaggiano anche `BodyState.IsAirborne` e `BodyState.Jumps`, quanti
+salti ha fatto (un byte, che ricomincia da 0): sono l'ottavo e il nono valore di `NetState`. Chi entra a metà di un salto lo vede in
+volo, e due salti di fila restano due anche se il messaggio dell'atterraggio si perde. L'ospite (`MoveAuthority`) conosce altezza e gravità
+(`MoveLimits.Jump`) e accetta un salto nuovo solo se c'era un pavimento sotto, o c'era fino a `jumpLateSeconds` prima, e se
+da quello prima c'è stato il tempo di salire e tornare giù. In volo l'altezza sta sotto l'arco di quel salto, e il tempo
+senza pavimento non supera quello che serve a ricadere: respinge chi vola, resta sospeso, sale troppo o salta di nuovo a mezz'aria. Sul piano
+vale la velocità di prima dello stacco. Un giocatore onesto non è respinto fino a 300 ms di ritardo e al 20 % di messaggi persi; a metà
+persi succede a meno di uno stato su 10 000.
+
 Limiti noti, per le card che vengono:
 
 - **Abbassarsi e rialzarsi a ogni messaggio**: un client che lo facesse apposta andrebbe alla velocità di chi è in piedi, non di più.
 - **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva
   400-450 ms o più dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
-  e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,33 s a 16.
+  e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,2 s nel primo tratto di un dash.
 - Dopo 1 s di silenzio un solo stato può salire a 45° per la strada di quel secondo, anche senza una scala sotto: lo stato dopo,
   se è ancora per aria, deve cadere.
 - Chi cade, tocca un ostacolo durante un buco di rete e ricade può essere rifiutato: l'ospite non ha visto la sosta.
@@ -419,6 +481,18 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
+  client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
+  minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
+  abbia un personaggio, a ogni salto (il prossimo mattino, il comando di prova) e ogni 2 s. Lo fa `gioco/src/Net/MatchClock`, uno per PC.
+  - Una differenza oltre 10 minuti di gioco è un salto e vale subito; una più piccola il client la recupera andando a una volta e mezza o
+    a metà velocità, mai indietro, così la luce non scatta. Un messaggio può solo tardare: a uno che dice un'ora più indietro di quella
+    attesa il client crede dal secondo di fila.
+  - In pausa dell'ospite il client si ferma; se l'ospite tace per più di 5 s (un PC bloccato) anche. Se l'ospite non è ancora in partita il
+    client non sa l'ora, `GameCalendar.Now` è `null` e il luogo ha la luce disegnata.
+  - Un'ora che non esiste si scarta, e resta quella di prima. Un client non ha modo di cambiarla: nessuna richiesta, e F5 vale solo per chi decide.
+  - L'ora del client è quella dell'ospite meno il ritardo della rete: con 100 ms per verso e il 10 % di pacchetti persi al più 1 s reale,
+    cioè 1,2 minuti di gioco, e 2 s appena entrato (`test-tempo`).
 
 ### 6.5 Copia della partita e cambio di ospite (D-34, T-012, A-08)
 
@@ -618,11 +692,13 @@ bilanciamento, quindi non vanno in `parametri.json`.
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
   ferma la camera e i colpi in mischia (§7.6). Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**: ci si
   cammina sopra, e la usano la camera, la mira e i proiettili. Solai e pavimenti stanno solo in `camera`, muri e rampe in
-  tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. Chi cammina ha `collision_mask` 3.
-- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro il
-  solo strato `corpi`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
+  tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. 3 `salto` (SNZ-118): le scatole che non si vedono
+  sopra muri, ringhiere e bordi (§7.5), che fermano solo il personaggio; camera, mira, colpi e nemici non le sentono. Chi cammina ha
+  `collision_mask` 7.
+- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro gli
+  strati `corpi` e `salto`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
   modo a terra di Godot, con la gravità: la velocità lungo la rampa è quella del piano, e chi scende resta
-  attaccato (`GroundSnap`, che segue la velocità). Niente salto; da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
+  attaccato (`GroundSnap`, che segue la velocità). Da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
   l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
   `parametri_provvisori.json`. I nemici restano su un piano solo.
 - **Correre** (SNZ-111): tenendo premuto `run` (Maiusc, o la levetta sinistra come pulsante). `Movement.GaitOf` sceglie l'andatura
@@ -634,6 +710,16 @@ bilanciamento, quindi non vanno in `parametri.json`.
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Contro gli spigoli** (SNZ-126): ogni tanto il motore non vede l'urto con uno spigolo e il corpo ci entra con tutto il passo, fino a 12 cm.
   Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che quasi sempre ne esce nello stesso passo: nei giri a caso della review restano due casi, al più 3,5 cm, senza rifiuti. `JambCheck` lo prova alle porte della piazza, anche scivolando.
+- **Nei varchi stretti** (SNZ-118): la capsula che urta ha raggio 0,398 m, non 0,4 (`BodySpace.BodyRadius`, una costante sola per chi gioca e per
+  l'ospite). Gli arredi lasciano varchi di 0,80 m, e un corpo largo altrettanto ci entrava e restava bloccato per sempre, anche solo
+  camminando: il motore tiene 1 mm da ogni parte e lì non trovava posto.
+- **Dove il corpo non ci sta non ci va** (SNZ-118, SNZ-113): una capsula dritta e lo spigolo di un muro sono paralleli, e il motore a volte non
+  ne trova il contatto nemmeno a 25 cm di profondità. Lo stesso vale per uno `ShapeCast3D` con la capsula: `BodySpace` chiede perciò con una
+  sfera, 2 cm più stretta del corpo, che sale dai piedi alla testa. Dopo ogni passo `PlayerController` fa tre cose. `StayOut`: un passo che
+  finisce nella pietra si ferma all'ultimo punto in cui il corpo ci sta, e chi c'è già dentro ne esce al passo. `Fall`: chi per aria è tenuto su dal
+  motore, ma ha posto sotto, cade lo stesso e continua ad accelerare. `GetOut`: chi è stretto fra due cose opposte e non si muove, ma ha posto
+  dove vuole andare o fino a 60° di lato, ci va. Contro un muro o uno spigolo solo non cambia niente: ci si ferma come prima
+  (`LoftCheck`, al bit). Non si entra così in nessun posto nuovo. Lo provano `WedgeCheck` in `test-game` e, per intero, `test-incastri`.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
   anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
@@ -652,9 +738,42 @@ bilanciamento, quindi non vanno in `parametri.json`.
   appena può; un tocco solo non fa niente. Si è bassi da subito; alla fine ci si rialza, o si resta accovacciati se il comando è
   giù o sopra non c'è spazio. Finisce prima contro un muro (0,1 s senza avanzare) e per aria (0,05 s senza pavimento: si cade in
   piedi). Intanto non si colpisce (`FaceAim`); morire o essere riportati indietro dall'ospite la ferma; aprire una schermata no. Se nello stesso passo parte anche un colpo, vale il colpo.
-  **Lo slancio è un pezzo a sé, per lo scatto (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
+  **Lo slancio è un pezzo a sé, anche per il dash (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
   della corsa, durata, attesa, con la distanza esatta, che non dipende dal passo). Uno nuovo vuole una voce in `ImpulseKind`, una
   forma in `MovementParameters` e in `MoveLimits.ShapeOf`, e chi lo fa partire, come `Slide`; rete e ospite ci sono già.
+- **Scattare** (SNZ-113): `dash` (Q, o il pulsante a destra del controller: B, cerchio). Decide `Dash`, in Core. Va dove ci si sta muovendo, o in
+  avanti da fermi, e non si corregge. La distanza è in proporzione alla corsa **di quel personaggio**: parte a 3,05 volte (`dashStartShare`) e
+  frena fino a 0,3 (`dashEndShare`) in 0,3 s (`dashSeconds`): 4 m a 8 m/s. Poi 1 s di attesa (`dashRestSeconds`), e per 0,5 s si va al più
+  al passo (`dashWalkSeconds`): ripeterlo appena si può dà in media il 97 % della corsa (il 94 % a 10 m/s, il 99,6 % a 6), alternato alle
+  scivolate l'80 %. Chi cammina o va all'indietro invece ci guadagna: 6,8 m/s. I primi 0,15 s si schiva (`dashDodgeSeconds`, §6.1).
+  **Da accovacciati** ci si rialza, se c'è spazio; se no niente. **Dalla scivolata** la si interrompe, in ogni direzione.
+  **In aria** si può una volta per volo, in ogni suo punto e anche cadendo da un bordo: la quota resta quella (`Jump.Hold`), poi si cade con
+  la velocità di chi salta (`Jump.Release`). Finché non si tocca terra niente altro dash e niente salto, nemmeno quello di grazia; il passo
+  (`dashWalkSeconds`) conta da quando si atterra. Di corsa un salto passa 6,1 m, con lo scatto in volo fino a 11,5.
+  **Durante un colpo** si può: il colpo è già dato. Intanto non si colpisce, non si salta e non ci si accovaccia; si beve. Vale anche se
+  premuto un attimo prima (`jumpEarlySeconds`). Muri, ringhiere e personaggi fermano come sempre, e contro un muro finisce in 0,1 s; oltre un
+  bordo si va avanti cadendo, anche se è basso: in un passo del dash il motore cerca il pavimento fino a mezzo metro sotto, per seguire le
+  rampe, ma se lì sotto è in piano ci si attacca solo a quanto ci si attaccherebbe di corsa (`PlayerController.Walk`).
+  **Le abilità** (SNZ-19, SNZ-20) chiamano `PlayerController.AskDash`, o danno a `Impulse` un'altra `ImpulseShape`.
+  B nei menu è «indietro» (`ui_cancel`): il dash si legge dopo l'interfaccia, come il salto, quindi B che chiude una schermata non fa scattare.
+  La pozione (`use_potion`) è passata da Q a R; sul controller resta la croce in su.
+- **La camera di chi scatta** (SNZ-113): il perno parte con la velocità che aveva e raggiunge il corpo in un attimo (`DashSoftSeconds`, 0,06 s; al più
+  0,8 m indietro), sempre dove il corpo è già passato e mai dentro un muro. Il corpo cambia passo di 400 mm in un fotogramma, la camera di
+  100 sul piano e al più di 190 scendendo una scala.
+- **Saltare** (SNZ-118): `jump` (Spazio, o il pulsante in basso del controller). Decide `Jump`, in Core; i numeri sono `jumpHeight` (1,1 m),
+  `jumpEarlySeconds` (0,12 s), `jumpLateSeconds` (0,1 s) e `airAcceleration` (6 m/s²). La gravità è quella di sempre, quindi sul piano si
+  sta in aria 0,77 s. Si tiene la velocità che si ha, qualunque sia quella del personaggio: 3,8 m camminando, 6,1 correndo. In aria la si
+  corregge poco, mai oltre quella dello stacco (o il passo, per chi parte da fermo). Una pressione è un salto: vale anche se data un attimo prima
+  di toccare terra o un attimo dopo il bordo, e tenerla giù non ripete. L'altezza è la stessa a ogni ritmo di passi. Contro un
+  soffitto o un solaio (`GroundProbe`) si smette di salire. Un urto toglie velocità e non ne dà: la spinta con cui il motore rimette fuori da
+  uno spigolo non si tiene. Chi per aria non scende davvero, perché è incastrato, finisce il salto e può rifarlo.
+  **Da accovacciati** ci si rialza e si salta, se sopra c'è spazio; se no niente. **Dalla scivolata** la si interrompe, al più alla
+  velocità della corsa: ripeterlo non porta più lontano che correre. In aria si attacca e si beve senza frenare, un colpo
+  ricevuto non cambia il volo, chi muore cade dritto, e `crouch` non fa niente.
+  Spazio e il pulsante in basso scelgono anche nei menu (`ui_accept`): il salto si legge in `_UnhandledInput`, dopo l'interfaccia, quindi
+  la stessa pressione non fa tutte e due le cose, nemmeno se chiude il menu.
+- **La camera di chi salta** (SNZ-118): in aria il perno segue in verticale con un ritardo morbido (`AirSoftSeconds`, 0,08 s; al più 0,5 m), così
+  stacco e atterraggio non si sentono come colpi. Guardando in su da vicino a terra è il prato ad accorciare il braccio, come sempre.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
@@ -674,6 +793,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   spalla, perché intanto al centro dello schermo non c'è il bersaglio; **si colpisce lo stesso, davanti al personaggio**
   (SNZ-88): `TakeAim` e `AimPoint` partono sempre dalla spalla e dal verso della vista di sempre, calcolati come se il
   tasto non fosse premuto, quindi girare o orbitare non sposta il colpo. È l'unica mira, per ogni colpo. Finisce anche quando il puntatore torna libero.
+- **Lo schema dei comandi** nelle Opzioni scorre dentro un'altezza fissa (SNZ-118), quindi un comando nuovo non allunga la schermata: con la
+  rotella, con la barra o, quando ha il focus, con su e giù; in fondo il focus passa ai pulsanti.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza. La pagina «Grafica» è in §7.6.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
@@ -733,9 +854,13 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
 vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale in giù (dalla SNZ-112: prima era la pressione della
-levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra;
+levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
+Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio, nello spazio), la scelta è di
+`Rules/World/InteractionChoice`, l'invito (`InteractionInvite`) è solo del personaggio di questo PC e non c'è con una
+schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
+partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
 
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
@@ -804,7 +929,9 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 - **i nomi** di file, ossa, cubi e locator come qui sopra; il nome di un osso comune è vietato ai cubi anche senza il
   lato (`hand`). Che la texture porti il nome del suo modello lo guarda la review;
 - **le misure**: lati interi; `from`, `origin` e `position` a multipli di 0,5; ogni faccia copre tanti texel **del PNG
-  vero** quante unità misura; un `giunto_*` ha il centro, ruotato, sul pivot del suo osso;
+  vero** quante unità misura; un `giunto_*` ha il centro, ruotato, sul pivot del suo osso. **Solo i modelli `mod_faccia_*`
+  hanno 2 texel per unità, su tutte le facce; ogni altro modello ne ha 1** (SNZ-146: a 1 le espressioni non si distinguono).
+  La regola è in `ModelRules.CheckTexels` (SNZ-147);
 - **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
 - **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
   piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
@@ -899,20 +1026,28 @@ se no lo riscrive.
    | Pezzo | Corpo | Guscio |
    |---|---|---|
    | testa (capelli) | −4 28 −4 → 4 36 4 | −4,5 33,5 −4,5 → 4,5 36,5 4,5, e la nuca di dietro |
-   | petto | −4,5 22 −3 → 4,5 27 2 | −5,5 21,5 −3,5 → 5,5 27,5 2,5 |
-   | addome | −3,5 19 −2 → 3,5 22 2 | −5 18,5 −2,5 → 5 21,5 2,5 |
-   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 28 2 |
+   | petto | −4,5 22 −3 → 4,5 27 2 | −5 21,5 −3,5 → 5 27,5 2,5, girato di 1° attorno a y |
+   | addome | −3,5 19 −2 → 3,5 22 2 | due blocchi, `addome_dietro` e `addome_davanti`, che si stringono scendendo: −4,5 18,5 −1,5 → 4,5 21,5 2,5 e −4 18,5 −2,5 → 4 21,5 −0,5 |
+   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 27 2, e la cima della spalla −8 27 −1,5 → −5 28 1,5 |
    | gomito | −8 20 −1,5 → −5 24 1,5 | −8,5 20 −2 → −4,5 24 2 |
-   | bacino | −4,5 17 −2 → 4,5 19 2 | −5,5 16,5 −3 → 5,5 19,5 3 |
-   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 18 2,5 |
+   | bacino | −4,5 17 −2 → 4,5 19 2 | −5 16 −2,5 → 5 20 2,5, girato di 1° attorno a y |
+   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 16 2,5, e fino a y = 18, dentro il bacino, i due blocchi dell'anca |
    | ginocchio | −4,5 8 −2 → −0,5 12 2 | −5 8 −2,5 → 0 12 2,5 |
    | stinco | −4,5 2 −2 → −0,5 8 2 | −5 3 −2,5 → 0 8 2,5 |
    | caviglia (delle scarpe) | — | −5 1 −2,5 → 0 3 2,5, nell'osso `shin_*` |
    | piede | −5,5 0 −5 → −0,5 2 2 | −6 −0,5 −5,5 → 0 2,5 3,5 |
 
    - **I giunti sono alti quanto quelli del corpo**: con un'altra altezza si piegano in un altro modo, e la pelle li buca.
-   - **Da dentro a fuori**: pelle, camicia infilata nei pantaloni, parte sotto, stivali; la tunica, il gilet e la camicia che ricade stanno
-     fuori dai pantaloni. Chi sta fuori è più largo: la falda della tunica (±6,5, ±4) sopra le brache e il gonnellino (−6, ±3,5).
+   - **Petto, bacino e cosce sono a filo**, come nel corpo: un bacino più largo di una sola unità, visto di fianco, è una gobba. Un secondo
+     strato (la falda della tunica, lo sbuffo delle brache, il telo del gonnellino) sta a ±5,5 e ±3: mezza unità in più, mai una intera.
+   - **Blocchi chiusi, mai fogli**, in ciò che si vede: di un foglio girato si vede il bordo, come una lama. Dove un pezzo entra nel vicino
+     (la vita nella cintura, l'anca nel bacino) due blocchi girati si stringono verso l'interno. Due scatole a filo che girano una nell'altra
+     hanno i fianchi sullo stesso piano, e `verifica_modelli` guarda solo la posa a riposo: una delle due si gira di un grado.
+   - **La spalla** (`spalla`): un blocco pieno con la cima più stretta. Il braccio può entrare un po' nel petto, purché coperto.
+   - **La cintura è in cima al bacino**, e la parte sopra ci entra: fra le due non si vede il panno dei pantaloni.
+   - **In Blockbench i giunti restano rigidi** e a ginocchio piegato la pelle si mescola ai pantaloni. Nel gioco no: il giunto è pesato nello
+     stesso modo per pelle e stoffa, che restano staccate di almeno un terzo di unità.
+   - **Da dentro a fuori**: pelle, parte sopra infilata nei pantaloni, parte sotto, falda della tunica, stivali.
    - **Ogni parte sotto arriva a y = 3**, e ogni paio di scarpe copre la caviglia da lì in giù: così stanno bene tutte con tutte.
    - **Fra le due gambe** c'è mezza unità, cioè posto per uno strato solo. Chi ne copre un altro (gli stivali sui pantaloni, il gonnellino sulle
      calzebraghe) lascia senza texture la faccia interna e ci mette un foglio con una faccia sola, girato di 2° attorno a z: sta appena più in fuori e
@@ -921,7 +1056,8 @@ se no lo riscrive.
      piegato il polpaccio li bucherebbe. In mezzo un pezzo fermo in `pelvis` chiude fra le gambe.
    - **Capelli più lunghi delle spalle**: la parte sulla schiena sta in `torso`, con la cima nascosta in quella di `head`. Una treccia sta in `head`,
      staccata dalla schiena di almeno tre unità.
-   - La frangia non scende sotto y = 33: gli occhi stanno a 32.
+   - **Davanti alla faccia (x fra −4 e 4) niente scende sotto y = 34**, anche dopo la rotazione: occhi e sopracciglia stanno fra 30 e 34. La
+     calotta, sulla fronte, finisce a 34,5; le ciocche che incorniciano il viso stanno da |x| = 3,5 in fuori («La faccia», sotto).
 5. **Colori**: ciò che prende la tinta si dipinge **solo** coi quattro toni chiave: chiaro `#e8e8ec`, principale `#d2d2d8`, scuro
    `#babac2`, più scuro `#a0a0aa` (in tavolozza «tinta, …»). Il gioco li cambia coi quattro toni della tinta scelta, nello stesso
    ordine. Tutto il resto (cinture, bottoni, suole) ha i suoi colori della tavolozza e non cambia mai.
@@ -935,7 +1071,55 @@ se no lo riscrive.
    `strumenti/import`, `strumenti/test-core` (gusci più larghi del corpo, toni in tavolozza, testi), `strumenti/test-game` (si
    porta, segue le ossa, si tinge). `python prova/foglio_vestiti.py --controlla` veste il corpo con ogni abbinamento, lo mette in 13 istanti di ogni
    animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
-   su; senza `--controlla` ne fa il foglio di immagini. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+   su; senza `--controlla` ne fa il foglio di immagini. Insieme, o da solo con `--profilo`, misura ogni abbinamento sopra × sotto in 25 istanti
+   di ogni animazione, contro il corpo nudo nella stessa posa: quanto il bacino sporge, dietro e ai fianchi, oltre il busto e oltre le cosce, quanto
+   la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+
+**La faccia** (SNZ-146 i modelli, SNZ-147 il codice). Un modulo per forma degli occhi, `mod_faccia_grandi`, `_tondi`, `_mandorla` e `_bottone`,
+con le stesse ossa e le stesse pose: cambiare forma è cambiare modulo. Li scrive `prova/genera_facce.py`, che ne controlla tutte le combinazioni.
+Ogni disegno è un pezzo col suo osso; quelli che non servono stanno dentro la testa, e una posa li porta fuori. Niente shader, niente nodi da
+accendere. Il contratto:
+
+- **Dove**: `ModularRig.Mount("socket_bocca", modulo)`, sul corpo di oggi. Il modulo ha il suo `Skeleton3D` e il suo `AnimationPlayer`,
+  indipendenti da quelli del corpo. Una texture 64 × 64, un materiale, 82 triangoli.
+- **Ossa**: `face`, e figlie sue `nose`, `brow_l/r`, `eye_<posa>_l/r`, `pupil_l/r`, `pupil_low_l/r`, `pupil_small_l/r`, `mouth_<posa>`.
+- **Pose**: animazioni di 0,1 s che restano ferme, una per parte. Ognuna muove **solo** le ossa della sua parte e le muove tutte, quindi si
+  sommano in qualsiasi ordine. A riposo i pezzi della faccia neutra stanno staccati dalla pelle: appena montato si applicano tre pose, una per parte.
+  - `brows_`: `neutral`, `happy`, `sad`, `angry`, `scared`, `surprised`, `suspicious`, `disgusted`;
+  - `eyes_`: `open`, `angry`, `sad`, `half`, `wide`, `scared`, e senza pupille `happy`, `closed`, `hurt`, `fainted`;
+  - `mouth_`: `neutral`, `ajar`, `open`, `smile`, `sad`, `angry`, `scared`, `surprised`, `hurt`, `disgusted`.
+- **Espressione**: una posa per parte, in `gioco/dati/espressioni.json` (§8.1): le undici di `prova/facce_esempio.json`, la proposta di partenza, e `dead`. **Battito**: `eyes_closed` e poi gli occhi di prima, non se l'espressione ha `blinks` falso. **Parlato**: `mouth_neutral`,
+  `mouth_ajar`, `mouth_open` al posto della bocca dell'espressione, con qualsiasi sopracciglia e occhi; alla fine torna la sua.
+- **Sguardo**: dopo la posa si somma alla posizione di tutte e sei le `pupil*` lo stesso x, **−0,03125 o +0,03125 m** (mezza unità, un texel) nello
+  spazio del modulo. Di più esce dall'occhio. x positivo è la destra del personaggio.
+- **Tempi consigliati**: battito ogni 3-6 s a caso, occhi chiusi 0,12 s; sopracciglia sfumate in 0,12 s; occhi e bocca scattano, perché a metà strada
+  starebbero nella pelle; bocca che parla, un'apertura ogni 0,10 s, mai due volte la stessa. Oltre 20 m si può fermare tutto.
+- **Tinte**, tutte insieme in un passaggio solo, perché un colore d'arrivo può essere anche un tono chiave: i quattro toni della pelle (il naso),
+  che `ModularRig` cambia già; sopracciglia `#babac2` `#a0a0aa`; iride `#4a9bd0` `#2f6fa8`; linea della bocca, labbro e guancia `#7c4a35` `#ad6c4b`
+  `#c27a48`. Sopracciglia e bocca **non si scelgono**: vengono dai capelli e dalla pelle (`brows` e `mouth` in `tinte.json`; una riga con `skin` vince su quella
+  senza). Queste tinte sono solo del modulo: dentro `Tint` darebbero errore, perché il corpo non ha quei toni. Ciglia, pupille, bianco e denti non cambiano.
+- **Materiali**: un guerriero vestito ne ha 7 (corpo, 4 vestiti, classe, faccia), 8 se l'arma ha la sua texture: il tetto di §7.6 è 8.
+
+*Il codice* (SNZ-147). `FaceMotion` (Core) dice quali tre pose e quale sguardo, adesso: l'espressione di fondo, quelle a tempo sopra, il colpo, la
+morte, il battito, il parlato. `CharacterFace`, il nodo `Face` di `base_body.tscn`, le mette sulle ossa lette da `FacePoses`, solo quando cambiano: niente
+`AnimationPlayer`, niente allocazioni. Oltre `face.visibleDistance` dalla camera le ossa stanno ferme e il tempo continua. `Wardrobe.Dress` monta il modulo
+della forma scelta coi colori di `FaceTints` (un passaggio solo), quindi giocatore, pedine, anteprima della creazione e scena di preparazione ce l'hanno tutti.
+
+- **Da codice**: `CharacterFace.Of(personaggio)?.ShowExpression("happy", 2, FaceLook.Left)` la mostra per 2 secondi e torna quella di prima; con 0 secondi
+  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo (mercanti, goblin) accetta e non fa niente.
+- **Da un `AnimationPlayer`**: una traccia di metodo su `Body/Face` con `ShowExpression` (i tre argomenti; lo sguardo è 0 avanti, 1 sinistra, 2 destra) o
+  `Talk`; o una traccia di proprietà, a scatti, su `Body/Face:Expression` e `Body/Face:Look`, che cambia l'espressione di fondo.
+- **In rete**: quelle chiamate valgono su un PC solo, e bastano a una scena che gira su tutti i PC. Ciò che decide uno solo passa da `MatchFaces` (§6.1):
+  `Request` per il proprio personaggio, `ShowPlayer` e `ShowEntity` da chi decide.
+- **Da sola**: il battito; la faccia `hurt` a ogni colpo preso; `dead`, a occhi chiusi, finché è morto.
+
+*Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
+
+1. A ognuno un modulo suo, `mod_faccia_<nome>`, con le stesse pose: così il codice è uno. Una chiamata di disegno in più a testa.
+2. Nei loro modelli un `socket_bocca` in `head`, e via dal cranio gli occhi e la bocca dipinti, se no restano sotto i pezzi nuovi.
+3. Fabbro ed erborista tengono naso, barba e sopracciglia loro: sopracciglia e baffi vogliono un osso per parlare, e il modulo porta solo occhi e bocca.
+4. Goblin: gli occhi sono emissivi, quindi il modulo ha una seconda texture; i `ciglio_*` fanno le sopracciglia; bocca e denti stanno sul `muso`, più avanti.
+5. Poi nel generatore una faccia per ciascuno, con gli stessi controlli, e la persona li guarda.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
@@ -1081,10 +1265,21 @@ pausa si ferma col gioco.
   busto indietro, mano verso terra. Entra in 0,24 s ed esce in 0,28 s (`SlideInSeconds`, `SlideOutSeconds`); le gambe vanno verso il cammino, e su
   una rampa il corpo si adagia sulla pendenza (`CharacterMotion.Incline`). Un modello senza `slide` usa `crouch_idle`. La scrive
   `prova/genera_scivolata.py`.
+- **Saltando** (SNZ-118): da fermi `jump`, a gambe raccolte; di corsa `leap`, una falcata con davanti la gamba che c'era già (allo specchio quando
+  serve); in mezzo si mischiano secondo la velocità. A che punto è il volo lo dice la velocità verticale, non il tempo: battendo
+  la testa o cadendo dal soppalco la posa è quella giusta. A terra `land` piega le ginocchia, tanto quanto si arriva forte e meno correndo. Saltando
+  di fila, la posa di prima sfuma in quella nuova. Sta in `AirMotion`; un modello senza queste animazioni resta in piedi. Le scrive
+  `prova/genera_salto.py`.
+- **Scattando** (SNZ-113): `dash`, un affondo con le braccia indietro che pianta il piede davanti e frena, e `dash_back`, un balzo indietro, se si
+  va alle proprie spalle. Di lato è l'affondo: bacino e gambe si girano verso il cammino, e il corpo pende di là mentre la testa resta verso la
+  mira. Durano quanto il dash, entrano in 0,05 s ed escono in 0,14 (`DashInSeconds`, `DashOutSeconds`), sopra tutte le altre pose
+  tranne il volo e la morte; davanti va la gamba che c'era già. Sta in `DashMotion`; un modello senza corre. Le scrive
+  `prova/genera_scatto.py`. Chi ha schivato un colpo ha per 0,25 s un velo chiaro, vestiti compresi (`HitFlash.DodgeMaterial`): lo vede solo lui.
 - **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
   `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
   strada fra passo e corsa, una scia d'aria ogni 0,8 m. Scivolando (SNZ-119)
-  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
+  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Atterrando (SNZ-118) 8 cubetti in cerchio attorno ai piedi (`LandingDust`), con Bassa 4. Scattando (SNZ-113) uno sbuffo dove si parte e stecche di vento sottili, `dash_wind.tscn`, una ogni 0,28 m
+  lungo tutta la strada: svaniscono entro 0,45 s e ci sono anche con Bassa, sei su dieci. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
   cubetti li muove `World/CubeSwarm`, un pezzo a sé che chiunque può usare: un `MultiMesh` di grandezza fissa, coi valori nella scena
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
@@ -1178,8 +1373,14 @@ Le regole della sintassi:
   `edifici/casa`, `bottega_fabbro` (soppalco e scala) e `bottega_erborista` (serra). Due edifici non stanno nelle stesse celle.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
-  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
-  `mercante`. Per ora si leggono e si controllano soltanto: li fanno agire le loro card.
+  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
+  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30). Per ora si leggono e si
+  controllano soltanto, salvo il mercante: li fanno agire le loro card, con un `IInteraction` (§11.3).
+- **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
+  edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
+  `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
+  apre lo chiede a `PlaceUse` prima di farlo. Un passaggio di cui manca ancora il viaggio si chiude con `limite` sul bordo, oltre le
+  celle dell'uscita: non ferma la camera, quindi il controllo lo lascia passare.
 
 **I pezzi** (`gioco/dati/pezzi.json`). L'identificatore è quello del modello senza `amb_`. Ogni misura sta entro 32 m dal
 centro della cella, `visibleTo` entro 1000 m. Per ognuno:
@@ -1281,7 +1482,12 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
   una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
-  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
+  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una.
+- **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili), contato dal pavimento o dal soppalco su cui sta. Sopra tutto
+  ciò che è più alto, e sopra ringhiere, parapetti e bordi chiusi di ogni altezza, `LevelGuards` mette una scatola che non si vede, sullo
+  strato `salto`, dal pavimento che copre fino a 4 m oltre la cosa più alta del luogo: niente tetti, mura o vuoto oltre la mappa. Dal varco
+  di un soppalco si salta giù. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
+  e pretende che nessun posto fuori sia raggiungibile. Una scena fatta a mano le mette da sé (`Guards`, in `test_area.tscn` e `test_loft.tscn`).
 - Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
   nicchia profonda al più 3 m **da cui non si passa**: l'angolo accanto a un camino o a una scala. Un passaggio fra due parti, anche
   della stessa stanza, è una porta: largo almeno 2 m. Contano i muri (le celle piene): arredi e distruttibili
@@ -1340,12 +1546,28 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 
 **La luce** (A-35). Ogni luogo dichiara se è **all'aperto** o **al chiuso**, e con quale ambiente.
 
-- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (T-023);
+- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (SNZ-23, «La luce dell'ora»);
   nebbia che comincia a 50 m e copre tutto a 90 m, dentro il piano lontano di 100 m.
 - **Al chiuso**: niente sole né cielo; una luce d'ambiente bassa e le luci dei marcatori `luce`. Cupo non vuol dire
   illeggibile: un nemico fermo a 10 m si distingue dal fondo senza torce vicine, e lo stesso vale di notte.
 - L'ambiente è quello del luogo del giocatore locale (§6.4). `Forward+`, MSAA 4×, niente SSAO né illuminazione
   globale finché una misura non dice che ci stanno.
+
+**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il luogo è quello disegnato in
+`scenes/world/ambienti/`. I momenti della giornata stanno in `gioco/dati/luce.json`; fra uno e l'altro si passa poco a poco, e
+`Data/Graphics/Daylight` dà la luce a ogni ora senza creare memoria. Di ogni momento: di quanto gira e quanto è alto il sole, la sua
+forza, il suo colore e quanto resta di quello del luogo, il suo alone, il colore che si moltiplica al cielo (da cui vengono anche la nebbia e
+la luce d'ambiente) e la forza della luce d'ambiente.
+
+- Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
+  del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.
+- La notte è buia come l'ha scelta la persona (13/12/2026, il quarto di cinque livelli): sul terreno arriva fra 0,12 e 0,2 volte la luce del
+  giorno, mai meno. Dalle 18 alle 21 la luce cala e basta, e dalle 4:30 alle 7 cresce e basta: quando il sole è spento e la luna non c'è
+  ancora il cielo è più chiaro di quello di notte (lo controllano dei test sui dati veri).
+- Al chiuso, dove il luogo non ha il sole, non cambia niente. Chi cambia l'ambiente di un luogo chiama `DayLight.TakePlace`.
+- Si aggiorna ogni `refreshSeconds` (0,1 s). L'ambiente modulato è una copia: quello della scena non si tocca.
+- **L'ora non si scrive mai a schermo** (D-56). La legge `GameCalendar.Now` (giorno, ora, minuti; `null` se non si sa), che userà
+  l'orologio; coi comandi di prova si vede nella riga di F11.
 
 **I limiti per i 60 fotogrammi** (RNF-09, A-35), per ciò che la camera inquadra nel punto peggiore di un luogo, coi
 giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
@@ -1355,7 +1577,7 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 | Chiamate di disegno | 2 000 |
 | Primitive (triangoli) | 1 000 000 |
 | Luci accese entro 20 m da chi guarda, in ogni punto del luogo · di queste, con le ombre | 8 · 2 |
-| Un personaggio coi suoi moduli | 3 000 triangoli, 6 materiali |
+| Un personaggio coi suoi moduli | 3 000 triangoli, 8 materiali: corpo, 4 vestiti, classe, faccia (SNZ-146), arma |
 
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
 schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
@@ -1389,7 +1611,7 @@ ombra, fino a 36 (`visibleTo` di `luce_serra`).
 - **Il primo disegno di un luogo.** La prima volta che disegna qualcosa in un modo nuovo il motore compila le pipeline: su
   un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
   **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
-  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, una pila a terra.
+  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, uno col velo della schivata, una pila a terra.
   Sono **copie**: il corpo del giocatore non si tocca. Se aprire il luogo dà un errore si torna al menu, con l'avviso. Chi aggiunge una cosa che compare giocando con un materiale di altro
   tipo (un effetto, un'arma) la aggiunge lì.
 - **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
@@ -1437,9 +1659,11 @@ Come sono fatti (SNZ-96):
 |---|---|
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
+| `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
+| `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
@@ -1471,7 +1695,7 @@ Schema (le liste sono array di oggetti):
 Campaign
   schemaVersion: int            versione dello schema, con migrazioni in Core/Save/Migrations
   campaignId: uuid · name: string · revision: int · savedAt: ISO-8601 · gameVersion: string
-  time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (T-023)
+  time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
@@ -1511,6 +1735,15 @@ file campione della versione precedente (§11.5). Il salvataggio contiene solo *
 (`race`, `characterClass`, `species`, `itemId`…), mai copie dei loro valori: un ribilanciamento vale
 anche per le partite già salvate.
 
+**Il tempo** (SNZ-23). `time` c'era già, quindi lo schema non cambia. Una partita nuova comincia al mattino del giorno 1
+(`time.morningHour`); un giorno o un minuto che non esistono, o un tempo trascorso che non è quello di quel
+giorno e minuto, rendono il salvataggio illeggibile (`Common/GameTimeLimits`, gli stessi limiti dell'ora detta ai client). All'ultimo giorno, il milionesimo, il tempo si ferma.
+Dormendo (`GameCalendar.PassToMorning`, solo chi decide il tempo) si va al prossimo mattino che viene: alle 22:00 del giorno 3 alle 7:00 del 4,
+alle 2:15 del giorno 3 alle 7:00 del 3, senza un altro `DayStarted`, che c'è stato a mezzanotte. Il tempo trascorso avanza di quanto è passato davvero. In partita il tempo sta in
+`Rules/Time/GameCalendar` (`GameState.Calendar`), lo fa scorrere `Sim/TimeSystem`, e `Main` lo riporta nel salvataggio a ogni scrittura e alla
+chiusura. I timer leggono `IGameClock.TotalGameMinutes`. Prima che il tempo scorresse ogni partita si salvava alla mezzanotte del giorno 1, con
+niente trascorso: un'ora così si legge come il mattino del giorno 1 (`CampaignCodec`), se no riaprirebbe al buio. Oggi nessuna partita ci passa.
+
 **Nel codice (T-008)**: `Core/Save` — `Campaign` e i suoi record, `CampaignCodec` (versione, migrazioni,
 lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca per «Continua»),
 `SettingsStore`, `AtomicFile` (temporaneo `.tmp`, poi sostituzione), `CampaignSchema` e
@@ -1522,6 +1755,8 @@ l'esperienza totale); la migrazione da 1 dà a ogni personaggio livello 1 ed esp
 esperienza stanno solo qui, nello stato persistente del personaggio: la morte (T-042) non li tocca.
 **La versione 4 (SNZ-121)** aggiunge `appearance`, ID di `vestiti.json` e `tinte.json`; la migrazione dalla 3 lo mette a `null`, e la
 lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può portare: un vestito non costa mai la partita.
+**La versione 5 (SNZ-147)** aggiunge ad `appearance` `eyes` (ID di `occhi.json`) ed `eyesDye`; la migrazione dalla 4 li mette a `null`, e la lettura dà
+quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -1608,7 +1843,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
@@ -1693,6 +1928,8 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-41 | **La corsa la decide il client e non viaggia** (SNZ-111, §6.1, §7.3): l'ospite ha un tetto solo, quello della corsa, abbassato al passo all'indietro e durante un colpo; gli altri la vedono dalla velocità. Le andature sono un elenco, con la velocità nei parametri | Nessun messaggio nuovo e nessuna versione nuova; un client che mente guadagna al più la velocità di chi corre |
 | A-42 | **Chi è accovacciato lo dice nel messaggio del movimento** (SNZ-112, §6.1, §7.3): un valore in più in ogni stato, `protocolVersion` 9. L'altezza è una sola, nei parametri, per l'urto, per i colpi e per l'ospite; la richiesta di rialzarsi resta finché non c'è spazio | Dalla velocità non si capisce; con la posizione arriva insieme e in ordine, anche a chi entra dopo. Chi preme una volta sotto un ostacolo non deve ripremere |
 | A-43 | **Scivolata e scatto sono uno slancio solo** (SNZ-119, §6.1, §7.3): una forma (velocità in quote della corsa, durata, attesa) che client e ospite leggono dagli stessi parametri, e il suo tipo in ogni stato, `protocolVersion` 10. Direzione bloccata, niente colpi intanto, un'attesa sola per tutti | L'ospite sa quanta strada può fare ogni tratto, quindi non serve tolleranza in più; la velocità segue quella del personaggio. Con attese separate, scivolata e scatto a turno batterebbero la corsa |
+| A-44 | **Il salto lo dice chi salta, e l'ospite ne conosce l'arco** (SNZ-118, §6.1, §7.3, §7.5): «per aria» e il numero del salto in ogni stato, `protocolVersion` 11. Dove non si sale lo dicono scatole invisibili calcolate dal luogo, su uno strato loro | Col numero, un atterraggio perso non unisce due salti in uno, e il secondo a mezz'aria si vede. Alzare muri e ringhiere avrebbe cambiato i modelli, la camera e la mira; uno strato a parte no, e chi disegna un luogo non deve ricordarsene |
+| A-45 | **La schivata è una finestra dell'ospite, e un colpo su chi è collegato si decide quando lui lo vede** (SNZ-113, §6.1, §7.3): 0,15 s dall'arrivo del dash, e il colpo aspetta il giro di rete più l'interpolazione, al più 0,3 s. Il dash è uno slancio (A-43) che passa avanti alla scivolata, in proporzione alla corsa, e dopo si va per 0,5 s al passo; `protocolVersion` 12 | Decidere subito, con 150 ms di giro, chiederebbe di scattare un quarto di secondo prima di vedere il colpo; credere all'istante detto dal client permetterebbe schivate a cose fatte. Senza il passo dopo il dash, ripeterlo batterebbe la corsa del 5 % |
 
 ## 11. Estendibilità (dalla 1.1)
 
@@ -1890,6 +2127,11 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 2. `gioco/dati/vestiti.json` (o `tinte.json`, coi toni in `tavolozza.json`).
 3. Testi `wearable.<id>.name` o `dye.<id>.name`, IT ed EN.
 4. Codice: nessuno. Una parte nuova (un cappello, dei guanti) è invece un campo nuovo dell'aspetto: salvataggio e protocollo.
+
+**Un'espressione, un colore o una forma degli occhi nuova** (SNZ-147)
+1. Un'espressione di pose che ci sono già: una riga di `gioco/dati/espressioni.json`. Nessun codice; coi comandi di prova **F2** la mostra.
+2. Un colore: una riga di `tinte.json` con `use` `eyes`, e il testo `dye.<id>.name`.
+3. Una posa o una forma nuova: `prova/genera_facce.py` in tutti i moduli; una forma vuole anche la riga in `occhi.json` e il testo `eyes.<id>.name`.
 
 **Un pezzo d'ambiente, un luogo o un edificio nuovo**
 1. Il pezzo: modello `amb_<id>.bbmodel` (§7.4), la voce in `gioco/dati/pezzi.json`, la riga in `ELENCO.md`. Se si muove, la sua scena in
