@@ -14,7 +14,7 @@ import math
 import os
 import sys
 
-from creature import FPS, Creatura, GambaImpossibile, Passo, angolo, corda, gira, gradi, inversa, matrice, meno, metallo, misure, parte, pelle, per, vicini
+from creature import FPS, GRAVITA, Creatura, accanto, GambaImpossibile, Passo, angolo, corda, gira, gradi, inversa, matrice, meno, metallo, misure, parte, pelle, per, pista, schianto, vicini
 from genera_ambienti import CARTELLA, T
 from genera_vestiti import cuoio, fasce, insieme, orlo, stoffa
 
@@ -481,22 +481,32 @@ def animazioni_goblin(m):
                 orecchio_l=(0, 6, -10), orecchio_r=(0, -6, 10))
     attacca = m.film([(0, '', b), (8, 'arriva', carica), (14, 'dolce', tiene), (17, 'parte', colpo), (19, 'arriva', fondo), (22, 'dolce', con(fondo, braccio_r=(57, 0, -12))), (30, 'dolce', b)])
 
-    # Muore: il colpo lo alza sui talloni, cade di schiena con le gambe all'aria, e la lama gli scappa di mano.
-    colpito = con(b, bacino=(0, -1.6, 1.2, 10, 6, 0), busto=(10, 4, 0), testa=(-20, 0, 0), spalla_l=(1, 0, 0), spalla_r=(-1, 0, 0), braccio_l=(64, 0, -34), gomito_l=(30, 0, 0), braccio_r=(60, 0, 34), gomito_r=(30, 0, 0),
-                  orecchio_l=(0, -30, 20), orecchio_r=(0, 30, -20))
-    cade = con(colpito, bacino=(0, 0, 5, 46, 8, 0), gamba_l=(34, 0, -6, -50, 0, 0, 8, 0, 0), gamba_r=(18, 0, 8, -38, 0, 0, 10, 0, 0), a_terra=(0.0,), busto=(6, 2, 0), testa=(16, 0, 0),
-                spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0), braccio_r=(60, 0, 30))
-    del cade['piede_l'], cade['piede_r']
-    # Da steso la testa, che sta in avanti, scivola giù verso terra: il collo è sotto la sciarpa. Le spalle si afflosciano dentro il petto.
-    tonfo = con(cade, collo=(0, 0.5, 2.5), bacino=(0, 0, 9, 78, 8, 2), gamba_l=(66, 0, -10, -44, 0, 0, 20, 0, 0), gamba_r=(52, 0, 14, -30, 0, 0, 20, 0, 0), busto=(6, 2, 0), testa=(22, 4, 0),
-                spalla_l=(1.1, 0, 0), spalla_r=(-1.1, 0, 0), braccio_l=(50, 0, -38), gomito_l=(16, 0, 0), braccio_r=(40, -20, 40), gomito_r=(12, 0, 0), orecchio_l=(0, -40, 10), orecchio_r=(0, 40, -10))
-    rimbalzo = con(tonfo, a_terra=(0.8,), collo=(0, 0.8, 4), spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0), gamba_l=(44, -4, -14, -44, 0, 0, 0, 5, 0), gamba_r=(24, 4, 15, -16, 0, 0, 0, -6, 0), braccio_l=(14, 8, -42), braccio_r=(6, -24, 42))
-    # Ogni pezzo è per terra: gli angoli vengono da una ricerca sulle quote, e `steso` in creature.py li ricontrolla. Chi cambia un cubo li rifà.
-    steso = con(tonfo, collo=(0, 0.5, 6.2), bacino=(0, 0, 9.4, 80, 8, 3), busto=(3, 4, 0), testa=(20, 14, 6), spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0), gamba_l=(5.2, -11, -19.7, -46.5, 0, 0, -30.7, 13.8, 0),
-                gamba_r=(-15.7, 10.1, 14.8, -2, 0, 0, -21.9, -17.4, 0), braccio_l=(-32.3, 18.8, -50.5), gomito_l=(29.7, 0, 0), mano_l=(6, 0, 0.3),
-                braccio_r=(-35, -29.6, 40.6), gomito_r=(14.8, 0, 0), mano_r=(2, 0, 1.1), orecchio_l=(9.3, -35.7, 0), orecchio_r=(5, -40, -15))
-    muore = m.film([(0, '', b), (4, 'arriva', colpito), (12, 'parte', cade), (18, 'parte', tonfo), (22, 'arriva', rimbalzo), (28, 'parte', steso), (36, 'dolce', steso)])
-    lascia(m, muore, 10, 25, (17.0, -2.0))
+    # Muore: il colpo gli porta via il bacino e cade di schiena. Ogni pezzo arriva dopo quello che lo regge: bacino, busto, testa, braccia, mani, orecchie.
+    # La posa finale viene da una ricerca sulle quote, e `steso` in creature.py la ricontrolla: chi cambia un cubo la rifà.
+    steso = con(b, collo=(0, 0.5, 6.2), bacino=(0, -4.45, 9.4, 80, 8, 3), busto=(3, 4, 0), testa=(20, 14, 6), spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0),
+                gamba_l=(5.2, -11, -19.7, -46.5, 0, 0, -30.7, 13.8, 0), gamba_r=(-15.7, 10.1, 14.8, -2, 0, 0, -21.9, -17.4, 0),
+                braccio_l=(-32.3, 18.8, -50.5), gomito_l=(29.7, 0, 0), mano_l=(6, 0, 0.3), braccio_r=(-35, -29.6, 40.6), gomito_r=(14.8, 0, 0), mano_r=(2, 0, 1.1),
+                orecchio_l=(9.3, -35.7, 0), orecchio_r=(5, -40, -15))
+    del steso['piede_l'], steso['piede_r']
+    g, p = b['bacino'], steso['bacino']
+    muore = m.crollo(b, steso, {
+        'bacino': accanto(schianto(0, 15, g[:1], p[:1]), pista([(0, g[1:2]), (5, (-2.1,)), (11, (-3.8,)), (18, p[1:2])]), schianto(0, 18, g[2:3], p[2:3], 1.2), schianto(0, 18, g[3:4], p[3:4], 1.7),
+                          pista([(0, g[4:]), (18, p[4:])])),
+        'busto': pista([(0, b['busto']), (6, (-14, 3, 0)), (14, (-10, 4, 0)), (20, steso['busto'])]),
+        'testa': pista([(0, b['testa']), (6, (0, 4, 0)), (14, (-8, 8, 2)), (23, steso['testa'])]),
+        'collo': pista([(0, (0, 0, 0)), (8, (0, 0, 0)), (19, steso['collo'])]),
+        'spalla_l': pista([(0, (0, 0, 0)), (20, steso['spalla_l'])]), 'spalla_r': pista([(0, (0, 0, 0)), (20, steso['spalla_r'])]),
+        'braccio_l': pista([(0, b['braccio_l']), (8, (18, 0, -26)), (15, (22, 4, -42)), (25, steso['braccio_l'])]),
+        'braccio_r': pista([(0, b['braccio_r']), (7, (18, 0, 24)), (14, (20, -8, 36)), (23, steso['braccio_r'])]),
+        'gomito_l': pista([(0, b['gomito_l']), (9, (22, 0, 0)), (18, (46, 0, 0)), (27, steso['gomito_l'])]),
+        'gomito_r': pista([(0, b['gomito_r']), (8, (26, 0, 0)), (17, (38, 0, 0)), (26, steso['gomito_r'])]),
+        'mano_l': pista([(0, b['mano_l']), (8, (-24, 0, 0)), (19, (22, 0, 0)), (29, steso['mano_l'])]),
+        'mano_r': pista([(0, b['mano_r']), (8, (-24, 0, 0)), (18, (20, 0, 0)), (28, steso['mano_r'])]),
+        'orecchio_l': pista([(0, b['orecchio_l']), (10, (2, -24, 6)), (20, (6, -56, 4)), (30, steso['orecchio_l'])]),
+        'orecchio_r': pista([(0, b['orecchio_r']), (10, (0, 24, -6)), (19, (0, 16, -4)), (29, steso['orecchio_r'])])},
+        {'l': accanto(pista([(2, (0, 0)), (18, (1, 1))]), pista([(6, (0,)), (16, (1.6,)), (24, (0,))])),
+         'r': accanto(pista([(1, (0, 0)), (17, (1, 1))]), pista([(5, (0,)), (16, (2.6,)), (23, (0,))]))}, 36)
+    lascia(m, muore, 10, (19.0, -2.0))
     return [('idle', fermo(m, b, 48, 0.45, 7), 'loop'), ('walk', cammina(m, 18, passo, 0.3, saltella), 'loop'), ('attack', attacca, 'once'), ('death', muore, 'hold')]
 
 
@@ -522,46 +532,58 @@ def animazioni_veterano(m):
     tira = con(fondo, bacino=(-0.3, -2.4, -4.0, -24, 20, 0), braccio_r=(54, 0, -6), gomito_r=(24, 0, 0), mano_r=(-28, 0, 0), braccio_l=(10, 0, -24))
     attacca = m.film([(0, '', b), (9, 'dolce', sale), (16, 'arriva', alto), (22, 'dolce', tiene), (25, 'parte', colpo), (27, 'arriva', fondo), (32, 'dritta', fondo), (36, 'dolce', tira), (45, 'dolce', b)])
 
-    # Muore: regge il colpo, cede sulle ginocchia, resta su un istante, e crolla in avanti, lungo disteso.
-    colpito = con(b, bacino=(0.4, -1.8, 1.4, 6, -10, 0), busto=(9, -4, 0), testa=(-10, 16, 8), braccio_l=(50, 16, -14), gomito_l=(50, 0, 0), braccio_r=(26, 0, 26), gomito_r=(50, 0, 0),
-                  orecchio_l=(0, -16, 12), orecchio_r=(0, 16, -12))
-    ginocchia = con(colpito, bacino=(0, 0, 1.0, -8, -6, 0), a_terra=(0.0,), gamba_l=(8, 0, -6, -82, 0, 0, -30, 0, 0), gamba_r=(8, 0, 6, -82, 0, 0, -30, 0, 0), busto=(-10, 0, 0), testa=(-14, 6, 0),
-                    braccio_l=(30, 0, -14), gomito_l=(26, 0, 0), braccio_r=(26, 0, 14), gomito_r=(24, 0, 0), mano_r=(0, 0, 0), orecchio_l=(0, 8, -20), orecchio_r=(0, -8, 20))
-    del ginocchia['piede_l'], ginocchia['piede_r']
-    vacilla = con(ginocchia, bacino=(0, 0, 1.0, -2, -6, 10), busto=(-6, 0, 8), testa=(-8, 4, 8))
-    # Cade attorno alle ginocchia: il bacino va avanti, gli stinchi restano dove sono.
-    steso = con(vacilla, collo=(0, 2, 5.9), bacino=(0, 0, -5, -94, -6, -4), busto=(3, 4, 0), testa=(12, 16, 6), gamba_l=(37, 40, -9.1, -19.9, 0, 0, -63.9, 0.3, 0),
-                gamba_r=(53.2, 36.6, 20.4, -63, 0, 0, -42.3, -0.1, 0), spalla_l=(1.5, 0, 0), braccio_l=(1.1, -42.7, -42), gomito_l=(34.2, 0, 0), mano_l=(-0.2, 0, 1.3),
-                spalla_r=(-1.5, 0, 0), braccio_r=(1, 45.1, 36), gomito_r=(9.9, 0, 0), mano_r=(1.4, 0, -14.2), orecchio_l=(8, -62, 20), orecchio_r=(5, 40, 0))
-    tonfo = con(steso, collo=(0, 1, 3.5), busto=(8, 3, 0), testa=(20, 10, 4), braccio_l=(-20, -20, -38), braccio_r=(-24, 30, 40), gomito_l=(20, 0, 0), gomito_r=(8, 0, 0))
-    rimbalzo = con(tonfo, a_terra=(0.5,), collo=(0, 1.5, 4.5), testa=(16, 13, 5), braccio_l=(-10, -30, -44), braccio_r=(-12, 38, 38))
-    muore = m.film([(0, '', b), (5, 'arriva', colpito), (14, 'parte', ginocchia), (22, 'dolce', vacilla), (31, 'parte', tonfo), (34, 'arriva', rimbalzo), (39, 'parte', steso), (48, 'dolce', steso)])
-    lascia(m, muore, 21, 31, (24.0, 0.0))
+    # Muore: il colpo gli piega le ginocchia e da lì non si ferma più: ginocchia e crollo in avanti sono un gesto solo, più pesante di quello del Goblin.
+    steso = con(b, collo=(0, 2, 5.9), bacino=(0, -6.18, -5, -94, -6, -4), busto=(3, 4, 0), testa=(12, 16, 6), spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0),
+                gamba_l=(37, 40, -9.1, -19.9, 0, 0, -63.9, 0.3, 0), gamba_r=(53.2, 36.6, 20.4, -63, 0, 0, -42.3, -0.1, 0),
+                braccio_l=(1.1, -42.7, -42), gomito_l=(34.2, 0, 0), mano_l=(-0.2, 0, 1.3), braccio_r=(1, 45.1, 36), gomito_r=(9.9, 0, 0), mano_r=(1.4, 0, -14.2),
+                orecchio_l=(8, -62, 20), orecchio_r=(5, 40, 0))
+    del steso['piede_l'], steso['piede_r']
+    g, p = b['bacino'], steso['bacino']
+    muore = m.crollo(b, steso, {
+        'bacino': accanto(schianto(0, 25, g[:1], p[:1]), schianto(0, 25, g[1:2], p[1:2], 2.1), schianto(0, 25, g[2:3], p[2:3], 1.5), schianto(1, 27, g[3:4], p[3:4], 2),
+                          pista([(0, g[4:]), (24, p[4:])])),
+        'busto': pista([(0, b['busto']), (5, (3, -6, 2)), (19, (-7, 2, 2)), (27, steso['busto'])]),
+        'testa': pista([(0, b['testa']), (4, (2, 18, 4)), (18, (-6, 12, 6)), (27, (21, 14, 6)), (34, steso['testa'])]),
+        'collo': pista([(0, (0, 0, 0)), (12, (0, 0, 0)), (26, steso['collo'])]),
+        'spalla_l': pista([(0, (0, 0, 0)), (28, steso['spalla_l'])]), 'spalla_r': pista([(0, (0, 0, 0)), (28, steso['spalla_r'])]),
+        'braccio_l': pista([(0, b['braccio_l']), (8, (24, -4, -24)), (24, (-14, -30, -40)), (33, steso['braccio_l'])]),
+        'braccio_r': pista([(0, b['braccio_r']), (12, (34, -14, 16)), (17, (6, 2, 42)), (25, (-12, 30, 35)), (33, steso['braccio_r'])]),
+        'gomito_l': pista([(0, b['gomito_l']), (12, (46, 0, 0)), (21, (22, 0, 0)), (35, steso['gomito_l'])]),
+        'gomito_r': pista([(0, b['gomito_r']), (12, (70, 0, 0)), (17, (30, 0, 0)), (23, (12, 0, 0)), (35, steso['gomito_r'])]),
+        'mano_l': pista([(0, b['mano_l']), (10, (-18, 0, 0)), (24, (14, 0, 0)), (36, steso['mano_l'])]),
+        'mano_r': pista([(0, b['mano_r']), (14, (0, 0, -45)), (24, (6, 0, -28)), (37, steso['mano_r'])]),
+        'orecchio_l': pista([(0, b['orecchio_l']), (8, (0, 10, 14)), (24, (0, 20, -16)), (38, steso['orecchio_l'])]),
+        'orecchio_r': pista([(0, b['orecchio_r']), (8, (0, -10, -14)), (24, (0, -16, 14)), (37, steso['orecchio_r'])])},
+        {'l': accanto(pista([(1, (0,)), (14, (1,))]), pista([(1, (0,)), (9, (0.1,)), (17, (0.5,)), (25, (1,))]), pista([(19, (0,)), (26, (1.2,)), (32, (0,))])),
+         'r': accanto(pista([(1, (0,)), (11, (0.9,)), (24, (1,))]), pista([(1, (0,)), (10, (0.05,)), (19, (0.6,)), (26, (1,))]), pista([(19, (0,)), (26, (0.9,)), (31, (0,))]))}, 48)
+    lascia(m, muore, 11, (20.0, -14.0))
     return [('idle', fermo(m, b, 60, 0.4, 4), 'loop'), ('walk', cammina(m, 24, passo, -0.4, marcia), 'loop'), ('attack', attacca, 'once'), ('death', muore, 'hold')]
 
 
-def lascia(m, pose, via, terra, dove):
-    """L'arma scappa di mano al campione `via` e cade di piatto al campione `terra`, col pivot sopra `dove` (x, z). Da lì non si muove più,
-    anche se la mano sì. Il giro che la mette di piatto è quello più vicino alla mano: un osso non gira più di 90°."""
+def lascia(m, pose, via, dove):
+    """L'arma scappa di mano al campione `via`, con la velocità che aveva la mano, e cade come cade una cosa: il campione in cui tocca viene dalla gravità.
+    Resta di piatto col pivot sopra `dove` (x, z), anche se la mano si muove. Il giro che la mette così è quello più vicino alla mano: un osso non gira più di 90°."""
     nel_mondo = [m.mondo(p) for p in pose]
-    partenza_p = nel_mondo[via]['weapon'][1]
+    partenza = nel_mondo[via]['weapon'][1]
+    spinta = min(0.0, partenza[1] - nel_mondo[via - 1]['weapon'][1][1])
+    suoi = [meno(v, m.perni['weapon']) for _, _, otto in m.vertici({}, lambda o: o == 'weapon') for v in otto]
     piatti = [per(matrice((0, y, 0)), matrice((0, 0, z))) for y in range(0, 360, 5) for z in (90, -90)]
+    quota = -min(gira(piatti[0], v)[1] for v in suoi)
+    terra = via + math.ceil((spinta + math.sqrt(spinta ** 2 + 2 * GRAVITA * (partenza[1] - quota))) / GRAVITA)
     mani = [nel_mondo[i]['hand_r'][0] for i in range(terra, len(pose))]
     piatto = min(piatti, key=lambda w: max(angolo(gradi(per(inversa(r), w))) for r in mani))
-    suoi = [meno(v, m.perni['weapon']) for _, _, otto in m.vertici({}, lambda o: o == 'weapon') for v in otto]
     quota = -min(gira(piatto, v)[1] for v in suoi)
-    arrivo = (dove[0], quota, dove[1])
+    durata = terra - via
+    cala = 2 * (partenza[1] + spinta * durata - quota) / durata ** 2
     posata = per(inversa(nel_mondo[terra]['hand_r'][0]), piatto)
     for i in range(via + 1, len(pose)):
-        t = min(1.0, (i - via) / (terra - via))
+        n = min(durata, i - via)
         rm, pm = nel_mondo[i]['hand_r']
-        giro = parte(posata, t) if t < 1 else per(inversa(rm), piatto)     # dalla presa, un po' per volta
-        x, _, z = (a + (b - a) * t for a, b in zip(partenza_p, arrivo))
-        y = partenza_p[1] + (arrivo[1] - partenza_p[1]) * t * t + 3.5 * math.sin(math.pi * t)
+        w = per(rm, parte(posata, n / durata)) if n < durata else piatto
+        x, z = (a + (b - a) * n / durata for a, b in ((partenza[0], dove[0]), (partenza[2], dove[1])))
         # Girando, una punta può toccare prima del resto: allora striscia, e non affonda.
-        w = per(rm, giro)
-        p = x, max(y, -min(gira(w, v)[1] for v in suoi)), z
-        pose[i]['weapon'] = {'rotation': vicini(gradi(giro), pose[i - 1]['weapon']['rotation']), 'position': meno(gira(inversa(rm), meno(p, pm)), meno(m.perni['weapon'], m.perni['hand_r']))}
+        p = x, max(partenza[1] + spinta * n - cala * n * n / 2, -min(gira(w, v)[1] for v in suoi)), z
+        pose[i]['weapon'] = {'rotation': vicini(gradi(per(inversa(rm), w)), pose[i - 1]['weapon']['rotation']), 'position': meno(gira(inversa(rm), meno(p, pm)), meno(m.perni['weapon'], m.perni['hand_r']))}
 
 
 # ---- le misure ------------------------------------------------------------------------------------------------------------------

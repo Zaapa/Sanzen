@@ -14,6 +14,7 @@ from genera_ambienti import CARTELLA, LATI, T, Toppa, scrivi_png
 from genera_vestiti import Vestito
 
 FPS = 30
+GRAVITA = 9.81 / (0.75 / 16) / FPS ** 2     # unità per campione, al quadrato: in scena un'unità è 4,7 cm
 PADRI = {'pelvis': None, 'torso': 'pelvis', 'head': 'torso', 'upper_arm_l': 'torso', 'forearm_l': 'upper_arm_l', 'hand_l': 'forearm_l',
          'upper_arm_r': 'torso', 'forearm_r': 'upper_arm_r', 'hand_r': 'forearm_r', 'thigh_l': 'pelvis', 'shin_l': 'thigh_l', 'foot_l': 'shin_l',
          'thigh_r': 'pelvis', 'shin_r': 'thigh_r', 'foot_r': 'shin_r'}
@@ -253,6 +254,84 @@ class Creatura(Vestito):
             posa['pelvis']['position'] = x, y + c['a_terra'][0] - self.basso(posa, lambda o: not o.startswith(('weapon', 'ear', 'forearm', 'hand'))), z
         return posa
 
+    def crollo(self, inizio, fine, piste, piedi, n):
+        """La caduta, una posa per campione da 0 a `n`: fra i comandi `inizio` e `fine`, ognuno con la sua curva in `piste` (campione -> valori), così le
+        parti non si muovono tutte insieme. I piedi restano a terra: `piedi`, per lato, dice quanta strada hanno fatto strisciando, quanta girandosi, e di quanto si alzano;
+        anca e ginocchio si piegano quanto serve. Il bacino sta dove dice la curva, o più su se il corpo tocca."""
+        corpo = ('pelvis', 'torso', 'head', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r')
+        capi, fuori, giu = [], [], {}
+        for c in (inizio, fine):
+            o = self.ossa(c)
+            mondo = self.mondo(o)
+            capo = {}
+            for lato in 'lr':
+                coscia, stinco, piede = (o[f'{p}_{lato}']['rotation'] for p in ('thigh', 'shin', 'foot'))
+                # Il piede: dove sta, quanto è inclinato nel mondo, e di quanto la caviglia è più su di una suola che tocca.
+                inclina = o['pelvis']['rotation'][0] + coscia[0] + stinco[0] + piede[0]
+                p = mondo[f'foot_{lato}'][1]
+                capo[lato] = coscia, stinco, piede, (p[2], inclina, p[1] - self.perni[f'foot_{lato}'][1] - self.rialzo(inclina))
+            capi.append(capo)
+        for i in range(n + 1):
+            c = {'gamba_l': ZERO * 3, 'gamba_r': ZERO * 3, **{k: v(i) for k, v in piste.items()}}
+            su, alza = 0.0, {'l': 0.0, 'r': 0.0}
+            for _ in range(10):
+                c['bacino'] = (c['bacino'][0], c['bacino'][1] + su, *c['bacino'][2:])
+                for lato in 'lr':
+                    (coscia, stinco, piede, da), (coscia1, _, piede1, a) = capi[0][lato], capi[1][lato]
+                    t, quanto, su_di = piedi[lato](i)
+                    (z, _, _), (_, inclina, scarto) = mischia(da, a, t), mischia(da, a, quanto)
+                    meta = self.perni[f'foot_{lato}'][1] + self.rialzo(inclina) + scarto + su_di + alza[lato], z
+                    c[f'gamba_{lato}'] = self.tendi(c, lato, mischia(coscia, coscia1, t), mischia(piede, piede1, t), inclina, meta, giu.get(lato) or (coscia[0], stinco[0]))
+                o = self.ossa(c)
+                su = -self.basso(o, lambda q: q in corpo)
+                sotto = {lato: -self.basso(o, lambda q: q == f'foot_{lato}') for lato in 'lr'}
+                if max(su, *sotto.values()) < 0.02:
+                    break
+                su = max(0.0, su)
+                alza = {lato: alza[lato] + max(0.0, v) for lato, v in sotto.items()}
+            for lato in 'lr':
+                giu[lato] = c[f'gamba_{lato}'][0], c[f'gamba_{lato}'][3]
+            fuori.append(self.mani_a_terra(c, o))
+        return fuori
+
+    def mani_a_terra(self, c, o):
+        """Un braccio che andrebbe sotto il pavimento ci si appoggia: spalla e gomito si piegano del minimo che basta."""
+        for lato in 'lr':
+            def quota(g):
+                prova = {**c, f'braccio_{lato}': (g[0], c[f'braccio_{lato}'][1], g[1]), f'gomito_{lato}': (g[2], 0, 0)}
+                return self.basso(self.ossa(prova), lambda q: q in (f'forearm_{lato}', f'hand_{lato}')), prova
+            g = [c[f'braccio_{lato}'][0], c[f'braccio_{lato}'][2], c[f'gomito_{lato}'][0]]
+            for _ in range(12):
+                manca = 0.02 - quota(g)[0]
+                if manca < 0.02:
+                    break
+                verso = [(quota([v + 0.2 * (i == j) for j, v in enumerate(g)])[0] + manca - 0.02) / 0.2 for i in range(3)]
+                passo = manca / max(1e-6, sum(v * v for v in verso))
+                g = [v + max(-15.0, min(15.0, passo * w)) for v, w in zip(g, verso)]
+                g[2] = max(0.0, min(88.0, g[2]))
+            c = quota(g)[1]
+            o = self.ossa(c)
+        return o
+
+    def tendi(self, c, lato, coscia, piede, inclina, meta, da):
+        """I nove gradi della gamba che porta la caviglia a `meta` (y, z) nel mondo, partendo da (anca, ginocchio) `da`. Se non ci arriva si tende e basta."""
+        def errore(a, k):
+            p = self.mondo(self.ossa({**c, f'gamba_{lato}': (a, *coscia[1:], k, 0, 0, 0, 0, 0)}))[f'foot_{lato}'][1]
+            return p[1] - meta[0], p[2] - meta[1]
+        a, k = da
+        for _ in range(30):
+            e = errore(a, k)
+            if math.hypot(*e) < 1e-4:
+                break
+            da_, dk = ([(v - w) / 0.1 for v, w in zip(errore(*q), e)] for q in ((a + 0.1, k), (a, k + 0.1)))
+            aa, ak, kk = sum(v * v for v in da_) + 1e-5, sum(v * w for v, w in zip(da_, dk)), sum(v * v for v in dk) + 1e-5
+            ea, ek = sum(v * w for v, w in zip(da_, e)), sum(v * w for v, w in zip(dk, e))
+            det = aa * kk - ak * ak
+            passo = -(kk * ea - ak * ek) / det, -(aa * ek - ak * ea) / det
+            quanto = min(1.0, 12 / max(1e-9, *map(abs, passo)))
+            a, k = max(-80.0, min(86.0, a + passo[0] * quanto)), max(-86.0, min(-1.0, k + passo[1] * quanto))
+        return (a, *coscia[1:], k, 0, 0, max(-85.0, min(85.0, inclina - c['bacino'][3] - a - k)), *piede[1:])
+
     def film(self, chiavi):
         """Una posa per campione, dalle chiavi (campione, andatura per arrivarci, comandi). Dove una delle due pose ha le gambe in gradi, anche l'altra."""
         fuori = []
@@ -281,6 +360,42 @@ class Creatura(Vestito):
                         if not e.corta or su > 0.59:
                             raise
         return fuori
+
+
+def pista(chiavi):
+    """Una curva liscia per le chiavi (campione, valori), dritta o molle ma mai oltre una chiave e mai ferma in mezzo a due che vanno dalla stessa parte
+    (Fritsch–Carlson). Parte e arriva da ferma; prima e dopo le sue chiavi sta."""
+    tempi = [t for t, _ in chiavi]
+
+    def una(v):
+        passi = [(b - a) / (u - t) for a, b, t, u in zip(v, v[1:], tempi, tempi[1:])]
+        pendenze = [0.0] + [2 * a * b / (a + b) if a * b > 0 else 0.0 for a, b in zip(passi, passi[1:])] + [0.0]
+
+        def valore(i):
+            if i <= tempi[0]:
+                return v[0]
+            if i >= tempi[-1]:
+                return v[-1]
+            k = max(j for j, t in enumerate(tempi) if t <= i)
+            largo = tempi[k + 1] - tempi[k]
+            t = (i - tempi[k]) / largo
+            return (v[k] * (1 + 2 * t) * (1 - t) ** 2 + pendenze[k] * largo * t * (1 - t) ** 2 + v[k + 1] * t * t * (3 - 2 * t) - pendenze[k + 1] * largo * t * t * (1 - t))
+        return valore
+    curve = [una(v) for v in zip(*(v for _, v in chiavi))]
+    return lambda i: tuple(c(i) for c in curve)
+
+
+def schianto(da, a, prima, dopo, quanto=2.0):
+    """Da ferma, accelerando come chi cade, fino a sbattere al campione `a`."""
+    def valore(i):
+        t = max(0.0, min(1.0, (i - da) / (a - da))) ** quanto
+        return tuple(x + (y - x) * t for x, y in zip(prima, dopo))
+    return valore
+
+
+def accanto(*curve):
+    """Più curve in un comando solo, una dopo l'altra."""
+    return lambda i: tuple(v for c in curve for v in c(i))
 
 
 def tondo(v):
@@ -431,6 +546,69 @@ def steso(m, pose, scala=0.75):
     return guai + [f'death: {o} va sotto terra di {-q:.1f} cm al campione {i}' for o, (q, i) in sotto.items()]
 
 
+def centro(m, posa, quali):
+    """Il centro dei cubi delle ossa `quali`, pesati col volume."""
+    mondo, somma, tutto = m.mondo(posa), ZERO, 0.0
+    for o, c in m.cubi:
+        if quali(o):
+            lati = meno(c['to'], c['from'])
+            peso = lati[0] * lati[1] * lati[2]
+            mezzo = piu(c['origin'], gira(matrice(c['rotation']), meno([(a + b) / 2 for a, b in zip(c['from'], c['to'])], c['origin'])))
+            v = piu(mondo[o][1], gira(mondo[o][0], meno(mezzo, m.perni[o])))
+            somma, tutto = piu(somma, [x * peso for x in v]), tutto + peso
+    return tuple(x / tutto for x in somma)
+
+
+# Come cade un corpo: in cm e cm/s. Sotto FERMO una parte è ferma; sopra MOSSO, dopo essersi quasi fermata, è ripartita.
+RISALE, FERMO, MOSSO, BACINO_LENTO, COLPO_BREVE = 0.2, 12.0, 30.0, 20.0, 4
+
+
+def caduta(m, pose, scala=0.75):
+    """La morte è un movimento solo: dal colpo in poi il corpo non risale, il bacino non si ferma prima del suolo, nessuna parte riparte dopo essersi
+    fermata, testa e mani finiscono dopo il bacino, e l'arma caduta non si rialza."""
+    cm, guai = scala / 16 * 100, []
+    quote = [centro(m, p, lambda o: o != 'weapon')[1] * cm for p in pose]
+    dove = {o: [centro(m, p, lambda q: q == o) for p in pose] for o in m.padri}
+    veloce = {o: [math.dist(a, b) * cm * FPS for a, b in zip(v, v[1:])] for o, v in dove.items()}
+    # Il colpo dura COLPO_BREVE campioni, poi si cade; il suolo è dove il bacino arriva alla quota finale.
+    inizio = COLPO_BREVE
+    suolo = next(i for i in range(len(pose)) if all(abs(v[1] - dove['pelvis'][-1][1]) * cm < 1 for v in dove['pelvis'][i:]))
+    print(f'     il bacino è a terra al {suolo}; quota del corpo, cm:', *(f'{q:.0f}' for q in quote))
+    print('     velocità del bacino, cm/s:', *(f'{v:.0f}' for v in veloce['pelvis'][:suolo + 3]))
+    su = max((quote[i + 1] - min(quote[inizio:i + 1]), i + 1) for i in range(inizio, len(pose) - 1))
+    if max(quote) > quote[0] + 1:
+        guai.append(f'death: il corpo sale di {max(quote) - quote[0]:.1f} cm sopra la posa di guardia, al campione {quote.index(max(quote))}')
+    if su[0] > RISALE:
+        guai.append(f'death: il corpo risale di {su[0]:.1f} cm, al campione {su[1]}')
+    lento = min((veloce['pelvis'][i] / max(veloce['pelvis'][inizio:i + 1]), veloce['pelvis'][i], i) for i in range(inizio, suolo - 1))[1:]
+    if lento[0] < max(BACINO_LENTO, 0.6 * max(veloce['pelvis'][inizio:lento[1] + 1])):
+        guai.append(f'death: cadendo il bacino rallenta a {lento[0]:.0f} cm/s, al campione {lento[1]}')
+    tutto = [centro(m, p, lambda o: o != 'weapon') for p in pose]
+    corre = [math.dist(a, b) * cm * FPS for a, b in zip(tutto, tutto[1:])]
+    print('     velocità del corpo intero, cm/s:', *(f'{v:.0f}' for v in corre[:suolo + 3]))
+    for i in range(inizio, suolo - 2):
+        if corre[i] < 0.8 * max(corre[:i + 1]):
+            guai.append(f'death: cadendo il corpo rallenta da {max(corre[:i + 1]):.0f} a {corre[i]:.0f} cm/s, al campione {i}')
+            break
+    fine = {}
+    for o, v in veloce.items():
+        fine[o] = max((i + 1 for i, x in enumerate(v) if x > FERMO), default=0)
+        for i in range(inizio, len(v) - 1):
+            prima, poi = max(v[:i + 1]), max(v[i + 1:])
+            if v[i] < min(FERMO, 0.25 * prima) and poi > MOSSO:
+                guai.append(f'death: {o} si ferma al campione {i} ({v[i]:.0f} cm/s) e poi riparte ({poi:.0f})')
+                break
+    print('     si ferma al campione:', ', '.join(f'{o} {i}' for o, i in sorted(fine.items(), key=lambda v: v[1])))
+    for o in ('head', 'hand_l', 'hand_r'):
+        if fine[o] < suolo + 2:
+            guai.append(f'death: {o} si ferma al campione {fine[o]}, insieme al bacino ({suolo})')
+    terra = next(i for i, p in enumerate(pose) if m.basso(p, lambda o: o == 'weapon') < 0.05)
+    alta = [v[1] * cm for v in dove['weapon'][terra:]]
+    if max(b - min(alta[:i + 1]) for i, b in enumerate(alta)) > RISALE:
+        guai.append(f'death: l’arma tocca al campione {terra} e poi risale')
+    return guai
+
+
 def tagli(m, vietati):
     """Nel modello intero nessuna faccia ha i colori dei tagli, e ogni osso che si stacca ha i suoi due socket: uno sul padre e uno su di sé, tutti e due
     sopra un cubo del loro osso."""
@@ -492,6 +670,6 @@ def misure(m, scala=0.75, vietati=()):
                 peggio = max(trovati, key=lambda v: v[1])
                 print(f'     {chi} entra nel corpo in {len(trovati)} campioni su {n // 2 + 1} ({trovati[0][0]}…{trovati[-1][0]}); al {peggio[0]}: {peggio[1]} punti in', *peggio[2])
         if nome == 'death':
-            guai += steso(m, pose, scala)
+            guai += steso(m, pose, scala) + caduta(m, pose, scala)
     guai += tagli(m, vietati)
     return guai
