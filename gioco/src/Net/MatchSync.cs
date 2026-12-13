@@ -305,7 +305,7 @@ public partial class MatchSync : Node
         _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
-        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse);
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps);
     }
 
     // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
@@ -705,7 +705,7 @@ public partial class MatchSync : Node
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, 0f, 0f, 0f);
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, default, default, 0f, 0f, 0f);
     }
 
     /// <summary>Ciò che l'ospite ammette a un client, dai parametri del movimento.</summary>
@@ -713,14 +713,14 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(movement);
         return new MoveLimits(
-            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.GaitAcceleration,
+            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.CrouchSpeed, movement.Slide, movement.Dash, movement.Jump, movement.GaitAcceleration,
             movement.MaxClimb, movement.Gravity, movement.MaxFallSpeed);
     }
 
     // ---------------------------------------------------------------- RPC
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse)
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
@@ -731,11 +731,16 @@ public partial class MatchSync : Node
         // Il terreno lo si guarda sulla scena dell'ospite, che oggi ha lo stesso luogo di tutti.
         var last = authority.LastGood;
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse)), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
                 var now = authority.LastGood;
                 Put(peer, avatar, now);
+                if (authority.Started is { DodgeSeconds: > 0f } started)
+                {
+                    Combat?.Dodge(peer, started.DodgeSeconds);
+                }
+
                 break;
             case MoveVerdict.Rejected:
                 var good = authority.LastGood;

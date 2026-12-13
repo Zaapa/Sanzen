@@ -6,7 +6,8 @@ namespace Sanzen.Core.Rules.Characters;
 /// <summary>
 /// Lo slancio in corso, passo dopo passo (SNZ-119): la direzione è quella di quando parte e non cambia, la velocità la dà la
 /// sua <see cref="ImpulseShape"/>. Finisce da sé, o prima se qualcosa lo ferma o se sotto i piedi non c'è più niente; poi per
-/// un poco non ne parte un altro, di nessun tipo. Non sa perché si parte: lo decide chi lo chiama (<see cref="Slide"/>).
+/// un poco non ne parte un altro, di nessun tipo, se non passa avanti. Non sa perché si parte: lo decide chi lo chiama (<see cref="Slide"/>,
+/// <see cref="Dash"/>).
 /// </summary>
 public sealed class Impulse
 {
@@ -33,13 +34,16 @@ public sealed class Impulse
     /// <summary>A quanto va nell'ultimo passo, in metri al secondo.</summary>
     public float Speed { get; private set; }
 
-    /// <summary>Vero se ne può partire uno.</summary>
-    public bool IsReady => Kind == ImpulseKind.None && _rest <= Epsilon;
+    /// <summary>Quanto gli manca, in secondi.</summary>
+    public float Left => Kind == ImpulseKind.None ? 0f : MathF.Max(0f, _shape.Seconds - _time);
+
+    /// <summary>Vero se può partire uno fatto così: non ce n'è un altro e l'attesa è finita, o passa avanti (<see cref="ImpulseShape.Outranks"/>).</summary>
+    public bool IsReady(ImpulseShape shape) => (Kind == ImpulseKind.None && _rest <= Epsilon) || shape.Outranks(_shape);
 
     /// <summary>Parte, verso <paramref name="way"/> e dalla velocità a cui si sta andando; se non si può ancora non fa niente.</summary>
     public bool TryStart(ImpulseKind kind, ImpulseShape shape, Vector2 way, float speed)
     {
-        if (!IsReady || kind == ImpulseKind.None || shape.Seconds <= 0f || way == Vector2.Zero)
+        if (!IsReady(shape) || kind == ImpulseKind.None || shape.Seconds <= 0f || way == Vector2.Zero)
         {
             return false;
         }
@@ -74,7 +78,7 @@ public sealed class Impulse
 
         _time += seconds;
         _stuck = distance < Speed * seconds * StuckShare ? _stuck + seconds : 0f;
-        _air = isSupported ? 0f : _air + seconds;
+        _air = isSupported || Kind != ImpulseKind.Slide ? 0f : _air + seconds; // solo chi striscia ha bisogno di terra: il dash finisce cadendo
         if (_time >= _shape.Seconds - Epsilon || _stuck >= StuckSeconds - Epsilon || _air >= AirSeconds - Epsilon)
         {
             Stop();

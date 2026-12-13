@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/PlayerController.cs" id="1_player"]
 [ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="2_hurtbox"]
@@ -11,7 +11,7 @@
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 resource_local_to_scene = true
-radius = 0.4
+radius = 0.398
 height = 1.8
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_disc"]
@@ -32,8 +32,13 @@ transparency = 1
 shading_mode = 0
 albedo_color = Color(1, 0.15, 0.1, 0.65)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dodge"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.8, 0.93, 1, 0.38)
+
 [node name="Player" type="CharacterBody3D"]
-collision_mask = 3
+collision_mask = 7
 floor_constant_speed = true
 script = ExtResource("1_player")
 
@@ -73,3 +78,5 @@ script = ExtResource("5_flash")
 MeshPath = NodePath("../Body/Model/Skeleton3D/Mesh")
 FlashMaterial = SubResource("StandardMaterial3D_flash")
 Seconds = 0.2
+DodgeMaterial = SubResource("StandardMaterial3D_dodge")
+DodgeSeconds = 0.25

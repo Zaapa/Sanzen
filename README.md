@@ -117,7 +117,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **levetta sinistra**, come pulsante) si **corre** (SNZ-111), ma non all'indietro né mentre si colpisce; **Ctrl** (o la
    **levetta destra**, come pulsante) fa **accovacciare** e, premuto ancora, rialzare (SNZ-112): si passa sotto gli ostacoli
    bassi, dove non ci si può rialzare, e correre rialza; lo stesso tasto **mentre si corre** fa **scivolare** per 4,5 m (SNZ-119): tenendolo
-   premuto si finisce accovacciati; **Tab** (o il
+   premuto si finisce accovacciati; **Spazio** (o il **pulsante in basso** del controller: A, croce) fa **saltare** (SNZ-118), di circa 1,1 m e più
+   lontano correndo; **Q** (o il **pulsante a destra** del controller: B, cerchio) fa **scattare** di circa 4 m dove ci si muove, anche a mezz'aria una
+   volta per salto (SNZ-113),
+   e all'inizio i colpi si schivano; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **croce direzionale in giù**) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
    colpisce lo stesso, davanti al personaggio. In partita il puntatore è
@@ -146,7 +149,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
-   è l'attacco base, verso ciò che sta sotto il **mirino**; **Q** (o **croce in su**) beve una pozione di cura,
+   è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
@@ -231,6 +234,7 @@ da Git Bash).
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, menu in partita, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
+| `test-incastri` | test di livello 2, lungo (una mezz'ora): nei luoghi campione il personaggio cammina, salta e scatta contro gli arredi, nei posti in cui si era incastrato e a caso coi semi dati, e non deve restare incastrato né essere respinto dall'ospite. Una parte breve sta in `test-game` |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |

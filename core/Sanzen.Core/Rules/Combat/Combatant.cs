@@ -12,6 +12,9 @@ namespace Sanzen.Core.Rules.Combat;
 /// </summary>
 public sealed class Combatant
 {
+    // I colpi che aspettano, dal primo arrivato.
+    private readonly List<PendingBlow> _blows = [];
+
     /// <param name="id">Per un personaggio il suo <c>characterId</c>; per un nemico un'identità nuova.</param>
     /// <param name="team">La parte: i colpi non feriscono chi è della stessa.</param>
     /// <param name="stats">Le statistiche, con le basi e i modificatori delle fonti permanenti.</param>
@@ -62,6 +65,24 @@ public sealed class Combatant
         ProtectedSeconds = Math.Max(ProtectedSeconds, seconds);
     }
 
+    /// <summary>I secondi in cui schiva ancora i colpi (SNZ-113); 0 se non sta schivando.</summary>
+    public double DodgeSecondsLeft { get; private set; }
+
+    /// <summary>
+    /// Quanto dopo si decide un colpo su di lui, in secondi (SNZ-113): 0 per chi gioca su questo PC. Chi si collega vede tutto in
+    /// ritardo, e il suo dash arriva in ritardo: l'ospite aspetta che il colpo lo abbia visto anche lui, e poi vale la regola di tutti.
+    /// </summary>
+    public double BlowDelaySeconds { get; set; }
+
+    /// <summary>È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta.</summary>
+    public void Dodge(double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        DodgeSecondsLeft = seconds;
+    }
+
+    internal void Await(PendingBlow blow) => _blows.Add(blow);
+
     public void MoveTo(string locationId, Vector3 position)
     {
         ArgumentNullException.ThrowIfNull(locationId);
@@ -69,11 +90,24 @@ public sealed class Combatant
         Position = position;
     }
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo e protezione.</summary>
+    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, e i colpi che aspettavano.</summary>
     public void Tick(double deltaSeconds)
     {
         Abilities.Tick(deltaSeconds);
         Effects.Tick(deltaSeconds);
         ProtectedSeconds = Math.Max(0, ProtectedSeconds - deltaSeconds);
+        DodgeSecondsLeft = Math.Max(0, DodgeSecondsLeft - deltaSeconds);
+        for (var index = 0; index < _blows.Count; index++)
+        {
+            var blow = _blows[index];
+            _blows[index] = blow with { SecondsLeft = blow.SecondsLeft - deltaSeconds };
+        }
+
+        while (_blows.Count > 0 && _blows[0].SecondsLeft <= 0)
+        {
+            var blow = _blows[0];
+            _blows.RemoveAt(0);
+            Damage.Settle(blow.Attacker, this, blow.Amount, blow.Publish);
+        }
     }
 }

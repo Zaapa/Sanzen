@@ -33,7 +33,9 @@ public static class Damage
     /// <paramref name="target"/> subisce <paramref name="amount"/> punti da <paramref name="attacker"/>: si
     /// pubblica <see cref="CombatantDamaged"/> e, se muore con questo colpo, <see cref="EnemyKilled"/> o
     /// <see cref="PlayerKilled"/>. Chi è già morto non subisce più
-    /// niente, e nemmeno chi è protetto (<see cref="Combatant.ProtectedSeconds"/>, D-42). L'esito dice i punti persi.
+    /// niente, e nemmeno chi è protetto (<see cref="Combatant.ProtectedSeconds"/>, D-42). Chi sta schivando (SNZ-113,
+    /// <see cref="Combatant.DodgeSecondsLeft"/>) non perde niente, e si pubblica <see cref="CombatantDodged"/>. Il colpo su un giocatore
+    /// lontano si decide quando lo vede lui (<see cref="Combatant.BlowDelaySeconds"/>). L'esito dice i punti persi adesso.
     /// </summary>
     public static int Deal(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
     {
@@ -42,6 +44,29 @@ public static class Damage
         ArgumentNullException.ThrowIfNull(publish);
         if (target.Health.IsDead || target.ProtectedSeconds > 0)
         {
+            return 0;
+        }
+
+        if (target.BlowDelaySeconds > 0)
+        {
+            target.Await(new PendingBlow(attacker, amount, publish, target.BlowDelaySeconds));
+            return 0;
+        }
+
+        return Settle(attacker, target, amount, publish);
+    }
+
+    /// <summary>Il colpo arriva davvero, adesso.</summary>
+    internal static int Settle(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
+    {
+        if (target.Health.IsDead)
+        {
+            return 0;
+        }
+
+        if (target.DodgeSecondsLeft > 0)
+        {
+            publish(new CombatantDodged(target.Id, attacker.Id));
             return 0;
         }
 

@@ -11,4 +11,7 @@ public enum ImpulseKind : byte
 
     /// <summary>La scivolata di chi corre: il corpo è basso.</summary>
     Slide,
+
+    /// <summary>Il dash (SNZ-113): breve e in piedi, verso dove ci si muove; all'inizio si schivano i colpi.</summary>
+    Dash,
 }

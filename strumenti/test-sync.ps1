@@ -16,6 +16,10 @@
 #     l'ospite lo rifiuta (SNZ-112);
 #   - uno scivola in corsa: nessun rifiuto, e gli altri vedono la scivolata intera; piu' lunga della regola, o ripetuta
 #     senza aspettare, l'ospite la rifiuta (SNZ-119);
+#   - uno scatta: nessun rifiuto, e gli altri vedono tutta la strada, la posa e le scie; piu' lungo della regola, o ripetuto
+#     senza aspettare, l'ospite lo rifiuta (SNZ-113);
+#   - uno salta da fermo, camminando e di corsa: nessun rifiuto, e gli altri vedono stacco, volo, atterraggio e polvere;
+#     piu' in alto della regola, sospeso per aria o due volte di fila in aria, l'ospite lo rifiuta (SNZ-118);
 #   - oggetti di prova contesi da piu' giocatori insieme: uno solo li prende, spariscono per tutti;
 #   - per -DurataSec secondi bot a caso, entita' di prova che nascono, si muovono, "muoiono" e si
 #     raccolgono; ogni 5 s lo stato di ogni client e' confrontato con quello dell'ospite;

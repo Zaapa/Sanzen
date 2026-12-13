@@ -21,9 +21,12 @@ public static class NetProtocol
     /// quella della vita dei compagni (SNZ-94: <see cref="HealthUpdate.Max"/>), 8
     /// quella dell'aspetto dei personaggi (SNZ-121: nella creazione, nel personaggio offerto e fra i presenti), 9
     /// quella di chi si accovaccia (SNZ-112: <see cref="BodyState.IsLow"/>, negli stati del proprio personaggio e in quelli delle pedine), 10
-    /// quella degli slanci (SNZ-119: <see cref="BodyState.Impulse"/>, negli stessi stati), 13
-    /// quella dell'ora uguale per tutti (SNZ-23: <see cref="TimeUpdate"/>); 11 e 12 sono di SNZ-118 e SNZ-113, nati insieme a questa; 15
-    /// quella delle facce (SNZ-147: <see cref="FaceRequest"/>, <see cref="FaceShown"/> e gli occhi nell'aspetto); 14 è di SNZ-113, nata insieme a questa.
+    /// quella degli slanci (SNZ-119: <see cref="BodyState.Impulse"/>, negli stessi stati), 11
+    /// quella del salto (SNZ-118: <see cref="BodyState.IsAirborne"/> e <see cref="BodyState.Jumps"/>, negli stessi stati), 12
+    /// quella del dash (SNZ-113: <see cref="Common.ImpulseKind.Dash"/> negli stessi stati, e <see cref="HealthUpdate.Dodged"/>), 13
+    /// quella dell'ora uguale per tutti (SNZ-23: <see cref="TimeUpdate"/>), 14
+    /// quella che le tiene insieme: la 13 era uscita senza salto né dash; 15
+    /// quella delle facce (SNZ-147: <see cref="FaceRequest"/>, <see cref="FaceShown"/> e gli occhi nell'aspetto).
     /// </summary>
     public const int Version = 15;
 

@@ -48,6 +48,13 @@ public partial class CombatProbe : Node
     private const string Carla = "Carla";
     private const double StepTimeoutSec = 60;
     private const int LastHitRounds = 5;
+
+    // Entro quanto l'ospite ha deciso un colpo su chi è collegato (SNZ-113).
+    private const double BlowSeconds = (NetTiming.MaxBlowDelayMsec / 1000.0) + 0.1;
+
+    // Quando Aldo scatta, in millisecondi da quando vede arrivare il colpo, e se lo schiva.
+    private static readonly (int Offset, bool IsDodged)[] DashOffsets = [(-70, true), (-260, false), (-80, true), (70, false)];
+
     private const int EdgeStrikes = 10;
     private const int EdgeStrikeFrames = 41;
     private const float Degree = Mathf.Pi / 180f;
@@ -257,6 +264,7 @@ public partial class CombatProbe : Node
         await WaitStep("bruna-pozioni");
         Check(Play!.DummyHitsPlayer() && Play.DummyHitsPlayer(), "il nemico di prova colpisce tutti, due volte");
         await CheckMarks(HostName, Aldo, Bruna);
+        await Delay(BlowSeconds);
         Step("vite-2", Lives());
         await WaitStep("bruna-vite-2");
         await WaitStep("aldo-vite-2");
@@ -267,6 +275,9 @@ public partial class CombatProbe : Node
         await Delay(0.3);
         Check(bruna.Health.Current == bruna.Health.Max && Potions(_main.Campaign, Bruna) == 2 && Potions(Load(campaignId), Bruna) == 2,
             $"Bruna ha bevuto una volta sola (premuto due volte): vita {bruna.Health.Current}/{bruna.Health.Max}, pozioni {Potions(_main.Campaign, Bruna)}, su disco {Potions(Load(campaignId), Bruna)}");
+
+        // 6b. La schivata di chi è lontano (SNZ-113).
+        await BlowsOnTheDasher(aldo);
 
         // 7. Carla entra tardi, trova le vite com'erano, e manda ciò che non deve passare.
         Enemy!.Health.Lose(7);
@@ -285,6 +296,7 @@ public partial class CombatProbe : Node
         var fallen = Match.SpawnEntity(GroundItem.Kind, Where(Carla), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Potion, 2)));
         var (where, turned, own) = (Where(Carla), Pawn(Carla).Rotation.Y, Potions(_main.Campaign, HostName));
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
+        await Delay(BlowSeconds);
         Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
         await WaitStep("carla-da-morta");
         Check(Where(Carla) == where && Math.Abs(Mathf.AngleDifference(Pawn(Carla).Rotation.Y, turned)) < 0.001f && Pawn(Carla).Position.DistanceTo(where) < 0.01f,
@@ -309,6 +321,7 @@ public partial class CombatProbe : Node
 
         // 8. Bruna beve e cade con la risposta in viaggio: la pozione è tolta e la vita è resa, una volta.
         Damage.Deal(Enemy, bruna, 20, _main.Simulation.Events.Publish);
+        await Delay(BlowSeconds);
         Step("bruna-ferita");
         await WaitUntil(() => session.JoinedPlayers.Count == 1, StepTimeoutSec);
         await Delay(0.3);
@@ -327,11 +340,13 @@ public partial class CombatProbe : Node
         bruna = Fighter(Bruna);
         var ownBefore = Own.Health.Current;
         Play.DummyHitsPlayer();
+        await Delay(BlowSeconds);
         Check(bruna.ProtectedSeconds > 0 && bruna.Health.Current == bruna.Health.Max && Own.Health.Current < ownBefore,
             $"appena rientrata in un dungeon Bruna non perde vita ({bruna.Health.Current}/{bruna.Health.Max}, protetta per {bruna.ProtectedSeconds:0.0} s); l'ospite sì");
         await WaitStep("bruna-2-protetta");
         await WaitUntil(() => bruna.ProtectedSeconds <= 0, 10);
         Play.DummyHitsPlayer();
+        await Delay(BlowSeconds);
         Check(bruna.Health.Current < bruna.Health.Max, $"finita la protezione la perde ({bruna.Health.Current}/{bruna.Health.Max})");
         Step("vite-4", Lives());
         await WaitStep("bruna-2-vite-4");
@@ -344,7 +359,55 @@ public partial class CombatProbe : Node
         await Delay(0.5);
     }
 
+    /// <summary>
+    /// SNZ-113: un colpo parte sull'ospite e Aldo, dietro la sua rete lenta, lo vede dopo. Se scatta un attimo prima di vederlo arrivare schiva,
+    /// come chi ospita; se è scattato troppo presto, o dopo, no. Gli istanti sono dello stesso orologio: è lo stesso PC.
+    /// </summary>
+    private async Task BlowsOnTheDasher(Combatant aldo)
+    {
+        for (var round = 0; round < DashOffsets.Length; round++)
+        {
+            await WaitStep($"aldo-scatta-{round}");
+            var (health, dodges, at) = (aldo.Health.Current, 0, UnixMsec() + 500);
+            void Count(CombatantDodged dodged) => dodges += dodged.TargetId == aldo.Id ? 1 : 0;
+            _main.GameEvents.CombatantDodged += Count;
+            Step($"colpo-{round}", at.ToString(CultureInfo.InvariantCulture));
+            await WaitUntil(() => UnixMsec() >= at, 2);
+            Damage.Deal(Enemy!, aldo, 5, _main.Simulation!.Events.Publish);
+            var isUndecided = aldo.Health.Current == health;
+            await Delay(0.8);
+            _main.GameEvents.CombatantDodged -= Count;
+            var (offset, isDodged) = DashOffsets[round];
+            Check(isUndecided && dodges == (isDodged ? 1 : 0) && aldo.Health.Current == health - (isDodged ? 0 : 5),
+                $"Aldo scatta {offset} ms da quando vede il colpo, che si decide {aldo.BlowDelaySeconds * 1000:0} ms dopo: {(isDodged ? "schiva" : "lo prende")} (schivate {dodges}, vita {health} -> {aldo.Health.Current})");
+            Step($"colpo-deciso-{round}", aldo.Health.Current.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+
     // ---------------------------------------------------------------- Aldo
+
+    private async Task DashUnderTheBlows()
+    {
+        var flash = Play!.PlayerHitFlash;
+        for (var round = 0; round < DashOffsets.Length; round++)
+        {
+            var (offset, isDodged) = DashOffsets[round];
+            ((ThirdPersonCamera)GetViewport().GetCamera3D()).SetLook(round % 2 == 0 ? 0f : Mathf.Pi, 0f);
+            await Delay(1.5); // anche l'attesa fra un dash e l'altro
+            var (dodges, hits) = (flash.Dodges, flash.Hits);
+            Step($"aldo-scatta-{round}");
+            var at = long.Parse(await WaitStep($"colpo-{round}"), CultureInfo.InvariantCulture);
+            var seen = at + _options.GetInt("delay-msec", 0) + NetTiming.InterpolationDelayMsec;
+            await WaitUntil(() => UnixMsec() >= seen + offset, 3);
+            GetViewport().PushInput(new InputEventAction { Action = "dash", Pressed = true });
+            GetViewport().PushInput(new InputEventAction { Action = "dash", Pressed = false });
+            var dashed = await WaitUntil(() => Play.Player.IsDashing, 0.3);
+            var told = int.Parse(await WaitStep($"colpo-deciso-{round}"), CultureInfo.InvariantCulture);
+            await WaitUntil(() => Own.Health.Current == told && flash.Dodges + flash.Hits > dodges + hits, 1);
+            Check(dashed && Own.Health.Current == told && flash.Dodges - dodges == (isDodged ? 1 : 0) && flash.Hits - hits == (isDodged ? 0 : 1),
+                $"scattando {offset} ms da quando vedo il colpo: scatto {dashed}, velo {flash.Dodges - dodges}, lampo {flash.Hits - hits}, vita {Own.Health.Current}");
+        }
+    }
 
     private async Task RunAldo()
     {
@@ -522,6 +585,7 @@ public partial class CombatProbe : Node
         await WaitUntil(() => hostFaces.Contains("hurt") && Face(HostName).Motion!.Shown.Id.Value == "angry", 3);
         await NextFrame();
         Check(hostFaces.SequenceEqual(["angry", "hurt", "angry"]), $"colpito, l'ospite qui fa {string.Join(", ", hostFaces)}");
+        await DashUnderTheBlows();
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
         await WaitUntil(() => Lies(Carla), 3);
         Check(Lies(Carla) && Face(Carla).Motion!.Eyes == FaceMotion.ClosedEyes && !Lies(HostName) && !Lies(Bruna), "la pedina di Carla cade anche qui a occhi chiusi, le altre no");

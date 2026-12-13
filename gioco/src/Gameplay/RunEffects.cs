@@ -5,7 +5,9 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Che cosa si vede attorno a chi corre (SNZ-111): uno sbuffo di polvere sotto ogni piede che appoggia, e poche scie d'aria
-/// accanto e dietro al corpo; chi scivola (SNZ-119) alza polvere di continuo, dai piedi e da dove striscia. Sta sotto il personaggio di questo PC e sotto la pedina di ogni altro, e guarda solo chi anima
+/// accanto e dietro al corpo; chi scivola (SNZ-119) alza polvere di continuo, dai piedi e da dove striscia; chi
+/// atterra da un salto o da una caduta (SNZ-118) ne alza un poco tutto attorno; chi scatta (SNZ-113) ne alza uno sbuffo dove parte e
+/// lascia scie di vento lungo tutta la strada, anche al livello Bassa. Sta sotto il personaggio di questo PC e sotto la pedina di ogni altro, e guarda solo chi anima
 /// il corpo (<see cref="CharacterAnimator"/>): quindi vale uguale per tutti, senza messaggi. «Di corsa» è in proporzione alle
 /// velocità di quel personaggio. Niente per chi cammina, è fermo, è morto o non ha un pavimento sotto i piedi. I valori
 /// stanno in <c>run_effects.tscn</c>.
@@ -19,12 +21,24 @@ public partial class RunEffects : Node3D
     private const float LookFrom = 0.6f;
     private const float LookTo = 0.35f;
 
+    // Da che parte della velocità di un salto, arrivando a terra, si alza polvere: un gradino o un saltello no.
+    private const float DustyLanding = 0.5f;
+
+    // Quanto lontano dal mezzo del corpo nasce quella polvere, in metri: attorno ai piedi.
+    private const float LandingRing = 0.22f;
+
+    // Scattando, quante scie al più in un fotogramma: anche a pochi fotogrammi coprono la strada, e mai una raffica.
+    private const int MostAtOnce = 6;
+
     private CharacterAnimator _animator = null!;
     private Node3D _body = null!;
     private Skeleton3D _skeleton = null!;
     private RayCast3D _floor = null!;
     private CubeSwarm _dust = null!;
     private CubeSwarm _wind = null!;
+    private CubeSwarm _dashWind = null!;
+    private bool _wasDashing;
+    private Vector3 _dashedFrom;
     private float _untilNextTrail;
     private float _untilNextPuff;
     private int _frontFoot;
@@ -44,6 +58,14 @@ public partial class RunEffects : Node3D
     /// <summary>Ogni quanti metri un cubetto scivolando, al livello Alta.</summary>
     [Export]
     public float SlideDustEveryMeters { get; set; }
+
+    /// <summary>Quanti cubetti atterrando, al livello Alta.</summary>
+    [Export]
+    public int LandingDust { get; set; }
+
+    /// <summary>A quanto schizzano atterrando, in metri al secondo: in fuori e in su.</summary>
+    [Export]
+    public Vector2 LandingDustSpeed { get; set; }
 
     /// <summary>Da quale parte della corsa c'è aria: 0 è il passo di quel personaggio, 1 la sua corsa.</summary>
     [Export]
@@ -69,6 +91,28 @@ public partial class RunEffects : Node3D
     [Export]
     public float WindFollows { get; set; }
 
+    /// <summary>Scattando, ogni quanti metri una scia al livello Alta.</summary>
+    [Export]
+    public float DashWindEveryMeters { get; set; }
+
+    /// <summary>Quanto di lato dal mezzo del corpo, da e a.</summary>
+    [Export]
+    public Vector2 DashWindSide { get; set; }
+
+    /// <summary>Quanto sopra i piedi, da e a.</summary>
+    [Export]
+    public Vector2 DashWindHeight { get; set; }
+
+    /// <summary>Quanto la scia segue chi scatta, da 0 (ferma nell'aria) a 1.</summary>
+    [Export]
+    public float DashWindFollows { get; set; }
+
+    /// <summary>Quanti cubetti di polvere dove il dash parte, al livello Alta.</summary>
+    [Export]
+    public int DashDust { get; set; }
+
+    public CubeSwarm DashWind => GetNode<CubeSwarm>("DashWind");
+
     public CubeSwarm Dust => GetNode<CubeSwarm>("Dust");
 
     public CubeSwarm Wind => GetNode<CubeSwarm>("Wind");
@@ -76,7 +120,7 @@ public partial class RunEffects : Node3D
     public override void _Ready()
     {
         ProcessPriority = AfterTheAnimation;
-        (_dust, _wind) = (Dust, Wind);
+        (_dust, _wind, _dashWind) = (Dust, Wind, DashWind);
         _animator = GetNode<CharacterAnimator>(AnimatorPath);
         _body = _animator.GetNode<Node3D>(_animator.BodyPath);
         _skeleton = _body.GetNode<Skeleton3D>("Model/Skeleton3D");
@@ -95,10 +139,22 @@ public partial class RunEffects : Node3D
     {
         if (_animator.Motion is not { } motion || motion.IsDead || !IsVisibleInTree())
         {
+            _wasDashing = false;
             return;
         }
 
         var velocity = _animator.Velocity;
+        if (motion.IsDashing)
+        {
+            Rush(velocity);
+        }
+
+        _wasDashing = motion.IsDashing;
+        if (motion.Touchdown >= DustyLanding)
+        {
+            Settle();
+        }
+
         if (motion is { IsSliding: true, SlideWeight: > 0.4f })
         {
             Scrape(velocity, (float)delta);
@@ -108,9 +164,68 @@ public partial class RunEffects : Node3D
             RaiseDust(_skeleton.GlobalTransform * new Vector3(landed.X, landed.Y, landed.Z), velocity);
         }
 
-        if (motion.RunShareOf(velocity.Length()) >= WindFromShare)
+        if (!motion.IsDashing && motion.RunShareOf(velocity.Length()) >= WindFromShare)
         {
             Blow(velocity, (float)delta);
+        }
+    }
+
+    // Le scie del dash nascono lungo la strada fatta in questo fotogramma, non dove il corpo è arrivato.
+    private void Rush(Vector3 velocity)
+    {
+        var now = _body.GlobalPosition;
+        if (!_wasDashing)
+        {
+            (_dashedFrom, _untilNextTrail) = (now, 0f);
+            if (FloorUnder(now) is { } ground)
+            {
+                for (var cube = 0; cube < Mathf.CeilToInt(DashDust * _dust.Share); cube++)
+                {
+                    Throw(now with { Y = ground + 0.03f }, velocity.LimitLength(_animator.Motion!.RunSpeed), 0.2f);
+                }
+            }
+        }
+
+        var way = now - _dashedFrom;
+        var length = way.Length();
+        if (length < 0.001f || _dashWind.Share <= 0f)
+        {
+            return;
+        }
+
+        var ahead = way / length;
+        var aside = ahead.Cross(Vector3.Up).Normalized();
+        var next = _untilNextTrail;
+        for (var trail = 0; next <= length; trail++)
+        {
+            if (trail < MostAtOnce)
+            {
+                var side = _dashWind.Dice() < 0f ? -1f : 1f;
+                var at = _dashedFrom + (ahead * next) + (aside * (side * Between(DashWindSide))) + (Vector3.Up * Between(DashWindHeight));
+                _dashWind.Emit(at, velocity * DashWindFollows, ahead, 0.75f + (0.25f * _dashWind.Dice()));
+            }
+
+            next += DashWindEveryMeters / _dashWind.Share * (1f + (0.3f * _dashWind.Dice()));
+        }
+
+        (_untilNextTrail, _dashedFrom) = (next - length, now);
+    }
+
+    private void Settle()
+    {
+        var feet = _body.GlobalPosition;
+        if (FloorUnder(feet) is not { } ground)
+        {
+            return;
+        }
+
+        var cubes = Mathf.CeilToInt(LandingDust * _dust.Share);
+        var first = _dust.Dice() * Mathf.Pi;
+        for (var cube = 0; cube < cubes; cube++)
+        {
+            var away = Vector3.Forward.Rotated(Vector3.Up, first + ((cube + (0.3f * _dust.Dice())) * Mathf.Tau / cubes));
+            var throwing = (away * (LandingDustSpeed.X * (1f + (0.3f * _dust.Dice())))) + (Vector3.Up * (LandingDustSpeed.Y * (1f + (0.4f * _dust.Dice()))));
+            _dust.Emit((feet + (away * LandingRing)) with { Y = ground + 0.03f }, throwing, away, 0.9f + (0.3f * _dust.Dice()));
         }
     }
 

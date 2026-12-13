@@ -11,8 +11,8 @@ if ($PortaRete -eq 27450 -or $PortaRete -lt 1025 -or $PortaRete -gt 65530) { thr
 $codice = Invoke-Importazione
 if ($codice -ne 0) { exit $codice }
 $godot = Get-GodotPath
-# Tetto di 600 secondi: a PC carico la prova ne dura 340-430.
-$codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, 'res://test/smoke_test.tscn', '--log-file', (Join-Path $script:Log 'test-game-godot.log'), '--', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi')), "--net-port=$PortaRete") 600 'test-game.log' -UserIsolato
+# Tetto di 900 secondi: a PC carico la prova ne dura fino a 620.
+$codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, 'res://test/smoke_test.tscn', '--log-file', (Join-Path $script:Log 'test-game-godot.log'), '--', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi')), "--net-port=$PortaRete") 900 'test-game.log' -UserIsolato
 Show-Righe 'test-game.log' '\[test-game\]|(ERROR|SCRIPT ERROR|USER ERROR):'
 $errori = @(Get-ErroriGodot 'test-game.log')
 if ($codice -eq 0 -and $errori.Count -gt 0) { $codice = 1 }

@@ -9,7 +9,8 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="Max">La vita massima di adesso, almeno 1: serve alla barra sopra i compagni (SNZ-94).</param>
 /// <param name="HitBy">Chi l'ha colpito, se cambia per un colpo; se no <c>null</c> (una cura, chi entra).</param>
 /// <param name="Lost">I punti persi col colpo.</param>
-public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost)
+/// <param name="Dodged">Il colpo di <paramref name="HitBy"/> l'ha schivato (SNZ-113): la vita è quella di prima, e si vede il segno della schivata.</param>
+public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 11;

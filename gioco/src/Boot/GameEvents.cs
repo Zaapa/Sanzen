@@ -16,6 +16,9 @@ public sealed class GameEvents
     /// <summary>Qualcuno ha subito un colpo (T-018): il segnale sul colpito.</summary>
     public event Action<CombatantDamaged>? CombatantDamaged;
 
+    /// <summary>Qualcuno ha schivato un colpo (SNZ-113): il segno discreto su di lui.</summary>
+    public event Action<CombatantDodged>? CombatantDodged;
+
     /// <summary>Un nemico è stato ucciso (T-018): la scena salva la partita con l'esperienza appena data.</summary>
     public event Action<EnemyKilled>? EnemyKilled;
 
@@ -24,4 +27,6 @@ public sealed class GameEvents
     internal void Raise(CharacterLeveledUp leveledUp) => CharacterLeveledUp?.Invoke(leveledUp);
 
     internal void Raise(CombatantDamaged damaged) => CombatantDamaged?.Invoke(damaged);
+
+    internal void Raise(CombatantDodged dodged) => CombatantDodged?.Invoke(dodged);
 }
