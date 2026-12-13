@@ -20,7 +20,7 @@ namespace Sanzen.Core.Net.Protocol;
 /// gli stati dell'epoca vecchia, partiti prima che la correzione arrivasse, si scartano in silenzio, come
 /// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: un rifiuto non
 /// dà credito e non toglie quello che c'era, e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così
-/// alternare stati assurdi e passi brevi non compra distanza, e un errore breve non diventa una raffica di rifiuti; il
+/// alternare stati assurdi e passi brevi non compra distanza, e nemmeno il margine dell'orologio già usato torna; e un errore breve non diventa una raffica di rifiuti; il
 /// primo stato della partita ha il credito pieno.</para>
 /// <para><b>In verticale</b> (SNZ-110). Si sale solo camminando: al più la pendenza massima per i metri fatti in
 /// orizzontale. Si scende al più alla velocità di chi cade. Se l'ospite sa che cosa c'è attorno (<see cref="Footing"/>),
@@ -151,6 +151,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private long _anchorHost;
     private long? _rejectedAtHost;
 
+    // Di quanto il client, al rifiuto, aveva già passato il tempo dell'ospite: è margine usato, e l'àncora nuova non lo ridà (SNZ-123).
+    private long _ahead;
+
     /// <summary>L'ultima posizione buona: dove l'ospite e gli altri vedono il personaggio.</summary>
     public BodyState LastGood { get; private set; } = start;
 
@@ -178,7 +181,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         }
 
         var elapsedSec = _hasClientStamp ? (state.Stamp - LastGood.Stamp) / 1000f
-            : _rejectedAtHost is { } rejectedAt ? Math.Max(0, hostNow - rejectedAt) / 1000f : 0f;
+            : Math.Max(0, SinceRejection(hostNow) - _ahead) / 1000f;
         var isNewJump = canMove && state.Jumps != LastGood.Jumps;
         var leavesFrom = isNewJump ? TakeOff(state, elapsedSec, footing) : null;
         var isLeaping = _jumping || isNewJump;
@@ -244,6 +247,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
+            _ahead = Math.Max(0, _hasClientStamp ? LastGood.Stamp - _anchorStamp - hostNow + _anchorHost : _ahead - SinceRejection(hostNow));
             _hasClientStamp = false;
             _climbCredit = 0f;
             _fallCredit = 0f;
@@ -275,7 +279,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         if (!_hasClientStamp)
         {
             _anchorStamp = state.Stamp;
-            _anchorHost = hostNow;
+            _anchorHost = hostNow + Math.Max(0, _ahead - SinceRejection(hostNow));
         }
 
         if (isNewJump)
@@ -435,12 +439,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         return (FallShare * MathF.Min(limits.Gravity * seconds / 2f, limits.MaxFallSpeed) * seconds) - StillDistance;
     }
 
+    private long SinceRejection(long hostNow) => _rejectedAtHost is { } at ? Math.Max(0, hostNow - at) : 0;
+
     // Il tempo del client dall'ancora supera quello dell'ospite oltre i margini.
     private bool RunsAhead(long stamp, long hostNow)
     {
         var clientElapsed = stamp - _anchorStamp;
-        var hostElapsed = Math.Max(0, hostNow - _anchorHost);
-        var drift = Math.Min((long)(hostElapsed * ClockRateTolerance), ClockDriftCapMsec);
+        var hostElapsed = hostNow - _anchorHost;
+        var drift = Math.Clamp((long)(hostElapsed * ClockRateTolerance), 0, ClockDriftCapMsec);
         return clientElapsed > hostElapsed + drift + ClockMarginMsec;
     }
 }

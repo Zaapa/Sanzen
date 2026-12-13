@@ -285,6 +285,7 @@ dalla velocità della pedina. La velocità massima è `player.runSpeed`, col mar
 `player.moveSpeed` andando all'indietro, cioè a più di `runMaxDegrees` + 20° da dove il corpo guardava prima **e** da dove
 guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`). Il limite è di ogni pedina (`MoveLimits`), quindi può
 essere diverso da un giocatore all'altro. Un rifiuto non dà credito e non toglie quello che c'era: un errore breve non diventa una raffica.
+Nemmeno ridà il margine dell'orologio già usato (SNZ-123): chi si faceva respingere apposta per riaverlo faceva centinaia di metri in 10 s.
 
 **Da accovacciati** (SNZ-112, `protocolVersion` 9). Chi è accovacciato lo dice: `BodyState.IsLow` viaggia con posizione e
 direzione, dal client all'ospite e dall'ospite a tutti (il sesto valore di `NetState`), quindi arriva anche a chi entra dopo, che lo
