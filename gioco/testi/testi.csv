@@ -288,6 +288,7 @@ hud.companion_away,{name} · {distance} m,{name} · {distance} m
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
+debug.time, · giorno {day} · {time}, · day {day} · {time}
 controls.action.menu_toggle,Menu in partita,In-game menu
 game_menu.title,Menu,Menu
 game_menu.resume,Riprendi,Resume
@@ -329,3 +330,7 @@ menu.options.graphics.view_distance.long,Lunga,Long
 menu.options.graphics.show_performance,Mostra prestazioni,Show performance
 menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s
+merchant.blacksmith.name,il fabbro,the blacksmith
+merchant.herbalist.name,l'erborista,the herbalist
+interaction.talk,Parla con {name},Talk to {name}
+controls.action.interact,Interagisci (parla),Interact (talk)

@@ -85,16 +85,19 @@
 >
 > **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
 >
-> **Versione 1.19** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
+> **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1);
+> l'ora dell'ospite ai client (§6.4), `protocolVersion` 13.
+>
+> **Versione 1.20** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
 > l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
 > Decisione **A-44**.
 >
-> **Versione 1.20** (13/12/2026, card SNZ-113): si scatta, anche a mezz'aria, e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
+> **Versione 1.21** (13/12/2026, card SNZ-113): si scatta, anche a mezz'aria, e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
 > un colpo su chi è collegato (§6.1), le animazioni `dash` e `dash_back` e il vento (§7.4); la pozione passa a R; `protocolVersion` 12.
 > Decisione **A-45**.
 >
-> **Versione 1.21** (13/12/2026, card SNZ-118 e SNZ-113): chi gioca non resta più incastrato fra gli arredi, né a terra né per aria (§7.3); ciò che
-> l'ospite accetta da chi si posa per un attimo su un bordo (§6.1) e la prova `test-incastri` (§9.6).
+> **Versione 1.22** (13/12/2026, card SNZ-118 e SNZ-113): chi gioca non resta più incastrato fra gli arredi, né a terra né per aria (§7.3); ciò che
+> l'ospite accetta da chi si posa per un attimo su un bordo (§6.1) e la prova `test-incastri` (§9.6). Con la SNZ-23 unita, `protocolVersion` 14.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -464,6 +467,18 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
+  client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
+  minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
+  abbia un personaggio, a ogni salto (il prossimo mattino, il comando di prova) e ogni 2 s. Lo fa `gioco/src/Net/MatchClock`, uno per PC.
+  - Una differenza oltre 10 minuti di gioco è un salto e vale subito; una più piccola il client la recupera andando a una volta e mezza o
+    a metà velocità, mai indietro, così la luce non scatta. Un messaggio può solo tardare: a uno che dice un'ora più indietro di quella
+    attesa il client crede dal secondo di fila.
+  - In pausa dell'ospite il client si ferma; se l'ospite tace per più di 5 s (un PC bloccato) anche. Se l'ospite non è ancora in partita il
+    client non sa l'ora, `GameCalendar.Now` è `null` e il luogo ha la luce disegnata.
+  - Un'ora che non esiste si scarta, e resta quella di prima. Un client non ha modo di cambiarla: nessuna richiesta, e F5 vale solo per chi decide.
+  - L'ora del client è quella dell'ospite meno il ritardo della rete: con 100 ms per verso e il 10 % di pacchetti persi al più 1 s reale,
+    cioè 1,2 minuti di gioco, e 2 s appena entrato (`test-tempo`).
 
 ### 6.5 Copia della partita e cambio di ospite (D-34, T-012, A-08)
 
@@ -826,6 +841,10 @@ vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale i
 levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
+Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio, nello spazio), la scelta è di
+`Rules/World/InteractionChoice`, l'invito (`InteractionInvite`) è solo del personaggio di questo PC e non c'è con una
+schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
+partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
 
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
@@ -1275,8 +1294,14 @@ Le regole della sintassi:
   `edifici/casa`, `bottega_fabbro` (soppalco e scala) e `bottega_erborista` (serra). Due edifici non stanno nelle stesse celle.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
-  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
-  `mercante`. Per ora si leggono e si controllano soltanto: li fanno agire le loro card.
+  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
+  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30). Per ora si leggono e si
+  controllano soltanto, salvo il mercante: li fanno agire le loro card, con un `IInteraction` (§11.3).
+- **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
+  edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
+  `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
+  apre lo chiede a `PlaceUse` prima di farlo. Un passaggio di cui manca ancora il viaggio si chiude con `limite` sul bordo, oltre le
+  celle dell'uscita: non ferma la camera, quindi il controllo lo lascia passare.
 
 **I pezzi** (`gioco/dati/pezzi.json`). L'identificatore è quello del modello senza `amb_`. Ogni misura sta entro 32 m dal
 centro della cella, `visibleTo` entro 1000 m. Per ognuno:
@@ -1442,12 +1467,28 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 
 **La luce** (A-35). Ogni luogo dichiara se è **all'aperto** o **al chiuso**, e con quale ambiente.
 
-- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (T-023);
+- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (SNZ-23, «La luce dell'ora»);
   nebbia che comincia a 50 m e copre tutto a 90 m, dentro il piano lontano di 100 m.
 - **Al chiuso**: niente sole né cielo; una luce d'ambiente bassa e le luci dei marcatori `luce`. Cupo non vuol dire
   illeggibile: un nemico fermo a 10 m si distingue dal fondo senza torce vicine, e lo stesso vale di notte.
 - L'ambiente è quello del luogo del giocatore locale (§6.4). `Forward+`, MSAA 4×, niente SSAO né illuminazione
   globale finché una misura non dice che ci stanno.
+
+**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il luogo è quello disegnato in
+`scenes/world/ambienti/`. I momenti della giornata stanno in `gioco/dati/luce.json`; fra uno e l'altro si passa poco a poco, e
+`Data/Graphics/Daylight` dà la luce a ogni ora senza creare memoria. Di ogni momento: di quanto gira e quanto è alto il sole, la sua
+forza, il suo colore e quanto resta di quello del luogo, il suo alone, il colore che si moltiplica al cielo (da cui vengono anche la nebbia e
+la luce d'ambiente) e la forza della luce d'ambiente.
+
+- Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
+  del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.
+- La notte è buia come l'ha scelta la persona (13/12/2026, il quarto di cinque livelli): sul terreno arriva fra 0,12 e 0,2 volte la luce del
+  giorno, mai meno. Dalle 18 alle 21 la luce cala e basta, e dalle 4:30 alle 7 cresce e basta: quando il sole è spento e la luna non c'è
+  ancora il cielo è più chiaro di quello di notte (lo controllano dei test sui dati veri).
+- Al chiuso, dove il luogo non ha il sole, non cambia niente. Chi cambia l'ambiente di un luogo chiama `DayLight.TakePlace`.
+- Si aggiorna ogni `refreshSeconds` (0,1 s). L'ambiente modulato è una copia: quello della scena non si tocca.
+- **L'ora non si scrive mai a schermo** (D-56). La legge `GameCalendar.Now` (giorno, ora, minuti; `null` se non si sa), che userà
+  l'orologio; coi comandi di prova si vede nella riga di F11.
 
 **I limiti per i 60 fotogrammi** (RNF-09, A-35), per ciò che la camera inquadra nel punto peggiore di un luogo, coi
 giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
@@ -1539,6 +1580,7 @@ Come sono fatti (SNZ-96):
 |---|---|
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
+| `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
@@ -1573,7 +1615,7 @@ Schema (le liste sono array di oggetti):
 Campaign
   schemaVersion: int            versione dello schema, con migrazioni in Core/Save/Migrations
   campaignId: uuid · name: string · revision: int · savedAt: ISO-8601 · gameVersion: string
-  time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (T-023)
+  time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
@@ -1612,6 +1654,15 @@ cambio dello schema, anche solo un campo aggiunto, alza `schemaVersion` e porta 
 file campione della versione precedente (§11.5). Il salvataggio contiene solo **ID** di contenuti
 (`race`, `characterClass`, `species`, `itemId`…), mai copie dei loro valori: un ribilanciamento vale
 anche per le partite già salvate.
+
+**Il tempo** (SNZ-23). `time` c'era già, quindi lo schema non cambia. Una partita nuova comincia al mattino del giorno 1
+(`time.morningHour`); un giorno o un minuto che non esistono, o un tempo trascorso che non è quello di quel
+giorno e minuto, rendono il salvataggio illeggibile (`Common/GameTimeLimits`, gli stessi limiti dell'ora detta ai client). All'ultimo giorno, il milionesimo, il tempo si ferma.
+Dormendo (`GameCalendar.PassToMorning`, solo chi decide il tempo) si va al prossimo mattino che viene: alle 22:00 del giorno 3 alle 7:00 del 4,
+alle 2:15 del giorno 3 alle 7:00 del 3, senza un altro `DayStarted`, che c'è stato a mezzanotte. Il tempo trascorso avanza di quanto è passato davvero. In partita il tempo sta in
+`Rules/Time/GameCalendar` (`GameState.Calendar`), lo fa scorrere `Sim/TimeSystem`, e `Main` lo riporta nel salvataggio a ogni scrittura e alla
+chiusura. I timer leggono `IGameClock.TotalGameMinutes`. Prima che il tempo scorresse ogni partita si salvava alla mezzanotte del giorno 1, con
+niente trascorso: un'ora così si legge come il mattino del giorno 1 (`CampaignCodec`), se no riaprirebbe al buio. Oggi nessuna partita ci passa.
 
 **Nel codice (T-008)**: `Core/Save` — `Campaign` e i suoi record, `CampaignCodec` (versione, migrazioni,
 lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca per «Continua»),
@@ -1710,7 +1761,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

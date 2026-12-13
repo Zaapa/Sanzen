@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"relay\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … } }");
                 return null;
             }
 
@@ -58,6 +58,12 @@ internal static class ParametersReader
             }
 
             RequirePositive(parameters.Time.DayLengthRealMinutes, Path(nameof(GameParameters.Time), nameof(TimeParameters.DayLengthRealMinutes)), Report);
+            if (parameters.Time.MorningHour is < 0 or > 23)
+            {
+                Report(Path(nameof(GameParameters.Time), nameof(TimeParameters.MorningHour)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Time.MorningHour.ToString(CultureInfo.InvariantCulture)} ∉ [0, 23]");
+            }
+
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
@@ -73,6 +79,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
+            RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
             CheckRelay(parameters.Relay, Report);
             return errors.Count > before ? null : parameters;
         }

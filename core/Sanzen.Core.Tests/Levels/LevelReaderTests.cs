@@ -30,6 +30,17 @@ public class LevelReaderTests
         Assert.Equal([(4, 9), (5, 9)], exit.Cells);
     }
 
+    // SNZ-30: il mercante dice chi è, con l'id di mercanti.json; gli altri marcatori col solo posto non hanno id.
+    [Fact]
+    public void AMerchant_SaysWhoItIs()
+    {
+        var level = Read(LevelSample.Room.ReplaceLineEndings("\n").Replace("nemico 3 1 3", "mercante 3 1 3 blacksmith  // dietro il bancone"));
+
+        var merchant = Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.Merchant);
+        Assert.Equal((3, 1, 3, "blacksmith"), (merchant.X, merchant.Layer, merchant.Z, merchant.Id));
+        Assert.All(level.Markers.Where(marker => marker.Kind != LevelMarkerKind.Merchant), marker => Assert.Null(marker.Id));
+    }
+
     [Fact]
     public void TheTurnsOfALayer_WinOverTheLegend()
     {
@@ -76,6 +87,10 @@ public class LevelReaderTests
     [InlineData("nemico 3 1 3", "drago 3 1 3", 84, LevelErrorCodes.UnknownMarker)]
     [InlineData("nemico 3 1 3", "nemico 3 1 10", 84, LevelErrorCodes.Outside)]
     [InlineData("nemico 3 1 3", "nemico 3 1", 84, LevelErrorCodes.Line)]
+    [InlineData("nemico 3 1 3", "nemico 3 1 3 blacksmith", 84, LevelErrorCodes.Line)]
+    [InlineData("nemico 3 1 3", "mercante 3 1 3", 84, LevelErrorCodes.Line)]
+    [InlineData("nemico 3 1 3", "mercante 3 1 3 Fabbro", 84, LevelErrorCodes.Line)]
+    [InlineData("nemico 3 1 3", "mercante 3 1 3 blacksmith herbalist", 84, LevelErrorCodes.Line)]
     [InlineData("uscita sud 4 1 9", "uscita 4 1 9", 83, LevelErrorCodes.Line)]
     [InlineData("uscita sud 4 1 9", "uscita sud 9 1 9", 83, LevelErrorCodes.Outside)]
     public void AMistake_NamesFileLineAndReason(string right, string wrong, int line, string code)

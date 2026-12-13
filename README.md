@@ -155,7 +155,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
-   secondo, chiamate di disegno e primitive). **F8** accende per due secondi il segno «sta per colpire» del nemico di
+   secondo, chiamate di disegno e primitive, e il giorno e l'ora). **F5** fa passare **un'ora di gioco** (SNZ-23), per guardare
+   la notte: una partita nuova comincia alle 7, quindi la si vede premendolo 14 volte, e altre 10 riportano al mattino. Vale solo
+   per chi decide il tempo, cioè da soli o da ospite, e chi è collegato lo vede subito; su un client non fa niente; lo spostamento resta nella partita salvata. Nel gioco normale l'ora e il giorno non si leggono mai: il tempo si capisce dalla luce, che cambia solo all'aperto (nel dungeon no) coi
+   valori di `gioco/dati/luce.json`. **F8** accende per due secondi il segno «sta per colpire» del nemico di
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
@@ -191,7 +194,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 11): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 14): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -238,6 +241,7 @@ da Git Bash).
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
 | `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
+| `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)
@@ -340,6 +344,21 @@ sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vi
 Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
+
+### La prova dell'ora (`test-tempo`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-tempo.ps1
+```
+
+oppure `./strumenti/test-tempo.sh`. Senza finestre e solo sul loopback avvia l'ospite, un client dietro una rete con ritardo e
+perdite e uno che entra a notte fatta (`gioco/test/rete/time_probe.tscn`, con la scena principale vera). Ognuno segna la sua ora e la
+sua luce venti volte al secondo, e alla fine l'ospite le confronta con le sue: al più 1 secondo reale di scarto (1,2 minuti di gioco; 2 secondi appena entrati), la
+stessa luce alla stessa ora, mai indietro e senza scatti. Due giri: uno con la durata vera del giorno (F5 sull'ospite e su un
+client, messaggi impossibili, la pausa, il mattino dopo) e uno con un giorno di tre minuti, che passa tutto. Dura circa cinque minuti.
+Parametri: `-Porta` (default 58020, usa le quattro seguenti), `-Ritardo` (default 100 ms per verso), `-Perdite` (default 10 %),
+`-MinutiGiorno` (default 3), `-Giro vero|giorno|tutti`, `-Cartella` (default `build/prove-tempo`, si svuota a ogni corsa), `-TimeoutSec`,
+`-SenzaImport`. Log in `build/log/test-tempo-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

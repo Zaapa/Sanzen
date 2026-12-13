@@ -594,14 +594,14 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-023 Calendario, giorno/notte e sonno
 - **Descrizione**: il tempo di gioco (D-23, D-38, RF-30 … RF-33).
 - **Criteri di accettazione**:
-  - Il gioco mostra "Giorno N" e l'ora; un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte.
+  - Un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte. Né il giorno né l'ora si leggono a schermo (D-56, decisione della persona del 13/12/2026, che toglie «Il gioco mostra "Giorno N" e l'ora»: «non voglio che sia scritto e a vista l'orario ne il calendario, se si consulta un orologio a livello di oggetto in mappa possiamo saperlo»). Sanzen.Core li dà a chi li consulta, uguali per ospite e client: l'orologio, un oggetto nel mondo, è una card a parte.
   - Il tempo scorre solo a partita aperta: chiudendo il gioco al giorno 3 alle 14:00 e riaprendo, si riparte da giorno 3 alle 14:00.
-  - Quando tutti i giocatori collegati sono a letto al campo base, si passa al mattino del giorno dopo (ora del parametro) e la partita si salva.
+  - Quando tutti i giocatori collegati sono a letto al campo base, si passa al prossimo mattino che viene (ora del parametro) e la partita si salva: alle 22:00 quello del giorno dopo, dopo mezzanotte quello dello stesso giorno (decisione della persona del 13/12/2026: «Sì, stesso giorno»).
   - Se non tutti dormono, il tempo continua; a mezzanotte il giorno avanza di uno.
   - Il calendario espone il "tempo di gioco trascorso", che usano i timer (T-034, T-041).
   - A ogni nuovo giorno si pubblica l'evento `DayStarted` (T-061): ciò che è giornaliero vi si sottoscrive in `SimulationBuilder`, senza che il calendario lo chiami; un test di livello 1 lo verifica.
   - Il cielo, ora visibile, segue l'ora. Di notte, all'aperto e senza torce, un nemico fermo a 10 m si distingue dallo sfondo (collaudo della persona).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-008, T-024 · **Stato**: in parte fatta (SNZ-23). L'ora e la luce sono uguali per tutti in gruppo (`docs/ARCHITETTURA.md` §6.4). Manca il sonno (letto, tasto e chi dorme): la regola «si passa al prossimo mattino e si salva» c'è già, `GameCalendar.PassToMorning`, e il salto arriva da sé ai client
 
 ## Campo base
 
@@ -938,6 +938,6 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-058 Stagioni
 - **Descrizione**: il calendario a stagioni, escluso dalla MVP (D-23).
 - **Criteri di accettazione**:
-  - L'anno ha 4 stagioni di un numero di giorni del parametro; il calendario mostra stagione e giorno.
+  - L'anno ha 4 stagioni di un numero di giorni del parametro; chi consulta un orologio legge stagione e giorno (D-56).
   - Ogni stagione cambia almeno l'aspetto della regione e le risorse disponibili.
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-023 · **Stato**: Da fare

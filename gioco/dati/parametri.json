@@ -1,6 +1,7 @@
 {
   "time": {
-    "dayLengthRealMinutes": 20
+    "dayLengthRealMinutes": 20,
+    "morningHour": 7
   },
   "dungeon": {
     "resetGameMinutes": 720,
@@ -25,6 +26,9 @@
     "maxStack": 20,
     "giveDistance": 3.0,
     "pickUpDistance": 2.5
+  },
+  "interaction": {
+    "reach": 3.0
   },
   "relay": {
     "address": "",

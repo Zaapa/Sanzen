@@ -23,9 +23,11 @@ public static class NetProtocol
     /// quella di chi si accovaccia (SNZ-112: <see cref="BodyState.IsLow"/>, negli stati del proprio personaggio e in quelli delle pedine), 10
     /// quella degli slanci (SNZ-119: <see cref="BodyState.Impulse"/>, negli stessi stati), 11
     /// quella del salto (SNZ-118: <see cref="BodyState.IsAirborne"/> e <see cref="BodyState.Jumps"/>, negli stessi stati), 12
-    /// quella del dash (SNZ-113: <see cref="Common.ImpulseKind.Dash"/> negli stessi stati, e <see cref="HealthUpdate.Dodged"/>).
+    /// quella del dash (SNZ-113: <see cref="Common.ImpulseKind.Dash"/> negli stessi stati, e <see cref="HealthUpdate.Dodged"/>), 13
+    /// quella dell'ora uguale per tutti (SNZ-23: <see cref="TimeUpdate"/>), 14
+    /// quella che le tiene insieme: la 13 era uscita senza salto né dash.
     /// </summary>
-    public const int Version = 12;
+    public const int Version = 14;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;
