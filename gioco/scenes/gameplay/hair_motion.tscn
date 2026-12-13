@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/HairMotion.cs" id="1_hair"]
+
+[node name="HairMotion" type="SpringBoneSimulator3D"]
+script = ExtResource("1_hair")
+Stiffness = 11.0
+Drag = 0.4
+Radius = 0.0625
+MostSpeed = 6.0
+AboveFloor = 0.09375
+
+[node name="Center" type="Node3D" parent="."]
+top_level = true
+
+[node name="Head" type="SpringBoneCollisionSphere3D" parent="."]
+bone_name = "head"
+position_offset = Vector3(0, 0.1875, 0)
+radius = 0.25
+
+[node name="Pelvis" type="SpringBoneCollisionCapsule3D" parent="."]
+bone_name = "pelvis"
+position_offset = Vector3(0, 0.0703125, 0)
+rotation_offset = Quaternion(0, 0, 0.70710677, 0.70710677)
+radius = 0.1875
+height = 0.75
+
+[node name="ForearmL" type="SpringBoneCollisionCapsule3D" parent="."]
+bone_name = "forearm_l"
+position_offset = Vector3(0, -0.1640625, 0)
+radius = 0.125
+height = 0.625
+
+[node name="ForearmR" type="SpringBoneCollisionCapsule3D" parent="."]
+bone_name = "forearm_r"
+position_offset = Vector3(0, -0.1640625, 0)
+radius = 0.125
+height = 0.625
+
+[node name="ArmL" type="SpringBoneCollisionCapsule3D" parent="."]
+bone_name = "upper_arm_l"
+position_offset = Vector3(0, -0.046875, 0)
+radius = 0.125
+height = 0.4375
+
+[node name="ArmR" type="SpringBoneCollisionCapsule3D" parent="."]
+bone_name = "upper_arm_r"
+position_offset = Vector3(0, -0.046875, 0)
+radius = 0.125
+height = 0.4375
+
+[node name="Back" type="SpringBoneCollisionPlane3D" parent="."]
+bone_name = "torso"
+position_offset = Vector3(0, 0, 0.1171875)
+rotation_offset = Quaternion(0.70710677, 0, 0, 0.70710677)
+
+[node name="Floor" type="SpringBoneCollisionPlane3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03125, 0)

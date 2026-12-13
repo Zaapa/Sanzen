@@ -25,6 +25,7 @@ public sealed class Wardrobe
     /// <summary>Dove si monta il modulo della faccia (SNZ-147).</summary>
     public const string FaceSocket = "socket_bocca";
 
+    private const string HairScene = "res://scenes/gameplay/hair_motion.tscn";
     private const string BodyScene = "res://scenes/visual/base_body.tscn";
     private const string ModelFolder = "res://asset/modelli/";
 
@@ -191,6 +192,7 @@ public sealed class Wardrobe
             {
                 skeleton.RemoveChild(worn);
                 worn.QueueFree();
+                LetHang(skeleton, part, []);
             }
 
             return;
@@ -203,6 +205,11 @@ public sealed class Wardrobe
             worn.Skeleton = new NodePath("..");
         }
 
+        if (worn.Mesh != garment.Mesh)
+        {
+            LetHang(skeleton, part, garment.Hair);
+        }
+
         worn.Mesh = garment.Mesh;
         worn.Skin = garment.Skin;
         for (var surface = 0; surface < garment.Materials.Count; surface++)
@@ -212,6 +219,46 @@ public sealed class Wardrobe
                 worn.SetSurfaceOverrideMaterial(surface, Tints.Get(material, _tints[dye]));
             }
         }
+    }
+
+    // Le ossa dei capelli si aggiungono allo scheletro di chi li porta, quando li mette: il corpo base resta con le sue 15, e ogni
+    // capigliatura ha quelle che le servono. Uno scheletro non perde ossa: chi si cambia i capelli riusa quelle con lo stesso nome.
+    private void LetHang(Skeleton3D skeleton, WearablePart part, IReadOnlyList<HairBone> hair)
+    {
+        if (part != WearablePart.Hair)
+        {
+            return;
+        }
+
+        var motion = skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName);
+        if (motion is null && hair.Count == 0)
+        {
+            return;
+        }
+
+        var bones = new List<int>(hair.Count);
+        foreach (var (name, parent, rest) in hair)
+        {
+            var bone = skeleton.FindBone(name);
+            if (bone < 0)
+            {
+                bone = skeleton.AddBone(name);
+            }
+
+            skeleton.SetBoneParent(bone, skeleton.FindBone(parent));
+            skeleton.SetBoneRest(bone, rest);
+            skeleton.ResetBonePose(bone);
+            bones.Add(bone);
+        }
+
+        if (motion is null)
+        {
+            motion = GameScenes.Instantiate<HairMotion>(HairScene);
+            motion.Name = HairMotion.NodeName;
+            skeleton.AddChild(motion);
+        }
+
+        motion.Wear(skeleton, bones, (float)Content.Parameters.Face.VisibleDistance);
     }
 
     // Il modello ha le ossa del corpo base, ma non per forza nello stesso ordine: si legano per nome.
@@ -233,12 +280,16 @@ public sealed class Wardrobe
                 skin.AddNamedBind(skeleton.GetBoneName(bound.GetBindBone(bind)), bound.GetBindPose(bind));
             }
 
-            garment = new Garment(source.Mesh, skin, [.. Enumerable.Range(0, source.Mesh.GetSurfaceCount()).Select(index => source.Mesh.SurfaceGetMaterial(index) as StandardMaterial3D)]);
+            var hair = Enumerable.Range(0, skeleton.GetBoneCount()).Where(bone => skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal))
+                .Select(bone => new HairBone(skeleton.GetBoneName(bone), skeleton.GetBoneName(skeleton.GetBoneParent(bone)), skeleton.GetBoneRest(bone)));
+            garment = new Garment(source.Mesh, skin, [.. hair], [.. Enumerable.Range(0, source.Mesh.GetSurfaceCount()).Select(index => source.Mesh.SurfaceGetMaterial(index) as StandardMaterial3D)]);
         }
 
         scene.Free();
         return garment;
     }
 
-    private sealed record Garment(Mesh Mesh, Skin Skin, IReadOnlyList<StandardMaterial3D?> Materials);
+    private sealed record HairBone(string Name, string Parent, Transform3D Rest);
+
+    private sealed record Garment(Mesh Mesh, Skin Skin, IReadOnlyList<HairBone> Hair, IReadOnlyList<StandardMaterial3D?> Materials);
 }

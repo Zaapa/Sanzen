@@ -75,7 +75,7 @@ internal sealed partial class ModelRules
         }
     }
 
-    // Un vestito si muove con le ossa del corpo base: una che manca, in più o spostata lo stacca da lì. E i due si disegnano
+    // Un vestito si muove con le ossa del corpo base: una che manca, in più (non dei capelli) o spostata lo stacca da lì. E i due si disegnano
     // uno sull'altro: con un lato sullo stesso piano di uno del corpo, la pelle trasparirebbe a chiazze. Le facce sopra e sotto
     // dei pezzi del corpo no: sono i tagli fra un pezzo e l'altro, e non si vedono.
     private void CheckWearable()
@@ -99,7 +99,24 @@ internal sealed partial class ModelRules
 
         foreach (var bone in _model.Bones.Where(bone => _skeleton.Bones.All(common => common.Name != bone.Name)))
         {
-            Fail(bone.Name, $"non è un osso di {_skeleton.FileName}: in un vestito non si muoverebbe");
+            if (!_model.FileName.StartsWith("abito_capelli_", StringComparison.Ordinal) || HairBone().Match(bone.Name) is not { Success: true } name)
+            {
+                Fail(bone.Name, $"non è un osso di {_skeleton.FileName}: in un vestito non si muoverebbe");
+                continue;
+            }
+
+            // I capelli lunghi cadono (SNZ-145): una fila di ossa dalla testa, dritte a riposo.
+            var number = int.Parse(name.Groups["number"].ValueSpan, CultureInfo.InvariantCulture);
+            var above = number == 1 ? "head" : $"{name.Groups["strand"].Value}_{number - 1}";
+            if (bone.Parent < 0 || _model.Bones[bone.Parent].Name != above)
+            {
+                Fail(bone.Name, $"le ossa dei capelli stanno in fila sotto head, da 1 in poi: questa va in {above}");
+            }
+
+            if (bone.Rotation != Vector3.Zero)
+            {
+                Fail(bone.Name, $"rotation {Show(bone.Rotation)}: un osso dei capelli è senza rotazione");
+            }
         }
 
         _errors.AddRange(FlickerBetween(_model, _skeleton, onlySides: true));
@@ -350,4 +367,7 @@ internal sealed partial class ModelRules
 
     [GeneratedRegex(@"^[a-z][a-z0-9_]*\z")]
     private static partial Regex NamePattern();
+
+    [GeneratedRegex(@"^(?<strand>hair_[a-z0-9]+)_(?<number>[1-9])\z")]
+    private static partial Regex HairBone();
 }

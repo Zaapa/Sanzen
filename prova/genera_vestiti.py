@@ -1,7 +1,7 @@
 """Disegna i vestiti e i capelli (SNZ-120) in gioco/asset/modelli: abito_*.bbmodel e PNG, senza librerie.
 
-Ogni file ripete le ossa di base.bbmodel, coi suoi cubi (ARCHITETTURA 7.4, «I vestiti e l'aspetto»). Le parti da tingere
-sono dipinte coi quattro toni chiave 'tinta'; lino, cuoio, lana, fibbie e suole coi loro colori.
+Ogni file ripete le ossa di base.bbmodel, coi suoi cubi; i capelli lunghi hanno in più le loro, che cadono (ARCHITETTURA 7.4,
+«I vestiti e l'aspetto»). Le parti da tingere sono dipinte coi quattro toni chiave 'tinta'; lino, cuoio, lana, fibbie e suole coi loro colori.
 Dopo: strumenti/verifica_modelli --correggi, e prova/foglio_vestiti.py per guardarli addosso e cercare la pelle che spunta.
 Riscrive i file da capo: chi ne ritocca uno in Blockbench lo toglie prima da VESTITI.
 
@@ -115,9 +115,15 @@ class Vestito:
         self.cubi = []    # (osso, cubo)
         self.toppe = []   # (toppa, faccia che la usa)
         self.tagli = []   # (cubo, righe, prefisso) da togliere in fondo, a texture stesa: vedi `accorcia`
+        self.catene = {}  # nome -> i perni delle sue ossa: vedi `catena`
 
     def uuid(self, nome):
         return str(uuid.uuid5(uuid.NAMESPACE_URL, f'sanzen/{self.nome}/{nome}'))
+
+    def catena(self, nome, *perni):
+        """Capelli che cadono: le ossa `hair_<nome>_1`, `_2`… una figlia dell'altra, la prima della testa, coi perni dall'attacco in
+        giù. L'ultima non porta cubi: è la punta. Nel gioco le muove `HairMotion` (ARCHITETTURA §7.4)."""
+        self.catene[nome] = perni
 
     def cubo(self, osso, nome, da, a, materia=stoffa, colori=TONI, decora=None, solo=None, senza=(), gira=None, perno=None):
         """Un pezzo sull'osso. `decora(lato, toppa, colori)` ci dipinge sopra; `senza` sono le facce che non si disegnano
@@ -148,6 +154,8 @@ class Vestito:
         """Lo stesso pezzo a sinistra (x < 0) e, a specchio, a destra."""
         altri = {'east': 'west', 'west': 'east'}
         sinistra, destra = (osso, osso) if osso in ('head', 'torso', 'pelvis') else (osso + '_l', osso + '_r')
+        if osso.startswith('hair_'):
+            sinistra, destra = osso.replace('hair_', 'hair_left_'), osso.replace('hair_', 'hair_right_')
 
         def specchio(lati):
             return lati and [altri.get(s, s) for s in lati]
@@ -208,11 +216,22 @@ class Vestito:
         def ramo(nodo):
             osso = nomi[nodo['uuid']]
             figli = [ramo(c) for c in nodo['children'] if isinstance(c, dict)]
+            if osso == 'head':
+                figli += [ciocca(nome, 1) for nome in self.catene]
             return {'children': figli + [c['uuid'] for o, c in self.cubi if o == osso], 'uuid': self.uuid('osso ' + osso)}
+
+        def ciocca(nome, n):
+            osso = f'hair_{nome}_{n}'
+            figli = [ciocca(nome, n + 1)] if n < len(self.catene[nome]) else []
+            return {'children': figli + [c['uuid'] for o, c in self.cubi if o == osso], 'uuid': self.uuid('osso ' + osso)}
+        testa = next(g for g in BASE['groups'] if g['name'] == 'head')
+        ossa = BASE['groups'] + [{**testa, 'name': f'hair_{nome}_{n}', 'origin': list(perno)}
+                                 for nome, perni in self.catene.items() for n, perno in enumerate(perni, 1)]
+        assert {o for o, _ in self.cubi} <= {g['name'] for g in ossa}, self.nome
         lato = self.lato
         modello = {
             'ai_agents': 'claude-code', 'ai_used': True, 'elements': [c for _, c in self.cubi],
-            'groups': [{**g, 'uuid': self.uuid('osso ' + g['name'])} for g in BASE['groups']],
+            'groups': [{**g, 'uuid': self.uuid('osso ' + g['name'])} for g in ossa],
             'meta': {'box_uv': False, 'format_version': '5.0', 'model_format': 'free'}, 'name': self.nome,
             'outliner': [ramo(n) for n in BASE['outliner']], 'resolution': {'height': lato, 'width': lato},
             'textures': [{'folder': '', 'height': lato, 'id': '0', 'internal': True, 'name': self.nome + '.png',
@@ -572,16 +591,25 @@ def capelli_corti():
     return v
 
 
+def punta(p, gradi, perno):
+    """Dove va il punto `p` di un cubo girato di `gradi` (x, z) attorno a `perno`, come in Blockbench, alla mezza unità: l'osso sta in fila col pezzo."""
+    (cx, sx), _, (cz, sz) = ((math.cos(math.radians(g)), math.sin(math.radians(g))) for g in gradi)
+    x, y, z = (p[i] - perno[i] for i in range(3))
+    y, z = y * cx - z * sx, y * sx + z * cx
+    return [round(2 * (v + c)) / 2 for v, c in zip((x * cz - y * sz, x * sz + y * cz, z), perno)]
+
+
 def capelli_lunghi():
-    """Sciolti. Fino alle spalle seguono la testa; quelli sulla schiena stanno sul busto, così non lo bucano mai."""
+    """Sciolti. Fino alle spalle seguono la testa; quelli sulla schiena cadono, appoggiati."""
     v = Vestito('abito_capelli_lunghi')
+    v.catena('back', (0, 28.5, 4.5), (0, 21.5, 4.5), (0, 19.5, 4.5))
     v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), ciocche)
     v.cubo('head', 'scriminatura', (-3.5, 35, -3.5), (3.5, 37, 3.5), ciocche)
     v.due('head', 'frangia', (-5, 33.5, -5.5), (0, 36.5, -3.5), ciocche, gira=(0, 0, 14))
     v.due('head', 'ciocca', (-5.5, 28, -5), (-3.5, 35, 0), ciocche, decora=orlo)
     v.cubo('head', 'chioma', (-5, 27, 0), (5, 34, 5), ciocche, decora=orlo)
-    v.cubo('torso', 'capelli_sulla_schiena', (-4.5, 21.5, 3.5), (4.5, 28.5, 5.5), ciocche)
-    v.cubo('torso', 'punte', (-3, 19.5, 3.5), (2, 21.5, 5.5), ciocche, decora=orlo)
+    v.cubo('hair_back_1', 'capelli_sulla_schiena', (-4.5, 21.5, 3.5), (4.5, 28.5, 5.5), ciocche)
+    v.cubo('hair_back_2', 'punte', (-3, 19.5, 3.5), (2, 21.5, 5.5), ciocche, decora=orlo)
     v.accorcia('calotta', dietro='calotta_dietro')
     v.accorcia('frangia_l', 'frangia_r')
     return v
@@ -617,15 +645,16 @@ def capo_tirato(v):
 def treccia():
     """Tirati indietro, con la treccia che parte alta e pende staccata dalla schiena."""
     v = Vestito('abito_capelli_treccia')
+    v.catena('back', (0, 33, 7), (0, 28.5, 7), (0, 23.5, 7), (0, 20.5, 7))
     capo_tirato(v)
     v.due('head', 'ciocca', (-5, 29.5, -4), (-4, 33.5, -2), ciocche, decora=orlo)
     v.cubo('head', 'nodo', (-2.5, 32, 4), (2.5, 35, 6), ciocche, decora=nastro)
-    v.cubo('head', 'treccia_1', (-2, 30.5, 5.5), (2, 34.5, 8.5), ciocche, decora=intreccio)
-    v.cubo('head', 'treccia_2', (-1.5, 28.5, 6), (1.5, 30.5, 8), ciocche, decora=intreccio)
-    v.cubo('head', 'treccia_3', (-2, 25.5, 5.5), (2, 28.5, 8.5), ciocche, decora=intreccio)
-    v.cubo('head', 'treccia_4', (-1.5, 23.5, 6), (1.5, 25.5, 8), ciocche, decora=intreccio)
-    v.cubo('head', 'nastro', (-1, 22.5, 6), (1, 23.5, 8), ciocche, decora=nastro)
-    v.cubo('head', 'pennello', (-1.5, 20.5, 5.5), (1.5, 22.5, 8.5), ciocche, decora=orlo)
+    v.cubo('hair_back_1', 'treccia_1', (-2, 30.5, 5.5), (2, 34.5, 8.5), ciocche, decora=intreccio)
+    v.cubo('hair_back_1', 'treccia_2', (-1.5, 28.5, 6), (1.5, 30.5, 8), ciocche, decora=intreccio)
+    v.cubo('hair_back_2', 'treccia_3', (-2, 25.5, 5.5), (2, 28.5, 8.5), ciocche, decora=intreccio)
+    v.cubo('hair_back_2', 'treccia_4', (-1.5, 23.5, 6), (1.5, 25.5, 8), ciocche, decora=intreccio)
+    v.cubo('hair_back_3', 'nastro', (-1, 22.5, 6), (1, 23.5, 8), ciocche, decora=nastro)
+    v.cubo('hair_back_3', 'pennello', (-1.5, 20.5, 5.5), (1.5, 22.5, 8.5), ciocche, decora=orlo)
     return v
 
 
@@ -684,13 +713,14 @@ def cresta():
 def coda_alta():
     """Legati in cima alla testa: la coda sale, fa l'arco e cade larga, staccata dalla schiena."""
     v = Vestito('abito_capelli_coda')
+    v.catena('back', (0, 37, 8.5), (0, 30.5, 9), (0, 25.5, 9), (0, 22.5, 9))
     capo_tirato(v)
     v.due('head', 'ciocca', (-5, 30.5, -4), (-4, 34.5, -2), ciocche, decora=orlo)
     v.cubo('head', 'laccio', (-2, 35, 2.5), (2, 38, 5.5), ciocche, decora=nastro, gira=(40, 0, 0))
     v.cubo('head', 'coda_1', (-2.5, 36, 4.5), (2.5, 40, 8.5), ciocche, gira=(14, 0, 0))
-    v.cubo('head', 'coda_2', (-3, 30, 7), (3, 37, 11), ciocche, gira=(-4, 0, 0))
-    v.cubo('head', 'coda_3', (-2.5, 25.5, 7.5), (2.5, 30.5, 10.5), ciocche, gira=(-4, 0, 3))
-    v.cubo('head', 'coda_punta', (-1.5, 22.5, 8), (1.5, 25.5, 10), ciocche, decora=orlo, gira=(-4, 0, 6))
+    v.cubo('hair_back_1', 'coda_2', (-3, 30, 7), (3, 37, 11), ciocche, gira=(-4, 0, 0))
+    v.cubo('hair_back_2', 'coda_3', (-2.5, 25.5, 7.5), (2.5, 30.5, 10.5), ciocche, gira=(-4, 0, 3))
+    v.cubo('hair_back_3', 'coda_punta', (-1.5, 22.5, 8), (1.5, 25.5, 10), ciocche, decora=orlo, gira=(-4, 0, 6))
     return v
 
 
@@ -722,12 +752,15 @@ def due_trecce():
     v.due('head', 'bando', (-5, 34.5, -5.5), (0, 36.5, -3.5), ciocche, gira=(0, 0, 10))
     v.due('head', 'ciocca', (-5, 30.5, -4.5), (-4, 34.5, -1.5), ciocche, decora=orlo)
     apre = {'gira': (-20, 0, -3), 'perno': (-5, 33, 4)}
-    v.due('head', 'laccio', (-6, 30.5, 2.5), (-4, 33.5, 5.5), ciocche, decora=nastro, **apre)
-    v.due('head', 'treccia_1', (-6.5, 27.5, 2.5), (-3.5, 30.5, 5.5), ciocche, decora=intreccio, **apre)
-    v.due('head', 'treccia_2', (-6, 25.5, 3), (-4, 27.5, 5), ciocche, decora=intreccio, **apre)
-    v.due('head', 'treccia_3', (-6.5, 22.5, 2.5), (-3.5, 25.5, 5.5), ciocche, decora=intreccio, **apre)
-    v.due('head', 'nastro', (-6, 21.5, 3), (-4, 22.5, 5), ciocche, decora=nastro, **apre)
-    v.due('head', 'pennello', (-6.5, 19.5, 2.5), (-3.5, 21.5, 5.5), ciocche, decora=orlo, **apre)
+    perni = [punta((-5, y, 4), apre['gira'], apre['perno']) for y in (33, 27.5, 22.5, 19.5)]
+    v.catena('left', *perni)
+    v.catena('right', *([-x, y, z] for x, y, z in perni))
+    v.due('hair_1', 'laccio', (-6, 30.5, 2.5), (-4, 33.5, 5.5), ciocche, decora=nastro, **apre)
+    v.due('hair_1', 'treccia_1', (-6.5, 27.5, 2.5), (-3.5, 30.5, 5.5), ciocche, decora=intreccio, **apre)
+    v.due('hair_2', 'treccia_2', (-6, 25.5, 3), (-4, 27.5, 5), ciocche, decora=intreccio, **apre)
+    v.due('hair_2', 'treccia_3', (-6.5, 22.5, 2.5), (-3.5, 25.5, 5.5), ciocche, decora=intreccio, **apre)
+    v.due('hair_3', 'nastro', (-6, 21.5, 3), (-4, 22.5, 5), ciocche, decora=nastro, **apre)
+    v.due('hair_3', 'pennello', (-6.5, 19.5, 2.5), (-3.5, 21.5, 5.5), ciocche, decora=orlo, **apre)
     return v
 
 
@@ -770,7 +803,7 @@ def caschetto():
 
 
 def dreadlock():
-    """Cordoni di lunghezze diverse, con qualche anello d'oro. Come nei capelli lunghi, quelli sulla schiena stanno sul busto."""
+    """Cordoni di lunghezze diverse, con qualche anello d'oro. Quelli sulla schiena cadono, ognuno per conto suo."""
     v = Vestito('abito_capelli_dreadlock')
 
     def anello(lato, t, c):
@@ -790,7 +823,9 @@ def dreadlock():
     v.cubo('head', 'lato_l', (-6.5, 28.5, -2), (-4.5, 35.5, 0), corde, decora=anello, gira=(0, 0, -6))
     v.cubo('head', 'lato_r', (4.5, 28.5, -2), (6.5, 35.5, 0), corde, decora=orlo, gira=(0, 0, 7))
     for i, (x, giu, gira, decora) in enumerate(((-5, 21.5, -3, orlo), (-2.5, 18.5, -1, anello), (0.5, 20.5, 2, orlo), (3, 19.5, 3, anello)), 1):
-        v.cubo('torso', f'schiena_{i}', (x, giu, 3.5), (x + 2, 29.5, 5.5), corde, decora=decora, gira=(0, 0, gira), perno=(x + 1, 29.5, 4.5))
+        perno = (x + 1, 29.5, 4.5)
+        v.catena(f'back{i}', perno, punta((x + 1, giu, 4.5), (0, 0, gira), perno))
+        v.cubo(f'hair_back{i}_1', f'schiena_{i}', (x, giu, 3.5), (x + 2, 29.5, 5.5), corde, decora=decora, gira=(0, 0, gira), perno=(x + 1, 29.5, 4.5))
     return v
 
 
@@ -876,6 +911,9 @@ def mossi():
 def mezza_coda():
     """Da guerriero: sopra un codino corto legato col cuoio, sotto sciolti fino alle spalle, a ciocche disuguali."""
     v = Vestito('abito_capelli_mezza_coda')
+    for nome, (x, y, z), fondo, gira in (('left', (-4, 32, 3.5), 27, (-6, 0, -8)), ('back', (-0.5, 32, 4.5), 26, (-6, 0, 2)), ('right', (3.5, 32.5, 3.5), 27.5, (-6, 0, 9))):
+        centro = (x, (y + fondo) / 2, z)
+        v.catena(nome, punta((x, y, z), gira, centro), punta((x, fondo, z), gira, centro))
 
     def legaccio(lato, t, c):
         t.rett(0, 0, t.w, t.h, CUOIO[2])
@@ -884,9 +922,9 @@ def mezza_coda():
     v.accorcia('calotta', dietro='calotta_dietro')
     v.due('head', 'ciocca', (-5, 29.5, -4), (-4, 34.5, -1), ciocche, decora=orlo)
     v.cubo('head', 'chioma', (-5, 29.5, -1), (5, 33.5, 5), ciocche)
-    v.cubo('head', 'sciolti_1', (-5.5, 27, 2), (-2.5, 32, 5), ciocche, decora=orlo, gira=(-6, 0, -8))
-    v.cubo('head', 'sciolti_2', (-2.5, 26, 3.5), (1.5, 32, 5.5), ciocche, decora=orlo, gira=(-6, 0, 2))
-    v.cubo('head', 'sciolti_3', (2, 27.5, 2), (5, 32.5, 5), ciocche, decora=orlo, gira=(-6, 0, 9))
+    v.cubo('hair_left_1', 'sciolti_1', (-5.5, 27, 2), (-2.5, 32, 5), ciocche, decora=orlo, gira=(-6, 0, -8))
+    v.cubo('hair_back_1', 'sciolti_2', (-2.5, 26, 3.5), (1.5, 32, 5.5), ciocche, decora=orlo, gira=(-6, 0, 2))
+    v.cubo('hair_right_1', 'sciolti_3', (2, 27.5, 2), (5, 32.5, 5), ciocche, decora=orlo, gira=(-6, 0, 9))
     v.cubo('head', 'legaccio', (-1.5, 35.5, 2), (1.5, 37.5, 4), ciocche, decora=legaccio, gira=(30, 0, 0))
     v.cubo('head', 'codino', (-2, 36.5, 3), (2, 39.5, 6), ciocche, gira=(30, 0, 0))
     v.cubo('head', 'codino_punta', (-1.5, 34, 5.5), (1.5, 38, 7.5), ciocche, decora=orlo, gira=(-10, 0, 4))

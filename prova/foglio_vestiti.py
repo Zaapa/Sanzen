@@ -103,12 +103,15 @@ class Modello:
 
         def scendi(nodo, padre):
             g = gruppi[nodo['uuid']]
-            self.ossa[g['name']] = (padre, g['origin'])
+            # Qui i capelli non cadono: le loro ossa stanno ferme con la testa.
+            osso = 'head' if g['name'].startswith('hair_') else g['name']
+            if osso == g['name']:
+                self.ossa[osso] = (padre, g['origin'])
             for figlio in nodo['children']:
                 if isinstance(figlio, dict):
                     scendi(figlio, g['name'])
                 elif figlio in cubi:
-                    self.aggiungi(cubi[figlio], g['name'], padre)
+                    self.aggiungi(cubi[figlio], osso, padre)
         for nodo in m['outliner']:
             scendi(nodo, None)
 

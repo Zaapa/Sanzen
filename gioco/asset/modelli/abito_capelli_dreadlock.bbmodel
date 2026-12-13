@@ -1552,6 +1552,190 @@
 			"shade": true,
 			"uuid": "1f31646e-0e68-5d54-8e9c-a32588ffd66b",
 			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back1_1",
+			"origin": [
+				-4,
+				29.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "41dcf2d1-674c-5413-90b4-5792ee8a5bba",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back1_2",
+			"origin": [
+				-4.5,
+				21.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "09178988-cb7d-57bd-b46a-06b4ce675862",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back2_1",
+			"origin": [
+				-1.5,
+				29.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "e37bbb97-9790-52d2-a0f3-e068128c30e0",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back2_2",
+			"origin": [
+				-1.5,
+				18.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "c8c64892-0952-56c1-92d2-664ef0d1e56e",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back3_1",
+			"origin": [
+				1.5,
+				29.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "929f0d61-39dc-5535-b426-f6ea8c844c53",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back3_2",
+			"origin": [
+				2.0,
+				20.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "bafb038a-a92b-58ea-b966-44251afd30ac",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back4_1",
+			"origin": [
+				4,
+				29.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "a2595aab-1b87-5e7e-8f35-ec7cc916002e",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back4_2",
+			"origin": [
+				4.5,
+				19.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "18da2ab9-b320-5559-b854-8e150f36b1e5",
+			"visibility": true
 		}
 	],
 	"meta": {
@@ -1567,6 +1751,46 @@
 					"children": [
 						{
 							"children": [
+								{
+									"children": [
+										{
+											"children": [],
+											"uuid": "09178988-cb7d-57bd-b46a-06b4ce675862"
+										},
+										"8ee81261-e401-56c0-b07a-71f2bf99d485"
+									],
+									"uuid": "41dcf2d1-674c-5413-90b4-5792ee8a5bba"
+								},
+								{
+									"children": [
+										{
+											"children": [],
+											"uuid": "c8c64892-0952-56c1-92d2-664ef0d1e56e"
+										},
+										"d59711bc-676c-5212-865e-846f4c745718"
+									],
+									"uuid": "e37bbb97-9790-52d2-a0f3-e068128c30e0"
+								},
+								{
+									"children": [
+										{
+											"children": [],
+											"uuid": "bafb038a-a92b-58ea-b966-44251afd30ac"
+										},
+										"a31c5de4-20ca-5cc1-9e84-ccd9f006679b"
+									],
+									"uuid": "929f0d61-39dc-5535-b426-f6ea8c844c53"
+								},
+								{
+									"children": [
+										{
+											"children": [],
+											"uuid": "18da2ab9-b320-5559-b854-8e150f36b1e5"
+										},
+										"29823f3d-ba69-5363-9972-c200e42e8e3d"
+									],
+									"uuid": "a2595aab-1b87-5e7e-8f35-ec7cc916002e"
+								},
 								"8601bb7d-2f9f-5ca9-b49a-faa6ccd4231a",
 								"49d11507-4e4d-5837-a714-99dbcdded432",
 								"b29a3eb2-d862-5898-b65c-3d703a29aa35",
@@ -1607,11 +1831,7 @@
 								}
 							],
 							"uuid": "3e1ad44f-590d-5ed6-bca7-284e3432dc02"
-						},
-						"8ee81261-e401-56c0-b07a-71f2bf99d485",
-						"d59711bc-676c-5212-865e-846f4c745718",
-						"a31c5de4-20ca-5cc1-9e84-ccd9f006679b",
-						"29823f3d-ba69-5363-9972-c200e42e8e3d"
+						}
 					],
 					"uuid": "5b1d50ea-36c7-5525-a532-fef6f013bda4"
 				},

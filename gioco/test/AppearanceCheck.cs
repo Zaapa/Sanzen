@@ -40,6 +40,7 @@ public static class AppearanceCheck
             failures.AddRange(EveryWearableFollowsTheBody(wardrobe));
             failures.AddRange(EqualCharactersShareTheirTextures(wardrobe));
             failures.AddRange(AWrongLookIsTheStartingOne(wardrobe));
+            failures.AddRange(await HairCheck.Run(host, wardrobe));
             failures.AddRange(await TheScreenShowsWhatIsChosen(host, main, menu, wardrobe));
         }
 
@@ -54,6 +55,7 @@ public static class AppearanceCheck
         var body = GameScenes.Instantiate<ModularRig>(BodyScene);
         var starting = Appearances.Starting(wardrobe.Content);
         var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
+        var own = skeleton.GetBoneCount();
         foreach (var wearable in wardrobe.Content.Wearables.All)
         {
             var slot = Enum.Parse<AppearanceSlot>(wearable.Part.ToString());
@@ -79,7 +81,8 @@ public static class AppearanceCheck
                 }
             }
 
-            if (worn.Skin.GetBindCount() != skeleton.GetBoneCount() || worn.GetNodeOrNull(worn.Skeleton) != skeleton)
+            // I capelli lunghi hanno in più le ossa loro (SNZ-145).
+            if (worn.Skin.GetBindCount() < own || (wearable.Part != WearablePart.Hair && worn.Skin.GetBindCount() != own) || worn.GetNodeOrNull(worn.Skeleton) != skeleton)
             {
                 failures.Add($"aspetto: {wearable.Id} non segue lo scheletro del corpo ({worn.Skin.GetBindCount()} ossa, scheletro {worn.Skeleton})");
             }

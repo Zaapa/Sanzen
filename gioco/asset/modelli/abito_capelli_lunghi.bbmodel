@@ -1208,6 +1208,75 @@
 			"shade": true,
 			"uuid": "eea332c2-faaa-5d20-a360-547cbddf01d9",
 			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_1",
+			"origin": [
+				0,
+				28.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "5f0e248d-1112-56e6-a7d6-402a098f4946",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_2",
+			"origin": [
+				0,
+				21.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "6dc69054-2b3b-513d-b847-f4b3fd462eb0",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_3",
+			"origin": [
+				0,
+				19.5,
+				4.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "75057ce8-c151-56f9-9e72-d3669453d710",
+			"visibility": true
 		}
 	],
 	"meta": {
@@ -1223,6 +1292,22 @@
 					"children": [
 						{
 							"children": [
+								{
+									"children": [
+										{
+											"children": [
+												{
+													"children": [],
+													"uuid": "75057ce8-c151-56f9-9e72-d3669453d710"
+												},
+												"d6fe38d4-8cf1-54a5-b19a-4f9b2cf252d2"
+											],
+											"uuid": "6dc69054-2b3b-513d-b847-f4b3fd462eb0"
+										},
+										"d0dc8df7-7eff-5ec5-b50b-f9bd8bf9026b"
+									],
+									"uuid": "5f0e248d-1112-56e6-a7d6-402a098f4946"
+								},
 								"eeeb92a7-7433-5327-a906-e538a470796e",
 								"1541ddf0-6c3d-5a29-b014-2c099180f84c",
 								"f108be87-e6a8-5915-b5d3-4d46ac684892",
@@ -1261,9 +1346,7 @@
 								}
 							],
 							"uuid": "11f8186c-d1f1-58eb-acf4-4bb5403d27de"
-						},
-						"d0dc8df7-7eff-5ec5-b50b-f9bd8bf9026b",
-						"d6fe38d4-8cf1-54a5-b19a-4f9b2cf252d2"
+						}
 					],
 					"uuid": "b36c5082-1768-5beb-94e3-30f33828720f"
 				},

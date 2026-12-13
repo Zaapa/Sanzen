@@ -41,6 +41,39 @@ public sealed class WearableRulesTests
             $"{what}: {string.Join('\n', errors)}");
     }
 
+    // SNZ-145: i capelli lunghi hanno le ossa loro, in fila sotto la testa; un altro vestito no.
+    [Theory]
+    [InlineData("abito_capelli_prova.bbmodel", "head", "hair_back_1", 0f, null)]
+    [InlineData("abito_sopra_prova.bbmodel", "head", "hair_back_1", 0f, "non è un osso")]
+    [InlineData("abito_capelli_prova.bbmodel", "head", "tail", 0f, "non è un osso")]
+    [InlineData("abito_capelli_prova.bbmodel", "torso", "hair_back_1", 0f, "in fila sotto head")]
+    [InlineData("abito_capelli_prova.bbmodel", "head", "hair_back_2", 0f, "in fila sotto head")]
+    [InlineData("abito_capelli_prova.bbmodel", "head", "hair_back_1", 10f, "senza rotazione")]
+    public void HairBones_HangInARowFromTheHead(string file, string parent, string bone, float degrees, string? reason)
+    {
+        var errors = Verify(Folder((file, root =>
+        {
+            var added = Bone(root, "head").DeepClone().AsObject();
+            (added["name"], added["uuid"], added["rotation"]![0]) = (bone, "ciocca", degrees);
+            root["groups"]!.AsArray().Add(added);
+            Node(root["outliner"]!.AsArray(), Bone(root, parent)["uuid"]!.GetValue<string>())!["children"]!.AsArray()
+                .Add(new JsonObject { ["uuid"] = "ciocca", ["children"] = new JsonArray() });
+        }
+        )));
+
+        if (reason is null)
+        {
+            Assert.Empty(errors);
+        }
+        else
+        {
+            Assert.Contains(errors, error => error.Element == bone && error.Reason.Contains(reason, StringComparison.Ordinal));
+        }
+
+        static JsonObject? Node(JsonArray nodes, string uuid) => nodes.OfType<JsonObject>()
+            .Select(node => node["uuid"]!.GetValue<string>() == uuid ? node : Node(node["children"]!.AsArray(), uuid)).FirstOrDefault(node => node is not null);
+    }
+
     [Theory]
     [InlineData("abito_prova.bbmodel")]
     [InlineData("abito_cappello_prova.bbmodel")]

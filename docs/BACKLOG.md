@@ -488,7 +488,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   `vestiti.json` e `tinte.json` (`docs/ARCHITETTURA.md` §7.4). La prima serie (SNZ-120): camicia,
   tunica e gilet di cuoio; pantaloni, brache con le fasce e gonnellino; scarpe basse e stivali alti; capelli corti, lunghi, con la treccia o niente.
   Altre capigliature (SNZ-145): caschetto, ricci, coda alta, chignon, due trecce, dreadlock, cresta, rasati,
-  ciuffo di lato, all'indietro, mossi, mezza coda e a corona.
+  ciuffo di lato, all'indietro, mossi, mezza coda e a corona. I capelli lunghi (treccia, due trecce, coda alta, lunghi, mezza coda, dreadlock) cadono e si
+  appoggiano al corpo: restano indietro correndo, saltando e scattando, senza entrare nel busto (`docs/ARCHITETTURA.md` §7.4 «I capelli lunghi cadono»).
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
   si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
   (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.

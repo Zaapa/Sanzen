@@ -1982,6 +1982,190 @@
 			"shade": true,
 			"uuid": "a2596991-a8fb-529c-ad49-c6ee19cd81f1",
 			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_left_1",
+			"origin": [
+				-5.0,
+				33.0,
+				4.0
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "8c98d2eb-7ff3-591e-8b94-a9b2c810494d",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_left_2",
+			"origin": [
+				-5.5,
+				28.0,
+				6.0
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "e8629252-dd51-502b-90e5-f0199f095d44",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_left_3",
+			"origin": [
+				-5.5,
+				23.0,
+				7.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "2a447dc1-25a3-5052-a6f3-9b49dc86f566",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_left_4",
+			"origin": [
+				-5.5,
+				20.5,
+				8.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "3acbe463-443d-5962-a022-31b662b44ff2",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_right_1",
+			"origin": [
+				5.0,
+				33.0,
+				4.0
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "5e89836a-ba7a-5793-98b0-5aab1fa27428",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_right_2",
+			"origin": [
+				5.5,
+				28.0,
+				6.0
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "51c87157-6fcb-58a8-8940-cca215d2379e",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_right_3",
+			"origin": [
+				5.5,
+				23.0,
+				7.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "2c9df5c2-73ca-5730-aa0f-3f9de0e00f5e",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_right_4",
+			"origin": [
+				5.5,
+				20.5,
+				8.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "ae907ff2-ca3f-521e-93f4-1a7dd65c001a",
+			"visibility": true
 		}
 	],
 	"meta": {
@@ -1997,25 +2181,63 @@
 					"children": [
 						{
 							"children": [
+								{
+									"children": [
+										{
+											"children": [
+												{
+													"children": [
+														{
+															"children": [],
+															"uuid": "3acbe463-443d-5962-a022-31b662b44ff2"
+														},
+														"b9071e74-a527-5037-b8ae-2b15ec3a937b",
+														"8ff2e7e0-d4bb-55a9-8405-fb0977c15228"
+													],
+													"uuid": "2a447dc1-25a3-5052-a6f3-9b49dc86f566"
+												},
+												"20c0835d-a6cc-569b-b412-caf1eedfb9fc",
+												"e152e7a0-0da3-5eba-9fd1-13f18c0bb6b5"
+											],
+											"uuid": "e8629252-dd51-502b-90e5-f0199f095d44"
+										},
+										"3e7772f0-a42d-5985-bef6-0db3e00eee6b",
+										"47e118fa-6bc1-5e52-b7be-97065ff04961"
+									],
+									"uuid": "8c98d2eb-7ff3-591e-8b94-a9b2c810494d"
+								},
+								{
+									"children": [
+										{
+											"children": [
+												{
+													"children": [
+														{
+															"children": [],
+															"uuid": "ae907ff2-ca3f-521e-93f4-1a7dd65c001a"
+														},
+														"e621397f-3489-5a03-bbee-35d16eee3c71",
+														"65d4c93a-b31c-5f7a-8142-41f85aa9d089"
+													],
+													"uuid": "2c9df5c2-73ca-5730-aa0f-3f9de0e00f5e"
+												},
+												"de66b942-4eeb-53d6-833d-82d81bfa7566",
+												"8b418af5-253f-5dab-8a85-15a086c25ec4"
+											],
+											"uuid": "51c87157-6fcb-58a8-8940-cca215d2379e"
+										},
+										"38ef265c-746e-58b7-8342-acd0a4ae1cbc",
+										"ddfa9983-871c-5837-a4f5-6ce927dae2c1"
+									],
+									"uuid": "5e89836a-ba7a-5793-98b0-5aab1fa27428"
+								},
 								"ad1b4c5c-f597-5f3a-8e01-0d6f39bca13d",
 								"be112cc1-9f08-53cd-aad3-afc8097137a6",
 								"c3c82c78-aa5d-5ad1-ae71-642eca643f82",
 								"b9b54930-6a37-5c9e-939b-de73601ba041",
 								"79a8d774-4e76-57dc-b6ba-b37e0c38d160",
 								"1126683e-770d-585d-820b-1de354668221",
-								"2836a9bb-3752-5e64-a814-3809d813ca12",
-								"3e7772f0-a42d-5985-bef6-0db3e00eee6b",
-								"38ef265c-746e-58b7-8342-acd0a4ae1cbc",
-								"47e118fa-6bc1-5e52-b7be-97065ff04961",
-								"ddfa9983-871c-5837-a4f5-6ce927dae2c1",
-								"20c0835d-a6cc-569b-b412-caf1eedfb9fc",
-								"de66b942-4eeb-53d6-833d-82d81bfa7566",
-								"e152e7a0-0da3-5eba-9fd1-13f18c0bb6b5",
-								"8b418af5-253f-5dab-8a85-15a086c25ec4",
-								"b9071e74-a527-5037-b8ae-2b15ec3a937b",
-								"e621397f-3489-5a03-bbee-35d16eee3c71",
-								"8ff2e7e0-d4bb-55a9-8405-fb0977c15228",
-								"65d4c93a-b31c-5f7a-8142-41f85aa9d089"
+								"2836a9bb-3752-5e64-a814-3809d813ca12"
 							],
 							"uuid": "2404c66a-2f6c-5b56-b342-8fa8fd3864af"
 						},

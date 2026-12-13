@@ -1005,6 +1005,20 @@ texture, e i personaggi con la stessa tinta dividono lo stesso materiale (`TintC
 presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa tutto quello di partenza**
 (`Appearances.OrStarting`), senza errori: vale per un salvataggio, per un client e per l'ospite.
 
+**I capelli lunghi cadono** (SNZ-145). Treccia, due trecce, coda alta, lunghi, mezza coda e dreadlock hanno ossa loro, `hair_<pezzo>_<n>`, in fila sotto
+`head` coi perni dall'attaccatura in giù; l'ultima è la punta e non porta cubi. Le altre capigliature restano tutte in `head`.
+- **Dove vivono**: nel modello della capigliatura. `Wardrobe` le aggiunge allo scheletro di chi la mette, quando la mette: il corpo base, le animazioni e chi non ha
+  capelli lunghi restano con le 15 ossa di sempre, e ogni capigliatura ne ha quante gliene servono. Stanno nello scheletro del corpo, e non in uno loro come la
+  faccia, perché le capsule contro cui si appoggiano seguono busto e braccia. Cambiando capelli le ossa con lo stesso nome si riusano.
+- **Chi le muove**: lo `SpringBoneSimulator3D` di Godot, nella scena `scenes/gameplay/hair_motion.tscn` con le regolazioni e le sue forme (testa, bacino, braccia, il
+  piano della schiena, il pavimento). `HairMotion` aggiunge tre cose: la posa a cui tornano è quella disegnata, **a piombo** comunque si pieghi la testa (da fermi sono
+  uguali al modello, e la gravità delle molle non serve); la velocità che sentono ha un tetto (`MostSpeed`), così in un dash non partono per aria, e oltre 40 m/s
+  (viaggio, rinascita) ripartono da fermi; chi è a terra li ha stesi sul pavimento.
+- **Il costo**: oltre `face.visibleDistance` (20 m) le molle si fermano e i capelli restano a piombo; dietro la camera o nascosti niente. Nessuna allocazione a fotogramma, niente rete.
+- **Una trappola di Godot**: il corpo è in scala 0,75 e `position_offset` delle forme si scrive in metri del gioco (unità × 0,75 / 16), mentre raggi e altezze sono in metri del modello (unità / 16).
+- **La prova** (`test/HairCheck.cs`): ogni capigliatura lunga, fermo, accovacciato, di corsa, nel salto, nel dash, in scivolata e da morto; al più 1,2 unità dentro
+  il corpo nudo, mai staccata dall'attaccatura, al più 50° da com'è da ferma.
+
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
 se no lo riscrive.
@@ -1012,7 +1026,7 @@ se no lo riscrive.
 1. **File**: `gioco/asset/modelli/abito_<parte>_<nome>.bbmodel` e il suo PNG, con `<parte>` `capelli`, `sopra`, `sotto` o
    `scarpe`. Un file per vestito, una texture di **64 × 64** o meno, sfondo trasparente.
 2. **Ossa**: si parte da una copia di `base.bbmodel` e si cancellano i cubi, i locator e la texture, **lasciando tutti i 15
-   gruppi** col loro nome, posto e pivot, anche quelli vuoti. Niente ossa in più, niente animazioni, niente socket.
+   gruppi** col loro nome, posto e pivot, anche quelli vuoti. Niente ossa in più (solo i capelli lunghi: `hair_<pezzo>_<n>`, vedi sopra; nello script, `Vestito.catena`), niente animazioni, niente socket.
 3. **Cubi**: ognuno nel gruppo dell'osso che deve seguire. Capelli in `head`; busto in `torso`; spalla e manica in
    `upper_arm_*`, sotto il gomito in `forearm_*`; vita e falda in `pelvis`; gamba in `thigh_*` e `shin_*`; scarpa in `foot_*`.
    Dove il vestito passa su un gomito, un polso o un ginocchio ci vuole il suo `giunto_gomito_*`, `giunto_polso_*` o
@@ -1052,8 +1066,8 @@ se no lo riscrive.
      non è mai sullo stesso piano (`Vestito.fuori`).
    - **Ciò che pende segue la coscia**: i teli della tunica e le due metà del gonnellino stanno in `thigh_*`, non più giù di y = 11, perché a ginocchio
      piegato il polpaccio li bucherebbe. In mezzo un pezzo fermo in `pelvis` chiude fra le gambe.
-   - **Capelli più lunghi delle spalle**: la parte sulla schiena sta in `torso`, con la cima nascosta in quella di `head`. Una treccia sta in `head`,
-     staccata dalla schiena di almeno tre unità.
+   - **Capelli più lunghi delle spalle**: ciò che pende sta nelle ossa `hair_*`, col primo perno dentro un pezzo di `head` e un osso ogni 4-7 unità, dove un
+     blocco finisce; il centro sta almeno a z = 3,5, se no da fermo tocca la schiena e si sposta.
    - **Davanti alla faccia (x fra −4 e 4) niente scende sotto y = 34**, anche dopo la rotazione: occhi e sopracciglia stanno fra 30 e 34. La
      calotta, sulla fronte, finisce a 34,5; le ciocche che incorniciano il viso stanno da |x| = 3,5 in fuori («La faccia», sotto).
 5. **Colori**: ciò che prende la tinta si dipinge **solo** coi quattro toni chiave: chiaro `#e8e8ec`, principale `#d2d2d8`, scuro
