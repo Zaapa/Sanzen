@@ -54,7 +54,11 @@ $casi = @(
     @{ Nome = 'ripresa-1-nel-luogo';       Partita = 'rip'; Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=dungeon_campione'); Atteso = 'dungeon_campione' },
     @{ Nome = 'ripresa-2-senza-parametro'; Partita = 'rip'; Passo = 'riprendi';  Comandi = 'si'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true },
     @{ Nome = 'ripresa-3-col-parametro';   Partita = 'rip'; Passo = 'riprendi';  Comandi = 'si'; Luogo = @('--luogo=dungeon_campione'); Atteso = 'dungeon_campione' },
-    @{ Nome = 'ripresa-4-senza-comandi';   Partita = 'rip'; Passo = 'riprendi';  Comandi = 'no'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true }
+    @{ Nome = 'ripresa-4-senza-comandi';   Partita = 'rip'; Passo = 'riprendi';  Comandi = 'no'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true },
+    # La stessa ripresa dalla città (SNZ-30, collaudo): chi chiude in città e riprende torna al campo base, e col parametro in città.
+    @{ Nome = 'ripresa-citta-1-nel-luogo';       Partita = 'ripc'; Passo = 'prima';    Comandi = 'si'; Luogo = @('--luogo=citta'); Atteso = 'citta' },
+    @{ Nome = 'ripresa-citta-2-senza-parametro'; Partita = 'ripc'; Passo = 'riprendi'; Comandi = 'si'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true },
+    @{ Nome = 'ripresa-citta-3-col-parametro';   Partita = 'ripc'; Passo = 'riprendi'; Comandi = 'si'; Luogo = @('--luogo=citta'); Atteso = 'citta' }
 )
 
 $falliti = @()
