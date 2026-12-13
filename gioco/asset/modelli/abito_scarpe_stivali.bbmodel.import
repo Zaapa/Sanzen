@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cbjmfelr2brb"
+path="res://.godot/imported/abito_scarpe_stivali.bbmodel-535ecf72094f01527361e664df72d336.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_scarpe_stivali.bbmodel"
+dest_files=["res://.godot/imported/abito_scarpe_stivali.bbmodel-535ecf72094f01527361e664df72d336.scn"]
+
+[params]
+

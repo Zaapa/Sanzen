@@ -101,6 +101,17 @@ menu.create.class,Classe (non si cambia più),Class (it cannot be changed later)
 menu.create.job,Job (non si cambia più),Job (it cannot be changed later)
 menu.create.create,Crea,Create
 menu.create.leave,Esci dalla partita,Leave the game
+menu.create.skin,Pelle,Skin
+menu.create.hair,Capelli,Hair
+menu.create.hair_dye,Colore capelli,Hair colour
+menu.create.top,Sopra,Top
+menu.create.top_dye,Colore sopra,Top colour
+menu.create.bottom,Sotto,Bottom
+menu.create.bottom_dye,Colore sotto,Bottom colour
+menu.create.shoes,Scarpe,Shoes
+menu.create.shoes_dye,Colore scarpe,Shoe colour
+menu.create.random,A caso,Random
+menu.create.turn,Gira,Turn
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls
@@ -176,6 +187,35 @@ job.blacksmith.name,Fabbro,Blacksmith
 job.blacksmith.desc,"Lavora alla Fucina: forgia armi e armature migliori di quelle in vendita in città.","Works at the Forge: makes weapons and armour better than those sold in town."
 job.alchemist.name,Alchimista,Alchemist
 job.alchemist.desc,"Lavora al Laboratorio: prepara pozioni migliori di quelle in vendita in città.","Works at the Laboratory: brews potions better than those sold in town."
+wearable.hair_short.name,Corti,Short
+wearable.hair_long.name,Lunghi,Long
+wearable.hair_braid.name,Treccia,Braid
+wearable.hair_none.name,Nessuno,None
+wearable.shirt.name,Camicia,Shirt
+wearable.tunic.name,Tunica,Tunic
+wearable.vest.name,Gilet di cuoio,Leather vest
+wearable.trousers.name,Pantaloni,Trousers
+wearable.shorts.name,Brache e fasce,Breeches and wraps
+wearable.kilt.name,Gonnellino,Kilt
+wearable.low_shoes.name,Scarpe basse,Low shoes
+wearable.boots.name,Stivali alti,High boots
+dye.skin_clay.name,Argilla,Clay
+dye.skin_light.name,Chiara,Light
+dye.skin_amber.name,Ambrata,Amber
+dye.skin_brown.name,Bruna,Brown
+dye.skin_dark.name,Scura,Dark
+dye.hair_black.name,Neri,Black
+dye.hair_brown.name,Castani,Brown
+dye.hair_chestnut.name,Ramati,Auburn
+dye.hair_blond.name,Biondi,Blond
+dye.hair_red.name,Rossi,Red
+dye.hair_grey.name,Grigi,Grey
+dye.cloth_linen.name,Lino,Linen
+dye.cloth_blue.name,Azzurro,Blue
+dye.cloth_red.name,Rosso,Red
+dye.cloth_green.name,Verde,Green
+dye.cloth_ochre.name,Ocra,Ochre
+dye.cloth_brown.name,Marrone,Brown
 error.character_name_empty,Scegli un nome per il personaggio,Choose a name for the character
 error.character_name_too_long,Il nome del personaggio è troppo lungo,The character's name is too long
 error.character_choice_unknown,"Razza, classe o job non disponibili","Race, class or job not available"

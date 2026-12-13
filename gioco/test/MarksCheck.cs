@@ -175,6 +175,12 @@ public sealed class MarksCheck : ICompanionSight
         var mark = Marks.Shown.FirstOrDefault();
         Expect(mark.Kind == MarkKind.CompanionInView && Math.Abs(mark.Box.Center.X - above.X) < 0.5f && Math.Abs(mark.Box.Bottom - above.Y) < 0.5f && mark.Health == 0.25f,
             $"il nome sta in {mark.Box} con la vita a {mark.Health}, atteso sopra ({above.X:0}, {above.Y:0}) con 0,25");
+
+        // Accovacciato, il nome scende con la testa (SNZ-112).
+        _companions[0] = _companions[0] with { Lowered = 0.35f };
+        await Frames(2);
+        above = Camera.UnprojectPosition(at + (Vector3.Up * (Marks.NameHeight - 0.35f)));
+        Expect(Marks.Shown is [{ } lowered] && Math.Abs(lowered.Box.Bottom - above.Y) < 0.5f, $"accovacciato il nome sta in {Marks.Shown.FirstOrDefault().Box}, atteso sopra {above.Y:0}");
         _companions[0] = _companions[0] with { Health = 0, MaxHealth = 0 };
         await Frames(2);
         Expect(Marks.Shown is [{ Health: < 0f }], "di un compagno di cui non si sa la vita la barra c'è lo stesso");

@@ -16,7 +16,7 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 di SNZ-112: con Ctrl, o premendo la levetta destra, ci si accovaccia e ci si rialza; la capsula che urta e
-/// quella che si colpisce si abbassano; sotto il passaggio basso della piazza campione si passa solo così, lì sotto non ci si
+/// quella che si colpisce si abbassano; sotto un passaggio basso, come quello della piazza campione, si passa solo così, lì sotto non ci si
 /// rialza e fuori sì, e non ci si incastra comunque ci si muova; l'ospite accetta tutto; la camera scende dolce e non entra
 /// nell'architrave; morire, e rientrare lì sotto, non lascia niente a metà. Passi della fisica dati a mano, come in
 /// <see cref="LoftCheck"/>, di cui usa l'ospite.
@@ -30,7 +30,7 @@ public sealed class CrouchCheck
     private const float High = 1.8f;
     private const float Low = 1.45f;
 
-    // Un pavimento vuoto, lontano dalla scena, e su un altro il passaggio della piazza: 2 m di luce, 2 di profondità.
+    // Un pavimento vuoto, lontano dalla scena, e su un altro un passaggio come quello della piazza: alto 1,6 m, profondo 2.
     private static readonly Vector3 Meadow = new(100f, 0f, 100f);
     private static readonly Vector3 Passage = new(100f, 0f, 160f);
     private static readonly string[] Keys = ["run", "move_up", "move_down", "move_left", "move_right"];
@@ -48,8 +48,12 @@ public sealed class CrouchCheck
         _capsule = (CapsuleShape3D)_player.GetNode<CollisionShape3D>("Collision").Shape;
         TestFloor.Add(play, Meadow);
         TestFloor.Add(play, Passage);
-        var passage = GD.Load<PackedScene>("res://scenes/world/low_passage.tscn").Instantiate<Node3D>();
-        passage.Position = Passage;
+        var passage = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = Passage };
+        foreach (var (at, size) in new[] { (new Vector3(-1.73f, 0.8f, 0f), new Vector3(0.53f, 1.6f, 2f)), (new Vector3(1.73f, 0.8f, 0f), new Vector3(0.53f, 1.6f, 2f)), (new Vector3(0f, 2.1f, 0f), new Vector3(4f, 1f, 2f)) })
+        {
+            passage.AddChild(new CollisionShape3D { Position = at, Shape = new BoxShape3D { Size = size } });
+        }
+
         play.AddChild(passage);
     }
 
@@ -599,7 +603,7 @@ public sealed class CrouchCheck
     // Chi ha lasciato la partita sotto il passaggio vero, quello della piazza campione, vi rientra basso; esce e si rialza.
     private static async Task OneComesBackUnderThePassage(Node host, PackedScene mainScene, List<string> failures)
     {
-        var place = new Vector3(208f, 0f, 33f);
+        var place = new Vector3(210f, 0f, 56f);
         var main = await LoftCheck.Open(host, mainScene, Guid.NewGuid(), Main.BaseCampStart with { X = place.X, Y = place.Y, Z = place.Z }, debugCommands: true);
         var player = ((TestPlay)main.World.GetChild(0)).Player;
         var (at, low) = (player.GlobalPosition, player.IsLow);

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c5isur2i4hylt"
+path="res://.godot/imported/amb_sedia.bbmodel-f005e943e502e57e6bf2def472c1074a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_sedia.bbmodel"
+dest_files=["res://.godot/imported/amb_sedia.bbmodel-f005e943e502e57e6bf2def472c1074a.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bqhgjc4newfeg"
+path="res://.godot/imported/amb_carbone.bbmodel-3c83fdc5f016d90eb35e425f31f2f7da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_carbone.bbmodel"
+dest_files=["res://.godot/imported/amb_carbone.bbmodel-3c83fdc5f016d90eb35e425f31f2f7da.scn"]
+
+[params]
+

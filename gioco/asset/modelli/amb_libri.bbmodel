@@ -1,0 +1,497 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						2,
+						8,
+						8
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						21,
+						31,
+						27,
+						32.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						18,
+						31,
+						23,
+						32.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						22,
+						21,
+						27,
+						22.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						5,
+						8,
+						10,
+						14
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						5,
+						2,
+						11,
+						3.0
+					]
+				}
+			},
+			"from": [
+				-6,
+				0.0,
+				-3
+			],
+			"locked": false,
+			"name": "libro_1",
+			"origin": [
+				-3.5,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				8,
+				0
+			],
+			"to": [
+				-1,
+				1.0,
+				3
+			],
+			"type": "cube",
+			"uuid": "451f5b06-a57b-5d58-b3c3-9396576050de"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						17,
+						10.0,
+						23
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						22,
+						25,
+						28,
+						26.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						21,
+						29.0,
+						22.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						26,
+						18,
+						31.0,
+						19.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						11,
+						16,
+						16.0,
+						22
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						5,
+						16,
+						11,
+						17.0
+					]
+				}
+			},
+			"from": [
+				-5.5,
+				1.5,
+				-3
+			],
+			"locked": false,
+			"name": "libro_2",
+			"origin": [
+				-3.0,
+				2.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				-14,
+				0
+			],
+			"to": [
+				-0.5,
+				2.5,
+				3
+			],
+			"type": "cube",
+			"uuid": "2d1c736b-0c4a-5c46-b229-344b6ab9f280"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						22,
+						1,
+						27.0,
+						7.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						23,
+						20,
+						29.0,
+						21.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						31,
+						21.0,
+						32.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						16,
+						26,
+						21.0,
+						27.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						23,
+						2,
+						28.0,
+						8.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						26,
+						12,
+						32.0,
+						13.0
+					]
+				}
+			},
+			"from": [
+				-5.5,
+				3.0,
+				-2.5
+			],
+			"locked": false,
+			"name": "libro_3",
+			"origin": [
+				-3.0,
+				3.5,
+				0.5
+			],
+			"rotation": [
+				0,
+				20,
+				0
+			],
+			"to": [
+				-0.5,
+				4.0,
+				3.5
+			],
+			"type": "cube",
+			"uuid": "949dc499-c3b4-550f-bf25-058e7b653ae0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						10,
+						11,
+						16
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						7,
+						9,
+						13,
+						10
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						11,
+						8,
+						12
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						11,
+						11,
+						12
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						4,
+						7,
+						11,
+						13
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						15,
+						10,
+						16
+					]
+				}
+			},
+			"from": [
+				1,
+				0,
+				-3
+			],
+			"locked": false,
+			"name": "copertina",
+			"origin": [
+				4.5,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				-12,
+				0
+			],
+			"to": [
+				8,
+				1,
+				3
+			],
+			"type": "cube",
+			"uuid": "2ecb10a3-bf5e-5ebc-ad4b-cf3147b79a4d"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						18,
+						21,
+						24.0,
+						26.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						25,
+						19,
+						30.0,
+						20.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						26,
+						27,
+						32.0,
+						28.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						24,
+						19,
+						30.0,
+						20.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						22,
+						22,
+						28.0,
+						27.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						26,
+						24,
+						31.0,
+						25.0
+					]
+				}
+			},
+			"from": [
+				1.5,
+				0.5,
+				-2.5
+			],
+			"locked": false,
+			"name": "pagine",
+			"origin": [
+				4.5,
+				0.5,
+				0
+			],
+			"rotation": [
+				0,
+				-12,
+				0
+			],
+			"to": [
+				7.5,
+				1.5,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "c56da091-09f8-54dc-8240-173eff319d5b"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "4b39dfb1-e558-5810-9964-e78ff5af8f96",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_libri",
+	"outliner": [
+		{
+			"children": [
+				"451f5b06-a57b-5d58-b3c3-9396576050de",
+				"2d1c736b-0c4a-5c46-b229-344b6ab9f280",
+				"949dc499-c3b4-550f-bf25-058e7b653ae0",
+				"2ecb10a3-bf5e-5ebc-ad4b-cf3147b79a4d",
+				"c56da091-09f8-54dc-8240-173eff319d5b"
+			],
+			"uuid": "4b39dfb1-e558-5810-9964-e78ff5af8f96"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_libri.png",
+			"relative_path": "amb_libri.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "711eeaf0-2a3b-50a8-9646-599ea8c44f73",
+			"uv_height": 32,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

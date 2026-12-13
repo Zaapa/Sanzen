@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://demnhiig3rcod"
+path="res://.godot/imported/amb_pianta_vaso.bbmodel-31b301bc4037b8715d180da11e49acf9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pianta_vaso.bbmodel"
+dest_files=["res://.godot/imported/amb_pianta_vaso.bbmodel-31b301bc4037b8715d180da11e49acf9.scn"]
+
+[params]
+

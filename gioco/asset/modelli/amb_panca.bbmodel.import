@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ccudycqs2umpx"
+path="res://.godot/imported/amb_panca.bbmodel-62bed29343f6ecd7ab66795fd3e0ca38.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_panca.bbmodel"
+dest_files=["res://.godot/imported/amb_panca.bbmodel-62bed29343f6ecd7ab66795fd3e0ca38.scn"]
+
+[params]
+

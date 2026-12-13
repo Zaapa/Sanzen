@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c2wj50c26s8y2"
+path="res://.godot/imported/amb_tappeto_rosso.bbmodel-9e9341bef3686207d25b7d101d1d1992.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tappeto_rosso.bbmodel"
+dest_files=["res://.godot/imported/amb_tappeto_rosso.bbmodel-9e9341bef3686207d25b7d101d1d1992.scn"]
+
+[params]
+

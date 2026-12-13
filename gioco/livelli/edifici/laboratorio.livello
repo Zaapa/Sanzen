@@ -1,0 +1,555 @@
+sanzen-livello 1
+// Il Laboratorio (SNZ-109): la sala col calderone, in fondo i banchi, sul soppalco lo studio dove l'alchimista dorme.
+// Lo scrive prova/genera_campioni.py.
+nome laboratorio
+tipo edificio
+dimensioni 16 15 17
+
+legenda
+f finestra
+T finestra 90
+A finestra 180
+F finestra 270
+a finestra_alta
+G finestra_alta 90
+D finestra_alta 180
+E finestra_alta 270
+i muro_intonaco
+l muro_legno
+c muro_pietra_chiara
+v sentiero
+s solaio_legno
+t tetto_viola 90
+B tetto_viola 270
+x vetrata
+H vetrata 180
+
+strato 0
+......vvvv......
+......vvvv......
+.ccccccsscccccc.
+.ccccccsssssssc.
+.ccccccsssssssc.
+.ccccccsssssssc.
+.ccccccsssssssc.
+.ccccccsssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cccccccccccccc.
+................
+
+strato 1
+................
+................
+.cccccc..cccccc.
+.c............c.
+cc............c.
+cc............c.
+cc............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.cccccccccccccc.
+................
+
+strato 2
+................
+................
+.cif.li..ilf.ic.
+.i............F.
+ci..............
+ci............i.
+cl............l.
+.i............i.
+.i............i.
+.i............i.
+.i............i.
+..............l.
+.T............i.
+.i............i.
+.i............i.
+.ci.Aliii.Aiiic.
+................
+
+strato 3
+................
+................
+.ci..li..il..ic.
+.i..............
+ci..............
+ci............i.
+cl............l.
+.i............i.
+.i............i.
+.i............i.
+.i............i.
+..............l.
+..............i.
+.i............i.
+.i............i.
+.ci..liii..iiic.
+................
+
+strato 4
+................
+................
+.liiilllllliiil.
+.i............i.
+ci............i.
+ci............i.
+cl............l.
+.i............i.
+.i............i.
+.i............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.i............i.
+.liiiliiiiliiil.
+................
+
+strato 5
+................
+................
+.llllllllllllll.
+.l............l.
+.l............l.
+cl............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.llllllllllllll.
+................
+
+strato 6
+................
+................
+.lia.lxxxxla.il.
+.i............i.
+.i............E.
+ci..............
+.l............l.
+..............i.
+.G............i.
+.i............i.
+.i............i.
+.l............l.
+..............E.
+.G..............
+.i............i.
+.liiili.Diliiil.
+................
+
+strato 7
+................
+................
+.li..lxxxxl..il.
+.i............i.
+.i..............
+ci..............
+.l............l.
+..............i.
+..............i.
+.i............i.
+.i............i.
+.l............l.
+................
+................
+.i............i.
+.liiili..iliiil.
+................
+
+strato 8
+................
+t..............B
+tlllllxxxxlllllB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tl............lB
+tllllllllllllllB
+t..............B
+
+strato 9
+................
+................
+..iiilxxxxliii..
+................
+................
+c...............
+................
+................
+................
+................
+................
+................
+................
+................
+................
+..iiilHHHHliii..
+................
+
+strato 10
+................
+..t..........B..
+..tiilxxxxliiB..
+..t..........B..
+..t..........B..
+c.t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..t..........B..
+..tiilHHHHliiB..
+..t..........B..
+
+strato 11
+................
+................
+....ilxxxxli....
+................
+................
+c...............
+................
+................
+................
+................
+................
+................
+................
+................
+................
+....ilHHHHli....
+................
+
+strato 12
+................
+....t......B....
+....tllllllB....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....t......B....
+....tllllllB....
+....t......B....
+
+strato 13
+................
+................
+......iiii......
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+......iiii......
+................
+
+strato 14
+................
+......t..B......
+......tiiB......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......t..B......
+......tiiB......
+......t..B......
+
+copie
+finestra_vetro 3.5 1 2.5 0
+finestra_vetro 11.5 1 2.5 0
+finestra_vetro 1.5 1 12.5 90
+finestra_vetro 14.5 1 3.5 270
+finestra_vetro 4.5 1 15.5 180
+finestra_vetro 10.5 1 15.5 180
+finestra_vetro 3.5 5.5 2.5 0
+finestra_vetro 11.5 5.5 2.5 0
+finestra_vetro 1.5 5.5 8.5 90
+finestra_vetro 1.5 5.5 13.5 90
+finestra_vetro 14.5 5.5 4.5 270
+finestra_vetro 14.5 5.5 12.5 270
+finestra_vetro 8.5 5.5 15.5 180
+vetrata_vetro 6.5 5 2.5 0
+vetrata_vetro 6.5 6 2.5 0
+vetrata_vetro 6.5 7 2.5 0
+vetrata_vetro 7.5 5 2.5 0
+vetrata_vetro 7.5 6 2.5 0
+vetrata_vetro 7.5 7 2.5 0
+vetrata_vetro 8.5 5 2.5 0
+vetrata_vetro 8.5 6 2.5 0
+vetrata_vetro 8.5 7 2.5 0
+vetrata_vetro 9.5 5 2.5 0
+vetrata_vetro 9.5 6 2.5 0
+vetrata_vetro 9.5 7 2.5 0
+tetto_viola_colmo 8 15 1.5 90
+tetto_viola_colmo 8 15 2.5 90
+tetto_viola_colmo 8 15 3.5 90
+tetto_viola_colmo 8 15 4.5 90
+tetto_viola_colmo 8 15 5.5 90
+tetto_viola_colmo 8 15 6.5 90
+tetto_viola_colmo 8 15 7.5 90
+tetto_viola_colmo 8 15 8.5 90
+tetto_viola_colmo 8 15 9.5 90
+tetto_viola_colmo 8 15 10.5 90
+tetto_viola_colmo 8 15 11.5 90
+tetto_viola_colmo 8 15 12.5 90
+tetto_viola_colmo 8 15 13.5 90
+tetto_viola_colmo 8 15 14.5 90
+tetto_viola_colmo 8 15 15.5 90
+tetto_viola_colmo 8 15 16.5 90
+banderuola 8 15.25 2.5 180
+vetrata_vetro 6.5 8 2.5 0
+vetrata_vetro 7.5 8 2.5 0
+vetrata_vetro 8.5 8 2.5 0
+vetrata_vetro 9.5 8 2.5 0
+vetrata_vetro 6.5 9 2.5 0
+vetrata_vetro 7.5 9 2.5 0
+vetrata_vetro 8.5 9 2.5 0
+vetrata_vetro 9.5 9 2.5 0
+vetrata_vetro 6.5 10 2.5 0
+vetrata_vetro 7.5 10 2.5 0
+vetrata_vetro 8.5 10 2.5 0
+vetrata_vetro 9.5 10 2.5 0
+vetrata_vetro 6.5 8 15.5 180
+vetrata_vetro 7.5 8 15.5 180
+vetrata_vetro 8.5 8 15.5 180
+vetrata_vetro 9.5 8 15.5 180
+vetrata_vetro 6.5 9 15.5 180
+vetrata_vetro 7.5 9 15.5 180
+vetrata_vetro 8.5 9 15.5 180
+vetrata_vetro 9.5 9 15.5 180
+vetrata_vetro 6.5 10 15.5 180
+vetrata_vetro 7.5 10 15.5 180
+vetrata_vetro 8.5 10 15.5 180
+vetrata_vetro 9.5 10 15.5 180
+porta_telaio 7.5 0 2.5 0
+porta_anta 7.1875 0 2.5 90
+porta_anta 8.8125 0 2.5 90
+muro_pietra_chiara 0.5 7 5.5 0
+muro_pietra_chiara 0.5 11 5.5 0
+comignolo 0.5 12 5.5 0
+trave 2.5 7 4.5 0
+trave 3.5 7 4.5 0
+trave 4.5 7 4.5 0
+trave 5.5 7 4.5 0
+trave 6.5 7 4.5 0
+trave 7.5 7 4.5 0
+trave 8.5 7 4.5 0
+trave 9.5 7 4.5 0
+trave 10.5 7 4.5 0
+trave 11.5 7 4.5 0
+trave 12.5 7 4.5 0
+trave 13.5 7 4.5 0
+trave 2.5 7 8.5 0
+trave 3.5 7 8.5 0
+trave 4.5 7 8.5 0
+trave 5.5 7 8.5 0
+trave 6.5 7 8.5 0
+trave 7.5 7 8.5 0
+trave 8.5 7 8.5 0
+trave 9.5 7 8.5 0
+trave 10.5 7 8.5 0
+trave 11.5 7 8.5 0
+trave 12.5 7 8.5 0
+trave 13.5 7 8.5 0
+trave 5.5 11 12.5 0
+trave 6.5 11 12.5 0
+trave 7.5 11 12.5 0
+trave 8.5 11 12.5 0
+trave 9.5 11 12.5 0
+trave 10.5 11 12.5 0
+soppalco 2.5 3.5 10.5 90
+soppalco 2.5 3.5 11.5 90
+soppalco 2.5 3.5 12.5 90
+soppalco 2.5 3.5 13.5 90
+soppalco 2.5 3.5 14.5 90
+soppalco 3.5 3.5 10.5 90
+soppalco 3.5 3.5 11.5 90
+soppalco 3.5 3.5 12.5 90
+soppalco 3.5 3.5 13.5 90
+soppalco 3.5 3.5 14.5 90
+soppalco 4.5 3.5 10.5 90
+soppalco 4.5 3.5 11.5 90
+soppalco 4.5 3.5 12.5 90
+soppalco 4.5 3.5 13.5 90
+soppalco 4.5 3.5 14.5 90
+soppalco 5.5 3.5 10.5 90
+soppalco 5.5 3.5 11.5 90
+soppalco 5.5 3.5 12.5 90
+soppalco 5.5 3.5 13.5 90
+soppalco 5.5 3.5 14.5 90
+soppalco 6.5 3.5 10.5 90
+soppalco 6.5 3.5 11.5 90
+soppalco 6.5 3.5 12.5 90
+soppalco 6.5 3.5 13.5 90
+soppalco 6.5 3.5 14.5 90
+soppalco 7.5 3.5 10.5 90
+soppalco 7.5 3.5 11.5 90
+soppalco 7.5 3.5 12.5 90
+soppalco 7.5 3.5 13.5 90
+soppalco 7.5 3.5 14.5 90
+soppalco 8.5 3.5 10.5 90
+soppalco 8.5 3.5 11.5 90
+soppalco 8.5 3.5 12.5 90
+soppalco 8.5 3.5 13.5 90
+soppalco 8.5 3.5 14.5 90
+soppalco 9.5 3.5 10.5 90
+soppalco 9.5 3.5 11.5 90
+soppalco 9.5 3.5 12.5 90
+soppalco 9.5 3.5 13.5 90
+soppalco 9.5 3.5 14.5 90
+soppalco 10.5 3.5 10.5 90
+soppalco 10.5 3.5 11.5 90
+soppalco 10.5 3.5 12.5 90
+soppalco 10.5 3.5 13.5 90
+soppalco 10.5 3.5 14.5 90
+soppalco 11.5 3.5 10.5 90
+soppalco 11.5 3.5 11.5 90
+soppalco 11.5 3.5 12.5 90
+soppalco 11.5 3.5 13.5 90
+soppalco 11.5 3.5 14.5 90
+soppalco 12.5 3.5 12.5 90
+soppalco 12.5 3.5 13.5 90
+soppalco 12.5 3.5 14.5 90
+soppalco 13.5 3.5 12.5 90
+soppalco 13.5 3.5 13.5 90
+soppalco 13.5 3.5 14.5 90
+ringhiera 2.5 4.5 10.1 0
+ringhiera 3.5 4.5 10.1 0
+ringhiera 4.5 4.5 10.1 0
+ringhiera 5.5 4.5 10.1 0
+ringhiera 6.5 4.5 10.1 0
+ringhiera 7.5 4.5 10.1 0
+ringhiera 8.5 4.5 10.1 0
+ringhiera 9.5 4.5 10.1 0
+ringhiera 10.5 4.5 10.1 0
+ringhiera 11.5 4.5 10.1 0
+ringhiera 11.9 4.5 10.5 90
+ringhiera 11.9 4.5 11.5 90
+scala 13.5 0 11.5 180
+scala_parapetto 13.5 0 11.5 180
+colonna 5.3 0 10.75 0
+colonna 9.7 0 10.75 0
+camino 2.5 0 4.5 270
+camino_canna 2.49 4.95 4.5 270
+camino_canna 2.49 6.325 4.5 270
+camino_canna 2.49 7.7 4.5 270
+calderone 5.6 0 5.6 15
+sgabello 4.6 0 7.2 30
+secchio 6.4 0 6.7 60
+scaffale_pozioni 2.5 0 7.9 270
+pianta_vaso 2.6 0 3.5 20
+pianta_vaso 5.9 0 3.5 70
+cesto 4.3 0 3.4 10
+banco_alchimia 12 0 3.5 180
+ampolle 11.8 0.9375 3.45 190
+bilancia 10.9 0.9375 3.4 170
+pianta_alta 13.45 0 3.55 40
+tappeto_viola 8 0 5 270
+barile 13.4 0 11.4 20
+barile 12.6 0 11.5 60
+sacchi 13.4 0 10.4 80
+banco_alchimia 2.5 0 14.5 0
+ampolle 2.6 0.9375 14.5 10
+mortaio 3.5 0.9375 14.4 40
+alambicco 4.95 0 14.45 0
+speziale 6.9 0 14.5 0
+banco_lavoro 9.3 0 14.5 0
+candela 10.5 0.9375 14.6 0
+scaffale_pozioni 11.8 0 14.5 0
+semenzaio 2.5 0 11.3 270
+mazzi_erbe 2.3 2.8 13.6 270
+mazzi_erbe 2.4 3 10.6 270
+tavolo 7.1 0 11.3 0
+ampolle 7 0.75 11.3 5
+libri 8.1 0.75 11.25 60
+sgabello 6.4 0 11.4 20
+sgabello 8.9 0 11.2 50
+libreria 2.5 4.5 14.5 0
+libreria 4.5 4.5 14.5 0
+libreria 9.6 4.5 14.5 0
+tavolo 7.5 4.5 14.4 0
+sedia 8 4.5 13.65 170
+lampada_tavolo 7.2 5.25 14.45 20
+libri 8.6 5.25 14.4 15
+libri 4.5 4.5 11.7 40
+astrolabio 13.45 4.5 14.5 25
+letto_grande 2.5 4.5 11.2 90
+comodino 2.5 4.5 12.6 270
+candela 2.5 5.1875 12.6 0
+leggio 9.8 4.5 10.7 180
+tappeto_viola 6.6 4.5 12.1 3
+carta_stelle 2.5 6.2 10.7 270
+carta_stelle 13.5 6.1 14 90
+lampada_soffitto 8 8.1 12.5 175
+catena 8 10 12.5 0
+catena 8 11.125 12.5 0
+luce_lampada 8 8.1 12.5 0 luce 1.4 7
+insegna_laboratorio 10.5 2.6 1.5 0
+pianta_vaso 6.2 0 1.4 10
+pianta_vaso 9.8 0 1.4 80
+fioriera 3.5 0.5 1.5 0
+fioriera 11.5 0.5 1.5 0
+lampada_soffitto 8 3.6 4.5 175
+catena 8 5.5 4.5 0
+catena 8 6.625 4.5 0
+luce_verde 5.6 1.35 5.6 0
+lampada_soffitto 7.2 2.375 13 155
+luce_lampada 7.2 2.375 13 0 luce 1.5 6.5
+
+marcatori
+uscita nord 7 1 2

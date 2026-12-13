@@ -4,6 +4,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 using Sanzen.Net;
 
 namespace Sanzen.UI;
@@ -30,6 +31,9 @@ public partial class MainMenu : CanvasLayer
 
     /// <summary>Razze, classi e job dei registri, per la creazione del personaggio; senza, «Crea» resta disattivato.</summary>
     public CharacterChoices? Choices { get; set; }
+
+    /// <summary>Chi veste il personaggio della creazione (SNZ-121).</summary>
+    public Wardrobe? Wardrobe { get; set; }
 
     /// <summary>«Crea» nella creazione del personaggio: la partita nuova col suo primo personaggio.</summary>
     public event Action<NewGameRequest>? NewGameRequested;
@@ -97,7 +101,7 @@ public partial class MainMenu : CanvasLayer
         JoinScreen.Closed += () => ShowHome(JoinButton);
         OptionsScreen.Closed += () => ShowHome(OptionsButton);
 
-        CharacterCreation.ShowChoices(Choices ?? new CharacterChoices([], [], []));
+        CharacterCreation.ShowChoices(Choices ?? new CharacterChoices([], [], []), Wardrobe);
         RefreshCampaigns();
         RefreshSettingsWarning();
         ShowHome(NewGameButton);

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://30olgfyq2gjt"
+path="res://.godot/imported/amb_insegna_fucina.bbmodel-f2a23ab98f203e856198242b0397bd24.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_fucina.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_fucina.bbmodel-f2a23ab98f203e856198242b0397bd24.scn"]
+
+[params]
+

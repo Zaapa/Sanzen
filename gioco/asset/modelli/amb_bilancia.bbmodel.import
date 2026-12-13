@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://djbpx8r4soy1c"
+path="res://.godot/imported/amb_bilancia.bbmodel-fd9c3ae72e14eb53999abecae75bdf37.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bilancia.bbmodel"
+dest_files=["res://.godot/imported/amb_bilancia.bbmodel-fd9c3ae72e14eb53999abecae75bdf37.scn"]
+
+[params]
+

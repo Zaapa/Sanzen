@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://0mai3yl8d7do"
+path="res://.godot/imported/amb_astrolabio.bbmodel-d5759b0f6fef0f245c4f86e9f10f91bc.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_astrolabio.bbmodel"
+dest_files=["res://.godot/imported/amb_astrolabio.bbmodel-d5759b0f6fef0f245c4f86e9f10f91bc.scn"]
+
+[params]
+

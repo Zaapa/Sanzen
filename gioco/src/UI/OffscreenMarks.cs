@@ -249,7 +249,7 @@ public partial class OffscreenMarks : CanvasLayer
     {
         // Con la testa dietro la camera e i piedi inquadrati, il nome sta dove si vede il resto.
         var feet = ToCore(companion.Position);
-        if (!view.TryProject(feet + new CoreVector3(0f, NameHeight, 0f), out var above) && !view.TryProject(feet + CoreVector3.UnitY, out above))
+        if (!view.TryProject(feet + new CoreVector3(0f, NameHeight - companion.Lowered, 0f), out var above) && !view.TryProject(feet + CoreVector3.UnitY, out above))
         {
             view.TryProject(feet, out above);
         }

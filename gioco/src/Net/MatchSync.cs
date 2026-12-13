@@ -97,7 +97,21 @@ public partial class MatchSync : Node
     public IReadOnlyDictionary<int, Node3D> Entities => _entities;
 
     /// <summary>I personaggi presenti, per peer: l'elenco lo fa l'ospite; da soli è vuoto.</summary>
-    public IReadOnlyList<PresentCharacter> Present { get; private set; } = [];
+    public IReadOnlyList<PresentCharacter> Present
+    {
+        get;
+        private set
+        {
+            field = value;
+            foreach (var peer in _avatars.Keys)
+            {
+                Dress(peer);
+            }
+        }
+    } = [];
+
+    /// <summary>Chi veste le pedine (SNZ-121); senza, restano nude.</summary>
+    public Wardrobe? Wardrobe { get; set; }
 
     /// <summary>Il peer di questo PC: 1 per chi decide (l'ospite, o chi gioca da solo).</summary>
     public int OwnPeer => _decides ? HostPeer : Multiplayer.GetUniqueId();
@@ -448,14 +462,14 @@ public partial class MatchSync : Node
         var present = new List<PresentCharacter>();
         if (Items is { HasCharacter: true } && characters.CharacterOf(Session.MemberId) is { } own)
         {
-            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false));
+            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.Appearance));
         }
 
         foreach (var seat in Session.JoinedPlayers)
         {
             if (IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character)
             {
-                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false));
+                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.Appearance));
             }
         }
 
@@ -611,6 +625,7 @@ public partial class MatchSync : Node
         }
 
         _avatars[peer] = root;
+        Dress(peer);
         root.TreeExiting += () =>
         {
             if (_avatars.TryGetValue(peer, out var current) && current == root)
@@ -619,6 +634,15 @@ public partial class MatchSync : Node
             }
         };
         return root;
+    }
+
+    // La pedina e l'elenco dei presenti arrivano in qualunque ordine: si veste a tutti e due. Chi non ha ancora un personaggio resta nudo.
+    private void Dress(int peer)
+    {
+        if (Present.FirstOrDefault(character => character.Peer == peer) is { } character)
+        {
+            Wardrobe?.Dress(_avatars[peer].GetNode<ModularRig>("Body"), character.Appearance);
+        }
     }
 
     private bool IsInWorld(int peer) => Session?.IsInWorld(peer) ?? false;

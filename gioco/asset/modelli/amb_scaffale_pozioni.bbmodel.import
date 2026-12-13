@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d2b0dg7rgvcrh"
+path="res://.godot/imported/amb_scaffale_pozioni.bbmodel-dfdcb73a51ae96c5ef4e3ff294f8bd5b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scaffale_pozioni.bbmodel"
+dest_files=["res://.godot/imported/amb_scaffale_pozioni.bbmodel-dfdcb73a51ae96c5ef4e3ff294f8bd5b.scn"]
+
+[params]
+

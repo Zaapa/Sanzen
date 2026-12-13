@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bc6nap1efofpu"
+path="res://.godot/imported/amb_tavola_apparecchiata.bbmodel-083f66efae3100d86e2271b044c00a50.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tavola_apparecchiata.bbmodel"
+dest_files=["res://.godot/imported/amb_tavola_apparecchiata.bbmodel-083f66efae3100d86e2271b044c00a50.scn"]
+
+[params]
+

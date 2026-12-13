@@ -47,7 +47,7 @@ public class ContentLoaderTests
         string[] expected =
         [
             "abilita.json", "biomi.json", "classi.json", "job.json", "mercanti.json", "oggetti.json",
-            "pezzi.json", "razze.json", "ricette.json", "specie.json", "strutture.json",
+            "pezzi.json", "razze.json", "ricette.json", "specie.json", "strutture.json", "tinte.json", "vestiti.json",
         ];
 
         Assert.Equal(expected, ContentCatalog.Standard.Files.Select(file => file.FileName).Order(StringComparer.Ordinal));

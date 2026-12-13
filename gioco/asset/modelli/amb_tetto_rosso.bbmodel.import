@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d2f3x8wo1jvb8"
+path="res://.godot/imported/amb_tetto_rosso.bbmodel-f9870c694695d7bbc96f607e5644f8ee.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_rosso.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_rosso.bbmodel-f9870c694695d7bbc96f607e5644f8ee.scn"]
+
+[params]
+

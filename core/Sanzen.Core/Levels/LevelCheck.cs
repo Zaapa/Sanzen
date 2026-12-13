@@ -83,7 +83,7 @@ public sealed class LevelCheck
             .SelectMany(marker => marker.Cells.Select(cell => (cell.X, Y: FloorIn(cell.X, marker.Layer, cell.Z), cell.Z))).Distinct().ToList();
         if (seeds.Count == 0)
         {
-            // Un edificio senza porta è solo da vedere: una bottega col banco sulla strada.
+            // Un edificio senza porta è solo da vedere, come uno sfondo: in botteghe e strutture si entra sempre.
             if (!building)
             {
                 _problems.Add(new Error(LevelRuleCodes.NoStart, "inizio | uscita | portale"));
@@ -168,7 +168,7 @@ public sealed class LevelCheck
     private bool Barred((int X, int Z) cell, (int X, int Z) step, float y, bool camera)
     {
         var near = new[] { cell, (X: cell.X + step.X, Z: cell.Z + step.Z) }.Where(at => IsInside(at.X, at.Z)).SelectMany(at => At(at.X, at.Z))
-            .Where(box => (box.Walk || (camera && box.Camera)) && !box.Breakable && box.Y0 < y + Knee && box.Y1 > y + Knee).ToList();
+            .Where(box => (box.Walk || (camera && box.Camera)) && !box.Breakable && box.Y0 < y + Knee + Tolerance && box.Y1 > y + Knee).ToList();
         return near.Count > 0 && new[] { -0.3f, 0f, 0.3f }.All(aside =>
         {
             var (x, z) = (cell.X + 0.5f + (step.Z * aside), cell.Z + 0.5f + (step.X * aside));
@@ -319,8 +319,11 @@ public sealed class LevelCheck
         bool IsGood(LevelRamp ramp) =>
             ramp.Width >= _measures.StairWidth - Tolerance
             && ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance
-            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || walked.Contains((end.X, Quota(end.Y), end.Z)))
+            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || IsFlat(end.X, Quota(end.Y), end.Z, Around[(int)end.Side]))
             && !CellsOf(ramp).Any(cell => IsLow(ramp, cell.X, cell.Z));
+
+        bool IsFlat(int x, int y, int z, (LevelSide Side, int X, int Z) step) =>
+            Enumerable.Range(0, _measures.StairLanding).All(far => walked.Contains((x + (step.X * far), y, z + (step.Z * far))));
 
         bool IsLow(LevelRamp ramp, int cellX, int cellZ)
         {
@@ -355,21 +358,31 @@ public sealed class LevelCheck
         var wide = Squares(inside, _measures.Corridor);
         var boss = _plan.Level.Kind == LevelKind.BossRoom;
         var lowest = boss ? _measures.BossCeiling : _measures.Ceiling;
-        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance + (wide.Contains(cell) ? lowest : _measures.DoorHeight)));
+        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance
+            + (!wide.Contains(cell) ? _measures.DoorHeight : cell.Y > 0 ? _measures.UpperCeiling : lowest)));
 
         // Davanti a una scala basta la larghezza della scala.
         var landings = (from ramp in climbed
                         from end in Ends(ramp)
-                        from far in Enumerable.Range(0, _measures.DoorDepth)
+                        from far in Enumerable.Range(0, _measures.NicheDepth)
                         let step = Around[(int)end.Side]
                         select (end.X + (step.X * far), Quota(end.Y), end.Z + (step.Z * far))).ToHashSet();
-        Report(LevelRuleCodes.Narrow, inside.Where(cell => !wide.Contains(cell) && !landings.Contains(cell) && !IsDoorway(cell)));
+        var narrow = inside.Where(cell => !wide.Contains(cell) && !IsDoorway(cell)).ToHashSet();
+        var closed = _plan.Level.Kind == LevelKind.Building ? DeadEnds(inside, narrow) : [];
+        Report(LevelRuleCodes.Narrow, narrow.Where(cell => !landings.Contains(cell) && !IsNiche(cell)));
 
         var side = boss ? _measures.BossRoomSide : _measures.RoomSide;
         if (Squares(inside, side).Count == 0)
         {
             _problems.Add(new Error(LevelRuleCodes.SmallRoom, $"{side} × {side}"));
         }
+
+        // In un edificio: un angolo da cui non si passa e, andando dritti, entro pochi metri c'è una parte larga.
+        bool IsNiche((int X, int Y, int Z) cell) => closed.Contains(cell) && Around.Any(step =>
+        {
+            var line = Enumerable.Range(1, _measures.NicheDepth).Select(far => (cell.X + (step.X * far), cell.Y, cell.Z + (step.Z * far))).TakeWhile(inside.Contains);
+            return line.Any(wide.Contains);
+        });
 
         // Nel vano di una porta: da una parte larga all'altra, o all'uscita, al più 2 m; e almeno 2 m di lato.
         bool IsDoorway((int X, int Y, int Z) cell) =>
@@ -418,6 +431,48 @@ public sealed class LevelCheck
             }
 
             return count;
+        }
+    }
+
+    /// <summary>
+    /// Le celle strette da cui non si passa: il gruppo in cui stanno si apre da un lato solo. Si apre dove tocca celle che non
+    /// sono strette, e quelle che si toccano fra loro, anche di spigolo, sono la stessa apertura.
+    /// </summary>
+    private HashSet<(int X, int Y, int Z)> DeadEnds(HashSet<(int X, int Y, int Z)> inside, HashSet<(int X, int Y, int Z)> narrow)
+    {
+        var closed = new HashSet<(int X, int Y, int Z)>();
+        var left = new HashSet<(int X, int Y, int Z)>(narrow);
+        while (left.Count > 0)
+        {
+            var group = Group(left, Sides);
+            var mouths = group.SelectMany(Sides).Where(next => inside.Contains(next) && !narrow.Contains(next)).ToHashSet();
+            var leaves = group.Any(cell => Around.Any(step => IsExit(cell, step.Side)));
+            if (!leaves && mouths.Count > 0)
+            {
+                Group(mouths, cell => from x in Enumerable.Range(-1, 3) from z in Enumerable.Range(-1, 3) select (cell.X + x, cell.Y, cell.Z + z));
+                if (mouths.Count == 0)
+                {
+                    closed.UnionWith(group);
+                }
+            }
+        }
+
+        return closed;
+
+        static IEnumerable<(int X, int Y, int Z)> Sides((int X, int Y, int Z) cell) => Around.Select(step => (cell.X + step.X, cell.Y, cell.Z + step.Z));
+
+        // Toglie da quelle celle la prima e tutte quelle che le sono legate, e le restituisce.
+        static List<(int X, int Y, int Z)> Group(HashSet<(int X, int Y, int Z)> cells, Func<(int X, int Y, int Z), IEnumerable<(int X, int Y, int Z)>> near)
+        {
+            var first = cells.First();
+            cells.Remove(first);
+            var group = new List<(int X, int Y, int Z)> { first };
+            for (var at = 0; at < group.Count; at++)
+            {
+                group.AddRange(near(group[at]).Where(cells.Remove));
+            }
+
+            return group;
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Models;
 
 namespace Sanzen.Gameplay;
@@ -16,7 +17,7 @@ public partial class ModularRig : Node3D
     // Ciò che Mount ha messo su ogni socket; null se ha tolto il modulo: anche quello vince su Modules.
     private readonly Dictionary<string, Node3D?> _mounted = [];
 
-    // Il materiale importato è di tutti quelli che usano il modello: qui la sua copia tinta, una per personaggio.
+    // Il materiale importato è di tutti quelli che usano il modello: qui la sua copia tinta, da Tints.
     private readonly Dictionary<StandardMaterial3D, StandardMaterial3D> _tinted = [];
     private ModelTint? _tint;
 
@@ -30,6 +31,12 @@ public partial class ModularRig : Node3D
     /// </summary>
     [Export]
     public Godot.Collections.Dictionary<string, string> Tint { get; set; } = [];
+
+    /// <summary>Dove stanno le copie tinte: la stessa per tutti i personaggi (<see cref="Wardrobe"/>); senza, una per questo.</summary>
+    public TintCache Tints { get; set; } = new();
+
+    /// <summary>L'aspetto che ha addosso (SNZ-121); lo scrive <see cref="Wardrobe"/>.</summary>
+    public CharacterAppearance? Look { get; set; }
 
     private Node3D Model => GetNode<Node3D>("Model");
 
@@ -114,7 +121,7 @@ public partial class ModularRig : Node3D
             return [.. read.Errors];
         }
 
-        var textures = Surfaces(Model).Select(surface => Pixels(surface.Material.AlbedoTexture).GetData());
+        var textures = Surfaces(Model).Select(surface => Tints.Pixels(surface.Material.AlbedoTexture));
         var missing = read.Value.Missing(textures);
         if (missing.Count == 0)
         {
@@ -143,36 +150,12 @@ public partial class ModularRig : Node3D
         {
             if (!_tinted.TryGetValue(material, out var tinted))
             {
-                tinted = Tinted(material, _tint);
+                tinted = Tints.Get(material, _tint);
                 _tinted.Add(material, tinted);
             }
 
             mesh.SetSurfaceOverrideMaterial(index, tinted);
         }
-    }
-
-    private static StandardMaterial3D Tinted(StandardMaterial3D material, ModelTint tint)
-    {
-        var image = Pixels(material.AlbedoTexture);
-        var pixels = image.GetData();
-        if (!tint.Apply(pixels))
-        {
-            return material;
-        }
-
-        var texture = ImageTexture.CreateFromImage(Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, pixels));
-        var tinted = (StandardMaterial3D)material.Duplicate();
-        tinted.AlbedoTexture = texture;
-        tinted.EmissionTexture = material.EmissionTexture is null ? null : texture;
-        return tinted;
-    }
-
-    private static Image Pixels(Texture2D texture)
-    {
-        var image = texture.GetImage();
-        image.ClearMipmaps();
-        image.Convert(Image.Format.Rgba8);
-        return image;
     }
 
     private static IEnumerable<(MeshInstance3D Mesh, int Index, StandardMaterial3D Material)> Surfaces(Node model) =>

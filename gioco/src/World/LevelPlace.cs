@@ -19,9 +19,10 @@ public partial class LevelPlace : Node3D
     /// <summary>Il lato di un blocco, in celle: la misura con cui è scelto sta in ARCHITETTURA §7.5.</summary>
     public const int BlockSide = 16;
 
-    // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6).
-    private const float BuildingLightEnd = 24f;
-    private const float FadeLength = 6f;
+    // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6). Fa eccezione
+    // un pezzo con la sua distanza (visibleTo): la lampada della serra, che si guarda da fuori, e quelle che si vedono solo da vicino.
+    private const float BuildingLightEnd = 14f;
+    private const float FadeLength = 4f;
 
     private const uint BodiesLayer = 1;
     private const uint CameraLayer = 2;
@@ -71,6 +72,8 @@ public partial class LevelPlace : Node3D
         {
             if (PieceLook.Of(group.Key.Piece) is not { } look)
             {
+                // Solo la luce: quella di più lampade insieme.
+                AddLightsOf(group);
                 continue;
             }
 
@@ -87,10 +90,15 @@ public partial class LevelPlace : Node3D
             var block = PieceBlock.Create(look, group.Key.Piece, [.. group]);
             block.Name = $"{group.Key.Piece.Id.Value}_{group.Key.X}_{group.Key.Z}";
             AddChild(block);
-            foreach (var placed in group.Where(placed => placed.Light is not null))
-            {
-                AddLightOf(placed, null);
-            }
+            AddLightsOf(group);
+        }
+    }
+
+    private void AddLightsOf(IEnumerable<PlacedPiece> copies)
+    {
+        foreach (var placed in copies.Where(placed => placed.Light is not null))
+        {
+            AddLightOf(placed, null);
         }
     }
 
@@ -111,10 +119,10 @@ public partial class LevelPlace : Node3D
     {
         var (own, spec) = (placed.Piece.Light!, placed.Light!.Value);
         OmniLight3D light = own.Flickers ? new FlickeringLight { LightEnergy = spec.Energy, Steady = spec.Energy, Flame = flame } : new OmniLight3D { LightEnergy = spec.Energy };
-        AddLight(light, TransformOf(placed) * new Vector3((float)own.At[0], (float)own.At[1], (float)own.At[2]), spec, Color.FromHtml(own.Color), placed.InBuilding);
+        AddLight(light, TransformOf(placed) * new Vector3((float)own.At[0], (float)own.At[1], (float)own.At[2]), spec, Color.FromHtml(own.Color), placed.InBuilding, (float)(placed.Piece.VisibleTo ?? BuildingLightEnd));
     }
 
-    private void AddLight(OmniLight3D light, Vector3 at, LevelLightSpec spec, Color color, bool inBuilding)
+    private void AddLight(OmniLight3D light, Vector3 at, LevelLightSpec spec, Color color, bool inBuilding, float end = BuildingLightEnd)
     {
         light.Name = "Light";
         light.Position = at;
@@ -126,9 +134,9 @@ public partial class LevelPlace : Node3D
         if (inBuilding)
         {
             light.DistanceFadeEnabled = true;
-            light.DistanceFadeBegin = BuildingLightEnd - FadeLength;
+            light.DistanceFadeBegin = end - FadeLength;
             light.DistanceFadeLength = FadeLength;
-            light.DistanceFadeShadow = BuildingLightEnd - (2f * FadeLength);
+            light.DistanceFadeShadow = end - FadeLength;
         }
 
         AddChild(light, true);

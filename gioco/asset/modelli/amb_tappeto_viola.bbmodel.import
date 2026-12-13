@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ddcdpnkjfn4sj"
+path="res://.godot/imported/amb_tappeto_viola.bbmodel-7b28599133484eb5a758636084ae235c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tappeto_viola.bbmodel"
+dest_files=["res://.godot/imported/amb_tappeto_viola.bbmodel-7b28599133484eb5a758636084ae235c.scn"]
+
+[params]
+

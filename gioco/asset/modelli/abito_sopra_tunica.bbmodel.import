@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://uf3rji16x8yg"
+path="res://.godot/imported/abito_sopra_tunica.bbmodel-e778adec9b76eb6a83ef4e39664eca66.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sopra_tunica.bbmodel"
+dest_files=["res://.godot/imported/abito_sopra_tunica.bbmodel-e778adec9b76eb6a83ef4e39664eca66.scn"]
+
+[params]
+

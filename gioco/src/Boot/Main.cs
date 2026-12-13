@@ -110,6 +110,9 @@ public partial class Main : Node3D
     /// <summary>La simulazione composta all'avvio; <c>null</c> se i dati hanno errori.</summary>
     public Simulation? Simulation { get; private set; }
 
+    /// <summary>Chi veste i personaggi (SNZ-121), coi modelli e le tinte già pronti; <c>null</c> se i dati hanno errori.</summary>
+    public Wardrobe? Wardrobe { get; private set; }
+
     /// <summary>I fatti della simulazione per la UI (T-014: l'avviso «Livello N»).</summary>
     public GameEvents GameEvents { get; } = new();
 
@@ -185,6 +188,10 @@ public partial class Main : Node3D
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Levels.ContentHash, graphics.Value);
+        var start = Time.GetTicksMsec();
+        Wardrobe = new Wardrobe(simulation.Content);
+        Wardrobe.Prepare();
+        GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - start} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
         StyleSamples.CheckIfAsked(this);
@@ -273,6 +280,7 @@ public partial class Main : Node3D
         }
 
         var start = local.Location;
+        Wardrobe?.Dress(testPlay.Player.GetNode<ModularRig>("Body"), local.Appearance);
         testPlay.Player.GlobalPosition = new Vector3(start.X, start.Y, start.Z);
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
@@ -470,6 +478,7 @@ public partial class Main : Node3D
         {
             match.Session = Session;
             match.Kinds = EntityKinds;
+            match.Wardrobe = Wardrobe;
             if (Simulation is { } simulation)
             {
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
@@ -499,6 +508,7 @@ public partial class Main : Node3D
             Name = ScenePreparation.NodeName,
             Camera = testPlay.Camera,
             FlashMaterial = testPlay.PlayerHitFlash.FlashMaterial,
+            Wardrobe = Wardrobe,
             Finished = Loading.Uncover,
         });
     }
@@ -508,6 +518,7 @@ public partial class Main : Node3D
         var menu = GameScenes.Instantiate<MainMenu>(MainMenuScene);
         menu.Campaigns = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content);
         menu.Choices = CharacterChoices.From(simulation.Content);
+        menu.Wardrobe = Wardrobe;
         menu.NewGameRequested += CreateNewGame;
         menu.CampaignChosen += OnCampaignChosen;
         menu.QuitRequested += Quit;
@@ -682,10 +693,10 @@ public partial class Main : Node3D
         center.AddChild(screen);
         layer.AddChild(center);
         World.GetChild(0).AddChild(layer);
-        screen.ShowChoices(CharacterChoices.From(Simulation!.Content));
+        screen.ShowChoices(CharacterChoices.From(Simulation!.Content), Wardrobe);
         screen.FocusFirst();
         screen.CreateRequested += request => Session.RequestCharacter(
-            new CharacterCreateRequest(request.CharacterName, request.Race.Value, request.CharacterClass.Value, request.Job.Value));
+            new CharacterCreateRequest(request.CharacterName, request.Race.Value, request.CharacterClass.Value, request.Job.Value, request.Appearance));
         screen.Closed += LeaveJoinedGame;
         JoinCreation = screen;
         GD.Print("[Sanzen] creazione del personaggio per la partita dell'ospite");

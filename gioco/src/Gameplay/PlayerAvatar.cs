@@ -35,6 +35,9 @@ public partial class PlayerAvatar : Node3D
     /// <summary>Di quanto si abbassa chi si accovaccia, in metri (SNZ-112): lo dice chi ha i parametri del movimento.</summary>
     public float CrouchDrop { get; set; }
 
+    /// <summary>Di quanto è abbassato a schermo adesso, in metri: scende e risale con la posa.</summary>
+    public float Lowered => CrouchDrop * (Animator.Motion?.LowWeight ?? 0f);
+
     /// <summary>Se il giocatore è accovacciato: si abbassano ciò che si vede e ciò che si colpisce. Viaggia con la posizione.</summary>
     public bool IsLow
     {

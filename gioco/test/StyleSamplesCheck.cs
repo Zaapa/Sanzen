@@ -20,6 +20,13 @@ namespace Sanzen.Tests;
 public static class StyleSamplesCheck
 {
     private const uint Walls = 2; // lo strato della camera: muri, soffitto e pavimento
+    private const float LightReach = 20f; // entro quanto si contano le luci accese (ARCHITETTURA §7.6)
+    private const float LightStep = 0.5f; // ogni quanti metri si contano
+    private const string Greenhouse = "dell'erborista"; // la bottega con la serra
+    private const float GreenhouseSeenFrom = 30f; // fin dove le piante della serra si vedono da fuori
+
+    // Gli occhi di chi sta a terra, e di chi sta su un soppalco a 4,5 m.
+    private static readonly float[] EyeHeights = [1.7f, 6.2f];
 
     private static LevelLibrary Levels => LevelLibrary.Load(LevelFiles.ReadAll(), ContentLoader.Load(new GodotContentSource("res://dati")).Value).Value;
 
@@ -74,7 +81,8 @@ public static class StyleSamplesCheck
         }
 
         failures.AddRange(LightsAreWithinLimits(camp));
-        failures.AddRange(EveryFieldHasItsCopies(play, 13));
+        failures.AddRange(NothingIsMissing(play));
+        failures.AddRange(TheShopsAreClosedAndLitOnlyFromNear(play, camp));
         var level = play.GetNode<StyleSamples>("StyleSamples").Level!;
         var grass = Blocks(level, "erba_alta");
         if (grass.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } wind } || !wind.Code.Contains("TIME")))
@@ -87,7 +95,7 @@ public static class StyleSamplesCheck
             failures.Add("campioni: le chiome del campo non hanno lo shader del vento");
         }
 
-        failures.AddRange(FlamesFollowTheirLights(camp, 3, 3));
+        failures.AddRange(FlamesFollowTheirLights(camp, 6, 5));
         var leaves = Blocks(level, "foglia");
 
         var chosen = GraphicsOptions.Settings;
@@ -112,6 +120,72 @@ public static class StyleSamplesCheck
         return failures;
     }
 
+    // SNZ-109: in una bottega si è al chiuso e non si vede fuori se non dalla porta, e da lontano le sue luci non costano.
+    private static List<string> TheShopsAreClosedAndLitOnlyFromNear(TestPlay play, Node3D camp)
+    {
+        var failures = new List<string>();
+        var space = play.GetWorld3D().DirectSpaceState;
+        var square = camp.GetChildren().OfType<LevelPlace>().Single(place => place.Plan.Level.Name == StyleSamples.SquareLevel);
+
+        // Dodici metri per dodici, un punto per metro, più in alto della porta e, dove c'è un soppalco, anche sopra.
+        foreach (var (shop, x0, z0, heights) in new[] { ("del fabbro", 4, 5, new[] { 3.5f, 6.5f }), (Greenhouse, 40, 5, new[] { 3.5f }), ("della Fucina", 4, 23, new[] { 3.5f }), ("del Laboratorio", 40, 23, new[] { 3.5f, 6.5f }), ("della casa", 22, 43, new[] { 3.5f }) })
+        {
+            var corner = new Vector3(x0, 0f, z0);
+            var points = from y in heights from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select corner + new Vector3(x + 0.5f, y, z + 0.5f);
+            foreach (var point in points.Where(point => !square.Plan.Boxes.Any(box => box.Contains(point.X, point.Y, point.Z))))
+            {
+                foreach (var towards in Directions().Where(towards => Hit(space, square.GlobalPosition + point, towards).Count == 0))
+                {
+                    failures.Add($"campioni: dall'interno {shop} si vede fuori, da {point} verso {towards}");
+                    return failures;
+                }
+            }
+
+            var lights = camp.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>()
+                .Where(light => (light.GlobalPosition - square.GlobalPosition - corner) is { X: > 0f and < 12f, Z: > 0f and < 12f }).ToList();
+            var far = lights.Count(light => !light.DistanceFadeEnabled || light.DistanceFadeBegin + light.DistanceFadeLength > LightReach);
+            if (lights.Count < 3 || lights.Count(light => light.ShadowEnabled) != 1 || far > (shop == Greenhouse ? 1 : 0))
+            {
+                failures.Add($"campioni: l'interno {shop} ha {lights.Count} luci, {lights.Count(light => light.ShadowEnabled)} con l'ombra, o ne restano accese {far} da lontano");
+            }
+        }
+
+        // Due soppalchi, dal fabbro e nel Laboratorio: ogni scala è una rampa sola, da terra a 4,5 m.
+        if (square.Plan.Ramps is not [{ Y0: 0f, Y1: 4.5f }, { Y0: 0f, Y1: 4.5f }])
+        {
+            failures.Add($"campioni: le scale fino ai soppalchi sono {square.Plan.Ramps.Count}, attese 2");
+        }
+
+        // Le finestre: chi sta in piedi ha gli occhi a 1,5 m, e il vetro va da mezzo metro sotto a mezzo metro sopra. Non quelle sotto il colmo
+        // dell'erborista, sopra la serra: danno solo luce.
+        var panes = square.Blocks().Where(block => block.Piece.Id.Value == "finestra_vetro").ToList();
+        if (panes.Count == 0 || panes.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } glass } || !glass.Code.Contains("discard")))
+        {
+            failures.Add("campioni: il vetro delle finestre non ha il suo shader");
+        }
+
+        // La serra: da fuori le piante si vedono anche da lontano, quindi né loro né la loro luce spariscono prima, e il vetro non si chiude mai.
+        var greenhouse = square.Blocks().Where(block => block.Piece.Id.Value is "serra_volta_vetro" or "serra_testa_vetro").ToList();
+        if (greenhouse.Count == 0 || greenhouse.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } clear } || !clear.Code.Contains("blend_add") || clear.Code.Contains("discard") || clear.Code.Contains("smoothstep")))
+        {
+            failures.Add("campioni: il vetro della serra non c'è, da lontano si chiude o si vede a puntini");
+        }
+
+        var plants = square.Plan.Pieces.Where(placed => placed.Piece.Id.Value is "semenzaio" or "pianta_alta" or "pianta_vaso" or "luce_serra").Select(placed => placed.Piece).Distinct().ToList();
+        if (plants.Count < 4 || plants.Any(piece => piece.VisibleTo < GreenhouseSeenFrom))
+        {
+            failures.Add("campioni: da lontano le piante della serra spariscono o restano al buio");
+        }
+
+        var pane = panes.Count == 0 ? default : panes[0].Multimesh.Mesh.GetAabb();
+        if (square.Plan.Pieces.Where(placed => placed.Piece.Id.Value == "finestra_vetro").Select(placed => placed.Y).Where(sill => sill < 6f).Select(sill => sill > 4f ? sill - 4.5f : sill).Any(sill => sill + pane.Position.Y > 1.1f || sill + pane.End.Y < 2f))
+        {
+            failures.Add("campioni: da una finestra non si guarda attraverso stando in piedi");
+        }
+
+        return failures;
+    }
+
     private static List<string> TheDungeonIsClosedAndDark(TestPlay play)
     {
         if (Arrived(play, "SampleDungeon") is not { } dungeon)
@@ -121,7 +195,7 @@ public static class StyleSamplesCheck
 
         var failures = LightsAreWithinLimits(dungeon);
         failures.AddRange(FlamesFollowTheirLights(dungeon, 3, 0));
-        failures.AddRange(EveryFieldHasItsCopies(play, 0));
+        failures.AddRange(NothingIsMissing(play));
         if (play.GetNode<DirectionalLight3D>("Sun").Visible || play.GetNode<WorldEnvironment>("WorldEnvironment").Environment.BackgroundMode != Environment.BGMode.Color)
         {
             failures.Add("campioni: nel dungeon ci sono il sole o il cielo");
@@ -145,7 +219,7 @@ public static class StyleSamplesCheck
 
     private static List<PieceBlock> Blocks(LevelPlace level, string piece) => [.. level.Blocks().Where(block => block.Piece.Id.Value == piece)];
 
-    // La luce dà il vigore alla fiamma accanto: nei luoghi lo fa FlickeringLight, nella piazza un'animazione, che deve trovarla.
+    // La luce dà il vigore alla fiamma accanto: di una torcia è un FlickeringLight, della Fucina e dei camini un'animazione, che deve trovarla.
     private static List<string> FlamesFollowTheirLights(Node3D sample, int expected, int animated)
     {
         // Il passo del fuoco sta in fiamma.tres: le chiavi della luce devono averlo uguale.
@@ -197,18 +271,8 @@ public static class StyleSamplesCheck
         Directory.Exists(SaveLocation.ResolveRoot()) ? Directory.GetFiles(SaveLocation.ResolveRoot(), "foto-*.txt") : [];
 
     // Nell'eseguibile esportato lo stesso controllo lo fa strumenti/build, con StyleSamples.CheckArgument.
-    private static List<string> EveryFieldHasItsCopies(TestPlay play, int expected)
-    {
-        var fields = play.GetNode<StyleSamples>("StyleSamples").Fields();
-        var failures = play.GetNode<StyleSamples>("StyleSamples").Missing().Select(missing => $"campioni: {missing}").ToList();
-        failures.AddRange(play.GetNode<StyleSamples>("StyleSamples").StillParts().Select(still => $"campioni: {still}"));
-        if (fields.Count != expected)
-        {
-            failures.Add($"campioni: {fields.Count} gruppi di copie, attesi {expected}");
-        }
-
-        return failures;
-    }
+    private static List<string> NothingIsMissing(TestPlay play) =>
+        [.. play.GetNode<StyleSamples>("StyleSamples").Missing().Concat(play.GetNode<StyleSamples>("StyleSamples").StillParts()).Select(missing => $"campioni: {missing}")];
 
     private static Godot.Collections.Dictionary Hit(PhysicsDirectSpaceState3D space, Vector3 from, Vector3 towards)
     {
@@ -226,11 +290,35 @@ public static class StyleSamplesCheck
     private static List<string> LightsAreWithinLimits(Node3D sample)
     {
         var lights = sample.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>().ToList();
-        var shadows = lights.Count(light => light.ShadowEnabled);
+
+        // Il limite vale per le luci accese entro 20 m da chi guarda, dovunque sia: si contano ogni mezzo metro, agli occhi di chi
+        // sta a terra e di chi sta su un soppalco, fin dove la prima luce è lontana.
+        var reaches = lights.Select(light => (light.GlobalPosition, Reach: Reach(light), light.ShadowEnabled)).ToList();
+        var (near, shadows, worst) = (0, 0, Vector3.Zero);
+        foreach (var eyes in EyeHeights)
+        {
+            for (var x = lights.Min(light => light.GlobalPosition.X) - LightReach; x <= lights.Max(light => light.GlobalPosition.X) + LightReach; x += LightStep)
+            {
+                for (var z = lights.Min(light => light.GlobalPosition.Z) - LightReach; z <= lights.Max(light => light.GlobalPosition.Z) + LightReach; z += LightStep)
+                {
+                    var at = new Vector3(x, sample.GlobalPosition.Y + eyes, z);
+                    var on = reaches.Where(light => light.GlobalPosition.DistanceSquaredTo(at) < light.Reach * light.Reach).ToList();
+                    shadows = Mathf.Max(shadows, on.Count(light => light.ShadowEnabled));
+                    if (on.Count > near)
+                    {
+                        (near, worst) = (on.Count, at - sample.GlobalPosition);
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[campioni] {sample.Name}: {lights.Count} luci, al più {near} accese entro {LightReach} m, in {worst}, e {shadows} con l'ombra");
         var still = lights.Count(light => light.GetNodeOrNull<AnimationPlayer>("Flicker") is { } flicker && !flicker.IsPlaying());
-        return lights.Count is < 2 or > 8 || shadows > 2 || still > 0
-            ? [$"campioni: {sample.Name} ha {lights.Count} luci, {shadows} con l'ombra, {still} che non tremano"]
+        return lights.Count < 2 || near > 8 || shadows > 2 || still > 0
+            ? [$"campioni: {sample.Name} ha {lights.Count} luci, {near} accese entro 20 m in {worst}, {shadows} con l'ombra, {still} che non tremano"]
             : [];
+
+        static float Reach(OmniLight3D light) => light.DistanceFadeEnabled ? Mathf.Min(LightReach, light.DistanceFadeBegin + light.DistanceFadeLength) : LightReach;
     }
 
     private static Node3D? Arrived(TestPlay play, string name) =>

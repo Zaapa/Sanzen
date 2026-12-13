@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://pgccerjf5dix"
+path="res://.godot/imported/amb_mola.bbmodel-062db3a936cf80d991add2f66428783f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mola.bbmodel"
+dest_files=["res://.godot/imported/amb_mola.bbmodel-062db3a936cf80d991add2f66428783f.scn"]
+
+[params]
+

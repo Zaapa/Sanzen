@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bgi3sx851mbyr"
+path="res://.godot/imported/abito_sotto_pantaloni.bbmodel-361180a5a697592db036e5748d6c9f71.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sotto_pantaloni.bbmodel"
+dest_files=["res://.godot/imported/abito_sotto_pantaloni.bbmodel-361180a5a697592db036e5748d6c9f71.scn"]
+
+[params]
+

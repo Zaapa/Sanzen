@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://37v7q2ucx6v"
+path="res://.godot/imported/amb_tramezzo.bbmodel-36c1e82e76f0fc64bf0f98454ee31dc0.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tramezzo.bbmodel"
+dest_files=["res://.godot/imported/amb_tramezzo.bbmodel-36c1e82e76f0fc64bf0f98454ee31dc0.scn"]
+
+[params]
+

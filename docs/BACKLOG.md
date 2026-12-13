@@ -202,12 +202,13 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Le misure reggono la terza persona (`docs/ARCHITETTURA.md` §7.5, A-34): coi pezzi si monta un interno coi muri alti 4 m, il soffitto e una porta larga 2 m e alta 3, senza fessure. Di ogni pezzo si vedono tutti i lati, anche da sotto.
   - Le texture `amb_*` hanno le mipmap nel loro `.import`, e le facce da 16 × 16 stanno su isole allineate a multipli di 16 texel (§7.4, A-35).
 - **Prima fase (SNZ-6)**: un campione di stile, da approvare prima degli altri pezzi. Indicazioni della persona (12/12/2026): campo base d'autunno, erba alta animata, terra, pietre e ciottoli, punti luce di torce; il dungeon resta cupo, con le stesse torce. I pezzi sono in `gioco/asset/ELENCO.md`; i due luoghi campione si aprono con F7 e F6 nella scena di prova (README). Stile approvato lo stesso giorno («al momento ottimo lavoro sugli ambienti»), con fuoco e alberi animati e qualche fiore, aggiunti subito dopo. Fuoco più lento e foglie approvati («Sì, va bene»).
-- **Seconda fase (SNZ-6)**: tutti gli altri pezzi, e una piazza che li mostra in fondo al sentiero del campo campione (il campo base vero è T-024). Da giudicare dalla persona. `strutture.json` è vuoto e `StructureDef` non ha ancora un campo `visual`: le scene `amb_fucina.tscn` e `amb_laboratorio.tscn` ci sono, la card che aggiunge il campo le cita.
-- **Costruzione dei luoghi (SNZ-108)**: i `.livello` si leggono, si controllano e si costruiscono (`docs/ARCHITETTURA.md` §7.5), con gli edifici in file loro; il campo e il dungeon campione sono `.livello`, la piazza è ancora una scena. Serve a T-024, T-030, T-033, T-038 e T-039, che disegnano i luoghi e danno vita ai marcatori; il cambio di luogo non c'è ancora.
+- **Seconda fase (SNZ-6)**: tutti gli altri pezzi, e una piazza che li mostra in fondo al sentiero del campo campione (il campo base vero è T-024). Approvata dalla persona il 12/12/2026 («si al momento sono ottimi, possiamo proseguire») e chiusa. `strutture.json` è vuoto e `StructureDef` non ha ancora un campo `visual`: Fucina e Laboratorio adesso sono gli edifici di SNZ-109, `fucina.livello` e `laboratorio.livello`: la card che aggiunge il campo cita quelli.
+- **Costruzione dei luoghi (SNZ-108)**: i `.livello` si leggono, si controllano e si costruiscono (`docs/ARCHITETTURA.md` §7.5), con gli edifici in file loro; il campo e il dungeon campione sono `.livello`, e da SNZ-109 anche la piazza. Serve a T-024, T-030, T-033, T-038 e T-039, che disegnano i luoghi e danno vita ai marcatori; il cambio di luogo non c'è ancora.
+- **Edifici in cui si entra (SNZ-109)**, in corso: nella piazza campione ce ne sono cinque, tutti con l'interno di 12 × 12 m arredato: le botteghe del fabbro e dell'erborista (questa con la serra a volta, sul disegno della persona), la Fucina, il Laboratorio col soppalco e la casa. Aspettano il collaudo della persona. L'aspetto dei vetri delle finestre, da vicino e da lontano, è rimandato a SNZ-117.
 - **Corsa (SNZ-111)**: tenendo premuto Maiusc, o la levetta sinistra, si corre a 8 m/s; non all'indietro né durante un colpo (`docs/ARCHITETTURA.md` §7.3, §6.1). Polvere dai piedi e poche scie d'aria (§7.4). L'animazione `run` è provvisoria, come le altre di `base_animazioni.bbmodel`: la rifà chi fa i modelli. Seguono SNZ-112 (accovacciarsi) e SNZ-113 (scatto).
 - **Accovacciarsi (SNZ-112)**: Ctrl, o la levetta destra premuta, abbassa e rialza; da bassi si va a 2,5 m/s e si passa sotto gli ostacoli bassi (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Il corpo che urta e quello che si colpisce scendono a 1,45 m, anche per l'ospite; correre rialza, se c'è spazio. La vista frontale sul controller passa alla croce direzionale in giù. `crouch_idle` e `crouch_walk` sono provvisorie, come `run`. Per provarlo c'è un passaggio basso nella piazza del campo campione. Seguono SNZ-118 (salto), SNZ-119 (scivolata) e SNZ-113 (scatto).
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: In corso
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
 
 ### T-007 Menu principale e opzioni
 - **Descrizione**: il menu con cui comincia il gioco (RF-01).
@@ -478,6 +479,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Razze, classi e job offerti sono quelli dei registri (`razze.json`, `classi.json`, `job.json`, T-061), nell'ordine dei file; nomi e descrizioni vengono dalle chiavi ricavate (`class.<id>.name`, `class.<id>.desc`…, T-003). Nessun elenco di razze, classi o job è scritto nel codice o nella scena.
   - Prova: aggiungendo una classe di prova a `classi.json` (con i suoi testi) e riavviando, la classe compare nella schermata senza toccare il codice.
   - Il personaggio salva razza, classe e job come ID (`race`, `characterClass`, `job`).
+- **L'aspetto (SNZ-121)**: nella stessa schermata si scelgono pelle, capelli, parte sopra, parte sotto, scarpe e i loro colori, col
+  personaggio in 3D che cambia subito e si gira, e «A caso». L'aspetto si salva e in gruppo lo vedono tutti; le voci vengono da
+  `vestiti.json` e `tinte.json` (`docs/ARCHITETTURA.md` §7.4). La prima serie (SNZ-120): camicia,
+  tunica e gilet di cuoio; pantaloni, brache con le fasce e gonnellino; scarpe basse e stivali alti; capelli corti, lunghi, con la treccia o niente.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
 
 ### T-014 Esperienza, livello e statistiche
@@ -599,7 +604,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-024 Il campo base
 - **Descrizione**: il luogo condiviso del gruppo (D-12, RF-50, RF-54), disegnato a mano, tono cozy.
 - **Criteri di accettazione**:
-  - Il campo base ha: almeno 4 lotti vuoti, un letto, il posto del baule, il portale verso la regione, il passaggio verso la città.
+  - Il campo base ha: almeno 4 lotti vuoti di circa 16 × 16 m (SNZ-109, `docs/ARCHITETTURA.md` §7.5: il campo è di almeno 50 × 50 m), un letto, il posto del baule, il portale verso la regione, il passaggio verso la città.
   - Una nuova partita comincia al campo base, di giorno.
   - Ogni lotto mostra, avvicinandosi, l'indicazione "Lotto libero".
   - Regge la terza persona (`docs/ARCHITETTURA.md` §7.5, §7.6): bordi chiusi, nessun vuoto visibile oltre la mappa, passaggi larghi almeno 2 m, il controllo sui `.livello` passa. Camminando ovunque la camera non si infila negli edifici. La persona legge la riga di misura nel punto peggiore: 60 fotogrammi al secondo (RNF-09), e il rapporto scrive chiamate e primitive; qui si confermano o si correggono i limiti di §7.6 per l'aperto.
@@ -619,6 +624,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Criteri di accettazione**:
   - Su un lotto libero si sceglie la struttura da costruire; per ognuna si vedono costo in monete e materiali.
   - Con monete e materiali sufficienti nell'inventario di chi costruisce, la struttura compare sul lotto e il costo viene tolto a lui.
+  - Fucina e Laboratorio sono edifici chiusi in cui si entra, con l'interno arredato di almeno 12 × 12 m (SNZ-109, `docs/ARCHITETTURA.md` §7.5): occupano il lotto intero, non sono bancarelle.
   - Senza abbastanza, compare "Ti mancano: …" con l'elenco di ciò che manca e non si costruisce niente.
   - Ogni struttura si può costruire una volta sola nella MVP; già costruita, non compare più nella scelta.
   - La struttura costruita resta dopo il salvataggio ed è del gruppo.
@@ -663,7 +669,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - La città ha la bottega del fabbro, quella dell'erborista e il passaggio verso il campo base.
   - Ogni mercante sta nella sua bottega; avvicinandosi compare l'invito a parlare.
   - Nella città non si può costruire né distruggere niente.
-  - Regge la terza persona come T-024; una bottega in cui si entra segue le misure degli interni di §7.5 (lato 8 m, soffitto a 4 m, porta 2 × 3 m), una col banco sulla strada non ha interno.
+  - Regge la terza persona come T-024; le botteghe sono sempre edifici chiusi in cui si entra, mai banchi sulla strada (la persona, SNZ-109: «le voglio grandi non bancarelle voglio che siano "vivibili"»): interno arredato di almeno 12 × 12 m, soffitto ad almeno 4 m, porta 2 × 3 m, un angolo in cui il mercante vive (§7.5).
 - **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060, T-067 · **Stato**: Da fare
 
 ### T-031 Compravendita, monete e reputazione

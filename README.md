@@ -96,6 +96,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
   `--correggi` controlla soltanto; coi percorsi di uno o più file guarda solo quelli. Non usa Godot. Le stesse regole
   girano in `strumenti/test-core`.
 - **Un colore nuovo** in una texture si aggiunge prima a `gioco/asset/modelli/tavolozza.json`, con un nome.
+- **Un vestito o una capigliatura nuova** (`abito_<parte>_<nome>`): la guida, passo per passo, è in `docs/ARCHITETTURA.md` §7.4,
+  «I vestiti e l'aspetto». Non serve codice.
 
 ## Avviare il gioco dall'editor
 
@@ -153,10 +155,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
-   case, botteghe, Fucina, Laboratorio, portale e nodi; arrivando a sinistra, oltre la bottega dell'erborista, c'è un passaggio isolato di pietra alto
-   1,6 m, per provare ad accovacciarsi (SNZ-112). **F12** salva nella cartella dei salvataggi la foto dello schermo
-   e un resoconto (`foto-….png` e `.txt`). Il campo e il dungeon sono i file di
-   `gioco/livelli/prova/` (`docs/ARCHITETTURA.md` §7.5); la piazza la monta `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py` e `prova/genera_edifici.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi; in fondo alla piazza, a sinistra della casa, c'è un passaggio di pietra alto 1,6 m, per
+   provare ad accovacciarsi (SNZ-112). **F12** salva nella cartella dei salvataggi la foto dello schermo
+   e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
+   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
    fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
    per un secondo un arco attorno al mirino dalla parte da cui arriva: alle spalle sono due archi larghi. Un triangolo con
@@ -175,7 +177,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 8): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 9): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 

@@ -62,6 +62,10 @@ public sealed class ContentDb
 
     public Registry<BiomeId, BiomeDef> Biomes => Registry<BiomeId, BiomeDef>();
 
+    public Registry<WearableId, WearableDef> Wearables => Registry<WearableId, WearableDef>();
+
+    public Registry<DyeId, DyeDef> Dyes => Registry<DyeId, DyeDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>

@@ -1,0 +1,65 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_fuoco.tscn" id="1_amb_fuoco"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_camino.bbmodel" id="2_amb_camino"]
+
+[sub_resource type="Animation" id="Animation_FireLight"]
+resource_name = "flicker"
+length = 4
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.6, 2.475, 2.561, 2.452, 2.696, 2.473, 2.618, 2.574, 2.527, 2.616, 2.561, 2.506, 2.668, 2.473, 2.545, 2.532, 2.6]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../Fire/Mesh:instance_shader_parameters/vigore")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.952, 0.985, 0.943, 1.037, 0.951, 1.007, 0.99, 0.972, 1.006, 0.985, 0.964, 1.026, 0.951, 0.979, 0.974, 1.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_FireLight"]
+_data = {
+&"flicker": SubResource("Animation_FireLight")
+}
+
+[node name="Hearth" instance=ExtResource("2_amb_camino")]
+
+[node name="Fire" parent="." instance=ExtResource("1_amb_fuoco")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 1, 0.36, -0.1)
+
+[node name="FireSmall" parent="." instance=ExtResource("1_amb_fuoco")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 0.3, 0.05)
+
+[node name="FireLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, -0.75)
+light_color = Color(1, 0.66, 0.36, 1)
+light_energy = 2.6
+shadow_enabled = true
+shadow_bias = 0.05
+omni_range = 9
+omni_attenuation = 1.2
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 4.0
+
+[node name="Flicker" type="AnimationPlayer" parent="FireLight"]
+libraries = {
+&"": SubResource("AnimationLibrary_FireLight")
+}
+autoplay = "flicker"

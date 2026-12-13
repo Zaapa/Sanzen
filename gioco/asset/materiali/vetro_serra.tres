@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_serra_volta_vetro.png" id="1_colori"]
+
+[sub_resource type="Shader" id="Shader_vetro_serra"]
+code = "shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+
+// Il vetro della serra (SNZ-109): a ogni distanza ci si vede attraverso. Niente strisce e niente retino, che da vicino si vedevano a
+// puntini: resta un velo chiaro e continuo, solo dove la lastra si guarda di taglio. Il velo si somma a ciò che sta dietro, e una
+// somma non ha un ordine: le lastre una davanti all'altra non si sbagliano.
+uniform sampler2D colori : source_color, filter_linear_mipmap, repeat_disable; // se ne usa solo la tinta media
+uniform vec4 riflesso : source_color = vec4(0.86, 0.93, 0.96, 1.0);
+uniform float velo = 0.015; // quanto se ne vede guardando la lastra dritta, da 0 a 1
+uniform float taglio = 0.14; // quanto se ne aggiunge guardandola di taglio
+
+void fragment() {
+	ALBEDO = textureLod(colori, vec2(0.5), 12.0).rgb * riflesso.rgb;
+	ALPHA = velo + taglio * pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0);
+}
+"
+
+[resource]
+shader = SubResource("Shader_vetro_serra")
+shader_parameter/colori = ExtResource("1_colori")
+shader_parameter/riflesso = Color(0.86, 0.93, 0.96, 1)
+shader_parameter/velo = 0.015
+shader_parameter/taglio = 0.14

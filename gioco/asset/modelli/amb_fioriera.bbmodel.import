@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b5ljxq1ho4pqa"
+path="res://.godot/imported/amb_fioriera.bbmodel-b300450bbe23730fc017f00b33edcba6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fioriera.bbmodel"
+dest_files=["res://.godot/imported/amb_fioriera.bbmodel-b300450bbe23730fc017f00b33edcba6.scn"]
+
+[params]
+

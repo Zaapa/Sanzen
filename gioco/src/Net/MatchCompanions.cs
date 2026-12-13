@@ -21,7 +21,7 @@ public sealed class MatchCompanions(MatchSync match) : ICompanionSight
             if (present[i].Peer != match.OwnPeer && match.Avatars.TryGetValue(present[i].Peer, out var pawn))
             {
                 var (health, most) = match.Combat?.ToldLife(present[i].CharacterId) ?? default;
-                companions.Add(new CompanionInSight(present[i].CharacterId, present[i].Name, pawn.GlobalPosition, health, most));
+                companions.Add(new CompanionInSight(present[i].CharacterId, present[i].Name, pawn.GlobalPosition, health, most, (pawn as PlayerAvatar)?.Lowered ?? 0f));
             }
         }
     }

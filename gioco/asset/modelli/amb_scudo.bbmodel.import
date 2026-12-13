@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d087ow36hku86"
+path="res://.godot/imported/amb_scudo.bbmodel-054b75cdde5d6666e2140cf25f1b318d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scudo.bbmodel"
+dest_files=["res://.godot/imported/amb_scudo.bbmodel-054b75cdde5d6666e2140cf25f1b318d.scn"]
+
+[params]
+

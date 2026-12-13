@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ckgquj1w0qke0"
+path="res://.godot/imported/abito_scarpe_basse.bbmodel-4100e6d9f89090104ea171302dc935b4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_scarpe_basse.bbmodel"
+dest_files=["res://.godot/imported/abito_scarpe_basse.bbmodel-4100e6d9f89090104ea171302dc935b4.scn"]
+
+[params]
+

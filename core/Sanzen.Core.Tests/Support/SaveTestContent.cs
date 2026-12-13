@@ -17,15 +17,35 @@ public static class SaveTestContent
         new ContentFile<RaceId, TestRaceDef>("razze.json"),
         new ContentFile<ClassId, ClassDef>("classi.json"),
         new ContentFile<JobId, JobDef>("job.json"),
+        new ContentFile<WearableId, WearableDef>("vestiti.json"),
+        new ContentFile<DyeId, DyeDef>("tinte.json"),
     ]);
 
     public static ContentDb Load(int humanMaxHealth = 100)
     {
-        using var data = new TestDataDirectory()
+        using var data = Data(humanMaxHealth);
+        return ContentLoader.Load(data.Source, Catalog).Value;
+    }
+
+    /// <summary>I file di questi contenuti, da cambiare.</summary>
+    public static TestDataDirectory Data(int humanMaxHealth = 100) =>
+        new TestDataDirectory()
             .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon" }, { "id": "healing_herb", "kind": "resource", "stackable": true }, { "id": "leather_armor", "kind": "armor" } ] }""")
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
             .Write("classi.json", """{ "entries": [ { "id": "warrior" } ] }""")
-            .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""");
-        return ContentLoader.Load(data.Source, Catalog).Value;
-    }
+            .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""")
+            .Write("vestiti.json", """
+                { "entries": [
+                  { "id": "hair_short", "part": "hair", "model": "m", "dye": "hair_brown" }, { "id": "hair_long", "part": "hair", "model": "m", "dye": "hair_black" },
+                  { "id": "shirt", "part": "top", "model": "m", "dye": "cloth_linen" }, { "id": "tunic", "part": "top", "model": "m", "dye": "cloth_red" },
+                  { "id": "trousers", "part": "bottom", "model": "m", "dye": "cloth_blue" }, { "id": "shorts", "part": "bottom", "model": "m", "dye": "cloth_red" },
+                  { "id": "low_shoes", "part": "shoes", "model": "m", "dye": "cloth_linen" } ] }
+                """)
+            .Write("tinte.json", """
+                { "entries": [
+                  { "id": "skin_clay", "use": "skin", "tones": ["#d29e8e", "#cb9989", "#bf9081", "#b98b7d"] }, { "id": "skin_dark", "use": "skin", "tones": ["#604737", "#5a4436", "#4f3a2e", "#4a362b"] },
+                  { "id": "hair_brown", "use": "hair", "tones": ["#715542", "#604737", "#4f3a2e", "#3a2a22"] }, { "id": "hair_black", "use": "hair", "tones": ["#3a3b45", "#2a2b33", "#25252e", "#1b1c22"] },
+                  { "id": "cloth_linen", "use": "cloth", "tones": ["#ebdcc1", "#ddcbad", "#cdb99a", "#b09a7d"] }, { "id": "cloth_blue", "use": "cloth", "tones": ["#567b84", "#466a74", "#3a5a64", "#2f4a53"] },
+                  { "id": "cloth_red", "use": "cloth", "tones": ["#a33b48", "#832839", "#651c2c", "#4a1522"] } ] }
+                """);
 }

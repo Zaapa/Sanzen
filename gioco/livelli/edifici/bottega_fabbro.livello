@@ -1,0 +1,528 @@
+sanzen-livello 1
+// La bottega del fabbro (SNZ-109), approvata dalla persona: si entra sotto il soppalco, dove dorme.
+// Lo scrive prova/genera_campioni.py.
+nome bottega_fabbro
+tipo edificio
+dimensioni 16 13 18
+
+legenda
+C comignolo
+f finestra
+T finestra 90
+A finestra 180
+F finestra 270
+a finestra_alta
+G finestra_alta 90
+D finestra_alta 180
+E finestra_alta 270
+i muro_intonaco
+l muro_legno
+c muro_pietra_chiara
+p pilastro_legno
+v sentiero
+s solaio_legno
+t tetto_ardesia
+B tetto_ardesia 180
+r trave
+
+strato 0
+....vvvvvvvv....
+....vvvvvvvv....
+....vvvvvvvv....
+.ccccccsscccccc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssccccccc.
+.cssssssccccccc.
+.cssssssccccccc.
+.cssssssccccccc.
+.cssssssccccccc.
+.cssssssccccccc.
+.cssssssccccccc.
+.cccccccccccccc.
+................
+
+strato 1
+....p......p....
+................
+................
+.cccccc..cccccc.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.cccccccccccccc.
+.....ccc........
+
+strato 2
+....p......p....
+................
+................
+.ccf.cc..ccf.cc.
+.c............c.
+..............c.
+.T............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............F.
+................
+.T............c.
+.c............c.
+.cc.Accccccc.Ac.
+.....ccc........
+
+strato 3
+....p......p....
+................
+................
+.ci..il..li..ic.
+.i............i.
+..............i.
+..............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.l............l.
+.i..............
+................
+..............i.
+.i............i.
+.ci..iliilii..c.
+.....ccc........
+
+strato 4
+....rrrrrrrr....
+................
+................
+.liiiilllliiiil.
+.i............i.
+.i............i.
+.i............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.i............i.
+.i............i.
+.liiiiliiliiiil.
+.....ccc........
+
+strato 5
+....tttttttt....
+................
+................
+.llllllllllllll.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.llllllllllllll.
+......c.........
+
+strato 6
+................
+................
+................
+.lia.iliilia.il.
+.i............i.
+..............i.
+.G............i.
+.i............i.
+.l............l.
+..............E.
+.G..............
+.l............l.
+.i............i.
+..............i.
+.G............i.
+.i............i.
+.li.Dilii.Diiil.
+......c.........
+
+strato 7
+................
+................
+................
+.li..iliili..il.
+.i............i.
+..............i.
+..............i.
+.i............i.
+.l............l.
+................
+................
+.l............l.
+.i............i.
+..............i.
+..............i.
+.i............i.
+.li..ilii..iiil.
+......c.........
+
+strato 8
+................
+................
+tttttttttttttttt
+................
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+................
+BBBBBBBBBBBBBBBB
+
+strato 9
+................
+................
+................
+................
+tttttttttttttttt
+................
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+................
+BBBBBBBBBBBBBBBB
+................
+......c.........
+
+strato 10
+................
+................
+................
+................
+................
+................
+tttttttttttttttt
+................
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+................
+BBBBBBBBBBBBBBBB
+................
+................
+................
+......c.........
+
+strato 11
+................
+................
+................
+................
+................
+................
+................
+................
+tttttttttttttttt
+................
+................
+BBBBBBBBBBBBBBBB
+................
+................
+................
+................
+................
+......c.........
+
+strato 12
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+......C.........
+
+copie
+finestra_vetro 3.5 1 3.5 0
+finestra_vetro 11.5 1 3.5 0
+finestra_vetro 1.5 1 6.5 90
+finestra_vetro 1.5 1 14.5 90
+finestra_vetro 14.5 1 12.5 270
+finestra_vetro 4.5 1 16.5 180
+finestra_vetro 13.5 1 16.5 180
+finestra_vetro 3.5 5.5 3.5 0
+finestra_vetro 11.5 5.5 3.5 0
+finestra_vetro 1.5 5.5 6.5 90
+finestra_vetro 1.5 5.5 10.5 90
+finestra_vetro 1.5 5.5 14.5 90
+finestra_vetro 14.5 5.5 9.5 270
+finestra_vetro 4.5 5.5 16.5 180
+finestra_vetro 10.5 5.5 16.5 180
+tetto_ardesia_colmo 0.5 11 10 0
+timpano_legno 1.5 7 2.5 0
+timpano_legno 1.5 7 17.5 180
+timpano_legno 1.5 8 4.5 0
+timpano_legno 1.5 8 15.5 180
+timpano_legno 1.5 9 6.5 0
+timpano_legno 1.5 9 13.5 180
+timpano_legno 1.5 10 8.5 0
+timpano_legno 1.5 10 11.5 180
+tetto_ardesia_colmo 1.5 11 10 0
+timpano_legno 2.5 7 2.5 0
+timpano_legno 2.5 7 17.5 180
+tetto_ardesia_colmo 2.5 11 10 0
+timpano_legno 3.5 7 2.5 0
+timpano_legno 3.5 7 17.5 180
+tetto_ardesia_colmo 3.5 11 10 0
+timpano_legno 4.5 7 2.5 0
+timpano_legno 4.5 7 17.5 180
+tetto_ardesia_colmo 4.5 11 10 0
+timpano_legno 5.5 7 2.5 0
+timpano_legno 5.5 7 17.5 180
+tetto_ardesia_colmo 5.5 11 10 0
+timpano_legno 6.5 7 2.5 0
+timpano_legno 6.5 7 17.5 180
+tetto_ardesia_colmo 6.5 11 10 0
+timpano_legno 7.5 7 2.5 0
+timpano_legno 7.5 7 17.5 180
+tetto_ardesia_colmo 7.5 11 10 0
+timpano_legno 8.5 7 2.5 0
+timpano_legno 8.5 7 17.5 180
+tetto_ardesia_colmo 8.5 11 10 0
+timpano_legno 9.5 7 2.5 0
+timpano_legno 9.5 7 17.5 180
+tetto_ardesia_colmo 9.5 11 10 0
+timpano_legno 10.5 7 2.5 0
+timpano_legno 10.5 7 17.5 180
+tetto_ardesia_colmo 10.5 11 10 0
+timpano_legno 11.5 7 2.5 0
+timpano_legno 11.5 7 17.5 180
+tetto_ardesia_colmo 11.5 11 10 0
+timpano_legno 12.5 7 2.5 0
+timpano_legno 12.5 7 17.5 180
+tetto_ardesia_colmo 12.5 11 10 0
+timpano_legno 13.5 7 2.5 0
+timpano_legno 13.5 7 17.5 180
+tetto_ardesia_colmo 13.5 11 10 0
+timpano_legno 14.5 7 2.5 0
+timpano_legno 14.5 7 17.5 180
+timpano_legno 14.5 8 4.5 0
+timpano_legno 14.5 8 15.5 180
+timpano_legno 14.5 9 6.5 0
+timpano_legno 14.5 9 13.5 180
+timpano_legno 14.5 10 8.5 0
+timpano_legno 14.5 10 11.5 180
+tetto_ardesia_colmo 14.5 11 10 0
+tetto_ardesia_colmo 15.5 11 10 0
+pilastro_legno 4.5 3 0.5 0
+pilastro_legno 11.5 3 0.5 0
+muro_pietra_chiara 6.5 7 17.5 0
+soppalco 2.5 3.5 4.5 90
+soppalco 2.5 3.5 5.5 90
+soppalco 2.5 3.5 6.5 90
+soppalco 3.5 3.5 4.5 90
+soppalco 3.5 3.5 5.5 90
+soppalco 3.5 3.5 6.5 90
+soppalco 4.5 3.5 4.5 90
+soppalco 4.5 3.5 5.5 90
+soppalco 4.5 3.5 6.5 90
+soppalco 4.5 3.5 7.5 90
+soppalco 4.5 3.5 8.5 90
+soppalco 5.5 3.5 4.5 90
+soppalco 5.5 3.5 5.5 90
+soppalco 5.5 3.5 6.5 90
+soppalco 5.5 3.5 7.5 90
+soppalco 5.5 3.5 8.5 90
+soppalco 6.5 3.5 4.5 90
+soppalco 6.5 3.5 5.5 90
+soppalco 6.5 3.5 6.5 90
+soppalco 6.5 3.5 7.5 90
+soppalco 6.5 3.5 8.5 90
+soppalco 7.5 3.5 4.5 90
+soppalco 7.5 3.5 5.5 90
+soppalco 7.5 3.5 6.5 90
+soppalco 7.5 3.5 7.5 90
+soppalco 7.5 3.5 8.5 90
+soppalco 8.5 3.5 4.5 90
+soppalco 8.5 3.5 5.5 90
+soppalco 8.5 3.5 6.5 90
+soppalco 8.5 3.5 7.5 90
+soppalco 8.5 3.5 8.5 90
+soppalco 9.5 3.5 4.5 90
+soppalco 9.5 3.5 5.5 90
+soppalco 9.5 3.5 6.5 90
+soppalco 9.5 3.5 7.5 90
+soppalco 9.5 3.5 8.5 90
+soppalco 10.5 3.5 4.5 90
+soppalco 10.5 3.5 5.5 90
+soppalco 10.5 3.5 6.5 90
+soppalco 10.5 3.5 7.5 90
+soppalco 10.5 3.5 8.5 90
+soppalco 11.5 3.5 4.5 90
+soppalco 11.5 3.5 5.5 90
+soppalco 11.5 3.5 6.5 90
+soppalco 11.5 3.5 7.5 90
+soppalco 11.5 3.5 8.5 90
+soppalco 12.5 3.5 4.5 90
+soppalco 12.5 3.5 5.5 90
+soppalco 12.5 3.5 6.5 90
+soppalco 12.5 3.5 7.5 90
+soppalco 12.5 3.5 8.5 90
+soppalco 13.5 3.5 4.5 90
+soppalco 13.5 3.5 5.5 90
+soppalco 13.5 3.5 6.5 90
+soppalco 13.5 3.5 7.5 90
+soppalco 13.5 3.5 8.5 90
+ringhiera 4.5 4.5 8.9 0
+ringhiera 5.5 4.5 8.9 0
+ringhiera 6.5 4.5 8.9 0
+ringhiera 7.5 4.5 8.9 0
+ringhiera 8.5 4.5 8.9 0
+ringhiera 9.5 4.5 8.9 0
+ringhiera 10.5 4.5 8.9 0
+ringhiera 11.5 4.5 8.9 0
+ringhiera 12.5 4.5 8.9 0
+ringhiera 13.5 4.5 8.9 0
+ringhiera 4.1 4.5 7.5 90
+ringhiera 4.1 4.5 8.5 90
+scala 2.5 0 7.5 0
+scala_parapetto 2.5 0 7.5 0
+capriata 4.5 7 10 90
+capriata 8 7 10 90
+capriata 11.5 7 10 90
+porta_telaio 7.5 0 3.5 0
+porta_anta 7.1875 0 3.5 90
+porta_anta 8.8125 0 3.5 90
+insegna_fabbro 10.8 1.8 0.5 90
+colonna 6.3 0 8.25 0
+colonna 10.7 0 8.25 0
+camino 5.5 0 15.5 0
+camino_canna 5.5 5 15.5 0
+camino_canna 5.5 6.375 15.5 0
+tavolo 3.6 0 5.5 0
+panca 3.6 0 4.65 2
+sedia 3.5 0 6.35 8
+sedia 4.7 0 6.4 346
+sgabello 2.6 0 5.5 12
+sgabello 6.7 0 12.3 35
+scaffale 6.4 0 4.5 180
+bancone 2.5 0 15.5 0
+bancone 3.5 0 15.5 0
+bancone 4.5 0 15.5 0
+barile 3.45 0 7.75 25
+barile 3.5 0 8.75 70
+barile 2.5 0 8.2 5
+barile 2.5 0 9.2 40
+sacchi 2.55 0 10.1 15
+legna 3.5 0 10 270
+pelle 6.5 0 13.6 0
+pane 4 0.75 5.45 10
+pane 4.4 0.9375 15.4 160
+tazza 3.45 0.75 5.7 30
+tazza 4.75 0.75 5.65 160
+tazza 4.5 0.75 5.2 250
+tazza 10.95 0.9375 6.35 80
+tazza 3.2 0.9375 15.3 200
+candela 3.4 0.75 5.35 0
+candela 2.6 0.9375 15.5 0
+secchio 4.5 0 14.6 60
+secchio 8.9 0 11.7 25
+tappeto_rosso 8.5 0 5.3 270
+bancone 10.7 0 4.5 90
+bancone 10.7 0 5.5 90
+bancone 10.7 0 6.5 90
+bancone 10.7 0 7.5 90
+rastrelliera 13.5 0 7.4 90
+manichino 13.4 0 10.05 82
+manichino 13.35 0 4.75 130
+scudo 13.5 2.6 7 90
+scudo 13.5 2.5 8.9 90
+scudo 10.2 2.5 4.5 180
+spada 10.65 0.9375 5.5 84
+elmo 10.75 0.9375 7.4 110
+lampada_tavolo 10.65 0.9375 4.4 10
+arazzo 13.5 2.6 11.1 90
+arazzo 12.5 4.6 15.5 0
+arazzo 8.25 4.6 15.5 0
+incudine 9.6 0 11.2 200
+vasca 13.45 0 13.5 90
+mola 10.35 0 13.3 4
+botte_lance 13.5 0 11.1 0
+attrezzi 13.5 1.4 15.5 90
+lingotti 10.5 0 10.5 35
+lingotti 10.75 0.9375 6.8 95
+letto_grande 8.6 4.5 4.5 0
+comodino 10.1 4.5 4.55 180
+armadio 6.6 4.5 4.6 180
+baule 12.1 4.5 4.6 180
+specchio 13.5 4.5 6.2 75
+sgabello 2.6 4.5 4.7 20
+tappeto_blu 8.6 4.5 7.2 4
+lampada_tavolo 10.2 5.1875 4.45 20
+libri 12.1 5.25 4.65 170
+quadro 8.6 6 4.5 180
+quadro 10.2 6 4.5 180
+candela 2.6 5 4.7 0
+luce_lampada 8.5 6.5 6.2 0 luce 1.3 6.5
+legna 4.6 0 2.45 0
+legna 5.6 0 2.5 0
+barile 10.2 0 2.4 12
+barile 11.1 0 2.35 40
+lampada_soffitto 11.5 3.6 11.8 12
+lampada_soffitto 8 3.6 11.8 40
+lampada_soffitto 8 2.375 6.2 20
+catena 8 5.5 11.8 0
+catena 8 6.625 11.8 0
+catena 8 7.75 11.8 0
+catena 11.5 5.5 11.8 0
+catena 11.5 6.625 11.8 0
+catena 11.5 7.75 11.8 0
+luce_lampada 9.75 3.6 11.8 0
+luce_lampada 8.5 2.7 6.2 0 luce 1.5 6.5
+
+marcatori
+uscita nord 7 1 3
+baule 12 5 4

@@ -12,20 +12,40 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
 | `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `run` (0,8 s, ciclo, 5,63 m nella misura del modello, 4,22 m a scala 0,75; la scrive `prova/genera_corsa.py`, SNZ-111), `crouch_idle` (2,4 s, ciclo) e `crouch_walk` (0,8 s, ciclo, 1,55 m a scala 0,75), accovacciati (le scrive `prova/genera_accovacciata.py`, SNZ-112), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
 
+### Vestiti e capelli (SNZ-120)
+
+La prima serie. Li scrive `prova/genera_vestiti.py`, con la guida di `docs/ARCHITETTURA.md` §7.4; `prova/foglio_vestiti.py` li disegna addosso
+al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li mostra `Wardrobe`, da `gioco/dati/vestiti.json`; i colori sono in
+`gioco/dati/tinte.json`. Fra parentesi l'ID.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `abito_capelli_corti` | 120 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
+| `abito_capelli_lunghi` | 108 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
+| `abito_capelli_treccia` | 132 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). La quarta scelta, `hair_none`, non ha modello. |
+| `abito_sopra_camicia` | 206 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, il busto che ricade sulla cintura. |
+| `abito_sopra_tunica` | 226 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella di dietro, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
+| `abito_sopra_gilet` | 148 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
+| `abito_sotto_pantaloni` | 132 | Pantaloni lunghi (`trousers`), con una toppa di cuoio sul ginocchio. |
+| `abito_sotto_corti` | 156 | Brache corte e gonfie, e le gambe fasciate di lino (`shorts`). |
+| `abito_sotto_gonnellino` | 168 | Gonnellino a pieghe sulle calzebraghe di lana (`kilt`): ogni coscia porta la sua metà. |
+| `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
+| `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
+
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
-Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono tre e si lanciano in
+Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_campioni.py` (la piazza campione e la scena della Fucina); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_campioni.py` (gli edifici e la piazza campione in `gioco/livelli/`, e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json` (`docs/ARCHITETTURA.md` §7.5): un pezzo nuovo si scrive anche lì.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
 | `amb_terreno_erba` · `amb_terreno_terra` · `amb_sentiero` | 12 | Campo base: cella di terreno d'autunno, di terra con sassi, di ciottoli. Si cammina sulla faccia di sopra; si girano di 90° a caso. |
-| `amb_erba_alta` | 168 | Campo base: un ciuffo alto fino a 1 m. Si disegna a gruppi (`PieceField`) col materiale `materiali/erba_vento.tres`, che lo muove. |
+| `amb_erba_alta` | 140 | Campo base: un ciuffo alto fino a 1 m. Si disegna a blocchi (`PieceBlock`) col materiale `materiali/erba_vento.tres`, che lo muove. |
 | `amb_fiore_viola` · `amb_fiore_bianco` · `amb_fiore_rosso` | 108 | Campo base: una piantina con due corolle, alta mezzo metro, da mettere rada dove l'erba è bassa. Si disegna come l'erba, con lo stesso shader (`materiali/stelo_vento.tres`). Solo da vedere: non si raccoglie. |
 | `amb_foglia` | 12 | Campo base: la foglia che cade (`materiali/foglia_cade.tres`). |
-| `amb_foglie_a_terra` · `amb_ciottoli` | 120 · 84 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
+| `amb_foglie_a_terra` · `amb_ciottoli` | 100 · 70 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
 | `amb_albero_arancio` · `amb_albero_rosso` · `amb_albero_ocra` | 408 | Campo base: tre alberi d'autunno alti circa 4,7 m, per chiudere il bordo. La chioma esce dalla cella, il tronco no. Corteccia e chioma hanno due texture, perché il vento muove solo la seconda: si istanzia `scenes/visual/amb_albero_*.tscn`. |
 | `amb_roccia` | 120 | Campo base: masso con erba in cima, alto 1,4 m e largo 1,8. |
 | `amb_cassa` · `amb_cassa_rotto` | 156 · 216 | Cassa distruttibile, intera e rotta. |
@@ -37,21 +57,74 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `amb_architrave_pietra_scura` | 36 | Dungeon: sopra la porta di 2 × 3 m, largo 4 celle; l'origine è nella prima. |
 | `amb_muro_intonaco` · `amb_muro_legno` · `amb_muro_pietra_chiara` | 12 | Città e campo base: celle piene di muro; intonaco, travi per spigoli e vani, pietra per la base delle case e le mura. Quattro impilate chiudono un bordo. |
 | `amb_solaio_legno` | 12 | Città e campo base: pavimento (a y = −1) e soffitto (a y = 4) degli interni, assi sopra e sotto. |
-| `amb_finestra` | 96 | Città e campo base: cella di muro con la finestra accesa sui lati −Z e +Z. |
 | `amb_porta_telaio` · `amb_porta_anta` | 36 · 48 | Città e campo base: porta di 2 × 3 m. Il telaio ha l'origine nella prima delle due celle; l'anta ce l'ha sul cardine, a x = −5/16 m e 21/16 m dal telaio, la seconda girata di 180°. Aperte si girano di 90°. |
 | `amb_tetto` · `amb_tetto_colmo` | 48 · 24 | Città e campo base: cella di falda piena, che sale di 1 m verso +Z, coi fianchi d'intonaco; e la fila in cima. |
-| `amb_palizzata` | 120 | Bordo all'aperto: una cella, alta 4,3 m. |
+| `amb_palizzata` | 104 | Bordo all'aperto: una cella, alta 4,3 m. |
 | `amb_baule` | 108 | Campo base: il baule, il davanti a −Z. |
 | `amb_lotto_vuoto` | 276 | Campo base: cinque celle per cinque da costruire, con paletti e corda. Il terreno sotto va messo a parte. |
-| `amb_fucina` | 600 | Città e campo base: la Fucina, cinque celle per quattro, il davanti a −Z, il camino alto 5,5 m. Si istanzia `scenes/visual/amb_fucina.tscn`, col fuoco e la luce. |
-| `amb_laboratorio` | 864 | Città e campo base: il Laboratorio, cinque celle per quattro, il davanti a −Z. Si istanzia `scenes/visual/amb_laboratorio.tscn`. |
-| `amb_bottega_fabbro` · `amb_bottega_erborista` | 600 · 912 | Città: le botteghe dei due mercanti, quattro celle per tre, il banco a −Z. L'insegna è un disegno, senza testo. |
 | `amb_portale` | 228 | Arco di pietra col passaggio di 2 × 3 m, alto 4,3 m. Si istanzia `scenes/visual/amb_portale.tscn`, col velo che gira. |
 | `amb_fuoco` | 60 | La fiamma delle torce da sola, per braci e bracieri. Si istanzia `scenes/visual/amb_fuoco.tscn`. |
 | `amb_nodo_minerale` | 144 | Regione: minerale da raccogliere, roccia scura e cristalli azzurri che fanno luce. I sassi da guardare (`amb_roccia`) sono chiari e senza cristalli. |
 | `amb_nodo_erba` | 216 | Regione: erba da raccogliere, cespo verde vivo coi germogli accesi. Erba alta e fiori da guardare non hanno quel verde né luce. |
 | `amb_barile` · `amb_barile_rotto` | 48 · 144 | Barile distruttibile, intero e rotto. |
 | `amb_vaso` · `amb_vaso_rotto` | 72 · 132 | Vaso distruttibile, intero e rotto. |
+
+### Arredi ed edifici in cui si entra (SNZ-109)
+
+Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mestieri.py`. Un edificio non è un modello: è un file di
+`gioco/livelli/edifici/`, con celle e arredi, scritto da `prova/genera_campioni.py`. Un arredo contro un muro ha il muro a +Z e il davanti a −Z.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_tavolo` · `amb_panca` | 72 · 48 | Due celle di lunghezza, verso +X. |
+| `amb_sedia` · `amb_sgabello` · `amb_comodino` | 108 · 60 · 96 | Una cella; lo schienale e il dietro a +Z. |
+| `amb_scaffale` · `amb_armadio` | 300 · 84 | Due celle, alti 2,4 m, pieno il primo: contro il muro. |
+| `amb_bancone` | 48 | Una cella di bancone, che si affianca; il cliente sta a −Z. |
+| `amb_tappeto_rosso` · `amb_tappeto_blu` · `amb_pelle` | 36 · 36 · 72 | A terra, alti un voxel: tre celle per due, e una pelliccia. |
+| `amb_arazzo` · `amb_quadro` | 60 · 24 | Da appendere: l'altezza la dà chi li posa. |
+| `amb_lampada_tavolo` · `amb_lampada_soffitto` · `amb_candela` | 108 · 240 · 36 | Vetri e fiamme emissivi; la luce va in `socket_luce`. Quella da soffitto ha la catena che finisce 2 m sopra la sua origine. |
+| `amb_camino` | 132 | Tre celle, con la cappa fino a 5 m. Si istanzia `scenes/visual/amb_camino.tscn`, col fuoco delle torce e la luce con l'ombra. |
+| `amb_tazza` · `amb_libri` · `amb_pane` | 36 · 60 · 72 | Da posare sui mobili, senza collisione. |
+| `amb_sacchi` · `amb_secchio` · `amb_legna` | 108 · 72 · 108 | A terra; la legna contro il muro. |
+| `amb_incudine` · `amb_mola` · `amb_vasca` | 96 · 144 · 144 | Il lavoro del fabbro: incudine sul ceppo, mola a pedale, vasca della tempra (due celle). |
+| `amb_rastrelliera` · `amb_botte_lance` · `amb_manichino` | 228 · 120 · 168 | Armi e armature in mostra; la rastrelliera è larga due celle. |
+| `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
+| `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
+| `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
+| `amb_tetto_bruno` · `amb_tetto_bruno_colmo` | 48 · 24 | La stessa falda in scandole annerite dal fumo: la Fucina. |
+| `amb_tetto_rosso` · `amb_tetto_viola` · `amb_tetto_viola_colmo` | 48 · 48 · 24 | Falda ripida, a 45°: una cella per due, sale di 2 m in 2 m verso +Z, piena ai lati, quindi senza timpano. La rossa ha in cima `amb_tetto_colmo`. |
+| `amb_vetrata` · `amb_vetrata_vetro` | 24 · 4 | Una cella di vetrata, da accostare in ogni verso, l'esterno a −Z: un montante e una traversa di un voxel, e il vetro, da posare insieme. |
+| `amb_timpano_legno` · `amb_capriata` | 36 · 144 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro e la catena rialzata di 1,6 m (`CATENA`): sotto ci passa la camera. |
+| `amb_mezza_capriata` | 60 | La metà verso −X, per una falda sola che finisce contro il muro sotto il colmo. |
+| `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
+| `amb_finestra_vetro` | 4 | Il vetro, da posare con ogni finestra (0,5 m più su in quella alta) col materiale `materiali/vetro.tres`. La collisione è quella del muro, senza buco. |
+| `amb_soppalco` · `amb_ringhiera` | 24 · 60 | Solaio spesso 6 voxel, si cammina sulla faccia di sopra; una cella di ringhiera alta 1 m, lungo X. |
+| `amb_colonna` | 60 | Regge l'orlo del soppalco: alta 4,125 m, zoccolo di pietra e due saette, con la mensola lungo X. |
+| `amb_scala` | 432 | La scala di un soppalco: larga 2 m, 18 gradini, 4,5 m in su e 5,6 in avanti, verso −Z, col corrimano a +X. L'origine è nella cella in cima, quella con x minore. La collisione è la rampa di `pezzi.json`; il corrimano la ha in `scala_parapetto`, che non si vede e si posa con lei. |
+| `amb_letto_grande` · `amb_specchio` | 168 · 84 | La camera: letto largo 1,6 m con la testata a −Z; specchio in piedi col dietro a +Z. |
+| `amb_camino_canna` · `amb_catena` | 12 · 72 | La cappa di `amb_camino` che sale, a passi di 1,375 m; 1,1 m di catena per le lampade. |
+| `amb_comignolo` | 84 | La canna sopra il tetto, alta 2 m; sotto si continua con `amb_muro_pietra_chiara`. |
+| `amb_pilastro_legno` · `amb_trave` | 12 · 12 | Una cella di palo e una di trave a vista, in alto nella cella, lungo X. |
+| `amb_speziale` · `amb_semenzaio` · `amb_tenda` | 240 · 240 · 108 | L'erborista: il mobile a cassettini coi barattoli, il banco dei germogli, la tenda tirata da un lato (bastone a 3,3 m, sopra la camera). Due celle ciascuno. |
+| `amb_tramezzo` | 72 | Una cella di parete di assi sottile, alta 4 m, sul mezzo della cella, lungo X: divide le stanze. |
+| `amb_serra_volta` · `amb_serra_volta_vetro` | 192 · 32 | Una campata della volta di una serra, larga 3,5 m: telaio e vetri, da posare insieme. È un quarto di volta, da un muretto alto 1 m (l'esterno a −Z) fin contro un muro a 6,5 m, dove arriva a 6,25 m; la forma è in `quota()` di `prova/genera_mestieri.py`, coi listelli di un voxel. La collisione sta in `serra_corpo`, che non si vede e si posa una volta sola, a metà di 14 m. |
+| `amb_serra_arco` · `amb_serra_testa` · `amb_serra_testa_vetro` | 96 · 84 · 84 | L'arco che regge la volta, fra due campate e ai capi; la vetrata che la chiude sul davanti e sul retro, sotto il suo arco, col telaio a parte. |
+| `amb_pergola` | 120 | Una cella di pergolato col fogliame, da posare a 3 m da terra o più, su travi e pilastri. |
+| `amb_pianta_vaso` · `amb_pianta_alta` · `amb_cesto` | 108 · 120 · 96 | Il cespo fiorito, l'alberello da serra alto 2,4 m, il cesto delle erbe. |
+| `amb_mazzi_erbe` · `amb_fioriera` · `amb_edera` | 180 · 180 · 168 | Da appendere: i mazzi a seccare (due celle), la cassetta di fiori sotto una finestra di fuori (due celle), il rampicante su una cella di muro alta due. |
+| `amb_mortaio` · `amb_bilancia` · `amb_ampolle` | 60 · 96 · 120 | Da posare sui banchi, senza collisione; le ampolle sono accese. |
+| `amb_forgia` · `amb_forgia_canna` | 204 · 24 | La Fucina: focolare di tre celle per due, le braci a 1 m, la cappa fino a 5 m; la canna la continua in su per 2,25 m. Si istanzia `scenes/visual/amb_forgia.tscn`, col fuoco e la luce. |
+| `amb_camino_grande` | 120 | Il camino della Fucina, due celle per due, alto 4,5 m: si infila nel colmo, sopra la forgia. |
+| `amb_mantice` · `amb_banco_lavoro` · `amb_scaffale_lingotti` | 156 · 204 · 360 | Il mantice col becco a +X, il banco con la morsa, lo scaffale di lingotti e minerale: due celle ciascuno. |
+| `amb_carrello` · `amb_carbone` · `amb_crogiolo` · `amb_branda` | 180 · 120 · 96 · 120 | Il carrello del minerale, la cassa del carbone, il metallo fuso acceso, il giaciglio di chi guarda il fuoco. |
+| `amb_alambicco` · `amb_calderone` | 132 · 144 | Il Laboratorio: fornello, rame e boccia accesa (due celle); il paiolo verde acceso sulle braci, con `socket_luce`. |
+| `amb_scaffale_pozioni` · `amb_libreria` · `amb_banco_alchimia` | 624 · 204 · 48 | Bocce accese in fila, i libri, il piano di pietra coi cassettini: due celle ciascuno. |
+| `amb_leggio` · `amb_astrolabio` | 72 · 324 | Il libro aperto, chi legge sta a −Z; la sfera armillare d'ottone alta 1,4 m. |
+| `amb_banderuola` · `amb_carta_stelle` · `amb_tappeto_viola` | 120 · 36 · 36 | Il Laboratorio: la luna d'ottone sul colmo, la carta del cielo da appendere (due celle), il tappeto. |
+| `amb_credenza` · `amb_attaccapanni` | 228 · 132 | La casa: la credenza coi piatti (due celle); i pioli col mantello, da appendere. |
+| `amb_tavola_apparecchiata` · `amb_pentole` | 240 · 120 | Tovaglia, quattro posti e zuppiera, sopra `amb_tavolo`; la stecca con padelle e paiolo, da appendere (due celle). |
+| `amb_insegna_fabbro` · `amb_insegna_erborista` | 108 · 132 | Appese a un braccio, l'incudine e il mortaio con le foglie disegnati sui due lati; il muro sta a +Z. |
+| `amb_insegna_fucina` · `amb_insegna_laboratorio` · `amb_insegna_casa` | 144 · 132 · 180 | Come le altre due: il martello sul fuoco, la boccia viola, la casetta col cuore. |
 
 **Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:
 
@@ -64,6 +137,8 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `foot_dust.tscn` e `wind_trails.tscn`, in `run_effects.tscn` | La polvere dai piedi e le scie d'aria di chi corre (SNZ-111): li muove `World/CubeSwarm`, i valori sono nelle scene. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
+| `vetro.tres`, su `amb_finestra_vetro` e `amb_vetrata_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
+| `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
@@ -81,8 +156,8 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 definizione. Il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
 base (STILE-VOXEL §10.4).
 
-`amb_fucina.tscn` e `amb_laboratorio.tscn` (SNZ-6): l'aspetto delle due strutture, da citare come `visual` quando
-`strutture.json` le avrà. Le altre `amb_*.tscn` sono pezzi che si muovono (sopra).
+Le `amb_*.tscn` sono pezzi che si muovono, o col loro vetro (sopra). Fucina e Laboratorio non sono modelli: sono gli edifici `fucina.livello`
+e `laboratorio.livello` (SNZ-109).
 
 ## Modello base e moduli (non sono un `visual`)
 

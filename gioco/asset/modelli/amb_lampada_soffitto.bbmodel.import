@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bnlrd4gv6r1m7"
+path="res://.godot/imported/amb_lampada_soffitto.bbmodel-5db80f4d38a8db410e63431ece27659c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lampada_soffitto.bbmodel"
+dest_files=["res://.godot/imported/amb_lampada_soffitto.bbmodel-5db80f4d38a8db410e63431ece27659c.scn"]
+
+[params]
+

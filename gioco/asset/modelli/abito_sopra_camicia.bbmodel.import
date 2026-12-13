@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cdl0qj264g5v"
+path="res://.godot/imported/abito_sopra_camicia.bbmodel-4d7283f0da7a999a830967d22910d466.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sopra_camicia.bbmodel"
+dest_files=["res://.godot/imported/abito_sopra_camicia.bbmodel-4d7283f0da7a999a830967d22910d466.scn"]
+
+[params]
+
