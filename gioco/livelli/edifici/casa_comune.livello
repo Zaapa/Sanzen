@@ -1,255 +1,345 @@
 sanzen-livello 1
 // La casa comune del campo base (SNZ-24): si entra nella sala col camino, la tavola per quattro e il baule; aperta fino al tetto; ai lati
-// le quattro camere, due per parte, ognuna con la sua porta sulla sala. In fondo, i due passaggi verso le stanze nella roccia, per ora chiusi.
+// le quattro camere, due per parte, ognuna con la sua porta sulla sala. In fondo, i due passaggi verso le stanze scavate nella
+// montagna: a ovest la cucina con la dispensa, a est la sala delle armi e dei trofei, e da lì la sorgente calda con l'uscita sul laghetto. Anche le stanze sono di tutti.
 // Si scrive a mano: nessuno script la rigenera.
 nome casa_comune
 tipo edificio
-dimensioni 24 12 16
+dimensioni 33 16 28
 
 legenda
 1 finestra
 2 finestra 90
 4 finestra 270
+g grotta_pavimento
 i muro_intonaco
 l muro_legno
 c muro_pietra_chiara
 v sentiero
 s solaio_legno
+m terreno_terra
 t tetto_verde
 T tetto_verde 180
 
 strato 0
-........vvvv............
-.ccccccccsscccccccccccc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cssssssssssssssssssssc.
-.cccccccccccccccccccccc.
-........................
+.................vvvv............
+..........ccccccccsscccccccccccc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cssssssssssssssssssssc.
+..........cccccccssccccssccccccc.
+.................gg....gg........
+.mmmmmggm..ggggggggg...gggggggg..
+.mmmmmggm..ggggggggg...gggggggg..
+..gg..gg...ggggggggg...gggggggg..
+.ggggggggggggggggggg...gggggggg..
+.ggggggggggggggggggg...gggggggg..
+.gggggggg..ggggggggg...gggggggg..
+.......gg..ggggggggg.......gg....
+.......gg..gggggggg......ggggg...
+.......gg................ggggg...
+.......gg................ggggg...
+.........................ggggg...
+.................................
 
 strato 1
-........................
-.cccccccc..cccccccccccc.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.c....................c.
-.cccccccllccccllccccccc.
-........................
+.................................
+..........cccccccc..cccccccccccc.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........c....................c.
+..........ccccccc..cccc..ccccccc.
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 2
-........................
-.lii1.ili..ii1.ili1.iil.
-.i....................i.
-.i....................i.
-......................4.
-.2......................
-.i....................i.
-.i....................i.
-.l....................l.
-.i....................i.
-......................4.
-.2......................
-.i....................i.
-.i....................i.
-.liiiiillliiiillliiiiil.
-........................
+.................................
+..........lii1.ili..ii1.ili1.iil.
+..........i....................i.
+..........i....................i.
+...............................4.
+..........2......................
+..........i....................i.
+..........i....................i.
+..........l....................l.
+..........i....................i.
+...............................4.
+..........2......................
+..........i....................i.
+..........i....................i.
+..........liiiiil..iiii..liiiiil.
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 3
-........................
-.lii..ili..ii..ili..iil.
-.i....................i.
-.i....................i.
-........................
-........................
-.i....................i.
-.i....................i.
-.l....................l.
-.i....................i.
-........................
-........................
-.i....................i.
-.i....................i.
-.liiiiillliiiillliiiiil.
-........................
+.................................
+..........lii..ili..ii..ili..iil.
+..........i....................i.
+..........i....................i.
+.................................
+.................................
+..........i....................i.
+..........i....................i.
+..........l....................l.
+..........i....................i.
+.................................
+.................................
+..........i....................i.
+..........i....................i.
+..........liiiiil..iiii..liiiiil.
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 4
-........................
-.llllllllllllllllllllll.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.l....................l.
-.llllllllllllllllllllll.
-........................
+.................................
+..........llllllllllllllllllllll.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........l....................l.
+..........llllllllllllllllllllll.
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 5
-........................
-.llllllllllllllllllllll.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.lsssss..........sssssl.
-.llllllllllllllllllllll.
-........................
+.................................
+..........llllllllllllllllllllll.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........lsssss..........sssssl.
+..........llllllllllllllllllllll.
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 6
-tttttttttttttttttttttttt
-........................
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-.l....l..........l....l.
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-.l....l..........l....l.
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l....cc....l....i.
-........................
-TTTTTTTTTTTTTTTTTTTTTTTT
+.........tttttttttttttttttttttttt
+.................................
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........l....l..........l....l.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........l....l..........l....l.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l....cc....l....i.
+.................................
+.........TTTTTTTTTTTTTTTTTTTTTTTT
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 7
-........................
-........................
-tttttttttttttttttttttttt
-........................
-.i....l..........l....i.
-.l....l..........l....l.
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-.l....l..........l....l.
-.i....l..........l....i.
-........................
-TTTTTTTTTTTTTTTTTTTTTTTT
-........................
-........................
+.................................
+.................................
+.........tttttttttttttttttttttttt
+.................................
+..........i....l..........l....i.
+..........l....l..........l....l.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........l....l..........l....l.
+..........i....l..........l....i.
+.................................
+.........TTTTTTTTTTTTTTTTTTTTTTTT
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 8
-........................
-........................
-........................
-........................
-tttttttttttttttttttttttt
-........................
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-.i....l..........l....i.
-........................
-TTTTTTTTTTTTTTTTTTTTTTTT
-........................
-........................
-........................
-........................
+.................................
+.................................
+.................................
+.................................
+.........tttttttttttttttttttttttt
+.................................
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+..........i....l..........l....i.
+.................................
+.........TTTTTTTTTTTTTTTTTTTTTTTT
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 strato 9
-........................
-........................
-........................
-........................
-........................
-........................
-tttttttttttttttttttttttt
-........................
-........................
-TTTTTTTTTTTTTTTTTTTTTTTT
-........................
-........................
-........................
-........................
-........................
-........................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.........tttttttttttttttttttttttt
+.................................
+.................................
+.........TTTTTTTTTTTTTTTTTTTTTTTT
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
+.................................
 
 copie
 // le finestre
-finestra_vetro 4.5 1 1.5 0
 finestra_vetro 13.5 1 1.5 0
-finestra_vetro 18.5 1 1.5 0
-finestra_vetro 1.5 1 5.5 90
-finestra_vetro 1.5 1 11.5 90
-finestra_vetro 22.5 1 4.5 270
-finestra_vetro 22.5 1 10.5 270
+finestra_vetro 22.5 1 1.5 0
+finestra_vetro 27.5 1 1.5 0
+finestra_vetro 10.5 1 5.5 90
+finestra_vetro 10.5 1 11.5 90
+finestra_vetro 31.5 1 4.5 270
+finestra_vetro 31.5 1 10.5 270
 // il tetto: il colmo va da est a ovest, e sopra la sala si vede da sotto
-tetto_verde_colmo 0.5 9 8 0
-timpano_legno 1.5 5 0.5 0
-timpano_legno 1.5 5 15.5 180
-timpano_legno 1.5 6 2.5 0
-timpano_legno 1.5 6 13.5 180
-timpano_legno 1.5 7 4.5 0
-timpano_legno 1.5 7 11.5 180
-timpano_legno 1.5 8 6.5 0
-timpano_legno 1.5 8 9.5 180
-tetto_verde_colmo 1.5 9 8 0
-timpano_legno 2.5 5 0.5 0
-timpano_legno 2.5 5 15.5 180
-tetto_verde_colmo 2.5 9 8 0
-timpano_legno 3.5 5 0.5 0
-timpano_legno 3.5 5 15.5 180
-tetto_verde_colmo 3.5 9 8 0
-timpano_legno 4.5 5 0.5 0
-timpano_legno 4.5 5 15.5 180
-tetto_verde_colmo 4.5 9 8 0
-timpano_legno 5.5 5 0.5 0
-timpano_legno 5.5 5 15.5 180
-tetto_verde_colmo 5.5 9 8 0
-timpano_legno 6.5 5 0.5 0
-timpano_legno 6.5 5 15.5 180
-timpano_legno 6.5 6 2.5 0
-timpano_legno 6.5 6 13.5 180
-timpano_legno 6.5 7 4.5 0
-timpano_legno 6.5 7 11.5 180
-timpano_legno 6.5 8 6.5 0
-timpano_legno 6.5 8 9.5 180
-tetto_verde_colmo 6.5 9 8 0
-timpano_legno 7.5 5 0.5 0
-timpano_legno 7.5 5 15.5 180
-tetto_verde_colmo 7.5 9 8 0
-timpano_legno 8.5 5 0.5 0
-timpano_legno 8.5 5 15.5 180
-tetto_verde_colmo 8.5 9 8 0
-timpano_legno 9.5 5 0.5 0
-timpano_legno 9.5 5 15.5 180
 tetto_verde_colmo 9.5 9 8 0
 timpano_legno 10.5 5 0.5 0
 timpano_legno 10.5 5 15.5 180
+timpano_legno 10.5 6 2.5 0
+timpano_legno 10.5 6 13.5 180
+timpano_legno 10.5 7 4.5 0
+timpano_legno 10.5 7 11.5 180
+timpano_legno 10.5 8 6.5 0
+timpano_legno 10.5 8 9.5 180
 tetto_verde_colmo 10.5 9 8 0
 timpano_legno 11.5 5 0.5 0
 timpano_legno 11.5 5 15.5 180
@@ -265,18 +355,18 @@ timpano_legno 14.5 5 15.5 180
 tetto_verde_colmo 14.5 9 8 0
 timpano_legno 15.5 5 0.5 0
 timpano_legno 15.5 5 15.5 180
+timpano_legno 15.5 6 2.5 0
+timpano_legno 15.5 6 13.5 180
+timpano_legno 15.5 7 4.5 0
+timpano_legno 15.5 7 11.5 180
+timpano_legno 15.5 8 6.5 0
+timpano_legno 15.5 8 9.5 180
 tetto_verde_colmo 15.5 9 8 0
 timpano_legno 16.5 5 0.5 0
 timpano_legno 16.5 5 15.5 180
 tetto_verde_colmo 16.5 9 8 0
 timpano_legno 17.5 5 0.5 0
 timpano_legno 17.5 5 15.5 180
-timpano_legno 17.5 6 2.5 0
-timpano_legno 17.5 6 13.5 180
-timpano_legno 17.5 7 4.5 0
-timpano_legno 17.5 7 11.5 180
-timpano_legno 17.5 8 6.5 0
-timpano_legno 17.5 8 9.5 180
 tetto_verde_colmo 17.5 9 8 0
 timpano_legno 18.5 5 0.5 0
 timpano_legno 18.5 5 15.5 180
@@ -292,174 +382,392 @@ timpano_legno 21.5 5 15.5 180
 tetto_verde_colmo 21.5 9 8 0
 timpano_legno 22.5 5 0.5 0
 timpano_legno 22.5 5 15.5 180
-timpano_legno 22.5 6 2.5 0
-timpano_legno 22.5 6 13.5 180
-timpano_legno 22.5 7 4.5 0
-timpano_legno 22.5 7 11.5 180
-timpano_legno 22.5 8 6.5 0
-timpano_legno 22.5 8 9.5 180
 tetto_verde_colmo 22.5 9 8 0
+timpano_legno 23.5 5 0.5 0
+timpano_legno 23.5 5 15.5 180
 tetto_verde_colmo 23.5 9 8 0
-capriata 9.25 5 8 90
-capriata 14.75 5 8 90
-muro_pietra_chiara 12 6 13.5 0
-comignolo 12 7 13.5 0
+timpano_legno 24.5 5 0.5 0
+timpano_legno 24.5 5 15.5 180
+tetto_verde_colmo 24.5 9 8 0
+timpano_legno 25.5 5 0.5 0
+timpano_legno 25.5 5 15.5 180
+tetto_verde_colmo 25.5 9 8 0
+timpano_legno 26.5 5 0.5 0
+timpano_legno 26.5 5 15.5 180
+timpano_legno 26.5 6 2.5 0
+timpano_legno 26.5 6 13.5 180
+timpano_legno 26.5 7 4.5 0
+timpano_legno 26.5 7 11.5 180
+timpano_legno 26.5 8 6.5 0
+timpano_legno 26.5 8 9.5 180
+tetto_verde_colmo 26.5 9 8 0
+timpano_legno 27.5 5 0.5 0
+timpano_legno 27.5 5 15.5 180
+tetto_verde_colmo 27.5 9 8 0
+timpano_legno 28.5 5 0.5 0
+timpano_legno 28.5 5 15.5 180
+tetto_verde_colmo 28.5 9 8 0
+timpano_legno 29.5 5 0.5 0
+timpano_legno 29.5 5 15.5 180
+tetto_verde_colmo 29.5 9 8 0
+timpano_legno 30.5 5 0.5 0
+timpano_legno 30.5 5 15.5 180
+tetto_verde_colmo 30.5 9 8 0
+timpano_legno 31.5 5 0.5 0
+timpano_legno 31.5 5 15.5 180
+timpano_legno 31.5 6 2.5 0
+timpano_legno 31.5 6 13.5 180
+timpano_legno 31.5 7 4.5 0
+timpano_legno 31.5 7 11.5 180
+timpano_legno 31.5 8 6.5 0
+timpano_legno 31.5 8 9.5 180
+tetto_verde_colmo 31.5 9 8 0
+tetto_verde_colmo 32.5 9 8 0
+capriata 18.25 5 8 90
+capriata 23.75 5 8 90
+muro_pietra_chiara 21 6 13.5 0
+comignolo 21 7 13.5 0
 // la porta di casa
-porta_telaio 9.5 0 1.5 0
-porta_anta 9.1875 0 1.5 90
-porta_anta 10.8125 0 1.5 90
-// i due passaggi verso le stanze nella roccia, per ora chiusi di assi: a ovest la cucina, a est le armi
-porta_telaio 9.5 0 13.95 180
-porta_telaio 15.5 0 13.95 180
+porta_telaio 18.5 0 1.5 0
+porta_anta 18.1875 0 1.5 90
+porta_anta 19.8125 0 1.5 90
+// i due passaggi verso le stanze nella roccia, a ovest la cucina, a est le armi
+porta_telaio 18.5 0 13.95 180
+porta_telaio 24.5 0 13.95 180
 // i tramezzi e le porte delle camere, due per lato
-trave 7 2.375 2.5 90
-trave 7 2.75 2.5 90
-trave 7 3 2.5 90
-trave 7 2.375 3.5 90
-trave 7 2.75 3.5 90
-trave 7 3 3.5 90
-tramezzo 7 0 4.5 90
-tramezzo 7 0 5.5 90
-tramezzo 7 0 6.5 90
-tramezzo 7 0 7.5 90
-trave 7 2.375 8.5 90
-trave 7 2.75 8.5 90
-trave 7 3 8.5 90
-trave 7 2.375 9.5 90
-trave 7 2.75 9.5 90
-trave 7 3 9.5 90
-tramezzo 7 0 10.5 90
-tramezzo 7 0 11.5 90
-tramezzo 7 0 12.5 90
-tramezzo 7 0 13.5 90
-porta_telaio 7 0 2.5 270
-porta_anta 7 0 2.1875 180
-porta_anta 7 0 3.8125 180
-porta_telaio 7 0 8.5 270
-porta_anta 7 0 8.1875 180
-porta_anta 7 0 9.8125 180
-trave 17 2.375 2.5 90
-trave 17 2.75 2.5 90
-trave 17 3 2.5 90
-trave 17 2.375 3.5 90
-trave 17 2.75 3.5 90
-trave 17 3 3.5 90
-tramezzo 17 0 4.5 90
-tramezzo 17 0 5.5 90
-tramezzo 17 0 6.5 90
-tramezzo 17 0 7.5 90
-trave 17 2.375 8.5 90
-trave 17 2.75 8.5 90
-trave 17 3 8.5 90
-trave 17 2.375 9.5 90
-trave 17 2.75 9.5 90
-trave 17 3 9.5 90
-tramezzo 17 0 10.5 90
-tramezzo 17 0 11.5 90
-tramezzo 17 0 12.5 90
-tramezzo 17 0 13.5 90
-porta_telaio 17 0 2.5 270
-porta_anta 17 0 2.1875 0
-porta_anta 17 0 3.8125 0
-porta_telaio 17 0 8.5 270
-porta_anta 17 0 8.1875 0
-porta_anta 17 0 9.8125 0
-tramezzo 2.5 0 8 0
-tramezzo 3.5 0 8 0
-tramezzo 4.5 0 8 0
-tramezzo 5.5 0 8 0
-tramezzo 6.5 0 8 0
-tramezzo 17.5 0 8 0
-tramezzo 18.5 0 8 0
-tramezzo 19.5 0 8 0
-tramezzo 20.5 0 8 0
-tramezzo 21.5 0 8 0
+trave 16 2.375 2.5 90
+trave 16 2.75 2.5 90
+trave 16 3 2.5 90
+trave 16 2.375 3.5 90
+trave 16 2.75 3.5 90
+trave 16 3 3.5 90
+tramezzo 16 0 4.5 90
+tramezzo 16 0 5.5 90
+tramezzo 16 0 6.5 90
+tramezzo 16 0 7.5 90
+trave 16 2.375 8.5 90
+trave 16 2.75 8.5 90
+trave 16 3 8.5 90
+trave 16 2.375 9.5 90
+trave 16 2.75 9.5 90
+trave 16 3 9.5 90
+tramezzo 16 0 10.5 90
+tramezzo 16 0 11.5 90
+tramezzo 16 0 12.5 90
+tramezzo 16 0 13.5 90
+porta_telaio 16 0 2.5 270
+porta_anta 16 0 2.1875 180
+porta_anta 16 0 3.8125 180
+porta_telaio 16 0 8.5 270
+porta_anta 16 0 8.1875 180
+porta_anta 16 0 9.8125 180
+trave 26 2.375 2.5 90
+trave 26 2.75 2.5 90
+trave 26 3 2.5 90
+trave 26 2.375 3.5 90
+trave 26 2.75 3.5 90
+trave 26 3 3.5 90
+tramezzo 26 0 4.5 90
+tramezzo 26 0 5.5 90
+tramezzo 26 0 6.5 90
+tramezzo 26 0 7.5 90
+trave 26 2.375 8.5 90
+trave 26 2.75 8.5 90
+trave 26 3 8.5 90
+trave 26 2.375 9.5 90
+trave 26 2.75 9.5 90
+trave 26 3 9.5 90
+tramezzo 26 0 10.5 90
+tramezzo 26 0 11.5 90
+tramezzo 26 0 12.5 90
+tramezzo 26 0 13.5 90
+porta_telaio 26 0 2.5 270
+porta_anta 26 0 2.1875 0
+porta_anta 26 0 3.8125 0
+porta_telaio 26 0 8.5 270
+porta_anta 26 0 8.1875 0
+porta_anta 26 0 9.8125 0
+tramezzo 11.5 0 8 0
+tramezzo 12.5 0 8 0
+tramezzo 13.5 0 8 0
+tramezzo 14.5 0 8 0
+tramezzo 15.5 0 8 0
+tramezzo 26.5 0 8 0
+tramezzo 27.5 0 8 0
+tramezzo 28.5 0 8 0
+tramezzo 29.5 0 8 0
+tramezzo 30.5 0 8 0
 // la sala: il camino, la tavola per quattro, il baule di tutti
-camino 11 0 13.5 0
-pelle 12 0 11.8 90
-sedia 10.9 0 10.7 200
-sedia 13.1 0 10.7 160
-tappeto_rosso 12 0 7 0
-tavolo 11.5 0 7 0
-tavola_apparecchiata 11.5 0.75 7 0
-panca 11.5 0 6.15 0
-panca 11.5 0 7.9 0
-baule 16.4 0 4.6 90
-libreria 16.375 0 6.65 90
-scaffale 7.625 0 5.5 270
-cesto 7.6 0 7.5 20
-quadro 7.625 2.4 6 270
-attaccapanni 16.375 0.8 7.6 90
-arazzo 12 1.7 2.5 180
-pianta_alta 7.55 0 13.5 15
-pianta_alta 16.45 0 13.5 70
-lampada_soffitto 9.25 3.5 7.2 206.25
-catena 9.25 5.4 7.2 0
-lampada_soffitto 14.75 3.5 7.2 343.75
-catena 14.75 5.4 7.2 0
-luce_lampada 12 3.5 7.2 0 luce 1.8 9
+camino 20 0 13.5 0
+pelle 21 0 11.8 90
+sedia 19.9 0 10.7 200
+sedia 22.1 0 10.7 160
+tappeto_rosso 20 0 6.5 0
+tavolo 20.5 0 7 0
+tavola_apparecchiata 20.5 0.75 7 0
+panca 20.5 0 6.15 0
+panca 20.5 0 7.9 0
+baule 25.4 0 4.6 90
+libreria 25.375 0 6.65 90
+scaffale 16.625 0 5.5 270
+cesto 16.6 0 7.5 20
+quadro 16.625 2.4 6 270
+attaccapanni 25.375 0.8 7.6 90
+arazzo 21 1.7 2.5 180
+pianta_alta 16.55 0 13.5 15
+pianta_alta 25.45 0 13.5 70
+lampada_soffitto 18.25 3.5 7.2 206.25
+catena 18.25 5.4 7.2 0
+lampada_soffitto 23.75 3.5 7.2 343.75
+catena 23.75 5.4 7.2 0
+luce_lampada 21 3.5 7.2 0 luce 1.8 9
 // camera 3, a sud-ovest (le camere sono di chiunque): la rastrelliera e lo scudo sopra il letto
-letto 21.45 0 7.325 180
-comodino 20.5 0 7.375 0
-armadio 21.5 0 3.65 90
-rastrelliera 18.05 0 7.375 0
-luce_camera 19.5 2.6 5.175 0
-lampada_tavolo 20.5 0.6875 7.425 340
-scudo 21.45 2 7.375 0
-pelle 19.4 0 5.275 280
-elmo 21.5 2.4 3.6 270
-arazzo 17.625 1.6 6.2 270
+letto 30.45 0 7.325 180
+comodino 29.5 0 7.375 0
+armadio 30.5 0 3.65 90
+rastrelliera 27.05 0 7.375 0
+luce_camera 29.1 2.6 5.175 0
+lampada_tavolo 29.5 0.6875 7.425 340
+scudo 30.45 2 7.375 0
+pelle 28.4 0 5.275 280
+elmo 30.5 2.4 3.6 270
+arazzo 26.625 1.6 6.2 270
 // camera 4, a sud-est: la libreria, il banco con le ampolle e la carta del cielo
-letto 2.55 0 7.325 180
-comodino 3.5 0 7.375 0
-libreria 2.5 0 2.65 270
-banco_alchimia 4.95 0 7.375 0
-luce_camera 4.5 2.6 5.175 0
-candela 3.4 0.6875 7.475 0
-libri 3.65 0.6875 7.325 70
-carta_stelle 4.95 1.7 7.375 0
-ampolle 5.1 0.9375 7.375 10
-bilancia 6 0.9375 7.375 200
-tappeto_viola 4.6 0 5.175 90
-quadro 6.375 1.6 6.2 90
+letto 11.55 0 7.325 180
+comodino 12.5 0 7.375 0
+libreria 11.5 0 2.65 270
+banco_alchimia 13.95 0 7.375 0
+luce_camera 12.9 2.6 5.175 0
+candela 12.4 0.6875 7.475 0
+libri 12.65 0.6875 7.325 70
+carta_stelle 13.95 1.7 7.375 0
+ampolle 14.1 0.9375 7.375 10
+bilancia 15 0.9375 7.375 200
+tappeto_viola 13.1 0 6.175 90
+quadro 15.375 1.6 6.2 90
 // camera 2, a nord-est: i cassettini dei semi, il semenzaio, le erbe a seccare
-letto 2.55 0 13.45 180
-comodino 3.5 0 13.5 0
-speziale 2.5 0 8.775 270
-semenzaio 4.95 0 13.5 0
-luce_camera 4.5 2.6 11.3 0
-candela 3.5 0.6875 13.5 0
-tazza 3.3 0.6875 13.7 30
-mazzi_erbe 6.4 2.7 12.3 90
-cesto 4 0 8.625 20
-tappeto_blu 4.6 0 11.3 90
-edera 6.375 1.2 11.6 90
+letto 11.55 0 13.45 180
+comodino 12.5 0 13.5 0
+speziale 11.5 0 8.775 270
+semenzaio 13.95 0 13.5 0
+luce_camera 12.9 2.6 11.3 0
+candela 12.5 0.6875 13.5 0
+tazza 12.3 0.6875 13.7 30
+mazzi_erbe 15.4 2.7 12.3 90
+cesto 13 0 8.625 20
+tappeto_blu 13.1 0 12.3 90
+edera 15.375 1.2 11.6 90
 // camera 1, a nord-ovest: i lingotti, il banco con la morsa, gli attrezzi
-letto 21.45 0 13.45 180
-comodino 20.5 0 13.5 0
-scaffale_lingotti 21.5 0 9.775 90
-banco_lavoro 18.05 0 13.5 0
-luce_camera 19.5 2.6 11.3 0
-lampada_tavolo 20.5 0.6875 13.55 40
-lingotti 18.9 1 13.5 340
-spada 18 1 13.5 280
-attrezzi 17.625 1.5 11.5 270
-pelle 19.4 0 11.4 260
-attaccapanni 17.625 0.8 10.8 270
+letto 30.45 0 13.45 180
+comodino 29.5 0 13.5 0
+scaffale_lingotti 30.5 0 9.775 90
+banco_lavoro 27.05 0 13.5 0
+luce_camera 29.1 2.6 11.3 0
+lampada_tavolo 29.5 0.6875 13.55 40
+lingotti 27.9 1 13.5 340
+spada 27 1 13.5 280
+attrezzi 26.625 1.5 11.5 270
+pelle 28.4 0 11.4 260
+attaccapanni 26.625 0.8 10.8 270
+// le stanze nella roccia: pareti, archi, soffitti e puntelli
+grotta_soffitto 28 0 25 270
+grotta_soffitto 27 0 25 0
+grotta_soffitto 29 0 20 180
+grotta_soffitto 25 0 20 270
+grotta_soffitto 29 0 18 0
+grotta_soffitto 25 0 18 90
+grotta_soffitto 18 0 22 90
+grotta_soffitto 14 0 22 180
+grotta_soffitto 13 0 22 270
+grotta_soffitto 18 0 18 270
+grotta_soffitto 14 0 18 0
+grotta_soffitto 13 0 18 90
+grotta_soffitto 7 0 24 0
+grotta_soffitto 3 0 24 90
+grotta_soffitto 7 0 21 180
+grotta_soffitto 3 0 21 270
+grotta_sorgente 4 0 24 180
+grotta_parete_b 28 0 27 0
+grotta_parete_corta 25.5 0 27 0
+grotta_parete_a 30 0 25 90
+grotta_parete_b 25 0 25 270
+grotta_parete_corta 25.5 0 23 180
+grotta_parete_corta 30.5 0 22 0
+grotta_arco 28 0 22 0
+grotta_parete_media 25 0 22 0
+grotta_parete_corta 23.5 0 22 0
+grotta_parete_b 31 0 20 90
+grotta_parete_media 31 0 17 90
+grotta_parete_b 23 0 20 270
+grotta_parete_media 23 0 17 270
+grotta_parete_a 29 0 16 180
+grotta_parete_corta 26.5 0 16 180
+grotta_arco 24 0 16 180
+grotta_parete_a 17 0 24 0
+grotta_parete_b 13 0 24 0
+grotta_parete_corta 19 0 23.5 90
+grotta_parete_corta 19.5 0 23 0
+grotta_parete_a 20 0 21 90
+grotta_parete_media 20 0 18 90
+grotta_parete_corta 20 0 16.5 90
+grotta_parete_media 11 0 23 270
+grotta_arco 11 0 20 270
+grotta_parete_media 11 0 17 270
+grotta_arco 18 0 16 180
+grotta_parete_a 14 0 16 180
+grotta_parete_corta 11.5 0 16 180
+grotta_parete_a 7 0 26 0
+grotta_parete_b 3 0 26 0
+grotta_parete_b 9 0 24 90
+grotta_arco 9 0 20 90
+grotta_parete_b 1 0 24 270
+grotta_parete_media 1 0 21 270
+grotta_parete_corta 1 0 19.5 270
+grotta_arco 7 0 19 180
+grotta_arco 3 0 19 180
+grotta_fenditura 3 0 19 180
+grotta_angolo_dentro 30 0 27 0
+grotta_angolo_dentro 25 0 27 270
+grotta_angolo_dentro 30 0 23 90
+grotta_angolo_dentro 25 0 23 180
+grotta_angolo_dentro 31 0 22 0
+grotta_angolo_dentro 23 0 22 270
+grotta_angolo_dentro 31 0 16 90
+grotta_angolo_dentro 19 0 24 0
+grotta_angolo_dentro 11 0 24 270
+grotta_angolo_dentro 20 0 23 0
+grotta_angolo_dentro 20 0 16 90
+grotta_angolo_dentro 11 0 16 180
+grotta_angolo_dentro 9 0 26 0
+grotta_angolo_dentro 1 0 26 270
+grotta_angolo_dentro 1 0 19 180
+grotta_angolo_fuori 19 0 23 0
+grotta_puntello 31 0 19 90
+grotta_puntello 23 0 19 270
+grotta_trave 27 0 19 180
+grotta_puntello 27.5 0 27 0
+grotta_trave 27.5 0 25 270
+grotta_puntello 25 0 25 270
+grotta_puntello 17 0 24 0
+grotta_trave 17 0 22 270
+grotta_trave 17 0 18 270
+grotta_puntello 13.5 0 24 0
+grotta_trave 13.5 0 22 270
+grotta_trave 13.5 0 18 270
+grotta_puntello 13.5 0 16 180
+grotta_puntello 20 0 19 90
+grotta_puntello 11 0 17 270
+grotta_puntello 9 0 24 90
+grotta_puntello 1 0 21 270
+// lo sbocco sul laghetto, e dove la montagna tocca i fianchi della casa
+montagna_sbocco 5 0 16 0
+montagna_giunto 9.5 0 16 0
+montagna_giunto 32.5 0 16 0
+// la cucina: il focolare, il piano di lavoro, la vasca dell'acqua, la tavola; si aggiungono i pezzi della cucina quando ci sono
+muro_pietra_chiara 30.55 0 20.5 90 scala 0.8
+muro_pietra_chiara 30.55 0.8 20.5 90 scala 0.8
+muro_pietra_chiara 30.55 1.6 20.5 90 scala 0.8
+muro_pietra_chiara 30.55 0 18.9 90 scala 0.8
+muro_pietra_chiara 30.55 0.8 18.9 90 scala 0.8
+muro_pietra_chiara 30.55 1.6 18.9 90 scala 0.8
+camino_canna 30.95 2.95 20.5 90 scala 0.8
+trave 30.3 1.7 20.4 270
+trave 30.3 1.7 19.7 270
+trave 30.3 1.7 19 270
+trave 30.48 2.07 20.4 270
+trave 30.48 2.07 19.7 270
+trave 30.48 2.07 19 270
+trave 30.66 2.44 20.4 270
+trave 30.66 2.44 19.7 270
+trave 30.66 2.44 19 270
+legna 30.45 -0.1 19.7 90 scala 0.8
+legna 30.4 -0.1 19.7 180 scala 0.7
+torcia 30.4 -0.85 19.7 90 scala 1.3 luce 2.4 8
+legna 30.5 0 21.44 90
+bancone 26.5 0 21.45 0
+bancone 25.5 0 21.45 0
+bancone 24.5 0 21.45 0
+pentole 25.5 1.35 21.5 0
+pane 26.6 0.95 21.4 200
+mortaio 25.6 0.95 21.45 180
+ampolle 24.5 0.95 21.45 20
+credenza 23.55 0 19.1 270
+lampada_tavolo 26.1 0.75 18.5 180
+sgabello 27.9 0 18.4 180
+sgabello 25.6 0 18.4 180
+tavolo 27.3 0 18.45 180
+tavola_apparecchiata 27.3 0.75 18.45 180
+vasca 29.9 0 16.5 180
+secchio 28 0 16.5 210
+cesto 27 0 16.45 190
+mazzi_erbe 27.5 2.7 16.4 180
+// la dispensa
+scaffale 28.3 0 26.45 0
+scaffale 26.35 0 26.45 0
+barile 25.5 0 26 180
+barile 25.5 0 25.1 220
+sacchi 25.55 0 24 270
+cesto 29.5 0 23.5 240
+luce_camera 27.5 2.95 25 180
+lampada_soffitto 27.5 2.95 25 180
+mazzi_erbe 27.5 2.7 26.55 0
+pelle 27.4 0 24.7 260
+// armi e trofei: le rastrelliere, la carta sul tavolo, i manichini con gli scudi, e i piedistalli su cui andranno i trofei
+rastrelliera 19.45 0 21.8 90
+rastrelliera 19.45 0 19.35 90
+botte_lance 19.5 0 16.8 180
+muro_pietra_chiara 17.9 0 23.4 0 scala 0.9
+muro_pietra_chiara 16.3 0 23.4 0 scala 0.9
+muro_pietra_chiara 14.7 0 23.4 0 scala 0.9
+elmo 16.3 0.9 23.4 0
+arazzo 15.25 1.7 23.5 0
+tavolo 15.5 0 20 180
+libri 14.4 0.75 20 200
+candela 15.5 0.75 19.9 180
+manichino 11.5 0 18.05 270
+manichino 13.8 0 16.5 180
+manichino 15.2 0 16.5 180
+scudo 14.5 1.9 16.5 180
+spada 14.7 0.9 23.4 270
+luce_camera 14.8 2.95 19.9 180 luce 1.5 7
+lampada_soffitto 14.8 2.95 19.9 180
+tappeto_rosso 16 0 20.5 180
+carta_stelle 11.4 1.7 21.6 270
+sgabello 15 0 18.9 180
+// la sorgente calda
+panca 8.5 0 25.1 90
+panca 3.1 0 19.45 180
+cesto 8.5 0 22.9 210
+attaccapanni 8.55 0.9 22.8 90
+pianta_vaso 1.5 0 20.4 180
+candela 8.5 0.5 25.4 180
+sgabello 1.35 0 21.4 180
+tazza 1.35 0.5 21.4 180
+// le torce e i sassi
+torcia 17 1.6 23.375 0
+torcia 8.375 1.6 24 90
+grotta_sassi 30.8 0 16.8 90
+grotta_sassi 23.8 0 21.9 0
+grotta_sassi 11.8 0 23.9 0
+grotta_sassi 19.9 0 17 90
+grotta_sassi 8.9 0 22.3 90
+grotta_sassi 25.2 0 23.8 270
+grotta_sassi 1.1 0 19.9 270
 // fuori, davanti alla porta
-fioriera 4.5 0.5 0.5 0
 fioriera 13.5 0.5 0.5 0
-fioriera 18.5 0.5 0.5 0
-insegna_casa 7.9 1 0.5 0
-edera 2.2 0.2 0.5 0
-edera 21.4 0.2 0.5 0
-panca 16.1 0 0.4 0
-pianta_vaso 8.3 0 0.5 30
+fioriera 22.5 0.5 0.5 0
+fioriera 27.5 0.5 0.5 0
+insegna_casa 16.9 1 0.5 0
+edera 11.2 0.2 0.5 0
+edera 30.4 0.2 0.5 0
+panca 25.1 0 0.4 0
+pianta_vaso 17.3 0 0.5 30
 
 marcatori
-uscita nord 9 1 1
-baule 16 1 4
-letto 21 1 6
-letto 2 1 6
-letto 2 1 12
-letto 21 1 12
+uscita nord 18 1 1
+baule 25 1 4
+letto 30 1 6
+letto 11 1 6
+letto 11 1 12
+letto 30 1 12
+uscita nord 6 1 17  // la porta sul laghetto: la seconda cella, perché il passaggio è lungo 3 m

@@ -90,6 +90,8 @@
 >
 > **Versione 1.20** (13/12/2026, card SNZ-120): i vestiti a filo. Petto, bacino e cosce hanno tutti mezza unità di margine, ciò che si vede
 > è fatto di blocchi chiusi, e `prova/foglio_vestiti.py --profilo` misura quanto sporge il bacino, i bordi di foglio e il panno in vista (§7.4).
+>
+> **Versione 1.21** (13/12/2026, card SNZ-24): il campo base nella conca, e la casa comune con le stanze scavate nella montagna (§7.5).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1269,15 +1271,21 @@ salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
-**Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 74 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
-mano, nessuno script li rigenera. Il campo ha un marcatore `inizio`, quattro `lotto` e un'`uscita sud` verso la città, la sola via, chiusa dalla sua porta
-finché i viaggi non ci sono; niente portale, perché ai dungeon si va dalla città. I quattro `letto` e il `baule` sono marcatori della casa, quindi
-di `LevelPlan.Markers` e non di `Level.Markers`. Un lotto è di 18 × 16 celle e il suo marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest
-9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la porta guarda il fuoco (casa e Laboratorio,
-profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta lì. Fra due
-cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra. La casa è di 22 × 14 m: una sala aperta fino al
-tetto e quattro camere, di chiunque. Attorno al campo il luogo ha una fascia vuota, 12 m a nord e 3 sugli altri lati, per la montagna in cui la casa
-entrerà con le stanze scavate: fino ad allora il bordo è la palizzata, e i due passaggi in fondo alla sala sono chiusi di assi (`muro_legno`).
+**Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 76 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
+mano, nessuno script li rigenera. Il bordo è la montagna («La conca», qui sotto): la sua linea va da 4, 13 a 72, 77. Il campo ha un marcatore `inizio`, quattro
+`lotto` e un'`uscita sud` larga 6 verso la città, la sola via, nel passaggio fra le rocce, chiusa dal portone (`montagna_porta`) finché i viaggi non ci sono; niente
+portale, perché ai dungeon si va dalla città. I quattro `letto` e il `baule` sono marcatori della casa, quindi di `LevelPlan.Markers` e non di `Level.Markers`; lo sono anche
+le due `uscita` della casa, la porta e quella sul laghetto, che **non portano fuori dal campo**: chi fa i viaggi guarda solo `Level.Markers`. Un lotto è di 18 × 16 celle e il suo
+marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest 9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la
+porta guarda il fuoco (casa e Laboratorio, profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta
+lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
+
+- **La casa comune**: davanti, di legno, 22 × 14 m, una sala aperta fino al tetto e quattro camere; dietro, scavate nella montagna, la cucina con la dispensa, la sala delle armi e dei
+  trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. In cucina il focolare è fatto di pezzi che c'erano, e fa
+  da acquaio una `vasca`: li cambieranno i pezzi della cucina (SNZ-138).
+- **Le luci**: coi quattro lotti costruiti, in ogni ordine di Fucina, Laboratorio e case, da ogni punto se ne contano al più 8, di cui 2 con le ombre (contate a 1,5 e 6 m da terra; quelle che non sfumano
+  a 20 m, le altre dove si spengono). Per starci, nelle stanze piccole di casa, Laboratorio e casa comune c'è `luce_camera`, che si spegne a 9 m. Chi aggiunge una luce qui le riconta.
+- **Sott'acqua**, dove la riva finisce nel largo, il fondo scende di 6 cm e il modello non ha quella faccia: la coprono copie di `terreno_terra` in scala 0,625 a y = −1.
 
 **La conca** (SNZ-136): i pezzi per chiudere un luogo all'aperto con una montagna. Li mostra tutti montati `gioco/livelli/prova/conca_campione.livello`, 64 × 64 m,
 che scrive `prova/genera_conca.py`.
