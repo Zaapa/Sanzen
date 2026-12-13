@@ -1710,27 +1710,33 @@ public partial class SyncProbe : Node
         var avatar = (PlayerAvatar)Match.Avatars[dashing];
         var wind = avatar.GetNode<RunEffects>("RunEffects").DashWind;
         var (pose, trails, fastest, way, last) = (0f, 0, 0f, 0f, avatar.Position);
-        var clock = Time.GetTicksUsec();
+        var (clock, around) = (Time.GetTicksUsec(), avatar.Position);
         var started = false;
         var ended = await WaitUntil(
             () =>
             {
                 var now = Time.GetTicksUsec();
-                var (step, seconds) = (avatar.Position.DistanceTo(last), (now - clock) / 1e6f);
-                (last, clock) = (avatar.Position, now);
+                var step = avatar.Position.DistanceTo(last);
+                last = avatar.Position;
+                if (now - clock >= 16_000)
+                {
+                    // Senza finestra i fotogrammi sono fittissimi: la velocità si misura su un sessantesimo di secondo.
+                    fastest = started ? Math.Max(fastest, avatar.Position.DistanceTo(around) / ((now - clock) / 1e6f)) : 0f;
+                    (clock, around) = (now, avatar.Position);
+                }
+
                 started |= avatar.Impulse == ImpulseKind.Dash;
                 if (started)
                 {
                     (way, trails) = (way + step, Math.Max(trails, wind.Count));
                     pose = Math.Max(pose, avatar.Animator.Motion?.DashWeight ?? 0f);
-                    fastest = seconds > 0.004f ? Math.Max(fastest, step / seconds) : fastest;
                 }
 
                 return started && avatar.Impulse == ImpulseKind.None && avatar.Animator.Motion?.DashWeight is 0f or null;
             },
             25);
 
-        var seen = ended && way is > 3.2f and < 4.2f && fastest < 45f && pose > 0.95f && trails > 0
+        var seen = ended && way is > 3.7f and < 4.3f && fastest < 45f && pose > 0.95f && trails > 0
             ? "ok" : $"finito {ended}, {way:0.0} m, fino a {fastest:0} m/s, la posa conta {pose:0.00}, {trails} scie";
         Log($"c1 scatta, visto da qui: {way:0.0} m, fino a {fastest:0} m/s, la posa conta {pose:0.00}, fino a {trails} scie");
         if (Multiplayer.GetUniqueId() == HostPeer)
@@ -1754,13 +1760,15 @@ public partial class SyncProbe : Node
         camera.SetLook(-Mathf.Pi / 2f, 0f);
         await Delay(0.8);
         _corrected = false;
-        var dashes = 0;
+        var (dashes, wasDashing, next) = (0, false, 0UL);
         await WaitUntil(
             () =>
             {
-                if (player.Impulse == ImpulseKind.None && !_corrected && dashes < (longer ? 1 : 3))
+                // Il comando si legge a ogni passo della fisica: il prossimo si chiede quando quello di prima è cominciato e finito.
+                (dashes, wasDashing) = (dashes + (player.IsDashing && !wasDashing ? 1 : 0), player.IsDashing);
+                if (!wasDashing && !_corrected && dashes < (longer ? 1 : 3) && Time.GetTicksMsec() >= next)
                 {
-                    dashes++;
+                    next = Time.GetTicksMsec() + 100;
                     Dash();
                 }
 

@@ -303,7 +303,8 @@ tipo che non conosce. Finito lo slancio valgono i limiti di sempre, con la frena
 interrompere una scivolata, non ne aspetta l'attesa e si fa anche durante un colpo; dopo un dash, invece, aspettano tutti. Comincia solo da
 terra. L'ospite conta anche i metri di tutto il dash da quando può essere cominciato, e il margine del 25 % lo dà solo sulla velocità della
 corsa: chi mente coi dash in 10 s fa 97-100 m, chi mente correndo 100. Un giocatore onesto non è respinto fino a 300 ms e al 20 %
-di messaggi persi; a metà persi ogni tanto si perde un dash intero, e si torna indietro.
+di messaggi persi; a metà persi ogni tanto si perde un dash intero, e si torna indietro. Gli altri lo vedono dal primo metro: fra uno stato
+senza dash e uno col dash `InterpolationBuffer` mostra già il dash.
 
 **La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
 `Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
