@@ -84,7 +84,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 - **Moduli e tinta**: la scena `visual` ha per radice `ModularRig` e il corpo nel figlio `Model`. Nell'ispettore *Modules*
   è l'elenco socket → modulo e *Tint* la mappa dei colori; mentre si gioca `Mount("socket_cappello", modulo)` cambia un
   modulo. Nell'editor si vedono lanciando la scena, non mentre la si modifica. Un esempio è `gioco/test/rig_campione.tscn`.
-- **Animazioni**: quelle comuni a tutti i personaggi sono in `base_animazioni.bbmodel`, coi nomi `idle`, `walk`, `walk_left`,
+- **Animazioni**: quelle comuni a tutti i personaggi sono in `base_animazioni.bbmodel`, coi nomi `idle`, `walk`, `run`, `walk_left`,
   `walk_right`, `attack` (con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude) e `death`. Cambiate lì e rilanciato `strumenti/import`, il gioco usa le nuove: la lunghezza del passo la
   misura da sé. Quanto si girano le gambe, i passaggi e il ritmo si regolano in
   `gioco/scenes/gameplay/character_animator.tscn`, anche dall'ispettore.
@@ -113,7 +113,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
    **I comandi della vista** (T-067): il **mouse** (o la **levetta destra**) gira la camera, e il corpo guarda
-   sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; **Tab** (o il
+   sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; tenendo premuto **Maiusc** (o la
+   **levetta sinistra**, come pulsante) si **corre** (SNZ-111), ma non all'indietro né mentre si colpisce; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
    colpisce lo stesso, davanti al personaggio. In partita il puntatore è
@@ -152,9 +153,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
-   case, botteghe, Fucina, Laboratorio, portale e nodi. **F12** salva nella cartella dei salvataggi la foto dello schermo
-   e un resoconto (`foto-….png` e `.txt`). Il campo e il dungeon sono i file di
-   `gioco/livelli/prova/` (`docs/ARCHITETTURA.md` §7.5); la piazza la monta `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py` e `prova/genera_edifici.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi. **F12** salva nella cartella dei salvataggi la foto dello schermo
+   e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
+   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
    fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
    per un secondo un arco attorno al mirino dalla parte da cui arriva: alle spalle sono due archi larghi. Un triangolo con

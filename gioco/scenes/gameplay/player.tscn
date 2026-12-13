@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/PlayerController.cs" id="1_player"]
 [ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="2_hurtbox"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://src/Gameplay/HitFlash.cs" id="5_flash"]
 [ext_resource type="PackedScene" path="res://scenes/visual/base_body.tscn" id="6_body"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/character_animator.tscn" id="7_animator"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/run_effects.tscn" id="8_effects"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.4
@@ -41,6 +42,8 @@ shape = SubResource("CapsuleShape3D_player")
 [node name="Body" parent="." instance=ExtResource("6_body")]
 
 [node name="CharacterAnimator" parent="." instance=ExtResource("7_animator")]
+
+[node name="RunEffects" parent="." instance=ExtResource("8_effects")]
 
 [node name="GroundDisc" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)

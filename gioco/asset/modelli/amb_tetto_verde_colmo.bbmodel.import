@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bd6ta8ubjwxpa"
+path="res://.godot/imported/amb_tetto_verde_colmo.bbmodel-d30791f668374167526f08f43bbd5e24.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_verde_colmo.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_verde_colmo.bbmodel-d30791f668374167526f08f43bbd5e24.scn"]
+
+[params]
+

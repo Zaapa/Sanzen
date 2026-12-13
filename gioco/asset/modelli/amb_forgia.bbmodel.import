@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c2q4yppyovhfq"
+path="res://.godot/imported/amb_forgia.bbmodel-0c217db3739fcf930676708f67be1bdd.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_forgia.bbmodel"
+dest_files=["res://.godot/imported/amb_forgia.bbmodel-0c217db3739fcf930676708f67be1bdd.scn"]
+
+[params]
+

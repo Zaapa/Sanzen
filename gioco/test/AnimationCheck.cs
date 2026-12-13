@@ -41,7 +41,7 @@ public static class AnimationCheck
         var model = GD.Load<PackedScene>(AnimatedModel).Instantiate<Node3D>();
         var player = model.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
         var names = player?.GetAnimationList().Order(StringComparer.Ordinal).ToArray() ?? [];
-        if (!names.SequenceEqual(["attack", "death", "guard", "idle", "jab_left", "jab_right", "walk", "walk_left", "walk_right"]))
+        if (!names.SequenceEqual(["attack", "death", "guard", "idle", "jab_left", "jab_right", "run", "walk", "walk_left", "walk_right"]))
         {
             failures.Add($"animazioni: da {AnimatedModel} vengono «{string.Join(", ", names)}»");
         }
@@ -173,6 +173,7 @@ public static class AnimationCheck
         }
         else
         {
+            animator.SetSpeeds(5f, 8f);
             for (var seconds = 0.0; seconds < 0.5; seconds += host.GetProcessDeltaTime())
             {
                 await Frame(host);
@@ -183,6 +184,38 @@ public static class AnimationCheck
             if (motion.StepWeight < 0.9f || motion.LegTurn > -1f)
             {
                 failures.Add($"animazioni: la pedina che va a destra cammina per {motion.StepWeight:0.00}, con le gambe girate di {motion.LegTurn:0.00}");
+            }
+
+            // SNZ-111: nessuno le dice che corre, lo vede da quanto si sposta.
+            var walking = motion.RunWeight;
+            for (var seconds = 0.0; seconds < 0.5; seconds += host.GetProcessDeltaTime())
+            {
+                await Frame(host);
+                avatar.Position += Vector3.Right * 8f * (float)host.GetProcessDeltaTime();
+            }
+
+            if (walking > 0.01f || motion.RunWeight < 0.9f)
+            {
+                failures.Add($"animazioni: nella pedina la corsa conta {walking:0.00} a 5 m/s e {motion.RunWeight:0.00} a 8");
+            }
+
+            // Gli effetti si fanno sul posto, anche per gli altri: polvere a ogni appoggio, se c'è un pavimento.
+            var ground = new Node3D();
+            host.AddChild(ground);
+            TestFloor.Add(ground, avatar.Position);
+            await Seconds(host, 0.1);
+            var dust = 0;
+            for (var seconds = 0.0; seconds < 0.8; seconds += host.GetProcessDeltaTime())
+            {
+                await Frame(host);
+                avatar.Position += Vector3.Left * 8f * (float)host.GetProcessDeltaTime();
+                dust = Math.Max(dust, avatar.GetNode<RunEffects>("RunEffects").Dust.Count);
+            }
+
+            ground.Free();
+            if (dust == 0)
+            {
+                failures.Add("animazioni: sotto la pedina che corre non c'è polvere");
             }
 
             animator.PlayAttack();

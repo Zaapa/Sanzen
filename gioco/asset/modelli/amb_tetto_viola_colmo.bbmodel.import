@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ds8pfaw3vsmuh"
+path="res://.godot/imported/amb_tetto_viola_colmo.bbmodel-f5f8657a61f61f66e2ee3ec7c1bde3b3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_viola_colmo.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_viola_colmo.bbmodel-f5f8657a61f61f66e2ee3ec7c1bde3b3.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b55ul17dnv2xd"
+path="res://.godot/imported/amb_mortaio.bbmodel-ac3852efe69eeb372d50abc222dff48e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mortaio.bbmodel"
+dest_files=["res://.godot/imported/amb_mortaio.bbmodel-ac3852efe69eeb372d50abc222dff48e.scn"]
+
+[params]
+

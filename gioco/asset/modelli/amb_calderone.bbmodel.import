@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dc2m7vgqr3swk"
+path="res://.godot/imported/amb_calderone.bbmodel-f220065b9156d9f03333a87b4f99152a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_calderone.bbmodel"
+dest_files=["res://.godot/imported/amb_calderone.bbmodel-f220065b9156d9f03333a87b4f99152a.scn"]
+
+[params]
+

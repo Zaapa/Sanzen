@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d0t30152bejxb"
+path="res://.godot/imported/amb_semenzaio.bbmodel-2b2130c71a1805aa62fe0f6725ce8997.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_semenzaio.bbmodel"
+dest_files=["res://.godot/imported/amb_semenzaio.bbmodel-2b2130c71a1805aa62fe0f6725ce8997.scn"]
+
+[params]
+

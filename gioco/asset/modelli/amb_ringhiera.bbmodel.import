@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cww0udqwtq07v"
+path="res://.godot/imported/amb_ringhiera.bbmodel-0756dacb28faddcc010c89d6cd8ed83c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ringhiera.bbmodel"
+dest_files=["res://.godot/imported/amb_ringhiera.bbmodel-0756dacb28faddcc010c89d6cd8ed83c.scn"]
+
+[params]
+

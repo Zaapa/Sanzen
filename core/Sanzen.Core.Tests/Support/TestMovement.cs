@@ -1,4 +1,5 @@
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
 
 namespace Sanzen.Core.Tests.Support;
 
@@ -7,5 +8,10 @@ internal static class TestMovement
 {
     public const float Gravity = 15f;
 
-    public static MoveLimits At(float maxSpeed) => new(maxSpeed, MaxClimb: 1f, Gravity, MaxFallSpeed: 20f);
+    /// <summary>Un'andatura sola: si va a <paramref name="maxSpeed"/> da ogni parte.</summary>
+    public static MoveLimits At(float maxSpeed) => new(maxSpeed, maxSpeed, RunMaxDegrees: 100f, StrikeSeconds: 0.5f, MaxClimb: 1f, Gravity, MaxFallSpeed: 20f);
+
+    /// <summary>I parametri di chi cammina a <paramref name="moveSpeed"/> e corre a 8 m/s, o alla stessa velocità se è di più.</summary>
+    public static MovementParameters Walking(float moveSpeed) =>
+        new(moveSpeed, MathF.Max(8f, moveSpeed), RunMaxDegrees: 100f, GaitAcceleration: 15f, StrikeSeconds: 0.5f, Gravity, MaxFallSpeed: 20f, MaxSlopeDegrees: 45f);
 }

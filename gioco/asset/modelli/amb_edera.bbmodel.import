@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c7wjab16d6sy"
+path="res://.godot/imported/amb_edera.bbmodel-066f4c769c5c65bd35dd054464355feb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_edera.bbmodel"
+dest_files=["res://.godot/imported/amb_edera.bbmodel-066f4c769c5c65bd35dd054464355feb.scn"]
+
+[params]
+

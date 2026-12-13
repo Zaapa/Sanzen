@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://babtpa126sjd8"
+path="res://.godot/imported/amb_comignolo.bbmodel-be9ab29564b0f467237ef43b9f2aa8e9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_comignolo.bbmodel"
+dest_files=["res://.godot/imported/amb_comignolo.bbmodel-be9ab29564b0f467237ef43b9f2aa8e9.scn"]
+
+[params]
+

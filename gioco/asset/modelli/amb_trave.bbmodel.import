@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bgpla26g7i515"
+path="res://.godot/imported/amb_trave.bbmodel-31e01e3055e26d77280245612e7ba3ae.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_trave.bbmodel"
+dest_files=["res://.godot/imported/amb_trave.bbmodel-31e01e3055e26d77280245612e7ba3ae.scn"]
+
+[params]
+

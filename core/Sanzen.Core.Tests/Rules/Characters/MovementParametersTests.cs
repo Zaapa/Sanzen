@@ -10,10 +10,10 @@ public class MovementParametersTests
     [Fact]
     public void FromJson_ReadsThePlayerSection()
     {
-        var parsed = MovementParameters.FromJson("""{ "player": { "moveSpeed": 4.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""");
+        var parsed = MovementParameters.FromJson("""{ "player": { "moveSpeed": 4.5, "runSpeed": 8, "runMaxDegrees": 100, "gaitAcceleration": 15, "strikeSeconds": 0.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""");
 
         Assert.True(parsed.IsSuccess);
-        Assert.Equal(new MovementParameters(4.5f, 15f, 20f, 45f), parsed.Value);
+        Assert.Equal(new MovementParameters(4.5f, 8f, 100f, 15f, 0.5f, 15f, 20f, 45f), parsed.Value);
     }
 
     [Theory]
@@ -21,7 +21,7 @@ public class MovementParametersTests
     [InlineData("""{ "player": { "moveSpeed": -2 } }""")]
     [InlineData("""{ "player": { } }""")]
     [InlineData("""{ "player": { "moveSpeed": "5" } }""")]
-    [InlineData("""{ "player": { "moveSpeed": 5, "runSpeed": 8 } }""")]
+    [InlineData("""{ "player": { "moveSpeed": 5, "flySpeed": 8 } }""")]
     [InlineData("""{ "player": """)]
     public void FromJson_WithAMissingOrInvalidSpeed_FailsNamingThePath(string json)
     {
@@ -31,15 +31,20 @@ public class MovementParametersTests
         Assert.Contains(parsed.Errors, error => error.Detail.Contains("player.moveSpeed", StringComparison.Ordinal));
     }
 
-    // SNZ-110: la caduta e la pendenza.
+    // SNZ-110: la caduta e la pendenza. SNZ-111: la corsa.
     [Theory]
     [InlineData("\"gravity\": 15", "\"gravity\": 0", "player.gravity")]
     [InlineData("\"maxFallSpeed\": 20", "\"maxFallSpeed\": -1", "player.maxFallSpeed")]
     [InlineData("\"maxSlopeDegrees\": 45", "\"maxSlopeDegrees\": 90", "player.maxSlopeDegrees")]
     [InlineData(", \"maxSlopeDegrees\": 45", "", "player.maxSlopeDegrees")]
-    public void FromJson_WithAnInvalidFallOrSlope_FailsNamingIt(string good, string bad, string path)
+    [InlineData("\"runSpeed\": 8, ", "", "player.runSpeed")]
+    [InlineData("\"runSpeed\": 8", "\"runSpeed\": 4", "player.runSpeed")]
+    [InlineData("\"runMaxDegrees\": 100", "\"runMaxDegrees\": 181", "player.runMaxDegrees")]
+    [InlineData("\"gaitAcceleration\": 15", "\"gaitAcceleration\": 0", "player.gaitAcceleration")]
+    [InlineData("\"strikeSeconds\": 0.5", "\"strikeSeconds\": -1", "player.strikeSeconds")]
+    public void FromJson_WithAnInvalidValue_FailsNamingIt(string good, string bad, string path)
     {
-        const string json = """{ "player": { "moveSpeed": 5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""";
+        const string json = """{ "player": { "moveSpeed": 5, "runSpeed": 8, "runMaxDegrees": 100, "gaitAcceleration": 15, "strikeSeconds": 0.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""";
         Assert.True(MovementParameters.FromJson(json).IsSuccess);
 
         var parsed = MovementParameters.FromJson(json.Replace(good, bad, StringComparison.Ordinal));

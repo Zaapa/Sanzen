@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dde578fkljyv4"
+path="res://.godot/imported/amb_catena.bbmodel-aa4de7e3c7822f27762edacf3ab4f1f0.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_catena.bbmodel"
+dest_files=["res://.godot/imported/amb_catena.bbmodel-aa4de7e3c7822f27762edacf3ab4f1f0.scn"]
+
+[params]
+

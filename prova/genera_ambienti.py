@@ -38,6 +38,7 @@ COLORI = {
     'città, pietra chiara': ['#6d655d', '#8b8277', '#9c9286', '#ada396', '#bfb5a7'],
     'città, tegole': ['#5a2f26', '#713b2d', '#874835', '#9a573f', '#ac6a4d'],
     'città, tegole verdi': ['#2f4640', '#3b584f', '#486a5e', '#577c6d', '#698e7e'],
+    'città, tegole viola': ['#3a2945', '#4c375a', '#5f476f', '#745a84', '#8a6f99'],
     'città, tenda rossa': ['#6e2a2a', '#8a3634', '#a2443d'],
     'città, tenda verde': ['#3f5a34', '#527042', '#678550'],
     'città, ferro chiaro': ['#5b606b', '#757b87', '#939aa5', '#b4bac3'],
@@ -48,6 +49,16 @@ COLORI = {
     'città, pozione viola': ['#6f43a8', '#9a6bd6', '#c9a4f2'],
     'città, pozione verde': ['#4c9a4a', '#79c765', '#b9ee97'],
     'città, vortice': ['#173047', '#235c78', '#3f9aa6', '#8fd9cf', '#dcfff4'],
+    'casa, ardesia': ['#2e3440', '#3b4250', '#48505f', '#565f6f', '#677182'],
+    'casa, tappeto': ['#5c2430', '#742f3b', '#8c3d45'],
+    'casa, tappeto blu': ['#27364f', '#34476a', '#435a82'],
+    'casa, ricamo': ['#c9a35a', '#e0c07c'],
+    'casa, pelliccia': ['#5d4a3c', '#75604d', '#8e7760', '#a89078'],
+    'casa, cuoio': ['#4d2f1e', '#653f28', '#7d5033'],
+    'casa, cera': ['#d8cba6', '#ece2c2'],
+    'casa, pane': ['#a5662c', '#c4853f', '#dba55c'],
+    'casa, libri': ['#6b2f2c', '#2f5149', '#34426b', '#7a5a2a'],
+    'casa, tela': ['#8f7a58', '#a68f69', '#bba67f'],
     'regione, roccia scura': ['#2b2f3a', '#383d4a', '#464c5a', '#565d6c'],
     'regione, minerale': ['#2f6fa8', '#4a9bd0', '#7cc3ea', '#c8ecff'],
     'regione, erba fresca': ['#2c5b34', '#3b7a41', '#4f9a4e', '#74b95f'],
@@ -332,6 +343,14 @@ class Modello:
             'name': nome, 'origin': perno or [(da[i] + a[i]) / 2 for i in range(3)], 'rotation': list(rotazione),
             'to': list(a), 'type': 'cube', 'uuid': self.uuid(nome)})
 
+    def senza_fondo(self, *quali):
+        """Toglie le facce di sotto che non si vedono mai (a terra, o su un altro cubo): per i pezzi che nei luoghi stanno a
+        centinaia. `quali`: come cominciano i nomi dei cubi; senza, tutti."""
+        for cubo in self.cubi:
+            if not cubo['name'].startswith(quali or ''):
+                continue
+            cubo['faces']['down'] = {'texture': None, 'uv': [0, 0, 0, 0]}
+
     def uuid(self, nome):
         return str(uuid.uuid5(uuid.NAMESPACE_URL, f'sanzen/{self.nome}/{nome}'))
 
@@ -408,6 +427,7 @@ def ciottoli():
     m.toppa('sopra', piastrelle(16, 16, r[2:], 76, 24, (2, 4)))
     for i, (x, z, w, h, p) in enumerate(((-7, -5, 4, 2, 3), (-1, -7, 3, 1, 2), (4, -4, 3, 1, 4), (-4, 1, 2, 1, 2), (1, 3, 5, 2, 3), (-7, 5, 3, 1, 2), (6, 6, 2, 1, 2))):
         m.cubo(f'sasso_{i + 1}', (x, 0, z), (x + w, h, z + p), {'lati': 'lato', 'up': 'sopra', 'down': 'lato'})
+    m.senza_fondo()
     return m
 
 
@@ -421,6 +441,7 @@ def foglie_a_terra():
         w, p = r.choice(((3, 2), (2, 3), (2, 2), (1, 2)))
         x, z = a * 4 - 8, b * 4 - 8
         m.cubo(f'foglia_{i + 1}', (x, 0, z), (x + w, 1, z + p), ('arancio', 'rosse', 'ocra')[i % 3], (0, r.choice((-35, -20, 0, 15, 30, 50)), 0))
+    m.senza_fondo()
     return m
 
 
@@ -454,6 +475,7 @@ def erba_alta():
         m.cubo(f'stelo_{i + 1}', (x, 0, z), (x + w, taglio, z + 1), (nome, u, alto - taglio), gradi, piede)
         if w == 2:
             m.cubo(f'punta_{i + 1}', (x + i % 2, taglio, z), (x + i % 2 + 1, alto, z + 1), (nome, u, 0), gradi, piede)
+    m.senza_fondo()
     return m
 
 
@@ -728,7 +750,7 @@ def tavolozza():
     """Rimette in tavolozza.json i colori di questi pezzi; quelli degli altri restano com'erano."""
     percorso = os.path.join(CARTELLA, 'tavolozza.json')
     with open(percorso, encoding='utf-8') as f:
-        voci = [v for v in json.load(f)['colors'] if not v['name'].startswith(('campo base, ', 'dungeon, ', 'città, ', 'regione, '))]
+        voci = [v for v in json.load(f)['colors'] if not v['name'].startswith(('campo base, ', 'dungeon, ', 'città, ', 'regione, ', 'casa, '))]
     for nome, toni in COLORI.items():
         voci += [{'color': c, 'name': f'{nome} {i + 1}'} for i, c in enumerate(toni)]
     with open(percorso, 'w', encoding='utf-8', newline='\n') as f:

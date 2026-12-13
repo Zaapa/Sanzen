@@ -255,6 +255,19 @@ public sealed class MoveAuthorityTests
         Assert.True(authority.LastGood.X <= allowed, $"arrivato a {authority.LastGood.X} m in {host - 41_000} ms (consentiti {allowed})");
     }
 
+    // Un errore di un momento non diventa una raffica: il credito che c'era resta, e chi riparte un po' in fretta passa.
+    [Fact]
+    public void AfterARejection_TheCreditThatWasThereRemains_AndNothingIsAdded()
+    {
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
+        var start = new BodyState(1000, 0, 0, 3, 0);
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, start, 41_000));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, start with { Stamp = 1033, X = 20f }, 41_033));
+
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, start with { Stamp = 1066, X = 0.4f }, 41_066));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(1, start with { Stamp = 1099, X = 1.1f }, 41_099));
+    }
+
     [Fact]
     public void AnHonestClientCorrectedOnce_WalksNormallyAgain()
     {

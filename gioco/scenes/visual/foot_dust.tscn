@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/World/CubeSwarm.cs" id="1_swarm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust"]
+albedo_color = Color(0.72, 0.66, 0.56, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_dust"]
+material = SubResource("StandardMaterial3D_dust")
+size = Vector3(0.06, 0.06, 0.06)
+
+[node name="FootDust" type="MultiMeshInstance3D"]
+cast_shadow = 0
+script = ExtResource("1_swarm")
+Shape = SubResource("BoxMesh_dust")
+Most = 24
+Seconds = 0.42
+Gravity = 4.0
+LowShare = 0.5
+ClearDegrees = 2.0

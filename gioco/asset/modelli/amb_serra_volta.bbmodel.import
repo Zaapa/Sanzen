@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://beynmol12a2gx"
+path="res://.godot/imported/amb_serra_volta.bbmodel-e42d67778a24bf9ae48bea1724dd222b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_serra_volta.bbmodel"
+dest_files=["res://.godot/imported/amb_serra_volta.bbmodel-e42d67778a24bf9ae48bea1724dd222b.scn"]
+
+[params]
+

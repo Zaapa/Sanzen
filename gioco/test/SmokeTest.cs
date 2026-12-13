@@ -66,6 +66,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await MarksCheck.Run(this, scene));
         failures.AddRange(await ReturnCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
+        failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await GameMenuCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.NoDummyWithoutDebugCommands(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await LevelPlaceCheck.Run(this, scene, DataDirectory));
@@ -80,7 +81,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove e si anima, il menu, le opzioni, la grafica, la creazione del personaggio, il suo aspetto, l'inventario e la sua schermata, il combattimento e le pozioni, la camera, la mira, il puntatore, i segni di ciò che è fuori schermo e il menu in partita funzionano, il livello sale e si salva, la scala si sale e dal soppalco si cade, i luoghi si costruiscono dai .livello, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove e si anima, il menu, le opzioni, la grafica, la creazione del personaggio, il suo aspetto, l'inventario e la sua schermata, il combattimento e le pozioni, la camera, la mira, il puntatore, i segni di ciò che è fuori schermo e il menu in partita funzionano, il livello sale e si salva, la scala si sale e dal soppalco si cade, si corre, i luoghi si costruiscono dai .livello, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
             : $"[test-game] {failures.Count} controlli falliti");
         GameExit.Quit(GetTree(), failures.Count == 0 ? 0 : 1);
     }

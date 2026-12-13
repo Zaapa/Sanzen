@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://j3son30ny3q8"
+path="res://.godot/imported/amb_rastrelliera.bbmodel-7e6214bd9540f163ac7a0d5b6a1423d8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_rastrelliera.bbmodel"
+dest_files=["res://.godot/imported/amb_rastrelliera.bbmodel-7e6214bd9540f163ac7a0d5b6a1423d8.scn"]
+
+[params]
+

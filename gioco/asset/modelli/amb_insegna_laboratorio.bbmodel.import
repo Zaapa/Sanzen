@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dyplaq871iwx8"
+path="res://.godot/imported/amb_insegna_laboratorio.bbmodel-8e1d1ca9bfe750c577c135ba3cf88b58.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_laboratorio.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_laboratorio.bbmodel-8e1d1ca9bfe750c577c135ba3cf88b58.scn"]
+
+[params]
+

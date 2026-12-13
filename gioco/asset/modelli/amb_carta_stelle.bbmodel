@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						14,
+						42,
+						46,
+						44
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						34,
+						46,
+						36,
+						48
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						14,
+						34,
+						46,
+						36
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						11,
+						35,
+						43,
+						37
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						15,
+						46,
+						47,
+						48
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						8,
+						43,
+						10,
+						45
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				5
+			],
+			"locked": false,
+			"name": "asta_1",
+			"origin": [
+				8.0,
+				1.0,
+				6.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				2,
+				7
+			],
+			"type": "cube",
+			"uuid": "8dc7fc4b-cda1-5578-939c-2b596a4f47ac"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						10,
+						43,
+						42,
+						45
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						35,
+						33,
+						37,
+						35
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						9,
+						33,
+						41,
+						35
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						34,
+						45,
+						36
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						8,
+						42,
+						40,
+						44
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10,
+						43,
+						12,
+						45
+					]
+				}
+			},
+			"from": [
+				-8,
+				20,
+				5
+			],
+			"locked": false,
+			"name": "asta_2",
+			"origin": [
+				8.0,
+				21.0,
+				6.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				22,
+				7
+			],
+			"type": "cube",
+			"uuid": "efae9f78-e39c-5e8c-9384-71a195f9f6b1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						33,
+						30,
+						62.0,
+						31.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						37,
+						13,
+						38.0,
+						32.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						29.0,
+						19.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						32,
+						7,
+						61.0,
+						26.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						32,
+						31,
+						61.0,
+						32.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						48,
+						5,
+						49.0,
+						24.0
+					]
+				}
+			},
+			"from": [
+				-6.5,
+				1.5,
+				6.5
+			],
+			"locked": false,
+			"name": "carta",
+			"origin": [
+				8.0,
+				11.0,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				22.5,
+				20.5,
+				7.5
+			],
+			"type": "cube",
+			"uuid": "93e8cced-c28c-5bbe-8327-146551524018"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "dc69fc10-1519-5ae4-944f-931980cef28e",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_carta_stelle",
+	"outliner": [
+		{
+			"children": [
+				"8dc7fc4b-cda1-5578-939c-2b596a4f47ac",
+				"efae9f78-e39c-5e8c-9384-71a195f9f6b1",
+				"93e8cced-c28c-5bbe-8327-146551524018"
+			],
+			"uuid": "dc69fc10-1519-5ae4-944f-931980cef28e"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_carta_stelle.png",
+			"relative_path": "amb_carta_stelle.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "5fe785e8-cdbd-5c69-aa72-cd9c1b6ac9a8",
+			"uv_height": 48,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -35,6 +35,8 @@ public partial class CharacterAnimator : Node
     private Vector3 _velocity;
     private bool _isDead;
     private bool _isArmed;
+    private float _walkSpeed;
+    private float _runSpeed;
 
     /// <summary>Il corpo da animare, una scena <c>visual</c> col modello nel figlio <c>Model</c>.</summary>
     [Export]
@@ -68,6 +70,14 @@ public partial class CharacterAnimator : Node
     [Export]
     public float BlendSeconds { get; set; }
 
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='RunAboveShare']"/>
+    [Export]
+    public float RunAboveShare { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='WalkBelowShare']"/>
+    [Export]
+    public float WalkBelowShare { get; set; }
+
     /// <inheritdoc cref="MotionSettings" path="/param[@name='MinPace']"/>
     [Export]
     public float MinPace { get; set; }
@@ -98,6 +108,9 @@ public partial class CharacterAnimator : Node
 
     /// <summary>Ciò che il corpo sta facendo; <c>null</c> se le animazioni o il corpo non vanno bene (l'errore è nel registro).</summary>
     public CharacterMotion? Motion { get; private set; }
+
+    /// <summary>Di quanto si sposta il corpo a schermo, in metri al secondo, lisciato.</summary>
+    public Vector3 Velocity => _velocity;
 
     /// <summary>Vero se il personaggio è morto: cade e resta a terra; tornato falso si rialza.</summary>
     public bool IsDead
@@ -140,14 +153,15 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, MinPace, MaxPace, AttackFadeInSeconds, AttackFadeOutSeconds,
-            GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
+            AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
         {
             Motion = created.Value;
             Motion.IsDead = _isDead;
             Motion.IsArmed = _isArmed;
+            (Motion.WalkSpeed, Motion.RunSpeed) = (_walkSpeed, _runSpeed);
             return;
         }
 
@@ -178,6 +192,19 @@ public partial class CharacterAnimator : Node
         {
             _skeleton.SetBonePoseRotation(bone, _rests[bone].Basis.GetRotationQuaternion() * ToGodot(Motion.Rotations[bone]));
             _skeleton.SetBonePosePosition(bone, _rests[bone].Origin + ToGodot(Motion.Positions[bone]));
+        }
+    }
+
+    /// <summary>
+    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), in metri al secondo: da lì si capisce quando corre. Lo
+    /// dice chi ne sa le regole; finché nessuno lo dice, va solo al passo.
+    /// </summary>
+    public void SetSpeeds(float walk, float run)
+    {
+        (_walkSpeed, _runSpeed) = (walk, run);
+        if (Motion is not null)
+        {
+            (Motion.WalkSpeed, Motion.RunSpeed) = (walk, run);
         }
     }
 

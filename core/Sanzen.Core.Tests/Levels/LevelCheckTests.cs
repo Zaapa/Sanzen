@@ -19,7 +19,8 @@ public class LevelCheckTests
 
         Assert.Empty(library.Errors);
         Assert.NotEmpty(library.Value.All);
-        Assert.Empty(from level in library.Value.All from problem in LevelCheck.Check(library.Value.PlanOf(level.Name)) select $"{level.File}: {problem}");
+        var problems = from level in library.Value.All from problem in LevelCheck.Check(library.Value.PlanOf(level.Name)) select $"{level.File}: {problem}";
+        Assert.True(!problems.Any(), string.Join('\n', problems));
     }
 
     [Fact]
@@ -98,6 +99,22 @@ public class LevelCheckTests
         Assert.Contains(problems, problem => problem.Code == code);
     }
 
+    // SNZ-109: in un edificio una parte stretta va bene se è un angolo da cui non si passa; per passare ci vogliono 2 m.
+    [Theory]
+    [InlineData("una porta larga due", "m..........m", "mmmmm..mmmmm", "m..........m", true)]
+    [InlineData("una porta larga uno", "m..........m", "mmmmm.mmmmmm", "m..........m", false)]
+    [InlineData("una porta larga uno accanto a un'apertura larga", "m..........m", "mmm.mm....mm", "m..........m", false)]
+    [InlineData("un passaggio a gomito largo uno", "mm.mmmmmmmmm", "mm...mmmmmmm", "mmmm.mmmmmmm", false)]
+    [InlineData("un passaggio largo due e profondo tre", "mmmmm..mmmmm", "mmmmm..mmmmm", "mmmmm..mmmmm", false)]
+    [InlineData("una nicchia larga uno accanto a una porta", "m.mmmmm..mmm", "mmmmmmm..mmm", "m..........m", true)]
+    [InlineData("una nicchia profonda due accanto a un'apertura", "m.mmm....mmm", "m.mmm....mmm", "mmmmm....mmm", true)]
+    public void BetweenTwoRooms_APassageIsTwoMetresWide(string passage, string first, string second, string third, bool good)
+    {
+        var problems = LevelCheck.Check(LevelSample.Load(("casa.livello", TwoRooms(first, second, third))).Value.PlanOf("casa"));
+
+        Assert.True((good ? [] : new[] { LevelRuleCodes.Narrow }).SequenceEqual(problems.Select(problem => problem.Code)), $"{passage}: {string.Join(", ", problems)}");
+    }
+
     [Fact]
     public void ABossRoom_IsWiderAndHigher()
     {
@@ -132,5 +149,27 @@ public class LevelCheckTests
             """;
 
         Assert.Equal(code is null ? [] : [code], LevelCheck.Check(LevelSample.Plan(text)).Select(problem => problem.Code).Where(found => found != LevelRuleCodes.LowEdge || missing == 0));
+    }
+
+    // Due stanze di 10 × 8 m, e fra l'una e l'altra tre file di celle da disegnare.
+    private static string TwoRooms(params string[] between)
+    {
+        var (wall, room) = (new string('m', 12), "m..........m");
+        var layers = from layer in Enumerable.Range(0, 6)
+                     let front = layer < 4 ? "mmmmm..mmmmm" : wall
+                     let rows = layer is 0 or 5 ? Enumerable.Repeat(new string('s', 12), 21) : [front, .. Enumerable.Repeat(room, 8), .. between, .. Enumerable.Repeat(room, 8), wall]
+                     select $"strato {layer}\n{string.Join('\n', rows)}";
+        return $"""
+            sanzen-livello 1
+            nome casa
+            tipo edificio
+            dimensioni 12 6 21
+            legenda
+            m muro_legno
+            s solaio_legno
+            {string.Join('\n', layers)}
+            marcatori
+            uscita nord 5 1 0
+            """;
     }
 }

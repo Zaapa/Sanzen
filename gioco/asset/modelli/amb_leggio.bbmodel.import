@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bm8n6rj4qvnis"
+path="res://.godot/imported/amb_leggio.bbmodel-20429796119f7c9bdb96e487e00f3914.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_leggio.bbmodel"
+dest_files=["res://.godot/imported/amb_leggio.bbmodel-20429796119f7c9bdb96e487e00f3914.scn"]
+
+[params]
+

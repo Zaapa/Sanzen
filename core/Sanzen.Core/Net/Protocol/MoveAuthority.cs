@@ -4,7 +4,7 @@ namespace Sanzen.Core.Net.Protocol;
 /// Il controllo dell'ospite sul movimento di un client (T-010, ARCHITETTURA §6.1, A-04). Il client muove
 /// il proprio personaggio e manda posizione e direzione con l'istante del suo orologio; l'ospite tiene
 /// l'ultima posizione buona e accetta uno stato nuovo se la distanza è plausibile per la velocità massima
-/// (quella di <c>Movement.Velocity</c>, cioè il parametro <c>player.moveSpeed</c>) nel tempo passato, più un
+/// (quella della corsa, <c>player.runSpeed</c>; qui sotto quando vale <c>player.moveSpeed</c>) nel tempo passato, più un
 /// <b>credito di distanza</b>: al più <see cref="DistanceSlack"/>, si consuma con lo spazio percorso oltre la
 /// velocità e si ricarica a quella consentita. Il margine non cresce col numero di messaggi: mille
 /// messaggi in un secondo comprano la stessa distanza di trenta.
@@ -16,16 +16,21 @@ namespace Sanzen.Core.Net.Protocol;
 /// veloce, non compra distanza: lo stato non passa.</para>
 /// <para>Uno stato non plausibile non passa: l'epoca si alza e il client torna all'ultima posizione buona;
 /// gli stati dell'epoca vecchia, partiti prima che la correzione arrivasse, si scartano in silenzio, come
-/// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: dopo un rifiuto il credito
-/// riparte da zero e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così alternare
-/// stati assurdi e passi brevi non compra distanza; il primo stato della partita ha il credito pieno.</para>
+/// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: un rifiuto non
+/// dà credito e non toglie quello che c'era, e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così
+/// alternare stati assurdi e passi brevi non compra distanza, e un errore breve non diventa una raffica di rifiuti; il
+/// primo stato della partita ha il credito pieno.</para>
 /// <para><b>In verticale</b> (SNZ-110). Si sale solo camminando: al più la pendenza massima per i metri fatti in
 /// orizzontale. Si scende al più alla velocità di chi cade. Se l'ospite sa che cosa c'è attorno (<see cref="Footing"/>),
 /// non si attraversa un solaio, e chi non ha un pavimento sotto i piedi deve cadere: non sale, e dopo un attimo ha perso
 /// almeno la quota che perderebbe con metà della gravità. Chi sbaglia per aria torna all'ultimo punto a terra, non a
 /// mezz'aria. Il tempo di una caduta lo dice il client, ma un orologio lento non la rallenta: il ritardo che prende
 /// sull'ospite oltre <see cref="ClockMarginMsec"/> conta come tempo per aria, se non lo recupera subito. Un buco di rete lo
-/// recupera, perché dopo i messaggi arrivano a raffica. Nessuna di queste regole dipende dalla velocità del personaggio né da quanto è alto.</para>
+/// recupera, perché dopo i messaggi arrivano a raffica.</para>
+/// <para><b>Di corsa</b> (SNZ-111). Il client non dice se corre: la velocità massima è quella della corsa, ma all'indietro e
+/// durante un colpo (<see cref="Strike"/>) è quella di chi cammina. All'indietro vuol dire rispetto a dove il corpo guardava
+/// prima e a dove guarda adesso, tutti e due: il corpo segue lo sguardo con un attimo di ritardo. Chi rallenta per
+/// rientrare nella regola lo paga col credito. Nessuna di queste regole dipende dalla velocità del personaggio né da quanto è alto.</para>
 /// </summary>
 public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 {
@@ -56,6 +61,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     /// <summary>Quanto di una caduta vera si pretende da chi è per aria.</summary>
     public const float FallShare = 0.5f;
 
+    // Quanto oltre il limite della corsa, in gradi, si è di sicuro all'indietro: fra due messaggi lo sguardo può girare.
+    private const float BackwardMargin = 20f;
+
     private float _credit = DistanceSlack;
     private float _climbCredit = ClimbSlack;
     private float _fallCredit = DistanceSlack;
@@ -67,6 +75,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private float _airSec;
     private long _airHost;
     private long? _lateSince;
+
+    // Fin quando dura l'ultimo colpo, nel tempo del client.
+    private long _strikeEnd;
 
     private bool _hasClientStamp;
     private long _anchorStamp;
@@ -97,7 +108,8 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 
         var elapsedSec = _hasClientStamp ? (state.Stamp - LastGood.Stamp) / 1000f
             : _rejectedAtHost is { } rejectedAt ? Math.Max(0, hostNow - rejectedAt) / 1000f : 0f;
-        var allowed = (limits.MaxSpeed * elapsedSec * (1f + SpeedTolerance)) + _credit;
+        var walkingSec = WalkingSeconds(state, elapsedSec);
+        var allowed = (((limits.MaxSpeed * (elapsedSec - walkingSec)) + (limits.WalkSpeed * walkingSec)) * (1f + SpeedTolerance)) + _credit;
         var rise = state.Y - LastGood.Y;
         var across = (state with { Y = LastGood.Y }).DistanceTo(LastGood);
         var distance = rise > 0f ? LastGood.DistanceTo(state) : across; // chi cade non è chi corre
@@ -115,7 +127,6 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         {
             Epoch++;
             _hasClientStamp = false;
-            _credit = 0f;
             _climbCredit = 0f;
             _fallCredit = 0f;
             _rejectedAtHost = hostNow;
@@ -152,6 +163,27 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         }
 
         return MoveVerdict.Accepted;
+    }
+
+    /// <summary>
+    /// Un colpo del client, accettato dall'ospite (SNZ-111): finché dura non si corre. Comincia dall'ultimo stato arrivato,
+    /// che il client manda insieme alla richiesta.
+    /// </summary>
+    public void Strike() => _strikeEnd = LastGood.Stamp + (long)(limits.StrikeSeconds * 1000f);
+
+    // Per quanto di questo tempo non si poteva correre: tutto andando all'indietro, se no ciò che cade dentro il colpo.
+    private float WalkingSeconds(BodyState state, float elapsedSec) =>
+        IsBackwards(state, LastGood.Yaw) && IsBackwards(state, state.Yaw)
+            ? elapsedSec
+            : Math.Clamp((_strikeEnd - LastGood.Stamp) / 1000f, 0f, elapsedSec);
+
+    // Guardando a yaw il davanti è (−sin, −cos).
+    private bool IsBackwards(BodyState state, float yaw)
+    {
+        var (x, z) = (state.X - LastGood.X, state.Z - LastGood.Z);
+        var (sin, cos) = MathF.SinCos(yaw);
+        var most = MathF.Min(limits.RunMaxDegrees + BackwardMargin, 180f) * MathF.PI / 180f;
+        return -((x * sin) + (z * cos)) < MathF.Cos(most) * MathF.Sqrt((x * x) + (z * z));
     }
 
     // Quanto del ritardo del client, da quando è per aria, conta come tempo di caduta: ciò che passa il margine, ma solo se

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cvsfaks3e52rc"
+path="res://.godot/imported/amb_tetto_bruno.bbmodel-d82c48bd76506d9522ce01bda6b86131.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_bruno.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_bruno.bbmodel-d82c48bd76506d9522ce01bda6b86131.scn"]
+
+[params]
+

@@ -40,6 +40,33 @@ public static class Movement
         return Vector2.Normalize(ScreenToWorld(input, cameraYaw)) * moveSpeed;
     }
 
+    /// <summary>Quanti gradi ci sono, da 0 a 180, fra dove si guarda e <paramref name="way"/>, una direzione sul piano del mondo.</summary>
+    public static float DegreesFromLook(Vector2 way, float lookYaw)
+    {
+        var ahead = ScreenToWorld(new Vector2(0f, -1f), lookYaw);
+        return MathF.Atan2(MathF.Abs((ahead.X * way.Y) - (ahead.Y * way.X)), Vector2.Dot(ahead, way)) * 180f / MathF.PI;
+    }
+
+    /// <summary>
+    /// L'andatura di chi si muove (SNZ-111). Si corre tenendo il comando, in avanti e di lato fino a
+    /// <see cref="MovementParameters.RunMaxDegrees"/> da dove si guarda; all'indietro, da fermi e durante un colpo no.
+    /// </summary>
+    /// <param name="input">L'intenzione, in coordinate dello schermo: «su» è in avanti.</param>
+    /// <param name="wantsToRun">Il comando della corsa è premuto.</param>
+    /// <param name="isStriking">C'è un colpo in corso.</param>
+    /// <param name="parameters">I parametri del movimento.</param>
+    public static Gait GaitOf(Vector2 input, bool wantsToRun, bool isStriking, MovementParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        if (!wantsToRun || isStriking || input == Vector2.Zero)
+        {
+            return Gait.Walk;
+        }
+
+        var fromAhead = MathF.Atan2(MathF.Abs(input.X), -input.Y) * 180f / MathF.PI;
+        return fromAhead <= parameters.RunMaxDegrees ? Gait.Run : Gait.Walk;
+    }
+
     /// <summary>
     /// La velocità in verticale dopo <paramref name="seconds"/> secondi (SNZ-110): a terra zero, per aria si cade sempre
     /// più in fretta, al più a <see cref="MovementParameters.MaxFallSpeed"/>. Non si salta: in su non si va mai, neanche
