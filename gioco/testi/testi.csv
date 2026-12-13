@@ -188,12 +188,16 @@ job.alchemist.name,Alchimista,Alchemist
 job.alchemist.desc,"Lavora al Laboratorio: prepara pozioni migliori di quelle in vendita in città.","Works at the Laboratory: brews potions better than those sold in town."
 wearable.hair_short.name,Corti,Short
 wearable.hair_long.name,Lunghi,Long
+wearable.hair_braid.name,Treccia,Braid
 wearable.hair_none.name,Nessuno,None
 wearable.shirt.name,Camicia,Shirt
 wearable.tunic.name,Tunica,Tunic
+wearable.vest.name,Gilet di cuoio,Leather vest
 wearable.trousers.name,Pantaloni,Trousers
-wearable.shorts.name,Pantaloni corti,Shorts
+wearable.shorts.name,Brache e fasce,Breeches and wraps
+wearable.kilt.name,Gonnellino,Kilt
 wearable.low_shoes.name,Scarpe basse,Low shoes
+wearable.boots.name,Stivali alti,High boots
 dye.skin_clay.name,Argilla,Clay
 dye.skin_light.name,Chiara,Light
 dye.skin_amber.name,Ambrata,Amber

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cadr8k6yp4o7c"
+path="res://.godot/imported/abito_sopra_gilet.bbmodel-bf054d4e85d40ede7846005d4d23d9fa.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sopra_gilet.bbmodel"
+dest_files=["res://.godot/imported/abito_sopra_gilet.bbmodel-bf054d4e85d40ede7846005d4d23d9fa.scn"]
+
+[params]
+

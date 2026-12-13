@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qr1qspqewcl3"
+path="res://.godot/imported/abito_sotto_gonnellino.bbmodel-d7ebfbfa30b18b0202bf3f9403a1accd.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sotto_gonnellino.bbmodel"
+dest_files=["res://.godot/imported/abito_sotto_gonnellino.bbmodel-d7ebfbfa30b18b0202bf3f9403a1accd.scn"]
+
+[params]
+

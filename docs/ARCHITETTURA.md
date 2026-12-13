@@ -72,6 +72,9 @@
 >
 > **Versione 1.14** (13/12/2026, card SNZ-121): l'aspetto del personaggio: i vestiti, la guida per chi li modella e la tinta
 > (§7.4), `vestiti.json` e `tinte.json` (§8.1), salvataggio alla versione 4 (§8.2), `protocolVersion` 8 (§6.5), la lista di §11.6.
+>
+> **Versione 1.15** (13/12/2026, card SNZ-120): i primi vestiti; la guida di §7.4 dice come stanno uno sull'altro e come si cerca la
+> pelle che spunta.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -821,8 +824,9 @@ texture, e i personaggi con la stessa tinta dividono lo stesso materiale (`TintC
 presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa tutto quello di partenza**
 (`Appearances.OrStarting`), senza errori: vale per un salvataggio, per un client e per l'ospite.
 
-*Guida per chi modella un vestito.* Quelli di oggi sono **provvisori**, fatti da `prova/genera_vestiti.py`: servono da esempio,
-e si sostituiscono tenendo il nome del file (poi si tolgono da `VESTITI` nello script, che se no li riscrive).
+*Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
+e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
+se no lo riscrive.
 
 1. **File**: `gioco/asset/modelli/abito_<parte>_<nome>.bbmodel` e il suo PNG, con `<parte>` `capelli`, `sopra`, `sotto` o
    `scarpe`. Un file per vestito, una texture di **64 × 64** o meno, sfondo trasparente.
@@ -832,24 +836,36 @@ e si sostituiscono tenendo il nome del file (poi si tolgono da `VESTITI` nello s
    `upper_arm_*`, sotto il gomito in `forearm_*`; vita e falda in `pelvis`; gamba in `thigh_*` e `shin_*`; scarpa in `foot_*`.
    Dove il vestito passa su un gomito, un polso o un ginocchio ci vuole il suo `giunto_gomito_*`, `giunto_polso_*` o
    `giunto_ginocchio_*`, nel gruppo del figlio e centrato sul pivot, come nel corpo («Le giunture pesate»).
-4. **Misure**: un guscio **più largo del corpo di 0,5 unità per lato**, perché la pelle non spunti. Mai un lato sullo stesso piano
-   di uno del corpo, o di un vestito di un'altra parte: sfarfallerebbe. Larghezza, altezza e profondità intere, posizioni a
-   multipli di 0,5. I provvisori, da → a (lato sinistro; il destro è a specchio in x):
+4. **Misure**: un guscio **più largo del corpo di almeno 0,5 unità per lato**, perché la pelle non spunti, col nome del pezzo che copre. Mai un lato
+   sullo stesso piano di uno del corpo, o di un vestito di un'altra parte: sfarfallerebbe. Larghezza, altezza e profondità intere, posizioni a
+   multipli di 0,5. I gusci di oggi, da → a (lato sinistro; il destro è a specchio in x):
 
-   | Pezzo | Corpo | Vestito |
+   | Pezzo | Corpo | Guscio |
    |---|---|---|
-   | testa (capelli) | −4 28 −4 → 4 36 4 | −4,5 33,5 −4,5 → 4,5 36,5 4,5, e la nuca da z −0,5 |
+   | testa (capelli) | −4 28 −4 → 4 36 4 | −4,5 33,5 −4,5 → 4,5 36,5 4,5, e la nuca di dietro |
    | petto | −4,5 22 −3 → 4,5 27 2 | −5,5 21,5 −3,5 → 5,5 27,5 2,5 |
-   | addome | −3,5 19 −2 → 3,5 22 2 | −4 18,5 −2,5 → 4 21,5 2,5 |
+   | addome | −3,5 19 −2 → 3,5 22 2 | −5 18,5 −2,5 → 5 21,5 2,5 |
    | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 28 2 |
    | gomito | −8 20 −1,5 → −5 24 1,5 | −8,5 20 −2 → −4,5 24 2 |
    | bacino | −4,5 17 −2 → 4,5 19 2 | −5,5 16,5 −3 → 5,5 19,5 3 |
-   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 11,5 −2,5 → 0 17,5 2,5 |
-   | ginocchio | −4,5 8 −2 → −0,5 12 2 | −5 8,5 −2,5 → 0 11,5 2,5 |
-   | stinco | −4,5 2 −2 → −0,5 8 2 | −5 2,5 −2,5 → 0 8,5 2,5 |
-   | piede | −5,5 0 −5 → −0,5 2 2 | −6 −0,5 −5,5 → 0 2,5 2,5 |
+   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 18 2,5 |
+   | ginocchio | −4,5 8 −2 → −0,5 12 2 | −5 8 −2,5 → 0 12 2,5 |
+   | stinco | −4,5 2 −2 → −0,5 8 2 | −5 3 −2,5 → 0 8 2,5 |
+   | caviglia (delle scarpe) | — | −5 1 −2,5 → 0 3 2,5, nell'osso `shin_*` |
+   | piede | −5,5 0 −5 → −0,5 2 2 | −6 −0,5 −5,5 → 0 2,5 3,5 |
 
-   Chi sta fuori è più largo: i pantaloni sopra la camicia, la falda della tunica (±6, ±3,5) sopra i pantaloni.
+   - **I giunti sono alti quanto quelli del corpo**: con un'altra altezza si piegano in un altro modo, e la pelle li buca.
+   - **Da dentro a fuori**: pelle, camicia infilata nei pantaloni, parte sotto, stivali; la tunica, il gilet e la camicia che ricade stanno
+     fuori dai pantaloni. Chi sta fuori è più largo: la falda della tunica (±6,5, ±4) sopra le brache e il gonnellino (−6, ±3,5).
+   - **Ogni parte sotto arriva a y = 3**, e ogni paio di scarpe copre la caviglia da lì in giù: così stanno bene tutte con tutte.
+   - **Fra le due gambe** c'è mezza unità, cioè posto per uno strato solo. Chi ne copre un altro (gli stivali sui pantaloni, il gonnellino sulle
+     calzebraghe) lascia senza texture la faccia interna e ci mette un foglio con una faccia sola, girato di 2° attorno a z: sta appena più in fuori e
+     non è mai sullo stesso piano (`Vestito.fuori`).
+   - **Ciò che pende segue la coscia**: i teli della tunica e le due metà del gonnellino stanno in `thigh_*`, non più giù di y = 11, perché a ginocchio
+     piegato il polpaccio li bucherebbe. In mezzo un pezzo fermo in `pelvis` chiude fra le gambe.
+   - **Capelli più lunghi delle spalle**: la parte sulla schiena sta in `torso`, con la cima nascosta in quella di `head`. Una treccia sta in `head`,
+     staccata dalla schiena di almeno tre unità.
+   - La frangia non scende sotto y = 33: gli occhi stanno a 32.
 5. **Colori**: ciò che prende la tinta si dipinge **solo** coi quattro toni chiave: chiaro `#e8e8ec`, principale `#d2d2d8`, scuro
    `#babac2`, più scuro `#a0a0aa` (in tavolozza «tinta, …»). Il gioco li cambia coi quattro toni della tinta scelta, nello stesso
    ordine. Tutto il resto (cinture, bottoni, suole) ha i suoi colori della tavolozza e non cambia mai.
@@ -861,7 +877,9 @@ e si sostituiscono tenendo il nome del file (poi si tolgono da `VESTITI` nello s
    `dye.<id>.name`. Poi la riga in `gioco/asset/ELENCO.md`.
 7. **Come si controlla**: `strumenti/verifica_modelli --correggi` (nome, ossa, sfarfallio col corpo e con gli altri vestiti),
    `strumenti/import`, `strumenti/test-core` (gusci più larghi del corpo, toni in tavolozza, testi), `strumenti/test-game` (si
-   porta, segue le ossa, si tinge). Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+   porta, segue le ossa, si tinge). `python prova/foglio_vestiti.py --controlla` veste il corpo con ogni abbinamento, lo mette in 13 istanti di ogni
+   animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
+   su; senza `--controlla` ne fa il foglio di immagini. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 

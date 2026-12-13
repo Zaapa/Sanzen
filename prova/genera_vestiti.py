@@ -1,9 +1,9 @@
-"""Disegna i vestiti e i capelli PROVVISORI di SNZ-121 in gioco/asset/modelli: abito_*.bbmodel e PNG, senza librerie.
+"""Disegna i vestiti e i capelli (SNZ-120) in gioco/asset/modelli: abito_*.bbmodel e PNG, senza librerie.
 
-Servono a provare la scelta dell'aspetto: quelli veri li fa l'artista (SNZ-120), in Blockbench, con le stesse regole
-(ARCHITETTURA 7.4, «I vestiti e l'aspetto»). Ogni file ripete le ossa di base.bbmodel, coi suoi cubi. Le parti da tingere
-sono dipinte coi quattro toni chiave 'tinta'; cinture, bottoni e suole coi loro colori.
-Dopo: strumenti/verifica_modelli --correggi. Riscrive i file da capo: chi ne rifa' uno lo toglie prima da VESTITI.
+Ogni file ripete le ossa di base.bbmodel, coi suoi cubi (ARCHITETTURA 7.4, «I vestiti e l'aspetto»). Le parti da tingere
+sono dipinte coi quattro toni chiave 'tinta'; lino, cuoio, lana, fibbie e suole coi loro colori.
+Dopo: strumenti/verifica_modelli --correggi, e prova/foglio_vestiti.py per guardarli addosso e cercare la pelle che spunta.
+Riscrive i file da capo: chi ne ritocca uno in Blockbench lo toglie prima da VESTITI.
 
     python prova/genera_vestiti.py
 """
@@ -16,77 +16,170 @@ from genera_ambienti import CARTELLA, LATI, T, Toppa, scrivi_png
 
 # Chiaro, principale, scuro, più scuro: l'ordine dei toni di gioco/dati/tinte.json.
 TINTA = ['#e8e8ec', '#d2d2d8', '#babac2', '#a0a0aa']
+# La pelle chiara di tinte.json: rosata, se no con la camicia di lino il personaggio sembra nudo.
+PELLE_CHIARA = ['#cb9f82', '#dab193', '#e8c3a6', '#f2d3b8']
 TONI = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in TINTA]
-CHIARO, PRINCIPALE, SCURO, PIU_SCURO = TONI
+FIANCHI = ('north', 'south', 'east', 'west')
+
+
+def toni(nome, *quali):
+    """Quattro toni dal più chiaro al più scuro, di un colore della tavolozza che non si tinge."""
+    return [T[nome][i] for i in quali]
+
+
+FASCE = [*reversed(T['lino']), T['roccia'][2]]
+LINO = [*reversed(T['lino']), T['intonaco'][0]]
+CUOIO = toni('corteccia', 3, 2, 1, 0)
+SUOLA = toni('legno scuro', 2, 1, 0, 0)
+LANA = toni('pietra chiara', 2, 1, 0, 0)
+ORO = T['oro']
+NASTRO = toni('tenda rossa', 2, 1, 0, 0)
 
 with open(os.path.join(CARTELLA, 'base.bbmodel'), encoding='utf-8') as f:
     BASE = json.load(f)
 
 
+# ---- superfici ---------------------------------------------------------------------------------------------------
+
+def stoffa(w, h, r, c):
+    """Panno: bande larghe appena diverse e pieghe in piedi, una riga in ombra con la luce accanto."""
+    t = Toppa(w, h, c[1])
+    for y in range(r.randint(1, 3), h, 4):
+        t.rett(r.randint(-1, max(0, w - 3)), y, r.randint(2, 4), r.randint(1, 2), c[2])
+    x = r.randint(0, 2)
+    while x < w:
+        y, alta = r.randint(0, max(0, h // 2)), r.randint(max(1, h // 3), max(2, h - 1))
+        t.rett(x, y, 1, alta, c[2])
+        t.rett(x + 1, y, 1, max(1, alta - 1), c[0])
+        x += r.randint(3, 5)
+    return t
+
+
+def cuoio(w, h, r, c):
+    """Cuoio: chiazze larghe, qualche graffio chiaro, il bordo in alto consumato."""
+    t = Toppa(w, h, c[1])
+    for _ in range(max(1, w * h // 9)):
+        t.rett(r.randint(-1, w - 1), r.randint(-1, h - 1), r.randint(2, 3), r.randint(1, 3), r.choice((c[2], c[2], c[0], c[1])))
+    for _ in range(w * h // 20):
+        t.rett(r.randrange(w), r.randrange(h), 2, 1, c[0])
+    return t
+
+
+def maglia(w, h, r, c):
+    """Lana a coste: righe in piedi, con punti in ombra."""
+    t = Toppa(w, h, c[1])
+    for x in range(0, w, 2):
+        t.rett(x, 0, 1, h, c[2])
+    for _ in range(w * h // 10):
+        t.punto(r.randrange(w), r.randrange(h), r.choice((c[0], c[3])))
+    return t
+
+
+def fasce(w, h, r, c):
+    """Strisce di lino avvolte attorno alla gamba, l'orlo di ognuna in ombra; a metà faccia salgono di un texel.
+    Lo stinco, alto 5, continua la fila del ginocchio."""
+    t = Toppa(w, h, c[1])
+    for y in range(h):
+        for x in range(w):
+            t.punto(x, y, (c[3], c[0], c[1])[(y + (x > w // 2) + (h == 5)) % 3])
+    return t
+
+
+def pieghe(w, h, r, c):
+    """Un telo a pieghe: luce, piano, ombra, che si ripetono ogni tre texel."""
+    t = Toppa(w, h, c[1])
+    for x in range(w):
+        t.rett(x, 0, 1, h, (c[0], c[1], c[2])[x % 3])
+    return t
+
+
+def ciocche(w, h, r, c):
+    """I capelli cadono: ciocche in piedi, larghe uno o due, con la punta in ombra."""
+    t = Toppa(w, h, c[1])
+    x = 0
+    while x < w:
+        largo = r.choice((1, 1, 2))
+        t.rett(x, 0, largo, h, r.choice((c[1], c[1], c[2], c[0])))
+        if r.random() < 0.6:
+            y = r.randrange(h)
+            t.rett(x, y, 1, max(1, h // 3), r.choice((c[2], c[3], c[0])))
+        x += largo
+    return t
+
+
 class Vestito:
     def __init__(self, nome, lato=64):
-        self.nome, self.r = nome, random.Random(nome)
-        self.tela = Toppa(lato, lato, None)
-        self.x = self.y = self.alta = 0
-        self.cubi = []  # (osso, cubo)
+        self.nome, self.r, self.lato = nome, random.Random(nome), lato
+        self.cubi = []    # (osso, cubo)
+        self.toppe = []   # (toppa, faccia che la usa)
 
     def uuid(self, nome):
         return str(uuid.uuid5(uuid.NAMESPACE_URL, f'sanzen/{self.nome}/{nome}'))
 
-    def stoffa(self, w, h):
-        """Come la pelle del corpo: il tono principale e piastrelle di toni vicini; l'orlo in basso è più scuro."""
-        t = Toppa(w, h, PRINCIPALE)
-        for _ in range(w * h // 8):
-            t.rett(self.r.randint(-1, w - 1), self.r.randint(-1, h - 1), self.r.randint(1, 3), self.r.randint(1, 2),
-                   self.r.choice((CHIARO, SCURO, SCURO, PRINCIPALE)))
-        return t
-
-    def posto(self, w, h):
-        """Il prossimo rettangolo libero, a file."""
-        if self.x + w > self.tela.w:
-            self.x, self.y, self.alta = 0, self.y + self.alta, 0
-        assert self.y + h <= self.tela.h, f'{self.nome}: la texture è piena'
-        dove = self.x, self.y
-        self.x, self.alta = self.x + w, max(self.alta, h)
-        return dove
-
-    def cubo(self, osso, nome, da, a, decora=None, senza=()):
-        """Un guscio sull'osso. `decora(lato, toppa)` ci dipinge sopra; `senza` sono le facce che non si disegnano."""
+    def cubo(self, osso, nome, da, a, materia=stoffa, colori=TONI, decora=None, solo=None, senza=(), gira=None, perno=None):
+        """Un pezzo sull'osso. `decora(lato, toppa, colori)` ci dipinge sopra; `senza` sono le facce che non si disegnano
+        (`solo`: le altre); `gira` i gradi x, y, z attorno a `perno` (il centro, se manca)."""
         dx, dy, dz = (int(a[i] - da[i]) for i in range(3))
         misure = {'north': (dx, dy), 'south': (dx, dy), 'east': (dz, dy), 'west': (dz, dy), 'up': (dx, dz), 'down': (dx, dz)}
         facce = {}
         for lato in LATI:
             w, h = misure[lato]
-            if lato in senza:
-                facce[lato] = {'texture': None, 'uv': [0, 0, w, h]}
+            facce[lato] = {'texture': None, 'uv': [0, 0, w, h]}
+            if lato in senza or (solo and lato not in solo):
                 continue
-            t = self.stoffa(w, h)
+            t = materia(w, h, self.r, colori)
+            t.sinistra = a[0] <= 0
+            # La colonna dalla parte dell'altra gamba, davanti e dietro.
+            t.dentro = {'north': 0, 'south': w - 1}.get(lato) if t.sinistra else {'north': w - 1, 'south': 0}.get(lato)
             if decora:
-                decora(lato, t)
-            x, y = self.posto(w, h)
-            for j in range(h):
-                self.tela.p[y + j][x:x + w] = t.p[j]
-            facce[lato] = {'texture': 0, 'uv': [x, y, x + w, y + h]}
+                decora(lato, t, colori)
+            facce[lato]['texture'] = 0
+            self.toppe.append((t, facce[lato]))
+        centro = [round((da[i] + a[i])) / 2 for i in range(3)]
         self.cubi.append((osso, {
             'autouv': 0, 'box_uv': False, 'color': 0, 'export': True, 'faces': facce, 'from': list(da), 'locked': False,
-            'name': nome, 'origin': [(da[i] + a[i]) / 2 for i in range(3)], 'rotation': [0, 0, 0], 'to': list(a),
+            'name': nome, 'origin': list(perno or centro), 'rotation': list(gira or (0, 0, 0)), 'to': list(a),
             'type': 'cube', 'uuid': self.uuid(nome)}))
 
-    def due(self, osso, nome, da, a, decora=None, senza=()):
-        """Lo stesso guscio a sinistra (x < 0) e, a specchio, a destra."""
-        self.cubo(osso + '_l', nome + '_l', da, a, decora, senza)
-        specchio = {'east': 'west', 'west': 'east'}
-        self.cubo(osso + '_r', nome + '_r', (-a[0], da[1], da[2]), (-da[0], a[1], a[2]), decora, [specchio.get(s, s) for s in senza])
+    def due(self, osso, nome, da, a, *resto, senza=(), solo=None, gira=None, perno=None, **altro):
+        """Lo stesso pezzo a sinistra (x < 0) e, a specchio, a destra."""
+        altri = {'east': 'west', 'west': 'east'}
+        sinistra, destra = (osso, osso) if osso in ('head', 'torso', 'pelvis') else (osso + '_l', osso + '_r')
+
+        def specchio(lati):
+            return lati and [altri.get(s, s) for s in lati]
+        self.cubo(sinistra, nome + '_l', da, a, *resto, senza=senza, solo=solo, gira=gira, perno=perno, **altro)
+        self.cubo(destra, nome + '_r', (-a[0], da[1], da[2]), (-da[0], a[1], a[2]), *resto, senza=specchio(senza) or (),
+                  solo=specchio(solo), gira=gira and (gira[0], -gira[1], -gira[2]), perno=perno and (-perno[0], *perno[1:]), **altro)
+
+    def fuori(self, osso, nome, da, a, *resto, **altro):
+        """Uno strato sopra un altro della gamba. Dalla parte interna sarebbero sullo stesso piano (fra le gambe c'è mezza
+        unità): lì al posto della faccia c'è un foglio girato di due gradi, che sta appena più in fuori."""
+        self.due(osso, nome, da, a, *resto, senza=('east',), **altro)
+        self.due(osso, nome + '_interno', (-1, *da[1:]), a, *resto, solo=('east',), gira=(0, 0, -2), perno=(0, da[1] - 2.5, 0), **altro)
+
+    def stendi(self):
+        """Mette le toppe sulla texture, a file, dalle più alte."""
+        tela, x, y, alta = Toppa(self.lato, self.lato, None), 0, 0, 0
+        for t, faccia in sorted(self.toppe, key=lambda v: (-v[0].h, -v[0].w)):
+            if x + t.w > tela.w:
+                x, y, alta = 0, y + alta, 0
+            assert y + t.h <= tela.h, f'{self.nome}: la texture è piena'
+            for j in range(t.h):
+                tela.p[y + j][x:x + t.w] = t.p[j]
+            faccia['uv'] = [x, y, x + t.w, y + t.h]
+            x, alta = x + t.w, max(alta, t.h)
+        return tela
 
     def scrivi(self):
-        scrivi_png(os.path.join(CARTELLA, self.nome + '.png'), self.tela)
+        scrivi_png(os.path.join(CARTELLA, self.nome + '.png'), self.stendi())
         nomi = {g['uuid']: g['name'] for g in BASE['groups']}
 
         def ramo(nodo):
             osso = nomi[nodo['uuid']]
             figli = [ramo(c) for c in nodo['children'] if isinstance(c, dict)]
             return {'children': figli + [c['uuid'] for o, c in self.cubi if o == osso], 'uuid': self.uuid('osso ' + osso)}
-        lato = self.tela.w
+        lato = self.lato
         modello = {
             'ai_agents': 'claude-code', 'ai_used': True, 'elements': [c for _, c in self.cubi],
             'groups': [{**g, 'uuid': self.uuid('osso ' + g['name'])} for g in BASE['groups']],
@@ -102,125 +195,349 @@ class Vestito:
 
 # ---- decorazioni ------------------------------------------------------------------------------------------------
 
-FIANCHI = ('north', 'south', 'east', 'west')
+def insieme(*quali):
+    def decora(lato, t, c):
+        for q in quali:
+            q(lato, t, c)
+    return decora
 
 
-def orlo(lato, t):
+def orlo(lato, t, c):
     if lato in FIANCHI:
-        t.rett(0, t.h - 1, t.w, 1, PIU_SCURO)
+        t.rett(0, t.h - 1, t.w, 1, c[3])
 
 
-def collo_e_bottoni(lato, t):
+def spacco(lato, t, c):
+    """Le gambe accostate si toccano: una riga in ombra le tiene distinte (su una sola: larga un texel)."""
+    if t.dentro is not None and not t.sinistra:
+        t.rett(t.dentro, 0, 1, t.h, c[3])
+
+
+def orlo_cucito(lato, t, c):
+    """L'orlo in ombra, e sopra i punti della cucitura."""
+    orlo(lato, t, c)
+    if lato in FIANCHI and t.h > 2:
+        for x in range(0, t.w, 2):
+            t.punto(x, t.h - 2, c[0])
+
+
+def testa_in_ombra(lato, t, c):
+    if lato in FIANCHI:
+        t.rett(0, 0, t.w, 1, c[2])
+
+
+def scollo_a_lacci(lato, t, c):
+    """Lo spacco sul petto, in ombra, coi lacci che si incrociano."""
     if lato == 'north':
-        t.rett(t.w // 2 - 1, 0, 2, t.h, CHIARO)
-        for y in range(1, t.h, 2):
-            t.punto(t.w // 2, y, T['legno scuro'][1])
+        m = t.w // 2
+        t.rett(m - 1, 0, 2, 5, c[3])
+        for y in (1, 3):
+            t.rett(m - 2, y, 4, 1, CUOIO[2])
+        t.punto(m - 2, 5, CUOIO[2])
+        t.punto(m + 1, 5, CUOIO[2])
+    if lato == 'south':
+        t.rett(0, 2, t.w, 1, c[3])
 
 
-def cintura(lato, t):
+def cintura_di_cuoio(lato, t, c):
     if lato in FIANCHI:
-        t.rett(0, 1, t.w, 1, T['legno scuro'][1])
+        y = t.h - 2
+        t.rett(0, y, t.w, 1, CUOIO[1])
+        t.rett(0, y + 1, t.w, 1, CUOIO[3])
         if lato == 'north':
-            t.rett(t.w // 2 - 1, 1, 2, 1, T['oro'][1])
+            t.rett(t.w // 2 - 1, y, 3, 2, ORO[1])
+            t.punto(t.w // 2, y + 1, CUOIO[3])
 
 
-def vita(lato, t):
+def suola(lato, t, c):
     if lato in FIANCHI:
-        t.rett(0, 0, t.w, 1, PIU_SCURO)
-
-
-def suola(lato, t):
-    if lato in FIANCHI:
-        t.rett(0, t.h - 1, t.w, 1, T['legno scuro'][0])
+        t.rett(0, t.h - 1, t.w, 1, SUOLA[2])
     if lato == 'down':
-        t.rett(0, 0, t.w, t.h, T['legno scuro'][0])
+        t.rett(0, 0, t.w, t.h, SUOLA[2])
 
 
-def ciocche(lato, t):
-    """I capelli cadono: righe in piedi invece delle piastrelle."""
-    r = random.Random(f'{lato}{t.w}{t.h}')
-    for x in range(t.w):
-        t.rett(x, 0, 1, t.h, r.choice((PRINCIPALE, PRINCIPALE, SCURO, CHIARO)))
-        if r.random() < 0.5:
-            t.rett(x, r.randrange(t.h), 1, 2, r.choice((SCURO, PIU_SCURO)))
+def buio_sotto(lato, t, c):
+    """Dentro una gonna o un gambale non arriva luce."""
+    if lato in ('down', 'up'):
+        t.rett(0, 0, t.w, t.h, c[3])
 
 
-# ---- i vestiti ---------------------------------------------------------------------------------------------------
+# ---- le parti comuni ---------------------------------------------------------------------------------------------
 #
-# Ogni guscio contiene il suo pezzo del corpo con mezza unità di margine per lato, e ne ha il nome. I pantaloni stanno
-# dentro la vita dei pantaloni, la camicia dentro i pantaloni, la falda della tunica sopra tutti e due.
+# Ogni guscio contiene il suo pezzo del corpo con mezza unità di margine per lato, e ne ha il nome. Da dentro a fuori: pelle,
+# parte sopra infilata nei pantaloni, parte sotto, stivali; la tunica e il gilet stanno fuori dai pantaloni.
+# I giunti sono alti quanto quelli del corpo, così si piegano insieme. Fra le due gambe c'è posto per uno strato solo: chi
+# ne copre un altro lì (lo stivale, il telo del gonnellino) passa da `Vestito.fuori`.
+
+def gambe(v, materia, colori, coscia=True, decora=None, fine=orlo):
+    decora, fine = insieme(*filter(None, (decora, spacco))), insieme(fine, spacco)
+    if coscia:
+        v.due('thigh', 'coscia', (-5, 12, -2.5), (0, 18, 2.5), materia, colori, decora=decora)
+    v.due('shin', 'giunto_ginocchio', (-5, 8, -2.5), (0, 12, 2.5), materia, colori, decora=decora)
+    v.due('shin', 'stinco', (-5, 3, -2.5), (0, 8, 2.5), materia, colori, decora=fine)
+
+
+def vita(v, decora=cintura_di_cuoio):
+    v.cubo('pelvis', 'bacino', (-5.5, 16.5, -3), (5.5, 19.5, 3), decora=decora)
+
+
+def busto(v, petto, addome, colori=TONI, davanti=None, senza=()):
+    """`petto` e `addome`: quanto arrivano davanti e dietro."""
+    v.cubo('torso', 'petto', (-5.5, 21.5, petto[0]), (5.5, 27.5, petto[1]), stoffa, colori, davanti, senza=senza)
+    v.cubo('torso', 'addome', (-5, 18.5, addome[0]), (5, 21.5, addome[1]), stoffa, colori, testa_in_ombra, senza=('down',))
+
+
+# ---- sopra -------------------------------------------------------------------------------------------------------
+
+def camicia():
+    """Da contadino: il colletto aperto, i lacci, il busto che ricade sulla cintura, le maniche gonfie sopra il polsino."""
+    v = Vestito('abito_sopra_camicia')
+    busto(v, (-3.5, 2.5), (-3.5, 3.5), davanti=scollo_a_lacci)
+    v.due('torso', 'colletto', (-4.5, 25.5, -4.5), (-0.5, 27.5, -3.5), decora=orlo, gira=(0, 0, 14))
+    v.due('upper_arm', 'braccio', (-8.5, 24, -2), (-4.5, 28, 2))
+    v.due('upper_arm', 'attaccatura', (-5, 23.5, -1.5), (-3, 26.5, 1.5), senza=('west',))
+    v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2))
+    v.due('forearm', 'sbuffo', (-9, 18, -2.5), (-4, 21, 2.5), decora=testa_in_ombra)
+    v.due('forearm', 'polsino', (-8.5, 17, -2), (-4.5, 18, 2), colori=TONI[2:] + TONI[3:] + TONI[3:], senza=('up',))
+    return v
+
+
+def fascia_ricamata(lato, t, c):
+    """Il bordo della tunica: un nastro chiaro coi punti d'oro."""
+    if lato in FIANCHI:
+        t.rett(0, t.h - 1, t.w, 1, c[3])
+        t.rett(0, t.h - 2, t.w, 1, c[0])
+        for x in range(0, t.w, 3):
+            t.punto(x, t.h - 2, ORO[0])
+
+
+def scollo_ricamato(lato, t, c):
+    """Lo spacco a punta, bordato d'oro, da cui si vede il lino di sotto."""
+    if lato == 'north':
+        m = t.w // 2
+        for y, largo in enumerate((3, 3, 2, 1)):
+            t.rett(m - largo, y, 2 * largo + 1, 1, ORO[0])
+            t.rett(m - largo + 1, y, 2 * largo - 1, 1, LINO[1 if y else 3])
+        t.punto(m, 4, ORO[0])
+    if lato in ('north', 'south'):
+        t.rett(0, t.h - 1, t.w, 1, c[2])
+
+
+def tunica():
+    """La falda è in due: quella della vita sta ferma, i teli davanti e dietro seguono le cosce."""
+    v = Vestito('abito_sopra_tunica')
+    busto(v, (-3.5, 3.5), (-2.5, 2.5), davanti=scollo_ricamato)
+    v.due('upper_arm', 'braccio', (-9.5, 23, -2.5), (-3.5, 28, 2.5), decora=fascia_ricamata)
+    v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2), colori=LINO)
+    v.due('forearm', 'avambraccio', (-8.5, 17, -2), (-4.5, 20, 2), colori=LINO, decora=orlo)
+    v.cubo('pelvis', 'cintura', (-6, 18.5, -3.5), (6, 20.5, 3.5), cuoio, CUOIO, cintura_di_cuoio)
+    v.cubo('pelvis', 'falda', (-6.5, 14.5, -4), (6.5, 18.5, 4), decora=testa_in_ombra)
+    v.due('thigh', 'telo_davanti', (-6, 11.5, -4.5), (0, 15.5, -3.5), decora=fascia_ricamata)
+    v.due('thigh', 'telo_dietro', (-6, 11.5, 3.5), (0, 15.5, 4.5), decora=fascia_ricamata)
+    v.cubo('pelvis', 'scarsella', (1.5, 15.5, 4), (4.5, 18.5, 6), cuoio, CUOIO,
+           lambda lato, t, c: (lato in FIANCHI and t.rett(0, 0, t.w, 1, c[3]), lato == 'south' and t.punto(1, 1, ORO[1])))
+    return v
+
+
+def cuciture(lato, t, c):
+    """Il bordo scuro del cuoio e, dentro, i punti chiari."""
+    if lato in FIANCHI:
+        t.rett(0, t.h - 1, t.w, 1, c[3])
+        for x in range(0, t.w, 2):
+            t.punto(x, t.h - 2, c[0])
+
+
+def schienale(lato, t, c):
+    """Di dietro il gilet ha una cucitura in mezzo e lo sprone sulle spalle."""
+    cuciture(lato, t, c)
+    if lato == 'south':
+        t.rett(0, 2, t.w, 1, c[3])
+        t.rett(t.w // 2, 3, 1, t.h - 4, c[3])
+        for y in range(3, t.h - 1, 2):
+            t.punto(t.w // 2 - 1, y, c[0])
+
+
+def gilet():
+    """Di cuoio, senza maniche e aperto davanti, sulla camicia di lino con le maniche rimboccate; i bracciali di cuoio."""
+    v = Vestito('abito_sopra_gilet')
+    busto(v, (-3.5, 2.5), (-2.5, 2.5), LINO, scollo_a_lacci, senza=('south', 'up'))
+    v.cubo('torso', 'gilet', (-6, 19.5, -3), (6, 27.5, 3), cuoio, decora=schienale, senza=('north',))
+    v.due('torso', 'petto_del_gilet', (-6, 18.5, -4), (-2, 27.5, -3), cuoio, decora=cuciture)
+    v.cubo('torso', 'fazzoletto', (-2.5, 26, -4.5), (2.5, 28, -2.5), stoffa, LINO, orlo)
+    v.cubo('torso', 'laccio', (-2.5, 21.5, -4.5), (2.5, 22.5, -3.5), cuoio, CUOIO,
+           lambda lato, t, c: lato == 'north' and t.rett(1, 0, 2, 1, ORO[1]))
+    v.due('upper_arm', 'braccio', (-8.5, 24, -2), (-4.5, 28, 2), stoffa, LINO)
+    v.due('upper_arm', 'rimbocco', (-9.5, 23, -2.5), (-3.5, 25, 2.5), stoffa, LINO, orlo)
+    v.due('forearm', 'bracciale', (-8.5, 17, -2), (-4.5, 20, 2), cuoio, CUOIO,
+          lambda lato, t, c: lato in FIANCHI and (t.rett(0, 0, t.w, 1, c[3]), t.rett(0, 2, t.w, 1, c[3])))
+    return v
+
+
+# ---- sotto -------------------------------------------------------------------------------------------------------
+
+def toppa_sul_ginocchio(lato, t, c):
+    """Una pezza di cuoio, sul ginocchio sinistro soltanto."""
+    if lato == 'north' and t.h == 4 and t.sinistra:
+        t.rett(1, 0, 3, 3, CUOIO[1])
+        t.rett(1, 2, 3, 1, CUOIO[2])
+        for x, y in ((0, 0), (4, 1), (1, 3), (3, 3)):
+            t.punto(x, y, c[0])
+
+
+def cucitura_di_fianco(lato, t, c):
+    if lato in ('east', 'west'):
+        t.rett(t.w // 2, 0, 1, t.h, c[3])
+
+
+def pantaloni():
+    """Lunghi e dritti, con la cucitura sul fianco e le toppe sulle ginocchia."""
+    v = Vestito('abito_sotto_pantaloni')
+    vita(v)
+    gambe(v, stoffa, TONI, decora=insieme(cucitura_di_fianco, toppa_sul_ginocchio), fine=insieme(cucitura_di_fianco, orlo_cucito))
+    return v
+
+
+def brache():
+    """Corte e gonfie fino al ginocchio, e sotto le gambe fasciate di lino."""
+    v = Vestito('abito_sotto_corti')
+    vita(v)
+    v.fuori('thigh', 'sbuffo', (-6, 11, -3.5), (0, 16, 3.5), decora=insieme(orlo, lambda lato, t, c: lato == 'down' and buio_sotto(lato, t, c), spacco))
+    v.due('thigh', 'coscia', (-5, 12, -2.5), (0, 18, 2.5))
+    gambe(v, fasce, FASCE, coscia=False)
+    return v
+
+
+def quadri(lato, t, c):
+    """Le pieghe, e due righe che girano attorno all'orlo."""
+    if lato in FIANCHI:
+        t.rett(0, t.h - 1, t.w, 1, c[3])
+        t.rett(0, t.h - 3, t.w, 1, c[3])
+        for x in range(1, t.w, 3):
+            t.punto(x, t.h - 3, ORO[0])
+    buio_sotto(lato, t, c)
+
+
+def gonnellino():
+    """A pieghe, sulle calzebraghe di lana. Ogni coscia porta la sua metà; in mezzo un fondo fermo chiude fra le gambe."""
+    v = Vestito('abito_sotto_gonnellino')
+    vita(v)
+    v.cubo('pelvis', 'fondo', (-5.5, 12.5, -3), (5.5, 16.5, 3), pieghe, decora=buio_sotto)
+    v.fuori('thigh', 'telo', (-6, 11, -3.5), (0, 17, 3.5), pieghe, decora=quadri)
+    gambe(v, maglia, LANA)
+    return v
+
+
+# ---- scarpe ------------------------------------------------------------------------------------------------------
+
+def scarpe_basse():
+    """Di pelle morbida, con la punta, la fibbia e il calzino di lino."""
+    v = Vestito('abito_scarpe_basse')
+
+    def tomaia(lato, t, c):
+        suola(lato, t, c)
+        if lato == 'up':
+            t.rett(1, 2, t.w - 2, 1, c[3])
+            t.rett(t.w // 2 - 1, 2, 2, 1, ORO[1])
+        elif lato in ('east', 'west', 'south'):
+            t.rett(0, 0, t.w, 1, c[0])
+    v.due('foot', 'piede', (-6, -0.5, -5.5), (0, 2.5, 3.5), cuoio, decora=insieme(tomaia, spacco))
+    v.due('foot', 'punta', (-5, -0.5, -7.5), (-1, 1.5, -5.5), cuoio, decora=suola, senza=('south',))
+    v.fuori('shin', 'calza', (-5, 1, -2.5), (0, 3, 2.5), maglia, LINO)
+    return v
+
+
+def stivali():
+    """Alti fino sotto il ginocchio, col risvolto largo e la cinghia sul collo del piede."""
+    v = Vestito('abito_scarpe_stivali')
+
+    def cinghia(lato, t, c):
+        if lato in FIANCHI:
+            t.rett(0, t.h - 2, t.w, 1, CUOIO[3])
+            if lato == 'north':
+                t.rett(t.w // 2 - 1, t.h - 2, 2, 1, ORO[1])
+    v.due('foot', 'piede', (-6, -0.5, -5.5), (0, 2.5, 3.5), cuoio, decora=insieme(suola, spacco))
+    v.fuori('shin', 'calza', (-5, 1, -2.5), (0, 3, 2.5), cuoio)
+    v.fuori('shin', 'gambale', (-6, 2.5, -3), (0, 8.5, 3), cuoio, decora=insieme(cinghia, buio_sotto, spacco))
+    v.due('shin', 'risvolto_davanti', (-6.5, 7, -3.5), (-0.5, 9, -2.5), cuoio, decora=orlo_cucito)
+    v.due('shin', 'risvolto_dietro', (-6.5, 7, 2.5), (-0.5, 9, 3.5), cuoio, decora=orlo_cucito)
+    v.due('shin', 'risvolto_fuori', (-6.5, 7, -2.5), (-5.5, 9, 2.5), cuoio, decora=orlo_cucito)
+    return v
+
+
+# ---- capelli -----------------------------------------------------------------------------------------------------
 
 def capelli_corti():
+    """Spettinati: una calotta e ciuffi ognuno per conto suo."""
     v = Vestito('abito_capelli_corti')
     v.cubo('head', 'calotta', (-4.5, 33.5, -4.5), (4.5, 36.5, 4.5), ciocche)
-    v.cubo('head', 'nuca', (-4.5, 30.5, -0.5), (4.5, 33.5, 4.5), ciocche)
+    v.cubo('head', 'nuca', (-4.5, 29.5, 0.5), (4.5, 33.5, 4.5), ciocche, decora=orlo)
+    v.due('head', 'basetta', (-4.5, 31.5, -2.5), (-3.5, 33.5, 0.5), ciocche)
+    for nome, da, a, gira in (
+            ('ciuffo_fronte', (-4, 33.5, -6), (1, 36.5, -4), (0, 0, 12)),
+            ('ciuffo_tempia', (0.5, 33, -5.5), (4.5, 36, -3.5), (0, 0, -14)),
+            ('ciuffo_alto', (-2.5, 35.5, -3), (2.5, 38.5, 1), (-16, 0, 14)),
+            ('ciuffo_dietro', (-1, 34.5, 1), (4, 37.5, 5), (22, 12, -10)),
+            ('ciuffo_lato', (-5.5, 33.5, -1), (-2.5, 36.5, 4), (8, 0, 18)),
+            ('ciuffo_nuca', (-3, 31.5, 3.5), (2, 34.5, 5.5), (-14, 0, 8))):
+        v.cubo('head', nome, da, a, ciocche, gira=gira)
     return v
 
 
 def capelli_lunghi():
+    """Sciolti. Fino alle spalle seguono la testa; quelli sulla schiena stanno sul busto, così non lo bucano mai."""
     v = Vestito('abito_capelli_lunghi')
-    v.cubo('head', 'calotta', (-4.5, 33.5, -4.5), (4.5, 36.5, 4.5), ciocche)
-    v.cubo('head', 'nuca', (-4.5, 27.5, -0.5), (4.5, 33.5, 4.5), ciocche)
-    v.cubo('head', 'coda', (-3.5, 22.5, 3), (3.5, 28.5, 5), ciocche)
+    v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), ciocche)
+    v.cubo('head', 'scriminatura', (-3.5, 35, -3.5), (3.5, 37, 3.5), ciocche)
+    v.due('head', 'frangia', (-5, 33, -5.5), (0, 36, -3.5), ciocche, gira=(0, 0, 14))
+    v.due('head', 'ciocca', (-5.5, 28, -5), (-3.5, 35, 0), ciocche, decora=orlo)
+    v.cubo('head', 'chioma', (-5, 27, 0), (5, 34, 5), ciocche, decora=orlo)
+    v.cubo('torso', 'capelli_sulla_schiena', (-4.5, 21.5, 3.5), (4.5, 28.5, 5.5), ciocche)
+    v.cubo('torso', 'punte', (-3, 19.5, 3.5), (2, 21.5, 5.5), ciocche, decora=orlo)
     return v
 
 
-def busto(v, davanti):
-    v.cubo('torso', 'petto', (-5.5, 21.5, -3.5), (5.5, 27.5, 2.5), davanti)
-    v.cubo('torso', 'addome', (-4, 18.5, -2.5), (4, 21.5, 2.5), davanti)
+def treccia():
+    """Tirati indietro, con la treccia che parte alta e pende staccata dalla schiena."""
+    v = Vestito('abito_capelli_treccia')
 
+    def tirati(lato, t, c):
+        if lato in ('east', 'west'):
+            for y in range(1, t.h, 2):
+                t.rett(0, y, t.w, 1, c[2])
 
-def camicia():
-    v = Vestito('abito_sopra_camicia')
-    busto(v, collo_e_bottoni)
-    v.due('upper_arm', 'braccio', (-8.5, 24, -2), (-4.5, 28, 2))
-    v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2))
-    v.due('forearm', 'avambraccio', (-8.5, 17, -2), (-4.5, 20, 2), orlo)
+    def intreccio(lato, t, c):
+        if lato in FIANCHI:
+            for y in range(t.h):
+                for x in range(t.w):
+                    t.punto(x, y, c[0] if (x + y) % 3 == 0 else c[2] if (x + y) % 3 == 2 else c[1])
+            t.rett(0, t.h - 1, t.w, 1, c[3])
+
+    def nastro(lato, t, c):
+        t.rett(0, 0, t.w, t.h, NASTRO[1])
+        t.rett(0, 0, t.w, 1, NASTRO[0])
+    v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), ciocche, decora=tirati)
+    v.cubo('head', 'nuca', (-4.5, 29.5, 1.5), (4.5, 32.5, 4.5), ciocche, decora=insieme(tirati, orlo))
+    v.due('head', 'ciocca', (-5, 29.5, -4), (-4, 33.5, -2), ciocche, decora=orlo)
+    v.cubo('head', 'nodo', (-2.5, 32, 4), (2.5, 35, 6), ciocche, decora=nastro)
+    v.cubo('head', 'treccia_1', (-2, 30.5, 5.5), (2, 34.5, 8.5), ciocche, decora=intreccio)
+    v.cubo('head', 'treccia_2', (-1.5, 28.5, 6), (1.5, 30.5, 8), ciocche, decora=intreccio)
+    v.cubo('head', 'treccia_3', (-2, 25.5, 5.5), (2, 28.5, 8.5), ciocche, decora=intreccio)
+    v.cubo('head', 'treccia_4', (-1.5, 23.5, 6), (1.5, 25.5, 8), ciocche, decora=intreccio)
+    v.cubo('head', 'nastro', (-1, 22.5, 6), (1, 23.5, 8), ciocche, decora=nastro)
+    v.cubo('head', 'pennello', (-1.5, 20.5, 5.5), (1.5, 22.5, 8.5), ciocche, decora=orlo)
     return v
 
 
-def tunica():
-    v = Vestito('abito_sopra_tunica')
-    busto(v, None)
-    v.due('upper_arm', 'braccio', (-8.5, 24, -2), (-4.5, 28, 2), orlo)
-    v.cubo('pelvis', 'falda', (-6, 16, -3.5), (6, 20, 3.5), lambda lato, t: (orlo(lato, t), cintura(lato, t)))
-    return v
-
-
-def bacino(v):
-    v.cubo('pelvis', 'bacino', (-5.5, 16.5, -3), (5.5, 19.5, 3), vita)
-
-
-def pantaloni():
-    v = Vestito('abito_sotto_pantaloni')
-    bacino(v)
-    v.due('thigh', 'coscia', (-5, 11.5, -2.5), (0, 17.5, 2.5))
-    v.due('shin', 'giunto_ginocchio', (-5, 8.5, -2.5), (0, 11.5, 2.5))
-    v.due('shin', 'stinco', (-5, 2.5, -2.5), (0, 8.5, 2.5), orlo)
-    return v
-
-
-def pantaloni_corti():
-    v = Vestito('abito_sotto_corti')
-    bacino(v)
-    v.due('thigh', 'coscia', (-5, 12.5, -2.5), (0, 17.5, 2.5), orlo)
-    return v
-
-
-def scarpe_basse():
-    v = Vestito('abito_scarpe_basse')
-    v.due('foot', 'piede', (-6, -0.5, -5.5), (0, 2.5, 2.5), suola)
-    return v
-
-
-VESTITI = (capelli_corti, capelli_lunghi, camicia, tunica, pantaloni, pantaloni_corti, scarpe_basse)
+VESTITI = (capelli_corti, capelli_lunghi, treccia, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali)
 
 
 def tavolozza():
-    """I quattro toni chiave in tavolozza.json; i colori degli altri restano com'erano."""
+    """I toni della pelle chiara e i quattro toni chiave in tavolozza.json; i colori degli altri restano com'erano."""
     percorso = os.path.join(CARTELLA, 'tavolozza.json')
     with open(percorso, encoding='utf-8') as f:
         voci = [v for v in json.load(f)['colors'] if not v['name'].startswith('tinta, ')]
+    voci = [v for v in voci if not v['name'].startswith('pelle chiara ')]
+    voci += [{'color': c, 'name': f'pelle chiara {i}'} for i, c in enumerate(PELLE_CHIARA, 1)]
     voci += [{'color': c, 'name': f'tinta, {n}'} for c, n in zip(TINTA, ('chiaro', 'principale', 'scuro', 'più scuro'))]
     with open(percorso, 'w', encoding='utf-8', newline='\n') as f:
         f.write('{\n  "colors": [\n' + ',\n'.join('    { "color": "%s", "name": "%s" }' % (v['color'], v['name']) for v in voci) + '\n  ]\n}\n')
@@ -231,4 +548,6 @@ if __name__ == '__main__':
     for vestito in VESTITI:
         modello = vestito()
         modello.scrivi()
-        print(modello.nome, 12 * len(modello.cubi), 'triangoli')
+        giunti = sum(c['name'].startswith('giunto_') for _, c in modello.cubi)
+        facce = sum(f['texture'] is not None for _, c in modello.cubi for f in c['faces'].values())
+        print(modello.nome, 2 * facce + 24 * giunti, 'triangoli', sum(t.w * t.h for t, _ in modello.toppe), 'texel')
