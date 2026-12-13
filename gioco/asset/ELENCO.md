@@ -32,6 +32,18 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 | `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
 | `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
 
+### Facce (SNZ-146)
+
+Un modulo per forma degli occhi, sul `socket_bocca` del corpo; ognuno ha tutte le espressioni, le bocche e le pose delle altre. Li scrive
+`prova/genera_facce.py`; come si usano è in `docs/ARCHITETTURA.md` §7.4, «La faccia». Accanto a ogni `.bbmodel` il suo PNG.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `mod_faccia_grandi` | 82 | Occhi grandi e squadrati, la palpebra dritta. |
+| `mod_faccia_tondi` | 82 | Occhi tondi e alti, la palpebra ad arco. |
+| `mod_faccia_mandorla` | 82 | Occhi bassi e allungati, la punta in su verso la tempia. |
+| `mod_faccia_bottone` | 82 | Occhi scuri e piccoli, senza bianco; il colore è una riga sotto la pupilla. |
+
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in

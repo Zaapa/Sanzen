@@ -821,7 +821,10 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 - **i nomi** di file, ossa, cubi e locator come qui sopra; il nome di un osso comune è vietato ai cubi anche senza il
   lato (`hand`). Che la texture porti il nome del suo modello lo guarda la review;
 - **le misure**: lati interi; `from`, `origin` e `position` a multipli di 0,5; ogni faccia copre tanti texel **del PNG
-  vero** quante unità misura; un `giunto_*` ha il centro, ruotato, sul pivot del suo osso;
+  vero** quante unità misura; un `giunto_*` ha il centro, ruotato, sul pivot del suo osso. **Solo i modelli `mod_faccia_*`
+  hanno 2 texel per unità, su tutte le facce; ogni altro modello ne ha 1** (SNZ-146: a 1 le espressioni non si distinguono).
+  Finché SNZ-147 non porta la regola in `ModelRules.CheckTexels`, il verificatore li segna tutti, e la prova
+  `Verify_RealRepositoryModels_HaveNoErrors` resta rossa;
 - **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
 - **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
   piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
@@ -938,7 +941,8 @@ se no lo riscrive.
      piegato il polpaccio li bucherebbe. In mezzo un pezzo fermo in `pelvis` chiude fra le gambe.
    - **Capelli più lunghi delle spalle**: la parte sulla schiena sta in `torso`, con la cima nascosta in quella di `head`. Una treccia sta in `head`,
      staccata dalla schiena di almeno tre unità.
-   - La frangia non scende sotto y = 33: gli occhi stanno a 32.
+   - **Davanti alla faccia (x fra −4 e 4) niente scende sotto y = 34**, anche dopo la rotazione: occhi e sopracciglia stanno fra 30 e 34. La
+     calotta, sulla fronte, finisce a 34,5; le ciocche che incorniciano il viso stanno da |x| = 3,5 in fuori («La faccia», sotto).
 5. **Colori**: ciò che prende la tinta si dipinge **solo** coi quattro toni chiave: chiaro `#e8e8ec`, principale `#d2d2d8`, scuro
    `#babac2`, più scuro `#a0a0aa` (in tavolozza «tinta, …»). Il gioco li cambia coi quattro toni della tinta scelta, nello stesso
    ordine. Tutto il resto (cinture, bottoni, suole) ha i suoi colori della tavolozza e non cambia mai.
@@ -953,6 +957,40 @@ se no lo riscrive.
    porta, segue le ossa, si tinge). `python prova/foglio_vestiti.py --controlla` veste il corpo con ogni abbinamento, lo mette in 13 istanti di ogni
    animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
    su; senza `--controlla` ne fa il foglio di immagini. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+
+**La faccia** (SNZ-146 i modelli, SNZ-147 il codice). Un modulo per forma degli occhi, `mod_faccia_grandi`, `_tondi`, `_mandorla` e `_bottone`,
+con le stesse ossa e le stesse pose: cambiare forma è cambiare modulo. Li scrive `prova/genera_facce.py`, che ne controlla tutte le combinazioni.
+Ogni disegno è un pezzo col suo osso; quelli che non servono stanno dentro la testa, e una posa li porta fuori. Niente shader, niente nodi da
+accendere. Il contratto:
+
+- **Dove**: `ModularRig.Mount("socket_bocca", modulo)`, sul corpo di oggi. Il modulo ha il suo `Skeleton3D` e il suo `AnimationPlayer`,
+  indipendenti da quelli del corpo. Una texture 64 × 64, un materiale, 82 triangoli.
+- **Ossa**: `face`, e figlie sue `nose`, `brow_l/r`, `eye_<posa>_l/r`, `pupil_l/r`, `pupil_low_l/r`, `pupil_small_l/r`, `mouth_<posa>`.
+- **Pose**: animazioni di 0,1 s che restano ferme, una per parte. Ognuna muove **solo** le ossa della sua parte e le muove tutte, quindi si
+  sommano in qualsiasi ordine. A riposo i pezzi della faccia neutra stanno staccati dalla pelle: appena montato si applicano tre pose, una per parte.
+  - `brows_`: `neutral`, `happy`, `sad`, `angry`, `scared`, `surprised`, `suspicious`, `disgusted`;
+  - `eyes_`: `open`, `angry`, `sad`, `half`, `wide`, `scared`, e senza pupille `happy`, `closed`, `hurt`, `fainted`;
+  - `mouth_`: `neutral`, `ajar`, `open`, `smile`, `sad`, `angry`, `scared`, `surprised`, `hurt`, `disgusted`.
+- **Espressione**: una posa per parte, dai dati. Le undici di oggi sono in `prova/facce_esempio.json`, la proposta del file dei dati (non è in
+  `gioco/dati`). **Battito**: `eyes_closed` e poi gli occhi di prima, non se l'espressione ha `blinks` falso. **Parlato**: `mouth_neutral`,
+  `mouth_ajar`, `mouth_open` al posto della bocca dell'espressione, con qualsiasi sopracciglia e occhi; alla fine torna la sua.
+- **Sguardo**: dopo la posa si somma alla posizione di tutte e sei le `pupil*` lo stesso x, **−0,03125 o +0,03125 m** (mezza unità, un texel) nello
+  spazio del modulo. Di più esce dall'occhio. x positivo è la destra del personaggio.
+- **Tempi consigliati**: battito ogni 3-6 s a caso, occhi chiusi 0,12 s; sopracciglia sfumate in 0,12 s; occhi e bocca scattano, perché a metà strada
+  starebbero nella pelle; bocca che parla, un'apertura ogni 0,10 s, mai due volte la stessa. Oltre 20 m si può fermare tutto.
+- **Tinte**, tutte insieme in un passaggio solo, perché un colore d'arrivo può essere anche un tono chiave: i quattro toni della pelle (il naso),
+  che `ModularRig` cambia già; sopracciglia `#babac2` `#a0a0aa`; iride `#4a9bd0` `#2f6fa8`; linea della bocca, labbro e guancia `#7c4a35` `#ad6c4b`
+  `#c27a48`. Sopracciglia e bocca **non si scelgono**: vengono dai capelli e dalla pelle (`browTones`, `faceTones`; una riga con `skin` vince su quella
+  senza). Queste tinte sono solo del modulo: dentro `Tint` darebbero errore, perché il corpo non ha quei toni. Ciglia, pupille, bianco e denti non cambiano.
+- **Materiali**: un guerriero vestito ne ha 7 (corpo, 4 vestiti, classe, faccia), 8 se l'arma ha la sua texture: il tetto di §7.6 è 8.
+
+*Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
+
+1. A ognuno un modulo suo, `mod_faccia_<nome>`, con le stesse pose: così il codice è uno. Una chiamata di disegno in più a testa.
+2. Nei loro modelli un `socket_bocca` in `head`, e via dal cranio gli occhi e la bocca dipinti, se no restano sotto i pezzi nuovi.
+3. Fabbro ed erborista tengono naso, barba e sopracciglia loro: sopracciglia e baffi vogliono un osso per parlare, e il modulo porta solo occhi e bocca.
+4. Goblin: gli occhi sono emissivi, quindi il modulo ha una seconda texture; i `ciglio_*` fanno le sopracciglia; bocca e denti stanno sul `muso`, più avanti.
+5. Poi nel generatore una faccia per ciascuno, con gli stessi controlli, e la persona li guarda.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
@@ -1390,7 +1428,7 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 | Chiamate di disegno | 2 000 |
 | Primitive (triangoli) | 1 000 000 |
 | Luci accese entro 20 m da chi guarda, in ogni punto del luogo · di queste, con le ombre | 8 · 2 |
-| Un personaggio coi suoi moduli | 3 000 triangoli, 6 materiali |
+| Un personaggio coi suoi moduli | 3 000 triangoli, 8 materiali: corpo, 4 vestiti, classe, faccia (SNZ-146), arma |
 
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
 schermo (F11) mostra fotogrammi al secondo, chiamate e primitive (T-067), e la persona li legge nel collaudo dei luoghi. Se un
