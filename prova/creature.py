@@ -104,9 +104,9 @@ class GambaImpossibile(ValueError):
 class Creatura(Vestito):
     """Un modello intero. `perni`: osso -> pivot, quelli di destra si ricavano a specchio; `extra`: osso in più -> padre."""
 
-    def __init__(self, nome, perni, extra=None, lato=128):
+    def __init__(self, nome, perni, extra=None, lato=128, padri=PADRI):
         super().__init__(nome, lato)
-        self.padri = {**PADRI, **(extra or {})}
+        self.padri = {**padri, **(extra or {})}
         self.perni = {}
         for osso, p in perni.items():
             if osso in self.padri:
@@ -114,7 +114,7 @@ class Creatura(Vestito):
             else:
                 self.perni[osso + '_l'], self.perni[osso + '_r'] = (tuple(map(float, p)), (-float(p[0]), float(p[1]), float(p[2])))
         assert set(self.perni) == set(self.padri), set(self.perni) ^ set(self.padri)
-        self.accese, self.animazioni, self.tagli = [], [], {}
+        self.accese, self.animazioni, self.sockets, self.tagli = [], [], [], {}
 
     def acceso(self, osso, nome, da, a, toni, gira=None):
         """Un pezzo che fa luce da sé: le sue facce stanno nella texture _emissivo."""
@@ -122,6 +122,11 @@ class Creatura(Vestito):
         self.cubo(osso, nome, da, a, lambda w, h, r, c: brace(w, h, c), toni, gira=gira)
         self.accese += self.toppe[prima:]
         del self.toppe[prima:]
+
+    def socket(self, nome, osso, dove, giro=ZERO):
+        """Un marcatore sull'osso. `tagli`, osso che si stacca -> (socket sul corpo, socket sull'arto), dice quali sono i punti di taglio."""
+        self.sockets.append((osso, {'ignore_inherited_scale': False, 'locked': False, 'name': nome, 'position': [tondo(v) for v in dove],
+                                    'rotation': [tondo(v) for v in giro], 'type': 'locator', 'uuid': self.uuid(nome), 'visibility': True}))
 
     # ---- il file ----
 
@@ -139,13 +144,13 @@ class Creatura(Vestito):
 
         def ramo(osso):
             figli = [ramo(o) for o, padre in self.padri.items() if padre == osso]
-            return {'children': figli + [c['uuid'] for o, c in self.cubi if o == osso], 'uuid': self.uuid('osso ' + osso)}
+            return {'children': figli + [c['uuid'] for o, c in self.cubi + self.sockets if o == osso], 'uuid': self.uuid('osso ' + osso)}
         comuni = {'autouv': 0, 'color': 0, 'export': True, 'locked': False, 'rotation': [0, 0, 0], 'visibility': True}
         modello = {
             'ai_agents': 'claude-code', 'ai_used': True, 'animations': [self.animazione(*a) for a in self.animazioni],
-            'elements': [c for _, c in self.cubi],
+            'elements': [c for _, c in self.cubi + self.sockets],
             'groups': [{**comuni, 'name': o, 'origin': [tondo(v) for v in self.perni[o]], 'uuid': self.uuid('osso ' + o)} for o in self.padri],
-            'meta': {'box_uv': False, 'format_version': '5.0', 'model_format': 'free'}, 'name': self.nome, 'outliner': [ramo('pelvis')],
+            'meta': {'box_uv': False, 'format_version': '5.0', 'model_format': 'free'}, 'name': self.nome, 'outliner': [ramo(o) for o, padre in self.padri.items() if padre is None],
             'resolution': {'height': self.lato, 'width': self.lato},
             'textures': [{'folder': '', 'height': t.h, 'id': str(i), 'internal': True, 'name': n + '.png', 'relative_path': n + '.png',
                           'render_mode': 'emissive' if i else 'default', 'saved': True, 'uuid': self.uuid(n + '.png'), 'uv_height': t.h,
@@ -426,74 +431,34 @@ def steso(m, pose, scala=0.75):
     return guai + [f'death: {o} va sotto terra di {-q:.1f} cm al campione {i}' for o, (q, i) in sotto.items()]
 
 
-# Da dove si può guardare una faccia: verso ogni parte, in giù solo di poco, perché la camera sta sopra il pavimento.
-SGUARDI = [(math.cos(g) * math.cos(e), math.sin(e), math.sin(g) * math.cos(e)) for e in (-0.1, 0.25, 0.6, 0.95, 1.3) for g in (math.tau * i / 16 for i in range(16))]
-
-
-def scoperto(m, posa, nome, lato, zona=None):
-    """Quanti punti di una faccia si vedono da fuori: non stanno dentro un altro cubo, e in qualche direzione niente li copre.
-    `zona` è la parte di una faccia laterale che interessa: da z a z, da y a y, in frazioni del cubo."""
-    osso, c = next((o, c) for o, c in m.cubi if c['name'] == nome)
-    asse, alto = {'east': (0, 1), 'west': (0, 0), 'up': (1, 1), 'down': (1, 0), 'south': (2, 1), 'north': (2, 0)}[lato]
-    mondo, fuori, scatole = m.mondo(posa), 0, []
-    for altro, s in m.cubi:
-        # La scatola coi suoi assi: il giro che ci porta, e il suo perno nel mondo.
-        gs = matrice(s['rotation'])
-        scatole.append((s is c, inversa(per(mondo[altro][0], gs)), piu(mondo[altro][1], gira(mondo[altro][0], meno(s['origin'], m.perni[altro]))),
-                        meno(s['from'], s['origin']), meno(s['to'], s['origin'])))
-    normale = gira(mondo[osso][0], [(1 if alto else -1) if i == asse else 0 for i in range(3)])
-    sguardi = [d for d in SGUARDI if sum(x * y for x, y in zip(d, normale)) > 0.15]
-    for a, b in itertools.product((0.1, 0.5, 0.9), repeat=2):
-        q = [a, b]
-        if zona:     # su un lato `east` o `west` le due misure sono y e z
-            q = [zona[2] + (zona[3] - zona[2]) * a, zona[0] + (zona[1] - zona[0]) * b]
-        q.insert(asse, alto)
-        v = [x + (y - x) * t for x, y, t in zip(c['from'], c['to'], q)]
-        v = piu(mondo[osso][1], gira(mondo[osso][0], meno(v, m.perni[osso])))
-        punti = [(r, gira(r, meno(v, perno)), da, al) for suo, r, perno, da, al in scatole if not suo]
-        if any(all(x - 0.02 <= w <= y + 0.02 for x, y, w in zip(da, al, p)) for _, p, da, al in punti):
-            continue
-        fuori += any(not any(colpisce(p, gira(r, d), da, al) for r, p, da, al in punti) for d in sguardi)
-    return fuori
-
-
-def colpisce(p, d, da, al):
-    """Se la semiretta da `p` verso `d` entra nella scatola."""
-    vicino, lontano = 0.0, math.inf
-    for x, v, a, b in zip(p, d, da, al):
-        if abs(v) < 1e-9:
-            if not a <= x <= b:
-                return False
-        else:
-            t, u = sorted(((a - x) / v, (b - x) / v))
-            vicino, lontano = max(vicino, t), min(lontano, u)
-    return vicino < lontano
-
-
-def tagli(m):
-    """Ogni taglio di `m.tagli` (osso che si stacca -> cubo e lato sul corpo, cubo e lato sull'arto): le due facce ci sono, sono dalla parte giusta
-    e, finché l'arto è attaccato, il rosso non si vede in nessun campione."""
-    guai, ossa = [], {c['name']: o for o, c in m.cubi}
-    facce = {c['name']: c['faces'] for _, c in m.cubi}
-    for osso, (corpo, arto) in m.tagli.items():
-        stacca = {osso}
-        while True:
-            altri = {o for o, p in m.padri.items() if p in stacca} | stacca
-            if altri == stacca:
-                break
-            stacca = altri
-        for (cubo, lato, *zona), sua in ((corpo, False), (arto, True)):
-            if facce[cubo][lato]['texture'] is None or (ossa[cubo] in stacca) != sua:
-                guai.append(f'taglio di {osso}: la faccia {lato} di {cubo} manca, o sta sull’osso sbagliato ({ossa[cubo]})')
-            if cubo.startswith('moncone') or zona:     # le altre due facce sono una sull'altra: la cima di un giunto segue l'osso padre
-                visti = {n: [i for i, p in enumerate(pose) if scoperto(m, p, cubo, lato, *zona)] for n, pose, _ in m.animazioni}
-                if any(visti.values()):
-                    guai.append(f'taglio di {osso}: {cubo} si vede con l’arto attaccato, campioni {visti}')
-        print(f'     si stacca {osso}: corpo {corpo[0]} ({corpo[1]}), arto {arto[0]} ({arto[1]}); con lui {", ".join(sorted(stacca - {osso})) or "niente altro"}')
+def tagli(m, vietati):
+    """Nel modello intero nessuna faccia ha i colori dei tagli, e ogni osso che si stacca ha i suoi due socket: uno sul padre e uno su di sé, tutti e due
+    sopra un cubo del loro osso."""
+    guai = []
+    for _, c in m.cubi:
+        for lato, f in c['faces'].items():
+            toppa = next((t for t, sua in m.toppe + m.accese if sua is f), None)
+            if toppa and any(p is not None and tuple(p[:3]) in vietati for riga in toppa.p for p in riga):
+                guai.append(f'{c["name"]}, faccia {lato}: ha un colore dei tagli, che sta solo nei tappi')
+    dove = {s['name']: (o, s) for o, s in m.sockets}
+    for osso, nomi in m.tagli.items():
+        for nome, suo in zip(nomi, (m.padri[osso], osso)):
+            o, s = dove[nome]
+            vicino = min(distanza(c, s['position']) for q, c in m.cubi if q == o)
+            if o != suo or vicino > 0.5:
+                guai.append(f'{nome}: sta su {o} a {vicino:.1f} unità dal cubo più vicino, doveva toccarne uno di {suo}')
+        print(f'     si stacca {osso}: {nomi[0]} su {m.padri[osso]}, {nomi[1]} su {osso}')
     return guai
 
 
-def misure(m, scala=0.75):
+def distanza(c, punto):
+    """Quanto un punto è lontano dalla superficie di un cubo."""
+    v = piu(c['origin'], gira(inversa(matrice(c['rotation'])), meno(punto, c['origin'])))
+    fuori = math.hypot(*(max(a - x, 0, x - b) for x, a, b in zip(v, c['from'], c['to'])))
+    return fuori or min(min(x - a, b - x) for x, a, b in zip(v, c['from'], c['to']))
+
+
+def misure(m, scala=0.75, vietati=()):
     """Stampa e controlla: i limiti di piega, il pavimento, i passi, l'arma che entra nel corpo."""
     metri, guai = scala / 16, []
     tutti = [v for _, _, otto in m.vertici({}) for v in otto]
@@ -528,5 +493,5 @@ def misure(m, scala=0.75):
                 print(f'     {chi} entra nel corpo in {len(trovati)} campioni su {n // 2 + 1} ({trovati[0][0]}…{trovati[-1][0]}); al {peggio[0]}: {peggio[1]} punti in', *peggio[2])
         if nome == 'death':
             guai += steso(m, pose, scala)
-    guai += tagli(m)
+    guai += tagli(m, vietati)
     return guai

@@ -145,56 +145,51 @@ def borchie(lato, t, c):
             t.punto(x, t.h - 1, c[0])
 
 
-# I tagli (SNZ-5): dove un arto si potrà staccare il corpo e l'arto hanno tutti e due una faccia chiusa e dipinta. Finché l'arto c'è sono nascoste.
+# ---- gli arti che si staccano (SNZ-5) ------------------------------------------------------------------------------------
+
+# Il rosso dei tagli sta solo nei tappi: nel modello intero non c'è, e `misure` lo controlla.
 TAGLIO = [T['fiori rossi'][2], T['fiori rossi'][1], T['cera'][0]]
 
 
-def dipingi_taglio(t, x, y, w, h):
-    """Rosso scuro in due toni, e un centro chiaro."""
-    for j in range(h):
-        for i in range(w):
-            centro = (w < 3 or 0 < i < w - 1) and (h < 3 or 0 < j < h - 1) and (w > 2 or h > 2 or i + j == 0)
-            t.punto(x + i, y + j, TAGLIO[2] if centro else TAGLIO[(i + j) % 2])
+def carne(lato, t, c):
+    """Rosso scuro in due toni, e in cima un centro chiaro."""
+    for j in range(t.h):
+        for i in range(t.w):
+            centro = lato == 'up' and 0 < i < t.w - 1 and (t.h < 3 or 0 < j < t.h - 1)
+            t.punto(i, j, c[2] if centro else c[(i + j) % 2])
 
 
-def taglio(*lati):
-    def decora(lato, t, c):
-        if lato in lati or (lato == ('east' if t.sinistra else 'west') and 'interno' in lati) or (lato == ('west' if t.sinistra else 'east') and 'esterno' in lati):
-            dipingi_taglio(t, 0, 0, t.w, t.h)
-    return decora
+def tappo(nome, w, h, d):
+    """Un modulo da montare su un socket: la base sull'origine, senza faccia perché tocca l'arto, e il taglio in cima, verso +Y."""
+    m = Creatura('mod_taglio_' + nome, {'taglio': (0, 0, 0)}, lato=16, padri={'taglio': None})
+    m.cubo('taglio', 'tappo', (-w / 2, 0, -d / 2), (w / 2, h, d / 2), stoffa, TAGLIO + TAGLIO[1:2], decora=carne, senza=('down',))
+    return m
 
 
-def taglio_orecchio(lato, t, c):
-    """Sull'orecchio, dalla parte del cranio: solo in basso, dove il cranio lo copre anche quando si piega."""
-    if lato == ('east' if t.sinistra else 'west'):
-        dipingi_taglio(t, 0, 2, 2, 2)
+# Quelli `giunto` sono più alti: coprono anche la punta che un giunto lascia se l'osso dell'arto si riduce a zero.
+TAPPI = {'piccolo': (3, 2, 3), 'grande': (4, 2, 4), 'giunto_piccolo': (3, 3, 3), 'giunto_grande': (4, 3, 4), 'orecchio': (3, 1, 2)}
 
 
-def taglio_orecchie(lato, t, c):
-    """Sul cranio, sotto l'attacco dell'orecchio."""
-    if lato in ('east', 'west'):
-        x = 5 if lato == 'west' else t.w - 6
-        for y, colore in ((1, 0), (2, 2)):
-            t.punto(x, y, TAGLIO[colore])
-
-
-def moncone(m, osso, nome, da, a, lati, p, due=False):
-    """Un pezzo di pelle col taglio in cima: quello del corpo sta dentro l'arto, quello dell'arto dentro il corpo, finché sono uniti.
-    La base non si disegna: sta contro un pezzo pieno dello stesso osso."""
-    base = {'up': 'down', 'down': 'up', 'esterno': 'east', 'interno': 'west'}[lati[0]]     # di un paio si scrive il sinistro
-    (m.due if due else m.cubo)(osso, nome, da, a, pelle, p, decora=taglio(*lati), senza=(base,))
-
-
-def tutti_i_tagli(orecchie):
-    """Osso che si stacca, coi suoi figli -> la faccia sul corpo e quella sull'arto."""
-    fuori = {'head': (('moncone_collo', 'up'), ('moncone_testa', 'down'))}
-    for lato, dentro, verso_fuori in (('l', 'east', 'west'), ('r', 'west', 'east')):
-        fuori |= {f'upper_arm_{lato}': ((f'moncone_spalla_{lato}', verso_fuori), (f'moncone_braccio_{lato}', dentro)),
-                  f'forearm_{lato}': ((f'braccio_{lato}', 'down'), (f'giunto_gomito_{lato}', 'up')),
-                  f'shin_{lato}': ((f'coscia_{lato}', 'down'), (f'giunto_ginocchio_{lato}', 'up'))}
-        if orecchie:
-            fuori[f'ear_{lato}'] = (('cranio', verso_fuori, (5 / 9, 6 / 9, 4 / 7, 6 / 7)), (f'orecchio_{lato}', dentro, (0, 1, 0, 0.5)))
-    return fuori
+def tagli(m, spalla, petto, gomito, ginocchio, collo, nuca, orecchio=None):
+    """I due socket di ogni taglio: `socket_taglio_*` sul corpo e `socket_arto_*` sull'arto, con +Y verso fuori dal taglio. Di un paio si danno i punti
+    di sinistra: `spalla` sul braccio e `petto` sul busto, `gomito` e `ginocchio` dove finisce il pezzo di sopra, `collo` sul busto e `nuca` sotto la testa."""
+    def uno(nome, osso, corpo, arto):
+        for prefisso, dove, (punto, giro) in (('taglio', m.padri[osso], corpo), ('arto', osso, arto)):
+            m.socket(f'socket_{prefisso}_{nome}', dove, punto, giro)
+        m.tagli[osso] = f'socket_taglio_{nome}', f'socket_arto_{nome}'
+    su, giu = (0, 0, 0), (0, 0, 180)
+    uno('testa', 'head', (collo, su), (nuca, giu))
+    for lato, s in (('l', 1), ('r', -1)):
+        def di(p):
+            return s * p[0], p[1], p[2]
+        uno(f'spalla_{lato}', f'upper_arm_{lato}', (di(petto), (0, 0, 90 * s)), (di(spalla), (0, 0, -90 * s)))
+        uno(f'gomito_{lato}', f'forearm_{lato}', (di(gomito), giu), (di(gomito), su))
+        uno(f'ginocchio_{lato}', f'shin_{lato}', (di(ginocchio), giu), (di(ginocchio), su))
+        if orecchio:
+            cranio, attacco, giro = orecchio
+            # Sull'orecchio il tappo guarda il cranio, lungo l'orecchio che è girato.
+            g = gradi(per(matrice((0, giro[1] * s, giro[2] * s)), matrice((0, 0, -90 * s))))
+            uno(f'orecchio_{lato}', f'ear_{lato}', (di(cranio), (0, 0, 90 * s)), (di(attacco), tuple(round(v, 2) + 0.0 for v in g)))
 
 
 # ---- le parti in comune ------------------------------------------------------------------------------------------------
@@ -205,12 +200,12 @@ def arti(m, p, mezzo):
     meta = 2 if mezzo < 2 else 2.5
     cima = math.ceil(spalla) + 1
 
-    def pezzo(osso, nome, da, a, decora=None):
-        m.due(osso, nome, (x - mezzo, da, z - mezzo), (x + mezzo, a, z + mezzo), pelle, p, decora=decora)
-    pezzo('upper_arm', 'braccio', gomito + meta, cima + (cima - gomito - meta) % 1, taglio('down'))
+    def pezzo(osso, nome, da, a):
+        m.due(osso, nome, (x - mezzo, da, z - mezzo), (x + mezzo, a, z + mezzo), pelle, p)
+    pezzo('upper_arm', 'braccio', gomito + meta, cima + (cima - gomito - meta) % 1)
     if mezzo < 2:     # quelle grosse toccano già il petto
-        m.due('torso', 'spalla', (x + mezzo, cima - 2.5, z - 1), (x + mezzo + 1, cima - 0.5, z + 1), pelle, p)
-    pezzo('forearm', 'giunto_gomito', gomito - meta, gomito + meta, taglio('up'))
+        m.due('upper_arm', 'spalla', (x + mezzo, cima - 2.5, z - 1), (x + mezzo + 1, cima - 0.5, z + 1), pelle, p)
+    pezzo('forearm', 'giunto_gomito', gomito - meta, gomito + meta)
     pezzo('forearm', 'avambraccio', polso + 1, gomito - meta)
     pezzo('hand', 'giunto_polso', polso - 1, polso + 1)
 
@@ -260,7 +255,7 @@ def goblin():
     m.cubo('torso', 'sciarpa_coda_1', (-5.5, 13.5, 4), (-3.5, 21.5, 5), stoffa, ROSSO, decora=sfilacciato, gira=(-10, 0, -8), perno=(-4.5, 21.5, 3.5))
     m.cubo('torso', 'sciarpa_coda_2', (-4, 16.5, 3.5), (-2, 21.5, 4.5), stoffa, ROSSO, decora=sfilacciato, gira=(-16, 0, 10), perno=(-3, 21.5, 3.5))
 
-    m.cubo('head', 'cranio', (-5, 21, -10.5), (5, 28, -1.5), pelle, p, decora=insieme(orbite((1, 7)), taglio_orecchie, segno((4, 2), (6, 5), lati=('south', 'up'), colore=p[3])))
+    m.cubo('head', 'cranio', (-5, 21, -10.5), (5, 28, -1.5), pelle, p, decora=insieme(orbite((1, 7)), segno((4, 2), (6, 5), lati=('south', 'up'), colore=p[3])))
     m.cubo('head', 'nuca', (-4, 22, -2), (4, 27, -1), pelle, p)
     m.cubo('head', 'muso', (-4, 19.5, -12), (4, 22.5, -4), pelle, p, decora=bocca((1, 3, 6)))
     m.cubo('head', 'naso', (-1, 21.5, -15), (1, 23.5, -10), pelle, a_naso(p), gira=(-24, 0, 0), perno=(0, 23.5, -10.5))
@@ -274,7 +269,7 @@ def goblin():
         m.acceso('head', f'occhio_{lato}', (x, 23, -11), (x + 2, 25, -10), GIALLI)
 
     orecchie = {'gira': (0, 22, -20), 'perno': (-5, 25.5, -5)}
-    m.due('ear', 'orecchio', (-9.5, 23, -6), (-4.5, 27, -4), pelle, p, decora=insieme(interno, taglio_orecchio), **orecchie)
+    m.due('ear', 'orecchio', (-9.5, 23, -6), (-4.5, 27, -4), pelle, p, decora=interno, **orecchie)
     m.due('ear', 'orecchio_mezzo', (-12.5, 24, -6), (-9.5, 27, -4), pelle, p, decora=interno, **orecchie)
     m.due('ear', 'orecchio_punta', (-15.5, 25, -5.5), (-12.5, 27, -4.5), pelle, p, **orecchie)
     m.cubo('ear_l', 'anello', (-10, 21.5, -6.5), (-9, 23.5, -3.5), metallo, RAME, **orecchie)
@@ -285,8 +280,8 @@ def goblin():
     m.due('hand', 'mano', (-9, 4, -2.5), (-5, 8, 1.5), pelle, p, decora=dita)
     m.due('hand', 'pollice', (-6.5, 5.5, -3.5), (-4.5, 7.5, -2.5), pelle, p)
 
-    m.due('thigh', 'coscia', (-4.5, 8, -1.5), (-1.5, 12, 1.5), stoffa, BRACHE, decora=insieme(orlo, taglio('down')))
-    m.due('shin', 'giunto_ginocchio', (-4.5, 5, -1.5), (-1.5, 8, 1.5), pelle, p, decora=taglio('up'))
+    m.due('thigh', 'coscia', (-4.5, 8, -1.5), (-1.5, 12, 1.5), stoffa, BRACHE, decora=orlo)
+    m.due('shin', 'giunto_ginocchio', (-4.5, 5, -1.5), (-1.5, 8, 1.5), pelle, p)
     m.due('shin', 'stinco', (-4.5, 2, -1.5), (-1.5, 5, 1.5), pelle, p)
     m.due('shin', 'fasciatura_gamba', (-5, 2.5, -2), (-1, 4.5, 2), fasce, BENDE)
     piedi(m, p, -5.5)
@@ -300,13 +295,9 @@ def goblin():
     for i, z in enumerate((-12.5, -10.5, -8.5)):
         m.cubo('weapon', f'dente_{i + 1}', (6.5, 3.5, z), (7.5, 4.5, z + 1), metallo, FERRO)
 
-    # I monconi vengono per ultimi: le texture degli altri pezzi restano quelle di prima.
-    moncone(m, 'torso', 'moncone_spalla', (-6.5, 18.5, -1.5), (-5.5, 20.5, 0.5), ('esterno',), p, due=True)
-    moncone(m, 'upper_arm', 'moncone_braccio', (-5.5, 18, -1), (-3.5, 20, 1), ('interno',), p, due=True)
-    moncone(m, 'torso', 'moncone_collo', (-2, 19.5, -4), (2, 22.5, -2), ('up',), p)
-    moncone(m, 'head', 'moncone_testa', (-1.5, 18.5, -3), (1.5, 21.5, -1), ('down',), p)
-
-    m.animazioni, m.tagli = animazioni_goblin(m), tutti_i_tagli(orecchie=True)
+    tagli(m, spalla=(-5.5, 19, -0.5), petto=(-5, 19, -0.5), gomito=(-7, 17, -0.5), ginocchio=(-3, 8, 0), collo=(0, 21, -2), nuca=(0, 21, -3.5),
+          orecchio=((-5, 25.5, -5), (-5, 25, -5), orecchie['gira']))
+    m.animazioni = animazioni_goblin(m)
     return m
 
 
@@ -379,8 +370,8 @@ def veterano():
     m.due('hand', 'mano', (-10.5, 5, -3), (-5.5, 9, 2), pelle, p, decora=dita)
     m.due('hand', 'pollice', (-7.5, 6.5, -4), (-5.5, 8.5, -3), pelle, p)
 
-    m.due('thigh', 'coscia', (-5.5, 9, -2), (-1.5, 14, 2), stoffa, BRACHE, decora=insieme(orlo, taglio('down')))
-    m.due('shin', 'giunto_ginocchio', (-5.5, 5, -2), (-1.5, 9, 2), pelle, p, decora=taglio('up'))
+    m.due('thigh', 'coscia', (-5.5, 9, -2), (-1.5, 14, 2), stoffa, BRACHE, decora=orlo)
+    m.due('shin', 'giunto_ginocchio', (-5.5, 5, -2), (-1.5, 9, 2), pelle, p)
     m.due('shin', 'stinco', (-5.5, 2, -2), (-1.5, 5, 2), pelle, p)
     m.cubo('shin_l', 'gambale', (-6, 2.5, -3.5), (-1, 6.5, 2.5), metallo, BRUNITO, decora=borchie)
     m.cubo('shin_l', 'ginocchiera', (-5, 5.5, -4.5), (-2, 8.5, -3.5), metallo, FERRO)
@@ -395,12 +386,8 @@ def veterano():
     m.cubo('weapon', 'taglio', (7.5, 1.5, -15.5), (8.5, 2.5, -7.5), stoffa, [FERRO[0]] * 4)
     m.cubo('weapon', 'penna', (7.5, 8.5, -12.5), (8.5, 11.5, -10.5), metallo, FERRO)
 
-    moncone(m, 'torso', 'moncone_spalla', (-7, 21.5, -1.5), (-5, 23.5, 0.5), ('esterno',), p, due=True)
-    moncone(m, 'upper_arm', 'moncone_braccio', (-6.5, 20.5, -2), (-3.5, 22.5, 0), ('interno',), p, due=True)
-    moncone(m, 'torso', 'moncone_collo', (-2, 22, -4.5), (2, 26, -1.5), ('up',), p)
-    moncone(m, 'head', 'moncone_testa', (-1.5, 21, -3), (1.5, 24, 0), ('down',), p)
-
-    m.animazioni, m.tagli = animazioni_veterano(m), tutti_i_tagli(orecchie=False)
+    tagli(m, spalla=(-6, 21.5, -0.5), petto=(-6, 21.5, -0.5), gomito=(-8, 19, -0.5), ginocchio=(-3.5, 9, 0), collo=(0, 24.5, -1.5), nuca=(0, 23, -2.5))
+    m.animazioni = animazioni_veterano(m)
     return m
 
 
@@ -584,7 +571,7 @@ COLPO = {'goblin': 17, 'goblin_veteran': 25}
 
 
 def controlla(m):
-    guai, metri, colpo = misure(m), 0.75 / 16, COLPO[m.nome]
+    guai, metri, colpo = misure(m, vietati=TAGLIO[:2]), 0.75 / 16, COLPO[m.nome]
     film = {n: p for n, p, _ in m.animazioni}
     for nome in ('attack', 'death'):
         for quando, posa in (('comincia', film[nome][0]), ('finisce', film['attack'][-1])):
@@ -624,6 +611,8 @@ if __name__ == '__main__':
             modello.scrivi()
             print(modello.nome, 'scritto')
     if not solo_misure:
+        for nome, lati in TAPPI.items():
+            tappo(nome, *lati).scrivi()
         tavolozza()
     print(*guai, sep='\n')
     sys.exit(bool(guai))

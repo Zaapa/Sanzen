@@ -1,0 +1,150 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						3,
+						0,
+						6,
+						3
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						0,
+						9,
+						3
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						0,
+						15,
+						3
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						0,
+						12,
+						3
+					]
+				}
+			},
+			"from": [
+				-1.5,
+				0,
+				-1.5
+			],
+			"locked": false,
+			"name": "tappo",
+			"origin": [
+				0.0,
+				1.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.5,
+				3,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "4a92f796-9d18-5a93-ae0d-d919aa6f32a6"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "taglio",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "c82223a0-ee68-5041-bcff-9570e86c4077",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_taglio_giunto_piccolo",
+	"outliner": [
+		{
+			"children": [
+				"4a92f796-9d18-5a93-ae0d-d919aa6f32a6"
+			],
+			"uuid": "c82223a0-ee68-5041-bcff-9570e86c4077"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "mod_taglio_giunto_piccolo.png",
+			"relative_path": "mod_taglio_giunto_piccolo.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "d09318e0-6d84-5236-910c-288b4c63f7b8",
+			"uv_height": 16,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -1,0 +1,150 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						0,
+						12,
+						3
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						8,
+						3
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						12,
+						0,
+						16,
+						3
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						4,
+						4,
+						7
+					]
+				}
+			},
+			"from": [
+				-2.0,
+				0,
+				-2.0
+			],
+			"locked": false,
+			"name": "tappo",
+			"origin": [
+				0.0,
+				1.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.0,
+				3,
+				2.0
+			],
+			"type": "cube",
+			"uuid": "d077c6cb-3d6b-5e4f-948b-15ce9758b310"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "taglio",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "4f6ff375-7101-57f8-a3f4-0d617ae8db58",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_taglio_giunto_grande",
+	"outliner": [
+		{
+			"children": [
+				"d077c6cb-3d6b-5e4f-948b-15ce9758b310"
+			],
+			"uuid": "4f6ff375-7101-57f8-a3f4-0d617ae8db58"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "mod_taglio_giunto_grande.png",
+			"relative_path": "mod_taglio_giunto_grande.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "070cd396-a486-5129-8adb-de2167cb936c",
+			"uv_height": 16,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

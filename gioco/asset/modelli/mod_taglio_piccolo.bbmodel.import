@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://fqu7fhjx3k2o"
+path="res://.godot/imported/mod_taglio_piccolo.bbmodel-f25f64dd4b33b4a004a5ab2e64c53317.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_taglio_piccolo.bbmodel"
+dest_files=["res://.godot/imported/mod_taglio_piccolo.bbmodel-f25f64dd4b33b4a004a5ab2e64c53317.scn"]
+
+[params]
+

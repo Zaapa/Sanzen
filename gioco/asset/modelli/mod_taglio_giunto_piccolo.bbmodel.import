@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://uluuub40yw7h"
+path="res://.godot/imported/mod_taglio_giunto_piccolo.bbmodel-007d6a59979574b61504425db901d506.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_taglio_giunto_piccolo.bbmodel"
+dest_files=["res://.godot/imported/mod_taglio_giunto_piccolo.bbmodel-007d6a59979574b61504425db901d506.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://1g45fatkd2t3"
+path="res://.godot/imported/mod_taglio_orecchio.bbmodel-ec5e224b912941cdd31cb5b8b92293cb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_taglio_orecchio.bbmodel"
+dest_files=["res://.godot/imported/mod_taglio_orecchio.bbmodel-ec5e224b912941cdd31cb5b8b92293cb.scn"]
+
+[params]
+

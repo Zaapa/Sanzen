@@ -1,0 +1,150 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						0,
+						12,
+						2
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						8,
+						2
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						12,
+						0,
+						16,
+						2
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						4,
+						4,
+						6
+					]
+				}
+			},
+			"from": [
+				-2.0,
+				0,
+				-2.0
+			],
+			"locked": false,
+			"name": "tappo",
+			"origin": [
+				0.0,
+				1.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.0,
+				2,
+				2.0
+			],
+			"type": "cube",
+			"uuid": "86b7562e-efeb-5910-a917-a1c422815da1"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "taglio",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "121ed707-7035-50b0-b04e-f87aebc55ee2",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_taglio_grande",
+	"outliner": [
+		{
+			"children": [
+				"86b7562e-efeb-5910-a917-a1c422815da1"
+			],
+			"uuid": "121ed707-7035-50b0-b04e-f87aebc55ee2"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "mod_taglio_grande.png",
+			"relative_path": "mod_taglio_grande.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "643c5f6d-e690-552e-a5b1-d474fb863f11",
+			"uv_height": 16,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

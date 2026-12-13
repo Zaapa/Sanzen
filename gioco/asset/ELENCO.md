@@ -41,22 +41,28 @@ e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG, e `_
 
 | File | Scena (`visual`) | Triangoli | Uso |
 |---|---|---|---|
-| `goblin` | `goblin.tscn` (`goblin`) | 1236 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
-| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 1188 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
+| `goblin` | `goblin.tscn` (`goblin`) | 1176 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
+| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 1128 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
 
-**Gli arti che si possono staccare.** Il corpo e l'arto hanno tutti e due una faccia chiusa, dipinta di rosso scuro col centro chiaro; finché l'arto
-è al suo posto non si vedono, in nessuna animazione (`--misure` lo controlla). Un osso si stacca coi suoi figli e coi cubi del suo gruppo.
+**Gli arti che si possono staccare.** Il modello intero non ha niente di rosso: ogni punto di taglio ha due socket, e il taglio è un tappo che ci si
+monta (`ModularRig.Mount`) solo quando l'arto manca. `socket_taglio_*` sta sul corpo, `socket_arto_*` sull'arto; tutti e due con +Y verso fuori dal
+taglio. Con l'osso se ne vanno i suoi figli: con `head` le orecchie, col braccio o l'avambraccio destro anche `weapon`.
 
-| Osso | Va con lui | Punto di taglio | Faccia sul corpo | Faccia sull'arto |
-|---|---|---|---|---|
-| `head` | `ear_l`, `ear_r` | il collo, sotto la sciarpa o il collare | `moncone_collo`, in cima | `moncone_testa`, sotto |
-| `upper_arm_l`, `upper_arm_r` | avambraccio e mano; a destra anche `weapon` | la spalla, sul fianco del petto | `moncone_spalla_*`, in fuori | `moncone_braccio_*`, in dentro |
-| `forearm_l`, `forearm_r` | la mano; a destra anche `weapon` | appena sopra il gomito | `braccio_*`, sotto | `giunto_gomito_*`, in cima |
-| `shin_l`, `shin_r` | il piede | appena sopra il ginocchio | `coscia_*`, sotto | `giunto_ginocchio_*`, in cima |
-| `ear_l`, `ear_r` (solo il Goblin) | niente | il fianco del cranio | `cranio`, una macchia | `orecchio_*`, in dentro |
+| Osso che si stacca | Punto di taglio | Socket sul corpo | Tappo: Goblin · Veterano | Socket sull'arto | Tappo: Goblin · Veterano |
+|---|---|---|---|---|---|
+| `head` | il collo | `socket_taglio_testa` (`torso`) | `grande` · `grande` | `socket_arto_testa` | `grande` · `grande` |
+| `upper_arm_l`, `_r` | la spalla, sul fianco del petto | `socket_taglio_spalla_l`, `_r` (`torso`) | `piccolo` · `grande` | `socket_arto_spalla_l`, `_r` | `piccolo` · `grande` |
+| `forearm_l`, `_r` | appena sopra il gomito | `socket_taglio_gomito_l`, `_r` (`upper_arm_*`) | `giunto_piccolo` · `giunto_grande` | `socket_arto_gomito_l`, `_r` | `piccolo` · `grande` |
+| `shin_l`, `_r` | appena sopra il ginocchio | `socket_taglio_ginocchio_l`, `_r` (`thigh_*`) | `giunto_piccolo` · `giunto_grande` | `socket_arto_ginocchio_l`, `_r` | `piccolo` · `grande` |
+| `ear_l`, `ear_r` (solo il Goblin) | il fianco del cranio | `socket_taglio_orecchio_l`, `_r` (`head`) | `orecchio` | `socket_arto_orecchio_l`, `_r` | `orecchio` |
 
-Il giunto (`giunto_gomito_*`, `giunto_ginocchio_*`) va via con l'arto, ma la sua cima è pesata sull'osso padre: chi stacca deve togliere i triangoli del gruppo e
-ridisegnarli sull'osso dell'arto. Rimpicciolire l'osso a zero non basta: resterebbe una punta di pelle davanti al taglio.
+| Tappo | Triangoli | Misura |
+|---|---|---|
+| `mod_taglio_piccolo` · `mod_taglio_grande` | 10 | 3 × 2 × 3 · 4 × 2 × 4. Rosso scuro in due toni, in cima il centro chiaro; la base, sull'origine, non si disegna. |
+| `mod_taglio_giunto_piccolo` · `mod_taglio_giunto_grande` | 10 | 3 × 3 × 3 · 4 × 3 × 4. Più alti: coprono la punta che `giunto_gomito_*` o `giunto_ginocchio_*` lascia sul corpo se l'osso dell'arto si riduce a zero. |
+| `mod_taglio_orecchio` | 10 | 3 × 1 × 2. |
+
+Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre deve restare nella posa di riposo, coi suoi cubi nascosti.
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
