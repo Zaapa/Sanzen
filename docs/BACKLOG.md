@@ -612,6 +612,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Regge la terza persona (`docs/ARCHITETTURA.md` §7.5, §7.6): bordi chiusi, nessun vuoto visibile oltre la mappa, passaggi larghi almeno 2 m, il controllo sui `.livello` passa. Camminando ovunque la camera non si infila negli edifici. La persona legge la riga di misura nel punto peggiore: 60 fotogrammi al secondo (RNF-09), e il rapporto scrive chiamate e primitive; qui si confermano o si correggono i limiti di §7.6 per l'aperto.
 - **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060, T-067 · **Stato**: Da fare
 - **Fatto il luogo (SNZ-24)**: `gioco/livelli/campo/campo_base.livello` (`docs/ARCHITETTURA.md` §7.5). Restano al Developer Godot la partita che comincia lì, «Lotto libero» e i viaggi; alla persona la misura con F11.
+- **I pezzi per chiuderlo con una montagna (SNZ-136)**: pareti, passaggio, cascata, laghetto e fuoco da campo, montati in `gioco/livelli/prova/conca_campione.livello`; come si usano è in `docs/ARCHITETTURA.md` §7.5, «La conca». Aspettano il giudizio della persona; poi il level designer rimonta il campo.
 
 ### T-025 Il baule condiviso
 - **Descrizione**: dove il gruppo mette al sicuro gli oggetti (RF-53).

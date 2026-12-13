@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dimov6v511ont"
+path="res://.godot/imported/amb_ninfee.bbmodel-c6f1b4b5d519062995557881ebd78ace.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ninfee.bbmodel"
+dest_files=["res://.godot/imported/amb_ninfee.bbmodel-c6f1b4b5d519062995557881ebd78ace.scn"]
+
+[params]
+

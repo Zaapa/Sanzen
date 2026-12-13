@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cl2k05slxvilc"
+path="res://.godot/imported/amb_laghetto_punta.bbmodel-7694c0aa10c0a81752ac9b5fbc6adb80.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_laghetto_punta.bbmodel"
+dest_files=["res://.godot/imported/amb_laghetto_punta.bbmodel-7694c0aa10c0a81752ac9b5fbc6adb80.scn"]
+
+[params]
+

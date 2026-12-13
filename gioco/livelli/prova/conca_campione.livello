@@ -1,0 +1,153 @@
+sanzen-livello 1
+// La conca di prova (SNZ-136): tutti i pezzi di montagna, cascata e laghetto montati, per girarci. Non è il campo base.
+// Le pareti stanno sulla linea della conca e la roccia è fuori, nelle 4 celle del bordo: 0 gradi a sud, 90 a est, 180 a nord, 270 a ovest.
+// La scrive prova/genera_conca.py.
+nome conca_campione
+tipo campo_base
+ambiente aperto autunno
+seme 136
+dimensioni 48 10 48
+
+legenda
+w laghetto
+A laghetto_angolo
+T laghetto_angolo 90
+F laghetto_angolo 180
+q laghetto_basso
+P laghetto_punta
+G laghetto_punta 90
+D laghetto_punta 180
+R laghetto_riva
+E laghetto_riva 90
+B laghetto_riva 180
+H laghetto_riva 270
+S laghetto_riva_sassi 90
+I laghetto_riva_sassi 180
+L laghetto_riva_sassi 270
+v sentiero
+e terreno_erba
+m terreno_terra
+
+strato 0
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeEwwwwwwwwwwwwwLeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeSwwwwwwwwwwwwwHeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeARPwwwwwwwwwwwwwHeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeEwwwwwwwwwwqqqwwLeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeTBGwwwwwwwwqqqwwHeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeEwwwwwwwwqqqwwHeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeEwwwwwwDIBBIBBFeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeSwwwwwwHeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeEwwwwwwLeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeTBIBBIBFeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeemmmeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemmmmmmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemmmmmmmmeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemmmmmmmmeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemmmmmmmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeevvvvmmeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeemmvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+
+semina
+erba_alta 0.35 su terreno_erba
+foglie_a_terra 0.14 su terreno_erba terreno_terra sentiero
+ciottoli 0.1 su terreno_terra
+fiore_viola 0.02 su terreno_erba
+fiore_bianco 0.02 su terreno_erba
+fiore_rosso 0.015 su terreno_erba
+
+copie
+pontile 27.5 0 11 180
+cascata 24 0 4 180
+montagna_a 12 0 4 180
+montagna_a 44 0 12 90
+montagna_a 4 0 28 270
+montagna_b 36 0 4 180
+montagna_b 4 0 12 270
+montagna_b 36 0 32 90
+montagna_c 4 0 20 270
+montagna_c 28 0 44 0
+montagna_b 4 0 36 270
+montagna_corta 44 0 18 90
+montagna_corta 36 0 38 90
+montagna_angolo_dentro 4 0 4 180
+montagna_angolo_dentro 44 0 4 90
+montagna_angolo_dentro 44 0 24 0
+montagna_angolo_dentro 36 0 44 0
+montagna_angolo_dentro 4 0 44 270
+montagna_angolo_fuori 36 0 24 0
+montagna_passaggio 16 0 44 0
+montagna_porta 16 0 44 0
+vetta_alta 28 0 4 180
+vetta_alta 4 0 34 270
+vetta_alta 44 0 16 90
+vetta_larga 4 0 12 270
+vetta_larga 22 0 44 0
+vetta_larga 36 0 38 90
+sassi_laghetto 19.2 0 6.2 20
+sassi_laghetto 29.4 0 5.6 200
+sassi_laghetto 23.4 0 14.6 100
+canne 15.9 0 6.6 0
+canne 16.6 0 5.9 130
+canne 17.6 0 13.2 60
+canne 18.5 0 13.6 200
+canne 31.2 0 8.8 300
+canne 30.6 0 9.9 20
+canne 31.3 0 4.9 90
+ninfee 18.6 0 11.4 0
+ninfee 21.4 0 12.2 110
+ninfee 24.6 0 7.6 215
+fuoco_campo 21 0 25 0
+panca 18.3 0 24.6 90
+panca 21.6 0 22.1 0
+pino 8.2 0 16.4 0
+pino 39.2 0 18.6 90
+pino 32.6 0 37.4 200
+pino 7.6 0 37.8 45
+albero_arancio 10.4 0 24.5 20
+albero_arancio 38.4 0 10.8 130
+albero_rosso 30.8 0 28.6 75
+albero_ocra 9.6 0 9.6 200
+cespuglio 7.1 0 18.6 0
+cespuglio 34.2 0 13.4 100
+cespuglio 32.4 0 35.2 220
+cespuglio 10.2 0 40.6 60
+cespuglio 40.4 0 16.4 10
+cespuglio 24.9 0 41.4 150
+cespuglio 14.1 0 11.4 280
+roccia 33.9 0 15.2 60
+roccia 9.2 0 34.4 200
+
+marcatori
+inizio 18 1 36
+uscita sud 13 1 47 larga 6  // il passaggio verso la città, col portone chiuso

@@ -1,0 +1,28 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back;
+
+// La schiuma ai piedi della cascata (SNZ-136): ogni cubo sobbalza intero, a scatti di mezzo voxel. Si riconosce dalla sua striscia di
+// otto texel nella texture (cascata_acqua() di prova/genera_conca.py).
+const float SCATTI = 5.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+
+float caso(float quando, float quale) {
+	return fract(sin(quando * 12.9898 + quale * 78.233) * 43758.5453);
+}
+
+void vertex() {
+	float striscia = floor(UV.x * 8.0);
+	float scatto = mod(floor(TIME * SCATTI + striscia * 0.4), 512.0);
+	vec3 sposta = floor(vec3(caso(scatto, striscia), caso(scatto, striscia + 9.0), caso(scatto, striscia + 17.0)) * vec3(3.0, 5.0, 3.0)) * 0.5;
+	VERTEX += (sposta - vec3(0.5, 1.0, 0.5)) / 16.0;
+}
+
+void fragment() {
+	ALBEDO = texture(colori, UV).rgb;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.1;
+}
+"

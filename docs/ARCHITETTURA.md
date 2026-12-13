@@ -1235,6 +1235,26 @@ finché i viaggi non ci sono. Un lotto è di 18 × 16 celle e il suo marcatore s
 ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la porta guarda il fuoco (casa e Laboratorio, profondi
 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
 
+**La conca** (SNZ-136): i pezzi per chiudere un luogo all'aperto con una montagna. Li mostra montati, meno `cascata_stretta`, `gioco/livelli/prova/conca_campione.livello`,
+che scrive `prova/genera_conca.py`.
+
+- **Le pareti** sono copie con l'origine **sulla linea della conca**, nel mezzo del modulo: la roccia sta fuori, profonda 4 m, quindi il luogo ha 4 celle di bordo per
+  lato, col terreno anche lì sotto. Gradi: 0 la parete a sud (guarda a nord), 90 a est, 180 a nord, 270 a ovest. `montagna_a`, `_b`, `_c` sono larghe 8 m, `montagna_corta` 4, `cascata_stretta` 8, `cascata`
+  e `montagna_passaggio` 16. La collisione è a celle intere, dalla linea, e sale dritta da terra a 10 m: la faccia irregolare sta fino a 0,9 m più dentro.
+- **`montagna_angolo_dentro`** ha l'origine dove due linee si incontrano e prende 4 m di tutte e due: 0 l'angolo a sud-est, 90 nord-est, 180 nord-ovest, 270 sud-ovest. È il solo che esce
+  dalla linea, a gradini di celle: di 3 m lungo le pareti, di 2 nel mezzo. Un lato libero è lungo quindi 8 m più i moduli. **`montagna_angolo_fuori`** è uno sperone di 4 × 4 m: a 0 gradi sta a sud-est
+  della sua origine e si vede da nord e da ovest; le pareti ripartono 4 m più in là.
+- **`montagna_passaggio`** sta sul bordo del luogo: l'`uscita` è nell'ultima fila di celle, larga 6. `montagna_porta`, nello stesso posto e con gli stessi gradi, lo chiude.
+- **Le vette** si posano sulla stessa linea delle pareti e con gli stessi gradi: cominciano 4,5 m dietro, a 3 m da terra, e possono uscire dalla pianta.
+- **Il laghetto** è fatto di celle dello strato 0, al posto del terreno. A 0 gradi la terra è a nord per `laghetto_riva` e `_riva_sassi`, a nord e a ovest per `laghetto_angolo`, e solo
+  nello spigolo a nord-ovest per `laghetto_punta` (dove la riva gira attorno alla terra); 90 gradi portano il nord a ovest. Contro la roccia la riva non serve. Sulle rive si cammina, coi
+  piedi nell'acqua, fino alla cella del largo, `laghetto`, che **ferma chi cammina** (solo strato `corpi`, fino a 0,5 m: camera e colpi ci passano). `laghetto_basso` è uguale a vedersi ma non ferma: sta nelle
+  celle sotto il pontile, o dove si vuole un guado.
+- **`pontile`**, 3 × 4 m: l'origine è a metà del lato a terra, sul confine fra la terra e la riva; a 0 gradi va verso sud, a 180 verso nord. Le celle del largo
+  che copre sono `laghetto_basso`; quelle attorno, `laghetto`, fanno da parapetto.
+- **Quanto pesa** (dai triangoli dei pezzi, senza le ombre): un metro di parete circa 65; una conca di 72 × 72 m con passaggio, cascata, dieci vette, un laghetto di 14 × 10, pini e
+  cespugli circa 29 000. Con le ombre del sole la roccia si ridisegna al più 4 volte: 100 000 **[da misurare dalla persona con F11]**. La cascata non ha luci; il fuoco da campo ne ha una, senza ombra.
+
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
 1 m. Le misure sono libere, da muro a muro:

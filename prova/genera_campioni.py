@@ -38,6 +38,7 @@ class Livello:
         self.cartella, self.nome, self.tipo, self.lati, self.note, self.testa = cartella, nome, tipo, lati, note, testa
         self.celle, self.copie, self.semine, self.edifici, self.marcatori = {}, [], [], [], []
         self.piano = 0  # l'altezza a cui si posa ciò che segue
+        self.strati = 0  # quanti strati almeno: servono a un luogo senza celle sopra il terreno
 
     def cella(self, pezzo, i, y, k, giro=None):
         """Un pezzo in una cella; se è presa, diventa una copia nello stesso posto. Senza `giro` decide il seme del luogo."""
@@ -55,7 +56,7 @@ class Livello:
 
     def scrivi(self):
         x0, z0, x1, z1 = self.lati
-        alto = max(y for _, y, _ in self.celle) + 2
+        alto = max(self.strati, max(y for _, y, _ in self.celle) + 2)
         simboli = {}
         for voce in sorted(set(self.celle.values()), key=lambda v: (v[0], v[1] or 0)):
             preso = SIMBOLI[voce[0]]

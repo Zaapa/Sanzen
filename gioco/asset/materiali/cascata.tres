@@ -1,0 +1,26 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back;
+
+// L'acqua della cascata (SNZ-136): la texture di amb_cascata_acqua scorre in giù a scatti, a fasce di quattro voxel, ognuna col
+// suo passo. Sulle facce in piano scorre verso −Z, cioè verso il salto. Opaca: niente trasparenze da ordinare.
+const float SCATTI = 8.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_enable;
+
+varying flat float verso;
+
+void vertex() {
+	verso = NORMAL.y > 0.5 ? 1.0 : -1.0;
+}
+
+void fragment() {
+	float fascia = floor(UV.x * 16.0);
+	float passo = 2.0 + mod(fascia * 7.0, 3.0); // in voxel, a ogni scatto
+	float strada = mod(floor(TIME * SCATTI + fascia * 5.0) * passo, 64.0) / 64.0;
+	ALBEDO = textureGrad(colori, UV + vec2(0.0, verso * strada), dFdx(UV), dFdy(UV)).rgb;
+	ROUGHNESS = 0.6;
+	SPECULAR = 0.2;
+}
+"

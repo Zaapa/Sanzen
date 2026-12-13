@@ -1,0 +1,44 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_laghetto_acqua.png" id="1_colori"]
+
+[sub_resource type="Shader" id="Shader_acqua"]
+code = "shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back;
+
+// Il pelo del laghetto (SNZ-136): quadretti di due voxel che cambiano tono piano, a scatti, con onde che attraversano lo specchio. Il disegno
+// viene dal posto nel mondo: fra una cella e l'altra non si vede la giuntura. I quattro toni sono le colonne della texture
+// (laghetto_base() di prova/genera_conca.py). Si vede il fondo: è la sola trasparenza della conca.
+const float SCATTI = 3.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest, repeat_disable;
+uniform float velo = 0.6; // quanto copre il fondo, da 0 a 1
+
+varying vec2 posto;
+
+float caso(vec2 cella) {
+	return fract(sin(dot(cella, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void vertex() {
+	posto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+
+void fragment() {
+	float tempo = floor(TIME * SCATTI) / SCATTI;
+	vec2 cella = floor(posto * 8.0);
+	// Da lontano un quadretto è più piccolo di un pixel e sfarfallerebbe: lì resta il tono di mezzo.
+	float vicino = 1.0 - smoothstep(0.05, 0.11, max(fwidth(posto.x), fwidth(posto.y)));
+	float onda = sin(cella.x * 0.21 + cella.y * 0.11 - tempo * 0.9) + sin(cella.y * 0.31 - cella.x * 0.07 + tempo * 0.6) + (caso(cella) - 0.5) * 1.1;
+	float tono = onda > 1.75 ? 3.0 : onda > 0.7 ? 2.0 : onda < -1.0 ? 0.0 : 1.0;
+	vec3 lontano = textureLod(colori, vec2(0.375, 0.5), 0.0).rgb;
+	ALBEDO = mix(lontano, textureLod(colori, vec2((tono + 0.5) / 4.0, 0.5), 0.0).rgb, vicino);
+	ALPHA = clamp(velo + (tono - 1.0) * 0.1 * vicino, 0.0, 1.0);
+	ROUGHNESS = 0.45;
+	SPECULAR = 0.35;
+}
+"
+
+[resource]
+shader = SubResource("Shader_acqua")
+shader_parameter/colori = ExtResource("1_colori")
+shader_parameter/velo = 0.6

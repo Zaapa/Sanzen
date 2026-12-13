@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cqf8kfjy5q1bx"
+path="res://.godot/imported/amb_montagna_angolo_fuori.bbmodel-318e57e2e3a5c30caaa9236b8e62f7e1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_angolo_fuori.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_angolo_fuori.bbmodel-318e57e2e3a5c30caaa9236b8e62f7e1.scn"]
+
+[params]
+
