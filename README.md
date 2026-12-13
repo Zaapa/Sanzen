@@ -160,6 +160,16 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    provare ad accovacciarsi (SNZ-112) e a passarci sotto scivolando (SNZ-119). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
    `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
+   l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
+   nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca
+   (gli edifici), nel punto calpestabile più basso e più vicino al mezzo. Ha l'ambiente e la luce del luogo (un edificio
+   tiene quelli della scena di prova), e **F11** mostra la riga di misura. Per esempio, dalla radice del repository:
+   `& $env:SANZEN_GODOT --path gioco -- --debug-commands --luogo=casa`; col gioco esportato,
+   `build\windows\Sanzen.exe -- --debug-commands --luogo=casa`; dall'editor, che ha già i comandi di prova, in
+   *Impostazioni del progetto → Editor → Run → Main Run Args* (`editor/run/main_run_args`): `-- --luogo=casa`. Un nome che non c'è
+   scrive nel registro quali ci sono, e si resta nella scena di prova. Vale solo per chi gioca da solo, e senza i
+   comandi di prova non fa niente; chi esce da lì e riprende senza il parametro ricomincia dal punto d'inizio.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
    fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
    per un secondo un arco attorno al mirino dalla parte da cui arriva: alle spalle sono due archi larghi. Un triangolo con
