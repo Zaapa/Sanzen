@@ -82,6 +82,10 @@
 >
 > **Versione 1.17** (13/12/2026, card SNZ-119): di corsa si scivola. Lo slancio, che servirà anche allo scatto (§7.3), ciò che viaggia e
 > ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
+>
+> **Versione 1.18** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
+> l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
+> Decisione **A-44**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -289,6 +293,15 @@ in mezzo passa a metà del corpo, alto o basso.
 stessa forma del client (`MoveLimits.ShapeOf`): fra due stati dello stesso slancio la strada è al più quella che la forma dà in quel
 tempo; respinge chi lo fa durare di più, chi ne comincia un altro prima dell'attesa (una sola per tutti i tipi), chi scivola in piedi e un
 tipo che non conosce. Finito lo slancio valgono i limiti di sempre, con la frenata. Chi è riportato indietro è fermo, senza slancio.
+
+**Saltando** (SNZ-118, `protocolVersion` 11). Con la posizione viaggiano anche `BodyState.IsAirborne` e `BodyState.Jumps`, quanti
+salti ha fatto (un byte, che ricomincia da 0): sono l'ottavo e il nono valore di `NetState`. Chi entra a metà di un salto lo vede in
+volo, e due salti di fila restano due anche se il messaggio dell'atterraggio si perde. L'ospite (`MoveAuthority`) conosce altezza e gravità
+(`MoveLimits.Jump`) e accetta un salto nuovo solo se c'era un pavimento sotto, o c'era fino a `jumpLateSeconds` prima, e se
+da quello prima c'è stato il tempo di salire e tornare giù. In volo l'altezza sta sotto l'arco di quel salto, e il tempo
+senza pavimento non supera quello che serve a ricadere: respinge chi vola, resta sospeso, sale troppo o salta di nuovo a mezz'aria. Sul piano
+vale la velocità di prima dello stacco. Un giocatore onesto non è respinto fino a 300 ms di ritardo e al 20 % di messaggi persi; a metà
+persi succede a meno di uno stato su 10 000.
 
 Limiti noti, per le card che vengono:
 
@@ -613,11 +626,13 @@ bilanciamento, quindi non vanno in `parametri.json`.
 - **Strati di collisione** (nomi in `project.godot`): 1 `corpi`, ciò che ferma chi cammina; 2 `camera`, ciò che
   ferma la camera e i colpi in mischia (§7.6). Un muro sta in tutti e due. Ogni luogo ha la collisione del **pavimento**: ci si
   cammina sopra, e la usano la camera, la mira e i proiettili. Solai e pavimenti stanno solo in `camera`, muri e rampe in
-  tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. Chi cammina ha `collision_mask` 3.
+  tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. 3 `salto` (SNZ-118): le scatole che non si vedono
+  sopra muri, ringhiere e bordi (§7.5), che fermano solo il personaggio; camera, mira, colpi e nemici non le sentono. Chi cammina ha
+  `collision_mask` 7.
 - **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro il
   solo strato `corpi`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
   modo a terra di Godot, con la gravità: la velocità lungo la rampa è quella del piano, e chi scende resta
-  attaccato (`GroundSnap`, che segue la velocità). Niente salto; da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
+  attaccato (`GroundSnap`, che segue la velocità). Da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
   l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
   `parametri_provvisori.json`. I nemici restano su un piano solo.
 - **Correre** (SNZ-111): tenendo premuto `run` (Maiusc, o la levetta sinistra come pulsante). `Movement.GaitOf` sceglie l'andatura
@@ -646,6 +661,19 @@ bilanciamento, quindi non vanno in `parametri.json`.
   **Lo slancio è un pezzo a sé, per lo scatto (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
   della corsa, durata, attesa, con la distanza esatta, che non dipende dal passo). Uno nuovo vuole una voce in `ImpulseKind`, una
   forma in `MovementParameters` e in `MoveLimits.ShapeOf`, e chi lo fa partire, come `Slide`; rete e ospite ci sono già.
+- **Saltare** (SNZ-118): `jump` (Spazio, o il pulsante in basso del controller). Decide `Jump`, in Core; i numeri sono `jumpHeight` (1,1 m),
+  `jumpEarlySeconds` (0,12 s), `jumpLateSeconds` (0,1 s) e `airAcceleration` (6 m/s²). La gravità è quella di sempre, quindi sul piano si
+  sta in aria 0,77 s. Si tiene la velocità che si ha, qualunque sia quella del personaggio: 3,8 m camminando, 6,1 correndo. In aria la si
+  corregge poco, mai oltre quella dello stacco (o il passo, per chi parte da fermo). Una pressione è un salto: vale anche se data un attimo prima
+  di toccare terra o un attimo dopo il bordo, e tenerla giù non ripete. L'altezza è la stessa a ogni ritmo di passi. Contro un
+  soffitto o un solaio (`GroundProbe`) si smette di salire.
+  **Da accovacciati** ci si rialza e si salta, se sopra c'è spazio; se no niente. **Dalla scivolata** la si interrompe, al più alla
+  velocità della corsa: ripeterlo non porta più lontano che correre. In aria si attacca e si beve senza frenare, un colpo
+  ricevuto non cambia il volo, chi muore cade dritto, e `crouch` non fa niente.
+  Spazio e il pulsante in basso scelgono anche nei menu (`ui_accept`): il salto si legge in `_UnhandledInput`, dopo l'interfaccia, quindi
+  la stessa pressione non fa tutte e due le cose, nemmeno se chiude il menu.
+- **La camera di chi salta** (SNZ-118): in aria il perno segue in verticale con un ritardo morbido (`AirSoftSeconds`, 0,08 s; al più 0,5 m), così
+  stacco e atterraggio non si sentono come colpi. Guardando in su da vicino a terra è il prato ad accorciare il braccio, come sempre.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
@@ -719,7 +747,7 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
 vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale in giù (dalla SNZ-112: prima era la pressione della
-levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra;
+levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 
@@ -1063,10 +1091,15 @@ pausa si ferma col gioco.
   busto indietro, mano verso terra. Entra in 0,24 s ed esce in 0,28 s (`SlideInSeconds`, `SlideOutSeconds`); le gambe vanno verso il cammino, e su
   una rampa il corpo si adagia sulla pendenza (`CharacterMotion.Incline`). Un modello senza `slide` usa `crouch_idle`. La scrive
   `prova/genera_scivolata.py`.
+- **Saltando** (SNZ-118): da fermi `jump`, a gambe raccolte; di corsa `leap`, una falcata con davanti la gamba che c'era già (allo specchio quando
+  serve); in mezzo si mischiano secondo la velocità. A che punto è il volo lo dice la velocità verticale, non il tempo: battendo
+  la testa o cadendo dal soppalco la posa è quella giusta. A terra `land` piega le ginocchia, tanto quanto si arriva forte e meno correndo. Saltando
+  di fila, la posa di prima sfuma in quella nuova. Sta in `AirMotion`; un modello senza queste animazioni resta in piedi. Le scrive
+  `prova/genera_salto.py`.
 - **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
   `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
   strada fra passo e corsa, una scia d'aria ogni 0,8 m. Scivolando (SNZ-119)
-  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
+  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Atterrando (SNZ-118) 8 cubetti in cerchio attorno ai piedi (`LandingDust`), con Bassa 4. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
   cubetti li muove `World/CubeSwarm`, un pezzo a sé che chiunque può usare: un `MultiMesh` di grandezza fissa, coi valori nella scena
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
@@ -1261,7 +1294,12 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
   una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
-  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
+  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una.
+- **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili). Sopra tutto
+  ciò che è più alto, e sopra ringhiere, parapetti e bordi chiusi di ogni altezza, `LevelGuards` mette una scatola che non si vede, sullo
+  strato `salto`, dal pavimento che copre fino a 4 m oltre la cosa più alta del luogo: niente tetti, mura o vuoto oltre la mappa. Dal varco
+  di un soppalco si salta giù. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
+  e pretende che nessun posto fuori sia raggiungibile. Una scena fatta a mano le mette da sé (`Guards`, in `test_area.tscn` e `test_loft.tscn`).
 - Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
   nicchia profonda al più 3 m **da cui non si passa**: l'angolo accanto a un camino o a una scala. Un passaggio fra due parti, anche
   della stessa stanza, è una porta: largo almeno 2 m. Contano i muri (le celle piene): arredi e distruttibili
@@ -1673,6 +1711,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-41 | **La corsa la decide il client e non viaggia** (SNZ-111, §6.1, §7.3): l'ospite ha un tetto solo, quello della corsa, abbassato al passo all'indietro e durante un colpo; gli altri la vedono dalla velocità. Le andature sono un elenco, con la velocità nei parametri | Nessun messaggio nuovo e nessuna versione nuova; un client che mente guadagna al più la velocità di chi corre |
 | A-42 | **Chi è accovacciato lo dice nel messaggio del movimento** (SNZ-112, §6.1, §7.3): un valore in più in ogni stato, `protocolVersion` 9. L'altezza è una sola, nei parametri, per l'urto, per i colpi e per l'ospite; la richiesta di rialzarsi resta finché non c'è spazio | Dalla velocità non si capisce; con la posizione arriva insieme e in ordine, anche a chi entra dopo. Chi preme una volta sotto un ostacolo non deve ripremere |
 | A-43 | **Scivolata e scatto sono uno slancio solo** (SNZ-119, §6.1, §7.3): una forma (velocità in quote della corsa, durata, attesa) che client e ospite leggono dagli stessi parametri, e il suo tipo in ogni stato, `protocolVersion` 10. Direzione bloccata, niente colpi intanto, un'attesa sola per tutti | L'ospite sa quanta strada può fare ogni tratto, quindi non serve tolleranza in più; la velocità segue quella del personaggio. Con attese separate, scivolata e scatto a turno batterebbero la corsa |
+| A-44 | **Il salto lo dice chi salta, e l'ospite ne conosce l'arco** (SNZ-118, §6.1, §7.3, §7.5): «per aria» e il numero del salto in ogni stato, `protocolVersion` 11. Dove non si sale lo dicono scatole invisibili calcolate dal luogo, su uno strato loro | Col numero, un atterraggio perso non unisce due salti in uno, e il secondo a mezz'aria si vede. Alzare muri e ringhiere avrebbe cambiato i modelli, la camera e la mira; uno strato a parte no, e chi disegna un luogo non deve ricordarsene |
 
 ## 11. Estendibilità (dalla 1.1)
 
