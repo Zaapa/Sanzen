@@ -83,6 +83,7 @@ public static class AnimationCheck
         }
         else
         {
+            TestFloor.Add(player.GetParent(), new Vector3(100f, 0f, 100f));
             player.GlobalPosition = new Vector3(100f, 0f, 100f);
             await Seconds(host, 0.5);
             if (motion.StepWeight > 0.05f)

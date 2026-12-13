@@ -74,6 +74,29 @@ public class MovementTests
         Assert.Equal(0.5f, world.Length(), Tolerance);
     }
 
+    // SNZ-110: si cade sempre più in fretta, fino a un massimo; a terra no, e in su mai.
+    [Fact]
+    public void FallVelocity_GrowsWithGravityUpToTheLimit_AndNeverGoesUp()
+    {
+        var parameters = new MovementParameters(Speed, Gravity: 15f, MaxFallSpeed: 20f, MaxSlopeDegrees: 45f);
+
+        Assert.Equal(0f, Movement.FallVelocity(-8f, onGround: true, parameters, 0.1f));
+        Assert.Equal(-1.5f, Movement.FallVelocity(0f, onGround: false, parameters, 0.1f), Tolerance);
+        Assert.Equal(-1.5f, Movement.FallVelocity(6f, onGround: false, parameters, 0.1f), Tolerance);
+        Assert.Equal(-20f, Movement.FallVelocity(-19.5f, onGround: false, parameters, 0.1f), Tolerance);
+    }
+
+    // Scendendo la pendenza massima il pavimento si trova ancora, a ogni velocità.
+    [Theory]
+    [InlineData(5f)]
+    [InlineData(16f)]
+    public void GroundSnap_ReachesTheFloorOfTheSteepestSlope(float speed)
+    {
+        var parameters = new MovementParameters(speed, Gravity: 15f, MaxFallSpeed: 20f, MaxSlopeDegrees: 45f);
+
+        Assert.InRange(Movement.GroundSnap(speed, parameters, 1f / 60), (speed / 60) + 0.05f, (speed / 60) + 0.2f);
+    }
+
     private static void AssertClose(Vector2 expected, Vector2 actual)
     {
         Assert.Equal(expected.X, actual.X, Tolerance);

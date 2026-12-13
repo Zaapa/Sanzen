@@ -28,6 +28,9 @@ namespace Sanzen.Tests.Net;
 /// <item>tempi: ognuno dei 4 si muove da fermo, gli altri 3 dicono quando la sua pedina si è mossa a
 /// schermo (orologio di sistema, la stessa macchina): ogni ritardo entro mezzo secondo;</item>
 /// <item>un client salta di 25 m: l'ospite non lo accetta e lo riporta all'ultima posizione buona;</item>
+/// <item>lo stesso client sale la scala della scena di prova, cammina sul soppalco e cade dal bordo senza ringhiera (SNZ-110):
+/// nessuno stato rifiutato, e tutti gli altri lo vedono coi piedi sulla rampa e sul soppalco; poi dice di salire per aria, e
+/// l'ospite lo riporta giù;</item>
 /// <item>oggetti a terra contesi da più giocatori nello stesso momento: uno solo li prende, sparisce per
 /// tutti, e tutti sanno chi;</item>
 /// <item>per <c>--duration</c> secondi i 4 bot camminano a caso mentre l'ospite fa nascere e toglie
@@ -117,6 +120,7 @@ public partial class SyncProbe : Node
     private int _moveRejections;
     private bool _corrected;
     private string? _cheatReport;
+    private readonly Dictionary<int, string> _heights = [];
     private bool _leaveRequested;
     private ProbeTransport? _transport;
 
@@ -291,6 +295,7 @@ public partial class SyncProbe : Node
         await MeasureLatencies(match);
         var honestDuringLatency = _moveRejections - honestBefore;
         await CheckImplausibleMove(match);
+        await CheckTheStairs(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
@@ -463,6 +468,37 @@ public partial class SyncProbe : Node
 
         Check(_moveRejections > before && _cheatReport == "ok" && avatar.Position.DistanceTo(rest) < 1f && maxSeen < 1f,
             $"c2 salta di 25 m: l'ospite rifiuta ({_moveRejections - before} stati non plausibili), c2 torna indietro ({_cheatReport ?? "nessuna risposta"}), la sua pedina resta a {avatar.Position.DistanceTo(rest):0.00} m");
+    }
+
+    // SNZ-110: chi sale, cammina sul soppalco e cade è visto alla quota giusta e mai respinto; chi vola sì.
+    private async Task CheckTheStairs(MatchSync match)
+    {
+        var climber = _names.FirstOrDefault(n => n.Value == "c2").Key;
+        var before = _moveRejections;
+        _cheatReport = null;
+        _heights.Clear();
+        RpcToClients(MethodName.ClimbTheStairs, climber);
+        _ = OnClimbTheStairs(climber);
+        await WaitUntil(() => _cheatReport is not null && _heights.Count == _names.Count, 25);
+        var refused = _moveRejections - before;
+        Check(refused == 0 && _cheatReport == "ok" && _heights.Count == _names.Count && _heights.Values.All(seen => seen == "ok"),
+            $"c2 sale la scala, va sul soppalco e cade dal bordo ({_cheatReport ?? "nessuna risposta"}): {refused} stati rifiutati; visto da {string.Join(", ", _heights.Select(seen => $"{NameOf(seen.Key)}: {seen.Value}"))}");
+
+        var avatar = match.Avatars[climber];
+        var rest = avatar.Position;
+        before = _moveRejections;
+        _cheatReport = null;
+        RpcId(climber, MethodName.Fly);
+        var highest = 0f;
+        await WaitUntil(
+            () =>
+            {
+                highest = Math.Max(highest, avatar.Position.Y - rest.Y);
+                return _cheatReport is not null;
+            },
+            8);
+        Check(_moveRejections > before && _cheatReport == "ok" && highest < 0.3f,
+            $"c2 sale per aria: l'ospite rifiuta ({_moveRejections - before} stati non plausibili), c2 torna giù ({_cheatReport ?? "nessuna risposta"}), la sua pedina sale al più di {highest:0.00} m");
     }
 
     private async Task Contest(MatchSync match, int id, bool withHost)
@@ -1093,6 +1129,95 @@ public partial class SyncProbe : Node
         RpcId(HostPeer, MethodName.ReportCheat, report);
     }
 
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ClimbTheStairs(int climber) => _ = OnClimbTheStairs(climber);
+
+    private async Task OnClimbTheStairs(int climber)
+    {
+        if (Multiplayer.GetUniqueId() == climber)
+        {
+            var report = await WalkUpAndFall();
+            Log($"scala: {report}");
+            RpcId(HostPeer, MethodName.ReportCheat, report);
+            return;
+        }
+
+        // Il corpo degli altri è un punto fra due stati: sulla rampa sta sulla rampa, salvo in fondo e in cima, dove taglia l'angolo.
+        var avatar = Match.Avatars[climber];
+        var (highest, worst, worstAt) = (0f, 0f, Vector3.Zero);
+        var landed = await WaitUntil(
+            () =>
+            {
+                var at = avatar.Position;
+                highest = Math.Max(highest, at.Y);
+                var off = Math.Abs(at.Y - (at is { X: > -12f and < -10f, Z: > 0.375f and < 6f } ? (at.Z - 0.375f) * 0.8f : at is { X: < -7.5f, Z: > 6f } ? 4.5f : at.Y));
+                (worst, worstAt) = off > worst ? (off, at) : (worst, worstAt);
+                return highest > 4.4f && at.Y < 0.05f;
+            },
+            20);
+        var seen = landed && highest < 4.6f && worst < 0.35f ? "ok" : $"a terra {landed}, al più a {highest:0.00} m, fuori dalla rampa di {worst:0.00} m in {worstAt}";
+        Log($"c2 sulla scala, visto da qui: al più a {highest:0.00} m, fuori dalla rampa o dal soppalco di {worst:0.00} m");
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            _heights[HostPeer] = seen;
+        }
+        else
+        {
+            RpcId(HostPeer, MethodName.ReportHeights, seen);
+        }
+    }
+
+    // Coi tasti, girandosi verso un punto dopo l'altro: il piede della scala, la cima, il soppalco, e giù dal bordo.
+    private async Task<string> WalkUpAndFall()
+    {
+        var player = LocalPlayer;
+        var camera = (ThirdPersonCamera)GetViewport().GetCamera3D();
+        _corrected = false;
+        foreach (var (x, z) in new[] { (-4f, 3f), (-8f, -1.5f), (-11f, -1.5f), (-11f, 6.8f), (-9f, 7.5f), (-5.5f, 7.5f) })
+        {
+            var there = await WaitUntil(
+                () =>
+                {
+                    var toward = new CoreVector2(x - player.GlobalPosition.X, z - player.GlobalPosition.Z);
+                    camera.SetLook(Facing.YawOf(toward, 0f), 0f);
+                    SetInput(new CoreVector2(0, -1));
+                    return toward.Length() < 0.3f;
+                },
+                5);
+            if (!there)
+            {
+                SetInput(CoreVector2.Zero);
+                return $"fermo in {player.GlobalPosition}, andando verso ({x}, {z})";
+            }
+        }
+
+        SetInput(CoreVector2.Zero);
+        await Delay(1.5);
+        return !_corrected && player.GlobalPosition is { Y: < 0.02f and > -0.02f, X: > -7f } ? "ok" : $"corretto {_corrected}, finito in {player.GlobalPosition}";
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void Fly()
+    {
+        var player = LocalPlayer;
+        var rest = player.GlobalPosition;
+        var start = WallMsec();
+        _corrected = false;
+        await WaitUntil(
+            () =>
+            {
+                player.GlobalPosition = rest + new Vector3(0, (WallMsec() - start) * 0.002f, 0);
+                return _corrected;
+            },
+            3);
+        await Delay(1.5);
+        var back = player.GlobalPosition.DistanceTo(rest);
+        RpcId(HostPeer, MethodName.ReportCheat, _corrected && back < 0.3f ? "ok" : $"corretto {_corrected}, a {back:0.00} m da prima");
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReportHeights(string seen) => _heights[Multiplayer.GetRemoteSenderId()] = seen;
+
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void ReportCheat(string report) => _cheatReport = report;
 
@@ -1207,9 +1332,7 @@ public partial class SyncProbe : Node
             Directory.CreateDirectory(directory);
         }
 
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, path, true);
+        StepFiles.WriteAtomically(path, content);
     }
 
     /// <summary>Un'attesa dei flussi è scaduta: la prova finisce con questa sola riga.</summary>

@@ -1019,9 +1019,7 @@ public partial class CombatProbe : Node
 
     private void Step(string name, string content = "ok")
     {
-        var temporary = StepPath(name) + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, StepPath(name), true);
+        StepFiles.WriteAtomically(StepPath(name), content);
     }
 
     private async Task<string> WaitStep(string name)
@@ -1031,7 +1029,7 @@ public partial class CombatProbe : Node
             throw new TimeoutException($"il passo «{name}» non è arrivato");
         }
 
-        return File.ReadAllText(StepPath(name));
+        return StepFiles.ReadAllText(StepPath(name));
     }
 
     private static string FormatPosition(Vector3 at) => string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {at.Z}");

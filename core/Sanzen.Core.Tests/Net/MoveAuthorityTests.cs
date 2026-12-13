@@ -1,5 +1,6 @@
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Tests.Support;
 using CoreVector2 = System.Numerics.Vector2;
 
 namespace Sanzen.Core.Tests.Net;
@@ -20,7 +21,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AStepAtTheMovementSpeed_IsAccepted()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         // Il passo che fa Movement.Velocity in 33 ms, nella direzione «destra» della camera girata di 45°.
         var velocity = Movement.Velocity(new CoreVector2(1, 0), MathF.PI / 4, Speed);
@@ -34,7 +35,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AWalkAtTheMovementSpeed_IsAlwaysAccepted()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         var x = 0f;
         for (var stamp = 1000; stamp <= 11_000; stamp += 33)
         {
@@ -46,7 +47,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AJumpFasterThanTheSpeed_IsRejected_AndTheClientGoesBack()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         var good = new BodyState(1000, 0.1f, 0, 3, 0);
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, good, good.Stamp + HostClock));
 
@@ -60,7 +61,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AfterACorrection_TheOldStatesInFlightAreIgnored_AndTheNewOnesCount()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000, 30, 0, 3, 0), 1000 + HostClock));
 
         // Partiti prima che la correzione arrivasse: della vecchia epoca, in silenzio.
@@ -75,7 +76,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AnOldOrRepeatedState_IsStale()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1066, 0.3f, 0, 3, 0), 1066 + HostClock));
 
@@ -87,7 +88,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void TheFirstStateFarFromTheSpawnPoint_IsRejected()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(5000, 8, 0, 3, 0), 5000 + HostClock));
         Assert.Equal(Spawn, authority.LastGood);
@@ -96,7 +97,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void ANonFiniteState_IsRejected()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1000, float.NaN, 0, 3, 0), 1000 + HostClock));
     }
@@ -104,7 +105,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AStateFromAFutureEpoch_IsStale()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         Assert.Equal(MoveVerdict.Stale, authority.Submit(3, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
         Assert.Equal(0, authority.Epoch);
@@ -113,7 +114,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AStampFromTheFuture_DoesNotBuyDistance()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 41_000));
 
         // Fermo, poi un'ora dopo sull'orologio del client ma 33 ms dopo per l'ospite, a 10 km.
@@ -124,7 +125,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AClockThatRunsFaster_IsCaughtWithinTheMargin()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         // Il client dichiara 66 ms ogni 33 veri e corre al doppio della velocità: passo per passo sembra
         // plausibile, ma il suo orologio supera quello dell'ospite oltre il margine.
@@ -143,7 +144,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void LateAndBunchedArrivals_AreNotRejected()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         var x = 0f;
         for (var step = 0; step < 300; step++)
         {
@@ -158,7 +159,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void ThreeTimesTheSpeedAt30Hz_IsRejected()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         var verdicts = Walk(authority, steps: 30, intervalMsec: 33, speed: 3 * Speed);
 
         Assert.Contains(MoveVerdict.Rejected, verdicts);
@@ -168,7 +169,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AMessageEveryMillisecond_DoesNotBuyDistance()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         // 0,5 m a messaggio, un messaggio al millisecondo: 500 m/s con l'orologio giusto.
         var verdicts = Walk(authority, steps: 200, intervalMsec: 1, speed: 500f);
@@ -180,7 +181,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void ManyFastMessages_AtTheRightSpeed_AreAccepted()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         Assert.All(Walk(authority, steps: 2000, intervalMsec: 1, speed: Speed), verdict => Assert.Equal(MoveVerdict.Accepted, verdict));
     }
@@ -188,7 +189,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AClockAFewThousandthsFaster_ForHalfAnHour_IsCaught()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         // Un orologio dello 0,1 % più veloce per 30 minuti: senza un tetto alla deriva darebbe 1,8 s in più.
         var verdicts = Walk(authority, steps: 30 * 60 * 30, intervalMsec: 33, speed: Speed, clientRate: 1.001);
@@ -199,7 +200,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void TheDriftBetweenTwoRealClocks_ForHalfAnHour_IsNotRejected()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
 
         // 50 parti per milione: due PC normali.
         Assert.All(Walk(authority, steps: 30 * 60 * 30, intervalMsec: 33, speed: Speed, clientRate: 1.00005),
@@ -232,7 +233,7 @@ public sealed class MoveAuthorityTests
     [InlineData(33)]
     public void AlternatingAnAbsurdStateAndAHalfMetreStep_StaysWithinTheSpeed(int intervalMsec)
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 41_000));
 
         // Senza aspettare la correzione: uno stato assurdo (rifiutato), poi uno a +0,5 m dall'ultima
@@ -257,7 +258,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void AnHonestClientCorrectedOnce_WalksNormallyAgain()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         var x = 0f;
         for (var step = 0; step < 30; step++)
         {
@@ -284,7 +285,7 @@ public sealed class MoveAuthorityTests
     [Fact]
     public void WhoCannotMove_StaysWhereHeIs_AndGainsNoDistance()
     {
-        var authority = new MoveAuthority(Spawn, Speed);
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
         var good = new BodyState(1000, 0.1f, 0, 3, 1);
         Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, good, 1000 + HostClock));
 

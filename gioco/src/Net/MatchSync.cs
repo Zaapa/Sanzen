@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Gameplay;
 
 namespace Sanzen.Net;
@@ -53,7 +54,8 @@ public partial class MatchSync : Node
     private MultiplayerSpawner _entitySpawner = null!;
     private PlayerController? _localPlayer;
     private Vector3 _spawnPoint;
-    private float _moveSpeed;
+    private MovementParameters _movement = null!;
+    private GroundProbe? _ground;
     private int _epoch;
     private long _nextOwnState;
     private long _lastOwnState = -1;
@@ -175,8 +177,15 @@ public partial class MatchSync : Node
 
         _localPlayer = GetNodeOrNull<PlayerController>(LocalPlayerPath);
         _spawnPoint = _localPlayer?.GlobalPosition ?? Vector3.Zero;
-        _moveSpeed = MoveSpeed();
+        _movement = LoadMovement();
         _decides = !IsClient;
+        if (_decides)
+        {
+            _ground = new GroundProbe { Name = "GroundProbe" };
+            AddChild(_ground);
+            _ground.Prepare(_localPlayer, _movement.MaxSlopeDegrees);
+        }
+
         Combat?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
@@ -285,6 +294,9 @@ public partial class MatchSync : Node
         BodyOf(root).PublishCurrent();
         return id;
     }
+
+    /// <summary>Sull'ospite, o da soli: dove si posa ciò che si lascia in <paramref name="at"/> (SNZ-110).</summary>
+    public Vector3 FloorUnder(Vector3 at) => _ground?.Under(at) ?? at;
 
     /// <summary>Sull'ospite, o da soli: toglie l'entità per tutti (un nemico ucciso, un oggetto che sparisce).</summary>
     public bool RemoveEntity(int id)
@@ -551,7 +563,7 @@ public partial class MatchSync : Node
         var start = StartOf(peer);
         if (peer != HostPeer)
         {
-            _moves[peer] = new MoveAuthority(new BodyState(0, start.X, start.Y, start.Z, 0f), _moveSpeed);
+            _moves[peer] = new MoveAuthority(new BodyState(0, start.X, start.Y, start.Z, 0f), new MoveLimits(_movement.MoveSpeed, _movement.MaxClimb, _movement.Gravity, _movement.MaxFallSpeed));
             _lastPositions[peer] = start;
         }
 
@@ -606,15 +618,15 @@ public partial class MatchSync : Node
 
     private bool IsInWorld(int peer) => Session?.IsInWorld(peer) ?? false;
 
-    private float MoveSpeed()
+    private MovementParameters LoadMovement()
     {
         if (_localPlayer?.Parameters is { } parameters)
         {
-            return parameters.MoveSpeed;
+            return parameters;
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value.MoveSpeed : 0f;
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f);
     }
 
     // ---------------------------------------------------------------- RPC
@@ -623,25 +635,34 @@ public partial class MatchSync : Node
     private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw)
     {
         var peer = Multiplayer.GetRemoteSenderId();
-        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar))
+        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
         {
             return;
         }
 
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw), ReplicatedBody.Now, canMove: !IsDead(peer)))
+        // Il terreno lo si guarda sulla scena dell'ospite, che oggi ha lo stesso luogo di tutti.
+        var last = authority.LastGood;
+        var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), new Vector3(x, y, z));
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
                 var now = authority.LastGood;
-                BodyOf(avatar).Feed(now.X, now.Y, now.Z, now.Yaw);
-                _lastPositions[peer] = new Vector3(now.X, now.Y, now.Z);
+                Put(peer, avatar, now);
                 break;
             case MoveVerdict.Rejected:
                 var good = authority.LastGood;
+                Put(peer, avatar, good); // per aria, è tornato all'ultimo punto a terra
                 LogRefusal(peer, $"{Tag} movimento non plausibile del peer {peer}: torna a ({good.X:0.00}, {good.Y:0.00}, {good.Z:0.00})");
                 MoveRejected?.Invoke(peer);
                 RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, good.X, good.Y, good.Z);
                 break;
         }
+    }
+
+    private void Put(int peer, Node3D avatar, BodyState at)
+    {
+        BodyOf(avatar).Feed(at.X, at.Y, at.Z, at.Yaw);
+        _lastPositions[peer] = new Vector3(at.X, at.Y, at.Z);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

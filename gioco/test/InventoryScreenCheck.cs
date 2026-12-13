@@ -138,6 +138,8 @@ public static class InventoryScreenCheck
     {
         var failures = new List<string>();
         var player = play.Player;
+        TestFloor.Add(play, new Vector3(60f, 0f, 60f));
+        TestFloor.Add(play, new Vector3(110f, 0f, 60f));
         player.GlobalPosition = new Vector3(60f, 0f, 60f);
         await Send(host, KeyPress(Godot.Key.I));
         var tree = host.GetTree();

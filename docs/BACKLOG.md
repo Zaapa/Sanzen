@@ -37,8 +37,8 @@
 > Il motore è Godot 4 .NET con C# (D-43), la rete è il collegamento diretto con codice d'invito
 > (D-44); chi esegue un task lo dice la sua area, nella tabella qui sotto (D-46). Dove un criterio
 > cita "il parametro", il valore sta nei parametri di bilanciamento (T-002) e lo fissa il Game
-> designer (PA-09). Restano aperti PA-09 (bilanciamento) e, dalla 1.7, PA-14, con una proposta che vale
-> finché la persona non decide; PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in SNZ-91.
+> designer (PA-09). Resta aperto PA-09 (bilanciamento); PA-14 è decisa (12/12/2026: negli edifici scale e
+> soppalchi, SNZ-110; niente salto); PA-15 è decisa (D-54, 12/12/2026), con la vista frontale in SNZ-91.
 
 ## Area → ruolo
 

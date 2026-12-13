@@ -90,6 +90,7 @@ public static class MovementCheck
     private static async Task<List<string>> MovesAtTheParameterSpeedAndTheCameraFollows(Node host, PlayerController player, ThirdPersonCamera camera)
     {
         var failures = new List<string>();
+        TestFloor.Add(player.GetParent(), new Vector3(100f, 0f, 100f));
         player.GlobalPosition = new Vector3(100f, 0f, 100f);
         camera.SetLook(0.7f, 0f);
         await PhysicsFrames(host, 1);
@@ -123,6 +124,7 @@ public static class MovementCheck
     {
         var failures = new List<string>();
         var start = new Vector3(-100f, 0f, -100f);
+        TestFloor.Add(player.GetParent(), start);
         player.GlobalPosition = start;
 
         // Un muro davanti, a 2 metri dal centro del personaggio, perpendicolare a «su» sullo schermo.

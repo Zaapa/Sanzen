@@ -8,12 +8,12 @@ namespace Sanzen.Core.Tests.Rules.Characters;
 public class MovementParametersTests
 {
     [Fact]
-    public void FromJson_ReadsPlayerMoveSpeed()
+    public void FromJson_ReadsThePlayerSection()
     {
-        var parsed = MovementParameters.FromJson("""{ "player": { "moveSpeed": 4.5 } }""");
+        var parsed = MovementParameters.FromJson("""{ "player": { "moveSpeed": 4.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""");
 
         Assert.True(parsed.IsSuccess);
-        Assert.Equal(4.5f, parsed.Value.MoveSpeed);
+        Assert.Equal(new MovementParameters(4.5f, 15f, 20f, 45f), parsed.Value);
     }
 
     [Theory]
@@ -29,6 +29,22 @@ public class MovementParametersTests
 
         Assert.False(parsed.IsSuccess);
         Assert.Contains(parsed.Errors, error => error.Detail.Contains("player.moveSpeed", StringComparison.Ordinal));
+    }
+
+    // SNZ-110: la caduta e la pendenza.
+    [Theory]
+    [InlineData("\"gravity\": 15", "\"gravity\": 0", "player.gravity")]
+    [InlineData("\"maxFallSpeed\": 20", "\"maxFallSpeed\": -1", "player.maxFallSpeed")]
+    [InlineData("\"maxSlopeDegrees\": 45", "\"maxSlopeDegrees\": 90", "player.maxSlopeDegrees")]
+    [InlineData(", \"maxSlopeDegrees\": 45", "", "player.maxSlopeDegrees")]
+    public void FromJson_WithAnInvalidFallOrSlope_FailsNamingIt(string good, string bad, string path)
+    {
+        const string json = """{ "player": { "moveSpeed": 5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""";
+        Assert.True(MovementParameters.FromJson(json).IsSuccess);
+
+        var parsed = MovementParameters.FromJson(json.Replace(good, bad, StringComparison.Ordinal));
+
+        Assert.Contains(parsed.Errors, error => error.Detail.Contains(path, StringComparison.Ordinal));
     }
 
     [Fact]

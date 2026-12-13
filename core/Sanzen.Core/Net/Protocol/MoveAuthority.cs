@@ -19,8 +19,15 @@ namespace Sanzen.Core.Net.Protocol;
 /// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: dopo un rifiuto il credito
 /// riparte da zero e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così alternare
 /// stati assurdi e passi brevi non compra distanza; il primo stato della partita ha il credito pieno.</para>
+/// <para><b>In verticale</b> (SNZ-110). Si sale solo camminando: al più la pendenza massima per i metri fatti in
+/// orizzontale. Si scende al più alla velocità di chi cade. Se l'ospite sa che cosa c'è attorno (<see cref="Footing"/>),
+/// non si attraversa un solaio, e chi non ha un pavimento sotto i piedi deve cadere: non sale, e dopo un attimo ha perso
+/// almeno la quota che perderebbe con metà della gravità. Chi sbaglia per aria torna all'ultimo punto a terra, non a
+/// mezz'aria. Il tempo di una caduta lo dice il client, ma un orologio lento non la rallenta: il ritardo che prende
+/// sull'ospite oltre <see cref="ClockMarginMsec"/> conta come tempo per aria, se non lo recupera subito. Un buco di rete lo
+/// recupera, perché dopo i messaggi arrivano a raffica. Nessuna di queste regole dipende dalla velocità del personaggio né da quanto è alto.</para>
 /// </summary>
-public sealed class MoveAuthority(BodyState start, float maxSpeed)
+public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 {
     /// <summary>Il margine sulla velocità: il ritmo d'invio e l'orologio del client non sono esatti.</summary>
     public const float SpeedTolerance = 0.25f;
@@ -40,7 +47,26 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
     /// <summary>Entro quanto, in metri, chi non può muoversi è ancora fermo.</summary>
     public const float StillDistance = 0.01f;
 
+    /// <summary>Quanto si può salire, in metri, oltre la pendenza: gli arrotondamenti di uno spigolo.</summary>
+    public const float ClimbSlack = 0.15f;
+
+    /// <summary>Per quanto, in secondi, chi è per aria può non essere ancora sceso.</summary>
+    public const float FallGraceSec = 0.1f;
+
+    /// <summary>Quanto di una caduta vera si pretende da chi è per aria.</summary>
+    public const float FallShare = 0.5f;
+
     private float _credit = DistanceSlack;
+    private float _climbCredit = ClimbSlack;
+    private float _fallCredit = DistanceSlack;
+
+    // L'ultimo punto a terra; e, per aria, da che quota si cade e da quanto.
+    private BodyState _grounded = start;
+    private bool _airborne;
+    private float _airY;
+    private float _airSec;
+    private long _airHost;
+    private long? _lateSince;
 
     private bool _hasClientStamp;
     private long _anchorStamp;
@@ -53,32 +79,54 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
     /// <summary>Il numero di correzioni mandate; il client lo rimanda con ogni stato.</summary>
     public int Epoch { get; private set; }
 
+    /// <summary>Se uno stato è di un'epoca vecchia o fuori ordine: <see cref="Submit"/> lo scarterebbe senza guardare altro.</summary>
+    public bool IsStale(int epoch, long stamp) => epoch != Epoch || (_hasClientStamp && stamp <= LastGood.Stamp);
+
     /// <summary>
     /// Uno stato del client dell'epoca <paramref name="epoch"/>, arrivato sull'ospite all'istante
     /// <paramref name="hostNow"/> (millisecondi dell'orologio dell'ospite). Chi è morto (<paramref name="canMove"/> falso)
-    /// resta dov'è e girato com'è: uno stato da un altro punto non passa, e la direzione non conta.
+    /// resta dov'è e girato com'è: uno stato da un altro punto non passa, e la direzione non conta; se è morto per aria,
+    /// cade. <paramref name="footing"/> è ciò che l'ospite vede lì; <c>null</c> se quel luogo non ce l'ha.
     /// </summary>
-    public MoveVerdict Submit(int epoch, BodyState state, long hostNow, bool canMove = true)
+    public MoveVerdict Submit(int epoch, BodyState state, long hostNow, bool canMove = true, Footing? footing = null)
     {
-        if (epoch != Epoch || (_hasClientStamp && state.Stamp <= LastGood.Stamp))
+        if (IsStale(epoch, state.Stamp))
         {
             return MoveVerdict.Stale;
         }
 
         var elapsedSec = _hasClientStamp ? (state.Stamp - LastGood.Stamp) / 1000f
             : _rejectedAtHost is { } rejectedAt ? Math.Max(0, hostNow - rejectedAt) / 1000f : 0f;
-        var allowed = (maxSpeed * elapsedSec * (1f + SpeedTolerance)) + _credit;
-        var distance = state.IsFinite ? LastGood.DistanceTo(state) : float.PositiveInfinity;
-        if (distance > (canMove ? allowed : StillDistance) || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
+        var allowed = (limits.MaxSpeed * elapsedSec * (1f + SpeedTolerance)) + _credit;
+        var rise = state.Y - LastGood.Y;
+        var across = (state with { Y = LastGood.Y }).DistanceTo(LastGood);
+        var distance = rise > 0f ? LastGood.DistanceTo(state) : across; // chi cade non è chi corre
+        var climb = (across * limits.MaxClimb) + _climbCredit;
+        var fall = (limits.MaxFallSpeed * elapsedSec * (1f + SpeedTolerance)) + _fallCredit;
+        var isUp = footing is { IsSupported: false };
+        var airSec = _airborne ? _airSec + elapsedSec : 0f;
+        if (!state.IsFinite
+            || distance > (canMove ? allowed : StillDistance)
+            || rise > climb
+            || -rise > fall
+            || footing is { CrossesFloor: true }
+            || (isUp && _airborne && _airY - state.Y < LeastFall(airSec + Lateness(airSec, hostNow)))
+            || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
             _hasClientStamp = false;
             _credit = 0f;
+            _climbCredit = 0f;
+            _fallCredit = 0f;
             _rejectedAtHost = hostNow;
+            LastGood = _airborne ? _grounded : LastGood;
+            _airborne = false;
             return MoveVerdict.Rejected;
         }
 
         _credit = MathF.Min(DistanceSlack, allowed - distance);
+        _climbCredit = MathF.Min(ClimbSlack, climb - rise);
+        _fallCredit = MathF.Min(DistanceSlack, fall + rise);
 
         if (!_hasClientStamp)
         {
@@ -86,9 +134,46 @@ public sealed class MoveAuthority(BodyState start, float maxSpeed)
             _anchorHost = hostNow;
         }
 
-        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp };
+        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y };
         _hasClientStamp = true;
+        if (!isUp)
+        {
+            (_airborne, _grounded) = (false, LastGood);
+        }
+        else
+        {
+            // Il primo stato per aria fa da partenza: prima, con qualche messaggio perso, poteva camminare ancora.
+            if (!_airborne)
+            {
+                (_airY, _airHost, _lateSince, _airborne) = (state.Y, hostNow, null, true);
+            }
+
+            _airSec = airSec;
+        }
+
         return MoveVerdict.Accepted;
+    }
+
+    // Quanto del ritardo del client, da quando è per aria, conta come tempo di caduta: ciò che passa il margine, ma solo se
+    // dura. Chi esce da un buco di rete lo recupera in un momento; chi rallenta l'orologio no.
+    private float Lateness(float airSec, long hostNow)
+    {
+        var late = hostNow - _airHost - (long)(airSec * 1000f) - ClockMarginMsec;
+        if (late <= 0)
+        {
+            _lateSince = null;
+            return 0f;
+        }
+
+        _lateSince ??= hostNow;
+        return hostNow - _lateSince.Value > ClockMarginMsec ? late / 1000f : 0f;
+    }
+
+    // La quota che chi è per aria da tanto deve avere perso almeno.
+    private float LeastFall(float airSec)
+    {
+        var seconds = MathF.Max(0f, airSec - FallGraceSec);
+        return (FallShare * MathF.Min(limits.Gravity * seconds / 2f, limits.MaxFallSpeed) * seconds) - StillDistance;
     }
 
     // Il tempo del client dall'ancora supera quello dell'ospite oltre i margini.
