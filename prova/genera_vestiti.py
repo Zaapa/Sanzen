@@ -794,7 +794,117 @@ def dreadlock():
     return v
 
 
-VESTITI = (capelli_corti, capelli_lunghi, treccia, cresta, coda_alta, chignon, due_trecce, ricci, caschetto, dreadlock, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali)
+def onde(w, h, r, c):
+    """Ciocche mosse: in piedi, spostate di un texel ogni due righe."""
+    t, fila = Toppa(w, h, c[1]), [r.choice((0, 1, 1, 2)) for _ in range(w + 2)]
+    for y in range(h):
+        for x in range(w):
+            t.punto(x, y, c[fila[x + (y // 2) % 2]])
+    return t
+
+
+def capo_rasato(v, decora=None):
+    """Un velo squadrato: l'attaccatura dritta sulla fronte, gli angoli alle tempie, le basette."""
+    v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), rasati, decora=decora)
+    v.accorcia('calotta', dietro='calotta_dietro')
+    v.cubo('head', 'nuca', (-4.5, 30.5, -0.5), (4.5, 32.5, 4.5), rasati)
+    v.due('head', 'tempia', (-4.5, 32.5, -4.5), (-3.5, 34.5, -3.5), rasati)
+    v.due('head', 'basetta', (-4.5, 30.5, -2.5), (-3.5, 32.5, -0.5), rasati)
+
+
+def taglio_rasato():
+    """Rasati corti, a filo della testa."""
+    v = Vestito('abito_capelli_rasati')
+
+    def lucido(lato, t, c):
+        """Un riflesso in cima: un vestito usa tutti e quattro i toni chiave, se no test-game non lo crede tinto."""
+        if lato == 'up':
+            t.rett(2, 3, 4, 2, c[1])
+            t.rett(3, 3, 2, 1, c[0])
+    capo_rasato(v, lucido)
+    return v
+
+
+def ciuffo():
+    """I lati rasati e, sopra, un ciuffo pieno buttato tutto da una parte."""
+    v = Vestito('abito_capelli_ciuffo')
+    capo_rasato(v)
+    for nome, da, a, gira in (
+            ('pieno', (-4.5, 35.5, -4.5), (4.5, 38.5, 3.5), (0, 0, 7)),
+            ('onda', (-6, 35.5, -6), (1, 39.5, -3), (0, -8, 16)),
+            ('caduta', (-7, 33.5, -3.5), (-4, 37.5, 2.5), (0, 0, -12)),
+            ('dietro', (-5, 34.5, 2), (2, 37.5, 5), (16, 0, 10))):
+        v.cubo('head', nome, da, a, ciocche, gira=gira)
+    return v
+
+
+def all_indietro():
+    """Lisci e pettinati all'indietro: alti sulla fronte, si stringono a punta sulla nuca."""
+    v = Vestito('abito_capelli_indietro')
+    v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), ciocche, decora=tirati)
+    v.accorcia('calotta', dietro='calotta_dietro')
+    v.cubo('head', 'onda', (-4, 35.5, -5), (4, 38.5, 0), ciocche, decora=tirati, gira=(6, 0, 0))
+    v.cubo('head', 'cima', (-3.5, 34.5, -0.5), (3.5, 37.5, 5.5), ciocche, decora=tirati, gira=(-14, 0, 0))
+    v.cubo('head', 'massa', (-5, 30.5, -0.5), (5, 35.5, 5.5), ciocche, decora=tirati)
+    v.due('head', 'tempia', (-5, 31.5, -4.5), (-4, 34.5, -0.5), ciocche, decora=tirati)
+    v.cubo('head', 'nuca', (-4, 28, 3), (4, 31, 6), ciocche, gira=(-12, 0, 0))
+    v.cubo('head', 'punta', (-2.5, 26, 4), (2.5, 28, 6), ciocche, decora=orlo, gira=(-16, 0, 0))
+    return v
+
+
+def mossi():
+    """Di media lunghezza e spettinati: coprono le orecchie e le punte si voltano in fuori."""
+    v = Vestito('abito_capelli_mossi')
+    v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), onde)
+    v.accorcia('calotta', dietro='calotta_dietro')
+    v.cubo('head', 'chioma', (-5, 29.5, -1), (5, 35.5, 5), onde, decora=orlo)
+    for nome, da, a, gira in (
+            ('fronte_l', (-5, 34.5, -6), (0, 37.5, -3), (0, 0, 8)),
+            ('fronte_r', (-0.5, 34.5, -5.5), (4.5, 37.5, -2.5), (0, 0, -10)),
+            ('orecchio_l', (-6.5, 31.5, -3.5), (-3.5, 35.5, -0.5), (0, 0, -10)),
+            ('orecchio_r', (3.5, 31, -3), (6.5, 35, 0), (0, 0, 14)),
+            ('punta_l', (-7, 29, -1.5), (-4, 33, 2.5), (0, 0, -20)),
+            ('punta_r', (4, 29.5, -1), (7, 33.5, 3), (0, 0, 24)),
+            ('nuca_l', (-5.5, 28.5, 3), (-1.5, 32.5, 6), (-18, 0, -14)),
+            ('nuca_r', (-0.5, 28, 3), (4.5, 32, 6), (-22, 0, 12)),
+            ('cima', (-3, 35.5, -2), (3, 38.5, 3), (8, 10, -8)),
+            ('cima_dietro', (-4.5, 33.5, 2.5), (1.5, 37.5, 6.5), (18, 0, 10))):
+        v.cubo('head', nome, da, a, onde, gira=gira)
+    return v
+
+
+def mezza_coda():
+    """Da guerriero: sopra un codino corto legato col cuoio, sotto sciolti fino alle spalle, a ciocche disuguali."""
+    v = Vestito('abito_capelli_mezza_coda')
+
+    def legaccio(lato, t, c):
+        t.rett(0, 0, t.w, t.h, CUOIO[2])
+        t.rett(0, 0, t.w, 1, CUOIO[0])
+    v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), ciocche, decora=tirati)
+    v.accorcia('calotta', dietro='calotta_dietro')
+    v.due('head', 'ciocca', (-5, 29.5, -4), (-4, 34.5, -1), ciocche, decora=orlo)
+    v.cubo('head', 'chioma', (-5, 29.5, -1), (5, 33.5, 5), ciocche)
+    v.cubo('head', 'sciolti_1', (-5.5, 27, 2), (-2.5, 32, 5), ciocche, decora=orlo, gira=(-6, 0, -8))
+    v.cubo('head', 'sciolti_2', (-2.5, 26, 3.5), (1.5, 32, 5.5), ciocche, decora=orlo, gira=(-6, 0, 2))
+    v.cubo('head', 'sciolti_3', (2, 27.5, 2), (5, 32.5, 5), ciocche, decora=orlo, gira=(-6, 0, 9))
+    v.cubo('head', 'legaccio', (-1.5, 35.5, 2), (1.5, 37.5, 4), ciocche, decora=legaccio, gira=(30, 0, 0))
+    v.cubo('head', 'codino', (-2, 36.5, 3), (2, 39.5, 6), ciocche, gira=(30, 0, 0))
+    v.cubo('head', 'codino_punta', (-1.5, 34, 5.5), (1.5, 38, 7.5), ciocche, decora=orlo, gira=(-10, 0, 4))
+    return v
+
+
+def a_corona():
+    """Niente in cima: i capelli restano ai lati e sulla nuca, folti sopra le orecchie."""
+    v = Vestito('abito_capelli_corona')
+    v.cubo('head', 'nuca', (-5, 29.5, 2.5), (5, 33.5, 5.5), ciocche, decora=orlo)
+    v.due('head', 'lato', (-5.5, 30.5, -1.5), (-3.5, 33.5, 2.5), ciocche, decora=orlo)
+    v.due('head', 'sbuffo', (-6, 31, -0.5), (-4, 34, 3.5), ciocche, gira=(0, 6, 6))
+    v.due('head', 'basetta', (-4.5, 29.5, -3.5), (-3.5, 32.5, -1.5), ciocche, decora=orlo)
+    return v
+
+
+VESTITI = (capelli_corti, capelli_lunghi, treccia, cresta, coda_alta, chignon, due_trecce, ricci, caschetto, dreadlock, taglio_rasato, ciuffo,
+           all_indietro, mossi, mezza_coda, a_corona, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali)
 
 
 def tavolozza():
