@@ -1,9 +1,9 @@
 # Le classi insieme — che cosa chiedono le undici schede
 
-> **Nota del Character designer, 13/12/2026, da approvare.** Le schede di nove classi sono state scritte in
+> **Nota del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»). Le schede di nove classi sono state scritte in
 > parallelo da quattro character designer, sul modello di `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata):
 > `PERSONAGGI-SPADACCINO-SHINOBI.md`, `PERSONAGGI-MONACO-ONMYOJI.md`, `PERSONAGGI-MIKO-TAIKO.md`,
-> `PERSONAGGI-ARTIFICIERE-PALADINO-NEGROMANTE.md`, tutte **da approvare**. Questa nota le mette a confronto. Dice
+> `PERSONAGGI-ARTIFICIERE-PALADINO-NEGROMANTE.md`, approvate insieme a questa nota. Questa nota le mette a confronto. Dice
 > che cosa chiedono **insieme** al gioco, dove si **pestano i piedi** e come propongo di risolverlo. Le decisioni
 > sono **CI-1 … CI-8** (§5). Dove una scheda e questa nota non vanno d'accordo, **vale questa nota**: le schede
 > si correggono quando le approvi.
@@ -90,7 +90,7 @@ Proposta dei colori di classe: Guerriero **rosso**, Arciere **verde bosco**, Spa
 #dcab48, Taiko **arancio brace** #cf7a35, Artificiere **marrone legno**, Paladino **bianco**, Negromante **viola
 glicine** #7d5ba0. Le tinte esatte le fissa il Voxel artist con la tavolozza.
 
-## 5. Decisioni (da approvare)
+## 5. Decisioni (approvate dall'utente il 13/12/2026)
 
 | # | Decisione |
 |---|---|

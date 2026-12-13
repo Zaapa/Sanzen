@@ -1,6 +1,8 @@
 # Scheda — Monaco e Onmyoji
 
-> **Proposta del Character designer, 13/12/2026, da approvare.** Scheda doppia di due classi del catalogo
+> **Corretta il 13/12/2026 da `PERSONAGGI-CLASSI-INSIEME.md`** (CI-1 … CI-8, approvate): la forma ad area si chiama `circle`; il socket della lama corta è `socket_fodero`; ogni forma dice su chi agisce (`affects`); il **colore della fascia è della classe** e il simbolo resta della sottoclasse, quindi i colori delle fasce qui sotto valgono come simbolo e tinta di riferimento, non come colore della fascia. Dove questa scheda e la nota non vanno d'accordo, vale la nota.
+>
+> **Proposta del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»). Scheda doppia di due classi del catalogo
 > `docs/proposte/PERSONAGGI.md` (§4): il **Monaco** (`monk`, D/T, pugni fasciati e bastone) e l'**Onmyoji**
 > (`onmyoji`, D/C, ventaglio o bacchetta e sigilli). Segue il modello di `PERSONAGGI-GUERRIERO-ARCIERE.md`
 > (approvata il 13/12/2026) e le sue regole comuni **CL-1 … CL-6**, che qui non riscrivo. Dà al Game designer la
@@ -313,7 +315,7 @@ Le classi della MVP e le loro decisioni (GA-1 … GA-8), l'inventario a due post
 e `jab_right` come sono. Le abilità sono **dati** (E-1): nessun codice dipende dai loro nomi. Il ventaglio di piume
 dei Tengu (TG-5) resta loro e resta alla cintura.
 
-## 7. Decisioni (da approvare)
+## 7. Decisioni (approvate dall'utente il 13/12/2026)
 
 | # | Decisione |
 |---|---|

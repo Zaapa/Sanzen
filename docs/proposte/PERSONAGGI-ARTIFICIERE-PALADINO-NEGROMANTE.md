@@ -1,6 +1,8 @@
 # Scheda — Artificiere, Paladino e Negromante
 
-> **Proposta del Character designer, 13/12/2026, da approvare.** Scheda di tre classi del catalogo
+> **Corretta il 13/12/2026 da `PERSONAGGI-CLASSI-INSIEME.md`** (CI-1 … CI-8, approvate): la forma ad area si chiama `circle`; il socket della lama corta è `socket_fodero`; ogni forma dice su chi agisce (`affects`); il **colore della fascia è della classe** e il simbolo resta della sottoclasse, quindi i colori delle fasce qui sotto valgono come simbolo e tinta di riferimento, non come colore della fascia. Dove questa scheda e la nota non vanno d'accordo, vale la nota.
+>
+> **Proposta del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»). Scheda di tre classi del catalogo
 > `docs/proposte/PERSONAGGI.md` (§4): **Artificiere** (`artificer`, D/C), **Paladino** (`paladin`, T/S) e
 > **Negromante** (`necromancer`, D/C). Sono classi **dopo la MVP**: nessuna card dello sprint le aspetta. Segue il
 > modello di `PERSONAGGI-GUERRIERO-ARCIERE.md` e le sue regole comuni **CL-1 … CL-6**, che qui non si riscrivono.
@@ -45,7 +47,7 @@ lasciare corpo né oggetti. Lo usano: il **Cacciatore** (compagno animale, GA-8)
 la figura (una voce di `specie.json` con l'etichetta `ally`), la durata e il tetto. Il resto (la vita, l'attacco) è
 quello delle specie di oggi.
 
-**AR-2 — Una forma `area`: un cerchio, con chi colpisce.** Un cerchio di raggio dato, centrato **su chi usa
+**AR-2 — Una forma `circle`: un cerchio, con chi colpisce.** Un cerchio di raggio dato, centrato **su chi usa
 l'abilità** o **dove arriva il proiettile**, con un filtro: **nemici**, **alleati** (i compagni e chi usa
 l'abilità) o **tutti**. Lo usano: la **bomba** di Polvere Nera (nemici, dove cade), la **luce** e il **voto** del
 Paladino (alleati, intorno a sé), la **Spazzata** del Lanciere (nemici, intorno a sé), e le cure della Miko e i
@@ -141,9 +143,9 @@ venditori ambulanti, trasformato in bottega.
 | Sottoclasse | L'idea | L'abilità che aggiunge | Il segno (CL-5) | Che cosa serve al gioco |
 |---|---|---|---|---|
 | **Karakuri** | gli **automi**: piccole bambole meccaniche a molla che combattono al tuo posto | *Bambola da guardia* (`karakuri_sentry`) — carica e posa un automa che tira dardi al nemico che hai colpito, finché la molla si scarica | fascia **giallo ottone** con l'**ingranaggio** | il **sistema degli alleati** (AR-1); il modello `alleato_karakuri` |
-| **Polvere Nera** | la **polvere**: l'archibugio lungo e le bombe di coccio | *Horokubiya* (`powder_bomb`) — lancia una bomba di coccio che **scoppia dove cade**, e colpisce tutti i nemici nel cerchio | fascia **nero carbone** con la **bomba e la miccia** | la forma **`area`** al punto d'arrivo (AR-2); l'arma lunga `arma_tanegashima` |
+| **Polvere Nera** | la **polvere**: l'archibugio lungo e le bombe di coccio | *Horokubiya* (`powder_bomb`) — lancia una bomba di coccio che **scoppia dove cade**, e colpisce tutti i nemici nel cerchio | fascia **nero carbone** con la **bomba e la miccia** | la forma **`circle`** al punto d'arrivo (AR-2); l'arma lunga `arma_tanegashima` |
 
-- **Provvisori**: *Horokubiya* senza `area` è un `projectile` + `damage` con `scale` alto, su un nemico solo. La
+- **Provvisori**: *Horokubiya* senza `circle` è un `projectile` + `damage` con `scale` alto, su un nemico solo. La
   *Bambola da guardia* **non ha** una versione provvisoria che le somigli: il Karakuri esce col sistema degli
   alleati.
 - **Polvere Nera non è il Sabotatore** (Shinobi): il Sabotatore **nasconde** (fumo, trappole), Polvere Nera
@@ -229,10 +231,10 @@ stesso socket (`socket_mano_secondaria`). Cambia solo il modello di partenza.
 |---|---|---|---|
 | Attacco base | un colpo di martello, un po' più lento e più forte del base | `melee_arc` + `damage` con `scale` | `attack_hammer`: martello dall'alto in giù, lo scudo resta avanti |
 | **Colpo di scudo** (`shield_bash`) | una spinta con lo scudo, corta e stretta: poco danno, e il nemico colpito **colpisce meno** per qualche secondo | `melee_arc` corto + `damage` + `modifier` negativo su `damage` del bersaglio | `shield_bash`: passo avanti col piede sinistro, lo scudo spinto col peso del corpo |
-| **Luce della soglia** (`threshold_light`) | una luce calda intorno: cura un po' **il Paladino e i compagni vicini** | forma `area` sugli **alleati** (AR-2) + `heal` | `raise_light`: il martello alzato verso il cielo, la chiave al collo brilla; un cerchio di luce a terra (particelle) |
+| **Luce della soglia** (`threshold_light`) | una luce calda intorno: cura un po' **il Paladino e i compagni vicini** | forma `circle` sugli **alleati** (AR-2) + `heal` | `raise_light`: il martello alzato verso il cielo, la chiave al collo brilla; un cerchio di luce a terra (particelle) |
 
 - **Il Colpo di scudo al livello 1**: è «tenere» senza aggro, coi dati di oggi.
-- **Luce della soglia, provvisoria**: senza `area`, è `self` + `heal`, una cura solo per sé. Il «S» del Paladino
+- **Luce della soglia, provvisoria**: senza `circle`, è `self` + `heal`, una cura solo per sé. Il «S» del Paladino
   arriva davvero con AR-2.
 - **Modificatori della classe** (direzione): `max_health` alto, `damage_reduction` alto (lo scudo), `damage` basso;
   velocità un po' più lenta (CL-6).
@@ -248,7 +250,7 @@ stesso socket (`socket_mano_secondaria`). Cambia solo il modello di partenza.
 
 | Sottoclasse | L'idea | L'abilità che aggiunge | Il segno (CL-5) | Che cosa serve al gioco |
 |---|---|---|---|---|
-| **Votato** | **regge e cura** chi gli sta vicino: si mette fra i nemici e il gruppo | *Voto della soglia* (`threshold_vow`) — per qualche secondo i nemici vicini **attaccano lui**, e lui e i compagni vicini **subiscono meno** | fascia **rosa pesco** con la **mano aperta** | l'**aggro** (PL-2, lo stesso del Guardiano); la forma `area` sugli alleati (AR-2) |
+| **Votato** | **regge e cura** chi gli sta vicino: si mette fra i nemici e il gruppo | *Voto della soglia* (`threshold_vow`) — per qualche secondo i nemici vicini **attaccano lui**, e lui e i compagni vicini **subiscono meno** | fascia **rosa pesco** con la **mano aperta** | l'**aggro** (PL-2, lo stesso del Guardiano); la forma `circle` sugli alleati (AR-2) |
 | **Giudice** | le **punizioni sacre**: fa più male ai nemici più forti | *Sentenza* (`sentence`) — un colpo di martello dall'alto che fa **molto più danno ai Veterani e ai Capi** | fascia **arancio cachi** con la **bilancia** | un `damage` che **guarda il grado del nemico** (un moltiplicatore per Veterano e Capo) |
 
 - **Provvisori**: *Voto* senza aggro è `self` + `modifier` su `damage_reduction` (come Tenere la linea); *Sentenza*
@@ -394,7 +396,7 @@ combattimento la lanterna **resta accesa in mano**: è la guardia della classe, 
 | Sistema | Classi che lo aspettano |
 |---|---|
 | **Alleati** (AR-1, `summon`) | Karakuri, Signore delle Ossa, Cacciatore, Evocatore di shikigami |
-| **Forma `area`** (AR-2) | Polvere Nera, Luce della soglia, Votato, Lanciere, Miko, Taiko |
+| **Forma `circle`** (AR-2) | Polvere Nera, Luce della soglia, Votato, Lanciere, Miko, Taiko |
 | **Aggro** (PL-2, `taunt`) | Votato, Guardiano |
 | **Posto dello scudo** (PL-1) | Paladino (tutto), Guardiano |
 | **Danno per grado del nemico** | Giudice |
@@ -433,12 +435,12 @@ combattimento la lanterna **resta accesa in mano**: è la guardia della classe, 
 Le classi della MVP e le loro abilità, l'inventario a due posti finché non arriva lo scudo, le animazioni comuni,
 le regole CL-1 … CL-6. Le abilità sono **dati** (E-1): nessun codice dipende dai loro nomi.
 
-## 8. Decisioni (da approvare)
+## 8. Decisioni (approvate dall'utente il 13/12/2026)
 
 | # | Decisione |
 |---|---|
 | **AR-1** | **Un solo sistema degli alleati** (`summon`): padrone, segue, attacca il nemico colpito dal padrone, durata, tetto, si spegne senza corpo. Lo usano Karakuri, Signore delle Ossa, Cacciatore ed Evocatore |
-| **AR-2** | **Una forma `area`**: un cerchio intorno a sé o dove arriva il proiettile, con il filtro nemici / alleati / tutti. Provvisoria per i nemici intorno: `melee_arc` a 360° |
+| **AR-2** | **Una forma `circle`**: un cerchio intorno a sé o dove arriva il proiettile, con il filtro nemici / alleati / tutti. Provvisoria per i nemici intorno: `melee_arc` a 360° |
 | **AR-3** | **Artificiere**: artigiano dell'archibugio a miccia e delle bambole meccaniche, D/C, schiena quadrata con lo **zaino d'ingranaggi** (modulo dell'arma); maestro **Bunzō** (Tanuki) |
 | **AR-4** | L'arma di base è l'archibugio corto **`arma_bajozutsu`** (14 voxel, serpentina su un osso); l'archibugio lungo **`arma_tanegashima`** (22) è di **Polvere Nera** |
 | **AR-5** | Abilità: **Colpo di miccia** (base, lento e forte), **Pallettoni** (livello 1, corto e largo), **Polvere di lampo** (i nemici colpiscono meno); nessun effetto nuovo |

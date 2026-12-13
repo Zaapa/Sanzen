@@ -1,6 +1,8 @@
 # Scheda — Miko e Taiko
 
-> **Proposta del Character designer, 13/12/2026, da approvare.** Seconda scheda delle classi del catalogo
+> **Corretta il 13/12/2026 da `PERSONAGGI-CLASSI-INSIEME.md`** (CI-1 … CI-8, approvate): la forma ad area si chiama `circle`; il socket della lama corta è `socket_fodero`; ogni forma dice su chi agisce (`affects`); il **colore della fascia è della classe** e il simbolo resta della sottoclasse, quindi i colori delle fasce qui sotto valgono come simbolo e tinta di riferimento, non come colore della fascia. Dove questa scheda e la nota non vanno d'accordo, vale la nota.
+>
+> **Proposta del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»). Seconda scheda delle classi del catalogo
 > `docs/proposte/PERSONAGGI.md` (§4): le due classi di **supporto**, `miko` (S) e `taiko` (S/D). Segue il modello
 > di `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata) e le sue regole comuni **CL-1 … CL-6**, che qui non riscrivo.
 > Dà al Game designer la **fantasia, la sagoma e una proposta di abilità**; i **numeri** (cure, danni, durate,
@@ -337,7 +339,7 @@ ritmo, l'ofuda come proiettile.
 Gli effetti `damage`, `heal`, `modifier`; le forme di oggi; le animazioni comuni; le regole CL-1 … CL-6; nessuna
 rianimazione. Gli ID `miko` e `taiko` restano quelli del catalogo. Le abilità sono **dati** (E-1).
 
-## 8. Decisioni (da approvare)
+## 8. Decisioni (approvate dall'utente il 13/12/2026)
 
 | # | Decisione |
 |---|---|

@@ -1,5 +1,7 @@
 # Scheda — Guerriero e Arciere
 
+> **Corretta il 13/12/2026 da `PERSONAGGI-CLASSI-INSIEME.md`** (CI-6, approvata): il **colore della fascia è della classe** (Guerriero rosso, Arciere verde bosco) e il simbolo resta della sottoclasse; i colori delle sottoclassi in §2.6, §3.6 e GA-8 non valgono più come colore della fascia. Valgono anche CI-2 (`affects`), CI-3 (abilità in due tempi: il Passo indietro è scatto + freccia) e CI-4 (le abilità non chiedono l'arma).
+>
 > **Proposta del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»: CL-1 … CL-6 e GA-1 … GA-8 di §7 sono decisioni). Prima scheda delle classi del catalogo
 > `docs/proposte/PERSONAGGI.md` (§4). Guerriero e Arciere sono **le due classi della MVP** (`warrior` e `archer`
 > in `gioco/dati/classi.json`, RF-11) e le loro card sono nello sprint attivo: **SNZ-19** (classe da mischia) e

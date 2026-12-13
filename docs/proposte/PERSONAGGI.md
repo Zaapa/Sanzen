@@ -97,7 +97,7 @@ Ruoli: **T** regge e attira i nemici, **D** danno, **S** supporto, **C** control
 | `paladin` | **Paladino** | T/S | martello o spada, scudo grande | **Votato** (regge e cura chi gli sta vicino) · **Giudice** (punizioni sacre, danno sui nemici forti) |
 | `necromancer` | **Negromante** | D/C | falce o grimorio, lanterna | **Signore delle Ossa** (scheletri che combattono) · **Mietitore** (drena vita, maledizioni) |
 
-Schede delle classi: **Guerriero e Arciere** in `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata il 13/12/2026), con le regole comuni a tutte le classi CL-1 … CL-6; **Spadaccino e Shinobi**, **Monaco e Onmyoji**, **Miko e Taiko**, **Artificiere, Paladino e Negromante** nelle schede omonime (da approvare). Il confronto fra tutte, coi sistemi in comune e le fasce, è in `PERSONAGGI-CLASSI-INSIEME.md` (da approvare).
+Schede delle classi: **Guerriero e Arciere** in `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata il 13/12/2026), con le regole comuni a tutte le classi CL-1 … CL-6; **Spadaccino e Shinobi**, **Monaco e Onmyoji**, **Miko e Taiko**, **Artificiere, Paladino e Negromante** nelle schede omonime (approvate il 13/12/2026). Il confronto fra tutte, coi sistemi in comune e le fasce, è in `PERSONAGGI-CLASSI-INSIEME.md` (approvato il 13/12/2026, CI-1 … CI-8).
 
 Copertura dei ruoli: ogni ruolo ha almeno tre classi, così un gruppo di 4 trova sempre un supporto e un
 tank anche senza ripetere le classi.

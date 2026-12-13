@@ -1,6 +1,8 @@
 # Scheda — Spadaccino e Shinobi
 
-> **Proposta del Character designer, 13/12/2026, da approvare.** Seconda scheda delle classi del catalogo
+> **Corretta il 13/12/2026 da `PERSONAGGI-CLASSI-INSIEME.md`** (CI-1 … CI-8, approvate): la forma ad area si chiama `circle`; il socket della lama corta è `socket_fodero`; ogni forma dice su chi agisce (`affects`); il **colore della fascia è della classe** e il simbolo resta della sottoclasse, quindi i colori delle fasce qui sotto valgono come simbolo e tinta di riferimento, non come colore della fascia. Dove questa scheda e la nota non vanno d'accordo, vale la nota.
+>
+> **Proposta del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»). Seconda scheda delle classi del catalogo
 > `docs/proposte/PERSONAGGI.md` (§4), dopo Guerriero e Arciere (`PERSONAGGI-GUERRIERO-ARCIERE.md`, approvata il
 > 13/12/2026), di cui segue la forma e le **regole comuni CL-1 … CL-6**. Spadaccino (`swordsman`) e Shinobi
 > (`shinobi`) **non sono nella MVP** e non hanno ancora una card: questa scheda dà al Game designer la **fantasia,
@@ -39,11 +41,11 @@ Questa scheda aggiunge **due socket di riposo**, coi nomi della funzione (PA-R5)
 - **`socket_fodero`** — il fodero della lama lunga, sul **fianco sinistro** del `pelvis`, all'altezza della vita
   (19), sporgente di 1 sul fuori, inclinato di circa 30° con l'**elsa avanti e in alto** e la punta del fodero
   dietro e in basso. Non è `socket_fianco` (CL-3), che sta a **destra** e regge faretre e borse.
-- **`socket_arma_corta`** — la lama corta riposta **di traverso dietro la vita** (dietro, +z), orizzontale,
+- **`socket_fodero`** — la lama corta riposta **di traverso dietro la vita** (dietro, +z), orizzontale,
   l'impugnatura verso la mano destra.
 
 Come per gli altri socket di funzione, **il corpo decide dove stanno**: nei Kappa e nei Tengu, che hanno la schiena
-occupata, `socket_arma_corta` scende sul fianco destro (come KP-6 per `socket_arma_riposo`).
+occupata, `socket_fodero` scende sul fianco destro (come KP-6 per `socket_arma_riposo`).
 
 ## 2. Spadaccino
 
@@ -164,7 +166,7 @@ l'avambraccio destro, la mano sinistra aperta davanti.
 
 | Prova | Che cosa deve dire |
 |---|---|
-| Di spalle, a riposo | la **lama corta di traverso dietro la vita** (`socket_arma_corta`), orizzontale; la **borsa dei kunai** sul fianco destro (`socket_fianco`), con tre anelli che sporgono |
+| Di spalle, a riposo | la **lama corta di traverso dietro la vita** (`socket_fodero`), orizzontale; la **borsa dei kunai** sul fianco destro (`socket_fianco`), con tre anelli che sporgono |
 | In guardia | busto avanti, la lama **lungo l'avambraccio** (punta verso il gomito), la sinistra aperta all'altezza del petto |
 | Accanto a uno Spadaccino | lo Spadaccino è dritto con una diagonale lunga; lo Shinobi è **piegato** e la lama **non sporge** dalla sagoma del braccio |
 | Accanto a un Guerriero | il Guerriero è largo; lo Shinobi è stretto e **più basso di spalle** |
@@ -247,7 +249,7 @@ così: è la sua strada.
 2. **Voxel artist**: `arma_katana`, `mod_saya`, `arma_lama_corta`, il kunai, `mod_borsa_kunai`; le animazioni
    `idle_swordsman`, `run_swordsman`, `attack_katana`, `passing_cut` (e `lunge` per la provvisoria),
    `blade_breath`, `idle_shinobi`, `run_shinobi`, `attack_reverse`, `throw_kunai`, `metsubushi`.
-3. **Architetto**: conferma di `socket_fodero` e `socket_arma_corta` (§1) e di dove stanno nei corpi delle razze
+3. **Architetto**: conferma di `socket_fodero` e `socket_fodero` (§1) e di dove stanno nei corpi delle razze
    con la schiena occupata.
 4. **Developer Godot**: la **lama al rovescio** (la lama corta cresce verso il gomito: basta il modello, ma va
    provato con le armi impugnate); per il Taglio di passaggio finale, la forma che colpisce **lungo il percorso**
@@ -276,7 +278,7 @@ e il danno da dietro (Assassino), le zone posate e i proiettili multipli (Sabota
 Le regole comuni CL-1 … CL-6, l'attacco base del Guerriero, le classi della MVP, l'inventario a due posti, le
 animazioni comuni. Le abilità sono **dati** (E-1): nessun codice dipende dai loro nomi.
 
-## 7. Decisioni (da approvare)
+## 7. Decisioni (approvate dall'utente il 13/12/2026)
 
 | # | Decisione |
 |---|---|
@@ -289,7 +291,7 @@ animazioni comuni. Le abilità sono **dati** (E-1): nessun codice dipende dai lo
 | **SP-7** | `mod_wakizashi` di 13 voxel nella sinistra, solo per la Danzalame; con lei la katana passa a una mano |
 | **SH-1** | **Shinobi**: chi entra di lato e toglie la vista, D/C, basso e in avanti, lama corta **al rovescio**; maestro Kagerō (Nekomata) |
 | **SH-2** | Lo Shinobi di classe **non è furtivo**: la furtività è solo dell'Assassino, e dura pochi secondi, a comando (distinta dal passivo degli Elfi, §3.7) |
-| **SH-3** | Socket nuovo **`socket_arma_corta`** dietro la vita, orizzontale; la borsa dei kunai sul `socket_fianco` destro |
+| **SH-3** | Socket nuovo **`socket_fodero`** dietro la vita, orizzontale; la borsa dei kunai sul `socket_fianco` destro |
 | **SH-4** | `arma_lama_corta` di **11** voxel con *tsuba* quadrata, lama brunita; kunai di 6; `mod_borsa_kunai`; famiglia nuova **`knife`** |
 | **SH-5** | Attacco base **più corto e più rapido** (`quick_strike`), solo dati |
 | **SH-6** | Abilità: **Kunai** (proiettile, dopo SNZ-20; prima Lama rapida) e **Metsubushi** (meno danno ai nemici colpiti, `modifier` sul nemico) |
@@ -302,7 +304,7 @@ animazioni comuni. Le abilità sono **dati** (E-1): nessun codice dipende dai lo
    emissivo della pupilla `O` #e39a45, che è degli occhi. Proposta: un arancio **non emissivo** nuovo, che entra
    prima in §4.1. Se la persona non vuole un colore nuovo: **grigio fumo** (`chiaro` #b9a8a2), purché non si
    confonda col bianco del Tiratore.
-2. **I socket di riposo**: due nuovi (`socket_fodero`, `socket_arma_corta`) o uno solo? Proposta: due, perché il
+2. **I socket di riposo**: due nuovi (`socket_fodero`, `socket_fodero`) o uno solo? Proposta: due, perché il
    fodero al fianco sinistro e la lama dietro la vita sono **la sagoma** delle due classi di spalle.
 3. **Il maestro dello Spadaccino**: Umana (proposta, perché i Tengu sono già maestri di molti). La leggenda dei
    Tengu che insegnano la spada (`PERSONAGGI-TENGU.md`) resta: Sumire può averla imparata da un Tengu.
