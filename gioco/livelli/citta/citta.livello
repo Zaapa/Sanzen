@@ -299,9 +299,14 @@ albero_arancio 54.5 0 32.5 330
 // Il passaggio verso il campo base: due torce ai lati.
 torcia_palo 26.5 0 34.6 0
 torcia_palo 33.5 0 34.6 0
+// Finché non c'è il viaggio (SNZ-35) il passaggio è chiuso, sul bordo, da un limite che non si vede: nessuno cade dalla mappa.
+limite 28.5 0 37 0
+limite 29.5 0 37 0
+limite 30.5 0 37 0
+limite 31.5 0 37 0
 
 marcatori
 uscita sud 28 1 36 larga 4  // il passaggio verso il campo base: il viaggio è di SNZ-35
 inizio 30 1 33
-mercante 15 1 16  // il fabbro, dietro il bancone
-mercante 44 1 15  // l'erborista, dietro il bancone
+mercante 15 1 16 blacksmith  // il fabbro, dietro il bancone
+mercante 44 1 15 herbalist  // l'erborista, dietro il bancone

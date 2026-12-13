@@ -26,6 +26,9 @@
     "giveDistance": 3.0,
     "pickUpDistance": 2.5
   },
+  "interaction": {
+    "reach": 3.0
+  },
   "relay": {
     "address": "",
     "clientPort": 27450,

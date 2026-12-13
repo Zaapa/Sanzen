@@ -139,6 +139,23 @@ public class GameParametersTests
         Assert.Equal((Parameters, "dungeon.returnProtectionSeconds", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-30: la portata dell'invito di un'interazione (un mercante, poi il baule, il letto, il portale).
+    [Fact]
+    public void Load_ReadsTheInteractionReach() => Assert.Equal(2.0, LoadParameters(TestParameters.Valid).Interaction.Reach);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1.5")]
+    public void Load_AnInteractionReachNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        var text = TestParameters.Valid.Replace("\"reach\": 2.0", $"\"reach\": {value}", StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "interaction.reach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
     [Fact]
     public void Load_ReadsTheInventoryParameters()

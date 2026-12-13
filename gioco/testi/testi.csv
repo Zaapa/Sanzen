@@ -327,3 +327,7 @@ menu.options.graphics.view_distance.long,Lunga,Long
 menu.options.graphics.show_performance,Mostra prestazioni,Show performance
 menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s
+merchant.blacksmith.name,il fabbro,the blacksmith
+merchant.herbalist.name,l'erborista,the herbalist
+interaction.talk,Parla con {name},Talk to {name}
+controls.action.interact,Interagisci (parla),Interact (talk)
