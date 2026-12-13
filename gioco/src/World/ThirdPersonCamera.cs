@@ -83,6 +83,9 @@ public partial class ThirdPersonCamera : Camera3D
     private float _frontTurn;
     private Vector2 _frontLook;
 
+    // Quanto la testa è scesa verso quella di chi è accovacciato, da 0 a 1.
+    private float _low;
+
     // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
     private Vector3 _aimFrom;
     private Vector3 _aimForward;
@@ -101,6 +104,14 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>L'altezza del punto attorno a cui gira, la testa, dai piedi del personaggio.</summary>
     [Export]
     public float Height { get; set; }
+
+    /// <summary>Di quanto scende quel punto quando il personaggio è accovacciato (SNZ-112).</summary>
+    [Export]
+    public float CrouchDrop { get; set; }
+
+    /// <summary>In quanto scende e risale, partendo e arrivando piano.</summary>
+    [Export]
+    public float CrouchSeconds { get; set; }
 
     /// <summary>Lo scarto di lato: la camera sta sopra la spalla, il personaggio dall'altra parte del mirino.</summary>
     [Export]
@@ -220,7 +231,9 @@ public partial class ThirdPersonCamera : Camera3D
     // Dove sta la spalla, di lato alla testa: la scelta o, cambiandola, un punto fra le due.
     private float ShoulderSide => ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f);
 
-    private Vector3 Head => ShownPosition + (Vector3.Up * Height);
+    private Vector3 Head => ShownPosition + (Vector3.Up * HeadHeight);
+
+    private float HeadHeight => Height - (CrouchDrop * Mathf.SmoothStep(0f, 1f, _low));
 
     // Il personaggio si muove ai passi della fisica, la camera a ogni fotogramma: la posizione mostrata sta fra
     // gli ultimi due passi, se no su uno schermo a più di 60 Hz il corpo trema rispetto allo sfondo.
@@ -489,6 +502,8 @@ public partial class ThirdPersonCamera : Camera3D
             return;
         }
 
+        Lower(_player.IsLow, delta);
+
         // La vista frontale gira e basta: perno, distanza e spalla sono gli stessi per tutto il giro.
         _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
         var front = Mathf.SmoothStep(0f, 1f, _front);
@@ -517,6 +532,25 @@ public partial class ThirdPersonCamera : Camera3D
 
         GlobalTransform = new Transform3D(basis, Head + _arm.Offset(basis));
         ShowPlayer();
+    }
+
+    // La testa scende e risale dolce. Chi corre sotto un ostacolo basso ci arriva prima che sia scesa tutta: allora sta sotto
+    // l'ostacolo, con la sfera che non lo tocca. In piedi c'è sempre posto, e non si guarda.
+    private void Lower(bool isLow, float delta)
+    {
+        _low = Mathf.MoveToward(_low, isLow ? 1f : 0f, delta / CrouchSeconds);
+        if (_low is <= 0f or >= 1f)
+        {
+            return;
+        }
+
+        var lowest = ShownPosition + (Vector3.Up * (Height - CrouchDrop));
+        var rise = HeadHeight - (Height - CrouchDrop);
+        var free = FreeFraction(lowest, Vector3.Up * rise, _sweep, WallRadius);
+        while (free < 1f && _low < 1f && HeadHeight - (Height - CrouchDrop) > rise * free)
+        {
+            _low = Mathf.Min(1f, _low + 0.02f);
+        }
     }
 
     // Il passo del braccio verso il posto migliore, a velocità limitata. Il posto è il più stretto fra quello di adesso e

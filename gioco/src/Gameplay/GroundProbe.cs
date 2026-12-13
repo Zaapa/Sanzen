@@ -1,5 +1,6 @@
 using Godot;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.World;
 
 namespace Sanzen.Gameplay;
@@ -22,14 +23,17 @@ public partial class GroundProbe : Node3D
     private const float Above = 0.2f;
     private const float Below = 0.2f;
 
-    // Dentro il corpo, comunque stia: da qui si guarda se in mezzo c'è un solaio.
-    private const float InsideBody = 0.9f;
+    // Di quanto è più stretto del vero il corpo in piedi di cui si guarda se ci sta (SNZ-112): premendo contro un muro il
+    // motore per un passo lo affonda fino a 8 cm.
+    private const float StandingSpare = 0.12f;
 
     private const float MaxDrop = 100f;
     private const uint Solid = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
 
     private ShapeCast3D _feet = null!;
     private RayCast3D _line = null!;
+    private Headroom _headroom = null!;
+    private MovementParameters? _parameters;
     private float _leastUp;
 
     public override void _EnterTree()
@@ -45,30 +49,37 @@ public partial class GroundProbe : Node3D
         };
         _line = new RayCast3D { Enabled = false, CollisionMask = ThirdPersonCamera.CameraLayer };
         AddChild(_feet, false, InternalMode.Back);
+        _headroom = new Headroom();
         AddChild(_line, false, InternalMode.Back);
+        AddChild(_headroom, false, InternalMode.Back);
     }
 
     public override void _ExitTree()
     {
         _feet.Free();
         _line.Free();
+        _headroom.Free();
     }
 
-    /// <summary>Non conta come pavimento <paramref name="body"/>, e lo è ciò che pende al più <paramref name="maxSlopeDegrees"/>.</summary>
-    public void Prepare(CollisionObject3D? body, float maxSlopeDegrees)
+    /// <summary>Non conta come pavimento <paramref name="body"/>, e lo è ciò che pende al più quanto dicono <paramref name="parameters"/>.</summary>
+    public void Prepare(CollisionObject3D? body, MovementParameters parameters)
     {
+        _parameters = parameters;
+        _headroom.Prepare(parameters, BodyRadius, StandingSpare);
+
         // Sullo stesso spigolo una sfera più stretta vede una normale più inclinata di quella che vede il corpo.
-        var reach = Mathf.Sin(Mathf.DegToRad(maxSlopeDegrees) + SlopeSpare) * BodyRadius / Radius;
+        var reach = Mathf.Sin(Mathf.DegToRad(parameters.MaxSlopeDegrees) + SlopeSpare) * BodyRadius / Radius;
         _leastUp = reach < 1f ? Mathf.Sqrt(1f - (reach * reach)) : 0f;
         if (body is not null)
         {
             _feet.AddException(body);
+            _headroom.AddException(body);
         }
     }
 
-    /// <summary>Com'è il terreno per chi era in <paramref name="from"/> e dice di essere in <paramref name="to"/>.</summary>
-    public Footing Read(Vector3 from, Vector3 to) =>
-        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from, to)) : new Footing(false, false);
+    /// <summary>Com'è il terreno per chi era in <paramref name="from"/> e dice di essere in <paramref name="to"/>, in piedi o basso.</summary>
+    public Footing Read(Vector3 from, bool wasLow, Vector3 to, bool isLow) =>
+        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.Fits(to)) : new Footing(false, false);
 
     /// <summary>Dove si posa ciò che si lascia in <paramref name="at"/>: lì, o sul pavimento sotto se si è per aria.</summary>
     public Vector3 Under(Vector3 at)
@@ -78,7 +89,7 @@ public partial class GroundProbe : Node3D
             return at;
         }
 
-        Cast(at + (Vector3.Up * InsideBody), at + (Vector3.Down * MaxDrop));
+        Cast(at + Middle(isLow: true), at + (Vector3.Down * MaxDrop));
         return _line.IsColliding() ? _line.GetCollisionPoint() : at;
     }
 
@@ -97,10 +108,13 @@ public partial class GroundProbe : Node3D
         return false;
     }
 
+    // A metà del corpo, in piedi o basso: da qui si guarda se in mezzo c'è un solaio.
+    private Vector3 Middle(bool isLow) => Vector3.Up * ((_parameters?.HeightOf(isLow) ?? 0f) / 2f);
+
     // Solo pavimenti e soffitti: fra due messaggi lontani uno spigolo di muro in mezzo ci può stare.
     private bool CrossesFloor(Vector3 from, Vector3 to)
     {
-        Cast(from + (Vector3.Up * InsideBody), to + (Vector3.Up * InsideBody));
+        Cast(from, to);
         return _line.IsColliding() && Mathf.Abs(_line.GetCollisionNormal().Y) >= _leastUp;
     }
 

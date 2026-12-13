@@ -1,4 +1,4 @@
-[gd_scene load_steps=85 format=3]
+[gd_scene load_steps=86 format=3]
 
 [ext_resource type="Script" path="res://src/World/PieceField.cs" id="1_PieceField"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_terreno_erba.bbmodel" id="2_amb_terreno_erba"]
@@ -36,6 +36,7 @@
 [ext_resource type="Material" path="res://asset/materiali/erba_vento.tres" id="34_erba_vento"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_erba_alta.bbmodel" id="35_amb_erba_alta"]
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_foglie_a_terra.bbmodel" id="36_amb_foglie_a_terra"]
+[ext_resource type="PackedScene" path="res://scenes/world/low_passage.tscn" id="37_low_passage"]
 
 [sub_resource type="Animation" id="Animation_TorchSquareWestLight"]
 resource_name = "flicker"
@@ -666,3 +667,6 @@ shape = SubResource("Limits_4")
 [node name="Box5" type="CollisionShape3D" parent="Limits"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2, 46.6)
 shape = SubResource("Limits_5")
+
+[node name="LowPassage" parent="." instance=ExtResource("37_low_passage")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 0, 33)

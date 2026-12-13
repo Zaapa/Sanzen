@@ -112,8 +112,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    raggiunge, ma non c'è ancora una tastiera a schermo.
    **I comandi della vista** (T-067): il **mouse** (o la **levetta destra**) gira la camera, e il corpo guarda
    sempre verso il mirino; **WASD** (o la **levetta sinistra**) cammina rispetto a dove si guarda; tenendo premuto **Maiusc** (o la
-   **levetta sinistra**, come pulsante) si **corre** (SNZ-111), ma non all'indietro né mentre si colpisce; **Tab** (o il
-   **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **levetta destra**, come pulsante) la camera
+   **levetta sinistra**, come pulsante) si **corre** (SNZ-111), ma non all'indietro né mentre si colpisce; **Ctrl** (o la
+   **levetta destra**, come pulsante) fa **accovacciare** e, premuto ancora, rialzare (SNZ-112): si passa sotto gli ostacoli
+   bassi, dove non ci si può rialzare, e correre rialza; **Tab** (o il
+   **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **croce direzionale in giù**) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
    colpisce lo stesso, davanti al personaggio. In partita il puntatore è
    del gioco; col menu in partita o l'inventario aperti, e quando la finestra perde il fuoco, è libero.
@@ -151,7 +153,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
-   case, botteghe, Fucina, Laboratorio, portale e nodi. **F12** salva nella cartella dei salvataggi la foto dello schermo
+   case, botteghe, Fucina, Laboratorio, portale e nodi; arrivando a sinistra, oltre la bottega dell'erborista, c'è un passaggio isolato di pietra alto
+   1,6 m, per provare ad accovacciarsi (SNZ-112). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Il campo e il dungeon sono i file di
    `gioco/livelli/prova/` (`docs/ARCHITETTURA.md` §7.5); la piazza la monta `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py` e `prova/genera_edifici.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
@@ -172,7 +175,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 7): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 8): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 

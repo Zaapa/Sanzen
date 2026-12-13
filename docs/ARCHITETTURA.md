@@ -65,6 +65,10 @@
 >
 > **Versione 1.12** (12/12/2026, card SNZ-111): si corre. Le andature (§7.3), ciò che l'ospite accetta di corsa (§6.1) e
 > l'animazione `run`, la polvere e le scie (§7.4). Decisione **A-41**.
+>
+> **Versione 1.13** (13/12/2026, card SNZ-112): ci si accovaccia. La posizione del corpo, lo spazio per rialzarsi, la camera e i
+> comandi (§7.3), ciò che viaggia e ciò che l'ospite accetta (§6.1), le animazioni `crouch_idle` e `crouch_walk` (§7.4);
+> `protocolVersion` 8. Decisione **A-42**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -249,7 +253,7 @@ recupera entro altrettanto: con un orologio lento si resta per aria circa mezzo 
 messaggi a raffica, non è toccato. A terra vuol dire dove il corpo si regge davvero, anche col centro fino a 0,28 m oltre un
 bordo: la sonda è larga quasi quanto lui. Chi è rifiutato mentre è per aria torna all'ultimo punto a terra. Un morto non si
 sposta, ma se è per aria cade. La velocità e la pendenza vengono dai
-parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda sì (qui sotto).
+parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda le legge da lì.
 I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
 saranno in luoghi diversi, deve averli tutti e due.
 
@@ -259,10 +263,19 @@ dalla velocità della pedina. La velocità massima è `player.runSpeed`, col mar
 guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`). Il limite è di ogni pedina (`MoveLimits`), quindi può
 essere diverso da un giocatore all'altro. Un rifiuto non dà credito e non toglie quello che c'era: un errore breve non diventa una raffica.
 
+**Da accovacciati** (SNZ-112, `protocolVersion` 8). Chi è accovacciato lo dice: `BodyState.IsLow` viaggia con posizione e
+direzione, dal client all'ospite e dall'ospite a tutti (il sesto valore di `NetState`), quindi arriva anche a chi entra dopo, che lo
+vede basso da subito. Ogni PC abbassa con quello la pedina, ciò che si vede e ciò che si colpisce (`PlayerAvatar.IsLow`): l'ospite
+giudica i colpi su quella. Fra due stati bassi la velocità massima è `player.crouchSpeed`, più ciò che resta della corsa di chi si è appena
+abbassato, che cala a `gaitAcceleration` come sul client; nel passaggio da uno stato all'altro vale la regola di chi è in piedi.
+Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`, `Headroom`) torna indietro, com'era. La linea che cerca un solaio
+in mezzo passa a metà del corpo, alto o basso.
+
 Limiti noti, per le card che vengono:
 
-- **Accovacciarsi** (SNZ-112): la sonda guarda se in mezzo c'è un solaio a 0,9 m dai piedi (`GroundProbe.InsideBody`). Chi sta più
-  basso passa dove quella linea non passa: va legata all'altezza del corpo.
+- **Abbassarsi e rialzarsi a ogni messaggio**: un client che lo facesse apposta andrebbe alla velocità di chi è in piedi, non di più.
+- **Scivolata** (SNZ-119): chi è basso e più veloce di `crouchSpeed` oggi è respinto, salvo la frenata di chi correva. Il posto dove
+  dirlo all'ospite è `MoveAuthority`, accanto a `_slowing`.
 - **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva
   400-450 ms o più dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
@@ -594,11 +607,23 @@ bilanciamento, quindi non vanno in `parametri.json`.
   il nodo legge solo il comando. Si corre in avanti, in diagonale e di lato, fino a `runMaxDegrees` (100°) da dove si guarda; all'indietro si
   cammina. Un colpo riuscito riporta al passo per `strikeSeconds` (0,5 s, quanto dura `attack`), poi, se il tasto è ancora
   giù, si riprende. Contro un muro si scorre, e chi preme di lato può finire all'indietro: allora rallenta al passo
-  (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-112, SNZ-113) si aggiungono una voce a
+  (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-113) si aggiungono una voce a
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
+- **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
+  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre ci si abbassa, e per rialzarsi correndo la corsa va
+  ripremuta. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
+  capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
+  `resource_local_to_scene`, se no si abbasserebbero tutte le pedine insieme.
+  **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom` guarda la parte di corpo che chi è basso non occupa. Se non c'è, la
+  richiesta resta, e ci si rialza appena fuori. Chi si trova in piedi dove non ci sta (rientrato, o tornato in vita, sotto un ostacolo) si
+  abbassa da sé, ma per questo ne deve mancare un bel po' (12 cm): premendo contro un muro il motore per un passo affonda il corpo. Chi
+  muore resta com'è caduto, e tornando in vita si rialza. Da bassi si attacca restando bassi. Non si salva: chi rientra è in piedi.
+  Un ostacolo basso ha il sotto fra 1,5 e 1,75 m: quello della piazza campione (`low_passage.tscn`) è a 1,6.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
+- **La camera di chi è accovacciato** (SNZ-112): il perno scende di 0,35 m (`CrouchDrop`) in 0,3 s, partendo e arrivando piano, e così
+  risale. Se intanto c'è già un ostacolo sopra, il perno gli resta sotto con la sfera di sempre.
 - **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
   di 180° attorno al personaggio. Ci arriva ruotando, dalla parte della spalla, e torna per la stessa strada; perno,
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
@@ -666,7 +691,8 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
-vista frontale (`camera_front_view`), tenuta premuta: V o la pressione della levetta destra;
+vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale in giù (dalla SNZ-112: prima era la pressione della
+levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra;
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 
@@ -886,7 +912,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `run`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -897,7 +923,7 @@ l'`AnimationPlayer`.
 - **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
   polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
   campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
-- **Le camminate** devono portare dove dice il nome: se in `walk`, `run`, `walk_left` o `walk_right` nessun punto delle suole resta entro
+- **Le camminate** devono portare dove dice il nome: se in `walk`, `run`, `crouch_walk`, `walk_left` o `walk_right` nessun punto delle suole resta entro
   0,25 unità dal pavimento e scorre dalla parte opposta, il passo sarebbe lungo zero. È un errore che nomina l'animazione, sia di
   `verifica_modelli` sia del gioco. Un'animazione dura al più 60 s.
 
@@ -933,6 +959,11 @@ pausa si ferma col gioco.
   dissolvenza di sempre. Decide la velocità a schermo, quindi vale uguale per la pedina degli altri. Un ciclo fa 4,22 m a
   scala 0,75: 1,9 cicli al secondo a 8 m/s, con mezzo ciclo senza piedi a terra. Un modello senza `run` corre con `walk`, più in
   fretta. L'animazione provvisoria la scrive `prova/genera_corsa.py`: chi la rifà in Blockbench non lo rilancia.
+- **Da accovacciati** (SNZ-112): `crouch_idle` e `crouch_walk` prendono il posto di `idle` e dei passi in 0,28 s (`CrouchSeconds`),
+  partendo e arrivando piano; chi è già basso quando compare lo è da subito. Si fanno solo passi in avanti o a ritroso, con le gambe girate verso il
+  cammino a ogni velocità: così in diagonale non si saltella. Un ciclo fa 1,55 m a scala 0,75: 1,6 cicli al secondo a 2,5 m/s. Colpendo si
+  muovono busto e braccia, e le gambe restano piegate. Un modello senza le due animazioni resta in piedi. Le scrive
+  `prova/genera_accovacciata.py`, come la corsa.
 - **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
   `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
   strada fra passo e corsa, una scia d'aria ogni 0,8 m. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
@@ -1492,6 +1523,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-39 | I luoghi si costruiscono in **`MultiMesh` a blocchi di 16 × 16 celle**, non in `GridMap`; gli edifici sono `.livello` loro, anche a più quote, con le scale a rampa; i `.livello` entrano in `contentHash`; `Levels` può usare `Data` (SNZ-108, §7.5) | Copie al centimetro, diradamento e ombre per pezzo, con la metà delle chiamate; stesse collisioni per tutto il gruppo; un pezzo si legge dal suo registro e non da una copia |
 | A-40 | **Scale come rampe, e due modi di camminare** (SNZ-110, §7.3, §7.5): sul piano il movimento di prima, al bit; su rampe, bordi e per aria quello a terra con la gravità. L'ospite giudica anche la quota, col suo terreno (§6.1); «stesso piano» è una regola sola, `SameFloor` | I gradini veri fanno scattare chi cammina e la camera; il modo a terra di Godot, usato ovunque, cambiava di centimetri muri e spigoli già collaudati |
 | A-41 | **La corsa la decide il client e non viaggia** (SNZ-111, §6.1, §7.3): l'ospite ha un tetto solo, quello della corsa, abbassato al passo all'indietro e durante un colpo; gli altri la vedono dalla velocità. Le andature sono un elenco, con la velocità nei parametri | Nessun messaggio nuovo e nessuna versione nuova; un client che mente guadagna al più la velocità di chi corre |
+| A-42 | **Chi è accovacciato lo dice nel messaggio del movimento** (SNZ-112, §6.1, §7.3): un valore in più in ogni stato, `protocolVersion` 8. L'altezza è una sola, nei parametri, per l'urto, per i colpi e per l'ospite; la richiesta di rialzarsi resta finché non c'è spazio | Dalla velocità non si capisce; con la posizione arriva insieme e in ordine, anche a chi entra dopo. Chi preme una volta sotto un ostacolo non deve ripremere |
 
 ## 11. Estendibilità (dalla 1.1)
 

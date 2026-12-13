@@ -272,6 +272,12 @@ public partial class SyncProbe : Node
         free.RemoveAt(0);
         await Contest(match, pickedEarly, withHost: false);
         await Delay(0.5);
+
+        // SNZ-112: l'ospite e c1 sono già accovacciati quando c3 entra.
+        var already = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        ToggleCrouch();
+        RpcId(already, MethodName.ToggleCrouch);
+        await WaitUntil(() => LocalPlayer.IsLow && ((PlayerAvatar)match.Avatars[already]).IsLow, 3);
         WriteAtomically(_options.Require("late-file"), "entra");
 
         var joined = await WaitUntil(() => session.PeersInWorld.Count >= expected && _names.Count >= expected, 90);
@@ -292,12 +298,21 @@ public partial class SyncProbe : Node
               && match.Entities.Keys.All(lateSeen.Contains) && !lateSeen.Contains(killedEarly) && !lateSeen.Contains(pickedEarly),
             $"c3 entrato tardi: ha ricevuto le {match.Entities.Count} entità che c'erano, mai il nemico {killedEarly} tolto né l'oggetto {pickedEarly} raccolto prima");
 
+        _heights.Clear();
+        RpcId(late, MethodName.SeeWhoIsLow, already);
+        await WaitUntil(() => _heights.ContainsKey(late), 5);
+        Check(_heights.GetValueOrDefault(late) == "ok", $"c3 entrato tardi: l'ospite e c1 erano già accovacciati, e li vede bassi ({_heights.GetValueOrDefault(late, "nessuna risposta")})");
+        ToggleCrouch();
+        RpcId(already, MethodName.ToggleCrouch);
+        await Delay(0.5);
+
         var honestBefore = _moveRejections;
         await MeasureLatencies(match);
         var honestDuringLatency = _moveRejections - honestBefore;
         await CheckImplausibleMove(match);
         await CheckTheStairs(match);
         await CheckTheRun(match);
+        await CheckTheCrouch(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
@@ -528,6 +543,39 @@ public partial class SyncProbe : Node
         }
     }
 
+    // SNZ-112: chi si accovaccia di corsa, passa sotto una trave e si rialza non è mai respinto, e gli altri lo vedono. La trave
+    // c'è solo qui: chi non si abbassa la passerebbe in piedi, e l'ospite lo ferma; e così chi da accovacciato va di corsa.
+    private async Task CheckTheCrouch(MatchSync match)
+    {
+        var crouched = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        var beam = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = new Vector3(4f, 2.1f, 9f) };
+        beam.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(2f, 1f, 2f) } });
+        match.GetParent().AddChild(beam);
+
+        var before = _moveRejections;
+        _cheatReport = null;
+        _heights.Clear();
+        RpcToClients(MethodName.CrouchTheLane, crouched);
+        _ = OnCrouchTheLane(crouched);
+        await WaitUntil(() => _cheatReport is not null && _heights.Count == _names.Count, 30);
+        var refused = _moveRejections - before;
+        Check(refused == 0 && _cheatReport == "ok" && _heights.Count == _names.Count && _heights.Values.All(seen => seen == "ok"),
+            $"c1 si accovaccia di corsa, passa sotto la trave e si rialza ({_cheatReport ?? "nessuna risposta"}): {refused} stati rifiutati; visto da {string.Join(", ", _heights.Select(seen => $"{NameOf(seen.Key)}: {seen.Value}"))}");
+
+        foreach (var (lie, stands) in new[] { ("sta in piedi dove non ci sta", true), ("va di corsa da accovacciato", false) })
+        {
+            before = _moveRejections;
+            _cheatReport = null;
+            RpcId(crouched, MethodName.CrouchAgainstTheRule, stands);
+            await WaitUntil(() => _cheatReport is not null, 15);
+            Check(_moveRejections > before && _cheatReport == "ok", $"c1 {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
+            if (stands)
+            {
+                beam.Free();
+            }
+        }
+    }
+
     private async Task Contest(MatchSync match, int id, bool withHost)
     {
         var participants = _names.Count + (withHost ? 1 : 0);
@@ -645,7 +693,7 @@ public partial class SyncProbe : Node
                     continue;
                 }
 
-                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]));
+                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]), parts[6] == "1");
                 var body = MatchSync.BodyOf(BodyNode(match, key)!);
                 if (!body.History.TryGetExact(state.Stamp, out var decided) || decided != state)
                 {
@@ -1034,6 +1082,12 @@ public partial class SyncProbe : Node
         }
 
         SetInput(input);
+
+        // Ogni tanto ci si accovaccia o ci si rialza (SNZ-112).
+        if (_random.Next(5) == 0)
+        {
+            ToggleCrouch();
+        }
     }
 
     private static void SetInput(CoreVector2 input)
@@ -1315,6 +1369,117 @@ public partial class SyncProbe : Node
         RpcId(HostPeer, MethodName.ReportCheat, _corrected ? "ok" : $"mai corretto, finito in {player.GlobalPosition}");
     }
 
+    // Come premere il tasto.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ToggleCrouch()
+    {
+        GetViewport().PushInput(new InputEventAction { Action = "crouch", Pressed = true });
+        GetViewport().PushInput(new InputEventAction { Action = "crouch", Pressed = false });
+    }
+
+    // Chi entra dopo: chi è accovacciato è basso subito, e chi sta in piedi no.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void SeeWhoIsLow(int client)
+    {
+        await NextFrame();
+        var seen = string.Join(", ", Match.Avatars.Where(pair => ((PlayerAvatar)pair.Value).IsLow != (pair.Key == HostPeer || pair.Key == client)).Select(pair => pair.Key));
+        RpcId(HostPeer, MethodName.ReportHeights, seen.Length == 0 ? "ok" : $"sbagliati: {seen}");
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void CrouchTheLane(int crouched) => _ = OnCrouchTheLane(crouched);
+
+    // Nello stesso prato della corsa: di corsa fino a metà, lì ci si accovaccia, e si arriva in fondo così.
+    private async Task OnCrouchTheLane(int crouched)
+    {
+        if (Multiplayer.GetUniqueId() == crouched)
+        {
+            var report = await WalkTo((-4f, 3f), (-5f, 9f));
+            if (report is null)
+            {
+                await Delay(0.5);
+                _corrected = false;
+                SetAction(RunAction, true);
+                report = await WalkTo((-1f, 9f));
+                SetInput(new CoreVector2(0, -1));
+                ToggleCrouch();
+                await Delay(0.1);
+                SetAction(RunAction, false);
+                report ??= await WalkTo((4f, 9f), (8f, 9f));
+                var wasLow = LocalPlayer.IsLow;
+                ToggleCrouch();
+                await Delay(1.0);
+                report ??= _corrected || !wasLow || LocalPlayer.IsLow ? $"corretto {_corrected}, basso {wasLow} e poi {LocalPlayer.IsLow}" : "ok";
+            }
+
+            Log($"accovacciato: {report}");
+            RpcId(HostPeer, MethodName.ReportCheat, report);
+            return;
+        }
+
+        // La velocità si misura sugli stati arrivati, coi loro istanti, come per la corsa.
+        var avatar = (PlayerAvatar)Match.Avatars[crouched];
+        var (history, hurtbox) = (MatchSync.BodyOf(avatar).History, avatar.GetNode<Hurtbox>("Hurtbox"));
+        var (standing, lowest, shown) = (hurtbox.HalfHeight, hurtbox.HalfHeight, 0f);
+        BodyState? first = null, last = null;
+        var arrived = await WaitUntil(
+            () =>
+            {
+                shown = Math.Max(shown, avatar.Animator.Motion?.LowWeight ?? 0f);
+                lowest = Math.Min(lowest, hurtbox.HalfHeight);
+                if (history.Latest is { Z: > 8f, IsLow: true } now)
+                {
+                    first = first is null && now.X is > 1f and < 4f ? now : first;
+                    last = first is not null && last is null && now.X > 7f ? now : last;
+                }
+
+                return last is not null && !avatar.IsLow && avatar.Animator.Motion?.LowWeight is 0f or null;
+            },
+            25);
+        var speed = first is { } from && last is { } to && to.Stamp > from.Stamp ? from.DistanceTo(to) * 1000f / (to.Stamp - from.Stamp) : 0f;
+        var lowered = (standing - lowest) * 2f;
+        var seen = arrived && speed is > 2.2f and < 2.7f && shown == 1f && lowered > 0.3f && hurtbox.HalfHeight == standing
+            ? "ok" : $"rialzato {arrived}, a {speed:0.0} m/s, la posa conta {shown:0.00}, ciò che si colpisce scende di {lowered:0.00} m";
+        Log($"c1 accovacciato, visto da qui: a {speed:0.0} m/s, la posa conta {shown:0.00}, ciò che si colpisce scende di {lowered:0.00} m");
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            _heights[HostPeer] = seen;
+        }
+        else
+        {
+            RpcId(HostPeer, MethodName.ReportHeights, seen);
+        }
+    }
+
+    // In piedi verso la trave, che qui non c'è; o accovacciato, coi parametri cambiati, a 8 m/s.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void CrouchAgainstTheRule(bool stands)
+    {
+        var (player, camera) = (LocalPlayer, (ThirdPersonCamera)GetViewport().GetCamera3D());
+        var honest = player.Parameters!;
+        if (!stands)
+        {
+            ToggleCrouch();
+            await Delay(1.0);
+            player.Parameters = honest with { CrouchSpeed = 8f };
+        }
+
+        camera.SetLook(Mathf.Pi / 2f, 0f);
+        await Delay(0.4);
+        _corrected = false;
+        SetInput(new CoreVector2(0, -1));
+        await WaitUntil(() => _corrected, 1.5);
+        SetInput(CoreVector2.Zero);
+        player.Parameters = honest;
+        if (!stands)
+        {
+            ToggleCrouch();
+        }
+
+        await Delay(0.5);
+        RpcId(HostPeer, MethodName.ReportCheat, _corrected ? "ok" : $"mai corretto, finito in {player.GlobalPosition}");
+    }
+
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private async void Fly()
     {
@@ -1372,7 +1537,7 @@ public partial class SyncProbe : Node
     private void ReportDigest(string[] entries) => _digests[Multiplayer.GetRemoteSenderId()] = [.. entries];
 
     private static string Entry(string key, BodyState? state) => state is { } s
-        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}|{(s.IsLow ? 1 : 0)}")
         : $"{key}|-";
 
     // ---------------------------------------------------------------- comuni

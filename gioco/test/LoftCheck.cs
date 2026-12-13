@@ -293,7 +293,7 @@ public sealed class LoftCheck
             for (var step = 0; step < Steps; step++)
             {
                 _player._PhysicsProcess(Frame);
-                ground.Read(from, _player.GlobalPosition);
+                ground.Read(from, false, _player.GlobalPosition, _player.IsLow);
             }
 
             var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
@@ -637,9 +637,10 @@ public sealed class LoftCheck
         }
     }
 
-    internal static async Task<Main> Open(Node host, PackedScene mainScene, Guid campaignId, CharacterLocation? last)
+    internal static async Task<Main> Open(Node host, PackedScene mainScene, Guid campaignId, CharacterLocation? last, bool? debugCommands = null)
     {
         var main = mainScene.Instantiate<Main>();
+        main.DebugCommandsOverride = debugCommands;
         host.AddChild(main);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         if (last is not null)
@@ -686,11 +687,11 @@ public sealed class LoftCheck
         private readonly GroundProbe _ground;
         private readonly MoveAuthority _authority;
 
-        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f)
+        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f, bool isLow = false)
         {
             _ground = play.GetNode<GroundProbe>("Match/GroundProbe");
-            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw), MatchSync.LimitsOf(movement));
-            See(from, 0, yaw);
+            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw, isLow), MatchSync.LimitsOf(movement));
+            See(from, 0, yaw, isLow);
         }
 
         public int Seen { get; private set; }
@@ -704,7 +705,7 @@ public sealed class LoftCheck
         /// <summary>Il client ha colpito.</summary>
         public void Strike() => _authority.Strike();
 
-        public void See(Vector3 at, int step, float yaw = 0f)
+        public void See(Vector3 at, int step, float yaw = 0f, bool isLow = false)
         {
             if (step % 2 != 0)
             {
@@ -712,9 +713,9 @@ public sealed class LoftCheck
             }
 
             Seen++;
-            var footing = _ground.Read(Good, at);
+            var footing = _ground.Read(Good, _authority.LastGood.IsLow, at, isLow);
             var stamp = 1000 + (long)(step * Frame * 1000);
-            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw), stamp, true, footing) == MoveVerdict.Rejected)
+            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw, isLow), stamp, true, footing) == MoveVerdict.Rejected)
             {
                 Rejected++;
                 Last = $"al passo {step} in {at}, {footing}";

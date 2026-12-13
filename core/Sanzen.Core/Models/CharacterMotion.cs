@@ -14,6 +14,8 @@ public sealed class CharacterMotion
     public const string Idle = "idle";
     public const string Walk = "walk";
     public const string Run = "run";
+    public const string CrouchIdle = "crouch_idle";
+    public const string CrouchWalk = "crouch_walk";
     public const string WalkLeft = "walk_left";
     public const string WalkRight = "walk_right";
     public const string Attack = "attack";
@@ -22,8 +24,9 @@ public sealed class CharacterMotion
     public const string JabRight = "jab_right";
     public const string Death = "death";
 
-    // Il posto della corsa in _steps, dopo le tre camminate.
+    // Il posto della corsa e del passo da accovacciati in _steps, dopo le tre camminate.
     private const int RunStep = 3;
+    private const int CrouchStep = 4;
 
     // Sotto questa velocità, in metri al secondo, si sta fermi.
     private const float StillSpeed = 0.15f;
@@ -36,6 +39,7 @@ public sealed class CharacterMotion
     private readonly PoseRig _rig;
     private readonly MotionSettings _settings;
     private readonly PoseClip _idle;
+    private readonly PoseClip _crouchIdle;
     private readonly PoseClip[] _steps;
     private readonly Vector2[] _strides;
     private readonly PoseClip _death;
@@ -52,11 +56,14 @@ public sealed class CharacterMotion
     private readonly bool[] _onGround = [true, true];
 
     // Il peso dei passi, nell'ordine di _steps; ciò che manca a 1 è di idle.
-    private readonly float[] _weights = new float[4];
+    private readonly float[] _weights = new float[5];
     private bool _backward;
     private bool _reversed;
     private bool _running;
+    private bool _started;
+    private float _lowTime;
     private float _idleTime;
+    private float _crouchTime;
     private float _deathTime;
     private float _dying;
 
@@ -66,9 +73,10 @@ public sealed class CharacterMotion
         _settings = settings;
         _soles = soles;
         _idle = clips[Idle];
+        _crouchIdle = clips.GetValueOrDefault(CrouchIdle) ?? _idle;
 
-        // Chi non ha la sua corsa corre coi passi della camminata, più in fretta.
-        _steps = [clips[Walk], clips[WalkLeft], clips[WalkRight], clips.GetValueOrDefault(Run) ?? clips[Walk]];
+        // Chi non ha la sua corsa corre coi passi della camminata, più in fretta; e così chi non sa accovacciarsi.
+        _steps = [clips[Walk], clips[WalkLeft], clips[WalkRight], clips.GetValueOrDefault(Run) ?? clips[Walk], clips.GetValueOrDefault(CrouchWalk) ?? clips[Walk]];
         _death = clips[Death];
         _pelvis = rig.Find("pelvis");
         _torso = rig.Find("torso");
@@ -93,14 +101,20 @@ public sealed class CharacterMotion
     /// <summary>Vero se ha un'arma in mano: il colpo è quello con l'arma, se no un pugno.</summary>
     public bool IsArmed { get; set; }
 
+    /// <summary>Vero se il corpo è basso (SNZ-112): si abbassa e si rialza in <see cref="MotionSettings.CrouchSeconds"/>; chi lo è già quando compare è basso da subito.</summary>
+    public bool IsLow { get; set; }
+
+    /// <summary>Quanto è abbassato, da 0 (in piedi) a 1.</summary>
+    public float LowWeight => _lowTime * _lowTime * (3f - (2f * _lowTime));
+
     /// <summary>Vero mentre il colpo è in corso.</summary>
     public bool IsAttacking => Hit is not null;
 
     /// <summary>L'animazione del colpo in corso (<c>attack</c>, <c>jab_right</c> o <c>jab_left</c>), o <c>null</c>.</summary>
     public string? Hit => _hits.Playing;
 
-    /// <summary>Quanto contano i passi, da 0 (fermo) a 1: camminata e corsa insieme.</summary>
-    public float StepWeight => _weights[0] + _weights[1] + _weights[2] + _weights[RunStep];
+    /// <summary>Quanto contano i passi, da 0 (fermo) a 1: camminata, corsa e passo da accovacciati insieme.</summary>
+    public float StepWeight => _weights[0] + _weights[1] + _weights[2] + _weights[RunStep] + _weights[CrouchStep];
 
     /// <summary>Quanto conta la corsa, da 0 a 1 (SNZ-111).</summary>
     public float RunWeight => _weights[RunStep];
@@ -111,7 +125,7 @@ public sealed class CharacterMotion
     /// <summary>Di quanto sono girate le gambe rispetto alla mira, in radianti, positivo a sinistra.</summary>
     public float LegTurn { get; private set; }
 
-    /// <summary>Quanti metri si fanno in un ciclo di <c>walk</c>, <c>walk_left</c>, <c>walk_right</c> e <c>run</c>: in avanti (X) e a sinistra (Y).</summary>
+    /// <summary>Quanti metri si fanno in un ciclo di <c>walk</c>, <c>walk_left</c>, <c>walk_right</c>, <c>run</c> e <c>crouch_walk</c>: in avanti (X) e a sinistra (Y).</summary>
     public IReadOnlyList<Vector2> Strides => _strides;
 
     /// <summary>A quanti metri al secondo cammina questo personaggio (SNZ-111): ognuno può avere le sue velocità.</summary>
@@ -178,8 +192,12 @@ public sealed class CharacterMotion
     public void Step(float seconds, float forward, float left)
     {
         var velocity = IsDead ? Vector2.Zero : new Vector2(forward, left);
+        var low = IsLow ? 1f : 0f;
+        _lowTime = _started ? Math.Clamp(_lowTime + ((IsLow ? seconds : -seconds) / _settings.CrouchSeconds), 0f, 1f) : low;
+        _started = true;
         StepLegs(seconds, velocity);
         _idleTime = (_idleTime + seconds) % _idle.Length;
+        _crouchTime = (_crouchTime + seconds) % _crouchIdle.Length;
         _hits.Step(seconds);
         _deathTime = IsDead ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
         _dying = Math.Clamp(_dying + ((IsDead ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
@@ -194,8 +212,11 @@ public sealed class CharacterMotion
     {
         var speed = velocity.Length();
         var isMoving = speed > StillSpeed;
-        var share = Math.Clamp((speed - _settings.TurnFromSpeed) / (_settings.TurnFullSpeed - _settings.TurnFromSpeed), 0f, 1f);
-        Span<float> wanted = [0f, 0f, 0f, 0f];
+
+        // Da accovacciati si fanno solo passi in avanti o a ritroso, a ogni velocità: le gambe si girano sempre del tutto.
+        var low = LowWeight;
+        var share = Math.Max(low, Math.Clamp((speed - _settings.TurnFromSpeed) / (_settings.TurnFullSpeed - _settings.TurnFromSpeed), 0f, 1f));
+        Span<float> wanted = [0f, 0f, 0f, 0f, 0f];
         var turn = 0f;
         if (isMoving)
         {
@@ -224,8 +245,9 @@ public sealed class CharacterMotion
             var aside = MathF.Abs(way.Y) / MathF.Abs(_strides[isLeftClip ? 1 : 2].Y);
             var cycles = ahead + aside;
             var size = Math.Min(1f, cycles * _steps[0].Length / _settings.MinPace);
-            wanted[aheadClip] = size * ahead / cycles;
-            wanted[isLeftClip ? 1 : 2] = size * aside / cycles;
+            wanted[aheadClip] = (1f - low) * size * ahead / cycles;
+            wanted[isLeftClip ? 1 : 2] = (1f - low) * size * aside / cycles;
+            wanted[CrouchStep] = low * Math.Min(1f, MathF.Abs(way.X) / _strides[CrouchStep].X * _steps[0].Length / _settings.MinPace);
         }
         else
         {
@@ -259,12 +281,18 @@ public sealed class CharacterMotion
 
     private void BlendClips()
     {
-        var still = 1f - StepWeight;
-        var (hit, hitOfLegs) = (_hits.Weight, _hits.Weight * _hits.OfLegs * still);
+        var (still, low) = (1f - StepWeight, LowWeight);
+        var (hit, hitOfLegs) = (_hits.Weight, _hits.Weight * HitOfLegs * still);
         for (var bone = 0; bone < _rotations.Length; bone++)
         {
-            var rotation = Scaled(_idle.Rotation(bone, _idleTime), still);
-            var position = (_idle.Position(bone, _idleTime) ?? Vector3.Zero) * still;
+            var rotation = Scaled(_idle.Rotation(bone, _idleTime), still * (1f - low));
+            var position = (_idle.Position(bone, _idleTime) ?? Vector3.Zero) * still * (1f - low);
+            if (low > 0f)
+            {
+                rotation += Scaled(_crouchIdle.Rotation(bone, _crouchTime), still * low);
+                position += (_crouchIdle.Position(bone, _crouchTime) ?? Vector3.Zero) * still * low;
+            }
+
             for (var clip = 0; clip < _steps.Length; clip++)
             {
                 var time = Phase * _steps[clip].Length;
@@ -272,13 +300,16 @@ public sealed class CharacterMotion
                 position += (_steps[clip].Position(bone, time) ?? Vector3.Zero) * _weights[clip];
             }
 
-            // Il bacino ha un conto suo, in TurnTowardsTheWay.
+            // Il bacino ha un conto suo, in TurnTowardsTheWay. Da bassi la testa resta alta come prima del colpo: il busto è piegato.
             rotation = Quaternion.Normalize(rotation);
-            var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : hit;
+            var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
             _rotations[bone] = weight > 0f ? Quaternion.Slerp(rotation, _hits.Rotations[bone], weight) : rotation;
             _positions[bone] = position;
         }
     }
+
+    // Da bassi un pugno lo fanno busto, testa e braccia: le gambe restano piegate.
+    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight);
 
     // Le gambe verso il cammino: quasi tutto il giro lo fa il bacino, le cosce ciò che manca. Busto e testa disfano il
     // giro del bacino, il busto quanto può e la testa il resto. Anche un pugno gira il bacino: da fermi quanto dice
@@ -287,7 +318,7 @@ public sealed class CharacterMotion
     {
         var most = float.DegreesToRadians(_settings.PelvisMaxDegrees);
         var ofPelvis = Math.Clamp(LegTurn * _settings.PelvisShare, -most, most);
-        var ofLegs = _hits.Weight * _hits.OfLegs;
+        var ofLegs = _hits.Weight * HitOfLegs;
         var standing = ofLegs * (1f - StepWeight);
         var hit = _hits.Rotations[_pelvis];
         var steps = _rotations[_pelvis];

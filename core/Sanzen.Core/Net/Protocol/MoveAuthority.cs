@@ -31,6 +31,11 @@ namespace Sanzen.Core.Net.Protocol;
 /// durante un colpo (<see cref="Strike"/>) è quella di chi cammina. All'indietro vuol dire rispetto a dove il corpo guardava
 /// prima e a dove guarda adesso, tutti e due: il corpo segue lo sguardo con un attimo di ritardo. Chi rallenta per
 /// rientrare nella regola lo paga col credito. Nessuna di queste regole dipende dalla velocità del personaggio né da quanto è alto.</para>
+/// <para><b>Da accovacciati</b> (SNZ-112). Questo il client lo dice. Fra due stati bassi la velocità massima è
+/// <see cref="MoveLimits.CrouchSpeed"/>, più ciò che resta della corsa di chi si è appena abbassato, che cala a
+/// <see cref="MoveLimits.GaitAcceleration"/> come sul client. Quando ci si abbassa e quando ci si rialza, fra due stati, non si sa:
+/// lì vale la regola di chi è in piedi. Chi dice di stare in piedi dove in piedi non ci si sta
+/// (<see cref="Footing.FitsStanding"/>) torna indietro, com'era.</para>
 /// </summary>
 public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 {
@@ -79,6 +84,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     // Fin quando dura l'ultimo colpo, nel tempo del client.
     private long _strikeEnd;
 
+    // Quanta velocità può restare, oltre quella di chi è accovacciato, a chi si è appena abbassato.
+    private float _slowing;
+
     private bool _hasClientStamp;
     private long _anchorStamp;
     private long _anchorHost;
@@ -109,7 +117,16 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         var elapsedSec = _hasClientStamp ? (state.Stamp - LastGood.Stamp) / 1000f
             : _rejectedAtHost is { } rejectedAt ? Math.Max(0, hostNow - rejectedAt) / 1000f : 0f;
         var walkingSec = WalkingSeconds(state, elapsedSec);
-        var allowed = (((limits.MaxSpeed * (elapsedSec - walkingSec)) + (limits.WalkSpeed * walkingSec)) * (1f + SpeedTolerance)) + _credit;
+        var reach = (limits.MaxSpeed * (elapsedSec - walkingSec)) + (limits.WalkSpeed * walkingSec);
+        var slowing = limits.MaxSpeed - limits.CrouchSpeed;
+        if (state.IsLow && LastGood.IsLow)
+        {
+            slowing = MathF.Max(0f, _slowing - (limits.GaitAcceleration * elapsedSec));
+            var slowingSec = slowing > 0f ? elapsedSec : _slowing / limits.GaitAcceleration;
+            reach = MathF.Min(reach, (limits.CrouchSpeed * elapsedSec) + ((_slowing + slowing) / 2f * slowingSec));
+        }
+
+        var allowed = (reach * (1f + SpeedTolerance)) + _credit;
         var rise = state.Y - LastGood.Y;
         var across = (state with { Y = LastGood.Y }).DistanceTo(LastGood);
         var distance = rise > 0f ? LastGood.DistanceTo(state) : across; // chi cade non è chi corre
@@ -122,6 +139,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || rise > climb
             || -rise > fall
             || footing is { CrossesFloor: true }
+            || (canMove && !state.IsLow && footing is { FitsStanding: false })
             || (isUp && _airborne && _airY - state.Y < LeastFall(airSec + Lateness(airSec, hostNow)))
             || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
@@ -136,6 +154,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         }
 
         _credit = MathF.Min(DistanceSlack, allowed - distance);
+        _slowing = slowing;
         _climbCredit = MathF.Min(ClimbSlack, climb - rise);
         _fallCredit = MathF.Min(DistanceSlack, fall + rise);
 
@@ -145,7 +164,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             _anchorHost = hostNow;
         }
 
-        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y };
+        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow };
         _hasClientStamp = true;
         if (!isUp)
         {

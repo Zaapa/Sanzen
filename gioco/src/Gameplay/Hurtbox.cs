@@ -11,6 +11,9 @@ namespace Sanzen.Gameplay;
 public partial class Hurtbox : Area3D
 {
     private Combatant? _combatant;
+    private LowerableCapsule? _capsule;
+    private float _halfHeight;
+    private float _lowered;
 
     /// <summary>Chi riceve gli errori della forma (SNZ-103); la prova lo sostituisce per non sporcare il registro.</summary>
     public static System.Action<string> ReportError { get; set; } = message => GD.PushError(message);
@@ -35,7 +38,21 @@ public partial class Hurtbox : Area3D
     public float Radius { get; private set; }
 
     /// <summary>Quanto è alta la capsula dal centro in su.</summary>
-    public float HalfHeight { get; private set; }
+    public float HalfHeight => _halfHeight - (_lowered / 2f);
+
+    /// <summary>
+    /// Chi si accovaccia si colpisce più in basso (SNZ-112): la capsula è più bassa di <paramref name="by"/> metri di quella
+    /// della scena, coi piedi dove sono.
+    /// </summary>
+    public void Lower(float by)
+    {
+        if (by != _lowered && HasCapsule)
+        {
+            _lowered = by;
+            _capsule ??= new LowerableCapsule(GetNode<CollisionShape3D>("Collision"));
+            _capsule.Lower(by);
+        }
+    }
 
     /// <summary>Che cosa manca alla scena per avere la capsula, o <c>null</c> se c'è.</summary>
     private string? WhatIsMissing()
@@ -68,6 +85,6 @@ public partial class Hurtbox : Area3D
 
         HasCapsule = true;
         using var capsule = PhysicsServer3D.ShapeGetData(PhysicsServer3D.AreaGetShape(GetRid(), 0)).AsGodotDictionary();
-        (Radius, HalfHeight) = (capsule["radius"].AsSingle(), capsule["height"].AsSingle() / 2f);
+        (Radius, _halfHeight) = (capsule["radius"].AsSingle(), (capsule["height"].AsSingle() + _lowered) / 2f);
     }
 }

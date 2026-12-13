@@ -1,13 +1,14 @@
 using System;
 using Godot;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Gameplay;
 
 namespace Sanzen.Net;
 
 /// <summary>
 /// Il componente di rete di un'entità mobile (T-010, ARCHITETTURA §6.3): sta sotto la radice
 /// dell'entità, accanto al suo <see cref="MultiplayerSynchronizer"/>, che replica <see cref="NetState"/>
-/// (istante, posizione, imbardata) a 20 Hz ai peer a cui il filtro la rende visibile; lo stesso filtro
+/// (istante, posizione, imbardata, se il corpo è basso) a 20 Hz ai peer a cui il filtro la rende visibile; lo stesso filtro
 /// decide anche se l'entità nasce o sparisce per quel peer (T-059). Quattro modi:
 /// <list type="bullet">
 /// <item><see cref="BodyMode.Source"/>, sull'ospite: la radice la muove la logica dell'ospite (o segue il
@@ -26,13 +27,13 @@ public partial class ReplicatedBody : Node
 {
     public const string NodeName = "NetBody";
     public const string SyncName = "NetSync";
-    private const int StateLength = 5;
+    private const int StateLength = 6;
 
     private readonly InterpolationBuffer _history = new();
     private readonly PlaybackClock _clock = new();
     private double[] _netState = [];
 
-    /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata.</summary>
+    /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata, 1 se è accovacciato (SNZ-112).</summary>
     [Export]
     public double[] NetState
     {
@@ -90,11 +91,11 @@ public partial class ReplicatedBody : Node
     public void PublishCurrent()
     {
         var root = Root;
-        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y));
+        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, root is PlayerAvatar { IsLow: true }));
     }
 
     /// <summary>Sull'ospite, in <see cref="BodyMode.Fed"/>: uno stato accettato, che diventa quello di tutti.</summary>
-    public void Feed(float x, float y, float z, float yaw) => Publish(new BodyState(Now, x, y, z, yaw));
+    public void Feed(BodyState state) => Publish(state with { Stamp = Now });
 
     public override void _PhysicsProcess(double delta)
     {
@@ -108,6 +109,10 @@ public partial class ReplicatedBody : Node
         {
             root.Position = target.GlobalPosition;
             root.Rotation = new Vector3(0f, target.GlobalRotation.Y, 0f);
+            if (root is PlayerAvatar avatar && target is PlayerController player)
+            {
+                avatar.IsLow = player.IsLow;
+            }
         }
 
         PublishCurrent();
@@ -131,7 +136,7 @@ public partial class ReplicatedBody : Node
             return;
         }
 
-        _netState = [state.Stamp, state.X, state.Y, state.Z, state.Yaw];
+        _netState = [state.Stamp, state.X, state.Y, state.Z, state.Yaw, state.IsLow ? 1 : 0];
         if (Mode == BodyMode.Fed)
         {
             _clock.Observe(state.Stamp, state.Stamp);
@@ -146,7 +151,7 @@ public partial class ReplicatedBody : Node
         }
 
         var first = _history.Count == 0;
-        var state = new BodyState((long)values[0], (float)values[1], (float)values[2], (float)values[3], (float)values[4]);
+        var state = new BodyState((long)values[0], (float)values[1], (float)values[2], (float)values[3], (float)values[4], values[5] > 0);
         if (!_history.Add(state))
         {
             return;
@@ -165,5 +170,9 @@ public partial class ReplicatedBody : Node
         var root = Root;
         root.Position = new Vector3(state.X, state.Y, state.Z);
         root.Rotation = new Vector3(0f, state.Yaw, 0f);
+        if (root is PlayerAvatar avatar)
+        {
+            avatar.IsLow = state.IsLow;
+        }
     }
 }

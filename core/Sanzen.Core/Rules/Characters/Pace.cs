@@ -50,10 +50,11 @@ public sealed class Pace
     /// <param name="wantsToRun">Il comando della corsa è premuto.</param>
     /// <param name="parameters">I parametri del movimento.</param>
     /// <param name="seconds">Quanto dura il passo.</param>
-    public float Step(Vector2 input, bool wantsToRun, MovementParameters parameters, float seconds)
+    /// <param name="isLow">Si è accovacciati (<see cref="Posture.IsLow"/>): si va piano in ogni direzione.</param>
+    public float Step(Vector2 input, bool wantsToRun, MovementParameters parameters, float seconds, bool isLow = false)
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        Gait = Movement.GaitOf(input, wantsToRun && !_slidesBack, _strikeLeft > 0f, parameters);
+        Gait = isLow ? Gait.Crouch : Movement.GaitOf(input, wantsToRun && !_slidesBack, _strikeLeft > 0f, parameters);
         _strikeLeft = MathF.Max(0f, _strikeLeft - seconds);
         var wanted = parameters.SpeedOf(Gait) - parameters.MoveSpeed;
         var most = parameters.GaitAcceleration * seconds;

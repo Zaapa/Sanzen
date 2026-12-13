@@ -15,11 +15,14 @@ namespace Sanzen.Core.Rules.Characters;
 /// <param name="RunMaxDegrees">Fin dove si corre, in gradi da dove si guarda: 90 è di lato, oltre è all'indietro e si cammina.</param>
 /// <param name="GaitAcceleration">Quanto in fretta si passa da un'andatura all'altra, in metri al secondo per secondo.</param>
 /// <param name="StrikeSeconds">Quanto dura un colpo: per quel tempo non si corre.</param>
+/// <param name="StandHeight">Quanto è alto il corpo in piedi, in metri: ciò che urta (SNZ-112).</param>
+/// <param name="CrouchHeight">E da accovacciati, per il corpo che urta e per quello che si colpisce, su ogni PC; più basso che in piedi.</param>
+/// <param name="CrouchSpeed">La velocità da accovacciati, non più in fretta di chi cammina.</param>
 /// <param name="Gravity">Quanto accelera chi cade, in metri al secondo per secondo (SNZ-110).</param>
 /// <param name="MaxFallSpeed">La velocità massima di chi cade.</param>
 /// <param name="MaxSlopeDegrees">Fino a che pendenza si cammina: oltre è un muro. Le scale stanno più basse (ARCHITETTURA §7.5).</param>
 public sealed record MovementParameters(
-    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
+    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
 {
     /// <summary>Il file provvisorio, in <c>gioco/dati/</c>.</summary>
     public const string ProvisionalFile = "parametri_provvisori.json";
@@ -32,14 +35,18 @@ public sealed record MovementParameters(
     /// <summary>La pendenza massima in metri di salita per metro in orizzontale.</summary>
     public float MaxClimb { get; } = MathF.Tan(MaxSlopeDegrees * MathF.PI / 180f);
 
+    /// <summary>Quanto è alto il corpo, in piedi o abbassato.</summary>
+    public float HeightOf(bool isLow) => isLow ? CrouchHeight : StandHeight;
+
     /// <summary>La velocità di un'andatura, in metri al secondo.</summary>
     public float SpeedOf(Gait gait) => gait switch
     {
         Gait.Run => RunSpeed,
+        Gait.Crouch => CrouchSpeed,
         _ => MoveSpeed,
     };
 
-    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90° e la corsa non più piano del passo.</summary>
+    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90°, la corsa non più piano del passo, e chi si abbassa più basso e non più veloce.</summary>
     public static Result<MovementParameters> FromJson(string json)
     {
         ParametersFile? file;
@@ -60,6 +67,9 @@ public sealed record MovementParameters(
             ("player.runMaxDegrees", player?.RunMaxDegrees, 180f),
             ("player.gaitAcceleration", player?.GaitAcceleration, float.PositiveInfinity),
             ("player.strikeSeconds", player?.StrikeSeconds, float.PositiveInfinity),
+            ("player.standHeight", player?.StandHeight, float.PositiveInfinity),
+            ("player.crouchHeight", player?.CrouchHeight, float.PositiveInfinity),
+            ("player.crouchSpeed", player?.CrouchSpeed, float.PositiveInfinity),
             ("player.gravity", player?.Gravity, float.PositiveInfinity),
             ("player.maxFallSpeed", player?.MaxFallSpeed, float.PositiveInfinity),
             ("player.maxSlopeDegrees", player?.MaxSlopeDegrees, 90f),
@@ -73,9 +83,12 @@ public sealed record MovementParameters(
         }
 
         float[] values = [.. read.Select(one => one.Value!.Value)];
-        return values[1] < values[0]
-            ? Invalid("player.runSpeed non può essere minore di player.moveSpeed")
-            : Result<MovementParameters>.Success(new MovementParameters(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7]));
+        var parameters = new MovementParameters(
+            values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7], values[8], values[9], values[10]);
+        return parameters.RunSpeed < parameters.MoveSpeed ? Invalid("player.runSpeed non può essere minore di player.moveSpeed")
+            : parameters.CrouchHeight >= parameters.StandHeight ? Invalid("player.crouchHeight deve essere minore di player.standHeight")
+            : parameters.CrouchSpeed > parameters.MoveSpeed ? Invalid("player.crouchSpeed non può essere maggiore di player.moveSpeed")
+            : Result<MovementParameters>.Success(parameters);
     }
 
     private static Result<MovementParameters> Invalid(string detail) =>
@@ -89,6 +102,9 @@ public sealed record MovementParameters(
         float? RunMaxDegrees = null,
         float? GaitAcceleration = null,
         float? StrikeSeconds = null,
+        float? StandHeight = null,
+        float? CrouchHeight = null,
+        float? CrouchSpeed = null,
         float? Gravity = null,
         float? MaxFallSpeed = null,
         float? MaxSlopeDegrees = null);

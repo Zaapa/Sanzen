@@ -35,6 +35,7 @@ public partial class CharacterAnimator : Node
     private Vector3 _velocity;
     private bool _isDead;
     private bool _isArmed;
+    private bool _isLow;
     private float _walkSpeed;
     private float _runSpeed;
 
@@ -69,6 +70,10 @@ public partial class CharacterAnimator : Node
     /// <inheritdoc cref="MotionSettings" path="/param[@name='BlendSeconds']"/>
     [Export]
     public float BlendSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='CrouchSeconds']"/>
+    [Export]
+    public float CrouchSeconds { get; set; }
 
     /// <inheritdoc cref="MotionSettings" path="/param[@name='RunAboveShare']"/>
     [Export]
@@ -140,6 +145,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se il corpo è basso, accovacciato (SNZ-112).</summary>
+    public bool IsLow
+    {
+        get => _isLow;
+        set
+        {
+            _isLow = value;
+            if (Motion is not null)
+            {
+                Motion.IsLow = value;
+            }
+        }
+    }
+
     public override void _Ready()
     {
         ProcessPriority = AfterTheBodyMoves;
@@ -153,7 +172,7 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
             AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
@@ -161,6 +180,7 @@ public partial class CharacterAnimator : Node
             Motion = created.Value;
             Motion.IsDead = _isDead;
             Motion.IsArmed = _isArmed;
+            Motion.IsLow = _isLow;
             (Motion.WalkSpeed, Motion.RunSpeed) = (_walkSpeed, _runSpeed);
             return;
         }

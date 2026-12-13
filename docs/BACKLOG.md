@@ -205,6 +205,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Seconda fase (SNZ-6)**: tutti gli altri pezzi, e una piazza che li mostra in fondo al sentiero del campo campione (il campo base vero è T-024). Da giudicare dalla persona. `strutture.json` è vuoto e `StructureDef` non ha ancora un campo `visual`: le scene `amb_fucina.tscn` e `amb_laboratorio.tscn` ci sono, la card che aggiunge il campo le cita.
 - **Costruzione dei luoghi (SNZ-108)**: i `.livello` si leggono, si controllano e si costruiscono (`docs/ARCHITETTURA.md` §7.5), con gli edifici in file loro; il campo e il dungeon campione sono `.livello`, la piazza è ancora una scena. Serve a T-024, T-030, T-033, T-038 e T-039, che disegnano i luoghi e danno vita ai marcatori; il cambio di luogo non c'è ancora.
 - **Corsa (SNZ-111)**: tenendo premuto Maiusc, o la levetta sinistra, si corre a 8 m/s; non all'indietro né durante un colpo (`docs/ARCHITETTURA.md` §7.3, §6.1). Polvere dai piedi e poche scie d'aria (§7.4). L'animazione `run` è provvisoria, come le altre di `base_animazioni.bbmodel`: la rifà chi fa i modelli. Seguono SNZ-112 (accovacciarsi) e SNZ-113 (scatto).
+- **Accovacciarsi (SNZ-112)**: Ctrl, o la levetta destra premuta, abbassa e rialza; da bassi si va a 2,5 m/s e si passa sotto gli ostacoli bassi (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Il corpo che urta e quello che si colpisce scendono a 1,45 m, anche per l'ospite; correre rialza, se c'è spazio. La vista frontale sul controller passa alla croce direzionale in giù. `crouch_idle` e `crouch_walk` sono provvisorie, come `run`. Per provarlo c'è un passaggio basso nella piazza del campo campione. Seguono SNZ-118 (salto), SNZ-119 (scivolata) e SNZ-113 (scatto).
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: In corso
 
@@ -542,7 +543,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Le abilità si sbloccano ai livelli del parametro (al più tardi una al livello 1) e restano dopo la morte.
   - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `melee`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` e usano effetti registrati (T-018). Un effetto nuovo che servisse (es. `knockback`) ha il suo record, il suo gestore registrato in `SimulationBuilder` e un test di livello 1.
   - Nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1): cercando quegli ID nei sorgenti C# fuori dai test non se ne trova nessuno.
-  - Le abilità vanno verso il mirino e le decide l'ospite (T-068, `docs/ARCHITETTURA.md` §7.6); i loro tasti non usano quelli della camera (Tab, dorsale sinistro, V, levetta destra e la sua pressione).
+  - Le abilità vanno verso il mirino e le decide l'ospite (T-068, `docs/ARCHITETTURA.md` §7.6); i loro tasti non usano quelli della camera (Tab, dorsale sinistro, V, croce direzionale in giù, levetta destra) né quelli per accovacciarsi (Ctrl, pressione della levetta destra).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-068 · **Stato**: Da fare
 
 ### T-020 Classe a distanza

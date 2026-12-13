@@ -11,4 +11,7 @@ public enum Gait
 
     /// <summary>Si corre: in avanti e di lato, mai all'indietro né durante un colpo.</summary>
     Run,
+
+    /// <summary>Si va piano, abbassati (SNZ-112): in ogni direzione.</summary>
+    Crouch,
 }

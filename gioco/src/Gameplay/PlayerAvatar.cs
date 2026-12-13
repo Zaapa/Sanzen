@@ -13,6 +13,8 @@ public partial class PlayerAvatar : Node3D
 {
     private CharacterAnimator? _animator;
     private bool _isLifeKnown;
+    private Hurtbox? _hurtbox;
+    private bool _isLow;
 
     /// <summary>Il giocatore ha usato un'abilità, accettata dall'ospite; il gesto è già partito.</summary>
     public event Action<AbilityId>? AbilityUsed;
@@ -28,6 +30,24 @@ public partial class PlayerAvatar : Node3D
     {
         get => Animator.IsArmed;
         set => Animator.IsArmed = value;
+    }
+
+    /// <summary>Di quanto si abbassa chi si accovaccia, in metri (SNZ-112): lo dice chi ha i parametri del movimento.</summary>
+    public float CrouchDrop { get; set; }
+
+    /// <summary>Se il giocatore è accovacciato: si abbassano ciò che si vede e ciò che si colpisce. Viaggia con la posizione.</summary>
+    public bool IsLow
+    {
+        get => _isLow;
+        set
+        {
+            if (value != _isLow)
+            {
+                _isLow = value;
+                Animator.IsLow = value;
+                (_hurtbox ??= GetNode<Hurtbox>("Hurtbox")).Lower(value ? CrouchDrop : 0f);
+            }
+        }
     }
 
     /// <summary>

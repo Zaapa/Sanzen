@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/gameplay/run_effects.tscn" id="8_effects"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+resource_local_to_scene = true
 radius = 0.4
 height = 1.8
 
@@ -22,6 +23,7 @@ height = 0.02
 albedo_color = Color(0.25, 0.5, 0.85, 1)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+resource_local_to_scene = true
 radius = 0.5
 height = 1.9
 

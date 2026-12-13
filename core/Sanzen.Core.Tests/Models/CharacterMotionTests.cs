@@ -257,6 +257,147 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         }
     }
 
+    // SNZ-112: da accovacciati il piede a terra resta fermo, da ogni parte, e il ritmo è quello di chi cammina piano.
+    [Theory]
+    [InlineData(0f, 2.5f)]
+    [InlineData(45f, 2.5f)]
+    [InlineData(-45f, 2.5f)]
+    [InlineData(90f, 2.5f)]
+    [InlineData(-90f, 2.5f)]
+    [InlineData(135f, 2.5f)]
+    [InlineData(180f, 2.5f)]
+    [InlineData(0f, 1.5f)]
+    [InlineData(90f, 1.5f)]
+    public void Step_Crouched_TheFeetOnTheGroundDoNotSlide(float degrees, float speed)
+    {
+        var slide = Slide(degrees, speed, out var lowest, out var pace, isLow: true);
+        output.WriteLine($"{degrees}° a {speed} m/s: {slide * 1000:0} mm, suola più bassa {lowest * 1000:0} mm, {pace:0.00} cicli al secondo");
+        Assert.True(slide < 0.02f, $"{degrees}°: il piede a terra scivola di {slide * 1000:0} mm per passo");
+        Assert.True(lowest > -0.001f, $"{degrees}°: la suola scende a {lowest * 1000:0} mm");
+        Assert.InRange(MathF.Abs(pace), 0.8f, 1.8f);
+    }
+
+    // Il corpo che si vede sta dentro quello che urta, 1,45 m (colpendo la testa sale di 6 cm in più), e la testa è ben più bassa di quella di chi sta in piedi.
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(2.5f, false)]
+    [InlineData(0f, true)]
+    [InlineData(2.5f, true)]
+    public void Step_Crouched_TheWholeBodyIsLow(float speed, bool strikes)
+    {
+        var surface = Assert.Single(ModelMeshBuilder.Build(Body));
+        var head = Rig.PointsOf(Rig.Find("head"), surface.Positions, surface.Bones, surface.Weights);
+        var motion = Create();
+        var (standing, low) = (Top(), 0f);
+        motion.IsLow = true;
+        Run(motion, 1f, 0f, speed, () => { });
+        low = Top();
+        output.WriteLine($"la testa arriva a {standing:0.00} m in piedi e a {low:0.00} accovacciati");
+        Assert.InRange(low, 1.2f, strikes ? 1.52f : 1.48f);
+        Assert.True(low < standing - 0.18f, $"la testa passa da {standing} a {low}");
+
+        float Top()
+        {
+            var top = 0f;
+            for (var blow = 0; blow < 4; blow++)
+            {
+                if (strikes)
+                {
+                    motion.PlayAttack();
+                }
+
+                Run(motion, 0.6f, 0f, speed, () => top = Math.Max(top, head.Max(point => Posed(motion)[Rig.Find("head")].Apply(point).Y) * Scale));
+            }
+
+            return top;
+        }
+    }
+
+    // SNZ-112: giù e su, fermi e camminando, anche a metà: niente salta, e il bacino scende senza tornare indietro.
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(2.5f, 0f)]
+    [InlineData(5f, 45f)]
+    [InlineData(8f, 0f)]
+    [InlineData(5f, 180f)]
+    [InlineData(2.5f, 90f)]
+    public void Step_GoingDownAndUp_NothingJumps(float speed, float degrees)
+    {
+        var (most, drop, pelvis) = (0f, 0f, Rig.Find("pelvis"));
+        for (var start = 0; start < 12; start++)
+        {
+            var motion = Create();
+            Run(motion, 1f + (start * 0.05f), degrees, speed, () => { });
+            var before = motion.Rotations.ToArray();
+            var height = Posed(motion)[pelvis].Position.Y;
+            for (var change = 0; change < 6; change++)
+            {
+                motion.IsLow = change % 2 == 0;
+                Run(motion, change < 2 ? 0.6f : 0.15f, degrees, speed, () =>
+                {
+                    for (var bone = 0; bone < before.Length; bone++)
+                    {
+                        most = Math.Max(most, ModelAnimationTests.Degrees(before[bone], motion.Rotations[bone]));
+                        before[bone] = motion.Rotations[bone];
+                    }
+
+                    var now = Posed(motion)[pelvis].Position.Y;
+                    (drop, height) = (Math.Max(drop, MathF.Abs(now - height) * Scale), now);
+                });
+            }
+        }
+
+        output.WriteLine($"{degrees}° a {speed} m/s: al più {most:0}° e {drop * 1000:0} mm in un fotogramma");
+        Assert.True(most < 40f, $"un osso salta di {most}° in un fotogramma");
+        Assert.True(drop < 0.045f, $"il bacino salta di {drop * 1000} mm in un fotogramma");
+    }
+
+    // Chi entra dopo in una partita vede subito basso chi lo è già; chi si abbassa davanti a lui lo fa in un attimo.
+    [Fact]
+    public void IsLow_AtTheFirstStep_IsAlreadyDown()
+    {
+        var motion = Create();
+        motion.IsLow = true;
+        motion.Step(Frame, 0f, 0f);
+        Assert.Equal(1f, motion.LowWeight);
+        motion.IsLow = false;
+        motion.Step(Frame, 0f, 0f);
+        Assert.InRange(motion.LowWeight, 0.9f, 0.999f);
+        Run(motion, 0.4f, 0f, 0f, () => { });
+        Assert.Equal(0f, motion.LowWeight);
+    }
+
+    // SNZ-111 anche da accovacciati: cambiando direzione il corpo non saltella.
+    [Theory]
+    [InlineData(0f, 45f)]
+    [InlineData(45f, -45f)]
+    [InlineData(45f, 90f)]
+    [InlineData(180f, 135f)]
+    public void Step_CrouchedInADiagonal_TheBodyDoesNotHop(float first, float second)
+    {
+        var straight = Bounce(0f, 0f);
+        var now = Bounce(first, second);
+        output.WriteLine($"da {first}° a {second}°: {now:0} mm, dritto {straight:0}");
+        Assert.True(now < straight + 4f, $"il bacino va su e giù di {now} mm, dritto di {straight}");
+
+        static float Bounce(float one, float other)
+        {
+            var motion = Create();
+            motion.IsLow = true;
+            var (least, most, pelvis) = (float.MaxValue, 0f, Rig.Find("pelvis"));
+            for (var turn = 0; turn < 12; turn++)
+            {
+                Run(motion, 0.5f, turn % 2 == 0 ? one : other, 2.5f, () =>
+                {
+                    var height = Posed(motion)[pelvis].Position.Y * Scale * 1000f;
+                    (least, most) = turn < 2 ? (least, most) : (Math.Min(least, height), Math.Max(most, height));
+                });
+            }
+
+            return most - least;
+        }
+    }
+
     // Un corpo senza la sua corsa corre coi passi della camminata, e il piede a terra resta fermo lo stesso.
     [Fact]
     public void Create_WithoutARun_RunsWithTheStepsOfTheWalk()
@@ -371,6 +512,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
 
             motion.IsArmed = change % 5 == 0;
             motion.IsDead = change % 10 == 9;
+            motion.IsLow = change % 9 is 2 or 3 or 5 or 8;
             var speed = (change % 7) switch { 0 or 4 => 0f, 1 => 2f, 2 or 6 => RunSpeed, _ => Speed };
             Run(motion, random.NextSingle() * 0.7f, (random.Next(8) * 45f) + (change % 2 * random.NextSingle() * 45f), speed, () =>
             {
@@ -590,6 +732,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     [Theory]
     [InlineData("walk", true)]
     [InlineData("run", false)]
+    [InlineData("crouch_walk", true)]
     [InlineData("walk_left", true)]
     [InlineData("walk_right", false)]
     public void Create_WithAWalkThatGoesNowhere_NamesIt(string name, bool isLifted)
@@ -616,9 +759,10 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     // Cammina per due secondi e guarda i quattro dopo. Il piede a terra ruota sul punto che appoggia, e il punto
     // cambia quando si alza il tallone: di ogni fotogramma conta quello che tocca terra e si sposta di meno. Dà la
     // somma più grande in un appoggio solo, tolto il ventesimo di secondo in cui il piede arriva o parte.
-    private static float Slide(float degrees, float speed, out float lowest, out float pace)
+    private static float Slide(float degrees, float speed, out float lowest, out float pace, bool isLow = false)
     {
         var motion = Create();
+        motion.IsLow = isLow;
         Run(motion, 2f, degrees, speed, () => { });
         var way = float.DegreesToRadians(degrees);
         var velocity = new Vector3(-MathF.Sin(way), 0, -MathF.Cos(way)) * speed;
@@ -727,7 +871,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             match => match.Groups[1].Value, match => float.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
-            values["BlendSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
+            values["BlendSeconds"], values["CrouchSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
             values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 

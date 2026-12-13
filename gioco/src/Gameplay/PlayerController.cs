@@ -12,8 +12,9 @@ namespace Sanzen.Gameplay;
 /// rispetto a dove guarda il giocatore e il corpo guarda sempre di là, verso il mirino: lo dice la camera
 /// (<see cref="ThirdPersonCamera"/>, T-067). Movimento e vista valgono da tutti e due i dispositivi; quello
 /// attivo lo decide <see cref="ControlDeviceTracker"/>. Cammina sui pavimenti e sulle rampe delle scale, e da un bordo
-/// cade (SNZ-110); niente salto. Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>. Mentre una schermata ha il focus (l'inventario,
-/// T-016) il personaggio non risponde al movimento.
+/// cade (SNZ-110); niente salto. Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>.
+/// Premendo <c>crouch</c> ci si accovaccia e ci si rialza (SNZ-112): lo dice <see cref="Posture"/>, e qui si abbassano le capsule. Mentre
+/// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
 {
@@ -22,6 +23,7 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
     private static readonly StringName Run = "run";
+    private static readonly StringName Crouch = "crouch";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
     private static readonly StringName AimUp = "aim_up";
@@ -40,12 +42,22 @@ public partial class PlayerController : CharacterBody3D
     private const float LevelReach = 0.4f;
     private const float SnapLift = 0.02f;
 
+    // Per rialzarsi serve lo spazio vero, meno un soffio: chi tocca un muro non ci sta dentro. Per abbassarsi da sé ne deve
+    // mancare un bel po': premendo contro un muro il motore per un passo affonda il corpo fino a 8 cm.
+    private const float RisingSpare = 0.01f;
+    private const float StandingSpare = 0.12f;
+
     private readonly Pace _pace = new();
+    private readonly Posture _posture = new();
 
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
     private CharacterAnimator? _animator;
     private PlayerCombat? _combat;
     private RayCast3D _floor = null!;
+    private Headroom _roomToRise = null!;
+    private Headroom _roomToStand = null!;
+    private LowerableCapsule _capsule = null!;
+    private Hurtbox _hurtbox = null!;
     private bool _wasLevel;
 
     /// <summary>I parametri del movimento; se mancano si leggono dal file provvisorio (<see cref="ProvisionalParameters"/>).</summary>
@@ -60,6 +72,9 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Vero a vita zero: non cammina, non si gira e non mira (<see cref="PlayerCombat.IsDead"/>).</summary>
     public bool IsDead => Combat.IsDead;
 
+    /// <summary>Vero se è accovacciato (SNZ-112): il corpo che urta e quello che si colpisce sono più bassi, qui e per l'ospite.</summary>
+    public bool IsLow => _posture.IsLow;
+
     /// <summary>Il combattimento del personaggio.</summary>
     public PlayerCombat Combat => _combat ??= GetNode<PlayerCombat>("PlayerCombat");
 
@@ -67,6 +82,9 @@ public partial class PlayerController : CharacterBody3D
     {
         _floor = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = GroundMask, TargetPosition = Vector3.Down * (LevelReach + LevelError) };
         AddChild(_floor, false, InternalMode.Back);
+        (_roomToRise, _roomToStand) = (new Headroom(), new Headroom());
+        AddChild(_roomToRise, false, InternalMode.Back);
+        AddChild(_roomToStand, false, InternalMode.Back);
     }
 
     public override void _Ready()
@@ -88,6 +106,12 @@ public partial class PlayerController : CharacterBody3D
             Parameters = loaded.Value;
         }
 
+        _capsule = new LowerableCapsule(GetNode<CollisionShape3D>("Collision"));
+        _hurtbox = GetNode<Hurtbox>("Hurtbox");
+        _roomToRise.Prepare(Parameters, _capsule.Radius, RisingSpare);
+        _roomToStand.Prepare(Parameters, _capsule.Radius, StandingSpare);
+        _roomToRise.AddException(this);
+        _roomToStand.AddException(this);
         FloorMaxAngle = Mathf.DegToRad(Parameters.MaxSlopeDegrees);
         Animator.SetSpeeds(Parameters.MoveSpeed, Parameters.RunSpeed);
 
@@ -98,6 +122,8 @@ public partial class PlayerController : CharacterBody3D
     {
         Input.JoyConnectionChanged -= OnJoyConnectionChanged;
         _floor.Free();
+        _roomToRise.Free();
+        _roomToStand.Free();
     }
 
     public override void _Input(InputEvent @event)
@@ -116,6 +142,21 @@ public partial class PlayerController : CharacterBody3D
         }
     }
 
+    // Dopo l'interfaccia: un pulsante del controller premuto su un menu non fa accovacciare.
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event.IsActionPressed(Crouch) && !IsStill)
+        {
+            _posture.Toggle();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
+    // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
+    // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti.
+    private bool IsStill => IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
+
     public override void _PhysicsProcess(double delta)
     {
         if (Parameters is null || GetViewport().GetCamera3D() is not ThirdPersonCamera camera)
@@ -123,12 +164,12 @@ public partial class PlayerController : CharacterBody3D
             return;
         }
 
-        // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
-        // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
-        // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti. Chi è per aria cade lo stesso.
-        var isStill = IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
+        // Chi sta fermo ma è per aria cade lo stesso.
+        var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var speed = _pace.Step(move, Input.IsActionPressed(Run), Parameters, (float)delta);
+        var holdsRun = Input.IsActionPressed(Run);
+        Stand(move, holdsRun, Parameters);
+        var speed = _pace.Step(move, holdsRun, Parameters, (float)delta, IsLow);
         var from = Position;
         Walk(Movement.Velocity(move, camera.LookYaw, speed), Parameters, (float)delta);
         _pace.Moved(new CoreVector2(Position.X - from.X, Position.Z - from.Z), camera.LookYaw, Parameters);
@@ -136,6 +177,23 @@ public partial class PlayerController : CharacterBody3D
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
         }
+    }
+
+    // In piedi o accovacciato, e le capsule di conseguenza. Da morto il corpo resta com'è caduto.
+    private void Stand(CoreVector2 move, bool holdsRun, MovementParameters parameters)
+    {
+        if (IsDead)
+        {
+            _posture.Forget();
+            return;
+        }
+
+        var fits = (IsLow ? _roomToRise : _roomToStand).Fits(GlobalPosition);
+        _posture.Step(holdsRun, Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run, fits);
+        var drop = parameters.StandHeight - parameters.HeightOf(IsLow);
+        _capsule.Lower(drop);
+        _hurtbox.Lower(drop);
+        Animator.IsLow = IsLow;
     }
 
     // Sul piano ci si muove come prima delle scale: solo in orizzontale, coi muri del modo fluttuante. Il modo a terra,

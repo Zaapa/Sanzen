@@ -230,6 +230,8 @@ def campo():
     s.corpo('Things', 3, scatole)
     # Pali e bordo fermano chi cammina, non la camera.
     s.corpo('Limits', 1, muretti + [(-mezzo, 0, mezzo, -mezzo + 0.8, 4, FINE), (mezzo - 0.8, 0, mezzo, mezzo, 4, FINE), (-mezzo, 0, FINE - 0.8, mezzo, 4, FINE)])
+    # Il passaggio basso, per provare ad accovacciarsi (SNZ-112): una scena scritta a mano.
+    s.nodo('LowPassage', None, [s.posa(8, 0, 33)], istanza=s.ext('PackedScene', 'res://scenes/world/low_passage.tscn'))
     s.scrivi()
 
 

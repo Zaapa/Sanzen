@@ -6,4 +6,5 @@ namespace Sanzen.Core.Net.Protocol;
 /// </summary>
 /// <param name="IsSupported">C'è un pavimento, o una rampa, subito sotto i piedi.</param>
 /// <param name="CrossesFloor">Fra l'ultima posizione buona e questa c'è di mezzo un solaio.</param>
-public readonly record struct Footing(bool IsSupported, bool CrossesFloor);
+/// <param name="FitsStanding">Lì un corpo in piedi ci sta (SNZ-112): sotto un ostacolo basso no.</param>
+public readonly record struct Footing(bool IsSupported, bool CrossesFloor, bool FitsStanding = true);

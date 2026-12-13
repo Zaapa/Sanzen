@@ -1,0 +1,43 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_stipite_pietra_scura.bbmodel" id="1_post"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_architrave_pietra_scura.bbmodel" id="2_lintel"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_post"]
+size = Vector3(1, 1.6, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lintel"]
+size = Vector3(4, 1, 2)
+
+[node name="LowPassage" type="StaticBody3D"]
+collision_layer = 3
+
+[node name="FrontLeft" parent="." instance=ExtResource("1_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -1.4, -0.5)
+
+[node name="FrontRight" parent="." instance=ExtResource("1_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -1.4, -0.5)
+
+[node name="FrontLintel" parent="." instance=ExtResource("2_lintel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.6, -0.5)
+
+[node name="BackLeft" parent="." instance=ExtResource("1_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -1.4, 0.5)
+
+[node name="BackRight" parent="." instance=ExtResource("1_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -1.4, 0.5)
+
+[node name="BackLintel" parent="." instance=ExtResource("2_lintel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.6, 0.5)
+
+[node name="LeftCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.8, 0)
+shape = SubResource("BoxShape3D_post")
+
+[node name="RightCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.8, 0)
+shape = SubResource("BoxShape3D_post")
+
+[node name="LintelCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+shape = SubResource("BoxShape3D_lintel")
