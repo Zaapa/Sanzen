@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dtwhkt116nydi"
+path="res://.godot/imported/mod_bracciale_arciere.bbmodel-c74c7c5495e3855eae02472ad99746fa.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_bracciale_arciere.bbmodel"
+dest_files=["res://.godot/imported/mod_bracciale_arciere.bbmodel-c74c7c5495e3855eae02472ad99746fa.scn"]
+
+[params]
+

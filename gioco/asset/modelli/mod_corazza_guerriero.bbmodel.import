@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dj6drrxplca8"
+path="res://.godot/imported/mod_corazza_guerriero.bbmodel-d011ac31861df5b4846acae43d1d98d9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_corazza_guerriero.bbmodel"
+dest_files=["res://.godot/imported/mod_corazza_guerriero.bbmodel-d011ac31861df5b4846acae43d1d98d9.scn"]
+
+[params]
+

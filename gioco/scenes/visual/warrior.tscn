@@ -1,0 +1,34 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/base.bbmodel" id="1_base"]
+[ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_corazza_guerriero.bbmodel" id="3_corazza"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_spallaccio_guerriero_l.bbmodel" id="4_spallaccio_l"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_spallaccio_guerriero_r.bbmodel" id="5_spallaccio_r"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_scudo_guerriero.bbmodel" id="6_scudo"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_bracciale_guerriero.bbmodel" id="7_bracciale"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_schiniere_guerriero.bbmodel" id="8_schiniere"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_spada_ferro.bbmodel" id="9_spada"]
+
+[node name="Warrior" type="Node3D"]
+script = ExtResource("2_rig")
+Modules = Dictionary[String, PackedScene]({
+"socket_busto": ExtResource("3_corazza"),
+"socket_braccio_l": ExtResource("4_spallaccio_l"),
+"socket_braccio_r": ExtResource("5_spallaccio_r"),
+"socket_avambraccio_l": ExtResource("6_scudo"),
+"socket_avambraccio_r": ExtResource("7_bracciale"),
+"socket_stinco_l": ExtResource("8_schiniere"),
+"socket_stinco_r": ExtResource("8_schiniere")
+})
+
+[node name="Model" parent="." instance=ExtResource("1_base")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="AttachWeapon" type="BoneAttachment3D" parent="Model/Skeleton3D"]
+bone_name = "hand_r"
+
+[node name="Weapon" parent="Model/Skeleton3D/AttachWeapon" instance=ExtResource("9_spada")]
+transform = Transform3D(0.990268, 0, -0.139173, 0, 1, 0, 0.139173, 0, 0.990268, 0, -0.15625, 0)
+
+[editable path="Model"]

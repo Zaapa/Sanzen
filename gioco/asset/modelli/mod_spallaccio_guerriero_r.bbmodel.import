@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cyrmp0xvbnnbb"
+path="res://.godot/imported/mod_spallaccio_guerriero_r.bbmodel-21fe6417d3b5d3e8abe8622573fb3ddb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_spallaccio_guerriero_r.bbmodel"
+dest_files=["res://.godot/imported/mod_spallaccio_guerriero_r.bbmodel-21fe6417d3b5d3e8abe8622573fb3ddb.scn"]
+
+[params]
+

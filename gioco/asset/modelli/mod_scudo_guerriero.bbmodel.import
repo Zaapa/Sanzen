@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cskgj1khghkk2"
+path="res://.godot/imported/mod_scudo_guerriero.bbmodel-76cbdae605681179772498edc563f5a9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_scudo_guerriero.bbmodel"
+dest_files=["res://.godot/imported/mod_scudo_guerriero.bbmodel-76cbdae605681179772498edc563f5a9.scn"]
+
+[params]
+

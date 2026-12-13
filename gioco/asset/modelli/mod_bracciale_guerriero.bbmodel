@@ -1,0 +1,150 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						57,
+						0,
+						60,
+						6
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						48,
+						13,
+						54,
+						17
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						60,
+						13,
+						63,
+						17
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						18,
+						3,
+						22
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						54,
+						0,
+						57,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54,
+						13,
+						60,
+						17
+					]
+				}
+			},
+			"from": [
+				0.5,
+				-4.5,
+				-3.0
+			],
+			"locked": false,
+			"name": "bracciale",
+			"origin": [
+				2.0,
+				-2.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3.5,
+				-0.5,
+				3.0
+			],
+			"type": "cube",
+			"uuid": "53711233-e345-57e2-b13e-59c10d1024f2"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "15e6eca0-510b-5ab8-97ad-e15a786d7588",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_bracciale_guerriero",
+	"outliner": [
+		{
+			"children": [
+				"53711233-e345-57e2-b13e-59c10d1024f2"
+			],
+			"uuid": "15e6eca0-510b-5ab8-97ad-e15a786d7588"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "classe_guerriero.png",
+			"relative_path": "classe_guerriero.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "6d670611-ba6f-5f93-9e8c-39ed63635c8c",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

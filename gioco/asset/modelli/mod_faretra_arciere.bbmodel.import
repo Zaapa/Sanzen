@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://kqkufpyik4gt"
+path="res://.godot/imported/mod_faretra_arciere.bbmodel-2b8dea289affad53801f4d4d5598b4cc.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faretra_arciere.bbmodel"
+dest_files=["res://.godot/imported/mod_faretra_arciere.bbmodel-2b8dea289affad53801f4d4d5598b4cc.scn"]
+
+[params]
+

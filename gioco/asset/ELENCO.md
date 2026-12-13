@@ -76,6 +76,34 @@ scala 0,75.
 | `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 1100 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
 | `herbalist` | `herbalist.tscn` (`herbalist`) | 1062 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
 
+### Equipaggiamento delle classi (SNZ-5)
+
+Lo disegna `prova/genera_classi.py`; `--misure` controlla senza scrivere, in tutte le animazioni di `base_animazioni.bbmodel`. Il personaggio resta
+`base` con capelli, vestiti e tinte scelti: la classe sono moduli sopra, montati sui socket del corpo (`ModularRig`), e un'arma in mano. I pezzi di una
+classe dividono una texture sola (`classe_guerriero.png`, `classe_arciere.png`) e coprono ogni vestito di SNZ-120; col corpo e i vestiti più pesanti si sta
+sotto 1450 triangoli e a 6 texture. Le animazioni sono quelle comuni. Il `visual` è l'ID della classe in `classi.json`.
+
+| Scena (`visual`) | Triangoli | Com'è |
+|---|---|---|
+| `warrior.tscn` (`warrior`) | 308 | Il guerriero, largo 1,18 m: spallacci d'acciaio con la seconda lama rossa, mezza corazza davanti e dietro, scudo tondo rosso a sinistra, bracciale, schinieri, spada. |
+| `archer.tscn` (`archer`) | 246 | L'arciere, snello: faretra piena dietro la spalla destra, tracolla, sciarpa verde coi capi sulla schiena, spallaccio e parabraccio di cuoio a sinistra, arco corto. |
+
+| File | Triangoli | Socket | Uso |
+|---|---|---|---|
+| `mod_corazza_guerriero` | 94 | `socket_busto` | Le due piastre, le bretelle e la fascia rossa sulla schiena. |
+| `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7,5 unità dal mezzo. |
+| `mod_scudo_guerriero` | 54 | `socket_avambraccio_l` | Lo scudo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. |
+| `mod_bracciale_guerriero` | 12 | `socket_avambraccio_r` | Il bracciale destro. |
+| `mod_schiniere_guerriero` | 24 | `socket_stinco_l` e `_r` | Schiniere e ginocchiera: lo stesso file sulle due gambe. |
+| `mod_spada_ferro` | 52 | in `hand_r` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
+| `mod_faretra_arciere` | 130 | `socket_busto` | Faretra, tracolla e sciarpa. |
+| `mod_spallaccio_arciere` | 12 | `socket_braccio_l` | Lo spallaccio di cuoio. |
+| `mod_bracciale_arciere` | 12 | `socket_avambraccio_l` | Il parabraccio. |
+| `mod_arco_corto` | 92 | in `hand_l` | L'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. |
+
+Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −8, 0) gradi la
+spada e di (−22, 0, 50) l'arco.
+
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in

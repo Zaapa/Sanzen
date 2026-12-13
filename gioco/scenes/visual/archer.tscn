@@ -1,0 +1,27 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/base.bbmodel" id="1_base"]
+[ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_faretra_arciere.bbmodel" id="3_faretra"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_spallaccio_arciere.bbmodel" id="4_spallaccio"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_bracciale_arciere.bbmodel" id="5_bracciale"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_arco_corto.bbmodel" id="6_arco"]
+
+[node name="Archer" type="Node3D"]
+script = ExtResource("2_rig")
+Modules = Dictionary[String, PackedScene]({
+"socket_busto": ExtResource("3_faretra"),
+"socket_braccio_l": ExtResource("4_spallaccio"),
+"socket_avambraccio_l": ExtResource("5_bracciale")
+})
+
+[node name="Model" parent="." instance=ExtResource("1_base")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="AttachWeapon" type="BoneAttachment3D" parent="Model/Skeleton3D"]
+bone_name = "hand_l"
+
+[node name="Weapon" parent="Model/Skeleton3D/AttachWeapon" instance=ExtResource("6_arco")]
+transform = Transform3D(0.642788, -0.710264, -0.286965, 0.766044, 0.595982, 0.240792, 0, -0.374607, 0.927184, 0, -0.15625, 0)
+
+[editable path="Model"]

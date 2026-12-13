@@ -1,0 +1,237 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						38,
+						28,
+						43,
+						30
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						38,
+						13,
+						40,
+						18
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						13,
+						21,
+						18
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						21,
+						13,
+						26,
+						18
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						33,
+						28,
+						38,
+						30
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						40,
+						13,
+						42,
+						18
+					]
+				}
+			},
+			"from": [
+				-2.5,
+				-5.5,
+				-4.5
+			],
+			"locked": false,
+			"name": "schiniere",
+			"origin": [
+				0.0,
+				-3.0,
+				-3.5
+			],
+			"rotation": [
+				-3,
+				2,
+				0
+			],
+			"to": [
+				2.5,
+				-0.5,
+				-2.5
+			],
+			"type": "cube",
+			"uuid": "7278b144-3c3e-519b-b0a0-33671aefa885"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						47,
+						28,
+						51,
+						30
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						38,
+						25,
+						40,
+						28
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						25,
+						16,
+						28
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						16,
+						25,
+						20,
+						28
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						43,
+						28,
+						47,
+						30
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						40,
+						25,
+						42,
+						28
+					]
+				}
+			},
+			"from": [
+				-2.0,
+				-2.0,
+				-5.5
+			],
+			"locked": false,
+			"name": "ginocchiera",
+			"origin": [
+				0.0,
+				-0.5,
+				-4.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.0,
+				1.0,
+				-3.5
+			],
+			"type": "cube",
+			"uuid": "54f5b57c-48e9-5514-9b6d-8a7e85168bb8"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "ca8d2e21-13b6-56a9-8066-e785fb2e1d54",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_schiniere_guerriero",
+	"outliner": [
+		{
+			"children": [
+				"7278b144-3c3e-519b-b0a0-33671aefa885",
+				"54f5b57c-48e9-5514-9b6d-8a7e85168bb8"
+			],
+			"uuid": "ca8d2e21-13b6-56a9-8066-e785fb2e1d54"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "classe_guerriero.png",
+			"relative_path": "classe_guerriero.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "6d670611-ba6f-5f93-9e8c-39ed63635c8c",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

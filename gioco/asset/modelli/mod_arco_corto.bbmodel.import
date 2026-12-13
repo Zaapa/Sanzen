@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ce5rche4m8lym"
+path="res://.godot/imported/mod_arco_corto.bbmodel-e2b0a73716ef0a4ac6cd5ee95ade8ae2.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_arco_corto.bbmodel"
+dest_files=["res://.godot/imported/mod_arco_corto.bbmodel-e2b0a73716ef0a4ac6cd5ee95ade8ae2.scn"]
+
+[params]
+

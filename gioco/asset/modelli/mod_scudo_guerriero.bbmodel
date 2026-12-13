@@ -1,0 +1,498 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						43,
+						13,
+						44,
+						18
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						13,
+						28,
+						18,
+						30
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						30,
+						9,
+						32
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						9,
+						30,
+						10,
+						32
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						42,
+						13,
+						43,
+						18
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						18,
+						28,
+						23,
+						30
+					]
+				}
+			},
+			"from": [
+				-5.0,
+				0.0,
+				-2.5
+			],
+			"locked": false,
+			"name": "scudo_alto",
+			"origin": [
+				-4.5,
+				-3.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				25,
+				0
+			],
+			"to": [
+				-4.0,
+				2.0,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "e5fdb428-cf35-5316-9838-e74e5e79aefe"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						0,
+						4,
+						9
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						0,
+						45,
+						6
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						60,
+						0,
+						61,
+						6
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						61,
+						0,
+						62,
+						6
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						3,
+						9
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						45,
+						0,
+						54,
+						6
+					]
+				}
+			},
+			"from": [
+				-5.0,
+				-6.0,
+				-4.5
+			],
+			"locked": false,
+			"name": "scudo",
+			"origin": [
+				-4.5,
+				-3.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				25,
+				0
+			],
+			"to": [
+				-4.0,
+				0.0,
+				4.5
+			],
+			"type": "cube",
+			"uuid": "08daa92a-7d5c-5158-b61a-87e5469f7a57"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						45,
+						13,
+						46,
+						18
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						23,
+						28,
+						28,
+						30
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						10,
+						30,
+						11,
+						32
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						11,
+						30,
+						12,
+						32
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						44,
+						13,
+						45,
+						18
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						28,
+						28,
+						33,
+						30
+					]
+				}
+			},
+			"from": [
+				-5.0,
+				-8.0,
+				-2.5
+			],
+			"locked": false,
+			"name": "scudo_basso",
+			"origin": [
+				-4.5,
+				-3.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				25,
+				0
+			],
+			"to": [
+				-4.0,
+				-6.0,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "89ee7006-e80c-531c-a645-b17875d41487"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						47,
+						25,
+						48,
+						28
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						44,
+						25,
+						45,
+						28
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						45,
+						25,
+						46,
+						28
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						46,
+						25,
+						47,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						35,
+						25,
+						38,
+						28
+					]
+				}
+			},
+			"from": [
+				-6.0,
+				-4.5,
+				-1.5
+			],
+			"locked": false,
+			"name": "umbone",
+			"origin": [
+				-4.5,
+				-3.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				25,
+				0
+			],
+			"to": [
+				-5.0,
+				-1.5,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "2581bb79-6f09-5aee-82d0-f8977e568eac"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						57,
+						28,
+						59,
+						30
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						51,
+						28,
+						53,
+						30
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						53,
+						28,
+						55,
+						30
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						55,
+						28,
+						57,
+						30
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					]
+				}
+			},
+			"from": [
+				-4.0,
+				-4.0,
+				-1.0
+			],
+			"locked": false,
+			"name": "imbracciatura",
+			"origin": [
+				-4.5,
+				-3.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				25,
+				0
+			],
+			"to": [
+				-2.0,
+				-2.0,
+				1.0
+			],
+			"type": "cube",
+			"uuid": "8d451aad-520d-507d-a826-4dcaf188ffdf"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "dfa16174-8115-53d8-b4e6-7ae8e5d55757",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_scudo_guerriero",
+	"outliner": [
+		{
+			"children": [
+				"e5fdb428-cf35-5316-9838-e74e5e79aefe",
+				"08daa92a-7d5c-5158-b61a-87e5469f7a57",
+				"89ee7006-e80c-531c-a645-b17875d41487",
+				"2581bb79-6f09-5aee-82d0-f8977e568eac",
+				"8d451aad-520d-507d-a826-4dcaf188ffdf"
+			],
+			"uuid": "dfa16174-8115-53d8-b4e6-7ae8e5d55757"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "classe_guerriero.png",
+			"relative_path": "classe_guerriero.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "6d670611-ba6f-5f93-9e8c-39ed63635c8c",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

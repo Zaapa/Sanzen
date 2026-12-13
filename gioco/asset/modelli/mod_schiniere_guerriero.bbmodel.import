@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bq835xio20mil"
+path="res://.godot/imported/mod_schiniere_guerriero.bbmodel-392a17a52a5f6e97bbadbb169977f7ad.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_schiniere_guerriero.bbmodel"
+dest_files=["res://.godot/imported/mod_schiniere_guerriero.bbmodel-392a17a52a5f6e97bbadbb169977f7ad.scn"]
+
+[params]
+

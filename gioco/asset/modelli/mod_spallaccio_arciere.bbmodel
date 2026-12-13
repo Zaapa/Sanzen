@@ -1,0 +1,150 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						47,
+						0,
+						50,
+						6
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						14,
+						27,
+						20,
+						30
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						27,
+						35,
+						30
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						35,
+						27,
+						38,
+						30
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						44,
+						0,
+						47,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						20,
+						27,
+						26,
+						30
+					]
+				}
+			},
+			"from": [
+				-4.0,
+				0.0,
+				-3.0
+			],
+			"locked": false,
+			"name": "spallaccio",
+			"origin": [
+				-0.5,
+				1.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				10
+			],
+			"to": [
+				-1.0,
+				3.0,
+				3.0
+			],
+			"type": "cube",
+			"uuid": "db2532a4-009e-553a-a9c6-e0001af665a8"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "17b5f579-9bf5-5b97-9687-f8635e08a273",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_spallaccio_arciere",
+	"outliner": [
+		{
+			"children": [
+				"db2532a4-009e-553a-a9c6-e0001af665a8"
+			],
+			"uuid": "17b5f579-9bf5-5b97-9687-f8635e08a273"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "classe_arciere.png",
+			"relative_path": "classe_arciere.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "f39c1cfc-6f49-52df-b29e-ea79450e3cf3",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}
