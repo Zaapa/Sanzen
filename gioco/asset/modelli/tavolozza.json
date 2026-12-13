@@ -225,6 +225,14 @@
     { "color": "#84905e", "name": "goblin, pelle del veterano 1" },
     { "color": "#6b7a4c", "name": "goblin, pelle del veterano 2" },
     { "color": "#55643e", "name": "goblin, pelle del veterano 3" },
-    { "color": "#3d4a31", "name": "goblin, pelle del veterano 4" }
+    { "color": "#3d4a31", "name": "goblin, pelle del veterano 4" },
+    { "color": "#c98d66", "name": "città, pelle del fabbro 1" },
+    { "color": "#b67a55", "name": "città, pelle del fabbro 2" },
+    { "color": "#9c6444", "name": "città, pelle del fabbro 3" },
+    { "color": "#784a33", "name": "città, pelle del fabbro 4" },
+    { "color": "#ecd0b4", "name": "città, pelle dell’erborista 1" },
+    { "color": "#dcbb9d", "name": "città, pelle dell’erborista 2" },
+    { "color": "#c29c80", "name": "città, pelle dell’erborista 3" },
+    { "color": "#9a755f", "name": "città, pelle dell’erborista 4" }
   ]
 }

@@ -64,6 +64,18 @@ taglio. Con l'osso se ne vanno i suoi figli: con `head` le orecchie, col braccio
 
 Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre deve restare nella posa di riposo, coi suoi cubi nascosti.
 
+### Mercanti della città (SNZ-5)
+
+Li disegna `prova/genera_mercanti.py`, con gli stessi attrezzi dei nemici; `--misure` controlla senza scrivere. Corpi interi, coi vestiti nel modello: i
+vestiti e le tinte di `Wardrobe` non ci vanno sopra. Hanno le 15 ossa comuni coi pivot loro e in più `weapon`, figlia di `hand_r`. Le animazioni sono nel
+loro file, non in `base_animazioni.bbmodel`; la scena fa partire `idle` da sé. Il `visual` è l'ID del mercante in `mercanti.json`. Guardano −Z. Misure a
+scala 0,75.
+
+| File | Scena (`visual`) | Triangoli | Uso |
+|---|---|---|---|
+| `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 1100 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
+| `herbalist` | `herbalist.tscn` (`herbalist`) | 1062 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
+
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in

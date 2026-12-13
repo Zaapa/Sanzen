@@ -575,11 +575,12 @@ def lascia(m, pose, via, dove):
     quota = -min(gira(piatto, v)[1] for v in suoi)
     durata = terra - via
     cala = 2 * (partenza[1] + spinta * durata - quota) / durata ** 2
-    posata = per(inversa(nel_mondo[terra]['hand_r'][0]), piatto)
+    presa = matrice(pose[via]['weapon'].get('rotation', (0, 0, 0)))
+    posata = per(inversa(per(nel_mondo[terra]['hand_r'][0], presa)), piatto)
     for i in range(via + 1, len(pose)):
         n = min(durata, i - via)
         rm, pm = nel_mondo[i]['hand_r']
-        w = per(rm, parte(posata, n / durata)) if n < durata else piatto
+        w = per(per(rm, presa), parte(posata, n / durata)) if n < durata else piatto
         x, z = (a + (b - a) * n / durata for a, b in ((partenza[0], dove[0]), (partenza[2], dove[1])))
         # Girando, una punta può toccare prima del resto: allora striscia, e non affonda.
         p = x, max(partenza[1] + spinta * n - cala * n * n / 2, -min(gira(w, v)[1] for v in suoi)), z
@@ -608,12 +609,13 @@ def controlla(m):
     return guai
 
 
-def tavolozza():
+def tavolozza(nuovi):
+    """Aggiunge alla tavolozza i colori che mancano."""
     percorso = os.path.join(CARTELLA, 'tavolozza.json')
     with open(percorso, encoding='utf-8') as f:
         voci = json.load(f)['colors']
     ci_sono = {v['color'] for v in voci}
-    for nome, colori in NUOVI.items():
+    for nome, colori in nuovi.items():
         voci += [{'color': c, 'name': f'{nome} {i + 1}'} for i, c in enumerate(colori) if c not in ci_sono]
     with open(percorso, 'w', encoding='utf-8', newline='\n') as f:
         f.write('{\n  "colors": [\n' + ',\n'.join('    { "color": "%s", "name": "%s" }' % (v['color'], v['name']) for v in voci) + '\n  ]\n}\n')
@@ -635,6 +637,6 @@ if __name__ == '__main__':
     if not solo_misure:
         for nome, lati in TAPPI.items():
             tappo(nome, *lati).scrivi()
-        tavolozza()
+        tavolozza(NUOVI)
     print(*guai, sep='\n')
     sys.exit(bool(guai))

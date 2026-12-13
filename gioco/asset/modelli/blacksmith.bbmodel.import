@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c0f20j12mg16y"
+path="res://.godot/imported/blacksmith.bbmodel-3cb698cc75e590b965796dbdf7870438.scn"
+
+[deps]
+
+source_file="res://asset/modelli/blacksmith.bbmodel"
+dest_files=["res://.godot/imported/blacksmith.bbmodel-3cb698cc75e590b965796dbdf7870438.scn"]
+
+[params]
+
