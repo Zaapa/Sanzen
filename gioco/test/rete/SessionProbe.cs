@@ -340,8 +340,6 @@ public partial class SessionProbe : Node
             Directory.CreateDirectory(directory);
         }
 
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, path, true);
+        StepFiles.WriteAtomically(path, content);
     }
 }
