@@ -1019,7 +1019,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
-| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli) | sempre |
+| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 16 m |
 | `hides` | Il raggio della chioma, che nasconde il bordo all'aperto ma non ferma | 0 |
 | `light` | Dove sta la luce, colore, forza, portata e se trema (`flickers`) | nessuna |
 
@@ -1086,6 +1086,10 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Le finestre** (SNZ-109, richiesta della persona) sono aperture vere: si vede attraverso da dentro e da fuori. Chi gioca ha
   gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
   cammina, i colpi e la camera: la collisione è quella del muro, intera.
+- **La serra** (SNZ-109, richiesta e disegno della persona) è un quarto di volta: quasi dritta dal muretto, poi sempre più piana, fino
+  al muro sotto il colmo a due terzi della sua altezza; sopra, lungo tutto quel muro, le finestre che danno luce alla bottega. La curva la
+  fanno 8 file di lastre piane. La collisione invece è a scatole, appena più basse del vetro: lungo il fianco restano 4 m
+  liberi, e la camera non entra nelle lastre.
 - **Il soppalco** (SNZ-109): sotto almeno 4 m liberi, scala larga 2 m e al più 40°, con la collisione a rampa e i gradini solo
   disegnati; sopra restano 3 m; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
   muro della porta: si entra sotto, poi la stanza si apre fino alle capriate. Il piano è a 4,5 m e la
@@ -1187,13 +1191,15 @@ più deboli non sono misurati. La piazza campione (SNZ-6, approvata): **610** fo
 **Da dove venivano quelle primitive** (SNZ-109, stima dalla scena di allora): sei su dieci erano ombre. Il sole ridisegna un oggetto in
 ognuna delle sue 4 cascate e una torcia con l'ombra fino a 6 volte, e un gruppo di copie si disegna sempre tutto intero. Perciò
 foglie, terreno e palizzata non fanno ombra, le copie stanno in blocchi da 16 m, e chi sta a terra in centinaia di copie non ha le
-facce di sotto. Con la piazza in `.livello`, larga 56 m, col fabbro, l'erborista e la casa, la stima nel punto peggiore è di 0,87
+facce di sotto. Con la piazza in `.livello`, larga 56 m, col fabbro, l'erborista e la casa, la stima nel punto peggiore è di 0,85
 milioni e 1 100 chiamate (senza scartare ciò che un muro copre), un terzo delle quali è erba **[da misurare dalla persona con F11]**.
 
 **Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
 distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da fuori la stanza spenta non si vede: il
-vetro delle finestre (`materiali/vetro.tres`) sfuma in giallo caldo fra 6 e 11 m dalla camera, prima che le luci si spengano. Da lontano spariscono anche
-gli arredi (30 m) e le cose piccole (22 m), con `visibility_range_end`.
+vetro delle finestre (`materiali/vetro.tres`) sfuma in un vetro scuro, appena caldo, fra 6 e 11 m dalla camera, prima che le luci si
+spengano. Da lontano spariscono anche gli arredi (30 m) e le cose piccole (22 m), con `visibility_range_end`. La serra fa eccezione, perché il
+suo vetro (`vetro_serra.tres`) non si chiude a nessuna distanza: le piante e i semenzai si disegnano fino a 60 m e la sua lampada, senza
+ombra, fino a 36 (`visibleTo` di `luce_serra`).
 
 **I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:
 

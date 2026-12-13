@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6wisoukjd8a0"
-path="res://.godot/imported/amb_tetto_vetro_lastre.png-b90fb0e98e185dcaf08286d0ad7e85b6.ctex"
+uid="uid://b7o6ybbyvrmue"
+path="res://.godot/imported/amb_serra_volta_vetro.png-cd971c60f2f974bf119beb7978e75f82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_tetto_vetro_lastre.png"
-dest_files=["res://.godot/imported/amb_tetto_vetro_lastre.png-b90fb0e98e185dcaf08286d0ad7e85b6.ctex"]
+source_file="res://asset/modelli/amb_serra_volta_vetro.png"
+dest_files=["res://.godot/imported/amb_serra_volta_vetro.png-cd971c60f2f974bf119beb7978e75f82.ctex"]
 
 [params]
 

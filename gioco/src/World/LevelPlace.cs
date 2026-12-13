@@ -19,7 +19,8 @@ public partial class LevelPlace : Node3D
     /// <summary>Il lato di un blocco, in celle: la misura con cui è scelto sta in ARCHITETTURA §7.5.</summary>
     public const int BlockSide = 16;
 
-    // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6).
+    // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6). Fa eccezione
+    // un pezzo con la sua distanza (visibleTo): la lampada della serra, che si guarda da fuori.
     private const float BuildingLightEnd = 16f;
     private const float FadeLength = 4f;
 
@@ -118,10 +119,10 @@ public partial class LevelPlace : Node3D
     {
         var (own, spec) = (placed.Piece.Light!, placed.Light!.Value);
         OmniLight3D light = own.Flickers ? new FlickeringLight { LightEnergy = spec.Energy, Steady = spec.Energy, Flame = flame } : new OmniLight3D { LightEnergy = spec.Energy };
-        AddLight(light, TransformOf(placed) * new Vector3((float)own.At[0], (float)own.At[1], (float)own.At[2]), spec, Color.FromHtml(own.Color), placed.InBuilding);
+        AddLight(light, TransformOf(placed) * new Vector3((float)own.At[0], (float)own.At[1], (float)own.At[2]), spec, Color.FromHtml(own.Color), placed.InBuilding, (float)(placed.Piece.VisibleTo ?? BuildingLightEnd));
     }
 
-    private void AddLight(OmniLight3D light, Vector3 at, LevelLightSpec spec, Color color, bool inBuilding)
+    private void AddLight(OmniLight3D light, Vector3 at, LevelLightSpec spec, Color color, bool inBuilding, float end = BuildingLightEnd)
     {
         light.Name = "Light";
         light.Position = at;
@@ -133,9 +134,9 @@ public partial class LevelPlace : Node3D
         if (inBuilding)
         {
             light.DistanceFadeEnabled = true;
-            light.DistanceFadeBegin = BuildingLightEnd - FadeLength;
+            light.DistanceFadeBegin = end - FadeLength;
             light.DistanceFadeLength = FadeLength;
-            light.DistanceFadeShadow = BuildingLightEnd - FadeLength;
+            light.DistanceFadeShadow = end - FadeLength;
         }
 
         AddChild(light, true);

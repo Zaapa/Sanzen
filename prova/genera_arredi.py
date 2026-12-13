@@ -656,6 +656,17 @@ def capriata():
     return m
 
 
+def mezza_capriata():
+    """Metà di amb_capriata, per la falda che finisce contro il muro sotto il colmo: dal muro (−X) fin lì, lunga 6 m."""
+    m = Arredo('amb_mezza_capriata', {'lungo': legno(112, 16, 938, SCURO), 'testa': legno(16, 64, 939, SCURO)})
+    m.sc('catena', -84, CATENA, -2, 68, 5, 4, 'lungo')
+    m.sc('mensola_1', -96, 0, -3, 12, 5, 6, 'testa')
+    m.sc('mensola_2', -96, -6, -2, 6, 6, 4, 'testa')
+    m.sc('puntone', -101.5, 29.5, -2.5, 102, 5, 5, 'lungo', (0, 0, 26.565), [-48, 32, 0])
+    m.sc('saetta', -36.5, 33, -1.5, 14, 3, 3, 'testa', (0, 0, 45), [-30.5, 34.5, 0])
+    return m
+
+
 def finestra(nome, basso):
     """Un'apertura vera larga due celle, in un muro alto due: il vano comincia `basso` voxel sopra l'origine, è alto 1,1 m e ci
     si vede attraverso. L'esterno è a −Z. Il vetro è un pezzo a parte, amb_finestra_vetro, `basso` voxel più su."""
@@ -753,7 +764,7 @@ PEZZI = (tavolo, comodino, sedia, sgabello, panca, scaffale, armadio, bancone, t
          lampada_tavolo, lampada_soffitto, candela, camino, tazza, libri, pane, sacchi, secchio, legna,
          incudine, mola, vasca, rastrelliera, scudo, manichino, botte_lance, attrezzi, lingotti, elmo, spada,
          soppalco, scala, ringhiera, colonna, letto_grande, specchio, canna, catena,
-         finestra_bassa, finestra_alta, vetro, timpano, capriata, tetto_ardesia, colmo_ardesia, tetto_verde, colmo_verde, comignolo, pilastro, trave, insegna_fabbro)
+         finestra_bassa, finestra_alta, vetro, timpano, capriata, mezza_capriata, tetto_ardesia, colmo_ardesia, tetto_verde, colmo_verde, comignolo, pilastro, trave, insegna_fabbro)
 
 
 if __name__ == '__main__':

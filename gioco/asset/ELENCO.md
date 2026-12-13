@@ -74,6 +74,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
 | `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
 | `amb_timpano_legno` · `amb_capriata` | 36 · 144 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro e la catena rialzata di 1,6 m (`CATENA`): sotto ci passa la camera. |
+| `amb_mezza_capriata` | 60 | La metà verso −X, per una falda sola che finisce contro il muro sotto il colmo. |
 | `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
 | `amb_finestra_vetro` | 4 | Il vetro, da posare con ogni finestra (0,5 m più su in quella alta) col materiale `materiali/vetro.tres`. La collisione è quella del muro, senza buco. |
 | `amb_soppalco` · `amb_ringhiera` | 24 · 60 | Solaio spesso 6 voxel, si cammina sulla faccia di sopra; una cella di ringhiera alta 1 m, lungo X. |
@@ -85,8 +86,8 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_pilastro_legno` · `amb_trave` | 12 · 12 | Una cella di palo e una di trave a vista, in alto nella cella, lungo X. |
 | `amb_speziale` · `amb_semenzaio` · `amb_tenda` | 240 · 240 · 108 | L'erborista: il mobile a cassettini coi barattoli, il banco dei germogli, la tenda tirata da un lato (bastone a 3,3 m, sopra la camera). Due celle ciascuno. |
 | `amb_tramezzo` | 72 | Una cella di parete di assi sottile, alta 4 m, sul mezzo della cella, lungo X: divide le stanze. |
-| `amb_vetrata` · `amb_vetrata_vetro` | 24 · 4 | Una cella di serra, il telaio e il suo vetro, da posare insieme; l'esterno a −Z. |
-| `amb_tetto_vetro` · `amb_tetto_vetro_lastre` | 36 · 8 | La falda della serra, posata come `amb_tetto_verde`: telaio e vetri, insieme. |
+| `amb_serra_volta` · `amb_serra_volta_vetro` | 192 · 32 | Una campata della volta di una serra, larga 3,5 m: telaio e vetri, da posare insieme. È un quarto di volta, da un muretto alto 1 m (l'esterno a −Z) fin contro un muro a 6,5 m, dove arriva a 6,25 m; la forma è in `quota()` di `prova/genera_mestieri.py`, coi listelli di un voxel. La collisione sta in `serra_corpo`, che non si vede e si posa una volta sola, a metà di 14 m. |
+| `amb_serra_arco` · `amb_serra_testa` · `amb_serra_testa_vetro` | 96 · 84 · 84 | L'arco che regge la volta, fra due campate e ai capi; la vetrata che la chiude sul davanti e sul retro, sotto il suo arco, col telaio a parte. |
 | `amb_pergola` | 120 | Una cella di pergolato col fogliame, da posare a 3 m da terra o più, su travi e pilastri. |
 | `amb_pianta_vaso` · `amb_pianta_alta` · `amb_cesto` | 108 · 120 · 96 | Il cespo fiorito, l'alberello da serra alto 2,4 m, il cesto delle erbe. |
 | `amb_mazzi_erbe` · `amb_fioriera` · `amb_edera` | 180 · 180 · 168 | Da appendere: i mazzi a seccare (due celle), la cassetta di fiori sotto una finestra di fuori (due celle), il rampicante su una cella di muro alta due. |
@@ -110,7 +111,8 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
-| `vetro.tres`, su `amb_finestra_vetro`, `amb_vetrata_vetro` e `amb_tetto_vetro_lastre` | Non si muove: entro 6 m dalla camera il vetro non si vede, da 11 m in su da fuori è giallo caldo. Scarta i pixel a retino, senza trasparenza. |
+| `vetro.tres`, su `amb_finestra_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
+| `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un riflesso chiaro a strisce. `riflesso` è il colore, `strisce` e `taglio` quanto è fitto, di fronte e di taglio. A retino anche lui. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)

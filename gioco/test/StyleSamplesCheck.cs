@@ -21,6 +21,8 @@ public static class StyleSamplesCheck
 {
     private const uint Walls = 2; // lo strato della camera: muri, soffitto e pavimento
     private const float LightReach = 20f; // entro quanto si contano le luci accese (ARCHITETTURA §7.6)
+    private const int GreenhouseShop = 40; // dove comincia l'interno dell'erborista, verso est
+    private const float GreenhouseSeenFrom = 30f; // fin dove le piante della serra si vedono da fuori
 
     private static LevelLibrary Levels => LevelLibrary.Load(LevelFiles.ReadAll(), ContentLoader.Load(new GodotContentSource("res://dati")).Value).Value;
 
@@ -122,7 +124,7 @@ public static class StyleSamplesCheck
         var square = camp.GetChildren().OfType<LevelPlace>().Single(place => place.Plan.Level.Name == StyleSamples.SquareLevel);
 
         // Dodici metri per dodici, un punto per metro, più in alto della porta e, dal fabbro, anche sopra il soppalco.
-        foreach (var (shop, x0, heights) in new[] { ("del fabbro", 4, new[] { 3.5f, 6.5f }), ("dell'erborista", 40, new[] { 3.5f }) })
+        foreach (var (shop, x0, heights) in new[] { ("del fabbro", 4, new[] { 3.5f, 6.5f }), ("dell'erborista", GreenhouseShop, new[] { 3.5f }) })
         {
             var corner = new Vector3(x0, 0f, 5f);
             var points = from y in heights from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select corner + new Vector3(x + 0.5f, y, z + 0.5f);
@@ -137,9 +139,10 @@ public static class StyleSamplesCheck
 
             var lights = camp.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>()
                 .Where(light => (light.GlobalPosition - square.GlobalPosition - corner) is { X: > 0f and < 12f, Z: > 0f and < 12f }).ToList();
-            if (lights.Count < 3 || lights.Count(light => light.ShadowEnabled) != 1 || lights.Any(light => !light.DistanceFadeEnabled || light.DistanceFadeBegin + light.DistanceFadeLength > LightReach))
+            var far = lights.Count(light => !light.DistanceFadeEnabled || light.DistanceFadeBegin + light.DistanceFadeLength > LightReach);
+            if (lights.Count < 3 || lights.Count(light => light.ShadowEnabled) != 1 || far > (x0 == GreenhouseShop ? 1 : 0))
             {
-                failures.Add($"campioni: la bottega {shop} ha {lights.Count} luci, {lights.Count(light => light.ShadowEnabled)} con l'ombra, o ne resta accesa una da lontano");
+                failures.Add($"campioni: la bottega {shop} ha {lights.Count} luci, {lights.Count(light => light.ShadowEnabled)} con l'ombra, o ne restano accese {far} da lontano");
             }
         }
 
@@ -149,15 +152,29 @@ public static class StyleSamplesCheck
             failures.Add($"campioni: dal fabbro non c'è una scala sola fino al soppalco, ma {square.Plan.Ramps.Count}");
         }
 
-        // Le finestre: chi sta in piedi ha gli occhi a 1,5 m, e il vetro va da mezzo metro sotto a mezzo metro sopra.
+        // Le finestre: chi sta in piedi ha gli occhi a 1,5 m, e il vetro va da mezzo metro sotto a mezzo metro sopra. Non quelle sotto il colmo
+        // dell'erborista, sopra la serra: danno solo luce.
         var panes = square.Blocks().Where(block => block.Piece.Id.Value == "finestra_vetro").ToList();
         if (panes.Count == 0 || panes.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } glass } || !glass.Code.Contains("discard")))
         {
             failures.Add("campioni: il vetro delle finestre non ha il suo shader");
         }
 
+        // La serra: da fuori le piante si vedono anche da lontano, quindi né loro né la loro luce spariscono prima, e il vetro non si chiude mai.
+        var greenhouse = square.Blocks().Where(block => block.Piece.Id.Value is "serra_volta_vetro" or "serra_testa_vetro").ToList();
+        if (greenhouse.Count == 0 || greenhouse.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } clear } || !clear.Code.Contains("discard") || clear.Code.Contains("smoothstep")))
+        {
+            failures.Add("campioni: il vetro della serra non c'è, o da lontano si chiude");
+        }
+
+        var plants = square.Plan.Pieces.Where(placed => placed.Piece.Id.Value is "semenzaio" or "pianta_alta" or "pianta_vaso" or "luce_serra").Select(placed => placed.Piece).Distinct().ToList();
+        if (plants.Count < 4 || plants.Any(piece => piece.VisibleTo < GreenhouseSeenFrom))
+        {
+            failures.Add("campioni: da lontano le piante della serra spariscono o restano al buio");
+        }
+
         var pane = panes.Count == 0 ? default : panes[0].Multimesh.Mesh.GetAabb();
-        if (square.Plan.Pieces.Where(placed => placed.Piece.Id.Value == "finestra_vetro").Select(placed => placed.Y > 4f ? placed.Y - 4.5f : placed.Y).Any(sill => sill + pane.Position.Y > 1.1f || sill + pane.End.Y < 2f))
+        if (square.Plan.Pieces.Where(placed => placed.Piece.Id.Value == "finestra_vetro").Select(placed => placed.Y).Where(sill => sill < 6f).Select(sill => sill > 4f ? sill - 4.5f : sill).Any(sill => sill + pane.Position.Y > 1.1f || sill + pane.End.Y < 2f))
         {
             failures.Add("campioni: da una finestra non si guarda attraverso stando in piedi");
         }

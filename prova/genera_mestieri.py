@@ -4,6 +4,7 @@ Le regole sono quelle di genera_arredi.py: il muro dalla parte di +Z, il davanti
 
     python prova/genera_mestieri.py
 """
+import math
 import random
 
 from genera_ambienti import T, assi, piastrelle
@@ -194,44 +195,119 @@ def tramezzo():
     return m
 
 
-def vetrata():
-    """Una cella di serra: il telaio dipinto di chiaro, da accostare in ogni verso; l'esterno è a −Z, e il montante è da una parte
-    sola perché l'altro è della cella accanto. Il vetro è amb_vetrata_vetro, nello stesso posto."""
-    m = Arredo('amb_vetrata', {'telaio': legno(32, 16, 1301, T['fiori bianchi'][:3])})
-    m.sc('montante', -8, 0, -2, 2, 16, 4, 'telaio')
-    m.sc('traversa', -6, 0, -1.5, 14, 2, 3, 'telaio')
+# La volta della serra, in voxel: un quarto di superellisse, quasi dritto dal muretto e poi sempre più piano, fino al muro sotto il
+# colmo. Si disegna come ciò che sta contro un muro, coi vetri verso −Z e la casa a +Z; la volta va lungo X.
+MURETTO, PIEDE, LARGA, ALTA, TONDA, FILE = 16, -2, 106, 84, 2.5, 8
+CAMPATA = 56  # da un arco all'altro, 3,5 m: quattro per 14 m
+STIPITE = 72  # dove comincia il muro di legno della facciata
+
+
+def sulla_curva(t):
+    return PIEDE + LARGA * (1 - math.cos(t) ** (2 / TONDA)), MURETTO + ALTA * math.sin(t) ** (2 / TONDA)
+
+
+def quota(z):
+    """Quanto è alta la volta a quella distanza dal fianco."""
+    return MURETTO + ALTA * (1 - min(1, max(0, 1 - (z - PIEDE) / LARGA)) ** TONDA) ** (1 / TONDA)
+
+
+def giunture():
+    """I punti in cui si incontrano le file di lastre: più fitti dove la curva gira di più, così si legge tonda. Numeri interi: così
+    anche il mezzo di ogni lastra sta sulla griglia di Blockbench."""
+    punti = [sulla_curva(math.pi / 2 * i / 2000) for i in range(2001)]
+    versi = [math.atan2(b[0] - a[0], b[1] - a[1]) for a, b in zip(punti, punti[1:])]
+    passi = [0.0]
+    for i in range(1, 2000):
+        passi.append(passi[-1] + math.sqrt(max(0, versi[i] - versi[i - 1]) * math.dist(punti[i], punti[i + 1])))
+    scelti = [punti[0], *(punti[next(i for i, v in enumerate(passi) if v >= passi[-1] * f / FILE)] for f in range(1, FILE)), punti[-1]]
+    return [(round(z), round(y)) for z, y in scelti]
+
+
+def lungo_la_curva(m, nome, x, w, sopra, spesso, materiali):
+    """Una scatola per fila, larga `w` da `x`: la faccia di fuori sta `sopra` voxel oltre la curva."""
+    for i, ((z0, y0), (z1, y1)) in enumerate(zip(GIUNTURE, GIUNTURE[1:])):
+        verso, lunga = math.atan2(z1 - z0, y1 - y0), math.ceil(math.hypot(z1 - z0, y1 - y0))
+        y, z = (y0 + y1) / 2, (z0 + z1) / 2
+        m.sc(f'{nome}_{i + 1}', x, y - lunga / 2, z - sopra, w, lunga, spesso, materiali, (round(math.degrees(verso), 3), 0, 0), [x + w / 2, y, z])
+
+
+GIUNTURE = giunture()
+
+
+def telaio(nome):
+    return Arredo(nome, {'telaio': legno(64, 64, 1302, T['fiori bianchi'][:3])})
+
+
+def vetri(nome):
+    """Lastre a due facce, che disegna materiali/vetro_serra.tres."""
+    return Arredo(nome, {'vetro': piastrelle(64, 48, T['fiori bianchi'][2:], 1303, 60, (2, 5))})
+
+
+def solo_facce(m, *tiene):
+    for cubo in m.cubi:
+        for lato in cubo['faces']:
+            if lato not in tiene:
+                cubo['faces'][lato] = {'texture': None, 'uv': [0, 0, 0, 0]}
     return m
 
 
-def lastra(nome, *scatola):
-    """Due facce sole, che disegna materiali/vetro.tres: la texture è quella di amb_finestra_vetro, della stessa misura."""
-    m = Arredo(nome, {'vetro': piastrelle(32, 32, T['vetro acceso'], 985, 40, (2, 5))})
-    m.sc('vetro', *scatola)
-    for lato in ('east', 'west', 'up', 'down'):
-        m.cubi[0]['faces'][lato] = {'texture': None, 'uv': [0, 0, 0, 0]}
+def serra_volta():
+    """Una campata della volta, l'origine nel mezzo: un listello di un voxel a ogni giuntura, e uno in piedi a metà."""
+    m = telaio('amb_serra_volta')
+    for i, (z, y) in enumerate(GIUNTURE[:-1]):
+        prima, dopo = GIUNTURE[max(0, i - 1)], GIUNTURE[i + 1]
+        verso = round(math.degrees(math.atan2(dopo[0] - prima[0], dopo[1] - prima[1])), 3)
+        m.sc(f'giuntura_{i + 1}', -CAMPATA / 2, y - 0.5, z - 0.5, CAMPATA, 1, 2, 'telaio', (verso, 0, 0), [0, y, z])
+    lungo_la_curva(m, 'listello', -0.5, 1, 0.5, 2, 'telaio')
     return m
 
 
-def vetrata_vetro():
-    return lastra('amb_vetrata_vetro', -8, 0, -0.5, 16, 16, 1, {'lati': ('vetro', 0, 0), 'up': 'vetro', 'down': 'vetro'})
+def serra_volta_vetro():
+    m = vetri('amb_serra_volta_vetro')
+    lungo_la_curva(m, 'lastra', -CAMPATA / 2, CAMPATA, 0, 1, 'vetro')
+    return solo_facce(m, 'north', 'south')
 
 
-def tetto_vetro():
-    """La falda di vetro della serra, con la pendenza di amb_tetto_ardesia: una cella per due, sale verso +Z."""
-    m = Arredo('amb_tetto_vetro', {'telaio': legno(48, 48, 1302, T['fiori bianchi'][:3])})
-    m.sc('travetto', -8, 5.5, -10, 2, 3, 36, 'telaio', (-26.565, 0, 0), [-7, 7, 8])
-    for i, z in enumerate((-8, 8)):
-        m.sc(f'traversa_{i + 1}', -6, 6, z, 14, 2, 2, 'telaio', (-26.565, 0, 0), [0, 7, 8])
+def serra_arco():
+    """Un arco che regge la volta: largo 3 voxel, e 4 verso dentro."""
+    m = telaio('amb_serra_arco')
+    lungo_la_curva(m, 'arco', -1.5, 3, 1, 4, 'telaio')
     return m
 
 
-def tetto_vetro_lastre():
-    """Le lastre di amb_tetto_vetro: guardano in su e in fuori, verso −Z."""
-    m = lastra('amb_tetto_vetro_lastre', -8, -11, 7.5, 16, 18, 1, {'lati': ('vetro', 0, 0), 'up': 'vetro', 'down': 'vetro'}, (63.435, 0, 0), [0, 7, 8])
-    m.sc('vetro_2', -8, 7, 7.5, 16, 18, 1, {'lati': ('vetro', 16, 0), 'up': 'vetro', 'down': 'vetro'}, (63.435, 0, 0), [0, 7, 8])
-    for lato in ('east', 'west', 'up', 'down'):
-        m.cubi[1]['faces'][lato] = {'texture': None, 'uv': [0, 0, 0, 0]}
+def serra_testa():
+    """Il telaio che chiude la volta sul davanti e sul retro, sotto il suo arco: due listelli e la soglia, larghi un voxel e
+    spessi due, perché il vetro resti in mezzo."""
+    m = telaio('amb_serra_testa')
+    mezzo = STIPITE // 2
+    for i in (0, 1):
+        m.sc(f'soglia_{i + 1}', -1, MURETTO, i * mezzo, 2, 1, mezzo, 'telaio')
+        da = i * mezzo or next(z for z in range(STIPITE) if quota(z) > 58)  # parte dalla curva
+        m.sc(f'traversa_{i + 1}', -1, 58, da, 2, 1, (i + 1) * mezzo - da, 'telaio')
+    m.sc('chiusura', -1, 95, STIPITE, 2, 2, LARGA + PIEDE - STIPITE, 'telaio')  # sopra il muro, dove l'arco non arriva
+    for i, (giu, su) in enumerate(((MURETTO, 58), (58, math.floor(quota(mezzo)) - 1))):
+        m.sc(f'listello_{i + 1}', -1, giu + 1, mezzo, 2, su - giu - 1, 1, 'telaio')
     return m
+
+
+def serra_testa_vetro():
+    """Il vetro di amb_serra_testa: strisce che seguono la curva, coi gradini nascosti dall'arco."""
+    m = vetri('amb_serra_testa_vetro')
+    # In basso la curva è ripida: strisce sdraiate; in alto è piana: strisce in piedi.
+    y, n = MURETTO, 0
+    taglio = next(v for v in range(0, STIPITE) if quota(v) - quota(v - 1) < 1)
+    for z0 in range(-1, taglio + 1, 3):
+        cima = round(min(quota(z0 + 1), quota(taglio)) if z0 + 3 <= taglio else quota(taglio))
+        if cima > y:
+            for a in range(z0 + 1, STIPITE, 48):
+                n += 1
+                m.sc(f'riga_{n}', -0.5, y, a, 1, cima - y, min(48, STIPITE - a), 'vetro')
+            y = cima
+    for a in range(taglio, STIPITE, 8):
+        largo = min(8, STIPITE - a)
+        n += 1
+        m.sc(f'colonna_{n}', -0.5, y, a, 1, max(1, math.floor(quota(a + largo / 2)) - y), largo, 'vetro')
+    return solo_facce(m, 'east', 'west')
 
 
 def pergola():
@@ -562,7 +638,7 @@ def attaccapanni():
 
 
 PEZZI = (mazzi_erbe, fioriera, pianta_vaso, pianta_alta, speziale, mortaio, bilancia, cesto, edera, tenda, semenzaio,
-         tramezzo, vetrata, vetrata_vetro, tetto_vetro, tetto_vetro_lastre, pergola, insegna_erborista,
+         tramezzo, serra_volta, serra_volta_vetro, serra_arco, serra_testa, serra_testa_vetro, pergola, insegna_erborista,
          forgia, mantice, carrello, carbone, crogiolo, banco_lavoro, scaffale_lingotti, branda,
          alambicco, calderone, scaffale_pozioni, libreria, leggio, astrolabio, ampolle, banco_alchimia, credenza, attaccapanni)
 

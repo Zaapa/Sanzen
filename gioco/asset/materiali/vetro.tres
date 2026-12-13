@@ -7,11 +7,12 @@ code = "shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
 // Il vetro delle finestre (SNZ-109). Da vicino si vede attraverso: resta solo un riflesso nell'angolo. Da lontano, dove le luci
-// dell'interno sono spente, da fuori è giallo caldo, come una stanza illuminata; da dentro no. Niente trasparenza: i pixel si
+// dell'interno sono spente, da fuori è scuro e appena caldo: copre la stanza senza sembrare una lastra accesa; da dentro no. Niente trasparenza: i pixel si
 // scartano a retino, così non c'è un ordine fra trasparenze da sbagliare.
 uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
 uniform float da = 6.0; // fin qui si vede tutto, in metri dalla camera
-uniform float a = 11.0; // da qui è tutto giallo
+uniform float a = 11.0; // da qui è tutto scuro
+uniform vec4 spento : source_color = vec4(0.46, 0.46, 0.56, 1.0); // quanto resta dei colori di `colori`: più chiaro, più acceso
 uniform vec4 riflesso : source_color = vec4(0.78, 0.88, 0.9, 1.0);
 
 const float RETINO[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
@@ -25,12 +26,12 @@ void vertex() {
 void fragment() {
 	ivec2 pixel = ivec2(FRAGCOORD.xy) % 4;
 	float soglia = (RETINO[pixel.y * 4 + pixel.x] + 0.5) / 16.0;
-	float giallo = fuori * smoothstep(da, a, length(VERTEX));
+	float scuro = fuori * smoothstep(da, a, length(VERTEX));
 	ivec2 voxel = ivec2(UV * vec2(textureSize(colori, 0)));
 	int diagonale = voxel.x + voxel.y;
 	bool lucido = voxel.y > 1 && voxel.y < 7 && (diagonale == 9 || diagonale == 12 || diagonale == 24);
-	if (giallo > soglia) {
-		ALBEDO = texture(colori, UV).rgb;
+	if (scuro > soglia) {
+		ALBEDO = texture(colori, UV).rgb * spento.rgb;
 	} else if (lucido && soglia < 0.4) {
 		ALBEDO = riflesso.rgb;
 	} else {
@@ -42,3 +43,7 @@ void fragment() {
 [resource]
 shader = SubResource("Shader_vetro")
 shader_parameter/colori = ExtResource("1_colori")
+shader_parameter/da = 6.0
+shader_parameter/a = 11.0
+shader_parameter/spento = Color(0.46, 0.46, 0.56, 1)
+shader_parameter/riflesso = Color(0.78, 0.88, 0.9, 1)

@@ -1,0 +1,36 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_serra_volta_vetro.png" id="1_colori"]
+
+[sub_resource type="Shader" id="Shader_vetro_serra"]
+code = "shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled;
+
+// Il vetro della serra (SNZ-109): a ogni distanza ci si vede attraverso. Resta un riflesso chiaro, a strisce sghembe, che si infittisce
+// guardando la lastra di taglio. Niente trasparenza: i pixel si scartano a retino, come in vetro.tres.
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform vec4 riflesso : source_color = vec4(0.86, 0.93, 0.96, 1.0);
+uniform float strisce = 0.16; // quanto è fitto il riflesso nelle strisce, da 0 a 1
+uniform float taglio = 0.3; // quanto si aggiunge guardando la lastra di taglio
+
+const float RETINO[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
+
+void fragment() {
+	ivec2 pixel = ivec2(FRAGCOORD.xy) % 4;
+	float soglia = (RETINO[pixel.y * 4 + pixel.x] + 0.5) / 16.0;
+	ivec2 voxel = ivec2(UV * vec2(textureSize(colori, 0)));
+	int diagonale = (voxel.x + voxel.y) % 32;
+	float striscia = diagonale < 5 || (diagonale > 7 && diagonale < 10) ? strisce : 0.0;
+	if (striscia + taglio * pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 3.0) < soglia) {
+		discard;
+	}
+	ALBEDO = texture(colori, UV).rgb * riflesso.rgb;
+}
+"
+
+[resource]
+shader = SubResource("Shader_vetro_serra")
+shader_parameter/colori = ExtResource("1_colori")
+shader_parameter/riflesso = Color(0.86, 0.93, 0.96, 1)
+shader_parameter/strisce = 0.16
+shader_parameter/taglio = 0.3

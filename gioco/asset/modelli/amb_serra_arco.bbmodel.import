@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dry20mok2aurt"
+path="res://.godot/imported/amb_serra_arco.bbmodel-f987c5d597f40f429dd29a7e398ac437.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_serra_arco.bbmodel"
+dest_files=["res://.godot/imported/amb_serra_arco.bbmodel-f987c5d597f40f429dd29a7e398ac437.scn"]
+
+[params]
+

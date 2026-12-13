@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://rmv4xx3sucwd"
+path="res://.godot/imported/amb_serra_volta_vetro.bbmodel-7bfef9440bc88a5faf2f6e70aff8ce69.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_serra_volta_vetro.bbmodel"
+dest_files=["res://.godot/imported/amb_serra_volta_vetro.bbmodel-7bfef9440bc88a5faf2f6e70aff8ce69.scn"]
+
+[params]
+

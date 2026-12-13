@@ -27,7 +27,7 @@ def n(v):
 
 # Il simbolo di ogni pezzo che sta nelle celle; girato, prende la prima lettera libera.
 SIMBOLI = {'muro_pietra_chiara': 'c', 'muro_intonaco': 'i', 'muro_legno': 'l', 'solaio_legno': 's', 'sentiero': 'v', 'finestra': 'f', 'finestra_alta': 'a', 'tetto': 't', 'tetto_ardesia': 't',
-           'tetto_verde': 't', 'tetto_vetro': 'g', 'vetrata': 'x', 'pilastro_legno': 'p', 'trave': 'r', 'comignolo': 'C', 'terreno_erba': 'e', 'terreno_terra': 'm', 'limite': 'X'}
+           'tetto_verde': 't', 'pilastro_legno': 'p', 'trave': 'r', 'comignolo': 'C', 'terreno_erba': 'e', 'terreno_terra': 'm', 'limite': 'X'}
 LIBERE = 'TAFGDEBHILMNOPQRSUVWYZbdhjkoquwyz0123456789'
 
 
@@ -244,16 +244,13 @@ def bottega_fabbro():
 
 
 def bottega_erborista():
-    """14 × 14 celle col colmo che va verso il fondo: la falda sinistra è di tegole verdi, la destra è di vetro, e sotto c'è la
-    serra. Davanti una pergola; in fondo a sinistra la camera, dietro una tenda."""
+    """14 × 14 celle col colmo che va verso il fondo: a sinistra la falda di tegole verdi; a destra, sotto il colmo, un muro dritto con
+    una fila di finestre, e da lì in giù la volta di vetro della serra. Davanti una pergola; in fondo a sinistra la camera, dietro
+    una tenda."""
     e = Edificio('bottega_erborista', 14, (-1, -3, 15, 15), ["La bottega dell'erborista (SNZ-109): a sinistra si vende, a destra la serra, in fondo a sinistra la camera dietro la tenda."])
     lato, alto, serra = 14, 5, 8
     for quale, primo in (('davanti', 2), ('sinistra', 4), ('sinistra', 10), ('dietro', 4)):
         e.finestra(quale, primo, 1)
-
-    def vetro(i, y, k, giro):
-        e.cella('vetrata', i, y, k, giro)
-        e.copia('vetrata_vetro', (i + 0.5, y, k + 0.5, giro))
     for i in range(1, lato - 1):
         for k in range(1, lato - 1):
             e.cella('sentiero' if i >= serra else 'solaio_legno', i, -1, k)
@@ -263,29 +260,40 @@ def bottega_erborista():
         for y in range(3 if vano else 0, alto):
             if y == 0:
                 e.cella('muro_pietra_chiara', i, y, k)
-            elif not angolo and (i == 13 or i > serra):
-                vetro(i, y, k, 270 if i == 13 else 0 if k == 0 else 180)
-            else:
+            elif i <= serra:
                 palo = angolo or y == 4 or vano or k in (0, 13) and i in (5, serra) or i == 0 and k in (6, 9)
                 e.muro('muro_legno' if palo else 'muro_intonaco', i, y, k)
-    # Il tetto: quattro falde di 2 m per parte; i due frontoni seguono la facciata, muro a sinistra e vetri a destra.
+    # Il tetto: quattro falde di 2 m, tutte a sinistra del colmo.
     for k in range(-1, lato + 1):
         for j in range(4):
             e.cella('tetto_verde', 2 * j - 1, alto + j, k, 90)
-            e.cella('tetto_vetro', lato - 2 * j, alto + j, k, 270)
-            e.copia('tetto_vetro_lastre', (lato - 2 * j + 0.5, alto + j, k + 0.5, 270))
-            for i, giro, giu in ((2 * j - 1, 90, 0), (lato - 2 * j, 270, 0.1)):  # sotto il vetro, più in basso: non lo buca
-                if k in (0, lato - 1) or j == 0 and 0 <= k < lato:
-                    e.copia('timpano_legno', (i + 0.5, alto + j - giu, k + 0.5, giro))
+            if k in (0, lato - 1) or j == 0 and 0 <= k < lato:
+                e.copia('timpano_legno', (2 * j - 0.5, alto + j, k + 0.5, 90))
         e.copia('tetto_verde_colmo', (lato / 2, alto + 4, k + 0.5, 90))
     for k in (0, lato - 1):
         for j in range(4):
-            for i in range(2 * j + 1, lato - 1 - 2 * j):
-                if i > serra:
-                    vetro(i, alto + j, k, 0 if k == 0 else 180)
-                else:
-                    e.cella('muro_legno' if i in (5, serra) else 'muro_intonaco', i, alto + j, k)
-    e.copia('capriata', *((lato / 2, alto, k, 0) for k in (3.5, 7, 10.5)))
+            for i in range(2 * j + 1, 7 if j else serra + 1):
+                e.cella('muro_legno' if i in (5, 6, serra) else 'muro_intonaco', i, alto + j, k)
+    # Il muro sotto il colmo: lo regge una trave che va da un frontone all'altro, e le sue finestre danno luce alla bottega.
+    for primo in (1, 4, 8, 11):
+        e.cella('finestra_alta', 6, alto + 1, primo, 270)
+        e.copia('finestra_vetro', (6.5, alto + 1.5, primo + 0.5, 270))
+    for k in range(1, lato - 1):
+        e.cella('muro_legno', 6, alto, k)
+        e.copia('trave', *((6.8, y, k + 0.5, 90) for y in (alto + 2.375, alto + 2.5)))
+        if k in (3, 6, 7, 10):
+            for y in (alto + 1, alto + 2):
+                e.cella('muro_legno', 6, y, k)
+    e.copia('mezza_capriata', *((lato / 2, alto, k, 0) for k in (3.5, 7, 10.5)))
+    # La serra: quattro campate fra cinque archi, e ai capi due vetrate che seguono la curva. Ciò che ferma sta in serra_corpo.
+    for k in (1.75, 5.25, 8.75, 12.25):
+        e.copia('serra_volta', (13.5, 0, k, 270))
+        e.copia('serra_volta_vetro', (13.5, 0, k, 270))
+    e.copia('serra_arco', *((13.5, 0, k, 270) for k in (0.1, 3.5, 7, 10.5, 13.9)))
+    for k in (0.1, 13.9):
+        e.copia('serra_testa', (13.5, 0, k, 270))
+        e.copia('serra_testa_vetro', (13.5, 0, k, 270))
+    e.copia('serra_corpo', (13.5, 0, 7, 270))
     e.porta(6)
     # La canna fumaria a sinistra, dietro il camino.
     for y in range(8):
@@ -305,13 +313,13 @@ def bottega_erborista():
     e.copia('edera', (0.8, 0.3, -0.5, 0), (0.9, 2.1, -0.5, 0), (4.7, 1.2, -0.5, 0), (-0.5, 0.4, 2.2, 270), (-0.5, 0.2, 10.2, 270), (-0.5, 2.0, 9.5, 270))
     e.copia('pianta_vaso', (5.2, 0, -0.6, 20), (8.8, 0, -0.6, 60))
     e.copia('cesto', (9.5, 0, -0.75, 15))
-    e.copia('insegna_erborista', (13.4, 2.5, -0.5, 0))
+    e.copia('insegna_erborista', (8.5, 4.2, -0.5, 0))
 
     # A sinistra vende: la cassettiera al muro, il bancone davanti, i mazzi a seccare sopra; poi il camino.
     e.copia('speziale', (1.5, 0, 1.7, 270))
     e.copia('bancone', *((4.4, 0, 1.5 + i, 270) for i in range(3)))
-    e.copia('mazzi_erbe', (1.3, 2.8, 1.7, 270), (1.3, 3.1, 4.1, 270), (4.0, 4.5, 3.5, 0), (9.5, 4.5, 3.5, 0))
-    e.copia('catena', (4.5, 5.5, 3.5, 0), (10, 5.5, 3.5, 0))
+    e.copia('mazzi_erbe', (1.3, 2.8, 1.7, 270), (1.3, 3.1, 4.1, 270), (4.0, 4.5, 3.5, 0), (8.4, 4.0, 3.5, 0))
+    e.copia('catena', (4.5, 5.5, 3.5, 0), (8.9, 4.95, 3.5, 0))
     e.copia('bilancia', (4.4, 0.9375, 2.2, 100))
     e.copia('mortaio', (4.35, 0.9375, 3.2, 70))
     e.copia('candela', (4.3, 0.9375, 1.35, 0))
@@ -342,11 +350,14 @@ def bottega_erborista():
     e.copia('armadio', (6.35, 0, 12.4, 90))
     e.copia('tappeto_blu', (3.4, 0, 10.4, 2))
     e.copia('quadro', (2.0, 1.9, 12.5, 0))
-    # Le luci: il camino fa ombra; tre lampade pendono dalle capriate.
-    for i, k, coda in ((5.4, 7, ' luce 1.8 7.5'), (10.6, 7, ' luce 1.6 7.5'), (4.2, 10.5, ' luce 1.3 5.5')):
+    # Le luci: il camino fa ombra; due lampade pendono dalle capriate e una dall'arco di mezzo della serra, che resta accesa anche da
+    # lontano: attraverso i vetri si vedono le piante.
+    for i, k, coda in ((5.4, 7, ' luce 1.8 7.5'), (4.2, 10.5, ' luce 1.3 5.5')):
         e.copia('lampada_soffitto', (i, 3.6, k, 25 * i))
         e.copia('catena', (i, 5.5, k, 0))
         e.copia('luce_lampada', (i, 3.6, k, 0), coda=coda)
+    e.copia('lampada_soffitto', (10.6, 3.6, 7, 265))
+    e.copia('luce_serra', (10.6, 3.6, 7, 0))
     e.scrivi()
 
 

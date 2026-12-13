@@ -1,9 +1,0 @@
-[gd_scene load_steps=3 format=3]
-
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_tetto_vetro_lastre.bbmodel" id="1_model"]
-[ext_resource type="Material" path="res://asset/materiali/vetro.tres" id="2_glass"]
-
-[node name="RoofGlazing" instance=ExtResource("1_model")]
-
-[node name="Mesh" parent="." index="0"]
-material_override = ExtResource("2_glass")

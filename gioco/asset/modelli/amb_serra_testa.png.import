@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bj0xs8vdos3ib"
-path="res://.godot/imported/amb_vetrata.png-0ccf6053e92bc8da12c364c176ed6830.ctex"
+uid="uid://lua1sw612wdg"
+path="res://.godot/imported/amb_serra_testa.png-6ee248214e58fd198ac3be1f50a2b389.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_vetrata.png"
-dest_files=["res://.godot/imported/amb_vetrata.png-0ccf6053e92bc8da12c364c176ed6830.ctex"]
+source_file="res://asset/modelli/amb_serra_testa.png"
+dest_files=["res://.godot/imported/amb_serra_testa.png-6ee248214e58fd198ac3be1f50a2b389.ctex"]
 
 [params]
 
