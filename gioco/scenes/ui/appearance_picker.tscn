@@ -61,6 +61,8 @@ theme_override_constants/separation = 8
 [node name="Left" type="Button" parent="Preview/Turn"]
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
+focus_neighbor_right = NodePath("../Right")
+focus_neighbor_bottom = NodePath("../../Random")
 auto_translate_mode = 2
 text = "<"
 
@@ -73,9 +75,12 @@ horizontal_alignment = 1
 [node name="Right" type="Button" parent="Preview/Turn"]
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
+focus_neighbor_left = NodePath("../Left")
+focus_neighbor_bottom = NodePath("../../Random")
 auto_translate_mode = 2
 text = ">"
 
 [node name="Random" type="Button" parent="Preview"]
 layout_mode = 2
+focus_neighbor_top = NodePath("../Turn/Left")
 text = "menu.create.random"

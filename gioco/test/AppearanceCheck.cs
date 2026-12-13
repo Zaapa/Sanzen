@@ -214,6 +214,7 @@ public static class AppearanceCheck
         }
 
         failures.AddRange(await TheCharacterTurns(host, menu, picker));
+        failures.AddRange(await EveryButtonIsReachedByArrows(host, menu, screen));
 
         // Senza capelli il loro colore non si sceglie.
         while (wardrobe.Content.Wearables.Get(picker.Chosen!.Hair).Model is not null)
@@ -254,6 +255,37 @@ public static class AppearanceCheck
         }
 
         return failures;
+    }
+
+    // Frecce e croce davvero: da un solo punto di partenza, spingendo le quattro direzioni da ogni controllo raggiunto, si arriva a tutti.
+    private static async Task<List<string>> EveryButtonIsReachedByArrows(Node host, MainMenu menu, CharacterCreationScreen screen)
+    {
+        var all = screen.FindChildren("*", nameof(Button), true, false).OfType<Button>()
+            .Where(button => button.IsVisibleInTree() && !button.Disabled && button.FocusMode == Control.FocusModeEnum.All)
+            .ToList();
+        var start = screen.BackButton;
+        start.GrabFocus();
+        var reached = new HashSet<Control> { start };
+        var queue = new Queue<Control>();
+        queue.Enqueue(start);
+        string[] directions = ["ui_left", "ui_right", "ui_up", "ui_down"];
+        while (queue.Count > 0)
+        {
+            var from = queue.Dequeue();
+            foreach (var direction in directions)
+            {
+                from.GrabFocus();
+                menu.GetViewport().PushInput(new InputEventAction { Action = direction, Pressed = true });
+                menu.GetViewport().PushInput(new InputEventAction { Action = direction, Pressed = false });
+                await Frames(host, 1);
+                if (menu.GetViewport().GuiGetFocusOwner() is { } owner && reached.Add(owner))
+                {
+                    queue.Enqueue(owner);
+                }
+            }
+        }
+
+        return all.Where(button => !reached.Contains(button)).Select(button => $"aspetto: con frecce e croce non si raggiunge {button.GetPath()}").ToList();
     }
 
     private static async Task<List<string>> TheCharacterTurns(Node host, MainMenu menu, AppearancePicker picker)

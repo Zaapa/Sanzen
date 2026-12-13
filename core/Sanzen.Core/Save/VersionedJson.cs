@@ -23,7 +23,7 @@ public static class VersionedJson
 
     private static readonly JsonSerializerOptions WriteOptions = CreateWriteOptions();
 
-    public static Result<T> Read<T>(string text, MigrationChain chain, string unreadableCode, string newerVersionCode)
+    public static Result<T> Read<T>(string text, MigrationChain chain, string unreadableCode, string newerVersionCode, Action<JsonObject>? repair = null)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(chain);
@@ -71,6 +71,9 @@ public static class VersionedJson
 
         try
         {
+            // La lettura tipizzata riscrive il nodo, e un testo Unicode spezzato la ferma prima di ogni convertitore:
+            // chi sa che cosa può perdere senza danno lo ripara qui (SNZ-124).
+            repair?.Invoke(root);
             var value = root.Deserialize<T>(JsonDefaults.Strict);
             return value is null ? Unreadable("il documento è null") : Result<T>.Success(value);
         }
