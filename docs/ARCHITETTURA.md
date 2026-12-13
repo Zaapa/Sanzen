@@ -61,7 +61,8 @@
 > `pezzi.json` e gli edifici, anche con soppalchi e scale. Decisione **A-39**; ritocchi in §7.1, §7.2, §7.4, §8.1, §11.4, §11.5 e §11.6.
 >
 > **Versione 1.11** (12/12/2026, card SNZ-109): botteghe e strutture sono edifici chiusi in cui si entra, coi lotti di
-> 16 × 16 m (§7.5); le luci degli interni e le primitive della piazza campione (§7.6).
+> 16 × 16 m, scritti in `gioco/livelli/edifici/`, e la piazza campione è un `.livello` (§7.5); scale al più di 40°, 3 m sopra un
+> soppalco; le luci degli interni e le primitive della piazza (§7.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -964,8 +965,8 @@ Le regole della sintassi:
   limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
 - **`edifici`**: `<nome> <x> <z> <gradi>` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
   quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
-  pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. L'esempio è
-  `edifici/casa.livello`. Due edifici non stanno nelle stesse celle.
+  pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. Gli esempi sono
+  `edifici/casa`, `bottega_fabbro` (soppalco e scala) e `bottega_erborista` (serra). Due edifici non stanno nelle stesse celle.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
@@ -976,7 +977,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 
 | Campo | Che cosa dice | Se manca |
 |---|---|---|
-| `model` o `visual` | Il modello `.bbmodel`, o la scena di `scenes/visual/` se ha un materiale suo o si muove. Senza nessuno dei due non si vede: `limite` | — |
+| `model` o `visual` | Il modello `.bbmodel`, o la scena di `scenes/visual/` se ha un materiale suo o si muove. Senza nessuno dei due non si vede: `limite`, o la sola luce di `luce_lampada` | — |
 | `blocksWalk`, `blocksCamera` | Se ferma chi cammina, se ferma la camera e i colpi (§7.3) | sì |
 | `boxes` | Le scatole che fermano, `[x0, y0, z0, x1, y1, z1]` in metri dal centro della cella, alla base | la cella intera |
 | `ramp` | La collisione di una scala, `[x0, y0, z0, x1, y1, z1]`: un cuneo pieno che sale da `y0` (lato `z1`) a `y1` (lato `z0`), cioè verso nord a 0 gradi, e gira col pezzo. Va da sola o con `boxes` | nessuna |
@@ -996,7 +997,7 @@ Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
-edificio si spegne oltre i 24 m. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
+edificio si spegne oltre i 16 m. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
 posizioni e dai triangoli dei pezzi, con la camera a 1,7 m e le ombre del sole a 60 m (senza finestra il motore non disegna:
 i numeri veri li legge la persona con F11):
 
@@ -1020,8 +1021,10 @@ legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Car
 **Il controllo** (`Levels/LevelCheck`, provato a livello 1 su ogni file di `gioco/livelli/`) lavora su ciò che ferma davvero,
 edifici compresi: al chiuso un soffitto alto abbastanza, nessun buco nei muri, corridoi, stanze e porte con le misure qui
 sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m; dappertutto, scale, parapetti e marcatori in cui si
-arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`): i pezzi veri, scala,
-parapetto e vetrata, li portano SNZ-109 e SNZ-110, e far salire il personaggio è di SNZ-110.
+arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`) e con quello del fabbro; far
+salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests`, su ogni `tipo edificio`: un cerchio largo 2 m
+parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
+dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
@@ -1051,7 +1054,7 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
   cammina, i colpi e la camera: la collisione è quella del muro, intera.
 - **Il soppalco** (SNZ-109): sotto almeno 4 m liberi, scala larga 2 m e al più 40°, con la collisione a rampa e i gradini solo
-  disegnati; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
+  disegnati; sopra restano 3 m; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
   muro della porta: si entra sotto, poi la stanza si apre fino alle capriate. Il piano è a 4,5 m e la
   scala a 38,7°: sono parametri di `prova/genera_campioni.py`. **Salirci chiede SNZ-110**: fino ad allora vale «un piano solo».
 - **Le travi** (SNZ-109): sopra ogni piano in cui si cammina restano 3 m senza travi né capriate, soppalco compreso: più in basso
@@ -1061,11 +1064,12 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
   T-033) ha un ostacolo davanti: la sola distanza non basta.
 - **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
-  una scala. Ogni quota ha le stesse misure: il soffitto si conta dal suo pavimento, e sotto un soppalco restano 4 m. Una scala
-  è larga almeno 2 m, sale al più di 45°, ha 3 m liberi sopra e porta a un pavimento da tutti e due i capi; dove si cadrebbe
+  una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
+  è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
   di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
-- Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle oppure nel vano di una porta. Contano i muri (le
-  celle piene): arredi e distruttibili no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo.
+- Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
+  nicchia profonda al più 3 m: l'angolo accanto a un camino o a una scala. Contano i muri (le celle piene): arredi e distruttibili
+  no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo; negli edifici, la prova degli arredi.
 
 ### 7.6 Mira, luce e limiti della vista in terza persona (dalla 1.5)
 
@@ -1122,11 +1126,11 @@ fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne
 più deboli non sono misurati. La piazza campione (SNZ-6, approvata): **610** fotogrammi al secondo con 356 chiamate e
 **1.120.440** primitive nel punto peggiore, oltre il limite; 687 con 827.420 e 725 con 429.812 negli altri due.
 
-**Da dove venivano quelle primitive** (SNZ-109, stima dalla scena): sei su dieci erano ombre. Il sole ridisegna un oggetto in
-ognuna delle sue 4 cascate e una torcia con l'ombra fino a 6 volte, e un `PieceField` si disegna sempre tutto intero. Perciò
-foglie, terreno e palizzata non fanno ombra; le distese all'aperto sono nodi da 15 m di lato, che fuori dalla vista si
-scartano; chi sta a terra in centinaia di copie non ha le facce di sotto; l'ombra di una torcia si spegne oltre 22 m. La stima
-nel punto peggiore scende da 1,3 milioni a 0,6, con la bottega del fabbro compresa **[da misurare dalla persona con F11]**.
+**Da dove venivano quelle primitive** (SNZ-109, stima dalla scena di allora): sei su dieci erano ombre. Il sole ridisegna un oggetto in
+ognuna delle sue 4 cascate e una torcia con l'ombra fino a 6 volte, e un gruppo di copie si disegna sempre tutto intero. Perciò
+foglie, terreno e palizzata non fanno ombra, le copie stanno in blocchi da 16 m, e chi sta a terra in centinaia di copie non ha le
+facce di sotto. Con la piazza in `.livello`, larga 56 m, col fabbro, l'erborista e la casa, la stima nel punto peggiore è di 0,87
+milioni e 1 100 chiamate (senza scartare ciò che un muro copre), un terzo delle quali è erba **[da misurare dalla persona con F11]**.
 
 **Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
 distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da fuori la stanza spenta non si vede: il

@@ -16,13 +16,13 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_campioni.py` (la piazza campione e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_campioni.py` (gli edifici e la piazza campione in `gioco/livelli/`, e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json` (`docs/ARCHITETTURA.md` §7.5): un pezzo nuovo si scrive anche lì.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
 | `amb_terreno_erba` · `amb_terreno_terra` · `amb_sentiero` | 12 | Campo base: cella di terreno d'autunno, di terra con sassi, di ciottoli. Si cammina sulla faccia di sopra; si girano di 90° a caso. |
-| `amb_erba_alta` | 140 | Campo base: un ciuffo alto fino a 1 m. Si disegna a gruppi (`PieceField`) col materiale `materiali/erba_vento.tres`, che lo muove. |
+| `amb_erba_alta` | 140 | Campo base: un ciuffo alto fino a 1 m. Si disegna a blocchi (`PieceBlock`) col materiale `materiali/erba_vento.tres`, che lo muove. |
 | `amb_fiore_viola` · `amb_fiore_bianco` · `amb_fiore_rosso` | 108 | Campo base: una piantina con due corolle, alta mezzo metro, da mettere rada dove l'erba è bassa. Si disegna come l'erba, con lo stesso shader (`materiali/stelo_vento.tres`). Solo da vedere: non si raccoglie. |
 | `amb_foglia` | 12 | Campo base: la foglia che cade (`materiali/foglia_cade.tres`). |
 | `amb_foglie_a_terra` · `amb_ciottoli` | 100 · 70 | Campo base: da spargere sul terreno, alti al più 12 cm, senza collisione. |
@@ -44,7 +44,6 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `amb_lotto_vuoto` | 276 | Campo base: cinque celle per cinque da costruire, con paletti e corda. Il terreno sotto va messo a parte. |
 | `amb_fucina` | 600 | Città e campo base: la Fucina, cinque celle per quattro, il davanti a −Z, il camino alto 5,5 m. Si istanzia `scenes/visual/amb_fucina.tscn`, col fuoco e la luce. |
 | `amb_laboratorio` | 864 | Città e campo base: il Laboratorio, cinque celle per quattro, il davanti a −Z. Si istanzia `scenes/visual/amb_laboratorio.tscn`. |
-| `amb_bottega_erborista` | 912 | Segnaposto finché non c'è la bottega in cui si entra: quattro celle per tre, il banco a −Z. Quella del fabbro è già un edificio (sotto). |
 | `amb_portale` | 228 | Arco di pietra col passaggio di 2 × 3 m, alto 4,3 m. Si istanzia `scenes/visual/amb_portale.tscn`, col velo che gira. |
 | `amb_fuoco` | 60 | La fiamma delle torce da sola, per braci e bracieri. Si istanzia `scenes/visual/amb_fuoco.tscn`. |
 | `amb_nodo_minerale` | 144 | Regione: minerale da raccogliere, roccia scura e cristalli azzurri che fanno luce. I sassi da guardare (`amb_roccia`) sono chiari e senza cristalli. |
@@ -54,8 +53,8 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 
 ### Arredi ed edifici in cui si entra (SNZ-109)
 
-Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mestieri.py`. Un edificio non è un modello: è un elenco di celle e di arredi con posto e giro, e
-`python prova/genera_campioni.py --elenco` lo stampa. Un arredo contro un muro ha il muro a +Z e il davanti a −Z.
+Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mestieri.py`. Un edificio non è un modello: è un file di
+`gioco/livelli/edifici/`, con celle e arredi, scritto da `prova/genera_campioni.py`. Un arredo contro un muro ha il muro a +Z e il davanti a −Z.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
@@ -73,18 +72,22 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_rastrelliera` · `amb_botte_lance` · `amb_manichino` | 228 · 120 · 168 | Armi e armature in mostra; la rastrelliera è larga due celle. |
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
-| `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` | 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
+| `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
 | `amb_timpano_legno` · `amb_capriata` | 36 · 144 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro e la catena rialzata di 1,6 m (`CATENA`): sotto ci passa la camera. |
 | `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
 | `amb_finestra_vetro` | 4 | Il vetro, da posare con ogni finestra (0,5 m più su in quella alta) col materiale `materiali/vetro.tres`. La collisione è quella del muro, senza buco. |
 | `amb_soppalco` · `amb_ringhiera` | 24 · 60 | Solaio spesso 6 voxel, si cammina sulla faccia di sopra; una cella di ringhiera alta 1 m, lungo X. |
 | `amb_colonna` | 60 | Regge l'orlo del soppalco: alta 4,125 m, zoccolo di pietra e due saette, con la mensola lungo X. |
-| `amb_scala` | 48 | Due gradini di una scala larga 2 m: 50 cm in su e 62 in avanti, verso +Z. La collisione è una rampa a parte. |
+| `amb_scala` | 432 | La scala di un soppalco: larga 2 m, 18 gradini, 4,5 m in su e 5,6 in avanti, verso −Z, col corrimano a +X. L'origine è nella cella in cima, quella con x minore. La collisione è la rampa di `pezzi.json`; il corrimano la ha in `scala_parapetto`, che non si vede e si posa con lei. |
 | `amb_letto_grande` · `amb_specchio` | 168 · 84 | La camera: letto largo 1,6 m con la testata a −Z; specchio in piedi col dietro a +Z. |
 | `amb_camino_canna` · `amb_catena` | 12 · 72 | La cappa di `amb_camino` che sale, a passi di 1,375 m; 1,1 m di catena per le lampade. |
 | `amb_comignolo` | 84 | La canna sopra il tetto, alta 2 m; sotto si continua con `amb_muro_pietra_chiara`. |
 | `amb_pilastro_legno` · `amb_trave` | 12 · 12 | Una cella di palo e una di trave a vista, in alto nella cella, lungo X. |
-| `amb_speziale` · `amb_semenzaio` · `amb_tenda` | 240 · 240 · 108 | L'erborista: il mobile a cassettini coi barattoli, il banco dei germogli, la tenda tirata dell'alcova (bastone a 2,4 m). Due celle ciascuno. |
+| `amb_speziale` · `amb_semenzaio` · `amb_tenda` | 240 · 240 · 108 | L'erborista: il mobile a cassettini coi barattoli, il banco dei germogli, la tenda tirata da un lato (bastone a 3,3 m, sopra la camera). Due celle ciascuno. |
+| `amb_tramezzo` | 72 | Una cella di parete di assi sottile, alta 4 m, sul mezzo della cella, lungo X: divide le stanze. |
+| `amb_vetrata` · `amb_vetrata_vetro` | 24 · 4 | Una cella di serra, il telaio e il suo vetro, da posare insieme; l'esterno a −Z. |
+| `amb_tetto_vetro` · `amb_tetto_vetro_lastre` | 36 · 8 | La falda della serra, posata come `amb_tetto_verde`: telaio e vetri, insieme. |
+| `amb_pergola` | 120 | Una cella di pergolato col fogliame, da posare a 3 m da terra o più, su travi e pilastri. |
 | `amb_pianta_vaso` · `amb_pianta_alta` · `amb_cesto` | 108 · 120 · 96 | Il cespo fiorito, l'alberello da serra alto 2,4 m, il cesto delle erbe. |
 | `amb_mazzi_erbe` · `amb_fioriera` · `amb_edera` | 180 · 180 · 168 | Da appendere: i mazzi a seccare (due celle), la cassetta di fiori sotto una finestra di fuori (due celle), il rampicante su una cella di muro alta due. |
 | `amb_mortaio` · `amb_bilancia` · `amb_ampolle` | 60 · 96 · 120 | Da posare sui banchi, senza collisione; le ampolle sono accese. |
@@ -95,7 +98,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_scaffale_pozioni` · `amb_libreria` · `amb_banco_alchimia` | 624 · 204 · 48 | Bocce accese in fila, i libri, il piano di pietra coi cassettini: due celle ciascuno. |
 | `amb_leggio` · `amb_astrolabio` | 72 · 324 | Il libro aperto, chi legge sta a −Z; la sfera armillare d'ottone alta 1,4 m. |
 | `amb_credenza` · `amb_attaccapanni` | 228 · 132 | La casa: la credenza coi piatti (due celle); i pioli col mantello, da appendere. |
-| `amb_insegna_fabbro` | 108 | Appesa a un braccio, l'incudine disegnata sui due lati; il muro sta a +Z. |
+| `amb_insegna_fabbro` · `amb_insegna_erborista` | 108 · 132 | Appese a un braccio, l'incudine e il mortaio con le foglie disegnati sui due lati; il muro sta a +Z. |
 
 **Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:
 
@@ -107,7 +110,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
-| `vetro.tres`, su `amb_finestra_vetro` | Non si muove: entro 6 m dalla camera il vetro non si vede, da 11 m in su da fuori è giallo caldo. Scarta i pixel a retino, senza trasparenza. |
+| `vetro.tres`, su `amb_finestra_vetro`, `amb_vetrata_vetro` e `amb_tetto_vetro_lastre` | Non si muove: entro 6 m dalla camera il vetro non si vede, da 11 m in su da fuori è giallo caldo. Scarta i pixel a retino, senza trasparenza. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)

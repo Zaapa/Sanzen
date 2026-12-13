@@ -23,7 +23,7 @@ public partial class ScenePreparation : Node
     private static readonly string[] MovingScenes = ["res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_torcia.tscn", "res://scenes/visual/amb_portale.tscn"];
 
     // Gli stessi materiali nei blocchi di copie dei luoghi (SNZ-108), che il motore disegna a modo suo.
-    private static readonly string[] MovingBlocks = ["res://scenes/visual/amb_erba_alta.tscn", "res://scenes/visual/amb_foglia.tscn", "res://scenes/visual/amb_albero_arancio.tscn"];
+    private static readonly string[] MovingBlocks = ["res://scenes/visual/amb_erba_alta.tscn", "res://scenes/visual/amb_foglia.tscn", "res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_finestra_vetro.tscn"];
 
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
     private const int Frames = 4;

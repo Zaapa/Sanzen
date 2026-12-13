@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://chqpo7u2u7dla"
+path="res://.godot/imported/amb_tetto_vetro.bbmodel-0880e2fea146a295036eb846eaa8780d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_vetro.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_vetro.bbmodel-0880e2fea146a295036eb846eaa8780d.scn"]
+
+[params]
+

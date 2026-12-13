@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxcsn1ivgf2f8"
-path="res://.godot/imported/amb_bottega_erborista_emissivo.png-faec9ad81cde858ee8b81f9636040b64.ctex"
+uid="uid://clhag7qhmmkbt"
+path="res://.godot/imported/amb_tetto_vetro.png-7c6377eff6a8ee84b75afeb715f14eb0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_bottega_erborista_emissivo.png"
-dest_files=["res://.godot/imported/amb_bottega_erborista_emissivo.png-faec9ad81cde858ee8b81f9636040b64.ctex"]
+source_file="res://asset/modelli/amb_tetto_vetro.png"
+dest_files=["res://.godot/imported/amb_tetto_vetro.png-7c6377eff6a8ee84b75afeb715f14eb0.ctex"]
 
 [params]
 

@@ -526,15 +526,19 @@ def soppalco():
 
 
 def scala():
-    """Due gradini di una scala larga due celle (x da −8 a 24): sale di ALZATA e va avanti di PEDATA, in voxel, verso +Z. Il
-    corrimano è dalla parte di −X."""
+    """Una scala intera fino a un soppalco a 4,5 m: 18 gradini larghi due celle, che salgono verso −Z. L'origine è nella cella in
+    cima, quella con la x più piccola; il corrimano è dalla parte di +X, l'altro fianco sta contro il muro. La rampa su cui si
+    cammina e il parapetto sono in pezzi.json, con le stesse misure."""
+    gradini = 18
     m = Arredo('amb_scala', {'assi': assi(48, 16, LEGNO, 1011), 'legno': legno(48, 16, 1012), 'scuro': legno(16, 32, 1013, SCURO)})
-    for i in range(2):
-        m.sc(f'gradino_{i + 1}', -8, ALZATA * (i - 1), PEDATA * i, 32, 2 * ALZATA, PEDATA, {'lati': 'legno', 'up': 'assi', 'down': 'legno'})
-    m.sc('colonnina', -7.5, ALZATA, 1.5, 2, 15, 2, 'scuro')
     lungo = round(math.hypot(2 * ALZATA, 2 * PEDATA) + 1)
-    mezzo = [-6.5, 15 + 2 * ALZATA, PEDATA]
-    m.sc('corrimano', -8, mezzo[1] - 1, round(2 * (PEDATA - lungo / 2)) / 2, 3, 2, lungo, 'scuro', (-round(math.degrees(math.atan2(ALZATA, PEDATA)), 3), 0, 0), mezzo)
+    for i in range(gradini):
+        alto, dietro = ALZATA * i, -8 + PEDATA * (gradini - 1 - i)
+        m.sc(f'gradino_{i + 1}', -8, alto - ALZATA, dietro, 32, 2 * ALZATA, PEDATA, {'lati': 'legno', 'up': 'assi', 'down': 'legno'})
+        if i % 2 == 0:
+            m.sc(f'colonnina_{i // 2 + 1}', 21.5, alto + ALZATA, dietro + 1.5, 2, 15, 2, 'scuro')
+            mezzo = [22.5, alto + 15 + 2 * ALZATA, dietro]
+            m.sc(f'corrimano_{i // 2 + 1}', 21, mezzo[1] - 1, round(2 * (dietro - lungo / 2)) / 2, 3, 2, lungo, 'scuro', (round(math.degrees(math.atan2(ALZATA, PEDATA)), 3), 0, 0), mezzo)
     return m
 
 
@@ -613,13 +617,21 @@ def catena():
 
 # ---- esterno --------------------------------------------------------------------------------------------------
 
-def tetto_ardesia():
+def falda(nome, toni, seme):
     """Una falda bassa: una cella per due, sale di 1 m in 2 m verso +Z; l'origine è nella cella più bassa. È sottile: da
     dentro si vedono le assi, che salgono con lei. Fra il muro e la falda sta amb_timpano_legno."""
-    m = Arredo('amb_tetto_ardesia', {'tegole': tegole(32, 16, T['ardesia'], 931), 'fianco': tronchi(32, 16, SCURO, 932), 'sotto': legno(16, 16, 933)})
+    m = Arredo(nome, {'tegole': tegole(32, 16, toni, seme), 'fianco': tronchi(32, 16, SCURO, 932), 'sotto': legno(16, 16, 933)})
     for i in range(4):
         m.sc(f'fila_{i + 1}', -8, 4 * i - 4, -8 + 8 * i, 16, 8, 8, {'lati': 'fianco', 'north': 'tegole', 'up': 'tegole', 'down': 'sotto'})
     return m
+
+
+def tetto_ardesia():
+    return falda('amb_tetto_ardesia', T['ardesia'], 931)
+
+
+def tetto_verde():
+    return falda('amb_tetto_verde', T['tegole verdi'], 1101)
 
 
 def timpano():
@@ -678,7 +690,15 @@ def vetro():
 
 
 def colmo_ardesia():
-    m = Arredo('amb_tetto_ardesia_colmo', {'tegole': tegole(16, 16, T['ardesia'], 936), 'sotto': legno(16, 16, 937, SCURO)})
+    return colmo('amb_tetto_ardesia_colmo', T['ardesia'], 936)
+
+
+def colmo_verde():
+    return colmo('amb_tetto_verde_colmo', T['tegole verdi'], 1102)
+
+
+def colmo(nome, toni, seme):
+    m = Arredo(nome, {'tegole': tegole(16, 16, toni, seme), 'sotto': legno(16, 16, 937, SCURO)})
     m.sc('colmo_1', -8, 0, -5, 16, 2, 10, {'lati': 'tegole', 'up': 'tegole', 'down': 'sotto'})
     m.sc('colmo_2', -8, 2, -3, 16, 2, 6, {'lati': 'tegole', 'up': 'tegole', 'down': 'sotto'})
     return m
@@ -709,15 +729,21 @@ def trave():
     return m
 
 
-def insegna_fabbro():
-    """Appesa a un braccio che esce dal muro a +Z; l'incudine si vede dai due lati. Niente testo."""
-    m = Arredo('amb_insegna_fabbro', {'scuro': legno(32, 32, 971, SCURO), 'chiaro': legno(32, 32, 972, LEGNO[1:]), 'ferro': ferro(32, 16, 973)})
+def tavola_insegna(nome, altre):
+    """Appesa a un braccio che esce dal muro a +Z; il disegno, che ci mette chi la chiama, si vede dai due lati. Niente testo."""
+    m = Arredo(nome, {'scuro': legno(32, 32, 971, SCURO), 'chiaro': legno(32, 32, 972, LEGNO[1:]), 'ferro': ferro(32, 16, 973), **altre})
     m.sc('braccio', -1, 27, -24, 2, 2, 32, 'scuro')
     m.sc('puntone', -1, 18, 6, 2, 9, 2, 'scuro')
     for i, z in enumerate((-19, -5)):
         m.sc(f'catena_{i + 1}', -0.5, 22, z, 1, 5, 1, 'ferro')
     m.sc('cornice', -1, 4, -22, 2, 18, 20, 'scuro')
     m.sc('fondo', -1.5, 5.5, -20.5, 3, 15, 17, 'chiaro')
+    return m
+
+
+def insegna_fabbro():
+    """Un'incudine."""
+    m = tavola_insegna('amb_insegna_fabbro', {})
     for i, (y, z, h, d) in enumerate(((7, -16, 2, 8), (9, -14, 4, 4), (13, -18.5, 4, 12))):
         m.sc(f'segno_{i + 1}', -2.5, y, z, 5, h, d, 'ferro')
     return m
@@ -727,7 +753,7 @@ PEZZI = (tavolo, comodino, sedia, sgabello, panca, scaffale, armadio, bancone, t
          lampada_tavolo, lampada_soffitto, candela, camino, tazza, libri, pane, sacchi, secchio, legna,
          incudine, mola, vasca, rastrelliera, scudo, manichino, botte_lance, attrezzi, lingotti, elmo, spada,
          soppalco, scala, ringhiera, colonna, letto_grande, specchio, canna, catena,
-         finestra_bassa, finestra_alta, vetro, timpano, capriata, tetto_ardesia, colmo_ardesia, comignolo, pilastro, trave, insegna_fabbro)
+         finestra_bassa, finestra_alta, vetro, timpano, capriata, tetto_ardesia, colmo_ardesia, tetto_verde, colmo_verde, comignolo, pilastro, trave, insegna_fabbro)
 
 
 if __name__ == '__main__':

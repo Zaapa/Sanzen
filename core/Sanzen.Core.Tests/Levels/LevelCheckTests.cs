@@ -19,7 +19,8 @@ public class LevelCheckTests
 
         Assert.Empty(library.Errors);
         Assert.NotEmpty(library.Value.All);
-        Assert.Empty(from level in library.Value.All from problem in LevelCheck.Check(library.Value.PlanOf(level.Name)) select $"{level.File}: {problem}");
+        var problems = from level in library.Value.All from problem in LevelCheck.Check(library.Value.PlanOf(level.Name)) select $"{level.File}: {problem}";
+        Assert.True(!problems.Any(), string.Join('\n', problems));
     }
 
     [Fact]

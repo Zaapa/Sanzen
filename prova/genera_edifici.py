@@ -62,17 +62,6 @@ def tegole(w, h, toni, seme):
     return t
 
 
-def strisce(w, h, uno, due, seme):
-    r = random.Random(seme)
-    t = Toppa(w, h, uno[1])
-    for x in range(0, w, 8):
-        toni = uno if (x // 8) % 2 == 0 else due
-        t.rett(x, 0, 8, h, toni[1])
-        for _ in range(h // 3):
-            t.rett(x + r.randint(0, 5), r.randint(0, h - 1), 3, 2, toni[r.choice((0, 1, 2))])
-    return t
-
-
 def tronchi(w, h, toni, seme):
     """Pali in piedi larghi 4."""
     r = random.Random(seme)
@@ -355,56 +344,6 @@ def laboratorio():
     return m
 
 
-def bottega(nome, tinta, seme):
-    """Quattro celle per tre, col banco sulla strada (−Z): tenda a strisce, parete di fondo, insegna senza scritte."""
-    m = Pezzo(nome, 256, 160)
-    m.toppa('tenda', strisce(64, 32, T[tinta], T['lino'], seme))
-    m.toppa('assi', assi(64, 48, LEGNO, seme + 1))
-    m.toppa('travi', venature(64, 64, SCURO, seme + 2))
-    m.toppa('chiaro', venature(64, 32, LEGNO[2:], seme + 3))
-    m.sc('banco', -28, 0, -18, 56, 13, 9, 'assi')
-    m.sc('piano', -30, 13, -20, 60, 2, 13, 'chiaro')
-    m.sc('fondo', -28, 0, 16, 56, 48, 3, 'assi')
-    for i, (x, z, alto) in enumerate(((-31, -17, 47), (28, -17, 47), (-31, 15, 55), (28, 15, 55))):
-        m.sc(f'palo_{i + 1}', x, 0, z, 3, alto, 3, 'travi')
-    m.sc('ripiano_1', -26, 20, 10, 52, 2, 6, 'chiaro')
-    m.sc('ripiano_2', -26, 32, 11, 52, 2, 5, 'chiaro')
-    for i in range(6):
-        m.sc(f'tenda_{i + 1}', -32, 46 + 2 * i, -26 + 8 * i, 64, 2, 9, 'tenda')
-    m.sc('balza', -32, 41, -26.5, 64, 5, 1, 'tenda')
-    m.sc('insegna', -9, 47, -29, 18, 17, 2, 'travi')
-    m.sc('insegna_fondo', -7.5, 48.5, -29.5, 15, 14, 3, 'chiaro')
-    m.sc('braccio', -1.5, 49.5, -27, 3, 3, 5, 'travi')
-    return m
-
-
-def bottega_erborista():
-    m = bottega('amb_bottega_erborista', 'tenda verde', 461)
-    liquidi(m)
-    m.toppa('foglie', piastrelle(32, 16, T['erba fresca'], 465, 60, (1, 3)))
-    m.toppa('coccio', piastrelle(32, 16, T['terracotta'], 466, 50, (2, 4)))
-    m.toppa('vetro', piastrelle(16, 16, CHIARO[2:] + T['lino'][2:], 467, 24, (1, 3)))
-    m.toppa('petali', piastrelle(16, 16, T['fiori viola'][1:], 468, 30, (1, 2)))
-    # L'insegna: una foglia larga col gambo.
-    for i, (x, y, w, h) in enumerate(((-0.5, 49, 1, 13), (-4, 53, 8, 5), (-3, 51.5, 6, 8), (-2, 58, 4, 3))):
-        m.sc(f'segno_{i + 1}', x, y, -31 - i / 2, w, h, 2 + i, 'foglie')
-    for i, x in enumerate((-25, -15, 14)):
-        m.sc(f'coccio_{i + 1}', x, 15, -17, 6, 5, 6, 'coccio')
-        m.sc(f'orlo_{i + 1}', x - 0.5, 19, -17.5, 7, 2, 7, 'coccio')
-        m.sc(f'cespo_{i + 1}a', x + 0.5, 21, -16.5, 5, 4 + i, 5, 'foglie')
-        m.sc(f'cespo_{i + 1}b', x - 1, 22, -15, 8, 2, 2, 'foglie', (0, 20 * i + 10, 0))
-    ampolla(m, 'boccia_1', -4, 15, -16, 5, 5, 'verde')
-    ampolla(m, 'boccia_2', 4, 15, -15, 4, 6, 'viola')
-    ampolla(m, 'boccia_3', 23, 15, -16, 4, 5, 'azzurra')
-    for i, (x, w, alto, quale) in enumerate(((-23, 4, 6, 'viola'), (-15, 3, 5, 'verde'), (-7, 4, 5, 'azzurra'), (3, 3, 6, 'viola'), (11, 4, 5, 'verde'), (20, 3, 6, 'azzurra'))):
-        ampolla(m, f'alta_{i + 1}', x, 34, 11.5, w, alto, quale)
-        m.sc(f'vasetto_{i + 1}', x, 22, 11, 4, 4 + i % 2, 4, 'coccio')
-    for i, x in enumerate((-24, -13, 12, 23)):
-        m.sc(f'mazzo_{i + 1}', x, 33, -24 + i % 2, 4, 8, 4, 'foglie')
-        m.sc(f'fiori_{i + 1}', x - 0.5, 31, -24.5 + i % 2, 5, 2, 5, 'petali')
-    return m
-
-
 def portale():
     """Un arco di pietra col passaggio di 2 × 3 m, alto 4,3 m, uguale davanti e dietro. Il velo e le rune li anima
     materiali/vortice.tres, in scenes/visual/portale.tscn."""
@@ -553,7 +492,7 @@ def vaso_rotto():
 
 
 PEZZI = (muro_intonaco, muro_legno, muro_pietra_chiara, solaio_legno, porta_telaio, porta_anta, tetto, tetto_colmo, palizzata,
-         baule, lotto_vuoto, fuoco, fucina, laboratorio, bottega_erborista, portale,
+         baule, lotto_vuoto, fuoco, fucina, laboratorio, portale,
          nodo_minerale, nodo_erba, barile, barile_rotto, vaso, vaso_rotto)
 
 

@@ -11,7 +11,7 @@ namespace Sanzen.World;
 
 /// <summary>
 /// I due luoghi campione di SNZ-6, per giudicare lo stile dei pezzi d'ambiente, costruiti dai loro <c>.livello</c> (SNZ-108);
-/// accanto al campo c'è la piazza, che è ancora una scena. Sono un comando di prova della scena di prova, che si toglie quando
+/// accanto al campo c'è la piazza con gli edifici in cui si entra (SNZ-109). Sono un comando di prova della scena di prova, che si toglie quando
 /// i luoghi veri ci sono. <see cref="CampKey"/> porta il personaggio nell'angolo del campo base,
 /// <see cref="DungeonKey"/> nella stanza del dungeon; stanno lontano dalla scena di prova, oltre ciò che la camera
 /// disegna, e ognuno ha la sua luce. Chi riprende la partita da uno dei due lo ritrova. <see cref="PhotoKey"/> salva
@@ -35,7 +35,7 @@ public partial class StyleSamples : Node
     public const string DungeonLevel = "dungeon_campione";
 
     /// <summary>La piazza campione, in fondo al sentiero del campo.</summary>
-    public const string SquareScene = "res://scenes/world/sample_camp.tscn";
+    public const string SquareLevel = "piazza_campione";
 
     // Le superfici che fanno luce e si muovono.
     private static readonly string[] MovingLights = ["amb_torcia_emissivo", "amb_torcia_palo_emissivo", "amb_fuoco_emissivo", "amb_portale_emissivo"];
@@ -47,6 +47,9 @@ public partial class StyleSamples : Node
     private static readonly Vector3 CampCorner = new(-15f, 0f, -15f);
     private static readonly Vector3 DungeonCorner = new(-1f, 0f, -1f);
 
+    // La piazza comincia dove il campo finisce, e il suo selciato continua il sentiero.
+    private static readonly Vector3 SquareCorner = new(-28f, 0f, 15f);
+
     private TestPlay Place => GetParent<TestPlay>();
 
     /// <summary>Il luogo campione in cui si è, se si è in uno.</summary>
@@ -54,6 +57,9 @@ public partial class StyleSamples : Node
 
     /// <summary>Il luogo campione in cui si è, costruito dal suo <c>.livello</c>.</summary>
     public LevelPlace? Level { get; private set; }
+
+    /// <summary>I blocchi di pezzi di ciò che si vede: del luogo e, accanto al campo, della piazza.</summary>
+    public IEnumerable<PieceBlock> Blocks() => Shown?.GetChildren().OfType<LevelPlace>().SelectMany(place => place.Blocks()) ?? [];
 
     /// <summary>Se un punto della scena di prova sta in un luogo campione: senza i comandi di prova lì non c'è niente.</summary>
     public static bool Covers(float x) => x > CampX / 2f;
@@ -85,13 +91,9 @@ public partial class StyleSamples : Node
         tree.Quit(missing == 0 ? 0 : 1);
     }
 
-    /// <summary>I gruppi di copie della piazza, accanto al campo.</summary>
-    public List<PieceField> Fields() => Shown?.GetChildren().OfType<PieceField>().ToList() ?? [];
-
     /// <summary>I gruppi di copie del luogo aperto che non si vedono, e perché.</summary>
     public List<string> Missing() =>
-        [.. from field in Fields() let why = field.Missing() where why is not null select $"{field.Name} non si vede: {why}",
-            .. from block in Level?.Blocks() ?? [] let why = block.Missing() where why is not null select $"{block.Name} non si vede: {why}"];
+        [.. from block in Blocks() let why = block.Missing() where why is not null select $"{block.Name} non si vede: {why}"];
 
     /// <summary>
     /// Le chiome, le fiamme e le particelle del luogo aperto a cui manca ciò che le muove o le colora (le chiome del campo
@@ -142,14 +144,9 @@ public partial class StyleSamples : Node
         var text = new StringBuilder()
             .AppendLine($"[campioni] luogo {Shown?.Name ?? "scena di prova"}, personaggio {Place.Player.GlobalPosition}, camera {camera.GlobalPosition} verso {-camera.GlobalBasis.Z}, fino a {camera.Far} m")
             .AppendLine($"[campioni] scheda video {RenderingServer.GetVideoAdapterName()}, grafica {GraphicsOptions.Settings.Level}, {Engine.GetFramesPerSecond()} fotogrammi/s, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} chiamate, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} primitive");
-        foreach (var piece in (Level?.Blocks() ?? []).GroupBy(block => block.Piece.Id.Value))
+        foreach (var piece in Blocks().GroupBy(block => block.Piece.Id.Value))
         {
             text.AppendLine($"[campioni] {piece.Key}: {piece.Sum(block => block.Copies)} copie in {piece.Count()} blocchi, visibili {piece.Sum(block => block.Multimesh.VisibleInstanceCount < 0 ? block.Copies : block.Multimesh.VisibleInstanceCount)}");
-        }
-
-        foreach (var field in Fields())
-        {
-            text.AppendLine($"[campioni] {field.Name}: {field.Places.Length} posti, {field.Multimesh?.InstanceCount} copie, visibili {field.Multimesh?.VisibleInstanceCount}, riquadro {field.GetAabb()}");
         }
 
         foreach (var missing in Missing())
@@ -263,11 +260,18 @@ public partial class StyleSamples : Node
 
         // Ciò che può mancare si guarda prima di costruire, e ciò che è nato a metà si libera.
         var (x, y, z) = plan.Start ?? throw new InvalidOperationException($"{plan.Level.File}: manca il marcatore inizio.");
-        var shown = dungeon ? new Node3D { Name = "SampleDungeon" } : GameScenes.Instantiate<Node3D>(SquareScene);
+        var square = dungeon ? null : levels.PlanOf(SquareLevel);
+        var shown = new Node3D { Name = dungeon ? "SampleDungeon" : "SampleCamp" };
         LevelPlace level;
         try
         {
-            level = LevelPlace.Build(plan);
+            shown.AddChild(level = LevelPlace.Build(plan));
+            if (square is not null)
+            {
+                var beside = LevelPlace.Build(square);
+                beside.Position = SquareCorner;
+                shown.AddChild(beside);
+            }
         }
         catch
         {
@@ -277,7 +281,6 @@ public partial class StyleSamples : Node
 
         level.Position = dungeon ? DungeonCorner : CampCorner;
         shown.Position = new Vector3(dungeon ? DungeonX : CampX, 0f, 0f);
-        shown.AddChild(level);
         shown.AddChild(new Marker3D { Name = "Start", Position = level.Position + new Vector3(x, y, z) });
 
         if (Shown is { } before)

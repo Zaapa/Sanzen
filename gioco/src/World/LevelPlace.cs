@@ -20,8 +20,8 @@ public partial class LevelPlace : Node3D
     public const int BlockSide = 16;
 
     // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6).
-    private const float BuildingLightEnd = 24f;
-    private const float FadeLength = 6f;
+    private const float BuildingLightEnd = 16f;
+    private const float FadeLength = 4f;
 
     private const uint BodiesLayer = 1;
     private const uint CameraLayer = 2;
@@ -71,6 +71,8 @@ public partial class LevelPlace : Node3D
         {
             if (PieceLook.Of(group.Key.Piece) is not { } look)
             {
+                // Solo la luce: quella di più lampade insieme.
+                AddLightsOf(group);
                 continue;
             }
 
@@ -87,10 +89,15 @@ public partial class LevelPlace : Node3D
             var block = PieceBlock.Create(look, group.Key.Piece, [.. group]);
             block.Name = $"{group.Key.Piece.Id.Value}_{group.Key.X}_{group.Key.Z}";
             AddChild(block);
-            foreach (var placed in group.Where(placed => placed.Light is not null))
-            {
-                AddLightOf(placed, null);
-            }
+            AddLightsOf(group);
+        }
+    }
+
+    private void AddLightsOf(IEnumerable<PlacedPiece> copies)
+    {
+        foreach (var placed in copies.Where(placed => placed.Light is not null))
+        {
+            AddLightOf(placed, null);
         }
     }
 
@@ -128,7 +135,7 @@ public partial class LevelPlace : Node3D
             light.DistanceFadeEnabled = true;
             light.DistanceFadeBegin = BuildingLightEnd - FadeLength;
             light.DistanceFadeLength = FadeLength;
-            light.DistanceFadeShadow = BuildingLightEnd - (2f * FadeLength);
+            light.DistanceFadeShadow = BuildingLightEnd - FadeLength;
         }
 
         AddChild(light, true);

@@ -40,13 +40,13 @@ _data = {
 [node name="Forge" instance=ExtResource("2_amb_fucina")]
 
 [node name="Fire" parent="." instance=ExtResource("1_amb_fuoco")]
-transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, -0, 0, 1.7, 1.28, 1.17, 0.12)
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 1.28, 1.17, 0.12)
 
 [node name="FireSmall" parent="." instance=ExtResource("1_amb_fuoco")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.7, 1.17, 0.2)
 
 [node name="FireLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.28, 1.9, -0.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.28, 1.9, -0.45)
 light_color = Color(1, 0.66, 0.36, 1)
 light_energy = 2.4
 omni_range = 8

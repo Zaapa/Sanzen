@@ -168,7 +168,7 @@ public sealed class LevelCheck
     private bool Barred((int X, int Z) cell, (int X, int Z) step, float y, bool camera)
     {
         var near = new[] { cell, (X: cell.X + step.X, Z: cell.Z + step.Z) }.Where(at => IsInside(at.X, at.Z)).SelectMany(at => At(at.X, at.Z))
-            .Where(box => (box.Walk || (camera && box.Camera)) && !box.Breakable && box.Y0 < y + Knee && box.Y1 > y + Knee).ToList();
+            .Where(box => (box.Walk || (camera && box.Camera)) && !box.Breakable && box.Y0 < y + Knee + Tolerance && box.Y1 > y + Knee).ToList();
         return near.Count > 0 && new[] { -0.3f, 0f, 0.3f }.All(aside =>
         {
             var (x, z) = (cell.X + 0.5f + (step.Z * aside), cell.Z + 0.5f + (step.X * aside));
@@ -319,8 +319,11 @@ public sealed class LevelCheck
         bool IsGood(LevelRamp ramp) =>
             ramp.Width >= _measures.StairWidth - Tolerance
             && ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance
-            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || walked.Contains((end.X, Quota(end.Y), end.Z)))
+            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || IsFlat(end.X, Quota(end.Y), end.Z, Around[(int)end.Side]))
             && !CellsOf(ramp).Any(cell => IsLow(ramp, cell.X, cell.Z));
+
+        bool IsFlat(int x, int y, int z, (LevelSide Side, int X, int Z) step) =>
+            Enumerable.Range(0, _measures.StairLanding).All(far => walked.Contains((x + (step.X * far), y, z + (step.Z * far))));
 
         bool IsLow(LevelRamp ramp, int cellX, int cellZ)
         {
@@ -355,21 +358,29 @@ public sealed class LevelCheck
         var wide = Squares(inside, _measures.Corridor);
         var boss = _plan.Level.Kind == LevelKind.BossRoom;
         var lowest = boss ? _measures.BossCeiling : _measures.Ceiling;
-        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance + (wide.Contains(cell) ? lowest : _measures.DoorHeight)));
+        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance
+            + (!wide.Contains(cell) ? _measures.DoorHeight : cell.Y > 0 ? _measures.UpperCeiling : lowest)));
 
         // Davanti a una scala basta la larghezza della scala.
         var landings = (from ramp in climbed
                         from end in Ends(ramp)
-                        from far in Enumerable.Range(0, _measures.DoorDepth)
+                        from far in Enumerable.Range(0, _measures.NicheDepth)
                         let step = Around[(int)end.Side]
                         select (end.X + (step.X * far), Quota(end.Y), end.Z + (step.Z * far))).ToHashSet();
-        Report(LevelRuleCodes.Narrow, inside.Where(cell => !wide.Contains(cell) && !landings.Contains(cell) && !IsDoorway(cell)));
+        Report(LevelRuleCodes.Narrow, inside.Where(cell => !wide.Contains(cell) && !landings.Contains(cell) && !IsDoorway(cell) && !IsNiche(cell)));
 
         var side = boss ? _measures.BossRoomSide : _measures.RoomSide;
         if (Squares(inside, side).Count == 0)
         {
             _problems.Add(new Error(LevelRuleCodes.SmallRoom, $"{side} × {side}"));
         }
+
+        // In un edificio: andando dritti, entro pochi metri c'è una parte larga.
+        bool IsNiche((int X, int Y, int Z) cell) => _plan.Level.Kind == LevelKind.Building && Around.Any(step =>
+        {
+            var line = Enumerable.Range(1, _measures.NicheDepth).Select(far => (cell.X + (step.X * far), cell.Y, cell.Z + (step.Z * far))).TakeWhile(inside.Contains);
+            return line.Any(wide.Contains);
+        });
 
         // Nel vano di una porta: da una parte larga all'altra, o all'uscita, al più 2 m; e almeno 2 m di lato.
         bool IsDoorway((int X, int Y, int Z) cell) =>

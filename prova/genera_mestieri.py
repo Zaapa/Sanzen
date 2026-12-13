@@ -7,7 +7,7 @@ Le regole sono quelle di genera_arredi.py: il muro dalla parte di +Z, il davanti
 import random
 
 from genera_ambienti import T, assi, piastrelle
-from genera_arredi import Arredo, dorsi, ferro, gambe, legno, stoffa
+from genera_arredi import Arredo, dorsi, ferro, gambe, legno, stoffa, tavola_insegna
 from genera_edifici import CHIARO, FERRO, LEGNO, PIETRA, SCURO, ampolla, mattoni, tronchi
 
 FOGLIE, GERMOGLI, COCCIO, RAME = T['erba fresca'], T['germogli'], T['terracotta'], T['rame']
@@ -168,17 +168,90 @@ def edera():
 
 
 def tenda():
-    """Una tenda tirata da una parte, di due celle, per l'alcova: il bastone è a 2,4 m."""
-    pieghe = stoffa(32, 48, T['tenda verde'], 1291)
+    """Una tenda tirata da una parte, di due celle, per l'alcova: il bastone è a 3,3 m e niente scende sotto i 3, perché ci passa
+    la camera."""
+    pieghe = stoffa(32, 64, T['tenda verde'], 1291)
     for x in range(0, 32, 4):
-        pieghe.rett(x, 0, 1, 48, T['tenda verde'][0])
+        pieghe.rett(x, 0, 1, 64, T['tenda verde'][0])
     m = Arredo('amb_tenda', {'telo': pieghe, 'orlo': stoffa(32, 16, T['ricamo'], 1292), 'legno': legno(48, 16, 1293, SCURO)})
-    m.sc('bastone', -8, 37, -1, 32, 2, 2, 'legno')
+    m.sc('bastone', -8, 53, -1, 32, 2, 2, 'legno')
     for i, (x, w, z) in enumerate(((-7, 5, -1.5), (-2, 4, -2.5), (2, 4, -1.5))):
-        m.sc(f'piega_{i + 1}', x, 2, z, w, 35, 3, 'telo')
+        m.sc(f'piega_{i + 1}', x, 2, z, w, 51, 3, 'telo')
         m.sc(f'orlo_{i + 1}', x, 0, z, w, 2, 3, 'orlo')
-    m.sc('laccio', -7.5, 15, -3, 14, 2, 6, 'orlo')
-    m.sc('balza', 6, 32, -0.5, 17, 5, 1, 'telo')
+    m.sc('laccio', -7.5, 18, -3, 14, 2, 6, 'orlo')
+    m.sc('balza', 6, 48, -0.5, 18, 5, 1, 'telo')
+    return m
+
+
+def tramezzo():
+    """Una parete di assi larga una cella e alta 4 m, spessa un quarto: divide le stanze di un edificio, sul mezzo della cella."""
+    m = Arredo('amb_tramezzo', {'assi': tronchi(48, 64, LEGNO, 1294), 'scuro': legno(16, 64, 1295, SCURO)})
+    m.sc('parete_1', -6, 2, -1, 14, 14, 2, 'assi')
+    m.sc('parete_2', -6, 18, -1, 14, 44, 2, 'assi')
+    for i, (x, y) in enumerate(((-8, 0), (-6, 16), (-8, 62))):
+        m.sc(f'traversa_{i + 1}', x, y, -2, 8 - x, 2, 4, 'scuro')
+    m.sc('montante', -8, 2, -2, 2, 60, 4, 'scuro')
+    return m
+
+
+def vetrata():
+    """Una cella di serra: il telaio dipinto di chiaro, da accostare in ogni verso; l'esterno è a −Z, e il montante è da una parte
+    sola perché l'altro è della cella accanto. Il vetro è amb_vetrata_vetro, nello stesso posto."""
+    m = Arredo('amb_vetrata', {'telaio': legno(32, 16, 1301, T['fiori bianchi'][:3])})
+    m.sc('montante', -8, 0, -2, 2, 16, 4, 'telaio')
+    m.sc('traversa', -6, 0, -1.5, 14, 2, 3, 'telaio')
+    return m
+
+
+def lastra(nome, *scatola):
+    """Due facce sole, che disegna materiali/vetro.tres: la texture è quella di amb_finestra_vetro, della stessa misura."""
+    m = Arredo(nome, {'vetro': piastrelle(32, 32, T['vetro acceso'], 985, 40, (2, 5))})
+    m.sc('vetro', *scatola)
+    for lato in ('east', 'west', 'up', 'down'):
+        m.cubi[0]['faces'][lato] = {'texture': None, 'uv': [0, 0, 0, 0]}
+    return m
+
+
+def vetrata_vetro():
+    return lastra('amb_vetrata_vetro', -8, 0, -0.5, 16, 16, 1, {'lati': ('vetro', 0, 0), 'up': 'vetro', 'down': 'vetro'})
+
+
+def tetto_vetro():
+    """La falda di vetro della serra, con la pendenza di amb_tetto_ardesia: una cella per due, sale verso +Z."""
+    m = Arredo('amb_tetto_vetro', {'telaio': legno(48, 48, 1302, T['fiori bianchi'][:3])})
+    m.sc('travetto', -8, 5.5, -10, 2, 3, 36, 'telaio', (-26.565, 0, 0), [-7, 7, 8])
+    for i, z in enumerate((-8, 8)):
+        m.sc(f'traversa_{i + 1}', -6, 6, z, 14, 2, 2, 'telaio', (-26.565, 0, 0), [0, 7, 8])
+    return m
+
+
+def tetto_vetro_lastre():
+    """Le lastre di amb_tetto_vetro: guardano in su e in fuori, verso −Z."""
+    m = lastra('amb_tetto_vetro_lastre', -8, -11, 7.5, 16, 18, 1, {'lati': ('vetro', 0, 0), 'up': 'vetro', 'down': 'vetro'}, (63.435, 0, 0), [0, 7, 8])
+    m.sc('vetro_2', -8, 7, 7.5, 16, 18, 1, {'lati': ('vetro', 16, 0), 'up': 'vetro', 'down': 'vetro'}, (63.435, 0, 0), [0, 7, 8])
+    for lato in ('east', 'west', 'up', 'down'):
+        m.cubi[1]['faces'][lato] = {'texture': None, 'uv': [0, 0, 0, 0]}
+    return m
+
+
+def pergola():
+    """Una cella di pergolato, da posare a 3 m da terra: i correnti, il fogliame d'autunno sopra e qualche tralcio corto."""
+    m = Arredo('amb_pergola', {'legno': legno(32, 16, 1311, SCURO), 'verdi': foglie(16, 16, 1312), 'rosse': foglie(16, 16, 1313, T['foglie rosse'][1:5]), 'ocra': foglie(16, 16, 1314, T['foglie ocra'][1:5])})
+    for i, x in enumerate((-6, 3)):
+        m.sc(f'corrente_{i + 1}', x, 0, -8, 2, 3, 16, 'legno')
+    m.sc('traverso', -8, 3, -2, 16, 2, 3, 'legno')
+    for i, (x, y, z, w, h, d) in enumerate(((-7.5, 4, -8, 8, 3, 7), (-1, 5, -6, 9, 4, 8), (-7, 4, -1, 7, 4, 9), (0, 4.5, 1, 7, 3, 7))):
+        m.sc(f'fronda_{i + 1}', x, y, z, w, h, d, ('verdi', 'rosse', 'verdi', 'ocra')[i])
+    for i, (x, z) in enumerate(((-2, -6.5), (0.5, 2.5), (-3.5, 5))):
+        m.sc(f'tralcio_{i + 1}', x, -3 - i, z, 3, 7 + i, 2, ('verdi', 'rosse', 'verdi')[i])
+    return m
+
+
+def insegna_erborista():
+    """Un mortaio con tre foglie."""
+    m = tavola_insegna('amb_insegna_erborista', {'foglie': foglie(16, 16, 1321, FOGLIE[1:]), 'pietra': stoffa(16, 16, PIETRA[2:], 1322)})
+    for i, (y, z, h, d, toppa) in enumerate(((7, -15, 2, 6, 'pietra'), (9, -16.5, 4, 9, 'pietra'), (13, -18.5, 3, 4, 'foglie'), (14, -14, 5, 4, 'foglie'), (13, -9.5, 3, 4, 'foglie'))):
+        m.sc(f'segno_{i + 1}', -2.5, y, z, 5, h, d, toppa)
     return m
 
 
@@ -489,6 +562,7 @@ def attaccapanni():
 
 
 PEZZI = (mazzi_erbe, fioriera, pianta_vaso, pianta_alta, speziale, mortaio, bilancia, cesto, edera, tenda, semenzaio,
+         tramezzo, vetrata, vetrata_vetro, tetto_vetro, tetto_vetro_lastre, pergola, insegna_erborista,
          forgia, mantice, carrello, carbone, crogiolo, banco_lavoro, scaffale_lingotti, branda,
          alambicco, calderone, scaffale_pozioni, libreria, leggio, astrolabio, ampolle, banco_alchimia, credenza, attaccapanni)
 

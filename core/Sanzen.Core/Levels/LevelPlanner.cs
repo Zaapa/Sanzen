@@ -133,7 +133,21 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         glass.ExceptWith(whole);
         cameraOnly.ExceptWith(whole);
         walkOnly.ExceptWith(whole);
-        return [.. Merged(whole, true, true), .. Merged(glass, true, true, true), .. Merged(cameraOnly, false, true), .. Merged(walkOnly, true, false), .. others];
+        return [.. Merged(whole, true, true), .. Merged(glass, true, true, true), .. Merged(cameraOnly, false, true), .. Merged(walkOnly, true, false), .. Decks(others)];
+    }
+
+    /// <summary>Le celle di un impalcato, intere solo in pianta, in poche scatole: chi ci cammina non trova giunture.</summary>
+    private static IEnumerable<LevelBox> Decks(List<LevelBox> boxes)
+    {
+        var decks = boxes.Where(box => !box.Breakable && IsWhole(box.X0) && IsWhole(box.X1) && IsWhole(box.Z0) && IsWhole(box.Z1) && (box.X1 - box.X0) * (box.Z1 - box.Z0) <= MergedCells).ToHashSet();
+        return boxes.Where(box => !decks.Contains(box)).Concat(
+            from deck in decks.GroupBy(box => box with { X0 = 0f, X1 = 0f, Z0 = 0f, Z1 = 0f })
+            let cells = from box in deck
+                        from x in Enumerable.Range(Round(box.X0), Round(box.X1) - Round(box.X0))
+                        from z in Enumerable.Range(Round(box.Z0), Round(box.Z1) - Round(box.Z0))
+                        select (0, z, x)
+            from merged in Merged([.. cells], true, true)
+            select deck.Key with { X0 = merged.X0, X1 = merged.X1, Z0 = merged.Z0, Z1 = merged.Z1 });
     }
 
     /// <summary>

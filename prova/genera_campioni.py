@@ -1,7 +1,11 @@
-"""Monta coi pezzi amb_* la piazza campione di SNZ-6, gioco/scenes/world/sample_camp.tscn, e la scena della Fucina.
+"""Monta coi pezzi amb_* gli edifici di SNZ-109, la piazza campione che li mostra, e le scene della Fucina e del camino.
 
-Serve solo a giudicare lo stile: i luoghi si scrivono nei .livello, come il campo e il dungeon campione (SNZ-108). Le celle sono di 1 m, il centro della
-cella (i, k) è a (i + 0,5, k + 0,5), si cammina a y = 0 e il terreno occupa la cella sotto.
+Gli edifici e la piazza sono file .livello (docs/ARCHITETTURA.md §7.5): questo script scrive gioco/livelli/edifici/bottega_fabbro,
+bottega_erborista e casa, e gioco/livelli/prova/piazza_campione. Chi ritocca a mano uno di quei file riporta il ritocco qui, o la
+prossima volta si perde.
+
+Un edificio si disegna in metri suoi: la porta è a −Z, l'angolo dei muri è in (0, 0), la cella (i, k) ha il centro in
+(i + 0,5, k + 0,5) e si cammina a y = 0. Portici, gronde e camini stanno dove le coordinate sono negative.
 
     python prova/genera_campioni.py
 """
@@ -10,22 +14,454 @@ import os
 import random
 import re
 
-SCENE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gioco', 'scenes', 'world')
+from genera_arredi import ALZATA
+
+GIOCO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gioco')
 
 
 def n(v):
-    return f'{round(v, 4):g}'
+    return f'{round(v, 4) + 0:g}'
 
+
+# ---- i .livello -----------------------------------------------------------------------------------------------
+
+# Il simbolo di ogni pezzo che sta nelle celle; girato, prende la prima lettera libera.
+SIMBOLI = {'muro_pietra_chiara': 'c', 'muro_intonaco': 'i', 'muro_legno': 'l', 'solaio_legno': 's', 'sentiero': 'v', 'finestra': 'f', 'finestra_alta': 'a', 'tetto': 't', 'tetto_ardesia': 't',
+           'tetto_verde': 't', 'tetto_vetro': 'g', 'vetrata': 'x', 'pilastro_legno': 'p', 'trave': 'r', 'comignolo': 'C', 'terreno_erba': 'e', 'terreno_terra': 'm', 'limite': 'X'}
+LIBERE = 'TAFGDEBHILMNOPQRSUVWYZbdhjkoquwyz0123456789'
+
+
+class Livello:
+    """Un file .livello. `lati`: da dove a dove va in pianta, (x0, z0, x1, z1), nelle coordinate di chi disegna."""
+
+    def __init__(self, cartella, nome, tipo, lati, note, testa=()):
+        self.cartella, self.nome, self.tipo, self.lati, self.note, self.testa = cartella, nome, tipo, lati, note, testa
+        self.celle, self.copie, self.semine, self.edifici, self.marcatori = {}, [], [], [], []
+        self.piano = 0  # l'altezza a cui si posa ciò che segue
+
+    def cella(self, pezzo, i, y, k, giro=None):
+        """Un pezzo in una cella; se è presa, diventa una copia nello stesso posto. Senza `giro` decide il seme del luogo."""
+        if (i, y, k) in self.celle:
+            self.copia(pezzo, (i + 0.5, y, k + 0.5, giro or 0))
+        else:
+            self.celle[i, y, k] = (pezzo, None if giro is None else giro % 360)
+
+    def copia(self, pezzo, *posti, coda=''):
+        """Pezzi al centimetro: x, y dal piano, z, gradi."""
+        self.copie += [(pezzo, x, y + self.piano, z, g % 360, coda) for x, y, z, g in posti]
+
+    def marca(self, voce, i, y, k, coda=''):
+        self.marcatori.append(f'{voce} {i - self.lati[0]} {y + 1} {k - self.lati[1]}{coda}')
+
+    def scrivi(self):
+        x0, z0, x1, z1 = self.lati
+        alto = max(y for _, y, _ in self.celle) + 2
+        simboli = {}
+        for voce in sorted(set(self.celle.values()), key=lambda v: (v[0], v[1] or 0)):
+            preso = SIMBOLI[voce[0]]
+            simboli[voce] = preso if preso not in simboli.values() else next(c for c in LIBERE if c not in simboli.values() and c not in SIMBOLI.values())
+        righe = ['sanzen-livello 1', *('// ' + r for r in self.note), f'nome {self.nome}', f'tipo {self.tipo}', *self.testa, f'dimensioni {x1 - x0} {alto} {z1 - z0}', '', 'legenda']
+        righe += [f'{c} {pezzo}' + (f' {giro}' if giro else '') for (pezzo, giro), c in simboli.items()]
+        for strato in range(alto):
+            griglia = [['.'] * (x1 - x0) for _ in range(z1 - z0)]
+            for (i, y, k), voce in self.celle.items():
+                assert x0 <= i < x1 and z0 <= k < z1, f'{self.nome}: {voce} in {(i, y, k)} è fuori dalla pianta'
+                if y == strato - 1:
+                    griglia[k - z0][i - x0] = simboli[voce]
+            if any(c != '.' for riga in griglia for c in riga):
+                righe += ['', f'strato {strato}', *(''.join(riga) for riga in griglia)]
+        if self.semine:
+            righe += ['', 'semina', *self.semine]
+        if self.edifici:
+            righe += ['', 'edifici', *(f'{nome} {x - x0} {z - z0} {gradi}' for nome, x, z, gradi in self.edifici)]
+        if self.copie:
+            righe += ['', 'copie', *(f'{pezzo} {n(x - x0)} {n(y)} {n(z - z0)} {n(g)}{coda}' for pezzo, x, y, z, g, coda in self.copie)]
+        righe += ['', 'marcatori', *self.marcatori]
+        with open(os.path.join(GIOCO, 'livelli', self.cartella, self.nome + '.livello'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('\n'.join(righe) + '\n')
+        print(f'{self.nome}: {x1 - x0} × {alto} × {z1 - z0} celle, {len(self.celle)} piene, {len(self.copie)} copie')
+
+
+def posto_finestra(lato_muro, lato, primo):
+    """Dove sta una finestra di due celle in un edificio quadrato di `lato_muro` celle: la cella in cui si posa, il giro del
+    pezzo, che guarda fuori a −Z, e le due celle di muro di cui prende il posto, da `primo` in su."""
+    ultima = lato_muro - 1
+    i, k, gradi = {'davanti': (primo, 0, 0), 'dietro': (primo + 1, ultima, 180), 'sinistra': (0, primo + 1, 90), 'destra': (ultima, primo, 270)}[lato]
+    return i, k, gradi, [(primo + d, 0 if lato == 'davanti' else ultima) if lato in ('davanti', 'dietro') else (0 if lato == 'sinistra' else ultima, primo + d) for d in (0, 1)]
+
+
+class Edificio(Livello):
+    """Un edificio quadrato di `lato` celle."""
+
+    def __init__(self, nome, lato, lati, note):
+        super().__init__('edifici', nome, 'edificio', lati, [*note, 'Lo scrive prova/genera_campioni.py.'])
+        self.lato, self.vani = lato, set()
+
+    def finestra(self, lato, primo, y, pezzo='finestra', basso=0.0):
+        i, k, giro, occupa = posto_finestra(self.lato, lato, primo)
+        self.vani |= {(a, y + d, b) for a, b in occupa for d in (0, 1)}
+        self.cella(pezzo, i, y, k, giro)
+        self.copia('finestra_vetro', (i + 0.5, y + basso, k + 0.5, giro))
+
+    def porta(self, primo):
+        """Il telaio nel vano di due celle, le ante aperte in fuori, e il marcatore."""
+        self.copia('porta_telaio', (primo + 0.5, 0, 0.5, 0))
+        self.copia('porta_anta', *((primo + 0.5 + cardine / 16, 0, 0.5, 90) for cardine in (-5, 21)))
+        self.marca('uscita nord', primo, 0, 0)
+
+    def muro(self, quale, i, y, k):
+        """Una cella di muro, se lì non c'è una finestra."""
+        if (i, y, k) not in self.vani:
+            self.cella(quale, i, y, k)
+
+    def perimetro(self):
+        return [(i, k) for i in range(self.lato) for k in range(self.lato) if i in (0, self.lato - 1) or k in (0, self.lato - 1)]
+
+
+# Dove si cammina su un soppalco, in metri: la scala ci arriva con 18 gradini. Sotto restano 4,1 m.
+SOPPALCO = 18 * ALZATA / 16
+
+
+def bottega_fabbro():
+    """14 × 14 celle, l'interno di 12 × 12 aperto fino al tetto, con la camera su un soppalco sopra l'ingresso: si entra
+    sotto, poi la stanza si apre fino alle capriate. Portico, canna fumaria di pietra sul retro, tetto d'ardesia con le capriate a vista."""
+    e = Edificio('bottega_fabbro', 14, (-1, -3, 15, 15), ['La bottega del fabbro (SNZ-109), approvata dalla persona: si entra sotto il soppalco, dove dorme.'])
+    lato, alto, colmo = 14, 7, 11
+    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('sinistra', 10), ('destra', 9), ('dietro', 2), ('dietro', 11)):
+        e.finestra(quale, primo, 1)
+    for quale, primo in (('davanti', 2), ('davanti', 10), ('sinistra', 2), ('sinistra', 6), ('sinistra', 10), ('destra', 6), ('dietro', 2), ('dietro', 8)):
+        e.finestra(quale, primo, 5, 'finestra_alta', 0.5)  # il davanzale a 1 m dal soppalco
+    for i in range(1, lato - 1):
+        for k in range(1, lato - 1):
+            # Assi dove si vive e si vende, pietra dove si batte il ferro.
+            e.cella('muro_pietra_chiara' if i >= 7 and k >= 6 else 'solaio_legno', i, -1, k)
+    for i, k in e.perimetro():
+        angolo, vano = i in (0, 13) and k in (0, 13), k == 0 and i in (6, 7)
+        e.cella('solaio_legno' if vano else 'muro_pietra_chiara', i, -1, k)
+        for y in range(3 if vano else 0, alto):
+            palo = angolo or y == 4 or y == 3 and 5 <= i <= 8 and k == 0 or k == 0 and i in (5, 8) or k == 13 and i in (5, 8) or i in (0, 13) and k in (5, 8)
+            e.muro('muro_pietra_chiara' if y < 2 or angolo and y < 3 else 'muro_legno' if palo else 'muro_intonaco', i, y, k)
+    # Il tetto: quattro falde di 2 m per parte, coi timpani che chiudono fra muro e falda; una falda in più sopra il portico.
+    for i in range(-1, lato + 1):
+        for j in range(4):
+            for k, giro in ((2 * j - 1, 0), (lato - 2 * j, 180)):
+                e.cella('tetto_ardesia', i, alto + j, k, giro)
+                if i in (0, lato - 1) or j == 0 and 0 <= i < lato:
+                    e.copia('timpano_legno', (i + 0.5, alto + j, k + 0.5, giro))
+        e.copia('tetto_ardesia_colmo', (i + 0.5, colmo, lato / 2, 0))
+    for i in (0, lato - 1):
+        for j in range(4):
+            for k in range(2 * j + 1, lato - 1 - 2 * j):
+                e.cella('muro_legno', i, alto + j, k)
+    for i in range(3, 11):
+        e.cella('tetto_ardesia', i, 4, -3, 0)
+        e.cella('trave', i, 3, -3, 0)
+        for k in (-3, -2, -1):
+            e.cella('sentiero', i, -1, k)
+    for i in (3, 10):
+        for y in range(4):
+            e.cella('pilastro_legno', i, y, -3, 0)
+    # La canna fumaria fuori, sul retro: tre celle larga in basso, una in alto.
+    for y in range(colmo):
+        for i in (4, 5, 6) if y < 4 else (5,):
+            e.cella('muro_pietra_chiara', i, y, lato)
+    e.cella('comignolo', 5, colmo, lato, 0)
+    # Il soppalco: tutto il muro della porta per cinque celle, meno l'arrivo della scala, che sale lungo il muro sinistro dal
+    # fondo verso l'ingresso.
+    orlo, cima_scala = 6, 4
+    e.copia('soppalco', *((i + 0.5, SOPPALCO - 1, k + 0.5, 90) for i in range(1, 13) for k in range(1, orlo) if i > 2 or k < cima_scala))
+    e.copia('ringhiera', *((i + 0.5, SOPPALCO, orlo - 0.1, 0) for i in range(3, 13)), *((3.1, SOPPALCO, k + 0.5, 90) for k in range(cima_scala, orlo)))
+    for pezzo in ('scala', 'scala_parapetto'):
+        e.copia(pezzo, (1.5, 0, cima_scala + 0.5, 0))
+    e.copia('capriata', *((i, alto, lato / 2, 90) for i in (3.5, 7, 10.5)))
+    e.porta(6)
+    e.copia('insegna_fabbro', (9.8, 1.8, -2.5, 90))
+    sotto = SOPPALCO - 6 / 16
+    e.copia('colonna', (5.3, 0, orlo - 0.75, 0), (9.7, 0, orlo - 0.75, 0))
+
+    # A sinistra di chi guarda la pianta: la tavola sotto il soppalco, fra due finestre; il deposito nel sottoscala; la cucina in
+    # fondo, col banco sotto la finestra e il camino accanto.
+    e.copia('camino', (4.5, 0, 12.5, 0))
+    e.copia('camino_canna', *((4.5, 5 + 1.375 * i, 12.5, 0) for i in range(2)))
+    e.copia('tavolo', (2.6, 0, 2.5, 0))
+    e.copia('panca', (2.6, 0, 1.65, 2))
+    e.copia('sedia', (2.5, 0, 3.35, 8), (3.7, 0, 3.4, -14))
+    e.copia('sgabello', (1.6, 0, 2.5, 12), (5.7, 0, 9.3, 35))
+    e.copia('scaffale', (5.4, 0, 1.5, 180))
+    e.copia('bancone', *((i + 0.5, 0, 12.5, 0) for i in (1, 2, 3)))
+    e.copia('barile', (2.45, 0, 4.75, 25), (2.5, 0, 5.75, 70), (1.5, 0, 5.2, 5), (1.5, 0, 6.2, 40))
+    e.copia('sacchi', (1.55, 0, 7.1, 15))
+    e.copia('legna', (2.5, 0, 7.0, -90))
+    e.copia('pelle', (5.5, 0, 10.6, 0))
+    e.copia('pane', (3.0, 0.75, 2.45, 10), (3.4, 0.9375, 12.4, 160))
+    e.copia('tazza', (2.45, 0.75, 2.7, 30), (3.75, 0.75, 2.65, 160), (3.5, 0.75, 2.2, 250), (9.95, 0.9375, 3.35, 80), (2.2, 0.9375, 12.3, 200))
+    e.copia('candela', (2.4, 0.75, 2.35, 0), (1.6, 0.9375, 12.5, 0))
+    e.copia('secchio', (3.5, 0, 11.6, 60), (7.9, 0, 8.7, 25))
+    e.copia('tappeto_rosso', (7.5, 0, 2.3, -90))
+    # Davanti a destra vende: il bancone, le armi in mostra sui muri, l'armatura.
+    e.copia('bancone', *((9.7, 0, 1.5 + i, 90) for i in range(4)))
+    e.copia('rastrelliera', (12.5, 0, 4.4, 90))
+    e.copia('manichino', (12.4, 0, 7.05, 82), (12.35, 0, 1.75, 130))
+    e.copia('scudo', (12.5, 2.6, 4.0, 90), (12.5, 2.5, 5.9, 90), (9.2, 2.5, 1.5, 180))
+    e.copia('spada', (9.65, 0.9375, 2.5, 84))
+    e.copia('elmo', (9.75, 0.9375, 4.4, 110))
+    e.copia('lampada_tavolo', (9.65, 0.9375, 1.4, 10))
+    e.copia('arazzo', (12.5, 2.6, 8.1, 90), (11.5, 4.6, 12.5, 0), (7.25, 4.6, 12.5, 0))
+    # Dietro a destra lavora, sul pavimento di pietra.
+    e.copia('incudine', (8.6, 0, 8.2, -160))
+    e.copia('vasca', (12.45, 0, 10.5, 90))
+    e.copia('mola', (9.35, 0, 10.3, 4))
+    e.copia('botte_lance', (12.5, 0, 8.1, 0))
+    e.copia('attrezzi', (12.5, 1.4, 12.5, 90))
+    e.copia('lingotti', (9.5, 0, 7.5, 35), (9.75, 0.9375, 3.8, 95))
+
+    # Sul soppalco dorme: si arriva a sinistra, accanto alla finestra; il letto in mezzo, sopra la porta, fra guardaroba e comodino.
+    e.piano = SOPPALCO
+    e.copia('letto_grande', (7.6, 0, 1.5, 0))
+    e.copia('comodino', (9.1, 0, 1.55, 180))
+    e.copia('armadio', (5.6, 0, 1.6, 180))
+    e.copia('baule', (11.1, 0, 1.6, 180))
+    e.copia('specchio', (12.5, 0, 3.2, 75))
+    e.copia('sgabello', (1.6, 0, 1.7, 20))
+    e.copia('tappeto_blu', (7.6, 0, 4.2, 4))
+    e.copia('lampada_tavolo', (9.2, 0.6875, 1.45, 20))
+    e.copia('libri', (11.1, 0.75, 1.65, 170))
+    e.copia('quadro', (7.6, 1.5, 1.5, 180), (9.2, 1.5, 1.5, 180))
+    e.copia('candela', (1.6, 0.5, 1.7, 0))
+    e.copia('luce_lampada', (7.5, 2, 3.2, 0), coda=' luce 1.3 6.5')
+    e.piano = 0
+    e.marca('baule', 11, math.floor(SOPPALCO), 1)
+    # Fuori, sotto il portico: legna e barili.
+    e.copia('legna', (3.6, 0, -0.55, 0), (4.6, 0, -0.5, 0))
+    e.copia('barile', (9.2, 0, -0.6, 12), (10.1, 0, -0.65, 40))
+    # Le luci: il fuoco del camino fa ombra, le altre no. Due lampade pendono dalle capriate dove la stanza è alta e fanno una luce
+    # sola; una terza sta sotto il soppalco, sull'ingresso: nessuna passa per dove c'è la testa di chi è di sopra.
+    e.copia('lampada_soffitto', (10.5, 3.6, 8.8, 12), (7, 3.6, 8.8, 40), (7, sotto - 1.75, 3.2, 20))
+    e.copia('catena', *((i, 5.5 + 1.125 * j, 8.8, 0) for i in (7, 10.5) for j in range(3)))
+    e.copia('luce_lampada', (8.75, 3.6, 8.8, 0))
+    e.copia('luce_lampada', (7.5, 2.7, 3.2, 0), coda=' luce 1.5 6.5')
+    e.scrivi()
+
+
+def bottega_erborista():
+    """14 × 14 celle col colmo che va verso il fondo: la falda sinistra è di tegole verdi, la destra è di vetro, e sotto c'è la
+    serra. Davanti una pergola; in fondo a sinistra la camera, dietro una tenda."""
+    e = Edificio('bottega_erborista', 14, (-1, -3, 15, 15), ["La bottega dell'erborista (SNZ-109): a sinistra si vende, a destra la serra, in fondo a sinistra la camera dietro la tenda."])
+    lato, alto, serra = 14, 5, 8
+    for quale, primo in (('davanti', 2), ('sinistra', 4), ('sinistra', 10), ('dietro', 4)):
+        e.finestra(quale, primo, 1)
+
+    def vetro(i, y, k, giro):
+        e.cella('vetrata', i, y, k, giro)
+        e.copia('vetrata_vetro', (i + 0.5, y, k + 0.5, giro))
+    for i in range(1, lato - 1):
+        for k in range(1, lato - 1):
+            e.cella('sentiero' if i >= serra else 'solaio_legno', i, -1, k)
+    for i, k in e.perimetro():
+        angolo, vano = i in (0, 13) and k in (0, 13), k == 0 and i in (6, 7)
+        e.cella('solaio_legno' if vano else 'muro_pietra_chiara', i, -1, k)
+        for y in range(3 if vano else 0, alto):
+            if y == 0:
+                e.cella('muro_pietra_chiara', i, y, k)
+            elif not angolo and (i == 13 or i > serra):
+                vetro(i, y, k, 270 if i == 13 else 0 if k == 0 else 180)
+            else:
+                palo = angolo or y == 4 or vano or k in (0, 13) and i in (5, serra) or i == 0 and k in (6, 9)
+                e.muro('muro_legno' if palo else 'muro_intonaco', i, y, k)
+    # Il tetto: quattro falde di 2 m per parte; i due frontoni seguono la facciata, muro a sinistra e vetri a destra.
+    for k in range(-1, lato + 1):
+        for j in range(4):
+            e.cella('tetto_verde', 2 * j - 1, alto + j, k, 90)
+            e.cella('tetto_vetro', lato - 2 * j, alto + j, k, 270)
+            e.copia('tetto_vetro_lastre', (lato - 2 * j + 0.5, alto + j, k + 0.5, 270))
+            for i, giro, giu in ((2 * j - 1, 90, 0), (lato - 2 * j, 270, 0.1)):  # sotto il vetro, più in basso: non lo buca
+                if k in (0, lato - 1) or j == 0 and 0 <= k < lato:
+                    e.copia('timpano_legno', (i + 0.5, alto + j - giu, k + 0.5, giro))
+        e.copia('tetto_verde_colmo', (lato / 2, alto + 4, k + 0.5, 90))
+    for k in (0, lato - 1):
+        for j in range(4):
+            for i in range(2 * j + 1, lato - 1 - 2 * j):
+                if i > serra:
+                    vetro(i, alto + j, k, 0 if k == 0 else 180)
+                else:
+                    e.cella('muro_legno' if i in (5, serra) else 'muro_intonaco', i, alto + j, k)
+    e.copia('capriata', *((lato / 2, alto, k, 0) for k in (3.5, 7, 10.5)))
+    e.porta(6)
+    # La canna fumaria a sinistra, dietro il camino.
+    for y in range(8):
+        for k in (6, 7, 8) if y < 3 else (7,):
+            e.cella('muro_pietra_chiara', -1, y, k)
+    e.cella('comignolo', -1, 8, 7, 0)
+    # La pergola sopra l'ingresso, coi vasi ai lati; fiori sotto la finestra, rampicanti sull'intonaco.
+    for i in range(4, 10):
+        e.copia('trave', (i + 0.5, 2.375, -2.5, 0))
+        for k in (-3, -2, -1):
+            e.cella('sentiero', i, -1, k)
+            e.copia('pergola', (i + 0.5, 3.375, k + 0.5, 180 * ((i + k) % 2)))
+    for i in (4, 9):
+        for y in range(3):
+            e.cella('pilastro_legno', i, y, -3, 0)
+    e.copia('fioriera', (2.5, 0.5, -0.5, 0))
+    e.copia('edera', (0.8, 0.3, -0.5, 0), (0.9, 2.1, -0.5, 0), (4.7, 1.2, -0.5, 0), (-0.5, 0.4, 2.2, 270), (-0.5, 0.2, 10.2, 270), (-0.5, 2.0, 9.5, 270))
+    e.copia('pianta_vaso', (5.2, 0, -0.6, 20), (8.8, 0, -0.6, 60))
+    e.copia('cesto', (9.5, 0, -0.75, 15))
+    e.copia('insegna_erborista', (13.4, 2.5, -0.5, 0))
+
+    # A sinistra vende: la cassettiera al muro, il bancone davanti, i mazzi a seccare sopra; poi il camino.
+    e.copia('speziale', (1.5, 0, 1.7, 270))
+    e.copia('bancone', *((4.4, 0, 1.5 + i, 270) for i in range(3)))
+    e.copia('mazzi_erbe', (1.3, 2.8, 1.7, 270), (1.3, 3.1, 4.1, 270), (4.0, 4.5, 3.5, 0), (9.5, 4.5, 3.5, 0))
+    e.copia('catena', (4.5, 5.5, 3.5, 0), (10, 5.5, 3.5, 0))
+    e.copia('bilancia', (4.4, 0.9375, 2.2, 100))
+    e.copia('mortaio', (4.35, 0.9375, 3.2, 70))
+    e.copia('candela', (4.3, 0.9375, 1.35, 0))
+    e.copia('tappeto_rosso', (7.4, 0, 3.2, -90))
+    e.copia('camino', (1.5, 0, 6.4, 270))
+    e.copia('camino_canna', (1.49, 4.55, 6.4, 270))
+    e.copia('sgabello', (3.1, 0, 7.4, 30))
+    e.copia('pelle', (4.3, 0, 7.0, 80))
+
+    # A destra la serra: semenzai lungo i vetri e in mezzo, con due metri di vialetto; in fondo il tavolo dove si rinvasa.
+    e.copia('pianta_alta', (12.2, 0, 1.9, 20), (12.2, 0, 12.2, 70))
+    e.copia('semenzaio', (12.5, 0, 4.7, 90), (12.5, 0, 7.0, 90), (9.5, 0, 5.2, 90), (9.5, 0, 7.4, 90))
+    e.copia('pianta_vaso', (12.4, 0, 8.2, 10), (12.5, 0, 9.0, 200), (8.6, 0, 12.4, 45))
+    e.copia('tavolo', (9.6, 0, 12.5, 0))
+    e.copia('mortaio', (10.6, 0.75, 12.5, 190))
+    e.copia('cesto', (9.6, 0.75, 12.45, 10))
+    e.copia('secchio', (8.5, 0, 11.6, 30))
+    e.copia('edera', (12.95, 0.6, 10.4, 90), (7.65, 1.0, 10.2, 270), (7.65, 1.3, 12.1, 270))
+
+    # In fondo a sinistra la camera: due pareti di assi e due tende tirate ai lati.
+    e.copia('tramezzo', (1.5, 0, 9, 0), (6.5, 0, 9, 0), *((7, 0, k + 0.5, 90) for k in range(9, 13)))
+    e.copia('trave', *((i + 0.5, 3, 9, 0) for i in range(2, 6)))
+    e.copia('tenda', (2.5, 0, 9, 0), (5.5, 0, 9, 180))
+    e.copia('letto_grande', (2.0, 0, 12.5, 180))
+    e.copia('comodino', (3.5, 0, 12.5, 0))
+    e.copia('lampada_tavolo', (3.45, 0.6875, 12.6, 20))
+    e.copia('libri', (3.6, 0, 11.9, 60))
+    e.copia('armadio', (6.35, 0, 12.4, 90))
+    e.copia('tappeto_blu', (3.4, 0, 10.4, 2))
+    e.copia('quadro', (2.0, 1.9, 12.5, 0))
+    # Le luci: il camino fa ombra; tre lampade pendono dalle capriate.
+    for i, k, coda in ((5.4, 7, ' luce 1.8 7.5'), (10.6, 7, ' luce 1.6 7.5'), (4.2, 10.5, ' luce 1.3 5.5')):
+        e.copia('lampada_soffitto', (i, 3.6, k, 25 * i))
+        e.copia('catena', (i, 5.5, k, 0))
+        e.copia('luce_lampada', (i, 3.6, k, 0), coda=coda)
+    e.scrivi()
+
+
+def casa():
+    """Dieci celle per dieci, l'interno di otto per otto alto 4 m: ancora quella di SNZ-6, con le finestre nuove."""
+    e = Edificio('casa', 10, (0, -1, 10, 11), ['La casa della piazza campione, scritta come edificio: la porta di 2 × 3 a nord, sotto la gronda.'])
+    for lato, primo in (('davanti', 1), ('davanti', 7), ('sinistra', 2), ('sinistra', 6), ('destra', 2), ('destra', 6), ('dietro', 2), ('dietro', 6)):
+        e.finestra(lato, primo, 1)
+    for i in range(1, 9):
+        for k in range(1, 9):
+            e.cella('solaio_legno', i, 4, k)
+            e.cella('solaio_legno', i, -1, k)
+    for i, k in e.perimetro():
+        vano = k == 0 and i in (4, 5)
+        e.cella('solaio_legno' if vano else 'muro_pietra_chiara', i, -1, k)
+        for y in range(3 if vano else 0, 5):
+            palo = i in (0, 9) and k in (0, 9) or y == 4 or k == 0 and i in (3, 6) or vano
+            e.muro('muro_legno' if palo else 'muro_pietra_chiara' if y == 0 else 'muro_intonaco', i, y, k)
+    for i in range(10):
+        for j in range(6):
+            e.cella('tetto', i, 4 + j, j - 1, 0)
+            e.cella('tetto', i, 4 + j, 10 - j, 180)
+        e.copia('tetto_colmo', (i + 0.5, 10, 5, 0))
+        if i in (0, 9):  # il timpano: sui due fianchi intonaco fin sotto la falda
+            for j in range(1, 5):
+                for k in range(j, 10 - j):
+                    e.cella('muro_intonaco', i, 4 + j, k)
+    e.porta(4)
+    e.copia('torcia', (5, 1.5, 8.5, 0), coda=' luce 2.2 8')
+    e.copia('baule', (2.4, 0, 8.4, 0))
+    e.copia('barile', (8.4, 0, 8.4, 10))
+    e.copia('vaso', (7.4, 0, 8.5, 0))
+    e.marca('baule', 2, 0, 8)
+    e.scrivi()
+
+
+# ---- la piazza ------------------------------------------------------------------------------------------------
+
+def dentro_piazza(x, z):
+    """La pianta della piazza: i lotti ai due lati, due radure in fondo, e la casa di fronte a chi arriva dal campo."""
+    return 0 <= x < 56 and 0 <= z < 40 or 8 <= x < 48 and 40 <= z < 51 or 18 <= x < 38 and 51 <= z < 58
+
+
+def piazza():
+    """Gli edifici e i pezzi di città, regione e distruttibili visti dal vero, in fondo al sentiero del campo campione. Non è il
+    campo base: quello è T-024."""
+    s = Livello('prova', 'piazza_campione', 'campo_base', (0, 0, 56, 58), ['La piazza campione (SNZ-6, SNZ-109), a sud di campo_campione: botteghe e case in cui si entra, due lotti che aspettano',
+                'Fucina e Laboratorio, portale e nodi.', 'La scrive prova/genera_campioni.py.'], ('ambiente aperto autunno', 'seme 109'))
+    r = random.Random(62)
+    vie = [((28, 0), (28, 38), 2.6), ((20, 11), (28, 11), 1.8), ((36, 11), (28, 11), 1.8), ((18, 30), (28, 30), 1.4), ((38, 30), (28, 30), 1.4), ((28, 36), (28, 41), 1.4), ((16, 45), (26, 36), 1.3)]
+
+    def lontano(x, z):
+        """Quanto manca al selciato."""
+        def tratto(a, b):
+            lungo = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+            t = min(1, max(0, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / lungo))
+            return math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]))
+        return min([math.hypot(x - 28, (z - 20) / 1.5) - 7] + [tratto(a, b) - largo for a, b, largo in vie])
+    celle = [(i, k) for k in range(58) for i in range(56) if dentro_piazza(i, k)]
+    lotti = [(8, 24, 19, 37), (37, 24, 48, 37), (38, 42, 46, 49)]
+    for i, k in celle:
+        d = lontano(i + 0.5, k + 0.5) + r.uniform(-0.35, 0.35)
+        lotto = any(x0 <= i < x1 and z0 <= k < z1 for x0, z0, x1, z1 in lotti)
+        s.cella('sentiero' if d < 0 else 'terreno_terra' if d < 1 and r.random() < 0.75 or lotto and r.random() < 0.85 else 'terreno_erba', i, -1, k)
+    s.edifici = [('bottega_fabbro', 2, 3, 270), ('bottega_erborista', 36, 3, 90), ('casa', 23, 41, 0)]
+    # Il bordo: la palizzata attorno, aperta a nord per la larghezza del campo, dove il suo bosco fa da sfondo.
+    for i, k in celle:
+        for a, b, x, z, g in ((0, -1, 0.5, 0.4, 180), (0, 1, 0.5, 0.6, 0), (-1, 0, 0.4, 0.5, 270), (1, 0, 0.6, 0.5, 90)):
+            if not dentro_piazza(i + a, k + b) and not (k == 0 and b == -1 and 13 <= i < 43):
+                s.copia('palizzata', (i + x, 0, k + z, g))
+    s.copia('palizzata', *((x, 0, z, 45 if x < 28 else 135) for x, z in ((8.1, 39.9), (47.9, 39.9), (18.1, 50.9), (37.9, 50.9))))
+    for i in range(13, 43):
+        if not 25 <= i < 31:
+            s.cella('limite', i, 0, 0)
+    s.marca('uscita nord', 13, 0, 0, ' larga 30  // tutto il lato: il campo finisce lì')
+    s.marca('portale', 15, 0, 45)
+
+    # Sui due lotti di mezzo, finché non arrivano gli edifici di Fucina e Laboratorio.
+    s.copia('fucina', (15.5, 0, 30, 270))
+    s.copia('laboratorio', (40.5, 0, 30, 90))
+    s.copia('lotto_vuoto', (42, 0, 45.5, 90))
+    s.copia('portale', (13, 0, 45.5, 270))
+    s.copia('torcia_palo', (23.6, 0, 16, 0), (32.4, 0, 24.5, 90))
+    s.copia('barile', (21.6, 0, 6.4, 12), (21.5, 0, 7.35, 352), (34.4, 0, 33.4, 40))
+    s.copia('barile_rotto', (22.4, 0, 33.6, 25))
+    s.copia('vaso', (33.9, 0, 6.3, 5), (22.0, 0, 41.8, 40))
+    s.copia('vaso_rotto', (34.6, 0, 40.4, 15))
+    s.copia('cassa', (22.3, 0, 37.2, 12))
+    s.copia('nodo_minerale', (12.2, 0, 48.6, 130), (34.8, 0, 47.2, 250), (7, 0, 38.3, 20))
+    s.copia('nodo_erba', (20.6, 0, 3.4, 0), (35.2, 0, 22.4, 50), (20.9, 0, 48.4, 20), (45.6, 0, 41.4, 80))
+    s.copia('roccia', (10.4, 0, 41.9, 60), (50.4, 0, 38.2, 200), (19.8, 0, 22.6, 100))
+    alberi = [(4.2, 1.7), (9.6, 1.8), (17.6, 1.6), (21.8, 1.8), (34.6, 1.7), (38.6, 1.6), (47, 1.8), (52.6, 1.6), (3, 24.6), (4.6, 31), (3.2, 37.2), (52.8, 24.8), (51.2, 31.6), (53, 36.8),
+              (10, 49), (17, 49), (46, 48.8), (39.4, 49.2), (20.2, 55.6), (35.8, 55.4)]
+    for i, (x, z) in enumerate(alberi):
+        s.copia(('albero_arancio', 'albero_ocra', 'albero_rosso')[i % 3], (x, 0, z, 90 * r.randint(0, 3) + r.randint(-12, 12)), coda=f' scala {n(r.uniform(0.85, 1.1))}')
+    s.semine = ['erba_alta 0.5 su terreno_erba', 'foglie_a_terra 0.16 su terreno_erba terreno_terra sentiero', 'ciottoli 0.12 su terreno_terra',
+                'fiore_viola 0.015 su terreno_erba', 'fiore_bianco 0.015 su terreno_erba', 'fiore_rosso 0.015 su terreno_erba']
+    s.scrivi()
+
+
+# ---- le scene d'aspetto ---------------------------------------------------------------------------------------
 
 # Gli scatti al secondo del fuoco stanno in un posto solo, nello shader della fiamma.
-with open(os.path.join(SCENE, '..', '..', 'asset', 'materiali', 'fiamma.tres'), encoding='utf-8') as f:
+with open(os.path.join(GIOCO, 'asset', 'materiali', 'fiamma.tres'), encoding='utf-8') as f:
     SCATTI = float(re.search(r'const float SCATTI = ([0-9.]+);', f.read())[1])
+
+# Una luce d'interno si spegne da lontano: oltre 16 m non costa niente. Quelle scritte nei .livello le spegne LevelPlace.
+DA_VICINO = ['distance_fade_enabled = true', 'distance_fade_begin = 12.0', 'distance_fade_shadow = 12.0', 'distance_fade_length = 4.0']
 
 
 class Scena:
-    def __init__(self, nome, modello=None):
-        self.modello = modello  # la radice è questo pezzo, e non un Node3D vuoto
-        self.nome, self.risorse, self.sotto, self.nodi = nome, {}, [], []
+    """Una scena di scenes/visual: il modello, e il fuoco delle torce con la sua luce."""
+
+    def __init__(self, nome, modello):
+        self.modello, self.nome, self.risorse, self.sotto, self.nodi = modello, nome, {}, [], []
 
     def ext(self, tipo, percorso):
         if percorso not in self.risorse:
@@ -44,29 +480,12 @@ class Scena:
         c, s = math.cos(math.radians(gradi)) * scala, math.sin(math.radians(gradi)) * scala
         return 'transform = Transform3D(' + ', '.join(n(v) for v in (c, 0, s, 0, scala, 0, -s, 0, c, x, y, z)) + ')'
 
-    def distesa(self, nome, pezzo, posti, *righe):
-        """Tante copie di un pezzo in un nodo solo (PieceField)."""
-        valori = ', '.join(f'{n(x)}, {n(y)}, {n(z)}, {n(g)}' for x, y, z, g in posti)
-        self.nodo(nome, 'MultiMeshInstance3D', [*righe, f'script = {self.ext("Script", "res://src/World/PieceField.cs")}',
-                                                f'Model = {self.ext("PackedScene", f"res://asset/modelli/{pezzo}.bbmodel")}',
-                                                f'Places = PackedVector4Array({valori})'])
+    def fuoco(self, nome, x, y, z, gradi, scala):
+        self.nodo(nome, None, [self.posa(x, y, z, gradi, scala)], istanza=self.ext('PackedScene', 'res://scenes/visual/amb_fuoco.tscn'))
 
-    def pezzo(self, nome, pezzo, x, y, z, gradi=0.0, scala=1.0):
-        """Un pezzo: la sua scena d'aspetto se ce l'ha (ciò che si muove), se no il modello."""
-        aspetto = f'scenes/visual/{pezzo}.tscn'
-        percorso = aspetto if os.path.exists(os.path.join(SCENE, '..', 'visual', f'{pezzo}.tscn')) else f'asset/modelli/{pezzo}.bbmodel'
-        self.nodo(nome, None, [self.posa(x, y, z, gradi, scala)], istanza=self.ext('PackedScene', f'res://{percorso}'))
-
-    def corpo(self, nome, strati, scatole):
-        """Un corpo fermo con una scatola per voce: (x0, y0, z0, x1, y1, z1)."""
-        self.nodo(nome, 'StaticBody3D', [f'collision_layer = {strati}'])
-        for i, (x0, y0, z0, x1, y1, z1) in enumerate(scatole):
-            forma = self.sub('BoxShape3D', f'{nome}_{i + 1}', [f'size = Vector3({n(x1 - x0)}, {n(y1 - y0)}, {n(z1 - z0)})'])
-            self.nodo(f'Box{i + 1}', 'CollisionShape3D', [self.posa((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), f'shape = {forma}'], padre=nome)
-
-    def fiammella(self, torcia, x, y, z, energia, raggio, ombra):
-        """La luce calda di una torcia, che trema: la muove un'animazione della scena, ogni torcia a modo suo. La stessa
-        animazione dà il vigore alla fiamma, così si alzano insieme."""
+    def fiammella(self, torcia, x, y, z, energia, raggio, interno=False):
+        """La luce calda di un fuoco, che trema: la muove un'animazione della scena. La stessa animazione dà il vigore alla
+        fiamma, così si alzano insieme. Quella di un interno fa ombra."""
         nome = torcia + 'Light'
         # Il passo è quello della fiamma; ogni torcia ha la sua sequenza, e torna al valore da cui parte.
         r = random.Random(torcia)
@@ -83,165 +502,39 @@ class Scena:
             + '),\n"update": 0,\n"values": [' + ', '.join(str(float(v)) for v in valori) + ']\n}'])
         raccolta = self.sub('AnimationLibrary', f'AnimationLibrary_{nome}', [f'_data = {{\n&"flicker": {anima}\n}}'])
         self.nodo(nome, 'OmniLight3D', [self.posa(x, y, z), 'light_color = Color(1, 0.66, 0.36, 1)', f'light_energy = {n(energia)}',
-                                        *(['shadow_enabled = true', 'shadow_bias = 0.05'] if ombra else []), f'omni_range = {n(raggio)}', 'omni_attenuation = 1.2'])
+                                        *(['shadow_enabled = true', 'shadow_bias = 0.05'] if interno else []), f'omni_range = {n(raggio)}', 'omni_attenuation = 1.2', *(DA_VICINO if interno else [])])
         self.nodo('Flicker', 'AnimationPlayer', [f'libraries = {{\n&"": {raccolta}\n}}', 'autoplay = "flicker"'], padre=nome)
 
     def scrivi(self):
-        radice = f'instance={self.ext("PackedScene", f"res://asset/modelli/{self.modello}.bbmodel")}' if self.modello else 'type="Node3D"'
+        radice = f'instance={self.ext("PackedScene", f"res://asset/modelli/{self.modello}.bbmodel")}'
         testa = f'[gd_scene load_steps={len(self.risorse) + len(self.sotto) + 1} format=3]\n\n'
         risorse = ''.join(f'[ext_resource type="{t}" path="{p}" id="{i}"]\n' for p, (t, i) in self.risorse.items())
         testo = testa + risorse + '\n' + '\n\n'.join(self.sotto) + f'\n\n[node name="{self.nome}" {radice}]\n\n' + '\n\n'.join(self.nodi) + '\n'
-        file = {'SampleCamp': 'sample_camp.tscn'}.get(self.nome, f'../visual/{self.modello}.tscn')
-        with open(os.path.join(SCENE, file), 'w', encoding='utf-8', newline='\n') as f:
+        with open(os.path.join(GIOCO, 'scenes', 'visual', f'{self.modello}.tscn'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(testo)
 
 
-
-FINE = 47  # dove finisce la piazza, verso +Z
-
-
-def casa(s, x0, z0, scatole):
-    """Dieci celle per dieci, l'interno di otto per otto alto 4 m, la porta di 2 × 3 m verso −Z. Ogni cella sta in una distesa."""
-    celle = {'amb_muro_pietra_chiara': [], 'amb_muro_intonaco': [], 'amb_muro_legno': [], 'amb_finestra': [], 'amb_solaio_legno': [], 'amb_tetto': [], 'amb_tetto_colmo': []}
-    r = random.Random(61)
-
-    def metti(pezzo, i, y, k, gradi=0):
-        celle[pezzo].append((x0 + i + 0.5, y, z0 + k + 0.5, gradi))
-    finestre = {(2, 0): 0, (7, 0): 0, (0, 3): 90, (0, 6): 90, (9, 3): 90, (9, 6): 90, (3, 9): 0, (6, 9): 0}
-    for i in range(10):
-        for k in range(10):
-            if 0 < i < 9 and 0 < k < 9:
-                metti('amb_solaio_legno', i, 4, k)
-                metti('amb_solaio_legno', i, -1, k)
-                continue
-            angolo = i in (0, 9) and k in (0, 9)
-            vano = k == 0 and i in (4, 5)
-            metti('amb_solaio_legno' if vano else 'amb_muro_pietra_chiara', i, -1, k)
-            for y in range(5):
-                if vano and y < 3:
-                    continue
-                if angolo or y == 4 or k == 0 and i in (3, 6) and y < 4 or vano:
-                    metti('amb_muro_legno', i, y, k, 90 * r.randint(0, 3))
-                elif y == 0:
-                    metti('amb_muro_pietra_chiara', i, y, k, 90 * r.randint(0, 3))
-                elif y == 2 and (i, k) in finestre:
-                    metti('amb_finestra', i, y, k, finestre[i, k])
-                else:
-                    metti('amb_muro_intonaco', i, y, k, 90 * r.randint(0, 3))
-    for i in range(10):
-        for j in range(6):
-            metti('amb_tetto', i, 4 + j, j - 1)
-            metti('amb_tetto', i, 4 + j, 10 - j, 180)
-        celle['amb_tetto_colmo'].append((x0 + i + 0.5, 10, z0 + 5, 0))
-        # Il timpano: sui due fianchi intonaco fin sotto la falda.
-        if i in (0, 9):
-            for j in range(1, 5):
-                for k in range(j, 10 - j):
-                    if 0 < j < 5:
-                        metti('amb_muro_intonaco', i, 4 + j, k, 90 * r.randint(0, 3))
-    # Nessuna fessura: ogni cella dell'interno e del vano confina con un'altra cella libera o con una piena.
-    piene = {(math.floor(x - x0), y, math.floor(z - z0)) for posti in celle.values() for x, y, z, _ in posti}
-    libere = {(i, y, k) for i in range(1, 9) for y in range(4) for k in range(1, 9)} | {(i, y, 0) for i in (4, 5) for y in range(3)}
-    for i, y, k in libere:
-        for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-            assert (i + a, y + b, k + c) in piene | libere or k + c < 0, f'fessura nella casa in {(i + a, y + b, k + c)}'
-    for pezzo, posti in celle.items():
-        s.distesa('House' + pezzo.removeprefix('amb_').title().replace('_', ''), pezzo, posti)
-    a, b = x0, z0
-    # La porta: il telaio nel vano e le due ante aperte in fuori.
-    s.pezzo('HouseDoor', 'amb_porta_telaio', a + 4.5, 0, b + 0.5)
-    for nome, cardine in (('HouseDoorLeft', -5), ('HouseDoorRight', 21)):
-        s.pezzo(nome, 'amb_porta_anta', a + 4.5 + cardine / 16, 0, b + 0.5, 90)
-    scatole += [(a, 0, b, a + 4, 5, b + 1), (a + 6, 0, b, a + 10, 5, b + 1), (a + 4, 3, b, a + 6, 5, b + 1), (a, 0, b + 9, a + 10, 5, b + 10),
-                (a, 0, b + 1, a + 1, 5, b + 9), (a + 9, 0, b + 1, a + 10, 5, b + 9), (a + 1, 4, b + 1, a + 9, 5, b + 9)]
-
-
-def piazza(s, scatole, muretti):
-    """I pezzi di città, regione e distruttibili visti dal vero, in fondo al sentiero. Non è il campo base: quello è SNZ-24."""
-    r, mezzo, inizio = random.Random(62), 15, 15
-    celle = [(i, k) for i in range(-mezzo, mezzo) for k in range(inizio, FINE)]
-    via = {(i, k) for i, k in celle if abs(i + 0.5) < 2.2 and k < 19 or math.hypot((i + 0.5) / 1.1, k + 0.5 - 25.5) < 7.2 + r.uniform(-0.5, 0.5)
-           or abs(i + 0.5) < 1.2 and 25 < k < 36 or abs(k + 0.5 - 33) < 1.2 and -11 < i < 11}
-    terra = {(i, k) for i, k in celle if (i, k) not in via and any((i + a, k + b) in via for a in (-1, 0, 1) for b in (-1, 0, 1)) and r.random() < 0.75}
-    terra |= {(i, k) for i in range(7, 14) for k in range(37, 44)} - via  # sotto il lotto vuoto
-    casa_x, casa_z = -5, 36
-    coperte = {(casa_x + i, casa_z + k) for i in range(10) for k in range(10)}
-    erba = [c for c in celle if c not in via | terra | coperte]
-    for nome, pezzo, quali in (('SquareGrass', 'amb_terreno_erba', erba), ('SquareEarth', 'amb_terreno_terra', sorted(terra - coperte)), ('SquarePath', 'amb_sentiero', sorted(via - coperte))):
-        s.distesa(nome, pezzo, [(i + 0.5, -1, k + 0.5, 90 * r.randint(0, 3)) for i, k in quali])
-    # Il bordo all'aperto: la palizzata, niente vuoto in vista. Quella del campo è nel suo .livello.
-    s.distesa('Palisade', 'amb_palizzata', [(i + 0.5, 0, z, g) for z, g in ((FINE - 0.4, 0),) for i in range(-mezzo, mezzo)]
-              + [(x, 0, k + 0.5, g) for x, g in ((-mezzo + 0.4, -90), (mezzo - 0.4, 90)) for k in range(inizio, FINE)])
-
-    casa(s, casa_x, casa_z, scatole)
-
-    def struttura(nome, pezzo, x, z, gradi, mezzi, alto):
-        s.pezzo(nome, pezzo, x, 0, z, gradi)
-        lx, lz = mezzi if gradi % 180 == 0 else mezzi[::-1]
-        scatole.append((x - lx, 0, z - lz, x + lx, alto, z + lz))
-    struttura('Forge', 'amb_fucina', -10.5, 20.5, -90, (2.4, 1.7), 3)
-    struttura('Laboratory', 'amb_laboratorio', 10.5, 20.5, 90, (2.4, 1.7), 3)
-    struttura('ShopSmith', 'amb_bottega_fabbro', -10.5, 27.5, -90, (2.0, 1.2), 3)
-    struttura('ShopHerbalist', 'amb_bottega_erborista', 10.5, 27.5, 90, (2.0, 1.2), 3)
-    s.pezzo('EmptyLot', 'amb_lotto_vuoto', 10.5, 0, 40.5, 90)
-    s.pezzo('Portal', 'amb_portale', -10.5, 0, 33, -90)
-    scatole += [(-11.2, 0, 31, -9.8, 4, 32), (-11.2, 0, 34, -9.8, 4, 35), (-11.2, 3, 32, -9.8, 4, 34), (-10.6, 0, 32, -10.4, 3, 34)]
-    s.nodo('PortalLight', 'OmniLight3D', [s.posa(-9.4, 1.7, 33), 'light_color = Color(0.45, 0.85, 0.85, 1)', 'light_energy = 1.4', 'omni_range = 6.0', 'omni_attenuation = 1.2'])
-    for nome, x, z in (('TorchSquareWest', -4.4, 31), ('TorchSquareEast', 4.4, 31)):
-        s.pezzo(nome, 'amb_torcia_palo', x, 0, z)
-        s.fiammella(nome, x, 2.35, z, 2.0, 7.5, False)
-        muretti.append((x - 0.15, 0, z - 0.15, x + 0.15, 2.2, z + 0.15))
-    s.pezzo('TorchHouse', 'amb_torcia', 0, 1.5, casa_z + 8.5)
-    s.fiammella('TorchHouse', 0, 2.75, casa_z + 8.35, 2.2, 8, False)
-
-    # Dentro casa e attorno: (nome, pezzo, x, z, gradi, mezzo lato, altezza).
-    for nome, pezzo, x, z, gradi, meta, alto in (
-            ('Chest', 'amb_baule', -2.6, casa_z + 8.4, 0, 0.45, 0.8), ('BarrelHouse', 'amb_barile', 3.4, casa_z + 8.4, 10, 0.4, 1), ('VaseHouse', 'amb_vaso', 2.4, casa_z + 8.5, 0, 0.35, 1),
-            ('BarrelA', 'amb_barile', -8.0, 24.0, 12, 0.4, 1), ('BarrelB', 'amb_barile', -8.1, 24.95, -8, 0.4, 1), ('BarrelBroken', 'amb_barile_rotto', -6.6, 24.4, 25, 0.4, 0.4),
-            ('VaseA', 'amb_vaso', 8.1, 24.0, 5, 0.35, 1), ('VaseB', 'amb_vaso', 7.9, 24.9, 40, 0.35, 1), ('VaseBroken', 'amb_vaso_rotto', 6.7, 24.2, 15, 0.35, 0.4),
-            ('OreA', 'amb_nodo_minerale', -5.6, 16.6, 20, 0.55, 1), ('OreB', 'amb_nodo_minerale', -12.4, 16.6, 130, 0.55, 1), ('OreC', 'amb_nodo_minerale', 12.2, 36.0, 250, 0.55, 1),
-            ('RockByOre', 'amb_roccia', -8.3, 16.8, 60, 0.75, 1.3), ('HerbA', 'amb_nodo_erba', 4.6, 16.5, 0, 0, 0), ('HerbB', 'amb_nodo_erba', 7.2, 17.0, 50, 0, 0), ('HerbC', 'amb_nodo_erba', -7.6, 37.4, 20, 0, 0)):
-        s.pezzo(nome, pezzo, x, 0, z, gradi)
-        if meta:
-            scatole.append((x - meta, 0, z - meta, x + meta, alto, z + meta))
-
-    occupati = [(-10.5, 20.5, 3.6), (10.5, 20.5, 3.6), (-10.5, 27.5, 3), (10.5, 27.5, 3), (-10.5, 33, 2.6), (10.5, 40.5, 3.6)]
-    occupati += [(x, z, 1.1) for x, z in ((-5.6, 16.6), (-12.4, 16.6), (12.2, 36), (-8.3, 16.8), (4.6, 16.5), (7.2, 17), (-7.6, 37.4))]
-    alberi = [(-12.8, 37.5), (-9.8, 41.5), (-12.6, 45), (-7.6, 45.2), (7.2, 45.2), (12.8, 45.2), (12.8, 32), (12.6, 16.4)]
-    for i, (x, z) in enumerate(alberi):
-        s.pezzo(f'SquareTree{i + 1}', ('amb_albero_arancio', 'amb_albero_ocra', 'amb_albero_rosso')[i % 3], x, 0, z, 90 * r.randint(0, 3) + r.randint(-12, 12), round(r.uniform(0.85, 1.05), 3))
-        scatole.append((x - 0.3, 0, z - 0.3, x + 0.3, 1.6, z + 0.3))
-    ciuffi = [(i + r.random(), 0, k + r.random(), r.randint(0, 359)) for i, k in erba if -14 <= i <= 13 and k < FINE - 1 for _ in range(r.choice((0, 1, 1, 2)))]
-    ciuffi = [c for c in ciuffi if all(math.hypot(c[0] - x, c[2] - z) > d for x, z, d in occupati) and not (casa_x - 0.5 < c[0] < casa_x + 10.5 and casa_z - 0.5 < c[2] < casa_z + 10.5)]
-    r.shuffle(ciuffi)
-    s.distesa('SquareTallGrass', 'amb_erba_alta', ciuffi, f'material_override = {s.ext("Material", "res://asset/materiali/erba_vento.tres")}', 'cast_shadow = 0', 'extra_cull_margin = 0.5')
-    s.nodi[-1] += '\nThinWithGraphics = true'
-    s.distesa('SquareLeaves', 'amb_foglie_a_terra', [(i + r.random(), r.uniform(0, 0.012), k + r.random(), r.randint(0, 359)) for i, k in celle if (i, k) not in coperte and r.random() < 0.12])
-    print(f'piazza: {len(celle)} celle, {len(ciuffi)} ciuffi, {len(alberi)} alberi')
-    return 5
-
-
-def campo():
-    """La scena della piazza, in fondo al sentiero del campo campione: il campo è in gioco/livelli/prova (SNZ-108)."""
-    s, mezzo = Scena('SampleCamp'), 15
-    scatole, muretti = [], []
-    piazza(s, scatole, muretti)
-    s.corpo('Floor', 2, [(-mezzo, -1, mezzo, mezzo, 0, FINE)])
-    s.corpo('Things', 3, scatole)
-    # Pali e bordo fermano chi cammina, non la camera.
-    s.corpo('Limits', 1, muretti + [(-mezzo, 0, mezzo, -mezzo + 0.8, 4, FINE), (mezzo - 0.8, 0, mezzo, mezzo, 4, FINE), (-mezzo, 0, FINE - 0.8, mezzo, 4, FINE)])
+def fucina():
+    s = Scena('Forge', 'amb_fucina')
+    s.fuoco('Fire', 1.28, 1.17, 0.12, 0, 1.7)
+    s.fuoco('FireSmall', 1.7, 1.17, 0.2, 90, 1.0)
+    s.fiammella('Fire', 1.28, 1.9, -0.45, 2.4, 8)
     s.scrivi()
 
 
-def fucina():
-    """La scena d'aspetto della Fucina: il modello, il fuoco delle torce sulle braci e la sua luce."""
-    s = Scena('Forge', 'amb_fucina')
-    s.pezzo('Fire', 'amb_fuoco', 1.28, 1.17, 0.12, 0, 1.7)
-    s.pezzo('FireSmall', 'amb_fuoco', 1.7, 1.17, 0.2, 90, 1.0)
-    s.fiammella('Fire', 1.28, 1.9, -0.45, 2.4, 8, False)
+def camino():
+    """Il camino, la sola luce dell'interno che fa ombra."""
+    s = Scena('Hearth', 'amb_camino')
+    s.fuoco('Fire', 1.0, 0.36, -0.1, 0, 1.6)
+    s.fuoco('FireSmall', 1.4, 0.3, 0.05, 90, 1.0)
+    s.fiammella('Fire', 1.0, 1.0, -0.75, 2.6, 9, True)
     s.scrivi()
 
 
 if __name__ == '__main__':
-    fucina()  # prima della piazza, che la usa
-    campo()
+    fucina()
+    camino()
+    bottega_fabbro()
+    bottega_erborista()
+    casa()
+    piazza()
