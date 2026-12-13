@@ -599,6 +599,7 @@ public partial class MatchSync : Node
         root.Name = $"Player{peer}";
         root.Position = new Vector3(data[1].AsSingle(), data[2].AsSingle(), data[3].AsSingle());
         root.Rotation = new Vector3(0f, data[4].AsSingle(), 0f);
+        ((PlayerAvatar)root).Animator.SetSpeeds(_movement.MoveSpeed, _movement.RunSpeed);
         var mode = !IsHost ? BodyMode.Remote : peer == HostPeer ? BodyMode.Source : BodyMode.Fed;
         var body = ReplicatedBody.Attach(root, other => other != peer && IsInWorld(other), mode);
         if (IsHost && peer == HostPeer)

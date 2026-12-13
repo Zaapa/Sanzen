@@ -9,8 +9,15 @@ namespace Sanzen.Core.Rules.Characters;
 /// </summary>
 public sealed class Pace
 {
+    // In metri: meno di così non dice da che parte si va.
+    private const float LeastMove = 0.005f;
+
+    // In gradi: chi preme proprio al limite corre, anche se l'arrotondamento lo porta un filo oltre.
+    private const float LookMargin = 1f;
+
     private float _fromWalking;
     private float _strikeLeft;
+    private bool _slidesBack;
 
     /// <summary>L'andatura dell'ultimo passo.</summary>
     public Gait Gait { get; private set; }
@@ -20,6 +27,19 @@ public sealed class Pace
     {
         ArgumentNullException.ThrowIfNull(parameters);
         _strikeLeft = parameters.StrikeSeconds;
+    }
+
+    /// <summary>
+    /// Dove si è andati davvero nel passo appena fatto. Contro un muro si scorre, e chi preme di lato può finire
+    /// all'indietro rispetto a dove guarda: lì non si corre, come se l'avesse chiesto, finché il muro lo porta di là.
+    /// </summary>
+    /// <param name="moved">Lo spostamento, sul piano del mondo.</param>
+    /// <param name="lookYaw">Dove si guarda.</param>
+    /// <param name="parameters">I parametri del movimento.</param>
+    public void Moved(Vector2 moved, float lookYaw, MovementParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        _slidesBack = moved.Length() > LeastMove && Movement.DegreesFromLook(moved, lookYaw) > parameters.RunMaxDegrees + LookMargin;
     }
 
     /// <summary>
@@ -33,7 +53,7 @@ public sealed class Pace
     public float Step(Vector2 input, bool wantsToRun, MovementParameters parameters, float seconds)
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        Gait = Movement.GaitOf(input, wantsToRun, _strikeLeft > 0f, parameters);
+        Gait = Movement.GaitOf(input, wantsToRun && !_slidesBack, _strikeLeft > 0f, parameters);
         _strikeLeft = MathF.Max(0f, _strikeLeft - seconds);
         var wanted = parameters.SpeedOf(Gait) - parameters.MoveSpeed;
         var most = parameters.GaitAcceleration * seconds;

@@ -40,6 +40,13 @@ public static class Movement
         return Vector2.Normalize(ScreenToWorld(input, cameraYaw)) * moveSpeed;
     }
 
+    /// <summary>Quanti gradi ci sono, da 0 a 180, fra dove si guarda e <paramref name="way"/>, una direzione sul piano del mondo.</summary>
+    public static float DegreesFromLook(Vector2 way, float lookYaw)
+    {
+        var ahead = ScreenToWorld(new Vector2(0f, -1f), lookYaw);
+        return MathF.Atan2(MathF.Abs((ahead.X * way.Y) - (ahead.Y * way.X)), Vector2.Dot(ahead, way)) * 180f / MathF.PI;
+    }
+
     /// <summary>
     /// L'andatura di chi si muove (SNZ-111). Si corre tenendo il comando, in avanti e di lato fino a
     /// <see cref="MovementParameters.RunMaxDegrees"/> da dove si guarda; all'indietro, da fermi e durante un colpo no.

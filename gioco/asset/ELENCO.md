@@ -62,6 +62,7 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `chioma_vento.tres`, nelle tre scene `amb_albero_*` | Le chiome; il tronco resta fermo. |
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
+| `foot_dust.tscn` e `wind_trails.tscn`, in `run_effects.tscn` | La polvere dai piedi e le scie d'aria di chi corre (SNZ-111): li muove `World/CubeSwarm`, i valori sono nelle scene. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 

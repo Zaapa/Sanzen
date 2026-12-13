@@ -8,8 +8,8 @@ namespace Sanzen.Core.Models;
 /// </summary>
 public sealed class Soles
 {
-    // In metri del modello: un punto della suola così vicino al pavimento lo tocca.
-    private const float ContactHeight = 0.25f / 16f;
+    /// <summary>In metri del modello: un punto della suola così vicino al pavimento lo tocca.</summary>
+    public const float ContactHeight = 0.25f / 16f;
 
     // In metri del modello al secondo: meno di così non è un passo.
     private const float LeastSpeed = 0.1f;
@@ -17,6 +17,7 @@ public sealed class Soles
     private readonly PoseRig _rig;
     private readonly (int Bone, Vector3[] Points)[] _feet;
     private readonly ModelPose[] _posed;
+    private readonly Vector3[] _lowest;
 
     /// <param name="rig">Lo scheletro, con <c>foot_l</c> e <c>foot_r</c>.</param>
     /// <param name="vertices">I vertici della mesh a riposo.</param>
@@ -29,19 +30,28 @@ public sealed class Soles
         _posed = new ModelPose[rig.Names.Count];
         _feet = [.. new[] { rig.Find("foot_l"), rig.Find("foot_r") }.Where(foot => foot >= 0)
             .Select(foot => (foot, rig.PointsOf(foot, vertices, bones, weights).ToArray()))];
+        _lowest = new Vector3[_feet.Length];
     }
+
+    /// <summary>Per ogni piede, sinistro e destro, il punto più basso della suola nell'ultima posa data a <see cref="Lowest"/>.</summary>
+    public IReadOnlyList<Vector3> LowestPoints => _lowest;
 
     /// <summary>Il punto più basso delle suole in una posa, in metri del modello.</summary>
     public float Lowest(IReadOnlyList<Quaternion> rotations, IReadOnlyList<Vector3> positions)
     {
         _rig.Pose(rotations, positions, _posed);
         var lowest = float.PositiveInfinity;
-        foreach (var (bone, points) in _feet)
+        for (var foot = 0; foot < _feet.Length; foot++)
         {
+            var (bone, points) = _feet[foot];
+            _lowest[foot] = new Vector3(0f, float.PositiveInfinity, 0f);
             foreach (var point in points)
             {
-                lowest = Math.Min(lowest, _posed[bone].Apply(point).Y);
+                var posed = _posed[bone].Apply(point);
+                _lowest[foot] = posed.Y < _lowest[foot].Y ? posed : _lowest[foot];
             }
+
+            lowest = Math.Min(lowest, _lowest[foot].Y);
         }
 
         return lowest;

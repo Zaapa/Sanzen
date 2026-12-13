@@ -16,9 +16,10 @@ namespace Sanzen.Core.Net.Protocol;
 /// veloce, non compra distanza: lo stato non passa.</para>
 /// <para>Uno stato non plausibile non passa: l'epoca si alza e il client torna all'ultima posizione buona;
 /// gli stati dell'epoca vecchia, partiti prima che la correzione arrivasse, si scartano in silenzio, come
-/// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: dopo un rifiuto il credito
-/// riparte da zero e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così alternare
-/// stati assurdi e passi brevi non compra distanza; il primo stato della partita ha il credito pieno.</para>
+/// quelli vecchi o fuori ordine. Il primo stato di un'epoca diventa l'àncora: un rifiuto non
+/// dà credito e non toglie quello che c'era, e il tempo di quel primo stato è quello misurato dall'ospite dal rifiuto, così
+/// alternare stati assurdi e passi brevi non compra distanza, e un errore breve non diventa una raffica di rifiuti; il
+/// primo stato della partita ha il credito pieno.</para>
 /// <para><b>In verticale</b> (SNZ-110). Si sale solo camminando: al più la pendenza massima per i metri fatti in
 /// orizzontale. Si scende al più alla velocità di chi cade. Se l'ospite sa che cosa c'è attorno (<see cref="Footing"/>),
 /// non si attraversa un solaio, e chi non ha un pavimento sotto i piedi deve cadere: non sale, e dopo un attimo ha perso
@@ -126,7 +127,6 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         {
             Epoch++;
             _hasClientStamp = false;
-            _credit = 0f;
             _climbCredit = 0f;
             _fallCredit = 0f;
             _rejectedAtHost = hostNow;

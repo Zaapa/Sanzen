@@ -25,6 +25,9 @@ public partial class ScenePreparation : Node
     // Gli stessi materiali nei blocchi di copie dei luoghi (SNZ-108), che il motore disegna a modo suo.
     private static readonly string[] MovingBlocks = ["res://scenes/visual/amb_erba_alta.tscn", "res://scenes/visual/amb_foglia.tscn", "res://scenes/visual/amb_albero_arancio.tscn"];
 
+    // Gli effetti di chi corre (SNZ-111): compaiono la prima volta che si corre.
+    private static readonly string[] Swarms = ["res://scenes/visual/foot_dust.tscn", "res://scenes/visual/wind_trails.tscn"];
+
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
     private const int Frames = 4;
 
@@ -62,6 +65,11 @@ public partial class ScenePreparation : Node
         }
 
         Camera.AddChild(_samples);
+        foreach (var swarm in Swarms)
+        {
+            Sample<CubeSwarm>(swarm, 0.4f).ShowSample();
+        }
+
         ground.Label.Text = "1"; // senza testo non si disegna
     }
 

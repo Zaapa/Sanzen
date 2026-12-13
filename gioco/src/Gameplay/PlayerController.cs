@@ -89,6 +89,7 @@ public partial class PlayerController : CharacterBody3D
         }
 
         FloorMaxAngle = Mathf.DegToRad(Parameters.MaxSlopeDegrees);
+        Animator.SetSpeeds(Parameters.MoveSpeed, Parameters.RunSpeed);
 
         Input.JoyConnectionChanged += OnJoyConnectionChanged;
     }
@@ -128,7 +129,9 @@ public partial class PlayerController : CharacterBody3D
         var isStill = IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
         var speed = _pace.Step(move, Input.IsActionPressed(Run), Parameters, (float)delta);
+        var from = Position;
         Walk(Movement.Velocity(move, camera.LookYaw, speed), Parameters, (float)delta);
+        _pace.Moved(new CoreVector2(Position.X - from.X, Position.Z - from.Z), camera.LookYaw, Parameters);
         if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);

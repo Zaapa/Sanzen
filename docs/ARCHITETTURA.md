@@ -64,7 +64,7 @@
 > movimento a terra (§7.3), ciò che l'ospite accetta in verticale (§6.1) e la regola dello stesso piano (§7.6). Decisione **A-40**.
 >
 > **Versione 1.12** (12/12/2026, card SNZ-111): si corre. Le andature (§7.3), ciò che l'ospite accetta di corsa (§6.1) e
-> l'animazione `run` (§7.4). Decisione **A-41**.
+> l'animazione `run`, la polvere e le scie (§7.4). Decisione **A-41**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -256,14 +256,15 @@ saranno in luoghi diversi, deve averli tutti e due.
 **Di corsa** (SNZ-111). Il client non dice se corre: i messaggi e `protocolVersion` (7) non cambiano, e gli altri vedono la corsa
 dalla velocità della pedina. La velocità massima è `player.runSpeed`, col margine di sempre (25 %); vale invece
 `player.moveSpeed` andando all'indietro, cioè a più di `runMaxDegrees` + 20° da dove il corpo guardava prima **e** da dove
-guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`).
+guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`). Il limite è di ogni pedina (`MoveLimits`), quindi può
+essere diverso da un giocatore all'altro. Un rifiuto non dà credito e non toglie quello che c'era: un errore breve non diventa una raffica.
 
 Limiti noti, per le card che vengono:
 
 - **Accovacciarsi** (SNZ-112): la sonda guarda se in mezzo c'è un solaio a 0,9 m dai piedi (`GroundProbe.InsideBody`). Chi sta più
   basso passa dove quella linea non passa: va legata all'altezza del corpo.
-- **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva più
-  di circa 0,2 s dopo gli stati del client, chi è onesto può ricevere una correzione.
+- **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva
+  400-450 ms o più dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
   e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,33 s a 16.
 - Dopo 1 s di silenzio un solo stato può salire a 45° per la strada di quel secondo, anche senza una scala sotto: lo stato dopo,
@@ -592,7 +593,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   (`Gait`), `MovementParameters.SpeedOf` ne dà la velocità e `Pace` passa dall'una all'altra a `gaitAcceleration` (15 m/s²: 0,2 s);
   il nodo legge solo il comando. Si corre in avanti, in diagonale e di lato, fino a `runMaxDegrees` (100°) da dove si guarda; all'indietro si
   cammina. Un colpo riuscito riporta al passo per `strikeSeconds` (0,5 s, quanto dura `attack`), poi, se il tasto è ancora
-  giù, si riprende. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-112, SNZ-113) si aggiungono una voce a
+  giù, si riprende. Contro un muro si scorre, e chi preme di lato può finire all'indietro: allora rallenta al passo
+  (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-112, SNZ-113) si aggiungono una voce a
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
@@ -922,12 +924,21 @@ pausa si ferma col gioco.
   È solo l'aspetto: anche il colpo di chi va di lato si vede girato col busto, ma prende dove si mira. Il giro del bacino si
   riduce con `PelvisShare` e `PelvisMaxDegrees`, e ciò che manca lo fanno le cosce.
 
-  All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
-  direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
-- **La corsa** (`run`, SNZ-111) prende il posto di `walk` sopra i 5,5 m/s e lo lascia sotto i 5,2 (`RunAboveSpeed`, `WalkBelowSpeed`), con la
+  All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s; fra 2,5 e
+  3,5 m/s si passa dall'uno all'altro. Più in fretta si fanno solo i passi in avanti, anche mentre le gambe si stanno ancora
+  girando: i passi di lato sono corti, e mischiandoli alla falcata il bacino saliva di 4-5 cm e il ritmo cambiava a ogni
+  ingresso in una diagonale (SNZ-111). In cambio, per quell'attimo il piede a terra scivola.
+- **La corsa** (`run`, SNZ-111) prende il posto di `walk` quando la velocità passa il 17 % della strada fra il passo e la corsa **di quel
+  personaggio**, e lo lascia sotto il 7 % (`RunAboveShare`, `WalkBelowShare`: oggi 5,5 e 5,2 m/s; le due velocità le dà `SetSpeeds`), con la
   dissolvenza di sempre. Decide la velocità a schermo, quindi vale uguale per la pedina degli altri. Un ciclo fa 4,22 m a
   scala 0,75: 1,9 cicli al secondo a 8 m/s, con mezzo ciclo senza piedi a terra. Un modello senza `run` corre con `walk`, più in
   fretta. L'animazione provvisoria la scrive `prova/genera_corsa.py`: chi la rifà in Blockbench non lo rilancia.
+- **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
+  `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
+  strada fra passo e corsa, una scia d'aria ogni 0,8 m. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
+  cubetti li muove `World/CubeSwarm`, un pezzo a sé che chiunque può usare: un `MultiMesh` di grandezza fissa, coi valori nella scena
+  (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
+  con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
 - **Il colpo con l'arma** (`attack`) prende busto, testa e braccia, e le gambe continuano a camminare.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`

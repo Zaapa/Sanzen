@@ -167,6 +167,96 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         output.WriteLine($"al più {most:0}° in un fotogramma");
     }
 
+    // Ognuno ha le sue velocità: si vede la corsa di chi va verso la sua, non sopra una soglia uguale per tutti.
+    [Theory]
+    [InlineData(4f, 6f, 6f, 1f)]
+    [InlineData(4f, 6f, 4f, 0f)]
+    [InlineData(7f, 11f, 11f, 1f)]
+    [InlineData(7f, 11f, 7f, 0f)]
+    [InlineData(5f, 5f, 8f, 0f)]
+    public void Step_WithItsOwnSpeeds_RunsAtItsOwnRun(float walk, float run, float speed, float weight)
+    {
+        var motion = Create();
+        (motion.WalkSpeed, motion.RunSpeed) = (walk, run);
+        Run(motion, 1f, 0f, speed, () => { });
+        Assert.Equal(weight, motion.RunWeight, 0.001f);
+    }
+
+    // SNZ-111: ogni appoggio si vede una volta sola, un piede alla volta: è lì che esce la polvere.
+    [Theory]
+    [InlineData(0f, RunSpeed, Frame)]
+    [InlineData(45f, RunSpeed, Frame / 3f)]
+    [InlineData(-90f, RunSpeed, Frame * 2f)]
+    [InlineData(0f, Speed, Frame)]
+    [InlineData(0f, 0f, Frame)]
+    public void Landed_IsOncePerStep_OnTheGround(float degrees, float speed, float frame)
+    {
+        var motion = Create();
+        Run(motion, 1f, degrees, speed, () => { }, frame);
+        var landed = new List<Vector3>();
+        Run(motion, 4f, degrees, speed, () => landed.AddRange(motion.Landed is { } point ? [point] : []), frame);
+
+        var expected = speed / motion.Strides[speed > Speed ? 3 : 0].X * 2f * 4f;
+        Assert.InRange(landed.Count, MathF.Floor(expected) - 1, MathF.Ceiling(expected) + 1);
+        Assert.All(landed, point => Assert.InRange(point.Y, -0.001f, Sanzen.Core.Models.Soles.ContactHeight));
+
+        // Un piede e poi l'altro: di lato rispetto al cammino stanno da parti opposte.
+        var (sin, cos) = MathF.SinCos(float.DegreesToRadians(degrees));
+        var sides = landed.Select(point => MathF.Sign((point.X * cos) - (point.Z * sin))).ToList();
+        Assert.All(sides.Zip(sides.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+    }
+
+    // SNZ-111: entrando in una diagonale, uscendone o correggendola il corpo non saltella: il bacino resta nell'altezza che
+    // ha andando dritto, senza scatti più grandi, e il ritmo dei passi non cambia. A 60 e a 180 fotogrammi al secondo.
+    [Theory]
+    [InlineData("da avanti a sinistra in avanti e ritorno", 0f, 45f, 0f)]
+    [InlineData("da avanti a destra in avanti e ritorno", 0f, -45f, 0f)]
+    [InlineData("dalla diagonale al lato", 45f, 90f, 0f)]
+    [InlineData("da una diagonale all'altra", 45f, -45f, 0f)]
+    [InlineData("da indietro alla diagonale", 180f, 135f, 0f)]
+    [InlineData("la levetta in diagonale che trema", 45f, 45f, 5f)]
+    [InlineData("la levetta fra avanti e la diagonale che trema", 20f, 20f, 5f)]
+    [InlineData("la levetta che trema di lato", -70f, -70f, 5f)]
+    [InlineData("la levetta in diagonale ferma", -45f, -45f, 0f)]
+    public void Step_InADiagonal_TheBodyGoesUpAndDownAsStraightAhead(string what, float first, float second, float tremble)
+    {
+        foreach (var speed in new[] { Speed, RunSpeed })
+        {
+            foreach (var frame in new[] { Frame, Frame / 3f })
+            {
+                var straight = Bounce(MathF.Abs(first) > 90f ? 180f : 0f, MathF.Abs(first) > 90f ? 180f : 0f, 0f);
+                var now = Bounce(first, second, tremble);
+                output.WriteLine($"{what}, {speed} m/s a {1f / frame:0}: bacino su e giù di {now.Range:0} mm (dritto {straight.Range:0}), al più {now.Step:0.0} a fotogramma (dritto {straight.Step:0.0}), da {now.Slow:0.00} a {now.Fast:0.00} cicli al secondo (dritto {straight.Fast:0.00})");
+                Assert.True(now.Range < straight.Range + 4f, $"{what}, {speed} m/s: il bacino va su e giù di {now.Range} mm, dritto di {straight.Range}");
+                Assert.True(now.Step < (straight.Step * 1.1f) + 0.5f, $"{what}, {speed} m/s: il bacino scatta di {now.Step} mm, dritto di {straight.Step}");
+                Assert.InRange(now.Slow, straight.Fast * 0.97f, straight.Fast * 1.03f);
+                Assert.InRange(now.Fast, straight.Fast * 0.97f, straight.Fast * 1.03f);
+
+                (float Range, float Step, float Slow, float Fast) Bounce(float one, float other, float noise)
+                {
+                    var motion = Create();
+                    var heights = new List<float>();
+                    var paces = new List<float>();
+                    var pelvis = Rig.Find("pelvis");
+                    for (var time = 0f; time < 7f; time += frame)
+                    {
+                        // Mezzo secondo per direzione, e un tremito nuovo a ogni passo della fisica.
+                        var way = float.DegreesToRadians(((int)(time / 0.5f) % 2 == 0 ? one : other) + (noise * MathF.Sin(MathF.Floor((time * 60f) + 0.01f) * 2.4f)));
+                        var phase = motion.Phase;
+                        motion.Step(frame, MathF.Cos(way) * speed, MathF.Sin(way) * speed);
+                        if (time > 1f)
+                        {
+                            heights.Add(Posed(motion)[pelvis].Position.Y * Scale * 1000f);
+                            paces.Add(MathF.Abs(motion.Phase - phase - MathF.Round(motion.Phase - phase)) / frame);
+                        }
+                    }
+
+                    return (heights.Max() - heights.Min(), heights.Zip(heights.Skip(1)).Max(pair => MathF.Abs(pair.Second - pair.First)), paces.Min(), paces.Max());
+                }
+            }
+        }
+    }
+
     // Un corpo senza la sua corsa corre coi passi della camminata, e il piede a terra resta fermo lo stesso.
     [Fact]
     public void Create_WithoutARun_RunsWithTheStepsOfTheWalk()
@@ -619,6 +709,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     {
         var created = Create(Clips());
         Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
+        (created.Value.WalkSpeed, created.Value.RunSpeed) = (Speed, RunSpeed);
         return created.Value;
     }
 
@@ -636,7 +727,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             match => match.Groups[1].Value, match => float.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
-            values["BlendSeconds"], values["RunAboveSpeed"], values["WalkBelowSpeed"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
+            values["BlendSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
             values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 

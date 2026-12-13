@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -54,7 +55,10 @@ public sealed class RunCheck
             check.TheSpeedFollowsTheCommandAndTheWay();
             check.ABlowStopsTheRun();
             await check.TheRunIsSeen();
+            await check.ADiagonalDoesNotHop();
+            await check.TheDustAndTheWindAreSeen();
             check.TheWallsHold();
+            await check.TheHostAcceptsWhoSlidesAlongAWall();
             check.TheStairsAndTheEdge();
             LoftCheck.Close(host, main);
             return check._failures;
@@ -167,8 +171,110 @@ public sealed class RunCheck
         Expect(walking < 0.01f && running > 0.95f && back < 0.05f, $"a schermo la corsa conta {walking:0.00} camminando, {running:0.00} correndo e {back:0.00} tornando al passo");
     }
 
+    // Passando da avanti alla diagonale e ritorno, al passo e di corsa, il bacino va su e giù quanto andando dritto.
+    private async Task ADiagonalDoesNotHop()
+    {
+        var skeleton = _player.GetNode<Skeleton3D>("Body/Model/Skeleton3D");
+        var pelvis = skeleton.FindBone("pelvis");
+        foreach (var run in new[] { "", "run" })
+        {
+            var ranges = new List<float>();
+            foreach (var side in new[] { "", "move_left", "move_right" })
+            {
+                Place(Meadow + new Vector3(0f, 0f, 15f), 0f);
+                Press(run);
+                Press("move_up");
+                await Seconds(0.4);
+                var (low, high) = (float.MaxValue, float.MinValue);
+                for (var turn = 0; turn < 6; turn++)
+                {
+                    Press(turn % 2 == 0 ? side : "");
+                    Release(turn % 2 == 0 ? "" : side);
+                    for (var time = 0.0; time < 0.25; time += _host.GetProcessDeltaTime())
+                    {
+                        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame);
+                        var height = skeleton.GetBonePosePosition(pelvis).Y * 750f;
+                        (low, high) = (Mathf.Min(low, height), Mathf.Max(high, height));
+                    }
+                }
+
+                Release("run,move_up,move_left,move_right");
+                ranges.Add(high - low);
+            }
+
+            GD.Print($"[test-game] {(run.Length > 0 ? "di corsa" : "al passo")} il bacino va su e giù di {ranges[0]:0} mm andando dritto, di {ranges[1]:0} e {ranges[2]:0} entrando e uscendo dalle diagonali");
+            Expect(ranges[0] > 25f && ranges.Max() < ranges[0] + 5f, $"{(run.Length > 0 ? "di corsa" : "al passo")} nelle diagonali il bacino va su e giù di {ranges[1]:0} e {ranges[2]:0} mm, dritto di {ranges[0]:0}");
+        }
+
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+    }
+
+    // SNZ-111: polvere a ogni appoggio e poche scie, solo di corsa e coi piedi a terra; mai davanti al mirino; meno con Bassa.
+    private async Task TheDustAndTheWindAreSeen()
+    {
+        var effects = _player.GetNode<RunEffects>("RunEffects");
+        var before = GraphicsOptions.Settings;
+        GraphicsOptions.Use(before.Choose(GraphicsLevel.High));
+        var walking = await Seen("move_up", Meadow);
+        var running = await Seen("run,move_up", Meadow);
+        var backwards = await Seen("run,move_down", Meadow);
+        var falling = await Seen("run,move_up", Meadow + (Vector3.Up * 300f));
+
+        // In pausa restano dove sono, e riprendono.
+        Place(Meadow + new Vector3(0f, 0f, 15f), 0f);
+        Press("run,move_up");
+        await Seconds(0.7);
+        var probe = new AllocationProbe();
+        _play.AddChild(probe);
+        await probe.Finished;
+        _host.GetTree().Paused = true;
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        var (dust, wind) = (effects.Dust.Count, effects.Wind.Count);
+        var places = Enumerable.Range(0, dust).Select(effects.Dust.PlaceOf).ToList();
+        await Seconds(0.6);
+        var isStill = (dust, wind) == (effects.Dust.Count, effects.Wind.Count) && places.SequenceEqual(Enumerable.Range(0, dust).Select(effects.Dust.PlaceOf)) && dust + wind > 0;
+        _host.GetTree().Paused = false;
+        Release("run,move_up");
+        await Seconds(0.6);
+        var left = effects.Dust.Count + effects.Wind.Count;
+
+        GraphicsOptions.Use(before.Choose(GraphicsLevel.Low));
+        var low = await Seen("run,move_up", Meadow);
+        GraphicsOptions.Use(before);
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+        GD.Print($"[test-game] effetti insieme, al più, polvere e scie: al passo {walking}, di corsa {running}, all'indietro {backwards}, cadendo {falling}, a Bassa {low}; {probe.Frames} fotogrammi e {probe.Steps} passi di corsa allocano {probe.Bytes} byte");
+        Expect(walking == (0, 0) && backwards == (0, 0) && falling == (0, 0) && left == 0, $"polvere e scie ci sono anche al passo {walking}, all'indietro {backwards}, cadendo {falling}, da fermi {left}");
+        Expect(running is { Dust: >= 4 and <= 16, Wind: >= 1 and <= 8 } && low is { Dust: >= 2 and <= 8, Wind: 0 }, $"di corsa si vedono {running} polvere e scie, a Bassa {low}");
+        Expect(isStill, "col gioco in pausa polvere e scie si muovono");
+        Expect(probe.Bytes < CameraCheck.MaxFrameBytes * (probe.Frames + probe.Steps), $"correndo {probe.Frames} fotogrammi e {probe.Steps} passi allocano {probe.Bytes} byte");
+
+        async Task<(int Dust, int Wind)> Seen(string keys, Vector3 middle)
+        {
+            Place(middle + new Vector3(0f, 0f, 15f), 0f, steps: 1);
+            Press(keys);
+            await Seconds(0.7);
+            var most = (Dust: 0, Wind: 0);
+            for (var time = 0.0; time < 1.0; time += _host.GetProcessDeltaTime())
+            {
+                await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame);
+                most = (Math.Max(most.Dust, effects.Dust.Count), Math.Max(most.Wind, effects.Wind.Count));
+                for (var trail = 0; trail < effects.Wind.Count; trail++)
+                {
+                    var off = Mathf.RadToDeg((-_camera.GlobalBasis.Z).AngleTo(effects.Wind.PlaceOf(trail) - _camera.GlobalPosition));
+                    Expect(off > 3f, $"una scia sta a {off:0.0}° dal mirino");
+                }
+            }
+
+            Release(keys);
+            await Seconds(0.5);
+            return most;
+        }
+    }
+
     // In ogni direzione contro muri, spigoli e stipiti, e a metà si gira: mai oltre, mai su, e mai dentro. Premendo contro un
-    // muro il motore ogni tanto affonda il corpo di 3 cm e lo rimette fuori al passo dopo: un passo solo si accetta.
+    // muro il motore ogni tanto affonda il corpo di qualche centimetro (fino a 8, a ogni velocità, anche al passo) e lo rimette
+    // fuori al passo dopo: un passo solo si accetta.
     private void TheWallsHold()
     {
         var inside = new PhysicsShapeQueryParameters3D
@@ -208,8 +314,57 @@ public sealed class RunCheck
         }
 
         Release("run,move_up");
-        GD.Print($"[test-game] di corsa, {walks} corse e {atWalls} passi contro un muro o uno spigolo, {touches} affondati di 3 cm: {(worst.Length == 0 ? "mai dentro" : worst)}");
+        GD.Print($"[test-game] di corsa, {walks} corse e {atWalls} passi contro un muro o uno spigolo, {touches} affondati per un passo: {(worst.Length == 0 ? "mai dentro" : worst)}");
         Expect(worst.Length == 0 && atWalls > 1000 && touches < 10, $"di corsa contro i muri ({atWalls} passi): {worst}");
+    }
+
+    // Un muro lungo: tenendo la corsa di lato o in diagonale ci si scorre contro, e dove si va lo decide il muro. Chi finisce
+    // all'indietro rispetto allo sguardo rallenta al passo, e l'ospite, che guarda gli spostamenti, non rifiuta niente.
+    private async Task TheHostAcceptsWhoSlidesAlongAWall()
+    {
+        var wall = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = Meadow + new Vector3(2f, 1.5f, 0f) };
+        wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(0.5f, 3f, 39f) } });
+        _play.AddChild(wall);
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        var (walks, rejected, shortest, worst) = (0, 0, float.MaxValue, string.Empty);
+        foreach (var keys in new[] { "move_left", "move_right", "move_up,move_left", "move_up,move_right", "move_up" })
+        {
+            for (var heading = 0f; heading < 360f; heading += 7.5f)
+            {
+                // Da quale parte si finirà: si parte dall'altro capo, per avere muro davanti.
+                Press(keys);
+                var input = Input.GetVector("move_left", "move_right", "move_up", "move_down");
+                var way = new Vector3(input.X, 0f, input.Y).Rotated(Vector3.Up, Mathf.DegToRad(heading));
+                if (way.X < 0.25f)
+                {
+                    Release(keys);
+                    continue; // non va contro il muro
+                }
+
+                Place(Meadow + new Vector3(0f, 0f, way.Z > 0f ? -14f : 14f), heading, steps: 0);
+                var host = new LoftCheck.HostView(_play, _player.Parameters!, _player.GlobalPosition, _player.Rotation.Y);
+                var from = _player.GlobalPosition;
+                Press("run");
+                for (var step = 1; step <= 180; step++)
+                {
+                    Step();
+                    host.See(_player.GlobalPosition, step, _player.Rotation.Y);
+                }
+
+                Release("run");
+                Release(keys);
+                walks++;
+                rejected += host.Rejected;
+                var along = Mathf.Abs(_player.GlobalPosition.Z - from.Z);
+                shortest = Mathf.Abs(way.Z) > 0.5f ? Mathf.Min(shortest, along) : shortest;
+                worst = host.Rejected > 0 && worst.Length == 0 ? $"«{keys}» guardando a {heading}°: {host.Rejected} rifiuti su {host.Seen}, {along:0.0} m lungo il muro" : worst;
+            }
+        }
+
+        _play.RemoveChild(wall);
+        wall.Free();
+        GD.Print($"[test-game] di corsa lungo un muro: {walks} corse, {rejected} stati rifiutati dall'ospite, la più corta {shortest:0.0} m in 3 s");
+        Expect(walks > 50 && rejected == 0 && shortest > 4.5f * 3f, $"di corsa lungo un muro l'ospite rifiuta {rejected} stati in {walks} corse: {worst}; la più corta fa {shortest:0.0} m");
     }
 
     // La scala del soppalco su e giù col comando della corsa, e giù dal bordo: i numeri della scena sono in LoftCheck.

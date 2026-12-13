@@ -1263,24 +1263,28 @@ public partial class SyncProbe : Node
             return;
         }
 
-        // La velocità si misura su un quarto di secondo: il corpo degli altri si vede interpolato.
+        // La velocità si misura sugli stati arrivati, coi loro istanti, e su 11 metri: l'orologio di qui, sotto carico, dice altro.
+        // Lì ci sta il colpo, mezzo secondo al passo: in media meno di 8 m/s, e ben più dei 5 di chi cammina.
         var avatar = (PlayerAvatar)Match.Avatars[runner];
-        var (fastest, shown, since, from) = (0f, 0f, WallMsec(), avatar.Position);
+        var history = MatchSync.BodyOf(avatar).History;
+        BodyState? first = null, last = null;
+        var shown = 0f;
         var arrived = await WaitUntil(
             () =>
             {
                 shown = Math.Max(shown, avatar.Animator.Motion?.RunWeight ?? 0f);
-                if (WallMsec() - since >= 250)
+                if (history.Latest is { Z: > 8f } now)
                 {
-                    fastest = Math.Max(fastest, avatar.Position.DistanceTo(from) * 1000f / (WallMsec() - since));
-                    (since, from) = (WallMsec(), avatar.Position);
+                    first = first is null && now.X is > -4f and < 0f ? now : first;
+                    last = first is not null && last is null && now.X > 7f ? now : last;
                 }
 
                 return avatar.Position is { X: > 7.5f, Z: > 8f };
             },
             25);
-        var seen = arrived && fastest is > 7f and < 9f && shown > 0.9f ? "ok" : $"arrivato {arrived}, al più a {fastest:0.0} m/s, la corsa conta {shown:0.00}";
-        Log($"c1 di corsa, visto da qui: al più a {fastest:0.0} m/s, l'animazione della corsa conta {shown:0.00}");
+        var speed = first is { } from && last is { } to && to.Stamp > from.Stamp ? from.DistanceTo(to) * 1000f / (to.Stamp - from.Stamp) : 0f;
+        var seen = arrived && speed is > 5.8f and < 8f && shown > 0.9f ? "ok" : $"arrivato {arrived}, in media a {speed:0.0} m/s, la corsa conta {shown:0.00}";
+        Log($"c1 di corsa, visto da qui: in media a {speed:0.0} m/s, colpo compreso, l'animazione della corsa conta {shown:0.00}");
         if (Multiplayer.GetUniqueId() == HostPeer)
         {
             _heights[HostPeer] = seen;

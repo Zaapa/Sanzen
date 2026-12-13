@@ -66,6 +66,35 @@ public sealed class GaitTests
         Assert.InRange(pace.Step(Ahead, true, Parameters, Frame), 5f, 5.26f);
     }
 
+    // Di lato contro un muro: dove si va lo decide il muro. Verso −Z a sguardo zero; gradi positivi a sinistra.
+    [Theory]
+    [InlineData(0f, 0f, 8f)]
+    [InlineData(0f, 99f, 8f)]
+    [InlineData(0f, -99f, 8f)]
+    [InlineData(0f, 135f, 5f)]
+    [InlineData(0f, -165f, 5f)]
+    [InlineData(70f, 170f, 8f)]
+    [InlineData(70f, -100f, 5f)]
+    [InlineData(-70f, -220f, 5f)]
+    public void Moved_SlidingBackwardsAlongAWall_Walks(float look, float way, float expected)
+    {
+        var pace = new Pace();
+        var (yaw, gone) = (look * MathF.PI / 180f, way * MathF.PI / 180f);
+        var speed = 0f;
+        for (var step = 0; step < 60; step++)
+        {
+            speed = pace.Step(new Vector2(-1f, 0f), true, Parameters, Frame);
+            pace.Moved(new Vector2(-MathF.Sin(gone), -MathF.Cos(gone)) * (speed * Frame), yaw, Parameters);
+        }
+
+        Assert.Equal(expected, speed);
+
+        // Finito il muro si riprende; e chi è fermo contro un muro non va da nessuna parte.
+        pace.Moved(Vector2.Zero, yaw, Parameters);
+        Assert.True(pace.Step(new Vector2(-1f, 0f), true, Parameters, Frame) > expected - 0.001f);
+        Assert.Equal(Gait.Run, pace.Gait);
+    }
+
     [Fact]
     public void Strike_StopsTheRunForAsLongAsTheBlowLasts()
     {
