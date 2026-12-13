@@ -221,6 +221,7 @@ public sealed class MatchCombat(
         var (member, abilityId) = (_members[peer], new AbilityId(request!.AbilityId));
         if (member.Caster.Cast(abilityId, new AimDirection(request.Yaw, request.Pitch), match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
+            match.Strike(peer);
             PawnOf(member.Combatant.Id)?.ShowAbility(abilityId);
             Announce(member.Combatant.Id, abilityId, peer);
         }

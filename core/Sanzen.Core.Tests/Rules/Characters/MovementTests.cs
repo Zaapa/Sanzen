@@ -1,5 +1,6 @@
 using System.Numerics;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Tests.Support;
 
 namespace Sanzen.Core.Tests.Rules.Characters;
 
@@ -78,7 +79,7 @@ public class MovementTests
     [Fact]
     public void FallVelocity_GrowsWithGravityUpToTheLimit_AndNeverGoesUp()
     {
-        var parameters = new MovementParameters(Speed, Gravity: 15f, MaxFallSpeed: 20f, MaxSlopeDegrees: 45f);
+        var parameters = TestMovement.Walking(Speed);
 
         Assert.Equal(0f, Movement.FallVelocity(-8f, onGround: true, parameters, 0.1f));
         Assert.Equal(-1.5f, Movement.FallVelocity(0f, onGround: false, parameters, 0.1f), Tolerance);
@@ -92,7 +93,7 @@ public class MovementTests
     [InlineData(16f)]
     public void GroundSnap_ReachesTheFloorOfTheSteepestSlope(float speed)
     {
-        var parameters = new MovementParameters(speed, Gravity: 15f, MaxFallSpeed: 20f, MaxSlopeDegrees: 45f);
+        var parameters = TestMovement.Walking(speed);
 
         Assert.InRange(Movement.GroundSnap(speed, parameters, 1f / 60), (speed / 60) + 0.05f, (speed / 60) + 0.2f);
     }

@@ -20,11 +20,15 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     // In metri del gioco: più vicino di così al pavimento un punto della suola appoggia.
     private const float ContactHeight = 0.006f;
 
+    // Correndo il piede arriva e parte in fretta, e fra due campioni dell'animazione la punta sale di qualche millimetro.
+    private const float RunContactHeight = 0.012f;
+
     // In fotogrammi, all'inizio e alla fine di un appoggio.
     private const int Landing = 3;
 
-    // La velocità del giocatore (GameParameters, player.moveSpeed).
+    // La velocità del giocatore (parametri_provvisori.json, player.moveSpeed), e quella di corsa (player.runSpeed).
     private const float Speed = 5f;
+    private const float RunSpeed = 8f;
 
     private static readonly BlockModel Body = BlockModelReaderTests.ReadBase();
     private static readonly PoseRig Rig = PoseRig.Of(Body);
@@ -42,6 +46,141 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal(2.81f, strides[0].X, 0.05f);
         Assert.Equal(1.41f, strides[1].Y, 0.03f);
         Assert.Equal(-1.41f, strides[2].Y, 0.03f);
+        Assert.Equal(4.22f, strides[3].X, 0.08f);
+    }
+
+    // SNZ-111: la corsa è un'altra animazione, non la camminata più in fretta: fra un passo e l'altro non tocca terra, il
+    // busto è avanti, i gomiti piegati, la falcata più lunga. Anche su una scala, dove in orizzontale si va più piano.
+    [Theory]
+    [InlineData(RunSpeed)]
+    [InlineData(6.24f)]
+    [InlineData(5.66f)]
+    public void Step_Running_IsARunAndNotAFastWalk(float speed)
+    {
+        CharacterMotion walking = Create(), running = Create();
+        Run(walking, 1f, 0f, Speed, () => { });
+        Run(running, 1f, 0f, speed, () => { });
+        Assert.Equal(0f, walking.RunWeight, 0.001f);
+        Assert.Equal(1f, running.RunWeight, 0.001f);
+
+        var (walkAloft, runAloft, frames, walkLean, runLean, elbow) = (0, 0, 0, 0f, 0f, 180f);
+        Run(walking, 2f, 0f, Speed, () => (walkAloft, walkLean) = (walkAloft + (Aloft(walking) ? 1 : 0), walkLean + Lean(walking)));
+        Run(running, 2f, 0f, speed, () =>
+        {
+            frames++;
+            (runAloft, runLean) = (runAloft + (Aloft(running) ? 1 : 0), runLean + Lean(running));
+            elbow = Math.Min(elbow, BendLimits.Angle(running.Rotations[Rig.Find("forearm_l")]));
+        });
+        output.WriteLine($"a {speed} m/s in volo {100f * runAloft / frames:0} %, busto {runLean / frames:0}° (camminando {walkLean / frames:0}°), gomito almeno {elbow:0}°");
+        Assert.Equal(0, walkAloft);
+        Assert.InRange(runAloft / (float)frames, 0.25f, 0.6f);
+        Assert.True(runLean / frames > (walkLean / frames) + 12f, $"il busto sta a {runLean / frames}°, camminando a {walkLean / frames}°");
+        Assert.True(elbow > 60f, $"il gomito si apre fino a {elbow}°");
+
+        static bool Aloft(CharacterMotion motion) => Lowest(Posed(motion)) * Scale > 0.03f;
+        static float Lean(CharacterMotion motion)
+        {
+            var up = Vector3.Transform(Vector3.UnitY, Posed(motion)[Rig.Find("torso")].Rotation);
+            return float.RadiansToDegrees(MathF.Atan2(-up.Z, up.Y));
+        }
+    }
+
+    // L'appoggio dura un decimo di secondo: si guarda quattro volte più fitto, e ogni appoggio deve esserci.
+    [Theory]
+    [InlineData(0f, RunSpeed)]
+    [InlineData(45f, RunSpeed)]
+    [InlineData(90f, RunSpeed)]
+    [InlineData(-90f, RunSpeed)]
+    [InlineData(-45f, RunSpeed)]
+    [InlineData(100f, RunSpeed)]
+    [InlineData(0f, 6.24f)]
+    public void Step_Running_TheFeetOnTheGroundDoNotSlide(float degrees, float speed)
+    {
+        const float fine = Frame / 4f;
+        var motion = Create();
+        Run(motion, 2f, degrees, speed, () => { }, fine);
+        var way = float.DegreesToRadians(degrees);
+        var velocity = new Vector3(-MathF.Sin(way), 0f, -MathF.Cos(way)) * speed;
+        var (place, low, contacts, worst) = (Vector3.Zero, float.MaxValue, 0, 0f);
+        var before = new Vector3[Soles.Length][];
+        List<float>[] slides = [[], []];
+        Run(motion, 4f, degrees, speed, () =>
+        {
+            place += velocity * fine;
+            var posed = Posed(motion);
+            low = Math.Min(low, Lowest(posed) * Scale);
+            for (var foot = 0; foot < Soles.Length; foot++)
+            {
+                var now = Soles[foot].Points.Select(point => place + (posed[Soles[foot].Bone].Apply(point) * Scale)).ToArray();
+                var moved = (before[foot] ?? now).Zip(now).Where(pair => pair.First.Y < RunContactHeight && pair.Second.Y < RunContactHeight)
+                    .Select(pair => new Vector2(pair.Second.X - pair.First.X, pair.Second.Z - pair.First.Z).Length()).DefaultIfEmpty(-1f).Min();
+                before[foot] = now;
+                if (moved >= 0f)
+                {
+                    slides[foot].Add(moved);
+                }
+                else if (slides[foot].Count > 0)
+                {
+                    contacts += slides[foot].Count > 15 ? 1 : 0;
+                    worst = Math.Max(worst, slides[foot].Skip(Landing).SkipLast(Landing).Sum());
+                    slides[foot].Clear();
+                }
+            }
+        }, fine);
+
+        var expected = 4f * speed / motion.Strides[3].X * 2f;
+        output.WriteLine($"{degrees}° a {speed} m/s: {contacts} appoggi su {expected:0.0}, al più {worst * 1000:0} mm, suola più bassa {low * 1000:0} mm, {4f * speed / motion.Strides[3].X / 4f:0.00} cicli al secondo");
+        Assert.InRange(contacts, expected - 2f, expected + 1f);
+        Assert.True(worst < 0.02f, $"{degrees}° a {speed} m/s: il piede a terra scivola di {worst * 1000:0} mm per passo");
+        Assert.True(low > -0.001f, $"{degrees}°: la suola scende a {low * 1000:0} mm");
+    }
+
+    // Da 5 a 8 m/s e ritorno come fa Pace, anche a metà passo: niente salta, e alla velocità di chi cammina si cammina.
+    [Fact]
+    public void Step_FromWalkToRunAndBack_NothingJumps()
+    {
+        var most = 0f;
+        for (var start = 0; start < 12; start++)
+        {
+            var motion = Create();
+            Run(motion, 1f + (start * 0.05f), 0f, Speed, () => { });
+            var before = motion.Rotations.ToArray();
+            var speed = Speed;
+            for (var frame = 0; frame < 90; frame++)
+            {
+                speed = Math.Clamp(speed + ((frame < 45 ? 15f : -15f) * Frame), Speed, RunSpeed);
+                motion.Step(Frame, speed, 0f);
+                for (var bone = 0; bone < before.Length; bone++)
+                {
+                    var step = ModelAnimationTests.Degrees(before[bone], motion.Rotations[bone]);
+                    most = Math.Max(most, step);
+                    Assert.True(step < 40f, $"{Rig.Names[bone]} salta di {step}° in un fotogramma");
+                    before[bone] = motion.Rotations[bone];
+                }
+
+                Assert.True(frame != 44 || motion.RunWeight > 0.99f, $"dopo 0,75 s la corsa conta {motion.RunWeight}");
+            }
+
+            Assert.True(motion.RunWeight < 0.01f, $"tornati a camminare la corsa conta {motion.RunWeight}");
+        }
+
+        output.WriteLine($"al più {most:0}° in un fotogramma");
+    }
+
+    // Un corpo senza la sua corsa corre coi passi della camminata, e il piede a terra resta fermo lo stesso.
+    [Fact]
+    public void Create_WithoutARun_RunsWithTheStepsOfTheWalk()
+    {
+        var created = Create(Clips().Where(clip => clip.Name != "run"));
+        Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
+        CharacterMotion running = created.Value, walking = Create();
+
+        Assert.Equal(walking.Strides[0], running.Strides[3]);
+        Run(running, 1f, 0f, RunSpeed, () => { });
+        var phase = running.Phase;
+        running.Step(Frame, RunSpeed, 0f);
+        var moved = running.Phase - phase;
+        Assert.Equal(RunSpeed / walking.Strides[0].X * Frame, moved - MathF.Floor(moved), 0.001f);
     }
 
     [Theory]
@@ -142,7 +281,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
 
             motion.IsArmed = change % 5 == 0;
             motion.IsDead = change % 10 == 9;
-            var speed = (change % 4) switch { 0 => 0f, 1 => 2f, _ => Speed };
+            var speed = (change % 7) switch { 0 or 4 => 0f, 1 => 2f, 2 or 6 => RunSpeed, _ => Speed };
             Run(motion, random.NextSingle() * 0.7f, (random.Next(8) * 45f) + (change % 2 * random.NextSingle() * 45f), speed, () =>
             {
                 for (var bone = 0; bone < most.Length; bone++)
@@ -360,6 +499,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     // Se nessun punto della suola tocca terra il passo è lungo zero, e la posa non sarebbe più un numero.
     [Theory]
     [InlineData("walk", true)]
+    [InlineData("run", false)]
     [InlineData("walk_left", true)]
     [InlineData("walk_right", false)]
     public void Create_WithAWalkThatGoesNowhere_NamesIt(string name, bool isLifted)
@@ -427,12 +567,12 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         return worst;
     }
 
-    private static void Run(CharacterMotion motion, float seconds, float degrees, float speed, Action afterEach)
+    private static void Run(CharacterMotion motion, float seconds, float degrees, float speed, Action afterEach, float frame = Frame)
     {
         var way = float.DegreesToRadians(degrees);
-        for (var time = 0f; time < seconds; time += Frame)
+        for (var time = 0f; time < seconds; time += frame)
         {
-            motion.Step(Frame, MathF.Cos(way) * speed, MathF.Sin(way) * speed);
+            motion.Step(frame, MathF.Cos(way) * speed, MathF.Sin(way) * speed);
             afterEach();
         }
     }
@@ -496,7 +636,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             match => match.Groups[1].Value, match => float.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
-            values["BlendSeconds"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
+            values["BlendSeconds"], values["RunAboveSpeed"], values["WalkBelowSpeed"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
             values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 

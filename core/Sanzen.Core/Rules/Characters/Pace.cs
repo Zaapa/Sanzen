@@ -1,0 +1,43 @@
+using System.Numerics;
+
+namespace Sanzen.Core.Rules.Characters;
+
+/// <summary>
+/// Quanto va veloce chi si muove, passo dopo passo (SNZ-111): da un'andatura all'altra si passa in un attimo, non di
+/// colpo. Chi parte parte già alla velocità di chi cammina, e chi lascia i tasti si ferma subito, come prima: qui c'è solo
+/// ciò che la velocità ha in più, o in meno. Tiene anche il tempo del colpo, durante il quale non si corre.
+/// </summary>
+public sealed class Pace
+{
+    private float _fromWalking;
+    private float _strikeLeft;
+
+    /// <summary>L'andatura dell'ultimo passo.</summary>
+    public Gait Gait { get; private set; }
+
+    /// <summary>È partito un colpo: fino alla fine non si corre. Un altro colpo fa ripartire il tempo.</summary>
+    public void Strike(MovementParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        _strikeLeft = parameters.StrikeSeconds;
+    }
+
+    /// <summary>
+    /// La velocità di questo passo, per <see cref="Movement.Velocity"/>; camminando è proprio
+    /// <see cref="MovementParameters.MoveSpeed"/>, al bit.
+    /// </summary>
+    /// <param name="input">L'intenzione, in coordinate dello schermo; zero da fermi.</param>
+    /// <param name="wantsToRun">Il comando della corsa è premuto.</param>
+    /// <param name="parameters">I parametri del movimento.</param>
+    /// <param name="seconds">Quanto dura il passo.</param>
+    public float Step(Vector2 input, bool wantsToRun, MovementParameters parameters, float seconds)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        Gait = Movement.GaitOf(input, wantsToRun, _strikeLeft > 0f, parameters);
+        _strikeLeft = MathF.Max(0f, _strikeLeft - seconds);
+        var wanted = parameters.SpeedOf(Gait) - parameters.MoveSpeed;
+        var most = parameters.GaitAcceleration * seconds;
+        _fromWalking = MathF.Abs(wanted - _fromWalking) <= most ? wanted : _fromWalking + MathF.CopySign(most, wanted - _fromWalking);
+        return parameters.MoveSpeed + _fromWalking;
+    }
+}

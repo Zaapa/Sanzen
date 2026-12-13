@@ -86,6 +86,7 @@ public partial class SyncProbe : Node
     private const int CheckEverySec = 5;
     private const float BotRange = 6f;
 
+    private static readonly StringName RunAction = "run";
     private static readonly StringName[] MoveActions = ["move_left", "move_right", "move_up", "move_down"];
 
     private readonly List<string> _results = [];
@@ -296,6 +297,7 @@ public partial class SyncProbe : Node
         var honestDuringLatency = _moveRejections - honestBefore;
         await CheckImplausibleMove(match);
         await CheckTheStairs(match);
+        await CheckTheRun(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
@@ -499,6 +501,31 @@ public partial class SyncProbe : Node
             8);
         Check(_moveRejections > before && _cheatReport == "ok" && highest < 0.3f,
             $"c2 sale per aria: l'ospite rifiuta ({_moveRejections - before} stati non plausibili), c2 torna giù ({_cheatReport ?? "nessuna risposta"}), la sua pedina sale al più di {highest:0.00} m");
+    }
+
+    // SNZ-111: chi corre, e chi colpisce correndo, non è mai respinto e gli altri lo vedono correre; chi corre più in fretta
+    // della regola, o all'indietro, sì.
+    private async Task CheckTheRun(MatchSync match)
+    {
+        var runner = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        var before = _moveRejections;
+        _cheatReport = null;
+        _heights.Clear();
+        RpcToClients(MethodName.RunTheLane, runner);
+        _ = OnRunTheLane(runner);
+        await WaitUntil(() => _cheatReport is not null && _heights.Count == _names.Count, 30);
+        var refused = _moveRejections - before;
+        Check(refused == 0 && _cheatReport == "ok" && _heights.Count == _names.Count && _heights.Values.All(seen => seen == "ok"),
+            $"c1 corre, e colpisce correndo ({_cheatReport ?? "nessuna risposta"}): {refused} stati rifiutati; visto da {string.Join(", ", _heights.Select(seen => $"{NameOf(seen.Key)}: {seen.Value}"))}");
+
+        foreach (var (lie, backwards) in new[] { ("più in fretta della regola", false), ("all'indietro", true) })
+        {
+            before = _moveRejections;
+            _cheatReport = null;
+            RpcId(runner, MethodName.RunAgainstTheRule, backwards);
+            await WaitUntil(() => _cheatReport is not null, 10);
+            Check(_moveRejections > before && _cheatReport == "ok", $"c1 corre {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
+        }
     }
 
     private async Task Contest(MatchSync match, int id, bool withHost)
@@ -1171,9 +1198,22 @@ public partial class SyncProbe : Node
     private async Task<string> WalkUpAndFall()
     {
         var player = LocalPlayer;
-        var camera = (ThirdPersonCamera)GetViewport().GetCamera3D();
         _corrected = false;
-        foreach (var (x, z) in new[] { (-4f, 3f), (-8f, -1.5f), (-11f, -1.5f), (-11f, 6.8f), (-9f, 7.5f), (-5.5f, 7.5f) })
+        if (await WalkTo((-4f, 3f), (-8f, -1.5f), (-11f, -1.5f), (-11f, 6.8f), (-9f, 7.5f), (-5.5f, 7.5f)) is { } stuck)
+        {
+            return stuck;
+        }
+
+        await Delay(1.5);
+        return !_corrected && player.GlobalPosition is { Y: < 0.02f and > -0.02f, X: > -7f } ? "ok" : $"corretto {_corrected}, finito in {player.GlobalPosition}";
+    }
+
+    // Un punto dopo l'altro, girandosi verso ognuno; restituisce dove si è fermato, se non ci arriva.
+    private async Task<string?> WalkTo(params (float X, float Z)[] points)
+    {
+        var player = LocalPlayer;
+        var camera = (ThirdPersonCamera)GetViewport().GetCamera3D();
+        foreach (var (x, z) in points)
         {
             var there = await WaitUntil(
                 () =>
@@ -1192,8 +1232,83 @@ public partial class SyncProbe : Node
         }
 
         SetInput(CoreVector2.Zero);
-        await Delay(1.5);
-        return !_corrected && player.GlobalPosition is { Y: < 0.02f and > -0.02f, X: > -7f } ? "ok" : $"corretto {_corrected}, finito in {player.GlobalPosition}";
+        return null;
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void RunTheLane(int runner) => _ = OnRunTheLane(runner);
+
+    // Da (-5, 9) a (8, 9): il prato libero a sud della scena. A metà un colpo, col comando della corsa sempre giù.
+    private async Task OnRunTheLane(int runner)
+    {
+        if (Multiplayer.GetUniqueId() == runner)
+        {
+            var report = await WalkTo((-4f, 3f), (-5f, 9f));
+            if (report is null)
+            {
+                await Delay(0.5);
+                _corrected = false;
+                SetAction(RunAction, true);
+                var running = WalkTo((8f, 9f));
+                await Delay(0.8);
+                var hit = LocalPlayer.Combat.Attack();
+                report = await running ?? (hit is not { IsSuccess: true } ? $"il colpo non parte ({hit?.Errors[0]})" : null);
+                SetAction(RunAction, false);
+                await Delay(0.5);
+                report ??= _corrected ? "corretto" : "ok";
+            }
+
+            Log($"corsa: {report}");
+            RpcId(HostPeer, MethodName.ReportCheat, report);
+            return;
+        }
+
+        // La velocità si misura su un quarto di secondo: il corpo degli altri si vede interpolato.
+        var avatar = (PlayerAvatar)Match.Avatars[runner];
+        var (fastest, shown, since, from) = (0f, 0f, WallMsec(), avatar.Position);
+        var arrived = await WaitUntil(
+            () =>
+            {
+                shown = Math.Max(shown, avatar.Animator.Motion?.RunWeight ?? 0f);
+                if (WallMsec() - since >= 250)
+                {
+                    fastest = Math.Max(fastest, avatar.Position.DistanceTo(from) * 1000f / (WallMsec() - since));
+                    (since, from) = (WallMsec(), avatar.Position);
+                }
+
+                return avatar.Position is { X: > 7.5f, Z: > 8f };
+            },
+            25);
+        var seen = arrived && fastest is > 7f and < 9f && shown > 0.9f ? "ok" : $"arrivato {arrived}, al più a {fastest:0.0} m/s, la corsa conta {shown:0.00}";
+        Log($"c1 di corsa, visto da qui: al più a {fastest:0.0} m/s, l'animazione della corsa conta {shown:0.00}");
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            _heights[HostPeer] = seen;
+        }
+        else
+        {
+            RpcId(HostPeer, MethodName.ReportHeights, seen);
+        }
+    }
+
+    // Un client coi parametri cambiati: 11 m/s in avanti, o la corsa anche all'indietro. Torna a ovest, dov'è libero.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void RunAgainstTheRule(bool backwards)
+    {
+        var (player, camera) = (LocalPlayer, (ThirdPersonCamera)GetViewport().GetCamera3D());
+        var honest = player.Parameters!;
+        player.Parameters = backwards ? honest with { RunMaxDegrees = 180f } : honest with { RunSpeed = 11f };
+        camera.SetLook(backwards ? -Mathf.Pi / 2f : Mathf.Pi / 2f, 0f);
+        await Delay(0.4);
+        _corrected = false;
+        SetInput(new CoreVector2(0, backwards ? 1 : -1));
+        SetAction(RunAction, true);
+        await WaitUntil(() => _corrected, 1.5);
+        SetAction(RunAction, false);
+        SetInput(CoreVector2.Zero);
+        player.Parameters = honest;
+        await Delay(0.5);
+        RpcId(HostPeer, MethodName.ReportCheat, _corrected ? "ok" : $"mai corretto, finito in {player.GlobalPosition}");
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

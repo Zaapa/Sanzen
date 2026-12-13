@@ -62,6 +62,9 @@
 >
 > **Versione 1.11** (12/12/2026, card SNZ-110): si sale, si scende e si cade. Le misure di scale e soppalchi (§7.5), il
 > movimento a terra (§7.3), ciò che l'ospite accetta in verticale (§6.1) e la regola dello stesso piano (§7.6). Decisione **A-40**.
+>
+> **Versione 1.12** (12/12/2026, card SNZ-111): si corre. Le andature (§7.3), ciò che l'ospite accetta di corsa (§6.1) e
+> l'animazione `run` (§7.4). Decisione **A-41**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -191,7 +194,7 @@ persona imposta: nessun percorso di macchina nel repository.
 
 | Cosa | Chi decide |
 |---|---|
-| Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, salite e cadute: «In verticale», qui sotto) e in caso contrario lo riporta all'ultima posizione buona |
+| Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, salite, cadute e corsa: «In verticale» e «Di corsa», qui sotto) e in caso contrario lo riporta all'ultima posizione buona |
 | Intenzioni del giocatore (attacca, usa abilità, raccogli, interagisci, compra, costruisci, dormi) | Il client **chiede**, l'ospite **decide** e applica |
 | Camera, spalla e mirino | Il **client**, e non viaggiano. Viaggia solo la **direzione della mira**, dentro la richiesta di un'abilità (§7.6) |
 | Nemici, danni, morti, bottino, oggetti a terra, nodi, distruttibili, baule, lotti, monete, reputazione, tempo di gioco, dungeon | **Ospite** |
@@ -250,10 +253,17 @@ parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda
 I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
 saranno in luoghi diversi, deve averli tutti e due.
 
+**Di corsa** (SNZ-111). Il client non dice se corre: i messaggi e `protocolVersion` (7) non cambiano, e gli altri vedono la corsa
+dalla velocità della pedina. La velocità massima è `player.runSpeed`, col margine di sempre (25 %); vale invece
+`player.moveSpeed` andando all'indietro, cioè a più di `runMaxDegrees` + 20° da dove il corpo guardava prima **e** da dove
+guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`).
+
 Limiti noti, per le card che vengono:
 
 - **Accovacciarsi** (SNZ-112): la sonda guarda se in mezzo c'è un solaio a 0,9 m dai piedi (`GroundProbe.InsideBody`). Chi sta più
   basso passa dove quella linea non passa: va legata all'altezza del corpo.
+- **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva più
+  di circa 0,2 s dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
   e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,33 s a 16.
 - Dopo 1 s di silenzio un solo stato può salire a 45° per la strada di quel secondo, anche senza una scala sotto: lo stato dopo,
@@ -578,6 +588,12 @@ bilanciamento, quindi non vanno in `parametri.json`.
   attaccato (`GroundSnap`, che segue la velocità). Niente salto; da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
   l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
   `parametri_provvisori.json`. I nemici restano su un piano solo.
+- **Correre** (SNZ-111): tenendo premuto `run` (Maiusc, o la levetta sinistra come pulsante). `Movement.GaitOf` sceglie l'andatura
+  (`Gait`), `MovementParameters.SpeedOf` ne dà la velocità e `Pace` passa dall'una all'altra a `gaitAcceleration` (15 m/s²: 0,2 s);
+  il nodo legge solo il comando. Si corre in avanti, in diagonale e di lato, fino a `runMaxDegrees` (100°) da dove si guarda; all'indietro si
+  cammina. Un colpo riuscito riporta al passo per `strikeSeconds` (0,5 s, quanto dura `attack`), poi, se il tasto è ancora
+  giù, si riprende. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-112, SNZ-113) si aggiungono una voce a
+  `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
@@ -868,7 +884,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -879,7 +895,7 @@ l'`AnimationPlayer`.
 - **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
   polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
   campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
-- **Le camminate** devono portare dove dice il nome: se in `walk`, `walk_left` o `walk_right` nessun punto delle suole resta entro
+- **Le camminate** devono portare dove dice il nome: se in `walk`, `run`, `walk_left` o `walk_right` nessun punto delle suole resta entro
   0,25 unità dal pavimento e scorre dalla parte opposta, il passo sarebbe lungo zero. È un errore che nomina l'animazione, sia di
   `verifica_modelli` sia del gioco. Un'animazione dura al più 60 s.
 
@@ -908,6 +924,10 @@ pausa si ferma col gioco.
 
   All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
   direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
+- **La corsa** (`run`, SNZ-111) prende il posto di `walk` sopra i 5,5 m/s e lo lascia sotto i 5,2 (`RunAboveSpeed`, `WalkBelowSpeed`), con la
+  dissolvenza di sempre. Decide la velocità a schermo, quindi vale uguale per la pedina degli altri. Un ciclo fa 4,22 m a
+  scala 0,75: 1,9 cicli al secondo a 8 m/s, con mezzo ciclo senza piedi a terra. Un modello senza `run` corre con `walk`, più in
+  fretta. L'animazione provvisoria la scrive `prova/genera_corsa.py`: chi la rifà in Blockbench non lo rilancia.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
 - **Il colpo con l'arma** (`attack`) prende busto, testa e braccia, e le gambe continuano a camminare.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
@@ -1460,6 +1480,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa. **Dalla T-071 il giunto è a filo coi pezzi**, non più stretto, e li tocca senza sovrapporsi (la persona, 12/12/2026: «non deve esserci dislivello») | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva; col giunto più stretto a riposo si vedeva una strozzatura e piegato uno scalino |
 | A-39 | I luoghi si costruiscono in **`MultiMesh` a blocchi di 16 × 16 celle**, non in `GridMap`; gli edifici sono `.livello` loro, anche a più quote, con le scale a rampa; i `.livello` entrano in `contentHash`; `Levels` può usare `Data` (SNZ-108, §7.5) | Copie al centimetro, diradamento e ombre per pezzo, con la metà delle chiamate; stesse collisioni per tutto il gruppo; un pezzo si legge dal suo registro e non da una copia |
 | A-40 | **Scale come rampe, e due modi di camminare** (SNZ-110, §7.3, §7.5): sul piano il movimento di prima, al bit; su rampe, bordi e per aria quello a terra con la gravità. L'ospite giudica anche la quota, col suo terreno (§6.1); «stesso piano» è una regola sola, `SameFloor` | I gradini veri fanno scattare chi cammina e la camera; il modo a terra di Godot, usato ovunque, cambiava di centimetri muri e spigoli già collaudati |
+| A-41 | **La corsa la decide il client e non viaggia** (SNZ-111, §6.1, §7.3): l'ospite ha un tetto solo, quello della corsa, abbassato al passo all'indietro e durante un colpo; gli altri la vedono dalla velocità. Le andature sono un elenco, con la velocità nei parametri | Nessun messaggio nuovo e nessuna versione nuova; un client che mente guadagna al più la velocità di chi corre |
 
 ## 11. Estendibilità (dalla 1.1)
 

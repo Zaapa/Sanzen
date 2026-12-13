@@ -12,7 +12,7 @@ namespace Sanzen.Gameplay;
 /// rispetto a dove guarda il giocatore e il corpo guarda sempre di là, verso il mirino: lo dice la camera
 /// (<see cref="ThirdPersonCamera"/>, T-067). Movimento e vista valgono da tutti e due i dispositivi; quello
 /// attivo lo decide <see cref="ControlDeviceTracker"/>. Cammina sui pavimenti e sulle rampe delle scale, e da un bordo
-/// cade (SNZ-110); niente salto. Mentre una schermata ha il focus (l'inventario,
+/// cade (SNZ-110); niente salto. Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>. Mentre una schermata ha il focus (l'inventario,
 /// T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
@@ -21,6 +21,7 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName MoveRight = "move_right";
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
+    private static readonly StringName Run = "run";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
     private static readonly StringName AimUp = "aim_up";
@@ -38,6 +39,8 @@ public partial class PlayerController : CharacterBody3D
     private const float LevelRise = 0.002f;
     private const float LevelReach = 0.4f;
     private const float SnapLift = 0.02f;
+
+    private readonly Pace _pace = new();
 
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
     private CharacterAnimator? _animator;
@@ -124,7 +127,8 @@ public partial class PlayerController : CharacterBody3D
         // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti. Chi è per aria cade lo stesso.
         var isStill = IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        Walk(Movement.Velocity(move, camera.LookYaw, Parameters.MoveSpeed), Parameters, (float)delta);
+        var speed = _pace.Step(move, Input.IsActionPressed(Run), Parameters, (float)delta);
+        Walk(Movement.Velocity(move, camera.LookYaw, speed), Parameters, (float)delta);
         if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
@@ -196,6 +200,15 @@ public partial class PlayerController : CharacterBody3D
         }
 
         return aim;
+    }
+
+    /// <summary>È partito un colpo: finché dura non si corre (SNZ-111).</summary>
+    public void Strike()
+    {
+        if (Parameters is not null)
+        {
+            _pace.Strike(Parameters);
+        }
     }
 
     private void OnJoyConnectionChanged(long device, bool connected)

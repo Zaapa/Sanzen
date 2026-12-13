@@ -68,6 +68,14 @@ public partial class CharacterAnimator : Node
     [Export]
     public float BlendSeconds { get; set; }
 
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='RunAboveSpeed']"/>
+    [Export]
+    public float RunAboveSpeed { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='WalkBelowSpeed']"/>
+    [Export]
+    public float WalkBelowSpeed { get; set; }
+
     /// <inheritdoc cref="MotionSettings" path="/param[@name='MinPace']"/>
     [Export]
     public float MinPace { get; set; }
@@ -140,8 +148,8 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, MinPace, MaxPace, AttackFadeInSeconds, AttackFadeOutSeconds,
-            GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, RunAboveSpeed, WalkBelowSpeed, MinPace, MaxPace,
+            AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
         {

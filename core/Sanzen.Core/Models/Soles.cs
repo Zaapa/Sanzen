@@ -84,7 +84,7 @@ public sealed class Soles
     }
 
     /// <summary>
-    /// Perché coi passi di <paramref name="clip"/> non si cammina, o <c>null</c> se va bene: <c>walk</c> deve portare
+    /// Perché coi passi di <paramref name="clip"/> non si va, o <c>null</c> se va bene: <c>walk</c> e <c>run</c> devono portare
     /// avanti, <c>walk_left</c> a sinistra e <c>walk_right</c> a destra. Delle altre animazioni non dice niente.
     /// </summary>
     public string? Problem(PoseClip clip)
@@ -92,7 +92,7 @@ public sealed class Soles
         ArgumentNullException.ThrowIfNull(clip);
         var (way, where) = clip.Name switch
         {
-            CharacterMotion.Walk => (Vector2.UnitX, "avanti"),
+            CharacterMotion.Walk or CharacterMotion.Run => (Vector2.UnitX, "avanti"),
             CharacterMotion.WalkLeft => (Vector2.UnitY, "a sinistra"),
             CharacterMotion.WalkRight => (-Vector2.UnitY, "a destra"),
             _ => (Vector2.Zero, string.Empty),

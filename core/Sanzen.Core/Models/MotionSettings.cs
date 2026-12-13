@@ -10,6 +10,8 @@ namespace Sanzen.Core.Models;
 /// <param name="PelvisShare">Quanta parte del giro fa il bacino, da 0 a 1; il resto lo fanno le cosce.</param>
 /// <param name="PelvisMaxDegrees">Il giro più largo del bacino. Busto e testa ne disfano 45° in due: oltre, la testa si scosta dalla mira di ciò che avanza.</param>
 /// <param name="BlendSeconds">Il passaggio fra un'animazione e l'altra (il tempo per fare due terzi della strada).</param>
+/// <param name="RunAboveSpeed">Più veloce di così, in metri al secondo, si vede la corsa; più di chi cammina, e meno di chi corre su una scala, che in orizzontale va più piano.</param>
+/// <param name="WalkBelowSpeed">Correndo, più piano di così si torna alla camminata.</param>
 /// <param name="MinPace">Il ritmo più lento dei passi: sotto, i passi si accorciano invece di rallentare ancora.</param>
 /// <param name="MaxPace">Il ritmo più veloce dei passi.</param>
 /// <param name="AttackFadeInSeconds">In quanto un colpo prende il corpo, anche da un altro colpo.</param>
@@ -24,6 +26,8 @@ public sealed record MotionSettings(
     float PelvisShare,
     float PelvisMaxDegrees,
     float BlendSeconds,
+    float RunAboveSpeed,
+    float WalkBelowSpeed,
     float MinPace,
     float MaxPace,
     float AttackFadeInSeconds,

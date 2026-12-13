@@ -9,6 +9,8 @@
 #   - un client salta di 25 m: l'ospite rifiuta e lo riporta all'ultima posizione buona;
 #   - lo stesso client sale la scala, va sul soppalco e cade dal bordo: nessun rifiuto, e gli altri lo vedono
 #     all'altezza giusta; poi dice di salire per aria e l'ospite lo riporta giu' (SNZ-110);
+#   - un altro client corre, e colpisce correndo: nessun rifiuto, e gli altri lo vedono correre; piu' in fretta
+#     della regola o all'indietro l'ospite lo rifiuta (SNZ-111);
 #   - oggetti di prova contesi da piu' giocatori insieme: uno solo li prende, spariscono per tutti;
 #   - per -DurataSec secondi bot a caso, entita' di prova che nascono, si muovono, "muoiono" e si
 #     raccolgono; ogni 5 s lo stato di ogni client e' confrontato con quello dell'ospite;
