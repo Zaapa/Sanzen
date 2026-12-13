@@ -220,9 +220,10 @@ public partial class Main : Node3D
         });
     }
 
-    // Nella scena di prova i luoghi campione ci sono solo coi comandi di prova: senza, lì c'è il vuoto (SNZ-108).
+    // Nella scena di prova i luoghi campione ci sono solo coi comandi di prova: senza, lì c'è il vuoto (SNZ-108). Un luogo da provare
+    // c'è solo col suo parametro, che ci riporta da sé (SNZ-131).
     private bool IsARealPlace(CharacterLocation at) =>
-        at.LocationId == TestPlayLocationId && at != NeverSavedPoint && (!StyleSamples.Covers(at.X) || (DebugCommandsOverride ?? TestPlay.HasDebugCommands));
+        at.LocationId == TestPlayLocationId && at != NeverSavedPoint && (!StyleSamples.Covers(at.X) || (DebugCommandsOverride ?? TestPlay.HasDebugCommands)) && !LevelTrial.Covers(at.X);
 
     // Un luogo che si apre mentre si gioca: la schermata è già a schermo quando comincia a costruirsi.
     private void OpenUnderLoading(Action open) => OpenOrReturn(() =>
