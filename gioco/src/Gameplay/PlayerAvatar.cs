@@ -17,6 +17,8 @@ public partial class PlayerAvatar : Node3D
     private Hurtbox? _hurtbox;
     private bool _isLow;
     private ImpulseKind _impulse;
+    private bool _isAirborne;
+    private byte _jumps;
 
     /// <summary>Il giocatore ha usato un'abilità, accettata dall'ospite; il gesto è già partito.</summary>
     public event Action<AbilityId>? AbilityUsed;
@@ -66,6 +68,35 @@ public partial class PlayerAvatar : Node3D
                 _impulse = value;
                 Animator.IsSliding = value == ImpulseKind.Slide;
             }
+        }
+    }
+
+    /// <summary>Se è per aria (SNZ-118): viaggia con la posizione.</summary>
+    public bool IsAirborne
+    {
+        get => _isAirborne;
+        set
+        {
+            if (value != _isAirborne)
+            {
+                _isAirborne = value;
+                Animator.IsAirborne = value;
+            }
+        }
+    }
+
+    /// <summary>Quanti salti ha fatto: viaggia con la posizione, e se cambia ne comincia uno. Si dice dopo <see cref="IsAirborne"/>.</summary>
+    public byte Jumps
+    {
+        get => _jumps;
+        set
+        {
+            if (value != _jumps && _isAirborne)
+            {
+                Animator.PlayJump();
+            }
+
+            _jumps = value;
         }
     }
 

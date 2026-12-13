@@ -40,7 +40,10 @@ public partial class CharacterAnimator : Node
     private float _walkSpeed;
     private float _runSpeed;
     private float _slideSeconds;
+    private float _takeOffSpeed;
+    private float _flightSeconds;
     private bool _isSliding;
+    private bool _isAirborne;
 
     /// <summary>Il corpo da animare, una scena <c>visual</c> col modello nel figlio <c>Model</c>.</summary>
     [Export]
@@ -85,6 +88,14 @@ public partial class CharacterAnimator : Node
     /// <inheritdoc cref="MotionSettings" path="/param[@name='SlideOutSeconds']"/>
     [Export]
     public float SlideOutSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='AirInSeconds']"/>
+    [Export]
+    public float AirInSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='AirOutSeconds']"/>
+    [Export]
+    public float AirOutSeconds { get; set; }
 
     /// <inheritdoc cref="MotionSettings" path="/param[@name='RunAboveShare']"/>
     [Export]
@@ -184,6 +195,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se non ha un pavimento sotto i piedi (SNZ-118): salta o cade.</summary>
+    public bool IsAirborne
+    {
+        get => _isAirborne;
+        set
+        {
+            _isAirborne = value;
+            if (Motion is not null)
+            {
+                Motion.IsAirborne = value;
+            }
+        }
+    }
+
     public override void _Ready()
     {
         ProcessPriority = AfterTheBodyMoves;
@@ -197,7 +222,7 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, SlideInSeconds, SlideOutSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, SlideInSeconds, SlideOutSeconds, AirInSeconds, AirOutSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
             AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
@@ -207,7 +232,8 @@ public partial class CharacterAnimator : Node
             Motion.IsArmed = _isArmed;
             Motion.IsLow = _isLow;
             Motion.IsSliding = _isSliding;
-            (Motion.WalkSpeed, Motion.RunSpeed, Motion.SlideSeconds) = (_walkSpeed, _runSpeed, _slideSeconds);
+            Motion.IsAirborne = _isAirborne;
+            ShowSpeeds(Motion);
             return;
         }
 
@@ -234,6 +260,7 @@ public partial class CharacterAnimator : Node
 
         var basis = _body.GlobalBasis.Orthonormalized();
         Motion.Incline = Mathf.Atan2(_velocity.Y, new Vector2(_velocity.X, _velocity.Z).Length());
+        Motion.VerticalSpeed = _velocity.Y;
         Motion.Step(seconds, -_velocity.Dot(basis.Z), -_velocity.Dot(basis.X));
         for (var bone = 0; bone < _rests.Length; bone++)
         {
@@ -243,17 +270,27 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), e quanto dura una sua scivolata: da lì si capisce quando corre. Lo
+    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), quanto dura una sua scivolata e com'è un suo salto: da lì si capisce quando corre. Lo
     /// dice chi ne sa le regole; finché nessuno lo dice, va solo al passo.
     /// </summary>
     public void SetSpeeds(MovementParameters movement)
     {
         (_walkSpeed, _runSpeed, _slideSeconds) = (movement.MoveSpeed, movement.RunSpeed, movement.Slide.Seconds);
+        (_takeOffSpeed, _flightSeconds) = (movement.Jump.SpeedUnder(movement.Gravity), 2f * movement.Jump.SecondsUp(movement.Gravity));
         if (Motion is not null)
         {
-            (Motion.WalkSpeed, Motion.RunSpeed, Motion.SlideSeconds) = (_walkSpeed, _runSpeed, _slideSeconds);
+            ShowSpeeds(Motion);
         }
     }
+
+    private void ShowSpeeds(CharacterMotion motion)
+    {
+        (motion.WalkSpeed, motion.RunSpeed, motion.SlideSeconds) = (_walkSpeed, _runSpeed, _slideSeconds);
+        (motion.TakeOffSpeed, motion.FlightSeconds) = (_takeOffSpeed, _flightSeconds);
+    }
+
+    /// <summary>Si stacca da terra adesso, con un salto (SNZ-118).</summary>
+    public void PlayJump() => Motion?.PlayJump();
 
     /// <summary>È già morto quando compare: è a terra dal primo fotogramma, senza cadere.</summary>
     public void LieDown()

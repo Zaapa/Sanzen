@@ -13,9 +13,10 @@ namespace Sanzen.Gameplay;
 /// rispetto a dove guarda il giocatore e il corpo guarda sempre di là, verso il mirino: lo dice la camera
 /// (<see cref="ThirdPersonCamera"/>, T-067). Movimento e vista valgono da tutti e due i dispositivi; quello
 /// attivo lo decide <see cref="ControlDeviceTracker"/>. Cammina sui pavimenti e sulle rampe delle scale, e da un bordo
-/// cade (SNZ-110); niente salto. Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>.
+/// cade (SNZ-110). Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>.
 /// Premendo <c>crouch</c> ci si accovaccia e ci si rialza (SNZ-112): lo dice <see cref="Posture"/>, e qui si abbassano le capsule; di corsa
-/// invece si scivola (SNZ-119): lo dicono <see cref="Slide"/> e <see cref="Impulse"/>, che dà direzione e velocità finché dura. Mentre
+/// invece si scivola (SNZ-119): lo dicono <see cref="Slide"/> e <see cref="Impulse"/>, che dà direzione e velocità finché dura. Premendo
+/// <c>jump</c> si salta (SNZ-118): quando si può, quanto si sale e dove si va in aria lo dice <see cref="Core.Rules.Characters.Jump"/>. Mentre
 /// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
@@ -26,6 +27,7 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName MoveDown = "move_down";
     private static readonly StringName Run = "run";
     private static readonly StringName Crouch = "crouch";
+    private static readonly StringName JumpAction = "jump";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
     private static readonly StringName AimUp = "aim_up";
@@ -35,6 +37,9 @@ public partial class PlayerController : CharacterBody3D
 
     // Ciò che regge chi cammina: i pavimenti stanno solo nello strato della camera (ARCHITETTURA §7.3).
     private const uint GroundMask = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
+
+    // Ciò che ferma il corpo: anche ciò che sta, senza vedersi, sopra i muri e i mobili alti (SNZ-118).
+    private const uint SolidMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer;
 
     // Un pavimento è in piano se la sua normale è in su almeno così; ci si sta sopra se è entro LevelError dai piedi; e un
     // passo in piano non solleva più di LevelRise.
@@ -53,6 +58,7 @@ public partial class PlayerController : CharacterBody3D
     private readonly Posture _posture = new();
     private readonly Impulse _impulse = new();
     private readonly Slide _slide;
+    private readonly Jump _jump = new();
 
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
     private CharacterAnimator? _animator;
@@ -84,6 +90,12 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>Lo slancio in corso (SNZ-119), che si manda all'ospite e agli altri con la posizione.</summary>
     public ImpulseKind Impulse => _impulse.Kind;
+
+    /// <summary>Vero se è per aria, saltando o cadendo (SNZ-118): si manda all'ospite e agli altri con la posizione.</summary>
+    public bool IsAirborne => _jump.IsAirborne;
+
+    /// <summary>Quanti salti ha fatto, da 0 a 255 e poi da capo.</summary>
+    public byte Jumps => _jump.Count;
 
     /// <summary>Il combattimento del personaggio.</summary>
     public PlayerCombat Combat => _combat ??= GetNode<PlayerCombat>("PlayerCombat");
@@ -152,12 +164,22 @@ public partial class PlayerController : CharacterBody3D
         }
     }
 
-    // Dopo l'interfaccia: un pulsante del controller premuto su un menu non fa accovacciare.
+    // Dopo l'interfaccia: un pulsante del controller premuto su un menu non fa accovacciare, e Spazio o A, che lì scelgono, non
+    // fanno saltare.
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
-            _slide.Press(_isRunning);
+            if (!_jump.IsJumping)
+            {
+                _slide.Press(_isRunning);
+            }
+
+            GetViewport().SetInputAsHandled();
+        }
+        else if (Parameters is not null && @event.IsActionPressed(JumpAction) && !IsStill)
+        {
+            _jump.Press(Parameters);
             GetViewport().SetInputAsHandled();
         }
     }
@@ -178,45 +200,78 @@ public partial class PlayerController : CharacterBody3D
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
         var holdsRun = Input.IsActionPressed(Run);
-        Stand(move, holdsRun, !isStill && Input.IsActionPressed(Crouch), Movement.Velocity(move, camera.LookYaw, 1f), Parameters);
+        var seconds = (float)delta;
+        var jumps = Stand(move, holdsRun, !isStill && Input.IsActionPressed(Crouch), Movement.Velocity(move, camera.LookYaw, 1f), Parameters, out var leap);
         var isImpulse = _impulse.Kind != ImpulseKind.None;
-        var velocity = isImpulse
-            ? _impulse.Way * _impulse.Step(Parameters, (float)delta)
-            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, (float)delta, IsLow));
+        if (jumps)
+        {
+            _jump.Start(leap ?? Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds)), Parameters);
+            Animator.PlayJump();
+        }
+
+        var isJump = _jump.IsJumping;
+        var velocity = isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
+            : isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
+            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow));
         var from = Position;
-        Walk(velocity, Parameters, (float)delta);
+        if (isJump)
+        {
+            Fly(velocity, _jump.Rise(Parameters, seconds));
+        }
+        else
+        {
+            Walk(velocity, Parameters, seconds);
+        }
+
         var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
         var isOnGround = _wasLevel || IsOnFloor();
-        _impulse.Moved(moved.Length(), isOnGround, (float)delta);
-        if (isImpulse)
+        _impulse.Moved(moved.Length(), isOnGround, seconds);
+        _jump.Moved(moved, Velocity.Y, isOnGround, seconds);
+        Animator.IsAirborne = _jump.IsAirborne;
+        if (isJump)
         {
-            _pace.Follow(_impulse.Speed, Parameters);
+            // Chi tocca terra ha ancora la velocità che aveva in aria, e da lì cammina o corre.
+            _pace.Follow(Mathf.Max(_jump.Across.Length(), Parameters.MoveSpeed), Parameters, seconds);
+        }
+        else if (isImpulse)
+        {
+            _pace.Follow(_impulse.Speed, Parameters, seconds);
         }
         else
         {
             _pace.Moved(moved, camera.LookYaw, Parameters);
         }
 
-        _isRunning = _pace.IsRunning && isOnGround;
+        _isRunning = _pace.IsRunning && isOnGround && !_jump.IsJumping;
         if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
         }
     }
 
-    // In piedi o accovacciato, e le capsule di conseguenza. Da morto il corpo resta com'è caduto.
-    private void Stand(CoreVector2 move, bool holdsRun, bool holdsCrouch, CoreVector2 way, MovementParameters parameters)
+    // In piedi o accovacciato, e le capsule di conseguenza. Da morto il corpo resta com'è caduto. Vero se adesso si salta: prima ci si
+    // rialza, se c'è posto, e la scivolata finisce e dà la sua velocità (leap).
+    private bool Stand(CoreVector2 move, bool holdsRun, bool holdsCrouch, CoreVector2 way, MovementParameters parameters, out CoreVector2? leap)
     {
+        leap = null;
         if (IsDead)
         {
+            _jump.Stop();
             _slide.Forget();
             _posture.Forget();
             _isRunning = false;
             Animator.IsSliding = false;
-            return;
+            return false;
         }
 
         var fits = (IsLow ? _roomToRise : _roomToStand).Fits(GlobalPosition);
+        var jumps = _jump.IsDue(parameters) && (!IsLow || fits);
+        if (jumps)
+        {
+            leap = _slide.Leap(parameters);
+            _posture.Rise();
+        }
+
         var wouldRun = Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run;
         _slide.Step(holdsCrouch, _isRunning && wouldRun, way, _pace.Speed, parameters);
         _posture.Step(holdsRun, wouldRun, fits, _slide.IsSliding);
@@ -225,6 +280,15 @@ public partial class PlayerController : CharacterBody3D
         _hurtbox.Lower(drop);
         Animator.IsLow = IsLow;
         Animator.IsSliding = _slide.IsSliding;
+        return jumps;
+    }
+
+    // Saltando non ci si attacca a nessun pavimento: il motore dice dove ci si posa, e che cosa ferma la testa.
+    private void Fly(CoreVector2 velocity, float rise)
+    {
+        (_wasLevel, FloorSnapLength) = (false, 0f);
+        Velocity = new Vector3(velocity.X, rise, velocity.Y);
+        MoveAndSlide();
     }
 
     // Sul piano ci si muove come prima delle scale: solo in orizzontale, coi muri del modo fluttuante. Il modo a terra,
@@ -237,9 +301,9 @@ public partial class PlayerController : CharacterBody3D
             var from = Position with { Y = level };
             Position = from;
             Velocity = across;
-            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, ThirdPersonCamera.BodiesLayer);
+            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, SolidMask);
             MoveAndSlide();
-            (MotionMode, CollisionMask) = (MotionModeEnum.Grounded, GroundMask);
+            (MotionMode, CollisionMask) = (MotionModeEnum.Grounded, SolidMask | ThirdPersonCamera.CameraLayer);
             _wasLevel = true;
             if (Position.Y - level <= LevelRise)
             {
@@ -294,12 +358,13 @@ public partial class PlayerController : CharacterBody3D
         return aim;
     }
 
-    /// <summary>L'ospite lo rimette dove dice lui: fermo, e senza finire lo slancio che aveva (SNZ-119).</summary>
+    /// <summary>L'ospite lo rimette dove dice lui: fermo, e senza finire lo slancio (SNZ-119) o il salto (SNZ-118) che aveva.</summary>
     public void PutBack(Vector3 at)
     {
         GlobalPosition = at;
         Velocity = Vector3.Zero;
         _impulse.Stop();
+        _jump.Stop();
     }
 
     /// <summary>È partito un colpo: finché dura non si corre (SNZ-111).</summary>

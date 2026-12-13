@@ -48,4 +48,7 @@ public sealed record LevelMeasures
 
     /// <summary>Da quale salto in su, sul fianco di una scala, ci vuole un parapetto.</summary>
     public float Drop { get; init; } = 1f;
+
+    /// <summary>Su ciò che è alto fin qui, dal pavimento, si può saltare (SNZ-118); più in alto no, anche se il salto ci arriva.</summary>
+    public float Climb { get; init; } = 1.05f;
 }

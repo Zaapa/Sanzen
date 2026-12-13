@@ -25,6 +25,11 @@ public sealed class CharacterMotion
     public const string JabRight = "jab_right";
     public const string Death = "death";
 
+    // Il salto da fermi, in corsa e l'atterraggio (SNZ-118).
+    public const string Jump = "jump";
+    public const string Leap = "leap";
+    public const string Land = "land";
+
     // Il posto della corsa e del passo da accovacciati in _steps, dopo le tre camminate.
     private const int RunStep = 3;
     private const int CrouchStep = 4;
@@ -49,6 +54,7 @@ public sealed class CharacterMotion
     private readonly Vector2[] _strides;
     private readonly PoseClip _death;
     private readonly HitMotion _hits;
+    private readonly AirMotion _air;
     private readonly Soles _soles;
     private readonly int _pelvis;
     private readonly int _torso;
@@ -98,6 +104,7 @@ public sealed class CharacterMotion
         _positions = new Vector3[rig.Names.Count];
         _isOfLegs = [.. rig.Names.Select(name => name is "pelvis" or "thigh_l" or "thigh_r" or "shin_l" or "shin_r" or "foot_l" or "foot_r")];
         _hits = new HitMotion(clips[Attack], clips[Guard], clips[JabRight], clips[JabLeft], _pelvis, settings);
+        _air = new AirMotion(rig, clips.GetValueOrDefault(Jump), clips.GetValueOrDefault(Leap), clips.GetValueOrDefault(Land), settings);
         _strides = [.. _steps.Select(clip => soles.SpeedOf(clip) * clip.Length * scale)];
     }
 
@@ -127,6 +134,33 @@ public sealed class CharacterMotion
 
     /// <summary>Quanto conta la scivolata, da 0 a 1.</summary>
     public float SlideWeight => _slideLinear * _slideLinear * (3f - (2f * _slideLinear));
+
+    /// <summary>Vero se non ha un pavimento sotto i piedi (SNZ-118): chi lo è già quando compare è in volo da subito.</summary>
+    public bool IsAirborne { get; set; }
+
+    /// <summary>A quanto sale, in metri al secondo; negativo cadendo.</summary>
+    public float VerticalSpeed { get; set; }
+
+    /// <summary>A quanto si stacca da terra questo personaggio quando salta, in metri al secondo.</summary>
+    public float TakeOffSpeed { get; set; }
+
+    /// <summary>E quanto dura un suo salto, dove il terreno è piano.</summary>
+    public float FlightSeconds { get; set; }
+
+    /// <summary>Quanto conta il volo, da 0 a 1.</summary>
+    public float AirWeight => _air.Weight;
+
+    /// <summary>A che punto è il volo: 0 lo stacco, mezzo la cima, 1 l'arrivo.</summary>
+    public float AirPhase => _air.Phase;
+
+    /// <summary>Quanto il volo è la falcata di chi corre, da 0 (a gambe unite) a 1.</summary>
+    public float LeapShare => _air.LeapShare;
+
+    /// <summary>Quanto conta l'atterraggio, da 0 a 1.</summary>
+    public float LandWeight => _air.LandWeight;
+
+    /// <summary>Quanto forte è arrivato a terra in questo passo, dove 1 è un salto sul piano; 0 se non è arrivato.</summary>
+    public float Touchdown => _air.Touchdown;
 
     /// <summary>Di quanto sale il terreno dove va, in radianti; negativo scendendo. Scivolando il corpo ci si adagia.</summary>
     public float Incline { get; set; }
@@ -205,6 +239,9 @@ public sealed class CharacterMotion
     /// </summary>
     public void PlayAttack() => _hits.Play(IsArmed);
 
+    /// <summary>Si stacca da terra adesso, con un salto (SNZ-118); chi è per aria senza averlo detto cade.</summary>
+    public void PlayJump() => _air.Jump();
+
     /// <summary>È già morto quando compare: al prossimo passo è a terra, nella posa in cui la caduta finisce, senza cadere.</summary>
     public void LieDown()
     {
@@ -222,6 +259,10 @@ public sealed class CharacterMotion
         _slideTime = isSliding ? (_slideLinear > 0f && _wasSliding ? _slideTime + seconds : 0f) : _slideTime;
         _slideLinear = _started ? Math.Clamp(_slideLinear + (isSliding ? seconds / _settings.SlideInSeconds : -seconds / _settings.SlideOutSeconds), 0f, 1f) : isSliding ? 1f : 0f;
         _wasSliding = isSliding;
+
+        // Prima delle gambe: ciò che conta è com'erano le cosce allo stacco.
+        var ahead = _reversed || RunSpeed <= 0f ? 0f : Math.Clamp(velocity.Length() / RunSpeed, 0f, 1f);
+        _air.Step(seconds, IsAirborne && !IsDead, VerticalSpeed, TakeOffSpeed, FlightSeconds, ahead, _rotations[_thighs[1]].X > _rotations[_thighs[0]].X, SlideWeight, !_started);
         _started = true;
         StepLegs(seconds, velocity);
         _idleTime = (_idleTime + seconds) % _idle.Length;
@@ -298,8 +339,8 @@ public sealed class CharacterMotion
             stride += _strides[clip] * _weights[clip];
         }
 
-        // Il ritmo che fa scorrere il piede a terra all'indietro quanto il corpo va avanti; negativo all'indietro.
-        if (isMoving && stride.LengthSquared() > 1e-6f)
+        // In aria i piedi non spingono: il passo riprende da dov'era. A terra, il ritmo che fa scorrere il piede a terra all'indietro quanto il corpo va avanti; negativo all'indietro.
+        if (isMoving && !IsAirborne && stride.LengthSquared() > 1e-6f)
         {
             var pace = Vector2.Dot(way, stride) / stride.LengthSquared() * _steps[0].Length;
             Phase += Math.Clamp(pace, -_settings.MaxPace, _settings.MaxPace) / _steps[0].Length * seconds;
@@ -319,8 +360,11 @@ public sealed class CharacterMotion
     {
         var (still, low) = (1f - StepWeight, LowWeight);
         // Prima si alzano le cosce e poi si tendono le ginocchia: insieme, il piede finirebbe nel pavimento e il corpo farebbe un saltello.
-        var slide = SlideWeight;
+        // Chi salta da una scivolata è subito in volo: il corpo non resta a terra.
+        var flight = AirWeight;
+        var slide = SlideWeight * (1f - flight);
         var slideOfThighs = 1f - ((1f - _slideLinear) * (1f - _slideLinear));
+        slideOfThighs *= 1f - flight;
         var slideTime = SlideSeconds > 0f ? _slideTime * _slide.Length / SlideSeconds : _slideTime;
         slideTime = _slide.Loops ? slideTime % _slide.Length : Math.Min(slideTime, _slide.Length);
         var (hit, hitOfLegs) = (_hits.Weight, _hits.Weight * HitOfLegs * still);
@@ -342,7 +386,7 @@ public sealed class CharacterMotion
             }
 
             // Il bacino ha un conto suo, in TurnTowardsTheWay. Da bassi la testa resta alta come prima del colpo: il busto è piegato.
-            rotation = Quaternion.Normalize(rotation);
+            (rotation, position) = _air.Pose(bone, Quaternion.Normalize(rotation), position);
             var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
             _rotations[bone] = weight > 0f ? Quaternion.Slerp(rotation, _hits.Rotations[bone], weight) : rotation;
             _positions[bone] = position;
@@ -354,8 +398,8 @@ public sealed class CharacterMotion
         }
     }
 
-    // Da bassi un pugno lo fanno busto, testa e braccia: le gambe restano piegate.
-    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight) * (1f - SlideWeight);
+    // Da bassi, e in volo, un pugno lo fanno busto, testa e braccia: le gambe restano come sono.
+    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight) * (1f - SlideWeight) * (1f - AirWeight);
 
     // Le gambe verso il cammino: quasi tutto il giro lo fa il bacino, le cosce ciò che manca. Busto e testa disfano il
     // giro del bacino, il busto quanto può e la testa il resto. Anche un pugno gira il bacino: da fermi quanto dice
@@ -411,7 +455,7 @@ public sealed class CharacterMotion
             // Per staccarsi bisogna alzarsi del doppio: a filo della soglia non si appoggia due volte.
             var point = _soles.LowestPoints[foot] + (Vector3.UnitY * lift);
             var isDown = point.Y < Soles.ContactHeight * (_onGround[foot] ? 2f : 1f);
-            Landed = isDown && !_onGround[foot] ? point : Landed;
+            Landed = isDown && !_onGround[foot] && !IsAirborne ? point : Landed;
             _onGround[foot] = isDown;
         }
     }

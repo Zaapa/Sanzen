@@ -49,7 +49,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
             Sow(level.Sowings[index], index, kept);
         }
 
-        return new LevelPlan(level, _placed, boxes, ramps, _lights, _markers);
+        return new LevelPlan(level, _placed, boxes, LevelGuards.Of(boxes, ramps, new LevelMeasures()), ramps, _lights, _markers);
     }
 
     private PieceDef Piece(string id) => pieces.Get(new PieceId(id));

@@ -27,6 +27,9 @@ public partial class GroundProbe : Node3D
     // motore per un passo lo affonda fino a 8 cm.
     private const float StandingSpare = 0.12f;
 
+    // Fin quanto sotto si cerca il pavimento da cui si è saltati o su cui si è atterrati: più del soppalco.
+    private const float FloorDepth = 8f;
+
     private const float MaxDrop = 100f;
     private const uint Solid = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
 
@@ -79,7 +82,7 @@ public partial class GroundProbe : Node3D
 
     /// <summary>Com'è il terreno per chi era in <paramref name="from"/> e dice di essere in <paramref name="to"/>, in piedi o basso.</summary>
     public Footing Read(Vector3 from, bool wasLow, Vector3 to, bool isLow) =>
-        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.Fits(to)) : new Footing(false, false);
+        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.Fits(to), FloorUnder(from), FloorUnder(to)) : new Footing(false, false);
 
     /// <summary>Dove si posa ciò che si lascia in <paramref name="at"/>: lì, o sul pavimento sotto se si è per aria.</summary>
     public Vector3 Under(Vector3 at)
@@ -93,10 +96,23 @@ public partial class GroundProbe : Node3D
         return _line.IsColliding() ? _line.GetCollisionPoint() : at;
     }
 
-    private bool IsSupported(Vector3 at)
+    // A che quota poserebbe i piedi cadendo da lì; null se sotto non c'è niente.
+    private float? FloorUnder(Vector3 at)
+    {
+        Feel(at, FloorDepth);
+        return _feet.IsColliding() ? at.Y + Above - (FloorDepth * _feet.GetClosestCollisionSafeFraction()) : null;
+    }
+
+    private void Feel(Vector3 at, float depth)
     {
         _feet.GlobalPosition = at + (Vector3.Up * (Radius + Above));
+        _feet.TargetPosition = Vector3.Down * depth;
         _feet.ForceShapecastUpdate();
+    }
+
+    private bool IsSupported(Vector3 at)
+    {
+        Feel(at, Above + Below);
         for (var hit = 0; hit < _feet.GetCollisionCount(); hit++)
         {
             if (_feet.GetCollisionNormal(hit).Y >= _leastUp)

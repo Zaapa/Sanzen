@@ -5,7 +5,8 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Che cosa si vede attorno a chi corre (SNZ-111): uno sbuffo di polvere sotto ogni piede che appoggia, e poche scie d'aria
-/// accanto e dietro al corpo; chi scivola (SNZ-119) alza polvere di continuo, dai piedi e da dove striscia. Sta sotto il personaggio di questo PC e sotto la pedina di ogni altro, e guarda solo chi anima
+/// accanto e dietro al corpo; chi scivola (SNZ-119) alza polvere di continuo, dai piedi e da dove striscia; chi
+/// atterra da un salto o da una caduta (SNZ-118) ne alza un poco tutto attorno. Sta sotto il personaggio di questo PC e sotto la pedina di ogni altro, e guarda solo chi anima
 /// il corpo (<see cref="CharacterAnimator"/>): quindi vale uguale per tutti, senza messaggi. «Di corsa» è in proporzione alle
 /// velocità di quel personaggio. Niente per chi cammina, è fermo, è morto o non ha un pavimento sotto i piedi. I valori
 /// stanno in <c>run_effects.tscn</c>.
@@ -18,6 +19,12 @@ public partial class RunEffects : Node3D
     // Da quanto sopra i piedi si cerca il pavimento, e fin quanto sotto: i gradini hanno una rampa, e un piede ci sta sopra.
     private const float LookFrom = 0.6f;
     private const float LookTo = 0.35f;
+
+    // Da che parte della velocità di un salto, arrivando a terra, si alza polvere: un gradino o un saltello no.
+    private const float DustyLanding = 0.5f;
+
+    // Quanto lontano dal mezzo del corpo nasce quella polvere, in metri: attorno ai piedi.
+    private const float LandingRing = 0.22f;
 
     private CharacterAnimator _animator = null!;
     private Node3D _body = null!;
@@ -44,6 +51,14 @@ public partial class RunEffects : Node3D
     /// <summary>Ogni quanti metri un cubetto scivolando, al livello Alta.</summary>
     [Export]
     public float SlideDustEveryMeters { get; set; }
+
+    /// <summary>Quanti cubetti atterrando, al livello Alta.</summary>
+    [Export]
+    public int LandingDust { get; set; }
+
+    /// <summary>A quanto schizzano atterrando, in metri al secondo: in fuori e in su.</summary>
+    [Export]
+    public Vector2 LandingDustSpeed { get; set; }
 
     /// <summary>Da quale parte della corsa c'è aria: 0 è il passo di quel personaggio, 1 la sua corsa.</summary>
     [Export]
@@ -99,6 +114,11 @@ public partial class RunEffects : Node3D
         }
 
         var velocity = _animator.Velocity;
+        if (motion.Touchdown >= DustyLanding)
+        {
+            Settle();
+        }
+
         if (motion is { IsSliding: true, SlideWeight: > 0.4f })
         {
             Scrape(velocity, (float)delta);
@@ -111,6 +131,24 @@ public partial class RunEffects : Node3D
         if (motion.RunShareOf(velocity.Length()) >= WindFromShare)
         {
             Blow(velocity, (float)delta);
+        }
+    }
+
+    private void Settle()
+    {
+        var feet = _body.GlobalPosition;
+        if (FloorUnder(feet) is not { } ground)
+        {
+            return;
+        }
+
+        var cubes = Mathf.CeilToInt(LandingDust * _dust.Share);
+        var first = _dust.Dice() * Mathf.Pi;
+        for (var cube = 0; cube < cubes; cube++)
+        {
+            var away = Vector3.Forward.Rotated(Vector3.Up, first + ((cube + (0.3f * _dust.Dice())) * Mathf.Tau / cubes));
+            var throwing = (away * (LandingDustSpeed.X * (1f + (0.3f * _dust.Dice())))) + (Vector3.Up * (LandingDustSpeed.Y * (1f + (0.4f * _dust.Dice()))));
+            _dust.Emit((feet + (away * LandingRing)) with { Y = ground + 0.03f }, throwing, away, 0.9f + (0.3f * _dust.Dice()));
         }
     }
 

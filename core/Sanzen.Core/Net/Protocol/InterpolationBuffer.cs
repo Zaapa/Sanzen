@@ -3,7 +3,7 @@ namespace Sanzen.Core.Net.Protocol;
 /// <summary>
 /// Gli stati di un'entità mobile, in ordine di istante (T-010, ARCHITETTURA §6.3). Chi li riceve li
 /// mostra con <see cref="Sample"/> un po' indietro nel tempo, interpolando fra i due campioni intorno
-/// all'istante (l'imbardata per la via corta, il corpo basso o in piedi, e lo slancio, come nel primo dei due); prima del primo e dopo l'ultimo vale il più vicino, senza
+/// all'istante (l'imbardata per la via corta, il corpo basso o in piedi, lo slancio e il salto, come nel primo dei due); prima del primo e dopo l'ultimo vale il più vicino, senza
 /// indovinare il futuro. Uno stato vecchio, ripetuto o fuori ordine si scarta, uno con numeri non finiti
 /// anche; si tiene solo il passato di <see cref="NetTiming.HistoryMsec"/>. L'ospite ci tiene gli stati che
 /// manda, così una prova può controllare che ciò che ha un client sia proprio ciò che l'ospite ha deciso.
@@ -66,7 +66,9 @@ public sealed class InterpolationBuffer
             Lerp(a.Z, b.Z, t),
             LerpAngle(a.Yaw, b.Yaw, t),
             a.IsLow,
-            a.Impulse);
+            a.Impulse,
+            a.IsAirborne,
+            a.Jumps);
     }
 
     /// <summary>L'ultimo stato ricevuto con istante non dopo <paramref name="stamp"/>.</summary>

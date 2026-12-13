@@ -9,11 +9,12 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="StrikeSeconds">Quanto dura un colpo.</param>
 /// <param name="CrouchSpeed">La velocità di chi è accovacciato (SNZ-112).</param>
 /// <param name="Slide">La scivolata (SNZ-119), in parti di <paramref name="MaxSpeed"/>.</param>
+/// <param name="Jump">Il salto (SNZ-118).</param>
 /// <param name="GaitAcceleration">Quanto in fretta si passa da un'andatura all'altra.</param>
 /// <param name="MaxClimb">Di quanti metri si sale al più per metro fatto in orizzontale.</param>
 /// <param name="Gravity">Quanto accelera chi cade.</param>
 /// <param name="MaxFallSpeed">La velocità massima di chi cade.</param>
-public readonly record struct MoveLimits(float MaxSpeed, float WalkSpeed, float RunMaxDegrees, float StrikeSeconds, float CrouchSpeed, ImpulseShape Slide, float GaitAcceleration, float MaxClimb, float Gravity, float MaxFallSpeed)
+public readonly record struct MoveLimits(float MaxSpeed, float WalkSpeed, float RunMaxDegrees, float StrikeSeconds, float CrouchSpeed, ImpulseShape Slide, JumpShape Jump, float GaitAcceleration, float MaxClimb, float Gravity, float MaxFallSpeed)
 {
     /// <summary>La forma di uno slancio, o <c>null</c> se quel numero non è di nessuno.</summary>
     public ImpulseShape? ShapeOf(ImpulseKind kind) => kind == ImpulseKind.Slide ? Slide : null;

@@ -355,6 +355,193 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(drop < 0.045f, $"il bacino salta di {drop * 1000} mm in un fotogramma");
     }
 
+    // Un salto come lo vede chi anima: la velocità verticale cala, e toccata terra non c'è più.
+    private const float TakeOff = 5.745f;
+
+    private static void Fly(CharacterMotion motion, float degrees, float speed, Action<float> afterEach, float from = 0f, float frame = Frame, float takeOff = TakeOff)
+    {
+        motion.IsAirborne = true;
+        if (takeOff > 0f)
+        {
+            motion.PlayJump();
+        }
+
+        for (var time = frame; (takeOff * time) - (7.5f * time * time) > -from; time += frame)
+        {
+            var height = from + (takeOff * time) - (7.5f * time * time);
+            motion.VerticalSpeed = takeOff - (15f * time);
+            Run(motion, frame * 0.5f, degrees, speed, () => afterEach(height), frame);
+        }
+
+        (motion.IsAirborne, motion.VerticalSpeed) = (false, 0f);
+    }
+
+    // SNZ-118: da fermi si raccolgono tutte e due le gambe e si aprono le braccia; di corsa è una falcata, con davanti la gamba che c'era
+    // già. Le suole non entrano mai nel pavimento, e a terra ci si piega: di corsa meno.
+    [Fact]
+    public void Step_Jumping_IsATuckStandingAndALeapRunning()
+    {
+        var (bent, apart) = (new float[2], new float[2]);
+        var sides = new HashSet<int>();
+        for (var start = 0; start < 20; start++)
+        {
+            for (var runs = 0; runs < 2; runs++)
+            {
+                var motion = Create();
+                var speed = runs * RunSpeed;
+                Run(motion, 1f + (start * 0.04f), 0f, speed, () => { });
+                var before = Thigh(motion, "thigh_l") - Thigh(motion, "thigh_r");
+                var (knees, split, last) = (float.MaxValue, 0f, -1f);
+                Fly(motion, 0f, speed, height =>
+                {
+                    Assert.True(motion.AirPhase >= last, "il volo torna indietro");
+                    last = motion.AirPhase;
+                    Assert.True(Lowest(Posed(motion)) * Scale > -0.001f, "una suola è nel pavimento");
+                    if (motion.AirPhase is > 0.4f and < 0.6f)
+                    {
+                        Assert.Equal(1f, motion.AirWeight);
+                        Assert.InRange(height, 0.95f, 1.12f);
+                        knees = Math.Min(knees, Math.Min(Knee(motion, "shin_l"), Knee(motion, "shin_r")));
+                        split = Thigh(motion, "thigh_l") - Thigh(motion, "thigh_r");
+                    }
+                });
+                Assert.InRange(last, 0.9f, 1f);
+                if (runs == 0)
+                {
+                    Assert.InRange(knees, 55f, 90f);
+                    Assert.InRange(MathF.Abs(split), 5f, 30f);
+                }
+                else
+                {
+                    Assert.InRange(MathF.Abs(split), 70f, 120f);
+                    Assert.True(MathF.Sign(split) == MathF.Sign(before) || MathF.Abs(before) < 2f, $"davanti c'era {before}, e in volo {split}");
+                    sides.Add(MathF.Sign(split));
+                }
+
+                var (strongest, touched) = (0f, 0);
+                Run(motion, 0.6f, 0f, speed, () =>
+                {
+                    touched += motion.Touchdown > 0.8f ? 1 : 0;
+                    strongest = Math.Max(strongest, motion.LandWeight);
+                    bent[runs] = Math.Max(bent[runs], runs == 0 ? Math.Min(Knee(motion, "shin_l"), Knee(motion, "shin_r")) : 0f);
+                    Assert.True(Lowest(Posed(motion)) * Scale > -0.001f, "una suola è nel pavimento");
+                });
+                Assert.Equal(1, touched);
+                apart[runs] = strongest;
+                Assert.Equal((0f, 0f), (motion.AirWeight, motion.LandWeight));
+            }
+        }
+
+        output.WriteLine($"atterrando da fermi le ginocchia a {bent[0]:0}°, peso {apart[0]:0.00} da fermi e {apart[1]:0.00} di corsa");
+        Assert.InRange(bent[0], 45f, 90f);
+        Assert.True(apart[1] < apart[0] * 0.6f);
+        Assert.Equal(2, sides.Count);
+
+        static float Knee(CharacterMotion motion, string bone) => BendLimits.Angle(motion.Rotations[Rig.Find(bone)]);
+
+        static float Thigh(CharacterMotion motion, string bone) => float.RadiansToDegrees(2f * MathF.Asin(motion.Rotations[Rig.Find(bone)].X));
+    }
+
+    // Stacco, volo, arrivo, da ogni parte e a ogni velocità, anche di fila, cadendo da un bordo, colpendo o dalla scivolata: niente salta.
+    [Theory]
+    [InlineData(0f, 60f)]
+    [InlineData(0f, 144f)]
+    [InlineData(90f, 60f)]
+    [InlineData(180f, 60f)]
+    public void Step_JumpingAndLanding_NothingSnaps(float degrees, float rate)
+    {
+        var (most, drop, who, pelvis, frame) = (0f, 0f, string.Empty, Rig.Find("pelvis"), 1f / rate);
+        for (var start = 0; start < 60; start++)
+        {
+            var speed = (start % 3) switch { 0 => 0f, 1 => Speed, _ => RunSpeed };
+            var motion = Create();
+            (motion.IsLow, motion.IsSliding) = (start % 10 == 9, start % 10 == 9);
+            Run(motion, 1f + (start * 0.03f), degrees, speed, () => { });
+            (motion.IsLow, motion.IsSliding) = (false, false);
+            var before = motion.Rotations.ToArray();
+            var height = Posed(motion)[pelvis].Position.Y;
+            if (start % 4 == 0)
+            {
+                motion.PlayAttack();
+            }
+
+            Fly(motion, degrees, speed, _ => Look(), start % 5 == 0 ? 1.5f : 0f, frame, start % 5 == 0 ? 0f : TakeOff);
+            Run(motion, start % 2 == 0 ? frame * 0.5f : 0.5f, degrees, speed, Look, frame);
+            Fly(motion, degrees, speed, _ => Look(), 0f, frame);
+            Run(motion, 0.6f, degrees, speed, Look, frame);
+
+            void Look()
+            {
+                for (var bone = 0; bone < before.Length; bone++)
+                {
+                    var step = ModelAnimationTests.Degrees(before[bone], motion.Rotations[bone]);
+                    (most, who) = step > most ? (step, $"{Rig.Names[bone]}, partita {start}") : (most, who);
+                    before[bone] = motion.Rotations[bone];
+                }
+
+                var now = Posed(motion)[pelvis].Position.Y;
+                (drop, height) = (Math.Max(drop, MathF.Abs(now - height) * Scale), now);
+            }
+        }
+
+        output.WriteLine($"{degrees}° a {rate}: al più {most:0}° ({who}) e {drop * 1000:0} mm in un fotogramma");
+        Assert.True(most < 40f * 60f / rate, $"{who} salta di {most}° in un fotogramma");
+        Assert.True(drop < 0.13f * 60f / rate, $"il bacino salta di {drop * 1000} mm in un fotogramma");
+    }
+
+    // In volo un colpo, con l'arma o a mani nude, lo fa il busto: le gambe restano quelle del salto.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Step_StrikingInTheAir_OnlyTheUpperBodyStrikes(bool isArmed)
+    {
+        CharacterMotion plain = Create(), strikes = Create();
+        strikes.IsArmed = isArmed;
+        var arm = 0f;
+        var (a, b) = (new List<Quaternion[]>(), new List<Quaternion[]>());
+        Fly(plain, 0f, 0f, _ => a.Add([.. plain.Rotations]));
+        var frames = 0;
+        Fly(strikes, 0f, 0f, _ =>
+        {
+            b.Add([.. strikes.Rotations]);
+            if (++frames == 12)
+            {
+                strikes.PlayAttack();
+            }
+        });
+        for (var at = 0; at < a.Count; at++)
+        {
+            foreach (var bone in new[] { "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r" }.Select(Rig.Find))
+            {
+                Assert.InRange(ModelAnimationTests.Degrees(a[at][bone], b[at][bone]), 0f, 1f);
+            }
+
+            arm = Math.Max(arm, ModelAnimationTests.Degrees(a[at][Rig.Find("upper_arm_r")], b[at][Rig.Find("upper_arm_r")]));
+        }
+
+        Assert.True(arm > 20f, $"il braccio si discosta solo di {arm}°");
+    }
+
+    // Chi compare mentre un altro è per aria lo vede in volo da subito; un morto cade e basta; e chi non ha le animazioni resta in piedi.
+    [Fact]
+    public void IsAirborne_AtTheFirstStep_IsFlyingAtOnce_AndTheDeadDoNotFly()
+    {
+        var motion = Create();
+        (motion.IsAirborne, motion.VerticalSpeed) = (true, -2f);
+        Run(motion, Frame * 0.5f, 0f, 0f, () => { });
+        Assert.Equal(1f, motion.AirWeight);
+        Assert.InRange(motion.AirPhase, 0.5f, 0.7f);
+        motion.IsDead = true;
+        Run(motion, 0.3f, 0f, 0f, () => { });
+        Assert.Equal(0f, motion.AirWeight);
+
+        var old = Create(Clips().Where(clip => clip.Name is not ("jump" or "leap" or "land")));
+        Assert.True(old.IsSuccess);
+        old.Value.IsAirborne = true;
+        Run(old.Value, 0.3f, 0f, 0f, () => { });
+        Assert.Equal(0f, old.Value.AirWeight);
+    }
+
     // SNZ-119: scivolando una gamba è tesa avanti, l'altra piegata, il busto è indietro e una mano è vicino a terra; tutto il corpo
     // resta basso e sopra il pavimento, e davanti sporge poco.
     [Fact]
@@ -1004,6 +1191,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var created = Create(Clips());
         Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
         (created.Value.WalkSpeed, created.Value.RunSpeed, created.Value.SlideSeconds) = (Speed, RunSpeed, SlideSeconds);
+        (created.Value.TakeOffSpeed, created.Value.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
         return created.Value;
     }
 
@@ -1021,7 +1209,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             match => match.Groups[1].Value, match => float.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
-            values["BlendSeconds"], values["CrouchSeconds"], values["SlideInSeconds"], values["SlideOutSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
+            values["BlendSeconds"], values["CrouchSeconds"], values["SlideInSeconds"], values["SlideOutSeconds"], values["AirInSeconds"], values["AirOutSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
             values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 

@@ -62,6 +62,19 @@ public sealed class Slide(Posture posture, Impulse impulse)
         _wasSliding = IsSliding;
     }
 
+    /// <summary>
+    /// Salta (SNZ-118): la scivolata, in corso o chiesta, finisce lì, e in piedi. Si stacca con la velocità che ha, ma tolto ciò che la scivolata aveva in più
+    /// della corsa: se no, scivolare e saltare a turno batterebbe chi corre e basta.
+    /// </summary>
+    /// <returns>La velocità con cui si stacca, sul piano del mondo, o <c>null</c> se non stava scivolando.</returns>
+    public Vector2? Leap(MovementParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        Vector2? across = IsSliding ? impulse.Way * MathF.Min(impulse.Speed, parameters.RunSpeed / parameters.Slide.StartShare) : null;
+        Forget();
+        return across;
+    }
+
     /// <summary>È morto: ciò che era chiesto non vale più.</summary>
     public void Forget()
     {

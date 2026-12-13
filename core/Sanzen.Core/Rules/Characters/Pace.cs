@@ -39,12 +39,13 @@ public sealed class Pace
         _strikeLeft = parameters.StrikeSeconds;
     }
 
-    /// <summary>In questo passo la velocità l'ha data uno slancio (<see cref="Impulse"/>): quando finisce si riparte da lì.</summary>
-    public void Follow(float speed, MovementParameters parameters)
+    /// <summary>In questo passo, di <paramref name="seconds"/>, la velocità l'ha data uno slancio (<see cref="Impulse"/>) o un salto (<see cref="Jump"/>): quando finisce si riparte da lì.</summary>
+    public void Follow(float speed, MovementParameters parameters, float seconds)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         (Gait, IsRunning, _slidesBack) = (Gait.Crouch, false, false);
         Speed = speed;
+        _strikeLeft = MathF.Max(0f, _strikeLeft - seconds);
         _fromWalking = speed - parameters.MoveSpeed;
     }
 

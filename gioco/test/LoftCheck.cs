@@ -706,7 +706,7 @@ public sealed class LoftCheck
         /// <summary>Il client ha colpito.</summary>
         public void Strike() => _authority.Strike();
 
-        public void See(Vector3 at, int step, float yaw = 0f, bool isLow = false, ImpulseKind impulse = ImpulseKind.None)
+        public void See(Vector3 at, int step, float yaw = 0f, bool isLow = false, ImpulseKind impulse = ImpulseKind.None, bool isAirborne = false, byte jumps = 0)
         {
             if (step % 2 != 0)
             {
@@ -716,7 +716,7 @@ public sealed class LoftCheck
             Seen++;
             var footing = _ground.Read(Good, _authority.LastGood.IsLow, at, isLow);
             var stamp = 1000 + (long)(step * Frame * 1000);
-            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw, isLow, impulse), stamp, true, footing) == MoveVerdict.Rejected)
+            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw, isLow, impulse, isAirborne, jumps), stamp, true, footing) == MoveVerdict.Rejected)
             {
                 Rejected++;
                 Last = $"al passo {step} in {at}, basso {isLow}, {impulse}, {footing}";

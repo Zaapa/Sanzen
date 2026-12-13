@@ -12,6 +12,10 @@
     "slideEndShare": 0.3,
     "slideSeconds": 0.8,
     "slideRestSeconds": 0.5,
+    "jumpHeight": 1.1,
+    "jumpEarlySeconds": 0.12,
+    "jumpLateSeconds": 0.1,
+    "airAcceleration": 6.0,
     "gravity": 15.0,
     "maxFallSpeed": 20.0,
     "maxSlopeDegrees": 45.0

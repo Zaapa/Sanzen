@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=21 format=3]
 
 [sub_resource type="StandardMaterial3D" id="Gray"]
 albedo_color = Color(0.5, 0.5, 0.52, 1)
@@ -58,6 +58,15 @@ size = Vector3(0.125, 1, 3.5)
 material = SubResource("Dark")
 size = Vector3(0.125, 1, 3.5)
 
+[sub_resource type="BoxShape3D" id="ShapeOverRailNorth"]
+size = Vector3(3, 4, 0.125)
+
+[sub_resource type="BoxShape3D" id="ShapeOverRailEastA"]
+size = Vector3(0.125, 4, 0.5)
+
+[sub_resource type="BoxShape3D" id="ShapeOverRailEastB"]
+size = Vector3(0.125, 4, 3.5)
+
 [node name="TestLoft" type="StaticBody3D"]
 collision_layer = 3
 
@@ -116,6 +125,22 @@ shape = SubResource("ShapeRailEastB")
 [node name="RailEastBMesh" type="MeshInstance3D" parent="Rails"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 5, 10.25)
 mesh = SubResource("MeshRailEastB")
+
+[node name="Guards" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="RailNorth" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 7.5, 6.0625)
+shape = SubResource("ShapeOverRailNorth")
+
+[node name="RailEastA" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 7.5, 6.25)
+shape = SubResource("ShapeOverRailEastA")
+
+[node name="RailEastB" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0625, 7.5, 10.25)
+shape = SubResource("ShapeOverRailEastB")
 
 [node name="Steps" type="Node3D" parent="."]
 

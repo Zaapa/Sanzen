@@ -13,6 +13,8 @@ namespace Sanzen.Core.Models;
 /// <param name="CrouchSeconds">In quanto ci si abbassa e ci si rialza (SNZ-112), partendo e arrivando piano.</param>
 /// <param name="SlideInSeconds">In quanto ci si butta nella scivolata (SNZ-119), partendo e arrivando piano.</param>
 /// <param name="SlideOutSeconds">E in quanto se ne esce, in piedi o accovacciati.</param>
+/// <param name="AirInSeconds">In quanto saltando o cadendo si prende la posa del volo (SNZ-118).</param>
+/// <param name="AirOutSeconds">E in quanto la si lascia toccando terra.</param>
 /// <param name="RunAboveShare">Da qui in su si vede la corsa: 0 è la velocità a cui quel personaggio cammina, 1 quella a cui corre. Basso, perché chi corre su una scala in orizzontale va più piano.</param>
 /// <param name="WalkBelowShare">Correndo, sotto questa parte si torna alla camminata.</param>
 /// <param name="MinPace">Il ritmo più lento dei passi: sotto, i passi si accorciano invece di rallentare ancora.</param>
@@ -32,6 +34,8 @@ public sealed record MotionSettings(
     float CrouchSeconds,
     float SlideInSeconds,
     float SlideOutSeconds,
+    float AirInSeconds,
+    float AirOutSeconds,
     float RunAboveShare,
     float WalkBelowShare,
     float MinPace,

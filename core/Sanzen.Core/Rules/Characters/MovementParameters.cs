@@ -19,11 +19,12 @@ namespace Sanzen.Core.Rules.Characters;
 /// <param name="CrouchHeight">E da accovacciati, per il corpo che urta e per quello che si colpisce, su ogni PC; più basso che in piedi.</param>
 /// <param name="CrouchSpeed">La velocità da accovacciati, non più in fretta di chi cammina.</param>
 /// <param name="Slide">La scivolata di chi corre (SNZ-119): in media non va più in fretta della corsa.</param>
+/// <param name="Jump">Il salto (SNZ-118): quanto in alto, le tolleranze sul comando e quanto si corregge in aria.</param>
 /// <param name="Gravity">Quanto accelera chi cade, in metri al secondo per secondo (SNZ-110).</param>
 /// <param name="MaxFallSpeed">La velocità massima di chi cade.</param>
 /// <param name="MaxSlopeDegrees">Fino a che pendenza si cammina: oltre è un muro. Le scale stanno più basse (ARCHITETTURA §7.5).</param>
 public sealed record MovementParameters(
-    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, ImpulseShape Slide, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
+    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, ImpulseShape Slide, JumpShape Jump, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
 {
     /// <summary>Il file provvisorio, in <c>gioco/dati/</c>.</summary>
     public const string ProvisionalFile = "parametri_provvisori.json";
@@ -75,6 +76,10 @@ public sealed record MovementParameters(
             ("player.slideEndShare", player?.SlideEndShare, float.PositiveInfinity),
             ("player.slideSeconds", player?.SlideSeconds, float.PositiveInfinity),
             ("player.slideRestSeconds", player?.SlideRestSeconds, float.PositiveInfinity),
+            ("player.jumpHeight", player?.JumpHeight, float.PositiveInfinity),
+            ("player.jumpEarlySeconds", player?.JumpEarlySeconds, float.PositiveInfinity),
+            ("player.jumpLateSeconds", player?.JumpLateSeconds, float.PositiveInfinity),
+            ("player.airAcceleration", player?.AirAcceleration, float.PositiveInfinity),
             ("player.gravity", player?.Gravity, float.PositiveInfinity),
             ("player.maxFallSpeed", player?.MaxFallSpeed, float.PositiveInfinity),
             ("player.maxSlopeDegrees", player?.MaxSlopeDegrees, 90f),
@@ -90,7 +95,8 @@ public sealed record MovementParameters(
         float[] values = [.. read.Select(one => one.Value!.Value)];
         var parameters = new MovementParameters(
             values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
-            new ImpulseShape(values[8], values[9], values[10], values[11]), values[12], values[13], values[14]);
+            new ImpulseShape(values[8], values[9], values[10], values[11]), new JumpShape(values[12], values[13], values[14], values[15]),
+            values[16], values[17], values[18]);
         return parameters.RunSpeed < parameters.MoveSpeed ? Invalid("player.runSpeed non può essere minore di player.moveSpeed")
             : parameters.CrouchHeight >= parameters.StandHeight ? Invalid("player.crouchHeight deve essere minore di player.standHeight")
             : parameters.CrouchSpeed > parameters.MoveSpeed ? Invalid("player.crouchSpeed non può essere maggiore di player.moveSpeed")
@@ -117,6 +123,10 @@ public sealed record MovementParameters(
         float? SlideEndShare = null,
         float? SlideSeconds = null,
         float? SlideRestSeconds = null,
+        float? JumpHeight = null,
+        float? JumpEarlySeconds = null,
+        float? JumpLateSeconds = null,
+        float? AirAcceleration = null,
         float? Gravity = null,
         float? MaxFallSpeed = null,
         float? MaxSlopeDegrees = null);

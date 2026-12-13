@@ -67,7 +67,7 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
         if (isImpulse)
         {
             velocity = _impulse.Way * _impulse.Step(parameters, Frame);
-            _pace.Follow(_impulse.Speed, parameters);
+            _pace.Follow(_impulse.Speed, parameters, Frame);
         }
         else
         {

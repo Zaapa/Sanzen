@@ -12,6 +12,7 @@ Distance = 2.8
 Height = 1.5
 CrouchDrop = 0.35
 CrouchSeconds = 0.3
+AirSoftSeconds = 0.08
 ShoulderOffset = 0.55
 ShoulderSwapSeconds = 0.3
 MouseDegreesPerPixel = 0.12
