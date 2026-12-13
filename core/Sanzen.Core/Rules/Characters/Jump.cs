@@ -90,7 +90,8 @@ public sealed class Jump
 
     /// <summary>Dopo un passo, anche di chi non salta: ciò che è successo davvero.</summary>
     /// <param name="moved">Quanto ci si è mossi sul piano, in metri.</param>
-    /// <param name="rising">La velocità verticale che è rimasta: contro un soffitto è zero, e si comincia a cadere.</param>
+    /// <param name="rising">Di quanto si è saliti davvero, in metri al secondo, non la velocità che si voleva: contro un soffitto è zero, e si
+    /// comincia a cadere; chi è incastrato e non scende non cade.</param>
     /// <param name="isSupported">Sotto c'è un pavimento.</param>
     /// <param name="seconds">Quanto è durato il passo.</param>
     public void Moved(Vector2 moved, float rising, bool isSupported, float seconds)
@@ -118,8 +119,16 @@ public sealed class Jump
 
         if (seconds > 0f && Vector2.Distance(moved / seconds, Across) > Obstructed)
         {
-            Across = moved / seconds;
+            Across = Slowest(Across, moved / seconds);
         }
+    }
+
+    // La più lenta fra la velocità che si aveva e quella vera. Lungo un muro è quella vera; se il motore, rimettendo fuori da uno
+    // spigolo, ha anche spinto, la spinta non conta: un urto toglie velocità, non ne dà e non rimanda indietro.
+    private static Vector2 Slowest(Vector2 before, Vector2 real)
+    {
+        var lost = before - real;
+        return before - (lost * Math.Clamp(Vector2.Dot(before, lost) / lost.LengthSquared(), 0f, 1f));
     }
 
     /// <summary>Finisce adesso: è morto, e cade, o l'ospite l'ha riportato indietro.</summary>

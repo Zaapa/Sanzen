@@ -66,6 +66,19 @@ public sealed class LevelGuardsTests(ITestOutputHelper output)
         Assert.All(guards, guard => Assert.True(guard is { Walk: true, Camera: false }));
     }
 
+    // Ciò che sta su un soppalco si conta da lì, non da terra: su un tavolo si sale anche lassù, su un armadio no.
+    [Fact]
+    public void OnALoft_LowThingsAreFreeToo()
+    {
+        LevelBox floor = new(0, -1, 0, 20, 0, 20, false, true, false, false), deck = new(0, 2.6f, 10, 4, 3, 14, true, true, false, false);
+        LevelBox table = new(0, 3, 10, 1, 3.8f, 11, true, true, true, false), wardrobe = table with { X0 = 2, X1 = 3, Y1 = 4.8f };
+        var ramp = new LevelRamp(4, 0, 10, 8, 3, 12, LevelSide.West, true, true);
+
+        var guards = LevelGuards.Of([floor, deck, table, wardrobe], [ramp], new LevelMeasures());
+
+        Assert.Equal([(2f, 4.8f)], guards.Select(guard => (guard.X0, guard.Y0)));
+    }
+
     private sealed record Reached(SortedDictionary<float, int> Heights, HashSet<string> High, HashSet<string> Outside);
 
     private static Reached Reach(LevelPlan plan, IReadOnlyList<LevelBox> guards)

@@ -26,7 +26,7 @@
     { "id": "tetto", "model": "amb_tetto" },
     { "id": "tetto_colmo", "model": "amb_tetto_colmo", "boxes": [[-0.5, 0, -0.5, 0.5, 0.25, 0.5]] },
     { "id": "porta_telaio", "model": "amb_porta_telaio", "blocksWalk": false, "blocksCamera": false },
-    { "id": "porta_anta", "model": "amb_porta_anta", "blocksWalk": false, "boxes": [[0, 0, -0.125, 0.8125, 2.75, 0.125]] },
+    { "id": "porta_anta", "model": "amb_porta_anta", "boxes": [[0, 0, -0.125, 0.8125, 2.75, 0.125]] },
     { "id": "tetto_ardesia", "model": "amb_tetto_ardesia", "boxes": [[-0.5, 0, -0.5, 0.5, 1, 1.5]] },
     { "id": "tetto_verde", "model": "amb_tetto_verde", "boxes": [[-0.5, 0, -0.5, 0.5, 1, 1.5]] },
     { "id": "tetto_bruno", "model": "amb_tetto_bruno", "boxes": [[-0.5, 0, -0.5, 0.5, 1, 1.5]] },

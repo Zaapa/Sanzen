@@ -123,13 +123,13 @@ public sealed class LoftCheck
         Expect(_player.GlobalPosition.DistanceTo(OnDeck) < 0.02f, $"{how} il personaggio è in {_player.GlobalPosition}, non sul soppalco in {OnDeck}");
 
     // Accanto al personaggio cammina un corpo mosso come prima di SNZ-110: fluttuante, senza pavimento né gravità. Stessi
-    // tasti, stessi muri e spigoli, stessi passi: devono stare nello stesso punto, al bit.
+    // tasti, stessi muri e spigoli, anche quelli che non si vedono (SNZ-118), stessi passi: devono stare nello stesso punto, al bit.
     private async Task TheFlatWalkIsTheSameAsBefore()
     {
         var loft = _play.GetNode("TestLoft");
         _play.RemoveChild(loft);
-        var before = new CharacterBody3D { MotionMode = CharacterBody3D.MotionModeEnum.Floating, CollisionLayer = 0, CollisionMask = ThirdPersonCamera.BodiesLayer };
-        before.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.4f, Height = 1.8f }, Position = new Vector3(0f, 0.9f, 0f) });
+        var before = new CharacterBody3D { MotionMode = CharacterBody3D.MotionModeEnum.Floating, CollisionLayer = 0, CollisionMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer };
+        before.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.398f, Height = 1.8f }, Position = new Vector3(0f, 0.9f, 0f) });
         _play.AddChild(before);
         before.AddCollisionExceptionWith(_player);
         await Physics(_host, 2);
@@ -155,6 +155,7 @@ public sealed class LoftCheck
                     var velocity = Movement.Velocity(new CoreVector2(0f, -1f), _camera.LookYaw, _parameters.MoveSpeed);
                     before.Velocity = new Vector3(velocity.X, 0f, velocity.Y);
                     before.MoveAndSlide();
+                    before.MoveAndCollide(Vector3.Zero); // esce dagli spigoli in cui il motore lo fa entrare (SNZ-126)
                     steps++;
                     atWalls += before.GetSlideCollisionCount() > 0 ? 1 : 0;
                     if (_player.GlobalPosition != before.GlobalPosition)

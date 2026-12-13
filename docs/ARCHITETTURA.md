@@ -83,11 +83,13 @@
 > **Versione 1.17** (13/12/2026, card SNZ-119): di corsa si scivola. Lo slancio, che servirà anche allo scatto (§7.3), ciò che viaggia e
 > ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
 >
-> **Versione 1.18** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
+> **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
+>
+> **Versione 1.19** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
 > l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
 > Decisione **A-44**.
 >
-> **Versione 1.19** (13/12/2026, card SNZ-113): si scatta e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
+> **Versione 1.20** (13/12/2026, card SNZ-113): si scatta e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
 > un colpo su chi è collegato (§6.1), le animazioni `dash` e `dash_back` e il vento (§7.4); la pozione passa a R; `protocolVersion` 12.
 > Decisione **A-45**.
 
@@ -649,8 +651,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. 3 `salto` (SNZ-118): le scatole che non si vedono
   sopra muri, ringhiere e bordi (§7.5), che fermano solo il personaggio; camera, mira, colpi e nemici non le sentono. Chi cammina ha
   `collision_mask` 7.
-- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro il
-  solo strato `corpi`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
+- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro gli
+  strati `corpi` e `salto`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
   modo a terra di Godot, con la gravità: la velocità lungo la rampa è quella del piano, e chi scende resta
   attaccato (`GroundSnap`, che segue la velocità). Da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
   l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
@@ -662,6 +664,11 @@ bilanciamento, quindi non vanno in `parametri.json`.
   giù, si riprende. Contro un muro si scorre, e chi preme di lato può finire all'indietro: allora rallenta al passo
   (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-113) si aggiungono una voce a
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
+- **Contro gli spigoli** (SNZ-126): ogni tanto il motore non vede l'urto con uno spigolo e il corpo ci entra con tutto il passo, fino a 12 cm.
+  Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che quasi sempre ne esce nello stesso passo: nei giri a caso della review restano due casi, al più 3,5 cm, senza rifiuti. `JambCheck` lo prova alle porte della piazza, anche scivolando.
+- **Nei varchi stretti** (SNZ-118): la capsula che urta ha raggio 0,398 m, non 0,4. Gli arredi lasciano varchi di 0,80 m, e un corpo largo
+  altrettanto ci entrava e restava bloccato per sempre, anche solo camminando: il motore tiene 1 mm da ogni parte e lì non trovava posto.
+  Per aria, se il motore non lo muove affatto, il passo si rifà con un margine di 0,1 mm (`MoveOffLevel`).
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
   anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
@@ -669,7 +676,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom.CanRise` guarda la parte di corpo che chi è basso non occupa. Se non
   c'è, la richiesta resta, e ci si rialza appena fuori. Chi si trova in piedi con un ostacolo **sopra la testa** (rientrato, o tornato in
   vita, lì sotto) si abbassa da sé: lo dice `Headroom.IsClear`, con raggi che salgono dalla testa di chi è basso a quella di chi è in
-  piedi. Ciò che sta di fianco non conta mai: contro uno stipite sottile il motore affonda il corpo anche di 40 cm. Camminando in piedi
+  piedi; chi ha la testa dentro un muro pieno o una lastra non ci sta (SNZ-126). Ciò che sta di fianco non conta mai. Camminando in piedi
   sotto un ostacolo basso non si va: se dopo il passo ci si è finiti, si resta dov'era prima. Chi
   muore resta com'è caduto, e tornando in vita si rialza. Da bassi si attacca restando bassi. Non si salva: chi rientra è in piedi.
   Un ostacolo basso ha il sotto fra 1,5 e 1,75 m: quello della piazza campione, accanto alla casa, è a 1,6.
@@ -703,7 +710,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   sta in aria 0,77 s. Si tiene la velocità che si ha, qualunque sia quella del personaggio: 3,8 m camminando, 6,1 correndo. In aria la si
   corregge poco, mai oltre quella dello stacco (o il passo, per chi parte da fermo). Una pressione è un salto: vale anche se data un attimo prima
   di toccare terra o un attimo dopo il bordo, e tenerla giù non ripete. L'altezza è la stessa a ogni ritmo di passi. Contro un
-  soffitto o un solaio (`GroundProbe`) si smette di salire.
+  soffitto o un solaio (`GroundProbe`) si smette di salire. Un urto toglie velocità e non ne dà: la spinta con cui il motore rimette fuori da
+  uno spigolo non si tiene. Chi per aria non scende davvero, perché è incastrato, finisce il salto e può rifarlo.
   **Da accovacciati** ci si rialza e si salta, se sopra c'è spazio; se no niente. **Dalla scivolata** la si interrompe, al più alla
   velocità della corsa: ripeterlo non porta più lontano che correre. In aria si attacca e si beve senza frenare, un colpo
   ricevuto non cambia il volo, chi muore cade dritto, e `crouch` non fa niente.
@@ -1321,7 +1329,9 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   piazza in mezzo larga almeno 14 m e il bordo, il campo base è di almeno **50 × 50 m** (il campione ne ha 30 × 30).
 - **Gli arredi**: 2 m liberi fra l'uno e l'altro e dalla porta fino a ognuno; quelli alti contro i muri, non in mezzo, dove
   la camera li incontrerebbe. Una collisione semplice per arredo; tazze, libri e attrezzi non ne hanno. Le ante aperte
-  stanno nel solo strato `camera`: la camera non ci entra e il vano resta largo 2 m per chi passa.
+  fermano chi cammina e la camera (SNZ-126): i 2 m della tabella sono quelli del vano, e fra un'anta e l'altra ne restano 1,37 (almeno 1,2).
+  Ciò che si vede pieno e ha i fianchi non sta mai nel solo strato `camera`: il corpo ci entrerebbe, e l'ospite, coi piedi lì dentro,
+  non vede il pavimento.
 - **Le finestre** (SNZ-109, richiesta della persona) sono aperture vere: si vede attraverso da dentro e da fuori. Chi gioca ha
   gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
   cammina, i colpi e la camera: la collisione è quella del muro, intera.
@@ -1343,7 +1353,7 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
   di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una.
-- **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili). Sopra tutto
+- **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili), contato dal pavimento o dal soppalco su cui sta. Sopra tutto
   ciò che è più alto, e sopra ringhiere, parapetti e bordi chiusi di ogni altezza, `LevelGuards` mette una scatola che non si vede, sullo
   strato `salto`, dal pavimento che copre fino a 4 m oltre la cosa più alta del luogo: niente tetti, mura o vuoto oltre la mappa. Dal varco
   di un soppalco si salta giù. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
