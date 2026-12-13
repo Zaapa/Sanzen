@@ -688,11 +688,11 @@ public sealed class LoftCheck
         private readonly GroundProbe _ground;
         private readonly MoveAuthority _authority;
 
-        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f, bool isLow = false)
+        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f, bool isLow = false, byte jumps = 0)
         {
             _ground = play.GetNode<GroundProbe>("Match/GroundProbe");
-            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw, isLow), MatchSync.LimitsOf(movement));
-            See(from, 0, yaw, isLow);
+            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw, isLow, Jumps: jumps), MatchSync.LimitsOf(movement));
+            See(from, 0, yaw, isLow, jumps: jumps);
         }
 
         public int Seen { get; private set; }

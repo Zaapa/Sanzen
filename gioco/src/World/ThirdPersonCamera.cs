@@ -94,6 +94,10 @@ public partial class ThirdPersonCamera : Camera3D
     private float _behind;
     private float _shownY = float.NaN;
 
+    // Per quanti passi della fisica si segue ancora come chi è per aria: si vede fra gli ultimi due, quindi tocca terra dopo.
+    private const int AloftSteps = 3;
+    private int _aloft;
+
     // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
     private Vector3 _aimFrom;
     private Vector3 _aimForward;
@@ -354,6 +358,7 @@ public partial class ThirdPersonCamera : Camera3D
         // Dopo il passo del personaggio, che nella scena viene prima.
         _before = _now;
         _now = (_player.GlobalPosition, _player.Rotation.Y);
+        _aloft = _player.IsAirborne ? AloftSteps : Math.Max(0, _aloft - 1);
         if (_before.Position.DistanceTo(_now.Position) > 1f)
         {
             // Non ha camminato: è stato messo altrove (il rientro, una correzione dell'ospite).
@@ -571,7 +576,7 @@ public partial class ThirdPersonCamera : Camera3D
     private void Soften(float delta)
     {
         var y = ShownPosition.Y;
-        _behind = _player!.IsAirborne && !float.IsNaN(_shownY) ? Mathf.Clamp(_behind + _shownY - y, -MostBehind, MostBehind) : _behind;
+        _behind = _aloft > 0 && !float.IsNaN(_shownY) ? Mathf.Clamp(_behind + _shownY - y, -MostBehind, MostBehind) : _behind;
         _shownY = y;
         _behind *= Mathf.Exp(-delta / AirSoftSeconds);
         if (Mathf.Abs(_behind) < 0.001f)
@@ -592,6 +597,15 @@ public partial class ThirdPersonCamera : Camera3D
         var shoulder = ShoulderSide;
         var (side, back) = BestPlace(view, Head, shoulder);
         var ahead = (_now.Position - _before.Position) * (Engine.PhysicsTicksPerSecond * LookAheadSeconds);
+        if (_aloft > 0 && ahead.Y < 0f)
+        {
+            // Cadendo la testa si ferma dove i piedi toccano terra: guardando più giù il braccio si accorcerebbe troppo, e per niente.
+            _wall.GlobalPosition = ShownPosition + (Vector3.Up * WallRadius);
+            _wall.TargetPosition = Vector3.Up * (ahead.Y - WallRadius);
+            _wall.ForceRaycastUpdate();
+            ahead.Y = _wall.IsColliding() ? Mathf.Min(0f, _wall.GetCollisionPoint().Y - ShownPosition.Y - Mathf.Max(0f, _behind)) : ahead.Y;
+        }
+
         if (!ahead.IsZeroApprox())
         {
             var free = FreeFraction(Head, ahead, _sweep, WallRadius);

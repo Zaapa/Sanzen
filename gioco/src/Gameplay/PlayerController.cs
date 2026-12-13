@@ -38,8 +38,8 @@ public partial class PlayerController : CharacterBody3D
     // Ciò che regge chi cammina: i pavimenti stanno solo nello strato della camera (ARCHITETTURA §7.3).
     private const uint GroundMask = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
 
-    // Ciò che ferma il corpo: anche ciò che sta, senza vedersi, sopra i muri e i mobili alti (SNZ-118).
-    private const uint SolidMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer;
+    // Ciò che ferma il corpo quando non è in piano: anche ciò che sta, senza vedersi, sopra i muri e i mobili alti (SNZ-118).
+    private const uint SolidMask = GroundMask | LevelPlace.GuardsLayer;
 
     // Un pavimento è in piano se la sua normale è in su almeno così; ci si sta sopra se è entro LevelError dai piedi; e un
     // passo in piano non solleva più di LevelRise.
@@ -301,9 +301,9 @@ public partial class PlayerController : CharacterBody3D
             var from = Position with { Y = level };
             Position = from;
             Velocity = across;
-            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, SolidMask);
+            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, ThirdPersonCamera.BodiesLayer);
             MoveAndSlide();
-            (MotionMode, CollisionMask) = (MotionModeEnum.Grounded, SolidMask | ThirdPersonCamera.CameraLayer);
+            (MotionMode, CollisionMask) = (MotionModeEnum.Grounded, SolidMask);
             _wasLevel = true;
             if (Position.Y - level <= LevelRise)
             {
