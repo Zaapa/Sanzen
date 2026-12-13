@@ -52,6 +52,12 @@ public partial class SyncProbe : Node
     private const string Tag = "[test-sync]";
     private const string MainScene = "res://scenes/main.tscn";
     private const string CampaignName = "Prova T-010";
+
+    // Come salta un client truccato (SNZ-118).
+    private const string TooHigh = "più in alto della regola";
+    private const string Hanging = "e resta sospeso";
+    private const string Twice = "di nuovo a mezz'aria";
+
     private const int HostPeer = 1;
     private const double SeenThresholdMeters = 0.05;
     private const long MaxSeenMsec = 500;
@@ -315,6 +321,7 @@ public partial class SyncProbe : Node
         await CheckTheRun(match);
         await CheckTheCrouch(match);
         await CheckTheSlide(match);
+        await CheckTheJump(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
@@ -603,6 +610,31 @@ public partial class SyncProbe : Node
         }
     }
 
+    // SNZ-118: chi salta da fermo, camminando e di corsa due volte di fila non è mai respinto, e gli altri vedono stacco, volo e
+    // atterraggio di ogni salto; chi sale più della regola, resta sospeso o salta di nuovo a mezz'aria sì.
+    private async Task CheckTheJump(MatchSync match)
+    {
+        var jumping = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        var before = _moveRejections;
+        _cheatReport = null;
+        _heights.Clear();
+        RpcToClients(MethodName.JumpTheLane, jumping);
+        _ = OnJumpTheLane(jumping);
+        await WaitUntil(() => _cheatReport is not null && _heights.Count == _names.Count, 40);
+        var refused = _moveRejections - before;
+        Check(refused == 0 && _cheatReport == "ok" && _heights.Count == _names.Count && _heights.Values.All(seen => seen == "ok"),
+            $"c1 salta da fermo, camminando e di corsa ({_cheatReport ?? "nessuna risposta"}): {refused} stati rifiutati; visto da {string.Join(", ", _heights.Select(seen => $"{NameOf(seen.Key)}: {seen.Value}"))}");
+
+        foreach (var lie in new[] { TooHigh, Hanging, Twice })
+        {
+            before = _moveRejections;
+            _cheatReport = null;
+            RpcId(jumping, MethodName.JumpAgainstTheRule, lie);
+            await WaitUntil(() => _cheatReport is not null, 15);
+            Check(_moveRejections > before && _cheatReport == "ok", $"c1 salta {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
+        }
+    }
+
     private async Task Contest(MatchSync match, int id, bool withHost)
     {
         var participants = _names.Count + (withHost ? 1 : 0);
@@ -720,7 +752,7 @@ public partial class SyncProbe : Node
                     continue;
                 }
 
-                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]), parts[6] == "1", (ImpulseKind)int.Parse(parts[7], CultureInfo.InvariantCulture));
+                var state = new BodyState(long.Parse(parts[1], CultureInfo.InvariantCulture), Parse(parts[2]), Parse(parts[3]), Parse(parts[4]), Parse(parts[5]), parts[6] == "1", (ImpulseKind)int.Parse(parts[7], CultureInfo.InvariantCulture), parts[8] == "1", byte.Parse(parts[9], CultureInfo.InvariantCulture));
                 var body = MatchSync.BodyOf(BodyNode(match, key)!);
                 if (!body.History.TryGetExact(state.Stamp, out var decided) || decided != state)
                 {
@@ -1110,11 +1142,16 @@ public partial class SyncProbe : Node
 
         SetInput(input);
 
-        // Ogni tanto ci si accovaccia o ci si rialza (SNZ-112), e ogni tanto si corre: lì si scivola (SNZ-119).
+        // Ogni tanto ci si accovaccia o ci si rialza (SNZ-112), e ogni tanto si corre: lì si scivola (SNZ-119). E spesso si salta (SNZ-118).
         SetAction(RunAction, _random.Next(3) == 0);
         if (_random.Next(4) == 0)
         {
             ToggleCrouch();
+        }
+
+        if (_random.Next(3) == 0)
+        {
+            Jump();
         }
     }
 
@@ -1587,6 +1624,122 @@ public partial class SyncProbe : Node
 
         report ??= _corrected && slides > 0 ? "ok" : $"corretto {_corrected} dopo {slides} tentativi, finito in {player.GlobalPosition}";
         RpcId(HostPeer, MethodName.ReportCheat, report);
+    }
+
+    private void Jump()
+    {
+        GetViewport().PushInput(new InputEventAction { Action = "jump", Pressed = true });
+        GetViewport().PushInput(new InputEventAction { Action = "jump", Pressed = false });
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void JumpTheLane(int jumping) => _ = OnJumpTheLane(jumping);
+
+    // Nello stesso prato: un salto da fermo, uno camminando verso est e, tornando, due di corsa, il secondo chiesto un attimo prima
+    // di toccare terra.
+    private async Task OnJumpTheLane(int jumping)
+    {
+        const int jumps = 4;
+        if (Multiplayer.GetUniqueId() == jumping)
+        {
+            var camera = (ThirdPersonCamera)GetViewport().GetCamera3D();
+            var report = await WalkTo((-4f, 3f), (-5f, 9f));
+            if (report is null)
+            {
+                camera.SetLook(-Mathf.Pi / 2f, 0f);
+                await Delay(0.8);
+                _corrected = false;
+                var first = LocalPlayer.Jumps;
+                Jump();
+                await Delay(1.4);
+                SetInput(new CoreVector2(0, -1));
+                await Delay(0.2);
+                Jump();
+                await Delay(0.9);
+                report = await WalkTo((9f, 9f));
+                camera.SetLook(Mathf.Pi / 2f, 0f);
+                SetInput(new CoreVector2(0, -1));
+                SetAction(RunAction, true);
+                await Delay(0.3);
+                Jump();
+                await Delay(0.7);
+                Jump();
+                await Delay(0.6);
+                SetAction(RunAction, false);
+                SetInput(CoreVector2.Zero);
+                await Delay(0.5);
+                report ??= await WalkTo((4f, 9f));
+                await Delay(1.0);
+                var made = (byte)(LocalPlayer.Jumps - first);
+                report ??= _corrected || LocalPlayer.IsAirborne || made != jumps ? $"corretto {_corrected}, per aria {LocalPlayer.IsAirborne}, {made} salti" : "ok";
+            }
+
+            Log($"salto: {report}");
+            RpcId(HostPeer, MethodName.ReportCheat, report);
+            return;
+        }
+
+        // L'altezza si misura sugli stati arrivati; la polvere e il piegarsi atterrando su ciò che si vede, al primo salto, da fermo.
+        var avatar = (PlayerAvatar)Match.Avatars[jumping];
+        var (history, effects) = (MatchSync.BodyOf(avatar).History, avatar.GetNode<RunEffects>("RunEffects"));
+        var count = avatar.Jumps;
+        var (top, air, leap, land, dust) = (0f, 0f, 0f, 0f, 0);
+        var ended = await WaitUntil(
+            () =>
+            {
+                var (motion, made) = (avatar.Animator.Motion!, (byte)(avatar.Jumps - count));
+                top = history.Latest is { IsAirborne: true } now ? Math.Max(top, now.Y) : top;
+                if (made > 0)
+                {
+                    (air, land) = (Math.Max(air, motion.AirWeight), Math.Max(land, motion.LandWeight));
+                    dust = made == 1 ? Math.Max(dust, effects.Dust.Count) : dust;
+                    leap = made > 2 ? Math.Max(leap, motion.AirWeight * motion.LeapShare) : leap;
+                }
+
+                return made == jumps && !avatar.IsAirborne && motion is { AirWeight: 0f, LandWeight: 0f };
+            },
+            30);
+        var what = $"{(byte)(avatar.Jumps - count)} salti, fino a {top:0.00} m; il volo conta {air:0.00}, la falcata {leap:0.00}, l'atterraggio {land:0.00}, {dust} cubetti di polvere";
+        var seen = ended && top is > 1f and < 1.15f && air == 1f && leap > 0.8f && land > 0.6f && dust > 0 ? "ok" : $"finiti {ended}, {what}";
+        Log($"c1 salta, visto da qui: {what}");
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            _heights[HostPeer] = seen;
+        }
+        else
+        {
+            RpcId(HostPeer, MethodName.ReportHeights, seen);
+        }
+    }
+
+    // Un client truccato: un salto di 3 m; la gravità tolta in cima; o un altro salto dalla cima del primo.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void JumpAgainstTheRule(string lie)
+    {
+        var player = LocalPlayer;
+        var honest = player.Parameters!;
+        await Delay(0.6);
+        _corrected = false;
+        player.Parameters = lie == TooHigh ? honest with { Jump = honest.Jump with { Height = 3f } } : honest;
+        Jump();
+        await Delay(honest.Jump.SecondsUp(honest.Gravity));
+        var wasHonest = !_corrected;
+        if (lie == Hanging)
+        {
+            player.Parameters = honest with { Gravity = 0.001f };
+        }
+        else if (lie == Twice)
+        {
+            // Il personaggio vero non lo fa: si passa dalla regola che tiene dentro.
+            var rule = (Core.Rules.Characters.Jump)typeof(PlayerController).GetField("_jump", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(player)!;
+            rule.Start(rule.Across, honest);
+        }
+
+        await WaitUntil(() => _corrected, 3);
+        player.Parameters = honest;
+        await Delay(1.5);
+        var isRight = _corrected && (wasHonest || lie == TooHigh) && player is { IsAirborne: false, GlobalPosition.Y: < 0.05f };
+        RpcId(HostPeer, MethodName.ReportCheat, isRight ? "ok" : $"corretto {_corrected}, fin lì onesto {wasHonest}, finito in {player.GlobalPosition}");
     }
 
     // In piedi verso la trave, che qui non c'è; o accovacciato, coi parametri cambiati, a 8 m/s.

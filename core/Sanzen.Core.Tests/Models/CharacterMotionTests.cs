@@ -442,6 +442,29 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         static float Thigh(CharacterMotion motion, string bone) => float.RadiansToDegrees(2f * MathF.Asin(motion.Rotations[Rig.Find(bone)].X));
     }
 
+    // Gli altri lo vedono fra uno stato e il seguente: se l'ultimo per aria era quasi a terra, in quel tratto va piano. Ci si piega lo stesso.
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(0.03f)]
+    [InlineData(0.05f)]
+    public void Step_LandingSeenLate_StillBends(float slowSeconds)
+    {
+        var motion = Create();
+        Run(motion, 0.5f, 0f, 0f, () => { });
+        Fly(motion, 0f, 0f, _ => { });
+        motion.IsAirborne = true;
+        for (var time = 0f; time < slowSeconds; time += Frame)
+        {
+            motion.VerticalSpeed = -5.7f * MathF.Exp(-time / 0.04f);
+            Run(motion, Frame * 0.5f, 0f, 0f, () => { });
+        }
+
+        (motion.IsAirborne, motion.VerticalSpeed) = (false, 0f);
+        var touched = 0f;
+        Run(motion, 0.1f, 0f, 0f, () => touched = Math.Max(touched, motion.Touchdown));
+        Assert.InRange(touched, 0.7f, 1.05f);
+    }
+
     // Stacco, volo, arrivo, da ogni parte e a ogni velocità, anche di fila, cadendo da un bordo, colpendo o dalla scivolata: niente salta.
     [Theory]
     [InlineData(0f, 60f)]

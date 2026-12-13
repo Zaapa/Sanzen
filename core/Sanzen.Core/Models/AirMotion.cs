@@ -19,6 +19,9 @@ internal sealed class AirMotion
     // Sotto questa parte della velocità di un salto, arrivando a terra non ci si piega.
     private const float SoftLanding = 0.25f;
 
+    // In secondi: quanto a lungo conta la velocità di prima, per chi è visto da lontano e nell'ultimo tratto sembra rallentare.
+    private const float FallSeconds = 0.2f;
+
     // Di corsa quanto resta del piegarsi, e quanta parte dell'animazione passa prima che cominci a sparire.
     private const float RunningShare = 0.4f;
     private const float FadeFrom = 0.3f;
@@ -105,7 +108,7 @@ internal sealed class AirMotion
             // Solo avanti: le posizioni che arrivano dalla rete tremano.
             _phase = Math.Clamp(now, _phase, _phase + (MostPace * seconds));
             _share += (share - _share) * (1f - MathF.Exp(-seconds / _settings.TurnSeconds));
-            _falling = Math.Max(0f, -vertical);
+            _falling = Math.Max(-vertical, _falling * MathF.Exp(-seconds / FallSeconds));
             _sinceJump += seconds;
         }
         else if (_wasAirborne)
