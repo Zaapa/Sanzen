@@ -83,6 +83,9 @@ public partial class TestPlay : Node3D
     /// <summary>Come cambia la luce con l'ora (SNZ-23); senza, resta quella del luogo.</summary>
     public Daylight? Daylight { get; set; }
 
+    /// <summary>Le interazioni dei luoghi da provare (SNZ-30): senza, un luogo non ne ha.</summary>
+    public Gameplay.Interactions.InteractionCatalog? Interactions { get; set; }
+
     /// <summary>Come si apre un luogo sotto «Caricamento…»: lo dà la scena principale; senza, si apre e basta.</summary>
     public Action<Action>? UnderLoading { get; set; }
 
