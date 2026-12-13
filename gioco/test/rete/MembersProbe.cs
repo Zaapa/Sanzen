@@ -420,7 +420,7 @@ public partial class MembersProbe : Node
         character.Inventory.Select(stack => stack is null ? "-" : $"{stack.ItemId.Value}:{stack.Quantity.ToString(CultureInfo.InvariantCulture)}");
 
     private static LeftState? ReadState(string path) =>
-        File.Exists(path) ? JsonSerializer.Deserialize<LeftState>(File.ReadAllText(path)) : null;
+        File.Exists(path) ? JsonSerializer.Deserialize<LeftState>(StepFiles.ReadAllText(path)) : null;
 
     private static Campaign? Load(Main main, Guid campaignId)
     {
@@ -514,8 +514,6 @@ public partial class MembersProbe : Node
             Directory.CreateDirectory(directory);
         }
 
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, path, true);
+        StepFiles.WriteAtomically(path, content);
     }
 }

@@ -298,8 +298,10 @@ pulsanti): un oggetto lasciato a terra lo vedono tutti, anche chi entra dopo; da
 due che lo raccolgono insieme lo prende uno solo; «Dai a …» passa la pila una volta sola anche coi rapporti
 in ritardo; ciò che non entra resta a chi dà o a terra; chi cade mentre riceve ritrova il dono, chi cade
 mentre dà non lo perde né lo duplica. Parametri: `-Porta` (default 52140, i client dalla seguente),
-`-Cartella` (default `build/prove-oggetti`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
-`build/log/test-oggetti-*.log`.
+`-Cartella` (default `build/prove-oggetti`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`,
+`-RitardoRapportoMs` (ritarda il rapporto d'inventario di Bruna al passo del posto per due: riproduce un PC
+carico; ogni passo che dipende da un cambio d'inventario di un client aspetta che l'**ospite** lo conosca,
+mai un ritardo fisso). Log in `build/log/test-oggetti-*.log`.
 
 ### La prova del combattimento in rete (`test-combattimento`)
 

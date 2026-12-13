@@ -170,6 +170,13 @@ public partial class ItemsProbe : Node
             $"dono coi rapporti in ritardo: l'ospite ha Aldo {Truth(Aldo, Ore)} e Bruna {Truth(Bruna, Ore)}; su disco {OnDisk(disk, Aldo, Ore)} e {OnDisk(disk, Bruna, Ore)} (attesi 0 e 5)");
         Step("dono-visto");
 
+        // 6. Bruna cambia l'inventario (18 minerali, un posto per due): Aldo dà solo quando l'ospite lo sa.
+        await WaitStep("bruna-18");
+        Log($"passo «bruna-18» visto; Bruna per l'ospite ha {Truth(Bruna, Ore)} minerali");
+        await WaitUntil(() => Truth(Bruna, Ore) == 18, 10);
+        Log($"l'ospite conosce l'inventario di Bruna: {Truth(Bruna, Ore)} minerali");
+        Step("ospite-sa-18");
+
         // 7. Raccolta con l'inventario quasi pieno: il resto resta a terra per tutti.
         await WaitStep("bruna-raccolto-in-parte");
         await WaitUntil(() => Ground.Count == 1, 5);
@@ -263,7 +270,7 @@ public partial class ItemsProbe : Node
         await WaitStep("dono-visto");
 
         // 6. Il compagno ha posto solo per due, poi per niente.
-        await WaitStep("bruna-18");
+        await WaitStep("ospite-sa-18");
         Carry((Ore, 5));
         await GiveTo(Bruna, Ore);
         Check(Count(Ore) == 3 && Screen.MessageLabel.Text.Contains("pieno", StringComparison.Ordinal),
@@ -372,8 +379,20 @@ public partial class ItemsProbe : Node
         await WaitStep("dono-visto");
 
         // 6. Posto solo per due.
-        Carry([.. Enumerable.Repeat((Sword, 1), Mine.Slots.Count - 1), (Ore, 18)]);
+        // Il rapporto all'ospite può arrivare in ritardo (--report-delay-ms, per riprodurre un PC carico): il passo
+        // di Aldo aspetta che sia l'ospite a dire di conoscere l'inventario nuovo, non questo processo.
+        var delay = _options.GetInt("report-delay-ms", 0);
+        Fill([.. Enumerable.Repeat((Sword, 1), Mine.Slots.Count - 1), (Ore, 18)]);
+        Log("inventario cambiato in locale: 18 minerali");
         Step("bruna-18");
+        if (delay > 0)
+        {
+            await Delay(delay / 1000.0);
+        }
+
+        _main.SaveCampaign();
+        Screen.ShowMessage(null);
+        Log("rapporto all'ospite partito");
 
         // 7. Piena, non raccoglie; con posto per uno, ne prende uno.
         await WaitStep("aldo-lasciati-3");
@@ -465,13 +484,17 @@ public partial class ItemsProbe : Node
     /// <summary>Addosso solo queste pile (il comando della prova), e il rapporto all'ospite.</summary>
     private void Carry(params (ItemId Item, int Quantity)[] piles)
     {
+        Fill(piles);
+        _main.SaveCampaign();
+        Screen.ShowMessage(null);
+    }
+
+    private void Fill(params (ItemId Item, int Quantity)[] piles)
+    {
         for (var slot = 0; slot < Mine.Slots.Count; slot++)
         {
             Mine.Set(slot, slot < piles.Length ? new ItemPile(Guid.NewGuid(), piles[slot].Item, piles[slot].Quantity) : null);
         }
-
-        _main.SaveCampaign();
-        Screen.ShowMessage(null);
     }
 
     private int Count(ItemId item) => Mine.Slots.Where(pile => pile?.ItemId == item).Sum(pile => pile!.Quantity);
@@ -595,9 +618,7 @@ public partial class ItemsProbe : Node
     private void Step(string name, string content = "ok")
     {
         Directory.CreateDirectory(_steps);
-        var temporary = StepPath(name) + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, StepPath(name), true);
+        StepFiles.WriteAtomically(StepPath(name), content);
     }
 
     private async Task<string> WaitStep(string name)
@@ -607,7 +628,7 @@ public partial class ItemsProbe : Node
             throw new TimeoutException($"il passo «{name}» non è arrivato");
         }
 
-        return File.ReadAllText(StepPath(name));
+        return StepFiles.ReadAllText(StepPath(name));
     }
 
     private static string FormatPosition(Vector3 at) => string.Create(CultureInfo.InvariantCulture, $"{at.X} {at.Y} {at.Z}");
@@ -643,7 +664,7 @@ public partial class ItemsProbe : Node
         }
     }
 
-    private void Log(string message) => GD.Print($"{Tag} {_role}: {message}");
+    private void Log(string message) => GD.Print($"{Tag} {DateTime.Now:HH:mm:ss.fff} {_role}: {message}");
 
     private async Task<bool> WaitUntil(Func<bool> condition, double timeoutSec)
     {

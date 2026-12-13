@@ -1332,9 +1332,7 @@ public partial class SyncProbe : Node
             Directory.CreateDirectory(directory);
         }
 
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, path, true);
+        StepFiles.WriteAtomically(path, content);
     }
 
     /// <summary>Un'attesa dei flussi è scaduta: la prova finisce con questa sola riga.</summary>

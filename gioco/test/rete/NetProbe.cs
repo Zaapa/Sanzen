@@ -614,9 +614,7 @@ public partial class NetProbe : Node
             Directory.CreateDirectory(directory);
         }
 
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, path, true);
+        StepFiles.WriteAtomically(path, content);
     }
 
     private sealed record SeenReport(int Seq, string[] Current, string[] Ever);
