@@ -1229,13 +1229,15 @@ salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
-**Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 68 × 66 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
+**Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 74 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
 mano, nessuno script li rigenera. Il campo ha un marcatore `inizio`, quattro `lotto` e un'`uscita sud` verso la città, la sola via, chiusa dalla sua porta
 finché i viaggi non ci sono; niente portale, perché ai dungeon si va dalla città. I quattro `letto` e il `baule` sono marcatori della casa, quindi
 di `LevelPlan.Markers` e non di `Level.Markers`. Un lotto è di 18 × 16 celle e il suo marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest
 9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la porta guarda il fuoco (casa e Laboratorio,
 profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta lì. Fra due
-cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
+cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra. La casa è di 22 × 14 m: una sala aperta fino al
+tetto e quattro camere, di chiunque. Attorno al campo il luogo ha una fascia vuota, 12 m a nord e 3 sugli altri lati, per la montagna in cui la casa
+entrerà con le stanze scavate: fino ad allora il bordo è la palizzata, e i due passaggi in fondo alla sala sono chiusi di assi (`muro_legno`).
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
