@@ -1,0 +1,307 @@
+sanzen-livello 1
+// La città (SNZ-30): l'hub sociale, chiuso dalle mura. A ovest la bottega del fabbro, a est quella dell'erborista,
+// con le porte sulla piazza; a sud la strada, il pergolato, l'orto e il passaggio verso il campo base.
+// Nessun lotto, nessun nodo, niente che si rompe: in città non si costruisce né si distrugge.
+nome citta
+tipo citta
+ambiente aperto autunno
+seme 30
+dimensioni 60 5 37
+
+legenda
+c muro_pietra_chiara
+v sentiero
+e terreno_erba
+m terreno_terra
+
+strato 0
+mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmmmmmmmvvvvvvvvvvvvvvvvmmmmmmmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmmmmmmmvvvvvvvvvvvvvvvvmmmmmmmmmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmmmmmmmmmvvvvvvvvvvvvvvvvmmmmmmmmmmmmmmmmmmmmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeemmmm
+mmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeemmmm
+mmmmmmmmmmmmmmmmmmmmmmmmmmmmvvvvmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+
+strato 1
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+cccccccccccccccccccccccccccc....cccccccccccccccccccccccccccc
+
+strato 2
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+cccccccccccccccccccccccccccc....cccccccccccccccccccccccccccc
+
+strato 3
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+cccccccccccccccccccccccccccc....cccccccccccccccccccccccccccc
+
+strato 4
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+c..........................................................c
+cccccccccccccccccccccccccccc....cccccccccccccccccccccccccccc
+
+semina
+erba_alta 0.4 su terreno_erba
+foglie_a_terra 0.1 su terreno_erba terreno_terra sentiero
+ciottoli 0.1 su terreno_terra
+fiore_viola 0.02 su terreno_erba
+fiore_bianco 0.02 su terreno_erba
+fiore_rosso 0.02 su terreno_erba
+
+edifici
+bottega_fabbro 4 4 270
+bottega_erborista 38 4 90
+
+copie
+// La piazza: un albero con le panche, il carretto e la legna del fabbro, i vasi dell'erborista.
+albero_ocra 30 0 6.5 40 scala 1.25
+panca 29 0 9.2 0
+panca 27.4 0 5.6 90
+carrello 23.6 0 6.2 20
+legna 23.4 0 17.4 90
+sacchi 23.5 0 16.2 15
+pianta_vaso 36.5 0 7.4 20
+pianta_alta 36.4 0 16.6 70
+cesto 36.6 0 17.6 15
+// A sud-ovest il pergolato, con la tavola e le panche.
+pilastro_legno 9.5 0 24.5 0
+pilastro_legno 9.5 1 24.5 0
+pilastro_legno 9.5 2 24.5 0
+pilastro_legno 9.5 0 28.5 0
+pilastro_legno 9.5 1 28.5 0
+pilastro_legno 9.5 2 28.5 0
+pilastro_legno 14.5 0 24.5 0
+pilastro_legno 14.5 1 24.5 0
+pilastro_legno 14.5 2 24.5 0
+pilastro_legno 14.5 0 28.5 0
+pilastro_legno 14.5 1 28.5 0
+pilastro_legno 14.5 2 28.5 0
+pergola 9.5 3.375 24.5 180
+pergola 9.5 3.375 25.5 0
+pergola 9.5 3.375 26.5 180
+pergola 9.5 3.375 27.5 0
+pergola 9.5 3.375 28.5 180
+pergola 10.5 3.375 24.5 0
+pergola 10.5 3.375 25.5 180
+pergola 10.5 3.375 26.5 0
+pergola 10.5 3.375 27.5 180
+pergola 10.5 3.375 28.5 0
+pergola 11.5 3.375 24.5 180
+pergola 11.5 3.375 25.5 0
+pergola 11.5 3.375 26.5 180
+pergola 11.5 3.375 27.5 0
+pergola 11.5 3.375 28.5 180
+pergola 12.5 3.375 24.5 0
+pergola 12.5 3.375 25.5 180
+pergola 12.5 3.375 26.5 0
+pergola 12.5 3.375 27.5 180
+pergola 12.5 3.375 28.5 0
+pergola 13.5 3.375 24.5 180
+pergola 13.5 3.375 25.5 0
+pergola 13.5 3.375 26.5 180
+pergola 13.5 3.375 27.5 0
+pergola 13.5 3.375 28.5 180
+pergola 14.5 3.375 24.5 0
+pergola 14.5 3.375 25.5 180
+pergola 14.5 3.375 26.5 0
+pergola 14.5 3.375 27.5 180
+pergola 14.5 3.375 28.5 0
+tavolo 11.6 0 26.5 0
+panca 11.6 0 25.65 0
+panca 11.6 0 27.35 0
+tazza 11.8 0.75 26.4 30
+tazza 12.9 0.75 26.6 160
+pane 12.3 0.75 26.5 10
+candela 11.3 0.75 26.5 0
+albero_arancio 4.5 0 23 120 scala 1.05
+albero_rosso 5 0 32.5 300
+albero_ocra 19.5 0 32.5 200 scala 0.95
+albero_rosso 21 0 23.5 15 scala 0.9
+// A sud-est l'orto dell'erborista.
+semenzaio 42.5 0 25.5 0
+semenzaio 42.5 0 29.5 0
+semenzaio 46.5 0 25.5 0
+semenzaio 46.5 0 29.5 0
+pianta_alta 50.4 0 25.4 10
+pianta_vaso 50.5 0 29.6 200
+albero_ocra 37.5 0 32.5 70
+albero_rosso 54 0 23.5 210 scala 1.1
+albero_arancio 54.5 0 32.5 330
+// Il passaggio verso il campo base: due torce ai lati.
+torcia_palo 26.5 0 34.6 0
+torcia_palo 33.5 0 34.6 0
+
+marcatori
+uscita sud 28 1 36 larga 4  // il passaggio verso il campo base: il viaggio è di SNZ-35
+inizio 30 1 33
+mercante 15 1 16  // il fabbro, dietro il bancone
+mercante 44 1 15  // l'erborista, dietro il bancone

@@ -29,7 +29,7 @@ if (-not $SenzaImport) {
     if ($codice -ne 0) { exit $codice }
 }
 $godot = Get-GodotPath
-$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'fucina', 'laboratorio', 'campo_campione', 'dungeon_campione', 'piazza_campione')
+$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'fucina', 'laboratorio', 'campo_campione', 'dungeon_campione', 'piazza_campione', 'citta')
 
 # Caso: nome, partita (cartella dei salvataggi condivisa fra i passi della stessa partita), passo, comandi,
 # argomenti --luogo, luogo atteso, e il nome che il registro deve dire che non c'e' (o $null).
@@ -38,6 +38,7 @@ $casi = @(
     @{ Nome = 'stanza';         Partita = 'stanza';   Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=dungeon_campione'); Atteso = 'dungeon_campione' },
     @{ Nome = 'edificio';       Partita = 'edificio'; Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=casa'); Atteso = 'casa' },
     @{ Nome = 'piazza';         Partita = 'piazza';   Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=piazza_campione'); Atteso = 'piazza_campione' },
+    @{ Nome = 'citta';          Partita = 'citta';    Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=citta'); Atteso = 'citta' },
     @{ Nome = 'sconosciuto';    Partita = 'sc';       Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=castello'); Atteso = 'nessuno'; Sconosciuto = 'castello' },
     @{ Nome = 'senza-comandi';  Partita = 'sp';       Passo = 'prima';     Comandi = 'no'; Luogo = @('--luogo=casa'); Atteso = 'nessuno' },
     @{ Nome = 'senza-parametro'; Partita = 'np';      Passo = 'prima';     Comandi = 'si'; Luogo = @(); Atteso = 'nessuno' },
