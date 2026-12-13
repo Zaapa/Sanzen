@@ -94,13 +94,18 @@ public static class CampaignCodec
     private static CampaignTime MorningIfNeverRun(CampaignTime time, ContentDb content) =>
         time == CampaignTime.Start ? CampaignTime.FirstMorning(content.Parameters.Time.MorningHour) : time;
 
-    /// <summary>SNZ-23: un giorno da 1, un minuto del giorno e un tempo trascorso da 0; altro non lo scrive il gioco.</summary>
+    /// <summary>SNZ-23: un giorno e un minuto che esistono (<see cref="GameTimeLimits"/>) e il tempo trascorso fin lì; altro non lo scrive il gioco.</summary>
     private static void CheckTime(CampaignTime time, List<Error> unknown)
     {
-        const int minutesPerDay = 1440;
-        Require(time.GameDay >= 1, "gameDay", time.GameDay, "[1, ∞)");
-        Require(time.MinuteOfDay is >= 0 and < minutesPerDay, "minuteOfDay", time.MinuteOfDay, $"[0, {minutesPerDay})");
-        Require(time.TotalGameMinutes >= 0, "totalGameMinutes", time.TotalGameMinutes, "[0, ∞)");
+        var dayExists = time.GameDay is >= 1 and <= GameTimeLimits.MaxDay;
+        var minuteExists = time.MinuteOfDay is >= 0 and < GameTimeLimits.MinutesPerDay;
+        Require(dayExists, "gameDay", time.GameDay, $"[1, {GameTimeLimits.MaxDay}]");
+        Require(minuteExists, "minuteOfDay", time.MinuteOfDay, $"[0, {GameTimeLimits.MinutesPerDay})");
+        if (dayExists && minuteExists)
+        {
+            var elapsed = GameTimeLimits.ElapsedAt(time.GameDay, time.MinuteOfDay);
+            Require(time.TotalGameMinutes == elapsed, "totalGameMinutes", time.TotalGameMinutes, $"{{{elapsed}}}");
+        }
 
         void Require(bool allowed, string field, long value, string range)
         {

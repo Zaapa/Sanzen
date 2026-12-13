@@ -13,7 +13,7 @@ namespace Sanzen.Core.Rules.Time;
 public sealed class GameCalendar : IGameClock
 {
     public const int MinutesPerHour = 60;
-    public const int MinutesPerDay = 24 * MinutesPerHour;
+    public const int MinutesPerDay = GameTimeLimits.MinutesPerDay;
 
     /// <summary>Una differenza più grande, in minuti di gioco, è un salto; una più piccola un client la recupera poco a poco.</summary>
     public const int JumpMinutes = 10;
@@ -111,6 +111,14 @@ public sealed class GameCalendar : IGameClock
         PartOfMinute = 0;
         while (whole >= MinutesPerDay - MinuteOfDay)
         {
+            if (Day == GameTimeLimits.MaxDay)
+            {
+                // Più in là il salvataggio non si rileggerebbe: il tempo si ferma qui.
+                TotalGameMinutes += MinutesPerDay - 1 - MinuteOfDay;
+                MinuteOfDay = MinutesPerDay - 1;
+                return;
+            }
+
             whole -= MinutesPerDay - MinuteOfDay;
             TotalGameMinutes += MinutesPerDay - MinuteOfDay;
             MinuteOfDay = 0;
@@ -155,6 +163,7 @@ public sealed class GameCalendar : IGameClock
     private static void Check(int day, int minuteOfDay, long totalGameMinutes, double partOfMinute)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(day, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(day, GameTimeLimits.MaxDay);
         ArgumentOutOfRangeException.ThrowIfNegative(minuteOfDay);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(minuteOfDay, MinutesPerDay);
         ArgumentOutOfRangeException.ThrowIfNegative(totalGameMinutes);

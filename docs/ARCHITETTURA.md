@@ -1369,7 +1369,7 @@ la luce d'ambiente) e la forza della luce d'ambiente.
   ancora il cielo è più chiaro di quello di notte (lo controllano dei test sui dati veri).
 - Al chiuso, dove il luogo non ha il sole, non cambia niente. Chi cambia l'ambiente di un luogo chiama `DayLight.TakePlace`.
 - Si aggiorna ogni `refreshSeconds` (0,1 s). L'ambiente modulato è una copia: quello della scena non si tocca.
-- **L'ora non si scrive mai a schermo** (D-55). La legge `GameCalendar.Now` (giorno, ora, minuti; `null` se non si sa), che userà
+- **L'ora non si scrive mai a schermo** (D-56). La legge `GameCalendar.Now` (giorno, ora, minuti; `null` se non si sa), che userà
   l'orologio; coi comandi di prova si vede nella riga di F11.
 
 **I limiti per i 60 fotogrammi** (RNF-09, A-35), per ciò che la camera inquadra nel punto peggiore di un luogo, coi
@@ -1538,7 +1538,8 @@ file campione della versione precedente (§11.5). Il salvataggio contiene solo *
 anche per le partite già salvate.
 
 **Il tempo** (SNZ-23). `time` c'era già, quindi lo schema non cambia. Una partita nuova comincia al mattino del giorno 1
-(`time.morningHour`); un giorno o un minuto che non esistono rendono il salvataggio illeggibile. In partita il tempo sta in
+(`time.morningHour`); un giorno o un minuto che non esistono, o un tempo trascorso che non è quello di quel
+giorno e minuto, rendono il salvataggio illeggibile (`Common/GameTimeLimits`, gli stessi limiti dell'ora detta ai client). All'ultimo giorno, il milionesimo, il tempo si ferma. In partita il tempo sta in
 `Rules/Time/GameCalendar` (`GameState.Calendar`), lo fa scorrere `Sim/TimeSystem`, e `Main` lo riporta nel salvataggio a ogni scrittura e alla
 chiusura. I timer leggono `IGameClock.TotalGameMinutes`. Prima che il tempo scorresse ogni partita si salvava alla mezzanotte del giorno 1, con
 niente trascorso: un'ora così si legge come il mattino del giorno 1 (`CampaignCodec`), se no riaprirebbe al buio. Oggi nessuna partita ci passa.

@@ -1,3 +1,4 @@
+using Sanzen.Core.Rules.Time;
 using Sanzen.Core.Save;
 using Sanzen.Core.Tests.Support;
 
@@ -46,11 +47,31 @@ public sealed class CampaignTimeTests
         Assert.Equal(new CampaignTime(opensDay, opensMinute, opensTotal), store.Load(CampaignId).Value.Time);
     }
 
+    [Fact]
+    public void TheLastDay_OpensAndCanStillBeSavedAfterItsMidnight()
+    {
+        var calendar = new GameCalendar();
+        calendar.Decide(1_000_000, 1439, 1_439_999_999);
+        calendar.Advance(500, _ => { });
+        var content = SaveTestContent.Load();
+        using var saves = new TestSaveDirectory();
+        var campaign = new CampaignStore(saves.Storage, content).Create(CampaignId, "Valle", "0.1.0", SampleCampaigns.Morning).Value;
+
+        var read = CampaignCodec.Read(CampaignCodec.Write(campaign with { Time = new CampaignTime(calendar.Day, calendar.MinuteOfDay, calendar.TotalGameMinutes) }), content);
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        Assert.Equal(new CampaignTime(1_000_000, 1439, 1_439_999_999), read.Value.Time);
+    }
+
     [Theory]
     [InlineData(0, 0, 0, "time.gameDay")]
     [InlineData(1, -1, 0, "time.minuteOfDay")]
     [InlineData(1, 1440, 0, "time.minuteOfDay")]
     [InlineData(1, 0, -1, "time.totalGameMinutes")]
+    [InlineData(1_000_001, 0, 1_440_000_000, "time.gameDay")]
+    [InlineData(int.MaxValue, 1439, 3_092_376_451_679, "time.gameDay")]
+    [InlineData(1, 0, long.MaxValue, "time.totalGameMinutes")]
+    [InlineData(50, 0, 5, "time.totalGameMinutes")]
     public void ATimeThatDoesNotExist_IsUnreadableAndNamesTheField(int day, int minute, long total, string field)
     {
         using var saves = new TestSaveDirectory();

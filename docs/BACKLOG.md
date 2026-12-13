@@ -592,7 +592,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-023 Calendario, giorno/notte e sonno
 - **Descrizione**: il tempo di gioco (D-23, D-38, RF-30 … RF-33).
 - **Criteri di accettazione**:
-  - Un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte. Né il giorno né l'ora si leggono a schermo (D-55, decisione della persona del 13/12/2026, che toglie «Il gioco mostra "Giorno N" e l'ora»: «non voglio che sia scritto e a vista l'orario ne il calendario, se si consulta un orologio a livello di oggetto in mappa possiamo saperlo»). Sanzen.Core li dà a chi li consulta, uguali per ospite e client: l'orologio, un oggetto nel mondo, è una card a parte.
+  - Un giorno dura i minuti reali del parametro; la luce cambia fra giorno e notte. Né il giorno né l'ora si leggono a schermo (D-56, decisione della persona del 13/12/2026, che toglie «Il gioco mostra "Giorno N" e l'ora»: «non voglio che sia scritto e a vista l'orario ne il calendario, se si consulta un orologio a livello di oggetto in mappa possiamo saperlo»). Sanzen.Core li dà a chi li consulta, uguali per ospite e client: l'orologio, un oggetto nel mondo, è una card a parte.
   - Il tempo scorre solo a partita aperta: chiudendo il gioco al giorno 3 alle 14:00 e riaprendo, si riparte da giorno 3 alle 14:00.
   - Quando tutti i giocatori collegati sono a letto al campo base, si passa al mattino del giorno dopo (ora del parametro) e la partita si salva.
   - Se non tutti dormono, il tempo continua; a mezzanotte il giorno avanza di uno.
@@ -936,6 +936,6 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ### T-058 Stagioni
 - **Descrizione**: il calendario a stagioni, escluso dalla MVP (D-23).
 - **Criteri di accettazione**:
-  - L'anno ha 4 stagioni di un numero di giorni del parametro; chi consulta un orologio legge stagione e giorno (D-55).
+  - L'anno ha 4 stagioni di un numero di giorni del parametro; chi consulta un orologio legge stagione e giorno (D-56).
   - Ogni stagione cambia almeno l'aspetto della regione e le risorse disponibili.
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: T-023 · **Stato**: Da fare
