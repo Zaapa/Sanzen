@@ -10,7 +10,7 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 |---|---|
 | `tavolozza.json` | I colori ammessi nelle texture dei modelli, ognuno col nome; li controlla `strumenti/verifica_modelli` (T-063). |
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
-| `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `run` (0,8 s, ciclo, 5,63 m nella misura del modello, 4,22 m a scala 0,75; la scrive `prova/genera_corsa.py`, SNZ-111), `crouch_idle` (2,4 s, ciclo) e `crouch_walk` (0,8 s, ciclo, 1,55 m a scala 0,75), accovacciati (le scrive `prova/genera_accovacciata.py`, SNZ-112), `slide` (0,8 s, si ferma sull'ultima posa; la scivolata, la scrive `prova/genera_scivolata.py`, SNZ-119), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
+| `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `run` (0,8 s, ciclo, 5,63 m nella misura del modello, 4,22 m a scala 0,75; la scrive `prova/genera_corsa.py`, SNZ-111), `crouch_idle` (2,4 s, ciclo) e `crouch_walk` (0,8 s, ciclo, 1,55 m a scala 0,75), accovacciati (le scrive `prova/genera_accovacciata.py`, SNZ-112), `slide` (0,8 s, si ferma sull'ultima posa; la scivolata, la scrive `prova/genera_scivolata.py`, SNZ-119), `jump` e `leap` (0,8 s, il volo dallo stacco ai piedi che cercano terra: il salto da fermi e quello in corsa, con la gamba sinistra davanti; il punto lo dice la velocità verticale) e `land` (0,4 s, l'atterraggio), che si fermano sull'ultima posa (le scrive `prova/genera_salto.py`, SNZ-118), `dash` e `dash_back` (0,4 s, si fermano sull'ultima posa; nel gioco durano quanto il dash, la gamba sinistra davanti; le scrive `prova/genera_scatto.py`, SNZ-113), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
 
 ### Vestiti e capelli (SNZ-120)
 
@@ -20,9 +20,22 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 
 | File | Triangoli | Uso |
 |---|---|---|
-| `abito_capelli_corti` | 120 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
-| `abito_capelli_lunghi` | 108 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
-| `abito_capelli_treccia` | 132 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). La quarta scelta, `hair_none`, non ha modello. |
+| `abito_capelli_corti` | 130 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
+| `abito_capelli_lunghi` | 118 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
+| `abito_capelli_treccia` | 142 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). Un'altra scelta, `hair_none`, non ha modello. |
+| `abito_capelli_caschetto` | 72 | Dritti e tagliati pari sopra le spalle, con la frangia piena (`hair_bob`, SNZ-145 come i sei che seguono). |
+| `abito_capelli_ricci` | 180 | Una nuvola di ricci larga quasi quanto le spalle (`hair_curls`): non le tocca. |
+| `abito_capelli_coda` | 118 | Coda alta e larga, col laccio rosso (`hair_ponytail`): fa l'arco e cade staccata dalla schiena. |
+| `abito_capelli_chignon` | 118 | Crocchia tonda in cima alla testa, col nastro rosso alla base (`hair_bun`). Il più alto: arriva a y = 42,5. |
+| `abito_capelli_trecce` | 226 | La riga in mezzo e due trecce dietro le spalle, coi nastri rossi (`hair_two_braids`). |
+| `abito_capelli_dreadlock` | 166 | Cordoni di lunghezze diverse con qualche anello d'oro (`hair_dreadlocks`); quelli sulla schiena stanno su `torso`. |
+| `abito_capelli_cresta` | 106 | Tempie rasate e cresta a ventaglio fino alla nuca (`hair_mohawk`). |
+| `abito_capelli_rasati` | 82 | Un velo a filo della testa, con l'attaccatura squadrata e le basette (`hair_buzz`). |
+| `abito_capelli_ciuffo` | 130 | Lati rasati e un ciuffo pieno buttato da una parte (`hair_quiff`). |
+| `abito_capelli_indietro` | 106 | Lisci, pettinati all'indietro, a punta sulla nuca (`hair_swept_back`). |
+| `abito_capelli_mossi` | 154 | Mossi e spettinati, di media lunghezza: coprono le orecchie (`hair_wavy`). |
+| `abito_capelli_mezza_coda` | 130 | Un codino corto legato col cuoio e il resto sciolto fino alle spalle (`hair_half_up`). |
+| `abito_capelli_corona` | 84 | Niente in cima, folti ai lati e sulla nuca (`hair_horseshoe`). |
 | `abito_sopra_camicia` | 272 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, infilata nella cintura. |
 | `abito_sopra_tunica` | 294 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella davanti, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
 | `abito_sopra_gilet` | 200 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
@@ -31,6 +44,18 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 | `abito_sotto_gonnellino` | 216 | Gonnellino a pieghe sulle calzebraghe di lana (`kilt`): ogni coscia porta la sua metà. |
 | `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
 | `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
+
+### Facce (SNZ-146)
+
+Un modulo per forma degli occhi, sul `socket_bocca` del corpo; ognuno ha tutte le espressioni, le bocche e le pose delle altre. Li scrive
+`prova/genera_facce.py`; come si usano è in `docs/ARCHITETTURA.md` §7.4, «La faccia». Accanto a ogni `.bbmodel` il suo PNG.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `mod_faccia_grandi` | 82 | Occhi grandi e squadrati, la palpebra dritta. |
+| `mod_faccia_tondi` | 82 | Occhi tondi e alti, la palpebra ad arco. |
+| `mod_faccia_mandorla` | 82 | Occhi bassi e allungati, la punta in su verso la tempia. |
+| `mod_faccia_bottone` | 82 | Occhi scuri e piccoli, senza bianco; il colore è una riga sotto la pupilla. |
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
@@ -193,7 +218,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `schiuma.tres`, in `amb_cascata_acqua` | La schiuma sobbalza a cubi interi, a scatti; 32 spruzzi saltano e ricadono. Solo vertici, niente particelle: nel gioco si vedevano nere. Resta chiara anche in ombra. |
 | `vetta.tres`, su crinale e vette | Le disegna quattro volte più grandi, dietro a ogni altra cosa e con la loro foschia: il taglio della camera e la nebbia del luogo non le toccano. |
 | `acqua_laghetto.tres`, sulle cinque celle `amb_laghetto*` | Il pelo del laghetto: quadretti che cambiano tono piano, senza giunture fra le celle. `velo` è quanto copre il fondo. È la sola trasparenza. |
-| `foot_dust.tscn` e `wind_trails.tscn`, in `run_effects.tscn` | La polvere dai piedi e le scie d'aria di chi corre (SNZ-111): li muove `World/CubeSwarm`, i valori sono nelle scene. |
+| `foot_dust.tscn`, `wind_trails.tscn` e `dash_wind.tscn`, in `run_effects.tscn` | La polvere dai piedi, le scie d'aria di chi corre (SNZ-111) e il vento di chi scatta (SNZ-113): li muove `World/CubeSwarm`, i valori sono nelle scene. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `vetro.tres`, su `amb_finestra_vetro` e `amb_vetrata_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
 | `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |

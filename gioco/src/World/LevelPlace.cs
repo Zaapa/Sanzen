@@ -27,6 +27,9 @@ public partial class LevelPlace : Node3D
     private const uint BodiesLayer = 1;
     private const uint CameraLayer = 2;
 
+    /// <summary>Lo strato <c>salto</c> di project.godot: ciò che non si vede e ferma solo il personaggio, dove saltando non si deve salire (SNZ-118).</summary>
+    public const uint GuardsLayer = 4;
+
     private readonly List<(OmniLight3D Light, float Energy)> _openings = [];
 
     public LevelPlan Plan { get; private init; } = null!;
@@ -58,7 +61,7 @@ public partial class LevelPlace : Node3D
         }
 
         place.BuildMilliseconds = watch.Elapsed.TotalMilliseconds;
-        GD.Print($"[livelli] {plan.Level.Name}: {plan.Pieces.Count} pezzi in {place.Blocks().Count()} blocchi, {plan.Boxes.Count + plan.Ramps.Count} scatole, costruito in {place.BuildMilliseconds:0.0} ms");
+        GD.Print($"[livelli] {plan.Level.Name}: {plan.Pieces.Count} pezzi in {place.Blocks().Count()} blocchi, {plan.Boxes.Count + plan.Guards.Count + plan.Ramps.Count} scatole, costruito in {place.BuildMilliseconds:0.0} ms");
         return place;
     }
 
@@ -155,6 +158,7 @@ public partial class LevelPlace : Node3D
     private void AddBodies()
     {
         var solids = Plan.Boxes.Select(box => (Layer: LayerOf(box.Walk, box.Camera), Shape: ShapeOf(box), At: new Vector3(box.X0 + box.X1, box.Y0 + box.Y1, box.Z0 + box.Z1) / 2f))
+            .Concat(Plan.Guards.Select(guard => (Layer: GuardsLayer, Shape: ShapeOf(guard), At: new Vector3(guard.X0 + guard.X1, guard.Y0 + guard.Y1, guard.Z0 + guard.Z1) / 2f)))
             .Concat(Plan.Ramps.Select(ramp => (Layer: LayerOf(ramp.Walk, ramp.Camera), Shape: ShapeOf(ramp), At: new Vector3(ramp.X0, ramp.Y0, ramp.Z0))));
         foreach (var layer in solids.GroupBy(solid => solid.Layer))
         {

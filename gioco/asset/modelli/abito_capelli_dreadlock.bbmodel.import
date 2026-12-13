@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c1mv7g0s4gwd7"
+path="res://.godot/imported/abito_capelli_dreadlock.bbmodel-535763360d58a5634548e3c766149c75.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_dreadlock.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_dreadlock.bbmodel-535763360d58a5634548e3c766149c75.scn"]
+
+[params]
+

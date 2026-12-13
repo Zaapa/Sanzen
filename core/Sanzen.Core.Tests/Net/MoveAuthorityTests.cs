@@ -271,6 +271,31 @@ public sealed class MoveAuthorityTests
         Assert.True(authority.LastGood.X <= allowed, $"arrivato a {authority.LastGood.X} m in {host - 41_000} ms (consentiti {allowed})");
     }
 
+    // SNZ-123. Chi si fa respingere apposta riparte con un'àncora nuova: il quarto di secondo che l'orologio può avere in più non torna ogni volta.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(33)]
+    [InlineData(200)]
+    public void BeingRejectedOnPurpose_DoesNotGiveTheClockMarginAgain(int waitMsec)
+    {
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
+        var (stamp, host, x) = (1000L, 41_000L, 0f);
+        while (host < 51_000)
+        {
+            authority.Submit(authority.Epoch, new BodyState(++stamp, float.NaN, 0, 3, 0), host);
+            host += waitMsec;
+            x = authority.LastGood.X;
+            authority.Submit(authority.Epoch, new BodyState(++stamp, x + (Speed * waitMsec / 1000f), 0, 3, 0), host);
+            x = authority.LastGood.X;
+            stamp += MoveAuthority.ClockMarginMsec;
+            authority.Submit(authority.Epoch, new BodyState(stamp, x + (Speed * MoveAuthority.ClockMarginMsec / 1000f), 0, 3, 0), host);
+            host += 10;
+        }
+
+        var allowed = (Speed * 10.25f * (1 + MoveAuthority.SpeedTolerance)) + MoveAuthority.DistanceSlack;
+        Assert.True(authority.LastGood.X <= allowed, $"arrivato a {authority.LastGood.X} m in 10 s (consentiti {allowed})");
+    }
+
     // Un errore di un momento non diventa una raffica: il credito che c'era resta, e chi riparte un po' in fretta passa.
     [Fact]
     public void AfterARejection_TheCreditThatWasThereRemains_AndNothingIsAdded()

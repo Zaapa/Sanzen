@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bwsn6o5us3j7i"
+path="res://.godot/imported/abito_capelli_caschetto.bbmodel-6460bec48abf3525160934515ae09f26.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_caschetto.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_caschetto.bbmodel-6460bec48abf3525160934515ae09f26.scn"]
+
+[params]
+

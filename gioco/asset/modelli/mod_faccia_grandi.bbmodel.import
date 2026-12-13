@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dsv75nf81iul8"
+path="res://.godot/imported/mod_faccia_grandi.bbmodel-f470e730d110a89ab3579e5f3b60426e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_grandi.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_grandi.bbmodel-f470e730d110a89ab3579e5f3b60426e.scn"]
+
+[params]
+

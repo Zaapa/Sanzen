@@ -150,6 +150,21 @@ manca, la indossano tutte).
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
 
+### Le facce (`face`, SNZ-147)
+
+Solo aspetto: nessuna regola del gioco li guarda. Li legge `FaceMotion`, per tutti i personaggi.
+
+| Chiave | Valore | Che cosa fa |
+|---|---|---|
+| `blinkMinSeconds`, `blinkMaxSeconds` | 3, 6 | Ogni quanto si battono le ciglia: a caso fra i due |
+| `blinkSeconds` | 0.12 | Per quanto gli occhi restano chiusi |
+| `browSeconds` | 0.12 | In quanto le sopracciglia cambiano posto; occhi e bocca scattano |
+| `talkMouthSeconds`, `talkMouths` | 0.1, `neutral` `ajar` `open` | Parlando: ogni quanto cambia la bocca, e fra quali pose |
+| `hurtSeconds` | 0.6 | Quanto dura la faccia di dolore |
+| `visibleDistance` | 20 | Oltre questi metri dalla camera la faccia sta ferma |
+| `maxSeconds` | 60 | La durata più lunga di un'espressione o di un parlato in rete |
+| `requestSeconds` | 0.2 | Il tempo minimo fra due richieste dello stesso client |
+
 ### Combattimento e abilità (T-018)
 
 **Valori provvisori, da rivedere col Game designer.** Le statistiche di chi combatte sono

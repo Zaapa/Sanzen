@@ -22,6 +22,9 @@ public sealed class Wardrobe
     /// <summary>Il nome del nodo di ogni vestito sotto <c>Model/Skeleton3D</c>, seguito dalla sua parte.</summary>
     public const string NodePrefix = "Wearable";
 
+    /// <summary>Dove si monta il modulo della faccia (SNZ-147).</summary>
+    public const string FaceSocket = "socket_bocca";
+
     private const string BodyScene = "res://scenes/visual/base_body.tscn";
     private const string ModelFolder = "res://asset/modelli/";
 
@@ -31,6 +34,7 @@ public sealed class Wardrobe
 
     private readonly Dictionary<string, Garment> _garments = [];
     private readonly Dictionary<DyeId, ModelTint> _tints = [];
+    private readonly Dictionary<EyesId, FacePoses> _faces = [];
 
     public Wardrobe(ContentDb content)
     {
@@ -52,12 +56,34 @@ public sealed class Wardrobe
                 GD.PushError($"[vestiti] {ModelFolder}{model}.bbmodel non c'è o non ha lo scheletro del corpo base: non si vede addosso a nessuno");
             }
         }
+
+        foreach (var eyes in content.Eyes.All)
+        {
+            var path = $"{ModelFolder}{eyes.Model}.bbmodel";
+            if (!ResourceLoader.Exists(path) || FacePoses.Read(GD.Load<PackedScene>(path)) is not { } poses)
+            {
+                GD.PushError($"[facce] {path} non c'è o non ha le pose: {eyes.Id} non si vede");
+                continue;
+            }
+
+            _faces.Add(eyes.Id, poses);
+            foreach (var pose in poses.Missing(content))
+            {
+                GD.PushError($"[facce] {path} non ha la posa {pose}, che i dati chiedono");
+            }
+        }
     }
 
     public ContentDb Content { get; }
 
     /// <summary>I materiali tinti di tutti i personaggi.</summary>
     public TintCache Tints { get; } = new();
+
+    /// <summary>
+    /// I materiali tinti delle facce (SNZ-147). Non si preparano tutti: pelle, capelli, occhi e forma insieme sono centinaia, e uno è
+    /// una texture di 64 × 64 che si fa vestendo il personaggio.
+    /// </summary>
+    public TintCache FaceMaterials { get; } = new();
 
     /// <summary>Tinge ogni vestito e il corpo in tutti i modi che i dati offrono: da qui in poi vestire non crea texture.</summary>
     public void Prepare()
@@ -114,12 +140,41 @@ public sealed class Wardrobe
             }
         }
 
+        if (body.Look is not { } before || (before.Skin, before.HairDye, before.Eyes, before.EyesDye) != (look.Skin, look.HairDye, look.Eyes, look.EyesDye))
+        {
+            GiveFace(body, look);
+        }
+
         body.Look = look;
         var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
         Wear(skeleton, WearablePart.Hair, look.Hair, look.HairDye);
         Wear(skeleton, WearablePart.Top, look.Top, look.TopDye);
         Wear(skeleton, WearablePart.Bottom, look.Bottom, look.BottomDye);
         Wear(skeleton, WearablePart.Shoes, look.Shoes, look.ShoesDye);
+    }
+
+    /// <summary>
+    /// Monta su <paramref name="body"/> la faccia di <paramref name="look"/>, coi suoi colori. Un corpo senza <see cref="FaceSocket"/> o
+    /// senza <see cref="CharacterFace"/> resta com'è: i mercanti e i goblin non l'hanno ancora.
+    /// </summary>
+    public void GiveFace(ModularRig body, CharacterAppearance look)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(look);
+        if (CharacterFace.Of(body) is not { } face || !_faces.TryGetValue(look.Eyes, out var poses))
+        {
+            return;
+        }
+
+        var tint = ModelTint.Read(look.Eyes.Value, FaceTints.Of(Content, look)).Value;
+        if (body.Mount(FaceSocket, poses.Module, material => FaceMaterials.Get(material, tint)) is not null || body.Mounted(FaceSocket) is not { } module)
+        {
+            return;
+        }
+
+        // Mentre il corpo sfuma si disegna dopo la pelle e prima dei capelli.
+        module.GetNode<MeshInstance3D>("Skeleton3D/Mesh").SortingOffset = SortingStep / 2f;
+        face.Wear(module, poses, Content);
     }
 
     /// <summary>La mesh della parte <paramref name="part"/> addosso a <paramref name="body"/>, o <c>null</c> se non ha niente.</summary>

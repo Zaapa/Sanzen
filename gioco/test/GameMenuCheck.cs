@@ -166,6 +166,11 @@ public sealed class GameMenuCheck
         // di 64 pixel: il pulsante si porta lì.
         Tap(JoyButton.B);
         Expect(!IsOpen, "B apre il menu");
+
+        // Col menu chiuso B fa scattare (SNZ-113): si aspetta la fine, e si torna davanti al nemico.
+        await Physics(_host, 30);
+        FaceTheDummy();
+        await Physics(_host, 30);
         Tap(Key.Escape);
         await Frames(_host, 2);
         var at = new Vector2(32f, 32f);

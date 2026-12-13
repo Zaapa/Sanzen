@@ -25,6 +25,9 @@ public sealed class Posture
     /// <summary>Ci si abbassa, comunque si fosse: la corsa, per rialzare, va ripremuta.</summary>
     public void Lower() => (_wantsLow, _ignoresRun) = (true, true);
 
+    /// <summary>Ci si rialza per saltare (SNZ-118), comunque si fosse.</summary>
+    public void Rise() => _wantsLow = false;
+
     /// <summary>Un passo.</summary>
     /// <param name="holdsRun">Il comando della corsa è giù.</param>
     /// <param name="wouldRun">E in piedi, adesso, correrebbe: ci si muove, e non all'indietro.</param>

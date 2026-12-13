@@ -169,6 +169,21 @@ public class GameParametersTests
         Assert.Equal((Parameters, "interaction.reach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-147: i tempi delle facce.
+    [Theory]
+    [InlineData("\"hurtSeconds\": 0.5", "\"hurtSeconds\": 0", "face.hurtSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"blinkMaxSeconds\": 4.0", "\"blinkMaxSeconds\": 1.0", "face.blinkMaxSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
+    public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)
+    {
+        var text = TestParameters.Valid.Replace(before, after, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
+    }
+
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
     [Fact]
     public void Load_ReadsTheInventoryParameters()

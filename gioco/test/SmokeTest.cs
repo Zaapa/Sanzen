@@ -56,6 +56,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await GraphicsCheck.Run(this, scene));
         failures.AddRange(await CharacterCreationCheck.Run(this, scene));
         failures.AddRange(await AppearanceCheck.Run(this, scene));
+        failures.AddRange(await FaceCheck.Run(this, scene));
         failures.AddRange(await ProgressionCheck.Run(this, scene));
         failures.AddRange(await InventoryCheck.Run(this, scene));
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
@@ -72,6 +73,9 @@ public partial class SmokeTest : Node
         failures.AddRange(await CrouchCheck.RunAll(this, scene));
         failures.AddRange(await JambCheck.RunAll(this, scene));
         failures.AddRange(await SlideCheck.RunAll(this, scene));
+        failures.AddRange(await JumpCheck.RunAll(this, scene));
+        failures.AddRange(await DashCheck.RunAll(this, scene));
+        failures.AddRange(await WedgeCheck.RunAll(this, scene, WedgeCheck.Short));
         failures.AddRange(await GameMenuCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.NoDummyWithoutDebugCommands(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await LevelPlaceCheck.Run(this, scene, DataDirectory));

@@ -21,7 +21,8 @@ namespace Sanzen.UI;
 /// chiave c'è; la chiave non va nei log né a schermo.
 /// Le voci della camera (T-067, RF-102), sensibilità, asse verticale e spalla di partenza, cambiano
 /// <see cref="CameraOptions"/>: valgono subito, e si scrivono finito il gesto. «Grafica» (SNZ-96) apre la sua pagina,
-/// <see cref="GraphicsScreen"/>, al posto di queste voci.
+/// <see cref="GraphicsScreen"/>, al posto di queste voci. Lo schema dei comandi scorre dentro un'altezza fissa (SNZ-118): con la rotella e la
+/// barra, oppure, quando ha il focus, con su e giù.
 /// </summary>
 public partial class OptionsScreen : VBoxContainer, IMenuScreen
 {
@@ -30,6 +31,8 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
     private const string UnboundKey = "menu.options.controls.unbound";
     private const string BindingSeparator = " / ";
     private static readonly StringName CancelAction = "ui_cancel";
+    private static readonly StringName UpAction = "ui_up";
+    private static readonly StringName DownAction = "ui_down";
 
     private readonly Dictionary<string, Button> _languageButtons = [];
     private readonly List<(ControlSchemeRow Row, Label Action, Label KeyboardMouse, Label Gamepad)> _controlLabels = [];
@@ -43,7 +46,10 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
 
     public GraphicsScreen GraphicsScreen => GetNode<GraphicsScreen>("GraphicsScreen");
 
-    public GridContainer Controls => GetNode<GridContainer>("Columns/Scheme/Controls");
+    public GridContainer Controls => GetNode<GridContainer>("Columns/Scheme/Scroll/Controls");
+
+    /// <summary>Dove scorre lo schema dei comandi, che cresce a ogni comando nuovo: la sua altezza è fissa.</summary>
+    public ScrollContainer ControlsScroll => GetNode<ScrollContainer>("Columns/Scheme/Scroll");
 
     public LineEdit GroupKeyField => GetNode<LineEdit>("Columns/Choices/GroupKeyRow/GroupKey");
 
@@ -92,6 +98,9 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
             _languageButtons[language] = button;
         }
 
+        // Da solo il motore andrebbe al cursore del mouse, che è più vicino e che destra e sinistra se le tiene.
+        languages.GetChild<Button>(-1).FocusNeighborRight = languages.GetChild<Button>(-1).GetPathTo(ControlsScroll);
+
         ConnectCamera();
         foreach (var row in ControlScheme.Build(InputMapBindings.Read()))
         {
@@ -102,6 +111,7 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
             _controlLabels.Add(labels);
         }
 
+        ControlsScroll.GuiInput += ScrollControls;
         BackButton.Pressed += () => Closed?.Invoke();
         GraphicsButton.Pressed += () =>
         {
@@ -134,6 +144,22 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
         ShowPage(graphics: false);
         (_languageButtons.GetValueOrDefault(Localization.Language) ?? BackButton).GrabFocus();
     }
+
+    // Su e giù scorrono di mezza altezza; arrivati in fondo, o in cima, il motore li usa per portare il focus oltre.
+    private void ScrollControls(InputEvent @event)
+    {
+        var way = IsPressed(@event, DownAction) ? 1 : IsPressed(@event, UpAction) ? -1 : 0;
+        var before = ControlsScroll.ScrollVertical;
+        ControlsScroll.ScrollVertical += way * (int)(ControlsScroll.Size.Y / 2f);
+        if (ControlsScroll.ScrollVertical != before)
+        {
+            ControlsScroll.AcceptEvent();
+        }
+    }
+
+    // La levetta inclinata manda molti eventi: vale il primo, come per il motore quando sposta il focus.
+    private static bool IsPressed(InputEvent @event, StringName action) =>
+        @event.IsActionPressed(action, allowEcho: true) && (@event is not InputEventJoypadMotion || Input.IsActionJustPressed(action));
 
     private void ShowPage(bool graphics)
     {

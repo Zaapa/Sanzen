@@ -9,8 +9,14 @@ namespace Sanzen.Core.Common;
 /// <param name="EndShare">A che parte finisce, non più in fretta di come parte.</param>
 /// <param name="Seconds">Quanto dura.</param>
 /// <param name="RestSeconds">Quanto passa, dalla fine, prima di uno slancio nuovo.</param>
-public readonly record struct ImpulseShape(float StartShare, float EndShare, float Seconds, float RestSeconds)
+/// <param name="WalkSeconds">Per quanto, dalla fine, si va al più al passo (SNZ-113): chi lo ripete appena può non batte chi corre e basta.</param>
+/// <param name="DodgeSeconds">Per quanto, all'inizio, i colpi non fanno danno; lo decide l'ospite. 0 se non si schiva.</param>
+/// <param name="Interrupts">Parte anche mentre ce n'è un altro, o durante la sua attesa, purché quello non sia di questi: schivare si può sempre.</param>
+public readonly record struct ImpulseShape(float StartShare, float EndShare, float Seconds, float RestSeconds, float WalkSeconds = 0f, float DodgeSeconds = 0f, bool Interrupts = false)
 {
+    /// <summary>Vero se parte anche al posto, o subito dopo, di <paramref name="other"/>: lo stesso conto di chi si muove e dell'ospite.</summary>
+    public bool Outranks(ImpulseShape other) => Interrupts && !other.Interrupts;
+
     /// <summary>La velocità dopo <paramref name="time"/> secondi, in parti della corsa.</summary>
     public float SpeedAt(float time)
     {

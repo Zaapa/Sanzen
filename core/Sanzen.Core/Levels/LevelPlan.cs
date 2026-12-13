@@ -7,6 +7,7 @@ namespace Sanzen.Core.Levels;
 /// <param name="Level">Il luogo com'è scritto.</param>
 /// <param name="Pieces">I pezzi. Quelli sparsi sono mescolati: toglierne dalla coda li dirada dappertutto.</param>
 /// <param name="Boxes">Le scatole: le celle piene vicine stanno in una sola, così non restano spigoli dentro un muro.</param>
+/// <param name="Guards">Ciò che non si vede e ferma solo il personaggio: sopra le cose alte, dove saltando non si deve salire (SNZ-118).</param>
 /// <param name="Ramps">Le scale.</param>
 /// <param name="Lights">Le luci senza un pezzo.</param>
 /// <param name="Markers">I marcatori, anche quelli degli edifici.</param>
@@ -14,6 +15,7 @@ public sealed record LevelPlan(
     Level Level,
     IReadOnlyList<PlacedPiece> Pieces,
     IReadOnlyList<LevelBox> Boxes,
+    IReadOnlyList<LevelBox> Guards,
     IReadOnlyList<LevelRamp> Ramps,
     IReadOnlyList<PlacedLight> Lights,
     IReadOnlyList<LevelMarker> Markers)

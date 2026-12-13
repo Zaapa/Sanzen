@@ -46,7 +46,7 @@ public class ContentLoaderTests
         // ARCHITETTURA §8.1, tutti salvo parametri.json.
         string[] expected =
         [
-            "abilita.json", "biomi.json", "classi.json", "job.json", "mercanti.json", "oggetti.json",
+            "abilita.json", "biomi.json", "classi.json", "espressioni.json", "job.json", "mercanti.json", "occhi.json", "oggetti.json",
             "pezzi.json", "razze.json", "ricette.json", "specie.json", "strutture.json", "tinte.json", "vestiti.json",
         ];
 

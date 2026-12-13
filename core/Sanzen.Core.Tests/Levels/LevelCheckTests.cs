@@ -8,7 +8,7 @@ public class LevelCheckTests
 {
     private static readonly string Folder = Path.Combine(RepositoryPaths.Root, "gioco", "livelli");
 
-    private static IEnumerable<(string File, string Text)> GameFiles =>
+    internal static IEnumerable<(string File, string Text)> GameFiles =>
         from path in Directory.EnumerateFiles(Folder, "*" + LevelLibrary.Extension, SearchOption.AllDirectories)
         select (Path.GetRelativePath(Folder, path).Replace('\\', '/'), File.ReadAllText(path));
 

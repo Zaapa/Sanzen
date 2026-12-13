@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
 size = Vector2(24, 24)
@@ -26,6 +26,12 @@ albedo_color = Color(0.5, 0.5, 0.55, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(26, 1, 26)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_over_wall"]
+size = Vector3(26, 10, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_over_rock"]
+size = Vector3(2, 10, 2)
 
 [node name="TestArea" type="Node3D"]
 
@@ -105,3 +111,31 @@ shape = SubResource("BoxShape3D_rock")
 [node name="Mesh" type="MeshInstance3D" parent="RockB"]
 mesh = SubResource("BoxMesh_rock")
 surface_material_override/0 = SubResource("StandardMaterial3D_rock")
+
+[node name="Guards" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="North" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, -12.5)
+shape = SubResource("BoxShape3D_over_wall")
+
+[node name="South" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 12.5)
+shape = SubResource("BoxShape3D_over_wall")
+
+[node name="West" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.5, 7, 0)
+shape = SubResource("BoxShape3D_over_wall")
+
+[node name="East" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.5, 7, 0)
+shape = SubResource("BoxShape3D_over_wall")
+
+[node name="RockA" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 6.5, -4)
+shape = SubResource("BoxShape3D_over_rock")
+
+[node name="RockB" type="CollisionShape3D" parent="Guards"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 5, 6.5, 5)
+shape = SubResource("BoxShape3D_over_rock")

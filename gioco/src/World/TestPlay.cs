@@ -60,6 +60,15 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «un'ora dopo» (SNZ-23), per guardare la notte.</summary>
     public const Key HourKey = Key.F5;
 
+    /// <summary>Il tasto del comando di prova «un'altra espressione» (SNZ-147): le scorre tutte, nell'ordine dei dati.</summary>
+    public const Key ExpressionKey = Key.F2;
+
+    /// <summary>Il tasto del comando di prova «parla» (SNZ-147), guardando ogni volta da un'altra parte.</summary>
+    public const Key TalkKey = Key.F3;
+
+    // Quanto parla chi parla per prova.
+    private const double TalkSeconds = 3;
+
     // Quanto dura il segno del comando di prova; il nemico vero dirà per quanto prepara l'attacco (T-021).
     private const double ThreatSeconds = 2;
 
@@ -68,6 +77,8 @@ public partial class TestPlay : Node3D
     private GamePlaces? _places;
     private Result<Campaign>? _lastKillSave;
     private long _tick;
+    private int _expression;
+    private FaceLook _look;
 
     /// <summary>Il personaggio di questo PC, se la scena principale l'ha dato.</summary>
     public LocalPlay? Play { get; private set; }
@@ -171,7 +182,7 @@ public partial class TestPlay : Node3D
 
         LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -212,6 +223,16 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: HourKey })
         {
             AnHourLater();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: ExpressionKey })
+        {
+            NextExpression();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: TalkKey })
+        {
+            TalkForAWhile();
             GetViewport().SetInputAsHandled();
         }
         else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PerformanceKey } && Performance is { } line)
@@ -257,6 +278,32 @@ public partial class TestPlay : Node3D
         calendar.Advance(GameCalendar.MinutesPerHour, play.Simulation.Events.Publish);
         GD.Print($"[Sanzen] comando di prova: un'ora dopo, {calendar.Now}");
         return true;
+    }
+
+    /// <summary>Il comando di prova: il personaggio fa l'espressione dopo, e in rete la vedono tutti (SNZ-147).</summary>
+    public void NextExpression()
+    {
+        if (Play is not { } play || Match?.Faces is not { } faces)
+        {
+            return;
+        }
+
+        var all = play.Simulation.Content.Expressions.All;
+        _expression = (_expression + 1) % all.Count;
+        faces.Request(all[_expression].Id);
+        GD.Print($"[Sanzen] comando di prova: espressione {_expression + 1} di {all.Count}, {all[_expression].Id}");
+    }
+
+    /// <summary>Il comando di prova: il personaggio parla per un po' con la faccia che ha, guardando a sinistra, a destra e avanti (SNZ-147).</summary>
+    public void TalkForAWhile()
+    {
+        if (Play is not { } play || Match?.Faces is not { } faces)
+        {
+            return;
+        }
+
+        _look = _look switch { FaceLook.Ahead => FaceLook.Left, FaceLook.Left => FaceLook.Right, _ => FaceLook.Ahead };
+        faces.Request(play.Simulation.Content.Expressions.All[_expression].Id, TalkSeconds, _look, TalkSeconds);
     }
 
     /// <summary>

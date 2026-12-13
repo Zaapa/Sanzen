@@ -1,3 +1,4 @@
+using Sanzen.Core.Common;
 using Sanzen.Core.Net.Protocol;
 
 namespace Sanzen.Core.Tests.Net;
@@ -121,5 +122,20 @@ public sealed class InterpolationBufferTests
         Assert.False(buffer.TryGetExact(10_000 - NetTiming.HistoryMsec - 50, out _));
         Assert.True(buffer.TryGetExact(10_000 - NetTiming.HistoryMsec, out _));
         Assert.Equal((NetTiming.HistoryMsec / 50) + 1, buffer.Count);
+    }
+
+    [Theory]
+    [InlineData(ImpulseKind.None, ImpulseKind.Dash, ImpulseKind.Dash)]
+    [InlineData(ImpulseKind.Slide, ImpulseKind.Dash, ImpulseKind.Dash)]
+    [InlineData(ImpulseKind.Dash, ImpulseKind.None, ImpulseKind.Dash)]
+    [InlineData(ImpulseKind.None, ImpulseKind.Slide, ImpulseKind.None)]
+    public void ADashShowsFromItsFirstMetre(ImpulseKind before, ImpulseKind after, ImpulseKind shown)
+    {
+        // SNZ-113: fra uno stato e l'altro un dash fa più di un metro, e senza la posa sembrerebbe scivolare in piedi.
+        var buffer = new InterpolationBuffer();
+        buffer.Add(new BodyState(1000, 0f, 0f, 0f, 0f, Impulse: before));
+        buffer.Add(new BodyState(1050, 1f, 0f, 0f, 0f, Impulse: after));
+
+        Assert.Equal(shown, buffer.Sample(1010)!.Value.Impulse);
     }
 }

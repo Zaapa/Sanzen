@@ -30,6 +30,7 @@ public static class GameComposition
         {
             builder.Subscribe<CharacterLeveledUp>(gameEvents.Raise);
             builder.Subscribe<CombatantDamaged>(gameEvents.Raise);
+            builder.Subscribe<CombatantDodged>(gameEvents.Raise);
 
             // Dopo l'esperienza (sottoscritta in CreateStandard): chi salva trova già i valori nuovi.
             builder.Subscribe<EnemyKilled>(gameEvents.Raise);

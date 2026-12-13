@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
 using Sanzen.Core.Models;
@@ -68,17 +69,107 @@ public sealed class WearableRulesTests
         var body = Read(ModelFolderVerifier.BaseModel);
         foreach (var path in Directory.GetFiles(RepositoryPaths.Models, "abito_*.bbmodel"))
         {
-            var model = Read(Path.GetFileName(path));
-            var problems = from shell in model.Cubes
-                           from skin in body.Cubes
-                           where skin.Name == shell.Name
-                           from axis in Enumerable.Range(0, 3)
-
-                               // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
-                           where !(axis == 1 && !IsWhole(shell)) && (shell.From[axis] >= skin.From[axis] || shell.To[axis] <= skin.To[axis])
-                           select $"{model.FileName}: {shell.Name} non contiene il pezzo del corpo (asse {axis})";
-            Assert.Empty(problems);
+            Assert.Empty(Uncovered(Read(Path.GetFileName(path)), body));
         }
+    }
+
+    // SNZ-120: il guscio di un pezzo può essere in più blocchi, petto_dietro e petto_davanti: conta ciò che coprono insieme.
+    [Theory]
+    [InlineData(0f, 0f, 0)]
+    [InlineData(0f, 1f, 1)]
+    [InlineData(1f, 0f, 1)]
+    public void AShellInTwoBlocks_CoversWithBoth(float missingBehind, float missingInFront, int expected)
+    {
+        var body = Read(ModelFolderVerifier.BaseModel);
+        var chest = body.Cubes.Single(cube => cube.Name == "petto");
+        var (low, high) = (chest.From - Vector3.One / 2, chest.To + Vector3.One / 2);
+        var shirt = body with
+        {
+            Cubes =
+            [
+                chest with { Name = "petto_davanti", From = low + new Vector3(0, 0, missingInFront), To = high with { Z = 0 } },
+                chest with { Name = "petto_dietro", From = low with { Z = 0 }, To = high - new Vector3(0, 0, missingBehind) },
+            ],
+        };
+
+        Assert.Equal(expected, Uncovered(shirt, body).Count);
+    }
+
+    // SNZ-147: insieme arrivano ai bordi, ma in mezzo si vede la pelle.
+    [Fact]
+    public void AGapBetweenTwoBlocks_IsUncovered()
+    {
+        var body = Read(ModelFolderVerifier.BaseModel);
+        var chest = body.Cubes.Single(cube => cube.Name == "petto");
+        var (low, high) = (chest.From - Vector3.One / 2, chest.To + Vector3.One / 2);
+        var shirt = body with
+        {
+            Cubes =
+            [
+                chest with { Name = "petto_davanti", From = low, To = high with { Z = -0.5f } },
+                chest with { Name = "petto_dietro", From = low with { Z = 0.5f }, To = high },
+            ],
+        };
+
+        Assert.Single(Uncovered(shirt, body));
+    }
+
+    // SNZ-147: i lati del gilet stanno sopra il suo petto e non ne prendono il posto.
+    [Fact]
+    public void AnOrnament_DoesNotCoverForItsShell()
+    {
+        var body = Read(ModelFolderVerifier.BaseModel);
+        var vest = Read("abito_sopra_gilet.bbmodel");
+        Assert.Empty(Uncovered(vest, body));
+        var narrow = vest with
+        {
+            Cubes = [.. vest.Cubes.Select(cube => cube.Name == "petto" ? cube with { From = cube.From with { X = -3.5f }, To = cube.To with { X = 3.5f } } : cube)],
+        };
+
+        Assert.Single(Uncovered(narrow, body));
+    }
+
+    // Un guscio col nome del pezzo lo copre da solo: i blocchi nome_* sono allora ornamenti. Senza, lo coprono insieme.
+    private static List<string> Uncovered(BlockModel model, BlockModel body)
+    {
+        var problems = new List<string>();
+        foreach (var skin in body.Cubes)
+        {
+            var whole = model.Cubes.Where(shell => shell.Name == skin.Name).ToList();
+            var blocks = model.Cubes.Where(shell => PartOf(shell.Name) == skin.Name).ToList();
+            foreach (var shells in whole.Count > 0 ? whole.Select(shell => new List<ModelCube> { shell }) : blocks.Count > 0 ? [blocks] : [])
+            {
+                var least = shells.Select(shell => shell.From).Aggregate(Vector3.Min);
+                var most = shells.Select(shell => shell.To).Aggregate(Vector3.Max);
+
+                // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
+                int[] axes = IsWhole(skin) ? [0, 1, 2] : [0, 2];
+                var names = $"{model.FileName}: {string.Join(" e ", shells.Select(shell => shell.Name))}";
+                var outside = axes.Where(axis => least[axis] >= skin.From[axis] || most[axis] <= skin.To[axis]).ToList();
+                problems.AddRange(outside.Select(axis => $"{names} non contiene {skin.Name} (asse {axis})"));
+                if (outside.Count == 0 && Cells(skin).Any(cell => !shells.Exists(shell => axes.All(axis => shell.From[axis] <= cell[axis] && shell.To[axis] >= cell[axis]))))
+                {
+                    problems.Add($"{names} lasciano un buco su {skin.Name}");
+                }
+            }
+        }
+
+        return problems;
+
+        // I centri dei quadretti di mezza unità, il passo dei modelli, sulla pelle del pezzo.
+        static IEnumerable<Vector3> Cells(ModelCube skin)
+        {
+            var size = skin.To - skin.From;
+            return from x in Enumerable.Range(0, (int)(size.X * 2))
+                   from y in Enumerable.Range(0, (int)(size.Y * 2))
+                   from z in Enumerable.Range(0, (int)(size.Z * 2))
+                   where x == 0 || y == 0 || z == 0 || x + 1 == (int)(size.X * 2) || y + 1 == (int)(size.Y * 2) || z + 1 == (int)(size.Z * 2)
+                   select skin.From + (new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) / 2);
+        }
+
+        // Il pezzo del corpo con lo stesso nome, o quello di cui il guscio è un blocco: nome_qualcosa, col nome più lungo.
+        string? PartOf(string shell) => body.Cubes.Select(cube => cube.Name)
+            .Where(name => shell == name || shell.StartsWith($"{name}_", StringComparison.Ordinal)).MaxBy(name => name.Length);
 
         // Scarpe, mutande di un bacino, petto: i pezzi che un vestito copre interi. Braccia e gambe hanno le cuciture.
         static bool IsWhole(ModelCube cube) => cube.Name is "petto" or "bacino" or "testa" || cube.Name.StartsWith("piede", StringComparison.Ordinal);

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dssfigkf14pj1"
+path="res://.godot/imported/mod_faccia_mandorla.bbmodel-567244845867c66c9b4d109937d2b92b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_mandorla.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_mandorla.bbmodel-567244845867c66c9b4d109937d2b92b.scn"]
+
+[params]
+

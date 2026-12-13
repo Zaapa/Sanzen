@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -19,6 +20,9 @@ public partial class ModularRig : Node3D
 
     // Il materiale importato è di tutti quelli che usano il modello: qui la sua copia tinta, da Tints.
     private readonly Dictionary<StandardMaterial3D, StandardMaterial3D> _tinted = [];
+
+    // I socket col modulo che ha i colori suoi (la faccia, SNZ-147): la tinta del corpo non lo tocca.
+    private readonly HashSet<string> _ownColors = [];
     private ModelTint? _tint;
 
     /// <summary>I moduli di partenza: il nome intero del socket (<c>socket_naso</c>) e il modello da montarci.</summary>
@@ -58,7 +62,7 @@ public partial class ModularRig : Node3D
     public IReadOnlyList<Core.Common.Error> Assemble()
     {
         // I moduli montati si passano uno per uno: cercando dal corpo non si trovano, perché non hanno Owner.
-        Node[] models = [Model, .. _mounted.Values.OfType<Node3D>()];
+        Node[] models = [Model, .. _mounted.Where(module => !_ownColors.Contains(module.Key)).Select(module => module.Value).OfType<Node3D>()];
         foreach (var model in models)
         {
             Unpaint(model);
@@ -81,7 +85,10 @@ public partial class ModularRig : Node3D
     /// toglie soltanto. Gli altri nodi sul socket non si toccano. Se il socket non esiste dà l'errore che lo nomina.
     /// Vale anche prima che il nodo entri nella scena: su quel socket <see cref="Modules"/> non conta più.
     /// </summary>
-    public Core.Common.Error? Mount(string socket, PackedScene? module)
+    /// <param name="socket">Il nome intero del socket.</param>
+    /// <param name="module">Il modulo, o <c>null</c>.</param>
+    /// <param name="colored">Dà il materiale del modulo al posto di quello importato: allora la tinta del corpo non vale.</param>
+    public Core.Common.Error? Mount(string socket, PackedScene? module, Func<StandardMaterial3D, StandardMaterial3D>? colored = null)
     {
         if (Model.GetNodeOrNull<Marker3D>($"%{socket}") is not { } marker)
         {
@@ -94,16 +101,32 @@ public partial class ModularRig : Node3D
             previous.QueueFree();
         }
 
+        _ownColors.Remove(socket);
         var mounted = module?.Instantiate<Node3D>();
         _mounted.Add(socket, mounted);
         if (mounted is not null)
         {
-            Paint(mounted);
+            if (colored is null)
+            {
+                Paint(mounted);
+            }
+            else
+            {
+                _ownColors.Add(socket);
+                foreach (var (mesh, index, material) in Surfaces(mounted))
+                {
+                    mesh.SetSurfaceOverrideMaterial(index, colored(material));
+                }
+            }
+
             marker.AddChild(mounted);
         }
 
         return null;
     }
+
+    /// <summary>Il modulo montato da <see cref="Mount"/> su <paramref name="socket"/>, o <c>null</c>.</summary>
+    public Node3D? Mounted(string socket) => _mounted.GetValueOrDefault(socket);
 
     // I colori si cercano nelle texture del corpo, coi toni che i moduli di pelle ripetono: un modulo che non ne
     // ha (un elmo, un occhio) non è un errore.

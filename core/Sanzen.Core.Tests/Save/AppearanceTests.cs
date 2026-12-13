@@ -20,7 +20,8 @@ public sealed class AppearanceTests
     private static readonly CharacterAppearance Chosen = SampleCampaigns.Appearance;
 
     private static readonly CharacterAppearance Starting = new(
-        new("skin_clay"), new("hair_short"), new("hair_brown"), new("shirt"), new("cloth_linen"), new("trousers"), new("cloth_blue"), new("low_shoes"), new("cloth_linen"));
+        new("skin_clay"), new("hair_short"), new("hair_brown"), new("shirt"), new("cloth_linen"), new("trousers"), new("cloth_blue"), new("low_shoes"), new("cloth_linen"),
+        new("eyes_large"), new("eyes_green"));
 
     // Ciò che può arrivare dalla rete, o da un file toccato a mano, al posto di un aspetto.
     public static TheoryData<string> Ruined =>
@@ -78,9 +79,31 @@ public sealed class AppearanceTests
     [Fact]
     public void TheSampleOfThisVersion_KeepsItsAppearance()
     {
-        var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v4.json"));
+        var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v5.json"));
 
         Assert.Equal(Chosen, CampaignCodec.Read(text, SaveTestContent.Load()).Value.Characters[0].Appearance);
+    }
+
+    // SNZ-147: chi aveva già scelto pelle e vestiti li tiene, e ha gli occhi di partenza.
+    [Fact]
+    public void ACharacterWithoutEyes_KeepsTheRest_AndGetsTheStartingEyes()
+    {
+        var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v4.json"));
+
+        Assert.Equal(Chosen with { Eyes = Starting.Eyes, EyesDye = Starting.EyesDye }, CampaignCodec.Read(text, SaveTestContent.Load()).Value.Characters[0].Appearance);
+    }
+
+    [Theory]
+    [InlineData("eyes_none", "eyes_blue")]
+    [InlineData("eyes_button", "cloth_red")]
+    [InlineData(null, null)]
+    public void WrongEyes_BecomeTheStartingOnes_AndNothingElseChanges(string? eyes, string? dye)
+    {
+        var content = SaveTestContent.Load();
+        var look = Chosen with { Eyes = eyes is null ? default : new(eyes), EyesDye = dye is null ? default : new(dye) };
+
+        Assert.False(Appearances.IsValid(content, look));
+        Assert.Equal(Chosen with { Eyes = Starting.Eyes, EyesDye = Starting.EyesDye }, Appearances.OrStarting(content, look));
     }
 
     [Fact]
@@ -123,7 +146,7 @@ public sealed class AppearanceTests
 
         Assert.Equal(Chosen, CharacterCreateRequest.FromBytes(request.ToBytes())!.Appearance);
         Assert.Equal(present.Characters, PresentCharacters.FromBytes(present.ToBytes())!.Characters);
-        Assert.True(NetProtocol.Version >= 8, "il protocollo di prima non sa dell'aspetto");
+        Assert.True(NetProtocol.Version >= 15, "il protocollo di prima non sa degli occhi (SNZ-147)");
     }
 
     [Theory]
@@ -144,7 +167,7 @@ public sealed class AppearanceTests
     public void FourPresentCharacters_WithTheLongestIds_FitInAMessage()
     {
         var id = new string('a', Sanzen.Core.Common.ContentIdFormat.MaxLength);
-        var look = new CharacterAppearance(new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id));
+        var look = new CharacterAppearance(new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id));
         var name = string.Concat(Enumerable.Repeat("\U0001F600", CharacterName.MaxLength));
         var present = new PresentCharacters([.. Enumerable.Range(1, NetProtocol.MaxPlayers).Select(_ => new PresentCharacter(int.MaxValue, Guid.NewGuid(), name, true, look))]);
 
@@ -161,10 +184,10 @@ public sealed class AppearanceTests
         {
             var look = Appearances.Random(content, random.Next);
             Assert.True(Appearances.IsValid(content, look), look.ToString());
-            seen.UnionWith([look.Skin.Value, look.Hair.Value, look.HairDye.Value, look.Top.Value, look.TopDye.Value, look.Bottom.Value, look.Shoes.Value]);
+            seen.UnionWith([look.Skin.Value, look.Hair.Value, look.HairDye.Value, look.Top.Value, look.TopDye.Value, look.Bottom.Value, look.Shoes.Value, look.Eyes.Value, look.EyesDye.Value]);
         }
 
-        Assert.Superset(content.Wearables.All.Select(wearable => wearable.Id.Value).Concat(content.Dyes.All.Select(dye => dye.Id.Value)).ToHashSet(), seen);
+        Assert.Superset(content.Wearables.All.Select(wearable => wearable.Id.Value).Concat(content.Dyes.All.Select(dye => dye.Id.Value)).Concat(content.Eyes.All.Select(eyes => eyes.Id.Value)).ToHashSet(), seen);
     }
 
     // La schermata: avanti per tutte le voci di una scelta si torna da dove si è partiti, e cambia solo quella.
@@ -207,7 +230,7 @@ public sealed class AppearanceTests
 
         // La pelle non ha il colore della camicia di lino: se no, vestito, il personaggio sembra nudo (SNZ-120).
         Assert.Empty(Appearances.Of(content, DyeUse.Skin).Where(skin => Appearances.Of(content, DyeUse.Cloth).Any(cloth => Distance(skin.Tones[1], cloth.Tones[1]) < 12)).Select(skin => skin.Id));
-        Assert.Subset(palette, content.Dyes.All.SelectMany(dye => dye.Tones).Concat(DyeDef.SkinKeys).Concat(DyeDef.ClothKeys).ToHashSet());
+        Assert.Subset(palette, content.Dyes.All.SelectMany(dye => dye.Tones.Concat(dye.Mouth ?? []).Concat(dye.Brows?.SelectMany(brow => brow.Tones) ?? [])).Concat(DyeDef.SkinKeys).Concat(DyeDef.ClothKeys).ToHashSet());
 
         static double Distance(string a, string b) => Math.Sqrt(new[] { 1, 3, 5 }.Sum(at => Math.Pow(Convert.ToInt32(a.Substring(at, 2), 16) - Convert.ToInt32(b.Substring(at, 2), 16), 2)));
     }

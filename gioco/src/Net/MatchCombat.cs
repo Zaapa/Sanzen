@@ -51,6 +51,9 @@ public sealed class MatchCombat(
     private const string Tag = "[Sanzen] combattimento:";
     private const double EarlySeconds = NetTiming.CooldownMarginMsec / 1000.0;
 
+    // Ogni quanti passi si rimisura il ritardo di chi è collegato.
+    private const int DelaySteps = 30;
+
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
 
@@ -62,6 +65,7 @@ public sealed class MatchCombat(
     private int _lastNumber;
     private AbilityId _lastAbility;
     private long _tick;
+    private int _untilDelay;
 
     /// <summary>Sul client: l'ospite non ha accettato la richiesta con questo numero, per questo motivo.</summary>
     public event Action<int, string>? Refused;
@@ -81,6 +85,7 @@ public sealed class MatchCombat(
         if (!match.IsClient)
         {
             events.CombatantDamaged += OnDamaged;
+            events.CombatantDodged += OnDodged;
             events.EnemyKilled += OnEnemyKilled;
         }
     }
@@ -89,6 +94,7 @@ public sealed class MatchCombat(
     public void Close()
     {
         events.CombatantDamaged -= OnDamaged;
+        events.CombatantDodged -= OnDodged;
         events.EnemyKilled -= OnEnemyKilled;
         foreach (var member in _members.Values.ToList())
         {
@@ -107,6 +113,7 @@ public sealed class MatchCombat(
         }
 
         UpdateMembers();
+        MeasureDelays();
         if (match.IsHost && carried() is null)
         {
             // Senza personaggio la scena non fa avanzare la simulazione: qui, per i membri.
@@ -227,6 +234,35 @@ public sealed class MatchCombat(
         }
     }
 
+    /// <summary>
+    /// È arrivato il primo stato di un dash del client <paramref name="peer"/>, ed è buono (SNZ-113): da adesso, sull'orologio dell'ospite,
+    /// schiva per <paramref name="seconds"/> secondi. Né prima né di più, qualunque cosa dicano i messaggi dopo.
+    /// </summary>
+    public void Dodge(int peer, double seconds)
+    {
+        if (_members.TryGetValue(peer, out var member))
+        {
+            member.Combatant.Dodge(seconds);
+        }
+    }
+
+    // Un colpo su chi è collegato si decide quando l'ha visto e ciò che ha fatto è tornato qui: l'andata, il ritorno, e il ritardo con cui
+    // mostra gli altri. Così schiva allo stesso momento, a schermo, di chi ospita. Con un tetto: chi ha la rete peggiore, o la finge,
+    // rimanda il danno di poco e non lo evita.
+    private void MeasureDelays()
+    {
+        if (_members.Count == 0 || --_untilDelay > 0)
+        {
+            return;
+        }
+
+        _untilDelay = DelaySteps;
+        foreach (var member in _members.Values)
+        {
+            member.Combatant.BlowDelaySeconds = Math.Min(NetTiming.MaxBlowDelayMsec / 1000.0, match.Session!.RoundTripSeconds(member.Peer) + (NetTiming.InterpolationDelayMsec / 1000.0));
+        }
+    }
+
     // Il gesto di un giocatore, agli altri client: chi l'ha fatto l'ha già visto.
     private void Announce(Guid characterId, AbilityId abilityId, int by)
     {
@@ -322,6 +358,7 @@ public sealed class MatchCombat(
         var caster = avatar.GetNode<AbilityCaster>("AbilityCaster");
         caster.Bind(simulation, combatant);
         GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: livello {level}, vita {combatant.Health.Current}");
+        _untilDelay = 0;
         return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);
     }
 
@@ -361,9 +398,18 @@ public sealed class MatchCombat(
 
     private void OnDamaged(CombatantDamaged damaged)
     {
+        PawnOf(damaged.TargetId)?.ShowHurt();
         if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
             Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount));
+        }
+    }
+
+    private void OnDodged(CombatantDodged dodged)
+    {
+        if (simulation.State.Combat.TryGet(dodged.TargetId, out var target))
+        {
+            Tell(new HealthUpdate(dodged.TargetId, target.Health.Current, target.Health.Max, dodged.SourceId, 0, Dodged: true));
         }
     }
 
@@ -471,8 +517,13 @@ public sealed class MatchCombat(
 
         _told[update.CombatantId] = (update.Health, update.Max);
         ShowTold();
-        if (update.HitBy is { } source)
+        if (update is { Dodged: true, HitBy: { } missed })
         {
+            events.Raise(new CombatantDodged(update.CombatantId, missed));
+        }
+        else if (update.HitBy is { } source)
+        {
+            PawnOf(update.CombatantId)?.ShowHurt();
             events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health));
         }
     }

@@ -47,7 +47,7 @@ public partial class MembersProbe : Node
 
     // SNZ-121: l'aspetto scelto dall'ospite; Aldo cambia il suo dalla schermata, Bruna ne manda uno che non esiste.
     private static readonly CharacterAppearance HostLook = new(
-        new("skin_dark"), new("hair_long"), new("hair_red"), new("tunic"), new("cloth_green"), new("shorts"), new("cloth_brown"), new("low_shoes"), new("cloth_red"));
+        new("skin_dark"), new("hair_long"), new("hair_red"), new("tunic"), new("cloth_green"), new("shorts"), new("cloth_brown"), new("low_shoes"), new("cloth_red"), new("eyes_almond"), new("eyes_violet"));
 
     private const string AldoName = "Aldo";
     private const string BrunaName = "Bruna";
