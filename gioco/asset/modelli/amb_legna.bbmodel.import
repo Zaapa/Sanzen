@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://4plck6n6qwa1"
+path="res://.godot/imported/amb_legna.bbmodel-82e9d69af50a4fafd53ffcc1cfda2a4c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_legna.bbmodel"
+dest_files=["res://.godot/imported/amb_legna.bbmodel-82e9d69af50a4fafd53ffcc1cfda2a4c.scn"]
+
+[params]
+

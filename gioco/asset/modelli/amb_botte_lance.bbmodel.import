@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://lmnmsgb3f0tv"
+path="res://.godot/imported/amb_botte_lance.bbmodel-5c3e9a6456aca97db73857bf89dcda81.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_botte_lance.bbmodel"
+dest_files=["res://.godot/imported/amb_botte_lance.bbmodel-5c3e9a6456aca97db73857bf89dcda81.scn"]
+
+[params]
+

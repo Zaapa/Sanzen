@@ -25,12 +25,15 @@ namespace Sanzen.Tests;
 /// </summary>
 public sealed class LoftCheck
 {
+    /// <summary>La quota del soppalco.</summary>
+    internal const float DeckHeight = 4.5f;
+
     private const float Degree = Mathf.Pi / 180f;
     private const double Frame = 1.0 / 60;
 
     // Le misure di test_loft.tscn: la scala sale verso +z, 18 gradini da 4/16 × 5/16 di metro, 38,7°: le misure del
     // soppalco del fabbro (SNZ-109), con 4,1 m liberi sotto. Il soppalco non ha ringhiera a est, da z 6,5 a 8,5.
-    private const float DeckY = 4.5f;
+    private const float DeckY = DeckHeight;
     private const float StairBottom = 0.375f;
     private const float StairTop = 6f;
     private const float StairX = -11f;
@@ -112,6 +115,9 @@ public sealed class LoftCheck
         }
     }
 
+    // Qui conta la velocità, non l'andatura: si va sempre così. La corsa col suo comando la prova RunCheck.
+    private MovementParameters AtOneSpeed(float speed) => _parameters with { MoveSpeed = speed, RunSpeed = speed };
+
     private void IsBackOnTheDeck(string how) =>
         Expect(_player.GlobalPosition.DistanceTo(OnDeck) < 0.02f, $"{how} il personaggio è in {_player.GlobalPosition}, non sul soppalco in {OnDeck}");
 
@@ -172,7 +178,7 @@ public sealed class LoftCheck
     // scappa, e l'ospite, che guarda ogni due passi, accetta tutto.
     private void TheStairsAreSmooth(float speed)
     {
-        _player.Parameters = _parameters with { MoveSpeed = speed };
+        _player.Parameters = AtOneSpeed(speed);
         var (slowest, fastest, backward, above) = (float.PositiveInfinity, 0f, 0f, 0f);
         foreach (var up in new[] { true, false })
         {
@@ -182,7 +188,7 @@ public sealed class LoftCheck
                 var way = $"a {speed} m/s {(up ? "salendo" : "scendendo")} a {aside}°";
                 var from = up ? new Vector3(StairX, 0f, -1.5f) : new Vector3(StairX, DeckY, 7.3f);
                 Place(from, (up ? 180f : 0f) + aside);
-                var host = new HostView(_play, _parameters with { MoveSpeed = speed }, _player.GlobalPosition);
+                var host = new HostView(_play, AtOneSpeed(speed), _player.GlobalPosition);
                 var (end, steps) = (up ? 6.5f : -0.5f, 0);
                 while ((up ? _player.GlobalPosition.Z < end : _player.GlobalPosition.Z > end) && ++steps < 200)
                 {
@@ -219,7 +225,7 @@ public sealed class LoftCheck
 
     private void TheEdgeIsAFall(float speed)
     {
-        _player.Parameters = _parameters with { MoveSpeed = speed };
+        _player.Parameters = AtOneSpeed(speed);
         foreach (var heading in new[] { -90f, -70f, -110f })
         {
             Place(new Vector3(DeckEast - 1.5f, DeckY, 7.5f), heading);
@@ -245,7 +251,7 @@ public sealed class LoftCheck
     // Il caso della persona: su fino in cima, dietrofront e giù per tutta la scala. E dalla cima, di lato, si cade a terra.
     private void UpTurnAroundAndDown(float speed)
     {
-        _player.Parameters = _parameters with { MoveSpeed = speed };
+        _player.Parameters = AtOneSpeed(speed);
         Place(new Vector3(StairX, 0f, -1.5f), 180f);
         var steps = 0;
         while (_player.GlobalPosition.Z < StairTop + 0.6f && ++steps < 200)
@@ -631,7 +637,7 @@ public sealed class LoftCheck
         }
     }
 
-    private static async Task<Main> Open(Node host, PackedScene mainScene, Guid campaignId, CharacterLocation? last)
+    internal static async Task<Main> Open(Node host, PackedScene mainScene, Guid campaignId, CharacterLocation? last)
     {
         var main = mainScene.Instantiate<Main>();
         host.AddChild(main);
@@ -652,7 +658,7 @@ public sealed class LoftCheck
         return main;
     }
 
-    private static void Close(Node host, Main main)
+    internal static void Close(Node host, Main main)
     {
         host.RemoveChild(main);
         main.Free();
@@ -675,17 +681,16 @@ public sealed class LoftCheck
     }
 
     /// <summary>L'ospite che guarda un client: il terreno della scena e <see cref="MoveAuthority"/>, uno stato ogni due passi.</summary>
-    private sealed class HostView
+    internal sealed class HostView
     {
         private readonly GroundProbe _ground;
         private readonly MoveAuthority _authority;
 
-        public HostView(TestPlay play, MovementParameters movement, Vector3 from)
+        public HostView(TestPlay play, MovementParameters movement, Vector3 from, float yaw = 0f)
         {
             _ground = play.GetNode<GroundProbe>("Match/GroundProbe");
-            var limits = new MoveLimits(movement.MoveSpeed, movement.MaxClimb, movement.Gravity, movement.MaxFallSpeed);
-            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, 0f), limits);
-            See(from, 0);
+            _authority = new MoveAuthority(new BodyState(0, from.X, from.Y, from.Z, yaw), MatchSync.LimitsOf(movement));
+            See(from, 0, yaw);
         }
 
         public int Seen { get; private set; }
@@ -696,7 +701,10 @@ public sealed class LoftCheck
 
         public Vector3 Good => new(_authority.LastGood.X, _authority.LastGood.Y, _authority.LastGood.Z);
 
-        public void See(Vector3 at, int step)
+        /// <summary>Il client ha colpito.</summary>
+        public void Strike() => _authority.Strike();
+
+        public void See(Vector3 at, int step, float yaw = 0f)
         {
             if (step % 2 != 0)
             {
@@ -706,7 +714,7 @@ public sealed class LoftCheck
             Seen++;
             var footing = _ground.Read(Good, at);
             var stamp = 1000 + (long)(step * Frame * 1000);
-            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, 0f), stamp, true, footing) == MoveVerdict.Rejected)
+            if (_authority.Submit(_authority.Epoch, new BodyState(stamp, at.X, at.Y, at.Z, yaw), stamp, true, footing) == MoveVerdict.Rejected)
             {
                 Rejected++;
                 Last = $"al passo {step} in {at}, {footing}";

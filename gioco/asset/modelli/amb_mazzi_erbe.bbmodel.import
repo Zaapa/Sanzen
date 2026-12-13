@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b7m4nmo2fgxvs"
+path="res://.godot/imported/amb_mazzi_erbe.bbmodel-34e4a8cd65f12cb29c0b775139715e61.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mazzi_erbe.bbmodel"
+dest_files=["res://.godot/imported/amb_mazzi_erbe.bbmodel-34e4a8cd65f12cb29c0b775139715e61.scn"]
+
+[params]
+

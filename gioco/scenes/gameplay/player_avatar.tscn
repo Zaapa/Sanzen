@@ -1,10 +1,11 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/visual/base_body.tscn" id="1_body"]
 [ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="2_hurtbox"]
 [ext_resource type="Script" path="res://src/Gameplay/AbilityCaster.cs" id="3_caster"]
 [ext_resource type="Script" path="res://src/Gameplay/PlayerAvatar.cs" id="4_avatar"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/character_animator.tscn" id="5_animator"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/run_effects.tscn" id="6_effects"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_disc"]
 top_radius = 0.5
@@ -24,6 +25,8 @@ script = ExtResource("4_avatar")
 [node name="Body" parent="." instance=ExtResource("1_body")]
 
 [node name="CharacterAnimator" parent="." instance=ExtResource("5_animator")]
+
+[node name="RunEffects" parent="." instance=ExtResource("6_effects")]
 
 [node name="GroundDisc" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)

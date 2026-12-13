@@ -85,6 +85,7 @@ internal static class StairsSample
         data.Write("pezzi.json", pieces.Replace("\"entries\": [", """
             "entries": [
                 { "id": "scala_prova", "ramp": [-1, 0, 0, 1, 5, 6] },
+                { "id": "scala_ripida_prova", "ramp": [-1, 0, 0, 1, 5, 5] },
                 { "id": "scala_bassa_prova", "ramp": [-1, 0, 0, 1, 3.1875, 4.25] },
                 { "id": "impalcato_prova", "boxes": [[-0.5, 0, -0.5, 0.5, 0.1875, 0.5]] },
                 { "id": "parapetto_prova", "boxes": [[-0.05, 0, -0.5, 0.05, 1.5, 0.5]], "blocksCamera": false },

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://yp41m1kedudu"
+path="res://.godot/imported/amb_insegna_erborista.bbmodel-26bfa7feaa80f743dbe553d8654fd551.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_erborista.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_erborista.bbmodel-26bfa7feaa80f743dbe553d8654fd551.scn"]
+
+[params]
+

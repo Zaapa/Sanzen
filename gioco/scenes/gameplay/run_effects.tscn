@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/RunEffects.cs" id="1_effects"]
+[ext_resource type="PackedScene" path="res://scenes/visual/foot_dust.tscn" id="2_dust"]
+[ext_resource type="PackedScene" path="res://scenes/visual/wind_trails.tscn" id="3_wind"]
+
+[node name="RunEffects" type="Node3D"]
+script = ExtResource("1_effects")
+AnimatorPath = NodePath("../CharacterAnimator")
+DustPerStep = 4
+DustSpeed = Vector3(0.1, 0.12, 0.07)
+WindFromShare = 0.8
+WindEveryMeters = 0.8
+WindSide = Vector2(0.4, 0.75)
+WindHeight = Vector2(0.3, 1.5)
+WindBehind = Vector2(0.1, 0.7)
+WindFollows = 0.45
+
+[node name="Dust" parent="." instance=ExtResource("2_dust")]
+
+[node name="Wind" parent="." instance=ExtResource("3_wind")]

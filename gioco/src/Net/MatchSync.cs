@@ -506,6 +506,9 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Sull'ospite: il client <paramref name="peer"/> ha colpito, e finché il colpo dura non può correre (SNZ-111).</summary>
+    public void Strike(int peer) => _moves.GetValueOrDefault(peer)?.Strike();
+
     /// <summary>Sull'ospite: il no a una richiesta del client <paramref name="peer"/>.</summary>
     public void SendRefusal(int peer, AbilityRefusal refusal)
     {
@@ -577,7 +580,7 @@ public partial class MatchSync : Node
         var start = StartOf(peer);
         if (peer != HostPeer)
         {
-            _moves[peer] = new MoveAuthority(new BodyState(0, start.X, start.Y, start.Z, 0f), new MoveLimits(_movement.MoveSpeed, _movement.MaxClimb, _movement.Gravity, _movement.MaxFallSpeed));
+            _moves[peer] = new MoveAuthority(new BodyState(0, start.X, start.Y, start.Z, 0f), LimitsOf(_movement));
             _lastPositions[peer] = start;
         }
 
@@ -610,6 +613,7 @@ public partial class MatchSync : Node
         root.Name = $"Player{peer}";
         root.Position = new Vector3(data[1].AsSingle(), data[2].AsSingle(), data[3].AsSingle());
         root.Rotation = new Vector3(0f, data[4].AsSingle(), 0f);
+        ((PlayerAvatar)root).Animator.SetSpeeds(_movement.MoveSpeed, _movement.RunSpeed);
         var mode = !IsHost ? BodyMode.Remote : peer == HostPeer ? BodyMode.Source : BodyMode.Fed;
         var body = ReplicatedBody.Attach(root, other => other != peer && IsInWorld(other), mode);
         if (IsHost && peer == HostPeer)
@@ -650,7 +654,15 @@ public partial class MatchSync : Node
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f);
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+    }
+
+    /// <summary>Ciò che l'ospite ammette a un client, dai parametri del movimento.</summary>
+    public static MoveLimits LimitsOf(MovementParameters movement)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        return new MoveLimits(
+            movement.RunSpeed, movement.MoveSpeed, movement.RunMaxDegrees, movement.StrikeSeconds, movement.MaxClimb, movement.Gravity, movement.MaxFallSpeed);
     }
 
     // ---------------------------------------------------------------- RPC

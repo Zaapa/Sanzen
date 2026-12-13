@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://xojacvseeet4"
+path="res://.godot/imported/amb_pelle.bbmodel-1894b0228cc5c8d1f0c01df821cb4999.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pelle.bbmodel"
+dest_files=["res://.godot/imported/amb_pelle.bbmodel-1894b0228cc5c8d1f0c01df821cb4999.scn"]
+
+[params]
+

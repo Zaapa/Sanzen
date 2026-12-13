@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bsjgvh67sy0l6"
+path="res://.godot/imported/amb_candela.bbmodel-667944ae141d7dd116191ad7a11b6f9b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_candela.bbmodel"
+dest_files=["res://.godot/imported/amb_candela.bbmodel-667944ae141d7dd116191ad7a11b6f9b.scn"]
+
+[params]
+

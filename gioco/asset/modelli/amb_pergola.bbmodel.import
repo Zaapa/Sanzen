@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://2rw4bioa5js7"
+path="res://.godot/imported/amb_pergola.bbmodel-049665058c418492f01d86eb897846d7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pergola.bbmodel"
+dest_files=["res://.godot/imported/amb_pergola.bbmodel-049665058c418492f01d86eb897846d7.scn"]
+
+[params]
+

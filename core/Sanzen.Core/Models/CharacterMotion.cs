@@ -13,6 +13,7 @@ public sealed class CharacterMotion
 {
     public const string Idle = "idle";
     public const string Walk = "walk";
+    public const string Run = "run";
     public const string WalkLeft = "walk_left";
     public const string WalkRight = "walk_right";
     public const string Attack = "attack";
@@ -20,6 +21,9 @@ public sealed class CharacterMotion
     public const string JabLeft = "jab_left";
     public const string JabRight = "jab_right";
     public const string Death = "death";
+
+    // Il posto della corsa in _steps, dopo le tre camminate.
+    private const int RunStep = 3;
 
     // Sotto questa velocità, in metri al secondo, si sta fermi.
     private const float StillSpeed = 0.15f;
@@ -45,11 +49,13 @@ public sealed class CharacterMotion
 
     private readonly Quaternion[] _rotations;
     private readonly Vector3[] _positions;
+    private readonly bool[] _onGround = [true, true];
 
-    // Il peso di walk, walk_left e walk_right; ciò che manca a 1 è di idle.
-    private readonly float[] _weights = new float[3];
+    // Il peso dei passi, nell'ordine di _steps; ciò che manca a 1 è di idle.
+    private readonly float[] _weights = new float[4];
     private bool _backward;
     private bool _reversed;
+    private bool _running;
     private float _idleTime;
     private float _deathTime;
     private float _dying;
@@ -60,7 +66,9 @@ public sealed class CharacterMotion
         _settings = settings;
         _soles = soles;
         _idle = clips[Idle];
-        _steps = [clips[Walk], clips[WalkLeft], clips[WalkRight]];
+
+        // Chi non ha la sua corsa corre coi passi della camminata, più in fretta.
+        _steps = [clips[Walk], clips[WalkLeft], clips[WalkRight], clips.GetValueOrDefault(Run) ?? clips[Walk]];
         _death = clips[Death];
         _pelvis = rig.Find("pelvis");
         _torso = rig.Find("torso");
@@ -91,8 +99,11 @@ public sealed class CharacterMotion
     /// <summary>L'animazione del colpo in corso (<c>attack</c>, <c>jab_right</c> o <c>jab_left</c>), o <c>null</c>.</summary>
     public string? Hit => _hits.Playing;
 
-    /// <summary>Quanto conta la camminata, da 0 (fermo) a 1.</summary>
-    public float StepWeight => _weights[0] + _weights[1] + _weights[2];
+    /// <summary>Quanto contano i passi, da 0 (fermo) a 1: camminata e corsa insieme.</summary>
+    public float StepWeight => _weights[0] + _weights[1] + _weights[2] + _weights[RunStep];
+
+    /// <summary>Quanto conta la corsa, da 0 a 1 (SNZ-111).</summary>
+    public float RunWeight => _weights[RunStep];
 
     /// <summary>A che punto è il passo, da 0 a 1; a ritroso camminando all'indietro.</summary>
     public float Phase { get; private set; }
@@ -100,8 +111,20 @@ public sealed class CharacterMotion
     /// <summary>Di quanto sono girate le gambe rispetto alla mira, in radianti, positivo a sinistra.</summary>
     public float LegTurn { get; private set; }
 
-    /// <summary>Quanti metri si fanno in un ciclo di <c>walk</c>, <c>walk_left</c> e <c>walk_right</c>: in avanti (X) e a sinistra (Y).</summary>
+    /// <summary>Quanti metri si fanno in un ciclo di <c>walk</c>, <c>walk_left</c>, <c>walk_right</c> e <c>run</c>: in avanti (X) e a sinistra (Y).</summary>
     public IReadOnlyList<Vector2> Strides => _strides;
+
+    /// <summary>A quanti metri al secondo cammina questo personaggio (SNZ-111): ognuno può avere le sue velocità.</summary>
+    public float WalkSpeed { get; set; }
+
+    /// <summary>E a quanti corre. Se non è più di <see cref="WalkSpeed"/> non corre mai.</summary>
+    public float RunSpeed { get; set; }
+
+    /// <summary>Quanto una velocità è di corsa per lui: 0 quella a cui cammina, 1 quella a cui corre.</summary>
+    public float RunShareOf(float speed) => RunSpeed > WalkSpeed ? (speed - WalkSpeed) / (RunSpeed - WalkSpeed) : 0f;
+
+    /// <summary>Il punto della suola che ha appena toccato terra, in metri del modello, o <c>null</c> se in questo passo nessun piede è arrivato (SNZ-111).</summary>
+    public Vector3? Landed { get; private set; }
 
     /// <param name="rig">Lo scheletro del personaggio.</param>
     /// <param name="clips">Le animazioni, con le ossa nell'ordine di <paramref name="rig"/>.</param>
@@ -171,11 +194,12 @@ public sealed class CharacterMotion
     {
         var speed = velocity.Length();
         var isMoving = speed > StillSpeed;
-        Span<float> wanted = [0f, 0f, 0f];
+        var share = Math.Clamp((speed - _settings.TurnFromSpeed) / (_settings.TurnFullSpeed - _settings.TurnFromSpeed), 0f, 1f);
+        Span<float> wanted = [0f, 0f, 0f, 0f];
         var turn = 0f;
         if (isMoving)
         {
-            turn = WantedTurn(velocity, speed);
+            turn = share * WantedTurn(velocity);
         }
 
         LegTurn = float.Lerp(LegTurn, turn, Ease(seconds, _settings.TurnSeconds));
@@ -186,17 +210,26 @@ public sealed class CharacterMotion
         if (isMoving)
         {
             _reversed = _reversed ? way.X < ReverseMargin * speed : way.X < -ReverseMargin * speed;
-            var ahead = Math.Max(0f, _reversed ? -way.X : way.X) / _strides[0].X;
+
+            // Di corsa solo in avanti: andando a ritroso, anche per l'attimo in cui si rallenta, si cammina.
+            _running = !_reversed && RunSpeed > WalkSpeed && RunShareOf(speed) > (_running ? _settings.WalkBelowShare : _settings.RunAboveShare);
+            var aheadClip = _running ? RunStep : 0;
+
+            // Da TurnFullSpeed in su le gambe si girano del tutto, e finché non arrivano si fanno già i passi in avanti. I passi
+            // di lato sono corti: anche una piccola differenza di direzione ne chiederebbe tanti, e mischiandoli alla falcata
+            // il corpo saltella e cambia ritmo a ogni cambio di direzione (SNZ-111).
+            way = new Vector2(float.Lerp(way.X, _reversed ? -speed : speed, share), way.Y * (1f - share));
+            var ahead = Math.Max(0f, _reversed ? -way.X : way.X) / _strides[aheadClip].X;
             var isLeftClip = way.Y > 0f != _reversed;
             var aside = MathF.Abs(way.Y) / MathF.Abs(_strides[isLeftClip ? 1 : 2].Y);
             var cycles = ahead + aside;
             var size = Math.Min(1f, cycles * _steps[0].Length / _settings.MinPace);
-            wanted[0] = size * ahead / cycles;
+            wanted[aheadClip] = size * ahead / cycles;
             wanted[isLeftClip ? 1 : 2] = size * aside / cycles;
         }
         else
         {
-            _reversed = _backward = false;
+            _reversed = _backward = _running = false;
         }
 
         var ease = Ease(seconds, _settings.BlendSeconds);
@@ -217,12 +250,11 @@ public sealed class CharacterMotion
     }
 
     // Verso dove si va, o verso il contrario se si va indietro: così il giro non passa mai di molto i 90°.
-    private float WantedTurn(Vector2 velocity, float speed)
+    private float WantedTurn(Vector2 velocity)
     {
         var way = MathF.Atan2(velocity.Y, velocity.X);
         _backward = MathF.Abs(way) > float.DegreesToRadians(_backward ? ForwardFrom : BackwardFrom);
-        var share = Math.Clamp((speed - _settings.TurnFromSpeed) / (_settings.TurnFullSpeed - _settings.TurnFromSpeed), 0f, 1f);
-        return share * (_backward ? way - MathF.CopySign(MathF.PI, way) : way);
+        return _backward ? way - MathF.CopySign(MathF.PI, way) : way;
     }
 
     private void BlendClips()
@@ -294,7 +326,17 @@ public sealed class CharacterMotion
     // Mischiando le pose la gamba d'appoggio può finire sotto il pavimento: si alza il corpo sul punto più basso.
     private void StandOnTheSoles()
     {
-        _positions[_pelvis].Y -= Math.Min(0f, _soles.Lowest(_rotations, _positions));
+        var lift = -Math.Min(0f, _soles.Lowest(_rotations, _positions));
+        _positions[_pelvis].Y += lift;
+        Landed = null;
+        for (var foot = 0; foot < _onGround.Length; foot++)
+        {
+            // Per staccarsi bisogna alzarsi del doppio: a filo della soglia non si appoggia due volte.
+            var point = _soles.LowestPoints[foot] + (Vector3.UnitY * lift);
+            var isDown = point.Y < Soles.ContactHeight * (_onGround[foot] ? 2f : 1f);
+            Landed = isDown && !_onGround[foot] ? point : Landed;
+            _onGround[foot] = isDown;
+        }
     }
 
     private Quaternion Limited(int bone, Quaternion rotation) => BendLimits.Clamp(rotation, BendLimits.Of(_rig.Names[bone]));

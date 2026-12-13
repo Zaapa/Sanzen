@@ -1,0 +1,1367 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						4,
+						35,
+						6
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						24,
+						12,
+						26,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						13,
+						4,
+						45,
+						6
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						14,
+						3,
+						46,
+						5
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						13,
+						4,
+						45,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						16,
+						13,
+						18,
+						15
+					]
+				}
+			},
+			"from": [
+				-8,
+				13,
+				-1
+			],
+			"locked": false,
+			"name": "bastone",
+			"origin": [
+				8.0,
+				14.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				15,
+				1
+			],
+			"type": "cube",
+			"uuid": "ccb9715a-4009-509b-a4d8-dd62b02ffef3"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						108,
+						10,
+						109,
+						11.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						105,
+						13,
+						106.0,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						104,
+						9,
+						105,
+						10
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						110,
+						11,
+						111,
+						12
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						102,
+						15,
+						103,
+						16.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						99,
+						15,
+						100.0,
+						16
+					]
+				}
+			},
+			"from": [
+				-5,
+				15,
+				-0.5
+			],
+			"locked": false,
+			"name": "spago_1",
+			"origin": [
+				-4.5,
+				15.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-4,
+				16,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "b2b33868-5fd0-5e2b-ba98-e338da335bbc"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						105,
+						11,
+						106,
+						12.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						110,
+						9,
+						111.0,
+						10
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						107,
+						13,
+						108,
+						14
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						111,
+						13,
+						112,
+						14
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						111,
+						5,
+						112,
+						6.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						104,
+						9,
+						105.0,
+						10
+					]
+				}
+			},
+			"from": [
+				20,
+				15,
+				-0.5
+			],
+			"locked": false,
+			"name": "spago_2",
+			"origin": [
+				20.5,
+				15.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				21,
+				16,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "c697c6e4-8c5d-56e5-a50e-b8d9ad0b05c0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						107,
+						8,
+						109.0,
+						11.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						107,
+						7,
+						110.0,
+						10
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						103,
+						11,
+						105.0,
+						14
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						109,
+						3,
+						111.0,
+						6
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						110,
+						8,
+						112.0,
+						11.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						97,
+						0,
+						100.0,
+						3
+					]
+				}
+			},
+			"from": [
+				-5.5,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "legaccio_1",
+			"origin": [
+				-4.5,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-3.5,
+				13,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "e7d3120e-3258-559a-9566-d268926addcb"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						58,
+						5,
+						63,
+						10.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						53,
+						0,
+						58.0,
+						9
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						48,
+						1,
+						53,
+						10
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						50,
+						7,
+						55,
+						16
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						57,
+						6,
+						62,
+						11.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						53,
+						3,
+						58.0,
+						12
+					]
+				}
+			},
+			"from": [
+				-7,
+				1,
+				-2.5
+			],
+			"locked": false,
+			"name": "mazzo_1",
+			"origin": [
+				-4.5,
+				5.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				8,
+				0
+			],
+			"to": [
+				-2,
+				10,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "3c0df055-18b6-56e3-b462-5fa30de5209c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						98,
+						0,
+						100.0,
+						3.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						96,
+						8,
+						99.0,
+						11
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						99,
+						2,
+						101.0,
+						5
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						101,
+						12,
+						103.0,
+						15
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						109,
+						3,
+						111.0,
+						6.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						105,
+						2,
+						108.0,
+						5
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "legaccio_2",
+			"origin": [
+				0.5,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.5,
+				13,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "2412fbba-6112-5b95-9525-71e36e2a600e"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						89,
+						4,
+						94,
+						9.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						81,
+						7,
+						86.0,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						88,
+						9,
+						93,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						88,
+						7,
+						93,
+						14
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						85,
+						8,
+						90,
+						13.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						87,
+						5,
+						92.0,
+						12
+					]
+				}
+			},
+			"from": [
+				-2,
+				3,
+				-2.5
+			],
+			"locked": false,
+			"name": "mazzo_2",
+			"origin": [
+				0.5,
+				6.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				-10,
+				0
+			],
+			"to": [
+				3,
+				10,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "5c5bb3e7-04c0-51d2-8785-ea3de002726c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						110,
+						2,
+						112.0,
+						5.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						96,
+						1,
+						99.0,
+						4
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						100,
+						0,
+						102.0,
+						3
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						98,
+						1,
+						100.0,
+						4
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						104,
+						12,
+						106.0,
+						15.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						107,
+						0,
+						110.0,
+						3
+					]
+				}
+			},
+			"from": [
+				4.5,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "legaccio_3",
+			"origin": [
+				5.5,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				6.5,
+				13,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "5b28b8f0-0978-59af-815d-80027a215875"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						73,
+						6,
+						78,
+						11.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						75,
+						2,
+						80.0,
+						12
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						75,
+						5,
+						80,
+						15
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						73,
+						3,
+						78,
+						13
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						75,
+						9,
+						80,
+						14.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						74,
+						1,
+						79.0,
+						11
+					]
+				}
+			},
+			"from": [
+				3,
+				0,
+				-2.5
+			],
+			"locked": false,
+			"name": "mazzo_3",
+			"origin": [
+				5.5,
+				5.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				5,
+				0
+			],
+			"to": [
+				8,
+				10,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "22b335c0-f685-5120-b8bc-c29962927aae"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						108,
+						7,
+						110.0,
+						10.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						98,
+						7,
+						101.0,
+						10
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						98,
+						6,
+						100.0,
+						9
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						101,
+						8,
+						103.0,
+						11
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						100,
+						2,
+						102.0,
+						5.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						100,
+						9,
+						103.0,
+						12
+					]
+				}
+			},
+			"from": [
+				9.5,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "legaccio_4",
+			"origin": [
+				10.5,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				11.5,
+				13,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "7bb31ba6-f0c7-56ef-b55b-bb4b44c93aa2"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						56,
+						10,
+						61,
+						15.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						54,
+						6,
+						59.0,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						51,
+						5,
+						56,
+						13
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						51,
+						7,
+						56,
+						15
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						55,
+						1,
+						60,
+						6.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						49,
+						0,
+						54.0,
+						8
+					]
+				}
+			},
+			"from": [
+				8,
+				2,
+				-2.5
+			],
+			"locked": false,
+			"name": "mazzo_4",
+			"origin": [
+				10.5,
+				6.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				-6,
+				0
+			],
+			"to": [
+				13,
+				10,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "c22aeeef-8821-55e1-a166-2ccdbab3ac09"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						110,
+						6,
+						112.0,
+						9.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						103,
+						13,
+						106.0,
+						16
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						106,
+						12,
+						108.0,
+						15
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						102,
+						9,
+						104.0,
+						12
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						98,
+						5,
+						100.0,
+						8.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						108,
+						6,
+						111.0,
+						9
+					]
+				}
+			},
+			"from": [
+				14.5,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "legaccio_5",
+			"origin": [
+				15.5,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16.5,
+				13,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "2bb83637-30c9-51c8-86f0-9545b3aff326"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						71,
+						9,
+						76,
+						14.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						68,
+						1,
+						73.0,
+						8
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						74,
+						6,
+						79,
+						13
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						73,
+						2,
+						78,
+						9
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						64,
+						6,
+						69,
+						11.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						66,
+						3,
+						71.0,
+						10
+					]
+				}
+			},
+			"from": [
+				13,
+				3,
+				-2.5
+			],
+			"locked": false,
+			"name": "mazzo_5",
+			"origin": [
+				15.5,
+				6.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				12,
+				0
+			],
+			"to": [
+				18,
+				10,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "ea46aad1-efe9-5b0c-b958-8d6759f97607"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						107,
+						11,
+						109.0,
+						14.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						98,
+						10,
+						101.0,
+						13
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						108,
+						4,
+						110.0,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						100,
+						5,
+						102.0,
+						8
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						107,
+						9,
+						109.0,
+						12.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						98,
+						6,
+						101.0,
+						9
+					]
+				}
+			},
+			"from": [
+				19.5,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "legaccio_6",
+			"origin": [
+				20.5,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				21.5,
+				13,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "41be4f62-10dc-58e3-a379-49c4164e708a"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						86,
+						5,
+						91,
+						10.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						84,
+						5,
+						89.0,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						86,
+						0,
+						91,
+						9
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						3,
+						85,
+						12
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						88,
+						0,
+						93,
+						5.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						83,
+						6,
+						88.0,
+						15
+					]
+				}
+			},
+			"from": [
+				18,
+				1,
+				-2.5
+			],
+			"locked": false,
+			"name": "mazzo_6",
+			"origin": [
+				20.5,
+				5.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				-8,
+				0
+			],
+			"to": [
+				23,
+				10,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "e4c3df20-43f1-52d1-ac20-29bc320eb149"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "11b04c8f-33bd-5852-870a-7e45ef545f22",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_mazzi_erbe",
+	"outliner": [
+		{
+			"children": [
+				"ccb9715a-4009-509b-a4d8-dd62b02ffef3",
+				"b2b33868-5fd0-5e2b-ba98-e338da335bbc",
+				"c697c6e4-8c5d-56e5-a50e-b8d9ad0b05c0",
+				"e7d3120e-3258-559a-9566-d268926addcb",
+				"3c0df055-18b6-56e3-b462-5fa30de5209c",
+				"2412fbba-6112-5b95-9525-71e36e2a600e",
+				"5c5bb3e7-04c0-51d2-8785-ea3de002726c",
+				"5b28b8f0-0978-59af-815d-80027a215875",
+				"22b335c0-f685-5120-b8bc-c29962927aae",
+				"7bb31ba6-f0c7-56ef-b55b-bb4b44c93aa2",
+				"c22aeeef-8821-55e1-a166-2ccdbab3ac09",
+				"2bb83637-30c9-51c8-86f0-9545b3aff326",
+				"ea46aad1-efe9-5b0c-b958-8d6759f97607",
+				"41be4f62-10dc-58e3-a379-49c4164e708a",
+				"e4c3df20-43f1-52d1-ac20-29bc320eb149"
+			],
+			"uuid": "11b04c8f-33bd-5852-870a-7e45ef545f22"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 112
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "amb_mazzi_erbe.png",
+			"relative_path": "amb_mazzi_erbe.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "310223c8-93b2-59e8-8e37-6fdb1e8f21f5",
+			"uv_height": 16,
+			"uv_width": 112,
+			"visible": true,
+			"width": 112,
+			"wrap_mode": "limited"
+		}
+	]
+}

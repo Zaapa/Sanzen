@@ -1,0 +1,333 @@
+sanzen-livello 1
+// La Fucina (SNZ-109): la forgia nel mezzo, gli attrezzi attorno, in fondo la branda e la tavola.
+// Lo scrive prova/genera_campioni.py.
+nome fucina
+tipo edificio
+dimensioni 16 9 18
+
+legenda
+f finestra
+T finestra 90
+A finestra 180
+F finestra 270
+l muro_legno
+c muro_pietra_chiara
+q muro_pietra_scura
+h pavimento_pietra_scura
+p pilastro_legno
+v sentiero
+s solaio_legno
+t tetto_bruno
+G tetto_bruno 180
+r trave
+
+strato 0
+.vvvvvvvvvvvvvv.
+.vvvvvvvvvvvvvv.
+.vvvvvvvvvvvvvv.
+.qqqqqqssqqqqqq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qhhhhhhhhhhhhq.
+.qsssshhhhssssq.
+.qsssshhhhssssq.
+.qsssshhhhssssq.
+.qsssshhhhssssq.
+.qqqqqqqqqqqqqq.
+................
+
+strato 1
+.p...p....p...p.
+................
+................
+.qqqqqq..qqqqqq.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.q............q.
+.qqqqqqqqqqqqqq.
+................
+
+strato 2
+.p...p....p...p.
+................
+................
+.qcf.cq..qcf.cq.
+.c............c.
+.c............c.
+.c............c.
+..............F.
+.T..............
+.c............c.
+.c............c.
+.c............c.
+.c............F.
+................
+.T............c.
+.c............c.
+.qc.Acccccc.Acq.
+................
+
+strato 3
+.rrrrrrrrrrrrrr.
+................
+................
+.qc..cq..qc..cq.
+.c............c.
+.c............c.
+.c............c.
+................
+................
+.c............c.
+.c............c.
+.c............c.
+.c..............
+................
+..............c.
+.c............c.
+.qc..cccccc..cq.
+................
+
+strato 4
+tttttttttttttttt
+................
+................
+.qccccqqqqccccq.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.qccccccccccccq.
+................
+
+strato 5
+................
+................
+tttttttttttttttt
+................
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+................
+GGGGGGGGGGGGGGGG
+
+strato 6
+................
+................
+................
+................
+tttttttttttttttt
+................
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+................
+GGGGGGGGGGGGGGGG
+................
+................
+
+strato 7
+................
+................
+................
+................
+................
+................
+tttttttttttttttt
+................
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+................
+GGGGGGGGGGGGGGGG
+................
+................
+................
+................
+
+strato 8
+................
+................
+................
+................
+................
+................
+................
+................
+tttttttttttttttt
+................
+................
+GGGGGGGGGGGGGGGG
+................
+................
+................
+................
+................
+................
+
+copie
+finestra_vetro 3.5 1 3.5 0
+finestra_vetro 11.5 1 3.5 0
+finestra_vetro 1.5 1 8.5 90
+finestra_vetro 1.5 1 14.5 90
+finestra_vetro 14.5 1 7.5 270
+finestra_vetro 14.5 1 12.5 270
+finestra_vetro 4.5 1 16.5 180
+finestra_vetro 12.5 1 16.5 180
+tetto_bruno_colmo 0.5 8 10 0
+timpano_legno 1.5 4 2.5 0
+timpano_legno 1.5 4 17.5 180
+timpano_legno 1.5 5 4.5 0
+timpano_legno 1.5 5 15.5 180
+timpano_legno 1.5 6 6.5 0
+timpano_legno 1.5 6 13.5 180
+timpano_legno 1.5 7 8.5 0
+timpano_legno 1.5 7 11.5 180
+tetto_bruno_colmo 1.5 8 10 0
+timpano_legno 2.5 4 2.5 0
+timpano_legno 2.5 4 17.5 180
+tetto_bruno_colmo 2.5 8 10 0
+timpano_legno 3.5 4 2.5 0
+timpano_legno 3.5 4 17.5 180
+tetto_bruno_colmo 3.5 8 10 0
+timpano_legno 4.5 4 2.5 0
+timpano_legno 4.5 4 17.5 180
+tetto_bruno_colmo 4.5 8 10 0
+timpano_legno 5.5 4 2.5 0
+timpano_legno 5.5 4 17.5 180
+tetto_bruno_colmo 5.5 8 10 0
+timpano_legno 6.5 4 2.5 0
+timpano_legno 6.5 4 17.5 180
+tetto_bruno_colmo 6.5 8 10 0
+timpano_legno 7.5 4 2.5 0
+timpano_legno 7.5 4 17.5 180
+timpano_legno 8.5 4 2.5 0
+timpano_legno 8.5 4 17.5 180
+timpano_legno 9.5 4 2.5 0
+timpano_legno 9.5 4 17.5 180
+tetto_bruno_colmo 9.5 8 10 0
+timpano_legno 10.5 4 2.5 0
+timpano_legno 10.5 4 17.5 180
+tetto_bruno_colmo 10.5 8 10 0
+timpano_legno 11.5 4 2.5 0
+timpano_legno 11.5 4 17.5 180
+tetto_bruno_colmo 11.5 8 10 0
+timpano_legno 12.5 4 2.5 0
+timpano_legno 12.5 4 17.5 180
+tetto_bruno_colmo 12.5 8 10 0
+timpano_legno 13.5 4 2.5 0
+timpano_legno 13.5 4 17.5 180
+tetto_bruno_colmo 13.5 8 10 0
+timpano_legno 14.5 4 2.5 0
+timpano_legno 14.5 4 17.5 180
+timpano_legno 14.5 5 4.5 0
+timpano_legno 14.5 5 15.5 180
+timpano_legno 14.5 6 6.5 0
+timpano_legno 14.5 6 13.5 180
+timpano_legno 14.5 7 8.5 0
+timpano_legno 14.5 7 11.5 180
+tetto_bruno_colmo 14.5 8 10 0
+tetto_bruno_colmo 15.5 8 10 0
+pilastro_legno 1.5 2 0.5 0
+pilastro_legno 5.5 2 0.5 0
+pilastro_legno 10.5 2 0.5 0
+pilastro_legno 14.5 2 0.5 0
+capriata 4.3 4 10 90
+capriata 11.7 4 10 90
+porta_telaio 7.5 0 3.5 0
+porta_anta 7.1875 0 3.5 90
+porta_anta 8.8125 0 3.5 90
+forgia 7 0 10 0
+forgia_canna 7 5 10 0
+camino_grande 8 7 10 0
+mantice 8 0 12.7 90
+crogiolo 10.2 0 10.6 10
+incudine 5.5 0 7.4 20
+incudine 10.5 0 7.4 340
+lingotti 5 0 8.7 35
+lingotti 10.4 0 12.6 110
+rastrelliera 2.5 0 4.8 270
+rastrelliera 2.5 0 9.9 270
+banco_lavoro 2.5 0 7.1 270
+botte_lance 5.6 0 4.5 0
+manichino 10.4 0 4.55 190
+legna 11.6 0 4.5 180
+legna 12.6 0 4.5 180
+scaffale_lingotti 13.5 0 6.5 90
+vasca 13.45 0 8.8 90
+carbone 13.4 0 10.4 80
+mola 13.15 0 11.9 0
+secchio 12.6 0 9.6 40
+secchio 6 0 11.6 10
+attrezzi 7.2 1.4 15.5 0
+scudo 2.5 2.5 12.1 270
+scudo 13.5 2.6 11 90
+spada 2.5 1 8.2 100
+branda 2.55 0 15.5 180
+comodino 3.6 0 15.5 0
+lampada_tavolo 3.6 0.6875 15.55 15
+baule 4.9 0 15.5 0
+libri 4.9 0.8 15.5 15
+attaccapanni 2.5 0.8 12.9 270
+pelle 4.2 0 13.8 10
+tavolo 11.3 0 15.2 0
+sgabello 11.4 0 14.4 10
+sgabello 12.3 0 14.35 40
+pane 11.5 0.75 15.2 20
+tazza 11.1 0.75 15 30
+tazza 12.2 0.75 15 200
+candela 11.9 0.75 15.35 0
+barile 13.5 0 13.5 20
+barile 13.5 0 14.4 70
+carrello 3 0 1.5 12
+legna 1.6 0 2.5 0
+legna 12.4 0 2.5 0
+legna 13.4 0 2.5 0
+panca 5.2 0 2.45 0
+barile 10.3 0 2.4 30
+barile 11.2 0 2.45 75
+insegna_fucina 13.7 1.05 0.5 90
+lampada_soffitto 4.3 3.6 13.6 82.5
+luce_lampada 4.3 3.6 13.6 0 luce 1.3 6
+lampada_soffitto 11.7 3.6 13.6 267.5
+luce_lampada 11.7 3.6 13.6 0 luce 1.3 6
+
+marcatori
+uscita nord 7 1 3
+baule 4 1 15

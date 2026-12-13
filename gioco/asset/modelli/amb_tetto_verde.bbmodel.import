@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://p68hnpfiyrsa"
+path="res://.godot/imported/amb_tetto_verde.bbmodel-4a57530422fbbcd5433f17e2e0926da6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tetto_verde.bbmodel"
+dest_files=["res://.godot/imported/amb_tetto_verde.bbmodel-4a57530422fbbcd5433f17e2e0926da6.scn"]
+
+[params]
+

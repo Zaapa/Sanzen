@@ -196,19 +196,19 @@ public static class LevelPlaceCheck
         return failures;
     }
 
-    // Un prato 20 × 20 con la casa in mezzo; la casa è 10 × 12, quindi girata occupa 12 × 10.
+    // Un prato 24 × 24 con la casa in mezzo; la casa è 16 × 17, quindi girata occupa 17 × 16.
     private static string Meadow(int degrees) => $"""
         sanzen-livello 1
         nome prato
         tipo regione
         ambiente aperto autunno
-        dimensioni 20 2 20
+        dimensioni 24 2 24
         legenda
         e terreno_erba 0
         edifici
         casa 4 4 {degrees}
         strato 0
-        {string.Join('\n', Enumerable.Repeat(new string('e', 20), 20))}
+        {string.Join('\n', Enumerable.Repeat(new string('e', 24), 24))}
         marcatori
         inizio 1 1 1
         """;

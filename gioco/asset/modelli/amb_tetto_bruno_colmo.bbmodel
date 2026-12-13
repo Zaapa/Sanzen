@@ -1,0 +1,236 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						22,
+						16,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						2,
+						14,
+						4
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						2,
+						16,
+						4
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						11,
+						16,
+						13
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						5,
+						16,
+						15
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						9,
+						16,
+						11
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-5
+			],
+			"locked": false,
+			"name": "colmo_1",
+			"origin": [
+				0.0,
+				1.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				2,
+				5
+			],
+			"type": "cube",
+			"uuid": "07c61529-2470-5e39-9918-63e31c5b53fe"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						18,
+						16,
+						24
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						7,
+						9,
+						13,
+						11
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						7,
+						16,
+						9
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						3,
+						16,
+						5
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						6,
+						16,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						14,
+						13,
+						16
+					]
+				}
+			},
+			"from": [
+				-8,
+				2,
+				-3
+			],
+			"locked": false,
+			"name": "colmo_2",
+			"origin": [
+				0.0,
+				3.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				4,
+				3
+			],
+			"type": "cube",
+			"uuid": "e5bb2166-8c19-5793-a8e5-a1b820e7da89"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "256688ba-d4b5-5002-853c-3ba7591be29f",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_tetto_bruno_colmo",
+	"outliner": [
+		{
+			"children": [
+				"07c61529-2470-5e39-9918-63e31c5b53fe",
+				"e5bb2166-8c19-5793-a8e5-a1b820e7da89"
+			],
+			"uuid": "256688ba-d4b5-5002-853c-3ba7591be29f"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_tetto_bruno_colmo.png",
+			"relative_path": "amb_tetto_bruno_colmo.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "ece6ea17-cd6c-5cc0-8801-0698ca16665f",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -43,6 +43,8 @@ public sealed class CorridorCheck
         CollisionMask = ThirdPersonCamera.CameraLayer,
     };
 
+    private bool _running;
+
     private readonly List<(string Place, string Walk, Seen Seen)> _seen = [];
 
     private CorridorCheck(Node host, Node play)
@@ -69,10 +71,19 @@ public sealed class CorridorCheck
             check.Walk(new Vector3(5f, 0f, -8.7f), new Vector3(-1f, 0f, -8.7f), new Vector3(8.7f, 0f, -8.7f));
             await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
             check.Walk(new Vector3(59f, 0f, 0f), new Vector3(49f, 0f, 0f), new Vector3(64f, 0f, 0f));
+
+            // Di corsa (SNZ-111) gli stessi due corridoi, per la stessa strada: a 8 m/s invece di 5 ci vogliono meno passi.
+            check._running = true;
+            Input.ActionPress("run");
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            check.Walk(new Vector3(5f, 0f, -8.7f), new Vector3(-1f, 0f, -8.7f), new Vector3(8.7f, 0f, -8.7f));
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            check.Walk(new Vector3(59f, 0f, 0f), new Vector3(49f, 0f, 0f), new Vector3(64f, 0f, 0f));
             return check.Failures();
         }
         finally
         {
+            Input.ActionRelease("run");
             CameraOptions.Use(CameraSettings.Default);
             host.RemoveChild(play);
             play.Free();
@@ -147,7 +158,7 @@ public sealed class CorridorCheck
 
     private void See(string walk, Vector3 from, float yaw, int frames, Func<int, float> turn, string? key = null, string? other = null, int swap = int.MaxValue, float pitch = -12f, float longest = LongestJumpMeters)
     {
-        var place = from.X > 20f ? "4 m" : "2 m";
+        var place = (from.X > 20f ? "4 m" : "2 m") + (_running ? " di corsa" : string.Empty);
         _player.GlobalPosition = from;
         _player.ResetPhysicsInterpolation();
         _camera.SetLook(yaw * Degree, pitch * Degree);
@@ -164,6 +175,7 @@ public sealed class CorridorCheck
 
         var fraction = (float)Engine.GetPhysicsInterpolationFraction();
         var seen = new Seen(longest);
+        frames = _running && key is not null ? frames * 5 / 8 : frames;
         var before = _player.GlobalPosition;
         for (var frame = 0; frame < frames; frame++)
         {

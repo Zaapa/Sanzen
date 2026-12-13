@@ -63,7 +63,14 @@
 > **Versione 1.11** (12/12/2026, card SNZ-110): si sale, si scende e si cade. Le misure di scale e soppalchi (§7.5), il
 > movimento a terra (§7.3), ciò che l'ospite accetta in verticale (§6.1) e la regola dello stesso piano (§7.6). Decisione **A-40**.
 >
-> **Versione 1.12** (13/12/2026, card SNZ-121): l'aspetto del personaggio: i vestiti, la guida per chi li modella e la tinta
+> **Versione 1.12** (12/12/2026, card SNZ-109): botteghe e strutture sono edifici chiusi in cui si entra, coi lotti di
+> 16 × 16 m, scritti in `gioco/livelli/edifici/`, e la piazza campione è un `.livello` (§7.5); scale al più di 40°, 3 m sopra un
+> soppalco; le luci degli interni e le primitive della piazza (§7.6).
+>
+> **Versione 1.13** (12/12/2026, card SNZ-111): si corre. Le andature (§7.3), ciò che l'ospite accetta di corsa (§6.1) e
+> l'animazione `run`, la polvere e le scie (§7.4). Decisione **A-41**.
+>
+> **Versione 1.14** (13/12/2026, card SNZ-121): l'aspetto del personaggio: i vestiti, la guida per chi li modella e la tinta
 > (§7.4), `vestiti.json` e `tinte.json` (§8.1), salvataggio alla versione 4 (§8.2), `protocolVersion` 8 (§6.5), la lista di §11.6.
 
 ## 0. Requisiti che guidano l'architettura
@@ -194,7 +201,7 @@ persona imposta: nessun percorso di macchina nel repository.
 
 | Cosa | Chi decide |
 |---|---|
-| Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, salite e cadute: «In verticale», qui sotto) e in caso contrario lo riporta all'ultima posizione buona |
+| Movimento e orientamento del **proprio** personaggio | Il **client** (lo simula e invia posizione e direzione a 30 Hz); l'ospite controlla la plausibilità (velocità massima del parametro, salite, cadute e corsa: «In verticale» e «Di corsa», qui sotto) e in caso contrario lo riporta all'ultima posizione buona |
 | Intenzioni del giocatore (attacca, usa abilità, raccogli, interagisci, compra, costruisci, dormi) | Il client **chiede**, l'ospite **decide** e applica |
 | Camera, spalla e mirino | Il **client**, e non viaggiano. Viaggia solo la **direzione della mira**, dentro la richiesta di un'abilità (§7.6) |
 | Nemici, danni, morti, bottino, oggetti a terra, nodi, distruttibili, baule, lotti, monete, reputazione, tempo di gioco, dungeon | **Ospite** |
@@ -253,10 +260,18 @@ parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda
 I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
 saranno in luoghi diversi, deve averli tutti e due.
 
+**Di corsa** (SNZ-111). Il client non dice se corre: i messaggi e `protocolVersion` (7) non cambiano, e gli altri vedono la corsa
+dalla velocità della pedina. La velocità massima è `player.runSpeed`, col margine di sempre (25 %); vale invece
+`player.moveSpeed` andando all'indietro, cioè a più di `runMaxDegrees` + 20° da dove il corpo guardava prima **e** da dove
+guarda adesso, e per `strikeSeconds` da ogni colpo accettato (`MoveAuthority.Strike`, lo chiama `MatchCombat`). Il limite è di ogni pedina (`MoveLimits`), quindi può
+essere diverso da un giocatore all'altro. Un rifiuto non dà credito e non toglie quello che c'era: un errore breve non diventa una raffica.
+
 Limiti noti, per le card che vengono:
 
 - **Accovacciarsi** (SNZ-112): la sonda guarda se in mezzo c'è un solaio a 0,9 m dai piedi (`GroundProbe.InsideBody`). Chi sta più
   basso passa dove quella linea non passa: va legata all'altezza del corpo.
+- **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva
+  400-450 ms o più dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
   e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,33 s a 16.
 - Dopo 1 s di silenzio un solo stato può salire a 45° per la strada di quel secondo, anche senza una scala sotto: lo stato dopo,
@@ -582,6 +597,13 @@ bilanciamento, quindi non vanno in `parametri.json`.
   attaccato (`GroundSnap`, che segue la velocità). Niente salto; da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
   l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
   `parametri_provvisori.json`. I nemici restano su un piano solo.
+- **Correre** (SNZ-111): tenendo premuto `run` (Maiusc, o la levetta sinistra come pulsante). `Movement.GaitOf` sceglie l'andatura
+  (`Gait`), `MovementParameters.SpeedOf` ne dà la velocità e `Pace` passa dall'una all'altra a `gaitAcceleration` (15 m/s²: 0,2 s);
+  il nodo legge solo il comando. Si corre in avanti, in diagonale e di lato, fino a `runMaxDegrees` (100°) da dove si guarda; all'indietro si
+  cammina. Un colpo riuscito riporta al passo per `strikeSeconds` (0,5 s, quanto dura `attack`), poi, se il tasto è ancora
+  giù, si riprende. Contro un muro si scorre, e chi preme di lato può finire all'indietro: allora rallenta al passo
+  (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-112, SNZ-113) si aggiungono una voce a
+  `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
@@ -925,7 +947,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -936,7 +958,7 @@ l'`AnimationPlayer`.
 - **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
   polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
   campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
-- **Le camminate** devono portare dove dice il nome: se in `walk`, `walk_left` o `walk_right` nessun punto delle suole resta entro
+- **Le camminate** devono portare dove dice il nome: se in `walk`, `run`, `walk_left` o `walk_right` nessun punto delle suole resta entro
   0,25 unità dal pavimento e scorre dalla parte opposta, il passo sarebbe lungo zero. È un errore che nomina l'animazione, sia di
   `verifica_modelli` sia del gioco. Un'animazione dura al più 60 s.
 
@@ -963,8 +985,21 @@ pausa si ferma col gioco.
   È solo l'aspetto: anche il colpo di chi va di lato si vede girato col busto, ma prende dove si mira. Il giro del bacino si
   riduce con `PelvisShare` e `PelvisMaxDegrees`, e ciò che manca lo fanno le cosce.
 
-  All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s e nei cambi di
-  direzione; fra 2,5 e 3,5 m/s si passa dall'uno all'altro.
+  All'indietro in diagonale il giro è dalla parte opposta al cammino. `walk_left` e `walk_right` valgono sotto i 2,5 m/s; fra 2,5 e
+  3,5 m/s si passa dall'uno all'altro. Più in fretta si fanno solo i passi in avanti, anche mentre le gambe si stanno ancora
+  girando: i passi di lato sono corti, e mischiandoli alla falcata il bacino saliva di 4-5 cm e il ritmo cambiava a ogni
+  ingresso in una diagonale (SNZ-111). In cambio, per quell'attimo il piede a terra scivola.
+- **La corsa** (`run`, SNZ-111) prende il posto di `walk` quando la velocità passa il 17 % della strada fra il passo e la corsa **di quel
+  personaggio**, e lo lascia sotto il 7 % (`RunAboveShare`, `WalkBelowShare`: oggi 5,5 e 5,2 m/s; le due velocità le dà `SetSpeeds`), con la
+  dissolvenza di sempre. Decide la velocità a schermo, quindi vale uguale per la pedina degli altri. Un ciclo fa 4,22 m a
+  scala 0,75: 1,9 cicli al secondo a 8 m/s, con mezzo ciclo senza piedi a terra. Un modello senza `run` corre con `walk`, più in
+  fretta. L'animazione provvisoria la scrive `prova/genera_corsa.py`: chi la rifà in Blockbench non lo rilancia.
+- **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
+  `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
+  strada fra passo e corsa, una scia d'aria ogni 0,8 m. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
+  cubetti li muove `World/CubeSwarm`, un pezzo a sé che chiunque può usare: un `MultiMesh` di grandezza fissa, coi valori nella scena
+  (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
+  con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
 - **Il colpo con l'arma** (`attack`) prende busto, testa e braccia, e le gambe continuano a camminare.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
@@ -1051,8 +1086,8 @@ Le regole della sintassi:
   limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
 - **`edifici`**: `<nome> <x> <z> <gradi>` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
   quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
-  pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. L'esempio è
-  `edifici/casa.livello`. Due edifici non stanno nelle stesse celle.
+  pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. Gli esempi sono
+  `edifici/casa`, `bottega_fabbro` (soppalco e scala) e `bottega_erborista` (serra). Due edifici non stanno nelle stesse celle.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
@@ -1063,7 +1098,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 
 | Campo | Che cosa dice | Se manca |
 |---|---|---|
-| `model` o `visual` | Il modello `.bbmodel`, o la scena di `scenes/visual/` se ha un materiale suo o si muove. Senza nessuno dei due non si vede: `limite` | — |
+| `model` o `visual` | Il modello `.bbmodel`, o la scena di `scenes/visual/` se ha un materiale suo o si muove. Senza nessuno dei due non si vede: `limite`, o la sola luce di `luce_lampada` | — |
 | `blocksWalk`, `blocksCamera` | Se ferma chi cammina, se ferma la camera e i colpi (§7.3) | sì |
 | `boxes` | Le scatole che fermano, `[x0, y0, z0, x1, y1, z1]` in metri dal centro della cella, alla base | la cella intera |
 | `ramp` | La collisione di una scala, `[x0, y0, z0, x1, y1, z1]`: un cuneo pieno che sale da `y0` (lato `z1`) a `y1` (lato `z0`), cioè verso nord a 0 gradi, e gira col pezzo. Va da sola o con `boxes` | nessuna |
@@ -1072,7 +1107,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
-| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli) | sempre |
+| `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 14 m |
 | `hides` | Il raggio della chioma, che nasconde il bordo all'aperto ma non ferma | 0 |
 | `light` | Dove sta la luce, colore, forza, portata e se trema (`flickers`) | nessuna |
 
@@ -1083,7 +1118,7 @@ Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
-edificio si spegne oltre i 24 m. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
+edificio si spegne oltre i 14 m, un fuoco oltre i 16. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
 posizioni e dai triangoli dei pezzi, con la camera a 1,7 m e le ombre del sole a 60 m (senza finestra il motore non disegna:
 i numeri veri li legge la persona con F11):
 
@@ -1107,8 +1142,10 @@ legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Car
 **Il controllo** (`Levels/LevelCheck`, provato a livello 1 su ogni file di `gioco/livelli/`) lavora su ciò che ferma davvero,
 edifici compresi: al chiuso un soffitto alto abbastanza, nessun buco nei muri, corridoi, stanze e porte con le misure qui
 sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m; dappertutto, scale, parapetti e marcatori in cui si
-arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`): i pezzi veri, scala,
-parapetto e vetrata, li portano SNZ-109 e SNZ-110, e far salire il personaggio è di SNZ-110.
+arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`) e con quello del fabbro; far
+salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests`, su ogni `tipo edificio`: un cerchio largo 2 m
+parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
+dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
@@ -1117,7 +1154,9 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 | Che cosa | Minimo | Consigliato |
 |---|---|---|
 | Corridoio, larghezza | 4 m | 5 m |
-| Stanza o bottega, lato | 8 m | 12-16 m |
+| Stanza, lato | 8 m | 12-16 m |
+| Bottega, Fucina, Laboratorio, lato interno (SNZ-109) | 12 m | 12-14 m |
+| Lotto del campo base, lato (SNZ-109) | 16 m | — |
 | Stanza del boss, lato | 16 m | 20 m |
 | Soffitto (altezza libera) | 4 m; stanza del boss 6 m | — |
 | Porta o passaggio | 2 m di larghezza, 3 m di altezza, al più 2 m di profondità | al centro del lato |
@@ -1125,29 +1164,51 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
+- **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di
+  12 × 12 m coi muri di una cella è un corpo di 14 × 14 m, e con 1 m di gronda per lato riempie un lotto di **16 × 16 m**; un
+  portico o un'insegna escono sul davanti, dove c'è la strada. Con 4 lotti, due per lato, 3 m fra l'uno e l'altro, una
+  piazza in mezzo larga almeno 14 m e il bordo, il campo base è di almeno **50 × 50 m** (il campione ne ha 30 × 30).
+- **Gli arredi**: 2 m liberi fra l'uno e l'altro e dalla porta fino a ognuno; quelli alti contro i muri, non in mezzo, dove
+  la camera li incontrerebbe. Una collisione semplice per arredo; tazze, libri e attrezzi non ne hanno. Le ante aperte
+  stanno nel solo strato `camera`: la camera non ci entra e il vano resta largo 2 m per chi passa.
+- **Le finestre** (SNZ-109, richiesta della persona) sono aperture vere: si vede attraverso da dentro e da fuori. Chi gioca ha
+  gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
+  cammina, i colpi e la camera: la collisione è quella del muro, intera.
+- **La serra** (SNZ-109, richiesta e disegno della persona) è un quarto di volta: quasi dritta dal muretto, poi sempre più piana, fino
+  al muro sotto il colmo a due terzi della sua altezza; sopra, lungo tutto quel muro, le finestre che danno luce alla bottega. La curva la
+  fanno 8 file di lastre piane. La collisione invece è a scatole, appena più basse del vetro: lungo il fianco restano 4 m
+  liberi, e la camera non entra nelle lastre.
+- **Il soppalco** (SNZ-109): sotto almeno 4 m liberi, scala larga 2 m e al più 40°, con la collisione a rampa e i gradini solo
+  disegnati; sopra restano 3 m; una ringhiera di 1 m ferma chi cammina, non la camera. Nella bottega del fabbro sta sopra l'ingresso, lungo tutto il
+  muro della porta: si entra sotto, poi la stanza si apre fino alle capriate. Il piano è a 4,5 m e la
+  scala a 38,7°: sono parametri di `prova/genera_campioni.py`. Ci si sale e se ne cade con le regole di SNZ-110 (§7.3).
+- **Le travi** (SNZ-109): sopra ogni piano in cui si cammina restano 3 m senza travi né capriate, soppalco compreso: più in basso
+  la camera ci finisce dietro. La capriata ha perciò la catena rialzata.
 - **Un'uscita non usata** dalla composizione del dungeon si chiude con muri pieni fino al soffitto (T-039).
 - **All'aperto** il bordo del luogo è chiuso da pezzi alti almeno 4 m (rocce, alberi fitti, mura, case):
   dall'interno non si vede mai il vuoto oltre la mappa. Ciò che deve restare nascosto (l'ingresso del dungeon,
   T-033) ha un ostacolo davanti: la sola distanza non basta.
 - **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
-  una scala. Ogni quota ha le stesse misure: il soffitto si conta dal suo pavimento, e sotto un soppalco restano 4 m. Una scala
-  è larga almeno 2 m, sale al più di 45°, ha 3 m liberi sopra e porta a un pavimento da tutti e due i capi; dove si cadrebbe
+  una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
+  è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
   di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una, senza salto.
-- Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle oppure nel vano di una porta. Contano i muri (le
-  celle piene): arredi e distruttibili no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo.
+- Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
+  nicchia profonda al più 3 m **da cui non si passa**: l'angolo accanto a un camino o a una scala. Un passaggio fra due parti, anche
+  della stessa stanza, è una porta: largo almeno 2 m. Contano i muri (le celle piene): arredi e distruttibili
+  no, quindi i 2 m fra due ostacoli li guarda chi disegna il luogo; negli edifici, la prova degli arredi.
 
 **Scale e soppalchi** (SNZ-110, provate da `LoftCheck` con le misure della bottega del fabbro; i limiti sono quelli di
 `Core/Levels/LevelMeasures`, SNZ-108):
 
 | Che cosa | Minimo o massimo | Consigliato |
 |---|---|---|
-| Pendenza della scala | al più 45° | 38,7°: gradini alti 4/16 e profondi 5/16 di metro |
+| Pendenza della scala | al più 40° | 38,7°: gradini alti 4/16 e profondi 5/16 di metro |
 | Alzata di un gradino | al più 4/16 di metro | 4/16 |
 | Larghezza della scala, fra muri e ringhiere | 2 m | 2 m |
 | Piano libero davanti al primo gradino e in cima | 2 m | 2 m |
 | Altezza libera sopra ogni gradino | 3 m | 4 m |
 | Altezza libera sotto un soppalco | 4 m | 4,1 m: soppalco a 4,5 m, solaio di 6/16 |
-| Altezza libera sopra un soppalco | 4 m | 4 m |
+| Altezza libera sopra un soppalco | 3 m | 4 m |
 | Ringhiera, dove si cadrebbe da più di 1 m | 1 m | 1 m |
 
 - **La collisione di una scala è una rampa**, un cuneo pieno negli strati `corpi` e `camera`; i gradini sono solo disegnati. La rampa passa
@@ -1203,7 +1264,7 @@ giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
 |---|---|
 | Chiamate di disegno | 2 000 |
 | Primitive (triangoli) | 1 000 000 |
-| Luci `luce` accese entro 20 m l'una dall'altra · di queste, con le ombre | 8 · 2 |
+| Luci accese entro 20 m da chi guarda, in ogni punto del luogo · di queste, con le ombre | 8 · 2 |
 | Un personaggio coi suoi moduli | 3 000 triangoli, 6 materiali |
 
 Senza finestra il motore non disegna, quindi i fotogrammi non li misura un test: coi comandi di prova una riga a
@@ -1213,7 +1274,25 @@ luogo sfora, nell'ordine: meno luci con le ombre, nebbia più vicina, occlusione
 **Misure della persona**, Radeon RX 6600, livello Alta: campo base campione (SNZ-6, commit 8d247e6, prima di fuoco, chiome e
 fiori animati) **838** fotogrammi al secondo, circa 1,2 ms; la scena di prova ne faceva 1100. Con fuoco, chiome e fiori animati (commit 11bde9b,
 1152 × 648): **837, 838, 820 e 681** secondo l'inquadratura, con 198-242 chiamate di disegno e 546-746 mila primitive. I PC
-più deboli non sono misurati.
+più deboli non sono misurati. La piazza campione (SNZ-6, approvata): **610** fotogrammi al secondo con 356 chiamate e
+**1.120.440** primitive nel punto peggiore, oltre il limite; 687 con 827.420 e 725 con 429.812 negli altri due.
+
+**Da dove venivano quelle primitive** (SNZ-109, stima dalla scena di allora): sei su dieci erano ombre. Il sole ridisegna un oggetto in
+ognuna delle sue 4 cascate e una torcia con l'ombra fino a 6 volte, e un gruppo di copie si disegna sempre tutto intero. Perciò
+foglie, terreno e palizzata non fanno ombra, le copie stanno in blocchi da 16 m, e chi sta a terra in centinaia di copie non ha le
+facce di sotto; nemmeno i pavimenti e i soffitti di assi fanno ombra, perché sopra c'è sempre un tetto. Con la piazza in `.livello`, larga
+56 m, e i cinque edifici di SNZ-109, la stima nel punto peggiore è di 0,99 milioni e 1 600 chiamate, senza scartare ciò che un muro
+copre **[da misurare dalla persona con F11]**. Con due edifici la stima era 0,85, e la persona ha misurato al massimo 0,47 milioni e 621
+fotogrammi al secondo, in Media.
+
+**Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
+distanza (`distance_fade_*`), lunga 4 m: un fuoco è spento a 16 m, una lampada a 14, e chi ha un `visibleTo` lì: la luce verde del
+calderone a 10 e `luce_camera`, per una stanzetta dietro una tenda, a 9. Così gli edifici in cui non si è non costano. Fra due edifici
+vicini si sommano: `StyleSamplesCheck` conta le luci ogni mezzo metro, a terra e all'altezza di un soppalco, e nella piazza sono al più 8. Da fuori la stanza spenta non si vede: il
+vetro delle finestre (`materiali/vetro.tres`) sfuma in un vetro scuro, appena caldo, fra 6 e 11 m dalla camera, prima che le luci si
+spengano. Da lontano spariscono anche gli arredi (30 m) e le cose piccole (22 m), con `visibility_range_end`. La serra fa eccezione, perché il
+suo vetro (`vetro_serra.tres`) non si chiude a nessuna distanza: le piante e i semenzai si disegnano fino a 60 m e la sua lampada, senza
+ombra, fino a 36 (`visibleTo` di `luce_serra`).
 
 **I blocchi di un momento** (SNZ-105). Misurati sul PC di una persona, sono due, e nessuno dei due è la dissolvenza:
 
@@ -1521,6 +1600,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-38 | **Giunture** come consegnate dalla T-062 (precisa A-30): la «sezione» è un anello della giuntura, 70,7 % a 90° con minimo 70 %; nessuna animazione oltre i 90°; diagonali dei lati est e ovest per l'angolo +Z dell'anello più vicino al centro; una giuntura che si piega verso +X è più alta che spessa. **Dalla T-071 il giunto è a filo coi pezzi**, non più stretto, e li tocca senza sovrapporsi (la persona, 12/12/2026: «non deve esserci dislivello») | Oltre i 90° la giuntura si schiaccia, e con la diagonale sbagliata un triangolo del ginocchio spariva; col giunto più stretto a riposo si vedeva una strozzatura e piegato uno scalino |
 | A-39 | I luoghi si costruiscono in **`MultiMesh` a blocchi di 16 × 16 celle**, non in `GridMap`; gli edifici sono `.livello` loro, anche a più quote, con le scale a rampa; i `.livello` entrano in `contentHash`; `Levels` può usare `Data` (SNZ-108, §7.5) | Copie al centimetro, diradamento e ombre per pezzo, con la metà delle chiamate; stesse collisioni per tutto il gruppo; un pezzo si legge dal suo registro e non da una copia |
 | A-40 | **Scale come rampe, e due modi di camminare** (SNZ-110, §7.3, §7.5): sul piano il movimento di prima, al bit; su rampe, bordi e per aria quello a terra con la gravità. L'ospite giudica anche la quota, col suo terreno (§6.1); «stesso piano» è una regola sola, `SameFloor` | I gradini veri fanno scattare chi cammina e la camera; il modo a terra di Godot, usato ovunque, cambiava di centimetri muri e spigoli già collaudati |
+| A-41 | **La corsa la decide il client e non viaggia** (SNZ-111, §6.1, §7.3): l'ospite ha un tetto solo, quello della corsa, abbassato al passo all'indietro e durante un colpo; gli altri la vedono dalla velocità. Le andature sono un elenco, con la velocità nei parametri | Nessun messaggio nuovo e nessuna versione nuova; un client che mente guadagna al più la velocità di chi corre |
 
 ## 11. Estendibilità (dalla 1.1)
 

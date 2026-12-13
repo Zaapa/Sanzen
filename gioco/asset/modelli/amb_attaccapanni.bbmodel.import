@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://5rsxhilteab3"
+path="res://.godot/imported/amb_attaccapanni.bbmodel-b0673ec875b30cb209c00f400e92c419.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_attaccapanni.bbmodel"
+dest_files=["res://.godot/imported/amb_attaccapanni.bbmodel-b0673ec875b30cb209c00f400e92c419.scn"]
+
+[params]
+

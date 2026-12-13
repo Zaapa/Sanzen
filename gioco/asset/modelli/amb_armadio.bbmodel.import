@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bvhpka4ddwqo7"
+path="res://.godot/imported/amb_armadio.bbmodel-d33cc49a606fcfbcaf395f1295a1d508.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_armadio.bbmodel"
+dest_files=["res://.godot/imported/amb_armadio.bbmodel-d33cc49a606fcfbcaf395f1295a1d508.scn"]
+
+[params]
+

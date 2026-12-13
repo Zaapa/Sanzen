@@ -1,6 +1,10 @@
 {
   "player": {
     "moveSpeed": 5.0,
+    "runSpeed": 8.0,
+    "runMaxDegrees": 100.0,
+    "gaitAcceleration": 15.0,
+    "strikeSeconds": 0.5,
     "gravity": 15.0,
     "maxFallSpeed": 20.0,
     "maxSlopeDegrees": 45.0

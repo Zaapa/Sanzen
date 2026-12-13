@@ -12,14 +12,23 @@ public sealed record LevelMeasures
 
     public int DoorHeight { get; init; } = 3;
 
-    /// <summary>Quanto può essere lungo un passaggio stretto; è anche il pianerottolo di una scala.</summary>
+    /// <summary>Quanto può essere lungo un passaggio stretto.</summary>
     public int DoorDepth { get; init; } = 2;
+
+    /// <summary>
+    /// In un edificio, quanto può essere profonda una nicchia: l'angolo di una stanza accanto a un camino o a una scala. E
+    /// dappertutto, per quanto basta la larghezza della scala davanti ai suoi due capi.
+    /// </summary>
+    public int NicheDepth { get; init; } = 3;
 
     public int RoomSide { get; init; } = 8;
 
     public int BossRoomSide { get; init; } = 16;
 
     public float Ceiling { get; init; } = 4f;
+
+    /// <summary>Il soffitto sopra un soppalco: lì non si corre e non si combatte.</summary>
+    public float UpperCeiling { get; init; } = 3f;
 
     public float BossCeiling { get; init; } = 6f;
 
@@ -28,8 +37,11 @@ public sealed record LevelMeasures
 
     public float StairWidth { get; init; } = 2f;
 
-    /// <summary>Quanto sale al più una scala per ogni metro in pianta: 1 sono 45°.</summary>
-    public float StairSlope { get; init; } = 1f;
+    /// <summary>Quanto sale al più una scala per ogni metro in pianta: 0,84 sono 40°.</summary>
+    public float StairSlope { get; init; } = 0.84f;
+
+    /// <summary>Quanto è piano, e largo come la scala, ai suoi due capi.</summary>
+    public int StairLanding { get; init; } = 2;
 
     /// <summary>Lo spazio libero sopra ogni punto di una scala.</summary>
     public float StairHeadroom { get; init; } = 3f;

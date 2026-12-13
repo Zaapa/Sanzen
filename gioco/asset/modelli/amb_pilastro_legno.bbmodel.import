@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b45p53yym4rsr"
+path="res://.godot/imported/amb_pilastro_legno.bbmodel-a330cf07345e428206f576267c12f0db.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pilastro_legno.bbmodel"
+dest_files=["res://.godot/imported/amb_pilastro_legno.bbmodel-a330cf07345e428206f576267c12f0db.scn"]
+
+[params]
+

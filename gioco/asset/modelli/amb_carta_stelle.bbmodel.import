@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://suxeghmppk23"
+path="res://.godot/imported/amb_carta_stelle.bbmodel-a5ecb0ece7fbc0b2d27116fff0108a09.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_carta_stelle.bbmodel"
+dest_files=["res://.godot/imported/amb_carta_stelle.bbmodel-a5ecb0ece7fbc0b2d27116fff0108a09.scn"]
+
+[params]
+

@@ -11,10 +11,15 @@ namespace Sanzen.Core.Rules.Characters;
 /// (<c>player.moveSpeed</c>); allora il valore passa in <c>parametri.json</c> e questo file sparisce.
 /// </summary>
 /// <param name="MoveSpeed">La velocità di chi cammina, in metri al secondo; su una scala è misurata lungo la salita.</param>
+/// <param name="RunSpeed">La velocità di chi corre (SNZ-111), non più piano di chi cammina.</param>
+/// <param name="RunMaxDegrees">Fin dove si corre, in gradi da dove si guarda: 90 è di lato, oltre è all'indietro e si cammina.</param>
+/// <param name="GaitAcceleration">Quanto in fretta si passa da un'andatura all'altra, in metri al secondo per secondo.</param>
+/// <param name="StrikeSeconds">Quanto dura un colpo: per quel tempo non si corre.</param>
 /// <param name="Gravity">Quanto accelera chi cade, in metri al secondo per secondo (SNZ-110).</param>
 /// <param name="MaxFallSpeed">La velocità massima di chi cade.</param>
 /// <param name="MaxSlopeDegrees">Fino a che pendenza si cammina: oltre è un muro. Le scale stanno più basse (ARCHITETTURA §7.5).</param>
-public sealed record MovementParameters(float MoveSpeed, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
+public sealed record MovementParameters(
+    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
 {
     /// <summary>Il file provvisorio, in <c>gioco/dati/</c>.</summary>
     public const string ProvisionalFile = "parametri_provvisori.json";
@@ -27,7 +32,14 @@ public sealed record MovementParameters(float MoveSpeed, float Gravity, float Ma
     /// <summary>La pendenza massima in metri di salita per metro in orizzontale.</summary>
     public float MaxClimb { get; } = MathF.Tan(MaxSlopeDegrees * MathF.PI / 180f);
 
-    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, e la pendenza sotto i 90°.</summary>
+    /// <summary>La velocità di un'andatura, in metri al secondo.</summary>
+    public float SpeedOf(Gait gait) => gait switch
+    {
+        Gait.Run => RunSpeed,
+        _ => MoveSpeed,
+    };
+
+    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90° e la corsa non più piano del passo.</summary>
     public static Result<MovementParameters> FromJson(string json)
     {
         ParametersFile? file;
@@ -44,6 +56,10 @@ public sealed record MovementParameters(float MoveSpeed, float Gravity, float Ma
         (string Path, float? Value, float Below)[] read =
         [
             (MoveSpeedPath, player?.MoveSpeed, float.PositiveInfinity),
+            ("player.runSpeed", player?.RunSpeed, float.PositiveInfinity),
+            ("player.runMaxDegrees", player?.RunMaxDegrees, 180f),
+            ("player.gaitAcceleration", player?.GaitAcceleration, float.PositiveInfinity),
+            ("player.strikeSeconds", player?.StrikeSeconds, float.PositiveInfinity),
             ("player.gravity", player?.Gravity, float.PositiveInfinity),
             ("player.maxFallSpeed", player?.MaxFallSpeed, float.PositiveInfinity),
             ("player.maxSlopeDegrees", player?.MaxSlopeDegrees, 90f),
@@ -56,7 +72,10 @@ public sealed record MovementParameters(float MoveSpeed, float Gravity, float Ma
             }
         }
 
-        return Result<MovementParameters>.Success(new MovementParameters(read[0].Value!.Value, read[1].Value!.Value, read[2].Value!.Value, read[3].Value!.Value));
+        float[] values = [.. read.Select(one => one.Value!.Value)];
+        return values[1] < values[0]
+            ? Invalid("player.runSpeed non può essere minore di player.moveSpeed")
+            : Result<MovementParameters>.Success(new MovementParameters(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7]));
     }
 
     private static Result<MovementParameters> Invalid(string detail) =>
@@ -64,5 +83,13 @@ public sealed record MovementParameters(float MoveSpeed, float Gravity, float Ma
 
     private sealed record ParametersFile(PlayerSection Player);
 
-    private sealed record PlayerSection(float? MoveSpeed = null, float? Gravity = null, float? MaxFallSpeed = null, float? MaxSlopeDegrees = null);
+    private sealed record PlayerSection(
+        float? MoveSpeed = null,
+        float? RunSpeed = null,
+        float? RunMaxDegrees = null,
+        float? GaitAcceleration = null,
+        float? StrikeSeconds = null,
+        float? Gravity = null,
+        float? MaxFallSpeed = null,
+        float? MaxSlopeDegrees = null);
 }

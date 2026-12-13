@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d3mxa22ovhvmw"
+path="res://.godot/imported/amb_colonna.bbmodel-bd67cbba8fbe3b9b668dbe366a1b930f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_colonna.bbmodel"
+dest_files=["res://.godot/imported/amb_colonna.bbmodel-bd67cbba8fbe3b9b668dbe366a1b930f.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://deffxhock8yfi"
+path="res://.godot/imported/amb_arazzo.bbmodel-d4f606b2026ab28ef6e4a14e925de83b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_arazzo.bbmodel"
+dest_files=["res://.godot/imported/amb_arazzo.bbmodel-d4f606b2026ab28ef6e4a14e925de83b.scn"]
+
+[params]
+

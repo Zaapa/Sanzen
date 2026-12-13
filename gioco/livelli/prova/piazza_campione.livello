@@ -1,0 +1,397 @@
+sanzen-livello 1
+// La piazza campione (SNZ-6, SNZ-109), a sud di campo_campione: le due botteghe, la Fucina, il Laboratorio e la
+// casa, in cui si entra; un lotto vuoto, il portale e i nodi.
+// La scrive prova/genera_campioni.py.
+nome piazza_campione
+tipo campo_base
+ambiente aperto autunno
+seme 109
+dimensioni 56 2 58
+
+legenda
+X limite
+v sentiero
+e terreno_erba
+m terreno_terra
+
+strato 0
+eeeeeeeeeeeeeeeeeeeeeeeeevvvvvvmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeemmvvvvvmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeevvvvvmeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeemevvvvmeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeemvvvvvmmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeevvvvvvmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeevvvvveeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeevvvvvveeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemmmmvvvvvvmmmmmmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemvvvmvvvvvvvvvvvvvvmmeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemvvvvvvvvvvvvvvvvvvvvmeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemvmvvvvvvvvvvvvvvvveeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeememvvvvvvvvvvvmemmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeevvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvveeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemvvvvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemevvvvvvvvvvvvmmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvveeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemvvvvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemvvvvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemvvvvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemevvvvvvvvvvvveeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemmvvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeevvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvvvemmmeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemvvmvvvvvvvvvvvvvvvvmeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeevvvvvvvvvvvvvvvvvvvvvmeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemvvvvvvvvvvvvvvvvvvvvveeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemvvvmvvvvvvvvvvvvvvmemeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemeemvvvvvvmmmmmmmeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeevvvvveeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeemvvvvveeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeemvvvvvveeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeevvvvvvveeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeemvvvvvvvveeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemmvvvvvvveeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeevvvvvvvvvvmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeemvvvvmmvvvvmeeeeeeeeeeeeeeeeeeeeeeeee
+........eeeeeeeeeemvvvvmeemvvvmeeeeeeeeeeeeeeeee........
+........eeeeeeeeemvvvveeeevvvmeeeeeeeeeeeeeeeeee........
+........eeeeeeeeevvvmmeeeeemvmeeeeeeeemmmmmmmmee........
+........eeeeeemvvvvmmeeeeeeeeeeeeeeeeemmemmmemee........
+........eeeeeemvvvveeeeeeeeeeeeeeeeeeememmemmmee........
+........eeeeeemvvmmeeeeeeeeeeeeeeeeeeemmmmmmmmee........
+........eeeeeemmeeeeeeeeeeeeeeeeeeeeeememmemmeee........
+........eeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmee........
+........eeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmemmee........
+........eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee........
+........eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee........
+................eeeeeeeeeeeeeeeeeeeeeeee................
+................eeeeeeeeeeeeeeeeeeeeeeee................
+................eeeeeeeeeeeeeeeeeeeeeeee................
+................eeeeeeeeeeeeeeeeeeeeeeee................
+................eeeeeeeeeeeeeeeeeeeeeeee................
+................eeeeeeeeeeeeeeeeeeeeeeee................
+................eeeeeeeeeeeeeeeeeeeeeeee................
+
+strato 1
+.............XXXXXXXXXXXX......XXXXXXXXXXXX.............
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+........................................................
+
+semina
+erba_alta 0.5 su terreno_erba
+foglie_a_terra 0.13 su terreno_erba terreno_terra sentiero
+ciottoli 0.12 su terreno_terra
+fiore_viola 0.015 su terreno_erba
+fiore_bianco 0.015 su terreno_erba
+fiore_rosso 0.015 su terreno_erba
+
+edifici
+bottega_fabbro 2 3 270
+bottega_erborista 36 3 90
+fucina 2 21 270
+laboratorio 37 21 90
+casa 20 40 0
+
+copie
+palizzata 0.5 0 0.4 180
+palizzata 0.4 0 0.5 270
+palizzata 1.5 0 0.4 180
+palizzata 2.5 0 0.4 180
+palizzata 3.5 0 0.4 180
+palizzata 4.5 0 0.4 180
+palizzata 5.5 0 0.4 180
+palizzata 6.5 0 0.4 180
+palizzata 7.5 0 0.4 180
+palizzata 8.5 0 0.4 180
+palizzata 9.5 0 0.4 180
+palizzata 10.5 0 0.4 180
+palizzata 11.5 0 0.4 180
+palizzata 12.5 0 0.4 180
+palizzata 43.5 0 0.4 180
+palizzata 44.5 0 0.4 180
+palizzata 45.5 0 0.4 180
+palizzata 46.5 0 0.4 180
+palizzata 47.5 0 0.4 180
+palizzata 48.5 0 0.4 180
+palizzata 49.5 0 0.4 180
+palizzata 50.5 0 0.4 180
+palizzata 51.5 0 0.4 180
+palizzata 52.5 0 0.4 180
+palizzata 53.5 0 0.4 180
+palizzata 54.5 0 0.4 180
+palizzata 55.5 0 0.4 180
+palizzata 55.6 0 0.5 90
+palizzata 0.4 0 1.5 270
+palizzata 55.6 0 1.5 90
+palizzata 0.4 0 2.5 270
+palizzata 55.6 0 2.5 90
+palizzata 0.4 0 3.5 270
+palizzata 55.6 0 3.5 90
+palizzata 0.4 0 4.5 270
+palizzata 55.6 0 4.5 90
+palizzata 0.4 0 5.5 270
+palizzata 55.6 0 5.5 90
+palizzata 0.4 0 6.5 270
+palizzata 55.6 0 6.5 90
+palizzata 0.4 0 7.5 270
+palizzata 55.6 0 7.5 90
+palizzata 0.4 0 8.5 270
+palizzata 55.6 0 8.5 90
+palizzata 0.4 0 9.5 270
+palizzata 55.6 0 9.5 90
+palizzata 0.4 0 10.5 270
+palizzata 55.6 0 10.5 90
+palizzata 0.4 0 11.5 270
+palizzata 55.6 0 11.5 90
+palizzata 0.4 0 12.5 270
+palizzata 55.6 0 12.5 90
+palizzata 0.4 0 13.5 270
+palizzata 55.6 0 13.5 90
+palizzata 0.4 0 14.5 270
+palizzata 55.6 0 14.5 90
+palizzata 0.4 0 15.5 270
+palizzata 55.6 0 15.5 90
+palizzata 0.4 0 16.5 270
+palizzata 55.6 0 16.5 90
+palizzata 0.4 0 17.5 270
+palizzata 55.6 0 17.5 90
+palizzata 0.4 0 18.5 270
+palizzata 55.6 0 18.5 90
+palizzata 0.4 0 19.5 270
+palizzata 55.6 0 19.5 90
+palizzata 0.4 0 20.5 270
+palizzata 55.6 0 20.5 90
+palizzata 0.4 0 21.5 270
+palizzata 55.6 0 21.5 90
+palizzata 0.4 0 22.5 270
+palizzata 55.6 0 22.5 90
+palizzata 0.4 0 23.5 270
+palizzata 55.6 0 23.5 90
+palizzata 0.4 0 24.5 270
+palizzata 55.6 0 24.5 90
+palizzata 0.4 0 25.5 270
+palizzata 55.6 0 25.5 90
+palizzata 0.4 0 26.5 270
+palizzata 55.6 0 26.5 90
+palizzata 0.4 0 27.5 270
+palizzata 55.6 0 27.5 90
+palizzata 0.4 0 28.5 270
+palizzata 55.6 0 28.5 90
+palizzata 0.4 0 29.5 270
+palizzata 55.6 0 29.5 90
+palizzata 0.4 0 30.5 270
+palizzata 55.6 0 30.5 90
+palizzata 0.4 0 31.5 270
+palizzata 55.6 0 31.5 90
+palizzata 0.4 0 32.5 270
+palizzata 55.6 0 32.5 90
+palizzata 0.4 0 33.5 270
+palizzata 55.6 0 33.5 90
+palizzata 0.4 0 34.5 270
+palizzata 55.6 0 34.5 90
+palizzata 0.4 0 35.5 270
+palizzata 55.6 0 35.5 90
+palizzata 0.4 0 36.5 270
+palizzata 55.6 0 36.5 90
+palizzata 0.4 0 37.5 270
+palizzata 55.6 0 37.5 90
+palizzata 0.4 0 38.5 270
+palizzata 55.6 0 38.5 90
+palizzata 0.5 0 39.6 0
+palizzata 0.4 0 39.5 270
+palizzata 1.5 0 39.6 0
+palizzata 2.5 0 39.6 0
+palizzata 3.5 0 39.6 0
+palizzata 4.5 0 39.6 0
+palizzata 5.5 0 39.6 0
+palizzata 6.5 0 39.6 0
+palizzata 7.5 0 39.6 0
+palizzata 48.5 0 39.6 0
+palizzata 49.5 0 39.6 0
+palizzata 50.5 0 39.6 0
+palizzata 51.5 0 39.6 0
+palizzata 52.5 0 39.6 0
+palizzata 53.5 0 39.6 0
+palizzata 54.5 0 39.6 0
+palizzata 55.5 0 39.6 0
+palizzata 55.6 0 39.5 90
+palizzata 8.4 0 40.5 270
+palizzata 47.6 0 40.5 90
+palizzata 8.4 0 41.5 270
+palizzata 47.6 0 41.5 90
+palizzata 8.4 0 42.5 270
+palizzata 47.6 0 42.5 90
+palizzata 8.4 0 43.5 270
+palizzata 47.6 0 43.5 90
+palizzata 8.4 0 44.5 270
+palizzata 47.6 0 44.5 90
+palizzata 8.4 0 45.5 270
+palizzata 47.6 0 45.5 90
+palizzata 8.4 0 46.5 270
+palizzata 47.6 0 46.5 90
+palizzata 8.4 0 47.5 270
+palizzata 47.6 0 47.5 90
+palizzata 8.4 0 48.5 270
+palizzata 47.6 0 48.5 90
+palizzata 8.4 0 49.5 270
+palizzata 47.6 0 49.5 90
+palizzata 8.5 0 50.6 0
+palizzata 8.4 0 50.5 270
+palizzata 9.5 0 50.6 0
+palizzata 10.5 0 50.6 0
+palizzata 11.5 0 50.6 0
+palizzata 12.5 0 50.6 0
+palizzata 13.5 0 50.6 0
+palizzata 14.5 0 50.6 0
+palizzata 15.5 0 50.6 0
+palizzata 40.5 0 50.6 0
+palizzata 41.5 0 50.6 0
+palizzata 42.5 0 50.6 0
+palizzata 43.5 0 50.6 0
+palizzata 44.5 0 50.6 0
+palizzata 45.5 0 50.6 0
+palizzata 46.5 0 50.6 0
+palizzata 47.5 0 50.6 0
+palizzata 47.6 0 50.5 90
+palizzata 16.4 0 51.5 270
+palizzata 39.6 0 51.5 90
+palizzata 16.4 0 52.5 270
+palizzata 39.6 0 52.5 90
+palizzata 16.4 0 53.5 270
+palizzata 39.6 0 53.5 90
+palizzata 16.4 0 54.5 270
+palizzata 39.6 0 54.5 90
+palizzata 16.4 0 55.5 270
+palizzata 39.6 0 55.5 90
+palizzata 16.4 0 56.5 270
+palizzata 39.6 0 56.5 90
+palizzata 16.5 0 57.6 0
+palizzata 16.4 0 57.5 270
+palizzata 17.5 0 57.6 0
+palizzata 18.5 0 57.6 0
+palizzata 19.5 0 57.6 0
+palizzata 20.5 0 57.6 0
+palizzata 21.5 0 57.6 0
+palizzata 22.5 0 57.6 0
+palizzata 23.5 0 57.6 0
+palizzata 24.5 0 57.6 0
+palizzata 25.5 0 57.6 0
+palizzata 26.5 0 57.6 0
+palizzata 27.5 0 57.6 0
+palizzata 28.5 0 57.6 0
+palizzata 29.5 0 57.6 0
+palizzata 30.5 0 57.6 0
+palizzata 31.5 0 57.6 0
+palizzata 32.5 0 57.6 0
+palizzata 33.5 0 57.6 0
+palizzata 34.5 0 57.6 0
+palizzata 35.5 0 57.6 0
+palizzata 36.5 0 57.6 0
+palizzata 37.5 0 57.6 0
+palizzata 38.5 0 57.6 0
+palizzata 39.5 0 57.6 0
+palizzata 39.6 0 57.5 90
+palizzata 8.1 0 39.9 45
+palizzata 47.9 0 39.9 135
+palizzata 16.1 0 50.9 45
+palizzata 39.9 0 50.9 135
+lotto_vuoto 42 0 45.5 90
+portale 13 0 45.5 270
+torcia_palo 24.6 0 3 0
+torcia_palo 32.4 0 24.5 90
+barile 21.6 0 6.4 12
+barile 21.5 0 7.35 352
+barile 34.4 0 33.4 40
+barile_rotto 22.4 0 33.6 25
+vaso 33.9 0 6.3 5
+vaso 22.6 0 38.9 40
+vaso_rotto 33.4 0 39.1 15
+cassa 22.3 0 37.2 12
+nodo_minerale 12.2 0 48.6 130
+nodo_minerale 38.2 0 47.6 250
+nodo_minerale 7 0 38.3 20
+nodo_erba 20.6 0 3.4 0
+nodo_erba 35.2 0 22.4 50
+nodo_erba 18.6 0 47.4 20
+nodo_erba 45.6 0 41.4 80
+roccia 10.4 0 41.9 60
+roccia 50.4 0 38.2 200
+roccia 21.2 0 20.2 100
+albero_arancio 4.2 0 1.7 349 scala 0.9175
+albero_ocra 9.6 0 1.8 270 scala 1.0469
+albero_rosso 17.6 0 1.6 185 scala 0.9978
+albero_arancio 21.8 0 1.8 82 scala 1.095
+albero_ocra 34.6 0 1.7 89 scala 1.0997
+albero_rosso 38.6 0 1.6 2 scala 0.941
+albero_arancio 47 0 1.8 192 scala 0.8551
+albero_ocra 52.6 0 1.6 97 scala 0.9331
+albero_rosso 3.4 0 38.6 356 scala 1.0153
+albero_arancio 14.6 0 38.8 168 scala 0.8886
+albero_ocra 41.6 0 38.7 89 scala 0.8809
+albero_rosso 53.4 0 38.6 78 scala 0.9788
+albero_arancio 10 0 49 184 scala 0.9301
+albero_ocra 46 0 48.8 168 scala 0.9118
+albero_rosso 39.4 0 49.2 349 scala 1.0914
+albero_arancio 17.8 0 54.6 100 scala 1.0867
+albero_ocra 38.2 0 54.8 348 scala 0.9257
+
+marcatori
+uscita nord 13 1 0 larga 30  // tutto il lato: il campo finisce lì
+portale 15 1 45

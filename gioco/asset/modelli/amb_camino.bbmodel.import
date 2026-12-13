@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cjx0iqerf33kg"
+path="res://.godot/imported/amb_camino.bbmodel-3b493c84beca339b602778f05c5100c8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_camino.bbmodel"
+dest_files=["res://.godot/imported/amb_camino.bbmodel-3b493c84beca339b602778f05c5100c8.scn"]
+
+[params]
+

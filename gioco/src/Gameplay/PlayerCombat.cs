@@ -111,6 +111,7 @@ public partial class PlayerCombat : Node
         var use = _class?.BasicAttack is { } basicAttack && player.FaceAim() is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
         if (use is { IsSuccess: true })
         {
+            player.Strike();
             player.Animator.PlayAttack();
         }
 

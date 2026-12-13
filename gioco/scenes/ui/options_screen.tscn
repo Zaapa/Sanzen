@@ -131,6 +131,7 @@ text = "menu.options.controls"
 [node name="Controls" type="GridContainer" parent="Columns/Scheme"]
 layout_mode = 2
 theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 0
 columns = 3
 
 [node name="ActionHeader" type="Label" parent="Columns/Scheme/Controls"]

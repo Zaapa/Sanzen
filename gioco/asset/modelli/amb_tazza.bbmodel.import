@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bf5j0gvuje01s"
+path="res://.godot/imported/amb_tazza.bbmodel-a410da6917968549029fe8c7eb70a359.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tazza.bbmodel"
+dest_files=["res://.godot/imported/amb_tazza.bbmodel-a410da6917968549029fe8c7eb70a359.scn"]
+
+[params]
+

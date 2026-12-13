@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bjppiek40voo8"
+path="res://.godot/imported/amb_quadro.bbmodel-20f8a30ef3f5381412966de6cf7ea386.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_quadro.bbmodel"
+dest_files=["res://.godot/imported/amb_quadro.bbmodel-20f8a30ef3f5381412966de6cf7ea386.scn"]
+
+[params]
+
