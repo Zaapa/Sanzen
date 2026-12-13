@@ -1365,7 +1365,8 @@ la luce d'ambiente) e la forza della luce d'ambiente.
 - Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
   del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.
 - La notte è buia come l'ha scelta la persona (13/12/2026, il quarto di cinque livelli): sul terreno arriva fra 0,12 e 0,2 volte la luce del
-  giorno, e nei minuti senza sole né luna, verso le 5:15 e le 19:45, mai meno di 0,02 (lo controlla un test sui dati veri).
+  giorno, mai meno. Dalle 18 alle 21 la luce cala e basta, e dalle 4:30 alle 7 cresce e basta: quando il sole è spento e la luna non c'è
+  ancora il cielo è più chiaro di quello di notte (lo controllano dei test sui dati veri).
 - Al chiuso, dove il luogo non ha il sole, non cambia niente. Chi cambia l'ambiente di un luogo chiama `DayLight.TakePlace`.
 - Si aggiorna ogni `refreshSeconds` (0,1 s). L'ambiente modulato è una copia: quello della scena non si tocca.
 - **L'ora non si scrive mai a schermo** (D-55). La legge `GameCalendar.Now` (giorno, ora, minuti; `null` se non si sa), che userà

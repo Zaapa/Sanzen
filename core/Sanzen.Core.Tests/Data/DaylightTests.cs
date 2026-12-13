@@ -88,12 +88,33 @@ public sealed class DaylightTests
         for (var minute = 0; minute < 1440; minute += 5)
         {
             var now = GroundLight(light.At(minute / 60.0));
-            Assert.True(now >= day * 0.02f, $"alle {minute / 60}:{minute % 60:00} sul terreno arriva {now:0.000}, di giorno {day:0.000}");
+            Assert.True(now >= day * 0.12f, $"alle {minute / 60}:{minute % 60:00} sul terreno arriva {now:0.000}, di giorno {day:0.000}");
         }
 
         foreach (var hour in new[] { 22.0, 0, 2, 4 })
         {
             Assert.InRange(GroundLight(light.At(hour)) / day, 0.12f, 0.2f);
+        }
+    }
+
+    // Fra il giorno e la notte la luce cala e basta: niente buca al crepuscolo, quando il sole è spento e la luna non c'è ancora.
+    [Theory]
+    [InlineData(18 * 60, 21 * 60)]
+    [InlineData(7 * 60, (4 * 60) + 30)]
+    public void InTheRealFile_FromDayToNight_TheGroundOnlyGetsDarker(int fromDay, int toNight)
+    {
+        const float visibleRise = 0.005f;
+        var light = Real();
+        var day = GroundLight(light.At(12.5));
+        var night = GroundLight(light.At(toNight / 60.0)) / day;
+        var darkest = float.MaxValue;
+        for (var step = 0; step <= Math.Abs(toNight - fromDay) / 5; step++)
+        {
+            var minute = fromDay + (step * 5 * Math.Sign(toNight - fromDay));
+            var now = GroundLight(light.At(minute / 60.0)) / day;
+            Assert.True(now >= night - 0.0005f, $"alle {minute / 60}:{minute % 60:00} sul terreno arriva {now:0.000} del giorno, meno della notte ({night:0.000})");
+            Assert.True(now <= darkest + visibleRise, $"alle {minute / 60}:{minute % 60:00} la luce risale da {darkest:0.000} a {now:0.000}");
+            darkest = Math.Min(darkest, now);
         }
     }
 

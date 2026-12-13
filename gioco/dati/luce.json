@@ -2,15 +2,17 @@
   "refreshSeconds": 0.1,
   "moments": [
     { "hour": 4.5, "sunTurn": 65, "sunHeight": 0.9, "sunEnergy": 0.185, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0.3, "sky": "#222e4f", "ambientEnergy": 2.025 },
-    { "hour": 5.25, "sunTurn": 72, "sunHeight": 0.6, "sunEnergy": 0.0, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0, "sky": "#414965", "ambientEnergy": 1.44 },
-    { "hour": 5.75, "sunTurn": -85, "sunHeight": 0.3, "sunEnergy": 0.0, "sunColor": "#ffb184", "placeColor": 0.5, "sunGlow": 0, "sky": "#81788c", "ambientEnergy": 1.74 },
+    { "hour": 4.85, "sunTurn": 68, "sunHeight": 0.76, "sunEnergy": 0.154, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0.16, "sky": "#4f5b8f", "ambientEnergy": 2.28 },
+    { "hour": 5.25, "sunTurn": 72, "sunHeight": 0.6, "sunEnergy": 0.0, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0, "sky": "#8893cb", "ambientEnergy": 2.07 },
+    { "hour": 5.75, "sunTurn": -85, "sunHeight": 0.3, "sunEnergy": 0.0, "sunColor": "#ffb184", "placeColor": 0.5, "sunGlow": 0, "sky": "#c2a8b7", "ambientEnergy": 2.0 },
     { "hour": 7, "sunTurn": -68, "sunHeight": 0.5, "sunEnergy": 0.675, "sunColor": "#ffd0ac", "placeColor": 0.8, "sunGlow": 1, "sky": "#dac8c1", "ambientEnergy": 1.023 },
     { "hour": 9, "sunTurn": -42, "sunHeight": 0.8, "sunEnergy": 1.0, "sunColor": "#ffffff", "placeColor": 1, "sunGlow": 1, "sky": "#ffffff", "ambientEnergy": 1.0 },
     { "hour": 12.5, "sunTurn": 0, "sunHeight": 1, "sunEnergy": 1.0, "sunColor": "#ffffff", "placeColor": 1, "sunGlow": 1, "sky": "#ffffff", "ambientEnergy": 1.0 },
     { "hour": 16, "sunTurn": 42, "sunHeight": 0.8, "sunEnergy": 1.0, "sunColor": "#ffffff", "placeColor": 1, "sunGlow": 1, "sky": "#ffffff", "ambientEnergy": 1.0 },
     { "hour": 18, "sunTurn": 66, "sunHeight": 0.5, "sunEnergy": 0.76, "sunColor": "#ffb27c", "placeColor": 0.9, "sunGlow": 1, "sky": "#eac2b0", "ambientEnergy": 1.087 },
-    { "hour": 19.25, "sunTurn": 80, "sunHeight": 0.3, "sunEnergy": 0.0, "sunColor": "#ff8c5c", "placeColor": 0.6, "sunGlow": 0, "sky": "#90758a", "ambientEnergy": 1.95 },
-    { "hour": 19.75, "sunTurn": -65, "sunHeight": 0.6, "sunEnergy": 0.0, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0, "sky": "#414764", "ambientEnergy": 1.44 },
+    { "hour": 19.25, "sunTurn": 80, "sunHeight": 0.3, "sunEnergy": 0.0, "sunColor": "#ff8c5c", "placeColor": 0.6, "sunGlow": 0, "sky": "#d2b6c6", "ambientEnergy": 2.2 },
+    { "hour": 19.75, "sunTurn": -65, "sunHeight": 0.6, "sunEnergy": 0.0, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0, "sky": "#8f9bd7", "ambientEnergy": 2.8 },
+    { "hour": 20.25, "sunTurn": -59, "sunHeight": 0.8, "sunEnergy": 0.173, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0.14, "sky": "#7081ca", "ambientEnergy": 1.7 },
     { "hour": 21, "sunTurn": -50, "sunHeight": 1.1, "sunEnergy": 0.2, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0.35, "sky": "#222e4f", "ambientEnergy": 2.025 }
   ]
 }
