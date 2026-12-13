@@ -40,8 +40,21 @@ public sealed class CharacterAppearanceJsonConverter : JsonConverter<CharacterAp
 
         string? Text(string field) =>
             root.ValueKind == JsonValueKind.Object && root.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String
-                ? value.GetString()
+                ? ReadText(value)
                 : null;
+
+        // Un testo Unicode spezzato non si legge: il campo non vale, come uno che non c'è.
+        static string? ReadText(JsonElement value)
+        {
+            try
+            {
+                return value.GetString();
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
     }
 
     public override void Write(Utf8JsonWriter writer, CharacterAppearance value, JsonSerializerOptions options)
