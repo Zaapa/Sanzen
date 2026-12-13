@@ -22,12 +22,17 @@ public static class BossPreviewCheck
     private const double StumbleAt = 2.467;
     private const float MostAway = 4.6f; // il passo e la Giravolta
 
+    // Il Salto: quanto sale il bacino, quando è ancora su e quando batte.
+    private const float VaultMetres = 3.9f;
+    private const double VaultHangsTo = 1.7;
+    private const double VaultLandsAt = 1.9;
+
     // Ogni mossa con la traccia del modello e quella della luce, nell'ordine del giro (ELENCO.md, «Il Re dei Lumi»).
     private static readonly string[] Round =
     [
-        "walk walk idle", "sweep attack_sweep attack_sweep", "walk walk idle", "sweep attack_sweep attack_sweep", "stumble stumble stumble",
-        "walk walk idle", "vault attack_vault attack_vault", "edict attack_edict attack_edict_summon", "blow_out blow_out blow_out",
-        "relight relight relight", "hit hit idle", "death death death", "rise death death",
+        "walk walk walk", "sweep attack_sweep attack_sweep", "walk walk walk", "sweep attack_sweep attack_sweep", "stumble stumble stumble",
+        "walk walk walk", "vault attack_vault attack_vault", "edict attack_edict attack_edict_summon", "blow_out blow_out blow_out",
+        "relight relight relight", "hit hit hit", "death death death", "rise death death",
     ];
 
     public static async Task<List<string>> Run(Node host, PackedScene testPlayScene)
@@ -106,6 +111,11 @@ public static class BossPreviewCheck
         var seen = new List<string>();
         var sweeps = new List<(float Metres, double Seconds)>();
         var home = boss.GlobalPosition;
+        var effects = boss.GetNodeOrNull<MultiMeshInstance3D>("Figure/Effects");
+        var skeleton = boss.GetNode<Skeleton3D>("Figure/Model/Skeleton3D");
+        var pelvis = skeleton.FindBone("pelvis");
+        var (highest, hanging, landed) = (0f, 0f, float.MaxValue);
+        var wrong = new SortedSet<string>();
         var (last, from, seconds, furthest) = (string.Empty, home, 0.0, 0f);
         for (var step = 0; step < MostSteps && boss.Rounds == 0; step++)
         {
@@ -134,6 +144,24 @@ public static class BossPreviewCheck
 
             boss.ModelPlayer.Advance(StepSeconds);
             boss.LanternPlayer.Advance(StepSeconds);
+
+            // Gli effetti sono quelli della mossa in corso, al suo istante: così di una mossa interrotta non resta niente.
+            var track = boss.LanternPlayer.IsPlaying() ? boss.LanternPlayer.CurrentAnimation : boss.LanternPlayer.AssignedAnimation;
+            var now = boss.LanternPlayer.IsPlaying() ? boss.LanternPlayer.CurrentAnimationPosition : -1;
+            if (effects?.Multimesh?.ResourcePath != $"res://asset/effetti/re_{track}.tres" || effects.Multimesh.InstanceCount == 0
+                || (now >= 0 && Mathf.Abs(effects.GetInstanceShaderParameter("tempo").AsDouble() - now) > 0.002))
+            {
+                wrong.Add(track);
+            }
+
+            if (boss.Current == "vault")
+            {
+                var height = skeleton.GetBoneGlobalPose(pelvis).Origin.Y * skeleton.GlobalBasis.Scale.Y;
+                highest = Mathf.Max(highest, height);
+                hanging = boss.ModelPlayer.CurrentAnimationPosition < VaultHangsTo ? height : hanging;
+                landed = Mathf.Abs(boss.ModelPlayer.CurrentAnimationPosition - VaultLandsAt) < StepSeconds ? height : landed;
+            }
+
             boss.Step(StepSeconds);
             seconds += StepSeconds;
             furthest = Mathf.Max(furthest, home.DistanceTo(boss.GlobalPosition));
@@ -148,6 +176,17 @@ public static class BossPreviewCheck
         if (sweeps.Count != 2 || sweeps.Any(sweep => Mathf.Abs(sweep.Metres - SweepMetres) > 0.1f) || Mathf.Abs(sweeps[1].Seconds - StumbleAt) > 0.02)
         {
             failures.Add($"boss da guardare: in {place} le Giravolte non avanzano di {SweepMetres} m, o l'inciampo non comincia a {StumbleAt} s");
+        }
+
+        if (wrong.Count > 0)
+        {
+            failures.Add($"boss da guardare: in {place} gli effetti non sono quelli della mossa, al suo istante: {string.Join(", ", wrong)}");
+        }
+
+        GD.Print($"[boss] {place}: nel Salto il bacino sale a {highest:0.00} m, a {VaultHangsTo} s è a {hanging:0.00} e a {VaultLandsAt} s a {landed:0.00}");
+        if (highest < VaultMetres || hanging < VaultMetres || landed > 1.1f)
+        {
+            failures.Add($"boss da guardare: in {place} il Salto non resta su a {VaultMetres} m fino a {VaultHangsTo} s, o a {VaultLandsAt} s non è a terra");
         }
 
         if (furthest > MostAway || home.DistanceTo(boss.GlobalPosition) > 0.05f)

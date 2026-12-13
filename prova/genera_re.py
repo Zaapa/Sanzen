@@ -19,6 +19,7 @@ import os
 import sys
 
 import creature
+import effetti_re
 import mosse_re
 from creature import CARTELLA, FPS, ZERO, Passo, accanto, angolo, dentro, gira, matrice, meno, misure, piu, pista, schianto
 from foglio_vestiti import leggi_png
@@ -465,7 +466,7 @@ def controlla(m):
             guai.append(f'walk: il piede {lato} scivola')
     giravolta(m, film['attack_sweep'], guai)
     colpo = film['attack_vault']
-    for i in range(44, 62):
+    for i in range(24, 66):
         x, y, z = mosse_re.sul(m, colpo[i], 'weapon', mosse_re.PUNTALE)
         print(f'     attack_vault {i} ({i / FPS:.2f} s): il bacino a {m.mondo(colpo[i])["pelvis"][1][1] * metri:.2f} m, i piedi a {m.basso(colpo[i], lambda o: o.startswith("foot")) * metri:.2f}; il puntale a {y * metri:.2f}, {x * metri:.2f} a destra e {-z * metri:.2f} avanti')
     for nome, pose in film.items():
@@ -473,7 +474,7 @@ def controlla(m):
         scatto = max((max(angolo(creature.gradi(creature.per(creature.inversa(a[o][0]), c[o][0]))) for o in a), i) for i, (a, c) in enumerate(zip([m.mondo(p) for p in pose], [m.mondo(p) for p in pose[1:]])))
         print(f'     {nome}: il punto più alto {alto[0]:.2f} m, al {alto[1]}; un osso gira nel mondo al più di {scatto[0]:.0f}° in un campione, al {scatto[1]}')
     veri = m.animazioni
-    m.animazioni = [(f'{n} {i}', [film[n][i]], '') for n, quali in (('idle', (0,)), ('walk', (0, 8, 16, 24)), ('hit', (3,)), ('attack_sweep', (14, 27, 33, 43, 53, 66, 74, 84)), ('attack_vault', (12, 24, 31, 38, 46, 52, 57, 62, 74)),
+    m.animazioni = [(f'{n} {i}', [film[n][i]], '') for n, quali in (('idle', (0,)), ('walk', (0, 8, 16, 24)), ('hit', (3,)), ('attack_sweep', (14, 27, 33, 43, 53, 66, 74, 84)), ('attack_vault', (12, 24, 28, 31, 34, 38, 43, 50, 54, 57, 59, 64, 74)),
                                                                                    ('attack_edict', (11, 17, 36, 39, 56)), ('blow_out', (10, 16, 33, 41, 54, 63)), ('relight', (15,)), ('stumble', (7, 14, 23, 32, 40, 48, 54)), ('death', (10, 18, 26, 46))) for i in quali]
     unite = m.accese
     m.accese = m.accese + m.luce
@@ -531,6 +532,7 @@ if __name__ == '__main__':
             guai = controlla(modello)
         else:
             modello.scrivi()
+            effetti_re.scrivi(modello, modello.animazioni)
             tavolozza({k: v for k, v in NUOVI.items() if k.endswith('del re')})
             print(modello.nome, 'scritto')
     print(*guai, sep='\n')

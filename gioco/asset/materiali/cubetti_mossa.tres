@@ -1,0 +1,45 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back, skip_vertex_transform;
+
+// I cubetti di una mossa (SNZ-5): solo vertici, niente particelle. Ogni copia del MultiMesh porta dove, quando, per quanto e verso dove
+// (prova/effetti_re.py, che li scrive, dice che cosa sta in ogni valore); qui si mette dov'è all'istante `tempo`, che dà l'animazione. Chi non è
+// ancora nato, o non c'è più, si riduce a un punto e non si disegna.
+const float FRENA = 3.0; // l'aria
+// Se il corpo avanza, chi è già nato resta dov'era: la strada della Giravolta, in secondi e in metri (ELENCO.md).
+const float PARTE = 0.9333;
+const float CORRE = 1.2;
+const float STRADA = 3.0;
+
+instance uniform float tempo = -1.0;
+
+varying flat vec4 tinta;
+
+float strada(float quando) {
+	return clamp((quando - PARTE) / CORRE, 0.0, 1.0) * STRADA;
+}
+
+void vertex() {
+	float eta = tempo - INSTANCE_CUSTOM.x;
+	float parte = eta / INSTANCE_CUSTOM.y;
+	float lato = tempo < 0.0 || parte < 0.0 || parte >= 1.0 ? 0.0 : INSTANCE_CUSTOM.z * min(1.0, 2.0 * (1.0 - parte));
+	eta = clamp(eta, 0.0, INSTANCE_CUSTOM.y);
+	vec3 posto = MODEL_MATRIX[3].xyz + MODEL_MATRIX[0].xyz * (1.0 - exp(-FRENA * eta)) / FRENA + MODEL_MATRIX[1].xyz * (0.5 * eta * eta);
+	posto += MODEL_MATRIX[2].xyz * (strada(tempo) - strada(INSTANCE_CUSTOM.x));
+	// Sul pavimento si ferma.
+	posto.y = max(posto.y, MODEL_MATRIX[3].y - INSTANCE_CUSTOM.w + lato * 0.5);
+	VERTEX = (VIEW_MATRIX * vec4(posto + VERTEX * lato, 1.0)).xyz;
+	NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	tinta = COLOR;
+}
+
+void fragment() {
+	// Chi fa luce non prende quella del luogo; gli altri sì, e un filo di loro, così al buio non diventano neri.
+	ALBEDO = tinta.rgb * (1.0 - tinta.a);
+	EMISSION = tinta.rgb * mix(0.12, 1.0, tinta.a);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"

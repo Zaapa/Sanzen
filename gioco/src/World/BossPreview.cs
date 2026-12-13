@@ -54,11 +54,11 @@ public partial class BossPreview : CharacterBody3D
     private const float Run = 4.4f;
 
     private static readonly Move Guard = new("idle", "idle", "idle", Pause);
-    private static readonly Move WalkHome = new("walk", "walk", "idle", MostSecondsHome, Way.Home);
+    private static readonly Move WalkHome = new("walk", "walk", "walk", MostSecondsHome, Way.Home);
 
     private static readonly Move[] Round =
     [
-        Guard, new("walk", "walk", "idle", WalkSeconds, Way.Ahead),
+        Guard, new("walk", "walk", "walk", WalkSeconds, Way.Ahead),
         Guard, new("sweep", "attack_sweep", "attack_sweep", null, Way.Sweep),
         Guard, WalkHome,
         Guard, new("sweep", "attack_sweep", "attack_sweep", StumbleAt, Way.Sweep), new("stumble", "stumble", "stumble", Blend: 0),
@@ -68,7 +68,7 @@ public partial class BossPreview : CharacterBody3D
 
         // Al buio resta sull'ultima posa fino alla riaccensione, che comincia da lì; e così la morte.
         Guard, new("blow_out", "blow_out", "blow_out", Rest: Pause), new("relight", "relight", "relight", Blend: 0),
-        Guard, new("hit", "hit", "idle"),
+        Guard, new("hit", "hit", "hit"),
         Guard, new("death", "death", "death", Rest: Pause), new("rise", "death", "death", Blend: 0, Backwards: true),
     ];
 
@@ -207,6 +207,12 @@ public partial class BossPreview : CharacterBody3D
         _length = move.Seconds ?? (_model.GetAnimation(move.Model).Length + move.Rest);
         _model.Play(move.Model, move.Blend, speed, move.Backwards);
         _lantern.Play(move.Lantern, 0, speed, move.Backwards);
+        if (move.Backwards)
+        {
+            // Quella della luce può durare di più, per gli ultimi effetti: all'indietro partono dallo stesso istante.
+            _lantern.Seek(_model.CurrentAnimationLength);
+        }
+
         Line.Text = $"debug.boss.{move.Name}";
     }
 

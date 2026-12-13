@@ -1,8 +1,21 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="PackedScene" path="res://asset/modelli/goblin_king.bbmodel" id="1_model"]
 [ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
 [ext_resource type="Texture2D" path="res://asset/modelli/goblin_king_luce_emissivo.png" id="3_luce"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_idle.tres" id="cubi_idle"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_walk.tres" id="cubi_walk"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_hit.tres" id="cubi_hit"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_attack_sweep.tres" id="cubi_attack_sweep"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_attack_vault.tres" id="cubi_attack_vault"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_attack_edict_summon.tres" id="cubi_attack_edict_summon"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_blow_out.tres" id="cubi_blow_out"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_relight.tres" id="cubi_relight"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_relight_sweep.tres" id="cubi_relight_sweep"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_relight_vault.tres" id="cubi_relight_vault"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_relight_summon.tres" id="cubi_relight_summon"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_stumble.tres" id="cubi_stumble"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/re_death.tres" id="cubi_death"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_Lantern"]
 resource_local_to_scene = true
@@ -68,6 +81,183 @@ tracks/3/keys = {
 "update": 0,
 "values": [1.80, 1.71, 1.87, 1.69, 1.85, 1.73, 1.80]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_idle")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 2.4),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 2.400]
+}
+
+[sub_resource type="Animation" id="Animation_walk"]
+resource_name = "walk"
+length = 1.0667
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.178, 0.356, 0.533, 0.756, 0.933, 1.067),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.178, 0.356, 0.533, 0.756, 0.933, 1.067),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 0.97, 1.02, 0.96, 1.01, 0.98, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.178, 0.356, 0.533, 0.756, 0.933, 1.067),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.178, 0.356, 0.533, 0.756, 0.933, 1.067),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 1.71, 1.87, 1.69, 1.85, 1.73, 1.80]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_walk")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.0667),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.067]
+}
+
+[sub_resource type="Animation" id="Animation_hit"]
+resource_name = "hit"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.083, 0.167, 0.25, 0.354, 0.438, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.083, 0.167, 0.25, 0.354, 0.438, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 0.97, 1.02, 0.96, 1.01, 0.98, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.083, 0.167, 0.25, 0.354, 0.438, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.083, 0.167, 0.25, 0.354, 0.438, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 1.71, 1.87, 1.69, 1.85, 1.73, 1.80]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_hit")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 0.500]
+}
 
 [sub_resource type="Animation" id="Animation_attack_sweep"]
 resource_name = "attack_sweep"
@@ -120,6 +310,30 @@ tracks/3/keys = {
 "update": 0,
 "values": [1.80, 3.06, 3.96, 3.96, 1.98, 1.44, 1.80]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_attack_sweep")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 3.333),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 3.333]
+}
 
 [sub_resource type="Animation" id="Animation_attack_vault"]
 resource_name = "attack_vault"
@@ -146,7 +360,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.3, 0.5, 0.8, 1.05, 1.5, 1.75, 1.9, 2.05, 2.3, 2.6, 2.933),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [1.00, 1.30, 1.00, 1.50, 1.10, 1.50, 1.50, 1.80, 1.60, 0.90, 0.90, 1.00]
+"values": [1.00, 1.30, 1.00, 1.50, 1.10, 1.70, 1.60, 2.00, 1.60, 0.90, 0.90, 1.00]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -170,7 +384,31 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.3, 0.5, 0.8, 1.05, 1.5, 1.75, 1.9, 2.05, 2.3, 2.6, 2.933),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [1.80, 2.70, 1.98, 3.42, 2.34, 3.60, 3.60, 5.40, 4.32, 1.80, 1.44, 1.80]
+"values": [1.80, 2.70, 1.98, 3.42, 2.34, 5.00, 4.50, 7.50, 5.00, 1.80, 1.44, 1.80]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_attack_vault")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 2.933),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 2.933]
 }
 
 [sub_resource type="Animation" id="Animation_attack_edict_summon"]
@@ -224,6 +462,30 @@ tracks/3/keys = {
 "update": 0,
 "values": [1.80, 1.62, 2.70, 0.90, 3.60, 3.60, 1.26, 1.44, 1.80]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_attack_edict_summon")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 2.667),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 2.667]
+}
 
 [sub_resource type="Animation" id="Animation_blow_out"]
 resource_name = "blow_out"
@@ -275,6 +537,30 @@ tracks/3/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [1.80, 1.98, 0.90, 1.44, 1.44, 0.00, 0.00]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_blow_out")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 2.667),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 2.667]
 }
 
 [sub_resource type="Animation" id="Animation_relight"]
@@ -328,6 +614,30 @@ tracks/3/keys = {
 "update": 0,
 "values": [0.00, 0.00, 4.68, 1.80, 1.80, 4.32, 2.16, 1.80]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_relight")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.133),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.133]
+}
 
 [sub_resource type="Animation" id="Animation_relight_sweep"]
 resource_name = "relight_sweep"
@@ -379,6 +689,30 @@ tracks/3/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.00, 0.00, 4.68, 1.80, 1.80, 4.32, 2.16, 1.80]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_relight_sweep")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.133),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.133]
 }
 
 [sub_resource type="Animation" id="Animation_relight_vault"]
@@ -432,6 +766,30 @@ tracks/3/keys = {
 "update": 0,
 "values": [0.00, 0.00, 4.68, 1.80, 1.80, 4.32, 2.16, 1.80]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_relight_vault")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.133),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.133]
+}
 
 [sub_resource type="Animation" id="Animation_relight_summon"]
 resource_name = "relight_summon"
@@ -483,6 +841,30 @@ tracks/3/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.00, 0.00, 4.68, 1.80, 1.80, 4.32, 2.16, 1.80]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_relight_summon")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.133),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.133]
 }
 
 [sub_resource type="Animation" id="Animation_stumble"]
@@ -536,10 +918,34 @@ tracks/3/keys = {
 "update": 0,
 "values": [1.98, 0.72, 1.98, 0.54, 1.44, 0.90, 1.62, 2.70, 1.80]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_stumble")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 2.333),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 2.333]
+}
 
 [sub_resource type="Animation" id="Animation_death"]
 resource_name = "death"
-length = 1.533
+length = 3.0
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -588,10 +994,36 @@ tracks/3/keys = {
 "update": 0,
 "values": [1.80, 1.26, 1.98, 0.72, 1.08, 0.00, 0.00]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Effects:multimesh")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("cubi_death")]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Effects:instance_shader_parameters/tempo")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 3.000]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_Lantern"]
 _data = {
 &"idle": SubResource("Animation_idle"),
+&"walk": SubResource("Animation_walk"),
+&"hit": SubResource("Animation_hit"),
 &"attack_sweep": SubResource("Animation_attack_sweep"),
 &"attack_vault": SubResource("Animation_attack_vault"),
 &"attack_edict_summon": SubResource("Animation_attack_edict_summon"),
@@ -621,6 +1053,13 @@ omni_attenuation = 1.2
 distance_fade_enabled = true
 distance_fade_begin = 20.0
 distance_fade_length = 5.0
+
+[node name="Effects" type="MultiMeshInstance3D" parent="."]
+custom_aabb = AABB(-8, -1, -8, 16, 9, 16)
+cast_shadow = 0
+gi_mode = 0
+instance_shader_parameters/tempo = 0.0
+multimesh = ExtResource("cubi_idle")
 
 [node name="Lantern" type="AnimationPlayer" parent="."]
 libraries = {

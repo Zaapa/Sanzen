@@ -92,7 +92,7 @@ figura di `prova/genera_boss.py`. Ossa in più delle 15: `ear_l`, `ear_r`, `weap
 | `walk` | 1,07 s, ciclo di 1,41 m (1,3 m/s) | Impettito, il lampione in mano come uno scettro. |
 | `hit` | 0,5 s | Scatta indietro (il colmo a 0,1 s) e torna in guardia. |
 | `attack_sweep`, la Giravolta | 3,33 s | Prepara per 0,93 s: si avvolge, la lanterna alta a destra, la mano sinistra che indica. **Colpisce da 0,933 a 2,133 s**, con l'osso `weapon` (la punta è `socket_lanterna`): due giri interi verso la sua sinistra, uno ogni 0,6 s circa, la lanterna a 3,5 m dal centro e a 1,4-1,7 m da terra (da 1,1 s in poi). **Avanza di 3 m**, dritto davanti a sé, da 0,933 a 2,133 s, a velocità costante (2,5 m/s): l'animazione resta sul posto e il corpo lo sposta il codice; così i piedi, che girano uno alla volta sulla pianta, non scivolano. Se non lo si sposta, o lo si sposta a un'altra velocità, pattinano. Poi il lampione lo trascina ancora un po' (2,47 s), resta piegato e scoperto fino a 2,9 s, e torna in guardia. |
-| `attack_vault`, il Salto del lampione | 2,93 s | Carica il lampione dietro la spalla, lo **pianta a 0,8 s** e si accuccia; si stacca da terra a 1,03 s, in cima il bacino è a 2,1 m (da 1,45 a 1,6 s), poi si butta giù. **Batte a 1,9 s**: è un istante solo, e l'anello parte da dove si trova `socket_puntale` (osso `weapon`), 0,5 m a destra e 1,1 m davanti ai suoi piedi. Scoperto da 2 a 2,7 s. Le fiamme arrivano a 4,03 m: la stanza del boss vuole un soffitto più alto di 4 m. |
+| `attack_vault`, il Salto del lampione | 2,93 s | Carica il lampione dietro la spalla, lo **pianta a 0,8 s** e si schiaccia; si tira su di forza, **si stacca da terra a 1,03 s** e porta il lampione con sé. In cima il bacino è **a 4 m** e i piedi a 2,6, quasi fermo da 1,4 a 1,7 s, col mantello aperto e la corona che divampa; poi piomba giù in un quinto di secondo. **Batte a 1,9 s**: è un istante solo, e l'anello parte da dove si trova `socket_puntale` (osso `weapon`), 0,5 m a destra e 1,1 m davanti ai suoi piedi. Si schiaccia, rimbalza (2,1 s) e resta scoperto da 2 a 2,7 s. **Altezza massima 6,53 m** (la corona e il lampione, a 1,53 s): la stanza del boss vuole un soffitto di almeno 7 m; sotto, lo attraversa. |
 | `attack_edict`, l'Editto | 2,67 s | Chiama i goblin. Alza il lampione e lo **pianta a 0,567 s** (`weapon`); la mano sinistra sale e le candele divampano fino a 1,2 s. **L'effetto comincia a 1,3 s**, quando `hand_l` cala a indicare davanti: è un istante solo. Da 1,5 a 2,2 s è piegato e scoperto. |
 | `blow_out`, il buio | 2,67 s, resta spento | Si toglie la corona, se la porta davanti, prende fiato fino a 1,1 s e soffia: **le candele si spengono a 1,23 s**. Alza la testa e **a 1,8 s spegne anche il lampione**: da lì è buio, e gli occhi restano accesi. Si rimette la corona (2,13 s) e finisce in guardia, con le candele spente. Per farlo sparire, da 1,8 s in poi. |
 | `relight`, la riaccensione | 1,13 s | Comincia come `blow_out` finisce: in guardia, spento. Sta fermo; **a 0,2 s si riaccende il lampione**, poi schiocca le dita e **a 0,5 s divampa la corona**. Finisce come `idle`: l'attacco può partire subito. |
@@ -100,13 +100,13 @@ figura di `prova/genera_boss.py`. Ossa in più delle 15: `ear_l`, `ear_r`, `weap
 | `death` | 1,53 s, resta | Lascia il lampione a 0,17 s e cade all'indietro tutto d'un pezzo, lungo disteso sul mantello (a terra a 0,83 s). Il lampione cade accanto, a terra a 0,97 s. Le candele si spengono entro 0,47 s. |
 
 **Il colore della luce dice l'attacco.** In `goblin_king.tscn` il vetro e le fiamme hanno un materiale della scena, uno per ogni copia, e il nodo
-`Lantern`, un `AnimationPlayer`, ne cambia il colore insieme alla sola luce vera, `LanternLight`, dentro la lanterna. Chi fa partire un attacco fa
-partire insieme, e interrompe insieme, l'animazione di `Model/AnimationPlayer` e quella di `Lantern`; dopo, `Lantern` torna a `idle`, che parte da sola e vale
-anche per `walk` e `hit`. Il colore c'è dal primo istante della preparazione.
+`Lantern`, un `AnimationPlayer`, ne cambia il colore insieme alla sola luce vera, `LanternLight`, dentro la lanterna, e muove gli effetti (`Effects`, sotto). Chi fa partire un attacco fa
+partire insieme, e interrompe insieme, l'animazione di `Model/AnimationPlayer` e quella di `Lantern`; dopo, `Lantern` torna a `idle`, che parte da sola. Anche
+`walk` e `hit` hanno la loro, ambra come `idle`, per i loro effetti. `Lantern` parte sempre senza mescolare (`customBlend` 0). Il colore c'è dal primo istante della preparazione.
 
 | Che cosa fa | `Model/AnimationPlayer` | `Lantern` | Colore | Torna ambra | Come si distingue senza il colore |
 |---|---|---|---|---|---|
-| riposo | `idle`, `walk`, `hit` | `idle` | ambra | — | quasi fermo |
+| riposo | `idle`, `walk`, `hit` | `idle`, `walk`, `hit` | ambra | — | quasi fermo |
 | Giravolta | `attack_sweep` | `attack_sweep` | rosso acceso | da 2,47 a 2,9 s | più scuro, cresce senza tremare; pieno mentre gira |
 | Salto del lampione | `attack_vault` | `attack_vault` | azzurro, bianco quando batte (1,9-2,05 s) | da 2,3 a 2,6 s | divampa a strappi, e diventa la cosa più chiara della stanza |
 | Editto, i goblin in aiuto | `attack_edict` | `attack_edict_summon` | verde | da 1,6 a 2,1 s | due onde lente, quasi buio a 0,85 s |
@@ -117,6 +117,27 @@ anche per `walk` e `hit`. Il colore c'è dal primo istante della preparazione.
 
 Il Salto è azzurro e non arancio perché l'arancio sta troppo vicino all'ambra e al rosso, e chi è daltonico non lo separerebbe da nessuno dei due. Finita
 `blow_out`, si resta su quella posa fino a `relight`: `idle` ha le fiamme alzate, che al buio si vedrebbero nere.
+
+**Gli effetti a cubetti.** Il nodo `Effects` è un `MultiMeshInstance3D` solo: una chiamata di disegno, niente ombre, niente trasparenze e nessuna luce vera
+in più. Ogni traccia di `Lantern` gli dà il suo MultiMesh (`gioco/asset/effetti/re_<traccia>.tres`) e l'istante (`tempo`); lo shader
+`gioco/asset/materiali/cubetti_mossa.tres` mette ogni cubetto dove deve stare in quell'istante. Non nasce e non resta niente: cambiata la mossa, o tolto il
+boss, non c'è più un cubetto. Scintille, scie e fiammelle fanno luce da sé; polvere, pietre e fumo prendono quella del luogo. Con la distanza visibile
+corta sono gli stessi. Li scrive `prova/effetti_re.py`, che `prova/genera_re.py` chiama insieme al modello e legge i punti dalle pose: cambiata una mossa,
+la seguono. L'anello azzurro del Salto è solo aspetto, 3,5 m in un secondo circa: quello che fa danni è del codice (SNZ-40). Durante la Giravolta i cubetti
+restano dove nascono se il corpo avanza dei suoi 3 m.
+
+| Traccia di `Lantern` | Cubetti, al più insieme (nel MultiMesh) | Che cosa si vede |
+|---|---|---|
+| `idle` | 14 (34) | Lucciole ambra che salgono dal lampione e dalle candele. |
+| `walk` | 14 (17) | Le stesse, e polvere a ogni passo. |
+| `hit` | 28 (28) | Scintille dal petto, dove è colpito. |
+| `attack_sweep` | 139 (564) | Lo sbuffo del colore che cambia; la scia rossa della lanterna con le scintille; l'aria chiara dal mantello; polvere ai piedi. |
+| `attack_vault` | 305 (456) | Lo sbuffo azzurro; polvere dove pianta e dove si stacca; la scia in salita e, più fitta, in caduta; la vampata della corona in cima; battendo, schegge, polvere e fiammelle ad anello. |
+| `attack_edict_summon` | 121 (206) | Lo sbuffo verde; due nastri che salgono attorno al lampione; a 1,3 s lo scoppio dalla lanterna e dalla mano. |
+| `blow_out` | 57 (90) | Le scintille soffiate via, e un filo di fumo da ogni candela e poi dal lampione. |
+| `relight` | 63 (67) | Un lampo di scintille dal lampione (0,2 s) e uno dalla corona (0,5 s); `relight_sweep`, `relight_vault` e `relight_summon` uguali, del loro colore. |
+| `stumble` | 51 (133) | Polvere ai piedi che inciampano, scintille dalla corona a ogni scossone. |
+| `death` | 97 (129) | Fumo dalle candele, polvere dove cade, le ultime scintille del lampione e il suo fumo. Dura 3 s, più della caduta: finito, non resta niente. |
 
 **Che cosa si stacca.** Gli stessi punti di taglio e gli stessi socket del Goblin, orecchie comprese: tappi `grande`, `giunto_grande` sul corpo al gomito
 e al ginocchio, `orecchio`. La corona (`crown`, con le sue fiamme) e il lampione (`weapon`) si staccano intere, senza tappo: sono ossa loro.
@@ -292,6 +313,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `foot_dust.tscn`, `wind_trails.tscn` e `dash_wind.tscn`, in `run_effects.tscn` | La polvere dai piedi, le scie d'aria di chi corre (SNZ-111) e il vento di chi scatta (SNZ-113): li muove `World/CubeSwarm`, i valori sono nelle scene. |
+| `cubetti_mossa.tres`, sulle copie di `gioco/asset/effetti/cubetto.tres` | Gli effetti del Re dei Lumi («Gli effetti a cubetti», sopra): i cubetti di una mossa, all'istante che dà l'animazione. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `vetro.tres`, su `amb_finestra_vetro` e `amb_vetrata_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
 | `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |

@@ -18,6 +18,17 @@ CADUTO = 11.0, 0.0, -24.0           # dove batte, nel Salto
 SOFFIO, BUIO = 37, 54               # quando si spengono le candele, e poi il lampione
 TORNA_LUCE, TORNA_FUOCO = 6, 15     # quando si riaccendono il lampione, e poi la corona
 SPENTE = -3.5
+TIRA, COLMO, PIOMBA = 33, 42, 51    # il lampione si stacca da terra con lui, è in cima, e comincia a cadere
+
+
+def volo(i):
+    """Di quanto il bacino sta sopra la guardia, nel Salto: il tirone, la salita che si spegne, il colmo quasi fermo, e il crollo in un quinto di secondo."""
+    if i >= PIOMBA:
+        return 57.6 - 66.1 * ((i - PIOMBA) / (IMPATTO - PIOMBA)) ** 1.8
+    for da, a, y0, y1, v0, v1 in ((STACCO, TIRA, -1.6, 12.0, 5.5, 8.0), (TIRA, COLMO, 12.0, 57.0, 8.0, 0.6), (COLMO, 47, 57.0, 58.6, 0.6, 0.0), (47, PIOMBA, 58.6, 57.6, 0.0, -0.8)):
+        if i <= a:
+            t, largo = (i - da) / (a - da), a - da
+            return y0 * (1 + 2 * t) * (1 - t) ** 2 + v0 * largo * t * (1 - t) ** 2 + y1 * t * t * (3 - 2 * t) - v1 * largo * t * t * (1 - t)
 
 
 # ---- attrezzi ---------------------------------------------------------------------------------------------------------------
@@ -258,15 +269,15 @@ def inciampo(g, m, b, fermo, prima, comandi, palo):
 # ---- il Salto del lampione ------------------------------------------------------------------------------------------------------
 
 def salto(g, m, b, fermo):
-    """Carica il lampione dietro la spalla, lo pianta davanti a sé e ci si tira su come su un'asta; in cima resta un attimo raccolto, poi si butta giù col
-    palo e lo batte a terra. Resta accucciato, appeso al palo, scoperto."""
+    """Carica il lampione dietro la spalla, lo pianta davanti a sé, si schiaccia e ci si tira su; il palo si stacca da terra e va con lui. In cima, a 4 m, resta
+    un attimo sospeso, spalancato, col lampione dietro la testa; poi piomba giù e lo batte a terra. Si schiaccia, rimbalza, e resta appeso al palo, scoperto."""
     n = 88
     carica = con(b, bacino=(0.6, -4.0, 3.4, 6, -24, 0), busto=(9, -10, 0), testa=(2, 22, 0), braccio_l=(72, 0, -16), gomito_l=(16, 0, 0), mano_l=(20, 0, 0), piede_l=(-1.5, 0, -8.0, 0, 16), piede_r=(2.4, 0, 5, 0, -34),
                  orecchio_l=(0, 16, 12), orecchio_r=(0, -16, -12))
     tiene = con(carica, bacino=(0.8, -5.0, 4.0, 8, -28, 0))
     pianta = con(b, bacino=(0.6, -6.4, -1.6, -14, -16, 0), busto=(-13, -5, 0), testa=(12, 12, 0), braccio_l=(70, -30, 10), gomito_l=(20, 0, 0), mano_l=(10, 0, 0), piede_l=(-1.5, 0, -8.0, 0, 16), piede_r=(2.4, 0, 4, 0, -30),
                  orecchio_l=(0, 20, 4), orecchio_r=(0, -20, -4))
-    molla = con(pianta, bacino=(0.6, -6.9, -1.0, -18, -16, 0), busto=(-13, -4, 0), testa=(18, 12, 0))
+    molla = con(pianta, bacino=(0.6, -7.6, -1.0, -20, -16, 0), busto=(-13, -4, 0), testa=(18, 12, 0))
     spinge = con(pianta, bacino=(0.6, -1.6, -2.4, -6, -14, 0), busto=(4, -4, 0), testa=(16, 10, 0), piede_l=(-1.5, 0, -7.0, -24, 12), piede_r=(2.4, 0, 2, -26, -20))
 
     def in_aria(coscia_l, stinco_l, coscia_r, stinco_r, punta, **altro):
@@ -274,31 +285,47 @@ def salto(g, m, b, fermo):
         del c['piede_l'], c['piede_r']
         c['gamba_l'], c['gamba_r'] = (coscia_l, 0, -8, stinco_l, 0, 0, punta, 0, 0), (coscia_r, 0, 7, stinco_r, 0, 0, punta, 0, 0)
         return c
-    sale = in_aria(26, -44, -18, -20, -36, bacino=(0.4, 10, -2.6, -4, -12, 0), busto=(6, -4, 0), testa=(6, 10, 0), braccio_l=(70, -20, -6), gomito_l=(20, 0, 0), mano_l=(0, 0, 0), orecchio_l=(0, 0, -24), orecchio_r=(0, 0, 24))
-    colmo = in_aria(84, -86, 58, -84, -24, bacino=(-1.0, 18, -2.0, -26, -8, 0), busto=(-12, 0, 0), testa=(-6, 8, 0), braccio_l=(30, 0, -82), gomito_l=(26, 0, 0), mano_l=(-20, 0, 0), orecchio_l=(0, 0, 6), orecchio_r=(0, 0, -6))
-    scende = in_aria(64, -62, 36, -70, -10, bacino=(-0.6, 10, -2.0, 0, -8, 0), busto=(9, 0, 0), testa=(-6, 8, 0), braccio_l=(74, 0, -40), gomito_l=(40, 0, 0), mano_l=(-20, 0, 0), orecchio_l=(0, 10, 34), orecchio_r=(0, -10, -34))
-    batte = con(b, bacino=(0, -7.0, -2.6, -20, -4, 0), busto=(-13, 4, 0), testa=(8, 6, 0), braccio_l=(6, 0, -68), gomito_l=(26, 0, 0), mano_l=(0, 0, 0), piede_l=(-3.4, 0, -9, 0, 22), piede_r=(3.4, 0, 5, 0, -30),
+    sale = in_aria(20, -30, -22, -14, -40, bacino=(0.4, 10, -2.6, 2, -12, 0), busto=(10, -4, 0), testa=(14, 10, 0), braccio_l=(70, -20, -6), gomito_l=(20, 0, 0), mano_l=(0, 0, 0), orecchio_l=(0, 0, -24), orecchio_r=(0, 0, 24))
+    colmo = in_aria(78, -84, 4, -62, -30, bacino=(-0.6, 18, -2.0, 4, -8, 0), busto=(12, -4, 0), testa=(-12, 10, 0), braccio_l=(14, 0, -82), gomito_l=(14, 0, 0), mano_l=(-26, 0, 0), orecchio_l=(0, 0, 10), orecchio_r=(0, 0, -10))
+    sospeso = con(colmo, bacino=(-0.8, 18, -2.0, 9, -10, 0), busto=(13, -6, 0), testa=(-18, 12, 0), braccio_l=(26, 0, -83))
+    sospeso['gamba_l'], sospeso['gamba_r'] = (86, 0, -8, -88, 0, 0, -30, 0, 0), (18, 0, 7, -80, 0, 0, -34, 0, 0)
+    scende = in_aria(66, -70, 38, -78, -6, bacino=(-0.6, 10, -2.0, -14, -8, 0), busto=(-8, 0, 0), testa=(6, 8, 0), braccio_l=(60, 0, -70), gomito_l=(30, 0, 0), mano_l=(-20, 0, 0), orecchio_l=(0, 10, 38), orecchio_r=(0, -10, -38))
+    batte = con(b, bacino=(0, -7.0, -2.6, -18, -4, 0), busto=(-13, 4, 0), testa=(8, 6, 0), braccio_l=(6, 0, -68), gomito_l=(26, 0, 0), mano_l=(0, 0, 0), piede_l=(-4.6, 0, -11, 0, 24), piede_r=(4.4, 0, 6.5, 0, -32),
                 orecchio_l=(0, 10, -22), orecchio_r=(0, -10, 22))
-    affonda = con(batte, bacino=(0, -7.4, -2.6, -22, -4, 0), testa=(-4, 4, 0), braccio_l=(-10, 0, -44))
+    affonda = con(batte, bacino=(0, -8.2, -2.8, -22, -4, 0), testa=(-10, 4, 0), braccio_l=(-14, 0, -40), orecchio_l=(0, 10, -34), orecchio_r=(0, -10, 34))
+    rimbalza = con(batte, bacino=(0.2, -4.4, -2.0, -10, -6, 0), busto=(-4, 2, 0), testa=(14, 6, 0), braccio_l=(30, 0, -58), orecchio_l=(0, 10, 20), orecchio_r=(0, -10, -20))
     vuoto = con(batte, bacino=(0.4, -6.6, -2.4, -14, -8, 0), busto=(-13, 0, 0), testa=(-14, 4, -5), braccio_l=(34, 0, -26), gomito_l=(40, 0, 0), orecchio_l=(0, 12, -18), orecchio_r=(0, -12, 18))
     fiato = con(vuoto, bacino=(0.4, -5.8, -2.4, -12, -8, 0), busto=(-11, 0, 0), testa=(-9, 4, -5))
-    pose = m.film([(0, '', b), (12, 'dolce', carica), (19, 'dolce', tiene), (PIANTA, 'parte', pianta), (27, 'arriva', molla), (STACCO, 'parte', spinge), (38, 'dolce', sale), (45, 'dolce', colmo), (48, 'dolce', colmo), (53, 'dolce', scende),
-                   (IMPATTO, 'parte', batte), (60, 'arriva', affonda), (69, 'dolce', vuoto), (76, 'dolce', fiato), (n, 'dolce', b)])
-    # In aria il corpo rallenta salendo e accelera cadendo.
+    pose = m.film([(0, '', b), (12, 'dolce', carica), (19, 'dolce', tiene), (PIANTA, 'parte', pianta), (28, 'arriva', molla), (STACCO, 'parte', spinge), (36, 'dolce', sale), (COLMO + 1, 'dolce', colmo), (50, 'dolce', sospeso), (54, 'dolce', scende),
+                   (IMPATTO, 'parte', batte), (59, 'arriva', affonda), (64, 'dolce', rimbalza), (70, 'dolce', vuoto), (76, 'dolce', fiato), (n, 'dolce', b)])
     for i in range(STACCO + 1, IMPATTO):
-        su, cala = min(1.0, (i - STACCO) / 15), max(0.0, (i - 47) / (IMPATTO - 47))
         x, _, z = pose[i]['pelvis']['position']
-        pose[i]['pelvis']['position'] = x, -1.6 + 19.4 * (1 - (1 - su) ** 2) - 24.8 * cala ** 2, z
+        pose[i]['pelvis']['position'] = x, volo(i), z
     chiodo = (16.5, 0.0, -17.0)
-    lampo = sopra(m, pista([(0, fermo), (12, (110, 0, -4, 22, 38, -9)), (19, (118, 0, -5, 22, 40, -6)), (PIANTA, dritto(m, (98, 0, -9), chiodo)), (STACCO, dritto(m, (93, 0, -9), chiodo)), (40, dritto(m, (86, 0, -7), chiodo)),
-                            (47, dritto(m, (82, 0, -6), chiodo)), (52, dritto(m, (128, 30, 0), (14, 17, -26))), (IMPATTO, dritto(m, (87, 0, -8), CADUTO)), (74, dritto(m, (87, 0, -8), CADUTO)), (81, dritto(m, (88, 0, -5), (15, 5, -21))), (n, fermo)]))
-    fuoco = pista([(0, (0,)), (12, (1.2,)), (PIANTA, (2.6,)), (30, (1.6,)), (46, (4.0,)), (IMPATTO + 1, (4.0,)), (70, (0.4,)), (80, (0,))])
-    apre = pista([(26, (0, 0, 0)), (34, (10, 0, 0)), (43, (2, 0, 0)), (47, (-18, 0, 0)), (54, (-74, 0, 0)), (58, (-78, 0, 0)), (66, (-14, 0, 0)), (72, (4, 0, 0)), (78, (0, 0, 0))])
+    terra = pista([(0, fermo), (12, (110, 0, -4, 22, 38, -9)), (19, (118, 0, -5, 22, 40, -6)), (PIANTA, dritto(m, (98, 0, -9), chiodo)), (TIRA, dritto(m, (90, 0, -8), chiodo))])
+
+    def giu(giro, dove):
+        v = dritto(m, giro, dove)
+        return (*v[:4], v[4] - volo(IMPATTO), v[5])
+    # In aria il palo sta col corpo: questi sono i suoi posti come se lui fosse in piedi.
+    parte_da = terra(TIRA)
+    aria = pista([(TIRA, (*parte_da[:4], parte_da[4] - volo(TIRA), parte_da[5])), (38, (92, 0, -8, 18, 30, -15)), (COLMO + 1, (124, 0, -8, 21, 43, -8)), (PIOMBA, (134, 0, -10, 21, 47, -3)), (54, (120, 0, -9, 18, 44, -14)), (IMPATTO, giu((87, 0, -8), CADUTO))])
+    dopo = pista([(IMPATTO, dritto(m, (87, 0, -8), CADUTO)), (60, dritto(m, (84, 0, -6), piu(CADUTO, (0, 2.2, 0)))), (63, dritto(m, (87, 0, -8), CADUTO)), (74, dritto(m, (87, 0, -8), CADUTO)), (81, dritto(m, (88, 0, -5), (15, 5, -21))), (n, fermo)])
+
+    def dove(i):
+        if i <= TIRA or i >= IMPATTO:
+            return (terra if i <= TIRA else dopo)(i)
+        v = aria(i)
+        return (*v[:4], v[4] + volo(i), v[5])
+    lampo = sopra(m, dove)
+    # La corona divampa in cima.
+    fuoco = pista([(0, (0,)), (12, (1.2,)), (PIANTA, (2.6,)), (30, (1.0,)), (38, (1.0,)), (COLMO + 1, (4.0,)), (IMPATTO + 1, (4.0,)), (70, (0.4,)), (80, (0,))])
+    apre = pista([(26, (0, 0, 0)), (STACCO, (10, 0, 0)), (37, (6, 0, 0)), (COLMO + 1, (-44, 0, 0)), (PIOMBA, (-56, 0, 0)), (55, (-82, 0, 0)), (IMPATTO + 1, (-84, 0, 0)), (66, (-16, 0, 0)), (72, (4, 0, 0)), (78, (0, 0, 0))])
     pose = g.finisci(m, pose, lampo, quanto=lambda i: fuoco(i)[0], apre=apre)
     # Cadendo la corona resta indietro, e gli ricasca in testa.
     corona(pose, pista([(48, ZERO * 2), (54, (5, 0, 4, 0, 1.4, 0)), (57, (4, 0, 4, 0, 1.6, 0)), (60, (-3, 0, -3, 0, 0, 0)), (66, ZERO * 2)]))
     # La sinistra prende il palo, sopra la destra e poi sotto, mentre si tira su.
-    tiene_l = pista([(19, (0,)), (PIANTA, (1,)), (37, (1,)), (44, (0,))])
+    tiene_l = pista([(19, (0,)), (PIANTA, (1,)), (36, (1,)), (41, (0,))])
 
     def sul_palo(i, _):
         v = lampo(i)

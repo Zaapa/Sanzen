@@ -1,0 +1,11 @@
+[gd_resource type="BoxMesh" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://asset/materiali/cubetti_mossa.tres" id="1_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cubetti"]
+render_priority = 0
+shader = ExtResource("1_shader")
+
+[resource]
+material = SubResource("ShaderMaterial_cubetti")
+size = Vector3(1, 1, 1)

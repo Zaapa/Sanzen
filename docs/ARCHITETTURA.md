@@ -106,6 +106,7 @@
 > alla versione 5 (§8.2), le espressioni uguali per tutti (§6.1), `protocolVersion` 15.
 >
 > **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
+> Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1203,6 +1204,10 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   sua, un materiale della scena al posto di quello importato (`resource_local_to_scene`, emissione in moltiplicazione) e un `AnimationPlayer` a parte.
 - **Chi si sposta mentre attacca** (SNZ-5): l'animazione resta sul posto, e il corpo lo muove il codice. `ELENCO.md` dice di quanto, da quando a quando e a che velocità: i
   piedi sono disegnati per quella strada, e a un'altra velocità scivolano. Se una mossa prosegue da metà di un'altra, l'elenco dice da che istante.
+- **Gli effetti di una mossa** (SNZ-5): un `MultiMeshInstance3D` nella scena `visual`, con tutti i cubetti della mossa già scritti in un `.tres` (dove, quando, per
+  quanto, verso dove) e uno shader che li mette al posto giusto all'istante dato da una traccia dell'animazione (`cubetti_mossa.tres`). Niente particelle né codice:
+  interrotta la mossa non resta niente, e una chiamata di disegno basta per tutti. I `.tres` li scrive il generatore del modello, dalle pose. Per chi si
+  muove a comando, e non con un'animazione, c'è `CubeSwarm`.
 
 **Errori.** Un file sbagliato non ferma gli altri: per ogni problema una riga d'errore
 `[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce

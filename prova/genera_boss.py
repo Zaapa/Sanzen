@@ -414,7 +414,7 @@ def disegnabili(m):
     for suoi, quanto in ((toppe, lato), (m.accese, m.lato_acceso)):
         m.toppe, m.lato = suoi, quanto
         d = Modello.__new__(Modello)
-        d.quadri, d.texture = [], m.stendi().p
+        d.quadri, d.bordi, d.texture = [], [], m.stendi().p
         facce = {id(f) for _, f in suoi}
         for osso, c in m.cubi:
             if any(id(f) in facce for f in c['faces'].values()):
