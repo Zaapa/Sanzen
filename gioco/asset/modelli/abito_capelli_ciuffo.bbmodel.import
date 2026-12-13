@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cdfs45iyn8tdk"
+path="res://.godot/imported/abito_capelli_ciuffo.bbmodel-bc3af8602a2ad5ac91ac60a9708de6bf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_ciuffo.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_ciuffo.bbmodel-bc3af8602a2ad5ac91ac60a9708de6bf.scn"]
+
+[params]
+

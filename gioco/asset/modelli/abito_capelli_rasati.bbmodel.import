@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d2rmxreypcpwh"
+path="res://.godot/imported/abito_capelli_rasati.bbmodel-6b0e1fb9fa8f3e07d62fa2eaa819d102.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_rasati.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_rasati.bbmodel-6b0e1fb9fa8f3e07d62fa2eaa819d102.scn"]
+
+[params]
+

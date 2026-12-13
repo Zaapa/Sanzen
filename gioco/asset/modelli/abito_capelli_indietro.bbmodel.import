@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b4h8mwovgdtxv"
+path="res://.godot/imported/abito_capelli_indietro.bbmodel-4f60a7bcedf49e7a4fce1c0664db114f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_indietro.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_indietro.bbmodel-4f60a7bcedf49e7a4fce1c0664db114f.scn"]
+
+[params]
+
