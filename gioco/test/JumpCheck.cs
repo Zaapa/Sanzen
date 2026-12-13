@@ -31,6 +31,7 @@ public sealed class JumpCheck
     private readonly PlayerController _player;
     private readonly ThirdPersonCamera _camera;
     private readonly List<string> _failures;
+    private float _heightBefore;
 
     private JumpCheck(Node host, TestPlay play, List<string> failures)
     {
@@ -290,6 +291,8 @@ public sealed class JumpCheck
     // Fuori dall'area, o fermo sopra un muro, una roccia o una ringhiera.
     private string? Strays(Vector3 at)
     {
+        var before = _heightBefore;
+        _heightBefore = at.Y;
         if (Mathf.Abs(at.X) > 11.95f || Mathf.Abs(at.Z) > 11.95f || at.Y < -0.05f)
         {
             return $"si esce in {at}";
@@ -297,7 +300,8 @@ public sealed class JumpCheck
 
         var isStill = !_player.IsAirborne && _player.IsOnFloor();
         var isOnRail = isStill && Near(at.Y, LoftCheck.DeckHeight + 1f, 0.1f);
-        var isOnWall = isStill && (Near(at.Y, 2f, 0.02f) || Near(at.Y, 1.5f, 0.005f)) && at.X > -9.5f;
+        // Chi ci sta sopra, anche camminando, tiene la quota; chi ne scavalca di corsa lo spigolo ci passa per caso, un passo solo.
+        var isOnWall = isStill && Near(at.Y, before, 0.002f) && (Near(at.Y, 2f, 0.02f) || Near(at.Y, 1.5f, 0.005f)) && at.X > -9.5f;
         return isOnRail || isOnWall ? $"ci si ferma in {at}" : null;
     }
 
