@@ -162,9 +162,9 @@ public static class StyleSamplesCheck
 
         // La serra: da fuori le piante si vedono anche da lontano, quindi né loro né la loro luce spariscono prima, e il vetro non si chiude mai.
         var greenhouse = square.Blocks().Where(block => block.Piece.Id.Value is "serra_volta_vetro" or "serra_testa_vetro").ToList();
-        if (greenhouse.Count == 0 || greenhouse.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } clear } || !clear.Code.Contains("discard") || clear.Code.Contains("smoothstep")))
+        if (greenhouse.Count == 0 || greenhouse.Any(block => block.MaterialOverride is not ShaderMaterial { Shader: { } clear } || !clear.Code.Contains("blend_add") || clear.Code.Contains("discard") || clear.Code.Contains("smoothstep")))
         {
-            failures.Add("campioni: il vetro della serra non c'è, o da lontano si chiude");
+            failures.Add("campioni: il vetro della serra non c'è, da lontano si chiude o si vede a puntini");
         }
 
         var plants = square.Plan.Pieces.Where(placed => placed.Piece.Id.Value is "semenzaio" or "pianta_alta" or "pianta_vaso" or "luce_serra").Select(placed => placed.Piece).Distinct().ToList();
