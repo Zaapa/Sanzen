@@ -32,17 +32,20 @@ $logAvvio = Join-Path $script:Log 'avvio-godot.log'
 $codice = Invoke-Limitato $eseguibile @('--headless', '--quit-after', '30', '--log-file', $logAvvio) 120 'avvio.log' -UserIsolato
 $pronta = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch '[Sanzen] menu principale pronto' -Quiet)
 $dati = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch '[Sanzen] dati di gioco caricati' -Quiet)
+# Anche i .livello (SNZ-108) entrano con include_filter: nell'eseguibile devono essere quanti nel progetto.
+$attesi = @(Get-ChildItem -LiteralPath (Join-Path $script:Gioco 'livelli') -Recurse -Filter '*.livello').Count
+$livelli = (Test-Path -LiteralPath $logAvvio) -and [bool](Select-String -LiteralPath $logAvvio -SimpleMatch "[livelli] $attesi file letti" -Quiet)
 $errori = @(Get-ErroriGodot 'avvio.log')
-if ($codice -ne 0 -or -not $pronta -or -not $dati -or $errori.Count -gt 0) {
-    Write-Host "Avvio di controllo fallito (codice $codice, menu pronto: $pronta, dati caricati: $dati, $($errori.Count) righe d'errore): build/log/avvio*.log"
+if ($codice -ne 0 -or -not $pronta -or -not $dati -or -not $livelli -or $errori.Count -gt 0) {
+    Write-Host "Avvio di controllo fallito (codice $codice, menu pronto: $pronta, dati caricati: $dati, $attesi luoghi letti: $livelli, $($errori.Count) righe d'errore): build/log/avvio*.log"
     if ($codice -eq 0) { $codice = 1 }
     exit $codice
 }
-Write-Host "Avvio di controllo riuscito: l'eseguibile esportato apre il menu principale, carica i dati di gioco e termina (codice 0)."
+Write-Host "Avvio di controllo riuscito: l'eseguibile esportato apre il menu principale, carica i dati di gioco e $attesi luoghi, e termina (codice 0)."
 
-# I luoghi campione (SNZ-6): cio' che l'esportazione perde da una scena si vede solo nell'eseguibile.
+# I luoghi campione (SNZ-6), costruiti dai .livello: cio' che l'esportazione perde da una scena si vede solo nell'eseguibile.
 $codice = Invoke-Limitato $eseguibile @('--headless', '--log-file', (Join-Path $script:Log 'campioni-godot.log'), '--', '--debug-commands', '--style-samples-check', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi'))) 120 'campioni.log' -UserIsolato
-Show-Righe 'campioni.log' '^\[campioni\]'
+Show-Righe 'campioni.log' '^\[(campioni|livelli)\]'
 $errori = @(Get-ErroriGodot 'campioni.log')
 if ($codice -ne 0 -or $errori.Count -gt 0) {
     Write-Host "Luoghi campione incompleti nell'eseguibile (codice $codice, $($errori.Count) righe d'errore): build/log/campioni.log"

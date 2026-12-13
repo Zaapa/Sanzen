@@ -1,0 +1,192 @@
+sanzen-livello 1
+// La casa della piazza campione, scritta come edificio: la porta di 2 × 3 a nord, sotto la gronda.
+nome casa
+tipo edificio
+dimensioni 10 11 12
+
+legenda
+c muro_pietra_chiara
+i muro_intonaco
+l muro_legno
+f finestra
+F finestra 90
+s solaio_legno
+t tetto
+T tetto 180
+
+strato 0
+..........
+ccccsscccc
+cssssssssc
+cssssssssc
+cssssssssc
+cssssssssc
+cssssssssc
+cssssssssc
+cssssssssc
+cssssssssc
+cccccccccc
+..........
+
+strato 1
+..........
+lccl..lccl
+c........c
+c........c
+c........c
+c........c
+c........c
+c........c
+c........c
+c........c
+lccccccccl
+..........
+
+strato 2
+..........
+liil..liil
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+liiiiiiiil
+..........
+
+strato 3
+..........
+lifl..lfil
+i........i
+i........i
+F........F
+i........i
+i........i
+F........F
+i........i
+i........i
+liifiifiil
+..........
+
+strato 4
+..........
+liilllliil
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+liiiiiiiil
+..........
+
+strato 5
+tttttttttt
+llllllllll
+lssssssssl
+lssssssssl
+lssssssssl
+lssssssssl
+lssssssssl
+lssssssssl
+lssssssssl
+lssssssssl
+llllllllll
+TTTTTTTTTT
+
+strato 6
+..........
+tttttttttt
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+TTTTTTTTTT
+..........
+
+strato 7
+..........
+..........
+tttttttttt
+i........i
+i........i
+i........i
+i........i
+i........i
+i........i
+TTTTTTTTTT
+..........
+..........
+
+strato 8
+..........
+..........
+..........
+tttttttttt
+i........i
+i........i
+i........i
+i........i
+TTTTTTTTTT
+..........
+..........
+..........
+
+strato 9
+..........
+..........
+..........
+..........
+tttttttttt
+i........i
+i........i
+TTTTTTTTTT
+..........
+..........
+..........
+..........
+
+strato 10
+..........
+..........
+..........
+..........
+..........
+tttttttttt
+TTTTTTTTTT
+..........
+..........
+..........
+..........
+..........
+
+copie
+tetto_colmo 0.5 10 6 0
+tetto_colmo 1.5 10 6 0
+tetto_colmo 2.5 10 6 0
+tetto_colmo 3.5 10 6 0
+tetto_colmo 4.5 10 6 0
+tetto_colmo 5.5 10 6 0
+tetto_colmo 6.5 10 6 0
+tetto_colmo 7.5 10 6 0
+tetto_colmo 8.5 10 6 0
+tetto_colmo 9.5 10 6 0
+porta_telaio 4.5 0 1.5 0
+porta_anta 4.1875 0 1.5 90
+porta_anta 5.8125 0 1.5 90
+torcia 5 1.5 9.5 0 luce 2.2 8
+baule 2.4 0 9.4 0
+barile 8.4 0 9.4 10
+vaso 7.4 0 9.5 0
+
+marcatori
+uscita nord 4 1 1
+baule 2 1 9

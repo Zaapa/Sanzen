@@ -16,7 +16,8 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono tre e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_campioni.py` (i due luoghi campione e la scena della Fucina); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_campioni.py` (la piazza campione e la scena della Fucina); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json` (`docs/ARCHITETTURA.md` §7.5): un pezzo nuovo si scrive anche lì.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
@@ -57,9 +58,9 @@ distruttibili), `prova/genera_campioni.py` (i due luoghi campione e la scena del
 | File | Che cosa muove |
 |---|---|
 | `vento.tres` | Il vento, uno solo: direzione e ritmo. Lo includono gli shader di erba, chiome e foglie. |
-| `stelo_vento.tres` (`erba_vento.tres` è il materiale dell'erba) | Erba alta e fiori. |
+| `stelo_vento.tres` (`erba_vento.tres` è il materiale dell'erba), in `amb_erba_alta` e `amb_fiore_*` | Erba alta e fiori. |
 | `chioma_vento.tres`, nelle tre scene `amb_albero_*` | Le chiome; il tronco resta fermo. |
-| `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce. Il parametro `vigore` lo dà l'animazione della luce. |
+| `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |

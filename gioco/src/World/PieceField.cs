@@ -5,8 +5,8 @@ using Sanzen.Boot;
 namespace Sanzen.World;
 
 /// <summary>
-/// Tante copie di un pezzo d'ambiente disegnate insieme, senza collisione (SNZ-6): il terreno, i muri e l'erba alta delle
-/// scene campione, finché i luoghi veri non escono dai <c>.livello</c>. Con <see cref="ThinWithGraphics"/> le copie calano
+/// Tante copie di un pezzo d'ambiente disegnate insieme, senza collisione (SNZ-6): il terreno, i muri e l'erba alta della
+/// piazza campione, che è ancora una scena. I luoghi scritti nei <c>.livello</c> usano <see cref="PieceBlock"/>. Con <see cref="ThinWithGraphics"/> le copie calano
 /// con la distanza visibile della grafica, e si riempiono di nuovo subito alzandola: l'ordine di <see cref="Places"/> è
 /// sparso, quindi si diradano dappertutto.
 /// </summary>

@@ -1,0 +1,136 @@
+using Sanzen.Core.Levels;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Levels;
+
+/// <summary>Le misure e le chiusure di ARCHITETTURA §7.5, controllate su ogni <c>.livello</c> del gioco e, una per una, su luoghi sbagliati.</summary>
+public class LevelCheckTests
+{
+    private static readonly string Folder = Path.Combine(RepositoryPaths.Root, "gioco", "livelli");
+
+    private static IEnumerable<(string File, string Text)> GameFiles =>
+        from path in Directory.EnumerateFiles(Folder, "*" + LevelLibrary.Extension, SearchOption.AllDirectories)
+        select (Path.GetRelativePath(Folder, path).Replace('\\', '/'), File.ReadAllText(path));
+
+    [Fact]
+    public void EveryLevelOfTheGame_FollowsTheRules()
+    {
+        var library = LevelLibrary.Load(GameFiles, LevelSample.Content);
+
+        Assert.Empty(library.Errors);
+        Assert.NotEmpty(library.Value.All);
+        Assert.Empty(from level in library.Value.All from problem in LevelCheck.Check(library.Value.PlanOf(level.Name)) select $"{level.File}: {problem}");
+    }
+
+    [Fact]
+    public void AGoodRoom_HasNoProblems() => Assert.Empty(LevelCheck.Check(LevelSample.Plan(LevelSample.Room)));
+
+    [Theory]
+    [InlineData("senza un pezzo di soffitto", LevelRuleCodes.NoCeiling)]
+    [InlineData("un buco in alto in un muro", LevelRuleCodes.Gap)]
+    [InlineData("una porta che nessun marcatore dice", LevelRuleCodes.OpenEdge)]
+    [InlineData("senza un pezzo di pavimento", LevelRuleCodes.OpenEdge)]
+    [InlineData("il soffitto un metro più giù", LevelRuleCodes.LowCeiling)]
+    [InlineData("un muro in mezzo", LevelRuleCodes.SmallRoom)]
+    [InlineData("un corridoio stretto", LevelRuleCodes.Narrow)]
+    [InlineData("la porta alta due metri", LevelRuleCodes.Door)]
+    [InlineData("la porta larga uno", LevelRuleCodes.Door)]
+    [InlineData("un nemico nel muro", LevelRuleCodes.Unreachable)]
+    [InlineData("senza porte", LevelRuleCodes.NoStart)]
+    public void ARoomWithADefect_IsStopped(string defect, string code)
+    {
+        var rows = LevelSample.Room.ReplaceLineEndings("\n").Split('\n');
+        int Row(int layer, int z) => Array.IndexOf(rows, $"strato {layer}") + 1 + z;
+        void Put(int layer, int z, int x, char symbol) => rows[Row(layer, z)] = rows[Row(layer, z)].Remove(x, 1).Insert(x, symbol.ToString());
+        switch (defect)
+        {
+            case "senza un pezzo di soffitto":
+                Put(5, 4, 4, '.');
+                break;
+            case "un buco in alto in un muro":
+                Put(4, 4, 0, '.');
+                break;
+            case "una porta che nessun marcatore dice":
+                Array.ForEach([1, 2, 3], layer => Put(layer, 4, 0, '.'));
+                Put(0, 4, 0, '#');
+                break;
+            case "senza un pezzo di pavimento":
+                Put(0, 4, 4, '.');
+                break;
+            case "il soffitto un metro più giù":
+                for (var z = 1; z < 9; z++)
+                {
+                    rows[Row(4, z)] = "M########M";
+                }
+
+                break;
+            case "un muro in mezzo":
+                Array.ForEach([1, 2, 3, 4], layer => Put(layer, 1, 4, 'M'));
+                break;
+            case "un corridoio stretto":
+                // Un muro lungo lascia tre celle su un lato.
+                for (var layer = 1; layer < 5; layer++)
+                {
+                    for (var z = 2; z < 9; z++)
+                    {
+                        Put(layer, z, 6, 'M');
+                    }
+                }
+
+                break;
+            case "la porta alta due metri":
+                Put(3, 9, 4, 'M');
+                Put(3, 9, 5, 'M');
+                break;
+            case "la porta larga uno":
+                rows = string.Join('\n', rows).Replace("uscita sud 4 1 9", "uscita sud 4 1 9 larga 1").Split('\n');
+                Array.ForEach([1, 2, 3], layer => Put(layer, 9, 5, 'M'));
+                break;
+            case "un nemico nel muro":
+                rows = string.Join('\n', rows).Replace("nemico 3 1 3", "nemico 0 1 0").Split('\n');
+                break;
+            case "senza porte":
+                rows = string.Join('\n', rows).Replace("uscita sud 4 1 9", string.Empty).Split('\n');
+                break;
+        }
+
+        var problems = LevelCheck.Check(LevelSample.Plan(string.Join('\n', rows)));
+        Assert.Contains(problems, problem => problem.Code == code);
+    }
+
+    [Fact]
+    public void ABossRoom_IsWiderAndHigher()
+    {
+        var problems = LevelCheck.Check(LevelSample.Plan(LevelSample.Room.Replace("tipo stanza", "tipo stanza_boss")));
+
+        Assert.Equal([LevelRuleCodes.LowCeiling, LevelRuleCodes.SmallRoom], problems.Select(problem => problem.Code).Order());
+    }
+
+    [Theory]
+    [InlineData("palizzata", 0, null)]
+    [InlineData("palizzata", 1, LevelRuleCodes.OpenEdge)] // ne manca una: si cammina fuori
+    [InlineData("limite", 0, LevelRuleCodes.LowEdge)] // ferma, ma si vede il vuoto
+    public void OutdoorsTheEdge_IsClosedAndHigh(string edge, int missing, string? code)
+    {
+        var fence = from i in Enumerable.Range(0, 12)
+                    from line in new[] { $"{edge} {i}.5 0 0.5 0", $"{edge} {i}.5 0 11.5 0", $"{edge} 0.5 0 {i}.5 90", $"{edge} 11.5 0 {i}.5 90" }
+                    select line;
+        var text = $"""
+            sanzen-livello 1
+            nome sala
+            tipo regione
+            ambiente aperto autunno
+            dimensioni 12 2 12
+            legenda
+            e terreno_erba
+            strato 0
+            {string.Join('\n', Enumerable.Repeat(new string('e', 12), 12))}
+            copie
+            {string.Join('\n', fence.Skip(4 * 5 + 0).Concat(fence.Take((4 * 5) - missing)))}
+            marcatori
+            inizio 5 1 5
+            """;
+
+        Assert.Equal(code is null ? [] : [code], LevelCheck.Check(LevelSample.Plan(text)).Select(problem => problem.Code).Where(found => found != LevelRuleCodes.LowEdge || missing == 0));
+    }
+}
