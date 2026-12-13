@@ -62,6 +62,19 @@ public class PlaceUseTests
         Assert.False(PlaceUse.Breaks(LevelKind.Region, wall));
     }
 
+    // La città vera (SNZ-30): il portale verso la regione, in fondo alla strada, e lo spazio libero per l'orologio (SNZ-135).
+    [Fact]
+    public void TheRealTown_HasThePortal_AndLeavesTheClockSpaceFree()
+    {
+        var town = LevelLibrary.Load(GameFiles, LevelSample.Content).Value.PlanOf("citta");
+
+        var portal = Assert.Single(town.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
+        Assert.Contains(town.Pieces, placed => placed.Piece.Id.Value == "portale" && MathF.Abs(placed.X - portal.X) <= 2f && placed.Z < portal.Z);
+        Assert.True(PlaceUse.Offers(town.Level.Kind, LevelMarkerKind.Portal));
+        Assert.DoesNotContain(town.Boxes, box => (box.Walk || box.Camera) && box.X1 > 33f && box.X0 < 37f && box.Z1 > 21f && box.Z0 < 25f && box.Y1 > 0f);
+        Assert.DoesNotContain(town.Pieces, placed => placed.Piece.BlocksWalk && placed.X > 33f && placed.X < 37f && placed.Z > 21f && placed.Z < 25f);
+    }
+
     // La città vera: la bottega del fabbro ci porta i suoi barili e il suo baule. Restano e fermano, ma non si rompono né si aprono.
     [Fact]
     public void TheRealTown_KeepsTheSmithsBarrelsAndChest_ButNothingBreaksOrOpens()

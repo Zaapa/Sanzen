@@ -304,9 +304,15 @@ limite 28.5 0 37 0
 limite 29.5 0 37 0
 limite 30.5 0 37 0
 limite 31.5 0 37 0
+// Il portale verso la regione (il viaggio è di SNZ-35), in fondo alla strada principale, contro le mura a nord della piazza:
+// lo si vede appena si entra dal passaggio a sud.
+portale 30 0 1.7 180
+// Lo spazio dell'orologio della città (SNZ-135), lasciato libero: 4 × 4 m a est della strada, dove esce dalla piazza,
+// da x 33 a 37 e da z 21 a 25 (centro 35 23). Qui non va messo niente.
 
 marcatori
 uscita sud 28 1 36 larga 4  // il passaggio verso il campo base: il viaggio è di SNZ-35
 inizio 30 1 33
+portale 29 1 3  // davanti al portale, sulla piazza
 mercante 15 1 16 blacksmith  // il fabbro, dietro il bancone
 mercante 44 1 15 herbalist  // l'erborista, dietro il bancone
