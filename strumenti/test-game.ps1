@@ -11,7 +11,7 @@ if ($PortaRete -eq 27450 -or $PortaRete -lt 1025 -or $PortaRete -gt 65530) { thr
 $codice = Invoke-Importazione
 if ($codice -ne 0) { exit $codice }
 $godot = Get-GodotPath
-$codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, 'res://test/smoke_test.tscn', '--log-file', (Join-Path $script:Log 'test-game-godot.log'), '--', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi')), "--net-port=$PortaRete") 360 'test-game.log' -UserIsolato
+$codice = Invoke-Limitato $godot @('--headless', '--path', $script:Gioco, 'res://test/smoke_test.tscn', '--log-file', (Join-Path $script:Log 'test-game-godot.log'), '--', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi')), "--net-port=$PortaRete") 480 'test-game.log' -UserIsolato
 Show-Righe 'test-game.log' '\[test-game\]|(ERROR|SCRIPT ERROR|USER ERROR):'
 $errori = @(Get-ErroriGodot 'test-game.log')
 if ($codice -eq 0 -and $errori.Count -gt 0) { $codice = 1 }

@@ -3,7 +3,8 @@
 # (res://test/rete/combat_probe.tscn, che usa la scena principale e il menu veri), ognuna con la sua cartella dei
 # salvataggi:
 #   ospite   apre una partita col suo personaggio, gioca e controlla
-#   aldo     con la rete lenta: colpisce da fermo, di lato, camminando, oltre la portata, e l'ultimo colpo con Bruna
+#   aldo     con la rete lenta: colpisce da fermo, di lato, camminando, oltre la portata, e l'ultimo colpo con Bruna; e
+#            scatta sotto i colpi del nemico: schiva se lo fa un attimo prima di vederli arrivare, se no no (SNZ-113)
 #   bruna    con la rete lenta: l'ultimo colpo con Aldo, la pozione, cade con la risposta in viaggio
 #   carla    entra tardi, e manda richieste e un rapporto che non devono passare
 #   bruna-2  la stessa cartella di bruna: rientra protetta, con le pozioni che ha l'ospite

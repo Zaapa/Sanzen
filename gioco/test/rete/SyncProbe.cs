@@ -321,6 +321,7 @@ public partial class SyncProbe : Node
         await CheckTheRun(match);
         await CheckTheCrouch(match);
         await CheckTheSlide(match);
+        await CheckTheDash(match);
         await CheckTheJump(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
@@ -607,6 +608,31 @@ public partial class SyncProbe : Node
             RpcId(sliding, MethodName.SlideAgainstTheRule, longer);
             await WaitUntil(() => _cheatReport is not null, 15);
             Check(_moveRejections > before && _cheatReport == "ok", $"c1 scivola {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
+        }
+    }
+
+    // SNZ-113: chi scatta non è mai respinto, e gli altri vedono il movimento intero, con la posa e le scie; chi lo fa più lungo della regola, o
+    // lo ripete senza aspettare, sì.
+    private async Task CheckTheDash(MatchSync match)
+    {
+        var dashing = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        var before = _moveRejections;
+        _cheatReport = null;
+        _heights.Clear();
+        RpcToClients(MethodName.DashTheLane, dashing);
+        _ = OnDashTheLane(dashing);
+        await WaitUntil(() => _cheatReport is not null && _heights.Count == _names.Count, 30);
+        var refused = _moveRejections - before;
+        Check(refused == 0 && _cheatReport == "ok" && _heights.Count == _names.Count && _heights.Values.All(seen => seen == "ok"),
+            $"c1 scatta ({_cheatReport ?? "nessuna risposta"}): {refused} stati rifiutati; visto da {string.Join(", ", _heights.Select(seen => $"{NameOf(seen.Key)}: {seen.Value}"))}");
+
+        foreach (var (lie, longer) in new[] { ("più a lungo della regola", true), ("di nuovo senza aspettare", false) })
+        {
+            before = _moveRejections;
+            _cheatReport = null;
+            RpcId(dashing, MethodName.DashAgainstTheRule, longer);
+            await WaitUntil(() => _cheatReport is not null, 15);
+            Check(_moveRejections > before && _cheatReport == "ok", $"c1 scatta {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
         }
     }
 
@@ -1153,6 +1179,12 @@ public partial class SyncProbe : Node
         {
             Jump();
         }
+
+        // E ogni tanto si scatta (SNZ-113).
+        if (_random.Next(3) == 0)
+        {
+            Dash();
+        }
     }
 
     private static void SetInput(CoreVector2 input)
@@ -1639,6 +1671,105 @@ public partial class SyncProbe : Node
         }
 
         report ??= _corrected && slides > 0 ? "ok" : $"corretto {_corrected} dopo {slides} tentativi, finito in {player.GlobalPosition}";
+        RpcId(HostPeer, MethodName.ReportCheat, report);
+    }
+
+    private void Dash()
+    {
+        GetViewport().PushInput(new InputEventAction { Action = "dash", Pressed = true });
+        GetViewport().PushInput(new InputEventAction { Action = "dash", Pressed = false });
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void DashTheLane(int dashing) => _ = OnDashTheLane(dashing);
+
+    // Nello stesso prato, verso est: un dash da fermo.
+    private async Task OnDashTheLane(int dashing)
+    {
+        if (Multiplayer.GetUniqueId() == dashing)
+        {
+            var report = await WalkTo((-4f, 3f), (-5f, 9f));
+            if (report is null)
+            {
+                ((ThirdPersonCamera)GetViewport().GetCamera3D()).SetLook(-Mathf.Pi / 2f, 0f);
+                await Delay(0.8);
+                _corrected = false;
+                var from = LocalPlayer.GlobalPosition;
+                Dash();
+                await Delay(1.2);
+                var moved = LocalPlayer.GlobalPosition - from;
+                report = _corrected || moved.X is < 3.9f or > 4.15f ? $"corretto {_corrected}, spostato di {moved}" : "ok";
+            }
+
+            Log($"dash: {report}");
+            RpcId(HostPeer, MethodName.ReportCheat, report);
+            return;
+        }
+
+        // Le scie non restano se sono dietro la camera di chi guarda. A schermo, fotogramma per fotogramma: si passa per tutta la strada, e il passo più lungo è quello della velocità di partenza.
+        var avatar = (PlayerAvatar)Match.Avatars[dashing];
+        var wind = avatar.GetNode<RunEffects>("RunEffects").DashWind;
+        var (pose, trails, fastest, way, last) = (0f, 0, 0f, 0f, avatar.Position);
+        var clock = Time.GetTicksUsec();
+        var started = false;
+        var ended = await WaitUntil(
+            () =>
+            {
+                var now = Time.GetTicksUsec();
+                var (step, seconds) = (avatar.Position.DistanceTo(last), (now - clock) / 1e6f);
+                (last, clock) = (avatar.Position, now);
+                started |= avatar.Impulse == ImpulseKind.Dash;
+                if (started)
+                {
+                    (way, trails) = (way + step, Math.Max(trails, wind.Count));
+                    pose = Math.Max(pose, avatar.Animator.Motion?.DashWeight ?? 0f);
+                    fastest = seconds > 0.004f ? Math.Max(fastest, step / seconds) : fastest;
+                }
+
+                return started && avatar.Impulse == ImpulseKind.None && avatar.Animator.Motion?.DashWeight is 0f or null;
+            },
+            25);
+
+        var seen = ended && way is > 3.2f and < 4.2f && fastest < 45f && pose > 0.95f && trails > 0
+            ? "ok" : $"finito {ended}, {way:0.0} m, fino a {fastest:0} m/s, la posa conta {pose:0.00}, {trails} scie";
+        Log($"c1 scatta, visto da qui: {way:0.0} m, fino a {fastest:0} m/s, la posa conta {pose:0.00}, fino a {trails} scie");
+        if (Multiplayer.GetUniqueId() == HostPeer)
+        {
+            _heights[HostPeer] = seen;
+        }
+        else
+        {
+            RpcId(HostPeer, MethodName.ReportHeights, seen);
+        }
+    }
+
+    // Un client coi parametri cambiati: un dash di 0,6 s, o uno dietro l'altro.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void DashAgainstTheRule(bool longer)
+    {
+        var (player, camera) = (LocalPlayer, (ThirdPersonCamera)GetViewport().GetCamera3D());
+        var report = await WalkTo((-4f, 3f), (-5f, 9f));
+        var honest = player.Parameters!;
+        player.Parameters = honest with { Dash = longer ? honest.Dash with { Seconds = 0.6f } : honest.Dash with { RestSeconds = 0f } };
+        camera.SetLook(-Mathf.Pi / 2f, 0f);
+        await Delay(0.8);
+        _corrected = false;
+        var dashes = 0;
+        await WaitUntil(
+            () =>
+            {
+                if (player.Impulse == ImpulseKind.None && !_corrected && dashes < (longer ? 1 : 3))
+                {
+                    dashes++;
+                    Dash();
+                }
+
+                return _corrected;
+            },
+            1.6);
+        player.Parameters = honest;
+        await Delay(1.2);
+        report ??= _corrected && dashes > 0 ? "ok" : $"corretto {_corrected} dopo {dashes} tentativi, finito in {player.GlobalPosition}";
         RpcId(HostPeer, MethodName.ReportCheat, report);
     }
 
