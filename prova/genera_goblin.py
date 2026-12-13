@@ -14,7 +14,7 @@ import math
 import os
 import sys
 
-from creature import FPS, Creatura, GambaImpossibile, Passo, angolo, corda, gira, gradi, inversa, matrice, meno, metallo, misure, pelle, per, vicini
+from creature import FPS, Creatura, GambaImpossibile, Passo, angolo, corda, gira, gradi, inversa, matrice, meno, metallo, misure, parte, pelle, per, vicini
 from genera_ambienti import CARTELLA, T
 from genera_vestiti import cuoio, fasce, insieme, orlo, stoffa
 
@@ -145,6 +145,58 @@ def borchie(lato, t, c):
             t.punto(x, t.h - 1, c[0])
 
 
+# I tagli (SNZ-5): dove un arto si potrà staccare il corpo e l'arto hanno tutti e due una faccia chiusa e dipinta. Finché l'arto c'è sono nascoste.
+TAGLIO = [T['fiori rossi'][2], T['fiori rossi'][1], T['cera'][0]]
+
+
+def dipingi_taglio(t, x, y, w, h):
+    """Rosso scuro in due toni, e un centro chiaro."""
+    for j in range(h):
+        for i in range(w):
+            centro = (w < 3 or 0 < i < w - 1) and (h < 3 or 0 < j < h - 1) and (w > 2 or h > 2 or i + j == 0)
+            t.punto(x + i, y + j, TAGLIO[2] if centro else TAGLIO[(i + j) % 2])
+
+
+def taglio(*lati):
+    def decora(lato, t, c):
+        if lato in lati or (lato == ('east' if t.sinistra else 'west') and 'interno' in lati) or (lato == ('west' if t.sinistra else 'east') and 'esterno' in lati):
+            dipingi_taglio(t, 0, 0, t.w, t.h)
+    return decora
+
+
+def taglio_orecchio(lato, t, c):
+    """Sull'orecchio, dalla parte del cranio: solo in basso, dove il cranio lo copre anche quando si piega."""
+    if lato == ('east' if t.sinistra else 'west'):
+        dipingi_taglio(t, 0, 2, 2, 2)
+
+
+def taglio_orecchie(lato, t, c):
+    """Sul cranio, sotto l'attacco dell'orecchio."""
+    if lato in ('east', 'west'):
+        x = 5 if lato == 'west' else t.w - 6
+        for y, colore in ((1, 0), (2, 2)):
+            t.punto(x, y, TAGLIO[colore])
+
+
+def moncone(m, osso, nome, da, a, lati, p, due=False):
+    """Un pezzo di pelle col taglio in cima: quello del corpo sta dentro l'arto, quello dell'arto dentro il corpo, finché sono uniti.
+    La base non si disegna: sta contro un pezzo pieno dello stesso osso."""
+    base = {'up': 'down', 'down': 'up', 'esterno': 'east', 'interno': 'west'}[lati[0]]     # di un paio si scrive il sinistro
+    (m.due if due else m.cubo)(osso, nome, da, a, pelle, p, decora=taglio(*lati), senza=(base,))
+
+
+def tutti_i_tagli(orecchie):
+    """Osso che si stacca, coi suoi figli -> la faccia sul corpo e quella sull'arto."""
+    fuori = {'head': (('moncone_collo', 'up'), ('moncone_testa', 'down'))}
+    for lato, dentro, verso_fuori in (('l', 'east', 'west'), ('r', 'west', 'east')):
+        fuori |= {f'upper_arm_{lato}': ((f'moncone_spalla_{lato}', verso_fuori), (f'moncone_braccio_{lato}', dentro)),
+                  f'forearm_{lato}': ((f'braccio_{lato}', 'down'), (f'giunto_gomito_{lato}', 'up')),
+                  f'shin_{lato}': ((f'coscia_{lato}', 'down'), (f'giunto_ginocchio_{lato}', 'up'))}
+        if orecchie:
+            fuori[f'ear_{lato}'] = (('cranio', verso_fuori, (5 / 9, 6 / 9, 4 / 7, 6 / 7)), (f'orecchio_{lato}', dentro, (0, 1, 0, 0.5)))
+    return fuori
+
+
 # ---- le parti in comune ------------------------------------------------------------------------------------------------
 
 def arti(m, p, mezzo):
@@ -153,12 +205,12 @@ def arti(m, p, mezzo):
     meta = 2 if mezzo < 2 else 2.5
     cima = math.ceil(spalla) + 1
 
-    def pezzo(osso, nome, da, a):
-        m.due(osso, nome, (x - mezzo, da, z - mezzo), (x + mezzo, a, z + mezzo), pelle, p)
-    pezzo('upper_arm', 'braccio', gomito + meta, cima + (cima - gomito - meta) % 1)
+    def pezzo(osso, nome, da, a, decora=None):
+        m.due(osso, nome, (x - mezzo, da, z - mezzo), (x + mezzo, a, z + mezzo), pelle, p, decora=decora)
+    pezzo('upper_arm', 'braccio', gomito + meta, cima + (cima - gomito - meta) % 1, taglio('down'))
     if mezzo < 2:     # quelle grosse toccano già il petto
-        m.due('upper_arm', 'spalla', (x + mezzo, cima - 2.5, z - 1), (x + mezzo + 1, cima - 0.5, z + 1), pelle, p)
-    pezzo('forearm', 'giunto_gomito', gomito - meta, gomito + meta)
+        m.due('torso', 'spalla', (x + mezzo, cima - 2.5, z - 1), (x + mezzo + 1, cima - 0.5, z + 1), pelle, p)
+    pezzo('forearm', 'giunto_gomito', gomito - meta, gomito + meta, taglio('up'))
     pezzo('forearm', 'avambraccio', polso + 1, gomito - meta)
     pezzo('hand', 'giunto_polso', polso - 1, polso + 1)
 
@@ -208,7 +260,7 @@ def goblin():
     m.cubo('torso', 'sciarpa_coda_1', (-5.5, 13.5, 4), (-3.5, 21.5, 5), stoffa, ROSSO, decora=sfilacciato, gira=(-10, 0, -8), perno=(-4.5, 21.5, 3.5))
     m.cubo('torso', 'sciarpa_coda_2', (-4, 16.5, 3.5), (-2, 21.5, 4.5), stoffa, ROSSO, decora=sfilacciato, gira=(-16, 0, 10), perno=(-3, 21.5, 3.5))
 
-    m.cubo('head', 'cranio', (-5, 21, -10.5), (5, 28, -1.5), pelle, p, decora=insieme(orbite((1, 7)), segno((4, 2), (6, 5), lati=('south', 'up'), colore=p[3])))
+    m.cubo('head', 'cranio', (-5, 21, -10.5), (5, 28, -1.5), pelle, p, decora=insieme(orbite((1, 7)), taglio_orecchie, segno((4, 2), (6, 5), lati=('south', 'up'), colore=p[3])))
     m.cubo('head', 'nuca', (-4, 22, -2), (4, 27, -1), pelle, p)
     m.cubo('head', 'muso', (-4, 19.5, -12), (4, 22.5, -4), pelle, p, decora=bocca((1, 3, 6)))
     m.cubo('head', 'naso', (-1, 21.5, -15), (1, 23.5, -10), pelle, a_naso(p), gira=(-24, 0, 0), perno=(0, 23.5, -10.5))
@@ -222,7 +274,7 @@ def goblin():
         m.acceso('head', f'occhio_{lato}', (x, 23, -11), (x + 2, 25, -10), GIALLI)
 
     orecchie = {'gira': (0, 22, -20), 'perno': (-5, 25.5, -5)}
-    m.due('ear', 'orecchio', (-9.5, 23, -6), (-4.5, 27, -4), pelle, p, decora=interno, **orecchie)
+    m.due('ear', 'orecchio', (-9.5, 23, -6), (-4.5, 27, -4), pelle, p, decora=insieme(interno, taglio_orecchio), **orecchie)
     m.due('ear', 'orecchio_mezzo', (-12.5, 24, -6), (-9.5, 27, -4), pelle, p, decora=interno, **orecchie)
     m.due('ear', 'orecchio_punta', (-15.5, 25, -5.5), (-12.5, 27, -4.5), pelle, p, **orecchie)
     m.cubo('ear_l', 'anello', (-10, 21.5, -6.5), (-9, 23.5, -3.5), metallo, RAME, **orecchie)
@@ -233,8 +285,8 @@ def goblin():
     m.due('hand', 'mano', (-9, 4, -2.5), (-5, 8, 1.5), pelle, p, decora=dita)
     m.due('hand', 'pollice', (-6.5, 5.5, -3.5), (-4.5, 7.5, -2.5), pelle, p)
 
-    m.due('thigh', 'coscia', (-4.5, 8, -1.5), (-1.5, 12, 1.5), stoffa, BRACHE, decora=orlo)
-    m.due('shin', 'giunto_ginocchio', (-4.5, 5, -1.5), (-1.5, 8, 1.5), pelle, p)
+    m.due('thigh', 'coscia', (-4.5, 8, -1.5), (-1.5, 12, 1.5), stoffa, BRACHE, decora=insieme(orlo, taglio('down')))
+    m.due('shin', 'giunto_ginocchio', (-4.5, 5, -1.5), (-1.5, 8, 1.5), pelle, p, decora=taglio('up'))
     m.due('shin', 'stinco', (-4.5, 2, -1.5), (-1.5, 5, 1.5), pelle, p)
     m.due('shin', 'fasciatura_gamba', (-5, 2.5, -2), (-1, 4.5, 2), fasce, BENDE)
     piedi(m, p, -5.5)
@@ -248,7 +300,13 @@ def goblin():
     for i, z in enumerate((-12.5, -10.5, -8.5)):
         m.cubo('weapon', f'dente_{i + 1}', (6.5, 3.5, z), (7.5, 4.5, z + 1), metallo, FERRO)
 
-    m.animazioni = animazioni_goblin(m)
+    # I monconi vengono per ultimi: le texture degli altri pezzi restano quelle di prima.
+    moncone(m, 'torso', 'moncone_spalla', (-6.5, 18.5, -1.5), (-5.5, 20.5, 0.5), ('esterno',), p, due=True)
+    moncone(m, 'upper_arm', 'moncone_braccio', (-5.5, 18, -1), (-3.5, 20, 1), ('interno',), p, due=True)
+    moncone(m, 'torso', 'moncone_collo', (-2, 19.5, -4), (2, 22.5, -2), ('up',), p)
+    moncone(m, 'head', 'moncone_testa', (-1.5, 18.5, -3), (1.5, 21.5, -1), ('down',), p)
+
+    m.animazioni, m.tagli = animazioni_goblin(m), tutti_i_tagli(orecchie=True)
     return m
 
 
@@ -321,8 +379,8 @@ def veterano():
     m.due('hand', 'mano', (-10.5, 5, -3), (-5.5, 9, 2), pelle, p, decora=dita)
     m.due('hand', 'pollice', (-7.5, 6.5, -4), (-5.5, 8.5, -3), pelle, p)
 
-    m.due('thigh', 'coscia', (-5.5, 9, -2), (-1.5, 14, 2), stoffa, BRACHE, decora=orlo)
-    m.due('shin', 'giunto_ginocchio', (-5.5, 5, -2), (-1.5, 9, 2), pelle, p)
+    m.due('thigh', 'coscia', (-5.5, 9, -2), (-1.5, 14, 2), stoffa, BRACHE, decora=insieme(orlo, taglio('down')))
+    m.due('shin', 'giunto_ginocchio', (-5.5, 5, -2), (-1.5, 9, 2), pelle, p, decora=taglio('up'))
     m.due('shin', 'stinco', (-5.5, 2, -2), (-1.5, 5, 2), pelle, p)
     m.cubo('shin_l', 'gambale', (-6, 2.5, -3.5), (-1, 6.5, 2.5), metallo, BRUNITO, decora=borchie)
     m.cubo('shin_l', 'ginocchiera', (-5, 5.5, -4.5), (-2, 8.5, -3.5), metallo, FERRO)
@@ -337,7 +395,12 @@ def veterano():
     m.cubo('weapon', 'taglio', (7.5, 1.5, -15.5), (8.5, 2.5, -7.5), stoffa, [FERRO[0]] * 4)
     m.cubo('weapon', 'penna', (7.5, 8.5, -12.5), (8.5, 11.5, -10.5), metallo, FERRO)
 
-    m.animazioni = animazioni_veterano(m)
+    moncone(m, 'torso', 'moncone_spalla', (-7, 21.5, -1.5), (-5, 23.5, 0.5), ('esterno',), p, due=True)
+    moncone(m, 'upper_arm', 'moncone_braccio', (-6.5, 20.5, -2), (-3.5, 22.5, 0), ('interno',), p, due=True)
+    moncone(m, 'torso', 'moncone_collo', (-2, 22, -4.5), (2, 26, -1.5), ('up',), p)
+    moncone(m, 'head', 'moncone_testa', (-1.5, 21, -3), (1.5, 24, 0), ('down',), p)
+
+    m.animazioni, m.tagli = animazioni_veterano(m), tutti_i_tagli(orecchie=False)
     return m
 
 
@@ -432,16 +495,19 @@ def animazioni_goblin(m):
     attacca = m.film([(0, '', b), (8, 'arriva', carica), (14, 'dolce', tiene), (17, 'parte', colpo), (19, 'arriva', fondo), (22, 'dolce', con(fondo, braccio_r=(57, 0, -12))), (30, 'dolce', b)])
 
     # Muore: il colpo lo alza sui talloni, cade di schiena con le gambe all'aria, e la lama gli scappa di mano.
-    colpito = con(b, bacino=(0, -1.6, 1.2, 10, 6, 0), busto=(10, 4, 0), testa=(-20, 0, 0), braccio_l=(64, 0, -34), gomito_l=(30, 0, 0), braccio_r=(60, 0, 36), gomito_r=(30, 0, 0),
+    colpito = con(b, bacino=(0, -1.6, 1.2, 10, 6, 0), busto=(10, 4, 0), testa=(-20, 0, 0), spalla_l=(1, 0, 0), spalla_r=(-1, 0, 0), braccio_l=(64, 0, -34), gomito_l=(30, 0, 0), braccio_r=(60, 0, 34), gomito_r=(30, 0, 0),
                   orecchio_l=(0, -30, 20), orecchio_r=(0, 30, -20))
-    cade = con(colpito, bacino=(0, 0, 5, 46, 8, 0), gamba_l=(34, 0, -6, -50, 0, 0, 8, 0, 0), gamba_r=(18, 0, 8, -38, 0, 0, 10, 0, 0), a_terra=(0.0,), busto=(6, 2, 0), testa=(16, 0, 0))
+    cade = con(colpito, bacino=(0, 0, 5, 46, 8, 0), gamba_l=(34, 0, -6, -50, 0, 0, 8, 0, 0), gamba_r=(18, 0, 8, -38, 0, 0, 10, 0, 0), a_terra=(0.0,), busto=(6, 2, 0), testa=(16, 0, 0),
+                spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0), braccio_r=(60, 0, 30))
     del cade['piede_l'], cade['piede_r']
-    # Da steso la testa, che sta in avanti, scivola giù verso terra: il collo è sotto la sciarpa.
-    tonfo = con(cade, collo=(0, 0.5, 2), bacino=(0, 0, 9, 82, 8, 2), gamba_l=(66, 0, -10, -44, 0, 0, 20, 0, 0), gamba_r=(52, 0, 14, -30, 0, 0, 20, 0, 0), busto=(10, 2, 0), testa=(26, 4, 0),
-                braccio_l=(50, 0, -62), gomito_l=(16, 0, 0), braccio_r=(40, -30, 58), gomito_r=(12, 0, 0), orecchio_l=(0, -40, 10), orecchio_r=(0, 40, -10))
-    rimbalzo = con(tonfo, a_terra=(0.8,), gamba_l=(50, 0, -12, -30, 0, 0, 10, 0, 0), gamba_r=(30, 0, 16, -20, 0, 0, 10, 0, 0), braccio_l=(14, 0, -72), braccio_r=(10, -45, 66))
-    steso = con(tonfo, collo=(0, 1, 5), bacino=(0, 0, 9.4, 84, 8, 2), busto=(11, 3, 0), testa=(24, 14, 0), gamba_l=(30, 0, -12, -85, 0, 0, 4, 0, 0), gamba_r=(-20, 0, 16, -8, 0, 0, -14, 0, 0),
-                braccio_l=(-26, 0, -68), gomito_l=(14, 0, 0), braccio_r=(-34, -45, 60), gomito_r=(8, 0, 0), orecchio_l=(0, -50, -10), orecchio_r=(0, 50, 10))
+    # Da steso la testa, che sta in avanti, scivola giù verso terra: il collo è sotto la sciarpa. Le spalle si afflosciano dentro il petto.
+    tonfo = con(cade, collo=(0, 0.5, 2.5), bacino=(0, 0, 9, 78, 8, 2), gamba_l=(66, 0, -10, -44, 0, 0, 20, 0, 0), gamba_r=(52, 0, 14, -30, 0, 0, 20, 0, 0), busto=(6, 2, 0), testa=(22, 4, 0),
+                spalla_l=(1.1, 0, 0), spalla_r=(-1.1, 0, 0), braccio_l=(50, 0, -38), gomito_l=(16, 0, 0), braccio_r=(40, -20, 40), gomito_r=(12, 0, 0), orecchio_l=(0, -40, 10), orecchio_r=(0, 40, -10))
+    rimbalzo = con(tonfo, a_terra=(0.8,), collo=(0, 0.8, 4), spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0), gamba_l=(44, -4, -14, -44, 0, 0, 0, 5, 0), gamba_r=(24, 4, 15, -16, 0, 0, 0, -6, 0), braccio_l=(14, 8, -42), braccio_r=(6, -24, 42))
+    # Ogni pezzo è per terra: gli angoli vengono da una ricerca sulle quote, e `steso` in creature.py li ricontrolla. Chi cambia un cubo li rifà.
+    steso = con(tonfo, collo=(0, 0.5, 6.2), bacino=(0, 0, 9.4, 80, 8, 3), busto=(3, 4, 0), testa=(20, 14, 6), spalla_l=(1.5, 0, 0), spalla_r=(-1.5, 0, 0), gamba_l=(5.2, -11, -19.7, -46.5, 0, 0, -30.7, 13.8, 0),
+                gamba_r=(-15.7, 10.1, 14.8, -2, 0, 0, -21.9, -17.4, 0), braccio_l=(-32.3, 18.8, -50.5), gomito_l=(29.7, 0, 0), mano_l=(6, 0, 0.3),
+                braccio_r=(-35, -29.6, 40.6), gomito_r=(14.8, 0, 0), mano_r=(2, 0, 1.1), orecchio_l=(9.3, -35.7, 0), orecchio_r=(5, -40, -15))
     muore = m.film([(0, '', b), (4, 'arriva', colpito), (12, 'parte', cade), (18, 'parte', tonfo), (22, 'arriva', rimbalzo), (28, 'parte', steso), (36, 'dolce', steso)])
     lascia(m, muore, 10, 25, (17.0, -2.0))
     return [('idle', fermo(m, b, 48, 0.45, 7), 'loop'), ('walk', cammina(m, 18, passo, 0.3, saltella), 'loop'), ('attack', attacca, 'once'), ('death', muore, 'hold')]
@@ -469,20 +535,21 @@ def animazioni_veterano(m):
     tira = con(fondo, bacino=(-0.3, -2.4, -4.0, -24, 20, 0), braccio_r=(54, 0, -6), gomito_r=(24, 0, 0), mano_r=(-28, 0, 0), braccio_l=(10, 0, -24))
     attacca = m.film([(0, '', b), (9, 'dolce', sale), (16, 'arriva', alto), (22, 'dolce', tiene), (25, 'parte', colpo), (27, 'arriva', fondo), (32, 'dritta', fondo), (36, 'dolce', tira), (45, 'dolce', b)])
 
-    # Muore: regge il colpo, cede sulle ginocchia, resta su un istante, e va giù sul fianco sinistro.
+    # Muore: regge il colpo, cede sulle ginocchia, resta su un istante, e crolla in avanti, lungo disteso.
     colpito = con(b, bacino=(0.4, -1.8, 1.4, 6, -10, 0), busto=(9, -4, 0), testa=(-10, 16, 8), braccio_l=(50, 16, -14), gomito_l=(50, 0, 0), braccio_r=(26, 0, 26), gomito_r=(50, 0, 0),
                   orecchio_l=(0, -16, 12), orecchio_r=(0, 16, -12))
     ginocchia = con(colpito, bacino=(0, 0, 1.0, -8, -6, 0), a_terra=(0.0,), gamba_l=(8, 0, -6, -82, 0, 0, -30, 0, 0), gamba_r=(8, 0, 6, -82, 0, 0, -30, 0, 0), busto=(-10, 0, 0), testa=(-14, 6, 0),
                     braccio_l=(30, 0, -14), gomito_l=(26, 0, 0), braccio_r=(26, 0, 14), gomito_r=(24, 0, 0), mano_r=(0, 0, 0), orecchio_l=(0, 8, -20), orecchio_r=(0, -8, 20))
     del ginocchia['piede_l'], ginocchia['piede_r']
     vacilla = con(ginocchia, bacino=(0, 0, 1.0, -2, -6, 10), busto=(-6, 0, 8), testa=(-8, 4, 8))
-    tonfo = con(vacilla, bacino=(-9, 0, 1.0, -6, 4, 80), busto=(-6, 0, 4), testa=(4, 0, 10), gamba_l=(34, 0, -2, -64, 0, 0, -10, 0, 0), gamba_r=(20, 0, -8, -46, 0, 0, -16, 0, 0),
-                braccio_l=(58, -6, 0), gomito_l=(36, 0, 0), braccio_r=(56, 0, 4), gomito_r=(30, 0, 0), orecchio_l=(0, 34, -60), orecchio_r=(0, -8, -10))
-    rimbalzo = con(tonfo, a_terra=(0.5,), bacino=(-9.6, 0, 1.0, -6, 6, 78))
-    steso = con(tonfo, bacino=(-10, 0, 1.0, -8, 12, 86), testa=(10, 0, 16), gamba_l=(44, 0, -2, -70, 0, 0, -10, 0, 0), gamba_r=(24, 0, -26, -40, 0, 0, -24, 0, 0),
-                braccio_l=(54, -10, 0), gomito_l=(30, 0, 0), braccio_r=(50, 12, -4), gomito_r=(30, 0, 0), orecchio_r=(0, -8, 26))
-    muore = m.film([(0, '', b), (5, 'arriva', colpito), (14, 'parte', ginocchia), (22, 'dolce', vacilla), (30, 'parte', tonfo), (33, 'arriva', rimbalzo), (36, 'parte', tonfo), (42, 'dolce', steso), (48, 'dolce', steso)])
-    lascia(m, muore, 15, 25, (14.0, -8.0))
+    # Cade attorno alle ginocchia: il bacino va avanti, gli stinchi restano dove sono.
+    steso = con(vacilla, collo=(0, 2, 5.9), bacino=(0, 0, -5, -94, -6, -4), busto=(3, 4, 0), testa=(12, 16, 6), gamba_l=(37, 40, -9.1, -19.9, 0, 0, -63.9, 0.3, 0),
+                gamba_r=(53.2, 36.6, 20.4, -63, 0, 0, -42.3, -0.1, 0), spalla_l=(1.5, 0, 0), braccio_l=(1.1, -42.7, -42), gomito_l=(34.2, 0, 0), mano_l=(-0.2, 0, 1.3),
+                spalla_r=(-1.5, 0, 0), braccio_r=(1, 45.1, 36), gomito_r=(9.9, 0, 0), mano_r=(1.4, 0, -14.2), orecchio_l=(8, -62, 20), orecchio_r=(5, 40, 0))
+    tonfo = con(steso, collo=(0, 1, 3.5), busto=(8, 3, 0), testa=(20, 10, 4), braccio_l=(-20, -20, -38), braccio_r=(-24, 30, 40), gomito_l=(20, 0, 0), gomito_r=(8, 0, 0))
+    rimbalzo = con(tonfo, a_terra=(0.5,), collo=(0, 1.5, 4.5), testa=(16, 13, 5), braccio_l=(-10, -30, -44), braccio_r=(-12, 38, 38))
+    muore = m.film([(0, '', b), (5, 'arriva', colpito), (14, 'parte', ginocchia), (22, 'dolce', vacilla), (31, 'parte', tonfo), (34, 'arriva', rimbalzo), (39, 'parte', steso), (48, 'dolce', steso)])
+    lascia(m, muore, 21, 31, (24.0, 0.0))
     return [('idle', fermo(m, b, 60, 0.4, 4), 'loop'), ('walk', cammina(m, 24, passo, -0.4, marcia), 'loop'), ('attack', attacca, 'once'), ('death', muore, 'hold')]
 
 
@@ -490,20 +557,24 @@ def lascia(m, pose, via, terra, dove):
     """L'arma scappa di mano al campione `via` e cade di piatto al campione `terra`, col pivot sopra `dove` (x, z). Da lì non si muove più,
     anche se la mano sì. Il giro che la mette di piatto è quello più vicino alla mano: un osso non gira più di 90°."""
     nel_mondo = [m.mondo(p) for p in pose]
-    partenza_r, partenza_p = nel_mondo[via]['weapon']
+    partenza_p = nel_mondo[via]['weapon'][1]
     piatti = [per(matrice((0, y, 0)), matrice((0, 0, z))) for y in range(0, 360, 5) for z in (90, -90)]
     mani = [nel_mondo[i]['hand_r'][0] for i in range(terra, len(pose))]
     piatto = min(piatti, key=lambda w: max(angolo(gradi(per(inversa(r), w))) for r in mani))
-    quota = -min(gira(piatto, meno(v, m.perni['weapon']))[1] for _, _, otto in m.vertici({}, lambda o: o == 'weapon') for v in otto)
+    suoi = [meno(v, m.perni['weapon']) for _, _, otto in m.vertici({}, lambda o: o == 'weapon') for v in otto]
+    quota = -min(gira(piatto, v)[1] for v in suoi)
     arrivo = (dove[0], quota, dove[1])
-    scarto = gradi(per(piatto, inversa(partenza_r)))
+    posata = per(inversa(nel_mondo[terra]['hand_r'][0]), piatto)
     for i in range(via + 1, len(pose)):
         t = min(1.0, (i - via) / (terra - via))
         rm, pm = nel_mondo[i]['hand_r']
-        w = per(matrice(tuple(v * t for v in scarto)), partenza_r) if t < 1 else piatto
+        giro = parte(posata, t) if t < 1 else per(inversa(rm), piatto)     # dalla presa, un po' per volta
         x, _, z = (a + (b - a) * t for a, b in zip(partenza_p, arrivo))
-        p = x, partenza_p[1] + (arrivo[1] - partenza_p[1]) * t * t + 2.5 * math.sin(math.pi * t), z
-        pose[i]['weapon'] = {'rotation': vicini(gradi(per(inversa(rm), w)), pose[i - 1]['weapon']['rotation']), 'position': meno(gira(inversa(rm), meno(p, pm)), meno(m.perni['weapon'], m.perni['hand_r']))}
+        y = partenza_p[1] + (arrivo[1] - partenza_p[1]) * t * t + 3.5 * math.sin(math.pi * t)
+        # Girando, una punta può toccare prima del resto: allora striscia, e non affonda.
+        w = per(rm, giro)
+        p = x, max(y, -min(gira(w, v)[1] for v in suoi)), z
+        pose[i]['weapon'] = {'rotation': vicini(gradi(giro), pose[i - 1]['weapon']['rotation']), 'position': meno(gira(inversa(rm), meno(p, pm)), meno(m.perni['weapon'], m.perni['hand_r']))}
 
 
 # ---- le misure ------------------------------------------------------------------------------------------------------------------

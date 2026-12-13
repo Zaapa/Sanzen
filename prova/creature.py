@@ -62,6 +62,18 @@ def angolo(g):
     return math.degrees(math.acos(max(-1.0, min(1.0, (m[0][0] + m[1][1] + m[2][2] - 1) / 2))))
 
 
+def parte(m, t):
+    """Una frazione `t` di un giro, attorno allo stesso asse."""
+    intero = math.radians(angolo(gradi(m)))
+    if intero < 1e-6:
+        return m
+    assert intero < math.pi - 1e-3, 'mezzo giro esatto: l’asse non si sa'
+    x, y, z = (v / (2 * math.sin(intero)) for v in (m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]))
+    s, c = math.sin(intero * t), math.cos(intero * t)
+    u = 1 - c
+    return ((c + x * x * u, x * y * u - z * s, x * z * u + y * s), (y * x * u + z * s, c + y * y * u, y * z * u - x * s), (z * x * u - y * s, z * y * u + x * s, c + z * z * u))
+
+
 def piu(a, b):
     return tuple(x + y for x, y in zip(a, b))
 
@@ -102,7 +114,7 @@ class Creatura(Vestito):
             else:
                 self.perni[osso + '_l'], self.perni[osso + '_r'] = (tuple(map(float, p)), (-float(p[0]), float(p[1]), float(p[2])))
         assert set(self.perni) == set(self.padri), set(self.perni) ^ set(self.padri)
-        self.accese, self.animazioni = [], []
+        self.accese, self.animazioni, self.tagli = [], [], {}
 
     def acceso(self, osso, nome, da, a, toni, gira=None):
         """Un pezzo che fa luce da sé: le sue facce stanno nella texture _emissivo."""
@@ -218,6 +230,7 @@ class Creatura(Vestito):
         for lato in 'lr':
             for pezzo, voce in (('upper_arm', 'braccio'), ('forearm', 'gomito'), ('hand', 'mano')):
                 posa[f'{pezzo}_{lato}'] = {'rotation': c[f'{voce}_{lato}']}
+            posa[f'upper_arm_{lato}']['position'] = c.get(f'spalla_{lato}', ZERO)     # la spalla che rientra nel petto, o ne esce
             if f'gamba_{lato}' in c:
                 nove = c[f'gamba_{lato}']
                 tre = nove[:3], nove[3:6], nove[6:]
@@ -386,6 +399,100 @@ def triangoli(m):
     return 2 * sum(f['texture'] is not None for _, c in m.cubi for f in c['faces'].values()) + 24 * sum(c['name'].startswith('giunto_') for _, c in m.cubi)
 
 
+# Ciò che deve appoggiare in chi è morto: ogni pezzo con almeno un punto. Il bacino sta fra due che appoggiano.
+A_TERRA = {'busto': ('torso',), 'testa': ('head',), 'braccio sinistro': ('upper_arm_l', 'forearm_l', 'hand_l'), 'braccio destro': ('upper_arm_r', 'forearm_r', 'hand_r'),
+           'gamba sinistra': ('thigh_l', 'shin_l', 'foot_l'), 'gamba destra': ('thigh_r', 'shin_r', 'foot_r'), 'arma': ('weapon',)}
+UN_CENTIMETRO = 1.0
+
+
+def steso(m, pose, scala=0.75):
+    """La tabella delle quote a fine morte, in centimetri, e che cosa non appoggia. Durante la caduta niente va sotto terra."""
+    cm, guai = scala / 16 * 100, []
+    quote = {o: m.basso(pose[-1], lambda q: q == o) * cm for o in m.padri}
+    print('     quota minima a fine morte, cm:')
+    for nome, ossa in A_TERRA.items():
+        quota = min(quote[o] for o in ossa)
+        tocca = abs(quota) <= UN_CENTIMETRO
+        print(f'       {nome:<17}{quota:6.1f}  {"appoggia" if tocca else "NON APPOGGIA"}   ' + ', '.join(f'{o} {quote[o]:.1f}' for o in ossa))
+        if not tocca:
+            guai.append(f'death: a fine morte {nome} sta a {quota:.1f} cm da terra')
+    print('       altre ossa       ' + ', '.join(f'{o} {v:.1f}' for o, v in quote.items() if not any(o in ossa for ossa in A_TERRA.values())))
+    sotto = {}
+    for i, p in enumerate(pose):
+        for o in m.padri:
+            quota = m.basso(p, lambda q: q == o) * cm
+            if quota < -UN_CENTIMETRO and quota < sotto.get(o, (0, 0))[0]:
+                sotto[o] = quota, i
+    return guai + [f'death: {o} va sotto terra di {-q:.1f} cm al campione {i}' for o, (q, i) in sotto.items()]
+
+
+# Da dove si può guardare una faccia: verso ogni parte, in giù solo di poco, perché la camera sta sopra il pavimento.
+SGUARDI = [(math.cos(g) * math.cos(e), math.sin(e), math.sin(g) * math.cos(e)) for e in (-0.1, 0.25, 0.6, 0.95, 1.3) for g in (math.tau * i / 16 for i in range(16))]
+
+
+def scoperto(m, posa, nome, lato, zona=None):
+    """Quanti punti di una faccia si vedono da fuori: non stanno dentro un altro cubo, e in qualche direzione niente li copre.
+    `zona` è la parte di una faccia laterale che interessa: da z a z, da y a y, in frazioni del cubo."""
+    osso, c = next((o, c) for o, c in m.cubi if c['name'] == nome)
+    asse, alto = {'east': (0, 1), 'west': (0, 0), 'up': (1, 1), 'down': (1, 0), 'south': (2, 1), 'north': (2, 0)}[lato]
+    mondo, fuori, scatole = m.mondo(posa), 0, []
+    for altro, s in m.cubi:
+        # La scatola coi suoi assi: il giro che ci porta, e il suo perno nel mondo.
+        gs = matrice(s['rotation'])
+        scatole.append((s is c, inversa(per(mondo[altro][0], gs)), piu(mondo[altro][1], gira(mondo[altro][0], meno(s['origin'], m.perni[altro]))),
+                        meno(s['from'], s['origin']), meno(s['to'], s['origin'])))
+    normale = gira(mondo[osso][0], [(1 if alto else -1) if i == asse else 0 for i in range(3)])
+    sguardi = [d for d in SGUARDI if sum(x * y for x, y in zip(d, normale)) > 0.15]
+    for a, b in itertools.product((0.1, 0.5, 0.9), repeat=2):
+        q = [a, b]
+        if zona:     # su un lato `east` o `west` le due misure sono y e z
+            q = [zona[2] + (zona[3] - zona[2]) * a, zona[0] + (zona[1] - zona[0]) * b]
+        q.insert(asse, alto)
+        v = [x + (y - x) * t for x, y, t in zip(c['from'], c['to'], q)]
+        v = piu(mondo[osso][1], gira(mondo[osso][0], meno(v, m.perni[osso])))
+        punti = [(r, gira(r, meno(v, perno)), da, al) for suo, r, perno, da, al in scatole if not suo]
+        if any(all(x - 0.02 <= w <= y + 0.02 for x, y, w in zip(da, al, p)) for _, p, da, al in punti):
+            continue
+        fuori += any(not any(colpisce(p, gira(r, d), da, al) for r, p, da, al in punti) for d in sguardi)
+    return fuori
+
+
+def colpisce(p, d, da, al):
+    """Se la semiretta da `p` verso `d` entra nella scatola."""
+    vicino, lontano = 0.0, math.inf
+    for x, v, a, b in zip(p, d, da, al):
+        if abs(v) < 1e-9:
+            if not a <= x <= b:
+                return False
+        else:
+            t, u = sorted(((a - x) / v, (b - x) / v))
+            vicino, lontano = max(vicino, t), min(lontano, u)
+    return vicino < lontano
+
+
+def tagli(m):
+    """Ogni taglio di `m.tagli` (osso che si stacca -> cubo e lato sul corpo, cubo e lato sull'arto): le due facce ci sono, sono dalla parte giusta
+    e, finché l'arto è attaccato, il rosso non si vede in nessun campione."""
+    guai, ossa = [], {c['name']: o for o, c in m.cubi}
+    facce = {c['name']: c['faces'] for _, c in m.cubi}
+    for osso, (corpo, arto) in m.tagli.items():
+        stacca = {osso}
+        while True:
+            altri = {o for o, p in m.padri.items() if p in stacca} | stacca
+            if altri == stacca:
+                break
+            stacca = altri
+        for (cubo, lato, *zona), sua in ((corpo, False), (arto, True)):
+            if facce[cubo][lato]['texture'] is None or (ossa[cubo] in stacca) != sua:
+                guai.append(f'taglio di {osso}: la faccia {lato} di {cubo} manca, o sta sull’osso sbagliato ({ossa[cubo]})')
+            if cubo.startswith('moncone') or zona:     # le altre due facce sono una sull'altra: la cima di un giunto segue l'osso padre
+                visti = {n: [i for i, p in enumerate(pose) if scoperto(m, p, cubo, lato, *zona)] for n, pose, _ in m.animazioni}
+                if any(visti.values()):
+                    guai.append(f'taglio di {osso}: {cubo} si vede con l’arto attaccato, campioni {visti}')
+        print(f'     si stacca {osso}: corpo {corpo[0]} ({corpo[1]}), arto {arto[0]} ({arto[1]}); con lui {", ".join(sorted(stacca - {osso})) or "niente altro"}')
+    return guai
+
+
 def misure(m, scala=0.75):
     """Stampa e controlla: i limiti di piega, il pavimento, i passi, l'arma che entra nel corpo."""
     metri, guai = scala / 16, []
@@ -419,4 +526,7 @@ def misure(m, scala=0.75):
             if trovati:
                 peggio = max(trovati, key=lambda v: v[1])
                 print(f'     {chi} entra nel corpo in {len(trovati)} campioni su {n // 2 + 1} ({trovati[0][0]}…{trovati[-1][0]}); al {peggio[0]}: {peggio[1]} punti in', *peggio[2])
+        if nome == 'death':
+            guai += steso(m, pose, scala)
+    guai += tagli(m)
     return guai
