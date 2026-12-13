@@ -1,0 +1,43 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_montagna.png" id="1_colori"]
+
+[sub_resource type="Shader" id="Shader_roccia"]
+code = "shader_type spatial;
+render_mode cull_back;
+
+// La roccia delle stanze scavate nella montagna (SNZ-136): la stessa texture delle pareti di fuori, posata dal posto nel mondo e
+// non dalle UV. Così pareti, pavimento e soffitto sono una massa sola, e fra un pezzo e l'altro non c'è niente da leggere. Prende la
+// toppa «parete» di amb_montagna.png (montagna() di prova/genera_conca.py): 128 × 216 texel da 0, 0; in x ricomincia
+// da sé, in y si specchia.
+const vec2 TOPPA = vec2(128.0, 216.0);
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform float sopra = 1.12; // quanto è più chiaro ciò che si calpesta
+uniform float sotto = 0.82; // quanto è più scuro ciò che sta sopra la testa
+
+varying vec3 posto;
+varying vec3 verso;
+
+void vertex() {
+	posto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * 16.0; // in texel: uno ogni sedicesimo di metro
+	verso = mat3(MODEL_MATRIX) * NORMAL;
+}
+
+void fragment() {
+	vec3 quale = abs(verso);
+	vec2 dove = quale.y > max(quale.x, quale.z) ? posto.xz : quale.x > quale.z ? vec2(posto.z, -posto.y) : vec2(posto.x, -posto.y);
+	vec2 grana = vec2(textureSize(colori, 0));
+	float alto = mod(dove.y, TOPPA.y * 2.0);
+	vec2 texel = vec2(mod(dove.x, TOPPA.x), alto < TOPPA.y ? alto : TOPPA.y * 2.0 - alto);
+	// La pendenza si prende prima di ricominciare: dove la texture gira non cambia mipmap.
+	vec3 colore = textureGrad(colori, clamp(texel, vec2(0.01), TOPPA - 0.01) / grana, dFdx(dove) / grana, dFdy(dove) / grana).rgb;
+	ALBEDO = colore * (verso.y > 0.5 ? sopra : verso.y < -0.5 ? sotto : 1.0);
+	ROUGHNESS = 1.0;
+}
+"
+
+[resource]
+shader = SubResource("Shader_roccia")
+shader_parameter/colori = ExtResource("1_colori")
+shader_parameter/sopra = 1.12
+shader_parameter/sotto = 0.82

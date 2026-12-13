@@ -256,6 +256,13 @@
     { "color": "#8f2f14", "name": "montagna, brace 1" },
     { "color": "#d4551c", "name": "montagna, brace 2" },
     { "color": "#f58a2c", "name": "montagna, brace 3" },
-    { "color": "#ffc65a", "name": "montagna, brace 4" }
+    { "color": "#ffc65a", "name": "montagna, brace 4" },
+    { "color": "#3d7d79", "name": "grotta, acqua calda 1" },
+    { "color": "#57a098", "name": "grotta, acqua calda 2" },
+    { "color": "#7bbcb0", "name": "grotta, acqua calda 3" },
+    { "color": "#b4dfd2", "name": "grotta, acqua calda 4" },
+    { "color": "#dfe6e4", "name": "grotta, vapore 1" },
+    { "color": "#ebf0ee", "name": "grotta, vapore 2" },
+    { "color": "#f5f8f6", "name": "grotta, vapore 3" }
   ]
 }

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cxdiw501kkn0w"
+path="res://.godot/imported/amb_grotta_puntello.bbmodel-e516e94d28eea3f46255d185521aeff6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_puntello.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_puntello.bbmodel-e516e94d28eea3f46255d185521aeff6.scn"]
+
+[params]
+

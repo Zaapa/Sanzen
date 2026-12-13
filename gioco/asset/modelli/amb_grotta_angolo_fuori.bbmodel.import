@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bwbcnl3qfutsh"
+path="res://.godot/imported/amb_grotta_angolo_fuori.bbmodel-4a904819cdddda980c6e9c1899748f78.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_angolo_fuori.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_angolo_fuori.bbmodel-4a904819cdddda980c6e9c1899748f78.scn"]
+
+[params]
+

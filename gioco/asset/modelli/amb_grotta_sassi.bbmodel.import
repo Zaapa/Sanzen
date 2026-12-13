@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://scdm2vt45dna"
+path="res://.godot/imported/amb_grotta_sassi.bbmodel-806dad5fd2dbd836958c6d26ab59ae60.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_sassi.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_sassi.bbmodel-806dad5fd2dbd836958c6d26ab59ae60.scn"]
+
+[params]
+

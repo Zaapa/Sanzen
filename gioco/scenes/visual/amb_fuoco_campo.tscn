@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/visual/amb_fuoco.tscn" id="1_amb_fuoco"]
-[ext_resource type="PackedScene" path="res://asset/modelli/amb_fuoco_campo.bbmodel" id="2_amb_fuoco_campo"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_fiamma.tscn" id="1_amb_fiamma"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_scintille.tscn" id="2_amb_scintille"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_fuoco_campo.bbmodel" id="3_amb_fuoco_campo"]
 
 [sub_resource type="Animation" id="Animation_FireLight"]
 resource_name = "flicker"
@@ -37,16 +38,19 @@ _data = {
 &"flicker": SubResource("Animation_FireLight")
 }
 
-[node name="Campfire" instance=ExtResource("2_amb_fuoco_campo")]
+[node name="Campfire" instance=ExtResource("3_amb_fuoco_campo")]
 
-[node name="Fire" parent="." instance=ExtResource("1_amb_fuoco")]
+[node name="Fire" parent="." instance=ExtResource("1_amb_fiamma")]
 transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 0, 0.16, 0)
 
-[node name="FireSmall" parent="." instance=ExtResource("1_amb_fuoco")]
+[node name="FireSmall" parent="." instance=ExtResource("1_amb_fiamma")]
 transform = Transform3D(0, 0, 1.5, 0, 1.5, 0, -1.5, 0, 0, 0.2, 0.14, -0.14)
 
-[node name="FireLow" parent="." instance=ExtResource("1_amb_fuoco")]
+[node name="FireLow" parent="." instance=ExtResource("1_amb_fiamma")]
 transform = Transform3D(-1.2216, 0, -0.4446, 0, 1.3, 0, 0.4446, 0, -1.2216, -0.2, 0.14, 0.12)
+
+[node name="SparkCubes" parent="." instance=ExtResource("2_amb_scintille")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 
 [node name="FireLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)

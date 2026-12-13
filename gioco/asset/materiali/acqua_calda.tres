@@ -1,0 +1,36 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back;
+
+// Il pelo della sorgente calda (SNZ-136): il disegno è quello del laghetto (acqua_laghetto.tres), più lento, con bolle che salgono e si
+// aprono: un quadretto chiaro per poco, in un posto sempre diverso. I quattro toni sono le colonne della texture.
+const float SCATTI = 3.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest, repeat_disable;
+uniform float velo = 0.62; // quanto copre il fondo, da 0 a 1
+
+varying vec2 posto;
+
+float caso(vec2 cella) {
+	return fract(sin(dot(cella, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void vertex() {
+	posto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+
+void fragment() {
+	float tempo = floor(mod(TIME, 512.0) * SCATTI) / SCATTI;
+	vec2 cella = floor(mod(posto, 256.0) * 8.0);
+	float vicino = 1.0 - smoothstep(0.05, 0.11, max(fwidth(posto.x), fwidth(posto.y)));
+	float onda = sin(cella.x * 0.23 + cella.y * 0.13 - tempo * 0.6) + sin(cella.y * 0.29 - cella.x * 0.09 + tempo * 0.45) + (caso(cella) - 0.5) * 0.9;
+	float tono = onda > 1.45 ? 2.0 : onda < -0.9 ? 0.0 : 1.0;
+	tono = caso(cella + floor(tempo * 1.5 + caso(cella) * 9.0)) > 0.985 ? 3.0 : tono;
+	vec3 lontano = textureLod(colori, vec2(0.375, 0.5), 0.0).rgb;
+	ALBEDO = mix(lontano, textureLod(colori, vec2((tono + 0.5) / 4.0, 0.5), 0.0).rgb, vicino);
+	ALPHA = clamp(velo + (tono - 1.0) * 0.08 * vicino, 0.0, 1.0);
+	ROUGHNESS = 0.45;
+	SPECULAR = 0.35;
+}
+"

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://imqqygw6f733"
+path="res://.godot/imported/amb_montagna_sbocco.bbmodel-3df0aae702e9f1bd72ddf6767299c6da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_sbocco.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_sbocco.bbmodel-3df0aae702e9f1bd72ddf6767299c6da.scn"]
+
+[params]
+

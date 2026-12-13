@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dfxks3hel0wwq"
+path="res://.godot/imported/amb_grotta_fenditura.bbmodel-d8528d37f3a70466f4aa2340b2f7a8b7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_fenditura.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_fenditura.bbmodel-d8528d37f3a70466f4aa2340b2f7a8b7.scn"]
+
+[params]
+

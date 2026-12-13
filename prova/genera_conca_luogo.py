@@ -96,10 +96,32 @@ surface_material_override/1 = SubResource("ShaderMaterial_foam")
 
 [node name="Water" parent="." instance=ExtResource("2_water")]
 ''')
+    fuoco_campo()
+
+
+def fuoco_campo():
+    """Tre fiamme senza le particelle delle torce, e le scintille a cubetti (genera_grotta.py)."""
+    scrivi('amb_fiamma', '''[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_fuoco.bbmodel" id="1_model"]
+[ext_resource type="Shader" path="res://asset/materiali/fiamma.tres" id="2_flame"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_fuoco_emissivo.png" id="3_colors"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flame"]
+shader = ExtResource("2_flame")
+shader_parameter/colori = ExtResource("3_colors")
+
+[node name="Flame" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+extra_cull_margin = 0.2
+surface_material_override/0 = SubResource("ShaderMaterial_flame")
+''')
     s = Scena('Campfire', 'amb_fuoco_campo')
-    s.fuoco('Fire', 0, 0.16, 0, 0, 2.4)
-    s.fuoco('FireSmall', 0.2, 0.14, -0.14, 90, 1.5)
-    s.fuoco('FireLow', -0.2, 0.14, 0.12, 200, 1.3)
+    fiamma = s.ext('PackedScene', 'res://scenes/visual/amb_fiamma.tscn')
+    for nome, x, y, z, gradi, scala in (('Fire', 0, 0.16, 0, 0, 2.4), ('FireSmall', 0.2, 0.14, -0.14, 90, 1.5), ('FireLow', -0.2, 0.14, 0.12, 200, 1.3)):
+        s.nodo(nome, None, [s.posa(x, y, z, gradi, scala)], istanza=fiamma)
+    s.nodo('SparkCubes', None, [s.posa(0, 0.45, 0)], istanza=s.ext('PackedScene', 'res://scenes/visual/amb_scintille.tscn'))
     s.fiammella('Fire', 0, 1.15, 0, 3.2, 11)
     s.scrivi()
 
