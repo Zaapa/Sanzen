@@ -15,11 +15,13 @@ import random
 
 import genera_ambienti
 from genera_ambienti import CARTELLA, LATI, Modello, T, Toppa, corteccia, erba_sopra, foglie, piastrelle, terra_lato
+from genera_roccia import Parete, grana, masse, piene_di, rilievo
 
 GIOCO = os.path.join(CARTELLA, '..', '..')
 COLORI = {
     'montagna, roccia calda': ['#55483f', '#69594c', '#7e6b5b', '#93806c', '#a8947e', '#bda992'],
     'montagna, roccia lontana': ['#6f6468', '#80747a', '#92868a', '#a5989a', '#b8abaa'],
+    'montagna, neve': ['#c3ccd6', '#d9e0e5', '#eceff0', '#f8f6f1'],
     'montagna, pino': ['#2e3b2b', '#3b4b33', '#4b5c3b', '#5f6e45', '#78804e'],
     'montagna, acqua': ['#2c5560', '#3a6b74', '#4d8489', '#6fa5a3', '#a3cbc4', '#e2f0ea'],
     'montagna, fondale': ['#4b4a3c', '#5c5a48', '#6e6a55', '#827c64'],
@@ -34,26 +36,6 @@ NIENTE = {'texture': None, 'uv': [0, 0, 0, 0]}
 
 
 # ---- toppe ----------------------------------------------------------------------------------------------------
-
-def strati(w, h, toni, seme, passo=13):
-    """Parete di roccia: facce larghe di toni vicini, qualche piastrella, e le fenditure quasi orizzontali col filo di luce sotto."""
-    r = random.Random(seme)
-    t = Toppa(w, h, toni[2])
-    for _ in range(w * h // 70):
-        t.rett(r.randint(-4, w - 2), r.randint(-3, h - 2), r.randint(6, 16), r.randint(4, 10), toni[r.choice((1, 2, 2, 3))])
-    for _ in range(w * h // 40):
-        t.rett(r.randint(-1, w - 1), r.randint(-1, h - 1), r.randint(2, 4), r.randint(1, 3), toni[r.choice((1, 2, 3, 3))])
-    for y in range(passo // 2, h, passo):
-        x = -r.randint(0, 10)
-        while x < w:
-            lungo, qui = r.randint(7, 20), y + r.randint(-2, 2)
-            t.rett(x, qui, lungo, 1, toni[0])
-            t.rett(x + 1, qui + 1, lungo - 2, 1, toni[4])
-            if r.random() < 0.5:
-                t.rett(x + lungo, qui - r.randint(4, 9), 1, r.randint(5, 9), toni[0])
-            x += lungo + r.randint(3, 12)
-    return t
-
 
 def prato(w, h, seme):
     e = T['erba']
@@ -129,212 +111,198 @@ class Pezzo(Modello):
         return 2 * sum(f['texture'] is not None for c in self.cubi for f in c['faces'].values())
 
 
-ROCCIA = {'lati': 'media', 'up': 'sopra', 'down': 'scura'}
-BASE = {'lati': 'scura', 'up': 'sopra', 'down': 'scura'}
-VETTA = {'lati': 'chiara', 'up': 'sopra', 'down': 'media'}
-ERBA = {'lati': 'ciglio', 'up': 'prato', 'down': 'prato'}
+CIMA = 216  # l'altezza in cui la texture della parete comincia: 13,5 m
+PASSO = (8, 8, 4)
 
 
 def montagna(nome):
     """Un pezzo di parete: tutti con la stessa texture, amb_montagna.png."""
     m = Pezzo(nome, 256, 256, 'amb_montagna')
     c = T['roccia calda']
-    m.toppa('media', strati(96, 96, c[:5], 301))
-    m.toppa('scura', strati(80, 96, [c[0], c[0], c[1], c[2], c[3]], 302, 11))
-    m.toppa('chiara', strati(80, 96, c[1:], 303, 15))
-    m.toppa('sopra', piastrelle(80, 80, c[3:], 304, 620, (3, 7)))
-    m.toppa('prato', prato(80, 80, 305))
-    m.toppa('ciglio', piastrelle(80, 16, T['erba'][:4], 306, 160, (2, 4)))
-    m.toppa('pino', foglie(48, 48, 'pino', (0, 1, 2, 3, 4), 307))
+    m.toppa('parete', grana(128, CIMA + 8, c[:5], 301, giro=128))
+    m.toppa('sopra', grana(64, 64, c[2:], 304, vene=0.0004))
+    m.toppa('prato', prato(64, 64, 305))
+    m.toppa('sotto', grana(64, 64, c[:4], 302, vene=0.0004))
+    m.toppa('masso', grana(64, 48, c[1:], 303, vene=0.0008))
+    m.toppa('ago', foglie(64, 32, 'pino', (0, 1, 2, 3, 4), 307))
     m.toppa('arancio', foglie(32, 32, 'foglie arancio', (1, 2, 3, 4, 5), 308))
     m.toppa('ocra', foglie(32, 32, 'foglie ocra', (1, 2, 3, 4, 5), 309))
-    m.toppa('corteccia', corteccia(16, 32, 310))
+    m.toppa('fusto', corteccia(16, 112, 310))
     return m
 
 
-def dritto(u0, u1, w0, w1):
-    return (u0, w0), (u1, w1)
+def copre(seme):
+    """Che cosa c'è sopra una roccia: erba sui gradoni bassi e profondi, a tratti, pietra sul resto."""
+    def quale(x, y, z, fonda):
+        return 'prato' if fonda >= 8 and y < 150 and random.Random(f'{seme} {x // 40} {y // 24}').random() < 0.75 else 'sopra'
+    return quale
 
 
-def traverso(u0, u1, w0, w1):
-    """La parete a est, che guarda −X: la stessa, coi due assi scambiati."""
-    return (w0, u0), (w1, u1)
+SASSO = {'lati': 'masso', 'up': 'sopra', 'down': 'sotto'}
 
 
-def pianta(m, nome, x, y, z, alto):
-    """Un pino piccolo da gradone: tronco e quattro palchi sfalsati."""
-    passo = alto // 4
-    m.cubo(f'{nome}_tronco', (x - 1, y, z - 1), (x + 1, y + passo + 1, z + 1), 'corteccia')
-    for i, (largo, dx, dz) in enumerate(((alto // 5 + 2, 0, 0), (alto // 7 + 2, 1, -1), (alto // 10 + 1, 0, 0), (2, 0, 0))):
-        da = y + passo // 2 + passo * i
-        m.cubo(f'{nome}_palco_{i + 1}', (x + dx - largo, da, z + dz - largo), (x + dx + largo, da + passo + 2 - i % 2, z + dz + largo), 'pino')
+def massi(m, seme, posti):
+    """I massi al piede, di misure molto diverse e girati: (x, z, largo, alto, fondo). I grandi hanno una spalla più bassa."""
+    r = random.Random(seme)
+    for i, (x, z, w, h, p) in enumerate(posti):
+        giro = r.randint(-34, 34)
+        m.cubo(f'masso_{i + 1}', (x - w // 2, -8, z - p // 2), (x - w // 2 + w, h, z - p // 2 + p), SASSO, (0, giro, 0), [x, 0, z])
+        if w >= 12:
+            a, b, c = w * 2 // 3, h * 3 // 5, p * 2 // 3
+            dx = r.choice((-1, 1)) * (w // 2)
+            m.cubo(f'masso_{i + 1}_spalla', (x + dx - a // 2, -8, z - c // 2 - 2), (x + dx - a // 2 + a, b, z - c // 2 - 2 + c), SASSO,
+                   (0, giro + r.randint(15, 40), 0), [x + dx, 0, z])
+
+
+def gradoni(celle, quanto, y0=40, y1=150):
+    """I posti in piano, fondi almeno `quanto` unità: (x, y, z) del mezzo, dal più fondo."""
+    px, py, pz = PASSO
+    posti = {}
+    for i, j, k in celle:
+        if (i, j + 1, k) not in celle and y0 <= (j + 1) * py <= y1:
+            posti.setdefault((i, j + 1), []).append(k)
+    piani = [(len(k) * pz, (i + 0.5) * px, j * py, (min(k) + max(k) + 1) / 2 * pz) for (i, j), k in posti.items() if len(k) * pz >= quanto]
+    return [(x, y, z) for _, x, y, z in sorted(piani, reverse=True)]
+
+
+def verde(m, celle, seme, pini=(), macchie=()):
+    """Alberi e cespugli sui gradoni, lontani fra loro. `pini`: le altezze; `macchie`: i colori."""
+    r, presi = random.Random(seme), []
+
+    def posto(quanto):
+        liberi = [p for p in gradoni(celle, quanto) if all(abs(p[0] - q[0]) + abs(p[1] - q[1]) / 2 > 22 for q in presi)]
+        if not liberi:
+            return None
+        presi.append(r.choice(liberi[:6]))
+        return presi[-1]
+    for i, alto in enumerate(pini):
+        qui = posto(12)
+        if qui:
+            conifera(m, f'pino_{i + 1}', r, *qui, alto, 6)
+    for i, colore in enumerate(macchie):
+        qui = posto(8)
+        if qui:
+            macchia(m, f'macchia_{i + 1}', *map(int, qui), colore)
+
+
+def conifera(m, nome, r, x, y, z, alto, palchi):
+    """Un pino snello e irregolare: il fusto si vede fra un palco e l'altro, e i palchi sono girati, fuori asse e di misure diverse."""
+    x, y, z = int(x), int(y), int(z)
+    g = 1 if alto < 130 else 2
+    m.cubo(f'{nome}_fusto', (x - g, y - 2, z - g), (x + g, y + alto * 4 // 5, z + g), 'fusto')
+    da = alto * (0.16 + 0.05 * r.random())
+    passo = (alto - da) / palchi
+    for i in range(palchi):
+        quanto = 1 - i / palchi
+        raggio = max(2, round(alto * 0.165 * quanto ** 0.85 * r.choice((0.78, 0.95, 1, 1.08))))
+        corto = max(2, round(raggio * r.uniform(0.7, 1)))
+        base = round(y + da + passo * i)
+        dx, dz = (0, 0) if i == palchi - 1 else (r.randint(-g, g), r.randint(-g, g))
+        giro = r.choice((0, 18, 35, 52, 70)) + r.randint(-6, 6)
+        perno = [x + dx, base, z + dz]
+        spesso = max(3, round(passo * 0.6))
+        m.cubo(f'{nome}_palco_{i + 1}', (x + dx - raggio, base, z + dz - corto), (x + dx + raggio, base + spesso, z + dz + corto), 'ago', (0, giro, 0), perno)
+        # La parte di sopra, più stretta: il palco scende verso la punta dei rami.
+        sopra = max(1, round(raggio * 0.6))
+        m.cubo(f'{nome}_palco_{i + 1}_alto', (x + dx - sopra, base + spesso, z + dz - sopra), (x + dx + sopra, base + max(spesso + 1, round(passo) + 2), z + dz + sopra),
+               'ago', (0, giro + 30, 0), perno)
 
 
 def macchia(m, nome, x, y, z, colore):
-    """Un cespuglio basso: tre masse di foglie."""
+    """Un cespuglio basso: tre masse di foglie. Sta a mezza unità dalla griglia della roccia: nessuna faccia è sullo stesso piano."""
+    x, z = x + 0.5, z + 0.5
     m.cubo(f'{nome}_a', (x - 6, y, z - 4), (x + 5, y + 7, z + 5), colore)
     m.cubo(f'{nome}_b', (x - 2, y, z - 6), (x + 9, y + 5, z + 2), colore)
     m.cubo(f'{nome}_c', (x - 4, y + 3, z - 2), (x + 2, y + 10, z + 3), colore)
+    m.senza_fondo(nome)
 
 
-def tratto(m, nome, r, u0, u1, larghe, verso=dritto, alte=(112, 150), verde=0.75):
-    """Una fila di colonne di roccia da u0 a u1. Ogni colonna sale a gradini, ognuno più indietro: il piede, il fianco fin
-    sotto il gradone, la parete, la cima e un dente. Due colonne vicine non hanno mai la stessa altezza né lo stesso filo.
-    Restituisce, per ogni colonna, il mezzo del suo gradone d'erba, o None."""
-    tagli = [u0]
-    for largo in larghe:
-        tagli.append(tagli[-1] + largo)
-    assert tagli[-1] == u1 and min(larghe) >= 20, f'{m.nome}/{nome}: {tagli}'
-
-    def massa(parte, a, b, y0, y1, w0, w1, materiali):
-        (x0, z0), (x1, z1) = verso(a, b, w0, w1)
-        m.cubo(f'{nome}_{i + 1}_{parte}', (x0, y0, z0), (x1, y1, z1), materiali)
-    posti, prima = [], None
-    for i, (a, b) in enumerate(zip(tagli, tagli[1:])):
-        while True:
-            f, h1, h2, h4 = r.randint(6, 14), r.randint(20, 44), r.randint(60, 92), r.randrange(*alte)
-            if h2 - h1 >= 26 and h4 - h2 >= 40 and (prima is None or all(abs(v - p) >= d for v, p, d in zip((f, h1, h2, h4), prima, (3, 6, 10, 9)))):
-                break
-        prima = (f, h1, h2, h4)
-        f2 = f + r.randint(2, 4)
-        f3 = f2 + r.randint(11, 18)
-        f4 = f3 + r.randint(4, 12)
-        h3 = h2 + (h4 - h2) * r.randint(45, 62) // 100
-        massa('piede', a, b, -8, h1, f, 64, BASE)
-        massa('fianco', a, b, h1, h2, f2, 64, ROCCIA)
-        massa('parete', a, b, h2, h3, f3, 64, ROCCIA)
-        # La cima è più stretta della colonna, da una parte o dall'altra: il profilo è irregolare.
-        s, d = r.choice(((0, 5), (4, 0), (3, 4), (0, 8), (7, 0)))
-        massa('cima', a + s, b - d, h3, h4, f4, 64, VETTA)
-        massa('dente', a + s + r.randint(2, 3), b - d - r.randint(2, 4), h4, h4 + r.randint(5, 13), f4 + r.randint(5, 10), 64, VETTA)
-        # Una scaglia sporge dal fianco e una dalla parete.
-        x, su = r.randint(a + 2, b - 14), r.randint(h1 + 4, h2 - 18)
-        massa('scaglia_1', x, x + r.randint(9, 12), su, su + r.randint(8, 13), f2 - 2, f2 + 6, VETTA)
-        x, su = r.randint(a + 1, b - 13), r.randint(h2 + 5, h3 - 8)
-        massa('scaglia_2', x, x + r.randint(8, 12), su, su + r.randint(5, 7), f3 - 3, f3 + 4, VETTA)
-        posti.append(None)
-        if r.random() < verde:
-            massa('prato', a, b, h2, h2 + 2, f2 - 1, f3, ERBA)
-            x = r.randint(a + 1, b - 9)
-            massa('ciuffo', x, x + r.randint(4, 8), h2 - r.randint(3, 5), h2, f2 - 1, f2 + 1, ERBA)
-            posti[-1] = ((a + b) // 2, h2 + 2, (f2 + f3) // 2)
-        # Il masso al piede, sempre dietro la linea, con un sasso accanto.
-        if r.random() < 0.8:
-            largo, alto = r.randint(11, 16), r.randint(9, 19)
-            x, filo = r.randint(a + 1, b - largo - 1), max(2, f - r.randint(4, 7))
-            massa('masso', x, x + largo, -8, alto, filo, f + 3, ROCCIA)
-            x = x - 5 if x - 5 > a else x + largo - 2
-            if x + 7 < b:
-                massa('sasso', x, x + 7, -8, alto // 2, filo - 1, f + 2, VETTA)
-    # La collisione è a celle intere, dalla linea: la faccia irregolare non la sente nessuno, e non c'è niente in cui incastrarsi.
-    (x0, z0), (x1, z1) = verso(u0, u1, 0, 64)
-    m.ferma.append((x0, 0, z0, x1, ALTO, z1))
-    return posti
-
-
-def parete(nome, seme, larghe, piante=()):
+def parete(nome, seme, mezzo, pini=(), macchie=(), sassi=()):
+    """Un modulo dritto. La collisione è a celle intere, dalla linea: la faccia irregolare non la sente nessuno, e non c'è
+    niente in cui incastrarsi."""
     m = montagna(nome)
-    mezzo = sum(larghe) // 2
-    posti = tratto(m, 'colonna', random.Random(seme), -mezzo, mezzo, larghe)
-    for i, (dove, che) in enumerate(piante):
-        if posti[dove]:
-            x, y, z = posti[dove]
-            if isinstance(che, int):
-                pianta(m, f'pino_{i + 1}', x, y, z + 1, che)
-            else:
-                macchia(m, f'macchia_{i + 1}', x, y, z, che)
-    m.pulisci(fondo=-8)
+    p = Parete(seme, -mezzo, mezzo)
+    celle = piene_di(lambda x, y, z: (a := p.arretra(x, y)) is not None and z > a, (-mezzo, mezzo), (-8, CIMA), (0, 64), PASSO)
+    masse(m, 'massa', celle, PASSO, copre(seme), CIMA)
+    verde(m, celle, seme, pini, macchie)
+    massi(m, seme, sassi)
+    m.ferma.append((-mezzo, 0, 0, mezzo, ALTO, 64))
     return m
 
 
 # ---- le pareti ------------------------------------------------------------------------------------------------
 
 def parete_a():
-    return parete('amb_montagna_a', 1361, (28, 22, 30, 24, 24), ((0, 'arancio'), (1, 34), (2, 'ocra'), (3, 'arancio')))
+    return parete('amb_montagna_a', 1361, 64, (84,), ('arancio', 'ocra'), ((-34, 15, 22, 17, 16), (-14, 9, 9, 6, 8), (30, 12, 13, 9, 12)))
 
 
 def parete_b():
-    return parete('amb_montagna_b', 1380, (24, 34, 20, 26, 24), ((0, 42), (1, 'ocra'), (2, 'arancio'), (3, 'ocra'), (4, 30)))
+    return parete('amb_montagna_b', 1362, 64, (70, 52), ('ocra',), ((18, 14, 18, 26, 14), (38, 9, 11, 7, 9), (-42, 11, 14, 8, 13)))
 
 
 def parete_c():
-    return parete('amb_montagna_c', 1363, (34, 24, 38, 32), ((0, 'ocra'), (1, 'arancio'), (2, 36), (3, 'arancio')))
+    return parete('amb_montagna_c', 1367, 64, (), ('arancio', 'ocra', 'arancio'), ((-20, 13, 15, 12, 15), (44, 8, 8, 5, 8)))
 
 
 def parete_corta():
-    return parete('amb_montagna_corta', 1364, (36, 28), ((0, 'arancio'), (1, 'ocra')))
+    return parete('amb_montagna_corta', 1364, 32, (), ('ocra',), ((4, 12, 14, 11, 12),))
 
 
 def angolo_dentro():
-    """L'angolo della conca, a sud-est: le due linee si incontrano nell'origine e la roccia sta a +Z e a +X. Tre gradoni lo
-    arrotondano: qui la roccia esce dalla linea di 2,6 m."""
+    """L'angolo della conca, a sud-est: le due linee si incontrano nell'origine e la roccia sta a +Z e a +X. Nel mezzo esce
+    dalla linea in diagonale, e si arrotonda salendo."""
     m = montagna('amb_montagna_angolo_dentro')
-    r = random.Random(1365)
-    tratto(m, 'sud', r, -64, 0, (34, 30))
-    tratto(m, 'est', r, -64, 0, (30, 34), traverso)
-    m.cubo('spigolo', (0, -8, 0), (64, 86, 64), ROCCIA)
-    m.cubo('spigolo_alto', (10, 86, 12), (64, 146, 64), VETTA)
-    m.cubo('spigolo_dente', (24, 146, 20), (64, 160, 64), VETTA)
-    for i, (a, b, y0, y1, che) in enumerate(((-31, -30, -8, 27, BASE), (-25, -27, 27, 55, ROCCIA), (-12, -10, 55, 83, ROCCIA))):
-        m.cubo(f'gradone_{i + 1}', (a, y0, b), (36, y1, 36), che)
-        m.cubo(f'gradone_{i + 1}_prato', (a - 1, y1, b - 1), (37, y1 + 2, 37), ERBA)
-    m.cubo('masso_1', (-41, -8, -15), (-30, 13, 4), VETTA)
-    m.cubo('masso_2', (-18, -8, -38), (-4, 17, -28), ROCCIA)
-    macchia(m, 'macchia_1', -27, 29, -19, 'arancio')
-    pianta(m, 'pino_1', -17, 57, -16, 40)
-    macchia(m, 'macchia_2', 0, 85, -2, 'ocra')
-    m.ferma += [(0, 0, 0, 64, ALTO, 64), (-48, 0, -16, 0, ALTO, 0), (-32, 0, -32, 0, ALTO, -16), (-32, 0, -48, 0, ALTO, -32)]
-    m.pulisci(fondo=-8)
+    sud, est = Parete(1365, -64, 0, (True, False)), Parete(1366, 0, 64, (False, True))
+    mezzo = Parete(1368, -48, 48, (False, False), (150, 190))
+
+    def roccia(x, y, z):
+        a, b = sud.arretra(min(x, 0), y), est.arretra(max(-z, 0), y)
+        if (a is not None and z > a) or (b is not None and x > b):
+            return True
+        c = mezzo.arretra((x - z) / 2, y)  # la diagonale
+        return c is not None and x + z > c * 1.9 - 46 + y * 0.12
+    celle = piene_di(roccia, (-64, 64), (-8, CIMA), (-64, 64), (8, 8, 8))
+    masse(m, 'massa', celle, (8, 8, 8), copre(1365), CIMA)
+    massi(m, 1365, ((-26, -13, 13, 20, 11), (-12, -27, 11, 9, 9)))
+    for i, (x, z, alto) in enumerate(((-4, -4, 92), (20, 12, 60))):
+        conifera(m, f'pino_{i + 1}', random.Random(1365 + i), x, 8 * (1 + max(c[1] for c in celle if (c[0], c[2]) == (x // 8, z // 8))), z, alto, 6)
+    m.ferma += [(0, 0, 0, 64, ALTO, 64), (-64, 0, 0, 0, ALTO, 64), (0, 0, -64, 64, ALTO, 0), (-48, 0, -16, 0, ALTO, 0), (-32, 0, -32, 0, ALTO, -16), (-32, 0, -48, 0, ALTO, -32)]
     return m
 
 
 def angolo_fuori():
     """Lo sperone: la roccia è un quadrato di 4 m a +X e +Z dell'origine, e si vede da −Z e da −X."""
     m = montagna('amb_montagna_angolo_fuori')
-    m.cubo('piede', (10, -8, 8), (64, 34, 64), BASE)
-    m.cubo('fianco', (13, 34, 12), (64, 70, 64), ROCCIA)
-    m.cubo('fianco_prato', (12, 70, 11), (64, 72, 64), ERBA)
-    m.cubo('contrafforte', (6, -8, 34), (14, 48, 60), ROCCIA)
-    m.cubo('contrafforte_2', (36, -8, 4), (60, 56, 13), ROCCIA)
-    m.cubo('contrafforte_2_prato', (35, 56, 3), (61, 58, 13), ERBA)
-    m.cubo('torre', (27, 72, 25), (64, 112, 64), ROCCIA)
-    m.cubo('torre_alta', (33, 112, 36), (64, 138, 64), VETTA)
-    m.cubo('torre_bassa', (40, 72, 18), (64, 98, 25), VETTA)
-    m.cubo('torre_lato', (19, 72, 42), (27, 92, 64), VETTA)
-    m.cubo('dente', (42, 138, 44), (64, 149, 64), VETTA)
-    m.cubo('scaglia', (16, 44, 10), (28, 56, 14), VETTA)
-    m.cubo('masso_1', (2, -8, 3), (19, 17, 18), VETTA)
-    m.cubo('masso_2', (20, -8, 1), (31, 10, 9), ROCCIA)
-    m.cubo('masso_3', (3, -8, 20), (11, 11, 31), ROCCIA)
-    pianta(m, 'pino_1', 22, 72, 21, 44)
-    macchia(m, 'macchia_1', 48, 58, 8, 'ocra')
+    nord, ovest = Parete(1370, 0, 64, (False, True), (120, 190)), Parete(1371, -64, 0, (True, False), (120, 190))
+
+    def roccia(x, y, z):
+        a, b = nord.arretra(x, y), ovest.arretra(-z, y)
+        return a is not None and b is not None and z > a and x > b and x + z > 10 + y * 0.16
+    celle = piene_di(roccia, (0, 64), (-8, CIMA), (0, 64), PASSO)
+    masse(m, 'massa', celle, PASSO, copre(1370), CIMA)
+    verde(m, celle, 1370, (), ('ocra',))
+    massi(m, 1370, ((12, 14, 11, 15, 11),))
     m.ferma += [(0, 0, 0, 64, ALTO, 64)]
-    m.pulisci(fondo=-8)
     return m
 
 
 def passaggio():
     """L'arco nella roccia verso la città: due moduli, 16 m. Il vano è largo 6 m e alto 4,5; la volta scende ai lati."""
     m = montagna('amb_montagna_passaggio')
-    r = random.Random(1367)
-    tratto(m, 'ovest', r, -128, -48, (28, 24, 28))
-    tratto(m, 'est', r, 48, 128, (26, 30, 24))
-    # La volta: tre conci grossi, ognuno col suo filo; ai lati le mensole che la reggono.
-    for nome, x0, x1, y0, y1, z in (('volta_1', -48, -16, 74, 106, 11), ('volta_2', -16, 14, 79, 114, 6), ('volta_3', 14, 48, 72, 102, 9)):
-        m.cubo(nome, (x0, y0, z), (x1, y1, 64), ROCCIA)
-        m.cubo(nome + '_prato', (x0, y1, z - 1), (x1, y1 + 2, 34), ERBA)
-    for nome, x0, x1, y0, y1, z0, z1 in (('mensola_1', -48, -40, 58, 74, 14, 60), ('mensola_2', 39, 48, 55, 72, 12, 58), ('mensola_3', -40, -32, 66, 74, 18, 56)):
-        m.cubo(nome, (x0, y0, z0), (x1, y1, z1), ROCCIA)
-    m.ferma += [(-48, 72, 0, 48, ALTO, 64), (-48, 52, 0, -32, 72, 64), (32, 52, 0, 48, 72, 64)]
-    for nome, x0, x1, y0, y1, z in (('cresta_1', -44, -16, 106, 128, 28), ('cresta_2', -12, 20, 113, 141, 22), ('cresta_3', 20, 46, 102, 124, 30), ('cresta_4', -2, 14, 141, 150, 32)):
-        m.cubo(nome, (x0, y0, z), (x1, y1, 63), VETTA)
-    for i, (x, lungo) in enumerate(((-44, 13), (-24, 8), (-9, 15), (5, 7), (25, 12), (38, 9))):
-        z, cima = (10, 106) if x < -16 else (5, 114) if x < 14 else (8, 102)
-        m.cubo(f'edera_{i + 1}', (x, cima - lungo, z), (x + 5, cima, z + 2), ERBA)
-    macchia(m, 'macchia_1', -32, 108, 20, 'arancio')
-    macchia(m, 'macchia_2', 30, 104, 18, 'ocra')
-    pianta(m, 'pino_1', 2, 116, 15, 36)
-    m.pulisci(fondo=-8)
+    p = Parete(1373, -128, 128, alta=(140, 204))
+
+    def roccia(x, y, z):
+        if abs(x) < 48 and y < (72 if abs(x + 3) < 30 else 56):  # la volta non è a specchio
+            return False
+        a = p.arretra(x, y)
+        if abs(x) < 56 and y < 136:  # sopra il vano la roccia sporge: lastre spezzate
+            a = min(a if a is not None else 54, 8 + (y > 100 + x * 0.35) * 12 + (x > 18) * 4)
+        return a is not None and z > a
+    celle = piene_di(roccia, (-128, 128), (-8, CIMA), (0, 64), PASSO)
+    masse(m, 'massa', celle, PASSO, copre(1367), CIMA)
+    verde(m, celle, 1373, (78, 60), ('arancio', 'ocra', 'ocra'))
+    massi(m, 1373, ((-68, 13, 20, 24, 16), (-96, 10, 10, 7, 10), (66, 12, 14, 12, 14), (104, 11, 12, 18, 12)))
+    m.ferma += [(-128, 0, 0, -48, ALTO, 64), (48, 0, 0, 128, ALTO, 64), (-48, 72, 0, 48, ALTO, 64), (-48, 52, 0, -32, 72, 64), (32, 52, 0, 48, 72, 64)]
     return m
 
 
@@ -361,42 +329,72 @@ def passaggio_porta():
     return m
 
 
-def vetta(nome, torri, boschi):
-    """Una montagna da sfondo, solo masse grandi: si vede da lontano, sopra la parete, mai da sotto né da dietro. Si posa
-    sulla stessa linea delle pareti: comincia a 3 m da terra e a più di 4 m oltre la linea, dietro la roccia."""
-    m = Pezzo(nome, 256, 256, 'amb_vetta')
-    c = T['roccia lontana']
-    m.toppa('fianco', strati(128, 112, c, 381, 19))
-    m.toppa('cima', piastrelle(128, 112, c[2:], 382, 900, (4, 10)))
-    m.toppa('arancio', foglie(128, 64, 'foglie arancio', (1, 2, 3, 3, 4), 383))
-    m.toppa('ocra', foglie(64, 64, 'foglie ocra', (1, 2, 3, 3, 4), 384))
-    m.toppa('pino', foglie(64, 64, 'pino', (0, 1, 2, 2, 3), 385))
-    for t, (x, z, piani) in enumerate(torri):
-        y, z = 48, z + 152
-        for p, (largo, alto, dx) in enumerate(piani):
-            fondo = min(largo, 112) // 2
-            m.cubo(f'torre_{t + 1}_{p + 1}', (x + dx - largo // 2, y, z - fondo + 3 * p), (x + dx + largo // 2, y + alto, z + fondo + 3 * p), {'lati': 'fianco', 'up': 'cima', 'down': 'fianco'})
-            y += alto
-    for i, (x, y, z, largo, alto, colore) in enumerate(boschi):
-        m.cubo(f'bosco_{i + 1}', (x, y, z + 152), (x + largo, y + alto, z + 200), colore)
-    m.pulisci(senza=('down', 'south'))
+def lontana(nome, neve):
+    """Crinale e vette: un'unità vale 25 cm, perché materiali/vetta.tres le disegna quattro volte più grandi. Non fermano
+    niente e non fanno ombra. Si posano sulla linea delle pareti, e stanno dietro."""
+    m = Pezzo(nome, 256, 256, 'amb_vetta' if neve else 'amb_crinale')
+    c, bianco = T['roccia lontana'], T['neve']
+    muro = grana(128, 240, c, 381, giro=128)
+    r = random.Random(386)
+    if neve:
+        # La neve si posa dall'alto: fitta in cima, a colate più giù.
+        for x in range(0, 128, 2):
+            filo = 70 + 5 * abs((x // 2 * 7) % 13 - 6) + r.randint(0, 14)
+            for y in range(0, filo, 2):
+                if r.random() < (filo - y) / 40:
+                    muro.rett(x, y, 2, 2, bianco[r.choice((1, 2, 2, 3))])
+    else:
+        # Il bosco d'autunno sale sul crinale, a macchie.
+        for _ in range(420):
+            x, y = r.randint(0, 63) * 2, 240 - int(r.triangular(0, 130, 10))
+            toni = T[r.choice(('foglie arancio', 'foglie ocra', 'pino', 'pino', 'foglie ocra'))]
+            w, h = r.choice((4, 6, 8)), r.choice((4, 6))
+            muro.rett(x, y, w, h, toni[2])
+            muro.rett(x, y, w, 2, toni[3])
+            muro.rett(x, y + h, w, 2, toni[1])
+    m.toppa('parete', muro)
+    m.toppa('sopra', grana(64, 64, c[1:], 382, vene=0))
+    m.toppa('sotto', grana(64, 64, c[:3], 383, vene=0))
+    if neve:
+        m.toppa('neve', piastrelle(64, 64, bianco[1:], 384, 300, (3, 8)))
+    else:
+        bosco = foglie(64, 64, 'foglie ocra', (1, 2, 2, 3, 4), 385)
+        for _ in range(90):
+            x, y, toni = r.randint(0, 58), r.randint(0, 58), T[r.choice(('foglie arancio', 'pino', 'pino'))]
+            bosco.rett(x, y, r.randint(3, 6), r.randint(3, 6), toni[2])
+            bosco.rett(x, y, 3, 2, toni[3])
+        m.toppa('bosco', bosco)
+    return m
+
+
+def vetta(nome, seme, cime):
+    """Alta fino a 58 m, larga 56, comincia 24 m dietro la linea. Le cime sono bianche sopra i 36 m circa."""
+    m = lontana(nome, True)
+    rilievo(m, cime, 224, 112, 96, 8, seme, lambda x, y, z, fonda: 'neve' if y > 144 else 'sopra', 26)
     return m
 
 
 def vetta_alta():
-    return vetta('amb_vetta_alta', (
-        (0, 0, ((126, 62, 0), (110, 54, 6), (92, 46, -2), (70, 46, 8), (50, 42, 2), (30, 34, 6), (14, 18, 4))),
-        (-92, -10, ((100, 56, 0), (78, 42, 6), (54, 34, -4), (28, 24, 4))),
-        (90, 6, ((112, 48, 0), (84, 40, -6), (58, 28, 4), (30, 20, -2)))), (
-        (-128, 48, -72, 60, 44, 'ocra'), (-76, 48, -78, 62, 34, 'arancio'), (-22, 48, -74, 54, 40, 'pino'), (30, 48, -80, 64, 30, 'ocra'), (88, 48, -70, 56, 42, 'arancio'), (-104, 92, -62, 34, 18, 'pino')))
+    return vetta('amb_vetta_alta', 1381, ((8, 60, 236, 2.3, 2.1), (-46, 52, 168, 2.0, 1.9), (60, 44, 142, 1.9, 1.7), (-84, 64, 108, 1.6, 1.5), (30, 24, 120, 1.8, 2.0)))
 
 
 def vetta_larga():
-    return vetta('amb_vetta_larga', (
-        (-84, 0, ((124, 50, 0), (100, 40, -6), (74, 36, 4), (46, 30, -4), (22, 18, 2))),
-        (24, -6, ((120, 60, 0), (98, 44, 8), (76, 38, -2), (50, 30, 6), (26, 22, 0))),
-        (124, 8, ((104, 42, 0), (76, 34, -8), (44, 24, 2)))), (
-        (-150, 48, -72, 64, 34, 'arancio'), (-92, 48, -76, 60, 42, 'pino'), (-37, 48, -78, 64, 32, 'ocra'), (25, 48, -80, 60, 44, 'arancio'), (81, 48, -72, 62, 32, 'pino'), (136, 48, -66, 44, 26, 'ocra')))
+    return vetta('amb_vetta_larga', 1382, ((-40, 56, 188, 2.1, 1.8), (34, 64, 176, 1.9, 1.7), (-4, 40, 140, 1.6, 1.9), (82, 50, 112, 1.7, 1.6), (-88, 44, 104, 1.8, 1.6)))
+
+
+def crinale(nome, seme, cime):
+    """La seconda fascia: alta 25-33 m, larga 36, da 5 m dietro la linea: due vicini, ogni 32 m, si sovrappongono."""
+    m = lontana(nome, False)
+    rilievo(m, cime, 144, 64, 24, 8, seme, lambda x, y, z, fonda: 'bosco' if y < 112 else 'sopra', 16)
+    return m
+
+
+def crinale_a():
+    return crinale('amb_crinale_a', 1391, ((-22, 44, 132, 1.3, 1.5), (30, 36, 104, 1.1, 1.4), (4, 20, 74, 0.9, 1.1)))
+
+
+def crinale_b():
+    return crinale('amb_crinale_b', 1392, ((24, 48, 118, 1.0, 1.4), (-30, 40, 96, 1.2, 1.3), (-2, 18, 66, 0.8, 1.2)))
 
 
 # ---- la cascata -----------------------------------------------------------------------------------------------
@@ -407,33 +405,36 @@ FONDALE = -7  # il fondo: restano 5 unità d'acqua, 31 cm
 
 def cascata():
     """Due moduli, 16 m: la roccia attorno al canale e tre balze, da cui scende l'acqua (amb_cascata_acqua)."""
-    return gola('amb_cascata', 1372, (30, 28, 26), (28, 32, 24))
+    return gola('amb_cascata', 1372, 128, (88, 66, 76))
 
 
 def cascata_stretta():
     """La stessa in un modulo solo, 8 m: accanto ci stanno un passaggio o una fenditura."""
-    return gola('amb_cascata_stretta', 1374, (20,), (20,))
+    return gola('amb_cascata_stretta', 1374, 64, (64,))
 
 
-def gola(nome_pezzo, seme, a_ovest, a_est):
+def gola(nome_pezzo, seme, mezzo, pini):
     m = montagna(nome_pezzo)
-    r = random.Random(seme)
-    tratto(m, 'ovest', r, -44 - sum(a_ovest), -44, a_ovest, alte=(124, 148))
-    tratto(m, 'est', r, 44, 44 + sum(a_est), a_est, alte=(124, 148))
-    for nome, da, a, che in (
-            ('gola_1', (-44, 100, 26), (0, 150, 64), ROCCIA), ('gola_2', (0, 100, 26), (44, 150, 64), ROCCIA),
-            ('riva_alta_1', (-44, 150, 30), (-21, 167, 64), VETTA), ('riva_alta_2', (18, 150, 28), (44, 162, 64), VETTA),
-            ('balza_alta', (-36, 50, 14), (38, 106, 63), ROCCIA), ('balza_alta_lato_1', (-44, 50, 20), (-36, 88, 62), ROCCIA),
-            ('balza_alta_lato_2', (38, 50, 18), (44, 76, 62), ROCCIA), ('balza_bassa_1', (-44, -8, 6), (4, 50, 61), BASE), ('balza_bassa_2', (4, -8, 6), (44, 50, 61), BASE),
-            ('masso_1', (-43, -8, 1), (-29, 16, 8), VETTA), ('masso_2', (29, -8, 2), (43, 23, 8), VETTA), ('masso_3', (-34, 50, 8), (-27, 59, 16), VETTA),
-            ('masso_4', (28, 50, 9), (36, 62, 16), VETTA), ('masso_5', (22, 106, 15), (36, 116, 28), VETTA), ('masso_6', (-35, 106, 17), (-25, 113, 28), VETTA)):
-        m.cubo(nome, da, a, che)
-    for nome, da, a in (('prato_1', (-44, 88, 19), (-36, 90, 26)), ('prato_2', (-44, 167, 29), (-21, 169, 64)), ('prato_3', (18, 162, 27), (44, 164, 64))):
-        m.cubo(nome, da, a, ERBA)
-    pianta(m, 'pino_1', -33, 169, 40, 44)
-    pianta(m, 'pino_2', 32, 164, 42, 34)
-    m.ferma.append((-44, 0, 0, 44, ALTO, 64))
-    m.pulisci(fondo=-8)
+    p = Parete(seme, -mezzo, mezzo, alta=(156, 208))
+
+    def roccia(x, y, z):
+        a = p.arretra(x, y)
+        if abs(x) < 32:  # il canale: tre balze, dove le vuole cascata_acqua()
+            if y > 144:
+                return False
+            a = 8 if y < 48 else 16 if y < 104 else 28
+        elif a is None and y < 160 and abs(x) < 48:
+            a = 40
+        return a is not None and z > a
+    celle = piene_di(roccia, (-mezzo, mezzo), (-8, CIMA), (0, 64), PASSO)
+    masse(m, 'massa', celle, PASSO, copre(seme), CIMA)
+    verde(m, {c for c in celle if abs(c[0] + 0.5) * 8 > 34}, seme, pini, ('arancio', 'ocra'))
+    massi(m, seme, tuple(s for s in (
+        (-38, 12, 15, 20, 13), (37, 11, 12, 12, 12), (48, 14, 20, 27, 14), (-84, 12, 18, 14, 15), (94, 10, 10, 7, 10), (-54, 10, 9, 7, 9)) if abs(s[0]) < mezzo - 12))
+    # Le rocce che spezzano il salto.
+    for i, (x, y, z, w, h, f) in enumerate(((-29, 48, 12, 11, 12, 9), (31, 48, 13, 12, 15, 10), (28, 104, 20, 14, 11, 10), (-30, 104, 22, 9, 8, 8))):
+        m.cubo(f'scoglio_{i + 1}', (x - w // 2, y - 2, z - f // 2), (x - w // 2 + w, y + h, z - f // 2 + f), SASSO, (0, 20 + 23 * i, 0), [x, y, z])
+    m.ferma.append((-mezzo, 0, 0, mezzo, ALTO, 64))
     return m
 
 
@@ -443,18 +444,18 @@ def cascata_acqua():
     m.toppa('acqua', scroscio())
     s = m.immagine('amb_cascata_acqua_schiuma', 64, 16)
     a = T['acqua']
-    m.toppa('schiuma', piastrelle(64, 16, [a[4], a[5], a[5]], 391, 90, (1, 3)), s)
+    m.toppa('schiuma', piastrelle(64, 16, [a[5], T['neve'][2], T['neve'][2], T['neve'][3]], 391, 90, (1, 3)), s)
     # Di ogni salto: da che quota a che quota, il filo, e le strisce (x0, x1, di quanto sta più avanti o più indietro).
-    salti = ((152, 106, 22, ((-17, 13, 0), (-21, -14, 1), (10, 18, 1), (-8, 4, -1))),
-             (109, 50, 10, ((-22, 8, 0), (5, 19, 1), (-25, -19, 2), (-12, 0, -1))),
-             (53, PELO - 4, 2, ((-14, 20, 0), (-25, -11, 1), (17, 27, 1), (-4, 12, -1))))
+    salti = ((147, 105, 22, ((-17, 13, 0), (-21, -14, 1), (10, 18, 1), (-8, 4, -1))),
+             (108, 49, 10, ((-22, 8, 0), (5, 19, 1), (-25, -19, 2), (-12, 0, -1))),
+             (52, PELO - 4, 2, ((-14, 20, 0), (-25, -11, 1), (17, 27, 1), (-4, 12, -1))))
     for i, (alto, basso, z, strisce) in enumerate(salti):
         for j, (x0, x1, dz) in enumerate(strisce):
             m.cubo(f'salto_{i + 1}_{j + 1}', (x0, basso, z + dz), (x1, alto - dz, z + dz + 2), 'acqua')
     # L'acqua in piano: sopra la gola e sulle due balze.
-    m.cubo('piano_1', (-20.5, 148.5, 23.5), (17.5, 150.5, 63.5), 'acqua')
-    m.cubo('piano_2', (-24.5, 104.5, 11.5), (19.5, 106.5, 24.5), 'acqua')
-    m.cubo('piano_3', (-25.5, 48.5, 3.5), (26.5, 50.5, 12.5), 'acqua')
+    m.cubo('piano_1', (-20.5, 143.5, 23.5), (17.5, 145.5, 63.5), 'acqua')
+    m.cubo('piano_2', (-24.5, 104.5, 11.5), (19.5, 106.5, 29.5), 'acqua')
+    m.cubo('piano_3', (-25.5, 48.5, 3.5), (26.5, 50.5, 17.5), 'acqua')
     r = random.Random(392)
     # La schiuma: ogni cubo prende una striscia di 8 texel, e lo shader lo riconosce da lì e lo muove intero. In fondo è più
     # fitta contro la roccia, e si abbassa andando verso il largo; sulle balze pochi cubi.
@@ -466,6 +467,11 @@ def cascata_acqua():
         w, p = r.randint(3, 6), r.randint(3, 5)
         x, y, z = x + 0.5, y + 0.5, z + 0.5  # l'acqua sta sulle unità intere: così nessuna faccia è sullo stesso piano
         m.cubo(f'schiuma_{i + 1}', (x, y, z), (x + w, y + alto, z + p), ('schiuma', 8 * (i % 8) + 1, 1))
+    # Gli spruzzi: cubetti che lo shader lancia da sotto il pelo e fa ricadere. Ognuno ha il suo quadretto di quattro texel.
+    for i in range(32):
+        lato = 2 if i % 3 == 0 else 1
+        x, z = -25.5 + i % 8 * 6 + r.randint(0, 3), -12.5 + i // 8 * 3 + r.randint(0, 1) * 0.5
+        m.cubo(f'spruzzo_{i + 1}', (x, PELO - 6, z), (x + lato, PELO - 6 + lato, z + lato), ('schiuma', i % 16 * 4 + 1, 9 + i // 16 * 4))
     m.pulisci(senza=('south', 'down'))
     return m
 
@@ -613,6 +619,8 @@ def pontile():
     for i, largo in enumerate((7, 6, 7, 6, 6, 7, 6, 7, 6, 6)):
         corta = (i * 5) % 3
         m.cubo(f'asse_{i + 1}', (-24 + corta, -1.5, z), (24 - (i * 7) % 3, 0.5, z + largo - 1), f'asse_{i % 4 + 1}')
+        if i < 9:  # fra un'asse e l'altra c'è il legno, non il vuoto: da sopra si vedrebbe ciò che il gioco disegna a terra
+            m.cubo(f'fuga_{i + 1}', (-22, -1, z + largo - 1), (22, 0, z + largo), 'trave')
         z += largo
     for i, x in enumerate((-19, 15)):
         m.cubo(f'trave_{i + 1}', (x, -4, 1), (x + 4, -1, 62), {'lati': 'trave', 'up': 'palo', 'down': 'palo'})
@@ -683,23 +691,33 @@ def ninfee():
 
 # ---- il verde e il fuoco --------------------------------------------------------------------------------------
 
-def pino():
-    """Un pino alto 5,5 m, per i gradoni, dietro la cresta o nella conca."""
-    m = Pezzo('amb_pino', 160, 64)
-    m.toppa('corteccia', corteccia(16, 48, 441))
-    m.toppa('medio', foglie(64, 48, 'pino', (0, 1, 2, 2, 3), 442))
-    m.toppa('chiaro', foglie(64, 48, 'pino', (1, 2, 3, 3, 4), 443))
-    m.cubo('tronco', (-3, 0, -3), (3, 30, 3), 'corteccia')
-    m.cubo('radice_1', (3, 0, -2), (6, 4, 1), 'corteccia')
-    m.cubo('radice_2', (-2, 0, 3), (1, 3, 6), 'corteccia')
-    chioma = {'lati': 'medio', 'up': 'chiaro', 'down': 'medio'}
-    for i, (largo, fondo, y0, y1, dx, dz) in enumerate(((38, 34, 18, 29, 0, 1), (30, 34, 27, 38, 1, -1), (28, 26, 36, 48, -1, 0), (20, 22, 46, 58, 1, 1), (16, 14, 56, 67, 0, -1), (10, 10, 65, 77, 1, 0), (4, 4, 75, 88, 0, 0))):
-        m.cubo(f'palco_{i + 1}', (dx - largo // 2, y0, dz - fondo // 2), (dx + largo // 2, y1, dz + fondo // 2), chioma)
-    for i, (x, y, z, w, h, p) in enumerate(((-23, 19, -8, 9, 7, 12), (14, 21, -2, 9, 6, 13), (-6, 25, -22, 12, 7, 9), (-10, 30, 11, 13, 6, 9), (10, 39, -9, 8, 7, 11), (-17, 40, -3, 7, 6, 10))):
-        m.cubo(f'ramo_{i + 1}', (x, y, z), (x + w, y + h, z + p), chioma)
-    m.ferma.append((-5, 0, -5, 5, 26, 5))
-    m.pulisci(fondo=0)
+def albero(nome, seme, alto, palchi):
+    m = Pezzo(nome, 112, 208)
+    m.toppa('fusto', corteccia(16, 208, seme))
+    m.toppa('ago', foglie(96, 80, 'pino', (0, 1, 2, 3, 4), seme + 1))
+    r = random.Random(seme)
+    conifera(m, 'pino', r, 0, 0, 0, alto, palchi)
+    # Le radici, e qualche ramo secco sotto la chioma.
+    for i in range(3):
+        m.cubo(f'radice_{i + 1}', (0, -2, -1), (4 + alto // 40, 2, 1), 'fusto', (0, 40 + 120 * i + r.randint(-20, 20), 0), [0, 0, 0])
+    for i in range(2):
+        su = round(alto * (0.09 + 0.05 * i))
+        m.cubo(f'ramo_{i + 1}', (0, su, -0.5), (6 + alto // 30, su + 1, 0.5), 'fusto', (0, 80 + 170 * i, 0), [0, su, 0])
+    g = 3 + alto // 60
+    m.ferma.append((-g, 0, -g, g, min(alto // 2, 80), g))
     return m
+
+
+def pino():
+    return albero('amb_pino', 1401, 96, 7)
+
+
+def pino_medio():
+    return albero('amb_pino_medio', 1402, 160, 9)
+
+
+def pino_alto():
+    return albero('amb_pino_alto', 1403, 224, 11)
 
 
 def cespuglio():
@@ -743,8 +761,8 @@ def fuoco_campo():
     return m
 
 
-PEZZI = (parete_a, parete_b, parete_c, parete_corta, angolo_dentro, angolo_fuori, passaggio, passaggio_porta, vetta_alta, vetta_larga, cascata, cascata_stretta, cascata_acqua,
-         laghetto, laghetto_riva, laghetto_riva_sassi, laghetto_angolo, laghetto_punta, pontile, sassi_laghetto, canne, ninfee, pino, cespuglio, fuoco_campo)
+PEZZI = (parete_a, parete_b, parete_c, parete_corta, angolo_dentro, angolo_fuori, passaggio, passaggio_porta, crinale_a, crinale_b, vetta_alta, vetta_larga, cascata, cascata_stretta, cascata_acqua,
+         laghetto, laghetto_riva, laghetto_riva_sassi, laghetto_angolo, laghetto_punta, pontile, sassi_laghetto, canne, ninfee, pino, pino_medio, pino_alto, cespuglio, fuoco_campo)
 
 # ---- pezzi.json e la tavolozza --------------------------------------------------------------------------------
 
@@ -754,12 +772,12 @@ DI_TERRA = '"blocksWalk": false, "castsShadow": false'
 # Che cosa dice la riga oltre al modello e alle scatole. amb_cascata_acqua non è un pezzo: sta nella scena della cascata.
 RIGHE = {
     'amb_montagna_a': '', 'amb_montagna_b': '', 'amb_montagna_c': '', 'amb_montagna_corta': '', 'amb_montagna_angolo_dentro': '', 'amb_montagna_angolo_fuori': '',
-    'amb_montagna_passaggio': '', 'amb_montagna_porta': '', 'amb_vetta_alta': f'{SOLO_VISTA}, "castsShadow": false', 'amb_vetta_larga': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_montagna_passaggio': '', 'amb_montagna_porta': '', **{nome: f'{SOLO_VISTA}, "castsShadow": false' for nome in ('amb_crinale_a', 'amb_crinale_b', 'amb_vetta_alta', 'amb_vetta_larga')},
     'amb_cascata': '', 'amb_cascata_stretta': '', 'amb_laghetto': '"blocksCamera": false, "castsShadow": false, "turns": true', 'amb_pontile': '"blocksWalk": false', 'amb_laghetto_riva': DI_TERRA, 'amb_laghetto_riva_sassi': DI_TERRA, 'amb_laghetto_angolo': DI_TERRA,
     'amb_laghetto_punta': DI_TERRA, 'amb_sassi_laghetto': '', 'amb_canne': f'{SOLO_VISTA}, "castsShadow": false', 'amb_ninfee': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 60',
-    'amb_pino': '"hides": 1', 'amb_cespuglio': SOLO_VISTA, 'amb_fuoco_campo': '"blocksCamera": false',
+    'amb_pino': '"hides": 1', 'amb_pino_medio': '"hides": 2', 'amb_pino_alto': '"hides": 2', 'amb_cespuglio': SOLO_VISTA, 'amb_fuoco_campo': '"blocksCamera": false',
 }
-IN_SCENA = {'amb_cascata', 'amb_cascata_stretta', 'amb_laghetto', 'amb_laghetto_riva', 'amb_laghetto_riva_sassi', 'amb_laghetto_angolo', 'amb_laghetto_punta', 'amb_canne', 'amb_fuoco_campo'}
+IN_SCENA = {'amb_crinale_a', 'amb_crinale_b', 'amb_vetta_alta', 'amb_vetta_larga', 'amb_cascata', 'amb_cascata_stretta', 'amb_laghetto', 'amb_laghetto_riva', 'amb_laghetto_riva_sassi', 'amb_laghetto_angolo', 'amb_laghetto_punta', 'amb_canne', 'amb_fuoco_campo'}
 
 
 def riga_pezzo(m):
@@ -801,17 +819,28 @@ def tavolozza():
         f.write('{\n  "colors": [\n' + ',\n'.join('    { "color": "%s", "name": "%s" }' % (v['color'], v['name']) for v in voci) + '\n  ]\n}\n')
 
 
+def controlla_schiuma(m):
+    """Le particelle nel gioco si vedevano nere, e senza finestra non si misura: la schiuma e gli spruzzi sono cubi del modello, coi colori
+    della texture, tutti chiari, e in nessuna scena della cascata c'è un nodo di particelle."""
+    _, tela, _ = m.immagini[1]
+    assert min(sum(c) / 3 for riga in tela.p for c in riga if c) > 215, 'la schiuma ha un colore scuro'
+    assert sum(c['name'].startswith('spruzzo_') for c in m.cubi) >= 24, 'gli spruzzi non sono cubi del modello'
+    for nome in ('amb_cascata', 'amb_cascata_stretta', 'amb_cascata_acqua'):
+        with open(os.path.join(GIOCO, 'scenes', 'visual', nome + '.tscn'), encoding='utf-8') as f:
+            testo = f.read()
+        assert 'Particles3D' not in testo and 'spruzzi.tscn' not in testo, f'{nome}: particelle'
+
+
 def controlla(m):
     """Ciò che si può dire coi numeri delle pareti: la roccia sta nelle scatole, e le scatole arrivano da terra a 10 m."""
     if not m.nome.startswith(('amb_montagna_', 'amb_cascata')) or m.nome in ('amb_montagna_porta', 'amb_cascata_acqua'):
         return
     for c in m.cubi:
         (x0, y0, z0), (x1, y1, z1) = c['from'], c['to']
-        if any(p in c['name'] for p in ('macchia', 'pino', 'prato', 'edera', 'ciuffo')):
-            continue
-        for x in (x0 + 0.1, x1 - 0.1):
-            for z in (z0 + 0.1, z1 - 0.1):
-                assert any(s[0] <= x <= s[3] and s[2] <= z <= s[5] and s[4] >= min(y1, ALTO) for s in m.ferma), f"{m.nome}/{c['name']}: {x} {z} è fuori dalle scatole"
+        if c['name'].startswith('massa_'):
+            for x in (x0 + 0.1, x1 - 0.1):
+                for z in (z0 + 0.1, z1 - 0.1):
+                    assert any(s[0] <= x <= s[3] and s[2] <= z <= s[5] and s[4] >= min(y1, ALTO) for s in m.ferma), f"{m.nome}/{c['name']}: {x} {z} è fuori dalle scatole"
     alte = [s for s in m.ferma if s[1] == 0]
     assert alte and all(s[4] == ALTO for s in alte), m.nome
 
@@ -827,4 +856,5 @@ if __name__ == '__main__':
         print(f"{modello.nome}: {modello.triangoli()} triangoli, {len(modello.cubi)} cubi,", ' × '.join(f'{(b - a) / 16:.2f}' for a, b in misure), 'm,', len(modello.ferma), 'scatole')
     scrivi_pezzi(modelli)
     genera_conca_luogo.scene()
+    controlla_schiuma(next(m for m in modelli if m.nome == 'amb_cascata_acqua'))
     genera_conca_luogo.luogo({m.nome[4:]: m.triangoli() for m in modelli})

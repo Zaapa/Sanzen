@@ -1001,7 +1001,8 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   `gioco/asset/materiali/`, scritti dentro i `.tres`; l'elenco è in `gioco/asset/ELENCO.md`. La fase viene dal posto nel
   mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
   altri includono. Le foglie che cadono sono copie mosse dallo shader, non particelle: come particelle illuminate e girate
-  (`particle_flag_rotate_y`) nel gioco si vedevano nere. Le scintille sono particelle, e fanno luce da sé. Ogni shader nuovo si compila al
+  (`particle_flag_rotate_y`) nel gioco si vedevano nere, e nere si sono viste anche quelle della cascata, che non erano né illuminate né girate (SNZ-136): la
+  causa nel motore non è nota, quindi la schiuma è di cubi mossi dallo shader. Le scintille sono particelle, e fanno luce da sé. Ogni shader nuovo si compila al
   primo disegno: chi ne aggiunge uno, o una particella, lo mette in `World/ScenePreparation` (§7.6). L'erba si disegna a gruppi (`PieceBlock`, §7.5), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
@@ -1235,25 +1236,31 @@ finché i viaggi non ci sono. Un lotto è di 18 × 16 celle e il suo marcatore s
 ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la porta guarda il fuoco (casa e Laboratorio, profondi
 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
 
-**La conca** (SNZ-136): i pezzi per chiudere un luogo all'aperto con una montagna. Li mostra montati, meno `cascata_stretta`, `gioco/livelli/prova/conca_campione.livello`,
+**La conca** (SNZ-136): i pezzi per chiudere un luogo all'aperto con una montagna. Li mostra tutti montati `gioco/livelli/prova/conca_campione.livello`, 64 × 64 m,
 che scrive `prova/genera_conca.py`.
 
 - **Le pareti** sono copie con l'origine **sulla linea della conca**, nel mezzo del modulo: la roccia sta fuori, profonda 4 m, quindi il luogo ha 4 celle di bordo per
   lato, col terreno anche lì sotto. Gradi: 0 la parete a sud (guarda a nord), 90 a est, 180 a nord, 270 a ovest. `montagna_a`, `_b`, `_c` sono larghe 8 m, `montagna_corta` 4, `cascata_stretta` 8, `cascata`
-  e `montagna_passaggio` 16. La collisione è a celle intere, dalla linea, e sale dritta da terra a 10 m: la faccia irregolare sta fino a 0,9 m più dentro.
+  e `montagna_passaggio` 16. La collisione è a celle intere, dalla linea, e sale dritta da terra a 10 m: la faccia irregolare sta
+  fino a 1 m più dentro. Dove due pezzi si toccano il profilo è uguale in tutti, e la texture si prende dal posto: la giunta non si vede.
 - **`montagna_angolo_dentro`** ha l'origine dove due linee si incontrano e prende 4 m di tutte e due: 0 l'angolo a sud-est, 90 nord-est, 180 nord-ovest, 270 sud-ovest. È il solo che esce
   dalla linea, a gradini di celle: di 3 m lungo le pareti, di 2 nel mezzo. Un lato libero è lungo quindi 8 m più i moduli. **`montagna_angolo_fuori`** è uno sperone di 4 × 4 m: a 0 gradi sta a sud-est
   della sua origine e si vede da nord e da ovest; le pareti ripartono 4 m più in là.
 - **`montagna_passaggio`** sta sul bordo del luogo: l'`uscita` è nell'ultima fila di celle, larga 6. `montagna_porta`, nello stesso posto e con gli stessi gradi, lo chiude.
-- **Le vette** si posano sulla stessa linea delle pareti e con gli stessi gradi: cominciano 4,5 m dietro, a 3 m da terra, e possono uscire dalla pianta.
+- **Il crinale** (`crinale_a`, `_b`, alti 36 e 28 m, da 6 m dietro la linea) e **le vette** (`vetta_alta`, `vetta_larga`, 56 e 46 m, da 24 m dietro) si posano sulla stessa linea delle pareti e con gli
+  stessi gradi, a y = 0: un crinale ogni 24 m, una vetta ogni 40 o più. L'origine sta nella pianta, la montagna ne esce. Non fermano, non fanno ombra e **non seguono la distanza visibile**: il loro
+  shader (`vetta.tres`) le disegna dietro a ogni altra cosa, in fondo alla profondità, con una foschia sua. Con la nebbia del luogo sparirebbero: copre tutto a 56, 72 e 90 m, e la camera taglia a 60, 80 e 100. Una
+  stanza scavata nella roccia le copre, anche dove ci passano in mezzo.
+- **I pini** sono tre, `pino` 6 m, `pino_medio` 10 e `pino_alto` 14: gli alti al piede della roccia o piantati in cima alla prima fascia (una copia a y = 7, 3 m dietro la linea), i piccoli verso il campo.
+- **L'ombra**: la fa solo la prima fascia. Col sole d'autunno, alto 28° e da nord-ovest, una conca di 64 m resta al sole per circa due terzi del terreno (stima sul profilo medio); a 40° sarebbero quattro quinti.
 - **Il laghetto** è fatto di celle dello strato 0, al posto del terreno. A 0 gradi la terra è a nord per `laghetto_riva` e `_riva_sassi`, a nord e a ovest per `laghetto_angolo`, e solo
   nello spigolo a nord-ovest per `laghetto_punta` (dove la riva gira attorno alla terra); 90 gradi portano il nord a ovest. Contro la roccia la riva non serve. Sulle rive si cammina, coi
   piedi nell'acqua, fino alla cella del largo, `laghetto`, che **ferma chi cammina** (solo strato `corpi`, fino a 0,5 m: camera e colpi ci passano). `laghetto_basso` è uguale a vedersi ma non ferma: sta nelle
   celle sotto il pontile, o dove si vuole un guado.
 - **`pontile`**, 3 × 4 m: l'origine è a metà del lato a terra, sul confine fra la terra e la riva; a 0 gradi va verso sud, a 180 verso nord. Le celle del largo
   che copre sono `laghetto_basso`; quelle attorno, `laghetto`, fanno da parapetto.
-- **Quanto pesa** (dai triangoli dei pezzi, senza le ombre): un metro di parete circa 65; una conca di 72 × 72 m con passaggio, cascata, dieci vette, un laghetto di 14 × 10, pini e
-  cespugli circa 29 000. Con le ombre del sole la roccia si ridisegna al più 4 volte: 100 000 **[da misurare dalla persona con F11]**. La cascata non ha luci; il fuoco da campo ne ha una, senza ombra.
+- **Quanto pesa** (dai triangoli dei pezzi, senza le ombre): un metro di parete circa 145; tutta la conca di prova, 64 × 64 m, 80 000: 39 000 la prima fascia con le cascate, 25 000 crinale e vette, 9 500
+  i pini. Solo la prima fascia e i pini fanno ombra **[da misurare dalla persona con F11]**. La cascata non ha luci; il fuoco da campo ne ha una, senza ombra.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di

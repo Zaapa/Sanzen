@@ -71,21 +71,24 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 
 ### La conca: montagna, cascata, laghetto e fuoco (SNZ-136)
 
-Li scrivono `prova/genera_conca.py` e `prova/genera_conca_luogo.py`: modelli, righe di `pezzi.json`, scene e il luogo di prova `conca_campione`, dove, meno la cascata stretta, sono
-montati tutti; poi `strumenti/verifica_modelli --correggi`. Come si montano è in `docs/ARCHITETTURA.md` §7.5, «La conca». Aspettano il giudizio della persona.
+Li scrivono `prova/genera_conca.py`, `prova/genera_roccia.py` (le masse di roccia e la loro grana) e `prova/genera_conca_luogo.py`: si lancia il primo. Fanno modelli, righe
+di `pezzi.json`, scene e il luogo di prova `conca_campione`, dove sono montati tutti; poi `strumenti/verifica_modelli --correggi`. Come si montano è in
+`docs/ARCHITETTURA.md` §7.5, «La conca». Aspettano il giudizio della persona.
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
-| `amb_montagna_a` · `amb_montagna_b` · `amb_montagna_c` | 494 · 628 · 460 | Parete dritta, 8 m, alta 8-10: piede coi massi, gradone d'erba con cespugli e pini, cima irregolare. Dividono la texture `amb_montagna.png`, come tutti i pezzi di roccia qui sotto. |
-| `amb_montagna_corta` | 256 | La stessa, 4 m. |
-| `amb_montagna_angolo_dentro` · `amb_montagna_angolo_fuori` | 534 · 216 | L'angolo della conca, 4 m per lato e tre gradoni in mezzo; lo sperone, un quadrato di 4 m. |
-| `amb_montagna_passaggio` · `amb_montagna_porta` | 814 · 224 | L'arco verso la città, 16 m, col vano di 6 × 4,5 m; il portone di tronchi che lo chiude, nello stesso posto. |
-| `amb_vetta_alta` · `amb_vetta_larga` | 164 · 144 | Montagne da sfondo, alte 22 e 15 m, larghe 18 e 21: solo da vedere, dietro la parete. Texture `amb_vetta.png`. |
-| `amb_cascata` · `amb_cascata_stretta` · `amb_cascata_acqua` | 822 · 430 · 362 | La parete con le tre balze, 16 m o 8, e l'acqua che ci scende con la schiuma. Si istanziano le scene `amb_cascata.tscn` e `amb_cascata_stretta.tscn`, che mettono insieme roccia, acqua e spruzzi. |
+| `amb_montagna_a` · `amb_montagna_b` · `amb_montagna_c` | 1096 · 1300 · 1036 | Parete dritta, 8 m, alta 11-14: strati inclinati e spezzati, gradoni con erba, pini e cespugli, massi al piede. Dividono la texture `amb_montagna.png`, che passa da un pezzo all'altro senza salti. |
+| `amb_montagna_corta` | 506 | La stessa, 4 m. |
+| `amb_montagna_angolo_dentro` · `amb_montagna_angolo_fuori` | 1560 · 562 | L'angolo della conca, 4 m per lato, arrotondato; lo sperone, un quadrato di 4 m. |
+| `amb_montagna_passaggio` · `amb_montagna_porta` | 2012 · 224 | L'arco verso la città, 16 m, col vano di 6 × 4,5 m; il portone di tronchi che lo chiude, nello stesso posto. |
+| `amb_crinale_a` · `amb_crinale_b` | 670 · 546 | La seconda fascia, alta 36 e 28 m, larga 36: bosco d'autunno ai piedi. Solo da vedere. Texture `amb_crinale.png`. |
+| `amb_vetta_alta` · `amb_vetta_larga` | 1634 · 1680 | Le vette innevate, alte 56 e 46 m, larghe 56. Solo da vedere. Texture `amb_vetta.png`. Crinale e vette: un'unità vale 25 cm, e si istanzia la scena. |
+| `amb_cascata` · `amb_cascata_stretta` · `amb_cascata_acqua` | 2066 · 924 · 618 | La parete con le tre balze, 16 m o 8, e l'acqua che ci scende con la schiuma e gli spruzzi. Si istanziano le scene `amb_cascata.tscn` e `amb_cascata_stretta.tscn`. |
 | `amb_laghetto` · `amb_laghetto_riva` · `amb_laghetto_riva_sassi` · `amb_laghetto_angolo` · `amb_laghetto_punta` | 4 · 52 · 84 · 52 · 44 | Celle d'acqua bassa, al posto del terreno: fondo a −0,44 m, pelo a −0,12. Si istanzia la scena, col pelo che si muove. Texture `amb_laghetto.png` e `amb_laghetto_acqua.png`. |
-| `amb_pontile` | 184 | Un pontile piano di assi, 3 × 4 m, coi pali. |
+| `amb_pontile` | 252 | Un pontile piano di assi, 3 × 4 m, coi pali. |
 | `amb_sassi_laghetto` · `amb_canne` · `amb_ninfee` | 66 · 180 · 110 | Massi, canne con le spighe (mosse dal vento) e foglie col fiore. Si posano a quota 0, anche in acqua. |
-| `amb_pino` · `amb_cespuglio` | 160 · 62 | Un pino alto 5,5 m e un cespuglio d'autunno alto 1,2. |
+| `amb_pino` · `amb_pino_medio` · `amb_pino_alto` | 240 · 288 · 336 | Pini snelli, alti 6, 10 e 14 m. |
+| `amb_cespuglio` | 62 | Un cespuglio d'autunno alto 1,2 m. |
 | `amb_fuoco_campo` | 290 | Il fuoco da campo: sassi, cenere, ceppi e braci accese. Si istanzia la scena, con tre fiamme e una luce che trema. |
 
 ### Il manichino d'allenamento (SNZ-133)
@@ -163,8 +166,8 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `cascata.tres`, in `amb_cascata_acqua` | L'acqua che cade (SNZ-136): la texture scorre a scatti, a fasce, ognuna col suo passo. Opaca. |
-| `schiuma.tres`, in `amb_cascata_acqua` | I cubi di schiuma ai piedi e sulle balze: sobbalzano interi, a scatti. |
-| `spruzzi.tscn`, in `amb_cascata` | Il velo d'acqua ai piedi: 40 cubetti che saltano e ricadono. |
+| `schiuma.tres`, in `amb_cascata_acqua` | La schiuma sobbalza a cubi interi, a scatti; 32 spruzzi saltano e ricadono. Solo vertici, niente particelle: nel gioco si vedevano nere. Resta chiara anche in ombra. |
+| `vetta.tres`, su crinale e vette | Le disegna quattro volte più grandi, dietro a ogni altra cosa e con la loro foschia: il taglio della camera e la nebbia del luogo non le toccano. |
 | `acqua_laghetto.tres`, sulle cinque celle `amb_laghetto*` | Il pelo del laghetto: quadretti che cambiano tono piano, senza giunture fra le celle. `velo` è quanto copre il fondo. È la sola trasparenza. |
 | `foot_dust.tscn` e `wind_trails.tscn`, in `run_effects.tscn` | La polvere dai piedi e le scie d'aria di chi corre (SNZ-111): li muove `World/CubeSwarm`, i valori sono nelle scene. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |

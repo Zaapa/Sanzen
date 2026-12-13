@@ -18,6 +18,6 @@ shader_parameter/colori = ExtResource("5_foam_colors")
 
 [node name="Mesh" parent="." index="0"]
 cast_shadow = 0
-extra_cull_margin = 0.2
+extra_cull_margin = 1.8
 surface_material_override/0 = SubResource("ShaderMaterial_fall")
 surface_material_override/1 = SubResource("ShaderMaterial_foam")

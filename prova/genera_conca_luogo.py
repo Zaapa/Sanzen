@@ -26,6 +26,24 @@ def scene():
 [node name="Mesh" parent="." index="0"]
 surface_material_override/1 = ExtResource("2_water")
 ''')
+    for nome, radice in (('crinale_a', 'RidgeA'), ('crinale_b', 'RidgeB'), ('vetta_alta', 'HighPeak'), ('vetta_larga', 'WidePeak')):
+        scrivi('amb_' + nome, f'''[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_{nome}.bbmodel" id="1_model"]
+[ext_resource type="Shader" path="res://asset/materiali/vetta.tres" id="2_far"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_{nome.split('_')[0]}.png" id="3_colors"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_far"]
+shader = ExtResource("2_far")
+shader_parameter/colori = ExtResource("3_colors")
+
+[node name="{radice}" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+material_override = SubResource("ShaderMaterial_far")
+cast_shadow = 0
+extra_cull_margin = 100.0
+''')
     scrivi('amb_canne', '''[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_canne.bbmodel" id="1_model"]
@@ -64,76 +82,19 @@ shader_parameter/colori = ExtResource("5_foam_colors")
 
 [node name="Mesh" parent="." index="0"]
 cast_shadow = 0
-extra_cull_margin = 0.2
+extra_cull_margin = 1.8
 surface_material_override/0 = SubResource("ShaderMaterial_fall")
 surface_material_override/1 = SubResource("ShaderMaterial_foam")
 ''')
     for nome, radice in (('cascata', 'Waterfall'), ('cascata_stretta', 'NarrowWaterfall')):
-        scrivi('amb_' + nome, f'''[gd_scene load_steps=4 format=3]
+        scrivi('amb_' + nome, f'''[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://asset/modelli/amb_{nome}.bbmodel" id="1_model"]
 [ext_resource type="PackedScene" path="res://scenes/visual/amb_cascata_acqua.tscn" id="2_water"]
-[ext_resource type="PackedScene" path="res://scenes/visual/spruzzi.tscn" id="3_spray"]
 
 [node name="{radice}" instance=ExtResource("1_model")]
 
 [node name="Water" parent="." instance=ExtResource("2_water")]
-
-[node name="Spray" parent="." instance=ExtResource("3_spray")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0, -0.35)
-''')
-    scrivi('spruzzi', '''[gd_scene load_steps=8 format=3]
-
-[sub_resource type="Gradient" id="Gradient_spray"]
-offsets = PackedFloat32Array(0, 0.5)
-colors = PackedColorArray(0.886, 0.941, 0.918, 1, 0.639, 0.796, 0.769, 1)
-interpolation_mode = 1
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_spray"]
-gradient = SubResource("Gradient_spray")
-width = 32
-
-[sub_resource type="Curve" id="Curve_shrink"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="CurveTexture" id="CurveTexture_shrink"]
-width = 32
-curve = SubResource("Curve_shrink")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_spray"]
-lifetime_randomness = 0.5
-emission_shape = 3
-emission_box_extents = Vector3(1.5, 0.05, 0.4)
-direction = Vector3(0, 1, -0.25)
-spread = 28.0
-initial_velocity_min = 0.9
-initial_velocity_max = 2.4
-gravity = Vector3(0, -2.6, 0)
-scale_min = 0.45
-scale_max = 1.3
-scale_curve = SubResource("CurveTexture_shrink")
-color_ramp = SubResource("GradientTexture1D_spray")
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spray"]
-shading_mode = 0
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-
-[sub_resource type="BoxMesh" id="BoxMesh_spray"]
-material = SubResource("StandardMaterial3D_spray")
-size = Vector3(0.0625, 0.0625, 0.0625)
-
-[node name="Spray" type="GPUParticles3D"]
-cast_shadow = 0
-amount = 40
-lifetime = 1.5
-preprocess = 1.5
-fixed_fps = 15
-interpolate = false
-visibility_aabb = AABB(-3, -0.6, -2, 6, 2.6, 4)
-process_material = SubResource("ParticleProcessMaterial_spray")
-draw_pass_1 = SubResource("BoxMesh_spray")
 ''')
     s = Scena('Campfire', 'amb_fuoco_campo')
     s.fuoco('Fire', 0, 0.16, 0, 0, 2.4)
@@ -166,70 +127,91 @@ def metti_laghetto(s, acqua, roccia, sotto=()):
             raise ValueError(f'laghetto: la cella {(i, k)} è un dito largo uno')
 
 
+def pareti(s, parti, dove, gradi, inizio):
+    """Una fila di moduli lungo un lato, da `inizio`: ogni parte è (pezzo, quanto è largo, e che cosa c'è dietro). `dove(u, fuori)` dà il
+    posto a `u` metri lungo il lato e `fuori` metri oltre la linea."""
+    u = inizio
+    for pezzo, largo in parti:
+        x, z = dove(u + largo / 2, 0)
+        s.copia(pezzo, (x, 0, z, gradi))
+        if pezzo == 'montagna_passaggio':
+            s.copia('montagna_porta', (x, 0, z, gradi))
+        u += largo
+
+
 def luogo(triangoli):
-    """Una conca di 40 × 40 m coi pezzi montati tutti: pareti, angoli in dentro e in fuori, passaggio, cascata, laghetto e fuoco."""
-    s = Livello('prova', 'conca_campione', 'campo_base', (-4, -4, 44, 44), [
+    """Una conca di 64 × 64 m, quanto il campo base, coi pezzi montati tutti: due fasce di montagna e le vette, angoli in dentro e
+    in fuori, passaggio, le due cascate, laghetto, pontile e fuoco."""
+    L = 64
+    s = Livello('prova', 'conca_campione', 'campo_base', (-4, -4, L + 4, L + 4), [
         'La conca di prova (SNZ-136): tutti i pezzi di montagna, cascata e laghetto montati, per girarci. Non è il campo base.',
         'Le pareti stanno sulla linea della conca e la roccia è fuori, nelle 4 celle del bordo: 0 gradi a sud, 90 a est, 180 a nord, 270 a ovest.',
         'La scrive prova/genera_conca.py.'], ('ambiente aperto autunno', 'seme 136'))
     s.strati = 10
     r = random.Random(136)
 
-    # Lo specchio d'acqua: davanti alla cascata, con un'ansa verso il fuoco.
-    acqua = {(i, k) for k in range(0, 7) for i in range(13, 28)} | {(i, k) for k in range(7, 10) for i in range(13, 21)} | {(i, k) for k in range(2, 5) for i in range(11, 13)}
-    metti_laghetto(s, acqua, lambda i, k: k < 0, {(i, k) for i in range(22, 25) for k in range(3, 7)})
-    s.copia('pontile', (23.5, 0, 7, 180))
-    for k in range(-4, 44):
-        for i in range(-4, 44):
+    # Lo specchio d'acqua, 14 × 12: davanti alla cascata, con un'ansa; e una pozza sotto quella stretta.
+    acqua = {(i, k) for k in range(0, 8) for i in range(29, 43)} | {(i, k) for k in range(8, 12) for i in range(29, 38)} | {(i, k) for k in range(2, 5) for i in range(27, 29)}
+    acqua |= {(i, k) for k in range(0, 5) for i in range(9, 16)}
+    metti_laghetto(s, acqua, lambda i, k: k < 0, {(i, k) for i in range(38, 41) for k in range(4, 8)})
+    s.copia('pontile', (39.5, 0, 8, 180))
+    fuoco = (32, 34)
+    for k in range(-4, L + 4):
+        for i in range(-4, L + 4):
             if (i, k) in acqua:
                 continue
             x, z = i + 0.5, k + 0.5
-            via = min(abs(x - 12 - max(0, 34 - z) * 0.35) - 1.9 if z > 22 else 9, ((x - 17) ** 2 + (z - 21) ** 2) ** 0.5 - 4.2) + r.uniform(-0.4, 0.4)
-            s.cella('sentiero' if via < 0 and z > 25 else 'terreno_terra' if via < 0.6 else 'terreno_erba', i, -1, k)
+            via = min(abs(x - 20 - max(0, 58 - z) * 0.5) - 1.9 if z > 35 else 9, abs(z - 30) - 1.5 if 12 < x < 32 else 9,
+                      ((x - fuoco[0]) ** 2 + (z - fuoco[1]) ** 2) ** 0.5 - 4.8) + r.uniform(-0.4, 0.4)
+            s.cella('sentiero' if via < 0 and z > 39 else 'terreno_terra' if via < 0.6 else 'terreno_erba', i, -1, k)
 
-    # Le pareti, in giro dal nord: la cascata e il passaggio valgono due moduli.
-    s.copia('cascata', (20, 0, 0, 180))
-    s.copia('montagna_a', (8, 0, 0, 180), (40, 0, 8, 90), (0, 0, 24, 270))
-    s.copia('montagna_b', (32, 0, 0, 180), (0, 0, 8, 270), (32, 0, 28, 90))
-    s.copia('montagna_c', (0, 0, 16, 270), (24, 0, 40, 0))
-    s.copia('montagna_b', (0, 0, 32, 270))
-    s.copia('montagna_corta', (40, 0, 14, 90), (32, 0, 34, 90))
-    s.copia('montagna_angolo_dentro', (0, 0, 0, 180), (40, 0, 0, 90), (40, 0, 20, 0), (32, 0, 40, 0), (0, 0, 40, 270))
-    s.copia('montagna_angolo_fuori', (32, 0, 20, 0))
-    s.copia('montagna_passaggio', (12, 0, 40, 0))
-    s.copia('montagna_porta', (12, 0, 40, 0))
-    s.copia('vetta_alta', (24, 0, 0, 180), (0, 0, 30, 270), (40, 0, 12, 90))
-    s.copia('vetta_larga', (0, 0, 8, 270), (18, 0, 40, 0), (32, 0, 34, 90))
+    # La prima fascia, in giro dal nord. Gli angoli prendono 4 m per lato.
+    a, b, c, corta = ('montagna_a', 8), ('montagna_b', 8), ('montagna_c', 8), ('montagna_corta', 4)
+    pareti(s, (c, ('cascata_stretta', 8), a, ('cascata', 16), b, c), lambda u, f: (u, -f), 180, 4)
+    pareti(s, (a, c, b, a), lambda u, f: (L + f, u), 90, 4)
+    pareti(s, (c, b), lambda u, f: (L - 8 + f, u), 90, 44)
+    pareti(s, (b, ('montagna_passaggio', 16), a, c, b), lambda u, f: (u, L + f), 0, 4)
+    pareti(s, (b, a, c, corta, corta, b, a, c), lambda u, f: (-f, u), 270, 4)
+    s.copia('montagna_angolo_dentro', (0, 0, 0, 180), (L, 0, 0, 90), (L, 0, 40, 0), (L - 8, 0, L, 0), (0, 0, L, 270))
+    s.copia('montagna_angolo_fuori', (L - 8, 0, 40, 0))
 
-    s.copia('sassi_laghetto', (15.2, 0, 2.2, 20), (25.4, 0, 1.6, 200), (19.4, 0, 10.6, 100))
-    s.copia('canne', *((x, 0, z, g) for x, z, g in ((11.9, 2.6, 0), (12.6, 1.9, 130), (13.6, 9.2, 60), (14.5, 9.6, 200), (27.2, 4.8, 300), (26.6, 5.9, 20), (27.3, 0.9, 90))))
-    s.copia('ninfee', (14.6, 0, 7.4, 0), (17.4, 0, 8.2, 110), (20.6, 0, 3.6, 215))
-    s.copia('fuoco_campo', (17, 0, 21, 0))
-    s.copia('panca', (14.3, 0, 20.6, 90), (17.6, 0, 18.1, 0))
-    s.copia('pino', (4.2, 0, 12.4, 0), (35.2, 0, 14.6, 90), (28.6, 0, 33.4, 200), (3.6, 0, 33.8, 45))
-    s.copia('albero_arancio', (6.4, 0, 20.5, 20), (34.4, 0, 6.8, 130))
-    s.copia('albero_rosso', (26.8, 0, 24.6, 75))
-    s.copia('albero_ocra', (5.6, 0, 5.6, 200))
-    s.copia('cespuglio', (3.1, 0, 14.6, 0), (30.2, 0, 9.4, 100), (28.4, 0, 31.2, 220), (6.2, 0, 36.6, 60), (36.4, 0, 12.4, 10), (20.9, 0, 37.4, 150), (10.1, 0, 7.4, 280))
-    s.copia('roccia', (29.9, 0, 11.2, 60), (5.2, 0, 30.4, 200))
+    # La seconda fascia e le vette: fuori dalla pianta, dietro ogni cosa.
+    for n_, u in enumerate((-4, 20, 44, 68)):
+        s.copia('crinale_a' if n_ % 2 else 'crinale_b', (u, 0, 0, 180), (L - u, 0, L, 0))
+        s.copia('crinale_b' if n_ % 2 else 'crinale_a', (0, 0, L - u, 270), (L, 0, u, 90))
+    s.copia('vetta_alta', (24, 0, 0, 180), (L, 0, 18, 90), (0, 0, 50, 270), (46, 0, L, 0))
+    s.copia('vetta_larga', (68, 0, 0, 180), (-4, 0, 0, 180), (0, 0, 8, 270), (L, 0, 62, 90), (6, 0, L, 0))
+
+    s.copia('sassi_laghetto', (31.2, 0, 2.2, 20), (41.4, 0, 1.6, 200), (34.4, 0, 12.6, 100), (10.3, 0, 1.4, 70))
+    s.copia('canne', *((x, 0, z, g) for x, z, g in (
+        (27.9, 2.6, 0), (28.6, 1.9, 130), (29.6, 11.2, 60), (30.5, 11.6, 200), (42.2, 5.8, 300), (41.6, 6.9, 20), (42.3, 0.9, 90), (9.5, 3.9, 0), (15.2, 3.6, 70), (14.6, 4.4, 160))))
+    s.copia('ninfee', (30.6, 0, 8.4, 0), (33.4, 0, 9.2, 110), (36.6, 0, 4.6, 215))
+    s.copia('fuoco_campo', (fuoco[0], 0, fuoco[1], 0))
+    s.copia('panca', (fuoco[0] - 2.7, 0, fuoco[1] - 0.4, 90), (fuoco[0] + 0.6, 0, fuoco[1] - 2.9, 0))
+
+    # I pini: gli alti al piede della roccia e dietro la prima fascia, i piccoli vicino al campo.
+    s.copia('pino_alto', (3.4, 0, 22.5, 0), (6.2, 0, 57.4, 130), (60.4, 0, 8.6, 60), (49.6, 0, 3.4, 200), (52.4, 0, 47.2, 20), (21.8, 0, 3.0, 300))
+    s.copia('pino_medio', (4.6, 0, 26.4, 90), (9.4, 0, 60.2, 10), (57.2, 0, 11.6, 250), (53.2, 0, 4.8, 80), (60.8, 0, 30.4, 30), (49.4, 0, 58.2, 160), (3.8, 0, 9.6, 220), (24.4, 0, 4.6, 70))
+    s.copia('pino', (7.4, 0, 28.8, 40), (12.6, 0, 56.2, 200), (54.6, 0, 14.8, 300), (46.8, 0, 52.6, 100), (57.6, 0, 33.2, 0), (6.8, 0, 12.8, 150), (18.2, 0, 8.4, 250))
+    for n_, (x, z) in enumerate(((-3.2, 12), (-3, 34), (-3.4, 45), (15.4, -3.2), (49, -3), (58, -3.4), (67.2, 14), (67, 29), (36, 67.2), (48, 67), (-2, 66))):
+        s.copia('pino_alto' if n_ % 3 else 'pino_medio', (x, 7, z, 47 * n_))  # in cima alla prima fascia: il piede sta nella roccia
+    s.copia('albero_arancio', (8.4, 0, 34.5, 20), (56.4, 0, 20.8, 130), (26, 0, 51, 70))
+    s.copia('albero_rosso', (44.8, 0, 40.6, 75), (9, 0, 46, 10))
+    s.copia('albero_ocra', (20.6, 0, 16.6, 200), (50.4, 0, 28.6, 300))
+    s.copia('cespuglio', (3.1, 0, 17.6, 0), (46.2, 0, 10.4, 100), (48.4, 0, 49.2, 220), (6.2, 0, 52.6, 60), (60.4, 0, 18.4, 10), (33.9, 0, 60.4, 150), (19.1, 0, 12.4, 280), (44.2, 0, 60.9, 40))
+    s.copia('roccia', (47.9, 0, 17.2, 60), (7.2, 0, 41.4, 200), (40.2, 0, 56.4, 120))
     s.semine = ['erba_alta 0.35 su terreno_erba', 'foglie_a_terra 0.14 su terreno_erba terreno_terra sentiero', 'ciottoli 0.1 su terreno_terra',
                 'fiore_viola 0.02 su terreno_erba', 'fiore_bianco 0.02 su terreno_erba', 'fiore_rosso 0.015 su terreno_erba']
-    s.marca('inizio', 14, 0, 32)
-    s.marca('uscita sud', 9, 0, 43, ' larga 6  // il passaggio verso la città, col portone chiuso')
+    s.marca('inizio', 24, 0, 52)
+    s.marca('uscita sud', 17, 0, L + 3, ' larga 6  // il passaggio verso la città, col portone chiuso')
     s.scrivi()
 
     somma = {}
     for pezzo, *_ in s.copie:
-        if pezzo.startswith(('montagna', 'vetta', 'cascata', 'pontile', 'sassi', 'canne', 'ninfee', 'pino', 'cespuglio', 'fuoco')):
-            somma[pezzo] = somma.get(pezzo, 0) + triangoli[pezzo] + (triangoli['cascata_acqua'] if pezzo == 'cascata' else 0)
+        if pezzo in triangoli:
+            gruppo = next((g for g in ('montagna', 'crinale', 'vetta', 'cascata', 'pino') if pezzo.startswith(g)), 'acqua, verde e fuoco')
+            somma[gruppo] = somma.get(gruppo, 0) + triangoli[pezzo] + (triangoli['cascata_acqua'] if gruppo == 'cascata' else 0)
     for (pezzo, _) in s.celle.values():
         if pezzo.startswith('laghetto'):
             somma['laghetto'] = somma.get('laghetto', 0) + triangoli[pezzo.replace('_basso', '')]
-    print('conca di prova, triangoli dei pezzi nuovi:', sum(somma.values()), somma)
-    # Una conca di 72 × 72 m: 288 m di bordo, meno 8 per angolo e 16 per cascata e passaggio, in moduli da 8.
-    moduli = (288 - 4 * 8 - 32) // 8
-    parete = moduli * (triangoli['montagna_a'] + triangoli['montagna_b'] + triangoli['montagna_c']) // 3
-    conca = {'moduli dritti': parete, 'angoli': 4 * triangoli['montagna_angolo_dentro'], 'passaggio e porta': triangoli['montagna_passaggio'] + triangoli['montagna_porta'],
-             'cascata': triangoli['cascata'] + triangoli['cascata_acqua'], '10 vette': 5 * (triangoli['vetta_alta'] + triangoli['vetta_larga']), 'laghetto 14 × 10': 100 * 4 + 44 * triangoli['laghetto_riva'],
-             'verde e sassi': 12 * triangoli['pino'] + 12 * triangoli['cespuglio'] + 10 * triangoli['canne'] + 4 * triangoli['ninfee'] + 4 * triangoli['sassi_laghetto']}
-    print(f'stima di una conca di 72 × 72 m: {sum(conca.values())} triangoli,', ', '.join(f'{k} {n(v)}' for k, v in conca.items()), f'({moduli} moduli)')
+    print('conca di prova, 64 × 64 m, triangoli dei pezzi nuovi:', sum(somma.values()), somma)

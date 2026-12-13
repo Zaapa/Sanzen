@@ -6,7 +6,7 @@ nome conca_campione
 tipo campo_base
 ambiente aperto autunno
 seme 136
-dimensioni 48 10 48
+dimensioni 72 10 72
 
 legenda
 w laghetto
@@ -29,54 +29,78 @@ e terreno_erba
 m terreno_terra
 
 strato 0
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeEwwwwwwwwwwwwwLeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeSwwwwwwwwwwwwwHeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeARPwwwwwwwwwwwwwHeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeEwwwwwwwwwwqqqwwLeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeTBGwwwwwwwwqqqwwHeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeEwwwwwwwwqqqwwHeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeEwwwwwwDIBBIBBFeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeSwwwwwwHeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeEwwwwwwLeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeTBIBBIBFeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeemmmeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeemmmmmmeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeemmmmmmmmeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeemmmmmmmmeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeemmmmmmmeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeevvvvmmeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeemmvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeSwwwwwLeeeeeeeeeeeeeEwwwwwwwwwwwwLeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeEwwwwwHeeeeeeeeeeeeeEwwwwwwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeEwwwwwHeeeeeeeeeeeARPwwwwwwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeSwwwwwLeeeeeeeeeeeSwwwwwwwwwwwwwwLeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeTIBBIBFeeeeeeeeeeeTIGwwwwwwwwqqqwHeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeSwwwwwwwwqqqwHeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwwqqqwLeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwDBBIBFeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeSwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwLeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeTBBIBBIBFeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeevvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeemmvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeevvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 
 semina
 erba_alta 0.35 su terreno_erba
@@ -87,67 +111,135 @@ fiore_bianco 0.02 su terreno_erba
 fiore_rosso 0.015 su terreno_erba
 
 copie
-pontile 27.5 0 11 180
-cascata 24 0 4 180
-montagna_a 12 0 4 180
-montagna_a 44 0 12 90
-montagna_a 4 0 28 270
-montagna_b 36 0 4 180
+pontile 43.5 0 12 180
+montagna_c 12 0 4 180
+cascata_stretta 20 0 4 180
+montagna_a 28 0 4 180
+cascata 40 0 4 180
+montagna_b 52 0 4 180
+montagna_c 60 0 4 180
+montagna_a 68 0 12 90
+montagna_c 68 0 20 90
+montagna_b 68 0 28 90
+montagna_a 68 0 36 90
+montagna_c 60 0 52 90
+montagna_b 60 0 60 90
+montagna_b 12 0 68 0
+montagna_passaggio 24 0 68 0
+montagna_porta 24 0 68 0
+montagna_a 36 0 68 0
+montagna_c 44 0 68 0
+montagna_b 52 0 68 0
 montagna_b 4 0 12 270
-montagna_b 36 0 32 90
-montagna_c 4 0 20 270
-montagna_c 28 0 44 0
-montagna_b 4 0 36 270
-montagna_corta 44 0 18 90
-montagna_corta 36 0 38 90
+montagna_a 4 0 20 270
+montagna_c 4 0 28 270
+montagna_corta 4 0 34 270
+montagna_corta 4 0 38 270
+montagna_b 4 0 44 270
+montagna_a 4 0 52 270
+montagna_c 4 0 60 270
 montagna_angolo_dentro 4 0 4 180
-montagna_angolo_dentro 44 0 4 90
-montagna_angolo_dentro 44 0 24 0
-montagna_angolo_dentro 36 0 44 0
-montagna_angolo_dentro 4 0 44 270
-montagna_angolo_fuori 36 0 24 0
-montagna_passaggio 16 0 44 0
-montagna_porta 16 0 44 0
+montagna_angolo_dentro 68 0 4 90
+montagna_angolo_dentro 68 0 44 0
+montagna_angolo_dentro 60 0 68 0
+montagna_angolo_dentro 4 0 68 270
+montagna_angolo_fuori 60 0 44 0
+crinale_b 0 0 4 180
+crinale_b 72 0 68 0
+crinale_a 4 0 72 270
+crinale_a 68 0 0 90
+crinale_a 24 0 4 180
+crinale_a 48 0 68 0
+crinale_b 4 0 48 270
+crinale_b 68 0 24 90
+crinale_b 48 0 4 180
+crinale_b 24 0 68 0
+crinale_a 4 0 24 270
+crinale_a 68 0 48 90
+crinale_a 72 0 4 180
+crinale_a 0 0 68 0
+crinale_b 4 0 0 270
+crinale_b 68 0 72 90
 vetta_alta 28 0 4 180
-vetta_alta 4 0 34 270
-vetta_alta 44 0 16 90
+vetta_alta 68 0 22 90
+vetta_alta 4 0 54 270
+vetta_alta 50 0 68 0
+vetta_larga 72 0 4 180
+vetta_larga 0 0 4 180
 vetta_larga 4 0 12 270
-vetta_larga 22 0 44 0
-vetta_larga 36 0 38 90
-sassi_laghetto 19.2 0 6.2 20
-sassi_laghetto 29.4 0 5.6 200
-sassi_laghetto 23.4 0 14.6 100
-canne 15.9 0 6.6 0
-canne 16.6 0 5.9 130
-canne 17.6 0 13.2 60
-canne 18.5 0 13.6 200
-canne 31.2 0 8.8 300
-canne 30.6 0 9.9 20
-canne 31.3 0 4.9 90
-ninfee 18.6 0 11.4 0
-ninfee 21.4 0 12.2 110
-ninfee 24.6 0 7.6 215
-fuoco_campo 21 0 25 0
-panca 18.3 0 24.6 90
-panca 21.6 0 22.1 0
-pino 8.2 0 16.4 0
-pino 39.2 0 18.6 90
-pino 32.6 0 37.4 200
-pino 7.6 0 37.8 45
-albero_arancio 10.4 0 24.5 20
-albero_arancio 38.4 0 10.8 130
-albero_rosso 30.8 0 28.6 75
-albero_ocra 9.6 0 9.6 200
-cespuglio 7.1 0 18.6 0
-cespuglio 34.2 0 13.4 100
-cespuglio 32.4 0 35.2 220
-cespuglio 10.2 0 40.6 60
-cespuglio 40.4 0 16.4 10
-cespuglio 24.9 0 41.4 150
-cespuglio 14.1 0 11.4 280
-roccia 33.9 0 15.2 60
-roccia 9.2 0 34.4 200
+vetta_larga 68 0 66 90
+vetta_larga 10 0 68 0
+sassi_laghetto 35.2 0 6.2 20
+sassi_laghetto 45.4 0 5.6 200
+sassi_laghetto 38.4 0 16.6 100
+sassi_laghetto 14.3 0 5.4 70
+canne 31.9 0 6.6 0
+canne 32.6 0 5.9 130
+canne 33.6 0 15.2 60
+canne 34.5 0 15.6 200
+canne 46.2 0 9.8 300
+canne 45.6 0 10.9 20
+canne 46.3 0 4.9 90
+canne 13.5 0 7.9 0
+canne 19.2 0 7.6 70
+canne 18.6 0 8.4 160
+ninfee 34.6 0 12.4 0
+ninfee 37.4 0 13.2 110
+ninfee 40.6 0 8.6 215
+fuoco_campo 36 0 38 0
+panca 33.3 0 37.6 90
+panca 36.6 0 35.1 0
+pino_alto 7.4 0 26.5 0
+pino_alto 10.2 0 61.4 130
+pino_alto 64.4 0 12.6 60
+pino_alto 53.6 0 7.4 200
+pino_alto 56.4 0 51.2 20
+pino_alto 25.8 0 7 300
+pino_medio 8.6 0 30.4 90
+pino_medio 13.4 0 64.2 10
+pino_medio 61.2 0 15.6 250
+pino_medio 57.2 0 8.8 80
+pino_medio 64.8 0 34.4 30
+pino_medio 53.4 0 62.2 160
+pino_medio 7.8 0 13.6 220
+pino_medio 28.4 0 8.6 70
+pino 11.4 0 32.8 40
+pino 16.6 0 60.2 200
+pino 58.6 0 18.8 300
+pino 50.8 0 56.6 100
+pino 61.6 0 37.2 0
+pino 10.8 0 16.8 150
+pino 22.2 0 12.4 250
+pino_medio 0.8 7 16 0
+pino_alto 1 7 38 47
+pino_alto 0.6 7 49 94
+pino_medio 19.4 7 0.8 141
+pino_alto 53 7 1 188
+pino_alto 62 7 0.6 235
+pino_medio 71.2 7 18 282
+pino_alto 71 7 33 329
+pino_alto 40 7 71.2 16
+pino_medio 52 7 71 63
+pino_alto 2 7 70 110
+albero_arancio 12.4 0 38.5 20
+albero_arancio 60.4 0 24.8 130
+albero_arancio 30 0 55 70
+albero_rosso 48.8 0 44.6 75
+albero_rosso 13 0 50 10
+albero_ocra 24.6 0 20.6 200
+albero_ocra 54.4 0 32.6 300
+cespuglio 7.1 0 21.6 0
+cespuglio 50.2 0 14.4 100
+cespuglio 52.4 0 53.2 220
+cespuglio 10.2 0 56.6 60
+cespuglio 64.4 0 22.4 10
+cespuglio 37.9 0 64.4 150
+cespuglio 23.1 0 16.4 280
+cespuglio 48.2 0 64.9 40
+roccia 51.9 0 21.2 60
+roccia 11.2 0 45.4 200
+roccia 44.2 0 60.4 120
 
 marcatori
-inizio 18 1 36
-uscita sud 13 1 47 larga 6  // il passaggio verso la città, col portone chiuso
+inizio 28 1 56
+uscita sud 21 1 71 larga 6  // il passaggio verso la città, col portone chiuso
