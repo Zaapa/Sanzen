@@ -142,7 +142,7 @@ public sealed class AppearanceTests
     public void TheAppearance_GoesThroughTheNet()
     {
         var request = new CharacterCreateRequest("Aiko", "human", "warrior", "blacksmith", Chosen);
-        var present = new PresentCharacters([new PresentCharacter(1, Guid.NewGuid(), "Aiko", true, Chosen)]);
+        var present = new PresentCharacters([new PresentCharacter(1, Guid.NewGuid(), "Aiko", true, "warrior", Chosen)]);
 
         Assert.Equal(Chosen, CharacterCreateRequest.FromBytes(request.ToBytes())!.Appearance);
         Assert.Equal(present.Characters, PresentCharacters.FromBytes(present.ToBytes())!.Characters);
@@ -169,7 +169,7 @@ public sealed class AppearanceTests
         var id = new string('a', Sanzen.Core.Common.ContentIdFormat.MaxLength);
         var look = new CharacterAppearance(new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id));
         var name = string.Concat(Enumerable.Repeat("\U0001F600", CharacterName.MaxLength));
-        var present = new PresentCharacters([.. Enumerable.Range(1, NetProtocol.MaxPlayers).Select(_ => new PresentCharacter(int.MaxValue, Guid.NewGuid(), name, true, look))]);
+        var present = new PresentCharacters([.. Enumerable.Range(1, NetProtocol.MaxPlayers).Select(_ => new PresentCharacter(int.MaxValue, Guid.NewGuid(), name, true, "warrior", look))]);
 
         Assert.NotNull(PresentCharacters.FromBytes(present.ToBytes()));
     }

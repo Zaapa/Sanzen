@@ -106,7 +106,7 @@
 > alla versione 5 (§8.2), le espressioni uguali per tutti (§6.1), `protocolVersion` 15.
 >
 > **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
-> Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4).
+> Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4) e le classi addosso ai personaggi (§7.4, §6.5), `protocolVersion` 16.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -575,7 +575,8 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
   viaggia solo alla nascita (`BodyMode.Still`). Chi c'è, col nome del personaggio per «Dai a …», lo dice
-  l'ospite a ogni ingresso e uscita (`PresentCharacters`, 8). **Gli oggetti a terra restano fuori dal
+  l'ospite a ogni ingresso e uscita (`PresentCharacters`, 8), con l'arma indossata o no, l'aspetto e la classe (SNZ-5, `protocolVersion` 16).
+  Una classe che chi riceve non conosce non è un errore: quel personaggio si vede senza i pezzi della classe. **Gli oggetti a terra restano fuori dal
   salvataggio**, come prima: alla chiusura della partita ciò che è a terra è perso, finché la card dei luoghi
   non porta i `groundItems` di §8.2.
 

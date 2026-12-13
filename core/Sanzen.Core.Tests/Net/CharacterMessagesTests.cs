@@ -22,11 +22,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsFifteen_AndAClientOfFourteenIsRefused()
+    public void TheProtocolVersion_IsSixteen_AndAClientOfFifteenIsRefused()
     {
-        Assert.Equal(15, NetProtocol.Version);
+        Assert.Equal(16, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 14, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 15, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -127,7 +127,11 @@ public sealed class CharacterMessagesTests
         var drop = new ItemOffer(0, "iron_sword", 1, null);
         var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3), true, "companion_full");
         var refused = new InventoryUpdate(0, null, null, true, "give_too_far");
-        var present = new PresentCharacters([new PresentCharacter(1, Character.CharacterId, "Aiko", true)]);
+        var present = new PresentCharacters(
+        [
+            new PresentCharacter(1, Character.CharacterId, "Aiko", true, "warrior"),
+            new PresentCharacter(2, Character.MemberId, "Bruna", false, "una classe che non c'è"), // la legge lo stesso: chi veste non le dà pezzi
+        ]);
 
         Assert.Equal(give, ItemOffer.FromBytes(give.ToBytes()));
         Assert.Equal(drop, ItemOffer.FromBytes(drop.ToBytes()));

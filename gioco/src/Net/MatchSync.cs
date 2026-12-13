@@ -485,14 +485,14 @@ public partial class MatchSync : Node
         var present = new List<PresentCharacter>();
         if (Items is { HasCharacter: true } && characters.CharacterOf(Session.MemberId) is { } own)
         {
-            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.Appearance));
+            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.CharacterClass.Value, own.Appearance));
         }
 
         foreach (var seat in Session.JoinedPlayers)
         {
             if (IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character)
             {
-                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.Appearance));
+                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.CharacterClass.Value, character.Appearance));
             }
         }
 
