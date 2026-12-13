@@ -160,6 +160,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    provare ad accovacciarsi (SNZ-112) e a passarci sotto scivolando (SNZ-119). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
    `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: finché la partita non comincia lì, si guarda con `--luogo=campo_base`, come qui sotto.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca

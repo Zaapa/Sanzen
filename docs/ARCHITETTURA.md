@@ -1229,6 +1229,12 @@ salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
+**Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 68 × 66 m, scritto a mano: nessuno script lo rigenera. Ha un
+marcatore `inizio`, quattro `letto`, un `baule`, un `portale`, quattro `lotto` e un'`uscita sud` verso la città, chiusa dalla sua porta
+finché i viaggi non ci sono. Un lotto è di 18 × 16 celle e il suo marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest 9 celle a
+ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la porta guarda il fuoco (casa e Laboratorio, profondi
+17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
+
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di
 1 m. Le misure sono libere, da muro a muro:

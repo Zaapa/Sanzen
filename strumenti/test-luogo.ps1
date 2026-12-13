@@ -1,6 +1,6 @@
 # strumenti/test-luogo: il luogo da provare dalla riga di comando (SNZ-131), livello 3 dei test.
 # Una copia headless del gioco per caso, una dopo l'altra, sulla scena res://test/luogo/luogo_probe.tscn (la scena
-# principale vera e "Continua"), coi parametri dopo -- come li scrive la persona: un luogo, una stanza e un edificio;
+# principale vera e "Continua"), coi parametri dopo -- come li scrive la persona: un luogo, il campo base (SNZ-24), una stanza e un edificio;
 # un nome che non c'e' (il registro dice quali ci sono e il gioco non si chiude); i comandi di prova spenti; nessun
 # parametro; maiuscole, spazi, parametro vuoto o di soli spazi (che la riga di comando di Windows riduce a vuoto), due --luogo, una cartella o l'estensione nel nome; e la ripresa:
 # chi chiude nel luogo e riprende senza il parametro (coi comandi di prova accesi o spenti) e' al campo base, e col
@@ -29,12 +29,13 @@ if (-not $SenzaImport) {
     if ($codice -ne 0) { exit $codice }
 }
 $godot = Get-GodotPath
-$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'fucina', 'laboratorio', 'campo_campione', 'dungeon_campione', 'piazza_campione')
+$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'fucina', 'laboratorio', 'campo_base', 'campo_campione', 'dungeon_campione', 'piazza_campione')
 
 # Caso: nome, partita (cartella dei salvataggi condivisa fra i passi della stessa partita), passo, comandi,
 # argomenti --luogo, luogo atteso, e il nome che il registro deve dire che non c'e' (o $null).
 $casi = @(
     @{ Nome = 'luogo';          Partita = 'luogo';    Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=campo_campione'); Atteso = 'campo_campione' },
+    @{ Nome = 'campo-base';     Partita = 'base';     Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=campo_base'); Atteso = 'campo_base' },
     @{ Nome = 'stanza';         Partita = 'stanza';   Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=dungeon_campione'); Atteso = 'dungeon_campione' },
     @{ Nome = 'edificio';       Partita = 'edificio'; Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=casa'); Atteso = 'casa' },
     @{ Nome = 'piazza';         Partita = 'piazza';   Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=piazza_campione'); Atteso = 'piazza_campione' },
