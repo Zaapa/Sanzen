@@ -324,7 +324,9 @@ respinge il secondo, finché non si è toccato terra. La quota non supera quella
 giusto solo finché dura il dash: il tempo della caduta riparte dalla sua fine, e un salto di grazia dopo non c'è. Il mezzo secondo al passo
 conta da quando si atterra. Chi dopo lo scatto si posa per un passo su un bordo, fra due messaggi, da lì può saltare: vale il pavimento che
 l'ospite gli ha visto subito sotto (SNZ-118). Strisciando sopra uno spigolo si può salire fino a 0,2 m da ciò che si ha sotto i piedi.
-E chi è retto da due cose insieme, uno spigolo e un muro, per `GroundProbe` è a terra. Chi trucca per restare in aria in 2 s scende comunque di 7-9 m.
+E chi è retto da due cose insieme, uno spigolo e un muro, per `GroundProbe` è a terra: non è dentro niente, ma 10 cm più in basso toccherebbe
+qualcosa. Chi è già dentro qualcosa per più di 2 cm no: un muro, o la scatola invisibile che gli sta sopra, non regge nessuno, e chi bara entrandoci
+è respinto entro un secondo e mezzo, sospeso, saltando o camminando per aria (`WedgeCheck`). All'aperto, chi trucca per restare in aria in 2 s scende comunque di 7-9 m.
 
 **La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
 `Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
@@ -779,6 +781,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   spalla, perché intanto al centro dello schermo non c'è il bersaglio; **si colpisce lo stesso, davanti al personaggio**
   (SNZ-88): `TakeAim` e `AimPoint` partono sempre dalla spalla e dal verso della vista di sempre, calcolati come se il
   tasto non fosse premuto, quindi girare o orbitare non sposta il colpo. È l'unica mira, per ogni colpo. Finisce anche quando il puntatore torna libero.
+- **Lo schema dei comandi** nelle Opzioni scorre dentro un'altezza fissa (SNZ-118), quindi un comando nuovo non allunga la schermata: con la
+  rotella, con la barra o, quando ha il focus, con su e giù; in fondo il focus passa ai pulsanti.
 - **Opzioni** (RF-102, `settings.json`, §8.2): sensibilità del mouse e della levetta (moltiplicatori da 0,25 a 3),
   asse verticale invertito, spalla di partenza. La pagina «Grafica» è in §7.6.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non

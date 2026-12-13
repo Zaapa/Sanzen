@@ -29,7 +29,8 @@ public partial class GroundProbe : Node3D
     private const uint Solid = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
 
     // Chi sta fra lo spigolo di una cassa e un muro sta su tutti e due: il suo motore lo dice a terra, e nessuno dei due da solo, ripido com'è, lo
-    // reggerebbe. Lo si vede così: di tanto più in basso il corpo toccherebbe qualcosa (SNZ-118). Accanto a un muro e basta no.
+    // reggerebbe. Lo si vede così: di tanto più in basso il corpo toccherebbe qualcosa (SNZ-118). Accanto a un muro e basta no;
+    // e nemmeno chi è già dentro qualcosa, come chi bara, che toccherebbe quel muro a ogni quota.
     private const float WedgeDrop = 0.1f;
 
     private ShapeCast3D _feet = null!;
@@ -131,7 +132,12 @@ public partial class GroundProbe : Node3D
             }
         }
 
-        _lower.GlobalPosition = at + (Vector3.Up * (BodySpace.BodyRadius - WedgeDrop));
+        return !Touches(at) && Touches(at + (Vector3.Down * WedgeDrop));
+    }
+
+    private bool Touches(Vector3 feet)
+    {
+        _lower.GlobalPosition = feet + (Vector3.Up * BodySpace.BodyRadius);
         _lower.ForceShapecastUpdate();
         return _lower.IsColliding();
     }

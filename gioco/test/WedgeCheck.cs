@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -13,7 +14,7 @@ using Sanzen.World;
 namespace Sanzen.Tests;
 
 /// <summary>
-/// Livello 2 di SNZ-118 e SNZ-113, nei luoghi veri: da nessuna parte si resta incastrati e l'ospite non respinge chi gioca onesto. Prima i
+/// Livello 2 di SNZ-118 e SNZ-113, nei luoghi veri: da nessuna parte si resta incastrati e l'ospite non respinge chi gioca onesto, ma chi bara sì. Prima i
 /// posti in cui è successo, poi gli spigoli e i giri a caso con semi fissi, camminando, saltando, scattando e scivolando. <b>Incastrato</b> è
 /// chi, provando in sedici direzioni, non si scosta di 30 cm né camminando, né saltando, né scattando. In <c>test-game</c> ce n'è una parte
 /// breve; quella intera la fa <c>strumenti/test-incastri</c>. Passi della fisica dati a mano, come in <see cref="LoftCheck"/>, di cui usa l'ospite.
@@ -28,6 +29,9 @@ public sealed class WedgeCheck
 
     private const double Frame = 1.0 / 60;
     private const int DashRest = 70;
+
+    // Chi bara si vede entro questo tempo, in secondi: è quanto dura un salto, e ciò che l'ospite concede a chi cade.
+    private const float CheatSeconds = 1.5f;
     private static readonly string[] Keys = ["run", "move_up", "move_down", "move_left", "move_right", "crouch", "jump"];
 
     // Dove ci si è incastrati, o l'ospite ha respinto: il luogo, il punto, e il rettangolo da cui si parte.
@@ -80,6 +84,7 @@ public sealed class WedgeCheck
                 if (!isDungeon)
                 {
                     check.TheOneOfTheReview();
+                    check.NobodyFloatsAgainstAWall();
                     foreach (var (name, level, spot, from) in Spots.Where(spot => Includes(spot.Name)))
                     {
                         check.ThePlaceIsLeft(name, check._places.Single(place => place.Plan.Level.Name == level), spot, from, size.Every);
@@ -131,6 +136,89 @@ public sealed class WedgeCheck
         var tally = new Tally();
         Try(place, new Vector3(44.84f, 0f, 31f), 171.51677f, new Run("run,move_up", JumpAt: 3), tally);
         Report("la corsa della review", tally, mayNeedAJump: false);
+    }
+
+    // Chi bara sta di qualche centimetro dentro un muro, o dentro una scatola che non si vede: non è un pavimento, a nessuna quota. Lì non si
+    // resta sospesi, non si sale saltando dal niente e non si passeggia per aria (SNZ-118). Gli onesti li provano le altre corse, con lo stesso ospite.
+    private void NobodyFloatsAgainstAWall()
+    {
+        var place = _places.Single(place => place.Plan.Level.Name == StyleSamples.SquareLevel);
+        var walls = place.Plan.Boxes.Where(box => box.Walk && box.Y0 < 0.1f && box.Y1 > 3f);
+        var guards = place.Plan.Guards.Where(box => box.Y1 - box.Y0 > 3f);
+        foreach (var (what, boxes, above) in new[] { ("un muro", walls, 0f), ("una scatola invisibile", guards, 0.5f) })
+        {
+            var faces = boxes.SelectMany(box => FacesOf(place, box, above)).Take(12).ToList();
+            foreach (var cheat in new[] { "resta sospeso", "sale di salto in salto", "cammina per aria" })
+            {
+                var (tries, passed, note) = (0, 0, string.Empty);
+                foreach (var (face, outward) in faces)
+                {
+                    foreach (var deep in new[] { 0.03f, 0.06f, 0.15f })
+                    {
+                        var (seconds, height, host) = Cheat(cheat, face, outward, deep);
+                        tries++;
+                        if (host.Rejected == 0 || seconds > CheatSeconds)
+                        {
+                            passed++;
+                            note = note.Length > 0 ? note : $"in {face - place.GlobalPosition}, dentro di {deep} m, per {seconds:0.0} s fino a {height:0.0} m da dove è partito; {host.Last}";
+                        }
+                    }
+                }
+
+                GD.Print($"[incastri] chi bara contro {what} {cheat}: {tries} prove, {passed} accettate");
+                if (passed > 0 || faces.Count < 3)
+                {
+                    _failures.Add($"incastri: chi bara contro {what} {cheat} {passed} volte su {tries}, {note}");
+                }
+            }
+        }
+    }
+
+    // Le facce larghe abbastanza e con posto davanti: il punto in mezzo, di tanto sopra la base, e da che parte si sta.
+    private IEnumerable<(Vector3 Face, Vector3 Outward)> FacesOf(LevelPlace place, LevelBox box, float above)
+    {
+        var middle = place.GlobalPosition + new Vector3((box.X0 + box.X1) / 2f, Mathf.Max(box.Y0, 0f) + above, (box.Z0 + box.Z1) / 2f);
+        var half = new Vector3(box.X1 - box.X0, 0f, box.Z1 - box.Z0) / 2f;
+        return new[] { Vector3.Left, Vector3.Right, Vector3.Forward, Vector3.Back }
+            .Where(outward => (outward.X != 0f ? half.Z : half.X) > 0.75f)
+            .Select(outward => (Face: middle + (half * outward), Outward: outward))
+            .Where(face => HasRoom(face.Face + (face.Outward * 0.46f)));
+    }
+
+    // Sei secondi di messaggi falsi, finché l'ospite non ne respinge uno: dopo quanto, e fin dove si era saliti.
+    private (float Seconds, float Height, LoftCheck.HostView Host) Cheat(string how, Vector3 face, Vector3 outward, float deep)
+    {
+        const float tick = 2f * (float)Frame;
+        var movement = _player.Parameters!;
+        var (free, at) = (face + (outward * 0.46f), face + (outward * (BodySpace.BodyRadius - deep)));
+        var along = new Vector3(outward.Z, 0f, outward.X);
+        var host = new LoftCheck.HostView(_play, movement, free);
+        host.See(free.Lerp(at, 0.5f), 2);
+        host.See(at, 4);
+        var leap = Mathf.Sqrt(2f * movement.Gravity * movement.Jump.Height) * 0.98f;
+        var (step, height, speed, jumps, walked) = (4, 0f, leap, (byte)1, 0f);
+        while (step < 364 && host.Rejected == 0)
+        {
+            if (speed <= 0f && how == "sale di salto in salto")
+            {
+                (speed, jumps) = (leap, (byte)(jumps + 1));
+            }
+
+            if (speed > 0f)
+            {
+                height += (speed * tick) - (movement.Gravity * tick * tick / 2f);
+                speed -= movement.Gravity * tick;
+            }
+            else if (how == "cammina per aria")
+            {
+                walked += movement.MoveSpeed * 0.5f * tick;
+            }
+
+            step += 2;
+            host.See(at + (Vector3.Up * height) + (along * Mathf.PingPong(walked, 0.5f)), step, 0f, true, ImpulseKind.None, speed > 0f, jumps);
+        }
+
+        return ((step - 4) * (float)Frame, height, host);
     }
 
     // Da tutto intorno verso il punto, al passo e di corsa, con un salto, uno scatto o tutti e due a ogni momento.
@@ -378,10 +466,14 @@ public sealed class WedgeCheck
 
     private bool IsFree(Vector3 feet)
     {
-        _body.Transform = new Transform3D(Basis.Identity, feet + (Vector3.Up * 0.95f));
         using var down = PhysicsRayQueryParameters3D.Create(feet + (Vector3.Up * 0.5f), feet + (Vector3.Down * 0.1f), ThirdPersonCamera.CameraLayer);
-        var space = _player.GetWorld3D().DirectSpaceState;
-        return space.IntersectShape(_body, 1).Count == 0 && space.IntersectRay(down).Count > 0;
+        return HasRoom(feet) && _player.GetWorld3D().DirectSpaceState.IntersectRay(down).Count > 0;
+    }
+
+    private bool HasRoom(Vector3 feet)
+    {
+        _body.Transform = new Transform3D(Basis.Identity, feet + (Vector3.Up * 0.95f));
+        return _player.GetWorld3D().DirectSpaceState.IntersectShape(_body, 1).Count == 0;
     }
 
     private static float HeadingOf(Vector2 way) => Mathf.RadToDeg(Mathf.Atan2(-way.X, -way.Y));

@@ -14,7 +14,7 @@ text = "menu.options.title"
 
 [node name="Columns" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 32
+theme_override_constants/separation = 16
 
 [node name="Choices" type="VBoxContainer" parent="Columns"]
 custom_minimum_size = Vector2(390, 0)
@@ -128,21 +128,30 @@ theme_override_constants/separation = 4
 layout_mode = 2
 text = "menu.options.controls"
 
-[node name="Controls" type="GridContainer" parent="Columns/Scheme"]
+[node name="Scroll" type="ScrollContainer" parent="Columns/Scheme"]
+custom_minimum_size = Vector2(0, 460)
 layout_mode = 2
+focus_mode = 2
+draw_focus_border = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 4
+
+[node name="Controls" type="GridContainer" parent="Columns/Scheme/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 0
 columns = 3
 
-[node name="ActionHeader" type="Label" parent="Columns/Scheme/Controls"]
+[node name="ActionHeader" type="Label" parent="Columns/Scheme/Scroll/Controls"]
 layout_mode = 2
 text = "menu.options.controls.action"
 
-[node name="KeyboardHeader" type="Label" parent="Columns/Scheme/Controls"]
+[node name="KeyboardHeader" type="Label" parent="Columns/Scheme/Scroll/Controls"]
 layout_mode = 2
 text = "menu.options.controls.keyboard"
 
-[node name="GamepadHeader" type="Label" parent="Columns/Scheme/Controls"]
+[node name="GamepadHeader" type="Label" parent="Columns/Scheme/Scroll/Controls"]
 layout_mode = 2
 text = "menu.options.controls.gamepad"
 
