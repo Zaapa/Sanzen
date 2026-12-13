@@ -113,6 +113,9 @@ public partial class Main : Node3D
     /// <summary>Chi veste i personaggi (SNZ-121), coi modelli e le tinte già pronti; <c>null</c> se i dati hanno errori.</summary>
     public Wardrobe? Wardrobe { get; private set; }
 
+    /// <summary>Le interazioni dei luoghi (SNZ-30), coi mercanti vestiti; <c>null</c> se i dati hanno errori.</summary>
+    public Gameplay.Interactions.InteractionCatalog? Interactions { get; private set; }
+
     /// <summary>I fatti della simulazione per la UI (T-014: l'avviso «Livello N»).</summary>
     public GameEvents GameEvents { get; } = new();
 
@@ -191,6 +194,7 @@ public partial class Main : Node3D
         var start = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
         Wardrobe.Prepare();
+        Interactions = GameComposition.Interactions(simulation.Content, Wardrobe);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - start} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
@@ -473,6 +477,7 @@ public partial class Main : Node3D
 
         var testPlay = GameScenes.Instantiate<TestPlay>(TestPlayScene);
         testPlay.Levels = Levels;
+        testPlay.Interactions = Interactions;
         testPlay.UnderLoading = OpenUnderLoading;
         testPlay.DebugCommandsOverride = DebugCommandsOverride;
         if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
