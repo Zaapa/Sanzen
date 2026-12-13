@@ -83,7 +83,9 @@
 > **Versione 1.17** (13/12/2026, card SNZ-119): di corsa si scivola. Lo slancio, che servirà anche allo scatto (§7.3), ciò che viaggia e
 > ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
 >
-> **Versione 1.18** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
+> **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
+>
+> **Versione 1.19** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
 > l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
 > Decisione **A-44**.
 
@@ -643,6 +645,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   giù, si riprende. Contro un muro si scorre, e chi preme di lato può finire all'indietro: allora rallenta al passo
   (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-113) si aggiungono una voce a
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
+- **Contro gli spigoli** (SNZ-126): ogni tanto il motore non vede l'urto con uno spigolo e il corpo ci entra con tutto il passo, fino a 12 cm.
+  Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che quasi sempre ne esce nello stesso passo: nei giri a caso della review restano due casi, al più 3,5 cm, senza rifiuti. `JambCheck` lo prova alle porte della piazza, anche scivolando.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
   anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
@@ -650,7 +654,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom.CanRise` guarda la parte di corpo che chi è basso non occupa. Se non
   c'è, la richiesta resta, e ci si rialza appena fuori. Chi si trova in piedi con un ostacolo **sopra la testa** (rientrato, o tornato in
   vita, lì sotto) si abbassa da sé: lo dice `Headroom.IsClear`, con raggi che salgono dalla testa di chi è basso a quella di chi è in
-  piedi. Ciò che sta di fianco non conta mai: contro uno stipite sottile il motore affonda il corpo anche di 40 cm. Camminando in piedi
+  piedi; chi ha la testa dentro un muro pieno o una lastra non ci sta (SNZ-126). Ciò che sta di fianco non conta mai. Camminando in piedi
   sotto un ostacolo basso non si va: se dopo il passo ci si è finiti, si resta dov'era prima. Chi
   muore resta com'è caduto, e tornando in vita si rialza. Da bassi si attacca restando bassi. Non si salva: chi rientra è in piedi.
   Un ostacolo basso ha il sotto fra 1,5 e 1,75 m: quello della piazza campione, accanto alla casa, è a 1,6.
@@ -1281,7 +1285,9 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   piazza in mezzo larga almeno 14 m e il bordo, il campo base è di almeno **50 × 50 m** (il campione ne ha 30 × 30).
 - **Gli arredi**: 2 m liberi fra l'uno e l'altro e dalla porta fino a ognuno; quelli alti contro i muri, non in mezzo, dove
   la camera li incontrerebbe. Una collisione semplice per arredo; tazze, libri e attrezzi non ne hanno. Le ante aperte
-  stanno nel solo strato `camera`: la camera non ci entra e il vano resta largo 2 m per chi passa.
+  fermano chi cammina e la camera (SNZ-126): i 2 m della tabella sono quelli del vano, e fra un'anta e l'altra ne restano 1,37 (almeno 1,2).
+  Ciò che si vede pieno e ha i fianchi non sta mai nel solo strato `camera`: il corpo ci entrerebbe, e l'ospite, coi piedi lì dentro,
+  non vede il pavimento.
 - **Le finestre** (SNZ-109, richiesta della persona) sono aperture vere: si vede attraverso da dentro e da fuori. Chi gioca ha
   gli occhi a circa 1,5 m, quindi davanzale a 1 m dal piano in cui si sta, bordo alto a 2,1, larghe 2 m. Il vetro ferma chi
   cammina, i colpi e la camera: la collisione è quella del muro, intera.

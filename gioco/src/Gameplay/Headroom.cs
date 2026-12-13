@@ -71,8 +71,8 @@ public partial class Headroom : ShapeCast3D
     }
 
     /// <summary>
-    /// Vero se chi è in piedi in <paramref name="feet"/> non ha niente sopra la testa. Ciò in cui il corpo è affondato di
-    /// fianco, uno stipite o un muro, non conta.
+    /// Vero se chi è in piedi in <paramref name="feet"/> non ha niente sopra la testa, e non la ha dentro qualcosa (SNZ-126).
+    /// Ciò che sta di fianco non conta.
     /// </summary>
     public bool IsClear(Vector3 feet)
     {
@@ -87,15 +87,14 @@ public partial class Headroom : ShapeCast3D
     }
 
     // Un raggio dalla testa di chi è basso a quella di chi è in piedi, com'è alta a `aside` metri dal centro. Se comincia già
-    // dentro qualcosa la normale è zero: quello non sta sopra, sta di fianco. Allo spigolo di uno stipite il motore ci fa
-    // entrare per un passo anche il centro del corpo.
+    // dentro qualcosa conta: lì c'è un muro pieno, o una lastra ancora più bassa.
     private bool IsUnder(Vector3 at, float aside)
     {
         var from = _low + Cap(aside);
         _up.GlobalPosition = at + (Vector3.Up * from);
         _up.TargetPosition = Vector3.Up * (_high + Cap(aside + StandingSpare) - from);
         _up.ForceRaycastUpdate();
-        return _up.IsColliding() && !_up.GetCollisionNormal().IsZeroApprox();
+        return _up.IsColliding();
     }
 
     private float Cap(float aside) => Mathf.Sqrt((_bodyRadius * _bodyRadius) - (aside * aside));

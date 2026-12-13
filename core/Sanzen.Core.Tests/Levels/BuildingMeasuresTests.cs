@@ -8,7 +8,8 @@ namespace Sanzen.Core.Tests.Levels;
 /// <summary>
 /// Le misure degli interni (SNZ-109, ARCHITETTURA §7.5) su ogni <c>tipo edificio</c> del gioco: ciò che <see cref="LevelCheck"/>
 /// non guarda perché riguarda gli arredi. Fra gli arredi si passa con 2 m, a ogni piano, e all'altezza della camera non c'è
-/// niente a mezz'aria, nemmeno ciò che non la ferma. Soffitti, scale e parapetti li guarda LevelCheck.
+/// niente a mezz'aria, nemmeno ciò che non la ferma. I 2 m di una porta sono quelli del vano: le ante aperte, che fermano chi
+/// cammina (SNZ-126), ne tolgono, e hanno una misura loro. Soffitti, scale e parapetti li guarda LevelCheck.
 /// </summary>
 public class BuildingMeasuresTests
 {
@@ -20,6 +21,10 @@ public class BuildingMeasuresTests
     // Fin dove si arriva con la mano, dal mezzo del passaggio; e gli arredi che fanno un gruppo solo, come un tavolo e le sue sedie.
     private const float Reach = 1.6f;
     private const float Together = 0.6f;
+
+    // Quanto resta almeno fra le due ante aperte: il corpo, largo 0,8 m, e 20 cm per parte.
+    private const string Leaf = "porta_anta";
+    private const float BetweenLeaves = 1.2f;
 
     private const int InteriorSide = 12;
     private const float RailHeight = 1f;
@@ -58,6 +63,7 @@ public class BuildingMeasuresTests
     [InlineData("bottega_erborista", "armadio 4.4 0 11.6 0", "non si arriva a")]
     [InlineData("fucina", "trave 5 1.6 13 0", "all'altezza della camera")]
     [InlineData("laboratorio", "muro_legno 12.5 0 5 0 scala 1.5", "non si arriva alla scala")]
+    [InlineData("casa", "porta_anta 8.5 0 2.5 90", "fra le ante restano")]
     [InlineData("casa", "muro_legno 10 0 12.5 0 scala 2", "non si arriva a")]
     public void AnInteriorWithADefect_IsStopped(string name, string copies, string problem)
     {
@@ -98,6 +104,13 @@ public class BuildingMeasuresTests
             problems.Add($"l'interno è {width} × {depth}");
         }
 
+        var leaves = plan.Pieces.Where(placed => placed.Piece.Id.Value == Leaf).SelectMany(BoxesOf).Select(box => new Area(box.Low.X, box.Low.Z, box.High.X, box.High.Z)).ToList();
+        Assert.True(leaves.Count >= 2, $"{name} ha {leaves.Count} ante");
+        problems.AddRange(from one in leaves
+                          from other in leaves
+                          where one.X0 < other.X0 && one.Gap(other) < BetweenLeaves
+                          select $"fra le ante restano {one.Gap(other)} m");
+
         var rooms = inside.Select(cell => new Area(cell.X, cell.Z, cell.X + 1, cell.Z + 1)).Append(new Area(door.X, door.Z, door.X + door.Width, door.Z + 1)).ToList();
         LookAround(0f, new Vector2(door.X + (door.Width / 2f), door.Z + 0.5f), rooms);
         foreach (var ramp in plan.Ramps)
@@ -116,7 +129,7 @@ public class BuildingMeasuresTests
         // Un piano: dove si passa, che cosa si raggiunge, che cosa pende.
         void LookAround(float floor, Vector2 start, List<Area> floors)
         {
-            var solid = plan.Boxes.Where(box => box.Walk && box.Y0 < floor + 1.8f && box.Y1 > floor + 0.1f).ToList();
+            var solid = plan.Boxes.Where(box => box.Walk && box.Y0 < floor + 1.8f && box.Y1 > floor + 0.1f && !leaves.Any(leaf => leaf.IsSame(box))).ToList();
             var stairs = plan.Ramps.Where(ramp => MathF.Abs(ramp.Y0 - floor) < 0.1f).ToList();
             var stops = solid.Select(box => new Area(box.X0, box.Z0, box.X1, box.Z1)).Concat(stairs.Select(ramp => new Area(ramp.X0, ramp.Z0, ramp.X1, ramp.Z1))).ToList();
             var free = Walked(start, at => floors.Any(area => area.Distance(at) <= 0f) && stops.All(stop => stop.Distance(at) >= Half));
@@ -127,7 +140,7 @@ public class BuildingMeasuresTests
             }
 
             var groups = Groups(from placed in plan.Pieces
-                                where placed.Piece.BlocksWalk && MathF.Abs(placed.Y - floor) < 0.1f && floors.Any(area => area.Distance(new Vector2(placed.X, placed.Z)) <= 0f)
+                                where placed.Piece.BlocksWalk && placed.Piece.Id.Value != Leaf && MathF.Abs(placed.Y - floor) < 0.1f && floors.Any(area => area.Distance(new Vector2(placed.X, placed.Z)) <= 0f)
                                     && plan.Level.Copies.Any(copy => (copy.X, copy.Z) == (placed.X, placed.Z))
                                 from box in BoxesOf(placed)
                                 where box.Low.Y <= floor + 0.1f
@@ -236,6 +249,8 @@ public class BuildingMeasuresTests
     private readonly record struct Area(float X0, float Z0, float X1, float Z1)
     {
         public float Distance(Vector2 at) => new Vector2(MathF.Max(0f, MathF.Max(X0 - at.X, at.X - X1)), MathF.Max(0f, MathF.Max(Z0 - at.Y, at.Y - Z1))).Length();
+
+        public bool IsSame(LevelBox box) => MathF.Abs(X0 - box.X0) + MathF.Abs(Z0 - box.Z0) + MathF.Abs(X1 - box.X1) + MathF.Abs(Z1 - box.Z1) < 0.01f;
 
         public float Gap(Area other) => new Vector2(MathF.Max(0f, MathF.Max(X0 - other.X1, other.X0 - X1)), MathF.Max(0f, MathF.Max(Z0 - other.Z1, other.Z0 - Z1))).Length();
     }

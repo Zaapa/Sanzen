@@ -155,6 +155,7 @@ public sealed class LoftCheck
                     var velocity = Movement.Velocity(new CoreVector2(0f, -1f), _camera.LookYaw, _parameters.MoveSpeed);
                     before.Velocity = new Vector3(velocity.X, 0f, velocity.Y);
                     before.MoveAndSlide();
+                    before.MoveAndCollide(Vector3.Zero); // esce dagli spigoli in cui il motore lo fa entrare (SNZ-126)
                     steps++;
                     atWalls += before.GetSlideCollisionCount() > 0 ? 1 : 0;
                     if (_player.GlobalPosition != before.GlobalPosition)
