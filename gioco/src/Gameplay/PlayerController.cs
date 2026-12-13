@@ -41,6 +41,9 @@ public partial class PlayerController : CharacterBody3D
     // Ciò che ferma il corpo quando non è in piano: anche ciò che sta, senza vedersi, sopra i muri e i mobili alti (SNZ-118).
     private const uint SolidMask = GroundMask | LevelPlace.GuardsLayer;
 
+    // E quando è in piano: il pavimento no, se no i suoi spigoli si sentono.
+    private const uint WallMask = SolidMask & ~ThirdPersonCamera.CameraLayer;
+
     // Un pavimento è in piano se la sua normale è in su almeno così; ci si sta sopra se è entro LevelError dai piedi; e un
     // passo in piano non solleva più di LevelRise.
     private const float LevelNormal = 0.9999f;
@@ -235,7 +238,7 @@ public partial class PlayerController : CharacterBody3D
         var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
         _isOnGround = _wasLevel || IsOnFloor();
         _impulse.Moved(moved.Length(), _isOnGround, seconds);
-        _jump.Moved(moved, Velocity.Y, _isOnGround, seconds);
+        _jump.Moved(moved, (Position.Y - from.Y) / seconds, _isOnGround, seconds);
         Animator.IsAirborne = _jump.IsAirborne;
         if (isJump)
         {
@@ -309,7 +312,7 @@ public partial class PlayerController : CharacterBody3D
             var from = Position with { Y = level };
             Position = from;
             Velocity = across;
-            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, ThirdPersonCamera.BodiesLayer);
+            (MotionMode, CollisionMask) = (MotionModeEnum.Floating, WallMask);
             MoveAndSlide();
 
             // Ogni tanto, contro uno spigolo, il motore non vede l'urto ed entra con tutto il passo (SNZ-126): se ne esce subito,

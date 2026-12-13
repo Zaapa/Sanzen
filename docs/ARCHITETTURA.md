@@ -632,8 +632,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   tutti e due, le ringhiere solo in `corpi`: così un bordo non si sente come un muro. 3 `salto` (SNZ-118): le scatole che non si vedono
   sopra muri, ringhiere e bordi (§7.5), che fermano solo il personaggio; camera, mira, colpi e nemici non le sentono. Chi cammina ha
   `collision_mask` 7.
-- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro il
-  solo strato `corpi`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
+- **Camminare, salire, cadere** (SNZ-110, `PlayerController`). Sul piano ci si muove **come prima**, in orizzontale e contro gli
+  strati `corpi` e `salto`: `LoftCheck` confronta 528 camminate col modo di prima, e sono uguali al bit. Su una rampa, su un bordo e per aria vale il
   modo a terra di Godot, con la gravità: la velocità lungo la rampa è quella del piano, e chi scende resta
   attaccato (`GroundSnap`, che segue la velocità). Da un bordo si cade, senza danno. Cade anche chi è morto, chi ha
   l'inventario aperto e chi riprende un salvataggio a mezz'aria. Gravità, caduta massima e pendenza stanno in
@@ -673,7 +673,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   sta in aria 0,77 s. Si tiene la velocità che si ha, qualunque sia quella del personaggio: 3,8 m camminando, 6,1 correndo. In aria la si
   corregge poco, mai oltre quella dello stacco (o il passo, per chi parte da fermo). Una pressione è un salto: vale anche se data un attimo prima
   di toccare terra o un attimo dopo il bordo, e tenerla giù non ripete. L'altezza è la stessa a ogni ritmo di passi. Contro un
-  soffitto o un solaio (`GroundProbe`) si smette di salire.
+  soffitto o un solaio (`GroundProbe`) si smette di salire. Un urto toglie velocità e non ne dà: la spinta con cui il motore rimette fuori da
+  uno spigolo non si tiene. Chi per aria non scende davvero, perché è incastrato, finisce il salto e può rifarlo.
   **Da accovacciati** ci si rialza e si salta, se sopra c'è spazio; se no niente. **Dalla scivolata** la si interrompe, al più alla
   velocità della corsa: ripeterlo non porta più lontano che correre. In aria si attacca e si beve senza frenare, un colpo
   ricevuto non cambia il volo, chi muore cade dritto, e `crouch` non fa niente.
@@ -1309,7 +1310,7 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
   una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
   di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una.
-- **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili). Sopra tutto
+- **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili), contato dal pavimento o dal soppalco su cui sta. Sopra tutto
   ciò che è più alto, e sopra ringhiere, parapetti e bordi chiusi di ogni altezza, `LevelGuards` mette una scatola che non si vede, sullo
   strato `salto`, dal pavimento che copre fino a 4 m oltre la cosa più alta del luogo: niente tetti, mura o vuoto oltre la mappa. Dal varco
   di un soppalco si salta giù. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri

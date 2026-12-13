@@ -226,4 +226,41 @@ public sealed class JumpTests
         jump.Press(Parameters);
         Assert.True(jump.IsDue(Parameters));
     }
+
+    // Anche a metà di un salto: se sale o scende solo a parole il salto finisce, e se ne può fare un altro.
+    [Fact]
+    public void AJumpThatStaysWhereItIs_Ends()
+    {
+        var jump = new Jump();
+        jump.Start(new Vector2(0f, -8f), Parameters);
+        for (var step = 0; step < 12; step++)
+        {
+            jump.Rise(Parameters, JumpingPlayer.Frame);
+            jump.Moved(Vector2.Zero, 0f, false, JumpingPlayer.Frame);
+        }
+
+        Assert.False(jump.IsJumping);
+        jump.Press(Parameters);
+        Assert.True(jump.IsDue(Parameters));
+    }
+
+    // Un urto toglie ciò che andava contro il muro e lascia il resto. La spinta con cui il motore rimette fuori da uno spigolo non
+    // diventa velocità: non si torna indietro e non si va più in fretta.
+    [Theory]
+    [InlineData(0f, 0f, 0f, 0f)] // fermo contro un muro
+    [InlineData(4f, 0f, 4f, 0f)] // lungo un muro
+    [InlineData(4f, 3.6f, 4f, 0f)] // lungo un muro, e spinto fuori
+    [InlineData(-1.2f, 1.2f, 0f, 0f)] // spinto indietro
+    [InlineData(6f, -6f, 4f, -4f)] // spinto avanti
+    [InlineData(2f, -2f, 2f, -2f)] // frenato
+    public void AHit_TakesSpeedAway_AndNeverGivesAny(float x, float z, float expectedX, float expectedZ)
+    {
+        var jump = new Jump();
+        jump.Start(new Vector2(4f, -4f), Parameters);
+        var rise = jump.Rise(Parameters, JumpingPlayer.Frame);
+        jump.Moved(new Vector2(x, z) * JumpingPlayer.Frame, rise, false, JumpingPlayer.Frame);
+
+        Assert.Equal(expectedX, jump.Across.X, 0.001f);
+        Assert.Equal(expectedZ, jump.Across.Y, 0.001f);
+    }
 }

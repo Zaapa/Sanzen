@@ -60,6 +60,7 @@ public sealed class JumpCheck
             await check.TheHeadStops();
             check.NoOneGetsOverTheRails();
             check.NearSomethingLow();
+            await check.ARailByACrateStillStops();
             check.WhateverHappens();
             check.CrouchedAndSliding();
             check.BlowsDeathAndPuttingBack();
@@ -299,10 +300,11 @@ public sealed class JumpCheck
     }
 
     // Contro l'architrave a 1,6 m, da ogni parte e in ogni momento: in piedi lì sotto non si va (SNZ-112), ma non si resta appesi, non si
-    // torna indietro e a terra si riparte. Il motore scosta da uno spigolo al più di 6 cm in un passo, anche chi ci cammina contro.
+    // torna indietro e a terra si riparte. Il motore scosta da uno spigolo di 6 cm in un passo, anche chi ci cammina contro; una volta
+    // ogni tante di 10 (SNZ-126), ma in tutto non si torna indietro di più.
     private void NearSomethingLow()
     {
-        var (tries, rejected, longest, back, worst) = (0, 0, 0, 0f, string.Empty);
+        var (tries, rejected, longest, pushes, back, whole, worst) = (0, 0, 0, 0, 0f, 0f, string.Empty);
         foreach (var keys in new[] { "move_up", "run,move_up", "run,move_up,move_left" })
         {
             for (var x = -1.3f; x <= 1.31f; x += 0.2f)
@@ -314,13 +316,16 @@ public sealed class JumpCheck
                     Press(keys);
                     StepAndSee(host, ref step, 8);
                     Jump();
+                    var front = _player.GlobalPosition.Z;
                     for (var fly = 0; fly < 75; fly++)
                     {
                         var at = _player.GlobalPosition;
                         StepAndSee(host, ref step, 1);
                         flown = _player.IsAirborne ? flown + 1 : 0;
                         longest = Math.Max(longest, flown);
-                        back = Mathf.Max(back, _player.GlobalPosition.Z - at.Z);
+                        pushes += _player.GlobalPosition.Z - at.Z > 0.07f ? 1 : 0;
+                        front = Mathf.Min(front, _player.GlobalPosition.Z);
+                        (back, whole) = (Mathf.Max(back, _player.GlobalPosition.Z - at.Z), Mathf.Max(whole, _player.GlobalPosition.Z - front));
                     }
 
                     var stopped = _player.GlobalPosition;
@@ -341,27 +346,58 @@ public sealed class JumpCheck
             }
         }
 
-        GD.Print($"[test-game] saltando contro un ostacolo basso: {tries} salti, {rejected} stati rifiutati, in aria al più {longest} passi, indietro al più {back * 1000f:0} mm in un passo");
-        Expect(worst.Length == 0 && rejected == 0 && longest < 50 && back < 0.07f, $"contro un ostacolo basso si sta in aria {longest} passi e si torna indietro di {back:0.000} m; {worst}");
+        GD.Print($"[test-game] saltando contro un ostacolo basso: {tries} salti, {rejected} stati rifiutati, in aria al più {longest} passi, indietro al più {back * 1000f:0} mm in un passo e {whole * 1000f:0} in tutto");
+        Expect(worst.Length == 0 && rejected == 0 && longest < 50 && pushes <= 2 && whole < 0.15f, $"contro un ostacolo basso si sta in aria {longest} passi e si torna indietro di {back:0.000} m in un passo ({pushes} passi oltre 0,07), {whole:0.000} in tutto; {worst}");
+    }
+
+    // Da sopra una cassa la ringhiera accanto, più bassa, non si scavalca camminando: la scatola che ha sopra ferma anche chi è in piano.
+    private async Task ARailByACrateStillStops()
+    {
+        var middle = Meadow + new Vector3(0f, 0f, -8f);
+        var crate = AddSolid(middle, (new Vector3(0f, 0.45f, 0f), new Vector3(20f, 0.9f, 1.5f)));
+        var rail = AddSolid(middle, (new Vector3(0f, 0.35f, -0.82f), new Vector3(30f, 0.7f, 0.12f)));
+        var guard = AddSolid(middle, (new Vector3(0f, 4.7f, -0.82f), new Vector3(30f, 8f, 0.12f)));
+        (rail.CollisionLayer, guard.CollisionLayer) = (ThirdPersonCamera.BodiesLayer, LevelPlace.GuardsLayer);
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        foreach (var keys in new[] { "move_up", "run,move_up" })
+        {
+            for (var heading = -40f; heading <= 40f; heading += 20f)
+            {
+                Place(middle + new Vector3(0f, 0.9f, 0.2f), heading);
+                Press(keys);
+                Steps(30);
+                Release();
+                var at = _player.GlobalPosition - middle;
+                Expect(at.Z > -0.4f && Near(at.Y, 0.9f, 0.01f), $"dalla cassa con «{keys}» a {heading}° la ringhiera più bassa non ferma: si arriva in {at}");
+            }
+        }
+
+        foreach (var body in new[] { crate, rail, guard })
+        {
+            _play.RemoveChild(body);
+            body.Free();
+        }
     }
 
     // Comandi e sguardi a caso, saltando spesso, attorno alla scala, alla roccia e al passaggio basso: l'ospite accetta tutto, non si esce,
-    // non si sale dove non si deve, e non si va mai più in fretta di chi corre: oltre c'è solo la spinta
-    // del motore che rimette fuori da uno spigolo, e senza saltare è la stessa (fino a 9,7 m/s).
+    // non si sale dove non si deve, e non si va mai più in fretta di chi corre, né in un passo per aria né su mezzo secondo. A terra, in
+    // un passo solo, c'è ogni tanto anche la spinta del motore che rimette fuori da uno spigolo, pure senza saltare (fino a 9,7 m/s).
     private void WhateverHappens()
     {
         var random = new Random(118);
         var (jumps, seen, rejected, worst) = (0, 0, 0, string.Empty);
+        var (fastest, steady, ago) = (0f, 0f, new Vector3[30]);
         for (var walk = 0; walk < 120; walk++)
         {
             var middle = (walk % 3) switch { 0 => new Vector3(-10f, 0f, 4f), 1 => new Vector3(-5f, 0f, -4f), _ => Passage };
             Place(middle == Passage ? Passage + new Vector3(0f, 0f, 5f) : new Vector3(-9f, 0f, -2f));
             var (host, step, count) = (View(), 0, _player.Jumps);
+            Array.Fill(ago, _player.GlobalPosition);
             for (var change = 0; change < 40; change++)
             {
                 Release();
                 var away = _player.GlobalPosition - middle;
-                _camera.SetLook(random.Next(4) > 0 ? Mathf.Atan2(away.X, away.Z) : random.Next(24) * Mathf.Pi / 12f, 0f);
+                _camera.SetLook(random.Next(4) > 0 || away.Length() > 10f ? Mathf.Atan2(away.X, away.Z) : random.Next(24) * Mathf.Pi / 12f, 0f);
                 Press($"{(random.Next(4) > 0 ? "run" : string.Empty)},{(random.Next(4) > 0 ? "move_up" : Keys[random.Next(1, 5)])}{(random.Next(4) == 0 ? ",move_left" : string.Empty)}");
                 var (jumpAt, crouchAt, steps) = (random.Next(4) > 0 ? random.Next(25) : -1, random.Next(4) == 0 ? random.Next(25) : -1, 10 + random.Next(30));
                 for (var held = 0; held < steps; held++)
@@ -381,7 +417,9 @@ public sealed class JumpCheck
                     var flat = (_player.GlobalPosition - at) with { Y = 0f };
                     var place = _player.GlobalPosition - Passage;
                     worst = worst.Length == 0 && !_player.IsLow && place.Y < 1f && Mathf.Abs(place.X) < 1.4f && Mathf.Abs(place.Z) < 1f ? $"in piedi sotto l'architrave in {place}" : worst;
-                    worst = worst.Length == 0 && flat.Length() * 60f > _player.Parameters!.RunSpeed * 1.25f ? $"a {flat.Length() * 60f:0.0} m/s in {at}" : worst;
+                    fastest = _player.IsAirborne ? Mathf.Max(fastest, flat.Length() * 60f) : fastest;
+                    steady = Mathf.Max(steady, ((_player.GlobalPosition - ago[step % ago.Length]) with { Y = 0f }).Length() * 60f / ago.Length);
+                    ago[step % ago.Length] = _player.GlobalPosition;
                     worst = worst.Length == 0 && middle != Passage && Strays(_player.GlobalPosition) is { } how ? how : worst;
                 }
             }
@@ -395,7 +433,9 @@ public sealed class JumpCheck
             StandUp();
         }
 
-        GD.Print($"[test-game] saltando a caso: {jumps} salti, {seen} stati, {rejected} rifiutati");
+        GD.Print($"[test-game] saltando a caso: {jumps} salti, {seen} stati, {rejected} rifiutati; al più {fastest:0.0} m/s in un passo per aria e {steady:0.00} su mezzo secondo");
+        var most = _player.Parameters!.RunSpeed;
+        Expect(fastest < most * 1.12f && steady < most * 1.05f, $"saltando a caso si va a {fastest:0.0} m/s in un passo per aria, e a {steady:0.00} su mezzo secondo");
         Expect(jumps > 1000 && rejected == 0 && worst.Length == 0, $"saltando a caso: {jumps} salti, {rejected} stati rifiutati su {seen}; {worst}");
     }
 

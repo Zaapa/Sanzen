@@ -29,7 +29,7 @@ public static class LevelGuards
         var guards = new List<LevelBox>();
         foreach (var box in boxes)
         {
-            if (box.Walk && !decks.Contains(box) && (!box.Camera || box.Y1 - FloorUnder(box, near) > measures.Climb))
+            if (box.Walk && !decks.Contains(box) && (!box.Camera || box.Y1 - FloorUnder(box, near, decks) > measures.Climb))
             {
                 guards.AddRange(Over(box, near, sky));
             }
@@ -63,13 +63,13 @@ public static class LevelGuards
     private static bool Touch(LevelBox box, float x0, float z0, float x1, float z1) =>
         box.X0 < x1 + Tolerance && box.X1 > x0 - Tolerance && box.Z0 < z1 + Tolerance && box.Z1 > z0 - Tolerance;
 
-    // Il pavimento da cui si guarda una cosa: il più alto sotto la sua base. Una cassa sull'altra si conta da terra.
-    private static float FloorUnder(LevelBox box, Neighbours near)
+    // Il pavimento da cui si guarda una cosa: il più alto sotto la sua base, anche un soppalco. Una cassa sull'altra si conta da terra.
+    private static float FloorUnder(LevelBox box, Neighbours near, HashSet<LevelBox> decks)
     {
         var floor = 0f;
         foreach (var other in near.Of(box))
         {
-            if (!other.Walk && other.Y1 <= box.Y0 + Tolerance && Overlap(box, other))
+            if ((!other.Walk || decks.Contains(other)) && other.Y1 <= box.Y0 + Tolerance && Overlap(box, other))
             {
                 floor = MathF.Max(floor, other.Y1);
             }

@@ -120,7 +120,7 @@ internal sealed class JumpingPlayer(MovementParameters parameters, Func<Vector2,
         Speed = moved.Length() / frame;
         _seconds += frame;
         _impulse.Moved(moved.Length(), _wasSupported, frame);
-        _jump.Moved(moved, _fall, _wasSupported, frame);
+        _jump.Moved(moved, (Position.Y - from.Y) / frame, _wasSupported, frame);
         if (wasJumping)
         {
             _pace.Follow(MathF.Max(_jump.Across.Length(), parameters.MoveSpeed), parameters, frame);
