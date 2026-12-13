@@ -1,10 +1,10 @@
-"""Prova la faccia disegnata (SNZ-146, tappa 2: lo stile C ritoccato): otto espressioni su tre persone, e i due mercanti.
+"""Prova la faccia disegnata (SNZ-146, tappa 3: lo stile C con gli occhi a due altezze): otto espressioni su tre persone, e i due mercanti.
 Niente entra in gioco/. Gli altri due stili della tappa 1 sono nel commit c8d1b0c.
 
     python prova/genera_facce.py [CARTELLA] [--mercanti CARTELLA_MODELLI] [--mostra corti|lunghi|treccia]
 
-Scrive in CARTELLA (build/da-guardare) facce_c2.bbmodel, le teste in griglia, e persona_c2.bbmodel, le persone vestite, faccia
-neutra, con una texture sola, incorporata. In build/modulo_faccia/ mette la faccia come starebbe nel gioco, con le sue ossa e le
+Scrive in CARTELLA (build/da-guardare) facce_c3_piu1 e facce_c3_piu2.bbmodel, le teste in griglia con gli occhi una e due unità
+più in alto della tappa 2, e persona_c3.bbmodel, le persone vestite nei due modi, faccia neutra, con una texture sola, incorporata. In build/modulo_faccia/ mette la faccia come starebbe nel gioco, con le sue ossa e le
 pose come animazioni, da dare a verifica_modelli. Poi controlla coi numeri.
 
 Una faccia è un elenco di pezzi, ognuno col suo osso. Una posa dice dove sta ogni pezzo: il piano davanti (z), lo
@@ -40,7 +40,7 @@ IRIDE = [rgb('#4a9bd0'), rgb('#2f6fa8')]                                  # i to
 # Per ogni pelle: la linea della bocca, il labbro, la guancia. Quelli dell'argilla sono i toni chiave.
 TRATTI = {k: [rgb(c) for c in v] for k, v in {
     'skin_clay': ('#7c4a35', '#ad6c4b', '#c27a48'), 'skin_light': ('#95593e', '#c2825d', '#d29e8e'), 'skin_amber': ('#5a2f26', '#95593e', '#ac6a4d'),
-    'skin_brown': ('#3a2a22', '#ac6a4d', '#95593e'), 'skin_dark': ('#1b1c22', '#95593e', '#7c4a35')}.items()}
+    'skin_brown': ('#3a2a22', '#ac6a4d', '#95593e'), 'skin_dark': ('#1b1c22', '#ad6c4b', '#7c4a35')}.items()}
 # Le sopracciglia, chiaro e scuro: più scure dei capelli. Sulle pelli scure si perderebbero: vedi `ciglia`.
 CIGLIA = {k: [rgb(c) for c in v] for k, v in {
     'hair_black': ('#2a2b33', '#1b1c22'), 'hair_brown': ('#4f3a2e', '#3a2a22'), 'hair_chestnut': ('#7c3f22', '#5a2f26'),
@@ -86,8 +86,8 @@ class Stile:
     """`pose`: parte -> nome -> {osso senza lato: (piano davanti, dx, dy, gradi)}; dx e gradi sono della sinistra, a destra a
     specchio. `sempre`: i pezzi fermi."""
 
-    def __init__(self, nome, pezzi, sopracciglia, occhi, bocche, sempre):
-        self.nome, self.pezzi, self.sempre = nome, {p.osso: p for p in pezzi}, sempre
+    def __init__(self, nome, pezzi, sopracciglia, occhi, bocche, sempre, su=0):
+        self.nome, self.pezzi, self.sempre, self.su = nome, {p.osso: p for p in pezzi}, sempre, su
         self.pose = {'brows': sopracciglia, 'eyes': occhi, 'mouth': bocche}
 
     def posa(self, parte, nome, guarda=0):
@@ -114,43 +114,43 @@ SOPRA = PIASTRA - 0.125
 CIMA = SOPRA - 0.125       # la calotta dei capelli è a -4,5
 
 
-def fine():
-    """C ritoccato: tutto disegnato a densità doppia (due texel per unità), solo il naso sporge. Il quasi nero è delle pupille e delle
+def fine(su):
+    """C con occhi, sopracciglia e naso `su` unità più in alto della tappa 2, e la bocca la metà: tutto disegnato a densità doppia (due texel per unità), solo il naso sporge. Il quasi nero è delle pupille e delle
     ciglia; la bocca ha la linea scura della sua pelle, e mai un contorno sopra. L'occhio va da 1 a 3,5 unità dal mezzo."""
     def d(*dati, **altro):
         return due(*dati, densita=2, **altro)
 
     def uno(*dati, **altro):
         return Pezzo(*dati, densita=2, **altro)
-    vuota = '............'
+    vuota, giu = '............', 28 + su / 2
     pezzi = [
-        *d('brow_l', -3.5, 31.5, ['..bbb.', '.BBBBB'], piano=-5), uno('nose', -0.5, 29.5, ['sa', 'SS'], 'a', piano=-5),
-        *d('eye_l', -4, 29.5, ['......', '......', 'LLLLL.', 'WWWWW.', 'WWWWW.', 'wWWWw.']),
-        *d('pupil_l', -3.5, 29.5, ['....', 'IPH.', 'IPI.', 'iii.'], piano=-5),
-        *d('eye_happy_l', -4, 29.5, ['......', '......', '......', '.LLL..', 'LL.LL.', 'L...L.'], piano=-3),
-        *d('eye_closed_l', -4, 29.5, ['......', '......', '......', 'aaaaa.', 'LaaaL.', '.LLL..'], piano=-2.5),
-        *d('eye_angry_l', -4, 29.5, ['......', '......', '..LLL.', 'LLLWW.', 'WWWWW.', 'wWWWw.'], piano=-2),
-        *d('eye_sad_l', -4, 29.5, ['......', '......', 'LLL...', 'WWLLL.', 'WWWWW.', 'wWWWw.'], piano=-1.5),
-        *d('eye_wide_l', -4, 29.5, ['......', 'LLLLL.', 'WWWWW.', 'WWWWW.', 'WWWWW.', 'wWWWw.'], piano=-1),
-        *d('pupil_low_l', -3.5, 29.5, ['....', '....', 'IPI.', 'iii.'], piano=-0.5),
-        *d('pupil_small_l', -3.5, 29.5, ['....', '.P..', '.P..', '....'], piano=0),
-        *d('cheek_l', -4, 28.5, ['..gg', '..gg'], piano=-3),
-        uno('mouth_neutral', -3, 28, [vuota, vuota, '...mmmmmm...', '....nnnn....'], piano=-5.5),
-        uno('mouth_smile', -3, 28, [vuota, '.m........m.', '..mmmmmmmm..', '....nnnn....'], piano=0.5),
-        uno('mouth_sad', -3, 28, [vuota, vuota, '....mmmm....', '..mmnnnnmm..'], piano=1),
-        uno('mouth_angry', -3, 28, [vuota, vuota, '..mmmmmmmm..', '..TTTTTTTT..'], piano=1.5),
-        uno('mouth_scared', -3, 28, [vuota, vuota, '...m.mm.m...', '....m..m....'], piano=2),
-        uno('mouth_surprised', -3, 28, [vuota, '....DDDD....', '....DRRD....', '....nnnn....'], piano=2.5),
-        uno('mouth_open', -3, 28, [vuota, '...TTTTTT...', '...DRRRRD...', '....DDDD....'], piano=3)]
+        *d('brow_l', -3.5, 31.5 + su, ['..bbb.', '.BBBBB'], piano=-5), uno('nose', -0.5, 29.5 + su, ['sa', 'SS'], 'a', piano=-5),
+        *d('eye_l', -4, 29.5 + su, ['......', '......', 'LLLLL.', 'WWWWW.', 'WWWWW.', 'wWWWw.']),
+        *d('pupil_l', -3.5, 29.5 + su, ['....', 'IPH.', 'IPI.', 'iii.'], piano=-5),
+        *d('eye_happy_l', -4, 29.5 + su, ['......', '......', '......', '.LLL..', 'LL.LL.', 'L...L.'], piano=-3),
+        *d('eye_closed_l', -4, 29.5 + su, ['......', '......', '......', 'aaaaa.', 'LaaaL.', '.LLL..'], piano=-2.5),
+        *d('eye_angry_l', -4, 29.5 + su, ['......', '......', '..LLL.', 'LLLWW.', 'WWWWW.', 'wWWWw.'], piano=-2),
+        *d('eye_sad_l', -4, 29.5 + su, ['......', '......', 'LLL...', 'WWLLL.', 'WWWWW.', 'wWWWw.'], piano=-1.5),
+        *d('eye_wide_l', -4, 29.5 + su, ['......', 'LLLLL.', 'WWWWW.', 'WWWWW.', 'WWWWW.', 'wWWWw.'], piano=-1),
+        *d('pupil_low_l', -3.5, 29.5 + su, ['....', '....', 'IPI.', 'iii.'], piano=-0.5),
+        *d('pupil_small_l', -3.5, 29.5 + su, ['....', '.P..', '.P..', '....'], piano=0),
+        *d('cheek_l', -4, giu + su / 2, ['..gg', '..gg'], piano=-3),
+        uno('mouth_neutral', -3, giu, [vuota, vuota, '...mmmmmm...', '....nnnn....'], piano=-5.5),
+        uno('mouth_smile', -3, giu, [vuota, '.m........m.', '..mmmmmmmm..', '....nnnn....'], piano=0.5),
+        uno('mouth_sad', -3, giu, [vuota, '....mmmm....', '..mmnnnnmm..', '.m........m.'], piano=1),
+        uno('mouth_angry', -3, giu, [vuota, vuota, '..mmmmmmmm..', '..TTTTTTTT..'], piano=1.5),
+        uno('mouth_scared', -3, giu, [vuota, vuota, '...m.mm.m...', '....m..m....'], piano=2),
+        uno('mouth_surprised', -3, giu, [vuota, '....DDDD....', '....DRRD....', '....nnnn....'], piano=2.5),
+        uno('mouth_open', -3, giu, ['...TTTTTT...', '..DRRRRRRD..', '..DRRRRRRD..', '...DDDDDD...'], piano=3)]
     occhio, bocca = {'pupil': (SOPRA, 0, 0, 0)}, {n: {'mouth_' + n: (CIMA, 0, 0, 0)} for n in ('neutral', 'smile', 'sad', 'angry', 'scared', 'surprised', 'open')}
     bocca['smile']['cheek'] = (PIASTRA, 0, 0, 0)
-    return Stile('c2', pezzi, {
+    return Stile(f'c3_piu{su}', pezzi, {
         'neutral': {'brow': (CIMA, 0, 0.25, 0)}, 'happy': {'brow': (CIMA, 0, 0.5, 4)}, 'sad': {'brow': (CIMA, 0, 0.375, 16)},
-        'angry': {'brow': (CIMA, 0, 0, -18)}, 'scared': {'brow': (CIMA, 0, 0.5, 18)}, 'surprised': {'brow': (CIMA, 0, 0.75, 0)}}, {
+        'angry': {'brow': (CIMA, 0, 0, -18)}, 'scared': {'brow': (CIMA, 0, 0.375, 18)}, 'surprised': {'brow': (CIMA, 0, 0.625, 0)}}, {
         'open': {'eye': (PIASTRA, 0, 0, 0), **occhio}, 'closed': {'eye_closed': (PIASTRA, 0, 0, 0)}, 'happy': {'eye_happy': (PIASTRA, 0, 0, 0)},
         'angry': {'eye_angry': (PIASTRA, 0, 0, 0), 'pupil_low': (SOPRA, 0, 0, 0)}, 'sad': {'eye_sad': (PIASTRA, 0, 0, 0), 'pupil_low': (SOPRA, 0, 0, 0)},
         'wide': {'eye_wide': (PIASTRA, 0, 0, 0), 'pupil': (SOPRA, 0, 0.25, 0)}, 'scared': {'eye_wide': (PIASTRA, 0, 0, 0), 'pupil_small': (SOPRA, 0, 0, 0)}},
-        bocca, {'nose': -5})
+        bocca, {'nose': -5}, su)
 
 
 # ---- la texture di una faccia, e i cubi di una posa ------------------------------------------------------------------
@@ -235,22 +235,30 @@ def tinta_faccia(p):
             **tinta(TRATTI[p['pelle']], TRATTI['skin_clay'])}
 
 
-def accorcia(cubi):
-    """La proposta per le frange: davanti niente sotto y = 33. La calotta che scende a 32,5 perde una riga (un'unità) solo davanti,
-    e le ciocche girate che scendono sotto i 33 salgono di mezza unità."""
+def accorcia(cubi, su):
+    """La proposta per le frange, con gli occhi `su` unità più in alto. La calotta, solo davanti, finisce a 33,5 + su: il resto resta
+    com'è, di dietro. Le ciocche della fronte perdono l'unità più bassa e salgono di quanto manca."""
     fatti = []
+
+    def copia(c, **altro):
+        return {**c, **{k: list(c[k]) for k in ('from', 'to', 'origin')}, 'faces': {k: {**v, 'uv': list(v['uv'])} for k, v in c['faces'].items()}, **altro}
     for c in cubi:
-        c = {**c, 'from': list(c['from']), 'to': list(c['to']), 'origin': list(c['origin']), 'faces': {k: {**v, 'uv': list(v['uv'])} for k, v in c['faces'].items()}}
-        if c['name'] in ('frangia_l', 'frangia_r', 'ciuffo_tempia'):
-            for k in ('from', 'to', 'origin'):
-                c[k][1] += 0.5
-        if c['name'] == 'calotta' and c['from'][1] < 33:
-            dietro = {**c, 'name': 'calotta_dietro', 'from': [c['from'][0], c['from'][1], c['from'][2] + 1], 'to': [c['to'][0], c['from'][1] + 1, c['to'][2]],
-                      'faces': {k: {**v, 'uv': list(v['uv'])} for k, v in c['faces'].items()}}
+        c = copia(c)
+        if c['name'] in CIOCCHE:
             c['from'][1] += 1
             for lato in ('north', 'south', 'east', 'west'):
                 c['faces'][lato]['uv'][3] -= 1
-                dietro['faces'][lato]['uv'][1] = dietro['faces'][lato]['uv'][3] - 1
+            for k in ('from', 'to', 'origin'):
+                c[k][1] += su - 1 + CIOCCHE[c['name']]
+        righe = int(33.5 + su - c['from'][1])
+        if c['name'] == 'calotta' and righe > 0:
+            dietro = copia(c, name='calotta_dietro')
+            dietro['from'][2] += 1
+            dietro['to'][1] = c['from'][1] + righe
+            c['from'][1] += righe
+            for lato in ('north', 'south', 'east', 'west'):
+                c['faces'][lato]['uv'][3] -= righe
+                dietro['faces'][lato]['uv'][1] = dietro['faces'][lato]['uv'][3] - righe
             dietro['faces']['east']['uv'][2] -= 1
             dietro['faces']['west']['uv'][0] += 1
             dietro['faces']['down']['uv'][3] -= 1
@@ -260,9 +268,13 @@ def accorcia(cubi):
     return fatti
 
 
-def capelli_di(taglio, corta=True):
+# Le ciocche della fronte: quanto scendono oggi sotto i 33, alla mezza unità.
+CIOCCHE = {'frangia_l': 0.5, 'frangia_r': 0.5, 'ciuffo_tempia': 0.5, 'ciuffo_fronte': 0}
+
+
+def capelli_di(taglio, su=None):
     cubi, texture = cubi_del_modello(CARTELLA, 'abito_capelli_' + taglio, ('head',))
-    return accorcia(cubi) if corta else cubi, texture
+    return cubi if su is None else accorcia(cubi, su), texture
 
 
 # ---- i mercanti ------------------------------------------------------------------------------------------------------
@@ -373,7 +385,7 @@ def testa_di(m, stile, chi, posa):
     """Pelle, capelli e faccia di una persona, ognuno col posto della sua texture nel montaggio."""
     p, (tela, facce) = PERSONE[chi], stendi(stile)
     pelle, t_pelle = cubi_del_modello(CARTELLA, 'base', ('head',))
-    capelli, t_capelli = capelli_di(p['taglio'])
+    capelli, t_capelli = capelli_di(p['taglio'], stile.su)
     tutti = []
     for cubi, chiave, texture, cambia in (
             (pelle, 'pelle ', t_pelle, tinta(p['pelle'], ARGILLA)), (capelli, 'capelli ', t_capelli, tinta(p['capelli'])),
@@ -403,10 +415,10 @@ def griglia(stile, mercanti):
     return m
 
 
-def persona(stile):
-    """Le persone vestite, una accanto all'altra, faccia neutra."""
-    m = Montaggio('persona_' + stile.nome)
-    for n, (chi, p) in enumerate(PERSONE.items()):
+def persona(stili):
+    """Le persone vestite, una accanto all'altra, faccia neutra: a sinistra di chi guarda il primo stile, a destra il secondo."""
+    m = Montaggio('persona_c3')
+    for n, (stile, (chi, p)) in enumerate((stile, voce) for stile in stili for voce in PERSONE.items()):
         tutti = testa_di(m, stile, chi, stile.espressione(*ESPRESSIONI['neutra']))
         for nome, chiave, cambia in (
                 ('base', 'pelle ' + chi, {}), ('abito_capelli_' + p['taglio'], 'capelli ' + chi, {}), (p['sopra'][0], 'sopra ' + chi, tinta(p['sopra'][1])),
@@ -415,7 +427,7 @@ def persona(stile):
             testa = [c['name'] for c in cubi_del_modello(CARTELLA, nome, ('head',))[0]]
             posto = m.texture(chiave, texture, cambia)
             tutti += [(c, posto) for c in cubi if c['name'] not in testa]
-        m.gruppo('persona_' + chi, tutti, ((1 - n) * 26, 0, 0))
+        m.gruppo(f'persona_{chi}_{stile.nome[3:]}', tutti, ((2.5 - n) * 24 + (6 if n < 3 else -6), 0, 0))
     return m
 
 
@@ -566,9 +578,9 @@ def controlla(stile, mostra=None):
             faccia = cubi_di(stile, facce, stile.espressione(*quali))
             nomi, senza, scritto = [c['name'] for c in faccia], [(c, tela.p) for c in faccia] + [(c, t_testa) for c in testa], []
             soli = di_fronte(senza)
-            for corta in (False, True):
+            for corta in (None, stile.su):
                 chioma, t_chioma = capelli_di(taglio, corta)
-                problemi += controlla_pezzi(f"{taglio}{' accorciati' if corta else ''}, {nome}", faccia, testa + chioma)
+                problemi += controlla_pezzi(f"{stile.nome}, {taglio}{' accorciati' if corta else ''}, {nome}", faccia, testa + chioma)
                 visti = di_fronte(senza + [(c, t_chioma) for c in chioma])
                 scritto.append(coperti(visti, soli, nomi))
             colori[nome] = [[v[2] if v[1] in nomi or v[1] == 'testa' else 0 for v in riga] for riga in visti]
@@ -608,12 +620,14 @@ def main():
     a.add_argument('--mostra', help='un taglio di capelli: la mappa a lettere di ciò che si vede di fronte')
     o = a.parse_args()
     os.makedirs(o.cartella, exist_ok=True)
-    stile = fine()
-    griglia(stile, o.mercanti).scrivi(o.cartella)
-    persona(stile).scrivi(o.cartella)
-    print(f"{stile.nome}: {modulo(stile, os.path.join(radice, 'modulo_faccia'))}")
+    stili = [fine(1), fine(2)]
+    persona(stili).scrivi(o.cartella)
     contrasti()
-    problemi = controlla(stile, o.mostra)
+    problemi = []
+    for stile in stili:
+        griglia(stile, o.mercanti).scrivi(o.cartella)
+        print(f"{stile.nome}: {modulo(stile, os.path.join(radice, 'modulo_faccia', stile.nome))}")
+        problemi += controlla(stile, o.mostra)
     for nome in MERCANTI if o.mercanti else ():
         cubi, texture, faccia, t_faccia = mercante(o.mercanti, nome)
         cranio = next(c for c in cubi if c['name'] == 'cranio')
