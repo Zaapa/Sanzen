@@ -8,6 +8,7 @@
 Piega i giunti come il gioco (ModelMeshBuilder: 4 fette, pesi 0, 0.25, 0.5, 0.75, 1) e disegna a texel netti, con la profondità.
 """
 import argparse
+import copy
 import csv
 import json
 import math
@@ -97,6 +98,7 @@ class Modello:
         self.nome, self.texture = nome, leggi_png(os.path.join(CARTELLA, nome + '.png'))
         gruppi = {g['uuid']: g for g in m['groups']}
         cubi = {e['uuid']: e for e in m['elements'] if e['type'] == 'cube'}
+        self.bordi = []   # (cubo, osso, inizio, fine) dei lati di una faccia dove quella accanto non si disegna
         self.ossa, self.quadri = {}, []   # nome -> (padre, perno); (cubo, lato, [(punto, [(osso, peso)])] * 4, uv * 4)
 
         def scendi(nodo, padre):
@@ -114,6 +116,11 @@ class Modello:
         da, a = cubo['from'], cubo['to']
         gira = attorno(cubo.get('rotation') or (0, 0, 0), cubo['origin'])
         giunto = cubo['name'].startswith('giunto_')
+        c_e = {lato for lato in LATI if cubo['faces'][lato]['texture'] is not None}
+        for lato in c_e:
+            for p, q in zip(ANGOLI[lato], ANGOLI[lato][1:] + ANGOLI[lato][:1]):
+                if not any(p in ANGOLI[altra] and q in ANGOLI[altra] for altra in c_e - {lato}):
+                    self.bordi.append((cubo['name'], osso, *(applica(gira, [da[i] + (a[i] - da[i]) * v for i, v in enumerate(e)]) for e in (p, q))))
         for lato in LATI:
             faccia = cubo['faces'][lato]
             if faccia['texture'] is None:
@@ -354,16 +361,19 @@ def controllo(percorso):
 # ---- il profilo --------------------------------------------------------------------------------------------------
 
 # Di quanto può crescere, in unità, ogni misura rispetto al corpo nudo nella stessa posa (SNZ-120: «il culone», «rettangoloso»):
-# uno strato solo, mezza unità, e mezzo decimo per come girano i pezzi.
+# uno strato solo, mezza unità, e un decimo per come girano i pezzi.
 LIMITI = {
-    'dietro, oltre il busto': 0.55,    # il bacino sporge di dietro più del petto
-    'dietro, oltre le cosce': 0.55,
-    'fianchi, oltre il busto': 0.55,   # il bacino è più largo del petto
-    'fianchi, oltre le cosce': 0.55,
-    # Mezza unità di margine del petto, e lo spigolo di una manica con mezza unità per lato: 0,5 + 0,71.
-    'braccio nel busto': 1.21,        # quanto la spalla passa il fianco del petto, e l'avambraccio la sua faccia più vicina
-    'spigolo della spalla': 0.55}      # quanto, dentro la larghezza del petto, il braccio ne esce sopra, davanti o dietro
+    'dietro, oltre il busto': 0.6,    # il bacino sporge di dietro più del petto
+    'dietro, oltre le cosce': 0.6,
+    'fianchi, oltre il busto': 0.6,   # il bacino è più largo del petto
+    'fianchi, oltre le cosce': 0.6,
+    'spigolo della spalla': 1.0}      # quanto la cima della spalla, sopra la larghezza del petto, ne esce: un cubetto, non una lama
+# Ciò che si vede, da dieci lati. Il braccio che sta dentro il petto, coperto, non conta: conta una lama, o un buco.
+LIMITI_A_VISTA = {
+    'bordi di foglio in vista': 0.5,   # unità di bordo libero a spalle, busto, vita, falda e anche
+    'panno sopra la cintura': 1.0}     # texel di pantaloni fra la parte sopra e la cintura
 ISTANTI = 25
+VISTE = [(g, 12) for g in range(0, 360, 45)] + [(150, 50), (20, -20)]
 
 
 def punti_di(modelli, prendi):
@@ -395,7 +405,7 @@ class Profilo:
         self.petto = punti_di(modelli, lambda osso, y: osso == 'torso' and 22 <= y <= 27.5)
         self.bacino = punti_di(modelli, lambda osso, y: osso in ('torso', 'pelvis', 'thigh_l', 'thigh_r') and 15 < y <= 20)
         self.cosce = punti_di(modelli, lambda osso, y: osso in ('thigh_l', 'thigh_r') and y <= 14)
-        self.braccia = punti_di(modelli, lambda osso, y: osso.startswith(('upper_arm', 'forearm', 'hand')))
+        self.braccia = punti_di(modelli, lambda osso, y: osso.startswith('upper_arm') and y >= 23.5)
         self.largo = max(abs(p[0]) for p, _ in self.petto)
         # Sul filo dei fianchi: il colletto e i lacci, in mezzo, non contano.
         spalle = [p for p, _ in self.petto if abs(p[0]) > self.largo - 0.1]
@@ -420,15 +430,77 @@ class Profilo:
             if dentro <= 0.25:   # sul filo del fianco non si vede
                 continue
             fuori = max(y - 27.5, z - self.dietro, self.davanti - z)
-            spalla = p[1] >= 23.5
-            if not spalla:
-                # L'avambraccio passa davanti al petto: conta da dove è più vicino a uscirne.
-                dentro = min(dentro, -fuori)
-            if fuori <= 0 and y >= 21.5:
-                m['braccio nel busto'] = max(m['braccio nel busto'], dentro)
-            elif fuori > 0 and spalla:
-                m['spigolo della spalla'] = max(m['spigolo della spalla'], fuori)
+            m['spigolo della spalla'] = max(m['spigolo della spalla'], fuori)
         return m
+
+
+def distanza(p, a, b, c, d):
+    """Dal punto al rettangolo a b c d."""
+    u, v, w = ([x - y for x, y in zip(q, a)] for q in (b, d, p))
+    resto = w
+    for lato in (u, v):
+        lungo = sum(x * x for x in lato) or 1
+        quanto = min(1, max(0, sum(x * y for x, y in zip(w, lato)) / lungo))
+        resto = [x - quanto * y for x, y in zip(resto, lato)]
+    return math.sqrt(sum(x * x for x in resto))
+
+
+def bordi_aperti(modello):
+    """I punti dei bordi liberi, uno ogni quarto di unità, tolti quelli che toccano la faccia di un altro cubo dello stesso osso."""
+    trovati = []
+    for cubo, osso, p, q in modello.bordi:
+        if not osso.startswith(('torso', 'pelvis', 'upper_arm', 'thigh')):
+            continue
+        vicini = [[v for v, _ in punti] for nome, _, punti, _ in modello.quadri if nome != cubo and punti[0][1][0][0] == osso]
+        n = round(4 * math.dist(p, q))
+        for i in range(n):
+            x = [a + (b - a) * (i + 0.5) / n for a, b in zip(p, q)]
+            if all(distanza(x, *v) > 0.02 for v in vicini):
+                trovati.append((cubo, osso, x))
+    return trovati
+
+
+def col_panno_in_vista(modello):
+    """Il bacino riga per riga: ciò che sta sopra la cintura, o in cima al bacino, e prende la tinta, si chiama 'panno'."""
+    quadri = []
+    for nome, lato, (p0, p1, p2, p3), uv in modello.quadri:
+        righe = modello.texture[int(uv[0][1]):int(uv[2][1])]
+        tinte = [any(c in CHIAVI for c in riga[int(uv[0][0]):int(uv[2][0])]) for riga in righe]
+        if not nome.startswith('bacino') or lato == 'down' or not any(tinte):
+            quadri.append((nome, lato, (p0, p1, p2, p3), uv))
+        elif lato == 'up':
+            quadri.append(('panno', lato, (p0, p1, p2, p3), uv))
+        else:
+            prima = tinte.index(False) if False in tinte else len(tinte)
+            for i in range(len(tinte)):
+                su, giu = i / len(tinte), (i + 1) / len(tinte)
+                angoli = [([a + (b - a) * t for a, b in zip(x[0], y[0])], x[1]) for x, y, t in ((p0, p3, su), (p1, p2, su), (p1, p2, giu), (p0, p3, giu))]
+                quadri.append(('panno' if i < prima else nome, lato, angoli, uv))
+    rifatto = copy.copy(modello)
+    rifatto.quadri = quadri
+    return rifatto
+
+
+def a_vista(corpo, sopra, sotto, bordi, matrici):
+    """Le misure di LIMITI_A_VISTA in una posa: (quanto, da che lato, quale cubo) della vista peggiore."""
+    peggio = {che: (0.0, None, '') for che in LIMITI_A_VISTA}
+    w, scala, centro = 150, 3.0, 18.0
+    nel_mondo = [(cubo, applica(matrici[osso], x)) for cubo, osso, x in bordi]
+    for giro, alto in VISTE:
+        tela, fondo = disegna([(m, {}) for m in (corpo, sopra, sotto)], matrici, giro, alto, w, w, scala, centro, colori=False)
+        vista = per(ruota((alto, 0, 0)), ruota((0, 180 - giro, 0)))
+        chi = {}
+        for cubo, (x, y, z) in nel_mondo:
+            x, y, z = applica(vista, (x, y - centro, z))
+            # I quattro pixel attorno: ciò che ne copre uno copre anche un bordo che gli sta sul filo.
+            i, j = math.floor(w / 2 + x * scala - 0.5), math.floor(w / 2 - y * scala - 0.5)
+            if 0 <= i < w - 1 and 0 <= j < w - 1 and all(z > fondo[k * w + h] - 0.03 for k in (j, j + 1) for h in (i, i + 1)):
+                chi[cubo] = chi.get(cubo, 0) + 0.25
+        for che, quanto, cubo in (('bordi di foglio in vista', sum(chi.values()), max(chi, key=chi.get, default='')),
+                                  ('panno sopra la cintura', tela.count('panno') / scala ** 2, 'bacino')):
+            if quanto > peggio[che][0]:
+                peggio[che] = quanto, (giro, alto), cubo
+    return peggio
 
 
 def misura(lavoro):
@@ -436,7 +508,10 @@ def misura(lavoro):
     animazioni, peggio = Animazioni(percorso), {}
     animazioni.aggiungi_prove()
     nudo = Profilo([MODELLI['base']])
-    vestito = Profilo([MODELLI[VESTITI[v]['model']] for v in (sopra, sotto)])
+    capi = [MODELLI[VESTITI[v]['model']] for v in (sopra, sotto)]
+    vestito, bordi = Profilo(capi), [b for capo in capi for b in bordi_aperti(capo)]
+    capi[1] = col_panno_in_vista(capi[1])
+    visto = {che: (0.0, None, '', 'idle', 0.0) for che in LIMITI_A_VISTA}
     for nome, (lunga, _) in animazioni.tutte.items():
         for passo in range(ISTANTI if lunga else 1):
             tempo = lunga * passo / (ISTANTI - 1)
@@ -450,19 +525,27 @@ def misura(lavoro):
                 quanto = dopo[che] - prima[che]
                 if che not in peggio or quanto > peggio[che][0] + 1e-6:
                     peggio[che] = quanto, dopo[che], nome, tempo
-    return sopra, sotto, peggio
+            if passo % 2 == 0:
+                for che, trovato in a_vista(MODELLI['base'], *capi, bordi, matrici).items():
+                    if trovato[0] > visto[che][0]:
+                        visto[che] = *trovato, nome, tempo
+    return sopra, sotto, peggio, visto
 
 
 def profilo(percorso):
     lavori = [(a, b, percorso) for a in di('top') for b in di('bottom')]
     male = 0
     with multiprocessing.Pool(min(len(lavori), max(1, (os.cpu_count() or 4) - 4))) as gruppo:
-        for sopra, sotto, peggio in gruppo.imap(misura, lavori):
+        for sopra, sotto, peggio, visto in gruppo.imap(misura, lavori):
             print(sopra, sotto)
             for che, (quanto, vestito, nome, tempo) in peggio.items():
                 troppo = quanto > LIMITI[che] + 0.01
                 male += troppo
                 print(f'    {"MALE" if troppo else "bene"} {che}: {quanto:+.2f} sul corpo nudo (limite {LIMITI[che]}), {vestito:.2f} in tutto: {nome} a {tempo:.2f} s')
+            for che, (quanto, vista, cubo, nome, tempo) in visto.items():
+                troppo = quanto > LIMITI_A_VISTA[che]
+                male += troppo
+                print(f'    {"MALE" if troppo else "bene"} {che}: {quanto:.2f} (limite {LIMITI_A_VISTA[che]})' + (f', {cubo}: {nome} a {tempo:.2f} s, visto da {vista}' if quanto else ''))
     print('profilo:', 'pulito' if not male else f'{male} misure oltre il limite')
     return male
 
