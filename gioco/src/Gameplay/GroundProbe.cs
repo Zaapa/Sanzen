@@ -12,8 +12,10 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public partial class GroundProbe : Node3D
 {
+    // Quello di player.tscn: due millimetri meno di 0,4 m, se no fra due mobili a 0,80 m si entra e il motore non fa più uscire (SNZ-118).
+    private const float BodyRadius = 0.398f;
+
     // Un centimetro meno del corpo, così il muro accanto non c'entra.
-    private const float BodyRadius = 0.4f;
     private const float Radius = BodyRadius - 0.01f;
 
     // Quanto oltre la pendenza massima il motore regge ancora un corpo, in radianti.

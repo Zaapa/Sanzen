@@ -11,7 +11,7 @@
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 resource_local_to_scene = true
-radius = 0.4
+radius = 0.398
 height = 1.8
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_disc"]

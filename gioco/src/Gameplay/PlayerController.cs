@@ -51,6 +51,7 @@ public partial class PlayerController : CharacterBody3D
     private const float LevelRise = 0.002f;
     private const float LevelReach = 0.4f;
     private const float SnapLift = 0.02f;
+    private const float TightMargin = 0.0001f;
 
     private readonly Pace _pace = new();
     private readonly Posture _posture = new();
@@ -213,7 +214,7 @@ public partial class PlayerController : CharacterBody3D
         var from = Position;
         if (isJump)
         {
-            Fly(velocity, _jump.Rise(Parameters, seconds));
+            Fly(velocity, _jump.Rise(Parameters, seconds), seconds);
         }
         else
         {
@@ -295,11 +296,23 @@ public partial class PlayerController : CharacterBody3D
     }
 
     // Saltando non ci si attacca a nessun pavimento: il motore dice dove ci si posa, e che cosa ferma la testa.
-    private void Fly(CoreVector2 velocity, float rise)
+    private void Fly(CoreVector2 velocity, float rise, float seconds)
     {
         (_wasLevel, FloorSnapLength) = (false, 0f);
-        Velocity = new Vector3(velocity.X, rise, velocity.Y);
+        MoveOffLevel(new Vector3(velocity.X, rise, velocity.Y), seconds);
+    }
+
+    // Per aria, fra due cose larghe quanto il corpo, il motore a volte non lo muove: il millimetro che vuole da ogni parte non ci sta
+    // (SNZ-118). Allora il passo si rifà con un margine più piccolo, se no si resta appesi.
+    private void MoveOffLevel(Vector3 velocity, float seconds)
+    {
+        var from = Position;
+        Velocity = velocity;
         MoveAndSlide();
+        if (Position == from && !IsOnFloor())
+        {
+            MoveAndCollide(velocity * seconds, safeMargin: TightMargin);
+        }
     }
 
     // Sul piano ci si muove come prima delle scale: solo in orizzontale, coi muri del modo fluttuante. Il modo a terra,
@@ -341,8 +354,7 @@ public partial class PlayerController : CharacterBody3D
             Position -= IsOnFloor() ? Vector3.Zero : Vector3.Up * SnapLift;
         }
 
-        Velocity = across with { Y = Movement.FallVelocity(Velocity.Y, IsOnFloor(), parameters, seconds) };
-        MoveAndSlide();
+        MoveOffLevel(across with { Y = Movement.FallVelocity(Velocity.Y, IsOnFloor(), parameters, seconds) }, seconds);
     }
 
     // La quota del pavimento in piano su cui si sta, proprio sotto il centro del corpo. Lo dice un raggio: il corpo intero,

@@ -647,6 +647,9 @@ bilanciamento, quindi non vanno in `parametri.json`.
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Contro gli spigoli** (SNZ-126): ogni tanto il motore non vede l'urto con uno spigolo e il corpo ci entra con tutto il passo, fino a 12 cm.
   Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che quasi sempre ne esce nello stesso passo: nei giri a caso della review restano due casi, al più 3,5 cm, senza rifiuti. `JambCheck` lo prova alle porte della piazza, anche scivolando.
+- **Nei varchi stretti** (SNZ-118): la capsula che urta ha raggio 0,398 m, non 0,4. Gli arredi lasciano varchi di 0,80 m, e un corpo largo
+  altrettanto ci entrava e restava bloccato per sempre, anche solo camminando: il motore tiene 1 mm da ogni parte e lì non trovava posto.
+  Per aria, se il motore non lo muove affatto, il passo si rifà con un margine di 0,1 mm (`MoveOffLevel`).
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
   anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è

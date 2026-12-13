@@ -129,7 +129,7 @@ public sealed class LoftCheck
         var loft = _play.GetNode("TestLoft");
         _play.RemoveChild(loft);
         var before = new CharacterBody3D { MotionMode = CharacterBody3D.MotionModeEnum.Floating, CollisionLayer = 0, CollisionMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer };
-        before.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.4f, Height = 1.8f }, Position = new Vector3(0f, 0.9f, 0f) });
+        before.AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.398f, Height = 1.8f }, Position = new Vector3(0f, 0.9f, 0f) });
         _play.AddChild(before);
         before.AddCollisionExceptionWith(_player);
         await Physics(_host, 2);
