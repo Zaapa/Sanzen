@@ -112,7 +112,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `vetro.tres`, su `amb_finestra_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
-| `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un riflesso chiaro a strisce. `riflesso` è il colore, `strisce` e `taglio` quanto è fitto, di fronte e di taglio. A retino anche lui. |
+| `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
