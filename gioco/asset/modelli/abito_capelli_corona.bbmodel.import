@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cm6vvp7hnlj2p"
+path="res://.godot/imported/abito_capelli_corona.bbmodel-3b47c932d29b72056fe068cd84d692be.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_corona.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_corona.bbmodel-3b47c932d29b72056fe068cd84d692be.scn"]
+
+[params]
+

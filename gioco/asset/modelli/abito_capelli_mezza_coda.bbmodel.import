@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ntk8bmvcf5em"
+path="res://.godot/imported/abito_capelli_mezza_coda.bbmodel-c8fb9320d7c19563fe8a5e62c5fe4781.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_mezza_coda.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_mezza_coda.bbmodel-c8fb9320d7c19563fe8a5e62c5fe4781.scn"]
+
+[params]
+

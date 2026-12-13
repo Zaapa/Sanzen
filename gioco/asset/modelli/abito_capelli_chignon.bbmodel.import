@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b483tmyswbdgu"
+path="res://.godot/imported/abito_capelli_chignon.bbmodel-cad86f1b68ee6921d0a4692247d76350.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_chignon.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_chignon.bbmodel-cad86f1b68ee6921d0a4692247d76350.scn"]
+
+[params]
+

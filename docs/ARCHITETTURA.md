@@ -98,6 +98,9 @@
 >
 > **Versione 1.22** (13/12/2026, card SNZ-118 e SNZ-113): chi gioca non resta più incastrato fra gli arredi, né a terra né per aria (§7.3); ciò che
 > l'ospite accetta da chi si posa per un attimo su un bordo (§6.1) e la prova `test-incastri` (§9.6). Con la SNZ-23 unita, `protocolVersion` 14.
+>
+> **Versione 1.23** (13/12/2026, card SNZ-120): i vestiti a filo. Petto, bacino e cosce hanno tutti mezza unità di margine, ciò che si vede
+> è fatto di blocchi chiusi, e `prova/foglio_vestiti.py --profilo` misura quanto sporge il bacino, i bordi di foglio e il panno in vista (§7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1012,20 +1015,28 @@ se no lo riscrive.
    | Pezzo | Corpo | Guscio |
    |---|---|---|
    | testa (capelli) | −4 28 −4 → 4 36 4 | −4,5 33,5 −4,5 → 4,5 36,5 4,5, e la nuca di dietro |
-   | petto | −4,5 22 −3 → 4,5 27 2 | −5,5 21,5 −3,5 → 5,5 27,5 2,5 |
-   | addome | −3,5 19 −2 → 3,5 22 2 | −5 18,5 −2,5 → 5 21,5 2,5 |
-   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 28 2 |
+   | petto | −4,5 22 −3 → 4,5 27 2 | −5 21,5 −3,5 → 5 27,5 2,5, girato di 1° attorno a y |
+   | addome | −3,5 19 −2 → 3,5 22 2 | due blocchi, `addome_dietro` e `addome_davanti`, che si stringono scendendo: −4,5 18,5 −1,5 → 4,5 21,5 2,5 e −4 18,5 −2,5 → 4 21,5 −0,5 |
+   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 27 2, e la cima della spalla −8 27 −1,5 → −5 28 1,5 |
    | gomito | −8 20 −1,5 → −5 24 1,5 | −8,5 20 −2 → −4,5 24 2 |
-   | bacino | −4,5 17 −2 → 4,5 19 2 | −5,5 16,5 −3 → 5,5 19,5 3 |
-   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 18 2,5 |
+   | bacino | −4,5 17 −2 → 4,5 19 2 | −5 16 −2,5 → 5 20 2,5, girato di 1° attorno a y |
+   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 16 2,5, e fino a y = 18, dentro il bacino, i due blocchi dell'anca |
    | ginocchio | −4,5 8 −2 → −0,5 12 2 | −5 8 −2,5 → 0 12 2,5 |
    | stinco | −4,5 2 −2 → −0,5 8 2 | −5 3 −2,5 → 0 8 2,5 |
    | caviglia (delle scarpe) | — | −5 1 −2,5 → 0 3 2,5, nell'osso `shin_*` |
    | piede | −5,5 0 −5 → −0,5 2 2 | −6 −0,5 −5,5 → 0 2,5 3,5 |
 
    - **I giunti sono alti quanto quelli del corpo**: con un'altra altezza si piegano in un altro modo, e la pelle li buca.
-   - **Da dentro a fuori**: pelle, camicia infilata nei pantaloni, parte sotto, stivali; la tunica, il gilet e la camicia che ricade stanno
-     fuori dai pantaloni. Chi sta fuori è più largo: la falda della tunica (±6,5, ±4) sopra le brache e il gonnellino (−6, ±3,5).
+   - **Petto, bacino e cosce sono a filo**, come nel corpo: un bacino più largo di una sola unità, visto di fianco, è una gobba. Un secondo
+     strato (la falda della tunica, lo sbuffo delle brache, il telo del gonnellino) sta a ±5,5 e ±3: mezza unità in più, mai una intera.
+   - **Blocchi chiusi, mai fogli**, in ciò che si vede: di un foglio girato si vede il bordo, come una lama. Dove un pezzo entra nel vicino
+     (la vita nella cintura, l'anca nel bacino) due blocchi girati si stringono verso l'interno. Due scatole a filo che girano una nell'altra
+     hanno i fianchi sullo stesso piano, e `verifica_modelli` guarda solo la posa a riposo: una delle due si gira di un grado.
+   - **La spalla** (`spalla`): un blocco pieno con la cima più stretta. Il braccio può entrare un po' nel petto, purché coperto.
+   - **La cintura è in cima al bacino**, e la parte sopra ci entra: fra le due non si vede il panno dei pantaloni.
+   - **In Blockbench i giunti restano rigidi** e a ginocchio piegato la pelle si mescola ai pantaloni. Nel gioco no: il giunto è pesato nello
+     stesso modo per pelle e stoffa, che restano staccate di almeno un terzo di unità.
+   - **Da dentro a fuori**: pelle, parte sopra infilata nei pantaloni, parte sotto, falda della tunica, stivali.
    - **Ogni parte sotto arriva a y = 3**, e ogni paio di scarpe copre la caviglia da lì in giù: così stanno bene tutte con tutte.
    - **Fra le due gambe** c'è mezza unità, cioè posto per uno strato solo. Chi ne copre un altro (gli stivali sui pantaloni, il gonnellino sulle
      calzebraghe) lascia senza texture la faccia interna e ci mette un foglio con una faccia sola, girato di 2° attorno a z: sta appena più in fuori e
@@ -1048,7 +1059,9 @@ se no lo riscrive.
    `strumenti/import`, `strumenti/test-core` (gusci più larghi del corpo, toni in tavolozza, testi), `strumenti/test-game` (si
    porta, segue le ossa, si tinge). `python prova/foglio_vestiti.py --controlla` veste il corpo con ogni abbinamento, lo mette in 13 istanti di ogni
    animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
-   su; senza `--controlla` ne fa il foglio di immagini. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+   su; senza `--controlla` ne fa il foglio di immagini. Insieme, o da solo con `--profilo`, misura ogni abbinamento sopra × sotto in 25 istanti
+   di ogni animazione, contro il corpo nudo nella stessa posa: quanto il bacino sporge, dietro e ai fianchi, oltre il busto e oltre le cosce, quanto
+   la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
