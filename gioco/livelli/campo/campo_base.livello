@@ -588,7 +588,7 @@ palizzata 0.5 0 0.5 90
 palizzata 0.5 0 65.5 90
 palizzata 67.5 0 0.5 90
 palizzata 67.5 0 65.5 90
-// contro i muri della casa comune: a ovest le armi e la panca di chi si allena, a est una panca verso il lato del laghetto e la legna
+// contro i muri della casa comune: a ovest le armi e una panca, a est una panca verso il lato del laghetto e la legna
 rastrelliera 12.5 0 9 90
 botte_lance 12.55 0 10 20
 panca 12.65 0 5.7 90
@@ -692,7 +692,7 @@ sgabello 3.6 0 33.9 20
 vasca 66.6 0 36.5 90
 secchio 65 0 37.4 30
 panca 66.8 0 40 90
-// lo scarico della merce, a ovest della porta: ciò che arriva dalla città e il banco di chi costruisce
+// lo scarico della merce, a ovest della porta: ciò che arriva dalla città e il banco da lavoro
 carrello 18.2 0 57 190
 cassa 8.5 0 62.6 8
 cassa 9.5 0 62.7 350

@@ -410,7 +410,7 @@ scaffale 14.375 0 12.6 90
 sacchi 7.64 0 10.65 90
 barile 7.55 0 11.5 25
 mazzi_erbe 7.4 2.8 11.8 270
-// la camera di chi combatte: le armi alla parete e lo scudo sopra il letto
+// camera 3, a sud-ovest (le camere sono di chiunque): la rastrelliera e lo scudo sopra il letto
 letto 19.45 0 7.325 180
 comodino 18.5 0 7.375 0
 armadio 19.5 0 3.65 90
@@ -421,7 +421,7 @@ scudo 19.45 2 7.375 0
 pelle 17.4 0 5.275 280
 elmo 19.5 2.4 3.6 270
 arazzo 15.625 1.6 6.2 270
-// la camera di chi studia: la libreria, il banco con le ampolle e la carta del cielo
+// camera 4, a sud-est: la libreria, il banco con le ampolle e la carta del cielo
 letto 2.55 0 7.325 180
 comodino 3.5 0 7.375 0
 libreria 2.5 0 2.65 270
@@ -434,7 +434,7 @@ ampolle 5.1 0.9375 7.375 10
 bilancia 6 0.9375 7.375 200
 tappeto_viola 4.6 0 5.175 90
 quadro 6.375 1.6 6.2 90
-// la camera di chi coltiva: i cassettini dei semi, il semenzaio sotto la finestra, le erbe a seccare
+// camera 2, a nord-est: i cassettini dei semi, il semenzaio sotto la finestra, le erbe a seccare
 letto 2.55 0 13.45 180
 comodino 3.5 0 13.5 0
 speziale 2.5 0 8.775 270
@@ -446,7 +446,7 @@ mazzi_erbe 6.4 2.7 12.3 90
 cesto 4 0 8.625 20
 tappeto_blu 4.6 0 11.3 90
 edera 6.375 1.2 11.6 90
-// la camera di chi costruisce: i lingotti, il banco con la morsa sotto la finestra, gli attrezzi
+// camera 1, a nord-ovest: i lingotti, il banco con la morsa sotto la finestra, gli attrezzi
 letto 19.45 0 13.45 180
 comodino 18.5 0 13.5 0
 scaffale_lingotti 19.5 0 9.775 90
