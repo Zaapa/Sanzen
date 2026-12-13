@@ -105,7 +105,10 @@ public static partial class ModuleBoundaries
             ModuleKind.Sim => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Events or ModuleKind.BaseArea or ModuleKind.FunctionArea,
             ModuleKind.Save => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Sim,
             ModuleKind.NetProtocol => to.Kind is ModuleKind.Common || IsDataIds(targetNamespace),
-            ModuleKind.Levels or ModuleKind.Models => to.Kind is ModuleKind.Common,
+            ModuleKind.Models => to.Kind is ModuleKind.Common,
+
+            // I pezzi e gli errori dei dati (ARCHITETTURA A-39).
+            ModuleKind.Levels => to.Kind is ModuleKind.Common or ModuleKind.Data,
 
             // Net/Relay (ARCHITETTURA §7.2, A-27): i messaggi del relay, usati anche da relay/; non
             // usano nient'altro di Sanzen.Core.

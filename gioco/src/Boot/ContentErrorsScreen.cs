@@ -8,7 +8,7 @@ namespace Sanzen.Boot;
 
 /// <summary>
 /// La schermata degli errori nei dati di gioco, all'avvio: una riga per errore, con file, ID, campo
-/// e motivo. Il gioco si ferma qui e non entra in partita. I testi vengono dalle traduzioni
+/// e motivo (di un <c>.livello</c>: file, riga, parte e motivo). Il gioco si ferma qui e non entra in partita. I testi vengono dalle traduzioni
 /// (<c>boot.content_errors.title</c>, <c>error.content.&lt;codice&gt;</c>).
 /// </summary>
 public partial class ContentErrorsScreen : CanvasLayer
@@ -40,6 +40,6 @@ public partial class ContentErrorsScreen : CanvasLayer
     }
 
     private string Line(CoreError error) => error is ContentError content
-        ? $"{content.File} · {content.EntryId} · {content.Field} · {Tr(ContentErrorKeyPrefix + content.Code)} ({content.Detail})"
+        ? $"{content.Place} · {Tr(ContentErrorKeyPrefix + content.Code)} ({content.Detail})"
         : $"{Tr(ErrorKeyPrefix + error.Code)} ({error.Detail})";
 }

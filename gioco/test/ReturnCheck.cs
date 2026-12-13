@@ -36,6 +36,11 @@ public static class ReturnCheck
             await ContinueFromTheLastPoint(host, mainScene, failures);
             await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { LocationId = "luogo_tolto", X = 5f }, failures);
             await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 0f, Y = 0f, Z = 0f }, failures);
+
+            // I luoghi campione ci sono solo coi comandi di prova: senza, lì il personaggio starebbe nel vuoto (SNZ-108).
+            await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 200f, Z = 6f }, failures, debugCommands: false);
+            await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 405f, Z = 15f }, failures, debugCommands: false);
+            await ASamplePlaceIsThereWithDebugCommands(host, mainScene, failures);
             await ADungeonProtectsForAWhile(host, mainScene, failures);
         }
         finally
@@ -70,13 +75,26 @@ public static class ReturnCheck
         Stop(host, again);
     }
 
-    private static async Task AnInvalidPointIsTheBaseCamp(Node host, PackedScene mainScene, CharacterLocation last, List<string> failures)
+    private static async Task AnInvalidPointIsTheBaseCamp(Node host, PackedScene mainScene, CharacterLocation last, List<string> failures, bool? debugCommands = null)
     {
-        var (main, _) = await Continue(host, mainScene, last, null);
+        var (main, _) = await Continue(host, mainScene, last, null, debugCommands: debugCommands);
         var at = ((TestPlay)main.World.GetChild(0)).Player.GlobalPosition;
         if (at.DistanceTo(PointOf(Main.BaseCampStart)) > Tolerance)
         {
             failures.Add($"rientro: da un punto non più valido ({last}) il personaggio è in {at}, non al campo base");
+        }
+
+        Stop(host, main);
+    }
+
+    private static async Task ASamplePlaceIsThereWithDebugCommands(Node host, PackedScene mainScene, List<string> failures)
+    {
+        var last = Main.BaseCampStart with { X = 404f, Z = 14f };
+        var (main, _) = await Continue(host, mainScene, last, null, debugCommands: true);
+        var play = (TestPlay)main.World.GetChild(0);
+        if (play.Player.GlobalPosition.DistanceTo(PointOf(last)) > Tolerance || play.GetNode<StyleSamples>("StyleSamples").Level?.Name != StyleSamples.DungeonLevel)
+        {
+            failures.Add($"rientro: coi comandi di prova chi era nel dungeon campione è in {play.Player.GlobalPosition}, luogo {play.GetNode<StyleSamples>("StyleSamples").Level?.Name ?? "nessuno"}");
         }
 
         Stop(host, main);
@@ -101,9 +119,10 @@ public static class ReturnCheck
     }
 
     /// <summary>Avvia il gioco e fa «Continua» su una partita nuova col personaggio in <paramref name="last"/>, o su quella data.</summary>
-    private static async Task<(Main Main, Guid CampaignId)> Continue(Node host, PackedScene mainScene, CharacterLocation? last, Guid? existing, bool dungeon = false)
+    private static async Task<(Main Main, Guid CampaignId)> Continue(Node host, PackedScene mainScene, CharacterLocation? last, Guid? existing, bool dungeon = false, bool? debugCommands = null)
     {
         var main = mainScene.Instantiate<Main>();
+        main.DebugCommandsOverride = debugCommands;
         if (dungeon)
         {
             main.Places = main.Places with { IsDungeon = _ => true };

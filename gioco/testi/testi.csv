@@ -11,6 +11,17 @@ error.content.missing_field,Campo obbligatorio mancante,Required field missing
 error.content.invalid_value,Valore non valido,Invalid value
 error.content.unknown_reference,Riferimento a un ID che non esiste,Reference to an id that does not exist
 error.content.out_of_range,Valore fuori dall'intervallo ammesso,Value out of the allowed range
+error.content.level_header,La prima riga non è quella di un luogo,The first line is not that of a place
+error.content.level_line,Riga non valida,Invalid line
+error.content.level_missing_part,Manca una parte obbligatoria,A required part is missing
+error.content.level_repeated,Scritto due volte,Written twice
+error.content.level_layer_size,Strato con righe in più o in meno o della lunghezza sbagliata,Layer with extra or missing rows or rows of the wrong length
+error.content.level_unknown_symbol,Simbolo che la legenda non ha,Symbol missing from the legend
+error.content.level_unknown_building,Edificio che non esiste,Building that does not exist
+error.content.level_unknown_marker,Marcatore sconosciuto,Unknown marker
+error.content.level_outside,Fuori dalle dimensioni del luogo,Outside the size of the place
+error.content.level_overlap,Due edifici nello stesso posto,Two buildings in the same spot
+error.content.level_too_many,Troppi pezzi in un luogo solo,Too many pieces in a single place
 error.save_unreadable,Salvataggio non leggibile,Save file unreadable
 error.save_newer_version,Salvataggio di una versione più recente del gioco,Save file from a newer version of the game
 error.save_write_failed,Salvataggio non riuscito: resta quello precedente,Saving failed: the previous save is kept

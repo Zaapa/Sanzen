@@ -7,6 +7,7 @@ using Sanzen.Core;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
@@ -23,7 +24,8 @@ namespace Sanzen.Boot;
 
 /// <summary>
 /// Radice della scena principale (ARCHITETTURA §7.3). Non ha regole: all'avvio compone la simulazione
-/// con <see cref="GameComposition"/> dai dati di <c>res://dati/</c>; se i dati hanno errori mostra la
+/// con <see cref="GameComposition"/> dai dati di <c>res://dati/</c>, e legge i luoghi di
+/// <c>res://livelli/</c> (SNZ-108); se i dati hanno errori mostra la
 /// schermata con la loro lista e non entra in partita, altrimenti mostra il menu principale (T-007) in
 /// <c>UiRoot</c>. «Nuova partita» apre la creazione del personaggio (T-013): con «Crea» la partita
 /// nuova si salva col personaggio (<see cref="NewGame"/> di Sanzen.Core) e si apre la scena di prova del
@@ -85,7 +87,16 @@ public partial class Main : Node3D
     /// I luoghi del gioco per il rientro (D-42). Oggi c'è solo la scena di prova e nessun dungeon: la card dei
     /// luoghi e quella dei dungeon (T-040 e seguenti) li daranno dai dati dei luoghi.
     /// </summary>
-    public WorldPlaces Places { get; set; } = new(BaseCampStart, at => at.LocationId == TestPlayLocationId && at != NeverSavedPoint, _ => false);
+    public WorldPlaces Places { get; set; }
+
+    /// <summary>Se impostato prima che la scena entri nell'albero, decide i comandi di prova (<see cref="TestPlay.DebugCommandsOverride"/>).</summary>
+    public bool? DebugCommandsOverride { get; set; }
+
+    /// <summary>I file dei luoghi; se mancano si leggono quelli del gioco. Li sostituiscono le prove di livello 2.</summary>
+    public IReadOnlyList<(string File, string Text)>? LevelSource { get; set; }
+
+    /// <summary>I luoghi del gioco, letti all'avvio; <c>null</c> se i dati hanno errori.</summary>
+    public LevelLibrary? Levels { get; private set; }
 
     /// <summary>La sorgente dei dati; se manca si leggono quelli del gioco. La sostituiscono le prove di livello 2.</summary>
     public IContentSource? ContentSource { get; set; }
@@ -141,6 +152,8 @@ public partial class Main : Node3D
     private bool _remoteCharacter;
     private MatchSync? _match;
 
+    public Main() => Places = new(BaseCampStart, IsARealPlace, _ => false);
+
     public override void _Ready()
     {
         var coreName = typeof(AssemblyMarker).Assembly.GetName();
@@ -158,11 +171,20 @@ public partial class Main : Node3D
             return;
         }
 
+        var levels = LevelLibrary.Load(LevelSource ?? LevelFiles.ReadAll(), composed.Value.Content);
+        if (!levels.IsSuccess)
+        {
+            ShowContentErrors(levels.Errors);
+            return;
+        }
+
+        Levels = levels.Value;
+        GD.Print($"[livelli] {Levels.All.Count} file letti");
         var simulation = Simulation = composed.Value;
         EntityKinds.RegisterStill(TestDummy.Kind, detail => TestDummy.Create(detail, simulation, GameEvents, TestPlayLocationId, gone => _match?.RemoveEntity(gone)));
-        GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Simulation.Content.ContentHash})");
+        GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
-        PrepareSession(Simulation.Content.ContentHash, graphics.Value);
+        PrepareSession(Levels.ContentHash, graphics.Value);
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
         StyleSamples.CheckIfAsked(this);
@@ -190,6 +212,18 @@ public partial class Main : Node3D
             BindLocal(campaign, characterId);
         });
     }
+
+    // Nella scena di prova i luoghi campione ci sono solo coi comandi di prova: senza, lì c'è il vuoto (SNZ-108).
+    private bool IsARealPlace(CharacterLocation at) =>
+        at.LocationId == TestPlayLocationId && at != NeverSavedPoint && (!StyleSamples.Covers(at.X) || (DebugCommandsOverride ?? TestPlay.HasDebugCommands));
+
+    // Un luogo che si apre mentre si gioca: la schermata è già a schermo quando comincia a costruirsi.
+    private void OpenUnderLoading(Action open) => OpenOrReturn(() =>
+    {
+        Loading.Cover();
+        open();
+        Prepare(World.GetChild<TestPlay>(0));
+    });
 
     // Qualunque cosa vada storta aprendo un luogo, non si resta su «Caricamento…» né in un luogo a metà: si torna al menu,
     // con l'avviso, e la partita su disco resta com'era.
@@ -429,6 +463,9 @@ public partial class Main : Node3D
         }
 
         var testPlay = GameScenes.Instantiate<TestPlay>(TestPlayScene);
+        testPlay.Levels = Levels;
+        testPlay.UnderLoading = OpenUnderLoading;
+        testPlay.DebugCommandsOverride = DebugCommandsOverride;
         if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
         {
             match.Session = Session;
@@ -445,6 +482,18 @@ public partial class Main : Node3D
         }
 
         World.AddChild(testPlay);
+        Prepare(testPlay);
+        GD.Print("[Sanzen] scena di prova del movimento aperta dal menu");
+    }
+
+    // I primi fotogrammi di un luogo, e poi «Caricamento…» si toglie. Se ne sta già preparando uno, ci pensa quello.
+    private void Prepare(TestPlay testPlay)
+    {
+        if (testPlay.HasNode(ScenePreparation.NodeName))
+        {
+            return;
+        }
+
         testPlay.AddChild(new ScenePreparation
         {
             Name = ScenePreparation.NodeName,
@@ -452,7 +501,6 @@ public partial class Main : Node3D
             FlashMaterial = testPlay.PlayerHitFlash.FlashMaterial,
             Finished = Loading.Uncover,
         });
-        GD.Print("[Sanzen] scena di prova del movimento aperta dal menu");
     }
 
     private void ShowMenu(Simulation simulation)

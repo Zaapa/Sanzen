@@ -25,6 +25,10 @@ public static class ContentVisualsCheck
         }
 
         failures.AddRange(MissingScenes(content.Value.VisualReferences));
+        failures.AddRange(
+            from piece in content.Value.Pieces.All
+            where piece.Model is not null && !ResourceLoader.Exists($"res://asset/modelli/{piece.Model}.bbmodel")
+            select $"pezzi.json · {piece.Id.Value}: manca il modello {piece.Model}.bbmodel");
 
         // Il controllo stesso: una scena che non c'è va trovata, con la definizione che la cita.
         var probe = MissingScenes([new VisualReference("specie.json", "prova_mancante", VisualKind.Vfx, "scena_inesistente")]);

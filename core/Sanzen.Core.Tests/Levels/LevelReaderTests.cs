@@ -1,0 +1,174 @@
+using Sanzen.Core.Data.Validation;
+using Sanzen.Core.Levels;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Levels;
+
+/// <summary>La lettura di un <c>.livello</c> (ARCHITETTURA §7.5, SNZ-108): ogni errore dice il file, la riga e il motivo.</summary>
+public class LevelReaderTests
+{
+    private const string File = "prova/sala.livello";
+
+    [Fact]
+    public void AGoodFile_IsRead()
+    {
+        var errors = new List<ContentError>();
+        var level = LevelReader.Read(File, LevelSample.Room, errors);
+
+        Assert.Empty(errors);
+        Assert.NotNull(level);
+        Assert.Equal(("sala", LevelKind.Room, true, "cripta", 5), (level.Name, level.Kind, level.Indoor, level.Surroundings, level.Seed));
+        Assert.Equal((10, 6, 10), (level.Width, level.Layers, level.Depth));
+        Assert.Equal(100, level.Cells.Count(cell => cell.Layer == 0));
+        Assert.Contains(new LevelCell(4, 0, 9, "pavimento_pietra_scura", null), level.Cells);
+        Assert.DoesNotContain(level.Cells, cell => cell is { X: 4, Layer: 1, Z: 9 });
+        var torch = Assert.Single(level.Copies);
+        Assert.Equal(("torcia", 5f, 1.5f, 1.5f, 180f, 1f), (torch.Piece, torch.X, torch.Y, torch.Z, torch.Degrees, torch.Scale));
+        Assert.Equal(new LevelLightSpec(2.2f, 8f, true), torch.Light);
+        var exit = level.Markers[0];
+        Assert.Equal((LevelMarkerKind.Exit, LevelSide.South, 2), (exit.Kind, exit.Side, exit.Width));
+        Assert.Equal([(4, 9), (5, 9)], exit.Cells);
+    }
+
+    [Fact]
+    public void TheTurnsOfALayer_WinOverTheLegend()
+    {
+        var level = Read("""
+            sanzen-livello 1
+            nome sala
+            tipo edificio
+            dimensioni 3 1 2
+            legenda
+            f finestra 90
+            strato 0
+            fff
+            f.f
+            giri 0
+            .2.
+            3.0
+            """);
+
+        Assert.Equal([1, 2, 1, 3, 0], level.Cells.Select(cell => cell.Quarter));
+    }
+
+    [Fact]
+    public void WindowsLineEndings_AreTheSame() =>
+        Assert.Equal(Read(LevelSample.Room).Cells, Read(LevelSample.Room.ReplaceLineEndings("\r\n")).Cells);
+
+    [Theory]
+    [InlineData("sanzen-livello 1", "sanzen-livello 2", 1, LevelErrorCodes.Header)]
+    [InlineData("tipo stanza", "tipo castello", 3, LevelErrorCodes.Line)]
+    [InlineData("tipo stanza", "colore rosso", 3, LevelErrorCodes.Line)]
+    [InlineData("seme 5", "tipo stanza", 5, LevelErrorCodes.Repeated)]
+    [InlineData("dimensioni 10 6 10", "dimensioni 10 6", 6, LevelErrorCodes.Line)]
+    [InlineData("M muro_pietra_scura", "# muro_pietra_scura", 10, LevelErrorCodes.Repeated)]
+    [InlineData("M muro_pietra_scura", "M muro_pietra_scura 45", 10, LevelErrorCodes.Line)]
+    [InlineData("strato 3\nMMMMMMMMMM", "strato 3\nMMMMM?MMMM", 46, LevelErrorCodes.UnknownSymbol)]
+    [InlineData("strato 3\nMMMMMMMMMM", "strato 3\nMMMMMMMMM", 46, LevelErrorCodes.LayerSize)]
+    [InlineData("strato 3\nMMMMMMMMMM", "strato 3", 45, LevelErrorCodes.LayerSize)]
+    [InlineData("strato 3\nMMMMMMMMMM", "strato 3\nMMMMMMMMMM\nMMMMMMMMMM", 56, LevelErrorCodes.LayerSize)]
+    [InlineData("strato 3\n", "strato 2\n", 45, LevelErrorCodes.Repeated)]
+    [InlineData("strato 3\n", "strato 9\n", 45, LevelErrorCodes.Line)]
+    [InlineData("strato 3\n", "giri 3\n", 46, LevelErrorCodes.Line)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1,5 1.5 180", 80, LevelErrorCodes.Line)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 50 1.5 1.5 180", 80, LevelErrorCodes.Outside)]
+    [InlineData("luce 2.2 8 ombra", "luce 2.2", 80, LevelErrorCodes.Line)]
+    [InlineData("nemico 3 1 3", "drago 3 1 3", 84, LevelErrorCodes.UnknownMarker)]
+    [InlineData("nemico 3 1 3", "nemico 3 1 10", 84, LevelErrorCodes.Outside)]
+    [InlineData("nemico 3 1 3", "nemico 3 1", 84, LevelErrorCodes.Line)]
+    [InlineData("uscita sud 4 1 9", "uscita 4 1 9", 83, LevelErrorCodes.Line)]
+    [InlineData("uscita sud 4 1 9", "uscita sud 9 1 9", 83, LevelErrorCodes.Outside)]
+    public void AMistake_NamesFileLineAndReason(string right, string wrong, int line, string code)
+    {
+        Assert.Contains(right, LevelSample.Room.ReplaceLineEndings("\n"));
+        var errors = new List<ContentError>();
+        var level = LevelReader.Read(File, LevelSample.Room.ReplaceLineEndings("\n").Replace(right, wrong), errors);
+
+        Assert.Null(level);
+        Assert.Contains(errors, error => error.File == $"{File}:{line}" && error.Code == code);
+    }
+
+    // Un numero che non è un numero passa ogni confronto, e uno enorme costa minuti e gigabyte.
+    [Theory]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia NaN 1.5 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia Infinity 1.5 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 NaN 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 -Infinity 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 99999999999999999999999999999999999999999999999999 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 33 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 -2 1.5 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 NaN 180", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 NaN", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 3600000000", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala NaN", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala 301", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala 0", 80)]
+    [InlineData("torcia 5 1.5 1.5 180", "torcia 5 1.5 1.5 180 scala 0.00001", 80)]
+    [InlineData("luce 2.2 8", "luce NaN 8", 80)]
+    [InlineData("luce 2.2 8", "luce 2.2 Infinity", 80)]
+    [InlineData("luce 2.2 8", "luce 1000 8", 80)]
+    [InlineData("luce 2.2 8", "luce 2.2 1000", 80)]
+    [InlineData("luce 2.2 8", "luce 0 8", 80)]
+    [InlineData("marcatori\n", "semina\nerba_alta NaN su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta Infinity su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta 20000 su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta 0 su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("marcatori\n", "semina\nerba_alta -1 su pavimento_pietra_scura\nmarcatori\n", 83)]
+    [InlineData("nemico 3 1 3", "luce 3 1 3 NaN 8", 84)]
+    public void ANumberOutOfItsRange_NamesFileAndLine(string right, string wrong, int line)
+    {
+        var errors = new List<ContentError>();
+        var level = LevelReader.Read(File, LevelSample.Room.ReplaceLineEndings("\n").Replace(right, wrong), errors);
+
+        Assert.Null(level);
+        var error = Assert.Single(errors);
+        Assert.Equal($"{File}:{line}", error.File);
+        Assert.Contains(error.Code, new[] { ContentErrorCodes.OutOfRange, LevelErrorCodes.Outside });
+        Assert.Contains("∉", error.Detail, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("nome sala            // il nome del file\n", "nome")]
+    [InlineData("ambiente chiuso cripta\n", "ambiente")]
+    [InlineData("dimensioni 10 6 10\n", "dimensioni")]
+    public void AMissingLineOfTheHeader_IsNamed(string line, string part)
+    {
+        var errors = new List<ContentError>();
+        LevelReader.Read(File, LevelSample.Room.ReplaceLineEndings("\n").Replace(line, string.Empty), errors);
+
+        Assert.Contains(errors, error => error.Code == LevelErrorCodes.MissingPart && error.Field == part);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("sanzen-livello 1")]
+    [InlineData("sanzen-livello 1\nnome a\ntipo stanza\nambiente chiuso cripta\ndimensioni 2 1 2")]
+    [InlineData("sanzen-livello 1\nnome\ntipo\nambiente\ndimensioni 2 1 2\nstrato\nstrato 0\naa")]
+    [InlineData("sanzen-livello 1\ndimensioni 99999999999999999999 1 1")]
+    [InlineData("{ \"entries\": [] }")]
+    public void ATruncatedOrStrangeFile_IsAnErrorAndNotACrash(string text)
+    {
+        var errors = new List<ContentError>();
+
+        Assert.Null(LevelReader.Read(File, text, errors));
+        Assert.NotEmpty(errors);
+        Assert.All(errors, error => Assert.Matches(@"^prova/sala\.livello:[1-9]\d*$", error.File));
+    }
+
+    [Fact]
+    public void AllTheMistakes_AreReportedTogether()
+    {
+        var errors = new List<ContentError>();
+        LevelReader.Read(File, LevelSample.Room.Replace("nemico 3 1 3", "drago 3 1 3").Replace("seme 5", "seme cinque"), errors);
+
+        Assert.Equal([$"{File}:5", $"{File}:84"], errors.Select(error => error.File));
+    }
+
+    private static Level Read(string text)
+    {
+        var errors = new List<ContentError>();
+        var level = LevelReader.Read(File, text, errors);
+        Assert.Empty(errors);
+        return level!;
+    }
+}
