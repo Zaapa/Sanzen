@@ -41,7 +41,8 @@ public partial class MatchSync : Node
 {
     private const string Tag = "[Sanzen] partita:";
     private const string AvatarScene = "res://scenes/gameplay/player_avatar.tscn";
-    private const int HostPeer = 1;
+    /// <summary>Il peer dell'ospite.</summary>
+    public const int HostPeer = 1;
 
     private readonly Dictionary<int, Node3D> _avatars = [];
     private readonly Dictionary<int, Node3D> _entities = [];
@@ -77,6 +78,9 @@ public partial class MatchSync : Node
 
     /// <summary>Il combattimento; lo mette <c>Main</c> aprendo la scena. Senza, non combatte nessuno.</summary>
     public MatchCombat? Combat { get; set; }
+
+    /// <summary>L'ora della partita (SNZ-23); la mette <c>Main</c> aprendo la scena. Senza, i client non la sanno.</summary>
+    public MatchClock? Clock { get; set; }
 
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
@@ -251,6 +255,7 @@ public partial class MatchSync : Node
     public override void _PhysicsProcess(double delta)
     {
         Combat?.Step(delta);
+        Clock?.Step(delta);
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -269,6 +274,15 @@ public partial class MatchSync : Node
         if ((long)_ownClockMsec >= _nextOwnState)
         {
             SendOwnState();
+        }
+    }
+
+    // In pausa i passi non arrivano: l'ospite dice ai client che l'ora è ferma, e poi che riprende (SNZ-23).
+    public override void _Notification(int what)
+    {
+        if (what == NotificationPaused || what == NotificationUnpaused)
+        {
+            Clock?.TellAll(what == NotificationUnpaused);
         }
     }
 
@@ -538,6 +552,13 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowProgress, update.ToBytes());
     }
 
+    /// <summary>Sull'ospite: l'ora della partita, al client <paramref name="peer"/> (SNZ-23).</summary>
+    public void SendTime(int peer, TimeUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowTime, update.ToBytes());
+    }
+
     private void Send(int peer, StringName method, byte[] message)
     {
         if (IsHost && IsInWorld(peer))
@@ -604,6 +625,7 @@ public partial class MatchSync : Node
             var start = authority.LastGood;
             RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
             Combat?.Welcome(peer);
+            Clock?.Welcome(peer);
         }
     }
 
@@ -831,6 +853,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Combat?.Receive(ProgressUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowTime(byte[] data)
+    {
+        if (IsClient)
+        {
+            Clock?.Receive(TimeUpdate.FromBytes(data));
         }
     }
 

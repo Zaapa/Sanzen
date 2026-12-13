@@ -20,7 +20,7 @@ public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
     public static string PathOf(Guid campaignId) => $"{CampaignsDirectory}/{campaignId:D}/{CampaignFile}";
 
     /// <summary>
-    /// Una partita nuova, al primo giorno, senza membri né personaggi, salvata subito: da qui compare
+    /// Una partita nuova, al mattino del primo giorno, senza membri né personaggi, salvata subito: da qui compare
     /// in <see cref="List"/>. Il nome si scrive ripulito da <see cref="NameText.Clean"/>, e non è vuoto.
     /// </summary>
     public Result<Campaign> Create(Guid campaignId, string name, string gameVersion, DateTimeOffset now)
@@ -47,7 +47,7 @@ public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
             throw new InvalidOperationException($"Esiste già una partita {campaignId:D}.");
         }
 
-        return Result<Campaign>.Success(new Campaign(CampaignSchema.CurrentVersion, campaignId, trimmed, 0, now, gameVersion, CampaignTime.Start, [], []));
+        return Result<Campaign>.Success(new Campaign(CampaignSchema.CurrentVersion, campaignId, trimmed, 0, now, gameVersion, CampaignTime.FirstMorning(_content.Parameters.Time.MorningHour), [], []));
     }
 
     /// <summary>Il nome di una partita nuova è valido se, ripulito da <see cref="NameText.Clean"/>, non è vuoto.</summary>

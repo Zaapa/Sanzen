@@ -123,7 +123,7 @@ public partial class LuogoProbe : Node
         Check(LevelTrial.Covers(player.GlobalPosition.X), $"il personaggio non è nel luogo ({player.GlobalPosition})");
         Check(player.GlobalPosition.DistanceTo(arrival) <= Sink && player.GlobalPosition.Y >= arrival.Y - Sink, $"il personaggio arriva in {arrival} ma dopo 40 fotogrammi è in {player.GlobalPosition}");
 
-        // La luce e l'ambiente del luogo; un edificio tiene quelli della scena di prova.
+        // La luce e l'ambiente del luogo, che all'aperto seguono l'ora (SNZ-23); un edificio tiene quelli della scena di prova.
         var sun = play.GetNode<DirectionalLight3D>("Sun");
         var environment = play.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
         if (kind.Kind != LevelKind.Building)
@@ -132,7 +132,7 @@ public partial class LuogoProbe : Node
             var surroundings = GameScenes.Instantiate<Node3D>(LevelPlace.SurroundingsScene(kind.Surroundings));
             var own = surroundings.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
             Check(own.BackgroundMode == environment.BackgroundMode && own.BackgroundColor == environment.BackgroundColor && own.AmbientLightColor == environment.AmbientLightColor
-                && own.AmbientLightEnergy == environment.AmbientLightEnergy && own.FogEnabled == environment.FogEnabled,
+                && (!kind.Indoor || own.AmbientLightEnergy == environment.AmbientLightEnergy) && own.FogEnabled == environment.FogEnabled,
                 $"l'ambiente della scena non è quello di {kind.Surroundings}");
             surroundings.Free();
             Log($"ambiente {kind.Surroundings}, sole {(sun.Visible ? "acceso" : "spento")}");

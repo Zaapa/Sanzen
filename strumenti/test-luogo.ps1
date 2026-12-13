@@ -29,7 +29,7 @@ if (-not $SenzaImport) {
     if ($codice -ne 0) { exit $codice }
 }
 $godot = Get-GodotPath
-$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'casa_comune', 'fucina', 'laboratorio', 'campo_base', 'campo_campione', 'conca_campione', 'dungeon_campione', 'grotta_campione', 'piazza_campione')
+$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'casa_comune', 'fucina', 'laboratorio', 'campo_base', 'campo_campione', 'conca_campione', 'dungeon_campione', 'grotta_campione', 'piazza_campione', 'citta')
 
 # Caso: nome, partita (cartella dei salvataggi condivisa fra i passi della stessa partita), passo, comandi,
 # argomenti --luogo, luogo atteso, e il nome che il registro deve dire che non c'e' (o $null).
@@ -41,6 +41,7 @@ $casi = @(
     @{ Nome = 'piazza';         Partita = 'piazza';   Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=piazza_campione'); Atteso = 'piazza_campione' },
     @{ Nome = 'conca';          Partita = 'conca';    Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=conca_campione'); Atteso = 'conca_campione' },
     @{ Nome = 'grotta';         Partita = 'grotta';   Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=grotta_campione'); Atteso = 'grotta_campione' },
+    @{ Nome = 'citta';          Partita = 'citta';    Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=citta'); Atteso = 'citta' },
     @{ Nome = 'sconosciuto';    Partita = 'sc';       Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=castello'); Atteso = 'nessuno'; Sconosciuto = 'castello' },
     @{ Nome = 'senza-comandi';  Partita = 'sp';       Passo = 'prima';     Comandi = 'no'; Luogo = @('--luogo=casa'); Atteso = 'nessuno' },
     @{ Nome = 'senza-parametro'; Partita = 'np';      Passo = 'prima';     Comandi = 'si'; Luogo = @(); Atteso = 'nessuno' },
@@ -56,7 +57,11 @@ $casi = @(
     @{ Nome = 'ripresa-1-nel-luogo';       Partita = 'rip'; Passo = 'prima';     Comandi = 'si'; Luogo = @('--luogo=dungeon_campione'); Atteso = 'dungeon_campione' },
     @{ Nome = 'ripresa-2-senza-parametro'; Partita = 'rip'; Passo = 'riprendi';  Comandi = 'si'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true },
     @{ Nome = 'ripresa-3-col-parametro';   Partita = 'rip'; Passo = 'riprendi';  Comandi = 'si'; Luogo = @('--luogo=dungeon_campione'); Atteso = 'dungeon_campione' },
-    @{ Nome = 'ripresa-4-senza-comandi';   Partita = 'rip'; Passo = 'riprendi';  Comandi = 'no'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true }
+    @{ Nome = 'ripresa-4-senza-comandi';   Partita = 'rip'; Passo = 'riprendi';  Comandi = 'no'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true },
+    # La stessa ripresa dalla città (SNZ-30, collaudo): chi chiude in città e riprende torna al campo base, e col parametro in città.
+    @{ Nome = 'ripresa-citta-1-nel-luogo';       Partita = 'ripc'; Passo = 'prima';    Comandi = 'si'; Luogo = @('--luogo=citta'); Atteso = 'citta' },
+    @{ Nome = 'ripresa-citta-2-senza-parametro'; Partita = 'ripc'; Passo = 'riprendi'; Comandi = 'si'; Luogo = @(); Atteso = 'nessuno'; SalvatoNelLuogo = $true },
+    @{ Nome = 'ripresa-citta-3-col-parametro';   Partita = 'ripc'; Passo = 'riprendi'; Comandi = 'si'; Luogo = @('--luogo=citta'); Atteso = 'citta' }
 )
 
 $falliti = @()

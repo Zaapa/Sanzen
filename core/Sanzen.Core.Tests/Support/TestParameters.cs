@@ -15,14 +15,15 @@ public static class TestParameters
         "progression": { "shareRadius": 10.0, "experiencePerKill": 30, "levelThresholds": [100, 250, 450], "maxHealthPerLevel": 12, "damagePerLevel": 3 }
         """;
 
-    public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5) => $$"""
+    public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5, int morningHour = 7) => $$"""
         {
-          "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}} },
+          "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}}, "morningHour": {{morningHour}} },
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0 },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
           "combat": { "remoteReachTolerance": 0.75 },
           {{progression}},
           "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5, "pickUpDistance": 1.5 },
+          "interaction": { "reach": 2.0 },
           "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 }
         }
 

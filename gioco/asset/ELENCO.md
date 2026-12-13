@@ -23,12 +23,12 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 | `abito_capelli_corti` | 120 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
 | `abito_capelli_lunghi` | 108 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
 | `abito_capelli_treccia` | 132 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). La quarta scelta, `hair_none`, non ha modello. |
-| `abito_sopra_camicia` | 206 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, il busto che ricade sulla cintura. |
-| `abito_sopra_tunica` | 226 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella di dietro, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
-| `abito_sopra_gilet` | 148 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
-| `abito_sotto_pantaloni` | 132 | Pantaloni lunghi (`trousers`), con una toppa di cuoio sul ginocchio. |
-| `abito_sotto_corti` | 156 | Brache corte e gonfie, e le gambe fasciate di lino (`shorts`). |
-| `abito_sotto_gonnellino` | 168 | Gonnellino a pieghe sulle calzebraghe di lana (`kilt`): ogni coscia porta la sua metà. |
+| `abito_sopra_camicia` | 272 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, infilata nella cintura. |
+| `abito_sopra_tunica` | 294 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella davanti, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
+| `abito_sopra_gilet` | 200 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
+| `abito_sotto_pantaloni` | 180 | Pantaloni lunghi (`trousers`), con una toppa di cuoio sul ginocchio. |
+| `abito_sotto_corti` | 204 | Brache corte e gonfie, e le gambe fasciate di lino (`shorts`). |
+| `abito_sotto_gonnellino` | 216 | Gonnellino a pieghe sulle calzebraghe di lana (`kilt`): ogni coscia porta la sua metà. |
 | `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
 | `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
 

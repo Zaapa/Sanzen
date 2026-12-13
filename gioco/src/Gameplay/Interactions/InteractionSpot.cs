@@ -1,0 +1,55 @@
+using System;
+using Godot;
+using Sanzen.Core.Levels;
+
+namespace Sanzen.Gameplay.Interactions;
+
+/// <summary>
+/// Il posto di un'interazione in un luogo (SNZ-30, ARCHITETTURA §7.3, §11.3): sta coi piedi al centro della cella del suo
+/// marcatore, e i suoi figli sono ciò che si vede (il mercante). Dice il testo del suo invito, già tradotto, e che cosa
+/// succede quando si usa: lo decide chi lo fa nascere (<see cref="IInteraction"/>).
+/// </summary>
+public partial class InteractionSpot : Node3D
+{
+    /// <summary>Quanto sta sopra i piedi il punto da cui si conta la portata e a cui guarda la camera: il petto.</summary>
+    public const float CenterHeight = 1f;
+
+    private Func<string> _invitation = () => string.Empty;
+    private Action _use = () => { };
+
+    /// <summary>Il marcatore da cui è nato.</summary>
+    public LevelMarker? Marker { get; private set; }
+
+    /// <summary>Il punto da cui si conta la portata, nello spazio del mondo.</summary>
+    public Vector3 Center => GlobalPosition + (Vector3.Up * CenterHeight);
+
+    /// <summary>È stato usato da chi gioca su questo PC.</summary>
+    public event Action<InteractionSpot>? Used;
+
+    /// <summary>
+    /// Un posto per <paramref name="marker"/>, al centro della sua cella nelle coordinate del luogo, col testo
+    /// <paramref name="invitation"/> (chiesto ogni volta, così segue la lingua) e ciò che fa <paramref name="use"/>.
+    /// </summary>
+    public static InteractionSpot At(LevelMarker marker, Func<string> invitation, Action use)
+    {
+        ArgumentNullException.ThrowIfNull(marker);
+        return new InteractionSpot
+        {
+            Name = $"{marker.Kind}_{marker.X}_{marker.Layer}_{marker.Z}",
+            Position = new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f),
+            Marker = marker,
+            _invitation = invitation,
+            _use = use,
+        };
+    }
+
+    /// <summary>Il testo dell'invito, nella lingua di adesso.</summary>
+    public string Invitation() => _invitation();
+
+    /// <summary>Chi gioca su questo PC la usa.</summary>
+    public void Use()
+    {
+        _use();
+        Used?.Invoke(this);
+    }
+}

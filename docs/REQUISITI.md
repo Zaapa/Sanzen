@@ -18,6 +18,7 @@
 > PA-13 … PA-15; ritocchi in §1, §7 e RF-01. Il come è in `docs/ARCHITETTURA.md` 1.5 (§7.3, §7.5, §7.6).
 > Dalla 0.10 (12/12/2026, card T-067): la persona chiude PA-15 e chiede la vista frontale (D-54, RF-106); dalla SNZ-88 lì si
 > colpisce davanti al personaggio.
+> Dal 13/12/2026 (card SNZ-23): la persona non vuole ora e giorno a schermo: D-56 e RF-30.
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -107,6 +108,8 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-52 | Niente mod | Per ora niente mod né contenuti caricati da cartelle esterne: i dati stanno nel gioco e viaggiano con lui | decisione dell'utente del 09/12/2026 |
 | D-53 | Vista in terza persona | La camera sta **dietro e sopra la spalla** del personaggio, con un tasto che **cambia spalla**; la gira il giocatore, col mouse o con la levetta destra, e al centro dello schermo c'è un mirino. Sostituisce la vista isometrica di D-01, che si toglie del tutto | decisione della persona del 12/12/2026, dopo aver giocato la prova (ramo `prova-camera`): «approvo la terza persona» |
 | D-54 | Dove guarda il corpo, e vista frontale | Il corpo guarda **sempre verso il mirino**, cioè dove guarda la camera (già PA-15). Un tasto **tenuto premuto** porta la camera davanti al personaggio, per vederlo in viso, girando senza avvicinarsi né cambiare altezza (SNZ-91); al rilascio torna dietro la spalla. Intanto si colpisce comunque davanti al personaggio (SNZ-88) | decisione della persona del 12/12/2026: «Per quanto riguarda la telecamera prevediamo semplicemente un tasto che ci gira la telecamera verso il fronte del player, per il resto l'omino guarda e si muove verso puntatore»; dopo averla provata: «Il movimento che fa la telecamera quando teniamo premuto V non mi piace molto, inoltre zoomma sul character chiudendo appunto la visione. consiglio di tenere la telecamente alla stessa alezza di sempre semplicemente è rivolta verso dietro»; dopo il cambio immediato: «mi andava bene l'animazione che ruotava, semplicemente non andava bene l'altezza e lo zoom. ora come ora il cambio camera è troppo istantaneo»; sui colpi (SNZ-88): «quando siamo in telecamera diversa cliccando V dobbiamo comunque poter attaccare verso avanti» |
+| D-55 | Il portale sta in città | Ai dungeon si va dalla città: il portale della città porta nella regione, dove il dungeon va scovato (D-09). Dal campo base si va solo in città | decisione dell'utente del 13/12/2026: «Il portale, nel campo base non esiste, noi accediamo ai dungeon dalla città» |
+| D-56 | Ora e giorno mai a schermo | In gioco né l'ora né il giorno sono scritti a schermo: il tempo che passa si capisce dalla **luce**. Li dice solo un **orologio**, un oggetto nel mondo da consultare (una card a parte, dopo SNZ-23). La schermata «Continua» mostra ancora il giorno della partita salvata | decisione della persona del 13/12/2026: «non voglio che sia scritto e a vista l'orario ne il calendario, se si consulta un orologio a livello di oggetto in mappa possiamo saperlo» |
 
 ## 4. Glossario
 
@@ -147,9 +150,10 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 ### 5.4 Tempo
 
-- RF-30 Calendario a giorni numerati, con ora del giorno e ciclo giorno/notte. Niente stagioni nella MVP.
+- RF-30 Calendario a giorni numerati, con ora del giorno e ciclo giorno/notte. Niente stagioni nella MVP. Giorno e ora **non si
+  leggono mai a schermo**: il tempo si capisce dalla luce, e lo dice con precisione solo un orologio consultato nel mondo (D-56).
 - RF-31 Il tempo di gioco scorre solo a partita aperta; a partita chiusa tutto è fermo.
-- RF-32 La giornata si chiude quando tutti i giocatori presenti dormono al campo base: il gioco passa al mattino dopo e salva; senza sonno il tempo continua. Niente stamina nella MVP (D-38).
+- RF-32 La giornata si chiude quando tutti i giocatori presenti dormono al campo base: il gioco passa al prossimo mattino che viene e salva; chi va a dormire dopo mezzanotte si sveglia la mattina dello stesso giorno (la persona, 13/12/2026: «Sì, stesso giorno»); senza sonno il tempo continua. Niente stamina nella MVP (D-38).
 - RF-33 La durata di un giorno di gioco in minuti reali e i timer sono **parametri regolabili**.
 
 ### 5.5 Città
@@ -169,7 +173,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 ### 5.7 Regione e portale
 
-- RF-60 Dal campo base un **portale** porta nella regione; dalla regione si torna al campo base dal portale. Fra campo base e città si viaggia da un punto di passaggio.
+- RF-60 In città un **portale** porta nella regione; dalla regione si torna in città dal portale. Fra campo base e città si viaggia da un punto di passaggio. Nel campo base non c'è nessun portale (D-55).
 - RF-61 MVP: **1 regione** fantasy, disegnata a mano e persistente, con nodi di risorse, un accampamento di goblin e l'ingresso del dungeon nascosto.
 - RF-62 I nodi di risorse (minerali, erbe) si raccolgono e ricrescono dopo un numero di giorni **(da bilanciare)**. Alcuni oggetti del paesaggio sono distruttibili.
 - RF-63 L'ingresso del dungeon va **scoperto** avvicinandosi: da lì in poi è segnato sulla mappa della regione, per sempre.
@@ -222,7 +226,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 ## 7. MVP — "un giro completo"
 
 **Cosa potrà fare l'utente con la sola MVP**: da 1 a 4 amici, online, creano i personaggi, partono
-dal campo base, attraversano il portale, esplorano la regione raccogliendo risorse e scovano il
+dal campo base, vanno in città, attraversano il portale, esplorano la regione raccogliendo risorse e scovano il
 dungeon; lo affrontano, rischiano di perdere tutto e recuperano i compagni caduti; tornano, lavorano
 le risorse alla fucina e al laboratorio, vendono in città e costruiscono. Al ritorno nel dungeon
 ritrovano i goblin evoluti e quelli che portano il loro equipaggiamento.

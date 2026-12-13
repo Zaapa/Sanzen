@@ -1,4 +1,5 @@
 using System.Globalization;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Validation;
 
@@ -400,6 +401,7 @@ public sealed class LevelReader
             {
                 LevelMarkerKind.Exit => " nord|sud|est|ovest <x> <strato> <z> [larga <celle>]",
                 LevelMarkerKind.Light => " <x> <strato> <z> <forza> <portata> [ombra]",
+                LevelMarkerKind.Merchant => " <x> <strato> <z> <mercante>",
                 _ => " <x> <strato> <z>",
             });
         }
@@ -436,6 +438,12 @@ public sealed class LevelReader
         if (kind == LevelMarkerKind.Light)
         {
             return Light(rest) is { } light ? new LevelMarker(kind, x, layer, z, null, 1, light, _line) : null;
+        }
+
+        // Il mercante dice chi è (SNZ-30): se c'è in mercanti.json lo dice LevelLibrary.
+        if (kind == LevelMarkerKind.Merchant)
+        {
+            return rest.Length == 1 && ContentIdFormat.IsValid(rest[0]) ? new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = rest[0] } : null;
         }
 
         int? width = rest.Length == 0 ? (side is null ? 1 : DoorWidth) : side is not null && rest.Length == 2 && rest[0] == "larga" ? Whole(rest[1], 1, MaxSide) : null;

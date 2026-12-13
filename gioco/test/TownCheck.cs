@@ -1,0 +1,647 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Levels;
+using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
+using Sanzen.World;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 del collaudo della città (SNZ-30), scritto dal tester e lanciato da strumenti/test-citta: ciò che InteractionCheck non fa, col personaggio che cammina
+/// davvero (input simulato). Nella città vera: il portale in fondo alla strada a nord e lo spazio dell'orologio senza niente che
+/// ferma; chi arriva sta in piedi; contro il passaggio a sud, camminando, correndo, scivolando e in diagonale, nessuno esce dal
+/// bordo né cade; il mercante non si sposta né si attraversa quando gli si cammina addosso, e un colpo non gli fa niente; la
+/// portata dell'invito, il suo bordo e l'invito che non passa dai muri; con due mercanti a portata sceglie quello al centro dello
+/// schermo; il tasto E e il pulsante X del controller lo usano una volta sola anche tenuti premuti, e senza invito niente; i
+/// colpi accanto ai barili della bottega del fabbro non li rompono.
+/// </summary>
+public static class TownCheck
+{
+    private const string Town = "citta";
+    private const int PhysicsFramesPerSecond = 60;
+
+    // Il corpo del personaggio, che i controlli dei posti liberi non contano.
+    private static Rid _ignored;
+
+    public static async Task<List<string>> Run(Node host, PackedScene testPlayScene)
+    {
+        var failures = new List<string>();
+        var content = ContentLoader.Load(new GodotContentSource("res://dati")).Value;
+        var levels = LevelLibrary.Load(LevelFiles.ReadAll(), content).Value;
+        var wardrobe = new Wardrobe(content);
+        wardrobe.Prepare();
+        var catalog = GameComposition.Interactions(content, wardrobe);
+        var play = testPlayScene.Instantiate<TestPlay>();
+        play.DebugCommandsOverride = true;
+        play.Levels = levels;
+        play.Interactions = catalog;
+        host.AddChild(play);
+        _ignored = play.Player.GetRid();
+        await Frames(host, 3);
+        try
+        {
+            var trial = play.GetNode<LevelTrial>("LevelTrial");
+            trial.Go(Town);
+            await Frames(host, 3);
+            failures.AddRange(await ThePlaces(host, play, trial));
+            failures.AddRange(await TheSouthEdge(host, play, trial));
+            failures.AddRange(await TheMerchantsStand(host, play, trial));
+            failures.AddRange(await TheReach(host, play, trial));
+            failures.AddRange(await TwoMerchantsInReach(host, play, trial));
+            failures.AddRange(await TheKeys(host, play, trial));
+            failures.AddRange(await BarrelsDoNotBreak(host, play, trial));
+        }
+        finally
+        {
+            ReleaseAll();
+            host.RemoveChild(play);
+            play.Free();
+        }
+
+        return failures;
+    }
+
+    // Il portale a nord, lo spazio dell'orologio libero, e chi arriva sta in piedi.
+    private static async Task<List<string>> ThePlaces(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var plan = trial.Level!.Plan;
+        var corner = trial.Shown!.Position;
+        var portals = plan.Pieces.Where(placed => placed.Piece.Id.Value == "portale").ToList();
+        if (portals.Count != 1 || Math.Abs(portals[0].X - 30f) > 0.01f || Math.Abs(portals[0].Z - 1.7f) > 0.01f)
+        {
+            failures.Add($"città: il portale non è uno solo in 30 0 1.7 ({string.Join("; ", portals.Select(p => $"{p.X} {p.Y} {p.Z}"))})");
+        }
+
+        if (!plan.Level.Markers.Any(marker => marker.Kind == LevelMarkerKind.Portal && marker.X == 29 && marker.Layer == 1 && marker.Z == 3))
+        {
+            failures.Add("città: manca il marcatore portale 29 1 3");
+        }
+
+        var space = play.GetWorld3D().DirectSpaceState;
+        using var box = new BoxShape3D { Size = new Vector3(3.9f, 2.9f, 3.9f) };
+        using var clock = new PhysicsShapeQueryParameters3D
+        {
+            Shape = box,
+            Transform = new Transform3D(Basis.Identity, corner + new Vector3(35f, 1.55f, 23f)),
+            CollisionMask = uint.MaxValue,
+        };
+        var inClock = space.IntersectShape(clock, 8);
+        if (inClock.Count > 0)
+        {
+            failures.Add($"città: nello spazio dell'orologio (x 33-37, z 21-25) c'è qualcosa che ferma ({inClock.Count} corpi)");
+        }
+
+        if (plan.Pieces.Any(placed => placed.X > 33f && placed.X < 37f && placed.Z > 21f && placed.Z < 25f && placed.Piece.BlocksWalk))
+        {
+            failures.Add("città: nello spazio dell'orologio c'è un pezzo che ferma");
+        }
+
+        // Chi arriva sta in piedi al punto d'inizio, e da fermo non scivola né cade.
+        await PutPlayer(host, play, trial.Arrival!.Value);
+        await PhysicsFrames(host, PhysicsFramesPerSecond);
+        var at = play.Player.GlobalPosition - corner;
+        if (Math.Abs(at.Y) > 0.1f || new Vector2(at.X - 30.5f, at.Z - 33.5f).Length() > 0.2f)
+        {
+            failures.Add($"città: chi arriva non sta in piedi al punto d'inizio 30 1 33 ({at})");
+        }
+
+        // Dall'ingresso sud fino al portale, correndo verso nord per la strada, ci si ferma contro il portale.
+        await PutPlayer(host, play, corner + new Vector3(31.5f, 0f, 33.5f));
+        await Walk(host, play, new Vector2(0f, -1f), run: true, crouch: false, seconds: 6f);
+        at = play.Player.GlobalPosition - corner;
+        if (at.Z > 4f || at.Z < 2.3f || Math.Abs(at.Y) > 0.1f)
+        {
+            failures.Add($"città: correndo a nord per la strada dal punto d'inizio non si arriva davanti al portale (si è in {at})");
+        }
+
+        return failures;
+    }
+
+    // Il passaggio a sud: nessuno esce dal bordo (z 37) né cade, in nessun modo di camminare.
+    private static async Task<List<string>> TheSouthEdge(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var corner = trial.Shown!.Position;
+        var depth = trial.Level!.Plan.Level.Depth;
+        var ways = new (string Name, Vector2 Way)[] { ("sud", new(0f, 1f)), ("sud-ovest", new(-1f, 1f)), ("sud-est", new(1f, 1f)) };
+        var gaits = new (string Name, bool Run, bool Crouch)[] { ("camminando", false, false), ("correndo", true, false), ("scivolando", true, true) };
+        var tries = 0;
+        foreach (var x in new[] { 28.2f, 30f, 31.8f })
+        {
+            foreach (var (wayName, way) in ways)
+            {
+                foreach (var (gaitName, run, crouch) in gaits)
+                {
+                    tries++;
+                    await PutPlayer(host, play, corner + new Vector3(x, 0f, 34.5f));
+                    var worst = await Walk(host, play, way, run, crouch, seconds: 1.5f, corner);
+                    var end = play.Player.GlobalPosition - corner;
+                    if (worst.MaxZ > depth || worst.MinY < -0.3f || end.Z > depth || end.Y < -0.3f)
+                    {
+                        failures.Add($"città: dal passaggio a sud, da x {x}, {gaitName} verso {wayName}, si esce dal bordo (z massimo {worst.MaxZ:0.00}, y minimo {worst.MinY:0.00}, fine {end})");
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[test-città] passaggio a sud: {tries} prove di cammino contro il bordo");
+        return failures;
+    }
+
+    // I mercanti: chi ci cammina addosso, da dove ci si arriva a piedi, non li sposta e non li attraversa; un colpo non fa niente.
+    private static async Task<List<string>> TheMerchantsStand(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var space = play.GetWorld3D().DirectSpaceState;
+        var ground = new Ground(space, trial.Shown!.Position, trial.Level!.Plan.Level.Width, trial.Level.Plan.Level.Depth);
+        foreach (var spot in Merchants(trial))
+        {
+            var id = spot.Marker!.Id;
+            var home = spot.GlobalPosition;
+            var obstacle = spot.GetNode<StaticBody3D>("Merchant/Obstacle");
+            var obstacleHome = obstacle.GlobalPosition;
+            var paths = ground.From(home + new Vector3(0f, 0f, -2.7f));
+            var starts = new List<(Vector3 At, Vector2 Way)>();
+            for (var step = 0; step < 8; step++)
+            {
+                var direction = new Vector2(Mathf.Cos(step * Mathf.Pi / 4f), Mathf.Sin(step * Mathf.Pi / 4f));
+                for (var distance = 0.9f; distance < 1.6f; distance += 0.05f)
+                {
+                    var at = home + (new Vector3(direction.X, 0f, direction.Y) * distance);
+                    if (Free(space, at) && paths.ContainsKey(ground.CellOf(at)))
+                    {
+                        starts.Add((at, direction));
+                        break;
+                    }
+                }
+            }
+
+            var walked = 0;
+            foreach (var (at, way) in starts)
+            {
+                walked++;
+                await PutPlayer(host, play, at);
+                var (_, _, closest) = await Walk(host, play, -way, run: true, crouch: false, seconds: 1.2f, watch: home);
+                if (closest < 0.65f)
+                {
+                    failures.Add($"città: camminando addosso al mercante {id} da {at - trial.Shown.Position} gli si entra dentro (a {closest:0.00} m dal suo centro, i due corpi ne tengono 0,75)");
+                }
+
+                // Il colpo addosso al mercante: nessun errore, e lui resta dov'è.
+                Input.ActionPress("attack");
+                await PhysicsFrames(host, 6);
+                Input.ActionRelease("attack");
+                await PhysicsFrames(host, 20);
+            }
+
+            if (spot.GlobalPosition.DistanceTo(home) > 0.001f || obstacle.GlobalPosition.DistanceTo(obstacleHome) > 0.001f)
+            {
+                failures.Add($"città: il mercante {id} si è spostato ({home} → {spot.GlobalPosition})");
+            }
+
+            var nearest = paths.Keys.Select(ground.Feet).Min(at => Flat(at - home).Length());
+            GD.Print($"[test-città] il mercante {id}: a piedi si arriva a {nearest:0.00} m da lui; {walked} direzioni da cui gli si cammina addosso");
+        }
+
+        return failures;
+    }
+
+    // La portata: a 2,95 m dal petto del mercante l'invito c'è, a 3,05 no; da ogni posto a portata a cui si arriva a piedi da
+    // vicino c'è, e da uno a cui si arriva solo facendo il giro (un muro in mezzo) no.
+    private static async Task<List<string>> TheReach(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var invite = trial.Shown!.GetNode<InteractionInvite>("InteractionInvite");
+        var corner = trial.Shown.Position;
+        var space = play.GetWorld3D().DirectSpaceState;
+        var ground = new Ground(space, corner, trial.Level!.Plan.Level.Width, trial.Level.Plan.Level.Depth);
+        var reach = invite.Reach;
+        foreach (var spot in Merchants(trial))
+        {
+            var id = spot.Marker!.Id;
+            foreach (var (distance, inside) in new[] { (reach - 0.05f, true), (reach + 0.05f, false) })
+            {
+                await PutPlayer(host, play, spot.GlobalPosition + new Vector3(0f, 0f, -distance));
+                if ((invite.Chosen == spot) != inside || invite.Label.Visible != inside)
+                {
+                    failures.Add($"città: a {distance:0.00} m dal mercante {id} l'invito {(invite.Label.Visible ? "c'è" : "non c'è")}, atteso che {(inside ? "ci sia" : "non ci sia")}");
+                }
+            }
+
+            var paths = ground.From(spot.GlobalPosition + new Vector3(0f, 0f, -2.7f));
+            var (near, around, nearSeen, aroundSeen) = (0, 0, 0, 0);
+            var examples = new List<string>();
+            foreach (var (cell, walk) in paths)
+            {
+                var at = ground.Feet(cell);
+                var straight = Flat(at - spot.GlobalPosition).Length();
+                if (straight > reach - 0.05f)
+                {
+                    continue;
+                }
+
+                await PutPlayer(host, play, at, settle: false);
+                var seen = invite.Chosen == spot;
+                if (walk <= straight + 8f || !WallBetween(space, at, spot))
+                {
+                    near++;
+                    nearSeen += seen ? 1 : 0;
+                }
+                else
+                {
+                    around++;
+                    aroundSeen += seen ? 1 : 0;
+                    if (seen && examples.Count < 3)
+                    {
+                        examples.Add($"x {at.X - corner.X:0.00} z {at.Z - corner.Z:0.00} ({straight:0.0} m in linea d'aria, {walk:0} m a piedi)");
+                    }
+                }
+            }
+
+            GD.Print($"[test-città] il mercante {id}: {near} posti a portata da vicino (invito da {nearSeen}), {around} dietro un muro (invito da {aroundSeen}) {string.Join("; ", examples)}");
+            if (nearSeen != near)
+            {
+                failures.Add($"città: davanti al mercante {id}, a portata, l'invito manca da {near - nearSeen} posti su {near}");
+            }
+
+            if (aroundSeen > 0)
+            {
+                failures.Add($"città: l'invito del mercante {id} compare attraverso il muro da {aroundSeen} posti a cui si arriva solo facendo il giro, per esempio {string.Join("; ", examples)}");
+            }
+        }
+
+        return failures;
+    }
+
+    private static Vector2 Flat(Vector3 vector) => new(vector.X, vector.Z);
+
+    // Due mercanti a portata: l'invito è di quello al centro dello schermo, e cambia girando la camera.
+    private static async Task<List<string>> TwoMerchantsInReach(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var invite = trial.Shown!.GetNode<InteractionInvite>("InteractionInvite");
+        var corner = trial.Shown.Position;
+        var spots = Merchants(trial).ToList();
+        var homes = spots.Select(spot => spot.GlobalPosition).ToList();
+        try
+        {
+            // Sulla piazza, all'aperto: i due mercanti portati a 2 m, uno davanti e uno a destra di chi guarda.
+            var at = corner + new Vector3(30.5f, 0f, 12.5f);
+            await PutPlayer(host, play, at);
+            var forward = -play.Camera.GlobalBasis.Z;
+            forward.Y = 0f;
+            forward = forward.Normalized();
+            var right = play.Camera.GlobalBasis.X;
+            right.Y = 0f;
+            right = right.Normalized();
+            foreach (var (ahead, aside) in new[] { (0, 1), (1, 0) })
+            {
+                spots[ahead].GlobalPosition = at + (forward * 2f);
+                spots[aside].GlobalPosition = at + (right * 2f);
+                await PutPlayer(host, play, at);
+                if (invite.Chosen != spots[ahead])
+                {
+                    failures.Add($"città: con {spots[ahead].Marker!.Id} davanti e {spots[aside].Marker!.Id} a destra, a 2 m tutti e due, l'invito è «{invite.Label.Text}»");
+                }
+            }
+        }
+        finally
+        {
+            for (var index = 0; index < spots.Count; index++)
+            {
+                spots[index].GlobalPosition = homes[index];
+            }
+        }
+
+        return failures;
+    }
+
+    // E e il pulsante X del controller usano l'invito una volta sola, anche tenuti premuti; senza invito non succede niente.
+    private static async Task<List<string>> TheKeys(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var invite = trial.Shown!.GetNode<InteractionInvite>("InteractionInvite");
+        var spots = Merchants(trial).ToList();
+        var used = new List<InteractionSpot>();
+        foreach (var spot in spots)
+        {
+            spot.Used += used.Add;
+        }
+
+        try
+        {
+            var blacksmith = spots.First(spot => spot.Marker!.Id == "blacksmith");
+            var inputs = new (string Name, Func<bool, InputEvent> Make)[]
+            {
+                ("il tasto E", pressed => new InputEventKey { PhysicalKeycode = Key.E, Keycode = Key.E, Pressed = pressed }),
+                ("il pulsante X del controller", pressed => new InputEventJoypadButton { ButtonIndex = JoyButton.X, Pressed = pressed, Device = 0 }),
+            };
+            foreach (var (name, make) in inputs)
+            {
+                await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, -2.7f));
+                used.Clear();
+                Input.ParseInputEvent(make(true));
+                await Frames(host, 20);
+                Input.ParseInputEvent(make(false));
+                await Frames(host, 2);
+                if (used.Count != 1 || used[0] != blacksmith)
+                {
+                    failures.Add($"città: {name} tenuto premuto davanti al fabbro lo usa {used.Count} volte, atteso una");
+                }
+
+                // Lontano da tutti: niente.
+                await PutPlayer(host, play, trial.Arrival!.Value);
+                used.Clear();
+                Input.ParseInputEvent(make(true));
+                await Frames(host, 3);
+                Input.ParseInputEvent(make(false));
+                await Frames(host, 2);
+                if (used.Count != 0)
+                {
+                    failures.Add($"città: {name} lontano dai mercanti parla con {used.Count} mercanti");
+                }
+            }
+
+            // Premuto da lontano e tenuto mentre ci si avvicina: arrivati, non parla da solo.
+            await PutPlayer(host, play, trial.Arrival!.Value);
+            used.Clear();
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.E, Keycode = Key.E, Pressed = true });
+            await Frames(host, 2);
+            await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, -2.7f));
+            await Frames(host, 5);
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.E, Keycode = Key.E, Pressed = false });
+            await Frames(host, 2);
+            if (used.Count != 0)
+            {
+                failures.Add($"città: E premuto lontano e tenuto fino al fabbro parla con lui {used.Count} volte senza una pressione nuova");
+            }
+        }
+        finally
+        {
+            foreach (var spot in spots)
+            {
+                spot.Used -= used.Add;
+            }
+        }
+
+        return failures;
+    }
+
+    // Colpi accanto a ogni barile della bottega del fabbro: restano tutti, e fermano ancora.
+    private static async Task<List<string>> BarrelsDoNotBreak(Node host, TestPlay play, LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var level = trial.Level!;
+        var corner = trial.Shown!.Position;
+        var space = play.GetWorld3D().DirectSpaceState;
+        var barrels = level.Plan.Pieces.Where(placed => placed.Piece.Breakable).ToList();
+        var copiesBefore = level.Blocks().Where(block => block.Piece.Breakable).Sum(block => block.Copies);
+        foreach (var barrel in barrels)
+        {
+            var center = corner + new Vector3(barrel.X, 0f, barrel.Z);
+            foreach (var way in new[] { new Vector2(1f, 0f), new Vector2(-1f, 0f), new Vector2(0f, 1f), new Vector2(0f, -1f) })
+            {
+                var from = center + (new Vector3(way.X, 0f, way.Y) * 1.1f);
+                if (!Free(space, from))
+                {
+                    continue;
+                }
+
+                await PutPlayer(host, play, from);
+                await Walk(host, play, -way, run: false, crouch: false, seconds: 0.3f);
+                for (var hit = 0; hit < 3; hit++)
+                {
+                    Input.ActionPress("attack");
+                    await PhysicsFrames(host, 4);
+                    Input.ActionRelease("attack");
+                    await PhysicsFrames(host, 30);
+                }
+
+                break;
+            }
+        }
+
+        var copiesAfter = level.Blocks().Where(block => block.Piece.Breakable).Sum(block => block.Copies);
+        if (barrels.Count == 0 || copiesAfter != copiesBefore)
+        {
+            failures.Add($"città: dopo i colpi i rompibili sono {copiesAfter}, prima {copiesBefore} ({barrels.Count} nel piano)");
+        }
+
+        foreach (var barrel in barrels)
+        {
+            var at = corner + new Vector3(barrel.X, barrel.Y + 0.5f, barrel.Z);
+            if (space.IntersectPoint(new PhysicsPointQueryParameters3D { Position = at, CollisionMask = 1u }).Count == 0)
+            {
+                failures.Add($"città: dopo i colpi il barile in {barrel.X} {barrel.Y} {barrel.Z} non ferma più");
+            }
+        }
+
+        GD.Print($"[test-città] colpi accanto a {barrels.Count} rompibili della città: {copiesAfter} copie restano ({copiesBefore} prima)");
+        return failures;
+    }
+
+    private static IEnumerable<InteractionSpot> Merchants(LevelTrial trial) =>
+        trial.Level?.GetChildren().OfType<InteractionSpot>().Where(spot => spot.Marker?.Kind == LevelMarkerKind.Merchant) ?? [];
+
+    // Un posto in cui il corpo sta in piedi: niente che ferma dalle caviglie alla testa, e il pavimento sotto.
+    private static bool Free(PhysicsDirectSpaceState3D space, Vector3 feet)
+    {
+        using var capsule = new CapsuleShape3D { Radius = 0.4f, Height = 1.6f };
+        using var body = new PhysicsShapeQueryParameters3D
+        {
+            Shape = capsule,
+            Transform = new Transform3D(Basis.Identity, feet + (Vector3.Up * 1.0f)),
+            CollisionMask = 3u,
+        };
+        body.Exclude = [_ignored];
+        if (space.IntersectShape(body, 1).Count > 0)
+        {
+            return false;
+        }
+
+        var floor = space.IntersectRay(PhysicsRayQueryParameters3D.Create(feet + (Vector3.Up * 0.2f), feet + (Vector3.Down * 0.3f), 3u));
+        return floor.Count > 0;
+    }
+
+    // Un muro all'altezza della testa fra il posto e il mercante (il bancone, più basso, non conta; il mercante stesso nemmeno).
+    private static bool WallBetween(PhysicsDirectSpaceState3D space, Vector3 feet, InteractionSpot spot)
+    {
+        var ray = PhysicsRayQueryParameters3D.Create(feet + (Vector3.Up * 1.7f), spot.GlobalPosition + (Vector3.Up * 1.7f), 3u);
+        ray.Exclude = [spot.GetNode<StaticBody3D>("Merchant/Obstacle").GetRid()];
+        return space.IntersectRay(ray).Count > 0;
+    }
+
+    // Il pavimento della città a passi di 25 cm: dove il corpo sta in piedi, e quanto si cammina da un posto agli altri.
+    private sealed class Ground(PhysicsDirectSpaceState3D space, Vector3 corner, int width, int depth)
+    {
+        private const float Step = 0.25f;
+        private readonly Dictionary<(int I, int K), bool> _free = [];
+
+        public Vector3 Feet((int I, int K) cell) => corner + new Vector3((cell.I + 0.5f) * Step, 0f, (cell.K + 0.5f) * Step);
+
+        public (int I, int K) CellOf(Vector3 at) => ((int)((at.X - corner.X) / Step), (int)((at.Z - corner.Z) / Step));
+
+        public Dictionary<(int I, int K), float> From(Vector3 start)
+        {
+            var first = CellOf(start);
+            var walk = new Dictionary<(int I, int K), float>();
+            if (!IsFree(first))
+            {
+                return walk;
+            }
+
+            var queue = new PriorityQueue<(int I, int K), float>();
+            walk[first] = 0f;
+            queue.Enqueue(first, 0f);
+            while (queue.TryDequeue(out var cell, out var length))
+            {
+                if (length > walk[cell])
+                {
+                    continue;
+                }
+
+                for (var di = -1; di <= 1; di++)
+                {
+                    for (var dk = -1; dk <= 1; dk++)
+                    {
+                        var next = (cell.I + di, cell.K + dk);
+                        if ((di == 0 && dk == 0) || !IsFree(next) || (di != 0 && dk != 0 && (!IsFree((cell.I + di, cell.K)) || !IsFree((cell.I, cell.K + dk)))))
+                        {
+                            continue;
+                        }
+
+                        var further = length + (Step * (di != 0 && dk != 0 ? 1.4142f : 1f));
+                        if (!walk.TryGetValue(next, out var known) || further < known)
+                        {
+                            walk[next] = further;
+                            queue.Enqueue(next, further);
+                        }
+                    }
+                }
+            }
+
+            return walk;
+        }
+
+        private bool IsFree((int I, int K) cell)
+        {
+            if (cell.I < 0 || cell.K < 0 || cell.I >= width / Step || cell.K >= depth / Step)
+            {
+                return false;
+            }
+
+            if (!_free.TryGetValue(cell, out var free))
+            {
+                free = Free(space, Feet(cell));
+                _free[cell] = free;
+            }
+
+            return free;
+        }
+    }
+
+    // Cammina nella direzione del mondo (x, z) con la camera girata a nord, e dice il punto più a sud e il più basso toccati, e quanto ci si è
+    // avvicinati in pianta a <paramref name="watch"/>.
+    private static async Task<(float MaxZ, float MinY, float Closest)> Walk(Node host, TestPlay play, Vector2 way, bool run, bool crouch, float seconds, Vector3? corner = null, Vector3? watch = null)
+    {
+        var origin = corner ?? Vector3.Zero;
+        var actions = new List<string>();
+        if (way.X > 0.1f)
+        {
+            actions.Add("move_right");
+        }
+
+        if (way.X < -0.1f)
+        {
+            actions.Add("move_left");
+        }
+
+        if (way.Y > 0.1f)
+        {
+            actions.Add("move_down");
+        }
+
+        if (way.Y < -0.1f)
+        {
+            actions.Add("move_up");
+        }
+
+        if (run)
+        {
+            actions.Add("run");
+        }
+
+        var pitch = play.Camera.LookPitch;
+        var (maxZ, minY, closest) = (float.NegativeInfinity, float.PositiveInfinity, float.PositiveInfinity);
+        play.Camera.SetLook(0f, pitch);
+        foreach (var action in actions)
+        {
+            Input.ActionPress(action);
+        }
+
+        await PhysicsFrames(host, 2);
+        if (crouch)
+        {
+            Input.ActionPress("crouch");
+        }
+
+        var frames = (int)(seconds * PhysicsFramesPerSecond);
+        for (var frame = 0; frame < frames; frame++)
+        {
+            play.Camera.SetLook(0f, pitch);
+            await PhysicsFrames(host, 1);
+            var at = play.Player.GlobalPosition - origin;
+            maxZ = Math.Max(maxZ, at.Z);
+            minY = Math.Min(minY, at.Y);
+            if (watch is { } point)
+            {
+                closest = Math.Min(closest, Flat(play.Player.GlobalPosition - point).Length());
+            }
+        }
+
+        ReleaseAll();
+        await PhysicsFrames(host, 20);
+        var end = play.Player.GlobalPosition - origin;
+        return (Math.Max(maxZ, end.Z), Math.Min(minY, end.Y), closest);
+    }
+
+    private static void ReleaseAll()
+    {
+        foreach (var action in new[] { "move_left", "move_right", "move_up", "move_down", "run", "crouch", "attack", "interact" })
+        {
+            Input.ActionRelease(action);
+        }
+    }
+
+    private static async Task PutPlayer(Node host, TestPlay play, Vector3 at, bool settle = true)
+    {
+        play.Player.GlobalPosition = at;
+        play.Player.Velocity = Vector3.Zero;
+        await Frames(host, settle ? 2 : 1);
+        play.Player.GlobalPosition = at;
+        play.GetNode<Node3D>("TrialPlace").GetNode<InteractionInvite>("InteractionInvite").Refresh();
+    }
+
+    private static async Task Frames(Node host, int count)
+    {
+        for (var frame = 0; frame < count; frame++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private static async Task PhysicsFrames(Node host, int count)
+    {
+        for (var frame = 0; frame < count; frame++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+}

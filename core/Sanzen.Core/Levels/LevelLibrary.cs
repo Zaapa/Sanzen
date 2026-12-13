@@ -68,7 +68,7 @@ public sealed class LevelLibrary
 
         foreach (var level in levels.Values)
         {
-            CheckReferences(level, levels, content.Pieces, errors);
+            CheckReferences(level, levels, content, errors);
         }
 
         if (errors.Count > 0)
@@ -86,7 +86,7 @@ public sealed class LevelLibrary
     /// <summary>Il luogo pronto da costruire, con gli edifici dentro.</summary>
     public LevelPlan PlanOf(string name) => new LevelPlanner(Get(name), _levels, _content.Pieces).Plan();
 
-    private static void CheckReferences(Level level, Dictionary<string, Level> levels, Registry<PieceId, PieceDef> pieces, List<ContentError> errors)
+    private static void CheckReferences(Level level, Dictionary<string, Level> levels, ContentDb content, List<ContentError> errors)
     {
         foreach (var (piece, line) in level.Legend)
         {
@@ -142,10 +142,20 @@ public sealed class LevelLibrary
             }
         }
 
+        // Il mercante che un marcatore nomina c'è (SNZ-30).
+        foreach (var marker in level.Markers.Where(marker => marker.Id is not null && marker.Kind == LevelMarkerKind.Merchant))
+        {
+            if (!content.Merchants.TryGet(new MerchantId(marker.Id!), out _))
+            {
+                Report(marker.Line, "marcatori", ContentErrorCodes.UnknownReference, $"{marker.Id} → {content.Merchants.FileName}");
+            }
+        }
+
         CheckCount(level, levels, errors);
 
         PieceDef? Known(string piece, int line, string part)
         {
+            var pieces = content.Pieces;
             if (pieces.TryGet(new PieceId(piece), out var definition))
             {
                 return definition;

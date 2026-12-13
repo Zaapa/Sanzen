@@ -23,7 +23,7 @@ public static class CampaignCodec
 
     /// <summary>
     /// La partita dal testo: <see cref="SaveErrorCodes.SaveNewerVersion"/> se viene da un gioco più
-    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se un personaggio ha un livello
+    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se ha un giorno o un'ora che non esistono, se un personaggio ha un livello
     /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
     /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
@@ -49,6 +49,7 @@ public static class CampaignCodec
         }
 
         var unknown = new List<Error>();
+        CheckTime(read.Value.Time, unknown);
         var characters = read.Value.Characters;
         for (var index = 0; index < characters.Count; index++)
         {
@@ -82,9 +83,37 @@ public static class CampaignCodec
         return unknown.Count == 0
             ? Result<Campaign>.Success(read.Value with
             {
+                Time = MorningIfNeverRun(read.Value.Time, content),
                 Characters = [.. characters.Select(character => character with { Appearance = Appearances.OrStarting(content, character.Appearance) })],
             })
             : Result<Campaign>.Failure(unknown);
+    }
+
+    // SNZ-23: prima che il tempo scorresse ogni partita si salvava alla prima mezzanotte, e riaprirebbe al buio. Oggi una partita nuova
+    // comincia al mattino, quindi a quell'ora non ce n'è nessun'altra.
+    private static CampaignTime MorningIfNeverRun(CampaignTime time, ContentDb content) =>
+        time == CampaignTime.Start ? CampaignTime.FirstMorning(content.Parameters.Time.MorningHour) : time;
+
+    /// <summary>SNZ-23: un giorno e un minuto che esistono (<see cref="GameTimeLimits"/>) e il tempo trascorso fin lì; altro non lo scrive il gioco.</summary>
+    private static void CheckTime(CampaignTime time, List<Error> unknown)
+    {
+        var dayExists = time.GameDay is >= 1 and <= GameTimeLimits.MaxDay;
+        var minuteExists = time.MinuteOfDay is >= 0 and < GameTimeLimits.MinutesPerDay;
+        Require(dayExists, "gameDay", time.GameDay, $"[1, {GameTimeLimits.MaxDay}]");
+        Require(minuteExists, "minuteOfDay", time.MinuteOfDay, $"[0, {GameTimeLimits.MinutesPerDay})");
+        if (dayExists && minuteExists)
+        {
+            var elapsed = GameTimeLimits.ElapsedAt(time.GameDay, time.MinuteOfDay);
+            Require(time.TotalGameMinutes == elapsed, "totalGameMinutes", time.TotalGameMinutes, $"{{{elapsed}}}");
+        }
+
+        void Require(bool allowed, string field, long value, string range)
+        {
+            if (!allowed)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"time.{field}: {value.ToString(CultureInfo.InvariantCulture)} ∉ {range}"));
+            }
+        }
     }
 
     private static void RequireNoNull<T>(IReadOnlyList<T?> list, string field, List<Error> missing)
