@@ -80,7 +80,8 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
     public void Step()
     {
         var wouldRun = Movement.GaitOf(Input, HoldsRun, false, parameters) == Gait.Run;
-        if (DashKeys.Step(Movement.Velocity(Input == Vector2.Zero ? new Vector2(0f, -1f) : Input, Look, 1f), IsSupported && Fits, parameters, Frame))
+        DashKeys.Lands(IsSupported);
+        if (DashKeys.Step(Movement.Velocity(Input == Vector2.Zero ? new Vector2(0f, -1f) : Input, Look, 1f), Fits, isAirborne: false, parameters, Frame))
         {
             _pace.Tire(parameters.Dash.Seconds + parameters.Dash.WalkSeconds);
         }

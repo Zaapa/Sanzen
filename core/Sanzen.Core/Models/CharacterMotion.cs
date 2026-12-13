@@ -141,14 +141,14 @@ public sealed class CharacterMotion
     /// <summary>Quanto conta la scivolata, da 0 a 1.</summary>
     public float SlideWeight => _slideLinear * _slideLinear * (3f - (2f * _slideLinear));
 
-    /// <summary>Vero mentre scatta (SNZ-113): la posa arriva in <see cref="MotionSettings.DashInSeconds"/>, pendendo verso dove va, e sta sopra tutte le altre tranne il volo e la morte.</summary>
+    /// <summary>Vero mentre scatta (SNZ-113): la posa arriva in <see cref="MotionSettings.DashInSeconds"/>, pendendo verso dove va, e sta sopra tutte le altre, anche in volo, tranne la morte.</summary>
     public bool IsDashing { get; set; }
 
     /// <summary>Quanto dura un dash di questo personaggio: l'animazione dura quanto lui.</summary>
     public float DashSeconds { get; set; }
 
     /// <summary>Quanto conta il dash, da 0 a 1.</summary>
-    public float DashWeight => _dash.Weight * (1f - AirWeight);
+    public float DashWeight => _dash.Weight;
 
     /// <summary>Vero se non ha un pavimento sotto i piedi (SNZ-118): chi lo è già quando compare è in volo da subito.</summary>
     public bool IsAirborne { get; set; }

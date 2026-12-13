@@ -44,8 +44,10 @@ namespace Sanzen.Core.Net.Protocol;
 /// prima dell'attesa dall'ultimo stato in cui si vedeva. La direzione la sceglie chi parte, e lo sguardo può girarsi: all'indietro
 /// non conta. Durante un colpo invece sì.</para>
 /// <para><b>In un dash</b> (SNZ-113), che è uno slancio più veloce della corsa. Passa avanti agli altri (<see cref="ImpulseShape.Outranks"/>):
-/// può interrompere una scivolata, non aspetta la sua attesa, e si fa anche durante un colpo. Comincia solo da terra. Il margine sulla
+/// può interrompere una scivolata, non aspetta la sua attesa, e si fa anche durante un colpo. Il margine sulla
 /// velocità resta quello di chi corre, così un dash non si può allungare di un quarto. Quando ne comincia uno lo dice <see cref="Started"/>.</para>
+/// <para><b>Un dash in volo</b> tiene la quota finché dura, e non la guadagna; poi si cade da lì. Ce n'è uno per volo, anche se è cominciato a
+/// terra e ha passato il bordo: un altro, o un salto, solo dopo aver toccato terra. Non si va al passo in volo, ma da quando si atterra.</para>
 /// <para><b>L'attesa e il passo dopo un dash</b> li conta anche l'orologio dell'ospite, che un rifiuto non azzera: il tempo del client, dopo un
 /// rifiuto, riparte da dove dice lui. Ha <see cref="ClockMarginMsec"/> di tolleranza in tutto, perché anche il ritardo cambia, e chi la usa non la
 /// riprende: lo slancio dopo aspetta da quando questo sarebbe dovuto cominciare.</para>
@@ -119,6 +121,12 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private long _jumpStart;
     private float _jumpTop;
 
+    // Un dash in questo volo, se quando si atterra si dovrà andare al passo, a che quota si è cominciato, e quando era ancora in alto.
+    private bool _airDashed;
+    private bool _tiresLanding;
+    private float _dashY;
+    private long _upStamp;
+
     // Fin quando, nel tempo del client, si va ancora con la velocità che si aveva in aria: gli ultimi centimetri sembrano già a terra.
     // A chi dice di esserci ancora si crede per LandingMsec in più: qualche messaggio può essersi perso.
     private long _flightEnd = long.MinValue;
@@ -186,7 +194,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         var leavesFrom = isNewJump ? TakeOff(state, elapsedSec, footing) : null;
         var isLeaping = _jumping || isNewJump;
         var at = HostTime(state.Stamp, hostNow);
-        var walkingSec = isLeaping || LastGood.Stamp < _flightEnd + (LastGood.IsAirborne ? LandingMsec : 0) ? 0f : WalkingSeconds(state, elapsedSec, at);
+        var walkingSec = isLeaping || _airDashed || LastGood.Stamp < _flightEnd + (LastGood.IsAirborne ? LandingMsec : 0) ? 0f : WalkingSeconds(state, elapsedSec, at);
         var reach = (limits.MaxSpeed * (elapsedSec - walkingSec)) + (limits.WalkSpeed * walkingSec);
         var slowing = limits.MaxSpeed - limits.CrouchSpeed;
         var shape = limits.ShapeOf(state.Impulse);
@@ -226,9 +234,11 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         var sinceJumpSec = isNewJump ? 0f : (LastGood.Stamp - _jumpStart) / 1000f;
         var isRising = isLeaping && sinceJumpSec <= limits.Jump.SecondsUp(limits.Gravity) + JumpMarginSec;
         var climb = (across * limits.MaxClimb) + _climbCredit + (isRising ? limits.Jump.SpeedUnder(limits.Gravity) * elapsedSec * (1f + SpeedTolerance) : 0f);
-        var fall = (limits.MaxFallSpeed * elapsedSec * (1f + SpeedTolerance)) + _fallCredit;
+        var fall = (limits.MaxFallSpeed * (_hasClientStamp ? elapsedSec : SinceRejection(hostNow) / 1000f) * (1f + SpeedTolerance)) + _fallCredit;
         var isUp = footing is { IsSupported: false };
         var airSec = _airborne ? _airSec + elapsedSec : 0f;
+        var isAirDash = isUp && shape is { Interrupts: true };
+        var heldSec = isAirDash && isNewImpulse ? MathF.Min(elapsedSec, limits.Dash.Seconds) : 0f; // per tanto può già tenere la quota
 
         // Toccato terra e ripartito giù da un bordo fra due messaggi: è una caduta nuova.
         var isPastTheTop = !_jumping || (state.Stamp - _jumpStart) / 1000f > limits.Jump.SecondsUp(limits.Gravity);
@@ -238,12 +248,12 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || rise > climb
             || -rise > fall
             || breaksImpulse
-            || (isUp && shape is { Interrupts: true } && !hasLanded && (isLeaping || (isNewImpulse && _airborne)))
+            || (isAirDash && !hasLanded && (isNewJump ? !isNewImpulse : isNewImpulse && _airDashed))
             || (isNewJump && leavesFrom is null)
             || (isUp && isLeaping && state.Y > MathF.Max(top, _grounded.Y + ClimbSlack))
             || footing is { CrossesFloor: true }
             || (canMove && !state.IsLow && footing is { FitsStanding: false })
-            || (isUp && !isNewJump && HangsInTheAir(state, airSec, hostNow) && !hasLanded)
+            || (isAirDash && !isNewImpulse && _airDashed ? state.Y > _dashY + ClimbSlack : isUp && !isNewJump && HangsInTheAir(state, airSec, heldSec, hostNow) && !hasLanded)
             || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
@@ -253,7 +263,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             _fallCredit = 0f;
             _rejectedAtHost = hostNow;
             LastGood = (_airborne ? _grounded : LastGood) with { Impulse = ImpulseKind.None, IsAirborne = false };
-            (_airborne, _jumping) = (false, false);
+            (_airborne, _jumping, _airDashed) = (false, false, false);
             return MoveVerdict.Rejected;
         }
 
@@ -265,12 +275,22 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             (_impulseFrom, _unseenSec) = isNewImpulse ? (LastGood.Stamp, elapsedSec) : (_impulseFrom, _unseenSec);
             _impulseHost = !isNewImpulse ? _impulseHost : seen.Outranks(_lastShape) ? at : Math.Max(at, _restHost);
             // Cominciato al più presto subito dopo l'ultimo stato: da lì, e non da quando si vede, finito il dash si va al passo.
-            _strikeEnd = isNewImpulse && seen.WalkSeconds > 0f ? Math.Max(_strikeEnd, LastGood.Stamp + (long)((seen.Seconds + seen.WalkSeconds) * 1000f)) : _strikeEnd;
-            _walkHost = isNewImpulse && seen.WalkSeconds > 0f ? Math.Max(_walkHost, _impulseHost + (long)((seen.Seconds + seen.WalkSeconds - elapsedSec) * 1000f)) : _walkHost;
+            var tires = isNewImpulse && seen.WalkSeconds > 0f;
+            _tiresLanding |= tires && (isUp || state.IsAirborne);
+            tires &= !_tiresLanding;
+            _strikeEnd = tires ? Math.Max(_strikeEnd, LastGood.Stamp + (long)((seen.Seconds + seen.WalkSeconds) * 1000f)) : _strikeEnd;
+            _walkHost = tires ? Math.Max(_walkHost, _impulseHost + (long)((seen.Seconds + seen.WalkSeconds - elapsedSec) * 1000f)) : _walkHost;
             (_impulseStart, Started) = isNewImpulse ? (state.Stamp, (ImpulseShape?)seen) : (_impulseStart, null);
             _lastShape = seen;
             _restUntil = state.Stamp + (long)(seen.RestSeconds * 1000f) - StampRounding;
             _restHost = _impulseHost + _restUntil - _impulseStart;
+        }
+
+        _upStamp = isUp || (shape is not null && state.IsAirborne) ? state.Stamp : _upStamp;
+        if (_tiresLanding && ((isNewJump && !isNewImpulse) || (!isUp && (!state.IsAirborne || state.Stamp - _upStamp > LandingMsec))))
+        {
+            var walks = (long)(limits.Dash.WalkSeconds * 1000f);
+            (_tiresLanding, _strikeEnd, _walkHost) = (false, Math.Max(_strikeEnd, LastGood.Stamp + walks), Math.Max(_walkHost, _lastHost + walks));
         }
 
         _climbCredit = MathF.Min(ClimbSlack, climb - rise);
@@ -292,7 +312,10 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             _jumping = false;
         }
 
-        _flightEnd = _jumping && isUp ? state.Stamp + (long)(JumpMarginSec * 1000f) : _flightEnd;
+        _jumping &= shape is not { Interrupts: true }; // da qui si cade, dalla quota del dash
+        _dashY = isAirDash && _airDashed && !isNewImpulse ? _dashY : state.Y; // di striscio su uno spigolo si sale di qualche centimetro
+        _airDashed = isAirDash || (_airDashed && isUp && !isNewJump && !hasLanded);
+        _flightEnd = (_jumping || _airDashed) && isUp ? state.Stamp + (long)(JumpMarginSec * 1000f) : _flightEnd;
         _airborne &= !hasLanded;
         LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow, Impulse = ImpulseKind.None, IsAirborne = state.IsAirborne, Jumps = state.Jumps };
         (_hasClientStamp, _lastHost) = (true, at);
@@ -303,12 +326,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         else
         {
             // Il primo stato per aria fa da partenza: prima, con qualche messaggio perso, poteva camminare ancora.
-            if (!_airborne)
+            if (!_airborne || isAirDash)
             {
                 (_airY, _airHost, _lateSince, _airborne) = (state.Y, hostNow, null, true);
             }
 
-            _airSec = hasLanded ? 0f : airSec;
+            // La caduta comincia quando il dash finisce.
+            var leftSec = isAirDash ? MathF.Max(0f, limits.Dash.Seconds - ((state.Stamp - _impulseStart) / 1000f)) : 0f;
+            (_airSec, _airHost) = isAirDash ? (-leftSec, hostNow + (long)(leftSec * 1000f)) : (hasLanded ? 0f : airSec, _airHost);
         }
 
         return MoveVerdict.Accepted;
@@ -348,7 +373,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         }
 
         // Subito dopo il bordo, anche di una cassa su cui si è appena saltati: da lì non si sale comunque più che da terra.
-        if (_airSec <= limits.Jump.LateSeconds + JumpMarginSec)
+        if (!_airDashed && _airSec <= limits.Jump.LateSeconds + JumpMarginSec)
         {
             return HasTimeToLand(ground, state.Y, elapsedSec) ? MathF.Max(_grounded.Y, Landing(ground)) : _grounded.Y;
         }
@@ -380,15 +405,15 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private float SpeedAfter(float metres) => MathF.Sqrt(2f * limits.Gravity * MathF.Max(0f, metres));
 
     // Chi è per aria e non cade: dopo un salto si conta dalla cima, se no da dove è finito il pavimento.
-    private bool HangsInTheAir(BodyState state, float airSec, long hostNow)
+    private bool HangsInTheAir(BodyState state, float airSec, float heldSec, long hostNow)
     {
         if (_jumping)
         {
             var sinceTop = ((state.Stamp - _jumpStart) / 1000f) - limits.Jump.SecondsUp(limits.Gravity) - JumpMarginSec + FallGraceSec;
-            return MathF.Max(_jumpTop, _grounded.Y + ClimbSlack) - state.Y < LeastFall(sinceTop + (_airborne ? Lateness(airSec, hostNow) : 0f));
+            return MathF.Max(_jumpTop, _grounded.Y + ClimbSlack) - state.Y < LeastFall(sinceTop - heldSec + (_airborne ? Lateness(airSec, hostNow) : 0f));
         }
 
-        return _airborne && _airY - state.Y < LeastFall(airSec + Lateness(airSec, hostNow));
+        return _airborne && _airY - state.Y < LeastFall(airSec - heldSec + Lateness(airSec, hostNow));
     }
 
     // I metri di uno slancio per elapsed secondi da quando dura da since, e se intanto finisce i restanti a after.

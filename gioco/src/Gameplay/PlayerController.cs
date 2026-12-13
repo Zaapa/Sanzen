@@ -16,7 +16,7 @@ namespace Sanzen.Gameplay;
 /// cade (SNZ-110). Tenendo <c>run</c> si corre (SNZ-111): quando e quanto lo dice <see cref="Pace"/>.
 /// Premendo <c>crouch</c> ci si accovaccia e ci si rialza (SNZ-112): lo dice <see cref="Posture"/>, e qui si abbassano le capsule; di corsa
 /// invece si scivola (SNZ-119): lo dicono <see cref="Slide"/> e <see cref="Impulse"/>, che dà direzione e velocità finché dura. Premendo
-/// <c>dash</c> si scatta dove ci si sta muovendo (SNZ-113, <see cref="Core.Rules.Characters.Dash"/>). Premendo
+/// <c>dash</c> si scatta dove ci si sta muovendo, anche in volo (SNZ-113, <see cref="Core.Rules.Characters.Dash"/>). Premendo
 /// <c>jump</c> si salta (SNZ-118): quando si può, quanto si sale e dove si va in aria lo dice <see cref="Core.Rules.Characters.Jump"/>. Mentre
 /// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento.
 /// </summary>
@@ -234,12 +234,16 @@ public partial class PlayerController : CharacterBody3D
             Animator.PlayJump();
         }
 
-        var isJump = _jump.IsJumping;
-        var velocity = isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
-            : isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
+        var (isJump, isHeld) = (_jump.IsJumping, _jump.IsHeld);
+        var velocity = isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
+            : isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
             : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow));
         var from = Position;
-        if (isJump)
+        if (isHeld)
+        {
+            FlyLevel(velocity, seconds);
+        }
+        else if (isJump)
         {
             Fly(velocity, _jump.Rise(Parameters, seconds), seconds);
         }
@@ -267,6 +271,11 @@ public partial class PlayerController : CharacterBody3D
         _isOnGround = _wasLevel || IsOnFloor();
         _impulse.Moved(moved.Length(), _isOnGround, seconds);
         _jump.Moved(moved, (Position.Y - from.Y) / seconds, _isOnGround, seconds);
+        if (isHeld && !_dash.IsDashing)
+        {
+            _jump.Release(_impulse.Way, _impulse.Speed);
+        }
+
         Animator.IsAirborne = _jump.IsAirborne;
         if (isJump)
         {
@@ -306,7 +315,8 @@ public partial class PlayerController : CharacterBody3D
         }
 
         var fits = IsLow ? _headroom.CanRise(GlobalPosition) : _headroom.IsClear(GlobalPosition);
-        var jumps = _jump.IsDue(parameters) && fits && !_dash.IsDashing;
+        var (lands, isAirborne) = (_dash.Lands(_isOnGround), _jump.IsAirborne);
+        var jumps = _jump.IsDue(parameters, isLateAllowed: !_dash.IsSpent) && fits && !_dash.IsDashing;
         if (jumps)
         {
             leap = _slide.Leap(parameters);
@@ -315,9 +325,19 @@ public partial class PlayerController : CharacterBody3D
 
         var wouldRun = Movement.GaitOf(move, holdsRun, isStriking: false, parameters) == Gait.Run;
         var dashWay = way == CoreVector2.Zero && GetViewport().GetCamera3D() is ThirdPersonCamera camera ? Movement.Velocity(Ahead, camera.LookYaw, 1f) : way;
-        if (_dash.Step(dashWay, _isOnGround && !_jump.IsJumping && !jumps && fits, parameters, seconds))
+        var dashes = _dash.Step(dashWay, !jumps && fits, isAirborne, parameters, seconds);
+        if ((dashes && !isAirborne) || lands)
         {
-            _pace.Tire(parameters.Dash.Seconds + parameters.Dash.WalkSeconds);
+            _pace.Tire(_impulse.Left + parameters.Dash.WalkSeconds); // in volo no: il fiato manca da quando si atterra
+        }
+
+        if (dashes)
+        {
+            if (isAirborne)
+            {
+                _jump.Hold(parameters);
+            }
+
             Combat.Combatant?.Dodge(parameters.Dash.DodgeSeconds); // conta solo per chi decide: su un client lo dice l'ospite
         }
 
@@ -336,6 +356,25 @@ public partial class PlayerController : CharacterBody3D
     {
         (_wasLevel, FloorSnapLength) = (false, 0f);
         MoveOffLevel(new Vector3(velocity.X, rise, velocity.Y), seconds);
+    }
+
+    // Scattando in volo la quota resta quella. Il motore, di striscio contro uno spigolo inclinato, farebbe salire: lì ci si ferma. Se
+    // invece ci si posa, lo scatto continua a terra. Il passo si fa in due metà: intero, qualche spigolo il motore non lo vede, e ci si entra.
+    private void FlyLevel(CoreVector2 velocity, float seconds)
+    {
+        var from = Position;
+        Fly(velocity / 2f, 0f, seconds);
+        if (!IsOnFloor())
+        {
+            Fly(velocity / 2f, 0f, seconds);
+        }
+
+        MoveAndCollide(Vector3.Zero); // come in Walk: dallo spigolo in cui il motore è entrato senza accorgersene si esce subito
+        if (Position.Y > from.Y + LevelRise && !IsOnFloor())
+        {
+            Position = from;
+            MoveAndCollide(new Vector3(velocity.X, 0f, velocity.Y) * seconds);
+        }
     }
 
     // Per aria, fra due cose larghe quanto il corpo, il motore a volte non lo muove: il millimetro che vuole da ogni parte non ci sta

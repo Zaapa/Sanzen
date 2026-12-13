@@ -6,7 +6,8 @@ namespace Sanzen.Core.Rules.Characters;
 /// Il salto, passo dopo passo (SNZ-118): quando si può, quanto si sale e dove si va intanto. Il comando vale una volta, anche un
 /// attimo prima di toccare terra o un attimo dopo il bordo; tenerlo giù non conta. Ci si stacca con la velocità che si ha, e in aria
 /// la si cambia solo un poco, mai oltre quella di prima (o quella di chi cammina, per chi salta da fermo). L'arco è lo stesso a
-/// ogni ritmo di passi. Sa anche da quanto non c'è niente sotto i piedi, pure senza un salto.
+/// ogni ritmo di passi. Sa anche da quanto non c'è niente sotto i piedi, pure senza un salto. Uno scatto in volo (SNZ-113) lo tiene alla
+/// quota a cui è (<see cref="Hold"/>); finito, ricomincia a cadere da lì con la velocità che aveva prima (<see cref="Release"/>).
 /// </summary>
 public sealed class Jump
 {
@@ -39,10 +40,13 @@ public sealed class Jump
     /// <summary>Vero se è per aria, per un salto o perché è caduto.</summary>
     public bool IsAirborne => IsJumping || _offGround > GroundSeconds;
 
+    /// <summary>Vero mentre scatta in volo: non sale e non scende.</summary>
+    public bool IsHeld { get; private set; }
+
     /// <summary>Quanti salti ha fatto, e dopo 255 si ricomincia: viaggia con la posizione, così chi ne fa due di fila ne dice due.</summary>
     public byte Count { get; private set; }
 
-    /// <summary>Dove va in aria, sul piano del mondo, in metri al secondo.</summary>
+    /// <summary>Dove va in aria, sul piano del mondo, in metri al secondo; a terra, quanto si è mosso nell'ultimo passo.</summary>
     public Vector2 Across { get; private set; }
 
     /// <summary>Il comando è stato premuto.</summary>
@@ -53,10 +57,12 @@ public sealed class Jump
     }
 
     /// <summary>Vero se l'ha chiesto e i piedi glielo permettono. Anche a chi è incastrato fra due spigoli, se no non ne uscirebbe.</summary>
-    public bool IsDue(MovementParameters parameters)
+    /// <param name="parameters">I parametri del movimento.</param>
+    /// <param name="isLateAllowed">Si può anche un attimo dopo il bordo: no, se da lì si è scattato.</param>
+    public bool IsDue(MovementParameters parameters, bool isLateAllowed = true)
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        return _asked > Epsilon && !IsJumping && (_offGround <= parameters.Jump.LateSeconds + Epsilon || _still > StillSeconds);
+        return _asked > Epsilon && !IsJumping && (_offGround <= (isLateAllowed ? parameters.Jump.LateSeconds : 0f) + Epsilon || _still > StillSeconds);
     }
 
     /// <summary>Si stacca, andando a <paramref name="across"/>.</summary>
@@ -67,6 +73,28 @@ public sealed class Jump
         _rise = parameters.Jump.SpeedUnder(parameters.Gravity);
         _most = MathF.Max(across.Length(), parameters.MoveSpeed);
         Count++;
+    }
+
+    /// <summary>Comincia uno scatto in volo, saltando o cadendo: ciò che si stava salendo finisce qui.</summary>
+    public void Hold(MovementParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        if (!IsJumping)
+        {
+            Across = Across.Length() > parameters.RunSpeed ? Vector2.Normalize(Across) * parameters.RunSpeed : Across;
+            _most = MathF.Max(Across.Length(), parameters.MoveSpeed);
+        }
+
+        (IsJumping, IsHeld, _rise, _planned, _still) = (true, true, 0f, 0f, 0f);
+    }
+
+    /// <summary>Lo scatto in volo è finito: si cade, andando dov'è andato lui in fretta come prima, e mai più piano di come finisce. Se un muro l'ha fermato a metà, la sua velocità non resta.</summary>
+    public void Release(Vector2 way, float speed)
+    {
+        if (IsHeld)
+        {
+            (IsHeld, Across) = (false, way * MathF.Max(Across.Length(), MathF.Min(speed, _most)));
+        }
     }
 
     /// <summary>La velocità sul piano in questo passo: verso <paramref name="way"/>, lunga uno, o frenando se è zero.</summary>
@@ -98,13 +126,19 @@ public sealed class Jump
     {
         _asked = MathF.Max(0f, _asked - seconds);
         _time += seconds;
+        Across = IsJumping || seconds <= 0f ? Across : moved / seconds;
         if (isSupported && (!IsJumping || _rise <= 0f || _time > LeaveSeconds))
         {
-            (IsJumping, _offGround, _still) = (false, 0f, 0f);
+            (IsJumping, IsHeld, _offGround, _still) = (false, false, 0f, 0f);
             return;
         }
 
         _offGround += seconds;
+        if (IsHeld)
+        {
+            return;
+        }
+
         _still = MathF.Abs(rising) < StillRise ? _still + seconds : 0f;
         IsJumping &= _still <= StillSeconds;
         if (!IsJumping)
@@ -132,5 +166,5 @@ public sealed class Jump
     }
 
     /// <summary>Finisce adesso: è morto, e cade, o l'ospite l'ha riportato indietro.</summary>
-    public void Stop() => (IsJumping, _asked) = (false, 0f);
+    public void Stop() => (IsJumping, IsHeld, _asked) = (false, false, 0f);
 }

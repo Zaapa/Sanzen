@@ -15,7 +15,7 @@ using Sanzen.World;
 namespace Sanzen.Tests;
 
 /// <summary>
-/// Livello 2 di SNZ-113: Q e B fanno il dash, dove si va o in avanti, per la strada giusta; B che chiude una schermata no. Muri anche
+/// Livello 2 di SNZ-113: Q e B fanno il dash, dove si va o in avanti, per la strada giusta, anche in volo; B che chiude una schermata no. Muri anche
 /// sottili, spigoli e personaggi lo fermano, scale e bordi si fanno come camminando, e l'ospite accetta tutto; all'inizio il colpo di un
 /// nemico non fa danno e si vede un velo, dopo sì; la camera non scatta; la posa e le scie si vedono, anche a Bassa e sulle pedine. Passi
 /// della fisica dati a mano, come in <see cref="LoftCheck"/>.
@@ -68,6 +68,10 @@ public sealed class DashCheck
             check.TheStairsAndTheEdge();
             await check.LowEdgesAndLittleSlopes();
             await check.JustLandedOnACrate();
+            await check.InTheAir();
+            await check.AGapTooWideForAJump();
+            await check.InTheAirNothingIsCrossed();
+            await check.WhateverHappensInThePlaces();
             check.WhateverHappens();
             await check.BlowsAreDodgedAtTheStart();
             check.DeathAndPuttingBack();
@@ -225,20 +229,23 @@ public sealed class DashCheck
         Release();
         Steps(30);
 
-        // Per aria no; e durante il dash non si salta.
+        // Durante il dash non si salta, nemmeno in volo.
         Place(Meadow);
         Jump();
         Steps(10);
+        var jumpsBefore = _player.Jumps;
         Dash();
-        Steps(10);
-        var inTheAir = IsDashing;
-        Steps(60);
+        Steps(3);
+        Jump();
+        Steps(7);
+        var inTheAir = IsDashing && _player.Jumps == jumpsBefore;
+        Steps(80);
         var jumps = _player.Jumps;
         Dash();
         Steps(3);
         Jump();
         Steps(8);
-        Expect(!inTheAir && IsDashing && _player.Jumps == jumps, $"per aria scatta {inTheAir}; scattando ({IsDashing}) salta {_player.Jumps - jumps} volte");
+        Expect(inTheAir && IsDashing && _player.Jumps == jumps, $"per aria scatta senza saltare ancora {inTheAir}; scattando ({IsDashing}) salta {_player.Jumps - jumps} volte");
         Steps(90);
     }
 
@@ -429,6 +436,309 @@ public sealed class DashCheck
             crate.Free();
             GD.Print($"[test-game] scattando da una cassa di {height} m appena toccata: {tries} prove, {landings} saliti, {rejected} respinti");
             Expect(landings > 40 && rejected == 0, $"scattando da una cassa di {height} m, {landings} saliti su {tries}, {rejected} respinti: {last}");
+        }
+    }
+
+    // In volo si scatta salendo, in cima, scendendo e cadendo da un bordo: la strada di sempre, alla stessa quota, poi si cade. Un altro
+    // scatto, o un salto, no, finché non si tocca terra; e da lì per mezzo secondo si va al passo.
+    private async Task InTheAir()
+    {
+        const float high = 12f; // l'attesa di un secondo finisce prima della caduta
+        var block = AddSolid(Meadow, (new Vector3(0f, high / 2f, 8f), new Vector3(6f, high, 8f)));
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        foreach (var (name, delay) in new[] { ("salendo", 8), ("in cima", 23), ("scendendo", 36), ("cadendo dal bordo", 20) })
+        {
+            var isFall = name.StartsWith("cadendo", StringComparison.Ordinal);
+            Place(Meadow + new Vector3(0f, high, 8f), steps: 80);
+            var (host, step) = (View(), 0);
+            Press("run,move_up");
+            while (_player.GlobalPosition.Z - Meadow.Z > (isFall ? 3.6f : 4.1f) || (isFall && !_player.IsAirborne))
+            {
+                StepAndSee(host, ref step, 1);
+            }
+
+            if (!isFall)
+            {
+                Jump();
+            }
+
+            StepAndSee(host, ref step, delay);
+            var (from, jumps, dodges) = (_player.GlobalPosition, _player.Jumps, 0);
+            Dash();
+            var (length, wrong, again, fastest, slowest) = (0, 0f, 0, 0f, float.MaxValue);
+            StepAndSee(host, ref step, 1);
+            while (IsDashing && length < 60)
+            {
+                length++;
+                wrong = Mathf.Max(wrong, Mathf.Abs(_player.GlobalPosition.Y - from.Y));
+                dodges += _player.Combat.Combatant!.DodgeSecondsLeft > 0 ? 1 : 0;
+                StepAndSee(host, ref step, 1);
+            }
+
+            wrong = Mathf.Max(wrong, Mathf.Abs(_player.GlobalPosition.Y - from.Y));
+            var way = from.Z - _player.GlobalPosition.Z;
+            while (_player.IsAirborne && step < 400)
+            {
+                var at = _player.GlobalPosition;
+                if (_player.GlobalPosition.Y > 2.5f)
+                {
+                    Dash();
+                    Jump();
+                }
+
+                StepAndSee(host, ref step, 1);
+                again += IsDashing ? 1 : 0;
+                var speed = ((_player.GlobalPosition - at) with { Y = 0f }).Length() * 60f;
+                (fastest, slowest) = (Mathf.Max(fastest, speed), _player.IsAirborne ? Mathf.Min(slowest, speed) : slowest);
+            }
+
+            StepAndSee(host, ref step, 14);
+            var before = _player.GlobalPosition;
+            StepAndSee(host, ref step, 12);
+            var walking = before.DistanceTo(_player.GlobalPosition) * 5f;
+            Release();
+            Expect(length == 17 && Near(way, Way, 0.06f) && wrong < 0.01f && dodges > 0, $"scattando in volo, {name}: {length + 1} passi, {way:0.00} m, la quota cambia di {wrong:0.000} m, si schiva {dodges > 0}");
+            Expect(again == 0 && _player.Jumps == jumps && Near(fastest, 8f, 0.2f) && Near(slowest, 8f, 0.2f) && Near(walking, 5f, 0.1f), $"dopo lo scatto in volo, {name}: si scatta ancora {again} passi e si salta {_player.Jumps - jumps} volte; in aria fra {slowest:0.0} e {fastest:0.0} m/s, a terra {walking:0.0}");
+            Accepted(host, $"scattando in volo, {name}");
+            Steps(90);
+        }
+
+        _play.RemoveChild(block);
+        block.Free();
+        GD.Print($"[test-game] sul piano, di corsa: col salto {Leap(-1):0.0} m, con lo scatto in volo al più {Enumerable.Range(2, 42).Max(Leap):0.0}");
+
+        // Quanti metri in pianta da dove ci si stacca a dove si tocca terra, scattando dopo tanti passi.
+        float Leap(int dashAt)
+        {
+            Place(Meadow + new Vector3(0f, 0f, 15f));
+            Press("run,move_up");
+            Steps(80);
+            var from = _player.GlobalPosition;
+            Jump();
+            Step();
+            for (var step = 0; _player.IsAirborne && step < 200; step++)
+            {
+                if (step == dashAt)
+                {
+                    Dash();
+                }
+
+                Step();
+            }
+
+            Release();
+            return from.DistanceTo(_player.GlobalPosition);
+        }
+    }
+
+    // Un vuoto di 9 metri, fra due blocchi: col salto di corsa, da qualunque punto, si cade giù; con lo scatto in volo si passa.
+    private async Task AGapTooWideForAJump()
+    {
+        const float high = 3f;
+        const float gap = 9f;
+        var blocks = AddSolid(Meadow, (new Vector3(0f, high / 2f, 8f), new Vector3(6f, high, 8f)), (new Vector3(0f, high / 2f, 4f - gap - 5f), new Vector3(6f, high, 10f)));
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        foreach (var dashes in new[] { false, true })
+        {
+            var (over, rejected, last) = (0, 0, string.Empty);
+            for (var early = 0f; early < 1f; early += 0.1f)
+            {
+                Place(Meadow + new Vector3(0f, high, 11f), steps: 80);
+                var (host, step) = (View(), 0);
+                Press("run,move_up");
+                while (_player.GlobalPosition.Z - Meadow.Z > 3.95f + early)
+                {
+                    StepAndSee(host, ref step, 1);
+                }
+
+                Jump();
+                StepAndSee(host, ref step, 32);
+                if (dashes)
+                {
+                    Dash();
+                }
+
+                StepAndSee(host, ref step, 60);
+                Release();
+                over += _player.GlobalPosition.Y > high - 0.05f ? 1 : 0;
+                (rejected, last) = (rejected + host.Rejected, host.Rejected > 0 ? host.Last : last);
+            }
+
+            GD.Print($"[test-game] un vuoto di {gap} m, di corsa {(dashes ? "col salto e lo scatto" : "col salto")}: passato {over} volte su 10");
+            Expect((dashes ? over >= 5 : over == 0) && rejected == 0, $"un vuoto di {gap} m {(dashes ? "col salto e lo scatto" : "col salto")} si passa {over} volte su 10, {rejected} stati rifiutati: {last}");
+        }
+
+        _play.RemoveChild(blocks);
+        blocks.Free();
+    }
+
+    // Contro un muro, sotto un soffitto, contro il bordo di un solaio e di una cassa, in ogni momento del volo: mai dentro, mai di là, e la quota
+    // non sale se non di quanto il corpo, che è tondo, scavalca uno spigolo.
+    private async Task InTheAirNothingIsCrossed()
+    {
+        var solids = AddSolid(Meadow, (new Vector3(0f, 3f, -5f), new Vector3(12f, 6f, 0.08f)), (new Vector3(-4f, 2.7f, -2f), new Vector3(4f, 0.4f, 4f)), (new Vector3(1.5f, 0.5f, -2f), new Vector3(2f, 1f, 1f)), (new Vector3(4.5f, 2.5f, -2f), new Vector3(1f, 0.25f, 3f)));
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        var inside = new PhysicsShapeQueryParameters3D { Shape = new CapsuleShape3D { Radius = 0.35f, Height = 1.68f }, CollisionMask = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Exclude = [_player.GetRid()] };
+        var (dashes, rejected, sunk, deep, rose, worst) = (0, 0, 0, 0, 0f, string.Empty);
+        for (var side = -5f; side <= 5f; side += 0.5f)
+        {
+            for (var wait = 2; wait < 44; wait += 4)
+            {
+                foreach (var heading in new[] { 0f, 35f, -35f })
+                {
+                    Place(Meadow + new Vector3(side, 0f, 1.5f), heading, steps: 64);
+                    var (host, step) = (View(), 0);
+                    Press("move_up");
+                    Jump();
+                    StepAndSee(host, ref step, wait);
+                    var (from, was) = (_player.GlobalPosition.Y, false);
+                    Dash();
+                    for (var after = 0; after < 50; after++)
+                    {
+                        StepAndSee(host, ref step, 1);
+                        was |= IsDashing;
+                        rose = IsDashing && _player.IsAirborne ? Mathf.Max(rose, _player.GlobalPosition.Y - from) : rose;
+                        inside.Transform = new Transform3D(Basis.Identity, _player.GlobalPosition + (Vector3.Up * 0.93f));
+                        var isIn = _player.GetWorld3D().DirectSpaceState.IntersectShape(inside, 1).Count > 0;
+                        deep = isIn ? deep + 1 : 0; // per un passo solo il motore può sbagliare, come a terra
+                        sunk += deep == 2 ? 1 : 0;
+                        worst = worst.Length == 0 && (deep == 2 || (_player.GlobalPosition.Z - Meadow.Z < -4.6f && Mathf.Abs(_player.GlobalPosition.X - Meadow.X) < 5.5f)) ? $"{(deep == 2 ? "dentro" : "di là")}, da {side} m verso {heading}° dopo {wait} passi, in {_player.GlobalPosition - Meadow}" : worst;
+                    }
+
+                    Release();
+                    dashes += was ? 1 : 0;
+                    rejected += host.Rejected;
+                    worst = host.Rejected > 0 && worst.Length == 0 ? host.Last : worst;
+                }
+            }
+        }
+
+        _play.RemoveChild(solids);
+        solids.Free();
+        GD.Print($"[test-game] scattando in volo contro muri, soffitti e spigoli: {dashes} dash, {rejected} stati rifiutati, {sunk} volte dentro, la quota sale al più di {rose * 100f:0} cm");
+        Expect(dashes > 600 && rejected == 0 && sunk == 0 && rose < 0.13f && worst.Length == 0, $"in volo contro i muri {dashes} dash, {rejected} rifiutati, {sunk} volte dentro, su di {rose:0.00} m; {worst}");
+    }
+
+    // Nel campo, nella piazza e nel dungeon, saltando e scattando a caso: non si esce da nessun luogo, non si entra nella pietra, l'ospite
+    // accetta tutto e alla fine ci si muove ancora. Si riparte da dove si è già arrivati.
+    private async Task WhateverHappensInThePlaces()
+    {
+        const int walks = 40;
+        var samples = _play.GetNode<StyleSamples>("StyleSamples");
+        foreach (var name in new[] { StyleSamples.CampLevel, StyleSamples.SquareLevel, StyleSamples.DungeonLevel })
+        {
+            samples.Go(name == StyleSamples.DungeonLevel);
+            await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            var places = samples.Shown!.GetChildren().OfType<LevelPlace>().ToList();
+            var place = places.Single(place => place.Plan.Level.Name == name);
+            var (corner, start) = (place.GlobalPosition, place.Plan.Start);
+
+            // Dal campo si passa nella piazza, e indietro.
+            var bounds = places.Select(place => (place.GlobalPosition, place.Plan.Boxes)).Select(one => new Rect2(
+                one.GlobalPosition.X + one.Boxes.Min(box => box.X0), one.GlobalPosition.Z + one.Boxes.Min(box => box.Z0),
+                one.Boxes.Max(box => box.X1) - one.Boxes.Min(box => box.X0), one.Boxes.Max(box => box.Z1) - one.Boxes.Min(box => box.Z0))).ToList();
+            var first = start is { } point ? corner + new Vector3(point.X, point.Y, point.Z) : corner + new Vector3(28f, 0f, 30f);
+            var random = new Random(1130);
+            var (reached, inside) = (new List<Vector3> { first }, new PhysicsShapeQueryParameters3D { Shape = new CapsuleShape3D { Radius = 0.34f, Height = 1.35f }, CollisionMask = ThirdPersonCamera.BodiesLayer, Exclude = [_player.GetRid()] });
+            var (jumps, flights, seen, rejected, stuck, sunk, worst) = (0, 0, 0, 0, 0, 0, string.Empty);
+            for (var walk = 0; walk < walks; walk++)
+            {
+                Place(reached[random.Next(4) == 0 ? 0 : random.Next(reached.Count)]);
+                StandUp();
+                var (host, step, was, count, deep, stops) = (View(), 0, false, _player.Jumps, 0, new List<Vector3>());
+                for (var change = 0; change < 40; change++)
+                {
+                    Release();
+                    _camera.SetLook(random.NextSingle() * Mathf.Tau, 0f);
+                    Press($"{(random.Next(4) > 0 ? "run" : string.Empty)},{(random.Next(5) > 0 ? "move_up" : Keys[random.Next(1, 5)])}");
+                    var (jumpAt, dashAt, crouchAt, steps) = (random.Next(4) > 0 ? random.Next(12) : -1, random.Next(5) > 0 ? random.Next(45) : -1, random.Next(8) == 0 ? random.Next(30) : -1, 25 + random.Next(35));
+                    for (var held = 0; held < steps; held++)
+                    {
+                        if (held == jumpAt)
+                        {
+                            Jump();
+                        }
+
+                        if (held == dashAt)
+                        {
+                            Dash();
+                        }
+
+                        if (held == crouchAt)
+                        {
+                            Crouch();
+                        }
+
+                        StepAndSee(host, ref step, 1);
+                        flights += IsDashing && !was && _player.IsAirborne ? 1 : 0;
+                        was = IsDashing;
+                        var at = _player.GlobalPosition;
+                        inside.Transform = new Transform3D(Basis.Identity, _player.GlobalPosition + (Vector3.Up * 0.72f));
+                        deep = _player.GetWorld3D().DirectSpaceState.IntersectShape(inside, 1).Count > 0 ? deep + 1 : 0;
+                        sunk += deep == 4 ? 1 : 0;
+                        var isOut = at.Y < -0.05f || !bounds.Any(bound => bound.HasPoint(new Vector2(at.X, at.Z)));
+                        worst = worst.Length == 0 && (isOut || deep == 4) ? $"giro {walk}, {(isOut ? "si esce" : "nella pietra")} in {at - corner}" : worst;
+                    }
+
+                    if (_player.IsOnFloor() && !_player.IsAirborne && !_player.IsLow)
+                    {
+                        stops.Add(_player.GlobalPosition);
+                    }
+                }
+
+                Release();
+                seen += host.Seen;
+                rejected += host.Rejected;
+                jumps += (byte)(_player.Jumps - count);
+                worst = host.Rejected > 0 && worst.Length == 0 ? $"giro {walk}, {host.Last}, nel luogo {_player.GlobalPosition - corner}" : worst;
+                Steps(90);
+                var end = _player.GlobalPosition;
+                if (Moves())
+                {
+                    reached.AddRange(stops);
+                }
+                else
+                {
+                    stuck++;
+                    worst = worst.Length == 0 ? $"giro {walk}, bloccato in {end - corner}" : worst;
+                }
+            }
+
+            GD.Print($"[test-game] saltando e scattando a caso in {name}: {walks} giri, {jumps} salti, {flights} scatti in volo, {seen} stati, {rejected} rifiutati, {stuck} bloccati, {sunk} volte nella pietra");
+            Expect(flights > walks * 3 && rejected == 0 && stuck == 0 && worst.Length == 0, $"in {name} {flights} scatti in volo, {rejected} stati rifiutati su {seen}, {stuck} bloccati; {worst}");
+        }
+
+        samples.Go(false);
+        Place(Meadow);
+
+        // Camminando, se no saltando (in mezzo a cose basse ci si può cadere), e se no accovacciati.
+        bool Moves()
+        {
+            for (var turn = 0; turn < 48; turn++)
+            {
+                if (turn == 32)
+                {
+                    Crouch();
+                }
+
+                var from = _player.GlobalPosition;
+                _camera.SetLook(turn * Mathf.Pi / 8f, 0f);
+                if (turn is >= 16 and < 32)
+                {
+                    Jump();
+                }
+
+                Press("move_up");
+                Steps(turn is >= 16 and < 32 ? 60 : 25);
+                Release();
+                if (_player.GlobalPosition.DistanceTo(from) > 0.3f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 

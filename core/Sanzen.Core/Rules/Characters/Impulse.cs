@@ -34,6 +34,9 @@ public sealed class Impulse
     /// <summary>A quanto va nell'ultimo passo, in metri al secondo.</summary>
     public float Speed { get; private set; }
 
+    /// <summary>Quanto gli manca, in secondi.</summary>
+    public float Left => Kind == ImpulseKind.None ? 0f : MathF.Max(0f, _shape.Seconds - _time);
+
     /// <summary>Vero se può partire uno fatto così: non ce n'è un altro e l'attesa è finita, o passa avanti (<see cref="ImpulseShape.Outranks"/>).</summary>
     public bool IsReady(ImpulseShape shape) => (Kind == ImpulseKind.None && _rest <= Epsilon) || shape.Outranks(_shape);
 

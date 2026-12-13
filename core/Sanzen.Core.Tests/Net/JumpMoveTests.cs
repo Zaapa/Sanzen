@@ -54,16 +54,21 @@ public sealed class JumpMoveTests(ITestOutputHelper output)
 
     // Partite a caso (salti, anche di fila, scivolate, accovacciate, sguardi, colpi) con messaggi persi e ritardi che cambiano: niente è respinto. Solo perdendone
     // uno su due capita, di rado, che l'ospite non capisca da dove si è saltati.
+    // Con gli scatti (SNZ-113), anche in volo, lo stesso.
     [Theory]
-    [InlineData(0, 0, 0)]
-    [InlineData(40, 30, 0.02f)]
-    [InlineData(150, 100, 0.1f)]
-    [InlineData(300, 200, 0.2f)]
-    [InlineData(300, 0, 0.5f)]
-    public void Submit_AnHonestJumper_IsNeverRejected(int delay, int jitter, float lost)
+    [InlineData(0, 0, 0, false)]
+    [InlineData(40, 30, 0.02f, false)]
+    [InlineData(150, 100, 0.1f, false)]
+    [InlineData(300, 200, 0.2f, false)]
+    [InlineData(300, 0, 0.5f, false)]
+    [InlineData(0, 0, 0, true)]
+    [InlineData(40, 30, 0.02f, true)]
+    [InlineData(150, 100, 0.1f, true)]
+    [InlineData(300, 200, 0.2f, true)]
+    public void Submit_AnHonestJumper_IsNeverRejected(int delay, int jitter, float lost, bool isDashing)
     {
         var random = new Random(118);
-        var (rejected, jumps, states, worst) = (0, 0, 0, string.Empty);
+        var (rejected, jumps, states, flights, was, worst) = (0, 0, 0, 0, false, string.Empty);
         for (var game = 0; game < 120; game++)
         {
             var player = new JumpingPlayer(Parameters, Place) { Input = new(0f, -1f) };
@@ -81,11 +86,18 @@ public sealed class JumpMoveTests(ITestOutputHelper output)
                     player.PressCrouch();
                 }
 
+                if (isDashing && random.Next(20) == 0)
+                {
+                    player.PressDash();
+                }
+
                 player.HoldsCrouch &= random.Next(20) != 0;
                 player.HoldsRun = random.Next(90) == 0 ? !player.HoldsRun : player.HoldsRun || random.Next(40) == 0;
                 player.Look = random.Next(70) == 0 ? random.NextSingle() * MathF.Tau : random.Next(60) == 0 ? 0f : player.Look;
                 player.Input = random.Next(90) == 0 ? new(random.Next(3) - 1, random.Next(3) - 1) : random.Next(30) == 0 ? new(0f, -1f) : player.Input;
                 player.Step();
+                flights += player.IsDashing && player.IsJumping && !was ? 1 : 0;
+                was = player.IsDashing;
                 if (player.State.Stamp < next)
                 {
                     continue;
@@ -112,8 +124,8 @@ public sealed class JumpMoveTests(ITestOutputHelper output)
             jumps += player.Jumps;
         }
 
-        output.WriteLine($"{jumps} salti, {states} stati, {rejected} rifiuti");
-        Assert.True(jumps > 3000, $"solo {jumps} salti");
+        output.WriteLine($"{jumps} salti, {flights} scatti in volo, {states} stati, {rejected} rifiuti");
+        Assert.True(jumps > (isDashing ? 2000 : 3000) && (!isDashing || flights > 500), $"solo {jumps} salti e {flights} scatti in volo");
         Assert.True(rejected <= (lost < 0.5f ? 0 : states / 10000), $"{rejected} rifiuti su {states}, il primo in {worst}");
     }
 

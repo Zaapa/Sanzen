@@ -89,7 +89,7 @@
 > l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
 > Decisione **A-44**.
 >
-> **Versione 1.20** (13/12/2026, card SNZ-113): si scatta e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
+> **Versione 1.20** (13/12/2026, card SNZ-113): si scatta, anche a mezz'aria, e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
 > un colpo su chi è collegato (§6.1), le animazioni `dash` e `dash_back` e il vento (§7.4); la pozione passa a R; `protocolVersion` 12.
 > Decisione **A-45**.
 
@@ -303,8 +303,7 @@ tempo; respinge chi lo fa durare di più, chi ne comincia un altro prima dell'at
 tipo che non conosce. Finito lo slancio valgono i limiti di sempre, con la frenata. Chi è riportato indietro è fermo, senza slancio.
 
 **Scattando** (SNZ-113, `protocolVersion` 12) lo slancio è `Dash`, più veloce della corsa, e vale di più (`ImpulseShape.Interrupts`): può
-interrompere una scivolata, non ne aspetta l'attesa e si fa anche durante un colpo; dopo un dash, invece, aspettano tutti. Comincia solo da
-terra. L'ospite conta anche i metri di tutto il dash da quando può essere cominciato, e il margine del 25 % lo dà solo sulla velocità della
+interrompere una scivolata, non ne aspetta l'attesa e si fa anche durante un colpo; dopo un dash, invece, aspettano tutti. L'ospite conta anche i metri di tutto il dash da quando può essere cominciato, e il margine del 25 % lo dà solo sulla velocità della
 corsa: chi mente coi dash in 10 s fa 97-100 m, chi mente correndo 100. Un giocatore onesto non è respinto fino a 300 ms e al 20 %
 di messaggi persi; a metà persi ogni tanto si perde un dash intero, e si torna indietro. Gli altri lo vedono dal primo metro: fra uno stato
 senza dash e uno col dash `InterpolationBuffer` mostra già il dash.
@@ -313,6 +312,11 @@ senza dash e uno col dash `InterpolationBuffer` mostra già il dash.
 client riparte da dove dice lui: chi si faceva respingere apposta saltava l'attesa e schivava sempre. Ora schiva al più una volta al secondo.
 La tolleranza è di 250 ms in tutto (`ClockMarginMsec`), per il ritardo che cambia, e chi la usa non la riprende. Chi è onesto e torna
 indietro a metà dash riparte dal passo (`Pace.PutBack`), non dalla velocità che aveva: se no sarebbe respinto ancora, a raffica.
+
+**Scattando in volo** (SNZ-113) l'ospite riconosce da sé che chi scatta era per aria: il messaggio non cambia. Accetta un dash per volo e
+respinge il secondo, finché non si è toccato terra. La quota non supera quella dell'inizio, oltre la solita tolleranza. Restare sospesi è
+giusto solo finché dura il dash: il tempo della caduta riparte dalla sua fine, e un salto di grazia dopo non c'è. Il mezzo secondo al passo
+conta da quando si atterra. Chi trucca per restare in aria in 2 s scende comunque di 7-9 m.
 
 **La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
 `Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
@@ -701,7 +705,10 @@ bilanciamento, quindi non vanno in `parametri.json`.
   frena fino a 0,3 (`dashEndShare`) in 0,3 s (`dashSeconds`): 4 m a 8 m/s. Poi 1 s di attesa (`dashRestSeconds`), e per 0,5 s si va al più
   al passo (`dashWalkSeconds`): ripeterlo appena si può dà in media il 97 % della corsa (il 94 % a 10 m/s, il 99,6 % a 6), alternato alle
   scivolate l'80 %. Chi cammina o va all'indietro invece ci guadagna: 6,8 m/s. I primi 0,15 s si schiva (`dashDodgeSeconds`, §6.1).
-  **Da accovacciati** ci si rialza, se c'è spazio; se no niente. **Dalla scivolata** la si interrompe, in ogni direzione. **In aria**, no.
+  **Da accovacciati** ci si rialza, se c'è spazio; se no niente. **Dalla scivolata** la si interrompe, in ogni direzione.
+  **In aria** si può una volta per volo, in ogni suo punto e anche cadendo da un bordo: la quota resta quella (`Jump.Hold`), poi si cade con
+  la velocità di chi salta (`Jump.Release`). Finché non si tocca terra niente altro dash e niente salto, nemmeno quello di grazia; il passo
+  (`dashWalkSeconds`) conta da quando si atterra. Di corsa un salto passa 6,1 m, con lo scatto in volo fino a 11,5.
   **Durante un colpo** si può: il colpo è già dato. Intanto non si colpisce, non si salta e non ci si accovaccia; si beve. Vale anche se
   premuto un attimo prima (`jumpEarlySeconds`). Muri, ringhiere e personaggi fermano come sempre, e contro un muro finisce in 0,1 s; oltre un
   bordo si va avanti cadendo, anche se è basso: in un passo del dash il motore cerca il pavimento fino a mezzo metro sotto, per seguire le

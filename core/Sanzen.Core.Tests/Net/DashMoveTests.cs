@@ -315,54 +315,181 @@ public sealed class DashMoveTests(ITestOutputHelper output)
         Assert.True(rejected == 0, $"{rejected} rifiuti, il primo in {worst}");
     }
 
-    // Si comincia solo da terra: non a metà di un salto, né cadendo da un bordo. Ma chi è salito su una cassa mentre ancora saliva ha
-    // finito di saltare, anche se dalla cima della strada ci manca ancora un poco.
+    // Chi è salito su una cassa mentre ancora saliva ha finito di saltare: da lì si scatta e si esce dall'altro bordo.
     [Theory]
-    [InlineData("in salto", 1)]
-    [InlineData("cadendo", 1)]
-    [InlineData("sulla cassa", 0)]
-    [InlineData("sulla cassa, dopo", 0)]
-    public void Submit_ADashStartsOnlyFromTheGround(string where, int expected)
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Submit_JustLandedOnACrate_ADashIsAccepted(int wait)
     {
         const float crate = 0.8f;
-        var isFall = where == "cadendo";
-        var lands = where.StartsWith("sulla", StringComparison.Ordinal);
-        var host = new MoveAuthority(new BodyState(0, 0, isFall ? 3f : 0f, 0, 0), Limits);
-        var (now, z, rejected) = (1000L, 0f, 0);
-
-        // La cassa finisce poco oltre: il primo stato del dash è ancora sopra, i seguenti no.
-        void See(float y, float way, float floorBefore, float floor, ImpulseKind impulse, bool isAirborne, byte jumps)
+        var flyer = new Flyer();
+        flyer.Jump(8, crate);
+        for (var step = 0; step < wait; step++)
         {
-            (now, z) = (now + 33, z - way);
-            var footing = new Footing(y - floor <= 0.2f, false, true, floorBefore, floor);
-            rejected += host.Submit(host.Epoch, new BodyState(now, 0, y, z, 0, false, impulse, isAirborne, jumps), now, true, footing) == MoveVerdict.Rejected ? 1 : 0;
+            flyer.See(crate, 0.2f, crate, crate, ImpulseKind.None, false);
         }
 
-        See(isFall ? 3f : 0f, 0f, isFall ? 3f : 0f, isFall ? 3f : 0f, ImpulseKind.None, false, 0);
-        for (var step = 1; step <= 8; step++)
+        flyer.See(crate, 0.79f, crate, crate, ImpulseKind.Dash, false);
+        for (var step = 1; step < 5; step++)
         {
-            var time = step * 0.033f;
-            var y = isFall ? 3f - (7.5f * time * time) : (MathF.Sqrt(2f * 15f * 1.1f) * time) - (7.5f * time * time);
-            var isOver = lands && y >= crate;
-            See(isOver ? crate : y, 0.2f, isOver ? crate : 0f, isOver ? crate : 0f, ImpulseKind.None, !isOver, (byte)(isFall ? 0 : 1));
+            var fall = 7.5f * step * 0.033f * step * 0.033f;
+            flyer.See(crate - fall, TestMovement.Dash.Distance(step * 0.033f, (step + 1) * 0.033f) * Run, step == 1 ? crate : 0f, 0f, ImpulseKind.Dash, true);
         }
 
-        Assert.Equal(0, rejected);
-        if (where.EndsWith("dopo", StringComparison.Ordinal))
+        Assert.Equal(0, flyer.Rejected);
+    }
+
+    // In volo: uno solo, alla stessa quota, finché dura; poi si cade, e non si salta.
+    [Theory]
+    [InlineData("come dice la regola", 0)]
+    [InlineData("salendo ancora", 1)]
+    [InlineData("restando lassù", 1)]
+    [InlineData("scattando ancora", 1)]
+    [InlineData("saltando ancora", 1)]
+    [InlineData("salendo un poco a ogni stato", 1)]
+    public void Submit_InTheAir_OneDashAtTheSameHeight(string what, int expected)
+    {
+        foreach (var start in new[] { 2, 6, 11, 16 })
         {
-            See(crate, 0.2f, crate, crate, ImpulseKind.None, false, 1);
-            See(crate, 0.2f, crate, crate, ImpulseKind.None, false, 1);
+            foreach (var isFall in new[] { false, true })
+            {
+                var flyer = new Flyer(isFall ? 30f : 20f, isFall);
+                if (isFall)
+                {
+                    flyer.Fall(start);
+                }
+                else
+                {
+                    flyer.Jump(start);
+                }
+
+                var (height, rise) = (flyer.Host.LastGood.Y, 0f);
+                for (var step = 0; step < 9; step++)
+                {
+                    rise += what == "salendo ancora" ? 0.05f : what.StartsWith("salendo un", StringComparison.Ordinal) ? 0.02f : 0f;
+                    flyer.See(height + rise, TestMovement.Dash.Distance(step * 0.033f, (step + 1) * 0.033f) * Run, 0f, 0f, ImpulseKind.Dash, true);
+                }
+
+                if (what == "saltando ancora")
+                {
+                    flyer.Jumps++;
+                }
+
+                for (var step = 1; step < 45; step++)
+                {
+                    var isAgain = what == "scattando ancora" && step > 31;
+                    var fallen = what == "restando lassù" ? 0f : 7.5f * MathF.Pow(MathF.Max(0f, step * 0.033f), 2f);
+                    flyer.See(height + rise - fallen, Run * 0.033f, 0f, 0f, isAgain ? ImpulseKind.Dash : ImpulseKind.None, true);
+                }
+
+                Assert.True(expected == Math.Min(1, flyer.Rejected), $"dopo {start} stati, cadendo {isFall}: {flyer.Rejected} rifiuti");
+            }
+        }
+    }
+
+    // Chi trucca prova a ogni stato a restare dov'è, scattando o no, e scende solo di quanto l'ospite pretende: in due secondi è giù lo stesso.
+    [Theory]
+    [InlineData(33)]
+    [InlineData(100)]
+    public void Submit_WhoTriesToStayUp_FallsAnyway(int every)
+    {
+        List<BodyState> seen = [new BodyState(1000, 0, 100f, 0, 0)];
+        while (seen[^1].Stamp < 3000)
+        {
+            var last = seen[^1];
+            var drop = 0f;
+            BodyState? next = null;
+            for (; next is null; drop += 0.02f)
+            {
+                foreach (var impulse in new[] { ImpulseKind.Dash, ImpulseKind.None })
+                {
+                    foreach (var jumps in new[] { last.Jumps, (byte)(last.Jumps + 1) })
+                    {
+                        var state = new BodyState(last.Stamp + every, 0, last.Y - drop, last.Z - 0.1f, 0, false, impulse, true, jumps);
+                        next ??= last.Stamp == 1000 && impulse == ImpulseKind.Dash ? null : IsAccepted(state) ? state : null;
+                    }
+                }
+            }
+
+            seen.Add(next.Value);
         }
 
-        var (height, fall) = (host.LastGood.Y, 0f);
-        for (var step = 0; step < 5; step++)
+        var fell = 100f - seen[^1].Y;
+        output.WriteLine($"ogni {every} ms: in 2 s è sceso di {fell:0.0} m, coi dash {seen.Count(state => state.Impulse == ImpulseKind.Dash)} stati");
+        Assert.True(fell > 4f, $"in 2 s è sceso solo di {fell} m");
+
+        bool IsAccepted(BodyState state)
         {
-            fall += step == 0 && lands ? 0f : 15f * 0.033f;
-            height -= fall * 0.033f;
-            See(height, TestMovement.Dash.Distance(step * 0.033f, (step + 1) * 0.033f) * Run, step <= 1 && lands ? crate : 0f, step == 0 && lands ? crate : 0f, ImpulseKind.Dash, !lands, (byte)(isFall ? 0 : 1));
+            var host = new MoveAuthority(new BodyState(0, 0, 100f, 0, 0), Limits);
+            var isFirst = true;
+            foreach (var one in seen.Append(state))
+            {
+                if (host.Submit(0, one, one.Stamp, true, isFirst ? new Footing(true, false, true, 100f, 100f) : new Footing(false, false, true, isFirst ? 100f : 0f, 0f)) != MoveVerdict.Accepted)
+                {
+                    return false;
+                }
+
+                isFirst = false;
+            }
+
+            return true;
+        }
+    }
+
+    private sealed class Flyer(float floorBelow = 0f, bool isFall = false)
+    {
+        private float _z;
+        private long _now = 1000;
+
+        // Sotto c'è il vuoto: l'altezza è quella da dove si è saltati, o caduti.
+        public MoveAuthority Host { get; } = Start(floorBelow);
+
+        public byte Jumps { get; set; }
+
+        public int Rejected { get; private set; }
+
+        private static MoveAuthority Start(float height)
+        {
+            var host = new MoveAuthority(new BodyState(0, 0, height, 0, 0), Limits);
+            host.Submit(0, new BodyState(1000, 0, height, 0, 0), 1000, true, new Footing(true, false, true, height, height));
+            return host;
         }
 
-        Assert.Equal(expected, Math.Min(1, rejected));
+        public void Jump(int states, float crate = float.PositiveInfinity)
+        {
+            Jumps++;
+            for (var step = 1; step <= states; step++)
+            {
+                var time = step * 0.033f;
+                var y = floorBelow + (MathF.Sqrt(2f * 15f * 1.1f) * time) - (7.5f * time * time);
+                var isOver = y >= crate;
+                See(isOver ? crate : y, 0.2f, isOver ? crate : step == 1 ? floorBelow : 0f, isOver ? crate : 0f, ImpulseKind.None, !isOver);
+            }
+
+            Assert.Equal(0, Rejected);
+        }
+
+        public void Fall(int states)
+        {
+            Assert.True(isFall);
+            for (var step = 1; step <= states; step++)
+            {
+                See(floorBelow - (7.5f * step * step * 0.033f * 0.033f), 0.2f, 0f, 0f, ImpulseKind.None, true);
+            }
+
+            Assert.Equal(0, Rejected);
+        }
+
+        public void See(float y, float way, float floorBefore, float floor, ImpulseKind impulse, bool isAirborne)
+        {
+            (_now, _z) = (_now + 33, _z - way);
+            var state = new BodyState(_now, 0, y, _z, 0, false, impulse, isAirborne, Jumps);
+            if (Host.Submit(Host.Epoch, state, _now, true, new Footing(y - floor <= 0.2f, false, true, floorBefore, floor)) == MoveVerdict.Rejected)
+            {
+                Rejected++;
+                _z = Host.LastGood.Z;
+            }
+        }
     }
 
     private sealed class Client(MoveLimits? limits = null)

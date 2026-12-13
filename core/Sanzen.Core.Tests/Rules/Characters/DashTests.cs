@@ -98,9 +98,9 @@ public sealed class DashTests(ITestOutputHelper output)
         Assert.True(player.IsDashing);
     }
 
-    // Da accovacciati ci si rialza, se c'è posto; se no, o per aria, niente, e il comando non resta lì ad aspettare.
+    // Da accovacciati ci si rialza, se c'è posto; se no niente, e il comando non resta lì ad aspettare.
     [Fact]
-    public void Press_Crouched_RisesIfThereIsRoom_AndInTheAirDoesNothing()
+    public void Press_Crouched_RisesIfThereIsRoom()
     {
         var player = new SlidingPlayer(Parameters) { HoldsRun = false, Fits = false };
         player.PressCrouch();
@@ -114,10 +114,111 @@ public sealed class DashTests(ITestOutputHelper output)
         player.Step();
         Assert.True(player.IsDashing);
         Assert.False(player.IsLow);
+    }
 
-        var falling = new SlidingPlayer(Parameters) { IsSupported = false };
-        falling.PressDash();
-        falling.Run(0.3f, () => Assert.False(falling.IsDashing));
+    // In volo, salendo, in cima, scendendo e cadendo da un bordo: la stessa strada di sempre, e intanto la quota non cambia. Poi si cade
+    // da lì, in fretta come prima di scattare; un altro scatto e un salto solo dopo aver toccato terra, e lì per mezzo secondo si va al passo.
+    [Theory]
+    [InlineData(0.1f, true)]
+    [InlineData(0.38f, true)]
+    [InlineData(0.6f, true)]
+    [InlineData(0.05f, false)]
+    [InlineData(0.4f, false)]
+    public void Press_InTheAir_KeepsTheHeight_ThenFalls_OncePerFlight(float after, bool jumps)
+    {
+        var player = new JumpingPlayer(Parameters, at => jumps || at.Y > -4f ? 0f : -40f) { HoldsRun = true, Input = new(0f, -1f) };
+        player.Run(0.3f);
+        while (!jumps && player.IsSupported)
+        {
+            player.Step();
+        }
+
+        if (jumps)
+        {
+            player.PressJump();
+            player.Step();
+        }
+
+        player.Run(after);
+        var from = player.Position;
+        player.PressDash();
+        player.Step();
+        var count = player.Jumps;
+        Assert.True(player.IsDashing && player.IsAirborne);
+        player.Run(0.3f - Frame, () => Assert.Equal(from.Y, player.Position.Y, 0.0001f));
+        Assert.False(player.IsDashing);
+        Assert.Equal(4.02f, from.Z - player.Position.Z, 0.05f);
+
+        // Ogni passo li chiede tutti e due.
+        var fell = 0f;
+        for (var time = Frame; !player.IsSupported && time < 1.2f; time += Frame)
+        {
+            player.PressDash();
+            if (time > 0.1f)
+            {
+                player.PressJump();
+            }
+
+            player.Step();
+            Assert.True(player.IsSupported || (!player.IsDashing && player.Jumps == count), $"dopo {time} s scatta o salta ancora");
+            Assert.True(player.IsSupported || MathF.Abs(player.Speed - 8f) < 0.3f, $"in aria va a {player.Speed}");
+            fell = from.Y - player.Position.Y;
+            Assert.True(player.IsSupported || MathF.Abs(fell - (7.5f * time * time)) < 0.15f, $"dopo {time} s è sceso di {fell}");
+        }
+
+        Assert.True(fell > 0.3f);
+    }
+
+    // Né il salto tardi dal bordo, dopo uno scatto che l'ha passato.
+    [Fact]
+    public void Press_OverTheEdge_LeavesNoLateJump()
+    {
+        for (var start = 0; start < 18; start++)
+        {
+            var player = new JumpingPlayer(Parameters, at => at.Y > -4f ? 0f : -40f) { Input = new(0f, -1f), Position = new(0f, 0f, -0.1f * start) };
+            player.PressDash();
+            player.Step();
+            while (player.IsDashing)
+            {
+                player.Step();
+            }
+
+            var isOver = !player.IsSupported;
+            player.PressJump();
+            player.Run(0.1f);
+            Assert.Equal(isOver ? 0 : 1, player.Jumps);
+        }
+    }
+
+    // Fermato da un muro a mezz'aria, di quella velocità non resta niente.
+    [Fact]
+    public void Release_StoppedHalfway_DoesNotKeepTheSpeed()
+    {
+        var jump = new Jump();
+        jump.Start(Vector2.Zero, Parameters);
+        jump.Hold(Parameters);
+        jump.Release(Vector2.UnitX, 20f);
+        Assert.Equal(Parameters.MoveSpeed, jump.Across.Length(), 0.001f);
+    }
+
+    [Fact]
+    public void Press_InTheAir_TheBreathIsShortFromTheLanding()
+    {
+        var player = new JumpingPlayer(Parameters, _ => 0f) { HoldsRun = true, Input = new(0f, -1f) };
+        player.Run(0.5f);
+        player.PressJump();
+        player.Run(0.4f);
+        player.PressDash();
+        player.Step();
+        while (!player.IsSupported)
+        {
+            player.Step();
+        }
+
+        player.Run(0.25f);
+        player.Run(0.2f, () => Assert.Equal(5f, player.Speed, 0.01f));
+        player.Run(0.4f);
+        Assert.Equal(8f, player.Speed, 0.01f);
     }
 
     // Una scivolata finisce lì, anche dall'altra parte, e nemmeno la sua attesa conta; ma dopo un dash la scivolata aspetta.
