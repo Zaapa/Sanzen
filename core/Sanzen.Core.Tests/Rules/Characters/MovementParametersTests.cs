@@ -10,10 +10,10 @@ public class MovementParametersTests
     [Fact]
     public void FromJson_ReadsThePlayerSection()
     {
-        var parsed = MovementParameters.FromJson("""{ "player": { "moveSpeed": 4.5, "runSpeed": 8, "runMaxDegrees": 100, "gaitAcceleration": 15, "strikeSeconds": 0.5, "standHeight": 1.8, "crouchHeight": 1.45, "crouchSpeed": 2.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""");
+        var parsed = MovementParameters.FromJson("""{ "player": { "moveSpeed": 4.5, "runSpeed": 8, "runMaxDegrees": 100, "gaitAcceleration": 15, "strikeSeconds": 0.5, "standHeight": 1.8, "crouchHeight": 1.45, "crouchSpeed": 2.5, "slideStartShare": 1.1, "slideEndShare": 0.3, "slideSeconds": 0.8, "slideRestSeconds": 0.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""");
 
         Assert.True(parsed.IsSuccess);
-        Assert.Equal(new MovementParameters(4.5f, 8f, 100f, 15f, 0.5f, 1.8f, 1.45f, 2.5f, 15f, 20f, 45f), parsed.Value);
+        Assert.Equal(new MovementParameters(4.5f, 8f, 100f, 15f, 0.5f, 1.8f, 1.45f, 2.5f, TestMovement.Slide, 15f, 20f, 45f), parsed.Value);
     }
 
     [Theory]
@@ -31,7 +31,7 @@ public class MovementParametersTests
         Assert.Contains(parsed.Errors, error => error.Detail.Contains("player.moveSpeed", StringComparison.Ordinal));
     }
 
-    // SNZ-110: la caduta e la pendenza. SNZ-111: la corsa. SNZ-112: chi si accovaccia è più basso e più lento.
+    // SNZ-110: la caduta e la pendenza. SNZ-111: la corsa. SNZ-112: chi si accovaccia è più basso e più lento. SNZ-119: scivolando non si guadagna sulla corsa.
     [Theory]
     [InlineData("\"gravity\": 15", "\"gravity\": 0", "player.gravity")]
     [InlineData("\"maxFallSpeed\": 20", "\"maxFallSpeed\": -1", "player.maxFallSpeed")]
@@ -46,9 +46,13 @@ public class MovementParametersTests
     [InlineData("\"crouchHeight\": 1.45", "\"crouchHeight\": 1.8", "player.crouchHeight")]
     [InlineData("\"crouchHeight\": 1.45", "\"crouchHeight\": 0", "player.crouchHeight")]
     [InlineData("\"crouchSpeed\": 2.5", "\"crouchSpeed\": 6", "player.crouchSpeed")]
+    [InlineData("\"slideSeconds\": 0.8", "\"slideSeconds\": 0", "player.slideSeconds")]
+    [InlineData("\"slideRestSeconds\": 0.5, ", "", "player.slideRestSeconds")]
+    [InlineData("\"slideEndShare\": 0.3", "\"slideEndShare\": 1.2", "player.slideEndShare")]
+    [InlineData("\"slideStartShare\": 1.1", "\"slideStartShare\": 1.8", "player.slideStartShare")]
     public void FromJson_WithAnInvalidValue_FailsNamingIt(string good, string bad, string path)
     {
-        const string json = """{ "player": { "moveSpeed": 5, "runSpeed": 8, "runMaxDegrees": 100, "gaitAcceleration": 15, "strikeSeconds": 0.5, "standHeight": 1.8, "crouchHeight": 1.45, "crouchSpeed": 2.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""";
+        const string json = """{ "player": { "moveSpeed": 5, "runSpeed": 8, "runMaxDegrees": 100, "gaitAcceleration": 15, "strikeSeconds": 0.5, "standHeight": 1.8, "crouchHeight": 1.45, "crouchSpeed": 2.5, "slideStartShare": 1.1, "slideEndShare": 0.3, "slideSeconds": 0.8, "slideRestSeconds": 0.5, "gravity": 15, "maxFallSpeed": 20, "maxSlopeDegrees": 45 } }""";
         Assert.True(MovementParameters.FromJson(json).IsSuccess);
 
         var parsed = MovementParameters.FromJson(json.Replace(good, bad, StringComparison.Ordinal));

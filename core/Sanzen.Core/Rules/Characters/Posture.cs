@@ -22,15 +22,19 @@ public sealed class Posture
         _ignoresRun = _wantsLow;
     }
 
+    /// <summary>Ci si abbassa, comunque si fosse: la corsa, per rialzare, va ripremuta.</summary>
+    public void Lower() => (_wantsLow, _ignoresRun) = (true, true);
+
     /// <summary>Un passo.</summary>
     /// <param name="holdsRun">Il comando della corsa è giù.</param>
     /// <param name="wouldRun">E in piedi, adesso, correrebbe: ci si muove, e non all'indietro.</param>
     /// <param name="fitsStanding">Lì c'è posto per stare in piedi.</param>
-    public void Step(bool holdsRun, bool wouldRun, bool fitsStanding)
+    /// <param name="isSliding">Si sta scivolando (SNZ-119): il corpo è basso finché dura.</param>
+    public void Step(bool holdsRun, bool wouldRun, bool fitsStanding, bool isSliding = false)
     {
         _ignoresRun &= holdsRun;
         _wantsLow &= !wouldRun || _ignoresRun;
-        IsLow = _wantsLow || !fitsStanding;
+        IsLow = _wantsLow || !fitsStanding || isSliding;
     }
 
     /// <summary>È morto: il corpo resta com'è, e tornando in vita si rialza, se c'è spazio.</summary>

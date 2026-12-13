@@ -79,6 +79,9 @@
 > **Versione 1.16** (13/12/2026, card SNZ-112): ci si accovaccia. La posizione del corpo, lo spazio per rialzarsi, la camera e i
 > comandi (§7.3), ciò che viaggia e ciò che l'ospite accetta (§6.1), le animazioni `crouch_idle` e `crouch_walk` (§7.4);
 > `protocolVersion` 9. Decisione **A-42**.
+>
+> **Versione 1.17** (13/12/2026, card SNZ-119): di corsa si scivola. Lo slancio, che servirà anche allo scatto (§7.3), ciò che viaggia e
+> ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -281,11 +284,15 @@ abbassato, che cala a `gaitAcceleration` come sul client; nel passaggio da uno s
 Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`, `Headroom`) torna indietro, com'era. La linea che cerca un solaio
 in mezzo passa a metà del corpo, alto o basso.
 
+**Gli slanci** (SNZ-119, `protocolVersion` 10). Anche lo slancio in corso viaggia con la posizione: `BodyState.Impulse`
+(`ImpulseKind`, il settimo valore di `NetState`; oggi `Slide`), quindi chi entra a metà di una scivolata la vede. L'ospite ha la
+stessa forma del client (`MoveLimits.ShapeOf`): fra due stati dello stesso slancio la strada è al più quella che la forma dà in quel
+tempo; respinge chi lo fa durare di più, chi ne comincia un altro prima dell'attesa (una sola per tutti i tipi), chi scivola in piedi e un
+tipo che non conosce. Finito lo slancio valgono i limiti di sempre, con la frenata. Chi è riportato indietro è fermo, senza slancio.
+
 Limiti noti, per le card che vengono:
 
 - **Abbassarsi e rialzarsi a ogni messaggio**: un client che lo facesse apposta andrebbe alla velocità di chi è in piedi, non di più.
-- **Scivolata** (SNZ-119): chi è basso e più veloce di `crouchSpeed` oggi è respinto, salvo la frenata di chi correva. Il posto dove
-  dirlo all'ospite è `MoveAuthority`, accanto a `_slowing`.
 - **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva
   400-450 ms o più dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
@@ -621,8 +628,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-113) si aggiungono una voce a
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
-  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre ci si abbassa, e per rialzarsi correndo la corsa va
-  ripremuta. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
+  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
   `resource_local_to_scene`, se no si abbasserebbero tutte le pedine insieme.
   **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom` guarda la parte di corpo che chi è basso non occupa. Se non c'è, la
@@ -630,6 +636,16 @@ bilanciamento, quindi non vanno in `parametri.json`.
   abbassa da sé, ma per questo ne deve mancare un bel po' (12 cm): premendo contro un muro il motore per un passo affonda il corpo. Chi
   muore resta com'è caduto, e tornando in vita si rialza. Da bassi si attacca restando bassi. Non si salva: chi rientra è in piedi.
   Un ostacolo basso ha il sotto fra 1,5 e 1,75 m: quello della piazza campione, accanto alla casa, è a 1,6.
+- **Scivolare** (SNZ-119): `crouch` mentre si corre davvero (`Pace.IsRunning`: almeno il 60 % della velocità comandata, coi piedi a terra) fa partire uno
+  slancio invece di accovacciare. Va dove si stava correndo, e non si corregge; lo sguardo gira libero. Parte a
+  1,1 volte la corsa **di quel personaggio** (`slideStartShare`) e frena piano fino a 0,3 (`slideEndShare`) in 0,8 s
+  (`slideSeconds`): 4,5 m. Dalla fine, 0,5 s di attesa (`slideRestSeconds`): correre e basta porta più lontano. Chi preme e tiene giù durante l'attesa scivola
+  appena può; un tocco solo non fa niente. Si è bassi da subito; alla fine ci si rialza, o si resta accovacciati se il comando è
+  giù o sopra non c'è spazio. Finisce prima contro un muro (0,1 s senza avanzare) e per aria (0,05 s senza pavimento: si cade in
+  piedi). Intanto non si colpisce (`FaceAim`); morire o essere riportati indietro dall'ospite la ferma; aprire una schermata no.
+  **Lo slancio è un pezzo a sé, per lo scatto (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
+  della corsa, durata, attesa, con la distanza esatta, che non dipende dal passo). Uno nuovo vuole una voce in `ImpulseKind`, una
+  forma in `MovementParameters` e in `MoveLimits.ShapeOf`, e chi lo fa partire, come `Slide`; rete e ospite ci sono già.
 - **Il corpo** guarda sempre verso il mirino, cioè dove guarda la camera (D-54), e cammina rispetto a lei: avanti,
   indietro e di lato. Colpendo si gira subito verso il punto sotto il mirino e ci resta per 0,4 s.
   Si disegna interpolato fra due passi della fisica, se no trema rispetto allo sfondo.
@@ -1043,9 +1059,14 @@ pausa si ferma col gioco.
   cammino a ogni velocità: così in diagonale non si saltella. Un ciclo fa 1,55 m a scala 0,75: 1,6 cicli al secondo a 2,5 m/s. Colpendo si
   muovono busto e braccia, e le gambe restano piegate. Un modello senza le due animazioni resta in piedi. Le scrive
   `prova/genera_accovacciata.py`, come la corsa.
+- **Scivolando** (SNZ-119): `slide` (0,8 s, si ferma sull'ultima posa) dura quanto lo slancio: gamba sinistra tesa avanti, destra piegata sotto,
+  busto indietro, mano verso terra. Entra in 0,24 s ed esce in 0,28 s (`SlideInSeconds`, `SlideOutSeconds`); le gambe vanno verso il cammino, e su
+  una rampa il corpo si adagia sulla pendenza (`CharacterMotion.Incline`). Un modello senza `slide` usa `crouch_idle`. La scrive
+  `prova/genera_scivolata.py`.
 - **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
   `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
-  strada fra passo e corsa, una scia d'aria ogni 0,8 m. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
+  strada fra passo e corsa, una scia d'aria ogni 0,8 m. Scivolando (SNZ-119)
+  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
   cubetti li muove `World/CubeSwarm`, un pezzo a sé che chiunque può usare: un `MultiMesh` di grandezza fissa, coi valori nella scena
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
@@ -1651,6 +1672,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-40 | **Scale come rampe, e due modi di camminare** (SNZ-110, §7.3, §7.5): sul piano il movimento di prima, al bit; su rampe, bordi e per aria quello a terra con la gravità. L'ospite giudica anche la quota, col suo terreno (§6.1); «stesso piano» è una regola sola, `SameFloor` | I gradini veri fanno scattare chi cammina e la camera; il modo a terra di Godot, usato ovunque, cambiava di centimetri muri e spigoli già collaudati |
 | A-41 | **La corsa la decide il client e non viaggia** (SNZ-111, §6.1, §7.3): l'ospite ha un tetto solo, quello della corsa, abbassato al passo all'indietro e durante un colpo; gli altri la vedono dalla velocità. Le andature sono un elenco, con la velocità nei parametri | Nessun messaggio nuovo e nessuna versione nuova; un client che mente guadagna al più la velocità di chi corre |
 | A-42 | **Chi è accovacciato lo dice nel messaggio del movimento** (SNZ-112, §6.1, §7.3): un valore in più in ogni stato, `protocolVersion` 9. L'altezza è una sola, nei parametri, per l'urto, per i colpi e per l'ospite; la richiesta di rialzarsi resta finché non c'è spazio | Dalla velocità non si capisce; con la posizione arriva insieme e in ordine, anche a chi entra dopo. Chi preme una volta sotto un ostacolo non deve ripremere |
+| A-43 | **Scivolata e scatto sono uno slancio solo** (SNZ-119, §6.1, §7.3): una forma (velocità in quote della corsa, durata, attesa) che client e ospite leggono dagli stessi parametri, e il suo tipo in ogni stato, `protocolVersion` 10. Direzione bloccata, niente colpi intanto, un'attesa sola per tutti | L'ospite sa quanta strada può fare ogni tratto, quindi non serve tolleranza in più; la velocità segue quella del personaggio. Con attese separate, scivolata e scatto a turno batterebbero la corsa |
 
 ## 11. Estendibilità (dalla 1.1)
 

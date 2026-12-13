@@ -12,12 +12,22 @@ public sealed class Pace
     // In metri: meno di così non dice da che parte si va.
     private const float LeastMove = 0.005f;
 
+    // Si corre davvero se si fa almeno questa parte della strada: salendo una scala di 45° se ne fanno sette decimi.
+    private const float LeastMovedShare = 0.6f;
+
     // In gradi: chi preme proprio al limite corre, anche se l'arrotondamento lo porta un filo oltre.
     private const float LookMargin = 1f;
 
     private float _fromWalking;
     private float _strikeLeft;
+    private float _seconds;
     private bool _slidesBack;
+
+    /// <summary>La velocità dell'ultimo passo, in metri al secondo.</summary>
+    public float Speed { get; private set; }
+
+    /// <summary>Vero se nell'ultimo passo si è corso davvero (SNZ-119): chi corre contro un muro no, chi sale una scala sì.</summary>
+    public bool IsRunning { get; private set; }
 
     /// <summary>L'andatura dell'ultimo passo.</summary>
     public Gait Gait { get; private set; }
@@ -27,6 +37,15 @@ public sealed class Pace
     {
         ArgumentNullException.ThrowIfNull(parameters);
         _strikeLeft = parameters.StrikeSeconds;
+    }
+
+    /// <summary>In questo passo la velocità l'ha data uno slancio (<see cref="Impulse"/>): quando finisce si riparte da lì.</summary>
+    public void Follow(float speed, MovementParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        (Gait, IsRunning, _slidesBack) = (Gait.Crouch, false, false);
+        Speed = speed;
+        _fromWalking = speed - parameters.MoveSpeed;
     }
 
     /// <summary>
@@ -40,6 +59,7 @@ public sealed class Pace
     {
         ArgumentNullException.ThrowIfNull(parameters);
         _slidesBack = moved.Length() > LeastMove && Movement.DegreesFromLook(moved, lookYaw) > parameters.RunMaxDegrees + LookMargin;
+        IsRunning = Gait == Gait.Run && moved.Length() >= LeastMovedShare * Speed * _seconds;
     }
 
     /// <summary>
@@ -59,6 +79,7 @@ public sealed class Pace
         var wanted = parameters.SpeedOf(Gait) - parameters.MoveSpeed;
         var most = parameters.GaitAcceleration * seconds;
         _fromWalking = MathF.Abs(wanted - _fromWalking) <= most ? wanted : _fromWalking + MathF.CopySign(most, wanted - _fromWalking);
-        return parameters.MoveSpeed + _fromWalking;
+        _seconds = seconds;
+        return Speed = parameters.MoveSpeed + _fromWalking;
     }
 }

@@ -9,6 +9,7 @@ script = ExtResource("1_effects")
 AnimatorPath = NodePath("../CharacterAnimator")
 DustPerStep = 4
 DustSpeed = Vector3(0.1, 0.12, 0.07)
+SlideDustEveryMeters = 0.17
 WindFromShare = 0.8
 WindEveryMeters = 0.8
 WindSide = Vector2(0.4, 0.75)

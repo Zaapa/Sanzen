@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 
 namespace Sanzen.Gameplay;
@@ -15,6 +16,7 @@ public partial class PlayerAvatar : Node3D
     private bool _isLifeKnown;
     private Hurtbox? _hurtbox;
     private bool _isLow;
+    private ImpulseKind _impulse;
 
     /// <summary>Il giocatore ha usato un'abilità, accettata dall'ospite; il gesto è già partito.</summary>
     public event Action<AbilityId>? AbilityUsed;
@@ -49,6 +51,20 @@ public partial class PlayerAvatar : Node3D
                 _isLow = value;
                 Animator.IsLow = value;
                 (_hurtbox ??= GetNode<Hurtbox>("Hurtbox")).Lower(value ? CrouchDrop : 0f);
+            }
+        }
+    }
+
+    /// <summary>Lo slancio che sta facendo (SNZ-119): viaggia con la posizione.</summary>
+    public ImpulseKind Impulse
+    {
+        get => _impulse;
+        set
+        {
+            if (value != _impulse)
+            {
+                _impulse = value;
+                Animator.IsSliding = value == ImpulseKind.Slide;
             }
         }
     }

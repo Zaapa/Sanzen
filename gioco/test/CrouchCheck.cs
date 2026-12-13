@@ -136,8 +136,10 @@ public sealed class CrouchCheck
         Press("run,move_up");
         Steps(40);
         var running = Speed();
+        Input.ActionPress("crouch"); // tenuto giù fino in fondo alla scivolata (SNZ-119)
         Toggle();
-        Steps(40);
+        Steps(70);
+        Input.ActionRelease("crouch");
         var (low, isLow) = (Speed(), _player.IsLow);
         Release("run");
         Steps(2);
@@ -626,7 +628,7 @@ public sealed class CrouchCheck
 
     private LoftCheck.HostView View() => new(_play, _player.Parameters!, _player.GlobalPosition, _player.Rotation.Y, _player.IsLow);
 
-    private void See(LoftCheck.HostView host, int step) => host.See(_player.GlobalPosition, step, _player.Rotation.Y, _player.IsLow);
+    private void See(LoftCheck.HostView host, int step) => host.See(_player.GlobalPosition, step, _player.Rotation.Y, _player.IsLow, _player.Impulse);
 
     private void Toggle()
     {

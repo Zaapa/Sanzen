@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Models;
+using Sanzen.Core.Rules.Characters;
 using CoreQuaternion = System.Numerics.Quaternion;
 using CoreVector3 = System.Numerics.Vector3;
 
@@ -38,6 +39,8 @@ public partial class CharacterAnimator : Node
     private bool _isLow;
     private float _walkSpeed;
     private float _runSpeed;
+    private float _slideSeconds;
+    private bool _isSliding;
 
     /// <summary>Il corpo da animare, una scena <c>visual</c> col modello nel figlio <c>Model</c>.</summary>
     [Export]
@@ -74,6 +77,14 @@ public partial class CharacterAnimator : Node
     /// <inheritdoc cref="MotionSettings" path="/param[@name='CrouchSeconds']"/>
     [Export]
     public float CrouchSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='SlideInSeconds']"/>
+    [Export]
+    public float SlideInSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='SlideOutSeconds']"/>
+    [Export]
+    public float SlideOutSeconds { get; set; }
 
     /// <inheritdoc cref="MotionSettings" path="/param[@name='RunAboveShare']"/>
     [Export]
@@ -159,6 +170,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se sta scivolando (SNZ-119).</summary>
+    public bool IsSliding
+    {
+        get => _isSliding;
+        set
+        {
+            _isSliding = value;
+            if (Motion is not null)
+            {
+                Motion.IsSliding = value;
+            }
+        }
+    }
+
     public override void _Ready()
     {
         ProcessPriority = AfterTheBodyMoves;
@@ -172,7 +197,7 @@ public partial class CharacterAnimator : Node
             [.. _rests.Select(rest => new ModelPose(ToCore(rest.Basis.GetRotationQuaternion()), ToCore(rest.Origin)))]);
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
-            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
+            TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, SlideInSeconds, SlideOutSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
             AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
@@ -181,7 +206,8 @@ public partial class CharacterAnimator : Node
             Motion.IsDead = _isDead;
             Motion.IsArmed = _isArmed;
             Motion.IsLow = _isLow;
-            (Motion.WalkSpeed, Motion.RunSpeed) = (_walkSpeed, _runSpeed);
+            Motion.IsSliding = _isSliding;
+            (Motion.WalkSpeed, Motion.RunSpeed, Motion.SlideSeconds) = (_walkSpeed, _runSpeed, _slideSeconds);
             return;
         }
 
@@ -207,6 +233,7 @@ public partial class CharacterAnimator : Node
         _velocity = velocity.Length() > JumpSpeed ? Vector3.Zero : _velocity.Lerp(velocity, 1f - Mathf.Exp(-seconds / SpeedSeconds));
 
         var basis = _body.GlobalBasis.Orthonormalized();
+        Motion.Incline = Mathf.Atan2(_velocity.Y, new Vector2(_velocity.X, _velocity.Z).Length());
         Motion.Step(seconds, -_velocity.Dot(basis.Z), -_velocity.Dot(basis.X));
         for (var bone = 0; bone < _rests.Length; bone++)
         {
@@ -216,15 +243,15 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), in metri al secondo: da lì si capisce quando corre. Lo
+    /// A quanto cammina e a quanto corre questo personaggio (SNZ-111), e quanto dura una sua scivolata: da lì si capisce quando corre. Lo
     /// dice chi ne sa le regole; finché nessuno lo dice, va solo al passo.
     /// </summary>
-    public void SetSpeeds(float walk, float run)
+    public void SetSpeeds(MovementParameters movement)
     {
-        (_walkSpeed, _runSpeed) = (walk, run);
+        (_walkSpeed, _runSpeed, _slideSeconds) = (movement.MoveSpeed, movement.RunSpeed, movement.Slide.Seconds);
         if (Motion is not null)
         {
-            (Motion.WalkSpeed, Motion.RunSpeed) = (walk, run);
+            (Motion.WalkSpeed, Motion.RunSpeed, Motion.SlideSeconds) = (_walkSpeed, _runSpeed, _slideSeconds);
         }
     }
 

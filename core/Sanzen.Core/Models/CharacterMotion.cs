@@ -16,6 +16,7 @@ public sealed class CharacterMotion
     public const string Run = "run";
     public const string CrouchIdle = "crouch_idle";
     public const string CrouchWalk = "crouch_walk";
+    public const string Slide = "slide";
     public const string WalkLeft = "walk_left";
     public const string WalkRight = "walk_right";
     public const string Attack = "attack";
@@ -36,10 +37,14 @@ public sealed class CharacterMotion
     private const float ForwardFrom = 95f;
     private const float ReverseMargin = 0.1f;
 
+    // Quanto può pendere, in radianti, il terreno a cui ci si adagia scivolando.
+    private const float MostIncline = 0.8f;
+
     private readonly PoseRig _rig;
     private readonly MotionSettings _settings;
     private readonly PoseClip _idle;
     private readonly PoseClip _crouchIdle;
+    private readonly PoseClip _slide;
     private readonly PoseClip[] _steps;
     private readonly Vector2[] _strides;
     private readonly PoseClip _death;
@@ -61,9 +66,13 @@ public sealed class CharacterMotion
     private bool _reversed;
     private bool _running;
     private bool _started;
+    private bool _wasSliding;
+    private float _incline;
     private float _lowTime;
     private float _idleTime;
     private float _crouchTime;
+    private float _slideTime;
+    private float _slideLinear;
     private float _deathTime;
     private float _dying;
 
@@ -74,6 +83,9 @@ public sealed class CharacterMotion
         _soles = soles;
         _idle = clips[Idle];
         _crouchIdle = clips.GetValueOrDefault(CrouchIdle) ?? _idle;
+
+        // Chi non sa scivolare lo fa accovacciato.
+        _slide = clips.GetValueOrDefault(Slide) ?? _crouchIdle;
 
         // Chi non ha la sua corsa corre coi passi della camminata, più in fretta; e così chi non sa accovacciarsi.
         _steps = [clips[Walk], clips[WalkLeft], clips[WalkRight], clips.GetValueOrDefault(Run) ?? clips[Walk], clips.GetValueOrDefault(CrouchWalk) ?? clips[Walk]];
@@ -106,6 +118,18 @@ public sealed class CharacterMotion
 
     /// <summary>Quanto è abbassato, da 0 (in piedi) a 1.</summary>
     public float LowWeight => _lowTime * _lowTime * (3f - (2f * _lowTime));
+
+    /// <summary>Vero mentre scivola (SNZ-119): la posa arriva in <see cref="MotionSettings.SlideInSeconds"/>, coi piedi verso dove va, e chi scivola già quando compare ci è da subito.</summary>
+    public bool IsSliding { get; set; }
+
+    /// <summary>Quanto dura una scivolata di questo personaggio: l'animazione si allunga o si accorcia per finire con lei.</summary>
+    public float SlideSeconds { get; set; }
+
+    /// <summary>Quanto conta la scivolata, da 0 a 1.</summary>
+    public float SlideWeight => _slideLinear * _slideLinear * (3f - (2f * _slideLinear));
+
+    /// <summary>Di quanto sale il terreno dove va, in radianti; negativo scendendo. Scivolando il corpo ci si adagia.</summary>
+    public float Incline { get; set; }
 
     /// <summary>Vero mentre il colpo è in corso.</summary>
     public bool IsAttacking => Hit is not null;
@@ -194,6 +218,10 @@ public sealed class CharacterMotion
         var velocity = IsDead ? Vector2.Zero : new Vector2(forward, left);
         var low = IsLow ? 1f : 0f;
         _lowTime = _started ? Math.Clamp(_lowTime + ((IsLow ? seconds : -seconds) / _settings.CrouchSeconds), 0f, 1f) : low;
+        var isSliding = IsSliding && !IsDead;
+        _slideTime = isSliding ? (_slideLinear > 0f && _wasSliding ? _slideTime + seconds : 0f) : _slideTime;
+        _slideLinear = _started ? Math.Clamp(_slideLinear + (isSliding ? seconds / _settings.SlideInSeconds : -seconds / _settings.SlideOutSeconds), 0f, 1f) : isSliding ? 1f : 0f;
+        _wasSliding = isSliding;
         _started = true;
         StepLegs(seconds, velocity);
         _idleTime = (_idleTime + seconds) % _idle.Length;
@@ -206,6 +234,7 @@ public sealed class CharacterMotion
         TurnTowardsTheWay();
         Fall();
         StandOnTheSoles();
+        LieOnTheSlope(seconds);
     }
 
     private void StepLegs(float seconds, Vector2 velocity)
@@ -223,7 +252,14 @@ public sealed class CharacterMotion
             turn = share * WantedTurn(velocity);
         }
 
+        if (_wasSliding && isMoving)
+        {
+            // Si scivola coi piedi avanti, da qualunque parte si guardi: anche all'indietro, e per la via più corta.
+            turn = LegTurn + MathF.IEEERemainder(MathF.Atan2(velocity.Y, velocity.X) - LegTurn, MathF.Tau);
+        }
+
         LegTurn = float.Lerp(LegTurn, turn, Ease(seconds, _settings.TurnSeconds));
+        LegTurn = MathF.IEEERemainder(LegTurn, MathF.Tau);
 
         // Ciò che resta da fare alle animazioni, visto dalle gambe.
         var (sin, cos) = MathF.SinCos(LegTurn);
@@ -282,6 +318,11 @@ public sealed class CharacterMotion
     private void BlendClips()
     {
         var (still, low) = (1f - StepWeight, LowWeight);
+        // Prima si alzano le cosce e poi si tendono le ginocchia: insieme, il piede finirebbe nel pavimento e il corpo farebbe un saltello.
+        var slide = SlideWeight;
+        var slideOfThighs = 1f - ((1f - _slideLinear) * (1f - _slideLinear));
+        var slideTime = SlideSeconds > 0f ? _slideTime * _slide.Length / SlideSeconds : _slideTime;
+        slideTime = _slide.Loops ? slideTime % _slide.Length : Math.Min(slideTime, _slide.Length);
         var (hit, hitOfLegs) = (_hits.Weight, _hits.Weight * HitOfLegs * still);
         for (var bone = 0; bone < _rotations.Length; bone++)
         {
@@ -305,11 +346,16 @@ public sealed class CharacterMotion
             var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
             _rotations[bone] = weight > 0f ? Quaternion.Slerp(rotation, _hits.Rotations[bone], weight) : rotation;
             _positions[bone] = position;
+            if (slide > 0f)
+            {
+                _rotations[bone] = Quaternion.Slerp(_rotations[bone], _slide.Rotation(bone, slideTime) ?? Quaternion.Identity, bone == _thighs[0] || bone == _thighs[1] ? slideOfThighs : slide);
+                _positions[bone] = Vector3.Lerp(position, _slide.Position(bone, slideTime) ?? Vector3.Zero, slide);
+            }
         }
     }
 
     // Da bassi un pugno lo fanno busto, testa e braccia: le gambe restano piegate.
-    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight);
+    private float HitOfLegs => _hits.OfLegs * (1f - LowWeight) * (1f - SlideWeight);
 
     // Le gambe verso il cammino: quasi tutto il giro lo fa il bacino, le cosce ciò che manca. Busto e testa disfano il
     // giro del bacino, il busto quanto può e la testa il resto. Anche un pugno gira il bacino: da fermi quanto dice
@@ -368,6 +414,22 @@ public sealed class CharacterMotion
             Landed = isDown && !_onGround[foot] ? point : Landed;
             _onGround[foot] = isDown;
         }
+    }
+
+    // Scivolando su una scala il corpo è disteso lungo la discesa: tutto gira attorno ai piedi, dalla parte dove si va.
+    private void LieOnTheSlope(float seconds)
+    {
+        var incline = Math.Clamp(Incline, -MostIncline, MostIncline) * SlideWeight * (1f - _dying);
+        _incline = float.Lerp(_incline, incline, Ease(seconds, _settings.BlendSeconds));
+        if (MathF.Abs(_incline) < 0.001f)
+        {
+            return;
+        }
+
+        var rest = _rig.Rests[_pelvis].Position;
+        var tilt = Quaternion.CreateFromAxisAngle(Vector3.Transform(Vector3.UnitX, Around(LegTurn)), _incline);
+        _positions[_pelvis] = Vector3.Transform(rest + _positions[_pelvis], tilt) - rest;
+        _rotations[_pelvis] = tilt * _rotations[_pelvis];
     }
 
     private Quaternion Limited(int bone, Quaternion rotation) => BendLimits.Clamp(rotation, BendLimits.Of(_rig.Names[bone]));

@@ -1,3 +1,5 @@
+using Sanzen.Core.Common;
+
 namespace Sanzen.Core.Net.Protocol;
 
 /// <summary>
@@ -36,6 +38,11 @@ namespace Sanzen.Core.Net.Protocol;
 /// <see cref="MoveLimits.GaitAcceleration"/> come sul client. Quando ci si abbassa e quando ci si rialza, fra due stati, non si sa:
 /// lì vale la regola di chi è in piedi. Chi dice di stare in piedi dove in piedi non ci si sta
 /// (<see cref="Footing.FitsStanding"/>) torna indietro, com'era.</para>
+/// <para><b>In uno slancio</b> (SNZ-119), che il client dice (<see cref="BodyState.Impulse"/>). Fra due stati dello stesso la strada è al più
+/// quella della sua <see cref="ImpulseShape"/>, contata dal primo stato che lo dice: chi l'ha cominciato prima è già più lento. Dove
+/// comincia e dove finisce non si sa, e lì vale la più lunga fra la regola di chi corre e la forma. Non dura di più, e non ne comincia un altro
+/// prima dell'attesa dall'ultimo stato in cui si vedeva. La direzione la sceglie chi parte, e lo sguardo può girarsi: all'indietro
+/// non conta. Durante un colpo invece sì.</para>
 /// </summary>
 public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 {
@@ -69,6 +76,9 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     // Quanto oltre il limite della corsa, in gradi, si è di sicuro all'indietro: fra due messaggi lo sguardo può girare.
     private const float BackwardMargin = 20f;
 
+    // Gli istanti sono millisecondi interi, e uno slancio un numero intero di passi.
+    private const long StampRounding = 2;
+
     private float _credit = DistanceSlack;
     private float _climbCredit = ClimbSlack;
     private float _fallCredit = DistanceSlack;
@@ -86,6 +96,10 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
 
     // Quanta velocità può restare, oltre quella di chi è accovacciato, a chi si è appena abbassato.
     private float _slowing;
+
+    // Da quando si vede l'ultimo slancio, e prima di quando non ne può cominciare un altro, nel tempo del client.
+    private long _impulseStart;
+    private long _restUntil = long.MinValue;
 
     private bool _hasClientStamp;
     private long _anchorStamp;
@@ -119,7 +133,27 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         var walkingSec = WalkingSeconds(state, elapsedSec);
         var reach = (limits.MaxSpeed * (elapsedSec - walkingSec)) + (limits.WalkSpeed * walkingSec);
         var slowing = limits.MaxSpeed - limits.CrouchSpeed;
-        if (state.IsLow && LastGood.IsLow)
+        var shape = limits.ShapeOf(state.Impulse);
+        var isNewImpulse = shape is { } now && (state.Impulse != LastGood.Impulse || state.Stamp - _impulseStart > (long)(now.Seconds * 1000f));
+        var breaksImpulse = state.Impulse != ImpulseKind.None
+            && (shape is null || (isNewImpulse && state.Stamp < _restUntil) || (state.Impulse == ImpulseKind.Slide && !state.IsLow));
+        var sinceSec = (LastGood.Stamp - _impulseStart) / 1000f;
+        if (isNewImpulse)
+        {
+            reach = MathF.Max(reach, ReachOf(shape, 0f, elapsedSec, limits.MaxSpeed));
+        }
+        else if (shape is not null)
+        {
+            var most = ReachOf(shape, sinceSec, elapsedSec, limits.MaxSpeed);
+            reach = walkingSec > 0f ? MathF.Min(reach, most) : most;
+        }
+        else if (limits.ShapeOf(LastGood.Impulse) is { } ended)
+        {
+            // Finito lì in mezzo: chi resta basso frena da dove lo slancio l'ha lasciato, chi si rialza può già correre.
+            reach = state.IsLow ? ReachOf(ended, sinceSec, elapsedSec, limits.CrouchSpeed) : MathF.Max(reach, ReachOf(ended, sinceSec, elapsedSec, limits.MaxSpeed));
+            slowing = MathF.Max(0f, (ended.SpeedAt(sinceSec + elapsedSec) * limits.MaxSpeed) - limits.CrouchSpeed);
+        }
+        else if (state.IsLow && LastGood.IsLow)
         {
             slowing = MathF.Max(0f, _slowing - (limits.GaitAcceleration * elapsedSec));
             var slowingSec = slowing > 0f ? elapsedSec : _slowing / limits.GaitAcceleration;
@@ -138,6 +172,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || distance > (canMove ? allowed : StillDistance)
             || rise > climb
             || -rise > fall
+            || breaksImpulse
             || footing is { CrossesFloor: true }
             || (canMove && !state.IsLow && footing is { FitsStanding: false })
             || (isUp && _airborne && _airY - state.Y < LeastFall(airSec + Lateness(airSec, hostNow)))
@@ -148,13 +183,19 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             _climbCredit = 0f;
             _fallCredit = 0f;
             _rejectedAtHost = hostNow;
-            LastGood = _airborne ? _grounded : LastGood;
+            LastGood = (_airborne ? _grounded : LastGood) with { Impulse = ImpulseKind.None };
             _airborne = false;
             return MoveVerdict.Rejected;
         }
 
         _credit = MathF.Min(DistanceSlack, allowed - distance);
         _slowing = slowing;
+        if (shape is { } seen)
+        {
+            _impulseStart = isNewImpulse ? state.Stamp : _impulseStart;
+            _restUntil = state.Stamp + (long)(seen.RestSeconds * 1000f) - StampRounding;
+        }
+
         _climbCredit = MathF.Min(ClimbSlack, climb - rise);
         _fallCredit = MathF.Min(DistanceSlack, fall + rise);
 
@@ -164,7 +205,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             _anchorHost = hostNow;
         }
 
-        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow };
+        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow, Impulse = ImpulseKind.None };
         _hasClientStamp = true;
         if (!isUp)
         {
@@ -190,9 +231,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     /// </summary>
     public void Strike() => _strikeEnd = LastGood.Stamp + (long)(limits.StrikeSeconds * 1000f);
 
+    // I metri di uno slancio per elapsed secondi da quando dura da since, e se intanto finisce i restanti a after.
+    private float ReachOf(ImpulseShape? shape, float since, float elapsed, float after) => shape is { } form
+        ? (form.Distance(since, since + elapsed) * limits.MaxSpeed) + (MathF.Max(0f, since + elapsed - MathF.Max(since, form.Seconds)) * after)
+        : 0f;
+
     // Per quanto di questo tempo non si poteva correre: tutto andando all'indietro, se no ciò che cade dentro il colpo.
     private float WalkingSeconds(BodyState state, float elapsedSec) =>
-        IsBackwards(state, LastGood.Yaw) && IsBackwards(state, state.Yaw)
+        state.Impulse == ImpulseKind.None && LastGood.Impulse == ImpulseKind.None && IsBackwards(state, LastGood.Yaw) && IsBackwards(state, state.Yaw)
             ? elapsedSec
             : Math.Clamp((_strikeEnd - LastGood.Stamp) / 1000f, 0f, elapsedSec);
 

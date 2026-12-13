@@ -5,7 +5,7 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Che cosa si vede attorno a chi corre (SNZ-111): uno sbuffo di polvere sotto ogni piede che appoggia, e poche scie d'aria
-/// accanto e dietro al corpo. Sta sotto il personaggio di questo PC e sotto la pedina di ogni altro, e guarda solo chi anima
+/// accanto e dietro al corpo; chi scivola (SNZ-119) alza polvere di continuo, dai piedi e da dove striscia. Sta sotto il personaggio di questo PC e sotto la pedina di ogni altro, e guarda solo chi anima
 /// il corpo (<see cref="CharacterAnimator"/>): quindi vale uguale per tutti, senza messaggi. «Di corsa» è in proporzione alle
 /// velocità di quel personaggio. Niente per chi cammina, è fermo, è morto o non ha un pavimento sotto i piedi. I valori
 /// stanno in <c>run_effects.tscn</c>.
@@ -26,6 +26,9 @@ public partial class RunEffects : Node3D
     private CubeSwarm _dust = null!;
     private CubeSwarm _wind = null!;
     private float _untilNextTrail;
+    private float _untilNextPuff;
+    private int _frontFoot;
+    private int _backFoot;
 
     [Export]
     public NodePath AnimatorPath { get; set; } = new();
@@ -37,6 +40,10 @@ public partial class RunEffects : Node3D
     /// <summary>A quanto schizzano, in parte della velocità di chi corre: all'indietro, in su e di lato.</summary>
     [Export]
     public Vector3 DustSpeed { get; set; }
+
+    /// <summary>Ogni quanti metri un cubetto scivolando, al livello Alta.</summary>
+    [Export]
+    public float SlideDustEveryMeters { get; set; }
 
     /// <summary>Da quale parte della corsa c'è aria: 0 è il passo di quel personaggio, 1 la sua corsa.</summary>
     [Export]
@@ -73,6 +80,7 @@ public partial class RunEffects : Node3D
         _animator = GetNode<CharacterAnimator>(AnimatorPath);
         _body = _animator.GetNode<Node3D>(_animator.BodyPath);
         _skeleton = _body.GetNode<Skeleton3D>("Model/Skeleton3D");
+        (_frontFoot, _backFoot) = (_skeleton.FindBone("foot_l"), _skeleton.FindBone("foot_r"));
         _floor = new RayCast3D
         {
             Enabled = false,
@@ -91,7 +99,11 @@ public partial class RunEffects : Node3D
         }
 
         var velocity = _animator.Velocity;
-        if (motion.RunWeight > 0.5f && motion.Landed is { } landed)
+        if (motion is { IsSliding: true, SlideWeight: > 0.4f })
+        {
+            Scrape(velocity, (float)delta);
+        }
+        else if (motion.RunWeight > 0.5f && motion.Landed is { } landed)
         {
             RaiseDust(_skeleton.GlobalTransform * new Vector3(landed.X, landed.Y, landed.Z), velocity);
         }
@@ -109,14 +121,36 @@ public partial class RunEffects : Node3D
             return;
         }
 
-        var (ahead, aside) = (velocity.Normalized(), velocity.Cross(Vector3.Up).Normalized());
-        var speed = velocity.Length();
         for (var cube = 0; cube < Mathf.CeilToInt(DustPerStep * _dust.Share); cube++)
         {
-            var throwing = (ahead * (-DustSpeed.X * (1f + (0.4f * _dust.Dice())))) + (Vector3.Up * (DustSpeed.Y * (1f + (0.4f * _dust.Dice())))) + (aside * (DustSpeed.Z * _dust.Dice()));
-            var turned = ahead.Rotated(Vector3.Up, _dust.Dice());
-            _dust.Emit(foot with { Y = ground + 0.03f } + (aside * (0.08f * _dust.Dice())), throwing * speed, turned, 0.8f + (0.3f * _dust.Dice()));
+            Throw(foot with { Y = ground + 0.03f }, velocity, 0.08f);
         }
+    }
+
+    // Uno ogni tanti metri, a turno sotto il tallone davanti, il piede piegato e dove striscia il corpo: più piano, meno polvere.
+    private void Scrape(Vector3 velocity, float seconds)
+    {
+        _untilNextPuff -= velocity.Length() * _dust.Share * seconds;
+        if (_untilNextPuff > 0f)
+        {
+            return;
+        }
+
+        _untilNextPuff = SlideDustEveryMeters * (1f + (0.4f * _dust.Dice()));
+        var turn = _dust.Dice();
+        var at = turn < -0.3f ? _body.GlobalPosition : _skeleton.GlobalTransform * _skeleton.GetBoneGlobalPose(turn < 0.5f ? _frontFoot : _backFoot).Origin;
+        if (FloorUnder(at) is { } ground)
+        {
+            Throw(at with { Y = ground + 0.03f }, velocity, 0.14f);
+        }
+    }
+
+    private void Throw(Vector3 from, Vector3 velocity, float spread)
+    {
+        var (ahead, aside) = (velocity.Normalized(), velocity.Cross(Vector3.Up).Normalized());
+        var throwing = (ahead * (-DustSpeed.X * (1f + (0.4f * _dust.Dice())))) + (Vector3.Up * (DustSpeed.Y * (1f + (0.4f * _dust.Dice())))) + (aside * (DustSpeed.Z * _dust.Dice()));
+        var turned = ahead.Rotated(Vector3.Up, _dust.Dice());
+        _dust.Emit(from + (aside * (spread * _dust.Dice())), throwing * velocity.Length(), turned, 0.8f + (0.3f * _dust.Dice()));
     }
 
     private void Blow(Vector3 velocity, float seconds)
