@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						64,
+						6
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						112,
+						0,
+						118,
+						6.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						64,
+						6.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						64,
+						6.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						64,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						112,
+						0,
+						118,
+						6.0
+					]
+				}
+			},
+			"from": [
+				-32,
+				55.5,
+				-3
+			],
+			"locked": false,
+			"name": "trave",
+			"origin": [
+				0.0,
+				58.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				61.5,
+				3
+			],
+			"type": "cube",
+			"uuid": "dbeb58f7-3f6c-5e3d-a2b6-53dbc8f1daff"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						7.0,
+						23
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						7.0,
+						23
+					]
+				}
+			},
+			"from": [
+				-22,
+				55,
+				-3.5
+			],
+			"locked": false,
+			"name": "fascia_1",
+			"origin": [
+				-20.5,
+				58.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-19,
+				62,
+				3.5
+			],
+			"type": "cube",
+			"uuid": "2cb42b8f-2a76-52a6-9317-a16e0a74175f"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						7.0,
+						23
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						3,
+						23.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						16,
+						7.0,
+						23
+					]
+				}
+			},
+			"from": [
+				18,
+				55,
+				-3.5
+			],
+			"locked": false,
+			"name": "fascia_2",
+			"origin": [
+				19.5,
+				58.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				21,
+				62,
+				3.5
+			],
+			"type": "cube",
+			"uuid": "521090a4-2beb-5f5e-9d13-574cc67f6aaa"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "98965635-c7e9-581d-898a-7e55051b4c6f",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_grotta_trave",
+	"outliner": [
+		{
+			"children": [
+				"dbeb58f7-3f6c-5e3d-a2b6-53dbc8f1daff",
+				"2cb42b8f-2a76-52a6-9317-a16e0a74175f",
+				"521090a4-2beb-5f5e-9d13-574cc67f6aaa"
+			],
+			"uuid": "98965635-c7e9-581d-898a-7e55051b4c6f"
+		}
+	],
+	"resolution": {
+		"height": 96,
+		"width": 128
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 96,
+			"id": "0",
+			"internal": true,
+			"name": "amb_grotta_legno.png",
+			"relative_path": "amb_grotta_legno.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "7f1c7887-7969-5e3d-9b78-9de39d774fc6",
+			"uv_height": 96,
+			"uv_width": 128,
+			"visible": true,
+			"width": 128,
+			"wrap_mode": "limited"
+		}
+	]
+}

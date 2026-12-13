@@ -1001,7 +1001,9 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   `gioco/asset/materiali/`, scritti dentro i `.tres`; l'elenco è in `gioco/asset/ELENCO.md`. La fase viene dal posto nel
   mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
   altri includono. Le foglie che cadono sono copie mosse dallo shader, non particelle: come particelle illuminate e girate
-  (`particle_flag_rotate_y`) nel gioco si vedevano nere. Le scintille sono particelle, e fanno luce da sé. Ogni shader nuovo si compila al
+  (`particle_flag_rotate_y`) nel gioco si vedevano nere, e nere si sono viste anche quelle della cascata, che non erano né illuminate né girate (SNZ-136): la
+  causa nel motore non è nota, quindi la schiuma è di cubi mossi dallo shader, e così il vapore della sorgente e le scintille del fuoco da campo. Le scintille
+  delle torce e dei camini sono ancora particelle, fatte come gli spruzzi che si vedevano nere. Ogni shader nuovo si compila al
   primo disegno: chi ne aggiunge uno, o una particella, lo mette in `World/ScenePreparation` (§7.6). L'erba si disegna a gruppi (`PieceBlock`, §7.5), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
@@ -1238,6 +1240,53 @@ profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo de
 cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra. La casa è di 22 × 14 m: una sala aperta fino al
 tetto e quattro camere, di chiunque. Attorno al campo il luogo ha una fascia vuota, 12 m a nord e 3 sugli altri lati, per la montagna in cui la casa
 entrerà con le stanze scavate: fino ad allora il bordo è la palizzata, e i due passaggi in fondo alla sala sono chiusi di assi (`muro_legno`).
+
+**La conca** (SNZ-136): i pezzi per chiudere un luogo all'aperto con una montagna. Li mostra tutti montati `gioco/livelli/prova/conca_campione.livello`, 64 × 64 m,
+che scrive `prova/genera_conca.py`.
+
+- **Le pareti** sono copie con l'origine **sulla linea della conca**, nel mezzo del modulo: la roccia sta fuori, profonda 4 m, quindi il luogo ha 4 celle di bordo per
+  lato, col terreno anche lì sotto. Gradi: 0 la parete a sud (guarda a nord), 90 a est, 180 a nord, 270 a ovest. `montagna_a`, `_b`, `_c` sono larghe 8 m, `montagna_corta` 4, `cascata_stretta` 8, `cascata`
+  e `montagna_passaggio` 16. La collisione è a celle intere, dalla linea, e sale dritta da terra a 10 m: la faccia irregolare sta
+  fino a 1 m più dentro. Dove due pezzi si toccano il profilo è uguale in tutti, e la texture si prende dal posto: la giunta non si vede.
+- **`montagna_angolo_dentro`** ha l'origine dove due linee si incontrano e prende 4 m di tutte e due: 0 l'angolo a sud-est, 90 nord-est, 180 nord-ovest, 270 sud-ovest. È il solo che esce
+  dalla linea, a gradini di celle: di 3 m lungo le pareti, di 2 nel mezzo. Un lato libero è lungo quindi 8 m più i moduli. **`montagna_angolo_fuori`** è uno sperone di 4 × 4 m: a 0 gradi sta a sud-est
+  della sua origine e si vede da nord e da ovest; le pareti ripartono 4 m più in là.
+- **`montagna_passaggio`** sta sul bordo del luogo: l'`uscita` è nell'ultima fila di celle, larga 6. `montagna_porta`, nello stesso posto e con gli stessi gradi, lo chiude.
+- **Il crinale** (`crinale_a`, `_b`, alti 36 e 28 m, da 6 m dietro la linea) e **le vette** (`vetta_alta`, `vetta_larga`, 56 e 46 m, da 24 m dietro) si posano sulla stessa linea delle pareti e con gli
+  stessi gradi, a y = 0: un crinale ogni 24 m, una vetta ogni 40 o più. L'origine sta nella pianta, la montagna ne esce. Non fermano, non fanno ombra e **non seguono la distanza visibile**: il loro
+  shader (`vetta.tres`) le disegna dietro a ogni altra cosa, in fondo alla profondità, con una foschia sua. Con la nebbia del luogo sparirebbero: copre tutto a 56, 72 e 90 m, e la camera taglia a 60, 80 e 100. Una
+  stanza scavata nella roccia le copre, anche dove ci passano in mezzo.
+- **I pini** sono tre, `pino` 6 m, `pino_medio` 10 e `pino_alto` 14: gli alti al piede della roccia o piantati in cima alla prima fascia (una copia a y = 7, 3 m dietro la linea), i piccoli verso il campo.
+- **L'ombra**: la fa solo la prima fascia. Col sole d'autunno, alto 28° e da nord-ovest, una conca di 64 m resta al sole per circa due terzi del terreno (stima sul profilo medio); a 40° sarebbero quattro quinti.
+- **Il laghetto** è fatto di celle dello strato 0, al posto del terreno. A 0 gradi la terra è a nord per `laghetto_riva` e `_riva_sassi`, a nord e a ovest per `laghetto_angolo`, e solo
+  nello spigolo a nord-ovest per `laghetto_punta` (dove la riva gira attorno alla terra); 90 gradi portano il nord a ovest. Contro la roccia la riva non serve. Sulle rive si cammina, coi
+  piedi nell'acqua, fino alla cella del largo, `laghetto`, che **ferma chi cammina** (solo strato `corpi`, fino a 0,5 m: camera e colpi ci passano). `laghetto_basso` è uguale a vedersi ma non ferma: sta nelle
+  celle sotto il pontile, o dove si vuole un guado.
+- **`pontile`**, 3 × 4 m: l'origine è a metà del lato a terra, sul confine fra la terra e la riva; a 0 gradi va verso sud, a 180 verso nord. Le celle del largo
+  che copre sono `laghetto_basso`; quelle attorno, `laghetto`, fanno da parapetto.
+- **Quanto pesa** (dai triangoli dei pezzi, senza le ombre): un metro di parete circa 145; tutta la conca di prova, 64 × 64 m, 80 000: 39 000 la prima fascia con le cascate, 25 000 crinale e vette, 9 500
+  i pini. Solo la prima fascia e i pini fanno ombra **[da misurare dalla persona con F11]**. La cascata non ha luci; il fuoco da campo ne ha una, senza ombra.
+
+**Gli interni nella roccia** (SNZ-136): i pezzi per scavare stanze nella montagna. Li mostra montati `gioco/livelli/prova/grotta_campione.livello`, con le quattro
+stanze della casa comune (SNZ-24) alle misure della pianta; lo scrive `prova/genera_grotta.py`, e le sue copie si possono ricopiare, spostandole.
+
+- **La roccia è una massa sola**: la texture di fuori, `amb_montagna.png`, posata dallo shader `roccia_interna.tres` dal posto nel mondo. Pareti, celle di
+  pavimento e lastre di soffitto non hanno giunte, e possono sovrapporsi. Un edificio va su celle intere e girato a quarti, com'è di regola.
+- **Le pareti** hanno l'origine sulla linea della stanza, nel mezzo, e gli stessi gradi di quelle di fuori: 0 a sud, 90 a est, 180 a nord, 270 a ovest. `grotta_parete_a` e `_b`
+  sono larghe 4 m, `_media` 2, `_corta` 1. La collisione è il piano della linea, profonda 1 m e alta 5: la faccia arretra al più di 0,38 m, e sotto il soffitto, sopra i 3,5 m, esce di 0,12. Fra due stanze basta 1 m di roccia.
+- **`grotta_angolo_dentro`** va in ogni angolo (0 a sud-est, 90 a nord-est, 180 a nord-ovest, 270 a sud-ovest) e non toglie lunghezza alle pareti; non si mette dove il vano di un arco arriva all'angolo.
+  **`grotta_angolo_fuori`** copre uno spigolo che sporge nella stanza: a 0 gradi la roccia sta a sud-est dell'origine.
+- **`grotta_pavimento`** è una cella dello strato 0. **`grotta_soffitto`** è una copia a y = 0 ogni 4 × 4 m, con l'origine nel mezzo: 4 m liberi sotto, e la roccia finisce a 5. In una stanza che non è multipla di 4 due lastre si sovrappongono.
+- **`grotta_arco`** prende 4 m di parete, spessa 1, col vano di 2 × 3 m nel mezzo e le travi dalla parte della stanza; il dietro fa da parete alla stanza di là. Per un passaggio di 2 m se ne mettono due,
+  schiena a schiena. Contro la casa il dietro tocca il muro di fondo, col vano di fronte al suo. Sul pavimento del vano, celle di `grotta_pavimento`.
+- **`grotta_fenditura`**, nello stesso posto e con gli stessi gradi di un arco, ne chiude il vano: ci si vede attraverso, non ci si passa, e porta la luce del giorno. La luce è fissa: di notte resta accesa.
+- **`montagna_sbocco`** è un modulo della prima fascia, 8 m, con due vani a 2 m dal mezzo, per l'uscita e la fenditura: dietro, a 3 m dalla linea, ci vanno i due archi della stanza, voltati dalla sua parte. Il passaggio è lungo 3 m e una
+  porta può esserlo 2 (tabella qui sotto): l'`uscita` dell'edificio sta nella seconda cella. Sotto il modulo ci va il terreno, anche nei vani.
+- **`montagna_giunto`** copre lo spigolo in cui il fianco della casa entra nella montagna: origine sulla linea delle pareti, mezzo metro fuori dal fianco. Serve uguale dalle due parti.
+- **Sopra le stanze** la montagna ricomincia con gli stessi moduli (`montagna_a`…) a y = 5: in basso la loro collisione riempirebbe le stanze.
+- **`grotta_sorgente`**, 6 × 4 m, sta al posto di 6 × 4 celle di pavimento, con l'origine nel mezzo: acqua di 5 × 3,4 m, profonda 0,35, in cui si scende da ogni lato. Il vapore sono cubi mossi da uno shader.
+- **`grotta_puntello`** si posa sulla linea di una parete; una torcia gli sta davanti con l'origine 0,625 m dentro la stanza. **`grotta_trave`** è lunga 4 m: con un puntello per parte attraversa 6 m. Non fermano, e stanno sopra i 2,6 m, salvo il palo, che esce di 12 cm.
+- **Quanto pesa**: un metro di parete circa 80 triangoli, un metro quadro di soffitto 26; le quattro stanze coi passaggi 26 000, sorgente compresa.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d2i82sxm5sebr"
+path="res://.godot/imported/amb_laghetto_riva.bbmodel-a07c6427652829950b5d051ff6be7169.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_laghetto_riva.bbmodel"
+dest_files=["res://.godot/imported/amb_laghetto_riva.bbmodel-a07c6427652829950b5d051ff6be7169.scn"]
+
+[params]
+

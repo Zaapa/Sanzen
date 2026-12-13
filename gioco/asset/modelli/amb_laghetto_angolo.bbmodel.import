@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cgfnoph0abhxe"
+path="res://.godot/imported/amb_laghetto_angolo.bbmodel-5609108d01948fdc639496f131818da6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_laghetto_angolo.bbmodel"
+dest_files=["res://.godot/imported/amb_laghetto_angolo.bbmodel-5609108d01948fdc639496f131818da6.scn"]
+
+[params]
+

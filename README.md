@@ -161,6 +161,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
    `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: finché la partita non comincia lì, si guarda con `--luogo=campo_base`, come qui sotto.
+   **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
+   **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca

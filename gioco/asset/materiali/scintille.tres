@@ -1,0 +1,29 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back, unshaded, shadows_disabled;
+
+// Le scintille di un fuoco da campo (SNZ-136): cubetti del modello che salgono a scatti, coi colori pieni della
+// texture. Niente particelle: quelle della cascata, fatte allo stesso modo, si vedevano nere. Ognuna ha il suo quadretto di quattro
+// texel (scintille() di prova/genera_grotta.py).
+const float SCATTI = 15.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform float alto = 1.7; // fin dove arrivano, in metri
+
+float caso(float quando, float quale) {
+	return fract(sin(quando * 12.9898 + quale * 78.233) * 43758.5453);
+}
+
+void vertex() {
+	float quale = floor(UV.x * 16.0);
+	float tempo = floor(mod(TIME, 512.0) * SCATTI) / SCATTI / (1.1 + 0.9 * caso(1.0, quale)) + caso(2.0, quale);
+	float giro = floor(tempo);
+	float fatto = fract(tempo);
+	VERTEX += vec3((caso(giro, quale + 3.0) - 0.5) * 0.7 * fatto, alto * (0.4 + 0.6 * caso(giro, quale + 5.0)) * fatto, (caso(giro, quale + 7.0) - 0.5) * 0.7 * fatto);
+}
+
+void fragment() {
+	ALBEDO = texture(colori, UV).rgb;
+}
+"

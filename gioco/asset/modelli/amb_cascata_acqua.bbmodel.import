@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bbe0qb46720m5"
+path="res://.godot/imported/amb_cascata_acqua.bbmodel-6c3e9a6cfdcdad9d1b317286185ff47c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cascata_acqua.bbmodel"
+dest_files=["res://.godot/imported/amb_cascata_acqua.bbmodel-6c3e9a6cfdcdad9d1b317286185ff47c.scn"]
+
+[params]
+

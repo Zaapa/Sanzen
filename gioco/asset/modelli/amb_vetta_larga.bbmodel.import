@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dk5pbk0y3ks7m"
+path="res://.godot/imported/amb_vetta_larga.bbmodel-8b6df019d31872b706f5e790f4f3cdb6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vetta_larga.bbmodel"
+dest_files=["res://.godot/imported/amb_vetta_larga.bbmodel-8b6df019d31872b706f5e790f4f3cdb6.scn"]
+
+[params]
+

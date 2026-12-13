@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cxd6ohw4wowl6"
+path="res://.godot/imported/amb_montagna_c.bbmodel-8c6dfa22204325b9f51b1ab5bde7d9b4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_c.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_c.bbmodel-8c6dfa22204325b9f51b1ab5bde7d9b4.scn"]
+
+[params]
+
