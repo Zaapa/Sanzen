@@ -81,6 +81,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await StyleSamplesCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await LevelTrialCheck.Run(this, GD.Load<PackedScene>(TestPlayScene), scene));
         failures.AddRange(await InteractionCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
+        failures.AddRange(await BossPreviewCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
 
         failures.AddRange(StepFilesCheck.Run());
         failures.AddRange(ReopenedScenesAreKept());

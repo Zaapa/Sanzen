@@ -784,7 +784,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Ucciso il boss, lascia il suo bottino e si apre un'uscita che porta alla regione, accanto all'ingresso.
   - Dall'ingresso del dungeon si può sempre uscire, anche senza aver ucciso il boss.
   - Ciò che un giocatore ha addosso quando esce dal dungeon è suo e salvo.
-  - La figura è `goblin_king` (SNZ-5): durate, istanti dei colpi, ossa e colori sono in `gioco/asset/ELENCO.md`, «Il Re dei Lumi». Ogni attacco fa partire insieme l'animazione del modello e quella di `Lantern`.
+  - La figura è `goblin_king` (SNZ-5): durate, istanti dei colpi, ossa e colori sono in `gioco/asset/ELENCO.md`, «Il Re dei Lumi». Ogni attacco fa partire insieme l'animazione del modello e quella di `Lantern`. Coi comandi di prova **B** lo fa vedere in gioco, senza combattere (`World/BossPreview`): quando c'è il boss vero si toglie.
   - Ogni attacco del boss si prepara con un gesto visibile, e da fuori schermo accende il segno di T-070. Anche a ridosso del boss la camera resta dietro il personaggio: il suo corpo non la sposta.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-021 · **Stato**: Da fare
 

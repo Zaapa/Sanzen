@@ -544,6 +544,7 @@ public partial class Main : Node3D
             FlashMaterial = testPlay.PlayerHitFlash.FlashMaterial,
             DodgeMaterial = testPlay.PlayerHitFlash.DodgeMaterial,
             Wardrobe = Wardrobe,
+            WithBoss = testPlay.DebugCommandsEnabled,
             Finished = Loading.Uncover,
         });
     }

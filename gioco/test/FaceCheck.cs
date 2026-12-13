@@ -225,7 +225,7 @@ public sealed class FaceCheck
     private async Task InTheGame()
     {
         Open();
-        var samples = Play.Camera.GetNodeOrNull("Samples")?.GetChildren().OfType<ModularRig>().ToList() ?? [];
+        var samples = Play.Camera.GetNodeOrNull("Samples")?.GetChildren().OfType<ModularRig>().Where(sample => sample.SceneFilePath != BossPreview.FigureScene).ToList() ?? [];
         Expect(samples.Count >= 2 && samples.All(sample => sample.Mounted(Wardrobe.FaceSocket) is not null), $"sotto «Caricamento…» non si prepara la faccia ({samples.Count} corpi)");
         await Seconds(0.5);
         Expect(Own.Motion is not null && Play.Player.GetNode<ModularRig>("Body").Mounted(Wardrobe.FaceSocket) is { } module && module.IsVisibleInTree(), "in partita il personaggio non ha la faccia");

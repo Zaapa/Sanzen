@@ -66,6 +66,9 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «parla» (SNZ-147), guardando ogni volta da un'altra parte.</summary>
     public const Key TalkKey = Key.F3;
 
+    /// <summary>Il tasto del comando di prova «il Re dei Lumi» (SNZ-5): compare e fa le sue mosse, e premuto di nuovo se ne va.</summary>
+    public const Key BossKey = Key.B;
+
     // Quanto parla chi parla per prova.
     private const double TalkSeconds = 3;
 
@@ -123,6 +126,9 @@ public partial class TestPlay : Node3D
     /// <summary>Il nemico di prova, finché non sparisce: in rete è lo stesso per tutti (SNZ-92).</summary>
     public TestDummy? Dummy => Match?.Entities.Values.OfType<TestDummy>().FirstOrDefault();
 
+    /// <summary>Il Re dei Lumi da guardare, se c'è (SNZ-5).</summary>
+    public BossPreview? Boss => GetNodeOrNull<BossPreview>(BossPreview.NodeName);
+
     // I comandi di prova F9 e F10 cambiano la partita: in rete li ha solo l'ospite.
     private bool IsClient => Match is { IsClient: true };
 
@@ -177,7 +183,7 @@ public partial class TestPlay : Node3D
 
         LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {BossKey}: il Re dei Lumi" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -228,6 +234,11 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: TalkKey })
         {
             TalkForAWhile();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: BossKey })
+        {
+            ToggleBoss();
             GetViewport().SetInputAsHandled();
         }
         else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: PerformanceKey } && Performance is { } line)
@@ -299,6 +310,20 @@ public partial class TestPlay : Node3D
 
         _look = _look switch { FaceLook.Ahead => FaceLook.Left, FaceLook.Left => FaceLook.Right, _ => FaceLook.Ahead };
         faces.Request(play.Simulation.Content.Expressions.All[_expression].Id, TalkSeconds, _look, TalkSeconds);
+    }
+
+    /// <summary>Il comando di prova: il Re dei Lumi compare dove guarda la camera, solo su questo PC, o se ne va (SNZ-5).</summary>
+    public void ToggleBoss()
+    {
+        if (Boss is { } boss)
+        {
+            RemoveChild(boss);
+            boss.QueueFree();
+        }
+        else if (BossPreview.Appear(this, Player, Camera.LookYaw) is null)
+        {
+            GD.Print("[Sanzen] comando di prova: qui davanti il Re dei Lumi non ci sta");
+        }
     }
 
     /// <summary>

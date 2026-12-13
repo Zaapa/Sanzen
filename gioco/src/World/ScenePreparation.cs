@@ -46,6 +46,9 @@ public partial class ScenePreparation : Node
     /// <summary>Chi veste le copie del corpo (SNZ-121); senza, restano nude.</summary>
     public Gameplay.Wardrobe? Wardrobe { get; init; }
 
+    /// <summary>Se fra i comandi di prova c'è il Re dei Lumi (SNZ-5), che compare mentre si gioca.</summary>
+    public bool WithBoss { get; init; }
+
     /// <summary>Il luogo è pronto, o si è chiuso prima. Si chiama una volta.</summary>
     public required Action Finished { get; init; }
 
@@ -66,6 +69,11 @@ public partial class ScenePreparation : Node
         foreach (var scene in MovingScenes)
         {
             Sample<Node3D>(scene, 0f);
+        }
+
+        if (WithBoss)
+        {
+            Sample<Gameplay.ModularRig>(BossPreview.FigureScene, 0f);
         }
 
         foreach (var look in MovingBlocks.Select(PieceLook.OfScene))
