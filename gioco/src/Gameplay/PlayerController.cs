@@ -205,6 +205,10 @@ public partial class PlayerController : CharacterBody3D
             Velocity = across;
             (MotionMode, CollisionMask) = (MotionModeEnum.Floating, ThirdPersonCamera.BodiesLayer);
             MoveAndSlide();
+
+            // Ogni tanto, contro uno spigolo, il motore non vede l'urto ed entra con tutto il passo (SNZ-126): se ne esce subito,
+            // e non al passo dopo. Chi non è entrato non si muove.
+            MoveAndCollide(Vector3.Zero);
             (MotionMode, CollisionMask) = (MotionModeEnum.Grounded, GroundMask);
             _wasLevel = true;
             if (Position.Y - level <= LevelRise)
