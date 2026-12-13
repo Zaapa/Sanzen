@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b1pv1w7ab71wh"
+path="res://.godot/imported/mod_corda_arco.bbmodel-5fc553cd69f3ada0f9569522d935665f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_corda_arco.bbmodel"
+dest_files=["res://.godot/imported/mod_corda_arco.bbmodel-5fc553cd69f3ada0f9569522d935665f.scn"]
+
+[params]
+

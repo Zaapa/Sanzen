@@ -78,31 +78,34 @@ scala 0,75.
 
 ### Equipaggiamento delle classi (SNZ-5)
 
-Lo disegna `prova/genera_classi.py`; `--misure` controlla senza scrivere, in tutte le animazioni di `base_animazioni.bbmodel`. Il personaggio resta
+Lo disegna `prova/genera_classi.py`; `--misure` controlla senza scrivere, in tutte le animazioni di `base_animazioni.bbmodel`; con
+`prova/compenetrati.py` cerca anche i pezzi che si attraversano in vista, fra loro, coi vestiti e coi capelli (`--abiti` per i vestiti di un'altra
+cartella: i pezzi sono fatti su quelli a filo di SNZ-120). Il personaggio resta
 `base` con capelli, vestiti e tinte scelti: la classe sono moduli sopra, montati sui socket del corpo (`ModularRig`), e un'arma in mano. I pezzi di una
 classe dividono una texture sola (`classe_guerriero.png`, `classe_arciere.png`) e coprono ogni vestito di SNZ-120; col corpo e i vestiti più pesanti si sta
 sotto 1450 triangoli e a 6 texture. Le animazioni sono quelle comuni. Il `visual` è l'ID della classe in `classi.json`.
 
 | Scena (`visual`) | Triangoli | Com'è |
 |---|---|---|
-| `warrior.tscn` (`warrior`) | 308 | Il guerriero, largo 1,18 m: spallacci d'acciaio con la seconda lama rossa, mezza corazza davanti e dietro, scudo tondo rosso a sinistra, bracciale, schinieri, spada. |
-| `archer.tscn` (`archer`) | 246 | L'arciere, snello: faretra piena dietro la spalla destra, tracolla, sciarpa verde coi capi sulla schiena, spallaccio e parabraccio di cuoio a sinistra, arco corto. |
+| `warrior.tscn` (`warrior`) | 256 | Il guerriero, largo 1,15 m: spallacci d'acciaio con la seconda lama rossa, gorgiera e mezza corazza con la banda rossa sulla schiena, scudo tondo rosso a sinistra, bracciale, schinieri, spada. |
+| `archer.tscn` (`archer`) | 312 | L'arciere, snello: faretra piena dietro la spalla destra, tracolla a gradini che gira sul fianco, sciarpa verde, spallaccio e parabraccio di cuoio a sinistra, arco corto. |
 
 | File | Triangoli | Socket | Uso |
 |---|---|---|---|
-| `mod_corazza_guerriero` | 94 | `socket_busto` | Le due piastre, le bretelle e la fascia rossa sulla schiena. |
-| `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7,5 unità dal mezzo. |
+| `mod_corazza_guerriero` | 42 | `socket_busto` | Le due piastre e la gorgiera, che copre i colletti. |
+| `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7 unità dal mezzo. |
 | `mod_scudo_guerriero` | 54 | `socket_avambraccio_l` | Lo scudo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. |
 | `mod_bracciale_guerriero` | 12 | `socket_avambraccio_r` | Il bracciale destro. |
 | `mod_schiniere_guerriero` | 24 | `socket_stinco_l` e `_r` | Schiniere e ginocchiera: lo stesso file sulle due gambe. |
 | `mod_spada_ferro` | 52 | in `hand_r` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
-| `mod_faretra_arciere` | 130 | `socket_busto` | Faretra, tracolla e sciarpa. |
+| `mod_faretra_arciere` | 196 | `socket_busto` | Faretra, tracolla e sciarpa. |
 | `mod_spallaccio_arciere` | 12 | `socket_braccio_l` | Lo spallaccio di cuoio. |
 | `mod_bracciale_arciere` | 12 | `socket_avambraccio_l` | Il parabraccio. |
-| `mod_arco_corto` | 92 | in `hand_l` | L'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. |
+| `mod_arco_corto` | 80 | in `hand_l` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Si monta con la corda da `scenes/visual/short_bow.tscn`. |
+| `mod_corda_arco` | 12 | in `short_bow.tscn` | La corda: nel file è larga un'unità, la scena la stringe a un quarto (1,2 cm). |
 
-Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −8, 0) gradi la
-spada e di (−22, 0, 50) l'arco.
+Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la
+spada e di (−28, 20, 60) l'arco.
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 

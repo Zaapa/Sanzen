@@ -1,0 +1,150 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						0,
+						2,
+						26
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						39,
+						30,
+						40
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						6,
+						42,
+						7,
+						43
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						42,
+						8,
+						43
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						1,
+						26
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						30,
+						39,
+						56,
+						40
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				-0.5,
+				-13.0
+			],
+			"locked": false,
+			"name": "corda",
+			"origin": [
+				0.0,
+				0.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				0.5,
+				13.0
+			],
+			"type": "cube",
+			"uuid": "39b7536f-259f-5781-bd8d-40bb4511d49c"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "34389683-d83e-53e0-944f-8d9f02bc4dfc",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_corda_arco",
+	"outliner": [
+		{
+			"children": [
+				"39b7536f-259f-5781-bd8d-40bb4511d49c"
+			],
+			"uuid": "34389683-d83e-53e0-944f-8d9f02bc4dfc"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "classe_arciere.png",
+			"relative_path": "classe_arciere.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "f39c1cfc-6f49-52df-b29e-ea79450e3cf3",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}
