@@ -16,7 +16,8 @@ percorso (`sezione.campo`).
 
 | Percorso | Che cosa regola | Unità | Valori ammessi | Segnaposto | Chi lo usa |
 |---|---|---|---|---|---|
-| `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | T-034 (giorno e notte) |
+| `time.dayLengthRealMinutes` | Durata di un giorno di gioco | minuti reali | intero > 0 | 20 | SNZ-23 (il tempo di gioco) |
+| `time.morningHour` | Ora del mattino: ci comincia una partita nuova, e ci si sveglia dopo aver dormito | ora del giorno | intero da 0 a 23 | 7 | SNZ-23 |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `dungeon.returnProtectionSeconds` | Per quanto tempo chi rientra in partita dentro un dungeon non subisce danni, da quando ricompare (D-42) | secondi | numero > 0 | 3.0 | T-011 (entrare e uscire); si vedrà coi dungeon (T-041) |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
@@ -49,6 +50,9 @@ portata) sono dell'abilità, in `abilita.json` (T-020).
 
 **La grafica non sta qui** (SNZ-96, `docs/ARCHITETTURA.md` §7.6): i valori di Bassa, Media e Alta e le misure di ombre e
 nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra nell'impronta dei dati.
+
+**La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo e la luce
+d'ambiente sta in `gioco/dati/luce.json`, anche lui fuori dall'impronta dei dati.
 
 ### La crescita del personaggio (`progression`, T-014)
 

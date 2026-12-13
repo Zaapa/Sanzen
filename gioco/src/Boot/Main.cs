@@ -155,6 +155,9 @@ public partial class Main : Node3D
     private bool _remoteCharacter;
     private MatchSync? _match;
 
+    // SNZ-23: come cambia la luce con l'ora.
+    private Daylight? _daylight;
+
     public Main() => Places = new(BaseCampStart, IsARealPlace, _ => false);
 
     public override void _Ready()
@@ -168,11 +171,14 @@ public partial class Main : Node3D
         var source = ContentSource ?? new GodotContentSource(DataDirectory);
         var composed = GameComposition.Compose(source, GameEvents);
         var graphics = GraphicsReader.Load(source);
-        if (!composed.IsSuccess || !graphics.IsSuccess)
+        var daylight = DaylightReader.Load(source);
+        if (!composed.IsSuccess || !graphics.IsSuccess || !daylight.IsSuccess)
         {
-            ShowContentErrors([.. composed.Errors, .. graphics.Errors]);
+            ShowContentErrors([.. composed.Errors, .. graphics.Errors, .. daylight.Errors]);
             return;
         }
+
+        _daylight = daylight.Value;
 
         var levels = LevelLibrary.Load(LevelSource ?? LevelFiles.ReadAll(), composed.Value.Content);
         if (!levels.IsSuccess)
@@ -267,6 +273,12 @@ public partial class Main : Node3D
 
         var local = campaign.Characters.FirstOrDefault(character => character.CharacterId == characterId);
         Campaign = campaign;
+        if (!_remoteCharacter)
+        {
+            // Il tempo riprende da dov'era e lo decide questo PC (SNZ-23). Un client non sa l'ora finché non gliela dice l'ospite.
+            simulation.State.Calendar.Decide(campaign.Time.GameDay, campaign.Time.MinuteOfDay, campaign.Time.TotalGameMinutes);
+        }
+
         var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
@@ -325,7 +337,7 @@ public partial class Main : Node3D
     /// <summary>
     /// Salva la partita in cui si sta giocando, col livello e l'esperienza che i suoi personaggi hanno ora
     /// nello stato della simulazione (T-014) e l'inventario e l'equipaggiamento del personaggio di questo PC
-    /// (T-015), che è salvato nel punto in cui si trova (D-42). Gli altri campi restano quelli dell'ultimo
+    /// (T-015), che è salvato nel punto in cui si trova (D-42), col giorno e l'ora di adesso (SNZ-23). Gli altri campi restano quelli dell'ultimo
     /// salvataggio.
     /// </summary>
     public Result<Campaign> SaveCampaign()
@@ -338,6 +350,7 @@ public partial class Main : Node3D
         var progression = Simulation.State.Progression;
         var current = Campaign with
         {
+            Time = TimeNow(Campaign),
             Characters = Campaign.Characters
                 .Select(character => progression.Characters.Contains(character.CharacterId)
                     ? character with
@@ -376,16 +389,18 @@ public partial class Main : Node3D
     }
 
     /// <summary>
-    /// Il gioco si chiude: se il personaggio di questo PC non è dove dice l'ultimo salvataggio, la partita si salva,
-    /// così «Continua» ricomincia da lì (D-42). L'ospite l'ha già salvata chiudendo la sessione.
+    /// Il gioco si chiude: se il personaggio di questo PC non è dove dice l'ultimo salvataggio, o è passato del tempo (SNZ-23), la
+    /// partita si salva, così «Continua» ricomincia da lì (D-42). L'ospite l'ha già salvata chiudendo la sessione.
     /// </summary>
     public override void _ExitTree()
     {
         if (!_remoteCharacter && Campaign?.Characters.FirstOrDefault(character => character.CharacterId == _carriedBy) is { } mine
-            && PlaceNow(mine) != mine.Location)
+            && (PlaceNow(mine) != mine.Location || TimeNow(Campaign) != Campaign.Time))
         {
             SaveCampaign();
         }
+
+        Simulation?.State.Calendar.Stop();
     }
 
     /// <summary>
@@ -454,6 +469,10 @@ public partial class Main : Node3D
             ? new CharacterLocation(place.LocationId, place.Position.X, place.Position.Y, place.Position.Z)
             : mine.Location;
 
+    // Il giorno e l'ora di adesso (SNZ-23): quelli del calendario, se il tempo lo decide questo PC.
+    private CampaignTime TimeNow(Campaign campaign) =>
+        Simulation!.State.Calendar is { IsDeciding: true } calendar ? new CampaignTime(calendar.Day, calendar.MinuteOfDay, calendar.TotalGameMinutes) : campaign.Time;
+
     private void OpenTestPlay()
     {
         // Due pressioni nello stesso fotogramma (mouse e controller insieme) aprono una scena sola.
@@ -473,6 +492,7 @@ public partial class Main : Node3D
 
         var testPlay = GameScenes.Instantiate<TestPlay>(TestPlayScene);
         testPlay.Levels = Levels;
+        testPlay.Daylight = _daylight;
         testPlay.UnderLoading = OpenUnderLoading;
         testPlay.DebugCommandsOverride = DebugCommandsOverride;
         if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
@@ -776,6 +796,7 @@ public partial class Main : Node3D
             child.QueueFree();
         }
 
+        Simulation?.State.Calendar.Stop();
         Campaign = null;
         _carried = null;
         _carriedBy = null;

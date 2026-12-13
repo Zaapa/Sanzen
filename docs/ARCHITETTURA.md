@@ -84,6 +84,8 @@
 > ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
 >
 > **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
+>
+> **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -417,6 +419,10 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **L'ora** (SNZ-23) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un client, che fra un
+  messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. Basta quindi un messaggio a chi entra, a ogni salto (il sonno, il
+  comando di prova) e ogni tanto per correggere. **Il messaggio non c'è ancora** (Developer rete): finché non arriva, sul client
+  `GameCalendar.Now` è `null` e i luoghi hanno la luce disegnata, quella di metà giornata.
 
 ### 6.5 Copia della partita e cambio di ospite (D-34, T-012, A-08)
 
@@ -1334,12 +1340,27 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 
 **La luce** (A-35). Ogni luogo dichiara se è **all'aperto** o **al chiuso**, e con quale ambiente.
 
-- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (T-023);
+- **All'aperto**: un sole (`DirectionalLight3D`) con le ombre fino a 60 m; cielo visibile, che segue l'ora (SNZ-23, «La luce dell'ora»);
   nebbia che comincia a 50 m e copre tutto a 90 m, dentro il piano lontano di 100 m.
 - **Al chiuso**: niente sole né cielo; una luce d'ambiente bassa e le luci dei marcatori `luce`. Cupo non vuol dire
   illeggibile: un nemico fermo a 10 m si distingue dal fondo senza torce vicine, e lo stesso vale di notte.
 - L'ambiente è quello del luogo del giocatore locale (§6.4). `Forward+`, MSAA 4×, niente SSAO né illuminazione
   globale finché una misura non dice che ci stanno.
+
+**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il luogo è quello disegnato in
+`scenes/world/ambienti/`. I momenti della giornata stanno in `gioco/dati/luce.json`; fra uno e l'altro si passa poco a poco, e
+`Data/Graphics/Daylight` dà la luce a ogni ora senza creare memoria. Di ogni momento: di quanto gira e quanto è alto il sole, la sua
+forza, il suo colore e quanto resta di quello del luogo, il suo alone, il colore che si moltiplica al cielo (da cui vengono anche la nebbia e
+la luce d'ambiente) e la forza della luce d'ambiente.
+
+- Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
+  del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.
+- La notte resta giocabile: sul terreno arriva fra 0,15 e 0,45 volte la luce del giorno, e al crepuscolo mai meno di 0,1 (lo controlla un
+  test sui dati veri). Com'è a occhio lo giudica la persona.
+- Al chiuso, dove il luogo non ha il sole, non cambia niente. Chi cambia l'ambiente di un luogo chiama `DayLight.TakePlace`.
+- Si aggiorna ogni `refreshSeconds` (0,1 s). L'ambiente modulato è una copia: quello della scena non si tocca.
+- **L'ora non si scrive mai a schermo** (D-55). La legge `GameCalendar.Now` (giorno, ora, minuti; `null` se non si sa), che userà
+  l'orologio; coi comandi di prova si vede nella riga di F11.
 
 **I limiti per i 60 fotogrammi** (RNF-09, A-35), per ciò che la camera inquadra nel punto peggiore di un luogo, coi
 giocatori e i nemici presenti **[da verificare in T-024 e T-038]**:
@@ -1431,6 +1452,7 @@ Come sono fatti (SNZ-96):
 |---|---|
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
+| `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
@@ -1465,7 +1487,7 @@ Schema (le liste sono array di oggetti):
 Campaign
   schemaVersion: int            versione dello schema, con migrazioni in Core/Save/Migrations
   campaignId: uuid · name: string · revision: int · savedAt: ISO-8601 · gameVersion: string
-  time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (T-023)
+  time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
@@ -1504,6 +1526,11 @@ cambio dello schema, anche solo un campo aggiunto, alza `schemaVersion` e porta 
 file campione della versione precedente (§11.5). Il salvataggio contiene solo **ID** di contenuti
 (`race`, `characterClass`, `species`, `itemId`…), mai copie dei loro valori: un ribilanciamento vale
 anche per le partite già salvate.
+
+**Il tempo** (SNZ-23). `time` c'era già, quindi lo schema non cambia. Una partita nuova comincia al mattino del giorno 1
+(`time.morningHour`); un giorno o un minuto che non esistono rendono il salvataggio illeggibile. In partita il tempo sta in
+`Rules/Time/GameCalendar` (`GameState.Calendar`), lo fa scorrere `Sim/TimeSystem`, e `Main` lo riporta nel salvataggio a ogni scrittura e alla
+chiusura. I timer leggono `IGameClock.TotalGameMinutes`.
 
 **Nel codice (T-008)**: `Core/Save` — `Campaign` e i suoi record, `CampaignCodec` (versione, migrazioni,
 lettura severa, verifica degli ID), `CampaignStore` (crea, salva, carica, elenca per «Continua»),

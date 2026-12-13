@@ -145,6 +145,7 @@ public partial class LevelTrial : Node
         }
 
         surroundings.Free();
+        Place.GetNode<DayLight>("DayLight").TakePlace();
         Place.GetNode<LocationGraphics>("Graphics").Apply();
     }
 }

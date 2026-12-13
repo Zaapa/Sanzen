@@ -152,7 +152,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
    colpisce il personaggio, e in rete quelli di tutti, per vedere il segnale del colpo subito) e **F11** (una riga con fotogrammi al
-   secondo, chiamate di disegno e primitive). **F8** accende per due secondi il segno «sta per colpire» del nemico di
+   secondo, chiamate di disegno e primitive, e il giorno e l'ora). **F5** fa passare **un'ora di gioco** (SNZ-23), per guardare
+   la notte: una partita nuova comincia alle 7, quindi la si vede premendolo 14 volte, e altre 10 riportano al mattino. Vale solo
+   per chi decide il tempo, cioè da soli o da ospite; lo spostamento resta nella partita salvata. Nel gioco normale l'ora e il giorno non si leggono mai: il tempo si capisce dalla luce, che cambia solo all'aperto (nel dungeon no) coi
+   valori di `gioco/dati/luce.json`. **F8** accende per due secondi il segno «sta per colpire» del nemico di
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con

@@ -125,6 +125,19 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-23: l'ora del mattino.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(24)]
+    public void Load_MorningHourOutsideTheDay_IsOutOfRangeNamingItsPath(int hour)
+    {
+        Assert.Equal(7, LoadParameters(TestParameters.Valid).Time.MorningHour);
+
+        var error = Assert.Single(LoadErrors(TestParameters.With(morningHour: hour)));
+
+        Assert.Equal((Parameters, "time.morningHour", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-011, D-42: la protezione di chi rientra in un dungeon.
     [Theory]
     [InlineData("0")]

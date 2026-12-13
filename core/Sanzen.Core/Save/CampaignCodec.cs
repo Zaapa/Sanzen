@@ -23,7 +23,7 @@ public static class CampaignCodec
 
     /// <summary>
     /// La partita dal testo: <see cref="SaveErrorCodes.SaveNewerVersion"/> se viene da un gioco più
-    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se un personaggio ha un livello
+    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se ha un giorno o un'ora che non esistono, se un personaggio ha un livello
     /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
     /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
@@ -49,6 +49,7 @@ public static class CampaignCodec
         }
 
         var unknown = new List<Error>();
+        CheckTime(read.Value.Time, unknown);
         var characters = read.Value.Characters;
         for (var index = 0; index < characters.Count; index++)
         {
@@ -85,6 +86,23 @@ public static class CampaignCodec
                 Characters = [.. characters.Select(character => character with { Appearance = Appearances.OrStarting(content, character.Appearance) })],
             })
             : Result<Campaign>.Failure(unknown);
+    }
+
+    /// <summary>SNZ-23: un giorno da 1, un minuto del giorno e un tempo trascorso da 0; altro non lo scrive il gioco.</summary>
+    private static void CheckTime(CampaignTime time, List<Error> unknown)
+    {
+        const int minutesPerDay = 1440;
+        Require(time.GameDay >= 1, "gameDay", time.GameDay, "[1, ∞)");
+        Require(time.MinuteOfDay is >= 0 and < minutesPerDay, "minuteOfDay", time.MinuteOfDay, $"[0, {minutesPerDay})");
+        Require(time.TotalGameMinutes >= 0, "totalGameMinutes", time.TotalGameMinutes, "[0, ∞)");
+
+        void Require(bool allowed, string field, long value, string range)
+        {
+            if (!allowed)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"time.{field}: {value.ToString(CultureInfo.InvariantCulture)} ∉ {range}"));
+            }
+        }
     }
 
     private static void RequireNoNull<T>(IReadOnlyList<T?> list, string field, List<Error> missing)

@@ -11,10 +11,10 @@ namespace Sanzen.Tests;
 public sealed class MemoryContentSource(IReadOnlyDictionary<string, string> files) : IContentSource
 {
     // I file dei dati che non sono definizioni, e i pezzi: senza, i luoghi del gioco avrebbero solo errori (SNZ-108).
-    private static readonly string[] OtherFiles = [ContentLoader.ParametersFile, GraphicsReader.FileName, "pezzi.json"];
+    private static readonly string[] OtherFiles = [ContentLoader.ParametersFile, GraphicsReader.FileName, DaylightReader.FileName, "pezzi.json"];
 
     /// <summary>
-    /// Ogni file del catalogo vuoto, i parametri, la grafica e i pezzi del gioco (letti da <paramref name="dataDirectory"/>),
+    /// Ogni file del catalogo vuoto, i parametri, la grafica, la luce e i pezzi del gioco (letti da <paramref name="dataDirectory"/>),
     /// salvo i file dati.
     /// </summary>
     public static MemoryContentSource WithEmptyFiles(string dataDirectory, IReadOnlyDictionary<string, string> overrides)

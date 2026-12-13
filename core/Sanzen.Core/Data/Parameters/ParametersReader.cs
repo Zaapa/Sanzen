@@ -58,6 +58,12 @@ internal static class ParametersReader
             }
 
             RequirePositive(parameters.Time.DayLengthRealMinutes, Path(nameof(GameParameters.Time), nameof(TimeParameters.DayLengthRealMinutes)), Report);
+            if (parameters.Time.MorningHour is < 0 or > 23)
+            {
+                Report(Path(nameof(GameParameters.Time), nameof(TimeParameters.MorningHour)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Time.MorningHour.ToString(CultureInfo.InvariantCulture)} ∉ [0, 23]");
+            }
+
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);

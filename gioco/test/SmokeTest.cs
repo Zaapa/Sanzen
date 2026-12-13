@@ -65,6 +65,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await CorridorCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await MarksCheck.Run(this, scene));
         failures.AddRange(await ReturnCheck.Run(this, scene));
+        failures.AddRange(await DayCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await CrouchCheck.RunAll(this, scene));

@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://src/World/TestPlay.cs" id="1_testplay"]
 [ext_resource type="PackedScene" path="res://scenes/world/third_person_camera.tscn" id="2_camera"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://src/World/StyleSamples.cs" id="16_samples"]
 [ext_resource type="PackedScene" path="res://scenes/ui/offscreen_marks.tscn" id="15_marks"]
 [ext_resource type="Script" path="res://src/World/LevelTrial.cs" id="18_trial"]
+[ext_resource type="Script" path="res://src/World/DayLight.cs" id="19_daylight"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 
@@ -48,6 +49,11 @@ environment = SubResource("Environment_main")
 transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 0, 4, 0)
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
+
+[node name="DayLight" type="Node" parent="."]
+script = ExtResource("19_daylight")
+EnvironmentPath = NodePath("../WorldEnvironment")
+SunPath = NodePath("../Sun")
 
 [node name="TestArea" parent="." instance=ExtResource("3_area")]
 

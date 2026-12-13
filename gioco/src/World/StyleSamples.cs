@@ -308,6 +308,7 @@ public partial class StyleSamples : Node
         }
 
         surroundings.Free();
+        Place.GetNode<DayLight>("DayLight").TakePlace();
         Place.GetNode<LocationGraphics>("Graphics").Apply();
     }
 }
