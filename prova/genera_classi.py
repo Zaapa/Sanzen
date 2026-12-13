@@ -260,7 +260,8 @@ def arciere():
     for i, x in enumerate((1.5, -0.5, -2.5, -4.5)):
         m.cubo('torso', f'tracolla_davanti_{i + 1}', (x, 25 - i, -5), (x + 2, 27 - i, -3), cuoio, PELLAME, fibbia_lunga if i == 2 else None, senza=('south',), fuori=('north',), **storto)
         m.cubo('torso', f'tracolla_dietro_{i + 1}', (x, 25 - i, 2), (x + 2, 27 - i, 4), cuoio, PELLAME, senza=('north',), fuori=('south',), **storto)
-    m.cubo('torso', 'tracolla_fianco', (-5.5, 21, -4.5), (-4.5, 23, 3.5), cuoio, PELLAME, fuori=('west', 'north', 'south'), **storto)
+    # Inclinata di un soffio: accovacciati non sta sul piano della falda della tunica.
+    m.cubo('torso', 'tracolla_fianco', (-5.5, 21, -4.5), (-4.5, 23, 3.5), cuoio, PELLAME, fuori=('west', 'north', 'south'), gira=(0, 1.5, 2), perno=(0, 22, -0.5))
     collare(m, 'sciarpa', stoffa, VERDE, orlo_cucito)
 
     m.modulo('mod_spallaccio_arciere', 'upper_arm_l', 'socket_braccio_l')
