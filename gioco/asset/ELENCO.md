@@ -43,6 +43,7 @@ e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG, e `_
 |---|---|---|---|
 | `goblin` | `goblin.tscn` (`goblin`) | 1176 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
 | `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 1128 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
+| `goblin_king` | `goblin_king.tscn` (`goblin_king`) | 1470 | Il Re dei Lumi, il boss (`prova/genera_re.py`): vedi «Il Re dei Lumi» sotto. |
 
 **Gli arti che si possono staccare.** Il modello intero non ha niente di rosso: ogni punto di taglio ha due socket, e il taglio è un tappo che ci si
 monta (`ModularRig.Mount`) solo quando l'arto manca. `socket_taglio_*` sta sul corpo, `socket_arto_*` sull'arto; tutti e due con +Y verso fuori dal
@@ -63,6 +64,45 @@ taglio. Con l'osso se ne vanno i suoi figli: con `head` le orecchie, col braccio
 | `mod_taglio_orecchio` | 10 | 3 × 1 × 2. |
 
 Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre deve restare nella posa di riposo, coi suoi cubi nascosti.
+
+### Il Re dei Lumi (SNZ-5)
+
+Il boss del primo dungeon, `goblin_king`: alto 2,6 m nella posa di guardia, lungo e curvo, la corona di candele accese, il mantello di tende e un
+lampione per scettro. Lo disegna `prova/genera_re.py` (`--misure` lo controlla; `--guarda CARTELLA` scrive le copie da aprire in Blockbench) sulla
+figura di `prova/genera_boss.py`. Ossa in più delle 15: `ear_l`, `ear_r`, `weapon` (il lampione, figlia di `hand_r`), `crown` (figlia di `head`), `cloak`
+(figlia di `torso`), `flames` e `blaze` (figlie di `crown`: le fiamme, e le lingue nascoste nella cera). Tre texture, tre materiali: la sua,
+`_emissivo` per gli occhi, `_luce_emissivo` per il vetro e le fiamme.
+
+| Animazione | Durata | Che cosa succede |
+|---|---|---|
+| `idle` | 2,4 s, ciclo | Respira e si guarda attorno; il lampione è piantato a terra. |
+| `walk` | 1,07 s, ciclo di 1,41 m (1,3 m/s) | Impettito, il lampione in mano come uno scettro. |
+| `hit` | 0,5 s | Scatta indietro (il colmo a 0,1 s) e torna in guardia. |
+| `attack_sweep`, la Falciata | 2,6 s | Prepara per 0,93 s: si avvolge, la lanterna alta a destra, la mano sinistra che indica. **Colpisce da 0,933 a 1,233 s**, con l'osso `weapon` (la punta è `socket_lanterna`): la lanterna va dalla sua destra alla sua sinistra, da −90° a +50° da dove guarda, fra 1,9 e 3,4 m dal centro; parte alta 3 m, ed è fra 1,3 e 1,7 m da 1,03 s in poi. Poi resta piegato e scoperto da 1,3 a 2 s, e torna in guardia. |
+| `attack_edict`, l'Editto | 2,67 s | Alza il lampione e lo **pianta a 0,567 s** (`weapon`); la mano sinistra sale e le candele divampano fino a 1,2 s. **L'effetto comincia a 1,3 s**, quando `hand_l` cala a indicare davanti: è un istante solo, la fine la decide l'effetto. Da 1,5 a 2,2 s è piegato e scoperto. Lo stesso gesto per il fuoco a terra e per i goblin in aiuto. |
+| `death` | 1,53 s, resta | Lascia il lampione a 0,17 s e cade all'indietro tutto d'un pezzo, lungo disteso sul mantello (a terra a 0,83 s). Il lampione cade accanto, a terra a 0,97 s. Le candele si spengono entro 0,47 s. |
+
+**Il colore della luce dice l'attacco.** In `goblin_king.tscn` il vetro e le fiamme hanno un materiale della scena, uno per ogni copia, e il nodo
+`Lantern`, un `AnimationPlayer`, ne cambia il colore insieme alla sola luce vera, `LanternLight`, dentro la lanterna. Chi fa partire un attacco fa
+partire insieme, e interrompe insieme, l'animazione di `Model/AnimationPlayer` e quella di `Lantern`; dopo, `Lantern` torna a `idle`, che parte da sola e vale
+anche per `walk` e `hit`.
+
+| Attacco | `Model/AnimationPlayer` | `Lantern` | Colore | Pieno da · torna ambra | Come si distingue senza il colore |
+|---|---|---|---|---|---|
+| riposo | `idle`, `walk`, `hit` | `idle` | ambra | — | quasi fermo |
+| Falciata | `attack_sweep` | `attack_sweep` | rosso acceso | 0,2 s · da 1,55 a 2,1 s | più scuro, cresce senza tremare; il lampo è il colpo |
+| Editto, il fuoco a terra | `attack_edict` | `attack_edict_fire` | azzurro, bianco al culmine (1,2-1,35 s) | 0,2 s · da 1,6 a 2,1 s | divampa a strappi, e diventa la cosa più chiara della stanza |
+| Editto, i goblin in aiuto | `attack_edict` | `attack_edict_summon` | verde | 0,2 s · da 1,6 a 2,1 s | due onde lente, quasi buio a 0,85 s |
+| morte | `death` | `death` | ambra, poi spento | si spegne da 0,97 a 1,3 s | — |
+
+Il fuoco è azzurro e non arancio perché l'arancio sta troppo vicino all'ambra e al rosso, e chi è daltonico non lo separerebbe da nessuno dei due.
+
+**Che cosa si stacca.** Gli stessi punti di taglio e gli stessi socket del Goblin, orecchie comprese: tappi `grande`, `giunto_grande` sul corpo al gomito
+e al ginocchio, `orecchio`. La corona (`crown`, con le sue fiamme) e il lampione (`weapon`) si staccano intere, senza tappo: sono ossa loro.
+`socket_corona` (`head`) dice dove poggia la corona, `socket_lanterna` (`weapon`) dov'è la luce: se il lampione si stacca, la luce va con lui.
+
+**Il Campanaro**, l'altra proposta di boss, non è nel gioco: sta in `prova/genera_boss.py` (`campanaro`), con la figura, le pose «fermo» e «sta per colpire»
+e i suoi attacchi descritti in testa al file. È pronto da completare per un altro dungeon.
 
 ### Mercanti della città (SNZ-5)
 
@@ -237,6 +277,7 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 
 `base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75, con `ModularRig` alla radice (T-065) e nessun modulo. Non è ancora il `visual` di una
 definizione. `goblin.tscn` e `goblin_veteran.tscn` (SNZ-5) sono i due stadi del Goblin, montati allo stesso modo; quelli della 0.1 restano in archivio.
+`goblin_king.tscn` (SNZ-5) è il boss: in più ha la luce della lanterna e il nodo `Lantern`, che ne cambia il colore (sopra, «Il Re dei Lumi»).
 
 Le `amb_*.tscn` sono pezzi che si muovono, o col loro vetro (sopra). Fucina e Laboratorio non sono modelli: sono gli edifici `fucina.livello`
 e `laboratorio.livello` (SNZ-109).

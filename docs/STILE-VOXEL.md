@@ -454,7 +454,8 @@ tinta #a5857f #789550
 
 Il Goblin e il Goblin Veterano (SNZ-5, `prova/genera_goblin.py`) nascono da qui: gambe corte, braccia lunghe, testa grande
 portata in avanti, come nel loro riferimento; in più le ossa `ear_l`, `ear_r` e `weapon`. Le pelli sono in `tavolozza.json`:
-#789550 il Goblin, #6b7a4c il Veterano, con un tono più chiaro e due più scuri. `goblin_base` è solo la prova dei moduli sul base.
+#789550 il Goblin, #6b7a4c il Veterano, con un tono più chiaro e due più scuri. Il Re dei Lumi (`prova/genera_re.py`) ha la pelle più gialla, #8f9a5c,
+e in più `crown`, `cloak`, `flames` e `blaze`. `goblin_base` è solo la prova dei moduli sul base.
 
 ## 11. Pose e animazioni
 

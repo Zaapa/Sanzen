@@ -1,4 +1,4 @@
-"""Disegna le due proposte di boss del primo dungeon (SNZ-5): la figura e due pose, fermo e «sta per colpire».
+"""Disegna le due proposte di boss (SNZ-5): la figura e due pose, fermo e «sta per colpire».
 
 Il capo dei goblin: stessa pelle a macchie, occhi accesi e roba rubata del goblin approvato, altra sagoma. Le 15 ossa di base.bbmodel, e in più
 `ear_l`, `ear_r`, `weapon` e, nel secondo, `crown` e `cloak`. Guardano −Z, la sinistra è −X.
@@ -10,7 +10,8 @@ Il capo dei goblin: stessa pelle a macchie, occhi accesi e roba rubata del gobli
       Falciata: porta il lampione dietro di sé, indica chi sta per colpire, e spazza in largo.
       Editto: pianta il lampione, apre la mano sinistra in alto e le candele divampano; poi cade il fuoco, o arrivano i goblin.
 
-Sono proposte: finché la persona non sceglie non entrano in gioco/, e i colori nuovi non sono in tavolozza.json.
+La persona ha scelto il Re dei Lumi: prova/genera_re.py ne prende la figura, la anima e la scrive in gioco/. Il Campanaro resta qui, fuori dal gioco: una
+proposta pronta da completare per un altro dungeon; i suoi colori non sono in tavolozza.json.
 
     python prova/genera_boss.py CARTELLA     scrive boss_a, boss_b e boss_confronto, coi PNG
     python prova/genera_boss.py --misure     controlla e stampa le misure, senza scrivere
@@ -358,10 +359,11 @@ PRONTO_B = con(FERMO_B, bacino=(1.0, -4.2, 2.0, 2, -34, 0), busto=(6, -13, 0), t
 CADE = -10.0     # quanto il mantello torna verso il piombo, col busto piegato in avanti
 
 
-def appoggia(m, c, giro, presa):
-    """Il braccio destro tiene l'arma dove sta: girata di `giro` nel mondo, col pivot in `presa`. Il polso segue l'arma quanto può."""
+def appoggia(m, c, giro, presa, stretta=None):
+    """Il braccio destro tiene l'arma dove sta: girata di `giro` nel mondo, col pivot in `presa`. Il polso segue l'arma quanto può. `stretta`: il punto
+    del mondo dove la mano la stringe, se non è il pivot."""
     for _ in range(4):
-        c = con_mano(m, c, 'r', m.perni['weapon'], presa, 0.01)
+        c = con_mano(m, c, 'r', m.perni['weapon'], stretta or presa, 0.01)
         verso = per(inversa(m.mondo(m.ossa(c))['forearm_r'][0]), matrice(giro))
         c['mano_r'] = vicini(gradi(parte(verso, min(1.0, 56 / max(1e-6, angolo(gradi(verso)))))), ZERO)
     o = m.ossa(c)

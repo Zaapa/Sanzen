@@ -188,7 +188,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Un elenco nel repository dice, per ogni modello, il nome del file e a che cosa serve.
   - Ogni modello è montato in una scena `gioco/scenes/visual/<visual>.tscn`, dove `<visual>` è il nome che le definizioni citano nel campo `visual` (es. `goblin`, `goblin_veteran`); l'elenco dice, per ogni scena, il suo `visual`. Con i dati del repository il test di livello 2 di T-061 sulle scene `visual` passa.
   - Da vicino e di spalle (`docs/ARCHITETTURA.md` §7.4, D-53): nella scena di prova, con la camera in terza persona, schiena, nuca e dietro delle gambe di ogni personaggio hanno lo stesso dettaglio del davanti, senza buchi né facce mancanti girandogli attorno. Ogni personaggio sta nel limite di §7.6 (3 000 triangoli).
-- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065, T-067 · **Stato**: Da fare
+- **Come è stata fatta (SNZ-5)**: Goblin e Goblin Veterano, le classi Guerriero e Arciere da montare sul corpo comune, il fabbro e l'erborista, e il boss. Il boss è il **Re dei Lumi**, scelto dalla persona fra due proposte (13/12/2026); l'altra, il Campanaro, resta in `prova/genera_boss.py` per un altro dungeon. Animazioni, istanti dei colpi, colori della lanterna e parti che si staccano sono in `gioco/asset/ELENCO.md`. Il comportamento del boss (il fuoco a terra, i goblin in aiuto, far partire i colori insieme agli attacchi) è di T-040. Aspetta il collaudo della persona.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065, T-067 · **Stato**: In collaudo
 
 ### T-006 Segnaposto degli ambienti
 - **Descrizione**: i pezzi (`amb_*.bbmodel` in `gioco/asset/modelli/`, `docs/ARCHITETTURA.md` §7.4) con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
@@ -776,6 +777,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Ucciso il boss, lascia il suo bottino e si apre un'uscita che porta alla regione, accanto all'ingresso.
   - Dall'ingresso del dungeon si può sempre uscire, anche senza aver ucciso il boss.
   - Ciò che un giocatore ha addosso quando esce dal dungeon è suo e salvo.
+  - La figura è `goblin_king` (SNZ-5): durate, istanti dei colpi, ossa e colori sono in `gioco/asset/ELENCO.md`, «Il Re dei Lumi». Ogni attacco fa partire insieme l'animazione del modello e quella di `Lantern`.
   - Ogni attacco del boss si prepara con un gesto visibile, e da fuori schermo accende il segno di T-070. Anche a ridosso del boss la camera resta dietro il personaggio: il suo corpo non la sposta.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-021 · **Stato**: Da fare
 

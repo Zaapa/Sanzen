@@ -233,6 +233,10 @@
     { "color": "#ecd0b4", "name": "città, pelle dell’erborista 1" },
     { "color": "#dcbb9d", "name": "città, pelle dell’erborista 2" },
     { "color": "#c29c80", "name": "città, pelle dell’erborista 3" },
-    { "color": "#9a755f", "name": "città, pelle dell’erborista 4" }
+    { "color": "#9a755f", "name": "città, pelle dell’erborista 4" },
+    { "color": "#a8b272", "name": "goblin, pelle del re 1" },
+    { "color": "#8f9a5c", "name": "goblin, pelle del re 2" },
+    { "color": "#747f49", "name": "goblin, pelle del re 3" },
+    { "color": "#586238", "name": "goblin, pelle del re 4" }
   ]
 }

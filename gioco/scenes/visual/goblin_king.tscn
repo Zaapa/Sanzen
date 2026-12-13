@@ -1,0 +1,313 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/goblin_king.bbmodel" id="1_model"]
+[ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
+[ext_resource type="Texture2D" path="res://asset/modelli/goblin_king_luce_emissivo.png" id="3_luce"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_Lantern"]
+resource_local_to_scene = true
+transparency = 2
+albedo_color = Color(0, 0, 0, 1)
+albedo_texture = ExtResource("3_luce")
+metallic_specular = 0.0
+emission_enabled = true
+emission = Color(1, 1, 1, 1)
+emission_operator = 1
+emission_texture = ExtResource("3_luce")
+texture_filter = 0
+
+[sub_resource type="Animation" id="Animation_idle"]
+resource_name = "idle"
+length = 2.4
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.8, 1.2, 1.7, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.8, 1.2, 1.7, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 0.97, 1.02, 0.96, 1.01, 0.98, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.8, 1.2, 1.7, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.8, 1.2, 1.7, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 1.71, 1.87, 1.69, 1.85, 1.73, 1.80]
+}
+
+[sub_resource type="Animation" id="Animation_attack_sweep"]
+resource_name = "attack_sweep"
+length = 2.6
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.9, 0.95, 1.23, 1.55, 2.1, 2.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 0.2, 0.14, 1), Color(1, 0.2, 0.14, 1), Color(1, 0.2, 0.14, 1), Color(1, 0.2, 0.14, 1), Color(1, 0.2, 0.14, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.9, 0.95, 1.23, 1.55, 2.1, 2.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 1.20, 1.60, 2.00, 2.00, 1.00, 0.90, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.9, 0.95, 1.23, 1.55, 2.1, 2.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(1, 0.16, 0.06, 1), Color(1, 0.16, 0.06, 1), Color(1, 0.16, 0.06, 1), Color(1, 0.16, 0.06, 1), Color(1, 0.16, 0.06, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.9, 0.95, 1.23, 1.55, 2.1, 2.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 2.16, 3.06, 3.96, 3.96, 1.62, 1.44, 1.80]
+}
+
+[sub_resource type="Animation" id="Animation_attack_edict_fire"]
+resource_name = "attack_edict_fire"
+length = 2.667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.57, 0.75, 0.9, 1.05, 1.2, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(0.25, 0.95, 4, 1), Color(0.25, 0.95, 4, 1), Color(0.25, 0.95, 4, 1), Color(0.25, 0.95, 4, 1), Color(0.25, 0.95, 4, 1), Color(1, 1.5, 5, 1), Color(1, 1.5, 5, 1), Color(0.25, 0.95, 4, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.57, 0.75, 0.9, 1.05, 1.2, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 1.00, 1.10, 1.45, 1.20, 1.50, 1.60, 1.60, 0.90, 0.90, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.57, 0.75, 0.9, 1.05, 1.2, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(0.25, 0.7, 1, 1), Color(0.25, 0.7, 1, 1), Color(0.25, 0.7, 1, 1), Color(0.25, 0.7, 1, 1), Color(0.25, 0.7, 1, 1), Color(0.85, 0.93, 1, 1), Color(0.85, 0.93, 1, 1), Color(0.25, 0.7, 1, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.57, 0.75, 0.9, 1.05, 1.2, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 1.80, 2.16, 3.06, 2.52, 3.42, 4.32, 4.68, 1.80, 1.44, 1.80]
+}
+
+[sub_resource type="Animation" id="Animation_attack_edict_summon"]
+resource_name = "attack_edict_summon"
+length = 2.667
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.5, 0.85, 1.25, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(0.12, 0.95, 1.15, 1), Color(0.12, 0.95, 1.15, 1), Color(0.12, 0.95, 1.15, 1), Color(0.12, 0.95, 1.15, 1), Color(0.12, 0.95, 1.15, 1), Color(0.12, 0.95, 1.15, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.5, 0.85, 1.25, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 0.80, 1.15, 0.45, 1.30, 1.30, 0.60, 0.90, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.5, 0.85, 1.25, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(0.12, 0.8, 0.45, 1), Color(0.12, 0.8, 0.45, 1), Color(0.12, 0.8, 0.45, 1), Color(0.12, 0.8, 0.45, 1), Color(0.12, 0.8, 0.45, 1), Color(0.12, 0.8, 0.45, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.5, 0.85, 1.25, 1.35, 1.6, 2.1, 2.667),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 1.62, 2.70, 0.90, 3.60, 3.60, 1.26, 1.44, 1.80]
+}
+
+[sub_resource type="Animation" id="Animation_death"]
+resource_name = "death"
+length = 1.533
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.8, 0.967, 1.03, 1.12, 1.3, 1.533),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(0.18, 0.18, 0.18, 1), Color(0.18, 0.18, 0.18, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Skeleton3D/Mesh:surface_material_override/2:emission_energy_multiplier")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.8, 0.967, 1.03, 1.12, 1.3, 1.533),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.00, 0.80, 1.10, 0.50, 0.80, 1.00, 1.00]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.8, 0.967, 1.03, 1.12, 1.3, 1.533),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1), Color(1, 0.72, 0.36, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Skeleton3D/Attach_weapon/socket_lanterna/LanternLight:light_energy")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.8, 0.967, 1.03, 1.12, 1.3, 1.533),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.80, 1.26, 1.98, 0.72, 1.08, 0.00, 0.00]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_Lantern"]
+_data = {
+&"idle": SubResource("Animation_idle"),
+&"attack_sweep": SubResource("Animation_attack_sweep"),
+&"attack_edict_fire": SubResource("Animation_attack_edict_fire"),
+&"attack_edict_summon": SubResource("Animation_attack_edict_summon"),
+&"death": SubResource("Animation_death")
+}
+
+[node name="GoblinKing" type="Node3D"]
+script = ExtResource("2_rig")
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Mesh" parent="Model/Skeleton3D" index="0"]
+surface_material_override/2 = SubResource("StandardMaterial3D_Lantern")
+
+[node name="LanternLight" type="OmniLight3D" parent="Model/Skeleton3D/Attach_weapon/socket_lanterna"]
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 1.8
+omni_range = 7.0
+omni_attenuation = 1.2
+distance_fade_enabled = true
+distance_fade_begin = 20.0
+distance_fade_length = 5.0
+
+[node name="Lantern" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_Lantern")
+}
+autoplay = "idle"
+
+[editable path="Model"]

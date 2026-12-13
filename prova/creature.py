@@ -117,11 +117,12 @@ class Creatura(Vestito):
         assert set(self.perni) == set(self.padri), set(self.perni) ^ set(self.padri)
         self.accese, self.animazioni, self.sockets, self.tagli = [], [], [], {}
         self.lato_acceso = 16          # la texture _emissivo
+        self.luce = []                 # come accese, ma in una texture a parte, _luce_emissivo: il suo colore lo cambia la scena
 
-    def acceso(self, osso, nome, da, a, toni, gira=None):
+    def acceso(self, osso, nome, da, a, toni, **altro):
         """Un pezzo che fa luce da sé: le sue facce stanno nella texture _emissivo."""
         prima = len(self.toppe)
-        self.cubo(osso, nome, da, a, lambda w, h, r, c: brace(w, h, c), toni, gira=gira)
+        self.cubo(osso, nome, da, a, lambda w, h, r, c: brace(w, h, c), toni, **altro)
         self.accese += self.toppe[prima:]
         del self.toppe[prima:]
 
@@ -134,13 +135,14 @@ class Creatura(Vestito):
 
     def scrivi(self, cartella=CARTELLA):
         tele = [(self.nome, self.stendi())]
-        if self.accese:
-            toppe, lato = self.toppe, self.lato
-            self.toppe, self.lato = self.accese, self.lato_acceso
-            tele.append((self.nome + '_emissivo', self.stendi()))
-            self.toppe, self.lato = toppe, lato
-            for _, faccia in self.accese:
-                faccia['texture'] = 1
+        for nome, accese, quanto in ((self.nome + '_emissivo', self.accese, self.lato_acceso), (self.nome + '_luce_emissivo', self.luce, 32)):
+            if accese:
+                toppe, lato = self.toppe, self.lato
+                self.toppe, self.lato = accese, quanto
+                for _, faccia in accese:
+                    faccia['texture'] = len(tele)
+                tele.append((nome, self.stendi()))
+                self.toppe, self.lato = toppe, lato
         for nome, tela in tele:
             scrivi_png(os.path.join(cartella, nome + '.png'), tela)
 

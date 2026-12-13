@@ -84,6 +84,8 @@
 > ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
 >
 > **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
+>
+> **Versione 1.19** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca (§7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1013,6 +1015,8 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 - **Emissivo** (T-065): una texture col nome che finisce in `_emissivo` dà alle sue facce un materiale che fa luce da sé
   coi colori della texture, uguali al buio e al sole. Le parti che non brillano usano un'altra texture nello stesso
   modello. Non illumina ciò che sta intorno.
+  Il suo colore, se cambia mentre si gioca (SNZ-5, la lanterna del boss), sta nella scena `visual` e non nel `.bbmodel`: una texture emissiva
+  sua, un materiale della scena al posto di quello importato (`resource_local_to_scene`, emissione in moltiplicazione) e un `AnimationPlayer` a parte.
 
 **Errori.** Un file sbagliato non ferma gli altri: per ogni problema una riga d'errore
 `[modelli] <file>: <elemento>: <motivo>`, il file non si importa, gli altri sì; `strumenti/import` esce
