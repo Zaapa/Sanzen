@@ -62,6 +62,9 @@
 >
 > **Versione 1.11** (12/12/2026, card SNZ-110): si sale, si scende e si cade. Le misure di scale e soppalchi (§7.5), il
 > movimento a terra (§7.3), ciò che l'ospite accetta in verticale (§6.1) e la regola dello stesso piano (§7.6). Decisione **A-40**.
+>
+> **Versione 1.12** (13/12/2026, card SNZ-121): l'aspetto del personaggio: i vestiti, la guida per chi li modella e la tinta
+> (§7.4), `vestiti.json` e `tinte.json` (§8.1), salvataggio alla versione 4 (§8.2), `protocolVersion` 8 (§6.5), la lista di §11.6.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -399,7 +402,8 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   I messaggi, RPC affidabili di `Session` col corpo in JSON (`Net/Protocol`, tipo nel primo byte):
   `CharacterOffer` (3, ospite → client entrato: il suo personaggio col punto da cui comincia e i
   secondi senza danni, o «crealo», o il codice del rifiuto della creazione), `CharacterCreateRequest`
-  (4, client → ospite: nome, razza, classe e job come testo;
+  (4, client → ospite: nome, razza, classe e job come testo, e l'aspetto (SNZ-121, `protocolVersion` 8; uno che non si può portare
+  diventa quello di partenza, e gli altri lo ricevono in `PresentCharacters`);
   decide `CharacterCreation`), `CharacterReport` (5, client → ospite, a ogni salvataggio del client:
   inventario ed equipaggiamento; il livello e l'esperienza che porta non contano, li tiene l'ospite (SNZ-92);
   l'ospite lo tiene solo se il personaggio è di quel membro e non cambia nome, razza, classe o job, e se il
@@ -665,6 +669,7 @@ gioco/asset/modelli/            una cartella sola, senza sottocartelle
 ├─ base.bbmodel · base.png      corpo comune: scheletro, giunture, locator dei socket
 ├─ <specie>[_<parte>].bbmodel   personaggi, nemici, NPC
 ├─ mod_<parte>_<nome>.bbmodel   un modulo per file, con l'origine sul punto del socket
+├─ abito_<parte>_<nome>.bbmodel vestiti e capelli, con le ossa del corpo base (SNZ-121)
 ├─ amb_<pezzo>[_rotto].bbmodel  pezzi d'ambiente e oggetti; `_rotto` è il secondo aspetto (T-006, T-034)
 ├─ tavolozza.json               i colori ammessi nelle texture (dalla T-063)
 └─ *.import                     testo, scritti da Godot: si versionano, come `testi.csv.import`
@@ -783,6 +788,58 @@ Node3D                          modello con un gruppo solo (moduli, pezzi d'ambi
 - **Errori**: un socket che non esiste (gli altri moduli si montano), un testo che non è un colore e un colore che non
   c'è nella texture **del corpo** (la tinta non si applica). I moduli di pelle ripetono i toni del corpo; un modulo che
   non ne ha, come un elmo o un occhio, non è un errore. `strumenti/test-game` controlla così tutte le scene `visual`.
+
+**I vestiti e l'aspetto** (SNZ-121). Un personaggio è il corpo base con la tinta della pelle e, addosso, capelli, parte
+sopra, parte sotto e scarpe, ognuno col suo colore: nove scelte (`CharacterAppearance`). Che cosa c'è da scegliere lo dicono
+`vestiti.json` e `tinte.json` (§8.1). Il vestito è una mesh in più sullo scheletro del corpo, legata alle ossa **per nome**:
+segue ogni animazione senza codice, e sfuma col corpo quando la camera è addosso. Uno solo veste tutti: `Wardrobe`
+(`gioco/src/Gameplay/`), dentro `ModularRig`. Prepara modelli e texture tinte all'avvio, prima del menu; giocando non crea
+texture, e i personaggi con la stessa tinta dividono lo stesso materiale (`TintCache`). Lo usano l'anteprima della creazione
+(`UI/AppearancePicker`), il personaggio di questo PC (`Main.BindLocal`) e le pedine degli altri (`MatchSync`, dall'elenco dei
+presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa tutto quello di partenza**
+(`Appearances.OrStarting`), senza errori: vale per un salvataggio, per un client e per l'ospite.
+
+*Guida per chi modella un vestito.* Quelli di oggi sono **provvisori**, fatti da `prova/genera_vestiti.py`: servono da esempio,
+e si sostituiscono tenendo il nome del file (poi si tolgono da `VESTITI` nello script, che se no li riscrive).
+
+1. **File**: `gioco/asset/modelli/abito_<parte>_<nome>.bbmodel` e il suo PNG, con `<parte>` `capelli`, `sopra`, `sotto` o
+   `scarpe`. Un file per vestito, una texture di **64 × 64** o meno, sfondo trasparente.
+2. **Ossa**: si parte da una copia di `base.bbmodel` e si cancellano i cubi, i locator e la texture, **lasciando tutti i 15
+   gruppi** col loro nome, posto e pivot, anche quelli vuoti. Niente ossa in più, niente animazioni, niente socket.
+3. **Cubi**: ognuno nel gruppo dell'osso che deve seguire. Capelli in `head`; busto in `torso`; spalla e manica in
+   `upper_arm_*`, sotto il gomito in `forearm_*`; vita e falda in `pelvis`; gamba in `thigh_*` e `shin_*`; scarpa in `foot_*`.
+   Dove il vestito passa su un gomito, un polso o un ginocchio ci vuole il suo `giunto_gomito_*`, `giunto_polso_*` o
+   `giunto_ginocchio_*`, nel gruppo del figlio e centrato sul pivot, come nel corpo («Le giunture pesate»).
+4. **Misure**: un guscio **più largo del corpo di 0,5 unità per lato**, perché la pelle non spunti. Mai un lato sullo stesso piano
+   di uno del corpo, o di un vestito di un'altra parte: sfarfallerebbe. Larghezza, altezza e profondità intere, posizioni a
+   multipli di 0,5. I provvisori, da → a (lato sinistro; il destro è a specchio in x):
+
+   | Pezzo | Corpo | Vestito |
+   |---|---|---|
+   | testa (capelli) | −4 28 −4 → 4 36 4 | −4,5 33,5 −4,5 → 4,5 36,5 4,5, e la nuca da z −0,5 |
+   | petto | −4,5 22 −3 → 4,5 27 2 | −5,5 21,5 −3,5 → 5,5 27,5 2,5 |
+   | addome | −3,5 19 −2 → 3,5 22 2 | −4 18,5 −2,5 → 4 21,5 2,5 |
+   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 28 2 |
+   | gomito | −8 20 −1,5 → −5 24 1,5 | −8,5 20 −2 → −4,5 24 2 |
+   | bacino | −4,5 17 −2 → 4,5 19 2 | −5,5 16,5 −3 → 5,5 19,5 3 |
+   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 11,5 −2,5 → 0 17,5 2,5 |
+   | ginocchio | −4,5 8 −2 → −0,5 12 2 | −5 8,5 −2,5 → 0 11,5 2,5 |
+   | stinco | −4,5 2 −2 → −0,5 8 2 | −5 2,5 −2,5 → 0 8,5 2,5 |
+   | piede | −5,5 0 −5 → −0,5 2 2 | −6 −0,5 −5,5 → 0 2,5 2,5 |
+
+   Chi sta fuori è più largo: i pantaloni sopra la camicia, la falda della tunica (±6, ±3,5) sopra i pantaloni.
+5. **Colori**: ciò che prende la tinta si dipinge **solo** coi quattro toni chiave: chiaro `#e8e8ec`, principale `#d2d2d8`, scuro
+   `#babac2`, più scuro `#a0a0aa` (in tavolozza «tinta, …»). Il gioco li cambia coi quattro toni della tinta scelta, nello stesso
+   ordine. Tutto il resto (cinture, bottoni, suole) ha i suoi colori della tavolozza e non cambia mai.
+6. **Dati**: la riga in `gioco/dati/vestiti.json`, per esempio
+   `{ "id": "coat", "part": "top", "model": "abito_sopra_cappotto", "dye": "cloth_brown" }`: `part` è `hair`, `top`, `bottom` o
+   `shoes`, `dye` la tinta che ha di partenza, `model` `null` vuol dire niente addosso. L'ordine è quello della schermata e **la
+   prima voce di ogni parte è quella di partenza**. Il nome in `gioco/testi/testi.csv`: `wearable.coat.name`, IT ed EN. Una tinta
+   nuova è una riga di `tinte.json` (`use` `skin`, `hair` o `cloth`, e i quattro toni, che vanno anche in tavolozza) e
+   `dye.<id>.name`. Poi la riga in `gioco/asset/ELENCO.md`.
+7. **Come si controlla**: `strumenti/verifica_modelli --correggi` (nome, ossa, sfarfallio col corpo e con gli altri vestiti),
+   `strumenti/import`, `strumenti/test-core` (gusci più larghi del corpo, toni in tavolozza, testi), `strumenti/test-game` (si
+   porta, segue le ossa, si tinge). Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
@@ -1163,7 +1220,7 @@ più deboli non sono misurati.
 - **Il primo disegno di un luogo.** La prima volta che disegna qualcosa in un modo nuovo il motore compila le pipeline: su
   un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
   **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
-  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo che sfuma, uno col lampo del colpo, una pila a terra.
+  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, una pila a terra.
   Sono **copie**: il corpo del giocatore non si tocca. Se aprire il luogo dà un errore si torna al menu, con l'avviso. Chi aggiunge una cosa che compare giocando con un materiale di altro
   tipo (un effetto, un'arma) la aggiunge lì.
 - **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
@@ -1213,6 +1270,7 @@ Come sono fatti (SNZ-96):
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
+| `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
@@ -1248,6 +1306,7 @@ Campaign
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
+                  appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye },
                   inventory: [ItemStack|null] (posti fissi), equipment: { weapon, armor },
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
@@ -1292,6 +1351,8 @@ inventory, location`; gli altri campi dello schema qui sopra li aggiungono le lo
 versione. **La versione 2 (T-014)** aggiunge a `characters` `level` (≥ 1) ed `experience` (≥ 0,
 l'esperienza totale); la migrazione da 1 dà a ogni personaggio livello 1 ed esperienza 0. Livello ed
 esperienza stanno solo qui, nello stato persistente del personaggio: la morte (T-042) non li tocca.
+**La versione 4 (SNZ-121)** aggiunge `appearance`, ID di `vestiti.json` e `tinte.json`; la migrazione dalla 3 lo mette a `null`, e la
+lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può portare: un vestito non costa mai la partita.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -1603,7 +1664,7 @@ pacchetto in più. Lato Godot valgono §7.2 e §9.2.
   di una versione più recente del gioco»; più vecchia → si applicano in ordine le migrazioni
   `IMigration { int From; void Apply(JsonObject root); }`, una per passo, fino alla corrente; poi la
   lettura tipizzata; poi la **verifica degli ID** contro i registri (un ID sconosciuto → «Salvataggio
-  non leggibile», e il registro dell'errore nomina l'ID). **Ogni cambio dello schema**, anche un campo
+  non leggibile», e il registro dell'errore nomina l'ID; l'aspetto no, §8.2). **Ogni cambio dello schema**, anche un campo
   aggiunto, alza la versione e porta la sua migrazione (anche solo il valore di default) e il file
   campione della versione precedente in `core/Sanzen.Core.Tests/Save/Campioni/campaign.v<N>.json`; un
   test porta ogni campione alla versione corrente. Migrazioni e campioni non si cancellano. Un ID di
@@ -1651,6 +1712,12 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 3. Testi `ability.<id>.name` e `ability.<id>.desc`, IT ed EN.
 4. Codice: nessuno, se forma ed effetti esistono già. Un effetto nuovo: record, gestore,
    registrazione e test di livello 1 (§11.3). Una forma nuova: codice Godot e test di livello 2.
+
+**Un vestito, una capigliatura o un colore nuovo** (SNZ-121)
+1. `gioco/asset/modelli/abito_<parte>_<nome>.bbmodel` e il suo PNG, con la guida di §7.4; la riga in `ELENCO.md`.
+2. `gioco/dati/vestiti.json` (o `tinte.json`, coi toni in `tavolozza.json`).
+3. Testi `wearable.<id>.name` o `dye.<id>.name`, IT ed EN.
+4. Codice: nessuno. Una parte nuova (un cappello, dei guanti) è invece un campo nuovo dell'aspetto: salvataggio e protocollo.
 
 **Un pezzo d'ambiente, un luogo o un edificio nuovo**
 1. Il pezzo: modello `amb_<id>.bbmodel` (§7.4), la voce in `gioco/dati/pezzi.json`, la riga in `ELENCO.md`. Se si muove, la sua scena in

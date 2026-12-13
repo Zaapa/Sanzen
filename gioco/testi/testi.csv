@@ -103,13 +103,13 @@ menu.create.create,Crea,Create
 menu.create.leave,Esci dalla partita,Leave the game
 menu.create.skin,Pelle,Skin
 menu.create.hair,Capelli,Hair
-menu.create.hair_dye,Colore dei capelli,Hair colour
+menu.create.hair_dye,Colore capelli,Hair colour
 menu.create.top,Sopra,Top
 menu.create.top_dye,Colore sopra,Top colour
 menu.create.bottom,Sotto,Bottom
 menu.create.bottom_dye,Colore sotto,Bottom colour
 menu.create.shoes,Scarpe,Shoes
-menu.create.shoes_dye,Colore delle scarpe,Shoe colour
+menu.create.shoes_dye,Colore scarpe,Shoe colour
 menu.create.random,A caso,Random
 menu.create.turn,Gira,Turn
 menu.options.title,Opzioni,Options

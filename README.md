@@ -96,6 +96,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
   `--correggi` controlla soltanto; coi percorsi di uno o più file guarda solo quelli. Non usa Godot. Le stesse regole
   girano in `strumenti/test-core`.
 - **Un colore nuovo** in una texture si aggiunge prima a `gioco/asset/modelli/tavolozza.json`, con un nome.
+- **Un vestito o una capigliatura nuova** (`abito_<parte>_<nome>`): la guida, passo per passo, è in `docs/ARCHITETTURA.md` §7.4,
+  «I vestiti e l'aspetto». Non serve codice.
 
 ## Avviare il gioco dall'editor
 

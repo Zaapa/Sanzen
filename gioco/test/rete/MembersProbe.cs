@@ -7,6 +7,9 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
@@ -41,6 +44,13 @@ public partial class MembersProbe : Node
 
     // Dove gira la camera chi gioca ed esce (T-067): gli altri lo vedono girato di lì.
     private const float LeaverLook = 0.3f;
+
+    // SNZ-121: l'aspetto scelto dall'ospite; Aldo cambia il suo dalla schermata, Bruna ne manda uno che non esiste.
+    private static readonly CharacterAppearance HostLook = new(
+        new("skin_dark"), new("hair_long"), new("hair_red"), new("tunic"), new("cloth_green"), new("shorts"), new("cloth_brown"), new("low_shoes"), new("cloth_red"));
+
+    private const string AldoName = "Aldo";
+    private const string BrunaName = "Bruna";
 
     // L'ultimo punto dell'ospite, salvato nella partita di prova: lontano dal campo base.
     private static readonly CharacterLocation HostLastPlace = Main.BaseCampStart with { X = -6f, Z = 7f };
@@ -160,6 +170,10 @@ public partial class MembersProbe : Node
             return;
         }
 
+        CheckLooks(Play!.GetNode<MatchSync>("Match"), "l'ospite", AldoName, BrunaName);
+        Check(Load(main, campaignId) is { } looks && LookOf(looks, AldoName) == ExpectedLook(main, AldoName) && LookOf(looks, BrunaName) == ExpectedLook(main, BrunaName),
+            $"su disco l'aspetto scelto da Aldo, e quello di partenza a Bruna che ne ha mandato uno che non esiste: {LookOf(Load(main, campaignId)!, BrunaName)}");
+
         // L'esperienza la dà l'ospite (SNZ-92): un nemico muore accanto ad Aldo, che si è spostato, finché sale.
         var aldoSeat = seats.First(seat => seat.MemberId == aldo.MemberId);
         var sync = Play!.GetNode<MatchSync>("Match");
@@ -196,6 +210,7 @@ public partial class MembersProbe : Node
         var backPawn = match.Avatars.TryGetValue(backPeer, out var pawn) ? pawn.Position : Vector3.Inf;
         Check(left is not null && backPawn.DistanceTo(PointOf(left)) < PositionTolerance && moveRejections == 0,
             $"l'ospite vede Aldo nel suo ultimo punto: pedina in {At(backPawn)}, movimenti rifiutati {moveRejections}");
+        CheckLooks(match, "l'ospite, con Aldo rientrato", AldoName, BrunaName);
         WriteAtomically(statusFile, "aldo-rientrato");
 
         // Una copia col memberId di Aldo, mentre Aldo è dentro: rifiutata, e la partita non cambia.
@@ -292,6 +307,12 @@ public partial class MembersProbe : Node
         Check(match.Avatars.TryGetValue(1, out var hostPawn) && hostPawn.Position.DistanceTo(PointOf(HostLastPlace)) < PositionTolerance,
             $"vede l'ospite nel suo ultimo punto: {At(hostPawn?.Position ?? Vector3.Inf)}");
 
+        // Chi rientra (aldo-2) arriva a partita cominciata: anche lui vede tutti vestiti come hanno scelto.
+        var other = name == AldoName ? BrunaName : AldoName;
+        await WaitUntil(() => match.Present.Count >= 3, 30);
+        CheckLooks(match, name, HostCharacterName, other);
+        Check(Play!.Player.GetNode<ModularRig>("Body").Look == ExpectedLook(main, name), $"{name} ha addosso il suo aspetto");
+
         if (_options.Get("play-and-leave", "false") == "true")
         {
             await PlayAndLeave(main);
@@ -329,6 +350,8 @@ public partial class MembersProbe : Node
             return;
         }
 
+        await WaitUntil(() => pawn.GetNode<ModularRig>("Body").Look is not null, 10);
+        CheckLooks(match, BrunaName, HostCharacterName, AldoName);
         var first = pawn.Position;
         var farthest = 0f;
         var until = Time.GetTicksMsec() + 1000;
@@ -359,7 +382,24 @@ public partial class MembersProbe : Node
         screen.CharacterNameEdit.Text = name;
         screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
         screen.ClassButtons[^1].ButtonPressed = true;
-        screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (name == AldoName)
+        {
+            foreach (var slot in AppearanceSlots.All)
+            {
+                screen.Look.ButtonsOf(slot).Next.EmitSignal(BaseButton.SignalName.Pressed);
+            }
+        }
+
+        if (name == BrunaName)
+        {
+            // Un client rovinato: un vestito che non esiste e una tinta che non è una tinta.
+            main.Session.RequestCharacter(new CharacterCreateRequest(name, "human", screen.Choices.Classes[^1].Id, screen.Choices.Jobs[0].Id, HostLook with { Top = new("crown_of_thorns"), Skin = new("shirt") }));
+        }
+        else
+        {
+            screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
         await WaitUntil(() => Play?.Play is not null, 30);
         var mine = main.Campaign?.Characters.FirstOrDefault();
         Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && mine.Level == 1 && mine.MemberId == main.Session.MemberId,
@@ -406,6 +446,36 @@ public partial class MembersProbe : Node
         Finish(_failures == 0 ? 0 : 1);
     }
 
+    // ---------------------------------------------------------------- l'aspetto (SNZ-121)
+
+    private static CharacterAppearance ExpectedLook(Main main, string name)
+    {
+        var content = main.Simulation!.Content;
+        var starting = Appearances.Starting(content);
+        return name switch
+        {
+            HostCharacterName => HostLook,
+            AldoName => AppearanceSlots.All.Aggregate(starting, (look, slot) => AppearanceSlots.Step(content, look, slot, 1)),
+            _ => starting,
+        };
+    }
+
+    private static CharacterAppearance? LookOf(Campaign campaign, string name) => campaign.Characters.FirstOrDefault(character => character.Name == name)?.Appearance;
+
+    private void CheckLooks(MatchSync match, string who, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var peer = match.Present.FirstOrDefault(character => character.Name == name)?.Peer ?? 0;
+            var body = match.Avatars.TryGetValue(peer, out var avatar) ? avatar.GetNode<ModularRig>("Body") : null;
+            var expected = ExpectedLook(_main!, name);
+            var model = _main!.Simulation!.Content.Wearables.Get(expected.Top).Model!;
+            var top = body is null ? null : Wardrobe.Worn(body, WearablePart.Top);
+            Check(body?.Look == expected && top is not null && top.Mesh.ResourcePath.Contains(model, StringComparison.Ordinal),
+                $"{who} vede {name} vestito come ha scelto: {body?.Look}, sopra {top?.Mesh.ResourcePath}");
+        }
+    }
+
     // ---------------------------------------------------------------- comuni
 
     private sealed record LeftState(int Level, int Experience, string[] Inventory, float X, float Y, float Z);
@@ -445,7 +515,7 @@ public partial class MembersProbe : Node
 
         var settings = new SettingsStore(storage).LoadOrCreate(Guid.NewGuid).Value;
         var member = new CampaignMember(settings.MemberId, HostCharacterName);
-        var request = new NewGameRequest(CampaignName, HostCharacterName, new("human"), new("warrior"), new("blacksmith"));
+        var request = new NewGameRequest(CampaignName, HostCharacterName, new("human"), new("warrior"), new("blacksmith"), HostLook);
         var created = NewGame.Create(store, content, Guid.NewGuid(), CampaignName, request.ToCharacter(Guid.NewGuid(), member, HostLastPlace), "test", DateTimeOffset.Now);
         if (!created.IsSuccess)
         {

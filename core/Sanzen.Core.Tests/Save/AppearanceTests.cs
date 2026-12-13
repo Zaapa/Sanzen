@@ -165,6 +165,31 @@ public sealed class AppearanceTests
         Assert.Superset(content.Wearables.All.Select(wearable => wearable.Id.Value).Concat(content.Dyes.All.Select(dye => dye.Id.Value)).ToHashSet(), seen);
     }
 
+    // La schermata: avanti per tutte le voci di una scelta si torna da dove si è partiti, e cambia solo quella.
+    [Fact]
+    public void SteppingThroughEverySlot_ShowsEveryChoice_AndComesBack()
+    {
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
+        var start = Appearances.Starting(content);
+        foreach (var slot in AppearanceSlots.All)
+        {
+            var choices = AppearanceSlots.Choices(content, slot);
+            var look = start;
+            var seen = new List<string>();
+            foreach (var _ in choices)
+            {
+                Assert.True(Appearances.IsValid(content, look), $"{slot}: {look}");
+                Assert.Equal(start, AppearanceSlots.With(look, slot, AppearanceSlots.Chosen(start, slot)));
+                seen.Add(AppearanceSlots.Chosen(look, slot));
+                look = AppearanceSlots.Step(content, look, slot, 1);
+            }
+
+            Assert.Equal(start, look);
+            Assert.Equal(choices.Order(), seen.Order());
+            Assert.Equal(start, AppearanceSlots.Step(content, AppearanceSlots.Step(content, start, slot, -1), slot, 1));
+        }
+    }
+
     [Fact]
     public void TheGameData_HasSomethingToChoose_AndEveryToneIsInThePalette()
     {

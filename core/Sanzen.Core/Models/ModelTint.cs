@@ -12,7 +12,14 @@ public sealed class ModelTint
 
     private readonly Dictionary<int, int> _colors;
 
-    private ModelTint(Dictionary<int, int> colors) => _colors = colors;
+    private ModelTint(Dictionary<int, int> colors)
+    {
+        _colors = colors;
+        Key = string.Join(',', colors.OrderBy(color => color.Key).Select(color => $"{color.Key:x6}>{color.Value:x6}"));
+    }
+
+    /// <summary>Uguale per due tinte che cambiano gli stessi colori negli stessi: chi ne tiene di già fatte le ritrova.</summary>
+    public string Key { get; }
 
     /// <param name="owner">La scena o il file che dà la tinta, per i messaggi.</param>
     /// <param name="colors">Il colore della texture e quello che prende il suo posto.</param>

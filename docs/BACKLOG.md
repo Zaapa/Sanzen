@@ -476,6 +476,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Razze, classi e job offerti sono quelli dei registri (`razze.json`, `classi.json`, `job.json`, T-061), nell'ordine dei file; nomi e descrizioni vengono dalle chiavi ricavate (`class.<id>.name`, `class.<id>.desc`…, T-003). Nessun elenco di razze, classi o job è scritto nel codice o nella scena.
   - Prova: aggiungendo una classe di prova a `classi.json` (con i suoi testi) e riavviando, la classe compare nella schermata senza toccare il codice.
   - Il personaggio salva razza, classe e job come ID (`race`, `characterClass`, `job`).
+- **L'aspetto (SNZ-121)**: nella stessa schermata si scelgono pelle, capelli, parte sopra, parte sotto, scarpe e i loro colori, col
+  personaggio in 3D che cambia subito e si gira, e «A caso». L'aspetto si salva e in gruppo lo vedono tutti; le voci vengono da
+  `vestiti.json` e `tinte.json` (`docs/ARCHITETTURA.md` §7.4). I vestiti di oggi sono provvisori: quelli veri sono di SNZ-120.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
 
 ### T-014 Esperienza, livello e statistiche

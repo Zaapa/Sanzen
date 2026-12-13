@@ -7,6 +7,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 
 namespace Sanzen.UI;
 
@@ -17,6 +18,7 @@ namespace Sanzen.UI;
 /// All'apertura è scelta la prima voce di ogni elenco. «Crea» è attivo solo quando lo dice
 /// <see cref="NewGame.CanCreate"/>, e manda l'intenzione <see cref="CreateRequested"/>: la partita la
 /// crea chi ospita il menu. Nodo sottile: nessun elenco e nessuna regola qui.
+/// Accanto, l'aspetto (SNZ-121): <see cref="AppearancePicker"/>.
 /// I nomi si scrivono con la tastiera; col solo controller il campo si raggiunge, ma non c'è una
 /// tastiera a schermo (dichiarato in T-013).
 /// <para>T-011: per chi entra nella partita di un altro la stessa schermata, con <see cref="ForJoinedGame"/>:
@@ -29,7 +31,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
     private const string CharacterNameTitleKey = "menu.create.character_name";
     private const string BackKey = "menu.common.back";
     private const string LeaveKey = "menu.create.leave";
-    private const float OptionWidth = 300f;
+    private const float OptionWidth = 280f;
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName MenuAction = "menu_toggle";
     private static readonly StringName UpAction = "ui_up";
@@ -62,19 +64,22 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
         }
     }
 
-    public LineEdit CampaignNameEdit => GetNode<LineEdit>("Form/CampaignName");
+    public LineEdit CampaignNameEdit => GetNode<LineEdit>("Columns/Form/CampaignName");
 
-    public Label CampaignNameTitle => GetNode<Label>("Form/CampaignNameTitle");
+    public Label CampaignNameTitle => GetNode<Label>("Columns/Form/CampaignNameTitle");
 
-    public LineEdit CharacterNameEdit => GetNode<LineEdit>("Form/CharacterName");
+    public LineEdit CharacterNameEdit => GetNode<LineEdit>("Columns/Form/CharacterName");
 
-    public Label CharacterNameTitle => GetNode<Label>("Form/CharacterNameTitle");
+    public Label CharacterNameTitle => GetNode<Label>("Columns/Form/CharacterNameTitle");
 
-    public HFlowContainer RaceList => GetNode<HFlowContainer>("Form/Races");
+    public HFlowContainer RaceList => GetNode<HFlowContainer>("Columns/Form/Races");
 
-    public HFlowContainer ClassList => GetNode<HFlowContainer>("Form/Classes");
+    public HFlowContainer ClassList => GetNode<HFlowContainer>("Columns/Form/Classes");
 
-    public HFlowContainer JobList => GetNode<HFlowContainer>("Form/Jobs");
+    public HFlowContainer JobList => GetNode<HFlowContainer>("Columns/Form/Jobs");
+
+    /// <summary>L'aspetto, con l'anteprima (SNZ-121).</summary>
+    public AppearancePicker Look => GetNode<AppearancePicker>("Columns/Look");
 
     public Label ErrorLabel => GetNode<Label>("Error");
 
@@ -147,9 +152,10 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
         }
     }
 
-    /// <summary>Costruisce le voci dai registri; la prima di ogni elenco è già scelta.</summary>
-    public void ShowChoices(CharacterChoices choices)
+    /// <summary>Costruisce le voci dai registri; la prima di ogni elenco è già scelta. L'aspetto si sceglie se c'è chi veste.</summary>
+    public void ShowChoices(CharacterChoices choices, Wardrobe? wardrobe)
     {
+        Look.Setup(wardrobe);
         _choices = choices;
         Fill(RaceList, _races, choices.Races);
         Fill(ClassList, _classes, choices.Classes);
@@ -170,6 +176,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
             }
         }
 
+        Look.Restart();
         ShowError(null);
         RefreshCreate();
         (ForJoinedGame ? CharacterNameEdit : CampaignNameEdit).GrabFocus();
@@ -269,6 +276,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
             CharacterNameEdit.Text,
             new RaceId(race),
             new ClassId(characterClass),
-            new JobId(job)));
+            new JobId(job),
+            Look.Chosen));
     }
 }

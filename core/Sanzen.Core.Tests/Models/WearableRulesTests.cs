@@ -44,7 +44,8 @@ public sealed class WearableRulesTests
     [InlineData("abito_prova.bbmodel")]
     [InlineData("abito_cappello_prova.bbmodel")]
     public void AWearable_SaysItsPartInTheName(string name) =>
-        Assert.Contains("abito_<parte>_<nome>", Assert.Single(Verify(Folder((name, _ => { })))).Reason, StringComparison.Ordinal);
+        Assert.Contains("abito_<parte>_<nome>", Assert.Single(Verify(Folder((name, _ => { }
+    )))).Reason, StringComparison.Ordinal);
 
     // Sopra e sotto si portano insieme; due cose sopra no.
     [Theory]
@@ -73,7 +74,7 @@ public sealed class WearableRulesTests
                            where skin.Name == shell.Name
                            from axis in Enumerable.Range(0, 3)
 
-                           // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
+                               // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
                            where !(axis == 1 && !IsWhole(shell)) && (shell.From[axis] >= skin.From[axis] || shell.To[axis] <= skin.To[axis])
                            select $"{model.FileName}: {shell.Name} non contiene il pezzo del corpo (asse {axis})";
             Assert.Empty(problems);

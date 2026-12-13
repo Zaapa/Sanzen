@@ -12,6 +12,18 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
 | `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
 
+### Vestiti e capelli (SNZ-121) — PROVVISORI
+
+Li scrive `prova/genera_vestiti.py`, per provare la scelta dell'aspetto; quelli veri sono di SNZ-120, con la guida di `docs/ARCHITETTURA.md`
+§7.4. Accanto a ogni `.bbmodel` il suo PNG. Li mostra `Wardrobe`, da `gioco/dati/vestiti.json`; i colori sono in `gioco/dati/tinte.json`.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `abito_capelli_corti` · `abito_capelli_lunghi` | 24 · 36 | Le due capigliature (`hair_short`, `hair_long`). La terza, `hair_none`, non ha modello. |
+| `abito_sopra_camicia` · `abito_sopra_tunica` | 96 · 60 | Sopra: camicia a maniche lunghe (`shirt`), tunica corta con cintura (`tunic`). |
+| `abito_sotto_pantaloni` · `abito_sotto_corti` | 84 · 36 | Sotto: pantaloni lunghi (`trousers`) e corti (`shorts`). |
+| `abito_scarpe_basse` | 24 | Le scarpe (`low_shoes`). |
+
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono tre e si lanciano in

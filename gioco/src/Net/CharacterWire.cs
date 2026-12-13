@@ -26,7 +26,8 @@ public static class CharacterWire
         character.Experience,
         [.. character.Inventory.Select(ToNet)],
         ToNet(character.Equipment.Weapon),
-        ToNet(character.Equipment.Armor));
+        ToNet(character.Equipment.Armor),
+        character.Appearance);
 
     public static NetPlace ToNet(CharacterLocation location) => new(location.LocationId, location.X, location.Y, location.Z);
 
@@ -44,7 +45,8 @@ public static class CharacterWire
         new CampaignEquipment(FromNet(character.Weapon), FromNet(character.Armor)),
         location,
         character.Level,
-        character.Experience);
+        character.Experience,
+        character.Appearance);
 
     /// <summary>La pila come viaggia in un messaggio.</summary>
     public static NetItem ToNet(ItemPile pile) => new(pile.ItemInstanceId, pile.ItemId.Value, pile.Quantity);

@@ -1,9 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/UI/CharacterCreationScreen.cs" id="1_creation"]
+[ext_resource type="PackedScene" path="res://scenes/ui/appearance_picker.tscn" id="2_look"]
 
 [node name="CharacterCreationScreen" type="VBoxContainer"]
-custom_minimum_size = Vector2(640, 0)
 theme_override_constants/separation = 16
 script = ExtResource("1_creation")
 
@@ -12,51 +12,59 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "menu.create.title"
 
-[node name="Form" type="VBoxContainer" parent="."]
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Form" type="VBoxContainer" parent="Columns"]
+custom_minimum_size = Vector2(576, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="CampaignNameTitle" type="Label" parent="Form"]
+[node name="CampaignNameTitle" type="Label" parent="Columns/Form"]
 layout_mode = 2
 text = "menu.create.campaign_name"
 
-[node name="CampaignName" type="LineEdit" parent="Form"]
+[node name="CampaignName" type="LineEdit" parent="Columns/Form"]
 layout_mode = 2
 auto_translate_mode = 2
 virtual_keyboard_enabled = false
 
-[node name="CharacterNameTitle" type="Label" parent="Form"]
+[node name="CharacterNameTitle" type="Label" parent="Columns/Form"]
 layout_mode = 2
 auto_translate_mode = 2
 
-[node name="CharacterName" type="LineEdit" parent="Form"]
+[node name="CharacterName" type="LineEdit" parent="Columns/Form"]
 layout_mode = 2
 auto_translate_mode = 2
 virtual_keyboard_enabled = false
 
-[node name="RaceTitle" type="Label" parent="Form"]
+[node name="RaceTitle" type="Label" parent="Columns/Form"]
 layout_mode = 2
 text = "menu.create.race"
 
-[node name="Races" type="HFlowContainer" parent="Form"]
+[node name="Races" type="HFlowContainer" parent="Columns/Form"]
 layout_mode = 2
 theme_override_constants/h_separation = 16
 
-[node name="ClassTitle" type="Label" parent="Form"]
+[node name="ClassTitle" type="Label" parent="Columns/Form"]
 layout_mode = 2
 text = "menu.create.class"
 
-[node name="Classes" type="HFlowContainer" parent="Form"]
+[node name="Classes" type="HFlowContainer" parent="Columns/Form"]
 layout_mode = 2
 theme_override_constants/h_separation = 16
 
-[node name="JobTitle" type="Label" parent="Form"]
+[node name="JobTitle" type="Label" parent="Columns/Form"]
 layout_mode = 2
 text = "menu.create.job"
 
-[node name="Jobs" type="HFlowContainer" parent="Form"]
+[node name="Jobs" type="HFlowContainer" parent="Columns/Form"]
 layout_mode = 2
 theme_override_constants/h_separation = 16
+
+[node name="Look" parent="Columns" instance=ExtResource("2_look")]
+layout_mode = 2
 
 [node name="Error" type="Label" parent="."]
 visible = false

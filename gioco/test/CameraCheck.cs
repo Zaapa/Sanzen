@@ -152,7 +152,7 @@ public sealed class CameraCheck
         var samples = _camera.GetNodeOrNull<Node3D>("Samples");
         var shapes = samples?.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().ToList() ?? [];
         Expect(_main.Loading.Covers && _main.Loading.GetNode<Label>("Text").Size.X > 0f, "aprendo la partita non c'è la schermata di caricamento");
-        Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.MaterialOverlay is not null) && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0)
+        Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.Name.ToString().StartsWith(Wardrobe.NodePrefix, StringComparison.Ordinal) && shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.MaterialOverlay is not null) && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0)
             && samples!.IsVisibleInTree() && shapes.All(shape => _camera.IsPositionInFrustum(shape.GlobalPosition)),
             $"la scena non si prepara con un corpo che sfuma, uno colpito e una pila a terra davanti alla camera ({shapes.Count} forme)");
         for (var frame = 0; frame < 8; frame++)
@@ -740,6 +740,8 @@ public sealed class CameraCheck
         module.AddChild(moduleMesh);
         socket.AddChild(module);
         var bodyMesh = body.GetNode<MeshInstance3D>("Model/Skeleton3D/Mesh");
+        GeometryInstance3D[] clothes = [.. body.FindChildren($"{Wardrobe.NodePrefix}*", nameof(MeshInstance3D), true, false).Cast<GeometryInstance3D>()];
+        Expect(clothes.Length >= 4, $"il personaggio ha addosso {clothes.Length} vestiti"); // SNZ-121
         var companion = Companion();
         _play.AddChild(companion);
         companion.GlobalPosition = new Vector3(2f, 0f, -8.7f);
@@ -762,7 +764,7 @@ public sealed class CameraCheck
                     full += expected <= 0f ? 1 : 0;
                     hidden += expected >= 1f ? 1 : 0;
                     partial += expected is > 0f and < 1f ? 1 : 0;
-                    if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || body.Visible != expected < 1f)
+                    if (!Near(bodyMesh.Transparency, expected, 0.02f) || !Near(moduleMesh.Transparency, expected, 0.02f) || clothes.Any(cloth => !Near(cloth.Transparency, expected, 0.02f)) || body.Visible != expected < 1f)
                     {
                         wrong ??= $"{where}: a {distance:0.00} m dalla testa il corpo è trasparente {bodyMesh.Transparency:0.00}, il modulo {moduleMesh.Transparency:0.00}, visibile {body.Visible}; atteso {expected:0.00}";
                     }
@@ -773,7 +775,7 @@ public sealed class CameraCheck
             Expect(full > 0 && partial > 0 && hidden > 0, $"{where}: la camera non passa da lontana a vicina ({full} pieni, {partial} sfumati, {hidden} spariti)");
             _player.GlobalPosition = new Vector3(-2f, 0f, 6f);
             await Look(0f, 0f);
-            Expect(body.Visible && bodyMesh.Transparency <= 0f && moduleMesh.Transparency <= 0f, $"{where}: uscendo il corpo non torna pieno ({bodyMesh.Transparency:0.00}, visibile {body.Visible})");
+            Expect(body.Visible && bodyMesh.Transparency <= 0f && clothes.All(cloth => cloth.Transparency <= 0f) && moduleMesh.Transparency <= 0f, $"{where}: uscendo il corpo non torna pieno ({bodyMesh.Transparency:0.00}, visibile {body.Visible})");
         }
 
         Expect(companion.Visible && companion.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().All(mesh => mesh.Transparency <= 0f),

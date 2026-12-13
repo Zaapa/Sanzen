@@ -86,7 +86,7 @@ public sealed class HostedCharacters(
         }
 
         var member = new CampaignMember(seat.MemberId, seat.DisplayName ?? NameText.Clean(request.Name));
-        var choice = new NewCharacter(Guid.NewGuid(), member, request.Name, new RaceId(request.Race), new ClassId(request.CharacterClass), new JobId(request.Job), places.BaseCamp);
+        var choice = new NewCharacter(Guid.NewGuid(), member, request.Name, new RaceId(request.Race), new ClassId(request.CharacterClass), new JobId(request.Job), places.BaseCamp, request.Appearance);
         var created = CharacterCreation.Add(campaign, content, choice);
         if (!created.IsSuccess)
         {
