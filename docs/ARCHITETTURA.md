@@ -83,7 +83,7 @@
 > **Versione 1.17** (13/12/2026, card SNZ-119): di corsa si scivola. Lo slancio, che servirà anche allo scatto (§7.3), ciò che viaggia e
 > ciò che l'ospite accetta (§6.1), l'animazione `slide` e la polvere (§7.4); `protocolVersion` 10. Decisione **A-43**.
 >
-> **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra più negli spigoli (§7.3).
+> **Versione 1.18** (13/12/2026, card SNZ-126): le ante aperte fermano chi cammina (§7.5), e il corpo non entra quasi mai negli spigoli (§7.3).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -631,7 +631,7 @@ bilanciamento, quindi non vanno in `parametri.json`.
   (`Pace.Moved`), se no l'ospite, che guarda gli spostamenti, lo rifiuterebbe. Camminando la velocità è `moveSpeed` al bit. Per un'andatura nuova (SNZ-113) si aggiungono una voce a
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Contro gli spigoli** (SNZ-126): ogni tanto il motore non vede l'urto con uno spigolo e il corpo ci entra con tutto il passo, fino a 12 cm.
-  Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che ne esce subito. `JambCheck` lo prova alle porte della piazza, anche scivolando.
+  Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che quasi sempre ne esce nello stesso passo: nei giri a caso della review restano due casi, al più 3,5 cm, senza rifiuti. `JambCheck` lo prova alle porte della piazza, anche scivolando.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
   anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
