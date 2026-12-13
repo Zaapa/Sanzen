@@ -13,6 +13,10 @@ internal sealed partial class ModelRules
     private const string LocatorPrefix = "socket_";
     private const string JointPrefix = "giunto_";
 
+    // SNZ-146: a un texel per unità le espressioni non si distinguono. Solo i moduli della faccia ne hanno due.
+    private const string FaceModelPrefix = "mod_faccia_";
+    private const float FaceTexelsPerUnit = 2f;
+
     // Per i conti con le rotazioni e con le UV; le misure del file si confrontano esatte.
     private const float Tolerance = 1e-3f;
 
@@ -237,6 +241,7 @@ internal sealed partial class ModelRules
     // Conta i texel del PNG vero, non le unità UV: con uv_width 64 e un PNG largo 128 sono il doppio.
     private void CheckTexels(ModelCube cube, Vector3 size)
     {
+        var perUnit = HasPrefix(_model.FileName, FaceModelPrefix) ? FaceTexelsPerUnit : 1f;
         foreach (var face in cube.Faces)
         {
             var texture = _model.Textures[face.Texture];
@@ -250,9 +255,9 @@ internal sealed partial class ModelRules
                 CubeSide.East or CubeSide.West => new Vector2(size.Z, size.Y),
                 _ => new Vector2(size.X, size.Z),
             };
-            if (Vector2.Distance(texels, expected) > Tolerance)
+            if (Vector2.Distance(texels, expected * perUnit) > Tolerance)
             {
-                Fail(cube.Name, $"faccia {Key(face.Side)}: copre {Show(texels)} texel, ma misura {Show(expected)} unità");
+                Fail(cube.Name, $"faccia {Key(face.Side)}: copre {Show(texels)} texel, ma misura {Show(expected)} unità{(perUnit > 1f ? ", da 2 texel" : string.Empty)}");
             }
         }
     }

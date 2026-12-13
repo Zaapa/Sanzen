@@ -82,6 +82,9 @@ public partial class MatchSync : Node
     /// <summary>L'ora della partita (SNZ-23); la mette <c>Main</c> aprendo la scena. Senza, i client non la sanno.</summary>
     public MatchClock? Clock { get; set; }
 
+    /// <summary>Le espressioni (SNZ-147); le mette <c>Main</c> aprendo la scena. Senza, nessuno ne chiede.</summary>
+    public MatchFaces? Faces { get; set; }
+
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
     public NodePath LocalPlayerPath { get; set; } = new();
@@ -157,6 +160,10 @@ public partial class MatchSync : Node
 
         return _avatars.TryGetValue(peer, out var avatar) ? avatar.GlobalPosition : null;
     }
+
+    /// <summary>La faccia del personaggio del peer (SNZ-147): il proprio dal nodo locale, gli altri dalla pedina; <c>null</c> se non c'è.</summary>
+    public CharacterFace? FaceOf(int peer) =>
+        (peer == OwnPeer ? _localPlayer : _avatars.GetValueOrDefault(peer)) is { } character ? CharacterFace.Of(character) : null;
 
     /// <summary>Da chi decide: se il personaggio del peer è morto (<see cref="MatchCombat.IsDead"/>).</summary>
     public bool IsDead(int peer) => Combat?.IsDead(peer) ?? false;
@@ -256,6 +263,7 @@ public partial class MatchSync : Node
     {
         Combat?.Step(delta);
         Clock?.Step(delta);
+        Faces?.Step(delta);
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -559,6 +567,23 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowTime, update.ToBytes());
     }
 
+    /// <summary>Sul client: una faccia per il personaggio di questo PC, e decide l'ospite (SNZ-147).</summary>
+    public void RequestFace(FaceRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AskFace, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: la faccia di qualcuno, al client <paramref name="peer"/> (SNZ-147).</summary>
+    public void SendFace(int peer, FaceShown shown)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
+        Send(peer, MethodName.ShowFace, shown.ToBytes());
+    }
+
     private void Send(int peer, StringName method, byte[] message)
     {
         if (IsHost && IsInWorld(peer))
@@ -585,6 +610,7 @@ public partial class MatchSync : Node
         }
 
         _moves.Remove((int)id);
+        Faces?.Forget((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
             avatar.QueueFree();
@@ -626,6 +652,7 @@ public partial class MatchSync : Node
             RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
             Combat?.Welcome(peer);
             Clock?.Welcome(peer);
+            Faces?.Welcome(peer);
         }
     }
 
@@ -862,6 +889,25 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Clock?.Receive(TimeUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskFace(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Faces?.Decide(peer, FaceRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowFace(byte[] data)
+    {
+        if (IsClient)
+        {
+            Faces?.Receive(FaceShown.FromBytes(data));
         }
     }
 

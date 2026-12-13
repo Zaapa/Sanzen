@@ -15,4 +15,5 @@ public sealed record GameParameters(
     ProgressionParameters Progression,
     InventoryParameters Inventory,
     InteractionParameters Interaction,
-    RelayParameters Relay);
+    RelayParameters Relay,
+    FaceParameters Face);

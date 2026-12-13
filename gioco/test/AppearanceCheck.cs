@@ -213,6 +213,13 @@ public static class AppearanceCheck
             }
         }
 
+        // SNZ-147: la faccia si vede anche qui, si muove, ed è quella scelta.
+        if (picker.Body.Mounted(Wardrobe.FaceSocket) is not { } face || !face.IsVisibleInTree() || face.SceneFilePath.GetFile().GetBaseName() != wardrobe.Content.Eyes.Get(picker.Chosen!.Eyes).Model
+            || CharacterFace.Of(picker.Body)?.Motion is null)
+        {
+            failures.Add("aspetto: nell'anteprima non c'è la faccia scelta");
+        }
+
         failures.AddRange(await TheCharacterTurns(host, menu, picker));
         failures.AddRange(await EveryButtonIsReachedByArrows(host, menu, screen));
 

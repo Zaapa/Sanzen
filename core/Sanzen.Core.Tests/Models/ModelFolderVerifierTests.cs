@@ -213,6 +213,23 @@ public sealed class ModelFolderVerifierTests
         Assert.All(errors, error => Assert.Contains("8 × 8 texel", error.Reason, StringComparison.Ordinal));
     }
 
+    // SNZ-147: i moduli della faccia hanno due texel per unità, gli altri modelli uno.
+    [Theory]
+    [InlineData("mod_faccia_prova.bbmodel", 128, false)]
+    [InlineData("mod_faccia_prova.bbmodel", 64, true)]
+    [InlineData("mod_naso_prova.bbmodel", 128, true)]
+    [InlineData("mod_naso_prova.bbmodel", 64, false)]
+    public void Verify_OnlyTheFaces_HaveTwoTexelsPerUnit(string name, int size, bool isStretched)
+    {
+        var folder = Folder(ModelSample.Valid());
+        folder.Remove(ModelSample.FileName, out var model);
+        folder[name] = model!;
+        folder["campione.png"] = PngSample.Create(size, size);
+
+        var stretched = Verify(folder).Where(error => error.File == name && error.Reason.Contains("copre", StringComparison.Ordinal)).ToList();
+        Assert.True(isStretched == stretched.Count > 0, string.Join('\n', stretched));
+    }
+
     [Theory]
     [InlineData("\r\n")]
     [InlineData("")]

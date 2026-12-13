@@ -1,0 +1,16 @@
+{
+  "entries": [
+    { "id": "neutral", "brows": "neutral", "eyes": "open", "mouth": "neutral" },
+    { "id": "happy", "brows": "happy", "eyes": "happy", "mouth": "smile", "blinks": false },
+    { "id": "sad", "brows": "sad", "eyes": "sad", "mouth": "sad" },
+    { "id": "angry", "brows": "angry", "eyes": "angry", "mouth": "angry" },
+    { "id": "scared", "brows": "scared", "eyes": "scared", "mouth": "scared" },
+    { "id": "surprised", "brows": "surprised", "eyes": "wide", "mouth": "surprised" },
+    { "id": "hurt", "brows": "angry", "eyes": "hurt", "mouth": "hurt", "blinks": false },
+    { "id": "asleep", "brows": "happy", "eyes": "closed", "mouth": "ajar", "blinks": false },
+    { "id": "fainted", "brows": "sad", "eyes": "fainted", "mouth": "open", "blinks": false },
+    { "id": "suspicious", "brows": "suspicious", "eyes": "half", "mouth": "neutral" },
+    { "id": "disgusted", "brows": "disgusted", "eyes": "half", "mouth": "disgusted" },
+    { "id": "dead", "brows": "sad", "eyes": "closed", "mouth": "open", "blinks": false }
+  ]
+}

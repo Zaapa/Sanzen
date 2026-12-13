@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Sanzen.Core.Data.Ids;
 
 /// <summary>
-/// L'aspetto in JSON: un oggetto di nove testi. In lettura è indulgente apposta, al contrario di tutto il resto: un aspetto
+/// L'aspetto in JSON: un oggetto di undici testi. In lettura è indulgente apposta, al contrario di tutto il resto: un aspetto
 /// rovinato non deve far perdere una partita salvata né un personaggio che arriva dalla rete (SNZ-121).
 /// </summary>
 public sealed class CharacterAppearanceJsonConverter : JsonConverter<CharacterAppearance>
@@ -18,6 +18,8 @@ public sealed class CharacterAppearanceJsonConverter : JsonConverter<CharacterAp
     private const string BottomDyeField = "bottomDye";
     private const string ShoesField = "shoes";
     private const string ShoesDyeField = "shoesDye";
+    private const string EyesField = "eyes";
+    private const string EyesDyeField = "eyesDye";
 
     public override CharacterAppearance Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -32,7 +34,9 @@ public sealed class CharacterAppearanceJsonConverter : JsonConverter<CharacterAp
             Wearable(BottomField),
             Dye(BottomDyeField),
             Wearable(ShoesField),
-            Dye(ShoesDyeField));
+            Dye(ShoesDyeField),
+            Text(EyesField) is { } eyes ? new EyesId(eyes) : default,
+            Dye(EyesDyeField));
 
         DyeId Dye(string field) => Text(field) is { } text ? new DyeId(text) : default;
 
@@ -71,6 +75,8 @@ public sealed class CharacterAppearanceJsonConverter : JsonConverter<CharacterAp
         writer.WriteString(BottomDyeField, value.BottomDye.Value);
         writer.WriteString(ShoesField, value.Shoes.Value);
         writer.WriteString(ShoesDyeField, value.ShoesDye.Value);
+        writer.WriteString(EyesField, value.Eyes.Value);
+        writer.WriteString(EyesDyeField, value.EyesDye.Value);
         writer.WriteEndObject();
     }
 }

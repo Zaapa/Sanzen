@@ -87,6 +87,9 @@ public partial class PlayerAvatar : Node3D
         _isLifeKnown = true;
     }
 
+    /// <summary>È stato colpito: la faccia di dolore (SNZ-147).</summary>
+    public void ShowHurt() => CharacterFace.Of(this)?.Hurt();
+
     /// <summary>Parte il gesto dell'abilità; oggi sono tutte colpi, e il gesto è uno.</summary>
     public void ShowAbility(AbilityId abilityId)
     {

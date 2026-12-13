@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Events;
@@ -170,6 +171,16 @@ public partial class CombatProbe : Node
         await WaitStep("aldo-vite-1");
         await WaitStep("bruna-vite-1");
 
+        // SNZ-147: la faccia chiesta da Aldo la vedono tutti, quella dell'ospite pure; un nemico senza faccia non dà errori.
+        Check(Match.Faces!.ShowEntity(Match.Entities.First(entity => entity.Value is TestDummy).Key, new FaceRequest("happy", 1, FaceLook.Ahead, 1))
+              && !Match.Faces.ShowPlayer(MatchSync.HostPeer, new FaceRequest("nowhere", 1, FaceLook.Ahead, 0)), "l'ospite mostra la faccia di un'entità, e non un'espressione che non c'è");
+        Match.Faces.Request(new("angry"), look: FaceLook.Left);
+        Step("facce");
+        await WaitStep("aldo-faccia");
+        Check(Face(Aldo).Expression == "happy", $"la faccia di Aldo sull'ospite è {Face(Aldo).Expression}");
+        await WaitStep("bruna-facce");
+        var aldoFaces = FacesOf(Face(Aldo));
+
         // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi. Per i muri lo si sposta.
         _immortal = true;
         Step("mira");
@@ -249,6 +260,9 @@ public partial class CombatProbe : Node
         Step("vite-2", Lives());
         await WaitStep("bruna-vite-2");
         await WaitStep("aldo-vite-2");
+        await WaitUntil(() => aldoFaces.Contains("hurt") && Face(Aldo).Motion!.Shown.Id.Value == "happy", 3);
+        await NextFrame();
+        Check(aldoFaces.SequenceEqual(["happy", "hurt", "happy"]), $"colpito, la pedina di Aldo fa {string.Join(", ", aldoFaces)} sull'ospite");
         await WaitStep("bruna-bevuto");
         await Delay(0.3);
         Check(bruna.Health.Current == bruna.Health.Max && Potions(_main.Campaign, Bruna) == 2 && Potions(Load(campaignId), Bruna) == 2,
@@ -357,6 +371,23 @@ public partial class CombatProbe : Node
         Check(Enemy.Health.Current < full && waited >= 140, $"la vita scende quando lo dice l'ospite, dopo {waited} ms ({full} -> {Enemy.Health.Current})");
         Step("aldo-primo");
         await CheckLives("vite-1", "aldo-vite-1");
+
+        // SNZ-147: la sua faccia la chiede all'ospite; una sbagliata, lunga un'ora, illeggibile o di troppo non passa.
+        await WaitStep("facce");
+        Match.Faces!.Request(new("happy"));
+        Match.Faces.Request(new("sad"));
+        foreach (var wrong in new[] { new FaceRequest("nowhere", 0, FaceLook.Ahead, 0), new FaceRequest("sad", 3600, FaceLook.Ahead, 0), new FaceRequest("sad", 0, (FaceLook)9, 0) })
+        {
+            await Delay(0.3);
+            Match.RpcId(1, "AskFace", wrong.ToBytes());
+        }
+
+        Match.RpcId(1, "AskFace", new byte[] { 200 });
+        await Delay(0.5);
+        var ownFace = CharacterFace.Of(Play.Player)!;
+        Check(ownFace.Expression == "happy" && Face(HostName) is { Expression: "angry", Look: FaceLook.Left }, $"facce: la mia è {ownFace.Expression}, quella dell'ospite {Face(HostName).Expression}");
+        Step("aldo-faccia");
+        var hostFaces = FacesOf(Face(HostName));
 
         // 2a. Con un'arma indossata il gesto è l'altro, qui subito e sulla pedina degli altri (lo guarda Bruna).
         await WaitStep("mira");
@@ -488,9 +519,12 @@ public partial class CombatProbe : Node
         await Delay(0.6);
         Step("bruna-colpita");
         await CheckLives("vite-2", "aldo-vite-2");
+        await WaitUntil(() => hostFaces.Contains("hurt") && Face(HostName).Motion!.Shown.Id.Value == "angry", 3);
+        await NextFrame();
+        Check(hostFaces.SequenceEqual(["angry", "hurt", "angry"]), $"colpito, l'ospite qui fa {string.Join(", ", hostFaces)}");
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
         await WaitUntil(() => Lies(Carla), 3);
-        Check(Lies(Carla) && !Lies(HostName) && !Lies(Bruna), "la pedina di Carla cade anche qui, le altre no");
+        Check(Lies(Carla) && Face(Carla).Motion!.Eyes == FaceMotion.ClosedEyes && !Lies(HostName) && !Lies(Bruna), "la pedina di Carla cade anche qui a occhi chiusi, le altre no");
         Step("aldo-vista-carla");
         await WaitStep("carla-viva");
         await WaitUntil(() => !Lies(Carla), 3);
@@ -632,6 +666,11 @@ public partial class CombatProbe : Node
         await CheckLives("vite-1", "bruna-vite-1");
         Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
         aldoGestures.Clear();
+        await WaitStep("aldo-faccia");
+        await Delay(0.3);
+        CheckFaces();
+        Step("bruna-facce");
+        var ownFaces = FacesOf(CharacterFace.Of(Play!.Player)!);
         Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
         await WaitStep("aldo-muro"); // a metà: tutta la mira di Aldo dura più dell'attesa di un passo
         await WaitStep("aldo-mira");
@@ -659,6 +698,7 @@ public partial class CombatProbe : Node
         await WaitUntil(() => PotionCount == 2 && Own.Health.Current > hurt, 3);
         await Delay(0.4);
         Check(PotionCount == 2 && Own.Health.Current == Own.Health.Max, $"bevuta: vita {hurt} -> {Own.Health.Current}/{Own.Health.Max}, pozioni {PotionCount}");
+        Check(ownFaces.Contains("hurt"), $"colpita, Bruna fa {string.Join(", ", ownFaces)}");
         Step("bruna-bevuto");
 
         // Cade con la risposta in viaggio: la richiesta arriva, la risposta no (un ritardo e mezzo).
@@ -677,7 +717,7 @@ public partial class CombatProbe : Node
         await Delay(0.4);
         Check(Own.Health.Current == Own.Health.Max, $"protetta: vita {Own.Health.Current}/{Own.Health.Max}");
         await WaitUntil(() => Match.Present.Count == 3 && Lies(Aldo), 5);
-        Check(Lies(Aldo) && !Lies(HostName), "chi entra dopo vede a terra chi è già morto, e gli altri in piedi");
+        Check(Lies(Aldo) && Face(Aldo).Motion!.Eyes == FaceMotion.ClosedEyes && !Lies(HostName), "chi entra dopo vede a terra chi è già morto, e gli altri in piedi");
         await Delay(0.2);
         Check(heights.Count > 5 && heights.Max() < 0.5f, $"e non lo vede cadere: la testa, in {heights.Count} fotogrammi, è al più a {heights.DefaultIfEmpty().Max():0.00} m");
         Step("bruna-2-protetta");
@@ -693,6 +733,9 @@ public partial class CombatProbe : Node
         await Enter(Carla);
         Carry((Potion, 1));
         await CheckLives("vite-3", "carla-vite-3");
+        await WaitUntil(() => Match.Present.Count == 4, 5);
+        await Delay(0.3);
+        CheckFaces();
         await Stand(1.6f, new Vector3(0f, 0f, -1f));
         await Delay(0.3);
         Step("carla-dentro");
@@ -894,6 +937,26 @@ public partial class CombatProbe : Node
     {
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.V, Keycode = Key.V, Pressed = pressed });
         await Delay(0.6);
+    }
+
+    /// <summary>SNZ-147: le facce chieste prima, viste da un altro client, anche se entra dopo.</summary>
+    private void CheckFaces() =>
+        Check(Face(Aldo).Expression == "happy" && Face(HostName) is { Expression: "angry", Look: FaceLook.Left }, $"le facce degli altri: Aldo {Face(Aldo).Expression}, l'ospite {Face(HostName).Expression}");
+
+    private CharacterFace Face(string name) => CharacterFace.Of(Pawn(name))!;
+
+    /// <summary>Da ora segna ogni espressione che <paramref name="face"/> mostra.</summary>
+    private List<string> FacesOf(CharacterFace face)
+    {
+        var seen = new List<string>();
+        GetTree().ProcessFrame += () =>
+        {
+            if (IsInstanceValid(face) && face.Motion!.Shown.Id.Value is var shown && seen.LastOrDefault() != shown)
+            {
+                seen.Add(shown);
+            }
+        };
+        return seen;
     }
 
     private PlayerAvatar Pawn(string name) => (PlayerAvatar)Match.Avatars[PeerOf(name)];

@@ -34,6 +34,8 @@ public sealed class ContentCatalog
         new ContentFile<BiomeId, BiomeDef>("biomi.json"),
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
         new ContentFile<DyeId, DyeDef>("tinte.json"),
+        new ContentFile<EyesId, EyesDef>("occhi.json"),
+        new ContentFile<ExpressionId, ExpressionDef>("espressioni.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }

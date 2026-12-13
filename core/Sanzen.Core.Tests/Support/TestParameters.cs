@@ -24,7 +24,8 @@ public static class TestParameters
           {{progression}},
           "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5, "pickUpDistance": 1.5 },
           "interaction": { "reach": 2.0 },
-          "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 }
+          "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 },
+          "face": { "blinkMinSeconds": 2.0, "blinkMaxSeconds": 4.0, "blinkSeconds": 0.2, "browSeconds": 0.1, "talkMouthSeconds": 0.1, "talkMouths": ["neutral", "ajar", "open"], "hurtSeconds": 0.5, "visibleDistance": 20.0, "maxSeconds": 30.0, "requestSeconds": 0.2 }
         }
 
         """;

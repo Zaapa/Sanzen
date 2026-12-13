@@ -75,6 +75,7 @@ public partial class HitFlash : Node
         if (damaged.TargetId == _combatantId)
         {
             Flash();
+            CharacterFace.Of(GetParent())?.Hurt();
         }
     }
 

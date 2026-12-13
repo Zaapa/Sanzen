@@ -66,6 +66,10 @@ public sealed class ContentDb
 
     public Registry<DyeId, DyeDef> Dyes => Registry<DyeId, DyeDef>();
 
+    public Registry<EyesId, EyesDef> Eyes => Registry<EyesId, EyesDef>();
+
+    public Registry<ExpressionId, ExpressionDef> Expressions => Registry<ExpressionId, ExpressionDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>

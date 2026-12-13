@@ -507,6 +507,7 @@ public partial class Main : Node3D
             match.Wardrobe = Wardrobe;
             if (Simulation is { } simulation)
             {
+                match.Faces = new MatchFaces(match, simulation.Content);
                 match.Clock = new MatchClock(match, simulation, () => _carried is not null);
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);

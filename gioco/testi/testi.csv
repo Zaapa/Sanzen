@@ -104,6 +104,8 @@ menu.create.leave,Esci dalla partita,Leave the game
 menu.create.skin,Pelle,Skin
 menu.create.hair,Capelli,Hair
 menu.create.hair_dye,Colore capelli,Hair colour
+menu.create.eyes,Occhi,Eyes
+menu.create.eyes_dye,Colore occhi,Eye colour
 menu.create.top,Sopra,Top
 menu.create.top_dye,Colore sopra,Top colour
 menu.create.bottom,Sotto,Bottom
@@ -210,6 +212,17 @@ dye.hair_chestnut.name,Ramati,Auburn
 dye.hair_blond.name,Biondi,Blond
 dye.hair_red.name,Rossi,Red
 dye.hair_grey.name,Grigi,Grey
+dye.eyes_green.name,Verdi,Green
+dye.eyes_blue.name,Azzurri,Blue
+dye.eyes_amber.name,Ambra,Amber
+dye.eyes_brown.name,Castani,Brown
+dye.eyes_grey.name,Grigi,Grey
+dye.eyes_violet.name,Viola,Violet
+dye.eyes_teal.name,Ottanio,Teal
+eyes.eyes_large.name,Grandi,Large
+eyes.eyes_round.name,Tondi,Round
+eyes.eyes_almond.name,A mandorla,Almond
+eyes.eyes_button.name,A bottone,Button
 dye.cloth_linen.name,Lino,Linen
 dye.cloth_blue.name,Azzurro,Blue
 dye.cloth_red.name,Rosso,Red

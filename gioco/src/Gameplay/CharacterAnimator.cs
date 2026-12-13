@@ -31,6 +31,7 @@ public partial class CharacterAnimator : Node
 
     private Node3D _body = null!;
     private Skeleton3D _skeleton = null!;
+    private CharacterFace? _face;
     private Transform3D[] _rests = [];
     private Vector3 _lastPosition;
     private Vector3 _velocity;
@@ -139,6 +140,11 @@ public partial class CharacterAnimator : Node
             {
                 Motion.IsDead = value;
             }
+
+            if (_face is not null)
+            {
+                _face.IsDead = value;
+            }
         }
     }
 
@@ -189,6 +195,12 @@ public partial class CharacterAnimator : Node
         ProcessPriority = AfterTheBodyMoves;
         _body = GetNode<Node3D>(BodyPath);
         _skeleton = _body.GetNode<Skeleton3D>("Model/Skeleton3D");
+        _face = CharacterFace.Of(_body);
+        if (_face is not null)
+        {
+            _face.IsDead = _isDead;
+        }
+
         _rests = [.. Enumerable.Range(0, _skeleton.GetBoneCount()).Select(_skeleton.GetBoneRest)];
         _lastPosition = _body.GlobalPosition;
         var rig = new PoseRig(
@@ -258,7 +270,7 @@ public partial class CharacterAnimator : Node
     /// <summary>È già morto quando compare: è a terra dal primo fotogramma, senza cadere.</summary>
     public void LieDown()
     {
-        _isDead = true;
+        IsDead = true;
         Motion?.LieDown();
     }
 

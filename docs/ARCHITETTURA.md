@@ -87,6 +87,9 @@
 >
 > **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1);
 > l'ora dell'ospite ai client (§6.4), `protocolVersion` 13.
+>
+> **Versione 1.20** (13/12/2026, card SNZ-147): le facce nel gioco (§7.4 «La faccia»), `occhi.json` ed `espressioni.json` (§8.1), salvataggio
+> alla versione 5 (§8.2), le espressioni uguali per tutti (§6.1), `protocolVersion` 15.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -247,6 +250,10 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
   colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
   altri client, solo per mostrare il gesto.
+- **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
+  quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
+  `face.requestSeconds` dalla precedente (`FaceRequests`); `FaceShown` (16, ospite → client, RPC `ShowFace`) dice di chi è: il peer, o il numero dell'entità per
+  un NPC o un nemico (`MatchFaces.ShowEntity`). A chi entra arrivano quelle in corso. **Dolore e morte non viaggiano**: ogni PC li ricava da `HealthUpdate`.
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
   colpisce più spesso.
@@ -823,8 +830,7 @@ mostrare giusto; **`strumenti/verifica_modelli`** (T-063) ciò che si vede ma no
 - **le misure**: lati interi; `from`, `origin` e `position` a multipli di 0,5; ogni faccia copre tanti texel **del PNG
   vero** quante unità misura; un `giunto_*` ha il centro, ruotato, sul pivot del suo osso. **Solo i modelli `mod_faccia_*`
   hanno 2 texel per unità, su tutte le facce; ogni altro modello ne ha 1** (SNZ-146: a 1 le espressioni non si distinguono).
-  Finché SNZ-147 non porta la regola in `ModelRules.CheckTexels`, il verificatore li segna tutti, e la prova
-  `Verify_RealRepositoryModels_HaveNoErrors` resta rossa;
+  La regola è in `ModelRules.CheckTexels` (SNZ-147);
 - **lo scheletro**: un osso col nome di uno comune ha lo stesso padre che in `base.bbmodel` (nessuno, per `pelvis`);
 - **lo sfarfallio**: due cubi non ruotati, con le stesse ossa ruotate sopra, con due facce disegnate sullo stesso
   piano, dallo stesso verso e sovrapposte. Che si compenetrino va bene;
@@ -971,8 +977,7 @@ accendere. Il contratto:
   - `brows_`: `neutral`, `happy`, `sad`, `angry`, `scared`, `surprised`, `suspicious`, `disgusted`;
   - `eyes_`: `open`, `angry`, `sad`, `half`, `wide`, `scared`, e senza pupille `happy`, `closed`, `hurt`, `fainted`;
   - `mouth_`: `neutral`, `ajar`, `open`, `smile`, `sad`, `angry`, `scared`, `surprised`, `hurt`, `disgusted`.
-- **Espressione**: una posa per parte, dai dati. Le undici di oggi sono in `prova/facce_esempio.json`, la proposta del file dei dati (non è in
-  `gioco/dati`). **Battito**: `eyes_closed` e poi gli occhi di prima, non se l'espressione ha `blinks` falso. **Parlato**: `mouth_neutral`,
+- **Espressione**: una posa per parte, in `gioco/dati/espressioni.json` (§8.1): le undici di `prova/facce_esempio.json`, la proposta di partenza, e `dead`. **Battito**: `eyes_closed` e poi gli occhi di prima, non se l'espressione ha `blinks` falso. **Parlato**: `mouth_neutral`,
   `mouth_ajar`, `mouth_open` al posto della bocca dell'espressione, con qualsiasi sopracciglia e occhi; alla fine torna la sua.
 - **Sguardo**: dopo la posa si somma alla posizione di tutte e sei le `pupil*` lo stesso x, **−0,03125 o +0,03125 m** (mezza unità, un texel) nello
   spazio del modulo. Di più esce dall'occhio. x positivo è la destra del personaggio.
@@ -980,9 +985,22 @@ accendere. Il contratto:
   starebbero nella pelle; bocca che parla, un'apertura ogni 0,10 s, mai due volte la stessa. Oltre 20 m si può fermare tutto.
 - **Tinte**, tutte insieme in un passaggio solo, perché un colore d'arrivo può essere anche un tono chiave: i quattro toni della pelle (il naso),
   che `ModularRig` cambia già; sopracciglia `#babac2` `#a0a0aa`; iride `#4a9bd0` `#2f6fa8`; linea della bocca, labbro e guancia `#7c4a35` `#ad6c4b`
-  `#c27a48`. Sopracciglia e bocca **non si scelgono**: vengono dai capelli e dalla pelle (`browTones`, `faceTones`; una riga con `skin` vince su quella
+  `#c27a48`. Sopracciglia e bocca **non si scelgono**: vengono dai capelli e dalla pelle (`brows` e `mouth` in `tinte.json`; una riga con `skin` vince su quella
   senza). Queste tinte sono solo del modulo: dentro `Tint` darebbero errore, perché il corpo non ha quei toni. Ciglia, pupille, bianco e denti non cambiano.
 - **Materiali**: un guerriero vestito ne ha 7 (corpo, 4 vestiti, classe, faccia), 8 se l'arma ha la sua texture: il tetto di §7.6 è 8.
+
+*Il codice* (SNZ-147). `FaceMotion` (Core) dice quali tre pose e quale sguardo, adesso: l'espressione di fondo, quelle a tempo sopra, il colpo, la
+morte, il battito, il parlato. `CharacterFace`, il nodo `Face` di `base_body.tscn`, le mette sulle ossa lette da `FacePoses`, solo quando cambiano: niente
+`AnimationPlayer`, niente allocazioni. Oltre `face.visibleDistance` dalla camera le ossa stanno ferme e il tempo continua. `Wardrobe.Dress` monta il modulo
+della forma scelta coi colori di `FaceTints` (un passaggio solo), quindi giocatore, pedine, anteprima della creazione e scena di preparazione ce l'hanno tutti.
+
+- **Da codice**: `CharacterFace.Of(personaggio)?.ShowExpression("happy", 2, FaceLook.Left)` la mostra per 2 secondi e torna quella di prima; con 0 secondi
+  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo (mercanti, goblin) accetta e non fa niente.
+- **Da un `AnimationPlayer`**: una traccia di metodo su `Body/Face` con `ShowExpression` (i tre argomenti; lo sguardo è 0 avanti, 1 sinistra, 2 destra) o
+  `Talk`; o una traccia di proprietà, a scatti, su `Body/Face:Expression` e `Body/Face:Look`, che cambia l'espressione di fondo.
+- **In rete**: quelle chiamate valgono su un PC solo, e bastano a una scena che gira su tutti i PC. Ciò che decide uno solo passa da `MatchFaces` (§6.1):
+  `Request` per il proprio personaggio, `ShowPlayer` e `ShowEntity` da chi decide.
+- **Da sola**: il battito; la faccia `hurt` a ogni colpo preso; `dead`, a occhi chiusi, finché è morto.
 
 *Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
 
@@ -1514,6 +1532,7 @@ Come sono fatti (SNZ-96):
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
+| `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
@@ -1605,6 +1624,8 @@ l'esperienza totale); la migrazione da 1 dà a ogni personaggio livello 1 ed esp
 esperienza stanno solo qui, nello stato persistente del personaggio: la morte (T-042) non li tocca.
 **La versione 4 (SNZ-121)** aggiunge `appearance`, ID di `vestiti.json` e `tinte.json`; la migrazione dalla 3 lo mette a `null`, e la
 lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può portare: un vestito non costa mai la partita.
+**La versione 5 (SNZ-147)** aggiunge ad `appearance` `eyes` (ID di `occhi.json`) ed `eyesDye`; la migrazione dalla 4 li lascia fuori, e la lettura dà
+quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -1973,6 +1994,11 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 2. `gioco/dati/vestiti.json` (o `tinte.json`, coi toni in `tavolozza.json`).
 3. Testi `wearable.<id>.name` o `dye.<id>.name`, IT ed EN.
 4. Codice: nessuno. Una parte nuova (un cappello, dei guanti) è invece un campo nuovo dell'aspetto: salvataggio e protocollo.
+
+**Un'espressione, un colore o una forma degli occhi nuova** (SNZ-147)
+1. Un'espressione di pose che ci sono già: una riga di `gioco/dati/espressioni.json`. Nessun codice; coi comandi di prova **F2** la mostra.
+2. Un colore: una riga di `tinte.json` con `use` `eyes`, e il testo `dye.<id>.name`.
+3. Una posa o una forma nuova: `prova/genera_facce.py` in tutti i moduli; una forma vuole anche la riga in `occhi.json` e il testo `eyes.<id>.name`.
 
 **Un pezzo d'ambiente, un luogo o un edificio nuovo**
 1. Il pezzo: modello `amb_<id>.bbmodel` (§7.4), la voce in `gioco/dati/pezzi.json`, la riga in `ELENCO.md`. Se si muove, la sua scena in

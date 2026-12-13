@@ -360,6 +360,7 @@ public sealed class MatchCombat(
 
     private void OnDamaged(CombatantDamaged damaged)
     {
+        PawnOf(damaged.TargetId)?.ShowHurt();
         if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
             Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount));
@@ -472,6 +473,7 @@ public sealed class MatchCombat(
         ShowTold();
         if (update.HitBy is { } source)
         {
+            PawnOf(update.CombatantId)?.ShowHurt();
             events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health));
         }
     }

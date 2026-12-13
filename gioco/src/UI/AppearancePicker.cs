@@ -183,6 +183,8 @@ public partial class AppearancePicker : HBoxContainer
         AppearanceSlot.Skin => "menu.create.skin",
         AppearanceSlot.Hair => "menu.create.hair",
         AppearanceSlot.HairDye => "menu.create.hair_dye",
+        AppearanceSlot.Eyes => "menu.create.eyes",
+        AppearanceSlot.EyesDye => "menu.create.eyes_dye",
         AppearanceSlot.Top => "menu.create.top",
         AppearanceSlot.TopDye => "menu.create.top_dye",
         AppearanceSlot.Bottom => "menu.create.bottom",
