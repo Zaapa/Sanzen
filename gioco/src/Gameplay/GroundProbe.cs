@@ -12,11 +12,8 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public partial class GroundProbe : Node3D
 {
-    // Quello di player.tscn: due millimetri meno di 0,4 m, se no fra due mobili a 0,80 m si entra e il motore non fa più uscire (SNZ-118).
-    private const float BodyRadius = 0.398f;
-
     // Un centimetro meno del corpo, così il muro accanto non c'entra.
-    private const float Radius = BodyRadius - 0.01f;
+    private const float Radius = BodySpace.BodyRadius - 0.01f;
 
     // Quanto oltre la pendenza massima il motore regge ancora un corpo, in radianti.
     private const float SlopeSpare = 0.02f;
@@ -31,7 +28,12 @@ public partial class GroundProbe : Node3D
     private const float MaxDrop = 100f;
     private const uint Solid = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer;
 
+    // Chi sta fra lo spigolo di una cassa e un muro sta su tutti e due: il suo motore lo dice a terra, e nessuno dei due da solo, ripido com'è, lo
+    // reggerebbe. Lo si vede così: di tanto più in basso il corpo toccherebbe qualcosa (SNZ-118). Accanto a un muro e basta no.
+    private const float WedgeDrop = 0.1f;
+
     private ShapeCast3D _feet = null!;
+    private ShapeCast3D _lower = null!;
     private RayCast3D _line = null!;
     private Headroom _headroom = null!;
     private MovementParameters? _parameters;
@@ -48,6 +50,15 @@ public partial class GroundProbe : Node3D
             TargetPosition = Vector3.Down * (Above + Below),
             Shape = new SphereShape3D { Radius = Radius },
         };
+        _lower = new ShapeCast3D
+        {
+            Enabled = false,
+            CollisionMask = Solid | LevelPlace.GuardsLayer,
+            MaxResults = 1,
+            TargetPosition = Vector3.Zero,
+            Shape = new SphereShape3D { Radius = BodySpace.BodyRadius - BodySpace.Spare },
+        };
+        AddChild(_lower, false, InternalMode.Back);
         _line = new RayCast3D { Enabled = false, CollisionMask = ThirdPersonCamera.CameraLayer };
         AddChild(_feet, false, InternalMode.Back);
         _headroom = new Headroom();
@@ -58,6 +69,7 @@ public partial class GroundProbe : Node3D
     public override void _ExitTree()
     {
         _feet.Free();
+        _lower.Free();
         _line.Free();
         _headroom.Free();
     }
@@ -66,14 +78,15 @@ public partial class GroundProbe : Node3D
     public void Prepare(CollisionObject3D? body, MovementParameters parameters)
     {
         _parameters = parameters;
-        _headroom.Prepare(parameters, BodyRadius, body);
+        _headroom.Prepare(parameters, BodySpace.BodyRadius, body);
 
         // Sullo stesso spigolo una sfera più stretta vede una normale più inclinata di quella che vede il corpo.
-        var reach = Mathf.Sin(Mathf.DegToRad(parameters.MaxSlopeDegrees) + SlopeSpare) * BodyRadius / Radius;
+        var reach = Mathf.Sin(Mathf.DegToRad(parameters.MaxSlopeDegrees) + SlopeSpare) * BodySpace.BodyRadius / Radius;
         _leastUp = reach < 1f ? Mathf.Sqrt(1f - (reach * reach)) : 0f;
         if (body is not null)
         {
             _feet.AddException(body);
+            _lower.AddException(body);
         }
     }
 
@@ -118,7 +131,9 @@ public partial class GroundProbe : Node3D
             }
         }
 
-        return false;
+        _lower.GlobalPosition = at + (Vector3.Up * (BodySpace.BodyRadius - WedgeDrop));
+        _lower.ForceShapecastUpdate();
+        return _lower.IsColliding();
     }
 
     // A metà del corpo, in piedi o basso: da qui si guarda se in mezzo c'è un solaio.

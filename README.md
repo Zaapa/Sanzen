@@ -230,6 +230,7 @@ da Git Bash).
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |
 | `test-game` | test di livello 2: importazione, poi `gioco/test/smoke_test.tscn` nel motore headless (scena principale, dati sbagliati che fermano l'avvio, scene d'aspetto citate dai dati, modelli e corpo base, menu, menu in partita, Ospita e Unisciti sul loopback con `-PortaRete`, default 47472-47474) |
+| `test-incastri` | test di livello 2, lungo (una mezz'ora): nei luoghi campione il personaggio cammina, salta e scatta contro gli arredi, nei posti in cui si era incastrato e a caso coi semi dati, e non deve restare incastrato né essere respinto dall'ospite. Una parte breve sta in `test-game` |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |

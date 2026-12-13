@@ -253,7 +253,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || (isUp && isLeaping && state.Y > MathF.Max(top, _grounded.Y + ClimbSlack))
             || footing is { CrossesFloor: true }
             || (canMove && !state.IsLow && footing is { FitsStanding: false })
-            || (isAirDash && !isNewImpulse && _airDashed ? state.Y > _dashY + ClimbSlack : isUp && !isNewJump && HangsInTheAir(state, airSec, heldSec, hostNow) && !hasLanded)
+            || (isAirDash && !isNewImpulse && _airDashed ? state.Y > MathF.Max(_dashY + ClimbSlack, (footing?.Floor ?? float.NegativeInfinity) + FloorSlack) : isUp && !isNewJump && HangsInTheAir(state, airSec, heldSec, hostNow) && !hasLanded)
             || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
             Epoch++;
@@ -317,6 +317,10 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         _airDashed = isAirDash || (_airDashed && isUp && !isNewJump && !hasLanded);
         _flightEnd = (_jumping || _airDashed) && isUp ? state.Stamp + (long)(JumpMarginSec * 1000f) : _flightEnd;
         _airborne &= !hasLanded;
+
+        // Da lì, e non dall'ultimo punto visto a terra, si può saltare: il pavimento su cui si è posato senza dirlo (SNZ-118). Da un bordo
+        // già lasciato non si scende: la quota sotto i piedi cala a ogni stato, quella da cui si salta no.
+        _grounded = hasLanded && footing?.FloorBefore is { } under ? LastGood with { Y = MathF.Max(under, MathF.Min(_grounded.Y, LastGood.Y)) } : _grounded;
         LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow, Impulse = ImpulseKind.None, IsAirborne = state.IsAirborne, Jumps = state.Jumps };
         (_hasClientStamp, _lastHost) = (true, at);
         if (!isUp)

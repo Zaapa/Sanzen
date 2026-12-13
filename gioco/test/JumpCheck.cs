@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
@@ -59,10 +60,12 @@ public sealed class JumpCheck
             check.ItIsAsHighAndAsFarAsItShould();
             check.JustBeforeTheGroundAndJustAfterTheEdge();
             await check.TheHeadStops();
+            await check.WhoStandsOnAWallIsSeen();
             check.NoOneGetsOverTheRails();
             check.NearSomethingLow();
             await check.TheWedgedCanJumpAgain();
             await check.NoOneStaysInAGap();
+            await check.WhoIsInTheStoneGetsOut();
             await check.ARailByACrateStillStops();
             check.WhateverHappens();
             check.CrouchedAndSliding();
@@ -251,6 +254,39 @@ public sealed class JumpCheck
         Expect(Near(tops[-3f], 0.5f, 0.02f) && Near(tops[3f], 0.5f, 0.02f), $"sotto i soffitti si arriva a {tops[-3f]:0.00} e {tops[3f]:0.00} m, non a 0,50");
     }
 
+    // La prova qui sotto vede chi ci sta davvero: senza le scatole che stanno sopra, fermo e camminando su una roccia, su un muro e su una ringhiera.
+    private async Task WhoStandsOnAWallIsSeen()
+    {
+        var guards = _play.FindChildren("*", nameof(StaticBody3D), true, false).Cast<StaticBody3D>().Where(body => body.CollisionLayer == LevelPlace.GuardsLayer).ToList();
+        guards.ForEach(body => body.CollisionLayer = 0);
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        foreach (var (what, on, heading) in new[]
+        {
+            ("una roccia", new Vector3(-5f, 1.5f, -4f), 0f), ("un muro", new Vector3(0f, 2f, -11.94f), 90f),
+            ("una ringhiera", new Vector3(-7.0625f, LoftCheck.DeckHeight + 1f, 10.25f), 0f),
+        })
+        {
+            foreach (var keys in new[] { string.Empty, "move_up" })
+            {
+                Place(on, heading, steps: 2);
+                Press(keys);
+                var seen = 0;
+                for (var step = 0; step < 6; step++)
+                {
+                    Step();
+                    seen += Strays(_player.GlobalPosition) is null ? 0 : 1;
+                }
+
+                Release();
+                Expect(seen >= 4, $"chi sta su {what}, coi tasti «{keys}», si vede solo {seen} passi su 6: in {_player.GlobalPosition}");
+            }
+        }
+
+        guards.ForEach(body => body.CollisionLayer = LevelPlace.GuardsLayer);
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        Place(Meadow);
+    }
+
     // Dal soppalco contro la ringhiera e i muri, in ogni direzione: non si passa e non ci si sale. Dal varco si scende, saltando, ed è
     // giusto così; ma non si arriva oltre il muro basso dell'area.
     private void NoOneGetsOverTheRails()
@@ -298,8 +334,9 @@ public sealed class JumpCheck
             return $"si esce in {at}";
         }
 
-        var isStill = !_player.IsAirborne && _player.IsOnFloor();
-        var isOnRail = isStill && Near(at.Y, LoftCheck.DeckHeight + 1f, 0.1f);
+        // In piano il motore non ha un pavimento (il modo fluttuante di PlayerController.Walk): chi sta in piedi lo dice solo il controllore.
+        var isStill = !_player.IsAirborne;
+        var isOnRail = isStill && Near(at.Y, before, 0.002f) && Near(at.Y, LoftCheck.DeckHeight + 1f, 0.1f);
         // Chi ci sta sopra, anche camminando, tiene la quota; chi ne scavalca di corsa lo spigolo ci passa per caso, un passo solo.
         var isOnWall = isStill && Near(at.Y, before, 0.002f) && (Near(at.Y, 2f, 0.02f) || Near(at.Y, 1.5f, 0.005f)) && at.X > -9.5f;
         return isOnRail || isOnWall ? $"ci si ferma in {at}" : null;
@@ -452,6 +489,47 @@ public sealed class JumpCheck
 
             return false;
         }
+    }
+
+    // Messo dentro lo spigolo di un muro, anche dove la fisica per una capsula dritta non trova il contatto, chi sta fermo ne esce, a terra e per
+    // aria.
+    private async Task WhoIsInTheStoneGetsOut()
+    {
+        Expect(_player.GetNode<CollisionShape3D>("Collision").Shape is CapsuleShape3D { Radius: BodySpace.BodyRadius }, "la capsula di player.tscn non è larga come dice BodySpace");
+        var corner = Meadow + new Vector3(0f, 0f, -8f);
+        var wall = AddSolid(corner, (new Vector3(2f, 2f, -2f), new Vector3(4f, 4f, 4f)));
+        await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        var (tries, inside, fastest, where) = (0, 0, 0f, string.Empty);
+        foreach (var height in new[] { 0f, 1.5f })
+        {
+            foreach (var deep in new[] { 0.05f, 0.12f, 0.2f, 0.3f })
+            {
+                foreach (var aside in new[] { -0.2f, -0.0014f, 0f, 0.0014f, 0.1f })
+                {
+                    Place(corner + new Vector3(aside, height, 0.4f - deep), steps: 0);
+                    for (var step = 0; step < 50; step++)
+                    {
+                        var at = _player.GlobalPosition;
+                        Step();
+                        fastest = Mathf.Max(fastest, ((_player.GlobalPosition - at) with { Y = 0f }).Length() * 60f);
+                    }
+
+                    var off = _player.GlobalPosition - corner;
+                    var away = new Vector2(Mathf.Min(off.X, 0f), Mathf.Max(off.Z, 0f)).Length();
+                    tries++;
+                    if (away < 0.375f || off.Y > 0.01f)
+                    {
+                        (inside, where) = (inside + 1, $"da {aside}, {height}, dentro {deep}: in {off}");
+                    }
+                }
+            }
+        }
+
+        GD.Print($"[test-game] messo dentro uno spigolo: {tries} volte, {inside} non ne esce, al più a {fastest:0.0} m/s");
+        Expect(inside == 0, $"messo dentro uno spigolo non ne esce {inside} volte su {tries}, {where}");
+        _play.RemoveChild(wall);
+        wall.Free();
+        Place(Meadow);
     }
 
     // Da sopra una cassa la ringhiera accanto, più bassa, non si scavalca camminando: la scatola che ha sopra ferma anche chi è in piano.

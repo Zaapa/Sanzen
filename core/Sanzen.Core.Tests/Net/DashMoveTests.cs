@@ -339,6 +339,75 @@ public sealed class DashMoveTests(ITestOutputHelper output)
         Assert.Equal(0, flyer.Rejected);
     }
 
+    // Dopo uno scatto in volo ci si posa sul bordo di una cassa per un passo solo, che nessun messaggio dice, e da lì si salta: più in alto di
+    // quanto si potrebbe dal pavimento, ma la cassa l'ospite l'ha vista sotto i piedi (SNZ-118). Se non c'era, no.
+    [Theory]
+    [InlineData(0.84f, 0)]
+    [InlineData(0f, 1)]
+    public void Submit_AfterOneStepOnTheEdgeOfACrate_AJumpIsAccepted(float crate, int expected)
+    {
+        var flyer = new Flyer();
+        flyer.Jump(9);
+        var height = flyer.Host.LastGood.Y;
+        for (var step = 0; step < 9; step++)
+        {
+            flyer.See(height, TestMovement.Dash.Distance(step * 0.033f, (step + 1) * 0.033f) * Run, 0f, 0f, ImpulseKind.Dash, true, false);
+        }
+
+        for (var time = 0.033f; height - (7.5f * time * time) > 0.95f; time += 0.033f)
+        {
+            flyer.See(height - (7.5f * time * time), 0.2f, 0f, 0f, ImpulseKind.None, true, false);
+        }
+
+        Assert.Equal(0, flyer.Rejected);
+        flyer.See(0.95f, 0.1f, 0f, crate, ImpulseKind.None, true, false);
+        flyer.See(0.935f, 0.01f, crate, crate, ImpulseKind.None, false, false);
+        flyer.See(0.923f, 0.2f, crate, 0f, ImpulseKind.None, false, false);
+        flyer.Jumps++;
+        for (var step = 1; step < 12; step++)
+        {
+            var time = step * 0.033f;
+            flyer.See(0.923f + (MathF.Sqrt(2f * 15f * 1.1f) * time) - (7.5f * time * time), 0.2f, 0f, 0f, ImpulseKind.None, true, false);
+        }
+
+        Assert.Equal(expected, Math.Min(1, flyer.Rejected));
+    }
+
+    // Giù dal bordo di un gradino la quota sotto i piedi scende a ogni stato, e chi salta un attimo dopo è partito dal gradino, non da lì.
+    [Fact]
+    public void Submit_AJumpJustAfterALowEdge_StartsFromTheEdge()
+    {
+        var flyer = new Flyer(0.5f);
+        flyer.See(0.44f, 0.16f, 0.5f, 0.44f, ImpulseKind.None, false, true);
+        flyer.See(0.436f, 0.16f, 0.44f, 0.23f, ImpulseKind.None, false, false);
+        flyer.See(0.415f, 0.16f, 0.23f, 0f, ImpulseKind.None, true, false);
+        flyer.Jumps++;
+        for (var step = 1; step < 20; step++)
+        {
+            var time = step * 0.033f;
+            flyer.See(0.415f + (MathF.Sqrt(2f * 15f * 1.1f) * time) - (7.5f * time * time), 0.1f, 0f, 0f, ImpulseKind.None, true, false);
+        }
+
+        Assert.Equal(0, flyer.Rejected);
+    }
+
+    // Chi scatta in volo contro lo spigolo di un mobile ci striscia sopra: sale, ma ha il mobile subito sotto i piedi (SNZ-118).
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void Submit_AnAirDashThatScrapesOverAnEdge_IsAccepted(bool isOver, int expected)
+    {
+        var flyer = new Flyer();
+        flyer.Jump(4);
+        var height = flyer.Host.LastGood.Y;
+        flyer.See(height, 0.5f, 0f, 0f, ImpulseKind.Dash, true, false);
+        flyer.See(height, 0.5f, 0f, 0f, ImpulseKind.Dash, true, false);
+        Assert.Equal(0, flyer.Rejected);
+        flyer.See(height + 0.2f, 0.4f, 0f, isOver ? height + 0.13f : 0f, ImpulseKind.Dash, false, false);
+
+        Assert.Equal(expected, flyer.Rejected);
+    }
+
     // In volo: uno solo, alla stessa quota, finché dura; poi si cade, e non si salta.
     [Theory]
     [InlineData("come dice la regola", 0)]
@@ -480,11 +549,11 @@ public sealed class DashMoveTests(ITestOutputHelper output)
             Assert.Equal(0, Rejected);
         }
 
-        public void See(float y, float way, float floorBefore, float floor, ImpulseKind impulse, bool isAirborne)
+        public void See(float y, float way, float floorBefore, float floor, ImpulseKind impulse, bool isAirborne, bool? isSupported = null)
         {
             (_now, _z) = (_now + 33, _z - way);
             var state = new BodyState(_now, 0, y, _z, 0, false, impulse, isAirborne, Jumps);
-            if (Host.Submit(Host.Epoch, state, _now, true, new Footing(y - floor <= 0.2f, false, true, floorBefore, floor)) == MoveVerdict.Rejected)
+            if (Host.Submit(Host.Epoch, state, _now, true, new Footing(isSupported ?? y - floor <= 0.2f, false, true, floorBefore, floor)) == MoveVerdict.Rejected)
             {
                 Rejected++;
                 _z = Host.LastGood.Z;

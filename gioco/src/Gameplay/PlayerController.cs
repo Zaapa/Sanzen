@@ -53,7 +53,17 @@ public partial class PlayerController : CharacterBody3D
     private const float LevelRise = 0.002f;
     private const float LevelReach = 0.4f;
     private const float SnapLift = 0.02f;
-    private const float TightMargin = 0.0001f;
+
+    // Se il motore sul piano fa meno di questa parte del passo, o cadendo di quest'altra, ma più in là il corpo ci sta, è il motore che non sa
+    // uscirne (SNZ-118): il passo lo si fa a mano. Un passo più corto di così, in metri, non si guarda.
+    private const float LeastShare = 0.1f;
+    private const float LeastFallShare = 0.95f;
+    private const float LeastStep = 0.002f;
+
+    // Scorrendo si guarda avanti fin qui, e di lato a passi di tanto, per tante volte: oltre, contro un muro si striscerebbe.
+    private const float SlipLook = 0.15f;
+    private const int SlipTurns = 4;
+    private const float SlipTurn = Mathf.Pi / 12f;
 
     private readonly Pace _pace = new();
     private readonly Posture _posture = new();
@@ -67,10 +77,12 @@ public partial class PlayerController : CharacterBody3D
     private PlayerCombat? _combat;
     private RayCast3D _floor = null!;
     private Headroom _headroom = null!;
+    private BodySpace _space = null!;
     private LowerableCapsule _capsule = null!;
     private Hurtbox _hurtbox = null!;
     private bool _wasLevel;
     private bool _isOnGround;
+    private float _drop;
 
     public PlayerController()
     {
@@ -111,6 +123,8 @@ public partial class PlayerController : CharacterBody3D
         AddChild(_floor, false, InternalMode.Back);
         _headroom = new Headroom();
         AddChild(_headroom, false, InternalMode.Back);
+        _space = new BodySpace();
+        AddChild(_space, false, InternalMode.Back);
     }
 
     public override void _Ready()
@@ -135,6 +149,7 @@ public partial class PlayerController : CharacterBody3D
         _capsule = new LowerableCapsule(GetNode<CollisionShape3D>("Collision"));
         _hurtbox = GetNode<Hurtbox>("Hurtbox");
         _headroom.Prepare(Parameters, _capsule.Radius, this);
+        _space.Prepare(SolidMask, this);
         FloorMaxAngle = Mathf.DegToRad(Parameters.MaxSlopeDegrees);
         Animator.SetSpeeds(Parameters);
 
@@ -146,6 +161,7 @@ public partial class PlayerController : CharacterBody3D
         Input.JoyConnectionChanged -= OnJoyConnectionChanged;
         _floor.Free();
         _headroom.Free();
+        _space.Free();
     }
 
     public override void _Input(InputEvent @event)
@@ -239,6 +255,7 @@ public partial class PlayerController : CharacterBody3D
             : isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
             : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow));
         var from = Position;
+        _drop = 0f;
         if (isHeld)
         {
             FlyLevel(velocity, seconds);
@@ -252,6 +269,10 @@ public partial class PlayerController : CharacterBody3D
             Walk(velocity, Parameters, seconds);
         }
 
+        _space.SetHeight(Parameters, IsLow);
+        StayOut(from, seconds);
+        Fall(from, _drop, seconds);
+        GetOut(from, new Vector3(velocity.X, 0f, velocity.Y) * seconds);
         if (!IsLow && !_headroom.IsClear(GlobalPosition))
         {
             // Premendo contro il bordo di un ostacolo basso il motore ci fa scivolare sotto: in piedi lì non si va, e si resta
@@ -377,16 +398,60 @@ public partial class PlayerController : CharacterBody3D
         }
     }
 
-    // Per aria, fra due cose larghe quanto il corpo, il motore a volte non lo muove: il millimetro che vuole da ogni parte non ci sta
-    // (SNZ-118). Allora il passo si rifà con un margine più piccolo, se no si resta appesi.
     private void MoveOffLevel(Vector3 velocity, float seconds)
     {
-        var from = Position;
-        Velocity = velocity;
+        (Velocity, _drop) = (velocity, velocity.Y * seconds);
         MoveAndSlide();
-        if (Position == from && !IsOnFloor())
+    }
+
+    // Ogni tanto, contro uno spigolo, il motore non vede l'urto ed entra nella pietra con tutto il passo, e con quello di un dash non ne esce
+    // più (SNZ-113): il passo finisce dove il corpo ci sta ancora. Chi c'è già dentro ne esce, non più in fretta di chi cammina.
+    private void StayOut(Vector3 from, float seconds)
+    {
+        if (!_space.Fits(Position))
         {
-            MoveAndCollide(velocity * seconds, safeMargin: TightMargin);
+            Position = _space.Out(from, Position, Parameters!.MoveSpeed * seconds);
+        }
+    }
+
+    // Per aria, in un angolo largo quanto il corpo, il motore a volte lo tiene appeso (SNZ-118): se sotto c'è posto si cade lo stesso, e si
+    // continua ad accelerare. Fino al pavimento, che il corpo più stretto di BodySpace toccherebbe tardi.
+    private void Fall(Vector3 from, float drop, float seconds)
+    {
+        if (drop >= 0f || IsOnFloor() || Position.Y - from.Y <= drop * LeastFallShare)
+        {
+            return;
+        }
+
+        Look(Position, -drop);
+        var to = Position with { Y = _floor.IsColliding() ? Mathf.Max(_floor.GetCollisionPoint().Y, from.Y + drop) : from.Y + drop };
+        if (to.Y < Position.Y && _space.FitsAlong(Position, to))
+        {
+            (Position, Velocity) = (to, Velocity with { Y = drop / seconds });
+        }
+    }
+
+    // E negli angoli larghi quanto il corpo il motore a volte non lo muove più, da nessuna parte (SNZ-118): se dove si vuole andare, o un poco di
+    // lato, ci si sta, ci si va, scorrendo come lungo un muro. Contro un muro no: lì non ci si sta, e di lato nemmeno fino a SlipTurns. E contro uno
+    // spigolo solo nemmeno: lì il motore si ferma apposta, e chi preme resta fermo come prima.
+    private void GetOut(Vector3 from, Vector3 wanted)
+    {
+        var (asked, moved) = (wanted.Length(), ((Position - from) with { Y = 0f }).Length());
+        if (asked <= LeastStep || moved >= asked * LeastShare)
+        {
+            return;
+        }
+
+        var start = new Vector3(from.X, Position.Y, from.Z);
+        for (var turn = 0; turn <= SlipTurns * 2; turn++)
+        {
+            var angle = (turn + 1) / 2 * (turn % 2 == 0 ? SlipTurn : -SlipTurn);
+            var way = wanted.Rotated(Vector3.Up, angle) * Mathf.Cos(angle);
+            if (_space.FitsWell(start + way) && _space.FitsAlong(start, start + (way * Mathf.Max(1f, SlipLook / asked))))
+            {
+                Position = _space.IsBetween(start) ? start + way : Position;
+                return;
+            }
         }
     }
 

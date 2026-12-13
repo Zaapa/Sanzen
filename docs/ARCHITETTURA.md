@@ -92,6 +92,9 @@
 > **Versione 1.20** (13/12/2026, card SNZ-113): si scatta, anche a mezz'aria, e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
 > un colpo su chi è collegato (§6.1), le animazioni `dash` e `dash_back` e il vento (§7.4); la pozione passa a R; `protocolVersion` 12.
 > Decisione **A-45**.
+>
+> **Versione 1.21** (13/12/2026, card SNZ-118 e SNZ-113): chi gioca non resta più incastrato fra gli arredi, né a terra né per aria (§7.3); ciò che
+> l'ospite accetta da chi si posa per un attimo su un bordo (§6.1) e la prova `test-incastri` (§9.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -316,7 +319,9 @@ indietro a metà dash riparte dal passo (`Pace.PutBack`), non dalla velocità ch
 **Scattando in volo** (SNZ-113) l'ospite riconosce da sé che chi scatta era per aria: il messaggio non cambia. Accetta un dash per volo e
 respinge il secondo, finché non si è toccato terra. La quota non supera quella dell'inizio, oltre la solita tolleranza. Restare sospesi è
 giusto solo finché dura il dash: il tempo della caduta riparte dalla sua fine, e un salto di grazia dopo non c'è. Il mezzo secondo al passo
-conta da quando si atterra. Chi trucca per restare in aria in 2 s scende comunque di 7-9 m.
+conta da quando si atterra. Chi dopo lo scatto si posa per un passo su un bordo, fra due messaggi, da lì può saltare: vale il pavimento che
+l'ospite gli ha visto subito sotto (SNZ-118). Strisciando sopra uno spigolo si può salire fino a 0,2 m da ciò che si ha sotto i piedi.
+E chi è retto da due cose insieme, uno spigolo e un muro, per `GroundProbe` è a terra. Chi trucca per restare in aria in 2 s scende comunque di 7-9 m.
 
 **La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
 `Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
@@ -676,9 +681,16 @@ bilanciamento, quindi non vanno in `parametri.json`.
   `Gait`, la sua velocità e quando vale; la velocità massima che l'ospite accetta sta in `MoveLimits`.
 - **Contro gli spigoli** (SNZ-126): ogni tanto il motore non vede l'urto con uno spigolo e il corpo ci entra con tutto il passo, fino a 12 cm.
   Sul piano `Walk` chiude perciò ogni passo con `MoveAndCollide(Vector3.Zero)`, che quasi sempre ne esce nello stesso passo: nei giri a caso della review restano due casi, al più 3,5 cm, senza rifiuti. `JambCheck` lo prova alle porte della piazza, anche scivolando.
-- **Nei varchi stretti** (SNZ-118): la capsula che urta ha raggio 0,398 m, non 0,4. Gli arredi lasciano varchi di 0,80 m, e un corpo largo
-  altrettanto ci entrava e restava bloccato per sempre, anche solo camminando: il motore tiene 1 mm da ogni parte e lì non trovava posto.
-  Per aria, se il motore non lo muove affatto, il passo si rifà con un margine di 0,1 mm (`MoveOffLevel`).
+- **Nei varchi stretti** (SNZ-118): la capsula che urta ha raggio 0,398 m, non 0,4 (`BodySpace.BodyRadius`, una costante sola per chi gioca e per
+  l'ospite). Gli arredi lasciano varchi di 0,80 m, e un corpo largo altrettanto ci entrava e restava bloccato per sempre, anche solo
+  camminando: il motore tiene 1 mm da ogni parte e lì non trovava posto.
+- **Dove il corpo non ci sta non ci va** (SNZ-118, SNZ-113): una capsula dritta e lo spigolo di un muro sono paralleli, e il motore a volte non
+  ne trova il contatto nemmeno a 25 cm di profondità. Lo stesso vale per uno `ShapeCast3D` con la capsula: `BodySpace` chiede perciò con una
+  sfera, 2 cm più stretta del corpo, che sale dai piedi alla testa. Dopo ogni passo `PlayerController` fa tre cose. `StayOut`: un passo che
+  finisce nella pietra si ferma all'ultimo punto in cui il corpo ci sta, e chi c'è già dentro ne esce al passo. `Fall`: chi per aria è tenuto su dal
+  motore, ma ha posto sotto, cade lo stesso e continua ad accelerare. `GetOut`: chi è stretto fra due cose opposte e non si muove, ma ha posto
+  dove vuole andare o fino a 60° di lato, ci va. Contro un muro o uno spigolo solo non cambia niente: ci si ferma come prima
+  (`LoftCheck`, al bit). Non si entra così in nessun posto nuovo. Lo provano `WedgeCheck` in `test-game` e, per intero, `test-incastri`.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
   anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
@@ -1698,7 +1710,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
