@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b0hwunub8fex5"
+path="res://.godot/imported/amb_forgia_canna.bbmodel-d5315a0927d4ea37906591019bf0158c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_forgia_canna.bbmodel"
+dest_files=["res://.godot/imported/amb_forgia_canna.bbmodel-d5315a0927d4ea37906591019bf0158c.scn"]
+
+[params]
+

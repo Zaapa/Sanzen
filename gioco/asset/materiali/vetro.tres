@@ -12,7 +12,7 @@ render_mode unshaded, cull_back, shadows_disabled;
 uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
 uniform float da = 6.0; // fin qui si vede tutto, in metri dalla camera
 uniform float a = 11.0; // da qui è tutto scuro
-uniform vec4 spento : source_color = vec4(0.46, 0.46, 0.56, 1.0); // quanto resta dei colori di `colori`: più chiaro, più acceso
+uniform vec4 spento : source_color = vec4(0.34, 0.35, 0.46, 1.0); // quanto resta dei colori di `colori`: più chiaro, più acceso
 uniform vec4 riflesso : source_color = vec4(0.78, 0.88, 0.9, 1.0);
 
 const float RETINO[16] = {0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
@@ -45,5 +45,5 @@ shader = SubResource("Shader_vetro")
 shader_parameter/colori = ExtResource("1_colori")
 shader_parameter/da = 6.0
 shader_parameter/a = 11.0
-shader_parameter/spento = Color(0.46, 0.46, 0.56, 1)
+shader_parameter/spento = Color(0.34, 0.35, 0.46, 1)
 shader_parameter/riflesso = Color(0.78, 0.88, 0.9, 1)

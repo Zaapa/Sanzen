@@ -8,7 +8,7 @@ import math
 import random
 
 from genera_ambienti import T, assi, piastrelle
-from genera_arredi import Arredo, dorsi, ferro, gambe, legno, stoffa, tavola_insegna
+from genera_arredi import Arredo, dorsi, ferro, gambe, legno, stoffa, tappeto, tavola_insegna
 from genera_edifici import CHIARO, FERRO, LEGNO, PIETRA, SCURO, ampolla, mattoni, tronchi
 
 FOGLIE, GERMOGLI, COCCIO, RAME = T['erba fresca'], T['germogli'], T['terracotta'], T['rame']
@@ -310,6 +310,22 @@ def serra_testa_vetro():
     return solo_facce(m, 'east', 'west')
 
 
+def vetrata():
+    """Una cella di vetrata: un montante e una traversa sottili, da una parte sola perché gli altri sono della cella accanto; l'esterno è
+    a −Z. Il vetro è amb_vetrata_vetro, nello stesso posto."""
+    m = Arredo('amb_vetrata', {'telaio': legno(32, 16, 1301, SCURO)})
+    m.sc('montante', -8, 0, -1.5, 1, 16, 3, 'telaio')
+    m.sc('traversa', -7, 0, -1.5, 15, 1, 3, 'telaio')
+    return m
+
+
+def vetrata_vetro():
+    """Due facce sole, che disegna materiali/vetro.tres: la texture è quella di amb_finestra_vetro, della stessa misura."""
+    m = Arredo('amb_vetrata_vetro', {'vetro': piastrelle(32, 32, T['vetro acceso'], 985, 40, (2, 5))})
+    m.sc('vetro', -8, 0, -0.5, 16, 16, 1, {'lati': ('vetro', 0, 0), 'up': 'vetro', 'down': 'vetro'})
+    return solo_facce(m, 'north', 'south')
+
+
 def pergola():
     """Una cella di pergolato, da posare a 3 m da terra: i correnti, il fogliame d'autunno sopra e qualche tralcio corto."""
     m = Arredo('amb_pergola', {'legno': legno(32, 16, 1311, SCURO), 'verdi': foglie(16, 16, 1312), 'rosse': foglie(16, 16, 1313, T['foglie rosse'][1:5]), 'ocra': foglie(16, 16, 1314, T['foglie ocra'][1:5])})
@@ -350,8 +366,8 @@ def semenzaio():
 # ---- della Fucina ---------------------------------------------------------------------------------------------
 
 def forgia():
-    """Il focolare da forgia: tre celle per due, le braci a 1 m, la cappa di ferro fino a 5 m. Il fuoco e la luce li mette
-    chi lo posa, sopra socket_luce."""
+    """Il focolare da forgia: tre celle per due, le braci a 1 m, la cappa di ferro fino a 5 m; più su va amb_forgia_canna. Il
+    fuoco e la luce li mette scenes/visual/amb_forgia.tscn."""
     m = Arredo('amb_forgia', {'pietra': mattoni(48, 32, T['roccia scura'], 1311), 'orlo': mattoni(48, 48, PIETRA, 1312), 'braci': braci(48, 32, 1313), 'cappa': ferro(48, 32, 1314), 'canna': ferro(32, 48, 1315),
                               'rame': ferro(48, 16, 1316, RAME)})
     m.sc('zoccolo', -8, 0, -18, 48, 3, 34, 'orlo')
@@ -368,6 +384,22 @@ def forgia():
     for i, z in enumerate((-18.5, 15.5)):
         m.sc(f'bordo_{i + 1}', -7, 39, z, 46, 2, 1, 'rame')
     m.socket('socket_luce', (16, 24, -2))
+    return m
+
+
+def forgia_canna():
+    """La canna di ferro di amb_forgia che continua in su per 2,25 m: si posa nello stesso posto, 5 m più in alto."""
+    m = Arredo('amb_forgia_canna', {'canna': ferro(32, 48, 1561), 'rame': ferro(32, 16, 1562, RAME)})
+    m.sc('canna', 8, 0, -8, 16, 36, 14, 'canna')
+    m.sc('fascia', 7, 10, -9, 18, 2, 16, 'rame')
+    return m
+
+
+def insegna_fucina():
+    """Un martello, e la fiamma sotto."""
+    m = tavola_insegna('amb_insegna_fucina', {'rame': ferro(16, 16, 1563, RAME), 'fuoco': stoffa(16, 16, T['fiamma'][:3], 1564)})
+    for i, (y, z, h, d, w, toppa) in enumerate(((15, -17, 4, 8, 5, 'ferro'), (9, -14, 6, 2, 6, 'scuro'), (6.5, -17, 3, 9, 5, 'fuoco'), (8.5, -10.5, 4, 3, 4, 'fuoco'), (8.5, -18.5, 3, 3, 4, 'fuoco'), (6, -15, 1, 4, 6, 'rame'))):
+        m.sc(f'segno_{i + 1}', -w / 2, y, z, w, h, d, toppa)
     return m
 
 
@@ -599,6 +631,48 @@ def banco_alchimia():
     return m
 
 
+def insegna_laboratorio():
+    """Una boccia viola col collo."""
+    m = tavola_insegna('amb_insegna_laboratorio', {'viola': stoffa(16, 16, T['fiori viola'], 1571), 'vetro': vetro(1572)})
+    for i, (y, z, h, d, w, toppa) in enumerate(((7, -17, 5, 10, 5, 'viola'), (6.5, -15.5, 8, 7, 4, 'viola'), (14, -13.5, 4, 3, 5, 'vetro'), (18, -14.5, 1, 5, 5, 'scuro'), (9, -15, 2, 2, 6, 'vetro'))):
+        m.sc(f'segno_{i + 1}', -w / 2, y, z, w, h, d, toppa)
+    return m
+
+
+def banderuola():
+    """Sul colmo del Laboratorio: un'asta d'ottone con la luna e la stella, alta 1,9 m."""
+    m = Arredo('amb_banderuola', {'oro': stoffa(16, 32, T['oro'], 1573), 'ferro': ferro(16, 16, 1574)})
+    m.sc('piede', -2.5, 0, -2.5, 5, 5, 5, 'ferro')
+    m.sc('asta', -0.5, 5, -0.5, 1, 22, 1, 'oro')
+    m.sc('sfera', -1.5, 9, -1.5, 3, 3, 3, 'oro')
+    for i, (z, y, p, h) in enumerate(((1, 14, 6, 2), (5, 16, 3, 2), (6, 18, 3, 3), (5, 21, 3, 2), (1, 23, 6, 2))):
+        m.sc(f'luna_{i + 1}', -1, y, z - 4, 2, h, p, 'oro')
+    m.sc('stella_1', -1, 27, -1, 2, 4, 2, 'oro')
+    m.sc('stella_2', -0.5, 28, -2.5, 1, 2, 5, 'oro')
+    return m
+
+
+def tappeto_viola():
+    return tappeto('amb_tappeto_viola', T['fiori viola'][:3], 1575)
+
+
+def carta_stelle():
+    """Una carta del cielo da appendere, due celle: il dietro a +Z, l'orlo di sotto a y = 0."""
+    r = random.Random(1576)
+    cielo = piastrelle(32, 32, T['tappeto blu'], 1576, 60, (3, 6))
+    for _ in range(16):
+        cielo.rett(r.randint(1, 26), r.randint(1, 16), 1, 1, T['oro'][2])
+    for a, b in (((4, 5), (9, 3)), ((9, 3), (13, 8)), ((13, 8), (20, 6)), ((20, 6), (24, 12))):
+        for i in range(9):
+            cielo.rett(round(a[0] + (b[0] - a[0]) * i / 8), round(a[1] + (b[1] - a[1]) * i / 8), 1, 1, T['ricamo'][0])
+        cielo.rett(a[0], a[1], 2, 2, T['oro'][2])
+    m = Arredo('amb_carta_stelle', {'cielo': cielo, 'legno': legno(48, 16, 1577, SCURO), 'lino': stoffa(32, 32, T['lino'], 1578)})
+    for i, y in enumerate((0, 20)):
+        m.sc(f'asta_{i + 1}', -8, y, 5, 32, 2, 2, 'legno')
+    m.sc('carta', -6.5, 1.5, 6.5, 29, 19, 1, {'lati': 'lino', 'north': ('cielo', 0, 0)})
+    return m
+
+
 # ---- della casa -----------------------------------------------------------------------------------------------
 
 def credenza():
@@ -637,10 +711,58 @@ def attaccapanni():
     return m
 
 
+def insegna_casa():
+    """Una casetta col tetto rosso, e un cuore sulla porta."""
+    m = tavola_insegna('amb_insegna_casa', {'muro': stoffa(16, 16, T['intonaco'][1:], 1581), 'tetto': stoffa(16, 16, T['tegole'][1:4], 1582), 'cuore': stoffa(16, 16, T['fiori rossi'][1:], 1583)})
+    for i, (y, z, h, d, toppa) in enumerate(((6, -16.5, 7, 9, 'muro'), (13, -18.5, 2, 13, 'tetto'), (15, -16.5, 2, 9, 'tetto'), (17, -14.5, 2, 5, 'tetto'))):
+        m.sc(f'segno_{i + 1}', -2.5, y, z, 5, h, d, toppa)
+    for i, (y, z, h, d) in enumerate(((10, -14.5, 1, 2), (10, -11.5, 1, 2), (9, -14.5, 1, 5), (8, -13.5, 1, 3), (7, -12.5, 1, 1))):
+        m.sc(f'cuore_{i + 1}', -3, y, z, 6, h, d, 'cuore')
+    return m
+
+
+def tavola_apparecchiata():
+    """Sopra amb_tavolo: la tovaglia, quattro posti, la zuppiera che fuma e il pane. L'origine è quella del tavolo, il piano a
+    y = 0."""
+    quadri = stoffa(48, 32, T['lino'], 1591)
+    for x in range(0, 48, 6):
+        quadri.rett(x, 0, 2, 32, T['tenda rossa'][2])
+    for y in range(0, 32, 6):
+        quadri.rett(0, y, 48, 2, T['tenda rossa'][1])
+    m = Arredo('amb_tavola_apparecchiata', {'tovaglia': quadri, 'piatto': stoffa(16, 16, T['fiori bianchi'][1:], 1592), 'cotto': stoffa(16, 16, COCCIO, 1593), 'zuppa': stoffa(16, 16, T['foglie ocra'][3:], 1594),
+                                            'ferro': ferro(16, 16, 1595, CHIARO), 'pane': stoffa(16, 16, T['pane'], 1596)})
+    m.sc('tovaglia', -7.5, -2.5, -6.5, 31, 3, 14, 'tovaglia')
+    for i, (x, z) in enumerate(((-4, -5.5), (13, -5.5), (-4, 2.5), (13, 2.5))):
+        m.sc(f'piatto_{i + 1}', x, 0.5, z, 5, 1, 4, 'piatto')
+        m.sc(f'cibo_{i + 1}', x + 1, 1, z + 1, 3, 1, 2, 'zuppa')
+        m.sc(f'posata_{i + 1}', x + 5.5, 0, z, 1, 1, 4, 'ferro')
+        m.sc(f'tazza_{i + 1}', x + 6.5, 0.5, z + (2 if z < 0 else 0), 2, 3, 2, 'cotto')
+    m.sc('zuppiera', 4.5, 0.5, -2.5, 6, 4, 6, {'lati': 'cotto', 'up': 'zuppa', 'down': 'cotto'})
+    m.sc('mestolo', 8, 4, 0, 1, 4, 1, 'ferro', (0, 0, -25))
+    m.sc('pane', -4, 0.5, -1, 5, 3, 3, 'pane', (0, 12, 0))
+    return m
+
+
+def pentole():
+    """Da appendere in cucina, due celle: la stecca coi ganci, due padelle, il paiolo di rame e un mestolo. Il muro a +Z."""
+    m = Arredo('amb_pentole', {'legno': legno(32, 16, 1601, SCURO), 'ferro': ferro(16, 16, 1602), 'rame': ferro(16, 16, 1603, RAME), 'chiaro': ferro(16, 16, 1604, CHIARO)})
+    m.sc('stecca', -7, 14, 6, 30, 2, 2, 'legno')
+    for i, (x, w, quale) in enumerate(((-6, 6, 'ferro'), (2, 5, 'rame'))):
+        m.sc(f'padella_{i + 1}', x, 8 - w, 5.5, w, w, 2, quale)
+        m.sc(f'manico_{i + 1}', x + w / 2 - 0.5, 8, 6, 1, 6, 1, quale)
+    m.sc('paiolo', 9, 2, 2, 6, 6, 5, 'rame')
+    m.sc('ansa_1', 9, 8, 4, 1, 6, 1, 'ferro')
+    m.sc('ansa_2', 14, 8, 4, 1, 6, 1, 'ferro')
+    m.sc('mestolo_1', 18.5, 4, 6, 1, 10, 1, 'chiaro')
+    m.sc('mestolo_2', 17.5, 2, 4.5, 3, 2, 3, 'chiaro')
+    return m
+
+
 PEZZI = (mazzi_erbe, fioriera, pianta_vaso, pianta_alta, speziale, mortaio, bilancia, cesto, edera, tenda, semenzaio,
-         tramezzo, serra_volta, serra_volta_vetro, serra_arco, serra_testa, serra_testa_vetro, pergola, insegna_erborista,
+         tramezzo, serra_volta, serra_volta_vetro, serra_arco, serra_testa, serra_testa_vetro, vetrata, vetrata_vetro, pergola, insegna_erborista,
          forgia, mantice, carrello, carbone, crogiolo, banco_lavoro, scaffale_lingotti, branda,
-         alambicco, calderone, scaffale_pozioni, libreria, leggio, astrolabio, ampolle, banco_alchimia, credenza, attaccapanni)
+         alambicco, calderone, scaffale_pozioni, libreria, leggio, astrolabio, ampolle, banco_alchimia, credenza, attaccapanni,
+         forgia_canna, insegna_fucina, insegna_laboratorio, banderuola, tappeto_viola, carta_stelle, insegna_casa, tavola_apparecchiata, pentole)
 
 
 if __name__ == '__main__':

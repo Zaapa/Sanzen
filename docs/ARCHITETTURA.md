@@ -1191,8 +1191,10 @@ più deboli non sono misurati. La piazza campione (SNZ-6, approvata): **610** fo
 **Da dove venivano quelle primitive** (SNZ-109, stima dalla scena di allora): sei su dieci erano ombre. Il sole ridisegna un oggetto in
 ognuna delle sue 4 cascate e una torcia con l'ombra fino a 6 volte, e un gruppo di copie si disegna sempre tutto intero. Perciò
 foglie, terreno e palizzata non fanno ombra, le copie stanno in blocchi da 16 m, e chi sta a terra in centinaia di copie non ha le
-facce di sotto. Con la piazza in `.livello`, larga 56 m, col fabbro, l'erborista e la casa, la stima nel punto peggiore è di 0,85
-milioni e 1 100 chiamate (senza scartare ciò che un muro copre), un terzo delle quali è erba **[da misurare dalla persona con F11]**.
+facce di sotto; nemmeno i pavimenti e i soffitti di assi fanno ombra, perché sopra c'è sempre un tetto. Con la piazza in `.livello`, larga
+56 m, e i cinque edifici di SNZ-109, la stima nel punto peggiore è di 0,99 milioni e 1 600 chiamate, senza scartare ciò che un muro
+copre **[da misurare dalla persona con F11]**. Con due edifici la stima era 0,85, e la persona ha misurato al massimo 0,47 milioni e 621
+fotogrammi al secondo, in Media.
 
 **Gli interni e le luci** (SNZ-109): una luce sola con l'ombra per interno, il camino; tutte hanno la dissolvenza di
 distanza (`distance_fade_*`) e a 16 m sono spente, così gli edifici in cui non si è non costano. Da fuori la stanza spenta non si vede: il

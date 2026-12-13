@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://do14bo6roaarr"
-path="res://.godot/imported/amb_fucina.png-71bbf26f91905ead4b81be0a7e4793bc.ctex"
+uid="uid://dqqlctw307kp"
+path="res://.godot/imported/amb_vetrata.png-0ccf6053e92bc8da12c364c176ed6830.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_fucina.png"
-dest_files=["res://.godot/imported/amb_fucina.png-71bbf26f91905ead4b81be0a7e4793bc.ctex"]
+source_file="res://asset/modelli/amb_vetrata.png"
+dest_files=["res://.godot/imported/amb_vetrata.png-0ccf6053e92bc8da12c364c176ed6830.ctex"]
 
 [params]
 

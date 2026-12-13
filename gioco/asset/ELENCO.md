@@ -42,8 +42,6 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `amb_palizzata` | 104 | Bordo all'aperto: una cella, alta 4,3 m. |
 | `amb_baule` | 108 | Campo base: il baule, il davanti a −Z. |
 | `amb_lotto_vuoto` | 276 | Campo base: cinque celle per cinque da costruire, con paletti e corda. Il terreno sotto va messo a parte. |
-| `amb_fucina` | 600 | Città e campo base: la Fucina, cinque celle per quattro, il davanti a −Z, il camino alto 5,5 m. Si istanzia `scenes/visual/amb_fucina.tscn`, col fuoco e la luce. |
-| `amb_laboratorio` | 864 | Città e campo base: il Laboratorio, cinque celle per quattro, il davanti a −Z. Si istanzia `scenes/visual/amb_laboratorio.tscn`. |
 | `amb_portale` | 228 | Arco di pietra col passaggio di 2 × 3 m, alto 4,3 m. Si istanzia `scenes/visual/amb_portale.tscn`, col velo che gira. |
 | `amb_fuoco` | 60 | La fiamma delle torce da sola, per braci e bracieri. Si istanzia `scenes/visual/amb_fuoco.tscn`. |
 | `amb_nodo_minerale` | 144 | Regione: minerale da raccogliere, roccia scura e cristalli azzurri che fanno luce. I sassi da guardare (`amb_roccia`) sono chiari e senza cristalli. |
@@ -73,6 +71,9 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
 | `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
+| `amb_tetto_bruno` · `amb_tetto_bruno_colmo` | 48 · 24 | La stessa falda in scandole annerite dal fumo: la Fucina. |
+| `amb_tetto_rosso` · `amb_tetto_viola` · `amb_tetto_viola_colmo` | 48 · 48 · 24 | Falda ripida, a 45°: una cella per due, sale di 2 m in 2 m verso +Z, piena ai lati, quindi senza timpano. La rossa ha in cima `amb_tetto_colmo`. |
+| `amb_vetrata` · `amb_vetrata_vetro` | 24 · 4 | Una cella di vetrata, da accostare in ogni verso, l'esterno a −Z: un montante e una traversa di un voxel, e il vetro, da posare insieme. |
 | `amb_timpano_legno` · `amb_capriata` | 36 · 144 | Chiude fra il muro e la falda, negli stessi posti della falda; la capriata è lunga 12 m, con l'origine a metà sull'orlo del muro e la catena rialzata di 1,6 m (`CATENA`): sotto ci passa la camera. |
 | `amb_mezza_capriata` | 60 | La metà verso −X, per una falda sola che finisce contro il muro sotto il colmo. |
 | `amb_finestra` · `amb_finestra_alta` | 84 · 96 | Apertura vera, due celle per due di muro, l'esterno a −Z. Posata a 1 m dal pavimento il vano va da 1 a 2,1 m; in quella alta comincia mezzo metro più su, per un piano a quota e mezzo. |
@@ -92,14 +93,18 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_pianta_vaso` · `amb_pianta_alta` · `amb_cesto` | 108 · 120 · 96 | Il cespo fiorito, l'alberello da serra alto 2,4 m, il cesto delle erbe. |
 | `amb_mazzi_erbe` · `amb_fioriera` · `amb_edera` | 180 · 180 · 168 | Da appendere: i mazzi a seccare (due celle), la cassetta di fiori sotto una finestra di fuori (due celle), il rampicante su una cella di muro alta due. |
 | `amb_mortaio` · `amb_bilancia` · `amb_ampolle` | 60 · 96 · 120 | Da posare sui banchi, senza collisione; le ampolle sono accese. |
-| `amb_forgia` | 204 | La Fucina: focolare di tre celle per due, le braci a 1 m, la cappa fino a 5 m. Fuoco e luce li mette chi la posa, a `socket_luce`. |
+| `amb_forgia` · `amb_forgia_canna` | 204 · 24 | La Fucina: focolare di tre celle per due, le braci a 1 m, la cappa fino a 5 m; la canna la continua in su per 2,25 m. Si istanzia `scenes/visual/amb_forgia.tscn`, col fuoco e la luce. |
+| `amb_camino_grande` | 120 | Il camino della Fucina, due celle per due, alto 4,5 m: si infila nel colmo, sopra la forgia. |
 | `amb_mantice` · `amb_banco_lavoro` · `amb_scaffale_lingotti` | 156 · 204 · 360 | Il mantice col becco a +X, il banco con la morsa, lo scaffale di lingotti e minerale: due celle ciascuno. |
 | `amb_carrello` · `amb_carbone` · `amb_crogiolo` · `amb_branda` | 180 · 120 · 96 · 120 | Il carrello del minerale, la cassa del carbone, il metallo fuso acceso, il giaciglio di chi guarda il fuoco. |
 | `amb_alambicco` · `amb_calderone` | 132 · 144 | Il Laboratorio: fornello, rame e boccia accesa (due celle); il paiolo verde acceso sulle braci, con `socket_luce`. |
 | `amb_scaffale_pozioni` · `amb_libreria` · `amb_banco_alchimia` | 624 · 204 · 48 | Bocce accese in fila, i libri, il piano di pietra coi cassettini: due celle ciascuno. |
 | `amb_leggio` · `amb_astrolabio` | 72 · 324 | Il libro aperto, chi legge sta a −Z; la sfera armillare d'ottone alta 1,4 m. |
+| `amb_banderuola` · `amb_carta_stelle` · `amb_tappeto_viola` | 120 · 36 · 36 | Il Laboratorio: la luna d'ottone sul colmo, la carta del cielo da appendere (due celle), il tappeto. |
 | `amb_credenza` · `amb_attaccapanni` | 228 · 132 | La casa: la credenza coi piatti (due celle); i pioli col mantello, da appendere. |
+| `amb_tavola_apparecchiata` · `amb_pentole` | 240 · 120 | Tovaglia, quattro posti e zuppiera, sopra `amb_tavolo`; la stecca con padelle e paiolo, da appendere (due celle). |
 | `amb_insegna_fabbro` · `amb_insegna_erborista` | 108 · 132 | Appese a un braccio, l'incudine e il mortaio con le foglie disegnati sui due lati; il muro sta a +Z. |
+| `amb_insegna_fucina` · `amb_insegna_laboratorio` · `amb_insegna_casa` | 144 · 132 · 180 | Come le altre due: il martello sul fuoco, la boccia viola, la casetta col cuore. |
 
 **Ciò che si muove** (SNZ-6). Shader in `gioco/asset/materiali/`, scene in `gioco/scenes/visual/`:
 
@@ -111,7 +116,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
 | `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
-| `vetro.tres`, su `amb_finestra_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
+| `vetro.tres`, su `amb_finestra_vetro` e `amb_vetrata_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
 | `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un riflesso chiaro a strisce. `riflesso` è il colore, `strisce` e `taglio` quanto è fitto, di fronte e di taglio. A retino anche lui. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 
@@ -130,8 +135,8 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 definizione. Il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
 base (STILE-VOXEL §10.4).
 
-`amb_fucina.tscn` e `amb_laboratorio.tscn` (SNZ-6): l'aspetto delle due strutture, da citare come `visual` quando
-`strutture.json` le avrà. Le altre `amb_*.tscn` sono pezzi che si muovono (sopra).
+Le `amb_*.tscn` sono pezzi che si muovono, o col loro vetro (sopra). Fucina e Laboratorio non sono modelli: sono gli edifici `fucina.livello`
+e `laboratorio.livello` (SNZ-109).
 
 ## Modello base e moduli (non sono un `visual`)
 

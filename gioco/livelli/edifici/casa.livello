@@ -1,9 +1,9 @@
 sanzen-livello 1
-// La casa della piazza campione, scritta come edificio: la porta di 2 × 3 a nord, sotto la gronda.
+// La casa (SNZ-109): davanti il camino e la tavola apparecchiata, in fondo la camera dietro la tenda.
 // Lo scrive prova/genera_campioni.py.
 nome casa
 tipo edificio
-dimensioni 10 11 12
+dimensioni 16 12 17
 
 legenda
 f finestra
@@ -14,190 +14,373 @@ i muro_intonaco
 l muro_legno
 c muro_pietra_chiara
 s solaio_legno
-t tetto
-G tetto 180
+t tetto_rosso
+G tetto_rosso 180
+x vetrata 90
+D vetrata 270
 
 strato 0
-..........
-ccccsscccc
-cssssssssc
-cssssssssc
-cssssssssc
-cssssssssc
-cssssssssc
-cssssssssc
-cssssssssc
-cssssssssc
-cccccccccc
-..........
+................
+................
+.ccccccsscccccc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cssssssssssssc.
+.cccccccccccccc.
+................
 
 strato 1
-..........
-lccl..lccl
-c........c
-c........c
-c........c
-c........c
-c........c
-c........c
-c........c
-c........c
-lccccccccl
-..........
+................
+................
+.cccccc..cccccc.
+.c............c.
+cc............c.
+cc............c.
+cc............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.c............c.
+.cccccccccccccc.
+................
 
 strato 2
-..........
-lf.l..lf.l
-i........i
-.........F
-T.........
-i........i
-i........i
-.........F
-T.........
-i........i
-li.Aii.Ail
-..........
+................
+................
+.lif.il..lif.il.
+.i............i.
+ci............F.
+ci..............
+ci............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.l............l.
+..............F.
+.T..............
+.i............i.
+.li.Ailiil.Aiil.
+................
 
 strato 3
-..........
-l..l..l..l
-i........i
-..........
-..........
-i........i
-i........i
-..........
-..........
-i........i
-li..ii..il
-..........
+................
+................
+.li..il..li..il.
+.i............i.
+ci..............
+ci..............
+ci............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.l............l.
+................
+................
+.i............i.
+.li..iliil..iil.
+................
 
 strato 4
-..........
-liilllliil
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-liiiiiiiil
-..........
+................
+................
+.llllllllllllll.
+.l............l.
+.l............l.
+cl............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+.llllllllllllll.
+................
 
 strato 5
-tttttttttt
-llllllllll
-lssssssssl
-lssssssssl
-lssssssssl
-lssssssssl
-lssssssssl
-lssssssssl
-lssssssssl
-lssssssssl
-llllllllll
-GGGGGGGGGG
+................
+tttttttttttttttt
+.llllllllllllll.
+.lssssssssssssl.
+.lssssssssssssl.
+clssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.lssssssssssssl.
+.llllllllllllll.
+GGGGGGGGGGGGGGGG
 
 strato 6
-..........
-tttttttttt
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-GGGGGGGGGG
-..........
+................
+................
+................
+.i............i.
+.i............i.
+ci............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.i............i.
+.i............i.
+................
+................
 
 strato 7
-..........
-..........
-tttttttttt
-i........i
-i........i
-i........i
-i........i
-i........i
-i........i
-GGGGGGGGGG
-..........
-..........
+................
+................
+................
+tttttttttttttttt
+.i............i.
+ci............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.l............l.
+.i............i.
+.i............i.
+.i............i.
+GGGGGGGGGGGGGGGG
+................
+................
 
 strato 8
-..........
-..........
-..........
-tttttttttt
-i........i
-i........i
-i........i
-i........i
-GGGGGGGGGG
-..........
-..........
-..........
+................
+................
+................
+................
+................
+ci............i.
+.i............i.
+.l............l.
+.x............D.
+.x............D.
+.l............l.
+.i............i.
+.i............i.
+................
+................
+................
+................
 
 strato 9
-..........
-..........
-..........
-..........
-tttttttttt
-i........i
-i........i
-GGGGGGGGGG
-..........
-..........
-..........
-..........
+................
+................
+................
+................
+................
+tttttttttttttttt
+.i............i.
+.l............l.
+.x............D.
+.x............D.
+.l............l.
+.i............i.
+GGGGGGGGGGGGGGGG
+................
+................
+................
+................
 
 strato 10
-..........
-..........
-..........
-..........
-..........
-tttttttttt
-GGGGGGGGGG
-..........
-..........
-..........
-..........
-..........
+................
+................
+................
+................
+................
+c...............
+................
+.l............l.
+.l............l.
+.l............l.
+.l............l.
+................
+................
+................
+................
+................
+................
+
+strato 11
+................
+................
+................
+................
+................
+c...............
+................
+tttttttttttttttt
+.i............i.
+.i............i.
+GGGGGGGGGGGGGGGG
+................
+................
+................
+................
+................
+................
 
 copie
-finestra_vetro 1.5 1 1.5 0
-finestra_vetro 7.5 1 1.5 0
-finestra_vetro 0.5 1 4.5 90
-finestra_vetro 0.5 1 8.5 90
-finestra_vetro 9.5 1 3.5 270
-finestra_vetro 9.5 1 7.5 270
-finestra_vetro 3.5 1 10.5 180
-finestra_vetro 7.5 1 10.5 180
-tetto_colmo 0.5 10 6 0
-tetto_colmo 1.5 10 6 0
-tetto_colmo 2.5 10 6 0
-tetto_colmo 3.5 10 6 0
-tetto_colmo 4.5 10 6 0
-tetto_colmo 5.5 10 6 0
-tetto_colmo 6.5 10 6 0
-tetto_colmo 7.5 10 6 0
-tetto_colmo 8.5 10 6 0
-tetto_colmo 9.5 10 6 0
-porta_telaio 4.5 0 1.5 0
-porta_anta 4.1875 0 1.5 90
-porta_anta 5.8125 0 1.5 90
-torcia 5 1.5 9.5 0 luce 2.2 8
-baule 2.4 0 9.4 0
-barile 8.4 0 9.4 10
-vaso 7.4 0 9.5 0
+finestra_vetro 3.5 1 2.5 0
+finestra_vetro 11.5 1 2.5 0
+finestra_vetro 1.5 1 13.5 90
+finestra_vetro 14.5 1 4.5 270
+finestra_vetro 14.5 1 12.5 270
+finestra_vetro 4.5 1 15.5 180
+finestra_vetro 11.5 1 15.5 180
+tetto_colmo 0.5 12 9 0
+tetto_colmo 1.5 12 9 0
+tetto_colmo 2.5 12 9 0
+tetto_colmo 3.5 12 9 0
+tetto_colmo 4.5 12 9 0
+tetto_colmo 5.5 12 9 0
+tetto_colmo 6.5 12 9 0
+tetto_colmo 7.5 12 9 0
+tetto_colmo 8.5 12 9 0
+tetto_colmo 9.5 12 9 0
+tetto_colmo 10.5 12 9 0
+tetto_colmo 11.5 12 9 0
+tetto_colmo 12.5 12 9 0
+tetto_colmo 13.5 12 9 0
+tetto_colmo 14.5 12 9 0
+tetto_colmo 15.5 12 9 0
+vetrata_vetro 1.5 7 8.5 90
+vetrata_vetro 1.5 7 9.5 90
+vetrata_vetro 1.5 8 8.5 90
+vetrata_vetro 1.5 8 9.5 90
+vetrata_vetro 14.5 7 8.5 270
+vetrata_vetro 14.5 7 9.5 270
+vetrata_vetro 14.5 8 8.5 270
+vetrata_vetro 14.5 8 9.5 270
+porta_telaio 7.5 0 2.5 0
+porta_anta 7.1875 0 2.5 90
+porta_anta 8.8125 0 2.5 90
+muro_pietra_chiara 0.5 8 5.5 0
+comignolo 0.5 11 5.5 0
+trave 2.5 3 4.5 0
+trave 3.5 3 4.5 0
+trave 4.5 3 4.5 0
+trave 5.5 3 4.5 0
+trave 6.5 3 4.5 0
+trave 7.5 3 4.5 0
+trave 8.5 3 4.5 0
+trave 9.5 3 4.5 0
+trave 10.5 3 4.5 0
+trave 11.5 3 4.5 0
+trave 12.5 3 4.5 0
+trave 13.5 3 4.5 0
+trave 2.5 3 7.5 0
+trave 3.5 3 7.5 0
+trave 4.5 3 7.5 0
+trave 5.5 3 7.5 0
+trave 6.5 3 7.5 0
+trave 7.5 3 7.5 0
+trave 8.5 3 7.5 0
+trave 9.5 3 7.5 0
+trave 10.5 3 7.5 0
+trave 11.5 3 7.5 0
+trave 12.5 3 7.5 0
+trave 13.5 3 7.5 0
+camino 2.5 0 4.5 270
+pelle 4.5 0 5.4 85
+sedia 5.6 0 4.6 110
+sedia 5.6 0 6.4 70
+legna 2.5 0 7.6 270
+quadro 2.5 1.9 9 270
+attaccapanni 6.3 0.75 3.5 180
+cesto 4 0 3.45 20
+tappeto_rosso 10.5 0 4.7 0
+tavolo 11 0 5.2 0
+tavola_apparecchiata 11 0.75 5.2 0
+panca 11 0 4.3 0
+panca 11 0 6.15 0
+sedia 13.05 0 5.2 95
+credenza 13.5 0 8.9 90
+bancone 13.5 0 9.9 90
+pane 13.5 0.9375 9.7 30
+pentole 13.5 1.5 10.6 90
+sacchi 13.45 0 6.9 80
+tramezzo 6.5 0 11 0
+tramezzo 7.5 0 11 0
+tramezzo 12.5 0 11 0
+tramezzo 13.5 0 11 0
+tramezzo 6 0 11.5 90
+tramezzo 6 0 12.5 90
+tramezzo 6 0 13.5 90
+tramezzo 6 0 14.5 90
+trave 8.5 3 11 0
+trave 9.5 3 11 0
+trave 10.5 3 11 0
+trave 11.5 3 11 0
+tenda 8.5 0 11 0
+tenda 11.5 0 11 180
+letto_grande 7.2 0 14.5 180
+comodino 8.7 0 14.5 0
+lampada_tavolo 8.7 0.6875 14.55 20
+baule 10.9 0 14.5 0
+armadio 13.5 0 14.4 90
+specchio 12.6 0 14.45 10
+tappeto_blu 9.5 0 12.2 0
+quadro 7.2 1.9 14.5 0
+letto 2.55 0 14.45 180
+libreria 2.5 0 10.4 270
+scaffale 5.35 0 13.4 90
+sgabello 3.6 0 14.4 20
+candela 3.6 0.5 14.4 0
+tappeto_blu 3.6 0 11.4 270
+barile 5.4 0 14.5 30
+libri 3.2 0 12.8 70
+fioriera 3.5 0.5 1.5 0
+fioriera 11.5 0.5 1.5 0
+fioriera 15.5 0.5 5.5 270
+fioriera 15.5 0.5 13.5 270
+panca 11.1 0 0.6 0
+pianta_vaso 6.3 0 1.4 30
+pianta_vaso 9.9 0 1.35 75
+edera 1.8 0.3 1.5 0
+edera 14.2 0.2 1.5 0
+edera 0.5 0.3 8.5 270
+edera 0.5 1.4 9.4 270
+edera 15.5 0.3 9.5 90
+legna 0.5 0 11.2 90
+legna 0.5 0 12.2 90
+barile 0.55 0 3.3 15
+insegna_casa 10.3 1 1.5 0
+torcia 7 1.5 10.375 0
+lampada_soffitto 11.5 2.4 5.2 262.5
+luce_lampada 11.5 2.4 5.2 0 luce 1.5 6.5
+lampada_soffitto 10 2.4 13 225
+luce_lampada 10 2.4 13 0 luce 1.2 5.5
+lampada_soffitto 4 2.4 12 75
+luce_lampada 4 2.4 12 0 luce 1.1 5.5
 
 marcatori
-uscita nord 4 1 1
-baule 2 1 9
+uscita nord 7 1 2
+baule 10 1 14

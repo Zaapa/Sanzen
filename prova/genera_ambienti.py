@@ -38,6 +38,7 @@ COLORI = {
     'città, pietra chiara': ['#6d655d', '#8b8277', '#9c9286', '#ada396', '#bfb5a7'],
     'città, tegole': ['#5a2f26', '#713b2d', '#874835', '#9a573f', '#ac6a4d'],
     'città, tegole verdi': ['#2f4640', '#3b584f', '#486a5e', '#577c6d', '#698e7e'],
+    'città, tegole viola': ['#3a2945', '#4c375a', '#5f476f', '#745a84', '#8a6f99'],
     'città, tenda rossa': ['#6e2a2a', '#8a3634', '#a2443d'],
     'città, tenda verde': ['#3f5a34', '#527042', '#678550'],
     'città, ferro chiaro': ['#5b606b', '#757b87', '#939aa5', '#b4bac3'],

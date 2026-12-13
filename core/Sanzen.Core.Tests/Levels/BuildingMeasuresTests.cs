@@ -33,9 +33,6 @@ public class BuildingMeasuresTests
 
     private static readonly Dictionary<string, BlockModel> Models = [];
 
-    // La casa è ancora quella di SNZ-6, 8 × 8 dentro: la rifà SNZ-109 nella sua seconda tappa.
-    private static readonly string[] Small = ["casa"];
-
     public static TheoryData<string> Buildings => [.. Directory.EnumerateFiles(Folder).Select(path => Path.GetFileNameWithoutExtension(path))];
 
     [Theory]
@@ -54,6 +51,9 @@ public class BuildingMeasuresTests
     [InlineData("bottega_fabbro", "trave 9 1.6 11 0", "all'altezza della camera")]
     [InlineData("bottega_fabbro", "trave 9 6.1 6.5 0", "all'altezza della camera")]
     [InlineData("bottega_erborista", "armadio 4.4 0 11.6 0", "non si arriva a")]
+    [InlineData("fucina", "trave 5 1.6 13 0", "all'altezza della camera")]
+    [InlineData("laboratorio", "muro_legno 12.5 0 5 0 scala 1.5", "non si arriva alla scala")]
+    [InlineData("casa", "muro_legno 10 0 12.5 0 scala 2", "non si arriva a")]
     public void AnInteriorWithADefect_IsStopped(string name, string copies, string problem)
     {
         var text = Text(name);
@@ -76,7 +76,7 @@ public class BuildingMeasuresTests
         var walls = plan.Level.Cells.Where(cell => cell.Layer == 1).Select(cell => (cell.X, cell.Z)).ToHashSet();
         var inside = Inside(door.X, door.Z + 1, (x, z) => !walls.Contains((x, z)) && z > door.Z);
         var (width, depth) = (inside.Max(cell => cell.X) - inside.Min(cell => cell.X) + 1, inside.Max(cell => cell.Z) - inside.Min(cell => cell.Z) + 1);
-        if (!Small.Contains(name) && (width < InteriorSide || depth < InteriorSide))
+        if (width < InteriorSide || depth < InteriorSide)
         {
             problems.Add($"l'interno è {width} × {depth}");
         }

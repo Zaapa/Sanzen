@@ -16,6 +16,8 @@ from genera_edifici import CHIARO, FERRO, LEGNO, PIETRA, SCURO, Pezzo, mattoni, 
 ALZATA, PEDATA = 4, 5
 # La catena di amb_capriata è rialzata: di quanti voxel sta sopra l'orlo del muro. Sotto ci passa la camera.
 CATENA = 26
+# Le scandole della Fucina, annerite dal fumo.
+BRUNO = SCURO + T['corteccia'][2:]
 
 
 class Arredo(Pezzo):
@@ -634,6 +636,27 @@ def tetto_verde():
     return falda('amb_tetto_verde', T['tegole verdi'], 1101)
 
 
+def falda_ripida(nome, toni, seme):
+    """Una falda a 45°: una cella per due, sale di 2 m in 2 m verso +Z; l'origine è nella cella più bassa. È piena quanto basta a
+    chiudere da sé contro i muri di testa, senza timpano; da dentro si vedono le assi."""
+    m = Arredo(nome, {'tegole': tegole(32, 32, toni, seme), 'fianco': tronchi(32, 16, SCURO, seme + 1), 'sotto': legno(16, 16, seme + 2)})
+    for i in range(4):
+        m.sc(f'fila_{i + 1}', -8, 8 * i - 8, -9 + 8 * i, 16, 16, 8, {'lati': 'fianco', 'north': 'tegole', 'up': 'tegole', 'down': 'sotto'})
+    return m
+
+
+def tetto_rosso():
+    return falda_ripida('amb_tetto_rosso', T['tegole'], 1501)
+
+
+def tetto_viola():
+    return falda_ripida('amb_tetto_viola', T['tegole viola'], 1511)
+
+
+def tetto_bruno():
+    return falda('amb_tetto_bruno', BRUNO, 1521)
+
+
 def timpano():
     """Chiude lo spazio fra il muro e la falda di amb_tetto_ardesia: si posa negli stessi posti."""
     m = Arredo('amb_timpano_legno', {'assi': tronchi(32, 16, SCURO, 934), 'sotto': legno(16, 16, 935, SCURO)})
@@ -659,7 +682,7 @@ def capriata():
 def mezza_capriata():
     """Metà di amb_capriata, per la falda che finisce contro il muro sotto il colmo: dal muro (−X) fin lì, lunga 6 m."""
     m = Arredo('amb_mezza_capriata', {'lungo': legno(112, 16, 938, SCURO), 'testa': legno(16, 64, 939, SCURO)})
-    m.sc('catena', -84, CATENA, -2, 68, 5, 4, 'lungo')
+    m.sc('catena', -55, CATENA, -2, 39, 5, 4, 'lungo')
     m.sc('mensola_1', -96, 0, -3, 12, 5, 6, 'testa')
     m.sc('mensola_2', -96, -6, -2, 6, 6, 4, 'testa')
     m.sc('puntone', -101.5, 29.5, -2.5, 102, 5, 5, 'lungo', (0, 0, 26.565), [-48, 32, 0])
@@ -708,6 +731,14 @@ def colmo_verde():
     return colmo('amb_tetto_verde_colmo', T['tegole verdi'], 1102)
 
 
+def colmo_viola():
+    return colmo('amb_tetto_viola_colmo', T['tegole viola'], 1512)
+
+
+def colmo_bruno():
+    return colmo('amb_tetto_bruno_colmo', BRUNO, 1522)
+
+
 def colmo(nome, toni, seme):
     m = Arredo(nome, {'tegole': tegole(16, 16, toni, seme), 'sotto': legno(16, 16, 937, SCURO)})
     m.sc('colmo_1', -8, 0, -5, 16, 2, 10, {'lati': 'tegole', 'up': 'tegole', 'down': 'sotto'})
@@ -723,6 +754,20 @@ def comignolo():
     for i, (x, z) in enumerate(((-6.5, -6.5), (3.5, -6.5), (-6.5, 3.5), (3.5, 3.5))):
         m.sc(f'piedino_{i + 1}', x, 26, z, 3, 4, 3, 'scura')
     m.sc('cappello', -8, 30, -8, 16, 2, 16, 'pietra')
+    return m
+
+
+def camino_grande():
+    """Il camino della Fucina: due celle per due, alto 4,5 m, l'origine nel mezzo. Si infila nel colmo, sopra la forgia."""
+    m = Arredo('amb_camino_grande', {'pietra': mattoni(48, 64, PIETRA, 1531), 'scura': mattoni(48, 32, T['roccia scura'], 1532)})
+    m.sc('canna_1', -15, 0, -15, 30, 31, 30, 'pietra')
+    m.sc('risega', -16, 30, -16, 32, 4, 32, 'scura')
+    m.sc('canna_2', -12, 34, -12, 24, 22, 24, 'pietra')
+    m.sc('orlo', -14, 54, -14, 28, 4, 28, 'scura')
+    for i, (x, z) in enumerate(((-12, -12), (7, -12), (-12, 7), (7, 7))):
+        m.sc(f'piedino_{i + 1}', x, 58, z, 5, 8, 5, 'pietra')
+    m.sc('cappello_1', -14, 66, -14, 28, 3, 28, 'scura')
+    m.sc('cappello_2', -9, 69, -9, 18, 3, 18, 'pietra')
     return m
 
 
@@ -764,7 +809,8 @@ PEZZI = (tavolo, comodino, sedia, sgabello, panca, scaffale, armadio, bancone, t
          lampada_tavolo, lampada_soffitto, candela, camino, tazza, libri, pane, sacchi, secchio, legna,
          incudine, mola, vasca, rastrelliera, scudo, manichino, botte_lance, attrezzi, lingotti, elmo, spada,
          soppalco, scala, ringhiera, colonna, letto_grande, specchio, canna, catena,
-         finestra_bassa, finestra_alta, vetro, timpano, capriata, mezza_capriata, tetto_ardesia, colmo_ardesia, tetto_verde, colmo_verde, comignolo, pilastro, trave, insegna_fabbro)
+         finestra_bassa, finestra_alta, vetro, timpano, capriata, mezza_capriata, tetto_ardesia, colmo_ardesia, tetto_verde, colmo_verde,
+         tetto_rosso, tetto_viola, colmo_viola, tetto_bruno, colmo_bruno, comignolo, camino_grande, pilastro, trave, insegna_fabbro)
 
 
 if __name__ == '__main__':

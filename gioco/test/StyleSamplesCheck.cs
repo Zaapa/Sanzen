@@ -21,7 +21,7 @@ public static class StyleSamplesCheck
 {
     private const uint Walls = 2; // lo strato della camera: muri, soffitto e pavimento
     private const float LightReach = 20f; // entro quanto si contano le luci accese (ARCHITETTURA §7.6)
-    private const int GreenhouseShop = 40; // dove comincia l'interno dell'erborista, verso est
+    private const string Greenhouse = "dell'erborista"; // la bottega con la serra
     private const float GreenhouseSeenFrom = 30f; // fin dove le piante della serra si vedono da fuori
 
     private static LevelLibrary Levels => LevelLibrary.Load(LevelFiles.ReadAll(), ContentLoader.Load(new GodotContentSource("res://dati")).Value).Value;
@@ -91,7 +91,7 @@ public static class StyleSamplesCheck
             failures.Add("campioni: le chiome del campo non hanno lo shader del vento");
         }
 
-        failures.AddRange(FlamesFollowTheirLights(camp, 6, 3));
+        failures.AddRange(FlamesFollowTheirLights(camp, 6, 5));
         var leaves = Blocks(level, "foglia");
 
         var chosen = GraphicsOptions.Settings;
@@ -123,16 +123,16 @@ public static class StyleSamplesCheck
         var space = play.GetWorld3D().DirectSpaceState;
         var square = camp.GetChildren().OfType<LevelPlace>().Single(place => place.Plan.Level.Name == StyleSamples.SquareLevel);
 
-        // Dodici metri per dodici, un punto per metro, più in alto della porta e, dal fabbro, anche sopra il soppalco.
-        foreach (var (shop, x0, heights) in new[] { ("del fabbro", 4, new[] { 3.5f, 6.5f }), ("dell'erborista", GreenhouseShop, new[] { 3.5f }) })
+        // Dodici metri per dodici, un punto per metro, più in alto della porta e, dove c'è un soppalco, anche sopra.
+        foreach (var (shop, x0, z0, heights) in new[] { ("del fabbro", 4, 5, new[] { 3.5f, 6.5f }), (Greenhouse, 40, 5, new[] { 3.5f }), ("della Fucina", 4, 23, new[] { 3.5f }), ("del Laboratorio", 40, 23, new[] { 3.5f, 6.5f }), ("della casa", 22, 43, new[] { 3.5f }) })
         {
-            var corner = new Vector3(x0, 0f, 5f);
+            var corner = new Vector3(x0, 0f, z0);
             var points = from y in heights from x in Enumerable.Range(0, 12) from z in Enumerable.Range(0, 12) select corner + new Vector3(x + 0.5f, y, z + 0.5f);
             foreach (var point in points.Where(point => !square.Plan.Boxes.Any(box => box.Contains(point.X, point.Y, point.Z))))
             {
                 foreach (var towards in Directions().Where(towards => Hit(space, square.GlobalPosition + point, towards).Count == 0))
                 {
-                    failures.Add($"campioni: dalla bottega {shop} si vede fuori, da {point} verso {towards}");
+                    failures.Add($"campioni: dall'interno {shop} si vede fuori, da {point} verso {towards}");
                     return failures;
                 }
             }
@@ -140,16 +140,16 @@ public static class StyleSamplesCheck
             var lights = camp.FindChildren("*", nameof(OmniLight3D), true, false).Cast<OmniLight3D>()
                 .Where(light => (light.GlobalPosition - square.GlobalPosition - corner) is { X: > 0f and < 12f, Z: > 0f and < 12f }).ToList();
             var far = lights.Count(light => !light.DistanceFadeEnabled || light.DistanceFadeBegin + light.DistanceFadeLength > LightReach);
-            if (lights.Count < 3 || lights.Count(light => light.ShadowEnabled) != 1 || far > (x0 == GreenhouseShop ? 1 : 0))
+            if (lights.Count < 3 || lights.Count(light => light.ShadowEnabled) != 1 || far > (shop == Greenhouse ? 1 : 0))
             {
-                failures.Add($"campioni: la bottega {shop} ha {lights.Count} luci, {lights.Count(light => light.ShadowEnabled)} con l'ombra, o ne restano accese {far} da lontano");
+                failures.Add($"campioni: l'interno {shop} ha {lights.Count} luci, {lights.Count(light => light.ShadowEnabled)} con l'ombra, o ne restano accese {far} da lontano");
             }
         }
 
-        // La scala del fabbro è una rampa sola, da terra al soppalco a 4,5 m.
-        if (square.Plan.Ramps is not [{ Y0: 0f, Y1: 4.5f }])
+        // Due soppalchi, dal fabbro e nel Laboratorio: ogni scala è una rampa sola, da terra a 4,5 m.
+        if (square.Plan.Ramps is not [{ Y0: 0f, Y1: 4.5f }, { Y0: 0f, Y1: 4.5f }])
         {
-            failures.Add($"campioni: dal fabbro non c'è una scala sola fino al soppalco, ma {square.Plan.Ramps.Count}");
+            failures.Add($"campioni: le scale fino ai soppalchi sono {square.Plan.Ramps.Count}, attese 2");
         }
 
         // Le finestre: chi sta in piedi ha gli occhi a 1,5 m, e il vetro va da mezzo metro sotto a mezzo metro sopra. Non quelle sotto il colmo

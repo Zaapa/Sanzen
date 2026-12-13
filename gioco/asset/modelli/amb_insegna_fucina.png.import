@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf1hs8l2bocta"
-path="res://.godot/imported/amb_laboratorio.png-410b1f27b290aec76a164a53ba5b25c1.ctex"
+uid="uid://tt88qe8qo5y2"
+path="res://.godot/imported/amb_insegna_fucina.png-e19d77f74b48f8ba0e0078154fa671e2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_laboratorio.png"
-dest_files=["res://.godot/imported/amb_laboratorio.png-410b1f27b290aec76a164a53ba5b25c1.ctex"]
+source_file="res://asset/modelli/amb_insegna_fucina.png"
+dest_files=["res://.godot/imported/amb_insegna_fucina.png-e19d77f74b48f8ba0e0078154fa671e2.ctex"]
 
 [params]
 

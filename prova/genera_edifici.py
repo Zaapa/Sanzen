@@ -223,125 +223,12 @@ def fuoco():
     return m
 
 
-def fucina():
-    """Cinque celle per quattro, il davanti a −Z. Il fuoco e la luce li mette scenes/visual/fucina.tscn sulle braci."""
-    m = Pezzo('amb_fucina', 256, 160)
-    m.toppa('base', mattoni(80, 64, PIETRA, 401, 8, (10, 18)))
-    m.toppa('muro', mattoni(80, 48, PIETRA, 402))
-    m.toppa('tegole', tegole(48, 32, T['tegole'], 403))
-    m.toppa('travi', venature(48, 48, SCURO, 404))
-    m.toppa('legno', venature(32, 32, LEGNO, 405))
-    m.toppa('ferro', piastrelle(32, 32, FERRO, 406, 90, (2, 5)))
-    m.toppa('lama', piastrelle(16, 32, CHIARO, 407, 60, (1, 3)))
-    m.toppa('scura', mattoni(32, 48, T['roccia scura'], 408))
-    m.toppa('braci', piastrelle(32, 32, [FERRO[0], FERRO[1], T['fiamma'][0], FERRO[0]], 409, 190, (1, 3)))
-    m.toppa('acqua', piastrelle(16, 16, T['coperta'], 410, 26, (2, 4)))
-    m.sc('base', -38, 0, -28, 76, 2, 56, 'base')
-    m.sc('muro_dietro', -36, 2, 20, 72, 44, 6, 'muro')
-    m.sc('muro_lato', -36.5, 2, -4, 6, 18, 24, 'muro')
-    # Il focolare a destra, con la cappa e il camino alto 5,5 m.
-    m.sc('focolare', 6, 2, -8, 29, 13, 28, 'scura')
-    m.sc('orlo', 5, 15, -9, 31, 3, 29, 'muro')
-    m.sc('braci', 8, 16, -6, 25, 3, 16, {'lati': 'scura', 'up': 'braci', 'down': 'scura'})
-    m.sc('schiena', 9, 18, 10, 23, 20, 11, 'scura')
-    m.sc('cappa_1', 5.5, 36, -5, 30, 7, 27, {'lati': 'muro', 'up': 'muro', 'down': 'scura'})
-    m.sc('cappa_2', 9.5, 43, -1, 22, 6, 21, 'muro')
-    m.sc('camino', 13, 49, 4, 15, 36, 14, 'muro')
-    m.sc('camino_orlo', 12, 85, 3, 17, 4, 16, 'scura')
-    for i, x in enumerate((6.5, 31)):
-        m.sc(f'colonna_{i + 1}', x, 18, -5.5, 3, 18, 3, 'ferro')
-    # La tettoia a sinistra, sopra l'incudine.
-    for i, x in enumerate((-35, 0)):
-        m.sc(f'pilastro_{i + 1}', x, 2, -25, 4, 46, 4, 'travi')
-    m.sc('trave', -37, 46, -26, 43, 3, 6, 'travi')
-    for i in range(7):
-        m.sc(f'falda_{i + 1}', -40 + i % 2 / 2, 49 + 2 * i, -32 + 8 * i, 44 - i % 2, 3, 10, {'lati': 'tegole', 'up': 'tegole', 'down': 'travi'})
-    m.sc('ceppo', -16, 2, -14, 9, 8, 9, 'travi')
-    m.sc('incudine_1', -15, 10, -13, 7, 2, 7, 'ferro')
-    m.sc('incudine_2', -14, 12, -12, 5, 2, 5, 'ferro')
-    m.sc('incudine_3', -17, 14, -12.5, 12, 4, 6, 'lama')
-    m.sc('incudine_4', -21, 15, -11.5, 4, 2, 4, 'lama')
-    m.sc('martello_1', -12, 18, -11, 5, 1, 1, 'legno', (0, 25, 0))
-    m.sc('martello_2', -8, 18, -11.5, 2, 2, 4, 'ferro', (0, 25, 0))
-    m.sc('tinozza', -33, 2, -20, 10, 9, 10, 'legno')
-    m.sc('acqua', -32, 11, -19, 8, 1, 8, 'acqua')
-    m.sc('banco', -29, 2, 8, 30, 12, 11, 'legno')
-    m.sc('piano', -30, 14, 7, 32, 2, 13, 'travi')
-    for i, (x, z) in enumerate(((-27, 9), (-20, 10), (-24, 12.5))):
-        m.sc(f'lingotto_{i + 1}', x, 16 - i / 2, z, 6, 2 + i, 3, 'lama')
-    # Le lame appese alla parete.
-    m.sc('rastrelliera', -28, 34, 18, 28, 2, 3, 'legno')
-    for i, (x, alto) in enumerate(((-26, 13), (-19, 11), (-12, 14), (-5, 10))):
-        m.sc(f'lama_{i + 1}', x, 33 - alto, 18.5, 2, alto, 1, 'lama')
-        m.sc(f'guardia_{i + 1}', x - 1, 33, 17.5, 4, 1, 3, 'ferro')
-        m.sc(f'manico_{i + 1}', x, 36, 18.5, 2, 4, 1, 'travi')
-    m.socket('socket_luce', (20, 26, -2))
-    return m
-
-
 def ampolla(m, nome, x, y, z, w, alto, quale):
     """Una boccia di liquido acceso col collo di vetro e il tappo."""
     m.sc(f'{nome}_a', x, y, z, w, alto, w, quale)
     c = w / 2 - 1
     m.sc(f'{nome}_b', x + c, y + alto, z + c, 2, 2, 2, 'vetro')
     m.sc(f'{nome}_c', x + c + 0.5, y + alto + 2, z + c + 0.5, 1, 1, 1, 'travi')
-
-
-def liquidi(m):
-    m.luce(48, 16)
-    m.toppa('viola', piastrelle(16, 16, T['pozione viola'], 441, 34, (2, 4)), 1)
-    m.toppa('verde', piastrelle(16, 16, T['pozione verde'], 442, 34, (2, 4)), 1)
-    m.toppa('azzurra', piastrelle(16, 16, T['vortice'][2:], 443, 34, (2, 4)), 1)
-
-
-def laboratorio():
-    """Cinque celle per quattro, il davanti a −Z: tetto verde, alambicco di rame, bocce accese."""
-    m = Pezzo('amb_laboratorio', 256, 176)
-    liquidi(m)
-    m.toppa('base', assi(80, 64, LEGNO, 421, 8))
-    m.toppa('muro', piastrelle(80, 48, INTONACO[1:], 422, 420, (2, 6)))
-    m.toppa('tegole', tegole(96, 32, T['tegole verdi'], 423))
-    m.toppa('travi', venature(96, 16, SCURO, 424))
-    m.toppa('pilastri', tronchi(32, 48, SCURO, 425))
-    m.toppa('legno', venature(32, 32, LEGNO, 426))
-    m.toppa('rame', piastrelle(32, 32, T['rame'], 427, 80, (2, 5)))
-    m.toppa('pietra', mattoni(32, 32, PIETRA, 428))
-    m.toppa('vetro', piastrelle(16, 16, CHIARO[2:] + T['lino'][2:], 429, 24, (1, 3)))
-    m.toppa('foglie', piastrelle(16, 16, T['erba fresca'], 430, 34, (1, 3)))
-    m.sc('base', -38, 0, -28, 76, 2, 56, 'base')
-    m.sc('parete', -35, 2, 20, 70, 46, 5, 'muro')
-    m.sc('fianco', -35.5, 2, -6, 5, 46, 26, 'muro')
-    for i, (x, z) in enumerate(((-36.5, -25), (32.5, -25), (-36.5, 19.5), (32.5, 19.5))):
-        m.sc(f'pilastro_{i + 1}', x, 1.5, z, 4, 46, 6, 'pilastri')
-    m.sc('trave_1', -39, 45, -26, 78, 4, 5, 'travi')
-    m.sc('trave_2', -32.5, 24, 19, 65, 3, 7, 'travi')
-    for i in range(7):
-        m.sc(f'falda_{i + 1}', -42 + i % 2 / 2, 49 + 3 * i, -33 + 9 * i, 84 - i % 2, 4, 11, {'lati': 'tegole', 'up': 'tegole', 'down': 'travi'})
-    # Il timpano riempie lo spazio fra le pareti e la falda che sale.
-    for i, (x, w, z, p) in enumerate(((-34, 68, -13, 37), (-33, 66, 4, 19), (-34.5, 69, 13, 10))):
-        m.sc(f'timpano_{i + 1}', x, 49 + 5 * i, z, w, 5, p, {'lati': 'travi', 'up': 'base', 'down': 'base'})
-    # L'alambicco: fornello, caldaia di rame, collo, e la boccia grande che si riempie.
-    m.sc('fornello', 8, 2, -8, 18, 9, 18, 'pietra')
-    m.sc('caldaia_1', 9, 11, -7, 16, 10, 16, 'rame')
-    m.sc('caldaia_2', 11, 21, -5, 12, 4, 12, 'rame')
-    m.sc('collo_1', 14, 25, -2, 6, 9, 6, 'rame')
-    m.sc('collo_2', -6, 30, -0.5, 20, 3, 3, 'rame')
-    m.sc('collo_3', -7, 20, -1, 4, 14, 4, 'rame')
-    m.sc('sgabello', -11, 2, -5, 12, 6, 11, 'legno')
-    ampolla(m, 'boccia', -10, 8, -4, 10, 9, 'azzurra')
-    m.sc('tavolo', -29, 12, 4, 26, 2, 13, 'legno')
-    for i, (x, z) in enumerate(((-28, 5), (-6, 5), (-28, 14), (-6, 14))):
-        m.sc(f'gamba_{i + 1}', x, 1.5, z, 2, 10, 2, 'travi')
-    ampolla(m, 'boccia_2', -27, 14, 6, 6, 6, 'viola')
-    ampolla(m, 'boccia_3', -18, 14, 9, 4, 5, 'verde')
-    ampolla(m, 'boccia_4', -11, 14, 6, 5, 7, 'viola')
-    for i, (x, w, alto, quale) in enumerate(((-26, 4, 5, 'verde'), (-17, 3, 6, 'azzurra'), (-9, 4, 4, 'viola'), (1, 3, 5, 'verde'), (9, 4, 6, 'viola'), (19, 4, 5, 'azzurra'))):
-        ampolla(m, f'alta_{i + 1}', x, 34, 14, w, alto, quale)
-    m.sc('scaffale', -29, 32, 13, 58, 2, 7, 'base')
-    for i, x in enumerate((-24, -13, -2, 9, 21)):
-        m.sc(f'spago_{i + 1}', x + 1, 42, -24.5, 1, 3, 1, 'legno')
-        m.sc(f'mazzo_{i + 1}', x - 0.5, 34 - i % 2, -26.5, 4, 8, 4, 'foglie')
-    return m
 
 
 def portale():
@@ -492,7 +379,7 @@ def vaso_rotto():
 
 
 PEZZI = (muro_intonaco, muro_legno, muro_pietra_chiara, solaio_legno, porta_telaio, porta_anta, tetto, tetto_colmo, palizzata,
-         baule, lotto_vuoto, fuoco, fucina, laboratorio, portale,
+         baule, lotto_vuoto, fuoco, portale,
          nodo_minerale, nodo_erba, barile, barile_rotto, vaso, vaso_rotto)
 
 
