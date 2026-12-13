@@ -118,7 +118,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **levetta destra**, come pulsante) fa **accovacciare** e, premuto ancora, rialzare (SNZ-112): si passa sotto gli ostacoli
    bassi, dove non ci si può rialzare, e correre rialza; lo stesso tasto **mentre si corre** fa **scivolare** per 4,5 m (SNZ-119): tenendolo
    premuto si finisce accovacciati; **Spazio** (o il **pulsante in basso** del controller: A, croce) fa **saltare** (SNZ-118), di circa 1,1 m e più
-   lontano correndo; **Tab** (o il
+   lontano correndo; **Q** (o il **pulsante a destra** del controller: B, cerchio) fa **scattare** di circa 4 m dove ci si muove (SNZ-113),
+   e all'inizio i colpi si schivano; **Tab** (o il
    **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **croce direzionale in giù**) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
    colpisce lo stesso, davanti al personaggio. In partita il puntatore è
@@ -147,7 +148,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
-   è l'attacco base, verso ciò che sta sotto il **mirino**; **Q** (o **croce in su**) beve una pozione di cura,
+   è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde

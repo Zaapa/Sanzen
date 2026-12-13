@@ -86,6 +86,10 @@
 > **Versione 1.18** (13/12/2026, card SNZ-118): si salta. Il salto, lo strato `salto` e la camera (§7.3), ciò che viaggia e ciò che
 > l'ospite accetta (§6.1), le animazioni `jump`, `leap` e `land` e la polvere (§7.4), dove non si sale (§7.5); `protocolVersion` 11.
 > Decisione **A-44**.
+>
+> **Versione 1.19** (13/12/2026, card SNZ-113): si scatta e si schiva. Il dash e la sua camera (§7.3), ciò che l'ospite accetta e quando decide
+> un colpo su chi è collegato (§6.1), le animazioni `dash` e `dash_back` e il vento (§7.4); la pozione passa a R; `protocolVersion` 12.
+> Decisione **A-45**.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -295,6 +299,20 @@ stessa forma del client (`MoveLimits.ShapeOf`): fra due stati dello stesso slanc
 tempo; respinge chi lo fa durare di più, chi ne comincia un altro prima dell'attesa (una sola per tutti i tipi), chi scivola in piedi e un
 tipo che non conosce. Finito lo slancio valgono i limiti di sempre, con la frenata. Chi è riportato indietro è fermo, senza slancio.
 
+**Scattando** (SNZ-113, `protocolVersion` 12) lo slancio è `Dash`, più veloce della corsa, e vale di più (`ImpulseShape.Interrupts`): può
+interrompere una scivolata, non ne aspetta l'attesa e si fa anche durante un colpo; dopo un dash, invece, aspettano tutti. Comincia solo da
+terra. L'ospite conta anche i metri di tutto il dash da quando può essere cominciato, e il margine del 25 % lo dà solo sulla velocità della
+corsa: chi mente coi dash in 10 s fa 97-100 m, chi mente correndo 100. Un giocatore onesto non è respinto fino a 300 ms e al 20 %
+di messaggi persi; a metà persi ogni tanto si perde un dash intero, e si torna indietro.
+
+**La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
+`Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
+all'arrivo del primo stato di un dash accettato (`MoveAuthority.Started`), una volta per dash e sull'orologio dell'ospite: nessun messaggio la
+allunga. Chi è collegato però vede i colpi in ritardo, e il suo dash arriva in ritardo: un colpo su di lui si decide dopo
+`BlowDelaySeconds`, cioè il giro di rete misurato da ENet più i 100 ms dell'interpolazione, al più 300 ms (`MaxBlowDelayMsec`). Così
+schiva allo stesso istante, a schermo, di chi ospita; ciò che è già deciso non torna indietro, e chi finge una rete lenta rimanda il danno di
+0,3 s senza evitarlo. Oltre 200 ms di giro bisogna scattare un poco prima. Il segno arriva con `HealthUpdate.Dodged`.
+
 **Saltando** (SNZ-118, `protocolVersion` 11). Con la posizione viaggiano anche `BodyState.IsAirborne` e `BodyState.Jumps`, quanti
 salti ha fatto (un byte, che ricomincia da 0): sono l'ottavo e il nono valore di `NetState`. Chi entra a metà di un salto lo vede in
 volo, e due salti di fila restano due anche se il messaggio dell'atterraggio si perde. L'ospite (`MoveAuthority`) conosce altezza e gravità
@@ -310,7 +328,7 @@ Limiti noti, per le card che vengono:
 - **Il colpo di corsa**: per l'ospite il rallentamento comincia dall'ultimo stato arrivato. Se la richiesta del colpo arriva
   400-450 ms o più dopo gli stati del client, chi è onesto può ricevere una correzione.
 - **Corsa e scatto** (SNZ-111, SNZ-113): la linea fra due stati è dritta. Dopo un buco di rete su una scala o attorno a un solaio può tagliarlo,
-  e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,33 s a 16.
+  e chi è onesto torna indietro: succede da circa 1 s di buco a 5 m/s, 0,67 s a 8, 0,2 s nel primo tratto di un dash.
 - Dopo 1 s di silenzio un solo stato può salire a 45° per la strada di quel secondo, anche senza una scala sotto: lo stato dopo,
   se è ancora per aria, deve cadere.
 - Chi cade, tocca un ostacolo durante un buco di rete e ricade può essere rifiutato: l'ospite non ha visto la sosta.
@@ -661,9 +679,24 @@ bilanciamento, quindi non vanno in `parametri.json`.
   appena può; un tocco solo non fa niente. Si è bassi da subito; alla fine ci si rialza, o si resta accovacciati se il comando è
   giù o sopra non c'è spazio. Finisce prima contro un muro (0,1 s senza avanzare) e per aria (0,05 s senza pavimento: si cade in
   piedi). Intanto non si colpisce (`FaceAim`); morire o essere riportati indietro dall'ospite la ferma; aprire una schermata no. Se nello stesso passo parte anche un colpo, vale il colpo.
-  **Lo slancio è un pezzo a sé, per lo scatto (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
+  **Lo slancio è un pezzo a sé, anche per il dash (SNZ-113)**: `Impulse` (direzione bloccata, tempo, attesa) e `ImpulseShape` (quote
   della corsa, durata, attesa, con la distanza esatta, che non dipende dal passo). Uno nuovo vuole una voce in `ImpulseKind`, una
   forma in `MovementParameters` e in `MoveLimits.ShapeOf`, e chi lo fa partire, come `Slide`; rete e ospite ci sono già.
+- **Scattare** (SNZ-113): `dash` (Q, o il pulsante a destra del controller: B, cerchio). Decide `Dash`, in Core. Va dove ci si sta muovendo, o in
+  avanti da fermi, e non si corregge. La distanza è in proporzione alla corsa **di quel personaggio**: parte a 3,05 volte (`dashStartShare`) e
+  frena fino a 0,3 (`dashEndShare`) in 0,3 s (`dashSeconds`): 4 m a 8 m/s. Poi 1 s di attesa (`dashRestSeconds`), e per 0,5 s si va al più
+  al passo (`dashWalkSeconds`): ripeterlo appena si può dà in media il 97 % della corsa (il 94 % a 10 m/s, il 99,6 % a 6), alternato alle
+  scivolate l'80 %. Chi cammina o va all'indietro invece ci guadagna: 6,8 m/s. I primi 0,15 s si schiva (`dashDodgeSeconds`, §6.1).
+  **Da accovacciati** ci si rialza, se c'è spazio; se no niente. **Dalla scivolata** la si interrompe, in ogni direzione. **In aria**, no.
+  **Durante un colpo** si può: il colpo è già dato. Intanto non si colpisce, non si salta e non ci si accovaccia; si beve. Vale anche se
+  premuto un attimo prima (`jumpEarlySeconds`). Muri, ringhiere e personaggi fermano come sempre, e contro un muro finisce in 0,1 s; oltre un
+  bordo si va avanti cadendo.
+  **Le abilità** (SNZ-19, SNZ-20) chiamano `PlayerController.AskDash`, o danno a `Impulse` un'altra `ImpulseShape`.
+  B nei menu è «indietro» (`ui_cancel`): il dash si legge dopo l'interfaccia, come il salto, quindi B che chiude una schermata non fa scattare.
+  La pozione (`use_potion`) è passata da Q a R; sul controller resta la croce in su.
+- **La camera di chi scatta** (SNZ-113): il perno parte con la velocità che aveva e raggiunge il corpo in un attimo (`DashSoftSeconds`, 0,06 s; al più
+  0,8 m indietro), sempre dove il corpo è già passato e mai dentro un muro. Il corpo cambia passo di 400 mm in un fotogramma, la camera di
+  100 sul piano e al più di 190 scendendo una scala.
 - **Saltare** (SNZ-118): `jump` (Spazio, o il pulsante in basso del controller). Decide `Jump`, in Core; i numeri sono `jumpHeight` (1,1 m),
   `jumpEarlySeconds` (0,12 s), `jumpLateSeconds` (0,1 s) e `airAcceleration` (6 m/s²). La gravità è quella di sempre, quindi sul piano si
   sta in aria 0,77 s. Si tiene la velocità che si ha, qualunque sia quella del personaggio: 3,8 m camminando, 6,1 correndo. In aria la si
@@ -1104,10 +1137,16 @@ pausa si ferma col gioco.
   la testa o cadendo dal soppalco la posa è quella giusta. A terra `land` piega le ginocchia, tanto quanto si arriva forte e meno correndo. Saltando
   di fila, la posa di prima sfuma in quella nuova. Sta in `AirMotion`; un modello senza queste animazioni resta in piedi. Le scrive
   `prova/genera_salto.py`.
+- **Scattando** (SNZ-113): `dash`, un affondo con le braccia indietro che pianta il piede davanti e frena, e `dash_back`, un balzo indietro, se si
+  va alle proprie spalle. Di lato è l'affondo: bacino e gambe si girano verso il cammino, e il corpo pende di là mentre la testa resta verso la
+  mira. Durano quanto il dash, entrano in 0,05 s ed escono in 0,14 (`DashInSeconds`, `DashOutSeconds`), sopra tutte le altre pose
+  tranne il volo e la morte; davanti va la gamba che c'era già. Sta in `DashMotion`; un modello senza corre. Le scrive
+  `prova/genera_scatto.py`. Chi ha schivato un colpo ha per 0,25 s un velo chiaro, vestiti compresi (`HitFlash.DodgeMaterial`): lo vede solo lui.
 - **Gli effetti di chi corre** (SNZ-111): `run_effects.tscn`, sotto il personaggio e sotto ogni pedina, guarda solo
   `CharacterAnimator`, quindi vale per tutti senza messaggi. A ogni appoggio (`CharacterMotion.Landed`) 4 cubetti di polvere neutra; dall'80 % della
   strada fra passo e corsa, una scia d'aria ogni 0,8 m. Scivolando (SNZ-119)
-  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Atterrando (SNZ-118) 8 cubetti in cerchio attorno ai piedi (`LandingDust`), con Bassa 4. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
+  un cubetto ogni 0,17 m (`SlideDustEveryMeters`), dai piedi e da dove striscia il corpo: frenando si dirada da sé. Atterrando (SNZ-118) 8 cubetti in cerchio attorno ai piedi (`LandingDust`), con Bassa 4. Scattando (SNZ-113) uno sbuffo dove si parte e stecche di vento sottili, `dash_wind.tscn`, una ogni 0,28 m
+  lungo tutta la strada: svaniscono entro 0,45 s e ci sono anche con Bassa, sei su dieci. Niente al passo, da fermi, da morti e senza un pavimento sotto. I
   cubetti li muove `World/CubeSwarm`, un pezzo a sé che chiunque può usare: un `MultiMesh` di grandezza fissa, coi valori nella scena
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
@@ -1415,7 +1454,7 @@ ombra, fino a 36 (`visibleTo` di `luce_serra`).
 - **Il primo disegno di un luogo.** La prima volta che disegna qualcosa in un modo nuovo il motore compila le pipeline: su
   un PC nuovo, o col driver appena aggiornato, il gioco si è fermato per 1,06 s. Perciò un luogo si apre sotto
   **«Caricamento…»** (`UI/LoadingScreen`), che è a schermo prima di caricare, e `World/ScenePreparation` mette davanti
-  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, una pila a terra.
+  alla camera, per 4 fotogrammi, ciò che si vedrà solo dopo: un corpo vestito che sfuma, uno col lampo del colpo, uno col velo della schivata, una pila a terra.
   Sono **copie**: il corpo del giocatore non si tocca. Se aprire il luogo dà un errore si torna al menu, con l'avviso. Chi aggiunge una cosa che compare giocando con un materiale di altro
   tipo (un effetto, un'arma) la aggiunge lì.
 - **Il GC.** Ogni fotogramma allocava 6 KB, e soprattutto una ventina di oggetti Godot da finalizzare: ogni 4-8 s a 1300
@@ -1720,6 +1759,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-42 | **Chi è accovacciato lo dice nel messaggio del movimento** (SNZ-112, §6.1, §7.3): un valore in più in ogni stato, `protocolVersion` 9. L'altezza è una sola, nei parametri, per l'urto, per i colpi e per l'ospite; la richiesta di rialzarsi resta finché non c'è spazio | Dalla velocità non si capisce; con la posizione arriva insieme e in ordine, anche a chi entra dopo. Chi preme una volta sotto un ostacolo non deve ripremere |
 | A-43 | **Scivolata e scatto sono uno slancio solo** (SNZ-119, §6.1, §7.3): una forma (velocità in quote della corsa, durata, attesa) che client e ospite leggono dagli stessi parametri, e il suo tipo in ogni stato, `protocolVersion` 10. Direzione bloccata, niente colpi intanto, un'attesa sola per tutti | L'ospite sa quanta strada può fare ogni tratto, quindi non serve tolleranza in più; la velocità segue quella del personaggio. Con attese separate, scivolata e scatto a turno batterebbero la corsa |
 | A-44 | **Il salto lo dice chi salta, e l'ospite ne conosce l'arco** (SNZ-118, §6.1, §7.3, §7.5): «per aria» e il numero del salto in ogni stato, `protocolVersion` 11. Dove non si sale lo dicono scatole invisibili calcolate dal luogo, su uno strato loro | Col numero, un atterraggio perso non unisce due salti in uno, e il secondo a mezz'aria si vede. Alzare muri e ringhiere avrebbe cambiato i modelli, la camera e la mira; uno strato a parte no, e chi disegna un luogo non deve ricordarsene |
+| A-45 | **La schivata è una finestra dell'ospite, e un colpo su chi è collegato si decide quando lui lo vede** (SNZ-113, §6.1, §7.3): 0,15 s dall'arrivo del dash, e il colpo aspetta il giro di rete più l'interpolazione, al più 0,3 s. Il dash è uno slancio (A-43) che passa avanti alla scivolata, in proporzione alla corsa, e dopo si va per 0,5 s al passo; `protocolVersion` 12 | Decidere subito, con 150 ms di giro, chiederebbe di scattare un quarto di secondo prima di vedere il colpo; credere all'istante detto dal client permetterebbe schivate a cose fatte. Senza il passo dopo il dash, ripeterlo batterebbe la corsa del 5 % |
 
 ## 11. Estendibilità (dalla 1.1)
 
