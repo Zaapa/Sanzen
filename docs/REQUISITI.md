@@ -152,7 +152,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RF-30 Calendario a giorni numerati, con ora del giorno e ciclo giorno/notte. Niente stagioni nella MVP. Giorno e ora **non si
   leggono mai a schermo**: il tempo si capisce dalla luce, e lo dice con precisione solo un orologio consultato nel mondo (D-56).
 - RF-31 Il tempo di gioco scorre solo a partita aperta; a partita chiusa tutto è fermo.
-- RF-32 La giornata si chiude quando tutti i giocatori presenti dormono al campo base: il gioco passa al mattino dopo e salva; senza sonno il tempo continua. Niente stamina nella MVP (D-38).
+- RF-32 La giornata si chiude quando tutti i giocatori presenti dormono al campo base: il gioco passa al prossimo mattino che viene e salva; chi va a dormire dopo mezzanotte si sveglia la mattina dello stesso giorno (la persona, 13/12/2026: «Sì, stesso giorno»); senza sonno il tempo continua. Niente stamina nella MVP (D-38).
 - RF-33 La durata di un giorno di gioco in minuti reali e i timer sono **parametri regolabili**.
 
 ### 5.5 Città

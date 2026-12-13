@@ -135,8 +135,8 @@ public sealed class GameCalendar : IGameClock
     }
 
     /// <summary>
-    /// La giornata si chiude (RF-32): si passa al mattino del giorno dopo, all'ora <c>time.morningHour</c>, e poi si salva con
-    /// <paramref name="save"/>, così nel salvataggio c'è anche ciò che il giorno nuovo ha cambiato. Se il salvataggio non
+    /// La giornata si chiude (RF-32): si passa al prossimo mattino che viene, all'ora <c>time.morningHour</c>: dopo mezzanotte è
+    /// quello dello stesso giorno, dall'ora del mattino in poi quello del giorno dopo. Poi si salva con <paramref name="save"/>, così nel salvataggio c'è anche ciò che il giorno nuovo ha cambiato. Se il salvataggio non
     /// riesce il giorno nuovo resta, e l'errore torna a chi ha chiamato. Chi dorme, e dove, lo decide chi la chiama.
     /// </summary>
     public Result<T> PassToMorning<T>(TimeParameters time, Action<IDomainEvent> publish, Func<Result<T>> save)
@@ -149,7 +149,8 @@ public sealed class GameCalendar : IGameClock
         }
 
         PartOfMinute = 0;
-        Advance(MinutesPerDay - MinuteOfDay + (time.MorningHour * MinutesPerHour), publish);
+        var untilMorning = (time.MorningHour * MinutesPerHour) - MinuteOfDay;
+        Advance(untilMorning > 0 ? untilMorning : untilMorning + MinutesPerDay, publish);
         return save();
     }
 

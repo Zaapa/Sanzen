@@ -423,7 +423,7 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 - **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
   client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
   minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
-  abbia un personaggio, a ogni salto (il mattino dopo, il comando di prova) e ogni 2 s. Lo fa `gioco/src/Net/MatchClock`, uno per PC.
+  abbia un personaggio, a ogni salto (il prossimo mattino, il comando di prova) e ogni 2 s. Lo fa `gioco/src/Net/MatchClock`, uno per PC.
   - Una differenza oltre 10 minuti di gioco è un salto e vale subito; una più piccola il client la recupera andando a una volta e mezza o
     a metà velocità, mai indietro, così la luce non scatta. Un messaggio può solo tardare: a uno che dice un'ora più indietro di quella
     attesa il client crede dal secondo di fila.
@@ -1539,7 +1539,9 @@ anche per le partite già salvate.
 
 **Il tempo** (SNZ-23). `time` c'era già, quindi lo schema non cambia. Una partita nuova comincia al mattino del giorno 1
 (`time.morningHour`); un giorno o un minuto che non esistono, o un tempo trascorso che non è quello di quel
-giorno e minuto, rendono il salvataggio illeggibile (`Common/GameTimeLimits`, gli stessi limiti dell'ora detta ai client). All'ultimo giorno, il milionesimo, il tempo si ferma. In partita il tempo sta in
+giorno e minuto, rendono il salvataggio illeggibile (`Common/GameTimeLimits`, gli stessi limiti dell'ora detta ai client). All'ultimo giorno, il milionesimo, il tempo si ferma.
+Dormendo (`GameCalendar.PassToMorning`, solo chi decide il tempo) si va al prossimo mattino che viene: alle 22:00 del giorno 3 alle 7:00 del 4,
+alle 2:15 del giorno 3 alle 7:00 del 3, senza un altro `DayStarted`, che c'è stato a mezzanotte. Il tempo trascorso avanza di quanto è passato davvero. In partita il tempo sta in
 `Rules/Time/GameCalendar` (`GameState.Calendar`), lo fa scorrere `Sim/TimeSystem`, e `Main` lo riporta nel salvataggio a ogni scrittura e alla
 chiusura. I timer leggono `IGameClock.TotalGameMinutes`. Prima che il tempo scorresse ogni partita si salvava alla mezzanotte del giorno 1, con
 niente trascorso: un'ora così si legge come il mattino del giorno 1 (`CampaignCodec`), se no riaprirebbe al buio. Oggi nessuna partita ci passa.

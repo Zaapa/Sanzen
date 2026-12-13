@@ -176,11 +176,16 @@ public sealed class GameCalendarTests
     public void TheTimeNeverGoesBack(double minutes) =>
         Assert.Throws<ArgumentOutOfRangeException>(() => At(1, 8, 0).Advance(minutes, _events.Add));
 
+    // «Sì, stesso giorno» (la persona, 13/12/2026): chi dorme dopo mezzanotte si sveglia quella mattina, non quella dopo.
     [Theory]
-    [InlineData(22, 30)]
-    [InlineData(2, 15)]
-    [InlineData(7, 0)]
-    public void PassToMorning_IsTheNextDayAtTheMorningHour_ThenItSaves(int hour, int minute)
+    [InlineData(22, 30, 4)]
+    [InlineData(23, 59, 4)]
+    [InlineData(0, 0, 3)]
+    [InlineData(2, 15, 3)]
+    [InlineData(6, 59, 3)]
+    [InlineData(7, 0, 4)]
+    [InlineData(14, 0, 4)]
+    public void PassToMorning_IsTheNextMorningToCome_ThenItSaves(int hour, int minute, int wakesOnDay)
     {
         var calendar = At(3, hour, minute);
         calendar.Advance(0.4, _events.Add);
@@ -195,11 +200,13 @@ public sealed class GameCalendarTests
                 return Result<int>.Success(7);
             });
 
+        // Il giorno comincia a mezzanotte: se è già passata non comincia un'altra volta.
         Assert.Equal(7, saved.Value);
-        Assert.Equal(new GameTime(4, 7, 0), calendar.Now);
-        Assert.Equal((3 * 1440) + 420, calendar.TotalGameMinutes);
+        Assert.Equal(new GameTime(wakesOnDay, 7, 0), calendar.Now);
+        Assert.Equal(((wakesOnDay - 1) * 1440) + 420, calendar.ElapsedMinutes);
         Assert.Equal(7.0, calendar.HourOfDay);
-        Assert.Equal([$"{new DayStarted(4)}", $"salva {new GameTime(4, 7, 0)}"], order);
+        var saving = $"salva {new GameTime(wakesOnDay, 7, 0)}";
+        Assert.Equal(wakesOnDay == 3 ? [saving] : [$"{new DayStarted(4)}", saving], order);
     }
 
     [Fact]
