@@ -20,6 +20,8 @@ public static class ContentTextKeys
     public const string RaceType = "race";
     public const string ClassType = "class";
     public const string JobType = "job";
+    public const string WearableType = "wearable";
+    public const string DyeType = "dye";
 
     /// <summary>La chiave del nome di un contenuto: <c>&lt;tipo&gt;.&lt;id&gt;.name</c>.</summary>
     public static string NameKey(string type, string id) => $"{type}.{id}.name";
@@ -40,6 +42,8 @@ public static class ContentTextKeys
         Add("species", db.Species, hasDescription: false);
         Add("ability", db.Abilities, hasDescription: true);
         Add("biome", db.Biomes, hasDescription: false);
+        Add(WearableType, db.Wearables, hasDescription: false);
+        Add(DyeType, db.Dyes, hasDescription: false);
         return keys;
 
         void Add<TId, TDef>(string type, Registry<TId, TDef> registry, bool hasDescription)

@@ -7,7 +7,7 @@ namespace Sanzen.Core.Save;
 /// <summary>
 /// La creazione del personaggio (T-013, RF-10, D-27, D-35, D-36): aggiunge alla partita il personaggio di
 /// un membro, con razza, classe e job come ID dei registri, l'inventario vuoto e il luogo di partenza, e il
-/// membro se non c'era. Un membro ha un personaggio solo per partita, e un personaggio non cambia classe né
+/// membro se non c'era. Un aspetto che non si può portare diventa quello di partenza, senza errori (SNZ-121). Un membro ha un personaggio solo per partita, e un personaggio non cambia classe né
 /// job: qui non c'è altro modo di scriverli. Due membri possono scegliere la stessa classe e lo stesso job.
 /// </summary>
 public static class CharacterCreation
@@ -61,7 +61,8 @@ public static class CharacterCreation
             CampaignEquipment.Empty,
             character.Start,
             Level: 1,
-            Experience: 0);
+            Experience: 0,
+            Appearances.OrStarting(content, character.Appearance));
         var members = campaign.Members.Any(member => member.MemberId == character.Member.MemberId)
             ? campaign.Members
             : [.. campaign.Members, character.Member];

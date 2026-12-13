@@ -1,5 +1,7 @@
 using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 
 namespace Sanzen.Core.Data.Validation;
@@ -32,6 +34,16 @@ public sealed class ValidationScope
         if (!_content.Contains(id))
         {
             Report(field, ContentErrorCodes.UnknownReference, $"{id.Value} → {_content.FileOf<TId>()}");
+        }
+    }
+
+    /// <summary>La tinta citata esiste, ed è di quelle che si danno lì.</summary>
+    public void RequireDye(DyeId id, DyeUse use, string field)
+    {
+        RequireReference(id, field);
+        if (_content.Contains(id) && _content.Dyes.Get(id).Use != use)
+        {
+            Report(field, ContentErrorCodes.InvalidValue, $"{id.Value}: use ≠ {use}");
         }
     }
 

@@ -1,0 +1,153 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using Sanzen.Core.Models;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Models;
+
+/// <summary>
+/// SNZ-121: i controlli di <c>strumenti/verifica_modelli</c> sui vestiti (<c>abito_*</c>), che si muovono con le ossa del
+/// corpo base e si disegnano uno sull'altro (ARCHITETTURA §7.4). Un vestito giusto è il corpo stesso, con un cubo più largo.
+/// </summary>
+public sealed class WearableRulesTests
+{
+    private const string Shirt = "abito_sopra_prova.bbmodel";
+    private const string Trousers = "abito_sotto_prova.bbmodel";
+
+    // Il petto del corpo base va da (-4,5 22 -3) a (4,5 27 2).
+    private static readonly float[] From = [-5.5f, 21.5f, -3.5f];
+    private static readonly float[] To = [5.5f, 27.5f, 2.5f];
+
+    public static TheoryData<string, Action<JsonObject>, string, string> Faults => new()
+    {
+        { "osso spostato", root => Bone(root, "head")["origin"]![1] = 27, "head", "origin" },
+        { "osso ruotato", root => Bone(root, "head")["rotation"]![0] = 5, "head", "rotation" },
+        { "osso in più", root => Bone(root, "foot_l")["name"] = "tail", "tail", "non è un osso" },
+        { "faccia sul piano del corpo", root => Set(Chest(root), [-5.5f, 21.5f, -3], [5.5f, 27.5f, 3]), "guscio", "sfarfalla con petto" },
+    };
+
+    [Fact]
+    public void AGoodWearable_HasNoErrors() => Assert.Empty(Verify(Folder((Shirt, _ => { }))));
+
+    [Theory]
+    [MemberData(nameof(Faults), DisableDiscoveryEnumeration = true)]
+    public void AFault_IsNamed(string what, Action<JsonObject> change, string element, string reason)
+    {
+        var errors = Verify(Folder((Shirt, change)));
+
+        Assert.True(
+            errors.Any(error => error.File == Shirt && error.Element == element && error.Reason.Contains(reason, StringComparison.Ordinal)),
+            $"{what}: {string.Join('\n', errors)}");
+    }
+
+    [Theory]
+    [InlineData("abito_prova.bbmodel")]
+    [InlineData("abito_cappello_prova.bbmodel")]
+    public void AWearable_SaysItsPartInTheName(string name) =>
+        Assert.Contains("abito_<parte>_<nome>", Assert.Single(Verify(Folder((name, _ => { })))).Reason, StringComparison.Ordinal);
+
+    // Sopra e sotto si portano insieme; due cose sopra no.
+    [Theory]
+    [InlineData(Trousers, 1)]
+    [InlineData("abito_sopra_altra.bbmodel", 0)]
+    public void TwoWearables_WornTogether_DoNotFlicker(string other, int expected)
+    {
+        var folder = Folder((Shirt, _ => { }), (other, root => Set(Chest(root), [-5.5f, 20.5f, -4.5f], [5.5f, 26.5f, 3.5f])));
+
+        var errors = Verify(folder);
+
+        Assert.Equal(expected, errors.Count);
+        Assert.All(errors, error => Assert.Contains("sfarfalla con guscio", error.Reason, StringComparison.Ordinal));
+        Assert.Equal(expected, ModelFolderVerifier.Verify(folder, only: [other]).Count);
+    }
+
+    [Fact]
+    public void TheWearablesOfTheGame_CoverThePartsOfTheBodyTheyDress()
+    {
+        var body = Read(ModelFolderVerifier.BaseModel);
+        foreach (var path in Directory.GetFiles(RepositoryPaths.Models, "abito_*.bbmodel"))
+        {
+            var model = Read(Path.GetFileName(path));
+            var problems = from shell in model.Cubes
+                           from skin in body.Cubes
+                           where skin.Name == shell.Name
+                           from axis in Enumerable.Range(0, 3)
+
+                           // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
+                           where !(axis == 1 && !IsWhole(shell)) && (shell.From[axis] >= skin.From[axis] || shell.To[axis] <= skin.To[axis])
+                           select $"{model.FileName}: {shell.Name} non contiene il pezzo del corpo (asse {axis})";
+            Assert.Empty(problems);
+        }
+
+        // Scarpe, mutande di un bacino, petto: i pezzi che un vestito copre interi. Braccia e gambe hanno le cuciture.
+        static bool IsWhole(ModelCube cube) => cube.Name is "petto" or "bacino" or "testa" || cube.Name.StartsWith("piede", StringComparison.Ordinal);
+    }
+
+    private static BlockModel Read(string name) => BlockModelReader.Read(name, File.ReadAllText(Path.Combine(RepositoryPaths.Models, name))).Value;
+
+    private static IReadOnlyList<ModelError> Verify(Dictionary<string, byte[]> folder) => ModelFolderVerifier.Verify(folder);
+
+    private static Dictionary<string, byte[]> Folder(params (string Name, Action<JsonObject> Change)[] wearables)
+    {
+        var folder = new Dictionary<string, byte[]>();
+        foreach (var name in new[] { ModelFolderVerifier.BaseModel, "base.png", ModelFolderVerifier.Palette })
+        {
+            folder[name] = File.ReadAllBytes(Path.Combine(RepositoryPaths.Models, name));
+        }
+
+        foreach (var (name, change) in wearables)
+        {
+            var root = JsonNode.Parse(folder[ModelFolderVerifier.BaseModel])!.AsObject();
+            var chest = Chest(root, "petto");
+            var kept = chest["uuid"]!.GetValue<string>();
+            root["elements"] = new JsonArray(chest.DeepClone());
+            Prune(root["outliner"]!.AsArray(), kept);
+            chest = Chest(root, "petto");
+            chest["name"] = "guscio";
+            foreach (var face in chest["faces"]!.AsObject())
+            {
+                // Un solo colore dappertutto: basta che il ritaglio misuri quanto la faccia.
+                face.Value!["uv"] = new JsonArray(0, 0, 0, 0);
+            }
+
+            Set(chest, From, To);
+            change(root);
+            folder[name] = Encoding.UTF8.GetBytes(BbmodelText.Format(root.ToJsonString()));
+        }
+
+        return folder;
+    }
+
+    private static void Set(JsonObject cube, float[] from, float[] to)
+    {
+        cube["from"] = new JsonArray([.. from.Select(value => (JsonNode)value)]);
+        cube["to"] = new JsonArray([.. to.Select(value => (JsonNode)value)]);
+        float w = to[0] - from[0], h = to[1] - from[1], d = to[2] - from[2];
+        foreach (var (side, face) in cube["faces"]!.AsObject())
+        {
+            var (u, v) = side switch { "north" or "south" => (w, h), "east" or "west" => (d, h), _ => (w, d) };
+            face!["uv"] = new JsonArray(0, 0, u, v);
+        }
+    }
+
+    private static void Prune(JsonArray children, string kept)
+    {
+        for (var index = children.Count - 1; index >= 0; index--)
+        {
+            if (children[index] is JsonObject group)
+            {
+                Prune(group["children"]!.AsArray(), kept);
+            }
+            else if (children[index]!.GetValue<string>() != kept)
+            {
+                children.RemoveAt(index);
+            }
+        }
+    }
+
+    private static JsonObject Chest(JsonObject root, string name = "guscio") =>
+        root["elements"]!.AsArray().Single(element => (string)element!["name"]! == name)!.AsObject();
+
+    private static JsonObject Bone(JsonObject root, string name) =>
+        root["groups"]!.AsArray().Single(group => (string)group!["name"]! == name)!.AsObject();
+}

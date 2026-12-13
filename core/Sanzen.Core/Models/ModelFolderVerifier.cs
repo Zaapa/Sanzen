@@ -69,8 +69,41 @@ public static partial class ModelFolderVerifier
             void Fail(string reason) => errors.Add(new ModelError(name, "file", reason));
         }
 
+        CheckWornTogether(names, files, errors);
         return errors;
     }
+
+    // Due vestiti di parti diverse si portano insieme: ogni coppia si guarda una volta.
+    private static void CheckWornTogether(List<string> names, IReadOnlyDictionary<string, byte[]> files, List<ModelError> errors)
+    {
+        if (!names.Any(name => PartOf(name) is not null))
+        {
+            return;
+        }
+
+        var wearables = new Dictionary<string, BlockModel>(StringComparer.Ordinal);
+        foreach (var (name, content) in files)
+        {
+            if (PartOf(name) is not null && Decode(content) is { } text && BlockModelReader.Read(name, WithoutMark(text), files.ContainsKey) is { IsSuccess: true } read)
+            {
+                wearables.Add(name, read.Value);
+            }
+        }
+
+        foreach (var name in names.Where(wearables.ContainsKey))
+        {
+            foreach (var (other, worn) in wearables.OrderBy(wearable => wearable.Key, StringComparer.Ordinal))
+            {
+                if (PartOf(other) != PartOf(name) && (!names.Contains(other) || string.CompareOrdinal(name, other) < 0))
+                {
+                    errors.AddRange(ModelRules.FlickerBetween(wearables[name], worn));
+                }
+            }
+        }
+    }
+
+    private static string? PartOf(string name) =>
+        IsModel(name) && WearableName().Match(Path.GetFileNameWithoutExtension(name)) is { Success: true } match ? match.Groups["part"].Value : null;
 
     /// <summary>
     /// Il testo di un file, col segno d'ordine dei byte se c'è (la forma canonica non lo ammette); <c>null</c> se non è
@@ -101,6 +134,8 @@ public static partial class ModelFolderVerifier
                 "il nome non è della forma ^[a-z][a-z0-9_]*$, con l'estensione in minuscolo",
             _ when IsModel(name) && stem.StartsWith("mod_", StringComparison.Ordinal) && !ModuleName().IsMatch(stem) =>
                 "un modulo si chiama mod_<parte>_<nome>",
+            _ when IsModel(name) && stem.StartsWith("abito_", StringComparison.Ordinal) && !WearableName().IsMatch(stem) =>
+                "un vestito si chiama abito_<parte>_<nome>, con la parte capelli, sopra, sotto o scarpe",
             _ => null,
         };
         if (reason is not null)
@@ -279,4 +314,7 @@ public static partial class ModelFolderVerifier
 
     [GeneratedRegex(@"^mod_[a-z0-9]+_[a-z0-9_]+\z")]
     private static partial Regex ModuleName();
+
+    [GeneratedRegex(@"^abito_(?<part>capelli|sopra|sotto|scarpe)_[a-z0-9_]+\z")]
+    private static partial Regex WearableName();
 }

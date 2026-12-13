@@ -24,7 +24,8 @@ public static class CampaignCodec
     /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se un personaggio ha un livello
     /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
-    /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo).
+    /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
+    /// un errore: vale quello di partenza (SNZ-121).
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -75,7 +76,13 @@ public static class CampaignCodec
             CheckWorn(content, character.Equipment.Armor, ItemKind.Armor, $"{field}.equipment.armor", unknown);
         }
 
-        return unknown.Count == 0 ? read : Result<Campaign>.Failure(unknown);
+        // SNZ-121: un aspetto che manca, rovinato o di un vestito che non c'è più non costa la partita.
+        return unknown.Count == 0
+            ? Result<Campaign>.Success(read.Value with
+            {
+                Characters = [.. characters.Select(character => character with { Appearance = Appearances.OrStarting(content, character.Appearance) })],
+            })
+            : Result<Campaign>.Failure(unknown);
     }
 
     private static void RequireNoNull<T>(IReadOnlyList<T?> list, string field, List<Error> missing)

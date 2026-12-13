@@ -172,6 +172,10 @@
     { "color": "#f07a24", "name": "dungeon, fiamma 1" },
     { "color": "#ffa53a", "name": "dungeon, fiamma 2" },
     { "color": "#ffcf62", "name": "dungeon, fiamma 3" },
-    { "color": "#fff0b4", "name": "dungeon, fiamma 4" }
+    { "color": "#fff0b4", "name": "dungeon, fiamma 4" },
+    { "color": "#e8e8ec", "name": "tinta, chiaro" },
+    { "color": "#d2d2d8", "name": "tinta, principale" },
+    { "color": "#babac2", "name": "tinta, scuro" },
+    { "color": "#a0a0aa", "name": "tinta, più scuro" }
   ]
 }

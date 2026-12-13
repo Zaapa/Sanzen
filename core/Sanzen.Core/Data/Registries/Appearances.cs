@@ -1,0 +1,90 @@
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+
+namespace Sanzen.Core.Data.Registries;
+
+/// <summary>
+/// Le regole dell'aspetto di un personaggio (SNZ-121), sui registri di vestiti e tinte: quale è quello di partenza, quale si
+/// può portare, e uno a caso.
+/// </summary>
+public static class Appearances
+{
+    /// <summary>I vestiti di una parte, nell'ordine del file.</summary>
+    public static IReadOnlyList<WearableDef> Of(ContentDb content, WearablePart part)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return [.. content.Wearables.All.Where(wearable => wearable.Part == part)];
+    }
+
+    /// <summary>Le tinte di un uso, nell'ordine del file.</summary>
+    public static IReadOnlyList<DyeDef> Of(ContentDb content, DyeUse use)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return [.. content.Dyes.All.Where(dye => dye.Use == use)];
+    }
+
+    /// <summary>L'aspetto di partenza: la prima pelle e, per ogni parte, il primo vestito con la sua tinta.</summary>
+    public static CharacterAppearance Starting(ContentDb content)
+    {
+        var hair = First(WearablePart.Hair);
+        var top = First(WearablePart.Top);
+        var bottom = First(WearablePart.Bottom);
+        var shoes = First(WearablePart.Shoes);
+        return new CharacterAppearance(
+            Of(content, DyeUse.Skin).FirstOrDefault()?.Id ?? default,
+            hair.Wearable,
+            hair.Dye,
+            top.Wearable,
+            top.Dye,
+            bottom.Wearable,
+            bottom.Dye,
+            shoes.Wearable,
+            shoes.Dye);
+
+        (WearableId Wearable, DyeId Dye) First(WearablePart part) =>
+            Of(content, part).FirstOrDefault() is { } wearable ? (wearable.Id, wearable.Dye) : default;
+    }
+
+    /// <summary>Se ogni voce c'è nei registri ed è della sua parte.</summary>
+    public static bool IsValid(ContentDb content, CharacterAppearance? appearance)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return appearance is not null
+            && IsDye(appearance.Skin, DyeUse.Skin)
+            && Wears(appearance.Hair, WearablePart.Hair, appearance.HairDye)
+            && Wears(appearance.Top, WearablePart.Top, appearance.TopDye)
+            && Wears(appearance.Bottom, WearablePart.Bottom, appearance.BottomDye)
+            && Wears(appearance.Shoes, WearablePart.Shoes, appearance.ShoesDye);
+
+        bool Wears(WearableId id, WearablePart part, DyeId dye) =>
+            content.Contains(id) && content.Wearables.Get(id).Part == part && IsDye(dye, WearableDef.UseOf(part));
+
+        bool IsDye(DyeId id, DyeUse use) => content.Contains(id) && content.Dyes.Get(id).Use == use;
+    }
+
+    /// <summary>L'aspetto com'è se si può portare; se no, o se non c'è, tutto quello di partenza.</summary>
+    public static CharacterAppearance OrStarting(ContentDb content, CharacterAppearance? appearance) =>
+        IsValid(content, appearance) ? appearance! : Starting(content);
+
+    /// <summary>Un aspetto a caso («A caso» nella creazione del personaggio).</summary>
+    /// <param name="content">I registri.</param>
+    /// <param name="pick">Dà un numero da 0 a quello ricevuto, escluso.</param>
+    public static CharacterAppearance Random(ContentDb content, Func<int, int> pick)
+    {
+        ArgumentNullException.ThrowIfNull(pick);
+        return new CharacterAppearance(
+            Dye(DyeUse.Skin),
+            Wearable(WearablePart.Hair),
+            Dye(DyeUse.Hair),
+            Wearable(WearablePart.Top),
+            Dye(DyeUse.Cloth),
+            Wearable(WearablePart.Bottom),
+            Dye(DyeUse.Cloth),
+            Wearable(WearablePart.Shoes),
+            Dye(DyeUse.Cloth));
+
+        DyeId Dye(DyeUse use) => Of(content, use) is { Count: > 0 } dyes ? dyes[pick(dyes.Count)].Id : default;
+
+        WearableId Wearable(WearablePart part) => Of(content, part) is { Count: > 0 } wearables ? wearables[pick(wearables.Count)].Id : default;
+    }
+}

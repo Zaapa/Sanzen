@@ -41,6 +41,7 @@ internal sealed partial class ModelRules
         rules.CheckCubes();
         rules.CheckLocators();
         rules.CheckFlicker();
+        rules.CheckWearable();
         rules.CheckAnimations();
         return rules._errors;
     }
@@ -69,6 +70,45 @@ internal sealed partial class ModelRules
             }
         }
     }
+
+    // Un vestito si muove con le ossa del corpo base: una che manca, in più o spostata lo stacca da lì. E i due si disegnano
+    // uno sull'altro: con un lato sullo stesso piano di uno del corpo, la pelle trasparirebbe a chiazze. Le facce sopra e sotto
+    // dei pezzi del corpo no: sono i tagli fra un pezzo e l'altro, e non si vedono.
+    private void CheckWearable()
+    {
+        if (!_model.IsWearable || _skeleton is null)
+        {
+            return;
+        }
+
+        foreach (var common in _skeleton.Bones)
+        {
+            if (_model.Bones.FirstOrDefault(bone => bone.Name == common.Name) is not { } bone)
+            {
+                Fail(common.Name, $"manca: un vestito ha tutte le ossa di {_skeleton.FileName}");
+            }
+            else if (bone.Origin != common.Origin || bone.Rotation != common.Rotation)
+            {
+                Fail(common.Name, $"origin {Show(bone.Origin)}, rotation {Show(bone.Rotation)}: in {_skeleton.FileName} sono {Show(common.Origin)} e {Show(common.Rotation)}");
+            }
+        }
+
+        foreach (var bone in _model.Bones.Where(bone => _skeleton.Bones.All(common => common.Name != bone.Name)))
+        {
+            Fail(bone.Name, $"non è un osso di {_skeleton.FileName}: in un vestito non si muoverebbe");
+        }
+
+        _errors.AddRange(FlickerBetween(_model, _skeleton, onlySides: true));
+    }
+
+    /// <summary>I cubi di <paramref name="model"/> che sfarfallerebbero con quelli di <paramref name="other"/>, portati insieme dallo stesso corpo.</summary>
+    public static IEnumerable<ModelError> FlickerBetween(BlockModel model, BlockModel other, bool onlySides = false) =>
+        from cube in model.Cubes
+        from worn in other.Cubes
+        where cube.Rotation == Vector3.Zero && worn.Rotation == Vector3.Zero
+        let sides = OverlappingSides(worn, cube, onlySides)
+        where sides.Count > 0
+        select new ModelError(model.FileName, cube.Name, $"sfarfalla con {worn.Name} di {other.FileName}: facce sovrapposte sullo stesso piano ({string.Join(", ", sides)})");
 
     private void CheckCubes()
     {
@@ -248,8 +288,7 @@ internal sealed partial class ModelRules
                     continue;
                 }
 
-                var sides = b.Faces.Select(face => face.Side)
-                    .Where(side => a.Faces.Any(face => face.Side == side) && Overlap(a, b, side)).Select(Key).ToList();
+                var sides = OverlappingSides(a, b, onlySides: false);
                 if (sides.Count > 0)
                 {
                     Fail(b.Name, $"sfarfalla con {a.Name}: facce sovrapposte sullo stesso piano ({string.Join(", ", sides)})");
@@ -257,6 +296,9 @@ internal sealed partial class ModelRules
             }
         }
     }
+
+    private static List<string> OverlappingSides(ModelCube a, ModelCube b, bool onlySides) =>
+        [.. b.Faces.Select(face => face.Side).Where(side => !(onlySides && side is CubeSide.Up or CubeSide.Down) && a.Faces.Any(face => face.Side == side) && Overlap(a, b, side)).Select(Key)];
 
     private static bool Overlap(ModelCube a, ModelCube b, CubeSide side)
     {

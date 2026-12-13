@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dc2hf3vxfhxte"
+path="res://.godot/imported/abito_sotto_corti.bbmodel-4b53beaba617ccdf6757636d891c0ee9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sotto_corti.bbmodel"
+dest_files=["res://.godot/imported/abito_sotto_corti.bbmodel-4b53beaba617ccdf6757636d891c0ee9.scn"]
+
+[params]
+

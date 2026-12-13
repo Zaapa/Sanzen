@@ -17,4 +17,7 @@ public sealed record BlockModel(
 
     /// <summary>Vero per un pezzo d'ambiente (<c>amb_*</c>): le sue texture si guardano di taglio e vogliono le mipmap (A-35).</summary>
     public bool IsEnvironment => FileName.StartsWith("amb_", StringComparison.Ordinal);
+
+    /// <summary>Vero per un vestito o una capigliatura (<c>abito_*</c>, SNZ-121): segue le ossa del corpo base, quindi ha le stesse.</summary>
+    public bool IsWearable => FileName.StartsWith("abito_", StringComparison.Ordinal);
 }
