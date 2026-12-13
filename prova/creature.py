@@ -116,6 +116,7 @@ class Creatura(Vestito):
                 self.perni[osso + '_l'], self.perni[osso + '_r'] = (tuple(map(float, p)), (-float(p[0]), float(p[1]), float(p[2])))
         assert set(self.perni) == set(self.padri), set(self.perni) ^ set(self.padri)
         self.accese, self.animazioni, self.sockets, self.tagli = [], [], [], {}
+        self.lato_acceso = 16          # la texture _emissivo
 
     def acceso(self, osso, nome, da, a, toni, gira=None):
         """Un pezzo che fa luce da sé: le sue facce stanno nella texture _emissivo."""
@@ -135,7 +136,7 @@ class Creatura(Vestito):
         tele = [(self.nome, self.stendi())]
         if self.accese:
             toppe, lato = self.toppe, self.lato
-            self.toppe, self.lato = self.accese, 16
+            self.toppe, self.lato = self.accese, self.lato_acceso
             tele.append((self.nome + '_emissivo', self.stendi()))
             self.toppe, self.lato = toppe, lato
             for _, faccia in self.accese:
