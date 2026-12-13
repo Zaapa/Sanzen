@@ -31,6 +31,8 @@ public sealed class AppearanceTests
         "[]",
         "{}",
         """{ "skin": null, "hair": 3, "top": ["shirt"] }""",
+        """{ "skin": "skin_clay", "hair": "\ud800", "top": "shirt" }""",
+        """{ "skin": "\udc00x", "hair": "hair_long", "top": "shirt" }""",
         """{ "skin": "skin_clay", "hair": "hair_long", "hairDye": "hair_black", "top": "crown_of_thorns", "topDye": "cloth_red", "bottom": "trousers", "bottomDye": "cloth_red", "shoes": "low_shoes", "shoesDye": "cloth_red" }""",
         """{ "skin": "cloth_red", "hair": "hair_long", "hairDye": "hair_black", "top": "shirt", "topDye": "cloth_red", "bottom": "trousers", "bottomDye": "cloth_red", "shoes": "low_shoes", "shoesDye": "cloth_red" }""",
         """{ "skin": "skin_dark", "hair": "hair_long", "hairDye": "hair_black", "top": "trousers", "topDye": "cloth_red", "bottom": "shirt", "bottomDye": "cloth_red", "shoes": "low_shoes", "shoesDye": "cloth_red" }""",
@@ -241,8 +243,10 @@ public sealed class AppearanceTests
     private static string SavedWith(string appearance)
     {
         var root = JsonNode.Parse(CampaignCodec.Write(SampleCampaigns.WithCharacter(Empty())))!;
-        root["characters"]![0]!["appearance"] = JsonNode.Parse(appearance);
-        return root.ToJsonString();
+        root["characters"]![0]!["appearance"] = "@aspetto@";
+
+        // Il testo si innesta com'è: un testo spezzato non passa da un nodo.
+        return root.ToJsonString().Replace("\"@aspetto@\"", appearance, StringComparison.Ordinal);
     }
 
     private static Campaign Empty() =>

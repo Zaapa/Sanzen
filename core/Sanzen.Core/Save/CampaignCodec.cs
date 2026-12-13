@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Registries;
@@ -30,7 +32,7 @@ public static class CampaignCodec
     public static Result<Campaign> Read(string text, ContentDb content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var read = VersionedJson.Read<Campaign>(text, CampaignMigrations.Chain, SaveErrorCodes.SaveUnreadable, SaveErrorCodes.SaveNewerVersion);
+        var read = VersionedJson.Read<Campaign>(text, CampaignMigrations.Chain, SaveErrorCodes.SaveUnreadable, SaveErrorCodes.SaveNewerVersion, DropBrokenAppearanceText);
         if (!read.IsSuccess)
         {
             return read;
@@ -145,6 +147,43 @@ public static class CampaignCodec
         if (!content.Contains(id))
         {
             unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}: ID '{id.Value}' sconosciuto in {content.FileOf<TId>()}"));
+        }
+    }
+
+    // Un testo Unicode spezzato nell'aspetto non rende illeggibile il salvataggio: il campo vale come se non ci fosse.
+    private static void DropBrokenAppearanceText(JsonObject root)
+    {
+        if (root["characters"] is not JsonArray characters)
+        {
+            return;
+        }
+
+        foreach (var character in characters)
+        {
+            if (character?["appearance"] is not JsonObject appearance)
+            {
+                continue;
+            }
+
+            foreach (var (name, value) in appearance.ToList())
+            {
+                if (value is JsonValue text && text.GetValueKind() == JsonValueKind.String && !IsReadable(text))
+                {
+                    appearance[name] = null;
+                }
+            }
+        }
+    }
+
+    private static bool IsReadable(JsonValue text)
+    {
+        try
+        {
+            return text.GetValue<string>() is not null;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
         }
     }
 }
