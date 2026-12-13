@@ -87,6 +87,9 @@
 >
 > **Versione 1.19** (13/12/2026, card SNZ-23): il tempo di gioco (§6.4, §8.2) e la luce dell'ora (§7.6), `luce.json` (§8.1);
 > l'ora dell'ospite ai client (§6.4), `protocolVersion` 13.
+>
+> **Versione 1.20** (13/12/2026, card SNZ-120): i vestiti a filo. Petto, bacino e cosce hanno tutti mezza unità di margine, la manica si
+> stringe alla spalla, e `prova/foglio_vestiti.py --profilo` misura quanto sporge il bacino e quanto il braccio entra nel busto (§7.4).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -916,20 +919,25 @@ se no lo riscrive.
    | Pezzo | Corpo | Guscio |
    |---|---|---|
    | testa (capelli) | −4 28 −4 → 4 36 4 | −4,5 33,5 −4,5 → 4,5 36,5 4,5, e la nuca di dietro |
-   | petto | −4,5 22 −3 → 4,5 27 2 | −5,5 21,5 −3,5 → 5,5 27,5 2,5 |
-   | addome | −3,5 19 −2 → 3,5 22 2 | −5 18,5 −2,5 → 5 21,5 2,5 |
-   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 24 −2 → −4,5 28 2 |
+   | petto | −4,5 22 −3 → 4,5 27 2 | −5 21,5 −3,5 → 5 27,5 2,5, coi fianchi che rientrano di 3° verso l'alto |
+   | addome | −3,5 19 −2 → 3,5 22 2 | −5 18,5 −2,5 → 5 21,5 2,5, rastremato verso il basso |
+   | braccio | −8 24 −1,5 → −5 27 1,5 | −8,5 23,5 −2 → −4,5 27,5 2, rastremato verso l'alto |
    | gomito | −8 20 −1,5 → −5 24 1,5 | −8,5 20 −2 → −4,5 24 2 |
-   | bacino | −4,5 17 −2 → 4,5 19 2 | −5,5 16,5 −3 → 5,5 19,5 3 |
-   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 18 2,5 |
+   | bacino | −4,5 17 −2 → 4,5 19 2 | −5 16 −2,5 → 5 20 2,5 |
+   | coscia | −4,5 12 −2 → −0,5 17 2 | −5 12 −2,5 → 0 14 2,5, e da lì a y = 18 rastremata verso l'alto |
    | ginocchio | −4,5 8 −2 → −0,5 12 2 | −5 8 −2,5 → 0 12 2,5 |
    | stinco | −4,5 2 −2 → −0,5 8 2 | −5 3 −2,5 → 0 8 2,5 |
    | caviglia (delle scarpe) | — | −5 1 −2,5 → 0 3 2,5, nell'osso `shin_*` |
    | piede | −5,5 0 −5 → −0,5 2 2 | −6 −0,5 −5,5 → 0 2,5 3,5 |
 
    - **I giunti sono alti quanto quelli del corpo**: con un'altra altezza si piegano in un altro modo, e la pelle li buca.
-   - **Da dentro a fuori**: pelle, camicia infilata nei pantaloni, parte sotto, stivali; la tunica, il gilet e la camicia che ricade stanno
-     fuori dai pantaloni. Chi sta fuori è più largo: la falda della tunica (±6,5, ±4) sopra le brache e il gonnellino (−6, ±3,5).
+   - **Petto, bacino e cosce sono a filo**, come nel corpo: un bacino più largo di una sola unità, visto di fianco, è una gobba. Un secondo
+     strato (la falda della tunica, lo sbuffo delle brache, il telo del gonnellino) sta a ±5,5 e ±3: mezza unità in più, mai una intera.
+   - **Rastremato** (`Vestito.rastremato`): dove un pezzo entra nel vicino, i suoi lati sono fogli girati che rientrano di mezza unità. Due
+     scatole a filo che girano una nell'altra avrebbero i fianchi sullo stesso piano, e `verifica_modelli` guarda solo la posa a riposo.
+   - **La spalla** (`spalla`): la manica in cima è larga quanto il braccio, e niente di largo sta sopra il perno (y = 25,5). Uno spigolo
+     lontano dal perno, alzando il braccio, entra nel petto o ne spunta sopra.
+   - **Da dentro a fuori**: pelle, parte sopra infilata nei pantaloni, parte sotto, falda della tunica, stivali.
    - **Ogni parte sotto arriva a y = 3**, e ogni paio di scarpe copre la caviglia da lì in giù: così stanno bene tutte con tutte.
    - **Fra le due gambe** c'è mezza unità, cioè posto per uno strato solo. Chi ne copre un altro (gli stivali sui pantaloni, il gonnellino sulle
      calzebraghe) lascia senza texture la faccia interna e ci mette un foglio con una faccia sola, girato di 2° attorno a z: sta appena più in fuori e
@@ -952,7 +960,9 @@ se no lo riscrive.
    `strumenti/import`, `strumenti/test-core` (gusci più larghi del corpo, toni in tavolozza, testi), `strumenti/test-game` (si
    porta, segue le ossa, si tinge). `python prova/foglio_vestiti.py --controlla` veste il corpo con ogni abbinamento, lo mette in 13 istanti di ogni
    animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
-   su; senza `--controlla` ne fa il foglio di immagini. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+   su; senza `--controlla` ne fa il foglio di immagini. Insieme, o da solo con `--profilo`, misura ogni abbinamento sopra × sotto in 25 istanti
+   di ogni animazione, contro il corpo nudo nella stessa posa: quanto il bacino sporge, dietro e ai fianchi, oltre il busto e oltre le cosce, quanto
+   il braccio entra nel busto e quanto ne spunta lo spigolo della spalla. I limiti sono `LIMITI`, nello script. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 

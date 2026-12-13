@@ -2,6 +2,7 @@
 
     python prova/foglio_vestiti.py                 il foglio di immagini, in build/prova-persona/foglio-vestiti.png
     python prova/foglio_vestiti.py --controlla     cerca la pelle che spunta: ogni abbinamento, in ogni animazione, da 10 lati
+    python prova/foglio_vestiti.py --profilo       misura il profilo: bacino che sporge, braccia che entrano nel busto (fa parte di --controlla)
     --animazioni FILE                              un altro base_animazioni.bbmodel (per esempio di un ramo non ancora unito)
 
 Piega i giunti come il gioco (ModelMeshBuilder: 4 fette, pesi 0, 0.25, 0.5, 0.75, 1) e disegna a texel netti, con la profondità.
@@ -350,6 +351,122 @@ def controllo(percorso):
     return male
 
 
+# ---- il profilo --------------------------------------------------------------------------------------------------
+
+# Di quanto può crescere, in unità, ogni misura rispetto al corpo nudo nella stessa posa (SNZ-120: «il culone», «rettangoloso»):
+# uno strato solo, mezza unità, e mezzo decimo per come girano i pezzi.
+LIMITI = {
+    'dietro, oltre il busto': 0.55,    # il bacino sporge di dietro più del petto
+    'dietro, oltre le cosce': 0.55,
+    'fianchi, oltre il busto': 0.55,   # il bacino è più largo del petto
+    'fianchi, oltre le cosce': 0.55,
+    # Mezza unità di margine del petto, e lo spigolo di una manica con mezza unità per lato: 0,5 + 0,71.
+    'braccio nel busto': 1.21,        # quanto la spalla passa il fianco del petto, e l'avambraccio la sua faccia più vicina
+    'spigolo della spalla': 0.55}      # quanto, dentro la larghezza del petto, il braccio ne esce sopra, davanti o dietro
+ISTANTI = 25
+
+
+def punti_di(modelli, prendi):
+    """I punti, al più a mezza unità uno dall'altro, delle facce di `modelli`: (a riposo, [(osso, peso)]) di ciò che `prendi(osso, y)` accetta."""
+    trovati = {}
+    for modello in modelli:
+        for _, _, ((p0, w0), (p1, w1), (p2, w2), (p3, w3)), _ in modello.quadri:
+            osso = w0[0][0]
+            n, m = (max(1, math.ceil(2 * math.dist(p0, p) - 1e-6)) for p in (p1, p3))
+            for i in range(n + 1):
+                for j in range(m + 1):
+                    p = [a + (b - a) * i / n + (c - a) * j / m for a, b, c in zip(p0, p1, p3)]
+                    if prendi(osso, p[1]):
+                        pesi = w0 if j == 0 else w3 if j == m else [(o, a + (b - a) * j / m) for (o, a), (_, b) in zip(w0, w3)]
+                        trovati[tuple(round(v, 4) for v in p), osso] = [(o, q) for o, q in pesi if q]
+    return [(p, pesi) for (p, _), pesi in trovati.items()]
+
+
+def inversa(m):
+    """Di una matrice che gira e sposta, e basta."""
+    g = [[m[j][i] for j in range(3)] for i in range(3)]
+    return tuple((*g[i], -sum(g[i][k] * m[k][3] for k in range(3))) for i in range(3))
+
+
+class Profilo:
+    """Le misure di una figura, posa per posa. Le zone si prendono a riposo: il petto da y 22, il bacino da 15 a 20, le cosce sotto 14."""
+
+    def __init__(self, modelli):
+        self.petto = punti_di(modelli, lambda osso, y: osso == 'torso' and 22 <= y <= 27.5)
+        self.bacino = punti_di(modelli, lambda osso, y: osso in ('torso', 'pelvis', 'thigh_l', 'thigh_r') and 15 < y <= 20)
+        self.cosce = punti_di(modelli, lambda osso, y: osso in ('thigh_l', 'thigh_r') and y <= 14)
+        self.braccia = punti_di(modelli, lambda osso, y: osso.startswith(('upper_arm', 'forearm', 'hand')))
+        self.largo = max(abs(p[0]) for p, _ in self.petto)
+        # Sul filo dei fianchi: il colletto e i lacci, in mezzo, non contano.
+        spalle = [p for p, _ in self.petto if abs(p[0]) > self.largo - 0.1]
+        self.davanti, self.dietro = min(p[2] for p in spalle), max(p[2] for p in spalle)
+
+    def misure(self, matrici):
+        def visti(osso, punti):
+            verso = inversa(matrici[osso])
+            usate = {o: per(verso, m) for o, m in matrici.items()}
+            for p, pesi in punti:
+                dove = [0.0, 0.0, 0.0]
+                for o, peso in pesi:
+                    dove = [d + peso * v for d, v in zip(dove, applica(usate[o], p))]
+                yield p, dove
+        petto, bacino, cosce = ([(abs(q[0]), q[2]) for _, q in visti('pelvis', punti)] for punti in (self.petto, self.bacino, self.cosce))
+        m = dict.fromkeys(LIMITI, 0.0)
+        for come, asse in (('fianchi', 0), ('dietro', 1)):
+            m[come + ', oltre il busto'] = max(p[asse] for p in bacino) - max(p[asse] for p in petto)
+            m[come + ', oltre le cosce'] = max(p[asse] for p in bacino) - max(p[asse] for p in cosce)
+        for p, (x, y, z) in visti('torso', self.braccia):
+            dentro = self.largo - abs(x) if x * p[0] > 0 else self.largo + abs(x)
+            if dentro <= 0.25:   # sul filo del fianco non si vede
+                continue
+            fuori = max(y - 27.5, z - self.dietro, self.davanti - z)
+            spalla = p[1] >= 23.5
+            if not spalla:
+                # L'avambraccio passa davanti al petto: conta da dove è più vicino a uscirne.
+                dentro = min(dentro, -fuori)
+            if fuori <= 0 and y >= 21.5:
+                m['braccio nel busto'] = max(m['braccio nel busto'], dentro)
+            elif fuori > 0 and spalla:
+                m['spigolo della spalla'] = max(m['spigolo della spalla'], fuori)
+        return m
+
+
+def misura(lavoro):
+    sopra, sotto, percorso = lavoro
+    animazioni, peggio = Animazioni(percorso), {}
+    animazioni.aggiungi_prove()
+    nudo = Profilo([MODELLI['base']])
+    vestito = Profilo([MODELLI[VESTITI[v]['model']] for v in (sopra, sotto)])
+    for nome, (lunga, _) in animazioni.tutte.items():
+        for passo in range(ISTANTI if lunga else 1):
+            tempo = lunga * passo / (ISTANTI - 1)
+            matrici = animazioni.posa(nome, tempo, MODELLI['base'].ossa)
+            prima, dopo = nudo.misure(matrici), vestito.misure(matrici)
+            # A gamba alzata la coscia va in avanti: il confronto col bacino vale a gambe quasi dritte.
+            dritte = all(per(inversa(matrici['pelvis']), matrici[o])[1][1] > 0.9 for o in ('thigh_l', 'thigh_r'))
+            for che in LIMITI:
+                if che.endswith('cosce') and not dritte:
+                    continue
+                quanto = dopo[che] - prima[che]
+                if che not in peggio or quanto > peggio[che][0] + 1e-6:
+                    peggio[che] = quanto, dopo[che], nome, tempo
+    return sopra, sotto, peggio
+
+
+def profilo(percorso):
+    lavori = [(a, b, percorso) for a in di('top') for b in di('bottom')]
+    male = 0
+    with multiprocessing.Pool(min(len(lavori), max(1, (os.cpu_count() or 4) - 4))) as gruppo:
+        for sopra, sotto, peggio in gruppo.imap(misura, lavori):
+            print(sopra, sotto)
+            for che, (quanto, vestito, nome, tempo) in peggio.items():
+                troppo = quanto > LIMITI[che] + 0.01
+                male += troppo
+                print(f'    {"MALE" if troppo else "bene"} {che}: {quanto:+.2f} sul corpo nudo (limite {LIMITI[che]}), {vestito:.2f} in tutto: {nome} a {tempo:.2f} s')
+    print('profilo:', 'pulito' if not male else f'{male} misure oltre il limite')
+    return male
+
+
 # ---- il foglio ---------------------------------------------------------------------------------------------------
 
 LETTERE = {
@@ -482,9 +599,11 @@ def foglio(percorso, uscita):
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--controlla', action='store_true')
+    p.add_argument('--profilo', action='store_true')
     p.add_argument('--animazioni', default=os.path.join(CARTELLA, 'base_animazioni.bbmodel'))
     p.add_argument('--uscita', default=os.path.join(RADICE, 'build', 'prova-persona', 'foglio-vestiti.png'))
     scelte = p.parse_args()
-    if scelte.controlla:
-        sys.exit(1 if controllo(scelte.animazioni) else 0)
+    if scelte.controlla or scelte.profilo:
+        male = profilo(scelte.animazioni)
+        sys.exit(1 if scelte.controlla and controllo(scelte.animazioni) or male else 0)
     foglio(scelte.animazioni, scelte.uscita)

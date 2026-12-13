@@ -8,6 +8,7 @@ Riscrive i file da capo: chi ne ritocca uno in Blockbench lo toglie prima da VES
     python prova/genera_vestiti.py
 """
 import json
+import math
 import os
 import random
 import uuid
@@ -20,6 +21,8 @@ TINTA = ['#e8e8ec', '#d2d2d8', '#babac2', '#a0a0aa']
 PELLE_CHIARA = ['#cb9f82', '#dab193', '#e8c3a6', '#f2d3b8']
 TONI = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in TINTA]
 FIANCHI = ('north', 'south', 'east', 'west')
+PENDENZA = round(math.degrees(math.atan(0.5 / 4)), 3)   # mezza unità in quattro
+LATO = {'north': 'davanti', 'south': 'dietro', 'east': 'dentro', 'west': 'fuori'}
 
 
 def toni(nome, *quali):
@@ -152,11 +155,28 @@ class Vestito:
         self.cubo(destra, nome + '_r', (-a[0], da[1], da[2]), (-da[0], a[1], a[2]), *resto, senza=specchio(senza) or (),
                   solo=specchio(solo), gira=gira and (gira[0], -gira[1], -gira[2]), perno=perno and (-perno[0], *perno[1:]), **altro)
 
-    def fuori(self, osso, nome, da, a, *resto, **altro):
+    def fuori(self, osso, nome, da, a, *resto, senza=(), **altro):
         """Uno strato sopra un altro della gamba. Dalla parte interna sarebbero sullo stesso piano (fra le gambe c'è mezza
         unità): lì al posto della faccia c'è un foglio girato di due gradi, che sta appena più in fuori."""
-        self.due(osso, nome, da, a, *resto, senza=('east',), **altro)
-        self.due(osso, nome + '_interno', (-1, *da[1:]), a, *resto, solo=('east',), gira=(0, 0, -2), perno=(0, da[1] - 2.5, 0), **altro)
+        self.due(osso, nome, da, a, *resto, senza=('east', *senza), **altro)
+        self.due(osso, nome + '_interno', (a[0] - 1, *da[1:]), a, *resto, solo=('east',), gira=(0, 0, -2), perno=(a[0], da[1] - 2.5, 0), **altro)
+
+    def rastremato(self, osso, nome, da, a, *resto, verso='su', lati=FIANCHI, dritti=(), **altro):
+        """Una scatola che si stringe di mezza unità per lato verso l'alto (o `verso` 'giu'), fatta di fogli girati: entra
+        nel pezzo vicino senza gradino, e nessuna sua faccia è mai sul piano di un'altra. `dritti` sono i lati che restano in piedi."""
+        stringe = math.degrees(math.atan(0.5 / (a[1] - da[1]))) * (1 if verso == 'su' else -1)
+        y = da[1] if verso == 'su' else a[1]
+        fai = self.due if osso not in ('head', 'torso', 'pelvis') else self.cubo
+        for lato in lati:
+            asse, lontano = {'east': (0, True), 'west': (0, False), 'south': (2, True), 'north': (2, False)}[lato]
+            qui, la, perno, gira = list(da), list(a), [da[0], y, 0], [0, 0, 0]
+            piano = a[asse] if lontano else da[asse]
+            qui[asse], la[asse] = (piano - 1, piano) if lontano else (piano, piano + 1)
+            perno[asse] = piano
+            if lato not in dritti:
+                # Positivo porta la cima verso +z attorno a x, e verso -x attorno a z.
+                gira[2 - asse] = round(stringe * (1 if (asse == 0) == lontano else -1), 3)
+            fai(osso, f'{nome}_{LATO[lato]}', tuple(qui), tuple(la), *resto, solo=(lato,), gira=tuple(gira), perno=tuple(perno), **altro)
 
     def stendi(self):
         """Mette le toppe sulla texture, a file, dalle più alte."""
@@ -264,40 +284,73 @@ def buio_sotto(lato, t, c):
 
 # ---- le parti comuni ---------------------------------------------------------------------------------------------
 #
-# Ogni guscio contiene il suo pezzo del corpo con mezza unità di margine per lato, e ne ha il nome. Da dentro a fuori: pelle,
-# parte sopra infilata nei pantaloni, parte sotto, stivali; la tunica e il gilet stanno fuori dai pantaloni.
+# Ogni guscio contiene il suo pezzo del corpo con mezza unità di margine per lato, e ne ha il nome: petto, bacino e cosce
+# sono a filo, come nel corpo. Dove un pezzo entra nel vicino (la vita e le cosce nel bacino, la manica accanto al petto) si
+# stringe, con `Vestito.rastremato`: due scatole a filo che girano una nell'altra sfarfallerebbero sui fianchi.
 # I giunti sono alti quanto quelli del corpo, così si piegano insieme. Fra le due gambe c'è posto per uno strato solo: chi
 # ne copre un altro lì (lo stivale, il telo del gonnellino) passa da `Vestito.fuori`.
 
-def gambe(v, materia, colori, coscia=True, decora=None, fine=orlo):
+def coscia(v, materia, colori, decora):
+    """Dal ginocchio a dentro il bacino. Fino a 14 è dritta: più su, a coscia alzata, entrerebbe nel bacino."""
+    v.due('thigh', 'coscia', (-5, 12, -2.5), (0, 14, 2.5), materia, colori, decora=decora, senza=('up',))
+    v.rastremato('thigh', 'anca', (-5, 14, -2.5), (0, 18, 2.5), materia, colori, dritti=('east',), decora=decora)
+    v.due('thigh', 'anca_cima', (-4.5, 17, -2), (-0.5, 18, 2), materia, colori, solo=('up',))
+
+
+def gambe(v, materia, colori, con_coscia=True, decora=None, ginocchio=None, fine=orlo):
     decora, fine = insieme(*filter(None, (decora, spacco))), insieme(fine, spacco)
-    if coscia:
-        v.due('thigh', 'coscia', (-5, 12, -2.5), (0, 18, 2.5), materia, colori, decora=decora)
-    v.due('shin', 'giunto_ginocchio', (-5, 8, -2.5), (0, 12, 2.5), materia, colori, decora=decora)
+    if con_coscia:
+        coscia(v, materia, colori, decora)
+    v.due('shin', 'giunto_ginocchio', (-5, 8, -2.5), (0, 12, 2.5), materia, colori, decora=insieme(decora, ginocchio) if ginocchio else decora)
     v.due('shin', 'stinco', (-5, 3, -2.5), (0, 8, 2.5), materia, colori, decora=fine)
 
 
 def vita(v, decora=cintura_di_cuoio):
-    v.cubo('pelvis', 'bacino', (-5.5, 16.5, -3), (5.5, 19.5, 3), decora=decora)
+    v.cubo('pelvis', 'bacino', (-5, 16, -2.5), (5, 20, 2.5), decora=decora, senza=('up',))
+    v.cubo('pelvis', 'bacino_cima', (-4.5, 19, -2.5), (4.5, 20, 2.5), decora=decora, solo=('up',))   # non arriva agli avambracci
 
 
-def busto(v, petto, addome, colori=TONI, davanti=None, senza=()):
-    """`petto` e `addome`: quanto arrivano davanti e dietro."""
-    v.cubo('torso', 'petto', (-5.5, 21.5, petto[0]), (5.5, 27.5, petto[1]), stoffa, colori, davanti, senza=senza)
-    v.cubo('torso', 'addome', (-5, 18.5, addome[0]), (5, 21.5, addome[1]), stoffa, colori, testa_in_ombra, senza=('down',))
+def fianchi_del_petto(v, materia, colori, decora):
+    """I due lati del petto, che si stringono di tre gradi verso la spalla: il braccio gira più libero, e i capelli lunghi, larghi
+    quanto il petto, non sfarfallano."""
+    v.due('torso', 'petto_fianco', (-5, 21.5, -3.5), (-4, 27.5, 2.5), materia, colori, solo=('west',), gira=(0, 0, -3), perno=(-5, 21.5, 0), decora=decora)
+
+
+def busto(v, materia=stoffa, colori=TONI, davanti=None):
+    """Il petto, e la vita che si stringe ed entra nel bacino."""
+    v.cubo('torso', 'petto', (-5, 21.5, -3.5), (5, 27.5, 2.5), materia, colori, davanti, senza=('east', 'west'))
+    fianchi_del_petto(v, materia, colori, davanti)
+    v.rastremato('torso', 'addome', (-5, 18.5, -2.5), (5, 21.5, 2.5), materia, colori, verso='giu', decora=testa_in_ombra)
+
+
+def spalla(v, colori=TONI):
+    """La manica fin sopra la spalla. In cima è larga quanto il braccio: alzandolo, lo spigolo non entra nel petto."""
+    v.rastremato('upper_arm', 'manica', (-8.5, 23.5, -2), (-4.5, 27.5, 2), stoffa, colori, lati=('north', 'south', 'west'))
+    # Dalla parte del petto il foglio è in due, e quello di sopra è stretto: i suoi angoli, correndo, uscirebbero dalla spalla.
+    inclina = {'solo': ('east',), 'gira': (0, 0, PENDENZA), 'perno': (-4.5, 23.5, 0)}
+    v.due('upper_arm', 'manica_dentro', (-5.5, 23.5, -2), (-4.5, 25.5, 2), stoffa, colori, **inclina)
+    v.due('upper_arm', 'manica_dentro_alta', (-5.5, 25.5, -1.5), (-4.5, 27.5, 1.5), stoffa, colori, **inclina)
+    v.due('upper_arm', 'manica_cima', (-8, 26.5, -1.5), (-5, 27.5, 1.5), stoffa, colori, solo=('up',))
+    # Attorno al pezzo che lega il braccio al petto; il foglio in testa è girato, per stare appena oltre la pelle.
+    v.due('upper_arm', 'attaccatura', (-5, 23.5, -1.5), (-4, 26.5, 1.5), stoffa, colori, senza=('east', 'west'))
+    v.due('upper_arm', 'attaccatura_testa', (-5, 23.5, -1.5), (-4, 26.5, 1.5), stoffa, colori, solo=('east',), gira=(0, 0, 3), perno=(-4, 26.5, 0))
+
+
+def orlo_della_manica(v, colori, decora):
+    """Il risvolto a mezzo braccio: dalla parte del petto si ferma al braccio, così non ci entra."""
+    v.fuori('upper_arm', 'orlo_manica', (-9, 23, -2.5), (-5, 25, 2.5), stoffa, colori, decora=decora)
 
 
 # ---- sopra -------------------------------------------------------------------------------------------------------
 
 def camicia():
-    """Da contadino: il colletto aperto, i lacci, il busto che ricade sulla cintura, le maniche gonfie sopra il polsino."""
+    """Da contadino: il colletto aperto, i lacci, le maniche gonfie sopra il polsino."""
     v = Vestito('abito_sopra_camicia')
-    busto(v, (-3.5, 2.5), (-3.5, 3.5), davanti=scollo_a_lacci)
+    busto(v, davanti=scollo_a_lacci)
     v.due('torso', 'colletto', (-4.5, 25.5, -4.5), (-0.5, 27.5, -3.5), decora=orlo, gira=(0, 0, 14))
-    v.due('upper_arm', 'braccio', (-8.5, 24, -2), (-4.5, 28, 2))
-    v.due('upper_arm', 'attaccatura', (-5, 23.5, -1.5), (-3, 26.5, 1.5), senza=('west',))
+    spalla(v)
     v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2))
-    v.due('forearm', 'sbuffo', (-9, 18, -2.5), (-4, 21, 2.5), decora=testa_in_ombra)
+    v.fuori('forearm', 'sbuffo', (-9, 18, -2.5), (-5, 20, 2.5), decora=testa_in_ombra)
     v.due('forearm', 'polsino', (-8.5, 17, -2), (-4.5, 18, 2), colori=TONI[2:] + TONI[3:] + TONI[3:], senza=('up',))
     return v
 
@@ -323,19 +376,40 @@ def scollo_ricamato(lato, t, c):
         t.rett(0, t.h - 1, t.w, 1, c[2])
 
 
+def cintura_alta(lato, t, c):
+    """La cintura in cima alla falda."""
+    if lato in FIANCHI:
+        t.rett(0, 0, t.w, 1, CUOIO[1])
+        t.rett(0, 1, t.w, 1, CUOIO[3])
+        t.rett(0, 2, t.w, 1, c[2])
+        if lato == 'north':
+            t.rett(t.w // 2 - 1, 0, 3, 2, ORO[1])
+            t.punto(t.w // 2, 1, CUOIO[3])
+    elif lato == 'up':
+        t.rett(0, 0, t.w, t.h, CUOIO[2])
+    else:
+        t.rett(0, 0, t.w, t.h, c[3])
+
+
 def tunica():
-    """La falda è in due: quella della vita sta ferma, i teli davanti e dietro seguono le cosce."""
+    """La falda della vita sta ferma, a mezza unità dal bacino; i teli davanti e dietro seguono le cosce e si aprono appena
+    verso l'orlo. Il sinistro e il destro si toccano fuori dal mezzo, se no si coprirebbero."""
     v = Vestito('abito_sopra_tunica')
-    busto(v, (-3.5, 3.5), (-2.5, 2.5), davanti=scollo_ricamato)
-    v.due('upper_arm', 'braccio', (-9.5, 23, -2.5), (-3.5, 28, 2.5), decora=fascia_ricamata)
+    busto(v, davanti=scollo_ricamato)
+    spalla(v)
+    orlo_della_manica(v, TONI, fascia_ricamata)
     v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2), colori=LINO)
     v.due('forearm', 'avambraccio', (-8.5, 17, -2), (-4.5, 20, 2), colori=LINO, decora=orlo)
-    v.cubo('pelvis', 'cintura', (-6, 18.5, -3.5), (6, 20.5, 3.5), cuoio, CUOIO, cintura_di_cuoio)
-    v.cubo('pelvis', 'falda', (-6.5, 14.5, -4), (6.5, 18.5, 4), decora=testa_in_ombra)
-    v.due('thigh', 'telo_davanti', (-6, 11.5, -4.5), (0, 15.5, -3.5), decora=fascia_ricamata)
-    v.due('thigh', 'telo_dietro', (-6, 11.5, 3.5), (0, 15.5, 4.5), decora=fascia_ricamata)
-    v.cubo('pelvis', 'scarsella', (1.5, 15.5, 4), (4.5, 18.5, 6), cuoio, CUOIO,
-           lambda lato, t, c: (lato in FIANCHI and t.rett(0, 0, t.w, 1, c[3]), lato == 'south' and t.punto(1, 1, ORO[1])))
+    v.cubo('pelvis', 'falda', (-5.5, 15, -3), (5.5, 21, 3), decora=cintura_alta, senza=('east', 'west'))
+    # I lati rientrano di due gradi: a coscia alzata il gonnellino e le brache, larghi uguale, ci passano accanto.
+    v.due('pelvis', 'falda_fianco', (-5.5, 15, -3), (-4.5, 21, 3), decora=cintura_alta, solo=('west',), gira=(0, 0, 2), perno=(-5.5, 21, 0))
+    for osso, da, a, gira in (('thigh_l', -5.5, -0.5, -1.5), ('thigh_r', -0.5, 5.5, 1.5)):
+        fuori = da if gira < 0 else a
+        for nome, z, apre in (('telo_davanti', -3, 7), ('telo_dietro', 2, -7)):
+            v.cubo(osso, nome + osso[-2:], (da, 12, z), (a, 15, z + 1), decora=fascia_ricamata, senza=('up',),
+                   gira=(apre, 0, gira), perno=(fuori, 15, z if z < 0 else z + 1))
+    v.cubo('pelvis', 'scarsella', (1.5, 15.5, -4), (4.5, 18.5, -3), cuoio, CUOIO,
+           lambda lato, t, c: (lato in FIANCHI and t.rett(0, 0, t.w, 1, c[3]), lato == 'north' and t.punto(1, 1, ORO[1])), senza=('south',))
     return v
 
 
@@ -360,14 +434,22 @@ def schienale(lato, t, c):
 def gilet():
     """Di cuoio, senza maniche e aperto davanti, sulla camicia di lino con le maniche rimboccate; i bracciali di cuoio."""
     v = Vestito('abito_sopra_gilet')
-    busto(v, (-3.5, 2.5), (-2.5, 2.5), LINO, scollo_a_lacci, senza=('south', 'up'))
-    v.cubo('torso', 'gilet', (-6, 19.5, -3), (6, 27.5, 3), cuoio, decora=schienale, senza=('north',))
-    v.due('torso', 'petto_del_gilet', (-6, 18.5, -4), (-2, 27.5, -3), cuoio, decora=cuciture)
+    def camicia_sotto(lato, t, c):
+        """Il lino; ai bordi, il cuoio del gilet che gira sul davanti."""
+        scollo_a_lacci(lato, t, c)
+        for x in (0, t.w - 1):
+            t.rett(x, 0, 1, t.h, TONI[2])
+    v.cubo('torso', 'petto', (-5, 21.5, -3.5), (5, 27.5, 2.5), stoffa, LINO, camicia_sotto, solo=('north',))
+    v.cubo('torso', 'gilet', (-5, 21.5, -3.5), (5, 27.5, 2.5), cuoio, decora=schienale, senza=('north', 'east', 'west'))
+    fianchi_del_petto(v, cuoio, TONI, schienale)
+    v.rastremato('torso', 'addome', (-5, 18.5, -2.5), (5, 21.5, 2.5), stoffa, LINO, verso='giu', lati=('north',), decora=testa_in_ombra)
+    v.rastremato('torso', 'fondo_gilet', (-5, 18.5, -2.5), (5, 21.5, 2.5), cuoio, verso='giu', lati=('south', 'east', 'west'))
+    v.due('torso', 'petto_del_gilet', (-4.5, 20, -4), (-1.5, 27, -3), cuoio, decora=cuciture)
     v.cubo('torso', 'fazzoletto', (-2.5, 26, -4.5), (2.5, 28, -2.5), stoffa, LINO, orlo)
     v.cubo('torso', 'laccio', (-2.5, 21.5, -4.5), (2.5, 22.5, -3.5), cuoio, CUOIO,
            lambda lato, t, c: lato == 'north' and t.rett(1, 0, 2, 1, ORO[1]))
-    v.due('upper_arm', 'braccio', (-8.5, 24, -2), (-4.5, 28, 2), stoffa, LINO)
-    v.due('upper_arm', 'rimbocco', (-9.5, 23, -2.5), (-3.5, 25, 2.5), stoffa, LINO, orlo)
+    spalla(v, LINO)
+    orlo_della_manica(v, LINO, orlo)
     v.due('forearm', 'bracciale', (-8.5, 17, -2), (-4.5, 20, 2), cuoio, CUOIO,
           lambda lato, t, c: lato in FIANCHI and (t.rett(0, 0, t.w, 1, c[3]), t.rett(0, 2, t.w, 1, c[3])))
     return v
@@ -393,7 +475,7 @@ def pantaloni():
     """Lunghi e dritti, con la cucitura sul fianco e le toppe sulle ginocchia."""
     v = Vestito('abito_sotto_pantaloni')
     vita(v)
-    gambe(v, stoffa, TONI, decora=insieme(cucitura_di_fianco, toppa_sul_ginocchio), fine=insieme(cucitura_di_fianco, orlo_cucito))
+    gambe(v, stoffa, TONI, decora=cucitura_di_fianco, ginocchio=toppa_sul_ginocchio, fine=insieme(cucitura_di_fianco, orlo_cucito))
     return v
 
 
@@ -401,9 +483,9 @@ def brache():
     """Corte e gonfie fino al ginocchio, e sotto le gambe fasciate di lino."""
     v = Vestito('abito_sotto_corti')
     vita(v)
-    v.fuori('thigh', 'sbuffo', (-6, 11, -3.5), (0, 16, 3.5), decora=insieme(orlo, lambda lato, t, c: lato == 'down' and buio_sotto(lato, t, c), spacco))
-    v.due('thigh', 'coscia', (-5, 12, -2.5), (0, 18, 2.5))
-    gambe(v, fasce, FASCE, coscia=False)
+    v.fuori('thigh', 'sbuffo', (-5.5, 11, -3), (-0.5, 14, 3), decora=insieme(orlo, lambda lato, t, c: lato == 'down' and buio_sotto(lato, t, c)))
+    coscia(v, stoffa, TONI, spacco)
+    gambe(v, fasce, FASCE, con_coscia=False)
     return v
 
 
@@ -418,12 +500,16 @@ def quadri(lato, t, c):
 
 
 def gonnellino():
-    """A pieghe, sulle calzebraghe di lana. Ogni coscia porta la sua metà; in mezzo un fondo fermo chiude fra le gambe."""
+    """A pieghe, sulle calzebraghe di lana. Ogni coscia porta la sua metà, che si toccano fuori dal mezzo; dentro, un fondo
+    fermo chiude fra le gambe."""
     v = Vestito('abito_sotto_gonnellino')
     vita(v)
-    v.cubo('pelvis', 'fondo', (-5.5, 12.5, -3), (5.5, 16.5, 3), pieghe, decora=buio_sotto)
-    v.fuori('thigh', 'telo', (-6, 11, -3.5), (0, 17, 3.5), pieghe, decora=quadri)
-    gambe(v, maglia, LANA)
+    v.cubo('pelvis', 'fondo', (-2, 13, -1.5), (2, 16, 1.5), pieghe, decora=buio_sotto)
+    v.cubo('thigh_l', 'telo_l', (-5.5, 11, -3), (-0.5, 14, 3), pieghe, decora=quadri, senza=('east',))
+    v.cubo('thigh_l', 'telo_interno_l', (-1.5, 11, -3), (-0.5, 14, 3), pieghe, decora=quadri, solo=('east',), gira=(0, 0, -2), perno=(-0.5, 8.5, 0))
+    v.cubo('thigh_r', 'telo_r', (-0.5, 11, -3), (5.5, 14, 3), pieghe, decora=quadri)
+    coscia(v, pieghe, TONI, None)
+    gambe(v, maglia, LANA, con_coscia=False)
     return v
 
 
