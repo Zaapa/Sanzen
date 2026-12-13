@@ -66,6 +66,8 @@ public sealed class DashCheck
             check.CrouchedSlidingAndJumping();
             await check.NothingIsCrossed();
             check.TheStairsAndTheEdge();
+            await check.LowEdgesAndLittleSlopes();
+            await check.JustLandedOnACrate();
             check.WhateverHappens();
             await check.BlowsAreDodgedAtTheStart();
             check.DeathAndPuttingBack();
@@ -336,6 +338,100 @@ public sealed class DashCheck
         }
     }
 
+    // Giù da un bordo basso si cade, come di corsa, da qualunque punto si parta; giù da una rampa corta si resta coi piedi a terra.
+    private async Task LowEdgesAndLittleSlopes()
+    {
+        foreach (var height in new[] { 0.25f, 0.4f, 0.5f })
+        {
+            foreach (var slope in new[] { 0f, height * 1.2f })
+            {
+                var block = AddSolid(Meadow, (new Vector3(0f, height / 2f, 0f), new Vector3(3f, height, 3f)));
+                if (slope > 0f)
+                {
+                    block.AddChild(new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = [new(-1.5f, height, -1.5f), new(1.5f, height, -1.5f), new(-1.5f, 0f, -1.5f), new(1.5f, 0f, -1.5f), new(-1.5f, 0f, -1.5f - slope), new(1.5f, 0f, -1.5f - slope)] } });
+                }
+
+                await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+                var (sudden, aloft, most, rejected) = (0, 0, 0f, 0);
+                for (var start = 1.3f; start > -1.2f; start -= 0.06f)
+                {
+                    Place(Meadow + new Vector3(0f, height, start));
+                    var (host, step, worst) = (View(), 0, 0f);
+                    Dash();
+                    for (var after = 0; after < 40; after++)
+                    {
+                        var from = _player.GlobalPosition.Y;
+                        StepAndSee(host, ref step, 1);
+                        worst = Mathf.Max(worst, from - _player.GlobalPosition.Y);
+                        aloft += _player.IsAirborne ? 1 : 0;
+                    }
+
+                    sudden += worst > 0.2f ? 1 : 0;
+                    most = Mathf.Max(most, worst);
+                    rejected += host.Rejected;
+                    Steps(62);
+                }
+
+                var name = slope > 0f ? "una rampa corta" : "un bordo";
+                GD.Print($"[test-game] scattando giù da {name} di {height} m: di colpo {sudden} volte su 42, al più {most:0.00} m in un passo, per aria {aloft} passi, {rejected} stati rifiutati");
+                Expect(rejected == 0 && (slope > 0f ? aloft == 0 : sudden == 0), $"scattando giù da {name} di {height} m si scende di colpo {sudden} volte, al più {most:0.00} m, si sta per aria per {aloft} passi e l'ospite rifiuta {rejected} stati");
+                _play.RemoveChild(block);
+                block.Free();
+            }
+        }
+    }
+
+    // Si salta su una cassa, si scatta appena toccata o poco dopo e si esce dall'altro bordo: l'ospite accetta tutto.
+    private async Task JustLandedOnACrate()
+    {
+        foreach (var height in new[] { 0.75f, 1f })
+        {
+            var crate = AddSolid(Meadow, (new Vector3(0f, height / 2f, -0.5f), new Vector3(3f, height, 1f)));
+            await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+            var (tries, landings, rejected, last) = (0, 0, 0, string.Empty);
+            foreach (var wait in new[] { 0, 5 })
+            {
+                foreach (var keys in new[] { "run,move_up", "move_up" })
+                {
+                    for (var turn = 0; turn < 30; turn++)
+                    {
+                        Place(Meadow + new Vector3(0f, 0f, 3.5f));
+                        Steps(65);
+                        var (host, step, hasJumped, landedAt) = (View(), turn % 2, false, -1);
+                        Press(keys);
+                        for (var after = 0; after < 110; after++)
+                        {
+                            if (!hasJumped && _player.GlobalPosition.Z - Meadow.Z < 0.5f + (turn * 0.07f))
+                            {
+                                Jump();
+                                hasJumped = true;
+                            }
+
+                            landedAt = landedAt < 0 && hasJumped && !_player.IsAirborne && _player.GlobalPosition.Y > height - 0.1f ? after : landedAt;
+                            if (landedAt >= 0 && after == landedAt + wait)
+                            {
+                                Dash();
+                            }
+
+                            StepAndSee(host, ref step, 1);
+                        }
+
+                        Release();
+                        tries++;
+                        landings += landedAt >= 0 ? 1 : 0;
+                        rejected += host.Rejected > 0 ? 1 : 0;
+                        last = host.Rejected > 0 ? host.Last : last;
+                    }
+                }
+            }
+
+            _play.RemoveChild(crate);
+            crate.Free();
+            GD.Print($"[test-game] scattando da una cassa di {height} m appena toccata: {tries} prove, {landings} saliti, {rejected} respinti");
+            Expect(landings > 40 && rejected == 0, $"scattando da una cassa di {height} m, {landings} saliti su {tries}, {rejected} respinti: {last}");
+        }
+    }
+
     // Comandi e sguardi a caso, con dash, scivolate e salti, attorno al passaggio, alla scala e sul soppalco: l'ospite accetta tutto, non si
     // esce dal luogo e non si è mai in piedi sotto l'architrave.
     private void WhateverHappens()
@@ -453,6 +549,16 @@ public sealed class DashCheck
         Steps(10);
         Expect(isStopped && !IsDashing && _player.GlobalPosition.DistanceTo(Meadow) < 0.02f, $"riportato indietro scatta {IsDashing}, in {_player.GlobalPosition - Meadow}");
         Steps(70);
+
+        // E se tiene premuto avanti riparte dal passo, non dalla velocità del dash.
+        Dash();
+        Steps(5);
+        _player.PutBack(Meadow);
+        Press("run,move_up");
+        Step();
+        Release();
+        Expect(_player.GlobalPosition.DistanceTo(Meadow) < 0.1f, $"riportato indietro a metà dash, al primo passo va di {_player.GlobalPosition - Meadow}");
+        Steps(90);
     }
 
     // Da ogni parte, sul prato, contro un muro, accanto a uno, verso il passaggio basso e sulle scale: di quanto cambia il passo della

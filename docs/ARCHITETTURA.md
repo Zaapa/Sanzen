@@ -308,6 +308,11 @@ corsa: chi mente coi dash in 10 s fa 97-100 m, chi mente correndo 100. Un giocat
 di messaggi persi; a metà persi ogni tanto si perde un dash intero, e si torna indietro. Gli altri lo vedono dal primo metro: fra uno stato
 senza dash e uno col dash `InterpolationBuffer` mostra già il dash.
 
+**L'attesa e il passo dopo un dash** (SNZ-113) li conta anche l'orologio dell'ospite, che un rifiuto non azzera. Dopo un rifiuto il tempo del
+client riparte da dove dice lui: chi si faceva respingere apposta saltava l'attesa e schivava sempre. Ora schiva al più una volta al secondo.
+La tolleranza è di 250 ms in tutto (`ClockMarginMsec`), per il ritardo che cambia, e chi la usa non la riprende. Chi è onesto e torna
+indietro a metà dash riparte dal passo (`Pace.PutBack`), non dalla velocità che aveva: se no sarebbe respinto ancora, a raffica.
+
 **La schivata** (SNZ-113). La decide l'ospite, per tutti allo stesso modo: `Combatant.Dodge` apre una finestra di `dashDodgeSeconds`, in cui
 `Damage` non toglie niente e pubblica `CombatantDodged`. Per chi gioca sul PC dell'ospite comincia col dash; per chi è collegato
 all'arrivo del primo stato di un dash accettato (`MoveAuthority.Started`), una volta per dash e sull'orologio dell'ospite: nessun messaggio la
@@ -698,7 +703,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   **Da accovacciati** ci si rialza, se c'è spazio; se no niente. **Dalla scivolata** la si interrompe, in ogni direzione. **In aria**, no.
   **Durante un colpo** si può: il colpo è già dato. Intanto non si colpisce, non si salta e non ci si accovaccia; si beve. Vale anche se
   premuto un attimo prima (`jumpEarlySeconds`). Muri, ringhiere e personaggi fermano come sempre, e contro un muro finisce in 0,1 s; oltre un
-  bordo si va avanti cadendo.
+  bordo si va avanti cadendo, anche se è basso: in un passo del dash il motore cerca il pavimento fino a mezzo metro sotto, per seguire le
+  rampe, ma se lì sotto è in piano ci si attacca solo a quanto ci si attaccherebbe di corsa (`PlayerController.Walk`).
   **Le abilità** (SNZ-19, SNZ-20) chiamano `PlayerController.AskDash`, o danno a `Impulse` un'altra `ImpulseShape`.
   B nei menu è «indietro» (`ui_cancel`): il dash si legge dopo l'interfaccia, come il salto, quindi B che chiude una schermata non fa scattare.
   La pozione (`use_potion`) è passata da Q a R; sul controller resta la croce in su.

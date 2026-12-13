@@ -74,6 +74,7 @@ internal sealed class SlidingPlayer(MovementParameters parameters)
     {
         Position = new Vector2(at.X, at.Z);
         Stop();
+        _pace.PutBack();
     }
 
     public void Step()

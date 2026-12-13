@@ -107,7 +107,7 @@ public partial class PlayerController : CharacterBody3D
 
     public override void _EnterTree()
     {
-        _floor = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = GroundMask, TargetPosition = Vector3.Down * (LevelReach + LevelError) };
+        _floor = new RayCast3D { Enabled = false, TopLevel = true, CollisionMask = GroundMask };
         AddChild(_floor, false, InternalMode.Back);
         _headroom = new Headroom();
         AddChild(_headroom, false, InternalMode.Back);
@@ -380,6 +380,7 @@ public partial class PlayerController : CharacterBody3D
             Position = from;
         }
 
+        var (start, falling) = (Position, Velocity.Y);
         FloorSnapLength = Movement.GroundSnap(velocity.Length(), parameters, seconds);
         if (_wasLevel)
         {
@@ -391,17 +392,50 @@ public partial class PlayerController : CharacterBody3D
         }
 
         MoveOffLevel(across with { Y = Movement.FallVelocity(Velocity.Y, IsOnFloor(), parameters, seconds) }, seconds);
+
+        // In un passo di un dash si scende di mezzo metro, per restare sulle scale. Se invece sotto c'è un pavimento in piano era un
+        // bordo: da lì si cade, come di corsa (SNZ-113). Il passo si rifà, e ci si attacca solo a ciò che è vicino.
+        var near = Movement.GroundSnap(Mathf.Min(velocity.Length(), parameters.RunSpeed), parameters, seconds);
+        if (start.Y - Position.Y > near && FloorSnapLength > near && IsAboveLevel() && start.Y - Position.Y > near + SlopeBetween(start - (across * seconds), start, Position))
+        {
+            (Position, FloorSnapLength) = (start, near);
+            MoveOffLevel(across with { Y = Movement.FallVelocity(falling, onGround: false, parameters, seconds) }, seconds);
+        }
+    }
+
+    // Di quanto si scenderebbe da from a to seguendo la rampa che c'è in mezzo, anche corta; in piano zero. Si guarda anche il passo di
+    // prima: in piano si va dritti, e quello può averla già saltata.
+    private float SlopeBetween(Vector3 before, Vector3 from, Vector3 to)
+    {
+        const int looks = 10;
+        var (way, most) = (to - from, 0f);
+        for (var look = 0; look < looks; look++)
+        {
+            Look(before + ((to - before) * look / looks), LevelReach - way.Y);
+            most = _floor.IsColliding() && _floor.GetCollisionNormal() is { Y: > 0f } up ? Mathf.Max(most, ((up.X * way.X) + (up.Z * way.Z)) / up.Y) : most;
+        }
+
+        return most;
+    }
+
+    private void Look(Vector3 at, float depth)
+    {
+        _floor.GlobalPosition = at + (Vector3.Up * LevelReach);
+        _floor.TargetPosition = Vector3.Down * (LevelReach + depth);
+        _floor.ForceRaycastUpdate();
     }
 
     // La quota del pavimento in piano su cui si sta, proprio sotto il centro del corpo. Lo dice un raggio: il corpo intero,
     // già appoggiato, il motore a volte lo fa passare dentro il pavimento di qualche centimetro.
     private float? LevelFloor()
     {
-        _floor.GlobalPosition = GlobalPosition + (Vector3.Up * LevelReach);
-        _floor.ForceRaycastUpdate();
-        return _floor.IsColliding() && _floor.GetCollisionNormal().Y >= LevelNormal && Mathf.Abs(_floor.GetCollisionPoint().Y - GlobalPosition.Y) <= LevelError
-            ? _floor.GetCollisionPoint().Y
-            : null;
+        return IsAboveLevel() && Mathf.Abs(_floor.GetCollisionPoint().Y - GlobalPosition.Y) <= LevelError ? _floor.GetCollisionPoint().Y : null;
+    }
+
+    private bool IsAboveLevel()
+    {
+        Look(GlobalPosition, LevelError);
+        return _floor.IsColliding() && _floor.GetCollisionNormal().Y >= LevelNormal;
     }
 
     /// <summary>
@@ -430,6 +464,7 @@ public partial class PlayerController : CharacterBody3D
         Velocity = Vector3.Zero;
         _impulse.Stop();
         _jump.Stop();
+        _pace.PutBack();
     }
 
     /// <summary>È partito un colpo: finché dura non si corre (SNZ-111).</summary>

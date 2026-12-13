@@ -198,6 +198,173 @@ public sealed class DashMoveTests(ITestOutputHelper output)
         }
     }
 
+    // Farsi respingere apposta, e poi dire un'ora più avanti, non accorcia l'attesa: la conta anche l'orologio dell'ospite.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(250)]
+    [InlineData(2000)]
+    public void Started_AfterARejectionOnPurpose_StillWaitsForTheRest(long jump)
+    {
+        var host = new MoveAuthority(new BodyState(0, 0, 0, 0, 0), Limits);
+        var (clock, dashes) = (10000L, 0);
+        for (var now = 10000L; now < 40000L; now += 10)
+        {
+            host.Submit(host.Epoch, new BodyState(++clock, float.NaN, 0, 0, 0), now);
+            clock += jump;
+            host.Submit(host.Epoch, new BodyState(clock, 0, 0, host.LastGood.Z, 0), now);
+            clock += MoveAuthority.ClockMarginMsec;
+            host.Submit(host.Epoch, new BodyState(clock, 0, 0, host.LastGood.Z, 0, false, ImpulseKind.Dash), now);
+            dashes += host.Started is null ? 0 : 1;
+        }
+
+        output.WriteLine($"spostando l'orologio di {jump} ms: {dashes} schivate in 30 s");
+        Assert.InRange(dashes, 1, 31); // una al secondo: l'attesa
+    }
+
+    // E il passo dopo il dash, o durante un colpo, resta il passo.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Submit_AfterARejectionOnPurpose_OneStillWalks(bool strikes)
+    {
+        var limits = Limits with { WalkSpeed = 2f };
+        var host = new MoveAuthority(new BodyState(0, 0, 0, 0, 0), limits);
+        var (now, clock, z) = (10000L, 10000L, 0f);
+        Assert.Equal(MoveVerdict.Accepted, host.Submit(0, new BodyState(clock, 0, 0, 0, 0, false, strikes ? ImpulseKind.None : ImpulseKind.Dash), now));
+        if (strikes)
+        {
+            host.Strike();
+        }
+
+        host.Submit(0, new BodyState(clock + 1, float.NaN, 0, 0, 0), now);
+        clock += 5000;
+        var rejected = 0;
+        for (var step = 0; step < 14; step++)
+        {
+            (now, clock, z) = (now + 33, clock + 33, z - (Run * 0.033f));
+            rejected += host.Submit(1, new BodyState(clock, 0, 0, z, 0), now) == MoveVerdict.Rejected ? 1 : 0;
+        }
+
+        Assert.Equal(1, rejected);
+    }
+
+    // Chi è onesto e torna indietro per altro (qui a caso) poi scatta come prima, con ogni ritardo: la correzione gli arriva dopo, e
+    // intanto manda stati che non contano.
+    [Theory]
+    [InlineData(5, 0, 0)]
+    [InlineData(40, 30, 0.02f)]
+    [InlineData(100, 200, 0.1f)]
+    [InlineData(150, 240, 0.2f)]
+    public void Submit_AnHonestDasherCorrectedNowAndThen_IsNotRejectedAgain(int delay, int jitter, float lost)
+    {
+        var random = new Random(1131);
+        var (rejected, dashes, forced, worst) = (0, 0, 0, string.Empty);
+        for (var game = 0; game < 60; game++)
+        {
+            var player = new SlidingPlayer(Parameters) { Input = new(0f, -1f), HoldsRun = true };
+            var host = new MoveAuthority(player.State, Limits);
+            var (next, arrived, was, epoch, correctedAt) = (0.0, 0L, false, 0, long.MaxValue);
+            for (var step = 0; step < 1800; step++)
+            {
+                if (player.State.Stamp >= correctedAt)
+                {
+                    player.PutBack(host.LastGood);
+                    (epoch, correctedAt) = (host.Epoch, long.MaxValue);
+                }
+
+                if (random.Next(10) == 0)
+                {
+                    player.PressDash();
+                }
+
+                player.Look = random.Next(50) == 0 ? random.NextSingle() * MathF.Tau : player.Look;
+                player.Step();
+                dashes += player.IsDashing && !was ? 1 : 0;
+                was = player.IsDashing;
+                if (player.State.Stamp < next)
+                {
+                    continue;
+                }
+
+                next = player.State.Stamp + 33;
+                if (step > 0 && random.NextSingle() < lost)
+                {
+                    continue;
+                }
+
+                arrived = Math.Max(arrived, player.State.Stamp + delay + random.Next(jitter + 1));
+                var before = host.LastGood;
+                var verdict = host.Submit(epoch, player.State, arrived);
+                if (verdict == MoveVerdict.Rejected)
+                {
+                    rejected++;
+                    worst = worst.Length == 0 ? $"partita {game}, passo {step}: {player.State}, dopo {before}" : worst;
+                }
+                else if (verdict == MoveVerdict.Accepted && random.Next(60) == 0)
+                {
+                    forced++;
+                    verdict = host.Submit(epoch, player.State with { Stamp = player.State.Stamp + 1, X = float.NaN }, arrived);
+                }
+
+                correctedAt = verdict == MoveVerdict.Rejected ? arrived + delay + random.Next(jitter + 1) : correctedAt;
+            }
+        }
+
+        output.WriteLine($"{dashes} dash, {forced} correzioni volute, {rejected} rifiuti, il primo in {worst}");
+        Assert.True(dashes > 700 && forced > 200, $"solo {dashes} dash e {forced} correzioni");
+        Assert.True(rejected == 0, $"{rejected} rifiuti, il primo in {worst}");
+    }
+
+    // Si comincia solo da terra: non a metà di un salto, né cadendo da un bordo. Ma chi è salito su una cassa mentre ancora saliva ha
+    // finito di saltare, anche se dalla cima della strada ci manca ancora un poco.
+    [Theory]
+    [InlineData("in salto", 1)]
+    [InlineData("cadendo", 1)]
+    [InlineData("sulla cassa", 0)]
+    [InlineData("sulla cassa, dopo", 0)]
+    public void Submit_ADashStartsOnlyFromTheGround(string where, int expected)
+    {
+        const float crate = 0.8f;
+        var isFall = where == "cadendo";
+        var lands = where.StartsWith("sulla", StringComparison.Ordinal);
+        var host = new MoveAuthority(new BodyState(0, 0, isFall ? 3f : 0f, 0, 0), Limits);
+        var (now, z, rejected) = (1000L, 0f, 0);
+
+        // La cassa finisce poco oltre: il primo stato del dash è ancora sopra, i seguenti no.
+        void See(float y, float way, float floorBefore, float floor, ImpulseKind impulse, bool isAirborne, byte jumps)
+        {
+            (now, z) = (now + 33, z - way);
+            var footing = new Footing(y - floor <= 0.2f, false, true, floorBefore, floor);
+            rejected += host.Submit(host.Epoch, new BodyState(now, 0, y, z, 0, false, impulse, isAirborne, jumps), now, true, footing) == MoveVerdict.Rejected ? 1 : 0;
+        }
+
+        See(isFall ? 3f : 0f, 0f, isFall ? 3f : 0f, isFall ? 3f : 0f, ImpulseKind.None, false, 0);
+        for (var step = 1; step <= 8; step++)
+        {
+            var time = step * 0.033f;
+            var y = isFall ? 3f - (7.5f * time * time) : (MathF.Sqrt(2f * 15f * 1.1f) * time) - (7.5f * time * time);
+            var isOver = lands && y >= crate;
+            See(isOver ? crate : y, 0.2f, isOver ? crate : 0f, isOver ? crate : 0f, ImpulseKind.None, !isOver, (byte)(isFall ? 0 : 1));
+        }
+
+        Assert.Equal(0, rejected);
+        if (where.EndsWith("dopo", StringComparison.Ordinal))
+        {
+            See(crate, 0.2f, crate, crate, ImpulseKind.None, false, 1);
+            See(crate, 0.2f, crate, crate, ImpulseKind.None, false, 1);
+        }
+
+        var (height, fall) = (host.LastGood.Y, 0f);
+        for (var step = 0; step < 5; step++)
+        {
+            fall += step == 0 && lands ? 0f : 15f * 0.033f;
+            height -= fall * 0.033f;
+            See(height, TestMovement.Dash.Distance(step * 0.033f, (step + 1) * 0.033f) * Run, step <= 1 && lands ? crate : 0f, step == 0 && lands ? crate : 0f, ImpulseKind.Dash, !lands, (byte)(isFall ? 0 : 1));
+        }
+
+        Assert.Equal(expected, Math.Min(1, rejected));
+    }
+
     private sealed class Client(MoveLimits? limits = null)
     {
         private readonly List<BodyState> _accepted = [];

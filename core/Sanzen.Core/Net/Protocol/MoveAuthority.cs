@@ -46,6 +46,9 @@ namespace Sanzen.Core.Net.Protocol;
 /// <para><b>In un dash</b> (SNZ-113), che è uno slancio più veloce della corsa. Passa avanti agli altri (<see cref="ImpulseShape.Outranks"/>):
 /// può interrompere una scivolata, non aspetta la sua attesa, e si fa anche durante un colpo. Comincia solo da terra. Il margine sulla
 /// velocità resta quello di chi corre, così un dash non si può allungare di un quarto. Quando ne comincia uno lo dice <see cref="Started"/>.</para>
+/// <para><b>L'attesa e il passo dopo un dash</b> li conta anche l'orologio dell'ospite, che un rifiuto non azzera: il tempo del client, dopo un
+/// rifiuto, riparte da dove dice lui. Ha <see cref="ClockMarginMsec"/> di tolleranza in tutto, perché anche il ritardo cambia, e chi la usa non la
+/// riprende: lo slancio dopo aspetta da quando questo sarebbe dovuto cominciare.</para>
 /// <para><b>Saltando</b> (SNZ-118). Quanti salti ha fatto lo dice il client (<see cref="BodyState.Jumps"/>), e quando il numero cambia ne è
 /// cominciato uno. Ci si stacca da dove c'è un pavimento, o un attimo dopo il bordo; se l'atterraggio di prima si è perso per strada, dopo il
 /// tempo che ci voleva per toccare terra e risalire. Da lì si sale per il tempo e fino all'altezza della <see cref="JumpShape"/>, e
@@ -97,6 +100,8 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     // Gli istanti sono millisecondi interi, e uno slancio un numero intero di passi.
     private const long StampRounding = 2;
 
+    private const long LongAgo = long.MinValue / 4;
+
     private float _credit = DistanceSlack;
     private float _climbCredit = ClimbSlack;
     private float _fallCredit = DistanceSlack;
@@ -128,6 +133,13 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     private long _impulseStart;
     private long _restUntil = long.MinValue;
     private ImpulseShape _lastShape;
+
+    // Le stesse cose sull'orologio dell'ospite, per chi si fa respingere apposta: da quando si conta l'ultimo slancio, la sua attesa, e fin
+    // quando non si corre. E quando è successo, per l'ospite, l'ultimo stato accettato.
+    private long _impulseHost;
+    private long _restHost = LongAgo;
+    private long _walkHost = LongAgo;
+    private long _lastHost = LongAgo;
 
     // Il conto di tutto il dash (SNZ-113): da quando può essere cominciato, quanto prima di vederlo, e quanta strada si è già fatta.
     private long _impulseFrom;
@@ -170,13 +182,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         var isNewJump = canMove && state.Jumps != LastGood.Jumps;
         var leavesFrom = isNewJump ? TakeOff(state, elapsedSec, footing) : null;
         var isLeaping = _jumping || isNewJump;
-        var walkingSec = isLeaping || LastGood.Stamp < _flightEnd + (LastGood.IsAirborne ? LandingMsec : 0) ? 0f : WalkingSeconds(state, elapsedSec);
+        var at = HostTime(state.Stamp, hostNow);
+        var walkingSec = isLeaping || LastGood.Stamp < _flightEnd + (LastGood.IsAirborne ? LandingMsec : 0) ? 0f : WalkingSeconds(state, elapsedSec, at);
         var reach = (limits.MaxSpeed * (elapsedSec - walkingSec)) + (limits.WalkSpeed * walkingSec);
         var slowing = limits.MaxSpeed - limits.CrouchSpeed;
         var shape = limits.ShapeOf(state.Impulse);
         var isNewImpulse = shape is { } now && (state.Impulse != LastGood.Impulse || state.Stamp - _impulseStart > (long)(now.Seconds * 1000f));
         var breaksImpulse = state.Impulse != ImpulseKind.None
-            && (shape is null || (isNewImpulse && state.Stamp < _restUntil && !shape.Value.Outranks(_lastShape)) || (state.Impulse == ImpulseKind.Slide && !state.IsLow));
+            && (shape is null || (isNewImpulse && (state.Stamp < _restUntil || at < _restHost - ClockMarginMsec) && !shape.Value.Outranks(_lastShape)) || (state.Impulse == ImpulseKind.Slide && !state.IsLow));
         var sinceSec = (LastGood.Stamp - _impulseStart) / 1000f;
         if (isNewImpulse)
         {
@@ -246,11 +259,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         if (shape is { } seen)
         {
             (_impulseFrom, _unseenSec) = isNewImpulse ? (LastGood.Stamp, elapsedSec) : (_impulseFrom, _unseenSec);
+            _impulseHost = !isNewImpulse ? _impulseHost : seen.Outranks(_lastShape) ? at : Math.Max(at, _restHost);
             // Cominciato al più presto subito dopo l'ultimo stato: da lì, e non da quando si vede, finito il dash si va al passo.
             _strikeEnd = isNewImpulse && seen.WalkSeconds > 0f ? Math.Max(_strikeEnd, LastGood.Stamp + (long)((seen.Seconds + seen.WalkSeconds) * 1000f)) : _strikeEnd;
+            _walkHost = isNewImpulse && seen.WalkSeconds > 0f ? Math.Max(_walkHost, _impulseHost + (long)((seen.Seconds + seen.WalkSeconds - elapsedSec) * 1000f)) : _walkHost;
             (_impulseStart, Started) = isNewImpulse ? (state.Stamp, (ImpulseShape?)seen) : (_impulseStart, null);
             _lastShape = seen;
             _restUntil = state.Stamp + (long)(seen.RestSeconds * 1000f) - StampRounding;
+            _restHost = _impulseHost + _restUntil - _impulseStart;
         }
 
         _climbCredit = MathF.Min(ClimbSlack, climb - rise);
@@ -266,15 +282,16 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         {
             (_jumping, _jumpStart, _jumpTop) = (true, state.Stamp, top);
         }
-        else if (hasLanded || (!isUp && !isRising))
+        else if (hasLanded || (!isUp && (!isRising || !state.IsAirborne)))
         {
+            // Chi si posa su una cassa mentre ancora saliva lo dice lui; chi si è appena staccato è vicino a terra, ma dice di essere in aria.
             _jumping = false;
         }
 
         _flightEnd = _jumping && isUp ? state.Stamp + (long)(JumpMarginSec * 1000f) : _flightEnd;
         _airborne &= !hasLanded;
         LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow, Impulse = ImpulseKind.None, IsAirborne = state.IsAirborne, Jumps = state.Jumps };
-        _hasClientStamp = true;
+        (_hasClientStamp, _lastHost) = (true, at);
         if (!isUp)
         {
             (_airborne, _grounded) = (false, LastGood);
@@ -297,7 +314,14 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     /// Un colpo del client, accettato dall'ospite (SNZ-111): finché dura non si corre. Comincia dall'ultimo stato arrivato,
     /// che il client manda insieme alla richiesta.
     /// </summary>
-    public void Strike() => _strikeEnd = LastGood.Stamp + (long)(limits.StrikeSeconds * 1000f);
+    public void Strike()
+    {
+        var lasts = (long)(limits.StrikeSeconds * 1000f);
+        (_strikeEnd, _walkHost) = (LastGood.Stamp + lasts, _lastHost + lasts);
+    }
+
+    // Quando è successo ciò che il client dice, sull'orologio dell'ospite: mai dopo che è arrivato.
+    private long HostTime(long stamp, long hostNow) => _hasClientStamp ? Math.Min(hostNow, _anchorHost + stamp - _anchorStamp) : hostNow;
 
     // Da che quota può essersi staccato chi dice di aver saltato, o null se lì non poteva. Ciò che non si è visto, sul piano o su una
     // scala, si cammina: chi è accanto a una cassa non parte dalla sua cima, se non c'è saltato sopra prima.
@@ -375,10 +399,10 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         : float.PositiveInfinity;
 
     // Per quanto di questo tempo non si poteva correre: tutto andando all'indietro, se no ciò che cade dentro il colpo.
-    private float WalkingSeconds(BodyState state, float elapsedSec) =>
+    private float WalkingSeconds(BodyState state, float elapsedSec, long at) =>
         state.Impulse == ImpulseKind.None && LastGood.Impulse == ImpulseKind.None && IsBackwards(state, LastGood.Yaw) && IsBackwards(state, state.Yaw)
             ? elapsedSec
-            : Math.Clamp((_strikeEnd - LastGood.Stamp) / 1000f, 0f, elapsedSec);
+            : Math.Clamp(MathF.Max((_strikeEnd - LastGood.Stamp) / 1000f, ((_walkHost - ClockMarginMsec - at) / 1000f) + elapsedSec), 0f, elapsedSec);
 
     // Guardando a yaw il davanti è (−sin, −cos).
     private bool IsBackwards(BodyState state, float yaw)
