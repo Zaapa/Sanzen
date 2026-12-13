@@ -190,6 +190,13 @@ job.alchemist.desc,"Lavora al Laboratorio: prepara pozioni migliori di quelle in
 wearable.hair_short.name,Corti,Short
 wearable.hair_long.name,Lunghi,Long
 wearable.hair_braid.name,Treccia,Braid
+wearable.hair_bob.name,Caschetto,Bob
+wearable.hair_curls.name,Ricci,Curly
+wearable.hair_ponytail.name,Coda alta,Ponytail
+wearable.hair_bun.name,Chignon,Bun
+wearable.hair_two_braids.name,Due trecce,Two braids
+wearable.hair_dreadlocks.name,Dreadlock,Dreadlocks
+wearable.hair_mohawk.name,Cresta,Mohawk
 wearable.hair_none.name,Nessuno,None
 wearable.shirt.name,Camicia,Shirt
 wearable.tunic.name,Tunica,Tunic

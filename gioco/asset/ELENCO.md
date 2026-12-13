@@ -20,9 +20,16 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 
 | File | Triangoli | Uso |
 |---|---|---|
-| `abito_capelli_corti` | 120 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
-| `abito_capelli_lunghi` | 108 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
-| `abito_capelli_treccia` | 132 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). La quarta scelta, `hair_none`, non ha modello. |
+| `abito_capelli_corti` | 130 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
+| `abito_capelli_lunghi` | 118 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena stanno su `torso`, così non la bucano. |
+| `abito_capelli_treccia` | 142 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`). Un'altra scelta, `hair_none`, non ha modello. |
+| `abito_capelli_caschetto` | 72 | Dritti e tagliati pari sopra le spalle, con la frangia piena (`hair_bob`, SNZ-145 come i sei che seguono). |
+| `abito_capelli_ricci` | 180 | Una nuvola di ricci larga quasi quanto le spalle (`hair_curls`): non le tocca. |
+| `abito_capelli_coda` | 118 | Coda alta e larga, col laccio rosso (`hair_ponytail`): fa l'arco e cade staccata dalla schiena. |
+| `abito_capelli_chignon` | 118 | Crocchia tonda in cima alla testa, col nastro rosso alla base (`hair_bun`). Il più alto: arriva a y = 42,5. |
+| `abito_capelli_trecce` | 226 | La riga in mezzo e due trecce dietro le spalle, coi nastri rossi (`hair_two_braids`). |
+| `abito_capelli_dreadlock` | 166 | Cordoni di lunghezze diverse con qualche anello d'oro (`hair_dreadlocks`); quelli sulla schiena stanno su `torso`. |
+| `abito_capelli_cresta` | 106 | Tempie rasate e cresta a ventaglio fino alla nuca (`hair_mohawk`). |
 | `abito_sopra_camicia` | 272 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, infilata nella cintura. |
 | `abito_sopra_tunica` | 294 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella davanti, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
 | `abito_sopra_gilet` | 200 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
