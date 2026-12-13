@@ -95,18 +95,77 @@ public sealed class WearableRulesTests
         Assert.Equal(expected, Uncovered(shirt, body).Count);
     }
 
+    // SNZ-147: insieme arrivano ai bordi, ma in mezzo si vede la pelle.
+    [Fact]
+    public void AGapBetweenTwoBlocks_IsUncovered()
+    {
+        var body = Read(ModelFolderVerifier.BaseModel);
+        var chest = body.Cubes.Single(cube => cube.Name == "petto");
+        var (low, high) = (chest.From - Vector3.One / 2, chest.To + Vector3.One / 2);
+        var shirt = body with
+        {
+            Cubes =
+            [
+                chest with { Name = "petto_davanti", From = low, To = high with { Z = -0.5f } },
+                chest with { Name = "petto_dietro", From = low with { Z = 0.5f }, To = high },
+            ],
+        };
+
+        Assert.Single(Uncovered(shirt, body));
+    }
+
+    // SNZ-147: i lati del gilet stanno sopra il suo petto e non ne prendono il posto.
+    [Fact]
+    public void AnOrnament_DoesNotCoverForItsShell()
+    {
+        var body = Read(ModelFolderVerifier.BaseModel);
+        var vest = Read("abito_sopra_gilet.bbmodel");
+        Assert.Empty(Uncovered(vest, body));
+        var narrow = vest with
+        {
+            Cubes = [.. vest.Cubes.Select(cube => cube.Name == "petto" ? cube with { From = cube.From with { X = -3.5f }, To = cube.To with { X = 3.5f } } : cube)],
+        };
+
+        Assert.Single(Uncovered(narrow, body));
+    }
+
+    // Un guscio col nome del pezzo lo copre da solo: i blocchi nome_* sono allora ornamenti. Senza, lo coprono insieme.
     private static List<string> Uncovered(BlockModel model, BlockModel body)
     {
-        return [.. from skin in body.Cubes
-                   let shells = model.Cubes.Where(shell => PartOf(shell.Name) == skin.Name).ToList()
-                   where shells.Count > 0
-                   let least = shells.Select(shell => shell.From).Aggregate(Vector3.Min)
-                   let most = shells.Select(shell => shell.To).Aggregate(Vector3.Max)
-                   from axis in Enumerable.Range(0, 3)
+        var problems = new List<string>();
+        foreach (var skin in body.Cubes)
+        {
+            var whole = model.Cubes.Where(shell => shell.Name == skin.Name).ToList();
+            var blocks = model.Cubes.Where(shell => PartOf(shell.Name) == skin.Name).ToList();
+            foreach (var shells in whole.Count > 0 ? whole.Select(shell => new List<ModelCube> { shell }) : blocks.Count > 0 ? [blocks] : [])
+            {
+                var least = shells.Select(shell => shell.From).Aggregate(Vector3.Min);
+                var most = shells.Select(shell => shell.To).Aggregate(Vector3.Max);
 
-                       // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
-                   where !(axis == 1 && !IsWhole(skin)) && (least[axis] >= skin.From[axis] || most[axis] <= skin.To[axis])
-                   select $"{model.FileName}: {string.Join(" e ", shells.Select(shell => shell.Name))} non contiene {skin.Name} (asse {axis})"];
+                // Lungo l'arto un giunto può essere più basso: lo prolungano i pezzi vicini, come una manica.
+                int[] axes = IsWhole(skin) ? [0, 1, 2] : [0, 2];
+                var names = $"{model.FileName}: {string.Join(" e ", shells.Select(shell => shell.Name))}";
+                var outside = axes.Where(axis => least[axis] >= skin.From[axis] || most[axis] <= skin.To[axis]).ToList();
+                problems.AddRange(outside.Select(axis => $"{names} non contiene {skin.Name} (asse {axis})"));
+                if (outside.Count == 0 && Cells(skin).Any(cell => !shells.Exists(shell => axes.All(axis => shell.From[axis] <= cell[axis] && shell.To[axis] >= cell[axis]))))
+                {
+                    problems.Add($"{names} lasciano un buco su {skin.Name}");
+                }
+            }
+        }
+
+        return problems;
+
+        // I centri dei quadretti di mezza unità, il passo dei modelli, sulla pelle del pezzo.
+        static IEnumerable<Vector3> Cells(ModelCube skin)
+        {
+            var size = skin.To - skin.From;
+            return from x in Enumerable.Range(0, (int)(size.X * 2))
+                   from y in Enumerable.Range(0, (int)(size.Y * 2))
+                   from z in Enumerable.Range(0, (int)(size.Z * 2))
+                   where x == 0 || y == 0 || z == 0 || x + 1 == (int)(size.X * 2) || y + 1 == (int)(size.Y * 2) || z + 1 == (int)(size.Z * 2)
+                   select skin.From + (new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) / 2);
+        }
 
         // Il pezzo del corpo con lo stesso nome, o quello di cui il guscio è un blocco: nome_qualcosa, col nome più lungo.
         string? PartOf(string shell) => body.Cubes.Select(cube => cube.Name)

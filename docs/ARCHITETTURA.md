@@ -1624,7 +1624,7 @@ l'esperienza totale); la migrazione da 1 dà a ogni personaggio livello 1 ed esp
 esperienza stanno solo qui, nello stato persistente del personaggio: la morte (T-042) non li tocca.
 **La versione 4 (SNZ-121)** aggiunge `appearance`, ID di `vestiti.json` e `tinte.json`; la migrazione dalla 3 lo mette a `null`, e la
 lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può portare: un vestito non costa mai la partita.
-**La versione 5 (SNZ-147)** aggiunge ad `appearance` `eyes` (ID di `occhi.json`) ed `eyesDye`; la migrazione dalla 4 li lascia fuori, e la lettura dà
+**La versione 5 (SNZ-147)** aggiunge ad `appearance` `eyes` (ID di `occhi.json`) ed `eyesDye`; la migrazione dalla 4 li mette a `null`, e la lettura dà
 quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
