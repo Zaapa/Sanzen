@@ -29,7 +29,7 @@ if (-not $SenzaImport) {
     if ($codice -ne 0) { exit $codice }
 }
 $godot = Get-GodotPath
-$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'fucina', 'laboratorio', 'campo_base', 'campo_campione', 'dungeon_campione', 'piazza_campione')
+$tutti = @('bottega_erborista', 'bottega_fabbro', 'casa', 'casa_comune', 'fucina', 'laboratorio', 'campo_base', 'campo_campione', 'dungeon_campione', 'piazza_campione')
 
 # Caso: nome, partita (cartella dei salvataggi condivisa fra i passi della stessa partita), passo, comandi,
 # argomenti --luogo, luogo atteso, e il nome che il registro deve dire che non c'e' (o $null).

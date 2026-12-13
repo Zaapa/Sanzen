@@ -1,0 +1,477 @@
+sanzen-livello 1
+// La casa comune del campo base (SNZ-24): si entra nella sala col camino, la tavola per quattro e il baule; in fondo la cucina; ai lati
+// le quattro camere, due per parte, ognuna con la sua porta sulla sala. Si scrive a mano: nessuno script la rigenera.
+nome casa_comune
+tipo edificio
+dimensioni 22 12 16
+
+legenda
+1 finestra
+2 finestra 90
+3 finestra 180
+4 finestra 270
+i muro_intonaco
+l muro_legno
+c muro_pietra_chiara
+v sentiero
+s solaio_legno
+t tetto_verde
+T tetto_verde 180
+
+strato 0
+.......vvvv...........
+.cccccccssccccccccccc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.cssssssssssssssssssc.
+.csssssccccccccsssssc.
+.csssssccccccccsssssc.
+.csssssccccccccsssssc.
+.csssssccccccccsssssc.
+.cccccccccccccccccccc.
+......................
+
+strato 1
+......................
+.ccccccc..ccccccccccc.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.c..................c.
+.cccccccccccccccccccc.
+......................
+
+strato 2
+......................
+.lii1.il..i1.ili1.iil.
+.i..................i.
+.i..................i.
+....................4.
+.2....................
+.i..................i.
+.i..................i.
+.l..................l.
+.i..................i.
+....................4.
+.2....................
+.i..................i.
+.i..................i.
+.lii.3ilii.3iili.3iil.
+......................
+
+strato 3
+......................
+.lii..il..i..ili..iil.
+.i..................i.
+.i..................i.
+......................
+......................
+.i..................i.
+.i..................i.
+.l..................l.
+.i..................i.
+......................
+......................
+.i..................i.
+.i..................i.
+.lii..ilii..iili..iil.
+......................
+
+strato 4
+......................
+.llllllllllllllllllll.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.l..................l.
+.llllllllllllllllllll.
+......................
+
+strato 5
+......................
+.llllllllllllllllllll.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.lssssssssssssssssssl.
+.llllllllllllllllllll.
+......................
+
+strato 6
+tttttttttttttttttttttt
+......................
+.i..................i.
+.i..................i.
+.i..................i.
+.l..................l.
+.i..................i.
+.i..................i.
+.i..................i.
+.i..................i.
+.l..................l.
+.i..................i.
+.i..................i.
+.i..................i.
+......................
+TTTTTTTTTTTTTTTTTTTTTT
+
+strato 7
+......................
+......................
+tttttttttttttttttttttt
+......................
+.i..................i.
+.l..................l.
+.i..................i.
+.i..................i.
+.i..................i.
+.i..................i.
+.l..................l.
+.i..................i.
+......................
+TTTTTTTTTTTTTTTTTTTTTT
+......................
+......................
+
+strato 8
+......................
+......................
+......................
+......................
+tttttttttttttttttttttt
+......................
+.i..................i.
+.i..................i.
+.i..................i.
+.i..................i.
+......................
+TTTTTTTTTTTTTTTTTTTTTT
+......................
+......................
+......................
+......................
+
+strato 9
+......................
+......................
+......................
+......................
+......................
+......................
+tttttttttttttttttttttt
+......................
+......................
+TTTTTTTTTTTTTTTTTTTTTT
+......................
+......................
+......................
+......................
+......................
+......................
+
+copie
+// le finestre
+finestra_vetro 4.5 1 1.5 0
+finestra_vetro 11.5 1 1.5 0
+finestra_vetro 16.5 1 1.5 0
+finestra_vetro 5.5 1 14.5 180
+finestra_vetro 11.5 1 14.5 180
+finestra_vetro 17.5 1 14.5 180
+finestra_vetro 1.5 1 5.5 90
+finestra_vetro 1.5 1 11.5 90
+finestra_vetro 20.5 1 4.5 270
+finestra_vetro 20.5 1 10.5 270
+// il tetto: il colmo va da est a ovest
+tetto_verde_colmo 0.5 9 8 0
+timpano_legno 1.5 5 0.5 0
+timpano_legno 1.5 5 15.5 180
+timpano_legno 1.5 6 2.5 0
+timpano_legno 1.5 6 13.5 180
+timpano_legno 1.5 7 4.5 0
+timpano_legno 1.5 7 11.5 180
+timpano_legno 1.5 8 6.5 0
+timpano_legno 1.5 8 9.5 180
+tetto_verde_colmo 1.5 9 8 0
+timpano_legno 2.5 5 0.5 0
+timpano_legno 2.5 5 15.5 180
+tetto_verde_colmo 2.5 9 8 0
+timpano_legno 3.5 5 0.5 0
+timpano_legno 3.5 5 15.5 180
+tetto_verde_colmo 3.5 9 8 0
+timpano_legno 4.5 5 0.5 0
+timpano_legno 4.5 5 15.5 180
+tetto_verde_colmo 4.5 9 8 0
+timpano_legno 5.5 5 0.5 0
+timpano_legno 5.5 5 15.5 180
+tetto_verde_colmo 5.5 9 8 0
+timpano_legno 6.5 5 0.5 0
+timpano_legno 6.5 5 15.5 180
+tetto_verde_colmo 6.5 9 8 0
+timpano_legno 7.5 5 0.5 0
+timpano_legno 7.5 5 15.5 180
+tetto_verde_colmo 7.5 9 8 0
+timpano_legno 8.5 5 0.5 0
+timpano_legno 8.5 5 15.5 180
+tetto_verde_colmo 8.5 9 8 0
+timpano_legno 9.5 5 0.5 0
+timpano_legno 9.5 5 15.5 180
+tetto_verde_colmo 9.5 9 8 0
+timpano_legno 10.5 5 0.5 0
+timpano_legno 10.5 5 15.5 180
+tetto_verde_colmo 10.5 9 8 0
+timpano_legno 11.5 5 0.5 0
+timpano_legno 11.5 5 15.5 180
+tetto_verde_colmo 11.5 9 8 0
+timpano_legno 12.5 5 0.5 0
+timpano_legno 12.5 5 15.5 180
+tetto_verde_colmo 12.5 9 8 0
+timpano_legno 13.5 5 0.5 0
+timpano_legno 13.5 5 15.5 180
+tetto_verde_colmo 13.5 9 8 0
+timpano_legno 14.5 5 0.5 0
+timpano_legno 14.5 5 15.5 180
+tetto_verde_colmo 14.5 9 8 0
+timpano_legno 15.5 5 0.5 0
+timpano_legno 15.5 5 15.5 180
+tetto_verde_colmo 15.5 9 8 0
+timpano_legno 16.5 5 0.5 0
+timpano_legno 16.5 5 15.5 180
+tetto_verde_colmo 16.5 9 8 0
+timpano_legno 17.5 5 0.5 0
+timpano_legno 17.5 5 15.5 180
+tetto_verde_colmo 17.5 9 8 0
+timpano_legno 18.5 5 0.5 0
+timpano_legno 18.5 5 15.5 180
+tetto_verde_colmo 18.5 9 8 0
+timpano_legno 19.5 5 0.5 0
+timpano_legno 19.5 5 15.5 180
+tetto_verde_colmo 19.5 9 8 0
+timpano_legno 20.5 5 0.5 0
+timpano_legno 20.5 5 15.5 180
+timpano_legno 20.5 6 2.5 0
+timpano_legno 20.5 6 13.5 180
+timpano_legno 20.5 7 4.5 0
+timpano_legno 20.5 7 11.5 180
+timpano_legno 20.5 8 6.5 0
+timpano_legno 20.5 8 9.5 180
+tetto_verde_colmo 20.5 9 8 0
+tetto_verde_colmo 21.5 9 8 0
+muro_pietra_chiara 11.5 7.6 10 0
+muro_pietra_chiara 11.5 8.6 10 0
+comignolo 11.5 9.5 10 0
+// la porta di casa
+porta_telaio 8.5 0 1.5 0
+porta_anta 8.1875 0 1.5 90
+porta_anta 9.8125 0 1.5 90
+// i tramezzi e le porte delle stanze: due camere per lato, la sala davanti, la cucina in fondo
+trave 7 2.375 2.5 90
+trave 7 2.75 2.5 90
+trave 7 3 2.5 90
+trave 7 2.375 3.5 90
+trave 7 2.75 3.5 90
+trave 7 3 3.5 90
+tramezzo 7 0 4.5 90
+tramezzo 7 0 5.5 90
+tramezzo 7 0 6.5 90
+tramezzo 7 0 7.5 90
+trave 7 2.375 8.5 90
+trave 7 2.75 8.5 90
+trave 7 3 8.5 90
+trave 7 2.375 9.5 90
+trave 7 2.75 9.5 90
+trave 7 3 9.5 90
+tramezzo 7 0 10.5 90
+tramezzo 7 0 11.5 90
+tramezzo 7 0 12.5 90
+tramezzo 7 0 13.5 90
+porta_telaio 7 0 2.5 270
+porta_anta 7 0 2.1875 180
+porta_anta 7 0 3.8125 180
+porta_telaio 7 0 8.5 270
+porta_anta 7 0 8.1875 180
+porta_anta 7 0 9.8125 180
+trave 15 2.375 2.5 90
+trave 15 2.75 2.5 90
+trave 15 3 2.5 90
+trave 15 2.375 3.5 90
+trave 15 2.75 3.5 90
+trave 15 3 3.5 90
+tramezzo 15 0 4.5 90
+tramezzo 15 0 5.5 90
+tramezzo 15 0 6.5 90
+tramezzo 15 0 7.5 90
+trave 15 2.375 8.5 90
+trave 15 2.75 8.5 90
+trave 15 3 8.5 90
+trave 15 2.375 9.5 90
+trave 15 2.75 9.5 90
+trave 15 3 9.5 90
+tramezzo 15 0 10.5 90
+tramezzo 15 0 11.5 90
+tramezzo 15 0 12.5 90
+tramezzo 15 0 13.5 90
+porta_telaio 15 0 2.5 270
+porta_anta 15 0 2.1875 0
+porta_anta 15 0 3.8125 0
+porta_telaio 15 0 8.5 270
+porta_anta 15 0 8.1875 0
+porta_anta 15 0 9.8125 0
+tramezzo 2.5 0 8 0
+tramezzo 3.5 0 8 0
+tramezzo 4.5 0 8 0
+tramezzo 5.5 0 8 0
+tramezzo 6.5 0 8 0
+tramezzo 15.5 0 8 0
+tramezzo 16.5 0 8 0
+tramezzo 17.5 0 8 0
+tramezzo 18.5 0 8 0
+tramezzo 19.5 0 8 0
+tramezzo 7.5 0 10 0
+trave 8.5 2.375 10 0
+trave 8.5 2.75 10 0
+trave 8.5 3 10 0
+trave 9.5 2.375 10 0
+trave 9.5 2.75 10 0
+trave 9.5 3 10 0
+tramezzo 10.5 0 10 0
+tramezzo 11.5 0 10 0
+tramezzo 12.5 0 10 0
+tramezzo 13.5 0 10 0
+tramezzo 14.5 0 10 0
+porta_telaio 8.5 0 10 0
+// la sala: il camino, la tavola per quattro, il baule di tutti
+camino 10.5 0 9.375 0
+pelle 11.6 0 7.7 90
+tappeto_rosso 11.85 0 5.4 0
+tavolo 11.35 0 5.45 0
+tavola_apparecchiata 11.35 0.75 5.45 0
+panca 11.35 0 4.6 0
+panca 11.35 0 6.35 0
+baule 7.6 0 4.7 270
+libreria 7.625 0 5.85 270
+scaffale 14.375 0 6.4 90
+cesto 14.4 0 7.5 20
+attaccapanni 7.625 0.8 7.6 270
+quadro 14.375 2.4 5.9 90
+arazzo 13.5 1.7 2.5 180
+lampada_soffitto 11.85 2.4 5.45 30
+luce_lampada 11.85 2.4 5.45 0 luce 1.4 7
+// la cucina: il focolare sotto la cappa, il piano di lavoro sotto la finestra, l'acqua, i piatti e la dispensa
+muro_pietra_chiara 10.5 0 10.6 0 scala 0.9
+muro_pietra_chiara 11.5 0 10.6 0 scala 0.9
+muro_pietra_chiara 12.5 0 10.6 0 scala 0.9
+torcia 11.5 0.2 10.5 0 luce 1.8 7
+camino_canna 12.5 2.65 10.6 180
+pentole 12 1.5 10.625 180
+pane 10.45 0.9 10.6 30
+sacchi 13.5 0 10.65 0
+barile 14.47 0 10.6 15
+secchio 9.7 0 11.7 20
+vasca 7.6 0 13.55 0
+bancone 9.65 0 13.5 0
+bancone 10.65 0 13.5 0
+bancone 11.65 0 13.5 0
+pane 9.7 0.9375 13.45 20
+tazza 10.2 0.9375 13.6 60
+mortaio 10.7 0.9375 13.5 0
+candela 11.95 0.9375 13.65 0
+cesto 11.5 0.9375 13.45 40
+credenza 12.8 0 13.5 0
+scaffale 14.375 0 12.6 90
+sacchi 7.64 0 10.65 90
+barile 7.55 0 11.5 25
+mazzi_erbe 7.4 2.8 11.8 270
+// la camera di chi combatte: le armi alla parete e lo scudo sopra il letto
+letto 19.45 0 7.325 180
+comodino 18.5 0 7.375 0
+armadio 19.5 0 3.65 90
+rastrelliera 16.05 0 7.375 0
+luce_camera 17.5 2.6 5.175 0
+lampada_tavolo 18.5 0.6875 7.425 340
+scudo 19.45 2 7.375 0
+pelle 17.4 0 5.275 280
+elmo 19.5 2.4 3.6 270
+arazzo 15.625 1.6 6.2 270
+// la camera di chi studia: la libreria, il banco con le ampolle e la carta del cielo
+letto 2.55 0 7.325 180
+comodino 3.5 0 7.375 0
+libreria 2.5 0 2.65 270
+banco_alchimia 4.95 0 7.375 0
+luce_camera 4.5 2.6 5.175 0
+candela 3.4 0.6875 7.475 0
+libri 3.65 0.6875 7.325 70
+carta_stelle 4.95 1.7 7.375 0
+ampolle 5.1 0.9375 7.375 10
+bilancia 6 0.9375 7.375 200
+tappeto_viola 4.6 0 5.175 90
+quadro 6.375 1.6 6.2 90
+// la camera di chi coltiva: i cassettini dei semi, il semenzaio sotto la finestra, le erbe a seccare
+letto 2.55 0 13.45 180
+comodino 3.5 0 13.5 0
+speziale 2.5 0 8.775 270
+semenzaio 4.95 0 13.5 0
+luce_camera 4.5 2.6 11.3 0
+candela 3.5 0.6875 13.5 0
+tazza 3.3 0.6875 13.7 30
+mazzi_erbe 6.4 2.7 12.3 90
+cesto 4 0 8.625 20
+tappeto_blu 4.6 0 11.3 90
+edera 6.375 1.2 11.6 90
+// la camera di chi costruisce: i lingotti, il banco con la morsa sotto la finestra, gli attrezzi
+letto 19.45 0 13.45 180
+comodino 18.5 0 13.5 0
+scaffale_lingotti 19.5 0 9.775 90
+banco_lavoro 16.05 0 13.5 0
+luce_camera 17.5 2.6 11.3 0
+lampada_tavolo 18.5 0.6875 13.55 40
+lingotti 16.9 1 13.5 340
+spada 16 1 13.5 280
+attrezzi 15.625 1.5 11.5 270
+pelle 17.4 0 11.4 260
+attaccapanni 15.625 0.8 10.8 270
+// fuori, davanti alla porta
+fioriera 4.5 0.5 0.5 0
+fioriera 11.5 0.5 0.5 0
+fioriera 16.5 0.5 0.5 0
+insegna_casa 6.9 1 0.5 0
+edera 2.2 0.2 0.5 0
+edera 19.4 0.2 0.5 0
+panca 13.4 0 0.4 0
+pianta_vaso 7.3 0 0.5 30
+
+marcatori
+uscita nord 8 1 1
+baule 7 1 4
+letto 19 1 6
+letto 2 1 6
+letto 2 1 12
+letto 19 1 12

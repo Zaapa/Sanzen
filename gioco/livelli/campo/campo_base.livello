@@ -1,21 +1,17 @@
 sanzen-livello 1
 // Il campo base (SNZ-24): il luogo del gruppo, d'autunno. Si scrive a mano: nessuno script lo rigenera.
-// Al centro il fuoco. A nord la casa comune, aperta verso il fuoco, coi quattro letti e il baule, e accanto il portale; a ovest e a est
-// due lotti per parte; a sud la porta verso la città. Gli angoli: a nord-ovest la terra battuta per allenarsi, a nord-est
-// l'orto, a sud-ovest lo scarico della merce, a sud-est un posto quieto sotto il grande albero.
-// Il manichino d'allenamento (SNZ-133) va in mezzo alla terra battuta, in 11 0 8.5: attorno restano liberi 8 × 8 m.
+// Al centro il fuoco. A nord la casa comune (edifici/casa_comune), e accanto il lato lasciato libero per il laghetto e la cascata,
+// 18 × 14 m, da 34 1 a 52 15; a ovest e a est due lotti per parte; a sud la porta verso la città, l'unica uscita. Gli angoli: a nord-ovest la
+// terra battuta per allenarsi, a nord-est l'orto, a sud-ovest lo scarico della merce, a sud-est un posto quieto sotto il grande albero.
+// Il manichino d'allenamento (SNZ-133) va in mezzo alla terra battuta, in 6.6 0 9: attorno restano liberi 8 × 8 m.
 // Fra due cose che fermano ci sono almeno 1,2 m, o meno di 0,7, dove il corpo (0,8 m) non entra.
 nome campo_base
 tipo campo_base
 ambiente aperto autunno
 seme 24
-dimensioni 68 9 66
+dimensioni 68 8 66
 
 legenda
-1 finestra
-2 finestra 90
-3 finestra 270
-I muro_intonaco
 L muro_legno
 M muro_pietra_chiara
 u palizzata
@@ -27,96 +23,93 @@ p pilastro_legno
 h ringhiera
 v ringhiera 90
 s sentiero
-a solaio_legno
 e terreno_erba
 t terreno_terra
-< tetto_verde 90
-> tetto_verde 270
 r trave
 
 strato 0
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeetttteeeeeeeeMMMMMMMMMMMMMMeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeettttttteeeeeeMaaaaaaaaaaaaMeeeeeetettteeeeeetttttttttttteeee
-eeeeeeetttttttteeeeeeMaaaaaaaaaaaaMeeeeeetssssteeeeeeeeeeeeeeeeeeeee
-eeeeeetttttttttteeeeeMaaaaaaaaaaaaMeeeeesssssseteeeetttttttttttteeee
-eeeeeetttttttttteeeeeMaaaaaaaaaaaaMeeeetsssssssteeeeeeeeeeeeeeeeeeee
-eeeeeetttttttttteeeeeMaaaaaaaaaaaaMeeeeetsssssseeeeetttttttttttteeee
-eeeeeettttttttttteeeeMaaaaaaaaaaaaMeeeeetsssssteeeeeeeeeeeeeeeeeeeee
-eeeeeetttttttttteeeeeMaaaaaaaaaaaaMeeeeessssssteeeeeeeeeeeeeeeeeeeee
-eeeeeeetttttttteeeeeeMaaaaaaaaaaaaMeeeesssssetttteeeeeeeeeeeeeeeeeee
-eeeeeeetttttttteeeeetMaaaaaaaaaaaaMeeeesssstsssssttetteeeeeeeeeeeeee
-eeeeeeeeeettteeeeeetstttttssssttetteettsssstssssssssssssssteeeeeeeee
-eeeeeeeeeeeeeeeeeetsssssstsssssetestttsssteettttssssssssstteeeeeeeee
-eeeeeeeeeeeeeeeeeetsssssssssssssssssessssteeeeeeeeeetttsetteeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeteeesssssssssstsssseteeeeeeeeeeeettteeeeeeeeeee
-eeeeetttttttttttttttttteeetstessssssssseteeeetttttttttttttttttteeeee
-eeeeeteteeeetttteetteeteeeetettssssssssteeeeetttetetteettttteeteeeee
-eeeeeteteeeeteetteeeteteeeeeeetsssssssteeeeeetttteteeetetteettteeeee
-eeeeettettetetttetteetteeeeeeetessssseeeeeeeetteeeteeeetetttteteeeee
-eeeeettttteeeeeeeteettteeeeeeeeessssteeeeeeeetetetttetteetttttteeeee
-eeeeetettteetetteetteeteeeeeeeetsssseeeeeeeettttetteetttetttetteeeee
-eeeeetttetettteeeeeeteteeteeeeetssssteeeeetteteeettteetteeeettteeeee
-eeeeetetetteteeeettetetssseeeeetssssteeteessstteeteeettteeteteteeeee
-eeeeettetttteetttettettsssstttttssssttetssssstttttttettttteeteteeeee
-eeeeettetteetetttteettttssssssstssssetsssssstteeteteeetteteettteeeee
-eeeeeteetteeeeeteteetettttssssssssstsssssettttteeeeetteeeeetttteeeee
-eeeeeteetttttetteettteteeeettssssssssssssteeetettteettttttetetteeeee
-eeeeettttttttteeteteteteeeeetetsssssssteeeeeettttetteeteetteetteeeee
-eeeeeteteeetteettteeeeteeeeeeetssssssteeeeeeetttetteeetttettetteeeee
-eeeeetteeeeettttttttetteeeeeetssssssssteeeeeetteeteeeteteeteteteeeee
-eeeeetttttttttttttttttteeeeetsssssssssseeeeeettttttttttttttttttteeee
-etssststettstttetssttetttstetsssssssssstsststttetstttsttsttttttttete
-eesssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssste
-eessssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssee
-eettteestttttttsttteettsstetsssssssssssstetstettssetttttetstetetteee
-eeeeetttttttttttttttttteeteeeesssssssstteeeeetttttttttttttttttteeeee
-eeeeettttteteetetettttteeeeeeessssssstteeeeeetttetteeeeettetteteeeee
-eeeeetteetteetetttetteteeeeeeetssssssteeeeeeeteettetteetetetteteeeee
-eeeeettteteteetettttteteeeeeetsssssssttteeeeettteettttttteeeteteeeee
-eeeeeteettttteettettttteettesssssssssssstteeetteeeteteetteeeeeteeeee
-eeeeetettettttetteettttettsssssstsssssssssstetetttteeteetettetteeeee
-eeeeeteetteetteeteeteetsssssssttsssseesssssssttteteeeeteteetttteeeee
-eeeeetteetetteetetettttssssstettssssettessssstetttetettteeteetteeeee
-eeeeeteteteeeetteteteetsstttteetssssteeeetssstetttetettetetteeteeeee
-eeeeeteettttttteetetttttteeeeeettsssteeeeeetttteetttetetettteeteeeee
-eeeeeteetteeettettettttteeeeeeetesseteeeeeeeeteteeeeeetteeeeetteeeee
-eeeeeteeeetteettetttteteeeeeeeeessssteeeeeeeetttetttteeeteteetteeeee
-eeeeetttttttttetttteteteeeeeeeetsssseeeeeeeeetteteettteeetetetteeeee
-eeeeetetttetteeettttttteeeeeeeetssssteeeeeeeeteeeeeetttttteeteteeeee
-eeeeetteteeettetteeeteteeeeeeeetssssteeeeeeeeteetttetettttteetteeeee
-eeeeetttttttttttttttttteeeeeeeetssssteeeeeeeetttttttttttttttttteeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeetsssseeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeetssssteeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeetssssteeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeettteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeettttttttttttee
+eeetttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eettttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeettttttttttttee
+eettttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eettttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeettttttttttttee
+ettttttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eettttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeetttttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeettttttteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeettteteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeteeeeeeeeeeeeeeeteteeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeetteeteteteetsttesssssteeeeeee
+eeeeeeeeeeetttttttetteettteeeeeeeeeeeetsssssesssssssssssssssteeeeeee
+eeeeeeeeeeetsssssssssetesstteeeeeeeeetsssssssssssssssssststtteeeeeee
+eeeeeeeeeeetssssssssssssssssteeeeeeeesssssstteeeeeettteeettteeeeeeee
+eeeeettttttttttttttttttsssssssteeeettsssttttetttttttttttttttttteeeee
+eeeeetetteettttteeteettsssssssseeeessssstteeetteteteteteteetttteeeee
+eeeeettteteteteteeeteettssssssssssssssseeeeeetetteeeeeetetteteteeeee
+eeeeetttettetteteetteetteetssssssssssteeeeeeettttteetteteettttteeeee
+eeeeettteteteeeeeettteteeeetttssssssseeeeeeeeteeeeteeeeeteteetteeeee
+eeeeettettteeeetttetteteeeeeeetsssssteeeeeeeeteteeteteeettttetteeeee
+eeeeettteetteeeetttteetteeeeeeeessssteeeeeetstttetteettttteettteeeee
+eeeeetttttteteteteteeetsssteteetsssseeetttesstettttettttteeteeteeeee
+eeeeettttettttteeteteetsssssttetsssteettsssssttttetteettteetttteeeee
+eeeeetteeeeteeeeetettetsssssssetssssttsssssseteeeettttttteetttteeeee
+eeeeetteteteteteettetttetessssssssssssssssseetttteteeeeeeteettteeeee
+eeeeeteteeetetttteetttteeetsssssssssssssteeeetteteteettettetteteeeee
+eeeeettttettteteeetettteeeeeettsssssstteteeeeteeeteeeetteteteeteeeee
+eeeeetteettetttetttteeteeeeeeetssssstteeeeeeetetteetteetttteetteeeee
+eeeeeteteettteetteeettteeeeeettssssssseeeeeeeteettetteettettteteeeee
+eeeeetttttttttttttttttteteettsssssssssseeteeetttttttttttttttttteetee
+etesstttsttsttttttttettettsttssssssssssttseestetststssstetttsettette
+eessssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssse
+etssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssse
+etettsetttttetstetetteettttttssssssssssssestttseestettttteeeetttstte
+eeeeetttttttttttttttttteeetetsssssssssseeeeeetttttttttttttttttteteee
+eeeeetetttttteetettettteeeeeetsssssssseeeeeeeteeteeteeetettettteeeee
+eeeeettttteeeetttteeetteeeeeeetssssssteeeeeeetteteteetttttetttteeeee
+eeeeetettettetetteteteteeeeeetesssssstteeeeeetetettetteettetetteeeee
+eeeeeteteetteeeeeteettteeetttsssssssssssstteetetetteetteeeteteteeeee
+eeeeettetteteeeeeetttetttssssssssssssssssssetteeeeteeteeteeeetteeeee
+eeeeeteetettteeeetteettssssssssttsssetsssssssttteetttetttetettteeeee
+eeeeeteeeeteetettteetttsssssttetsssteetttssssteeeeettetttteteeteeeee
+eeeeetttetttteeteeeteetssstteeetssssteeeeetssttttetteeeteettteteeeee
+eeeeettttetetettteeteetttteeeeetssssteeeeeetstttteeetteteeetttteeeee
+eeeeetttetettettttetteteeeeeeeeesssseeeeeeeeetettetteeteeettteteeeee
+eeeeeteteeteteeeeteteeteeeeeeeeessssteeeeeeeetteteteeetetteeetteeeee
+eeeeetetttetteettettteteeeeeeeetsssseeeeeeeeetttttetetettettttteeeee
+eeeeeteeetttttteeteeeeteeeeeeeeessssteeeeeeeettetttteettetttttteeeee
+eeeeetttetettttteeteeeteeeeeeeetsssseeeeeeeeetetttttetttettteeteeeee
+eeeeetttttttttttttttttteeeeeeeeessssteeeeeeeetttttttttttttttttteeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeesssteeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeettsssteeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeesssseeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeettetttttetttteteeeeeeeeeetsssseeeeeeeeeeeetteeettteeeeeeeeeeee
-eeeeeetttetttttttttssssestststtsssssttettestttsstsetsssseeeeeeeeeeee
-eeeeeetttttttttttstsssssssssssssssssssssssssssssssssssssteeeeeeeeeee
-eeeeeeettttetttttstsssssssssssssssssssssssssssssttssssstteeeeeeeeeee
-eeeeeetttttttttttteeetettetttttssssssttttttttettteteteeteeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeettssssssteeeeeeeeeeeeeeeeeeeeeeeeeeeeee
-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeesssssssteeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeettetettttteteteetteteeettssteteeeeeetettteeeeetteeeeeeeeeeee
+eeeeeetttttetetttststsststtetstssssttteettttttetetetstssteeeeeeeeeee
+eeeeeetttttttttttsssssssssssssssssssssssssssssssssssssssteeeeeeeeeee
+eeeeeettttetetttsttsssssssssssssssssssssssssssssstssstttteeeeeeeeeee
+eeeeeettttttttetttttettettettttsssssstteettttttteteetteteeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeetsssssssseeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeetsssssssseeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeMMssssMMeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeMMMssMMMeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 
 strato 1
 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
-o.................................................v................d
-o.................................................v................d
-o....................LMMMMLMMLMMMML...............v................d
-o....................M............M...............v................d
-o....................M............M...............v................d
-o....................L............L...............v................d
-o....................M............M...............v................d
-o....................M............M...............v................d
-o....................M............M...............v................d
-o....................M............M...............v................d
-o....................M............M...............v................d
-o....................L............L...............v................d
-o.................................................vhhhp....phhhhhhhd
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................v..............d
+o...................................................vhhhp....phhhhhd
 o..................................................................d
 o..................................................................d
 o..................................................................d
@@ -174,17 +167,17 @@ strato 2
 ....................................................................
 ....................................................................
 ....................................................................
-.....................LI1.ILIILI1.IL.................................
-.....................I............I.................................
-.....................I............I.................................
-.....................L............L.................................
-..................................3.................................
-.....................2..............................................
-.....................I............I.................................
-.....................I............I.................................
-.....................I............I.................................
-.....................L............L.................................
-......................................................p....p........
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+........................................................p....p......
 ....................................................................
 ....................................................................
 ....................................................................
@@ -242,17 +235,17 @@ strato 3
 ....................................................................
 ....................................................................
 ....................................................................
-.....................LI..ILIILI..IL.................................
-.....................I............I.................................
-.....................I............I.................................
-.....................L............L.................................
 ....................................................................
 ....................................................................
-.....................I............I.................................
-.....................I............I.................................
-.....................I............I.................................
-.....................L............L.................................
-......................................................prrrrp........
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+........................................................prrrrp......
 ....................................................................
 ....................................................................
 ....................................................................
@@ -310,17 +303,17 @@ strato 4
 ....................................................................
 ....................................................................
 ....................................................................
-.....................LLLLLLLLLLLLLL.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L.................................
-.....................L............L...................gggggg........
-......................................................gggggg........
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+........................................................gggggg......
+........................................................gggggg......
 ....................................................................
 ....................................................................
 ....................................................................
@@ -377,18 +370,18 @@ strato 4
 strato 5
 ....................................................................
 ....................................................................
-....................<..............>................................
-....................<.LLLLLLLLLLLL.>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
-....................<..............>................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
 ....................................................................
 ....................................................................
 ....................................................................
@@ -445,18 +438,18 @@ strato 5
 strato 6
 ....................................................................
 ....................................................................
-......................<..........>..................................
-......................<.LLLLLLLL.>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
-......................<..........>..................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
 ....................................................................
 ....................................................................
 ....................................................................
@@ -513,18 +506,18 @@ strato 6
 strato 7
 ....................................................................
 ....................................................................
-........................<......>....................................
-........................<.LLLL.>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
-........................<......>....................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
+....................................................................
 ....................................................................
 ....................................................................
 ....................................................................
@@ -577,74 +570,6 @@ strato 7
 ....................................................................
 ..............................M......M..............................
 ..............................M......M..............................
-
-strato 8
-....................................................................
-....................................................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-..........................<..>......................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
-....................................................................
 
 semina
 erba_alta 0.35 su terreno_erba
@@ -654,194 +579,119 @@ fiore_viola 0.02 su terreno_erba
 fiore_bianco 0.02 su terreno_erba
 fiore_rosso 0.015 su terreno_erba
 
+edifici
+casa_comune 12 1 180
+
 copie
 // gli angoli della palizzata
 palizzata 0.5 0 0.5 90
 palizzata 0.5 0 65.5 90
 palizzata 67.5 0 0.5 90
 palizzata 67.5 0 65.5 90
-// la casa comune: finestre e tetto
-finestra_vetro 21.5 1 8.5 90
-finestra_vetro 34.5 1 7.5 270
-finestra_vetro 23.5 1 3.5 0
-finestra_vetro 31.5 1 3.5 0
-timpano_legno 20.5 4 3.5 90
-timpano_legno 35.5 4 3.5 270
-timpano_legno 20.5 4 4.5 90
-timpano_legno 35.5 4 4.5 270
-timpano_legno 20.5 4 5.5 90
-timpano_legno 35.5 4 5.5 270
-timpano_legno 20.5 4 6.5 90
-timpano_legno 35.5 4 6.5 270
-timpano_legno 20.5 4 7.5 90
-timpano_legno 35.5 4 7.5 270
-timpano_legno 20.5 4 8.5 90
-timpano_legno 35.5 4 8.5 270
-timpano_legno 20.5 4 9.5 90
-timpano_legno 35.5 4 9.5 270
-timpano_legno 20.5 4 10.5 90
-timpano_legno 35.5 4 10.5 270
-timpano_legno 20.5 4 11.5 90
-timpano_legno 35.5 4 11.5 270
-timpano_legno 20.5 4 12.5 90
-timpano_legno 35.5 4 12.5 270
-timpano_legno 22.5 5 3.5 90
-timpano_legno 33.5 5 3.5 270
-timpano_legno 24.5 6 3.5 90
-timpano_legno 31.5 6 3.5 270
-timpano_legno 26.5 7 3.5 90
-timpano_legno 29.5 7 3.5 270
-tetto_verde_colmo 28 8 2.5 90
-tetto_verde_colmo 28 8 3.5 90
-tetto_verde_colmo 28 8 4.5 90
-tetto_verde_colmo 28 8 5.5 90
-tetto_verde_colmo 28 8 6.5 90
-tetto_verde_colmo 28 8 7.5 90
-tetto_verde_colmo 28 8 8.5 90
-tetto_verde_colmo 28 8 9.5 90
-tetto_verde_colmo 28 8 10.5 90
-tetto_verde_colmo 28 8 11.5 90
-tetto_verde_colmo 28 8 12.5 90
-tetto_verde_colmo 28 8 13.5 90
-capriata 28 4 6 0
-capriata 28 4 9.5 0
-capriata 28 4 12.6 0
-// i quattro letti, ognuno col suo comodino e le cose di chi ci dorme
-letto 22.55 0 5.95 90
-comodino 22.5 0 5.05 270
-letto 22.55 0 10.4 90
-comodino 22.5 0 9.5 270
-pelle 25.3 0 10.2 98
-letto 33.45 0 5.95 270
-comodino 33.5 0 5.05 90
-letto 33.45 0 10.4 270
-comodino 33.5 0 9.5 90
-pelle 30.7 0 10.2 278
-lampada_tavolo 22.45 0.688 5.05 40
-libri 22.45 0.688 9.5 290
-candela 33.6 0.688 4.9 0
-elmo 33.5 0.688 9.5 70
-tazza 33.35 0.688 5.25 20
-// il posto del baule, in mezzo alla parete di fondo, con lo scaffale e i libri di tutti
-baule 28 0 4.5 180
-scaffale 26.8 0 4.5 180
-libreria 30.2 0 4.5 180
-arazzo 28 1.6 4.5 180
-tappeto_rosso 28 0 7.2 0
-attaccapanni 22.5 0.8 11.9 270
-quadro 33.5 1.6 11.9 90
-lampada_soffitto 25.2 3.6 9.5 105
-luce_lampada 25.2 3.6 9.5 0 luce 1.5 8
-lampada_soffitto 30.8 3.6 9.5 245
-luce_lampada 30.8 3.6 9.5 0 luce 1.5 8
-// fuori, contro i muri: a ovest le armi e la panca di chi si allena, a est la legna
-rastrelliera 20.5 0 10.6 90
-botte_lance 20.45 0 11.9 20
-panca 20.6 0 6 90
-scudo 20.5 2.4 4 90
-legna 35.5 0 10 270
-legna 35.5 0 11 270
-barile 35.6 0 12 25
-fioriera 35.5 0.5 7.5 270
-edera 35.5 0.2 5.5 270
-edera 20.5 0.2 12.5 90
+// contro i muri della casa comune: a ovest le armi e la panca di chi si allena, a est una panca verso il lato del laghetto e la legna
+rastrelliera 12.5 0 9 90
+botte_lance 12.55 0 10 20
+panca 12.65 0 5.7 90
+scudo 12.5 2.4 3.6 90
+panca 33.35 0 5.1 270
+legna 33.5 0 8.6 270
+legna 33.5 0 9.6 270
+barile 33.55 0 13.6 25
+fioriera 33.5 0.5 11 270
+edera 33.5 0.2 2.6 270
+edera 12.5 0.2 14.6 90
+roccia 13.4 0 1.4 10 scala 0.75
+roccia 32.6 0 1.4 190 scala 0.75
 // il fuoco: due torce piantate nella terra fra la legna, finché il catalogo non ha il pezzo «fuoco»
-torcia 33.94 -0.85 34.8 0 scala 1.4 luce 2.8 13
-torcia 34.24 -0.74 35.2 120 scala 1.15 luce 0.6 3
-legna 34 -0.12 34.9 0 scala 0.6
-legna 34.05 -0.2 35.05 90 scala 0.6
-roccia 34.97 -0.06 35.402 8 scala 0.3
-roccia 34.402 -0.06 35.97 98 scala 0.3
-roccia 33.598 -0.06 35.97 188 scala 0.3
-roccia 33.03 -0.06 35.402 278 scala 0.3
-roccia 33.03 -0.06 34.598 8 scala 0.3
-roccia 33.598 -0.06 34.03 98 scala 0.3
-roccia 34.402 -0.06 34.03 188 scala 0.3
-roccia 34.97 -0.06 34.598 278 scala 0.3
-panca 31.4 0 32.1 0
-panca 36.9 0 33.4 90
-panca 35.6 0 37.9 0
-panca 31.1 0 37.6 90
-tazza 31.6 0.5 32.1 30
-tazza 36.9 0.5 32.6 140
-cesto 38 0 38.2 20
-// la tavola di tutti, fra il fuoco e la casa comune
-tavolo 27.6 0 21.4 0
-tavola_apparecchiata 27.6 0.75 21.4 0
-panca 27.6 0 20.5 0
-panca 27.6 0 22.4 0
+torcia 33.94 -0.85 35.8 0 scala 1.4 luce 2.8 13
+torcia 34.24 -0.74 36.2 120 scala 1.15 luce 0.6 3
+legna 34 -0.12 35.9 0 scala 0.6
+legna 34.05 -0.2 36.05 90 scala 0.6
+roccia 34.97 -0.06 36.402 8 scala 0.3
+roccia 34.402 -0.06 36.97 98 scala 0.3
+roccia 33.598 -0.06 36.97 188 scala 0.3
+roccia 33.03 -0.06 36.402 278 scala 0.3
+roccia 33.03 -0.06 35.598 8 scala 0.3
+roccia 33.598 -0.06 35.03 98 scala 0.3
+roccia 34.402 -0.06 35.03 188 scala 0.3
+roccia 34.97 -0.06 35.598 278 scala 0.3
+panca 31.4 0 33.1 0
+panca 36.9 0 34.4 90
+panca 35.6 0 38.9 0
+panca 31.1 0 38.6 90
+tazza 31.6 0.5 33.1 30
+tazza 36.9 0.5 33.6 140
+cesto 38 0 39.2 20
+// la tavola di tutti, fra il fuoco e la casa comune, per le sere all'aperto
+tavolo 27.6 0 24.2 0
+tavola_apparecchiata 27.6 0.75 24.2 0
+panca 27.6 0 23.3 0
+panca 27.6 0 25.2 0
 // i lotti: un segno in mezzo a ognuno; chi costruisce lo toglie
-lotto_vuoto 14 0 25 270
-lotto_vuoto 14 0 45 270
-lotto_vuoto 54 0 25 90
-lotto_vuoto 54 0 45 90
-// il portale verso la regione, fra i massi
-portale 43.5 0 7 180
-roccia 40.75 0 6.8 10
-roccia 46.3 0 6.8 190 scala 1.05
-roccia 47.5 0 6.2 90 scala 0.8
+lotto_vuoto 14 0 26 270
+lotto_vuoto 14 0 46 270
+lotto_vuoto 54 0 26 90
+lotto_vuoto 54 0 46 90
+panca 42.5 0 16.5 180
 // l'orto, col pergolato all'ingresso
-ringhiera 50.5 0 13.5 0
-semenzaio 52.6 0 10.9 0
-semenzaio 61.2 0 10.9 0
-pianta_alta 65.3 0 10.6 20
-cesto 54.6 0 10.4 40
-secchio 60 0 10.4 10
-pianta_vaso 50.95 0 1.35 15
-fiore_rosso 52.399 0 4.614 122
-fiore_rosso 53.225 0 4.586 197
-fiore_rosso 53.961 0 4.354 88
-erba_alta 54.738 0 4.515 130 scala 0.7
-erba_alta 55.523 0 4.49 322 scala 0.7
-erba_alta 56.477 0 4.366 198 scala 0.7
-fiore_bianco 57.12 0 4.47 5
-fiore_bianco 57.947 0 4.632 355
-fiore_bianco 58.762 0 4.462 97
-erba_alta 59.509 0 4.591 30 scala 0.7
-erba_alta 60.499 0 4.487 209 scala 0.7
-erba_alta 61.123 0 4.425 294 scala 0.7
-fiore_viola 62.038 0 4.602 79
-fiore_viola 62.766 0 4.555 118
-fiore_viola 63.513 0 4.408 296
-erba_alta 52.371 0 6.615 152 scala 0.7
-erba_alta 53.283 0 6.414 87 scala 0.7
-erba_alta 54.082 0 6.606 63 scala 0.7
-fiore_bianco 54.85 0 6.41 144
-fiore_bianco 55.516 0 6.629 183
-fiore_bianco 56.316 0 6.488 162
-erba_alta 57.292 0 6.515 177 scala 0.7
-erba_alta 57.931 0 6.483 54 scala 0.7
-erba_alta 58.799 0 6.552 174 scala 0.7
-fiore_viola 59.677 0 6.647 71
-fiore_viola 60.444 0 6.601 355
-fiore_viola 61.252 0 6.458 32
-fiore_rosso 62.062 0 6.405 211
-fiore_rosso 62.726 0 6.571 30
-fiore_rosso 63.508 0 6.396 248
-fiore_bianco 52.393 0 8.528 193
-fiore_bianco 53.205 0 8.449 116
-fiore_bianco 53.925 0 8.619 213
-erba_alta 54.72 0 8.396 125 scala 0.7
-erba_alta 55.559 0 8.616 221 scala 0.7
-erba_alta 56.377 0 8.355 49 scala 0.7
-fiore_viola 57.232 0 8.38 162
-fiore_viola 58.037 0 8.513 96
-fiore_viola 58.897 0 8.495 177
-fiore_rosso 59.699 0 8.389 273
-fiore_rosso 60.495 0 8.647 184
-fiore_rosso 61.263 0 8.588 120
-erba_alta 61.924 0 8.556 283 scala 0.7
-erba_alta 62.826 0 8.607 321 scala 0.7
-erba_alta 63.625 0 8.407 248 scala 0.7
+ringhiera 52.5 0 13.5 0
+semenzaio 54.6 0 10.9 0
+semenzaio 61.8 0 10.9 0
+pianta_alta 65.6 0 10.6 20
+cesto 56.8 0 10.4 40
+secchio 60.8 0 10.4 10
+pianta_vaso 52.95 0 1.35 15
+fiore_rosso 54.582 0 4.535 120
+fiore_rosso 55.297 0 4.398 58
+fiore_rosso 56.126 0 4.511 212
+erba_alta 56.95 0 4.586 333 scala 0.7
+erba_alta 57.735 0 4.469 58 scala 0.7
+erba_alta 58.44 0 4.472 266 scala 0.7
+fiore_bianco 59.22 0 4.415 55
+fiore_bianco 60.145 0 4.499 25
+fiore_bianco 60.848 0 4.516 197
+erba_alta 61.661 0 4.354 88 scala 0.7
+erba_alta 62.438 0 4.515 130 scala 0.7
+erba_alta 63.223 0 4.49 322 scala 0.7
+fiore_viola 64.177 0 4.366 198
+fiore_viola 64.82 0 4.47 5
+erba_alta 54.447 0 6.632 355 scala 0.7
+erba_alta 55.262 0 6.462 97 scala 0.7
+erba_alta 56.009 0 6.591 30 scala 0.7
+fiore_bianco 56.999 0 6.487 209
+fiore_bianco 57.623 0 6.425 294
+fiore_bianco 58.538 0 6.602 79
+erba_alta 59.266 0 6.555 118 scala 0.7
+erba_alta 60.013 0 6.408 296 scala 0.7
+erba_alta 60.871 0 6.615 152 scala 0.7
+fiore_viola 61.783 0 6.414 87
+fiore_viola 62.582 0 6.606 63
+fiore_viola 63.35 0 6.41 144
+fiore_rosso 64.016 0 6.629 183
+fiore_rosso 64.816 0 6.488 162
+fiore_bianco 54.592 0 8.515 177
+fiore_bianco 55.231 0 8.483 54
+fiore_bianco 56.099 0 8.552 174
+erba_alta 56.977 0 8.647 71 scala 0.7
+erba_alta 57.744 0 8.601 355 scala 0.7
+erba_alta 58.552 0 8.458 32 scala 0.7
+fiore_viola 59.362 0 8.405 211
+fiore_viola 60.026 0 8.571 30
+fiore_viola 60.808 0 8.396 248
+fiore_rosso 61.693 0 8.528 193
+fiore_rosso 62.505 0 8.449 116
+fiore_rosso 63.225 0 8.619 213
+erba_alta 64.02 0 8.396 125 scala 0.7
+erba_alta 64.859 0 8.616 221 scala 0.7
 // in fondo alle due vie fra i lotti: la legnaia a ovest, l'acqua a est
-legna 1.3 0 33.4 270
 legna 1.3 0 34.4 270
 legna 1.3 0 35.4 270
 legna 1.3 0 36.4 270
-sgabello 3.6 0 32.9 20
-vasca 66.6 0 35.5 90
-secchio 65 0 36.4 30
-panca 66.8 0 39 90
+legna 1.3 0 37.4 270
+sgabello 3.6 0 33.9 20
+vasca 66.6 0 36.5 90
+secchio 65 0 37.4 30
+panca 66.8 0 40 90
 // lo scarico della merce, a ovest della porta: ciò che arriva dalla città e il banco di chi costruisce
 carrello 18.2 0 57 190
 cassa 8.5 0 62.6 8
@@ -872,62 +722,51 @@ arazzo 37 2.2 63.5 0
 torcia 32.5 1.6 64.5 0 luce 2 8
 torcia 35.5 1.6 64.5 0 luce 2 8
 // le torce dei due angoli
-torcia_palo 4.2 0 3.4 0
+torcia_palo 3.2 0 3.2 0
 torcia_palo 12.6 0 59 0
-torcia_palo 48.6 0 12 0
+torcia_palo 62.6 0 15.2 0
 // gli alberi lungo il bordo
-albero_arancio 3.6 0 1.35 212 scala 0.954
-albero_rosso 9 0 1.35 318 scala 0.921
-albero_ocra 14.6 0 1.35 122 scala 1.037
-albero_arancio 19 0 1.35 182 scala 1.109
-albero_arancio 38 0 1.35 359 scala 1.063
-albero_rosso 42.6 0 1.35 48 scala 0.937
-albero_ocra 46.4 0 1.35 199 scala 1.091
-albero_arancio 53.5 0 1.35 226 scala 0.904
-albero_arancio 58.6 0 1.35 224 scala 0.928
-albero_rosso 65 0 1.35 42 scala 1.096
-albero_ocra 1.35 0 7 199 scala 1
-albero_arancio 1.35 0 12.5 118 scala 1.035
-albero_arancio 1.35 0 17.5 48 scala 1.076
-albero_rosso 1.35 0 23 328 scala 0.986
-albero_ocra 1.35 0 28.5 168 scala 1.104
-albero_arancio 1.35 0 41 81 scala 1.103
-albero_arancio 1.35 0 46.5 111 scala 1.062
-albero_rosso 1.35 0 52 264 scala 0.976
-albero_ocra 1.35 0 57.5 24 scala 0.927
-albero_arancio 66.65 0 16.5 318 scala 0.946
-albero_arancio 66.65 0 22 298 scala 0.976
-albero_rosso 66.65 0 27.5 224 scala 1.003
-albero_ocra 66.65 0 42.5 272 scala 1.088
-albero_arancio 66.65 0 48 114 scala 1.031
-albero_arancio 66.65 0 53.5 41 scala 1.044
-albero_rosso 66.65 0 59 338 scala 0.915
-albero_ocra 2.6 0 64.65 319 scala 1.001
-albero_arancio 7.6 0 64.65 128 scala 1.105
-albero_arancio 14.6 0 64.65 88 scala 0.909
-albero_rosso 19.5 0 64.65 195 scala 1.046
-albero_ocra 25 0 64.65 223 scala 1.097
-albero_arancio 42.6 0 64.65 94 scala 1.105
-albero_arancio 47.8 0 64.65 278 scala 1.094
-albero_rosso 59 0 64.65 314 scala 0.92
-albero_ocra 65.4 0 64.65 131 scala 0.954
-albero_arancio 26.4 0 56.2 88 scala 0.905
-albero_arancio 41.6 0 56.2 170 scala 0.935
+albero_arancio 3.6 0 1.35 195 scala 0.928
+albero_rosso 9 0 1.35 184 scala 1.059
+albero_ocra 55.5 0 1.35 337 scala 1.046
+albero_arancio 58.6 0 1.35 162 scala 1.051
+albero_arancio 65 0 1.35 278 scala 0.963
+albero_rosso 1.35 0 7 96 scala 1.116
+albero_ocra 1.35 0 12.5 247 scala 0.993
+albero_arancio 1.35 0 17.5 66 scala 1.042
+albero_arancio 1.35 0 24.2 273 scala 1.114
+albero_rosso 1.35 0 28.5 5 scala 0.979
+albero_ocra 1.35 0 41 77 scala 1.074
+albero_arancio 1.35 0 46.5 120 scala 0.926
+albero_arancio 1.35 0 52 350 scala 1.009
+albero_rosso 1.35 0 57.5 322 scala 0.938
+albero_ocra 66.65 0 16.5 321 scala 1.038
+albero_arancio 66.65 0 22 97 scala 1.041
+albero_arancio 66.65 0 27.5 248 scala 0.991
+albero_rosso 66.65 0 42.5 306 scala 1.037
+albero_ocra 66.65 0 48 70 scala 0.953
+albero_arancio 66.65 0 53.5 182 scala 1.109
+albero_arancio 66.65 0 59 359 scala 1.063
+albero_rosso 2.6 0 64.65 48 scala 0.937
+albero_ocra 7.6 0 64.65 199 scala 1.091
+albero_arancio 14.6 0 64.65 226 scala 0.904
+albero_arancio 19.5 0 64.65 224 scala 0.928
+albero_rosso 25 0 64.65 42 scala 1.096
+albero_ocra 42.6 0 64.65 199 scala 1
+albero_arancio 47.8 0 64.65 118 scala 1.035
+albero_arancio 59 0 64.65 48 scala 1.076
+albero_rosso 65.4 0 64.65 328 scala 0.986
+albero_ocra 26.4 0 56.2 168 scala 1.104
+albero_arancio 41.6 0 56.2 81 scala 1.103
 roccia 22.6 0 62.8 30 scala 0.8
 roccia 45.3 0 62.6 200 scala 0.9
-roccia 1.9 0 20.2 80 scala 0.7
+roccia 1.9 0 21.2 80 scala 0.7
 roccia 66 0 31.2 10 scala 0.8
 
 marcatori
-inizio 33 1 41
-letto 22 1 5
-letto 22 1 10
-letto 33 1 5
-letto 33 1 10
-baule 28 1 4
-lotto 14 1 25  // 18 × 16 celle, la strada a est: un edificio si mette in 5 17 270
-lotto 14 1 45  // 18 × 16 celle, la strada a est: un edificio si mette in 5 37 270
-lotto 54 1 25  // 18 × 16 celle, la strada a ovest: un edificio si mette in 45 17 90
-lotto 54 1 45  // 18 × 16 celle, la strada a ovest: un edificio si mette in 45 37 90
-portale 43 1 8
+inizio 33 1 42
+lotto 14 1 26  // 18 × 16 celle, la strada a est: un edificio si mette in 5 18 270
+lotto 14 1 46  // 18 × 16 celle, la strada a est: un edificio si mette in 5 38 270
+lotto 54 1 26  // 18 × 16 celle, la strada a ovest: un edificio si mette in 45 18 90
+lotto 54 1 46  // 18 × 16 celle, la strada a ovest: un edificio si mette in 45 38 90
 uscita sud 33 1 65 larga 2  // la porta verso la città
