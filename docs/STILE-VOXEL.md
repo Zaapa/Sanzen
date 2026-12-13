@@ -452,8 +452,9 @@ tinta #a5857f #789550
 | **Si aggiunge** | moduli sui socket, nodi figli; ciò che si muove da solo (arma, mantello) come parte figlia di un osso | |
 | **Non si fa** | togliere o rinominare ossa, spostare un pivot fuori dall'articolazione, fondere un modulo nell'osso | una specie con ossa in più (coda, ali) le aggiunge come figlie |
 
-Il Goblin si rifà da qui (gambe più corte e braccia lunghe, come nel suo riferimento): non è in questa
-versione; `goblin_base` è solo la prova dei moduli sul base.
+Il Goblin e il Goblin Veterano (SNZ-5, `prova/genera_goblin.py`) nascono da qui: gambe corte, braccia lunghe, testa grande
+portata in avanti, come nel loro riferimento; in più le ossa `ear_l`, `ear_r` e `weapon`. Le pelli sono in `tavolozza.json`:
+#789550 il Goblin, #6b7a4c il Veterano, con un tono più chiaro e due più scuri. `goblin_base` è solo la prova dei moduli sul base.
 
 ## 11. Pose e animazioni
 

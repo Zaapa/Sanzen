@@ -217,6 +217,14 @@
     { "color": "#e8e8ec", "name": "tinta, chiaro" },
     { "color": "#d2d2d8", "name": "tinta, principale" },
     { "color": "#babac2", "name": "tinta, scuro" },
-    { "color": "#a0a0aa", "name": "tinta, più scuro" }
+    { "color": "#a0a0aa", "name": "tinta, più scuro" },
+    { "color": "#91ac62", "name": "goblin, pelle 1" },
+    { "color": "#789550", "name": "goblin, pelle 2" },
+    { "color": "#627f42", "name": "goblin, pelle 3" },
+    { "color": "#465f34", "name": "goblin, pelle 4" },
+    { "color": "#84905e", "name": "goblin, pelle del veterano 1" },
+    { "color": "#6b7a4c", "name": "goblin, pelle del veterano 2" },
+    { "color": "#55643e", "name": "goblin, pelle del veterano 3" },
+    { "color": "#3d4a31", "name": "goblin, pelle del veterano 4" }
   ]
 }

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c21ao3wi14nbn"
+path="res://.godot/imported/goblin.bbmodel-b8fd9258e0816937e8f677db6ac3b210.scn"
+
+[deps]
+
+source_file="res://asset/modelli/goblin.bbmodel"
+dest_files=["res://.godot/imported/goblin.bbmodel-b8fd9258e0816937e8f677db6ac3b210.scn"]
+
+[params]
+

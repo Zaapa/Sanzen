@@ -32,6 +32,18 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 | `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
 | `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
 
+### Nemici (SNZ-5)
+
+Li disegna `prova/genera_goblin.py`, con gli attrezzi di `prova/creature.py`; con `--misure` ne controlla ingombri, pieghe, passi e istanti senza
+scrivere. Hanno le 15 ossa comuni coi pivot loro (gambe corte, braccia lunghe, testa in avanti) e tre in più: `ear_l`, `ear_r` e `weapon`, figlia
+di `hand_r`. Le animazioni sono nel loro file: con quelle di `base_animazioni.bbmodel` i piedi affonderebbero, perché la gamba è lunga 9 o 11 unità
+e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG, e `_emissivo.png` per gli occhi. Guardano −Z. Misure a scala 0,75.
+
+| File | Scena (`visual`) | Triangoli | Uso |
+|---|---|---|---|
+| `goblin` | `goblin.tscn` (`goblin`) | 1176 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s, resta a terra di schiena; la lama gli cade di mano). |
+| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 1128 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e cade sul fianco sinistro). |
+
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
 Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in
@@ -161,8 +173,7 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 ## Scene `visual`
 
 `base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75, con `ModularRig` alla radice (T-065) e nessun modulo. Non è ancora il `visual` di una
-definizione. Il Goblin e il Goblin Veterano della 0.1 sono in archivio e vanno rifatti dal modello
-base (STILE-VOXEL §10.4).
+definizione. `goblin.tscn` e `goblin_veteran.tscn` (SNZ-5) sono i due stadi del Goblin, montati allo stesso modo; quelli della 0.1 restano in archivio.
 
 Le `amb_*.tscn` sono pezzi che si muovono, o col loro vetro (sopra). Fucina e Laboratorio non sono modelli: sono gli edifici `fucina.livello`
 e `laboratorio.livello` (SNZ-109).
