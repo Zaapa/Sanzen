@@ -169,13 +169,13 @@ def campanaro():
     m.cubo('torso', 'gobba', (-11, 40, 0), (11, 54, 13), pelle, p, gira=(-12, 0, 0), perno=(0, 46, 6), decora=segno((5, 4), (6, 5), (15, 7), (16, 6), lati=('south', 'up'), colore=p[3]))
     for i, (y, z) in enumerate(((53, 2), (53, 7.5), (47.5, 12), (42, 12))):
         m.cubo('torso', f'vertebra_{i + 1}', (-1.5, y, z), (1.5, y + 3, z + 3), pelle, a_naso(p), gira=(-12, 0, 0), perno=(0, 46, 6))
-    m.cubo('torso', 'collo', (-6, 43, -13), (6, 50, -8), pelle, p)
+    m.cubo('torso', 'collo', (-6, 43, -13), (6, 50, -7), pelle, p)
     # La cinghia della botte, di traverso sul petto, e la toppa di ferro che la ferma.
     m.cubo('torso', 'cinghia', (-2, 23.5, -11.5), (2, 52.5, -9.5), cuoio, CUOIO, decora=orlo, gira=(0, 0, 40), perno=(0, 39, -10.5))
     m.cubo('torso', 'piastra', (-3.5, 35.5, -13), (3.5, 42.5, -11), metallo, BRUNITO, decora=insieme(borchie, segno((3, 2), (2, 3), (4, 3), (3, 4), colore=CREPA)), gira=(0, 0, 3))
 
     m.cubo('head', 'cranio', (-6.5, 46, -19), (6.5, 56, -8), pelle, p, decora=insieme(orbita((1, 3, 4, 4), (8, 3, 4, 4)), segno((3, 1), (4, 2), (4, 3), (5, 4))))
-    m.cubo('head', 'mandibola', (-7.5, 42, -21.5), (7.5, 48.5, -10), pelle, p, decora=bocca((2, 5, 9, 12)))
+    m.cubo('head', 'mandibola', (-7.5, 42, -21.5), (7.5, 49, -10.5), pelle, p, decora=bocca((2, 5, 9, 12)))
     m.cubo('head', 'naso', (-2, 47.5, -23), (2, 51.5, -18), pelle, a_naso(p), gira=(-8, 0, 0))
     m.cubo('head', 'ciglio', (-7, 52.5, -20.5), (7, 54.5, -17.5), pelle, [p[1], p[2], p[2], p[3]])
     m.cubo('head', 'zanna_l', (-7, 45.5, -23), (-5, 52.5, -21), stoffa, OSSO)
@@ -191,7 +191,7 @@ def campanaro():
     m.due('ear', 'orecchio', (-12, 49, -13), (-6, 53, -11), pelle, p, decora=interno, **orecchie)
     m.due('ear', 'orecchio_punta', (-15, 49, -12.5), (-12, 51, -11.5), pelle, p, **orecchie)
 
-    arto(m, p, 4, 5.5, 3, 49.5, 2)
+    arto(m, p, 4, 5.5, 3, 50, 2)
     # La mezza botte sulla spalla sinistra: doghe, due cerchi, e i chiodi piantati dal di dentro.
     botte = {'gira': (0, 0, 14), 'perno': (-19, 46, -1)}
     m.cubo('upper_arm_l', 'botte', (-28, 41, -9), (-16, 54, 7), doghe, DOGHE, **botte)
@@ -204,7 +204,7 @@ def campanaro():
     for i, y in enumerate((20.5, 25)):
         m.cubo('forearm_l', f'catena_{i + 1}', (-25.5, y, -7.5), (-12.5, y + 3, 5.5), metallo, CATENA, decora=borchie, gira=(0, 0, 4 - 7 * i), perno=(-19, y + 1.5, -1))
     m.cubo('forearm_r', 'fasciatura', (13, 21.5, -7), (25, 27.5, 5), fasce, BENDE)
-    m.due('hand', 'mano', (-24.5, 11, -6.5), (-13.5, 16.5, 4.5), pelle, p)
+    m.due('hand', 'mano', (-24.5, 11, -6.5), (-13.5, 17, 4.5), pelle, p)
     for i, z in enumerate((-6.5, -3, 0.5)):
         m.due('hand', f'dito_{i + 1}', (-24, 7, z), (-18, 11, z + 3), pelle, p, decora=nocche)
     m.due('hand', 'pollice', (-15.5, 8, -5), (-12.5, 13, -2), pelle, p)
@@ -229,8 +229,8 @@ def campanaro():
     m.cubo('weapon', 'campana_svaso', (11.5, -4.5, -35.5), (26.5, -1.5, -20.5), fuso, BRONZO)
     for nome, da, a in (('davanti', (10, -7, -37), (28, -4, -34)), ('dietro', (10, -7, -22), (28, -4, -19)), ('sinistra', (10, -7, -34), (13, -4, -22)), ('destra', (25, -7, -34), (28, -4, -22))):
         m.cubo('weapon', f'campana_labbro_{nome}', da, a, fuso, [ORO[0], BRONZO[0], BRONZO[1], BRONZO[2]])
-    m.cubo('weapon', 'campana_buio', (13, -4.5, -34), (25, -3.5, -22), stoffa, BUIO, solo=('down',))
-    m.cubo('weapon', 'battaglio', (17, -7, -30), (21, -3.5, -26), metallo, CATENA)
+    m.cubo('weapon', 'campana_buio', (13, -5, -34), (25, -4, -22), stoffa, BUIO, solo=('down',))
+    m.cubo('weapon', 'battaglio', (17, -7, -30), (21, -3, -26), metallo, CATENA)
     return m
 
 
@@ -250,18 +250,18 @@ def re_dei_lumi():
     for i, (x, y) in enumerate(((0.5, 20), (3.5, 23))):
         m.cubo('pelvis', f'fascia_capo_{i + 1}', (x, y, -6), (x + 2, 31, -4), stoffa, ROSSO, decora=sfilacciato, gira=(4, 0, 3 + 6 * i), perno=(x + 1, 31, -5))
     # Le chiavi della città, al fianco sinistro.
-    m.cubo('pelvis', 'chiavi_anello', (-8.5, 26, -2.5), (-6.5, 30, 1.5), metallo, GHISA)
+    m.cubo('pelvis', 'chiavi_anello', (-8, 26, -3.5), (-6, 30, 0.5), metallo, GHISA)
     for i, (z, g) in enumerate(((-2.5, 8), (0.5, -10))):
-        m.cubo('pelvis', f'chiave_{i + 1}', (-8, 19.5, z), (-7, 26.5, z + 1), metallo, ORO, gira=(g, 0, 0), perno=(-7.5, 26.5, z + 0.5))
-        m.cubo('pelvis', f'chiave_dente_{i + 1}', (-8, 19.5, z - 2), (-7, 21.5, z), metallo, ORO, gira=(g, 0, 0), perno=(-7.5, 26.5, z + 0.5))
+        m.cubo('pelvis', f'chiave_{i + 1}', (-8.5, 19.5, z), (-7.5, 26.5, z + 1), metallo, ORO, gira=(g, 0, 0), perno=(-8, 26.5, z + 0.5))
+        m.cubo('pelvis', f'chiave_dente_{i + 1}', (-8.5, 19.5, z - 2), (-7.5, 21.5, z), metallo, ORO, gira=(g, 0, 0), perno=(-8, 26.5, z + 0.5))
 
-    m.cubo('torso', 'vita', (-5, 31, -3.5), (5, 38.5, 3.5), stoffa, BLU, decora=bottoni)
-    m.cubo('torso', 'petto', (-7, 37.5, -5), (7, 48, 4.5), stoffa, BLU, decora=insieme(bottoni, rattoppo(9, 6, 3, 3, TENDA, lati=('north',))))
+    m.cubo('torso', 'vita', (-5, 31, -3.5), (5, 38, 3.5), stoffa, BLU, decora=bottoni)
+    m.cubo('torso', 'petto', (-7, 37.5, -5), (7, 48.5, 4), stoffa, BLU, decora=insieme(bottoni, rattoppo(9, 6, 3, 3, TENDA, lati=('north',))))
     m.cubo('torso', 'jabot', (-2, 41.5, -6.5), (2, 46.5, -4.5), pieghe, CAMICIA, decora=sfilacciato)
     m.cubo('torso', 'spilla', (-1, 44.5, -7.5), (1, 46.5, -6.5), metallo, ORO)
-    m.cubo('torso', 'collo', (-2.5, 45, -7.5), (2.5, 51, -1), pelle, p)
+    m.cubo('torso', 'collo', (-2.5, 45, -7), (2.5, 51, -1), pelle, p)
     # Il collo di pelliccia, alto dietro la testa: un ermellino che ha visto giorni migliori.
-    m.cubo('torso', 'pelliccia', (-8, 45, -5.5), (8, 49.5, 8), pelo, PELO, gira=(-6, 0, 0), perno=(0, 47, 1))
+    m.cubo('torso', 'pelliccia', (-8, 45, -5.5), (8, 50, 8.5), pelo, PELO, gira=(-6, 0, 0), perno=(0, 47, 1))
     m.cubo('torso', 'pelliccia_alta', (-7, 48.5, 3), (7, 54.5, 7), pelo, PELO, gira=(-10, 0, 0), perno=(0, 48.5, 5))
 
     # Il mantello, di tende cucite insieme, che si allarga a ogni telo e finisce a brandelli.
@@ -273,10 +273,10 @@ def re_dei_lumi():
 
     m.cubo('head', 'cranio', (-5, 49, -14), (5, 58, -4), pelle, p, decora=insieme(orbita((0, 3, 4, 4), (6, 3, 4, 4)), segno((4, 1), (5, 1), colore=p[2])))
     m.cubo('head', 'muso', (-4, 45.5, -15), (4, 50.5, -7), pelle, p, decora=insieme(bocca((1, 4, 6)), segno((2, 1), colore=ORO[1])))
-    m.cubo('head', 'mento', (-2.5, 43, -15.5), (2.5, 46, -11), pelle, p)
+    m.cubo('head', 'mento', (-2.5, 43, -15.5), (2.5, 46, -11.5), pelle, p)
     m.cubo('head', 'pizzetto', (-1, 38.5, -15), (1, 43.5, -13), stoffa, BRACHE, decora=sfilacciato, gira=(8, 0, 0), perno=(0, 43.5, -14))
     m.cubo('head', 'naso', (-1, 50, -21), (1, 52, -13), pelle, a_naso(p), gira=(-24, 0, 0), perno=(0, 52, -13.5))
-    m.cubo('head', 'narici', (-1.5, 49.5, -16), (1.5, 51.5, -13.5), pelle, p)
+    m.cubo('head', 'narici', (-1.5, 49.5, -16), (1.5, 51.5, -13), pelle, p)
     m.cubo('head', 'ciglio_l', (-5.5, 54.5, -15.5), (-0.5, 55.5, -13.5), pelle, [p[1], p[2], p[2], p[3]], gira=(0, 0, -14))
     m.cubo('head', 'ciglio_r', (0.5, 55, -15.5), (5.5, 56, -13.5), pelle, [p[1], p[2], p[2], p[3]], gira=(0, 0, 8))
     for x, lato in ((-4, 'l'), (1, 'r')):
@@ -301,20 +301,20 @@ def re_dei_lumi():
     m.cubo('upper_arm_l', 'mantellina', (-12.5, 37.5, -4), (-6.5, 48.5, 3), pieghe, VELLUTO, decora=bordo(GALLONE), gira=(0, 0, 4), perno=(-9, 47, -0.5))
     m.cubo('upper_arm_r', 'spallina', (7, 46, -3.5), (13, 48, 2.5), metallo, ORO, gira=(0, 0, -8), perno=(9, 47, -0.5))
     m.cubo('upper_arm_r', 'spallina_frangia', (11, 43, -3.5), (13, 46, 2.5), pieghe, ORO, gira=(0, 0, -8), perno=(9, 47, -0.5))
-    m.due('forearm', 'polsino', (-12, 20, -3.5), (-6, 23, 2.5), pieghe, CAMICIA, decora=sfilacciato)
+    m.due('forearm', 'polsino', (-12, 20, -4), (-6, 23, 3), pieghe, CAMICIA, decora=sfilacciato)
     # La mano che comanda: dita lunghe e aperte, con un anello.
     m.cubo('hand_l', 'mano_l', (-11.5, 13, -3), (-6.5, 17, 2), pelle, p)
     for i, (z, y, g) in enumerate(((-3, 6, 10), (-1, 5, 0), (1, 7, -10))):
         m.cubo('hand_l', f'dito_{i + 1}', (-10, y, z), (-9, 13, z + 1), pelle, p, gira=(g, 0, 0), perno=(-9.5, 13, z + 0.5), decora=artiglio)
     m.cubo('hand_l', 'pollice_l', (-7, 9, -3.5), (-6, 14, -2.5), pelle, p, gira=(16, 0, 14), perno=(-6.5, 14, -3), decora=artiglio)
     m.cubo('hand_l', 'anello_mano', (-10.5, 10.5, -1.5), (-8.5, 11.5, 0.5), metallo, ORO)
-    m.cubo('hand_r', 'mano_r', (6.5, 11.5, -3), (11.5, 17, 2), pelle, p, decora=nocche)
+    m.cubo('hand_r', 'mano_r', (6.5, 11.5, -3), (11.5, 17.5, 2), pelle, p, decora=nocche)
     m.cubo('hand_r', 'pollice_r', (6, 12.5, -4), (8, 14.5, -3), pelle, p)
 
-    m.due('thigh', 'coscia', (-6, 17, -2.5), (-1, 28, 2.5), stoffa, TENDA)
+    m.due('thigh', 'coscia', (-6.5, 17, -2.5), (-1.5, 28, 2.5), stoffa, TENDA)
     m.due('shin', 'giunto_ginocchio', (-5.5, 13, -2), (-1.5, 17, 2), stoffa, TENDA)
     m.cubo('shin_l', 'ginocchio_toppa', (-5, 13.5, -3), (-2, 16.5, -1), stoffa, CUOIO, decora=rattoppo(0, 0, 3, 3, CUOIO, lati=('north',)))
-    m.due('shin', 'stinco', (-5.5, 2.5, -2), (-1.5, 13, 2), fasce, BENDE)
+    m.due('shin', 'stinco', (-5.5, 3, -2), (-1.5, 13, 2), fasce, BENDE)
     # Scarpe da signore, con la punta che torna su: una per sorte.
     for lato, s, colori in (('l', -1, VELLUTO), ('r', 1, CUOIO)):
         for nome, x, da, a, materia, suoi in (('scarpa', (-6, -1), (0, -6), (4, 3), cuoio, colori), ('scarpa_punta', (-5, -2), (0, -11), (2, -6), cuoio, colori),
@@ -330,10 +330,10 @@ def re_dei_lumi():
     palo('palo_zolla', 26.5, 29.5, 2.5, metallo, toni('roccia', 2, 1, 0, 0))     # un pezzo di strada, ancora attaccato
     palo('palo_nodo', -19, -17, 2, metallo, GHISA)
     palo('palo_presa', -5, 4, 1.5, cuoio, CUOIO)
-    palo('lanterna_base', -32, -30, 3, metallo, GHISA)
+    palo('lanterna_base', -32, -30, 3.5, metallo, GHISA)
     m.acceso('weapon', 'lanterna_luce', (6.5, 11, -40), (11.5, 16, -32), VETRO)
     for i, (x, y) in enumerate(((6, 10.5), (11, 10.5), (6, 15.5), (11, 15.5))):
-        m.cubo('weapon', f'lanterna_montante_{i + 1}', (x, y, -40), (x + 1, y + 1, -32), metallo, GHISA)
+        m.cubo('weapon', f'lanterna_montante_{i + 1}', (x, y, -40.5), (x + 1, y + 1, -31.5), metallo, GHISA)
     palo('lanterna_tetto', -42, -40, 4, metallo, GHISA)
     palo('lanterna_cupola', -44, -42, 2.5, metallo, GHISA)
     palo('lanterna_pomo', -46, -44, 1, metallo, ORO)
@@ -447,7 +447,7 @@ def attraversano(m):
 
 
 def controlla(m):
-    guai = misure(m)
+    guai = misure(m) + [f'{c["name"]}: un lato non è intero' for _, c in m.cubi if any((b - a) % 1 for a, b in zip(c['from'], c['to']))]
     for nome, pose, _ in m.animazioni:
         corpo, tutto = ([v for _, _, otto in m.vertici(pose[0], quali) for v in otto] for quali in (lambda o: o != 'weapon', lambda o: True))
         alto, largo, con_arma = ((max(v[i] for v in q) - j) * 0.75 / 16 for q, i, j in ((corpo, 1, 0), (corpo, 0, min(v[0] for v in corpo)), (tutto, 1, 0)))
