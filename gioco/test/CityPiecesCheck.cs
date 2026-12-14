@@ -185,12 +185,10 @@ public static class CityPiecesCheck
             return [.. loaded.Errors.Select(error => $"il luogo di prova non si legge: {error}")];
         }
 
-        var wardrobe = new Wardrobe(content);
-        wardrobe.Prepare();
         var play = testPlayScene.Instantiate<TestPlay>();
         play.DebugCommandsOverride = true;
         play.Levels = loaded.Value;
-        play.Interactions = GameComposition.Interactions(content, wardrobe);
+        play.Interactions = GameComposition.Interactions(content);
         host.AddChild(play);
         await Frames(host, 3);
         try

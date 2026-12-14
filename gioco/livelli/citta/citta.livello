@@ -315,4 +315,4 @@ uscita sud 28 1 36 larga 4  // il passaggio verso il campo base: il viaggio è d
 inizio 30 1 33
 portale 29 1 3  // davanti al portale, sulla piazza
 mercante 15 1 16 blacksmith  // il fabbro, dietro il bancone
-mercante 44 1 15 herbalist  // l'erborista, dietro il bancone
+mercante 44 1 16 herbalist  // l'erborista, dietro il bancone, un passo indietro: le mani dell'idle non entrano nel piano

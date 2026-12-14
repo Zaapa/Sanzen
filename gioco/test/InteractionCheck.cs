@@ -16,8 +16,8 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 della città e dei mercanti (SNZ-30). Nella città vera, aperta come luogo da provare: i due mercanti stanno ognuno al suo
-/// marcatore, vestiti, fermi, non si colpiscono e fermano chi cammina; lontano non c'è nessun invito, davanti al bancone di ognuno
-/// c'è il suo, «Parla con» e il suo nome, nella lingua di adesso, e <c>interact</c> lo usa; un compagno vicino al mercante non fa
+/// marcatore, ognuno col suo modello (SNZ-5) nell'idle, fermi, non si colpiscono e fermano chi cammina; lontano non c'è nessun
+/// invito, davanti al bancone di ognuno c'è il suo, «Parla con» e il suo nome, nella lingua di adesso, e <c>interact</c> lo usa; un compagno vicino al mercante non fa
 /// comparire l'invito a chi è lontano, e con una schermata aperta non c'è. La regola della città: i barili della bottega del fabbro
 /// si vedono e fermano, il baule (un'interazione finta, registrata solo qui) non si offre; nella stessa bottega da sola sì. Il
 /// passaggio a sud ferma chi ci cammina, prima del bordo.
@@ -35,10 +35,8 @@ public static class InteractionCheck
         var failures = new List<string>();
         var content = ContentLoader.Load(new GodotContentSource("res://dati")).Value;
         var levels = LevelLibrary.Load(LevelFiles.ReadAll(), content).Value;
-        var wardrobe = new Wardrobe(content);
-        wardrobe.Prepare();
         var chests = new List<InteractionSpot>();
-        var catalog = GameComposition.Interactions(content, wardrobe).Register(new FakeChest(chests));
+        var catalog = GameComposition.Interactions(content).Register(new FakeChest(chests));
         var play = await Open(host, testPlayScene, levels, catalog);
         try
         {
@@ -46,6 +44,7 @@ public static class InteractionCheck
             trial.Go(Town);
             await Frames(host, 3);
             failures.AddRange(TheMerchants(trial, content));
+            failures.AddRange(await TownCheck.TheMerchantModels(host, Spots(trial).Where(spot => spot.Marker?.Kind == LevelMarkerKind.Merchant)));
             failures.AddRange(await TheInvitation(host, play, trial));
             failures.AddRange(await TheTownRule(host, play, trial, chests));
         }
@@ -72,17 +71,11 @@ public static class InteractionCheck
         {
             var marker = spot.Marker!;
             var expected = trial.Shown!.Position + new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f);
-            var body = spot.GetNodeOrNull<ModularRig>("Merchant/Body");
             var obstacle = spot.GetNodeOrNull<StaticBody3D>("Merchant/Obstacle");
-            if (spot.GlobalPosition.DistanceTo(expected) > 0.01f || body is null)
+            if (spot.GlobalPosition.DistanceTo(expected) > 0.01f)
             {
-                failures.Add($"città: il mercante {marker.Id} non sta al centro della cella del suo marcatore col corpo base ({spot.GlobalPosition}, atteso {expected})");
+                failures.Add($"città: il mercante {marker.Id} non sta al centro della cella del suo marcatore ({spot.GlobalPosition}, atteso {expected})");
                 continue;
-            }
-
-            if (Wardrobe.Worn(body, Core.Data.Definitions.WearablePart.Top) is null || Wardrobe.Worn(body, Core.Data.Definitions.WearablePart.Bottom) is null)
-            {
-                failures.Add($"città: il mercante {marker.Id} non è vestito");
             }
 
             if (spot.FindChildren("*", nameof(Hurtbox), true, false).Count > 0 || spot.FindChildren("*", nameof(Area3D), true, false).Count > 0)

@@ -199,6 +199,14 @@ public partial class Main : Node3D
             return;
         }
 
+        // Ogni mercante dei dati ha il suo modello (SNZ-5): chi non ce l'ha è un errore nei dati, come gli altri.
+        var missingModels = Gameplay.Interactions.MerchantInteraction.MissingModels(composed.Value.Content);
+        if (missingModels.Count > 0)
+        {
+            ShowContentErrors(missingModels);
+            return;
+        }
+
         Levels = levels.Value;
         _map = new PlaceMap(Levels.All, TestPlayLocationId);
         StartsInTestScene |= TestPlay.HasDebugCommands && OS.GetCmdlineUserArgs().Contains(TestSceneArgument);
@@ -216,7 +224,7 @@ public partial class Main : Node3D
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
         Wardrobe.Prepare();
-        Interactions = GameComposition.Interactions(simulation.Content, Wardrobe);
+        Interactions = GameComposition.Interactions(simulation.Content);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
