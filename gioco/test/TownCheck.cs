@@ -166,7 +166,7 @@ public static class TownCheck
         foreach (var spot in merchants.ToList())
         {
             var id = spot.Marker!.Id;
-            var expected = $"res://scenes/visual/{id}.tscn";
+            var expected = MerchantInteraction.ModelScene(id!);
             var body = spot.GetNodeOrNull<Node3D>("Merchant/Body");
             var models = body?.GetChildren().OfType<Node3D>().ToList() ?? [];
             if (models.Count != 1 || models[0].SceneFilePath != expected)
@@ -202,7 +202,7 @@ public static class TownCheck
 
             var bounds = meshes.Select(mesh => toSpot * mesh.GlobalTransform * mesh.GetAabb()).Aggregate((all, one) => all.Merge(one));
             var space = spot.GetWorld3D().DirectSpaceState;
-            var ray = PhysicsRayQueryParameters3D.Create(spot.GlobalPosition + (Vector3.Up * 0.3f), spot.GlobalPosition + (Vector3.Down * 0.5f), 3u);
+            using var ray = PhysicsRayQueryParameters3D.Create(spot.GlobalPosition + (Vector3.Up * 0.3f), spot.GlobalPosition + (Vector3.Down * 0.5f), 3u);
             ray.Exclude = [spot.GetNode<StaticBody3D>("Merchant/Obstacle").GetRid()];
             var floor = space.IntersectRay(ray);
             var floorY = floor.Count > 0 ? floor["position"].AsVector3().Y - spot.GlobalPosition.Y : float.NaN;
