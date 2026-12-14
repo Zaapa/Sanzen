@@ -237,7 +237,7 @@ public partial class PlayerController : CharacterBody3D
         // Chi sta fermo ma è per aria cade lo stesso.
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var holdsRun = Input.IsActionPressed(Run);
+        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon;
         var holdsCrouch = !isStill && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;

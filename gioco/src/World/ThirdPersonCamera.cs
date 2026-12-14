@@ -122,6 +122,10 @@ public partial class ThirdPersonCamera : Camera3D
 
     // Da dove parte la mira e verso dove: la spalla e il verso della vista di sempre, anche mentre la camera è girata.
     private Vector3 _aimFrom;
+
+    // Mirando con l'arma (SNZ-20): a che punto è l'avvicinamento, da 0 a 1, e il campo visivo di sempre.
+    private float _close;
+    private float _usualFov;
     private Vector3 _aimForward;
     private Arm _aimArm;
 
@@ -249,6 +253,36 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public float AimMinDistance { get; set; }
 
+    /// <summary>Mirando con l'arma, al più quanto sta indietro: la camera si avvicina al busto, restando in terza persona.</summary>
+    [Export]
+    public float WeaponDistance { get; set; }
+
+    /// <summary>E al più quanto sta di lato.</summary>
+    [Export]
+    public float WeaponShoulder { get; set; }
+
+    /// <summary>Di quanto scende, dalla testa verso il busto.</summary>
+    [Export]
+    public float WeaponDrop { get; set; }
+
+    /// <summary>Il campo visivo mirando, in gradi.</summary>
+    [Export]
+    public float WeaponFov { get; set; }
+
+    /// <summary>In quanto ci arriva, e torna.</summary>
+    [Export]
+    public float WeaponSeconds { get; set; }
+
+    /// <summary>Quanto conta la sensibilità mirando.</summary>
+    [Export]
+    public float WeaponSensitivity { get; set; }
+
+    /// <summary>Vero finché il personaggio mira con l'arma: lo dice chi combatte.</summary>
+    public bool IsAimingWeapon { get; set; }
+
+    /// <summary>Quanto è vicina per la mira con l'arma: 0 dov'è sempre, 1 al busto.</summary>
+    public float WeaponShare => Mathf.SmoothStep(0f, 1f, _close);
+
     /// <summary>Quanto dura il mezzo giro della vista frontale, e quello del ritorno.</summary>
     [Export]
     public float FrontSeconds { get; set; }
@@ -349,6 +383,7 @@ public partial class ThirdPersonCamera : Camera3D
     public override void _Ready()
     {
         TopLevel = true;
+        _usualFov = Fov;
         _pointer = GetNodeOrNull<PointerControl>(PointerPath);
         _player = GetNodeOrNull<PlayerController>(PlayerPath);
         if (_player is not null)
@@ -554,7 +589,7 @@ public partial class ThirdPersonCamera : Camera3D
 
     private void Turn(Vector2 radians, double sensitivity)
     {
-        radians *= (float)sensitivity;
+        radians *= (float)sensitivity * Mathf.Lerp(1f, WeaponSensitivity, WeaponShare);
         if (CameraOptions.Current.InvertY)
         {
             radians.Y = -radians.Y;
@@ -609,7 +644,27 @@ public partial class ThirdPersonCamera : Camera3D
 
         _kicked += delta;
         GlobalTransform = new Transform3D(basis * Basis.FromEuler(Kicked), Head + _arm.Offset(basis));
+        ComeClose(basis, delta);
         ShowPlayer();
+    }
+
+    // Mirando con l'arma il braccio si accorcia e scende verso il busto. Il posto di partenza è già libero dai muri, e quello di arrivo è più vicino
+    // alla testa, sulla stessa spalla; in fondo una sfera controlla la strada. La mira parte da dove sta la camera.
+    private void ComeClose(Basis view, float delta)
+    {
+        _close = Mathf.MoveToward(_close, IsAimingWeapon && !FrontView && _front <= 0f ? 1f : 0f, delta / WeaponSeconds);
+        var share = WeaponShare;
+        Fov = Mathf.Lerp(_usualFov, WeaponFov, share);
+        if (share <= 0f)
+        {
+            return;
+        }
+
+        var near = new Arm(Mathf.Clamp(_arm.Side, -WeaponShoulder, WeaponShoulder), Mathf.Min(_arm.Back, WeaponDistance), 0f);
+        var offset = _arm.Offset(view).Lerp(near.Offset(view) + (Vector3.Down * WeaponDrop), share);
+        offset *= FreeFraction(Head, offset, _sweep, WallRadius);
+        GlobalPosition = Head + offset;
+        _aimFrom = GlobalPosition + (_aimForward * view.Z.Dot(offset));
     }
 
     // La testa scende e risale dolce. Chi corre sotto un ostacolo basso ci arriva prima che sia scesa tutta: allora sta sotto

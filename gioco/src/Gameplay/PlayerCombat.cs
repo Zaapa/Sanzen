@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
@@ -27,6 +28,8 @@ public partial class PlayerCombat : Node
     private static readonly StringName AttackAction = "attack";
     private static readonly StringName PotionAction = "use_potion";
     private static readonly StringName DrawAction = "draw_weapon";
+    private static readonly StringName AimAction = "aim_weapon";
+    private bool _isRanged;
 
     private ClassDef? _class;
     private Potions? _potions;
@@ -63,6 +66,7 @@ public partial class PlayerCombat : Node
     {
         Combatant = combatant;
         _class = characterClass;
+        _isRanged = characterClass?.Tags.Any(tag => tag == "ranged") ?? false;
         _potions = potions;
         _inventory = inventory;
         _authority = authority;
@@ -82,6 +86,9 @@ public partial class PlayerCombat : Node
         _events.CombatantDamaged += OnDamaged;
         _events.CombatantDodged += OnDodged;
     }
+
+    /// <summary>Vero finché chi combatte da lontano tiene premuto <c>aim_weapon</c> (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
+    public bool IsAiming { get; private set; }
 
     /// <summary>Vero se ha le armi in mano: lo vedono anche gli altri.</summary>
     public bool IsWeaponDrawn => _weapon?.IsDrawn ?? false;
@@ -105,6 +112,17 @@ public partial class PlayerCombat : Node
         if (_weapon is null || GetTree().Paused)
         {
             return;
+        }
+
+        IsAiming = !IsDead && !UiHasFocus && _isRanged && Input.IsActionPressed(AimAction);
+        if (IsAiming && !_weapon.IsDrawn)
+        {
+            _weapon.Toggle();
+        }
+
+        if (GetViewport().GetCamera3D() is World.ThirdPersonCamera camera)
+        {
+            camera.IsAimingWeapon = IsAiming;
         }
 
         var animator = GetParent<PlayerController>().Animator;
@@ -178,6 +196,11 @@ public partial class PlayerCombat : Node
     /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()
     {
+        if (IsAiming)
+        {
+            return null; // il tiro arriva con SNZ-20: mirando non si dà un pugno
+        }
+
         var player = GetParent<PlayerController>();
         var use = _class?.BasicAttack is { } basicAttack && player.FaceAim() is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
         if (use is { IsSuccess: true })
