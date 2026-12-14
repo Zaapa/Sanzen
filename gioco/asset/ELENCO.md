@@ -10,7 +10,7 @@ Il formato e i nomi sono in `docs/ARCHITETTURA.md` §7.4.
 |---|---|
 | `tavolozza.json` | I colori ammessi nelle texture dei modelli, ognuno col nome; li controlla `strumenti/verifica_modelli` (T-063). |
 | `base.bbmodel` · `base.png` | Corpo comune dei personaggi: 15 ossa, 25 cubi (6 `giunto_*`, a filo coi pezzi dalla T-071), 16 socket; alto 36 unità. Lo monta a scala 0,75 `gioco/scenes/visual/base_body.tscn`, mostrato dal giocatore locale (`player.tscn`) e dalle pedine degli altri (`player_avatar.tscn`). |
-| `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `run` (0,8 s, ciclo, 5,63 m nella misura del modello, 4,22 m a scala 0,75; la scrive `prova/genera_corsa.py`, SNZ-111), `crouch_idle` (2,4 s, ciclo) e `crouch_walk` (0,8 s, ciclo, 1,55 m a scala 0,75), accovacciati (le scrive `prova/genera_accovacciata.py`, SNZ-112), `slide` (0,8 s, si ferma sull'ultima posa; la scivolata, la scrive `prova/genera_scivolata.py`, SNZ-119), `jump` e `leap` (0,8 s, il volo dallo stacco ai piedi che cercano terra: il salto da fermi e quello in corsa, con la gamba sinistra davanti; il punto lo dice la velocità verticale) e `land` (0,4 s, l'atterraggio), che si fermano sull'ultima posa (le scrive `prova/genera_salto.py`, SNZ-118), `dash` e `dash_back` (0,4 s, si fermano sull'ultima posa; nel gioco durano quanto il dash, la gamba sinistra davanti; le scrive `prova/genera_scatto.py`, SNZ-113), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
+| `base_animazioni.bbmodel` | Animazioni provvisorie del corpo comune (SNZ-88): lo scheletro di `base.bbmodel`, nessun cubo. `idle` (2,4 s, ciclo), `walk`, `walk_left`, `walk_right` (0,8 s, ciclo; un ciclo copre 3,75 m in avanti e 1,875 m di lato nella misura del modello, 2,81 m e 1,41 m a scala 0,75), `run` (0,8 s, ciclo, 5,63 m nella misura del modello, 4,22 m a scala 0,75; la scrive `prova/genera_corsa.py`, SNZ-111), `crouch_idle` (2,4 s, ciclo) e `crouch_walk` (0,8 s, ciclo, 1,55 m a scala 0,75), accovacciati (le scrive `prova/genera_accovacciata.py`, SNZ-112), `slide` (0,8 s, si ferma sull'ultima posa; la scivolata, la scrive `prova/genera_scivolata.py`, SNZ-119), `jump` e `leap` (0,8 s, il volo dallo stacco ai piedi che cercano terra: il salto da fermi e quello in corsa, con la gamba sinistra davanti; il punto lo dice la velocità verticale) e `land` (0,4 s, l'atterraggio), che si fermano sull'ultima posa (le scrive `prova/genera_salto.py`, SNZ-118), `dash` e `dash_back` (0,4 s, si fermano sull'ultima posa; nel gioco durano quanto il dash, la gamba sinistra davanti; le scrive `prova/genera_scatto.py`, SNZ-113), `draw_hip_back` e `draw_back` (0,3 s, si fermano sull'ultima posa; solo busto, testa e braccia: i gesti con cui si estrae l'arma, dal fianco e dalla schiena o solo dalla schiena; le scrive `prova/genera_estrazione.py`), `attack` (0,5 s, una volta, colpo a 0,1667 s, solo busto, testa e braccia), `guard` (1,2 s, ciclo, la guardia a mani nude), `jab_right` e `jab_left` (0,4333 s, una volta, speculari, colpo a 0,1333 s a 0,79 m davanti al centro del corpo; cominciano e finiscono nella posa di `guard`), `death` (1,2 s, resta a terra). |
 
 ### Vestiti e capelli (SNZ-120)
 
@@ -163,32 +163,33 @@ scala 0,75.
 Lo disegna `prova/genera_classi.py`; `--misure` controlla senza scrivere, in tutte le animazioni di `base_animazioni.bbmodel`; con
 `prova/compenetrati.py` cerca anche i pezzi che si attraversano in vista, fra loro, coi vestiti e coi capelli (`--abiti` per i vestiti di un'altra
 cartella: i pezzi sono fatti su quelli a filo di SNZ-120). Il personaggio resta
-`base` con capelli, vestiti e tinte scelti: la classe sono moduli sopra, montati sui socket del corpo (`ModularRig`), e un'arma in mano. I pezzi di una
+`base` con capelli, vestiti e tinte scelti: la classe sono moduli sopra, montati sui socket del corpo (`ModularRig`), e le armi, in mano o riposte. I pezzi di una
 classe dividono una texture sola (`classe_guerriero.png`, `classe_arciere.png`) e coprono ogni vestito di SNZ-120; col corpo e i vestiti più pesanti si sta
 sotto 1450 triangoli e a 6 texture. Le animazioni sono quelle comuni. Il `visual` è quello della classe in `classi.json`: il gioco prende i pezzi da queste
-scene (`ClassOutfits`), e l'arma solo con `showsWeapon`.
+scene (`ClassOutfits`).
 
 | Scena (`visual`) | Triangoli | Com'è |
 |---|---|---|
-| `warrior.tscn` (`warrior`) | 244 | Il guerriero, largo 1,15 m: spallacci d'acciaio con la seconda lama rossa, mezza corazza con la gorgiera e la banda rossa sulla schiena, scudo tondo rosso a sinistra, bracciale, schinieri, spada. |
+| `warrior.tscn` (`warrior`) | 280 | Il guerriero, largo 1,15 m: spallacci d'acciaio con la seconda lama rossa, mezza corazza con la gorgiera e la banda rossa sulla schiena, scudo tondo rosso a sinistra, bracciale, schinieri, spada col fodero. |
 | `archer.tscn` (`archer`) | 296 | L'arciere, snello: faretra piena dietro la spalla destra, tracolla a gradini che gira sul fianco, sciarpa verde, spallaccio e parabraccio di cuoio a sinistra, arco corto. |
 
 | File | Triangoli | Socket | Uso |
 |---|---|---|---|
 | `mod_corazza_guerriero` | 30 | `socket_busto` | Le due piastre, e la gorgiera solo dietro, bassa per i capelli: davanti l'acciaio sta sotto il mento, per le barbe (SNZ-153). |
 | `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7,5 unità dal mezzo. |
-| `mod_scudo_guerriero` | 54 | `socket_avambraccio_l` | Lo scudo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. |
+| `mod_scudo_guerriero` | 54 | in `forearm_l`, riposto su `torso` | Lo scudo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. |
 | `mod_bracciale_guerriero` | 12 | `socket_avambraccio_r` | Il bracciale destro. |
 | `mod_schiniere_guerriero` | 24 | `socket_stinco_l` e `_r` | Schiniere e ginocchiera: lo stesso file sulle due gambe. |
-| `mod_spada_ferro` | 52 | in `hand_r` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
+| `mod_spada_ferro` | 52 | in `hand_r`, riposta su `pelvis` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
+| `mod_fodero_guerriero` | 36 | su `pelvis` | Il fodero al fianco sinistro: origine alla bocca, puntale verso −Z; la scena lo stringe a tre quarti. |
 | `mod_faretra_arciere` | 180 | `socket_busto` | Faretra appoggiata alla schiena, tracolla e sciarpa; i capelli lunghi le cadono sopra (SNZ-153). |
 | `mod_spallaccio_arciere` | 12 | `socket_braccio_l` | Lo spallaccio di cuoio. |
 | `mod_bracciale_arciere` | 12 | `socket_avambraccio_l` | Il parabraccio. |
-| `mod_arco_corto` | 80 | in `hand_l` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Si monta con la corda da `scenes/visual/short_bow.tscn`. |
+| `mod_arco_corto` | 80 | in `hand_l`, riposto su `torso` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Si monta con la corda da `scenes/visual/short_bow.tscn`. |
 | `mod_corda_arco` | 12 | in `short_bow.tscn` | La corda: nel file è larga un'unità, la scena la stringe a un quarto (1,2 cm). |
 
 Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la
-spada e di (−28, 20, 60) l'arco.
+spada e di (−28, 20, 60) l'arco. Dove stanno riposte le armi lo calcola `genera_classi.py` (`riponi`), che ne stampa le trasformate per le scene.
 
 ### Barbe e baffi (SNZ-151)
 

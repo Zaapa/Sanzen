@@ -536,8 +536,8 @@ public partial class MembersProbe : Node
             var beardModel = _main.Simulation.Content.Wearables.Get(expected.Beard).Model;
             Check(body is not null && (beardModel is null ? beard is null : beard is not null && beard.Mesh.ResourcePath.Contains($"{beardModel}.", StringComparison.Ordinal) && beard.GetSurfaceOverrideMaterial(0) == hair!.GetSurfaceOverrideMaterial(0)),
                 $"{who} vede {name} con la barba che ha scelto, del colore dei capelli: {beardModel ?? "nessuna"}, {beard?.Mesh.ResourcePath}");
-            Check(body?.Outfit is { } outfit && outfit.Class.Value == ExpectedClass(name) && outfit.Shapes.Count > 0 && outfit.Shapes.All(shape => shape.IsInsideTree()) && outfit.HoldsWeapon == (ExpectedClass(name) == "warrior"),
-                $"{who} vede {name} coi pezzi di {ExpectedClass(name)}: {body?.Outfit?.Class}, {body?.Outfit?.Shapes.Count} forme, arma in mano {body?.Outfit?.HoldsWeapon}");
+            Check(body?.Outfit is { } outfit && outfit.Class.Value == ExpectedClass(name) && outfit.Shapes.Count > 0 && outfit.Shapes.All(shape => shape.IsInsideTree()) && outfit.Draw.StrikesWithWeapon == (ExpectedClass(name) == "warrior"),
+                $"{who} vede {name} coi pezzi di {ExpectedClass(name)}: {body?.Outfit?.Class}, {body?.Outfit?.Shapes.Count} forme, colpisce con l'arma {body?.Outfit?.Draw.StrikesWithWeapon}");
         }
     }
 

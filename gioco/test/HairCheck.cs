@@ -38,6 +38,7 @@ public sealed class HairCheck
     private const float MostInsideMoving = 0.7f;
     private const float MostInsideRigid = 0.85f;
     private const float MostInsidePads = 1.5f;
+    private const float MostInsideDrawing = 1.5f;
 
     // Un pezzo della classe poggia sul corpo se gli arriva a meno di così, in unità. Lo scudo lo tiene la sua imbracciatura.
     private const float MostGap = 0.5f;
@@ -142,6 +143,13 @@ public sealed class HairCheck
         }, 180f, OnFloor: true),
     ];
 
+    // La mano che va alla schiena passa per un istante fra i capelli lunghi: è il suo posto, e qui ha il suo limite.
+    private static readonly Deed Draw = new("estrae e ripone", 1.2f, (avatar, time) =>
+    {
+        avatar.Animator.IsWeaponDrawn = time is > 0.3f and < 0.8f;
+        return Vector3.Zero;
+    }, MostDegrees, MostInside: MostInsideDrawing);
+
     private static readonly Deed Blow = new("colpo", 1f, (avatar, time) =>
     {
         if (time == 0f)
@@ -185,7 +193,10 @@ public sealed class HairCheck
             foreach (var deed in Deeds.Append(Blow))
             {
                 await LongHairHangs(deed, characterClass);
+                await LongHairHangs(deed, characterClass, isDrawn: true);
             }
+
+            await LongHairHangs(Draw, characterClass);
         }
     }
 
@@ -202,16 +213,21 @@ public sealed class HairCheck
             _host.AddChild(body);
             _wardrobe.Dress(body, starting);
             _wardrobe.Outfits.Wear(body, characterClass.Value);
-            var loose = new Worn("hair_short", _wardrobe.Content.Wearables.Get(new WearableId("hair_short")).Model!, body, []).Loose().ToList();
-            GD.Print($"[test-game] classi: {characterClass}, pezzi staccati dal corpo: {loose.Count}");
-            _failures.AddRange(loose.Select(piece => $"classi: {characterClass}: {piece}"));
+            foreach (var isDrawn in new[] { false, true })
+            {
+                body.Outfit!.Show(body.GetNode<Skeleton3D>("Model/Skeleton3D"), isDrawn);
+                var loose = new Worn("hair_short", _wardrobe.Content.Wearables.Get(new WearableId("hair_short")).Model!, body, []).Loose().ToList();
+                GD.Print($"[test-game] classi: {characterClass}, armi {(isDrawn ? "in mano" : "riposte")}, pezzi staccati dal corpo: {loose.Count}");
+                _failures.AddRange(loose.Select(piece => $"classi: {characterClass}, armi {(isDrawn ? "in mano" : "riposte")}: {piece}"));
+            }
+
             body.Free();
         }
     }
 
     private static float MostInsideOf(string hair) => hair == "hair_half_up" ? MostInsideHalfUp : MostInside;
 
-    private async Task LongHairHangs(Deed deed, ClassId? characterClass = null)
+    private async Task LongHairHangs(Deed deed, ClassId? characterClass = null, bool isDrawn = false)
     {
         var movement = ProvisionalParameters.LoadMovement().Value;
         var worn = new List<Worn>();
@@ -227,7 +243,8 @@ public sealed class HairCheck
             var body = avatar.GetNode<ModularRig>("Body");
             _wardrobe.Dress(body, isBeard ? starting with { Beard = new WearableId(hair) } : starting with { Hair = new WearableId(hair) });
             _wardrobe.Outfits.Wear(body, characterClass?.Value);
-            avatar.IsArmed = body.Outfit?.HoldsWeapon ?? false;
+            avatar.IsArmed = body.Outfit?.Draw.StrikesWithWeapon ?? false;
+            avatar.Animator.IsWeaponDrawn = isDrawn || (deed == Blow && avatar.IsArmed); // chi colpisce con la sua arma la tiene fuori
             worn.Add(new Worn(hair, _wardrobe.Content.Wearables.Get(new WearableId(hair)).Model!, body, Long.GetValueOrDefault(hair) ?? [], isBeard) { Avatar = avatar });
         }
 
@@ -254,7 +271,7 @@ public sealed class HairCheck
         {
             if (characterClass is { } worse)
             {
-                JudgeOutfit(one, deed, worse);
+                JudgeOutfit(one, deed, worse, isDrawn);
                 one.Avatar!.Free();
                 continue;
             }
@@ -302,9 +319,9 @@ public sealed class HairCheck
 
     // Da fermi niente entra nei pezzi della classe. Muovendosi una ciocca può sfiorarli, e un blocco fisso della testa entra nello
     // spallaccio e nel collare quanto ci entra la testa stessa: sono le animazioni del corpo, e le misure di oggi stanno in ARCHITETTURA §7.4.
-    private void JudgeOutfit(Worn one, Deed deed, ClassId characterClass)
+    private void JudgeOutfit(Worn one, Deed deed, ClassId characterClass, bool isDrawn)
     {
-        var what = $"{one.Hair} {characterClass} {deed.Name}";
+        var what = $"{one.Hair} {characterClass} {deed.Name}{(isDrawn ? " armi in mano" : "")}";
         JudgeBeard(one, deed, what);
         if (one.IsBeard && (IsStill(deed) || deed.Name == "accovacciato"))
         {
@@ -327,7 +344,7 @@ public sealed class HairCheck
 
         var worst = one.InOutfit.OrderByDescending(pair => pair.Value).FirstOrDefault();
         GD.Print(string.Create(CultureInfo.InvariantCulture, $"[test-game] capelli: {what}: {worst.Value:0.00} unità nei pezzi della classe ({worst.Key.Block} in {worst.Key.Piece}), {one.Inside:0.00} nel corpo{(one.IsBeard ? FormattableString.Invariant($" ({one.Where}), braccia e gambe {one.Limbs.Depth:0.00} ({one.Limbs.Where}), ferma sulla testa {one.Rigid.Depth:0.00} ({one.Rigid.Where})") : "")}"));
-        if (!deed.OnFloor && (one.Inside > (one.IsBeard ? MostInsideBeard(deed) : MostInsideMoving) || one.Detached > MostDetached || one.Degrees > MostDegrees))
+        if (!deed.OnFloor && (one.Inside > (one.IsBeard ? MostInsideBeard(deed) : deed == Draw ? deed.MostInside : MostInsideMoving) || one.Detached > MostDetached || one.Degrees > MostDegrees))
         {
             _failures.Add(string.Create(CultureInfo.InvariantCulture, $"capelli: {what}: {one.Inside:0.00} unità nel corpo ({one.Where}; al più {MostInsideMoving}), staccati di {one.Detached:0.00}, sporgono di {one.Degrees:0.0}°"));
         }
@@ -406,11 +423,12 @@ public sealed class HairCheck
                 _wardrobe.Outfits.Wear(body, characterClass);
                 _wardrobe.Dress(body, look);
                 var motion = body.GetNode<HairMotion>($"Model/Skeleton3D/{HairMotion.NodeName}");
-                var wanted = 0;
+                var (wanted, stowed) = (0, 0);
                 if (characterClass is not null)
                 {
                     var scene = GD.Load<PackedScene>($"res://scenes/visual/{characterClass}.tscn").Instantiate();
-                    wanted = scene.GetNodeOrNull(ClassOutfits.HairSupports)?.GetChildCount() ?? 0;
+                    var supports = scene.GetNode(ClassOutfits.HairSupports);
+                    (wanted, stowed) = (supports.GetChildCount() - 1, supports.GetNode(ClassOutfits.StowedSupports).GetChildCount());
                     scene.Free();
                 }
 
@@ -424,9 +442,20 @@ public sealed class HairCheck
                 }
 
                 skeleton.SkeletonUpdated -= Look;
-                if (motion.ClassShapes != wanted || (characterClass is not null && wanted == 0) || lost.Count > 0)
+                if (motion.ClassShapes != wanted + stowed || (characterClass is not null && (wanted == 0 || stowed == 0)) || lost.Count > 0)
                 {
-                    _failures.Add($"capelli: con «{characterClass}» le forme della classe sono {motion.ClassShapes}, la sua scena ne ha {wanted}; fuori posto {string.Join(", ", lost)}");
+                    _failures.Add($"capelli: con «{characterClass}» le forme della classe sono {motion.ClassShapes}, la sua scena ne ha {wanted} e {stowed} delle armi riposte; fuori posto {string.Join(", ", lost)}");
+                }
+
+                // Quelle delle armi riposte valgono solo finché sono lì: per ogni ciocca.
+                var felt = Enumerable.Range(0, motion.SettingCount).Select(chain => Felt(motion, chain)).ToList();
+                body.Outfit?.Show(skeleton, isDrawn: true);
+                var drawn = Enumerable.Range(0, motion.SettingCount).Select(chain => Felt(motion, chain)).ToList();
+                body.Outfit?.Show(skeleton, isDrawn: false);
+                var back = Enumerable.Range(0, motion.SettingCount).Select(chain => Felt(motion, chain)).ToList();
+                if (felt.Where((paths, chain) => drawn[chain].Count != paths.Count - stowed || !back[chain].SetEquals(paths)).Any())
+                {
+                    _failures.Add($"capelli: con «{characterClass}» le forme delle armi riposte non vanno e vengono con le armi");
                 }
             }
 
@@ -604,7 +633,9 @@ public sealed class HairCheck
         private readonly (Vector3 From, Vector3 To, int First, int Last, Transform3D FirstRest, Transform3D LastRest)[] _strands;
         private readonly (int Bone, string Name, Vector3[] Points, Vector3 Middle, Basis Turn, Vector3 Half)[] _blocks;
         private readonly (int Bone, string Name, Transform3D ToBox, Vector3 Half)[] _body;
-        private readonly (int Bone, string Name, Transform3D ToBox, Vector3 Half)[] _outfit;
+        private readonly ModularRig _rig;
+        private (int Bone, string Name, Transform3D ToBox, Vector3 Half)[] _outfit = [];
+        private bool? _drawn;
         private readonly (int Bone, string Name, Vector3[] Points, Vector3 Middle, Basis Turn, Vector3 Half)[] _all;
         private float _seconds;
 
@@ -615,7 +646,8 @@ public sealed class HairCheck
             _body = [.. Surfaces.SelectMany(name => Blocks(name).Where(block => Skeleton.GetBoneName(block.Bone) != "head").Select(block => (block.Bone, $"{block.Name} di {name}", block.Place.AffineInverse(), block.Half)))];
             var blocks = Blocks(model).Where(block => isBeard || Skeleton.GetBoneName(block.Bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal)).ToList();
             _blocks = [.. blocks.Select(block => (block.Bone, block.Name, Skin(block.Half).Select(point => block.Place * point).ToArray(), block.Place.Origin, block.Place.Basis, block.Half))];
-            _outfit = body.Outfit is null ? [] : [.. body.Outfit.Sockets.SelectMany(socket => Pieces(body.Mounted(socket)!))];
+            _rig = body;
+            SeeOutfit();
             _all = _outfit.Length == 0 ? [] : [.. Blocks(model).Select(block => (block.Bone, block.Name, Skin(block.Half).Select(point => block.Place * point).ToArray(), block.Place.Origin, block.Place.Basis, block.Half))];
             _strands = [.. (isBeard ? Fallen(model) : strands).Select(strand =>
             {
@@ -665,6 +697,19 @@ public sealed class HairCheck
         public float MeanDegrees => _seconds / Math.Max(1, Frames);
 
         public int Frames { get; private set; }
+
+        // Ciò che c'è sui socket e sulle ossa, dove sta adesso. Di ciò che è in mano si guarda solo lo scudo: il resto va dove va il colpo.
+        private void SeeOutfit()
+        {
+            if (_rig.Outfit is not { } outfit || _drawn == outfit.IsDrawn)
+            {
+                return;
+            }
+
+            _drawn = outfit.IsDrawn;
+            _outfit = [.. outfit.Sockets.Select(socket => (Node)_rig.Mounted(socket)!).Concat(outfit.Mounts.Where(mount => !mount.BoneName.StartsWith("hand_", StringComparison.Ordinal)))
+                .SelectMany(root => root.FindChildren("*", nameof(Node3D), true, false).Prepend(root)).OfType<Node3D>().Where(node => node.SceneFilePath.EndsWith(".bbmodel", StringComparison.Ordinal)).SelectMany(Pieces)];
+        }
 
         /// <summary>Se il pezzo della classe sta su un braccio o una gamba.</summary>
         public bool IsLimb(string piece) => _outfit.Any(part => part.Name == piece && !IsTrunk(part.Bone));
@@ -818,6 +863,7 @@ public sealed class HairCheck
                 }
             }
 
+            SeeOutfit();
             foreach (var block in _all)
             {
                 foreach (var part in _outfit)
@@ -862,14 +908,20 @@ public sealed class HairCheck
         // I blocchi di un pezzo della classe, rispetto all'osso che lo porta: il suo socket, e il pezzo con l'origine lì.
         private static IEnumerable<(int Bone, string Name, Transform3D ToBox, Vector3 Half)> Pieces(Node3D piece)
         {
-            var socket = piece.GetParent<Marker3D>();
-            var hand = socket.GetParent<BoneAttachment3D>();
-            var bone = hand.GetParent<Skeleton3D>().FindBone(hand.BoneName);
+            var (onBone, parent) = (piece.Transform, piece.GetParent<Node3D>());
+            while (parent is not BoneAttachment3D)
+            {
+                (onBone, parent) = (parent.Transform * onBone, parent.GetParent<Node3D>());
+            }
+
+            var bone = parent.GetParent<Skeleton3D>().FindBone(((BoneAttachment3D)parent).BoneName);
             var model = BlockModelReader.Read(piece.SceneFilePath.GetFile(), FileAccess.GetFileAsString(piece.SceneFilePath)).Value;
             return model.Cubes.Select(cube =>
             {
+                // Un pezzo stretto dalla sua scena, come la corda o il fodero, si misura com'è nel gioco.
                 var (place, half) = Place(cube);
-                return (bone, cube.Name, (socket.Transform * piece.Transform * place).AffineInverse(), half);
+                var there = onBone * place;
+                return (bone, cube.Name, there.Orthonormalized().AffineInverse(), half * there.Basis.Scale);
             });
         }
 

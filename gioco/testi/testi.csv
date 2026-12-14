@@ -318,6 +318,7 @@ ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 controls.action.attack,Attacca,Attack
 controls.action.use_potion,Bevi una pozione,Drink a potion
+controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 hud.health,Vita {current}/{max},Health {current}/{max}
 hud.potion,Pozione ×{count},Potion ×{count}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m

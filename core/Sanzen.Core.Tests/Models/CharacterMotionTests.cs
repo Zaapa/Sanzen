@@ -28,6 +28,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
 
     // La velocità del giocatore (parametri_provvisori.json, player.moveSpeed), e quella di corsa (player.runSpeed).
     private const float Speed = 5f;
+    private const float DrawSeconds = 0.3f;
     private const float RunSpeed = 8f;
 
     // E quanto dura una scivolata (player.slideSeconds).
@@ -962,6 +963,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     public void Step_WhateverHappens_EveryBoneStaysWithinItsLimit()
     {
         var motion = Create();
+        motion.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt: true);
         var most = new float[Rig.Names.Count];
         var random = new Random(88);
         for (var change = 0; change < 400; change++)
@@ -972,6 +974,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             }
 
             motion.IsArmed = change % 5 == 0;
+            motion.IsWeaponDrawn = change % 2 == 0;
             motion.IsDead = change % 10 == 9;
             motion.IsLow = change % 9 is 2 or 3 or 5 or 8;
             motion.IsSliding = motion.IsLow && change % 4 == 1;
@@ -1034,6 +1037,135 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal(walking.Rotations[Rig.Find("thigh_l")], hitting.Rotations[Rig.Find("thigh_l")]);
         Run(hitting, 0.5f, 0f, Speed, () => { });
         Assert.False(hitting.IsAttacking);
+    }
+
+    // Le armi riposte: il gesto è di busto e braccia, le gambe non se ne accorgono, la testa resta alla mira, e a metà l'arma passa di mano.
+    [Theory]
+    [InlineData("draw_hip_back", 0f, false)]
+    [InlineData("draw_hip_back", Speed, false)]
+    [InlineData("draw_hip_back", RunSpeed, false)]
+    [InlineData("draw_hip_back", Speed, true)]
+    [InlineData("draw_back", 0f, false)]
+    [InlineData("draw_back", RunSpeed, false)]
+    public void IsWeaponDrawn_TheUpperBodyDrawsIt_AndTheLegsGoOn(string gesture, float speed, bool isLow)
+    {
+        CharacterMotion plain = Create(), draws = Create();
+        foreach (var motion in new[] { plain, draws })
+        {
+            motion.CarryWeapon(gesture, DrawSeconds, 0.5f, strikesWithIt: true);
+            motion.IsLow = isLow;
+            Run(motion, 1f, 0f, speed, () => { });
+        }
+
+        foreach (var isDrawn in new[] { true, false })
+        {
+            draws.IsWeaponDrawn = isDrawn;
+            var (arm, head, swaps, time) = (0f, 0f, new List<float>(), 0f);
+            var before = draws.Rotations.ToArray();
+            var wasInHand = draws.IsWeaponInHand;
+            Assert.Equal(!isDrawn, wasInHand);
+            for (var frame = 0; frame < 24; frame++)
+            {
+                plain.Step(Frame, speed, 0f);
+                draws.Step(Frame, speed, 0f);
+                time += Frame;
+                foreach (var bone in new[] { "pelvis", "thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r" }.Select(Rig.Find))
+                {
+                    Assert.Equal(plain.Rotations[bone], draws.Rotations[bone]);
+                }
+
+                Assert.Equal(plain.Positions[Rig.Find("pelvis")], draws.Positions[Rig.Find("pelvis")]);
+                arm = Math.Max(arm, ModelAnimationTests.Degrees(plain.Rotations[Rig.Find("upper_arm_l")], draws.Rotations[Rig.Find("upper_arm_l")]));
+                head = Math.Max(head, MathF.Abs(Turns(plain).Head - Turns(draws).Head));
+                for (var bone = 0; bone < before.Length; bone++)
+                {
+                    Assert.InRange(ModelAnimationTests.Degrees(before[bone], draws.Rotations[bone]), 0f, 45f);
+                    before[bone] = draws.Rotations[bone];
+                }
+
+                if (draws.IsWeaponInHand != wasInHand)
+                {
+                    wasInHand = !wasInHand;
+                    swaps.Add(time);
+                }
+            }
+
+            Assert.InRange(Assert.Single(swaps), DrawSeconds * 0.5f - Frame, (DrawSeconds * 0.5f) + (2f * Frame));
+            Assert.True(arm > 20f, $"il braccio si muove solo di {arm}°");
+            Assert.True(head < 3f, $"la testa si gira di {head}°");
+            Assert.Equal(0f, draws.DrawWeight);
+            Assert.Equal(plain.Rotations[Rig.Find("upper_arm_l")], draws.Rotations[Rig.Find("upper_arm_l")]);
+        }
+    }
+
+    // Il colpo non aspetta il gesto, e l'arma è in mano dal primo fotogramma; chi colpisce a mani nude invece l'ha riposta.
+    [Theory]
+    [InlineData(true, 0f)]
+    [InlineData(true, 0.1f)]
+    [InlineData(false, 0f)]
+    [InlineData(false, 0.1f)]
+    public void PlayAttack_WithTheWeaponAway_StrikesAtOnce(bool strikesWithIt, float after)
+    {
+        CharacterMotion ready = Create(), away = Create();
+        foreach (var motion in new[] { ready, away })
+        {
+            motion.IsArmed = strikesWithIt;
+            motion.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt);
+            motion.IsWeaponDrawn = strikesWithIt == (motion == ready);
+            Run(motion, 1f, 0f, 0f, () => { });
+        }
+
+        // Anche a metà del gesto, e anche se chi decide non l'ha ancora detto.
+        away.IsWeaponDrawn = after > 0f == strikesWithIt;
+        Run(away, after, 0f, 0f, () => { });
+        Run(ready, after, 0f, 0f, () => { });
+        away.IsWeaponDrawn = !strikesWithIt;
+        ready.PlayAttack();
+        away.PlayAttack();
+        for (var frame = 0; frame < 20; frame++)
+        {
+            ready.Step(Frame, 0f, 0f);
+            away.Step(Frame, 0f, 0f);
+            Assert.Equal((ready.Hit, strikesWithIt), (away.Hit, away.IsWeaponInHand));
+            if (frame >= 3)
+            {
+                Assert.True(ModelAnimationTests.Degrees(ready.Rotations[Rig.Find("upper_arm_r")], away.Rotations[Rig.Find("upper_arm_r")]) < 0.1f, $"al fotogramma {frame} il colpo non è quello di sempre");
+            }
+        }
+    }
+
+    // Mai a metà: chi compare, chi muore e chi torna in vita ha l'arma da una parte o dall'altra, senza gesto; e chi cambia idea torna indietro.
+    [Fact]
+    public void IsWeaponInHand_IsNeverHalfway()
+    {
+        var motion = Create();
+        motion.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt: true);
+        motion.IsWeaponDrawn = true;
+        motion.Step(Frame, 0f, 0f);
+        Assert.Equal((true, 0f), (motion.IsWeaponInHand, motion.DrawWeight));
+
+        motion.IsWeaponDrawn = false;
+        Run(motion, 0.1f, 0f, 0f, () => { });
+        Assert.True(motion.DrawWeight > 0f);
+        motion.IsWeaponDrawn = true;
+        Run(motion, 0.15f, 0f, 0f, () => Assert.True(motion.IsWeaponInHand));
+        Assert.Equal(0f, motion.DrawWeight);
+
+        motion.IsWeaponDrawn = false;
+        Run(motion, 0.1f, 0f, 0f, () => { });
+        motion.IsDead = true;
+        Run(motion, 2f, 0f, 0f, () => Assert.True(motion.IsWeaponInHand));
+        Assert.Equal(0f, motion.DrawWeight);
+        motion.IsDead = false;
+        motion.Step(Frame, 0f, 0f);
+        Assert.Equal((false, 0f), (motion.IsWeaponInHand, motion.DrawWeight));
+
+        // Un gesto che non c'è: l'arma passa di mano lo stesso, e la posa non cambia.
+        motion.CarryWeapon("draw_tail", DrawSeconds, 0.5f, strikesWithIt: true);
+        motion.Step(Frame, 0f, 0f);
+        motion.IsWeaponDrawn = true;
+        Run(motion, DrawSeconds, 0f, 0f, () => Assert.Equal(0f, motion.DrawWeight));
+        Assert.True(motion.IsWeaponInHand);
     }
 
     // A mani nude: destro, sinistro e via così, anche cliccando prima della fine; dopo una pausa di nuovo il destro.

@@ -224,6 +224,7 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: ThreatKey } && Dummy is { } dummy)
         {
             Marks.Show(MarkKind.Threat, dummy, ThreatSeconds);
+            PlayerCombat.Targeted();
             GetViewport().SetInputAsHandled();
         }
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: HourKey })
@@ -395,6 +396,7 @@ public partial class TestPlay : Node3D
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
         PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
+        PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
     }
 

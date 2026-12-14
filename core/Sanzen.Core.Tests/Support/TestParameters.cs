@@ -20,7 +20,7 @@ public static class TestParameters
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}}, "morningHour": {{morningHour}} },
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0 },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
-          "combat": { "remoteReachTolerance": 0.75 },
+          "combat": { "remoteReachTolerance": 0.75, "sheatheAfterSeconds": 6.0, "drawSeconds": 0.25, "drawGripShare": 0.4 },
           {{progression}},
           "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5, "pickUpDistance": 1.5 },
           "interaction": { "reach": 2.0 },

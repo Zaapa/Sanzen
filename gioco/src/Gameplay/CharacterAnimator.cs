@@ -40,6 +40,8 @@ public partial class CharacterAnimator : Node
     private Vector3 _velocity;
     private bool _isDead;
     private bool _isArmed;
+    private bool _isWeaponDrawn;
+    private WornOutfit? _outfit;
     private bool _isLow;
     private float _walkSpeed;
     private float _runSpeed;
@@ -188,6 +190,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se le armi della classe vanno in mano, falso se vanno riposte (ARCHITETTURA §7.4 «Le armi riposte»): ci arrivano col loro gesto, o subito se parte un colpo.</summary>
+    public bool IsWeaponDrawn
+    {
+        get => _isWeaponDrawn;
+        set
+        {
+            _isWeaponDrawn = value;
+            if (Motion is not null)
+            {
+                Motion.IsWeaponDrawn = value;
+            }
+        }
+    }
+
     /// <summary>Vero se il corpo è basso, accovacciato (SNZ-112).</summary>
     public bool IsLow
     {
@@ -272,6 +288,7 @@ public partial class CharacterAnimator : Node
             Motion = created.Value;
             Motion.IsDead = _isDead;
             Motion.IsArmed = _isArmed;
+            Motion.IsWeaponDrawn = _isWeaponDrawn;
             Motion.IsLow = _isLow;
             Motion.IsSliding = _isSliding;
             Motion.IsDashing = _isDashing;
@@ -308,12 +325,21 @@ public partial class CharacterAnimator : Node
         var basis = _body.GlobalBasis.Orthonormalized();
         Motion.Incline = Mathf.Atan2(_velocity.Y, new Vector2(_velocity.X, _velocity.Z).Length());
         Motion.VerticalSpeed = _velocity.Y;
+        var outfit = (_body as ModularRig)?.Outfit;
+        if (outfit != (object?)_outfit)
+        {
+            _outfit = outfit;
+            Motion.CarryWeapon(outfit?.Draw.Gesture, outfit?.Draw.Seconds ?? 0f, outfit?.Draw.GripShare ?? 1f, outfit?.Draw.StrikesWithWeapon ?? false);
+        }
+
         Motion.Step(seconds, -_velocity.Dot(basis.Z), -_velocity.Dot(basis.X));
         for (var bone = 0; bone < _rests.Length; bone++)
         {
             _skeleton.SetBonePoseRotation(bone, _rests[bone].Basis.GetRotationQuaternion() * ToGodot(Motion.Rotations[bone]));
             _skeleton.SetBonePosePosition(bone, _rests[bone].Origin + ToGodot(Motion.Positions[bone]));
         }
+
+        outfit?.Show(_skeleton, Motion.IsWeaponInHand);
     }
 
     /// <summary>
@@ -356,7 +382,7 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/> e ciò che la classe tiene in mano (SNZ-5); i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
+    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/> e l'arma della classe (SNZ-5), che se è riposta è in mano da subito; i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
     /// pedina, <see cref="PlayerAvatar"/>.
     /// </summary>
     public void PlayAttack()
@@ -364,7 +390,7 @@ public partial class CharacterAnimator : Node
         _face?.Actions?.Attack();
         if (Motion is not null)
         {
-            Motion.IsArmed = _isArmed || _body is ModularRig { Outfit.HoldsWeapon: true };
+            Motion.IsArmed = _isArmed || _body is ModularRig { Outfit.Draw.StrikesWithWeapon: true };
             Motion.PlayAttack();
         }
     }

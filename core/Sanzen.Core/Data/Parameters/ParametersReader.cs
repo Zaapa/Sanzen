@@ -74,6 +74,19 @@ internal static class ParametersReader
                     $"{parameters.Combat.RemoteReachTolerance.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)");
             }
 
+            RequirePositive(parameters.Combat.SheatheAfterSeconds, Path(nameof(GameParameters.Combat), nameof(CombatParameters.SheatheAfterSeconds)), Report);
+            if (parameters.Combat.DrawSeconds is not (> 0 and <= CombatParameters.MostDrawSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrawSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.DrawSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostDrawSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+
+            if (parameters.Combat.DrawGripShare is not (> 0 and < 1))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrawGripShare)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.DrawGripShare.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1)");
+            }
+
             CheckProgression(parameters.Progression, Report);
             RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
             RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);

@@ -1,8 +1,11 @@
 using System;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -16,12 +19,14 @@ namespace Sanzen.Gameplay;
 /// classe verso il mirino e la pozione (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
 /// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Col
+/// <c>draw_weapon</c> estrae e ripone le armi, che da sole escono combattendo (<see cref="WeaponDraw"/>). Col
 /// puntatore lasciato o da morti non si colpisce; nella vista frontale sì, davanti al personaggio (SNZ-88).
 /// </summary>
 public partial class PlayerCombat : Node
 {
     private static readonly StringName AttackAction = "attack";
     private static readonly StringName PotionAction = "use_potion";
+    private static readonly StringName DrawAction = "draw_weapon";
 
     private ClassDef? _class;
     private Potions? _potions;
@@ -29,6 +34,8 @@ public partial class PlayerCombat : Node
     private ICombatAuthority? _authority;
     private Func<bool>? _inventoryHeld;
     private bool _triggerDown;
+    private WeaponDraw? _weapon;
+    private GameEvents? _events;
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
     public Combatant? Combatant { get; private set; }
@@ -60,6 +67,64 @@ public partial class PlayerCombat : Node
         _inventory = inventory;
         _authority = authority;
         _inventoryHeld = inventoryHeld;
+    }
+
+    /// <summary>
+    /// Da ora le armi della sua classe si estraggono e si ripongono (<see cref="WeaponDraw"/>), coi tempi di <paramref name="parameters"/> e
+    /// i colpi presi da <paramref name="events"/>. Si chiama dopo <see cref="Bind"/>; all'inizio sono riposte.
+    /// </summary>
+    public void CarryWeapon(CombatParameters parameters, GameEvents events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        _ExitTree();
+        _weapon = new WeaponDraw(parameters, _class?.ShowsWeapon ?? false);
+        _events = events;
+        _events.CombatantDamaged += OnDamaged;
+        _events.CombatantDodged += OnDodged;
+    }
+
+    /// <summary>Vero se ha le armi in mano: lo vedono anche gli altri.</summary>
+    public bool IsWeaponDrawn => _weapon?.IsDrawn ?? false;
+
+    /// <summary>Un nemico l'ha preso di mira: oggi lo dicono i colpi schivati e il comando di prova della minaccia, domani chi muove i nemici (T-021).</summary>
+    public void Targeted() => _weapon?.Targeted();
+
+    public override void _ExitTree()
+    {
+        if (_events is not null)
+        {
+            _events.CombatantDamaged -= OnDamaged;
+            _events.CombatantDodged -= OnDodged;
+            _events = null;
+        }
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        // Questo nodo gira anche col gioco fermo, per i comandi: il tempo no.
+        if (_weapon is null || GetTree().Paused)
+        {
+            return;
+        }
+
+        _weapon.Step(delta, IsDead);
+        GetParent<PlayerController>().Animator.IsWeaponDrawn = _weapon.IsDrawn;
+    }
+
+    private void OnDamaged(CombatantDamaged damaged)
+    {
+        if (damaged.TargetId == Combatant?.Id)
+        {
+            _weapon?.Hurt();
+        }
+    }
+
+    private void OnDodged(CombatantDodged dodged)
+    {
+        if (dodged.TargetId == Combatant?.Id)
+        {
+            Targeted();
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -102,6 +167,11 @@ public partial class PlayerCombat : Node
             DrinkPotion();
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed(DrawAction) && !IsDead && !GetTree().Paused)
+        {
+            _weapon?.Toggle();
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
@@ -112,6 +182,7 @@ public partial class PlayerCombat : Node
         if (use is { IsSuccess: true })
         {
             player.Strike();
+            _weapon?.Strike();
             player.Animator.PlayAttack();
         }
 

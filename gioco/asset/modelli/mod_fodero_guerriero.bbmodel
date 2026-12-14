@@ -1,0 +1,324 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"animations": [],
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						6,
+						12
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						47,
+						13,
+						59,
+						16
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						6,
+						24,
+						8,
+						27
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						8,
+						24,
+						10,
+						27
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						2,
+						0,
+						4,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						18,
+						12,
+						21
+					]
+				}
+			},
+			"from": [
+				-1.0,
+				-1.5,
+				-13.0
+			],
+			"locked": false,
+			"name": "fodero",
+			"origin": [
+				0.0,
+				0.0,
+				-7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.0,
+				1.5,
+				-1.0
+			],
+			"type": "cube",
+			"uuid": "e0754568-f141-5879-9ba1-5e0b861ac237"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						45,
+						29,
+						47,
+						31
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						37,
+						13,
+						39,
+						17
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						35,
+						13,
+						37,
+						17
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						39,
+						13,
+						41,
+						17
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						43,
+						29,
+						45,
+						31
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						41,
+						13,
+						43,
+						17
+					]
+				}
+			},
+			"from": [
+				-1.0,
+				-2.0,
+				-1.0
+			],
+			"locked": false,
+			"name": "fodero_bocca",
+			"origin": [
+				0.0,
+				0.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.0,
+				2.0,
+				1.0
+			],
+			"type": "cube",
+			"uuid": "2b7095c2-987b-5138-bb05-aa4a1d04dbe3"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						18,
+						31,
+						20,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						62,
+						29,
+						63,
+						31
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						47,
+						29,
+						49,
+						31
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						49,
+						29,
+						51,
+						31
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						16,
+						31,
+						18,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						63,
+						29,
+						64,
+						31
+					]
+				}
+			},
+			"from": [
+				-1.0,
+				-1.0,
+				-14.0
+			],
+			"locked": false,
+			"name": "fodero_puntale",
+			"origin": [
+				0.0,
+				0.0,
+				-13.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.0,
+				1.0,
+				-13.0
+			],
+			"type": "cube",
+			"uuid": "0c75799a-a66a-5411-a10d-7779db4a8ae1"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "fd07b438-c099-5441-b2e4-591a47810498",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_fodero_guerriero",
+	"outliner": [
+		{
+			"children": [
+				"e0754568-f141-5879-9ba1-5e0b861ac237",
+				"2b7095c2-987b-5138-bb05-aa4a1d04dbe3",
+				"0c75799a-a66a-5411-a10d-7779db4a8ae1"
+			],
+			"uuid": "fd07b438-c099-5441-b2e4-591a47810498"
+		}
+	],
+	"resolution": {
+		"height": 64,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 64,
+			"id": "0",
+			"internal": true,
+			"name": "classe_guerriero.png",
+			"relative_path": "classe_guerriero.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "6d670611-ba6f-5f93-9e8c-39ed63635c8c",
+			"uv_height": 64,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

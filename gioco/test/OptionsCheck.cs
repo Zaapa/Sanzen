@@ -319,7 +319,8 @@ public static class OptionsCheck
         foreach (var (action, key, button) in new[]
                  {
                      ("camera_swap_shoulder", "Tab", language == "it" ? "Dorsale sinistro" : "Left shoulder"),
-                     ("camera_front_view", "V", language == "it" ? "Croce direzionale giù" : "D-pad down"),
+                     ("camera_front_view", "V", language == "it" ? "Croce direzionale sinistra" : "D-pad left"),
+                     ("draw_weapon", "X", language == "it" ? "Croce direzionale giù" : "D-pad down"),
                      ("crouch", "Ctrl", language == "it" ? "Pressione della levetta destra" : "Right stick press"),
                      ("jump", "Space", language == "it" ? "Pulsante in basso (A / Croce)" : "Bottom button (A / Cross)"),
                      ("menu_toggle", "Escape", "Start / Options"),

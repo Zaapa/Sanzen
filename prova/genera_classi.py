@@ -33,6 +33,7 @@ CORDA = [T['lino'][2], T['lino'][1], T['lino'][0], T['lino'][0]]
 
 # Dove si impugna un'arma, dal corpo a riposo: il punto, e i gradi del suo marcatore. L'arma è disegnata dritta, con la punta verso −Z.
 PUGNO_R, PUGNO_L = (6.5, 14.5, 0), (-6.5, 14.5, 0)
+FODERO, LAMA_GIU = (-5.25, 18.5, -2.5), (0, -0.5, 1)       # la bocca del fodero, al fianco sinistro, e verso dove scende la lama
 SPADA, ARCO = (0, -9.5, 0), (-28, 20, 60)
 ARMATE = ('idle', 'walk', 'run', 'slide', 'crouch_idle', 'crouch_walk', 'walk_left', 'walk_right', 'attack')   # guard e jab sono a mani nude
 
@@ -87,11 +88,12 @@ class Classe(Creatura):
         perni = {g['name']: g['origin'] for g in BASE['groups']}
         armi = {'arma_r': ('hand_r', PUGNO_R, SPADA), 'arma_l': ('hand_l', PUGNO_L, ARCO)}
         padri = {**PADRI, **{o: a[0] for o, a in armi.items()}}
-        super().__init__(nome, {**perni, **{o: a[1] for o, a in armi.items()}}, lato=64, padri=padri)
+        super().__init__(nome, {**perni, 'fodero': (0, 0, 0), **{o: a[1] for o, a in armi.items()}}, lato=64, padri={**padri, 'fodero': 'pelvis'})
         self.giro_arma = {o: a[2] for o, a in armi.items()}
         self.moduli, self.aperto = {}, None    # file -> (osso, punto del socket, socket, cubi)
         self.fili = {}                         # file -> (osso, dove dal pugno, gradi attorno a x, quanto è spesso)
         self.esterne = {}                      # cubo -> le facce da cui niente deve spuntare
+        self.riposte = {}                      # file -> (osso, matrice): dove sta riposto, nelle unità del corpo
 
     def modulo(self, file, osso, socket):
         punto = self.perni[osso] if socket is None else next(e['position'] for e in BASE['elements'] if e['name'] == socket)
@@ -117,6 +119,22 @@ class Classe(Creatura):
                                'origin': list(centro), 'rotation': [gradi, 0, 0]}
         self.fili[self.aperto] = osso, tuple(u - v for u, v in zip(centro, self.perni[osso])), gradi, spesso
 
+    def riponi(self, file, osso, dove, avanti, alto, scala=(1, 1, 1), perno=(0, 0, 0), raddrizza=0):
+        """Fuori dal combattimento il pezzo sta su `osso`: il suo punto `perno` in `dove`, il suo −Z verso `avanti` e il suo Y verso `alto`.
+        `raddrizza` disfa i gradi attorno a Y con cui è disegnato."""
+        z = unitario([-v for v in avanti])
+        y = unitario([a - sum(p * q for p, q in zip(alto, z)) * b for a, b in zip(alto, z)])
+        x = (y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0])
+        giro = per([[*(c[i] * s for c, s in zip((x, y, z), scala)), 0] for i in range(3)], attorno((0, raddrizza, 0), (0, 0, 0)))
+        self.riposte[file] = osso, [[*giro[i][:3], dove[i] - sum(a * b for a, b in zip(giro[i], perno))] for i in range(3)]
+
+    def scena(self):
+        """Le righe per la scena della classe: dove sta ogni pezzo riposto, sul suo osso e in metri."""
+        for file, (osso, m) in self.riposte.items():
+            base = [round(v, 6) + 0.0 for riga in m for v in riga[:3]]
+            posto = [round((riga[3] - p) / 16, 6) + 0.0 for riga, p in zip(m, self.perni[osso])]
+            print(f'{file} su {osso}: transform = Transform3D({", ".join(f"{v:g}" for v in base + posto)})')
+
     def scrivi(self, cartella=CARTELLA):
         scrivi_png(os.path.join(cartella, self.nome + '.png'), self.stendi())
         for file, (osso, punto, _, cubi) in self.moduli.items():
@@ -140,6 +158,11 @@ class Classe(Creatura):
         tracce = animazioni.tutte[nome][1]
         posa = {o: {c: tuple(animazioni.valore(tracce.get((o, c)), tempo)) for c in ('rotation', 'position')} for o in PADRI}
         return {**posa, **{o: {'rotation': g} for o, g in self.giro_arma.items()}}
+
+
+def unitario(v):
+    lungo = math.sqrt(sum(a * a for a in v))
+    return [a / lungo for a in v]
 
 
 # ---- il guerriero ------------------------------------------------------------------------------------------------
@@ -182,11 +205,20 @@ def guerriero():
 
     m.modulo('mod_spada_ferro', 'arma_r', None)
     a, b, _ = PUGNO_R
-    m.cubo('arma_r', 'impugnatura', (a - 0.5, b - 0.5, -2), (a + 0.5, b + 0.5, 1), cuoio, PELLAME, senza=('north', 'south'))
+    m.cubo('arma_r', 'impugnatura', (a - 0.5, b - 0.5, -2.5), (a + 0.5, b + 0.5, 1.5), cuoio, PELLAME, senza=('north', 'south'))
     m.cubo('arma_r', 'pomo', (a - 0.5, b - 1, 1.5), (a + 0.5, b + 1, 2.5), lastra, OTTONE + OTTONE[:1])
     m.cubo('arma_r', 'guardia', (a - 1, b - 2, -3), (a + 1, b + 2, -2), lastra, OTTONE + OTTONE[:1])
     m.cubo('arma_r', 'lama', (a - 0.5, b - 1, -16), (a + 0.5, b + 1, -3), liscio, ACCIAIO, filo_della_lama, senza=('south',))
     m.cubo('arma_r', 'punta', (a - 0.5, b - 0.5, -18), (a + 0.5, b + 0.5, -16), liscio, ACCIAIO, filo_della_lama, senza=('south',))
+
+    # Il fodero è largo due unità, e la scena lo stringe: la lama, larga una, ci sta dentro, e fra il fianco e il braccio c'è poco posto.
+    m.modulo('mod_fodero_guerriero', 'fodero', None)
+    m.cubo('fodero', 'fodero', (-1, -1.5, -13), (1, 1.5, -1), cuoio, PELLAME, None, fuori=('west', 'up', 'down'))
+    m.cubo('fodero', 'fodero_bocca', (-1, -2, -1), (1, 2, 1), lastra, OTTONE + OTTONE[:1], fuori=('west', 'up', 'down'))
+    m.cubo('fodero', 'fodero_puntale', (-1, -1, -14), (1, 1, -13), lastra, OTTONE + OTTONE[:1], fuori=('west', 'up', 'down'))
+    m.riponi('mod_fodero_guerriero', 'pelvis', FODERO, LAMA_GIU, (0, 1, 0), (0.75, 1, 1))
+    m.riponi('mod_spada_ferro', 'pelvis', FODERO, LAMA_GIU, (0, 1, 0), perno=(0, 0, -3))
+    m.riponi('mod_scudo_guerriero', 'torso', (0, 20.5, 3.5), (-1, 0, 0), (0, 1, 0), perno=(-4.5, -3, 0), raddrizza=-25)
     return m
 
 
@@ -279,6 +311,7 @@ def arciere():
     a, b, _ = PUGNO_L
     m.cubo('arma_l', 'impugnatura', (a - 0.5, b - 0.5, -2), (a + 0.5, b + 0.5, 2), cuoio, PELLAME, senza=('north', 'south'))
     (ya, za), (yb, zb) = flettenti(m, a, b)
+    m.riponi('mod_arco_corto', 'torso', (-2, 19.5, 3.5), (-1, 1, 0), (1, 1, 0))
     m.modulo('mod_corda_arco', 'arma_l', None)
     m.filo('arma_l', 'corda', (a, (ya + yb) / 2, (za + zb) / 2), round(math.hypot(ya - yb, za - zb)), math.degrees(math.atan2(ya - yb, zb - za)), 0.25, liscio, CORDA)
     return m
@@ -380,6 +413,8 @@ def controlla(m, base, abiti):
         film[nome] = [m.posa(animazioni, nome, i / FPS) for i in range(0, n + 1, 1 if n < 40 else 2)]
     suoi, busto = m.cubi, ('torso', 'pelvis')
     print(f'\n{m.nome}: {len(suoi)} cubi, {triangoli(m)} triangoli:', ', '.join(f'{f} {2 * sum(v["texture"] is not None for c in d[3] for v in c["faces"].values())}' for f, d in m.moduli.items()))
+    # Il fodero pende, e nel gioco gira per non entrare a terra (HangingPiece): qui si guardano le armi in mano, e le riposte le guarda HairCheck.
+    suoi = m.cubi = [(o, c) for o, c in m.cubi if o != 'fodero']
 
     fermo = [v for o, _, otto in m.vertici({o: {'rotation': g} for o, g in m.giro_arma.items()}) if not o.startswith('arma') for v in otto]
     print('     a riposo, senza le armi: largo {:.2f} m, dal petto alla schiena {:.2f} m'.format(*((max(v[i] for v in fermo) - min(v[i] for v in fermo)) * 0.75 / 16 for i in (0, 2))))
@@ -476,5 +511,6 @@ if __name__ == '__main__':
         else:
             classe.scrivi()
             print(classe.nome, 'scritto:', *classe.moduli)
+            classe.scena()
     print(*tutti, sep='\n')
     sys.exit(bool(tutti))

@@ -9,6 +9,7 @@ using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Events;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.UI;
@@ -79,14 +80,10 @@ public sealed class ClassOutfitCheck
             Wardrobe.Outfits.Wear(body, definition.Id.Value);
             var scene = GD.Load<PackedScene>($"res://scenes/visual/{definition.Visual}.tscn").Instantiate<ModularRig>();
             var wanted = scene.Modules.Select(module => $"{module.Key}={module.Value.ResourcePath}").Order().ToList();
-            var held = scene.GetNode<Node3D>("Model/Skeleton3D/AttachWeapon/Weapon");
-            var bone = held.GetParent<BoneAttachment3D>().BoneName;
+            var held = scene.GetNode("Model/Skeleton3D").GetChildren().OfType<BoneAttachment3D>().Where(mount => mount.Owner == scene && mount.Name.ToString().StartsWith("Attach", StringComparison.Ordinal)).Select(mount => mount.GetChild<Node3D>(0)).ToList();
             Expect(body.Outfit?.Class == definition.Id && wanted.Count > 0 && Pieces(body).SequenceEqual(wanted), $"{definition.Id} ha addosso {string.Join(", ", Pieces(body))}, la sua scena dice {string.Join(", ", wanted)}");
-            var hands = Hands(body);
-            Expect(definition.ShowsWeapon
-                    ? hands.Count == 1 && hands[0].BoneName == bone && hands[0].GetChild<Node3D>(0).SceneFilePath == held.SceneFilePath && hands[0].GetChild<Node3D>(0).Transform.IsEqualApprox(held.Transform)
-                    : hands.Count == 0,
-                $"{definition.Id} ha {hands.Count} armi in mano, showsWeapon {definition.ShowsWeapon}");
+            Expect(held.Count > 0 && body.Outfit?.Weapons.Count == held.Count && held.All(piece => body.Outfit.Weapons.Any(worn => worn.Piece.SceneFilePath == piece.SceneFilePath && worn.InHand.IsEqualApprox(piece.Transform))), $"{definition.Id} porta {body.Outfit?.Weapons.Count} armi, la sua scena {held.Count}");
+            Expect(body.Outfit is { IsDrawn: false } && AreStowed(body), $"{definition.Id} nasce con le armi in mano");
 
             // Coi colori della classe, e non con la tinta della pelle; nell'anteprima e mentre si gioca non nasce nessuna texture.
             var shapes = body.Outfit?.Shapes ?? [];
@@ -108,7 +105,7 @@ public sealed class ClassOutfitCheck
             {
                 Wardrobe.Outfits.Wear(body, definition.Id.Value);
                 Wardrobe.Outfits.Wear(body, unknown);
-                Expect(body.Outfit is null && Pieces(body).Count == 0 && Hands(body).Count == 0 && body.Mounted(Wardrobe.FaceSocket) is not null && Clothes(body).Count >= 4, $"dopo {definition.Id}, la classe «{unknown}» lascia {Pieces(body).Count} pezzi e {Hands(body).Count} armi");
+                Expect(body.Outfit is null && Pieces(body).Count == 0 && Mounts(body).Count == 0 && body.Mounted(Wardrobe.FaceSocket) is not null && Clothes(body).Count >= 4, $"dopo {definition.Id}, la classe «{unknown}» lascia {Pieces(body).Count} pezzi e {Mounts(body).Count} armi");
             }
         }
 
@@ -129,9 +126,9 @@ public sealed class ClassOutfitCheck
         var outfits = new ClassOutfits(loaded.Value);
         var body = Body();
         outfits.Wear(body, "guardian");
-        Expect(Pieces(body).Count > 0 && Hands(body).Count == 1, "una classe nuova scritta solo nei dati non ha i pezzi della sua scena");
+        Expect(Pieces(body).Count > 0 && AreStowed(body), "una classe nuova scritta solo nei dati non ha i pezzi della sua scena");
         outfits.Wear(body, "monk");
-        Expect(Pieces(body).Count == 0 && Hands(body).Count == 0, "una classe senza scena ha dei pezzi");
+        Expect(Pieces(body).Count == 0 && Mounts(body).Count == 0, "una classe senza scena ha dei pezzi");
         body.Free();
     }
 
@@ -208,6 +205,8 @@ public sealed class ClassOutfitCheck
         animator.PlayAttack();
         Expect(animator.Motion!.Hit == "attack" == definition.ShowsWeapon, $"{definition.Id}, senza un'arma indossata, colpisce con «{animator.Motion.Hit}»");
 
+        await Frames(60);
+        await TheWeaponComesOutInAFight(definition);
         await BackToTheMenu();
         menu = _main.Menu!;
         menu.ContinueButton.EmitSignal(BaseButton.SignalName.Pressed);
@@ -219,13 +218,89 @@ public sealed class ClassOutfitCheck
         await BackToTheMenu();
     }
 
+    // Le armi riposte, coi comandi e i colpi veri: si passa il tempo a mano, e ogni volta le armi sono tutte da una parte.
+    private async Task TheWeaponComesOutInAFight(ClassDef definition)
+    {
+        var (combat, parameters) = (Play.PlayerCombat, Content.Parameters.Combat);
+        void Pass(double seconds)
+        {
+            combat._PhysicsProcess(seconds);
+            for (var time = 0.0; time < Math.Min(seconds, 1.0); time += 1.0 / 60)
+            {
+                Play.Player.Animator._Process(1.0 / 60);
+                Expect(AreStowed(PlayerBody) || AreInHand(PlayerBody), $"{definition.Id}: armi doppie, sparite o a metà");
+            }
+        }
+
+        void Press() => combat._UnhandledInput(new InputEventAction { Action = "draw_weapon", Pressed = true });
+
+        Pass(parameters.SheatheAfterSeconds + 1);
+        Expect(AreStowed(PlayerBody), $"{definition.Id}: le armi non sono riposte fuori dal combattimento");
+        Press();
+        Pass(0.5);
+        Expect(AreInHand(PlayerBody), $"{definition.Id}: il tasto non estrae le armi");
+        Pass(parameters.SheatheAfterSeconds * 3);
+        Expect(AreInHand(PlayerBody), $"{definition.Id}: estratte col tasto, si ripongono da sole");
+        Press();
+        Pass(0.5);
+        Expect(AreStowed(PlayerBody), $"{definition.Id}: il tasto non ripone le armi");
+
+        // Un colpo vero: l'arma c'è già al primo fotogramma in cui il colpo si vede. Chi non colpisce ancora con la sua la lascia lì.
+        Expect(combat.Attack() is { IsSuccess: true }, $"{definition.Id}: il colpo non parte ad arma riposta");
+        combat._PhysicsProcess(1.0 / 60);
+        Play.Player.Animator._Process(1.0 / 60);
+        Expect(definition.ShowsWeapon ? AreInHand(PlayerBody) : AreStowed(PlayerBody), $"{definition.Id}: colpendo, le armi non sono {(definition.ShowsWeapon ? "in mano" : "riposte")}");
+        Pass(1);
+        Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: dopo il colpo l'arma si ripone subito");
+        Pass(parameters.SheatheAfterSeconds + 0.1);
+        Expect(AreStowed(PlayerBody), $"{definition.Id}: {parameters.SheatheAfterSeconds} s dopo il colpo l'arma non è riposta");
+        combat.Targeted();
+        Pass(0.5);
+        Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: preso di mira, l'arma è in mano: {!definition.ShowsWeapon}");
+        Pass(parameters.SheatheAfterSeconds + 0.1);
+
+        // Un colpo subito passa dai fatti della partita.
+        if (combat.Combatant is { } combatant)
+        {
+            _main.Simulation!.Events.Publish(new CombatantDamaged(combatant.Id, combatant.Id, 1, combatant.Health.Current));
+            Pass(0.5);
+            Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: colpito, l'arma è in mano: {!definition.ShowsWeapon}");
+            Pass(parameters.SheatheAfterSeconds + 0.1);
+        }
+
+        // In scivolata e da morto ciò che pende non finisce nel pavimento.
+        var motion = Play.Player.Animator;
+        var lowest = float.PositiveInfinity;
+        foreach (var isDead in new[] { false, true })
+        {
+            (motion.IsLow, motion.IsSliding, motion.IsDead) = (!isDead, !isDead, isDead);
+            for (var frame = 0; frame < 90; frame++)
+            {
+                motion._Process(1.0 / 60);
+                foreach (var piece in PlayerBody.FindChildren("*", nameof(Node3D), true, false).OfType<HangingPiece>())
+                {
+                    piece._Process(1.0 / 60);
+                    var skeleton = PlayerBody.GetNode<Skeleton3D>("Model/Skeleton3D");
+                    var tip = skeleton.GetBoneGlobalPose(skeleton.FindBone(piece.GetParent<BoneAttachment3D>().BoneName)) * piece.Transform * piece.Tip;
+                    lowest = Math.Min(lowest, tip.Y * 16f);
+                }
+            }
+        }
+
+        (motion.IsLow, motion.IsSliding, motion.IsDead) = (false, false, false);
+        GD.Print($"[test-game] {definition.Id}: la punta di ciò che pende scende al più a {lowest:0.0} unità dal pavimento");
+        Expect(lowest > -0.1f, $"{definition.Id}: in scivolata o da morto ciò che pende entra nel pavimento di {-lowest:0.0} unità");
+        Pass(0.5);
+        await Frames(2);
+    }
+
     private TestPlay Play => _main.World.GetChild<TestPlay>(0);
 
     private ModularRig PlayerBody => Play.Player.GetNode<ModularRig>("Body");
 
     private void IsWorn(ClassDef definition, string when) =>
-        Expect(PlayerBody.Outfit?.Class == definition.Id && Pieces(PlayerBody).Count > 0 && Hands(PlayerBody).Count == (definition.ShowsWeapon ? 1 : 0),
-            $"{when}, {definition.Id} ha addosso {PlayerBody.Outfit?.Class} con {Pieces(PlayerBody).Count} pezzi");
+        Expect(PlayerBody.Outfit?.Class == definition.Id && Pieces(PlayerBody).Count > 0 && AreStowed(PlayerBody),
+            $"{when}, {definition.Id} ha addosso {PlayerBody.Outfit?.Class} con {Pieces(PlayerBody).Count} pezzi, armi riposte {AreStowed(PlayerBody)}");
 
     private async Task BackToTheMenu()
     {
@@ -255,8 +330,17 @@ public sealed class ClassOutfitCheck
             orderby text
             select text];
 
-    private static List<BoneAttachment3D> Hands(ModularRig body) =>
-        [.. body.GetNode("Model/Skeleton3D").GetChildren().OfType<BoneAttachment3D>().Where(hand => hand.Name.ToString().StartsWith(ClassOutfits.HandPrefix, StringComparison.Ordinal))];
+    private static List<BoneAttachment3D> Mounts(ModularRig body) =>
+        [.. body.GetNode("Model/Skeleton3D").GetChildren().OfType<BoneAttachment3D>().Where(mount => mount.Name.ToString().StartsWith(ClassOutfits.MountPrefix, StringComparison.Ordinal))];
+
+    // Ogni arma una volta sola, e tutte dalla stessa parte.
+    private static bool AreStowed(ModularRig body) => AreAll(body, drawn: false);
+
+    private static bool AreInHand(ModularRig body) => AreAll(body, drawn: true);
+
+    private static bool AreAll(ModularRig body, bool drawn) => body.Outfit is { Weapons.Count: > 0 } outfit && outfit.Weapons.All(weapon =>
+        weapon.Piece.GetParent() == (drawn ? weapon.Hand : weapon.Stow) && weapon.Piece.Transform.IsEqualApprox(drawn ? weapon.InHand : weapon.Stowed)
+        && body.FindChildren("*", nameof(Node3D), true, false).Count(node => node.SceneFilePath == weapon.Piece.SceneFilePath) == 1);
 
     private static List<MeshInstance3D> Clothes(ModularRig body) =>
         [.. body.GetNode("Model/Skeleton3D").GetChildren().OfType<MeshInstance3D>().Where(mesh => mesh.Name.ToString().StartsWith(Wardrobe.NodePrefix, StringComparison.Ordinal))];

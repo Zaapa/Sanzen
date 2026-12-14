@@ -269,7 +269,7 @@ public sealed class Wardrobe
         }
 
         motion.Wear(skeleton, bones, (float)Content.Parameters.Face.VisibleDistance);
-        motion.LeanOn(body.Outfit?.HairSupports);
+        motion.LeanOn(body.Outfit?.HairSupports, body.Outfit is not { IsDrawn: true });
     }
 
     // Il modello ha le ossa del corpo base, ma non per forza nello stesso ordine: si legano per nome.

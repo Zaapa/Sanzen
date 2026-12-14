@@ -123,7 +123,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    lontano correndo; **Q** (o il **pulsante a destra** del controller: B, cerchio) fa **scattare** di circa 4 m dove ci si muove, anche a mezz'aria una
    volta per salto (SNZ-113),
    e all'inizio i colpi si schivano; **Tab** (o il
-   **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **croce direzionale in giù**) la camera
+   **dorsale sinistro**) cambia spalla; tenendo premuto **V** (o la **croce direzionale a sinistra**) la camera
    gira attorno al personaggio e lo mostra in viso, e al rilascio torna com'era: intanto il mirino non c'è, ma si
    colpisce lo stesso, davanti al personaggio. In partita il puntatore è
    del gioco; col menu in partita o l'inventario aperti, e quando la finestra perde il fuoco, è libero.
@@ -152,7 +152,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
-   se ce n'è una e la vita non è piena. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
+   se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo
+   combattendo e si ripongono dopo 8 s. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova

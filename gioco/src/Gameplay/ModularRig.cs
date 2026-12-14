@@ -36,6 +36,10 @@ public partial class ModularRig : Node3D
     [Export]
     public Godot.Collections.Dictionary<string, string> Tint { get; set; } = [];
 
+    /// <summary>In una scena di classe: l'animazione di <c>base_animazioni</c> con cui estrae l'arma (§7.4 «Le armi riposte»); vuota, nessun gesto.</summary>
+    [Export]
+    public string DrawGesture { get; set; } = string.Empty;
+
     /// <summary>Dove stanno le copie tinte: la stessa per tutti i personaggi (<see cref="Wardrobe"/>); senza, una per questo.</summary>
     public TintCache Tints { get; set; } = new();
 

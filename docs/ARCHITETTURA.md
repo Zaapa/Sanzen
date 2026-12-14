@@ -113,6 +113,8 @@
 > e, con la SNZ-151, barbe e baffi (§7.4) e il salvataggio alla versione 6 (§8.2), `protocolVersion` 17.
 >
 > **Versione 1.27** (14/12/2026, card SNZ-152): la faccia cambia con le azioni (§7.4 «La faccia»), `azioni_faccia.json` (§8.1). Nessun messaggio nuovo.
+>
+> **Versione 1.28** (14/12/2026, card «Armi riposte»): le armi della classe si estraggono solo in combattimento (§7.4 «Le armi riposte»), l'azione `draw_weapon` (§7.3).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -865,8 +867,8 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
-vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale in giù (dalla SNZ-112: prima era la pressione della
-levetta destra); accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
+vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale a sinistra (in giù fino alla card «Armi riposte»); estrarre e
+riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio, nello spazio), la scelta è di
@@ -1144,14 +1146,29 @@ se no lo riscrive.
 
 **Le classi addosso** (SNZ-5). Una classe non cambia il corpo né i vestiti: ci mette sopra dei pezzi. Quali sono lo dice la scena del suo
 `visual` (`warrior.tscn`, `archer.tscn`): i `Modules` della radice `ModularRig`, e le scene istanziate nei `BoneAttachment3D` sotto
-`Model/Skeleton3D`, cioè l'arma in mano. `ClassOutfits` (`gioco/src/Gameplay/`, lo tiene `Wardrobe.Outfits`) apre tutte le scene all'avvio e monta
+`Model/Skeleton3D`, cioè le armi e ciò che pende dal corpo. `ClassOutfits` (`gioco/src/Gameplay/`, lo tiene `Wardrobe.Outfits`) apre tutte le scene all'avvio e monta
 quei pezzi sul personaggio di questo PC (`Main.BindLocal`), sulle pedine degli altri (`MatchSync`, dalla classe in `PresentCharacters`, §6.5) e
 sull'anteprima della creazione. Nessun nome di pezzo sta nel codice. I pezzi tengono i colori loro, senza copie di materiali né texture; sfumano col
 corpo e prendono il velo della schivata. Una classe che non c'è, anche arrivata dalla rete, non dà nessun pezzo e nessun errore.
-**L'arma in mano** si vede solo con `"showsWeapon": true` in `classi.json`: allora il colpo è sempre `attack`, mai un pugno, anche senza un'arma
-indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: `attack` lo fa la mano destra, vuota, mentre l'arco pende nella
-sinistra, e i pugni colpirebbero con l'arco in mano. Quando avrà il suo tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe,
-non quella dell'inventario.
+`"showsWeapon": true` in `classi.json` dice che la classe **colpisce con la sua arma**: allora il colpo è sempre `attack`, mai un pugno, anche senza un'arma
+indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: colpisce a mani nude, con l'arco sulla schiena. Quando avrà il suo
+tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, non quella dell'inventario.
+
+**Le armi riposte** (card «Armi riposte»). Fuori dal combattimento le mani sono libere: la spada nel fodero al fianco sinistro, lo scudo sulla schiena, l'arco sulla schiena in diagonale,
+dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di traverso.
+- **Quando** lo decide `WeaponDraw` (`Sanzen.Core/Rules/Combat`, lo tiene `PlayerCombat`): si estrae quando si colpisce, si è colpiti (`CombatantDamaged`) o si è presi di mira, cioè un colpo schivato
+  (`CombatantDodged`) o `PlayerCombat.Targeted()`, che chiamerà chi muove i nemici (T-021); si ripone `combat.sheatheAfterSeconds` (8 s) dopo l'ultimo. Col tasto (`draw_weapon`, §7.3) si estrae e
+  resta fuori finché non si ripreme, e si ripone anche in combattimento: la riestrae il colpo dopo, dato o preso, e non un nemico che continua a mirare. Chi non colpisce con la sua arma la estrae solo col
+  tasto, e colpendo la ripone. Da morti resta com'era, e chi rinasce ce l'ha riposta.
+- **Dove** lo dice la scena della classe. Un'arma sta in mano in un `BoneAttachment3D`; il suo posto riposto è un `Marker3D` **con lo stesso nome** in un altro. Una scena senza marcatore (il fodero) sta
+  sempre lì; un'arma in mano senza marcatore è un errore all'avvio. Ogni arma è un nodo solo, che cambia genitore (`WornOutfit.Show`): non ce ne sono mai due né nessuna. I posti li calcola `genera_classi.py` (`riponi`) e li stampa.
+- **Ciò che pende** (`HangingPiece`, col punto più lontano in `Tip`): in scivolata e da morti il fodero si coricherebbe sotto il pavimento; gira sul suo attacco quanto basta perché la punta resti a terra.
+- **Il gesto** (`DrawMotion`; `DrawGesture` nella radice della scena): `draw_hip_back` o `draw_back`, di `combat.drawSeconds` (0,3 s; al più 0,35), e a `combat.drawGripShare` la mano è sull'arma, che cambia posto. Riporre è lo
+  stesso gesto all'indietro. Muove busto e braccia sopra ciò che fanno le gambe, e la testa resta alla mira: non ferma e non rallenta niente. **Un colpo non lo aspetta**: l'arma è in mano dal primo fotogramma, e il
+  colpo è quello di sempre. Chi muore, rinasce o compare non fa il gesto. Li scrive `prova/genera_estrazione.py`.
+- **I capelli** si appoggiano anche alle armi riposte: le loro forme stanno in `HairSupports/Stowed`, e `HairMotion.LeanOnStowed` le toglie quando le armi sono in mano, senza far ripartire le molle.
+  `HairCheck` li misura con le armi riposte e in mano, con i limiti di prima: da fermi al più 0,3 unità. Solo nel gesto (0,3 s) la mano che va alla schiena passa nei capelli che ci cadono: lunghi 1,4
+  (guerriero) e 0,95 (arciere), dreadlock 0,7, treccia 0,6, gli altri niente; quel movimento ha il suo limite, 1,5. La punta dell'arco e la corda passano dietro le chiome ferme sulla testa, che ci entrano di 0,12.
 
 **La faccia** (SNZ-146 i modelli, SNZ-147 il codice). Un modulo per forma degli occhi, `mod_faccia_grandi`, `_tondi`, `_mandorla` e `_bottone`,
 con le stesse ossa e le stesse pose: cambiare forma è cambiare modulo. Li scrive `prova/genera_facce.py`, che ne controlla tutte le combinazioni.
@@ -2324,8 +2341,9 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una classe nuova** (SNZ-5)
 1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`.
-2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules` e l'arma nel suo `BoneAttachment3D`. Se un
-   pezzo sporge dove cadono i capelli, la sua forma in `HairSupports` (§7.4, «I capelli e i pezzi della classe»).
+2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules`, l'arma nel suo `BoneAttachment3D` in mano, un
+   `Marker3D` col suo nome dove sta riposta e `DrawGesture` (§7.4, «Le armi riposte»). Se un pezzo sporge dove cadono i capelli, la sua forma in
+   `HairSupports`, e in `HairSupports/Stowed` quella di un'arma riposta (§7.4, «I capelli e i pezzi della classe»).
 3. Testi `class.<id>.name` e `class.<id>.desc`, IT ed EN. Codice: nessuno.
 
 Allo stesso modo una **razza** nuova è una voce di `razze.json` (modificatori, abilità), aspetto e testi; un **bioma** nuovo è una voce

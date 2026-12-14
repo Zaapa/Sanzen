@@ -14,6 +14,7 @@ Modules = Dictionary[String, PackedScene]({
 "socket_braccio_l": ExtResource("4_spallaccio"),
 "socket_avambraccio_l": ExtResource("5_bracciale")
 })
+DrawGesture = "draw_back"
 
 [node name="Model" parent="." instance=ExtResource("1_base")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
@@ -23,6 +24,12 @@ bone_name = "hand_l"
 
 [node name="Weapon" parent="Model/Skeleton3D/AttachWeapon" instance=ExtResource("6_arco")]
 transform = Transform3D(0.469846, -0.844939, -0.255581, 0.813798, 0.302417, 0.496263, -0.34202, -0.441159, 0.829699, 0, -0.15625, 0)
+
+[node name="StowWeapon" type="BoneAttachment3D" parent="Model/Skeleton3D"]
+bone_name = "torso"
+
+[node name="Weapon" type="Marker3D" parent="Model/Skeleton3D/StowWeapon"]
+transform = Transform3D(0, 0.707107, 0.707107, 0, 0.707107, -0.707107, -1, 0, 0, -0.125, 0.03125, 0.21875)
 
 [node name="HairSupports" type="Node3D" parent="."]
 
@@ -51,5 +58,11 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.15625, 0.0875, 0)
 bone_name = "upper_arm_l"
 radius = 0.1375
 height = 0.4375
+
+[node name="Stowed" type="Node3D" parent="HairSupports"]
+
+[node name="Bow" type="SpringBoneCollisionPlane3D" parent="HairSupports/Stowed"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.25)
+bone_name = "torso"
 
 [editable path="Model"]

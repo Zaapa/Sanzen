@@ -838,7 +838,7 @@ public sealed class CameraCheck
         foreach (var (press, release, name) in new (InputEvent, InputEvent, string)[]
                  {
                      (FrontKey(true), FrontKey(false), "V"),
-                     (new InputEventJoypadButton { ButtonIndex = JoyButton.DpadDown, Pressed = true }, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadDown, Pressed = false }, "la croce direzionale in giù"),
+                     (new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft, Pressed = true }, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft, Pressed = false }, "la croce direzionale a sinistra"),
                  })
         {
             await Look(0.2f, -0.3f);

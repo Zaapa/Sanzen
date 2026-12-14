@@ -174,6 +174,9 @@ public class GameParametersTests
     [InlineData("\"hurtSeconds\": 0.5", "\"hurtSeconds\": 0", "face.hurtSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"blinkMaxSeconds\": 4.0", "\"blinkMaxSeconds\": 1.0", "face.blinkMaxSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"highFallMeters\": 2.0", "\"highFallMeters\": 0", "face.highFallMeters", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"sheatheAfterSeconds\": 6.0", "\"sheatheAfterSeconds\": 0", "combat.sheatheAfterSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"drawSeconds\": 0.25", "\"drawSeconds\": 0.5", "combat.drawSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"drawGripShare\": 0.4", "\"drawGripShare\": 1", "combat.drawGripShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)

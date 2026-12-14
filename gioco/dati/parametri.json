@@ -12,7 +12,10 @@
     "damage": 5
   },
   "combat": {
-    "remoteReachTolerance": 0.5
+    "remoteReachTolerance": 0.5,
+    "sheatheAfterSeconds": 8.0,
+    "drawSeconds": 0.3,
+    "drawGripShare": 0.5
   },
   "progression": {
     "shareRadius": 15.0,

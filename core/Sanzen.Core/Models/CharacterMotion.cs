@@ -60,6 +60,8 @@ public sealed class CharacterMotion
     private readonly HitMotion _hits;
     private readonly AirMotion _air;
     private readonly DashMotion _dash;
+    private readonly DrawMotion _draw;
+    private readonly IReadOnlyDictionary<string, PoseClip> _clips;
     private readonly Soles _soles;
     private readonly int _pelvis;
     private readonly int _torso;
@@ -90,6 +92,7 @@ public sealed class CharacterMotion
     private CharacterMotion(PoseRig rig, IReadOnlyDictionary<string, PoseClip> clips, Soles soles, float scale, MotionSettings settings)
     {
         _rig = rig;
+        _clips = clips;
         _settings = settings;
         _soles = soles;
         _idle = clips[Idle];
@@ -111,6 +114,7 @@ public sealed class CharacterMotion
         _hits = new HitMotion(clips[Attack], clips[Guard], clips[JabRight], clips[JabLeft], _pelvis, settings);
         _air = new AirMotion(rig, clips.GetValueOrDefault(Jump), clips.GetValueOrDefault(Leap), clips.GetValueOrDefault(Land), settings);
         _dash = new DashMotion(rig, clips.GetValueOrDefault(Dash), clips.GetValueOrDefault(DashBack), settings);
+        _draw = new DrawMotion(rig);
         _strides = [.. _steps.Select(clip => soles.SpeedOf(clip) * clip.Length * scale)];
     }
 
@@ -125,6 +129,15 @@ public sealed class CharacterMotion
 
     /// <summary>Vero se ha un'arma in mano: il colpo è quello con l'arma, se no un pugno.</summary>
     public bool IsArmed { get; set; }
+
+    /// <summary>Vero se l'arma che porta va in mano, falso se va riposta: ci arriva col suo gesto (<see cref="CarryWeapon"/>), e chi compare così ce l'ha già.</summary>
+    public bool IsWeaponDrawn { get; set; }
+
+    /// <summary>Dov'è l'arma adesso: vero in mano, falso riposta. Mentre si colpisce è sempre dove serve al colpo.</summary>
+    public bool IsWeaponInHand => _draw.IsInHand;
+
+    /// <summary>Quanto conta il gesto di estrarla o di riporla, da 0 a 1.</summary>
+    public float DrawWeight => _draw.Weight;
 
     /// <summary>Vero se il corpo è basso (SNZ-112): si abbassa e si rialza in <see cref="MotionSettings.CrouchSeconds"/>; chi lo è già quando compare è basso da subito.</summary>
     public bool IsLow { get; set; }
@@ -254,6 +267,16 @@ public sealed class CharacterMotion
     /// </summary>
     public void PlayAttack() => _hits.Play(IsArmed);
 
+    /// <summary>
+    /// Da ora porta quest'arma, o nessuna. Se ce l'ha già in mano (<see cref="IsWeaponDrawn"/>) non fa il gesto.
+    /// </summary>
+    /// <param name="gesture">L'animazione con cui la estrae; una che non c'è non dà nessun gesto, e l'arma passa di mano lo stesso.</param>
+    /// <param name="seconds">Quanto dura il gesto.</param>
+    /// <param name="gripShare">A che punto del gesto la mano è sull'arma.</param>
+    /// <param name="strikesWithIt">Se colpisce con l'arma: se no, per colpire la ripone.</param>
+    public void CarryWeapon(string? gesture, float seconds, float gripShare, bool strikesWithIt) =>
+        _draw.Carry(gesture is null ? null : _clips.GetValueOrDefault(gesture), seconds, gripShare, strikesWithIt);
+
     /// <summary>Si stacca da terra adesso, con un salto (SNZ-118); chi è per aria senza averlo detto cade.</summary>
     public void PlayJump() => _air.Jump();
 
@@ -285,6 +308,7 @@ public sealed class CharacterMotion
         _idleTime = (_idleTime + seconds) % _idle.Length;
         _crouchTime = (_crouchTime + seconds) % _crouchIdle.Length;
         _hits.Step(seconds);
+        _draw.Step(seconds, IsWeaponDrawn, IsAttacking, IsDead);
         _deathTime = IsDead ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
         _dying = Math.Clamp(_dying + ((IsDead ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
 
@@ -405,6 +429,7 @@ public sealed class CharacterMotion
 
             // Il bacino ha un conto suo, in TurnTowardsTheWay. Da bassi la testa resta alta come prima del colpo: il busto è piegato.
             (rotation, position) = _air.Pose(bone, Quaternion.Normalize(rotation), position);
+            rotation = _draw.Pose(bone, rotation);
             var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
             _rotations[bone] = weight > 0f ? Quaternion.Slerp(rotation, _hits.Rotations[bone], weight) : rotation;
             _positions[bone] = position;

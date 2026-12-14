@@ -39,7 +39,9 @@ public partial class HairMotion : SpringBoneSimulator3D
     private readonly List<Root> _roots = [];
     private readonly List<(SpringBoneCollision3D Shape, Transform3D OnBone)> _shapes = [];
     private readonly List<(SpringBoneCollision3D Shape, Transform3D OnBone)> _ofClass = [];
+    private readonly HashSet<SpringBoneCollision3D> _stowed = [];
     private readonly List<SpringBoneCollision3D> _felt = [];
+    private bool _isStowed = true;
     private Skeleton3D _skeleton = null!;
     private PackedScene? _supports;
     private Node3D _center = null!;
@@ -142,10 +144,12 @@ public partial class HairMotion : SpringBoneSimulator3D
 
     /// <summary>
     /// Da ora i capelli si appoggiano anche a <paramref name="supports"/>, le forme dei pezzi della classe (SNZ-153), al posto di quelle
-    /// della classe di prima; <c>null</c> se non ne ha. Le dà <see cref="ClassOutfits"/>. Si chiama dopo <see cref="Wear"/>.
+    /// della classe di prima; <c>null</c> se non ne ha. Le dà <see cref="ClassOutfits"/>. Si chiama dopo <see cref="Wear"/>. Quelle delle armi
+    /// riposte contano solo se <paramref name="isStowed"/>.
     /// </summary>
-    public void LeanOn(PackedScene? supports)
+    public void LeanOn(PackedScene? supports, bool isStowed)
     {
+        LeanOnStowed(isStowed);
         if (supports == _supports)
         {
             return;
@@ -159,11 +163,14 @@ public partial class HairMotion : SpringBoneSimulator3D
         }
 
         _ofClass.Clear();
+        _stowed.Clear();
         if (supports?.Instantiate() is { } source)
         {
-            foreach (var shape in source.GetChildren().OfType<SpringBoneCollision3D>())
+            var stowed = source.GetNodeOrNull(ClassOutfits.StowedSupports);
+            _stowed.UnionWith(stowed?.GetChildren().OfType<SpringBoneCollision3D>() ?? []);
+            foreach (var shape in source.GetChildren().OfType<SpringBoneCollision3D>().Concat(_stowed).ToList())
             {
-                source.RemoveChild(shape);
+                shape.GetParent().RemoveChild(shape);
                 shape.Owner = null;
                 _ofClass.Add((shape, shape.Transform));
                 AddChild(shape);
@@ -178,14 +185,27 @@ public partial class HairMotion : SpringBoneSimulator3D
         _isFresh = true;
     }
 
-    /// <summary>Quante forme della classe ha adesso.</summary>
-    public int ClassShapes => _ofClass.Count;
+    /// <summary>Le armi della classe sono riposte, o in mano: i capelli si appoggiano a quelle riposte, e continuano a muoversi da come sono.</summary>
+    public void LeanOnStowed(bool isStowed)
+    {
+        if (isStowed != _isStowed)
+        {
+            _isStowed = isStowed;
+            if (_stowed.Count > 0)
+            {
+                LeanOnlyOnWhatIsThere();
+            }
+        }
+    }
+
+    /// <summary>Quante forme della classe contano adesso.</summary>
+    public int ClassShapes => _ofClass.Count - (_isStowed ? 0 : _stowed.Count);
 
     /// <summary>
     /// Le forme che le molle non vedono dove la scena le mette sul loro osso, per posto o per verso. Si chiede quando lo scheletro è
     /// aggiornato (<c>SkeletonUpdated</c>), dopo che le molle hanno girato.
     /// </summary>
-    public IEnumerable<string> LostShapes() => _shapes.Concat(_ofClass)
+    public IEnumerable<string> LostShapes() => _shapes.Concat(_ofClass).Where(one => _isStowed || !_stowed.Contains(one.Shape))
         .Where(one => one.OnBone.IsEqualApprox(Transform3D.Identity) || !IsNear(_skeleton.GetBoneGlobalPose(_skeleton.FindBone(one.Shape.BoneName)).AffineInverse() * one.Shape.Transform, one.OnBone))
         .Select(one => one.Shape.Name.ToString());
 
@@ -199,6 +219,11 @@ public partial class HairMotion : SpringBoneSimulator3D
             _felt.Clear();
             foreach (var shape in GetChildren().OfType<SpringBoneCollision3D>())
             {
+                if (!_isStowed && _stowed.Contains(shape))
+                {
+                    continue;
+                }
+
                 if (shape is not SpringBoneCollisionPlane3D || Facing(shape) == 0 || Facing(shape) < 0 == isBeard)
                 {
                     _felt.Add(shape);

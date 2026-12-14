@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cholkvo3pix00"
+path="res://.godot/imported/mod_fodero_guerriero.bbmodel-290bef0edbbe0914040115245a5a0c47.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_fodero_guerriero.bbmodel"
+dest_files=["res://.godot/imported/mod_fodero_guerriero.bbmodel-290bef0edbbe0914040115245a5a0c47.scn"]
+
+[params]
+
