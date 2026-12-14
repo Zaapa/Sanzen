@@ -19,18 +19,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 bone_name = "head"
 radius = 0.25
 
-[node name="Pelvis" type="SpringBoneCollisionCapsule3D" parent="."]
-transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.0625, 0)
-bone_name = "pelvis"
-radius = 0.1875
-height = 0.8125
-
-[node name="SkirtEdge" type="SpringBoneCollisionCapsule3D" parent="."]
-transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.1875, 0.125)
-bone_name = "pelvis"
-radius = 0.0625
-height = 0.75
-
 [node name="ForearmL" type="SpringBoneCollisionCapsule3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1875, 0)
 bone_name = "forearm_l"
@@ -54,6 +42,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03125, 0)
 bone_name = "upper_arm_r"
 radius = 0.1875
 height = 0.4375
+
+[node name="Pelvis" type="SpringBoneCollisionCapsule3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.0625, 0)
+bone_name = "pelvis"
+radius = 0.1875
+height = 0.8125
+
+[node name="SkirtEdge" type="SpringBoneCollisionCapsule3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.1875, 0.125)
+bone_name = "pelvis"
+radius = 0.0625
+height = 0.75
 
 [node name="Back" type="SpringBoneCollisionPlane3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.15625)

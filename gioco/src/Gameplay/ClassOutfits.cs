@@ -20,6 +20,12 @@ public sealed class ClassOutfits
     /// <summary>L'inizio del nome del nodo che tiene l'arma, sotto <c>Model/Skeleton3D</c>.</summary>
     public const string HandPrefix = "ClassHand";
 
+    /// <summary>
+    /// Il nodo della scena di una classe con le forme a cui i capelli lunghi si appoggiano (SNZ-153), una per pezzo che sporge. Ognuna dice
+    /// il suo osso in <c>bone_name</c> e dove ci sta sopra nella sua trasformata, come in <c>hair_motion.tscn</c>.
+    /// </summary>
+    public const string HairSupports = "HairSupports";
+
     // Mentre il corpo sfuma i pezzi si disegnano dopo i vestiti, che arrivano a 0,04 (Wardrobe).
     private const float SortingOffset = 0.05f;
 
@@ -102,7 +108,8 @@ public sealed class ClassOutfits
             shape.SortingOffset = SortingOffset;
         }
 
-        body.Outfit = new WornOutfit(id, [.. outfit.Modules.Select(module => module.Socket)], hands, shapes);
+        body.Outfit = new WornOutfit(id, [.. outfit.Modules.Select(module => module.Socket)], hands, shapes, outfit.Supports);
+        skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName)?.LeanOn(outfit.Supports);
     }
 
     private static void TakeOff(ModularRig body, Skeleton3D skeleton)
@@ -124,6 +131,7 @@ public sealed class ClassOutfits
         }
 
         body.Outfit = null;
+        skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName)?.LeanOn(null);
     }
 
     private static Outfit? Load(string path, bool showsWeapon)
@@ -139,7 +147,8 @@ public sealed class ClassOutfits
         {
             outfit = new Outfit(
                 [.. rig.Modules.Select(module => (module.Key, module.Value))],
-                showsWeapon ? [.. skeleton.GetChildren().OfType<BoneAttachment3D>().SelectMany(HeldIn)] : []);
+                showsWeapon ? [.. skeleton.GetChildren().OfType<BoneAttachment3D>().SelectMany(HeldIn)] : [],
+                SupportsIn(rig, skeleton, path));
         }
 
         scene.Free();
@@ -151,7 +160,29 @@ public sealed class ClassOutfits
         hand.GetChildren().OfType<Node3D>().Where(held => !string.IsNullOrEmpty(held.SceneFilePath))
             .Select(held => new Held(hand.BoneName, GD.Load<PackedScene>(held.SceneFilePath), held.Transform));
 
-    private sealed record Outfit(IReadOnlyList<(string Socket, PackedScene Module)> Modules, IReadOnlyList<Held> Held);
+    // Le forme restano impacchettate: ogni personaggio coi capelli lunghi ne ha una copia sua.
+    private static PackedScene? SupportsIn(ModularRig rig, Skeleton3D skeleton, string path)
+    {
+        if (rig.GetNodeOrNull(HairSupports) is not { } supports)
+        {
+            return null;
+        }
+
+        foreach (var shape in supports.GetChildren())
+        {
+            shape.Owner = supports;
+            if (shape is not SpringBoneCollision3D { Transform: var onBone } collision || skeleton.FindBone(collision.BoneName) < 0 || onBone.IsEqualApprox(Transform3D.Identity))
+            {
+                GD.PushError($"[classi] {path}: {HairSupports}/{shape.Name} non è una forma d'appoggio, o non dice il suo osso e dove ci sta sopra");
+            }
+        }
+
+        var packed = new PackedScene();
+        packed.Pack(supports);
+        return packed;
+    }
+
+    private sealed record Outfit(IReadOnlyList<(string Socket, PackedScene Module)> Modules, IReadOnlyList<Held> Held, PackedScene? Supports);
 
     private sealed record Held(string Bone, PackedScene Scene, Transform3D Place);
 }
@@ -161,7 +192,8 @@ public sealed class ClassOutfits
 /// <param name="Sockets">I socket occupati.</param>
 /// <param name="Hands">I nodi che tengono l'arma in mano; nessuno se non la tiene.</param>
 /// <param name="Shapes">Tutto ciò che si disegna.</param>
-public sealed record WornOutfit(ClassId Class, IReadOnlyList<string> Sockets, IReadOnlyList<BoneAttachment3D> Hands, IReadOnlyList<GeometryInstance3D> Shapes)
+/// <param name="HairSupports">Le forme a cui si appoggiano i capelli lunghi (<see cref="ClassOutfits.HairSupports"/>), o <c>null</c>.</param>
+public sealed record WornOutfit(ClassId Class, IReadOnlyList<string> Sockets, IReadOnlyList<BoneAttachment3D> Hands, IReadOnlyList<GeometryInstance3D> Shapes, PackedScene? HairSupports = null)
 {
     /// <summary>Vero se ha un'arma in mano: allora il colpo è quello con l'arma, mai un pugno.</summary>
     public bool HoldsWeapon => Hands.Count > 0;

@@ -154,10 +154,10 @@ public sealed class Wardrobe
 
         body.Look = look;
         var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
-        Wear(skeleton, WearablePart.Hair, look.Hair, look.HairDye);
-        Wear(skeleton, WearablePart.Top, look.Top, look.TopDye);
-        Wear(skeleton, WearablePart.Bottom, look.Bottom, look.BottomDye);
-        Wear(skeleton, WearablePart.Shoes, look.Shoes, look.ShoesDye);
+        Wear(body, skeleton, WearablePart.Hair, look.Hair, look.HairDye);
+        Wear(body, skeleton, WearablePart.Top, look.Top, look.TopDye);
+        Wear(body, skeleton, WearablePart.Bottom, look.Bottom, look.BottomDye);
+        Wear(body, skeleton, WearablePart.Shoes, look.Shoes, look.ShoesDye);
     }
 
     /// <summary>
@@ -188,7 +188,7 @@ public sealed class Wardrobe
     public static MeshInstance3D? Worn(Node3D body, WearablePart part) =>
         body.GetNodeOrNull<MeshInstance3D>($"Model/Skeleton3D/{NodePrefix}{part}");
 
-    private void Wear(Skeleton3D skeleton, WearablePart part, WearableId id, DyeId dye)
+    private void Wear(ModularRig body, Skeleton3D skeleton, WearablePart part, WearableId id, DyeId dye)
     {
         var name = $"{NodePrefix}{part}";
         var worn = skeleton.GetNodeOrNull<MeshInstance3D>(name);
@@ -198,7 +198,7 @@ public sealed class Wardrobe
             {
                 skeleton.RemoveChild(worn);
                 worn.QueueFree();
-                LetHang(skeleton, part, []);
+                LetHang(body, skeleton, part, []);
             }
 
             return;
@@ -213,7 +213,7 @@ public sealed class Wardrobe
 
         if (worn.Mesh != garment.Mesh)
         {
-            LetHang(skeleton, part, garment.Hair);
+            LetHang(body, skeleton, part, garment.Hair);
         }
 
         worn.Mesh = garment.Mesh;
@@ -229,7 +229,7 @@ public sealed class Wardrobe
 
     // Le ossa dei capelli si aggiungono allo scheletro di chi li porta, quando li mette: il corpo base resta con le sue 15, e ogni
     // capigliatura ha quelle che le servono. Uno scheletro non perde ossa: chi si cambia i capelli riusa quelle con lo stesso nome.
-    private void LetHang(Skeleton3D skeleton, WearablePart part, IReadOnlyList<HairBone> hair)
+    private void LetHang(ModularRig body, Skeleton3D skeleton, WearablePart part, IReadOnlyList<HairBone> hair)
     {
         if (part != WearablePart.Hair)
         {
@@ -242,8 +242,8 @@ public sealed class Wardrobe
             return;
         }
 
-        var bones = new Dictionary<int, float>(hair.Count);
-        foreach (var (name, parent, rest, thickness) in hair)
+        var bones = new Dictionary<int, HairShape>(hair.Count);
+        foreach (var (name, parent, rest, shape) in hair)
         {
             var bone = skeleton.FindBone(name);
             if (bone < 0)
@@ -254,7 +254,7 @@ public sealed class Wardrobe
             skeleton.SetBoneParent(bone, skeleton.FindBone(parent));
             skeleton.SetBoneRest(bone, rest);
             skeleton.ResetBonePose(bone);
-            bones.Add(bone, thickness);
+            bones.Add(bone, shape);
         }
 
         if (motion is null)
@@ -265,6 +265,7 @@ public sealed class Wardrobe
         }
 
         motion.Wear(skeleton, bones, (float)Content.Parameters.Face.VisibleDistance);
+        motion.LeanOn(body.Outfit?.HairSupports);
     }
 
     // Il modello ha le ossa del corpo base, ma non per forza nello stesso ordine: si legano per nome.
@@ -287,7 +288,7 @@ public sealed class Wardrobe
             }
 
             var hair = Enumerable.Range(0, skeleton.GetBoneCount()).Where(bone => skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal))
-                .Select(bone => new HairBone(skeleton.GetBoneName(bone), skeleton.GetBoneName(skeleton.GetBoneParent(bone)), skeleton.GetBoneRest(bone), Thickness(source.Mesh, bone, skeleton.GetBoneGlobalRest(bone).Origin)));
+                .Select(bone => new HairBone(skeleton.GetBoneName(bone), skeleton.GetBoneName(skeleton.GetBoneParent(bone)), skeleton.GetBoneRest(bone), ShapeOf(source.Mesh, bone, skeleton.GetBoneGlobalRest(bone).Origin)));
             garment = new Garment(source.Mesh, skin, [.. hair], [.. Enumerable.Range(0, source.Mesh.GetSurfaceCount()).Select(index => source.Mesh.SurfaceGetMaterial(index) as StandardMaterial3D)]);
         }
 
@@ -295,27 +296,33 @@ public sealed class Wardrobe
         return garment;
     }
 
-    // Quanto sporgono dal perno dell'osso, verso il corpo, le facce che guardano avanti.
-    private static float Thickness(Mesh mesh, int bone, Vector3 pivot)
+    // Quanto sporgono dal perno dell'osso, verso il corpo, le facce che guardano avanti; e da dove a dove va il pezzo, di lato.
+    private static HairShape ShapeOf(Mesh mesh, int bone, Vector3 pivot)
     {
-        var most = 0f;
+        var (most, left, right) = (0f, float.PositiveInfinity, float.NegativeInfinity);
         for (var surface = 0; surface < mesh.GetSurfaceCount(); surface++)
         {
             using var arrays = mesh.SurfaceGetArrays(surface);
             var (vertices, normals, bones) = (arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array(), arrays[(int)Mesh.ArrayType.Normal].AsVector3Array(), arrays[(int)Mesh.ArrayType.Bones].AsInt32Array());
             for (var corner = 0; corner < vertices.Length; corner++)
             {
-                if (bones[corner * 4] == bone && normals[corner].Z < -0.7f)
+                if (bones[corner * 4] != bone)
+                {
+                    continue;
+                }
+
+                (left, right) = (Mathf.Min(left, vertices[corner].X), Mathf.Max(right, vertices[corner].X));
+                if (normals[corner].Z < -0.7f)
                 {
                     most = Mathf.Max(most, (vertices[corner] - pivot).Dot(normals[corner]));
                 }
             }
         }
 
-        return most;
+        return new HairShape(most, left, right);
     }
 
-    private sealed record HairBone(string Name, string Parent, Transform3D Rest, float Thickness);
+    private sealed record HairBone(string Name, string Parent, Transform3D Rest, HairShape Shape);
 
     private sealed record Garment(Mesh Mesh, Skin Skin, IReadOnlyList<HairBone> Hair, IReadOnlyList<StandardMaterial3D?> Materials);
 }

@@ -1039,6 +1039,20 @@ presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa
   in partita), di corsa, di lato e indietro, nel salto, nel dash, in scivolata, girandosi di scatto e da morto. Al più 0,3 unità dentro, mai staccata dall'attaccatura, al più 65° da
   com'è da ferma. Due eccezioni: la mezza coda, disegnata già 0,35 dentro il petto della camicia (0,36), e partendo di lato, dove il busto gira di 70° in un attimo (0,5).
 
+**I capelli e i pezzi della classe** (SNZ-153). Le ciocche si appoggiano anche a ciò che la classe ha addosso.
+- **Le forme le dichiara la scena della classe**, nel nodo `HairSupports` sotto la radice: capsule, sfere e piani di Godot (`SpringBoneCollision*3D`), ognuno col suo `bone_name` e con
+  la sua `transform` sull'osso, in unità / 16 (mai `position_offset`: nell'esportato si perde). Un piano `HairPress` è un pezzo che sta **sopra** i capelli e li tiene contro la schiena, come
+  la faretra: vale solo per le ciocche disegnate fra `Left` e `Right`, lungo x. `ClassOutfits` le dà a `HairMotion` quando la classe si indossa e le toglie quando cambia; una forma senza
+  osso o senza posto è un errore all'avvio. Chi non ha classe ha solo quelle del corpo. Quando non c'è posto per tutte, vince il tronco, poi la classe, poi le braccia.
+- **Le capigliature ferme non si toccano**: si fa posto nei pezzi. Dietro il busto armatura, tracolla e collare arrivano a z = 3 (le ciocche cominciano a 3,5) e il collare a y = 26,5;
+  gli spallacci cominciano a 7,5 unità dal mezzo; la faretra sta a destra, da z = 6,5, e la treccia destra le passa sotto.
+- **La prova** (`HairCheck`, `WithEveryClass`): le 16 capigliature coi pezzi di ogni classe, in tutti i movimenti di sopra e colpendo. Da fermi al più 0,3 unità, tranne l'attacco della
+  faretra, largo un'unità, che passa in mezzo a due trecce e dreadlock (0,5). Muovendosi restano, per qualche istante: le ciocche a 0,7 (coda alta e treccia contro la faretra girandosi di
+  scatto o partendo di lato, due trecce contro gli spallacci 0,6, mezza coda nel collare 0,5; e, strette fra faretra e braccio, dreadlock e due trecce nella manica o nella falda); i blocchi fermi sulla testa a 0,85 (la chioma dei lunghi, che copre il collare, il
+  caschetto contro la faretra 0,6, i ricci contro le piume 0,5); e fino a 1,5 negli spallacci e nel collare davanti, in salto, scivolata, dash, colpo e da morti: lì il braccio alzato o la testa
+  piegata portano lo spallaccio anche nella testa senza capelli, e si toglie solo cambiando le animazioni. Nell'eseguibile lo guarda `World/HairSample`: lunghi col guerriero, due trecce con l'arciere. `genera_classi.py --misure`, che guarda
+  solo ciò che si vede, dà ancora un passaggio ed esce con 1: la punta sinistra dei mossi nello spallaccio del guerriero, 0,8 in corsa, 1,4 in scivolata e nel dash, 2,0 nel dash indietro.
+
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
 se no lo riscrive.
@@ -2287,7 +2301,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una classe nuova** (SNZ-5)
 1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`.
-2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules` e l'arma nel suo `BoneAttachment3D`.
+2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules` e l'arma nel suo `BoneAttachment3D`. Se un
+   pezzo sporge dove cadono i capelli, la sua forma in `HairSupports` (§7.4, «I capelli e i pezzi della classe»).
 3. Testi `class.<id>.name` e `class.<id>.desc`, IT ed EN. Codice: nessuno.
 
 Allo stesso modo una **razza** nuova è una voce di `razze.json` (modificatori, abilità), aspetto e testi; un **bioma** nuovo è una voce

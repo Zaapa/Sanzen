@@ -34,8 +34,12 @@ public partial class HairMotion : SpringBoneSimulator3D
 
     private readonly List<Root> _roots = [];
     private readonly List<(SpringBoneCollision3D Shape, Transform3D OnBone)> _shapes = [];
+    private readonly List<(SpringBoneCollision3D Shape, Transform3D OnBone)> _ofClass = [];
     private Skeleton3D _skeleton = null!;
+    private PackedScene? _supports;
+    private IReadOnlyDictionary<int, HairShape> _bones = new Dictionary<int, HairShape>();
     private Node3D _center = null!;
+    private Node3D _trunk = null!;
     private int _head;
     private int _torso;
     private int _pelvis;
@@ -70,23 +74,18 @@ public partial class HairMotion : SpringBoneSimulator3D
 
     /// <summary>
     /// Da ora muove le ossa dei capelli di <paramref name="skeleton"/>, che è il suo genitore: solo quelle di <paramref name="bones"/>,
-    /// ognuna con quanto è spesso il suo pezzo dalla parte del corpo, in metri del modello.
+    /// ognuna con la misura del suo pezzo.
     /// </summary>
-    public void Wear(Skeleton3D skeleton, IReadOnlyDictionary<int, float> bones, float visibleDistance)
+    public void Wear(Skeleton3D skeleton, IReadOnlyDictionary<int, HairShape> bones, float visibleDistance)
     {
         ArgumentNullException.ThrowIfNull(skeleton);
         ArgumentNullException.ThrowIfNull(bones);
         (_skeleton, _visibleDistance, _head) = (skeleton, visibleDistance, skeleton.FindBone("head"));
         (_torso, _pelvis) = (skeleton.FindBone("torso"), skeleton.FindBone("pelvis"));
+        _bones = bones;
         Active = false; // finché _Process non ha messo il centro al suo posto
-
-        // Dello spostamento di una forma Godot toglie la scala dello scheletro, e dei raggi no.
-        foreach (var (shape, onBone) in _shapes)
-        {
-            shape.PositionOffset = onBone.Origin * skeleton.Transform.Basis.Scale * skeleton.GetParentNode3D().Transform.Basis.Scale;
-            shape.RotationOffset = onBone.Basis.GetRotationQuaternion();
-        }
-
+        PutOnBones(_shapes);
+        PutOnBones(_ofClass);
         _roots.Clear();
         _roots.AddRange(bones.Keys.Where(bone => skeleton.GetBoneParent(bone) == _head).Select(bone => new Root(bone, skeleton.GetBoneRest(bone).Origin, 0f, 0f, 0f)));
         SettingCount = 0;
@@ -119,7 +118,7 @@ public partial class HairMotion : SpringBoneSimulator3D
                 var room = skeleton.GetBoneGlobalRest(tip).Origin.Z - _backDepth;
                 SetJointStiffness(chain, joint, Stiffness);
                 SetJointDrag(chain, joint, Drag);
-                var thickness = Mathf.Min(bones[GetJointBone(chain, joint)] + Margin, room);
+                var thickness = Mathf.Min(bones[GetJointBone(chain, joint)].Thickness + Margin, room);
                 SetJointRadius(chain, joint, thickness);
                 most = Mathf.Max(most, thickness);
                 SetJointGravity(chain, joint, 0f);
@@ -131,16 +130,93 @@ public partial class HairMotion : SpringBoneSimulator3D
             SetCenterNode(chain, "Center");
         }
 
+        PressOnlyWhatIsUnder();
         _isFresh = true;
     }
+
+    /// <summary>
+    /// Da ora i capelli si appoggiano anche a <paramref name="supports"/>, le forme dei pezzi della classe (SNZ-153), al posto di quelle
+    /// della classe di prima; <c>null</c> se non ne ha. Le dà <see cref="ClassOutfits"/>. Si chiama dopo <see cref="Wear"/>.
+    /// </summary>
+    public void LeanOn(PackedScene? supports)
+    {
+        if (supports == _supports)
+        {
+            return;
+        }
+
+        _supports = supports;
+        foreach (var (shape, _) in _ofClass)
+        {
+            RemoveChild(shape);
+            shape.QueueFree();
+        }
+
+        _ofClass.Clear();
+        if (supports?.Instantiate() is { } source)
+        {
+            foreach (var shape in source.GetChildren().OfType<SpringBoneCollision3D>())
+            {
+                source.RemoveChild(shape);
+                shape.Owner = null;
+                _ofClass.Add((shape, shape.Transform));
+                AddChild(shape);
+                MoveChild(shape, _trunk.GetIndex()); // se non c'è posto per tutte vince l'ultima: il tronco, poi i pezzi della classe, poi le braccia
+            }
+
+            source.Free();
+        }
+
+        PutOnBones(_ofClass);
+        PressOnlyWhatIsUnder();
+        _isFresh = true;
+    }
+
+    /// <summary>Quante forme della classe ha adesso.</summary>
+    public int ClassShapes => _ofClass.Count;
 
     /// <summary>
     /// Le forme che le molle non vedono dove la scena le mette sul loro osso, per posto o per verso. Si chiede quando lo scheletro è
     /// aggiornato (<c>SkeletonUpdated</c>), dopo che le molle hanno girato.
     /// </summary>
-    public IEnumerable<string> LostShapes() => _shapes
+    public IEnumerable<string> LostShapes() => _shapes.Concat(_ofClass)
         .Where(one => one.OnBone.IsEqualApprox(Transform3D.Identity) || !IsNear(_skeleton.GetBoneGlobalPose(_skeleton.FindBone(one.Shape.BoneName)).AffineInverse() * one.Shape.Transform, one.OnBone))
         .Select(one => one.Shape.Name.ToString());
+
+    // Un HairPress tiene giù solo le ciocche che gli passano sotto: le altre non lo sentono.
+    private void PressOnlyWhatIsUnder()
+    {
+        var presses = _ofClass.Select(one => one.Shape).OfType<HairPress>().ToList();
+        for (var chain = 0; chain < SettingCount; chain++)
+        {
+            var (left, right) = (float.PositiveInfinity, float.NegativeInfinity);
+            for (var joint = 0; joint < GetJointCount(chain); joint++)
+            {
+                if (_bones.TryGetValue(GetJointBone(chain, joint), out var shape))
+                {
+                    (left, right) = (Mathf.Min(left, shape.Left), Mathf.Max(right, shape.Right));
+                }
+            }
+
+            var free = presses.Where(press => right <= press.Left || left >= press.Right).ToList();
+            SetExcludeCollisionCount(chain, 0);
+            SetExcludeCollisionCount(chain, free.Count);
+            for (var index = 0; index < free.Count; index++)
+            {
+                SetExcludeCollisionPath(chain, index, GetPathTo(free[index]));
+            }
+        }
+    }
+
+    // Dello spostamento di una forma Godot toglie la scala dello scheletro, e dei raggi no.
+    private void PutOnBones(List<(SpringBoneCollision3D Shape, Transform3D OnBone)> shapes)
+    {
+        foreach (var (shape, onBone) in shapes)
+        {
+            shape.PositionOffset = onBone.Origin * _skeleton.Transform.Basis.Scale * _skeleton.GetParentNode3D().Transform.Basis.Scale;
+            shape.RotationOffset = onBone.Basis.GetRotationQuaternion();
+        }
+    }
 
     private static bool IsNear(Transform3D one, Transform3D other) =>
         one.Origin.DistanceTo(other.Origin) < 0.01f && one.Basis.X.DistanceTo(other.Basis.X) + one.Basis.Y.DistanceTo(other.Basis.Y) < 0.05f;
@@ -163,6 +239,7 @@ public partial class HairMotion : SpringBoneSimulator3D
             }
         }
 
+        _trunk = GetNode<Node3D>("Pelvis");
         _backDepth = GetNode<Node3D>("Back").Transform.Origin.Z;
     }
 
@@ -258,3 +335,9 @@ public partial class HairMotion : SpringBoneSimulator3D
     // Un pezzo che cade: l'osso da cui pende, dove sta sulla testa, quanto è lungo, di quanto è disegnato in fuori e quanto è spesso.
     private readonly record struct Root(int Bone, Vector3 InHead, float Length, float Slope, float Thickness);
 }
+
+/// <summary>La misura del pezzo di capelli di un osso, letta dalla sua mesh, in metri del modello.</summary>
+/// <param name="Thickness">Quanto sporge dal perno verso il corpo.</param>
+/// <param name="Left">Da dove comincia, lungo x, com'è disegnato.</param>
+/// <param name="Right">Dove finisce.</param>
+public readonly record struct HairShape(float Thickness, float Left, float Right);
