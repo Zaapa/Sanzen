@@ -530,6 +530,11 @@ public partial class Main : Node3D
         testPlay.Interactions = Interactions;
         testPlay.UnderLoading = OpenUnderLoading;
         testPlay.DebugCommandsOverride = DebugCommandsOverride;
+        if (Simulation is not null)
+        {
+            testPlay.Dummies = new TrainingDummies(Simulation, GameEvents, testPlay.PlaceOfFighter);
+        }
+
         GamePlaces? places = null;
         if (_map is { } map)
         {

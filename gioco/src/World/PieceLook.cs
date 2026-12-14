@@ -8,7 +8,7 @@ namespace Sanzen.World;
 /// <summary>
 /// Come si disegna un pezzo d'ambiente (SNZ-108). Se il suo modello o la sua scena d'aspetto sono una mesh sola, le copie si
 /// disegnano insieme (<see cref="PieceBlock"/>), coi materiali della scena; se c'è altro (le scintille di una torcia, il fuoco
-/// della Fucina), ogni copia è una scena sua.
+/// della Fucina, il manichino che si muove), ogni copia è una scena sua.
 /// </summary>
 public sealed class PieceLook
 {
@@ -21,8 +21,8 @@ public sealed class PieceLook
     {
         Scene = scene;
         var root = GameScenes.Instantiate<Node3D>(scene);
-        var source = root.GetNode<MeshInstance3D>(MeshNode);
-        if (root.FindChildren("*", nameof(Node3D), true, false).Count == 1 && source.Transform == Transform3D.Identity && root.Transform == Transform3D.Identity)
+        var source = root.GetNodeOrNull<MeshInstance3D>(MeshNode);
+        if (source is not null && root.FindChildren("*", nameof(Node3D), true, false).Count == 1 && source.Transform == Transform3D.Identity && root.Transform == Transform3D.Identity)
         {
             Mesh = WithMaterials(source);
             MaterialOverride = source.MaterialOverride;

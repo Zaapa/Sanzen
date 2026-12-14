@@ -56,6 +56,7 @@ public partial class CubeSwarm : MultiMeshInstance3D
         GlobalTransform = Transform3D.Identity;
         _cubes = new Cube[Most];
         Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Shape, InstanceCount = Most, VisibleInstanceCount = 0 };
+        SetProcess(false); // senza cubetti non costa niente: lo riaccende il primo che nasce
         GraphicsOptions.Changed += Thin;
         Thin();
     }
@@ -84,6 +85,7 @@ public partial class CubeSwarm : MultiMeshInstance3D
 
         var life = Seconds * (1f - (0.17f * (Dice() + 1f)));
         _cubes[_count++] = new Cube { At = at, Velocity = velocity, Basis = Basis.LookingAt(along, Vector3.Up), Size = size, Left = life, Life = life };
+        SetProcess(true);
     }
 
     /// <summary>Uno solo, fermo dove sta il nodo: per la preparazione di un luogo, che lo disegna sotto «Caricamento…».</summary>
@@ -100,6 +102,7 @@ public partial class CubeSwarm : MultiMeshInstance3D
     {
         if (_count == 0)
         {
+            SetProcess(false);
             return;
         }
 

@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/World/TrainingDummy.cs" id="1_dummy"]
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_manichino_allenamento.bbmodel" id="2_model"]
+[ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="3_hurtbox"]
+[ext_resource type="PackedScene" path="res://scenes/visual/straw_bits.tscn" id="4_straw"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.5
+height = 1.8
+
+[node name="TrainingDummy" type="Node3D"]
+script = ExtResource("1_dummy")
+BlendSeconds = 0.06
+SwayDistance = 20.0
+SwayBlendSeconds = 0.3
+BodyRadius = 0.3
+HitHeight = 1.0
+Straws = 7
+StrawSpeed = 1.5
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Hurtbox" type="Area3D" parent="."]
+monitoring = false
+script = ExtResource("3_hurtbox")
+
+[node name="Collision" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
+aabb = AABB(-0.7, 0, -0.7, 1.4, 1.9, 1.4)
+
+[node name="Straw" parent="." instance=ExtResource("4_straw")]

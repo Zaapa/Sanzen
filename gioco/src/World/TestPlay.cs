@@ -101,6 +101,9 @@ public partial class TestPlay : Node3D
     /// <summary>Le interazioni dei luoghi da provare (SNZ-30): senza, un luogo non ne ha.</summary>
     public Gameplay.Interactions.InteractionCatalog? Interactions { get; set; }
 
+    /// <summary>Chi fa entrare in partita i manichini dei luoghi (SNZ-134); senza, sono arredi che non si colpiscono.</summary>
+    public TrainingDummies? Dummies { get; set; }
+
     /// <summary>Come si apre un luogo sotto «Caricamento…»: lo dà la scena principale; senza, si apre e basta.</summary>
     public Action<Action>? UnderLoading { get; set; }
 
@@ -411,6 +414,18 @@ public partial class TestPlay : Node3D
         PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
+    }
+
+    /// <summary>Dove si vede, su questo PC, chi combatte: il suo personaggio o la pedina di un altro; <c>null</c> se non c'è.</summary>
+    public Vector3? PlaceOfFighter(Guid combatantId)
+    {
+        if (PlayerCombat.Combatant?.Id == combatantId)
+        {
+            return Player.GlobalPosition;
+        }
+
+        var present = Match?.Present.FirstOrDefault(present => present.CharacterId == combatantId);
+        return present is not null && Match!.Avatars.TryGetValue(present.Peer, out var pawn) ? pawn.GlobalPosition : null;
     }
 
     private void ReportPlace()

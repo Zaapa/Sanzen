@@ -49,6 +49,9 @@ public sealed class Combatant
     /// </summary>
     public int ExperienceReward { get; init; }
 
+    /// <summary>Se i colpi arrivano ma non tolgono vita: non muore mai (il manichino d'allenamento, SNZ-134).</summary>
+    public bool IsUnbreakable { get; init; }
+
     /// <summary>Il luogo in cui si trova, come in <c>characters[].location.locationId</c>; vuoto finché il gioco non lo dice.</summary>
     public string LocationId { get; private set; } = string.Empty;
 

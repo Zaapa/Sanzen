@@ -11,4 +11,7 @@ public enum CombatTeam
 
     /// <summary>I nemici.</summary>
     Enemies,
+
+    /// <summary>Ciò che si può solo colpire, come il manichino d'allenamento (SNZ-134): non è un nemico, e lo colpiscono solo i giocatori.</summary>
+    Objects,
 }

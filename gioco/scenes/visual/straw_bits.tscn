@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/World/CubeSwarm.cs" id="1_swarm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_straw"]
+albedo_color = Color(0.835, 0.71, 0.361, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_straw"]
+material = SubResource("StandardMaterial3D_straw")
+size = Vector3(0.035, 0.035, 0.14)
+
+[node name="StrawBits" type="MultiMeshInstance3D"]
+cast_shadow = 0
+script = ExtResource("1_swarm")
+Shape = SubResource("BoxMesh_straw")
+Most = 28
+Seconds = 0.6
+Gravity = 7.0
+LowShare = 0.5

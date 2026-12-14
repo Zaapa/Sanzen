@@ -123,6 +123,7 @@ public partial class LevelTrial : Node
 
         (Shown, Level) = (shown, level);
         Place.AddChild(shown);
+        Place.Dummies?.Enter(level, "TrialPlace", name);
         if (plan.Level.Kind != LevelKind.Building)
         {
             UseSurroundings(Place, level);
