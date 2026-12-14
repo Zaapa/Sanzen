@@ -14,7 +14,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
 /// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati, i modelli e il corpo base (T-060), i moduli e la tinta (T-065), le animazioni (SNZ-88),
-/// il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la grafica (SNZ-96), la creazione del personaggio (T-013), il suo aspetto (SNZ-121) coi capelli che cadono (SNZ-145), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), la camera, la mira e il puntatore (T-067), i segni di ciò che è fuori schermo (SNZ-94), la camera nei corridoi (SNZ-107), il rientro nell'ultimo punto (T-011), la scala e il soppalco (SNZ-110), il menu in partita (SNZ-93), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), e chiude il
+/// il mercante senza modello (SNZ-30), il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la grafica (SNZ-96), la creazione del personaggio (T-013), il suo aspetto (SNZ-121) coi capelli che cadono (SNZ-145), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), la camera, la mira e il puntatore (T-067), i segni di ciò che è fuori schermo (SNZ-94), la camera nei corridoi (SNZ-107), il rientro nell'ultimo punto (T-011), la scala e il soppalco (SNZ-110), il menu in partita (SNZ-93), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
 /// </summary>
@@ -37,6 +37,7 @@ public partial class SmokeTest : Node
         var failures = new List<string>();
         failures.AddRange(await MainSceneLoads(scene, mainScenePath));
         failures.AddRange(await BrokenDataStopsTheGame(scene));
+        failures.AddRange(await MerchantWithoutModelStopsTheGame(scene));
         failures.AddRange(await ChangedParameterReachesTheGame(scene));
         failures.AddRange(await MissingParameterIsNamedAtStartup(scene));
         failures.AddRange(ContentVisualsCheck.Run(DataDirectory));
@@ -175,6 +176,51 @@ public partial class SmokeTest : Node
             && screen.ListText.Contains("sharpness", StringComparison.Ordinal)))
         {
             failures.Add($"la schermata degli errori non nomina file, ID e campo: «{screen.ListText}»");
+        }
+
+        RemoveChild(main);
+        main.Free();
+        return failures;
+    }
+
+    // SNZ-30: un mercante dei dati senza il suo modello ferma l'avvio, e la schermata degli errori nomina
+    // mercanti.json, il mercante e il modello che manca.
+    private async Task<List<string>> MerchantWithoutModelStopsTheGame(PackedScene scene)
+    {
+        const string merchantId = "peddler";
+        var failures = new List<string>();
+        var model = Sanzen.Gameplay.Interactions.MerchantInteraction.ModelScene(merchantId);
+        if (ResourceLoader.Exists(model))
+        {
+            failures.Add($"mercante senza modello: {model} esiste, la prova non prova niente");
+            return failures;
+        }
+
+        var merchants = JsonNode.Parse(FileAccess.GetFileAsString($"{DataDirectory}/mercanti.json"))!.AsObject();
+        merchants["entries"]!.AsArray().Add(new JsonObject { ["id"] = merchantId });
+        var main = scene.Instantiate<Main>();
+        main.ContentSource = MemoryContentSource.FromDirectory(DataDirectory, new Dictionary<string, string>
+        {
+            ["mercanti.json"] = merchants.ToJsonString(),
+        });
+        AddChild(main);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        if (main.Simulation is not null || main.Levels is not null)
+        {
+            failures.Add("con un mercante senza modello il gioco parte (simulazione o livelli composti)");
+        }
+
+        var screen = main.GetChildren().OfType<ContentErrorsScreen>().FirstOrDefault();
+        if (screen is null)
+        {
+            failures.Add("con un mercante senza modello non compare la schermata degli errori");
+        }
+        else if (!(screen.ListText.Contains("mercanti.json", StringComparison.Ordinal)
+            && screen.ListText.Contains(merchantId, StringComparison.Ordinal)
+            && screen.ListText.Contains(model, StringComparison.Ordinal)))
+        {
+            failures.Add($"la schermata degli errori non nomina mercanti.json, {merchantId} e {model}: «{screen.ListText}»");
         }
 
         RemoveChild(main);

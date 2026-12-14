@@ -559,6 +559,25 @@ public partial class MembersProbe : Node
         await WaitUntil(() => places.Current?.Name == Town, 10);
         await Delay(1.0);
         Check(corrections == 1 && places.Current?.Name == Town, $"dall'uscita si va in città e l'ospite è d'accordo: in {At(play.Player.GlobalPosition)}, {corrections} correzioni");
+        CheckMerchants(places);
+    }
+
+    // I mercanti coi modelli (seguito di SNZ-30, SNZ-5): chi è entrato in partita e va in città li trova tutti, ognuno col suo modello
+    // che respira con l'idle, e col loro invito «Parla con …».
+    private void CheckMerchants(GamePlaces places)
+    {
+        var spots = places.Level?.GetChildren().OfType<Sanzen.Gameplay.Interactions.InteractionSpot>()
+            .Where(spot => spot.Marker?.Kind == Sanzen.Core.Levels.LevelMarkerKind.Merchant).ToList() ?? [];
+        var seen = spots.Select(spot =>
+        {
+            var id = spot.Marker!.Id!;
+            var model = spot.GetNodeOrNull<Node3D>("Merchant/Body")?.GetChildren().OfType<Node3D>().SingleOrDefault();
+            var player = model?.GetNodeOrNull<AnimationPlayer>("Model/AnimationPlayer");
+            var ok = model?.SceneFilePath == Sanzen.Gameplay.Interactions.MerchantInteraction.ModelScene(id) && player is { } p && p.IsPlaying() && p.CurrentAnimation == "idle"
+                && spot.Invitation().StartsWith("Parla con ", StringComparison.Ordinal);
+            return (Id: id, Ok: ok, Text: $"{id}: {model?.SceneFilePath}, {player?.CurrentAnimation}, «{spot.Invitation()}»");
+        }).ToList();
+        Check(seen.Count == 2 && seen.All(merchant => merchant.Ok), $"in città, in partita, i mercanti hanno il loro modello in idle e il loro invito ({string.Join("; ", seen.Select(merchant => merchant.Text))})");
     }
 
     // ---------------------------------------------------------------- l'aspetto (SNZ-121)
