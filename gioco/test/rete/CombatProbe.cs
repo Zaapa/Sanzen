@@ -951,6 +951,9 @@ public partial class CombatProbe : Node
             var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
             screen.CharacterNameEdit.Text = name;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
+
+            // Una classe senza l'arma in mano (SNZ-5): se no non si vedrebbero i pugni.
+            screen.ClassButtons[_main.Simulation!.Content.Classes.All.ToList().FindIndex(definition => !definition.ShowsWeapon)].ButtonPressed = true;
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 

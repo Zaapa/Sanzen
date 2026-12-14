@@ -61,7 +61,8 @@ public static class CombatCheck
     private static async Task Fight(Node host, Main main, List<string> failures)
     {
         var content = main.Simulation!.Content;
-        var characterClass = content.Classes.All.FirstOrDefault(definition => definition.BasicAttack is not null);
+        // Senza un'arma in mano (SNZ-5), che si vedano i pugni e poi il colpo con l'arma indossata.
+        var characterClass = content.Classes.All.FirstOrDefault(definition => definition.BasicAttack is not null && !definition.ShowsWeapon);
         var potion = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Potion && item.Heal > 0);
         if (characterClass is null || potion is null)
         {
