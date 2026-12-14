@@ -30,7 +30,12 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
 
     // La velocità del giocatore (parametri_provvisori.json, player.moveSpeed), e quella di corsa (player.runSpeed).
     private const float Speed = 5f;
-    private const float DrawSeconds = 0.3f;
+    private const float DrawSeconds = 0.65f;
+
+    // I due istanti del gesto (parametri.json, combat.drawGripShare e drawClearShare), e quello a metà, da cui l'arma è contata in mano.
+    private const float Grip = 0.3f;
+    private const float Clear = 0.55f;
+    private const float Half = (Grip + Clear) / 2f;
     private const float RunSpeed = 8f;
 
     // E quanto dura una scivolata (player.slideSeconds).
@@ -42,6 +47,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
 
     private static readonly BlockModel Body = BlockModelReaderTests.ReadBase();
     private static readonly PoseRig Rig = PoseRig.Of(Body);
+    private static readonly IReadOnlyList<CarriedWeapon> Weapons = ClassWeapons.Read("warrior");
     private static readonly (int Bone, IReadOnlyList<Vector3> Points)[] Soles =
         [.. new[] { "foot_l", "foot_r" }.Select(foot => (Rig.Find(foot), SolePoints(Rig.Find(foot))))];
 
@@ -965,7 +971,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     public void Step_WhateverHappens_EveryBoneStaysWithinItsLimit()
     {
         var motion = Create();
-        motion.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt: true);
+        motion.CarryWeapon("draw_hip_back", DrawSeconds, Grip, Clear, strikesWithIt: true, Weapons);
         var most = new float[Rig.Names.Count];
         var random = new Random(88);
         for (var change = 0; change < 400; change++)
@@ -1033,11 +1039,11 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Run(walking, 1f / 6f, 0f, Speed, () => { });
         Run(hitting, 1f / 6f, 0f, Speed, () => { });
 
-        var arm = Rig.Find("upper_arm_r");
         Assert.True(hitting.IsAttacking);
-        Assert.True(ModelAnimationTests.Degrees(hitting.Rotations[arm], ModelPoses.RotationOf(new Vector3(66, 0, -12))) < 3f);
-        Assert.Equal(walking.Rotations[Rig.Find("thigh_l")], hitting.Rotations[Rig.Find("thigh_l")]);
-        Run(hitting, 0.5f, 0f, Speed, () => { });
+        Assert.True(ModelAnimationTests.Degrees(hitting.Rotations[Rig.Find("upper_arm_r")], walking.Rotations[Rig.Find("upper_arm_r")]) > 30f);
+        Assert.Equal(Turns(walking).LeftThigh, Turns(hitting).LeftThigh, 2f);
+        Assert.True(ModelAnimationTests.Degrees(walking.Rotations[Rig.Find("shin_l")], hitting.Rotations[Rig.Find("shin_l")]) < 0.1f);
+        Run(hitting, 1f, 0f, Speed, () => { });
         Assert.False(hitting.IsAttacking);
     }
 
@@ -1054,7 +1060,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         CharacterMotion plain = Create(), draws = Create();
         foreach (var motion in new[] { plain, draws })
         {
-            motion.CarryWeapon(gesture, DrawSeconds, 0.5f, strikesWithIt: true);
+            motion.CarryWeapon(gesture, DrawSeconds, Grip, Clear, strikesWithIt: gesture == "draw_hip_back", gesture == "draw_hip_back" ? Weapons : ClassWeapons.Read("archer"));
             motion.IsLow = isLow;
             Run(motion, 1f, 0f, speed, () => { });
         }
@@ -1066,7 +1072,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             var before = draws.Rotations.ToArray();
             var wasInHand = draws.IsWeaponInHand;
             Assert.Equal(!isDrawn, wasInHand);
-            for (var frame = 0; frame < 24; frame++)
+            for (var frame = 0; frame < 46; frame++)
             {
                 plain.Step(Frame, speed, 0f);
                 draws.Step(Frame, speed, 0f);
@@ -1081,7 +1087,8 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
                 head = Math.Max(head, MathF.Abs(Turns(plain).Head - Turns(draws).Head));
                 for (var bone = 0; bone < before.Length; bone++)
                 {
-                    Assert.InRange(ModelAnimationTests.Degrees(before[bone], draws.Rotations[bone]), 0f, 45f);
+                    // Il gomito della destra si apre mentre la spada esce: passa vicino alla spalla, ed è il momento più svelto.
+                    Assert.InRange(ModelAnimationTests.Degrees(before[bone], draws.Rotations[bone]), 0f, Rig.Names[bone] == "forearm_r" ? 80f : 50f);
                     before[bone] = draws.Rotations[bone];
                 }
 
@@ -1092,7 +1099,8 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
                 }
             }
 
-            Assert.InRange(Assert.Single(swaps), DrawSeconds * 0.5f - Frame, (DrawSeconds * 0.5f) + (2f * Frame));
+            var middle = DrawSeconds * (isDrawn ? Half : 1f - Half);
+            Assert.InRange(Assert.Single(swaps), middle - Frame, middle + (2f * Frame));
             Assert.True(arm > 20f, $"il braccio si muove solo di {arm}°");
             Assert.True(head < 3f, $"la testa si gira di {head}°");
             Assert.Equal(0f, draws.DrawWeight);
@@ -1100,38 +1108,44 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         }
     }
 
-    // Il colpo non aspetta il gesto, e l'arma è in mano dal primo fotogramma; chi colpisce a mani nude invece l'ha riposta.
+    // Il colpo non aspetta il gesto: i pugni sono quelli di sempre e l'arma torna al suo posto in fretta; con l'arma già fuori il colpo è il primo,
+    // con l'arma nel fodero è quello che la estrae.
     [Theory]
-    [InlineData(true, 0f)]
-    [InlineData(true, 0.1f)]
-    [InlineData(false, 0f)]
-    [InlineData(false, 0.1f)]
-    public void PlayAttack_WithTheWeaponAway_StrikesAtOnce(bool strikesWithIt, float after)
+    [InlineData(true, 0f, "attack_draw")]
+    [InlineData(true, 0.15f, "attack_draw")]
+    [InlineData(true, 0.45f, "attack")]
+    [InlineData(false, 0f, "jab_right")]
+    [InlineData(false, 0.45f, "jab_right")]
+    public void PlayAttack_WithTheWeaponOnTheWrongSide_StrikesAtOnce(bool strikesWithIt, float after, string expected)
     {
         CharacterMotion ready = Create(), away = Create();
         foreach (var motion in new[] { ready, away })
         {
             motion.IsArmed = strikesWithIt;
-            motion.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt);
+            motion.CarryWeapon("draw_hip_back", DrawSeconds, Grip, Clear, strikesWithIt, Weapons);
             motion.IsWeaponDrawn = strikesWithIt == (motion == ready);
             Run(motion, 1f, 0f, 0f, () => { });
         }
 
-        // Anche a metà del gesto, e anche se chi decide non l'ha ancora detto.
-        away.IsWeaponDrawn = after > 0f == strikesWithIt;
+        away.IsWeaponDrawn = strikesWithIt;
         Run(away, after, 0f, 0f, () => { });
         Run(ready, after, 0f, 0f, () => { });
-        away.IsWeaponDrawn = !strikesWithIt;
+        away.IsWeaponDrawn = strikesWithIt;
         ready.PlayAttack();
         away.PlayAttack();
-        for (var frame = 0; frame < 20; frame++)
+        Assert.Equal(expected, away.Hit);
+        for (var frame = 1; frame <= 20; frame++)
         {
             ready.Step(Frame, 0f, 0f);
             away.Step(Frame, 0f, 0f);
-            Assert.Equal((ready.Hit, strikesWithIt), (away.Hit, away.IsWeaponInHand));
-            if (frame >= 3)
+            if (!strikesWithIt && frame > 3)
             {
-                Assert.True(ModelAnimationTests.Degrees(ready.Rotations[Rig.Find("upper_arm_r")], away.Rotations[Rig.Find("upper_arm_r")]) < 0.1f, $"al fotogramma {frame} il colpo non è quello di sempre");
+                Assert.True(ModelAnimationTests.Degrees(ready.Rotations[Rig.Find("upper_arm_r")], away.Rotations[Rig.Find("upper_arm_r")]) < 0.1f, $"al fotogramma {frame} il pugno non è quello di sempre");
+            }
+
+            if (frame > 9)
+            {
+                Assert.Equal(strikesWithIt, away.IsWeaponInHand);
             }
         }
     }
@@ -1141,15 +1155,15 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     [Theory]
     [InlineData(0f, false)]
     [InlineData(0.1f, false)]
-    [InlineData(0.2f, true)]
+    [InlineData(0.35f, true)]
     public void Dead_TheWeaponIsOnTheSameSide_ForEveryone(float after, bool isInHand)
     {
         const int Late = 9;
-        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, DrawGripShare: 0.5), strikesWithIt: true);
+        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0), strikesWithIt: true);
         CharacterMotion own = Create(), companion = Create(), newcomer = Create();
         foreach (var one in new[] { own, companion, newcomer })
         {
-            one.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt: true);
+            one.CarryWeapon("draw_hip_back", DrawSeconds, Grip, Clear, strikesWithIt: true, Weapons);
         }
 
         Queue<bool> onTheWay = new(Enumerable.Repeat(false, Late));
@@ -1181,7 +1195,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     public void IsWeaponInHand_IsNeverHalfway()
     {
         var motion = Create();
-        motion.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt: true);
+        motion.CarryWeapon("draw_hip_back", DrawSeconds, Grip, Clear, strikesWithIt: true, Weapons);
         motion.IsWeaponDrawn = true;
         motion.Step(Frame, 0f, 0f);
         Assert.Equal((true, 0f), (motion.IsWeaponInHand, motion.DrawWeight));
@@ -1204,7 +1218,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.Equal((false, 0f), (motion.IsWeaponInHand, motion.DrawWeight));
 
         // Un gesto che non c'è: l'arma passa di mano lo stesso, e la posa non cambia.
-        motion.CarryWeapon("draw_tail", DrawSeconds, 0.5f, strikesWithIt: true);
+        motion.CarryWeapon("draw_tail", DrawSeconds, Grip, Clear, strikesWithIt: true, Weapons);
         motion.Step(Frame, 0f, 0f);
         motion.IsWeaponDrawn = true;
         Run(motion, DrawSeconds, 0f, 0f, () => Assert.Equal(0f, motion.DrawWeight));
@@ -1503,7 +1517,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     }
 
     // Le stesse regolazioni del gioco, lette dalla scena.
-    private static MotionSettings SceneSettings()
+    internal static MotionSettings SceneSettings()
     {
         var scene = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "gioco", "scenes", "gameplay", "character_animator.tscn"));
         var values = Setting().Matches(scene).ToDictionary(
@@ -1511,7 +1525,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         return new MotionSettings(
             values["TurnFromSpeed"], values["TurnFullSpeed"], values["TurnSeconds"], values["PelvisShare"], values["PelvisMaxDegrees"],
             values["BlendSeconds"], values["CrouchSeconds"], values["SlideInSeconds"], values["SlideOutSeconds"], values["DashInSeconds"], values["DashOutSeconds"], values["AirInSeconds"], values["AirOutSeconds"], values["RunAboveShare"], values["WalkBelowShare"], values["MinPace"], values["MaxPace"], values["AttackFadeInSeconds"], values["AttackFadeOutSeconds"],
-            values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
+            values["ComboSeconds"], values["GuardSeconds"], values["GuardFadeOutSeconds"], values["JabPelvisShare"]);
     }
 
     [GeneratedRegex(@"(?m)^(\w+) = ([\d.]+)\r?$")]

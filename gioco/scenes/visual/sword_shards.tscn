@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/World/CubeSwarm.cs" id="1_swarm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shards"]
+shading_mode = 0
+albedo_color = Color(1, 0.86, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_shards"]
+material = SubResource("StandardMaterial3D_shards")
+size = Vector3(0.055, 0.055, 0.055)
+
+[node name="SwordShards" type="MultiMeshInstance3D"]
+cast_shadow = 0
+script = ExtResource("1_swarm")
+Shape = SubResource("BoxMesh_shards")
+Most = 48
+Seconds = 0.38
+Gravity = 9.0
+LowShare = 0.6

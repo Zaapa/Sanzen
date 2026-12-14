@@ -28,6 +28,7 @@ public partial class TestDummy : Node3D
     private const string Scene = "res://scenes/world/test_dummy.tscn";
 
     private Simulation? _simulation;
+    private GameEvents? _events;
     private Action<TestDummy>? _gone;
 
     /// <summary>La vita massima di prova.</summary>
@@ -78,7 +79,7 @@ public partial class TestDummy : Node3D
 
     private void Enter(Guid id, Simulation simulation, GameEvents events, string locationId)
     {
-        _simulation = simulation;
+        (_simulation, _events) = (simulation, events);
         var stats = new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double>
         {
             [StatId.MaxHealth] = MaxHealth,
@@ -103,7 +104,7 @@ public partial class TestDummy : Node3D
         }
 
         Combatant.MoveTo(Combatant.LocationId, ToCore(GlobalPosition));
-        if (Combatant.Health.IsDead)
+        if (Combatant.Health.IsDead && _events?.IsBlowComing?.Invoke(Combatant.Id) != true)
         {
             Die();
         }

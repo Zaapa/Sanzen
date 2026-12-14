@@ -23,6 +23,7 @@ namespace Sanzen.Core.Models;
 /// <param name="MaxPace">Il ritmo più veloce dei passi.</param>
 /// <param name="AttackFadeInSeconds">In quanto un colpo prende il corpo, anche da un altro colpo.</param>
 /// <param name="AttackFadeOutSeconds">In quanto il colpo con l'arma lo lascia, prima della fine.</param>
+/// <param name="ComboSeconds">Entro quanto dall'ultimo colpo con l'arma il prossimo è quello che gli segue; dopo si riparte dal primo.</param>
 /// <param name="GuardSeconds">Per quanto si resta in guardia dopo un pugno; finita, si riparte dal destro.</param>
 /// <param name="GuardFadeOutSeconds">In quanto dalla guardia si torna a stare fermi o a camminare.</param>
 /// <param name="JabPelvisShare">Quanta parte del giro del bacino di un pugno resta camminando, da 0 a 1.</param>
@@ -46,6 +47,7 @@ public sealed record MotionSettings(
     float MaxPace,
     float AttackFadeInSeconds,
     float AttackFadeOutSeconds,
+    float ComboSeconds,
     float GuardSeconds,
     float GuardFadeOutSeconds,
     float JabPelvisShare);

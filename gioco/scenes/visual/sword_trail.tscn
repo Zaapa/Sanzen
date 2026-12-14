@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/World/CubeSwarm.cs" id="1_swarm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trail"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.9, 0.96, 1, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_trail"]
+material = SubResource("StandardMaterial3D_trail")
+size = Vector3(0.075, 0.075, 0.1)
+
+[node name="SwordTrail" type="MultiMeshInstance3D"]
+cast_shadow = 0
+script = ExtResource("1_swarm")
+Shape = SubResource("BoxMesh_trail")
+Most = 320
+Seconds = 0.16
+Gravity = 0.0
+LowShare = 0.5

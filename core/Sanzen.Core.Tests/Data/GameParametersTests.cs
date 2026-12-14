@@ -175,8 +175,12 @@ public class GameParametersTests
     [InlineData("\"blinkMaxSeconds\": 4.0", "\"blinkMaxSeconds\": 1.0", "face.blinkMaxSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"highFallMeters\": 2.0", "\"highFallMeters\": 0", "face.highFallMeters", ContentErrorCodes.OutOfRange)]
     [InlineData("\"sheatheAfterSeconds\": 6.0", "\"sheatheAfterSeconds\": 0", "combat.sheatheAfterSeconds", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"drawSeconds\": 0.25", "\"drawSeconds\": 0.5", "combat.drawSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"drawSeconds\": 0.25", "\"drawSeconds\": 0.9", "combat.drawSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"drawGripShare\": 0.4", "\"drawGripShare\": 1", "combat.drawGripShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"drawClearShare\": 0.6", "\"drawClearShare\": 0.3", "combat.drawGripShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"hitStopSeconds\": 0.04", "\"hitStopSeconds\": 0.5", "combat.hitStopSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"heavyHitStopSeconds\": 0.06", "\"heavyHitStopSeconds\": -1", "combat.heavyHitStopSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"hitCameraDegrees\": 1.0", "\"hitCameraDegrees\": 20", "combat.hitCameraDegrees", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)

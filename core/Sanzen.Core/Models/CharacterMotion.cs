@@ -20,6 +20,11 @@ public sealed class CharacterMotion
     public const string WalkLeft = "walk_left";
     public const string WalkRight = "walk_right";
     public const string Attack = "attack";
+
+    // I colpi con l'arma dopo il primo, e quello che la estrae. Chi non li ha ripete il primo.
+    public const string SecondAttack = "attack_2";
+    public const string ThirdAttack = "attack_3";
+    public const string DrawAttack = "attack_draw";
     public const string Guard = "guard";
     public const string JabLeft = "jab_left";
     public const string JabRight = "jab_right";
@@ -71,6 +76,7 @@ public sealed class CharacterMotion
 
     private readonly Quaternion[] _rotations;
     private readonly Vector3[] _positions;
+    private readonly ModelPose[] _posed;
     private readonly bool[] _onGround = [true, true];
 
     // Il peso dei passi, nell'ordine di _steps; ciò che manca a 1 è di idle.
@@ -111,10 +117,12 @@ public sealed class CharacterMotion
         _rotations = [.. rig.Names.Select(_ => Quaternion.Identity)];
         _positions = new Vector3[rig.Names.Count];
         _isOfLegs = [.. rig.Names.Select(name => name is "pelvis" or "thigh_l" or "thigh_r" or "shin_l" or "shin_r" or "foot_l" or "foot_r")];
-        _hits = new HitMotion(clips[Attack], clips[Guard], clips[JabRight], clips[JabLeft], _pelvis, settings);
+        PoseClip[] attacks = clips.TryGetValue(SecondAttack, out var second) && clips.TryGetValue(ThirdAttack, out var third) ? [clips[Attack], second, third] : [clips[Attack]];
+        _hits = new HitMotion(rig, attacks, clips.GetValueOrDefault(DrawAttack), clips[Guard], clips[JabRight], clips[JabLeft], _pelvis, settings);
         _air = new AirMotion(rig, clips.GetValueOrDefault(Jump), clips.GetValueOrDefault(Leap), clips.GetValueOrDefault(Land), settings);
         _dash = new DashMotion(rig, clips.GetValueOrDefault(Dash), clips.GetValueOrDefault(DashBack), settings);
         _draw = new DrawMotion(rig);
+        _posed = new ModelPose[rig.Names.Count];
         _strides = [.. _steps.Select(clip => soles.SpeedOf(clip) * clip.Length * scale)];
     }
 
@@ -133,7 +141,7 @@ public sealed class CharacterMotion
     /// <summary>Vero se l'arma che porta va in mano, falso se va riposta: ci arriva col suo gesto (<see cref="CarryWeapon"/>), e chi compare così ce l'ha già.</summary>
     public bool IsWeaponDrawn { get; set; }
 
-    /// <summary>Dov'è l'arma adesso: vero in mano, falso riposta. Mentre si colpisce è sempre dove serve al colpo.</summary>
+    /// <summary>Dov'è l'arma con cui colpisce: vero in mano, o quasi, falso riposta. Dove sta ogni arma lo dice <see cref="WeaponAt"/>.</summary>
     public bool IsWeaponInHand => _draw.IsInHand;
 
     /// <summary>Quanto conta il gesto di estrarla o di riporla, da 0 a 1.</summary>
@@ -196,7 +204,19 @@ public sealed class CharacterMotion
     /// <summary>Vero mentre il colpo è in corso.</summary>
     public bool IsAttacking => Hit is not null;
 
-    /// <summary>L'animazione del colpo in corso (<c>attack</c>, <c>jab_right</c> o <c>jab_left</c>), o <c>null</c>.</summary>
+    /// <summary>Vero nel tempo in cui la lama taglia: è lì che lascia la scia.</summary>
+    public bool IsCutting => _draw.StrikesWithIt && _hits.Cut is { } cut && _hits.Time >= cut.From && _hits.Time <= cut.To && !_hits.IsHeld;
+
+    /// <summary>Fra quanti secondi la lama del colpo in corso arriva; 0 o meno se è già arrivata, <c>null</c> se non c'è un colpo con l'arma.</summary>
+    public float? SecondsToContact => _draw.StrikesWithIt && _hits.Cut is { } cut ? cut.Contact - _hits.Time : null;
+
+    /// <summary>Vero se il colpo in corso è quello che chiude la fila, il più pesante.</summary>
+    public bool IsHeavyHit => _hits.IsLast;
+
+    /// <summary>Quante armi ha addosso (<see cref="CarryWeapon"/>).</summary>
+    public int WeaponCount => _draw.Count;
+
+    /// <summary>L'animazione del colpo in corso (<c>attack</c> e i suoi seguenti, <c>jab_right</c> o <c>jab_left</c>), o <c>null</c>.</summary>
     public string? Hit => _hits.Playing;
 
     /// <summary>Quanto contano i passi, da 0 (fermo) a 1: camminata, corsa e passo da accovacciati insieme.</summary>
@@ -262,20 +282,34 @@ public sealed class CharacterMotion
     }
 
     /// <summary>
-    /// Parte un colpo. Con un'arma (<see cref="IsArmed"/>) lo fanno busto, testa e braccia; a mani nude è un pugno, destro e
-    /// poi sinistro a turno finché non si fa una pausa, e da fermi lo fa tutto il corpo.
+    /// Parte un colpo. Con un'arma (<see cref="IsArmed"/>) sono tre in fila, o quello che la estrae se è ancora nel fodero; a mani nude è un pugno, destro
+    /// e poi sinistro a turno finché non si fa una pausa. Da fermi lo fa tutto il corpo, e camminando le gambe continuano.
     /// </summary>
-    public void PlayAttack() => _hits.Play(IsArmed);
+    public void PlayAttack() => _hits.Play(IsArmed, _draw.IsMainStowed);
+
+    /// <summary>Il colpo con l'arma è andato a segno: la posa di chi colpisce si ferma per <paramref name="seconds"/> secondi, le gambe no.</summary>
+    public void HoldHit(float seconds) => _hits.Hold(seconds);
 
     /// <summary>
-    /// Da ora porta quest'arma, o nessuna. Se ce l'ha già in mano (<see cref="IsWeaponDrawn"/>) non fa il gesto.
+    /// Da ora porta queste armi, o nessuna. Se le ha già in mano (<see cref="IsWeaponDrawn"/>) non fa il gesto.
     /// </summary>
-    /// <param name="gesture">L'animazione con cui la estrae; una che non c'è non dà nessun gesto, e l'arma passa di mano lo stesso.</param>
+    /// <param name="gesture">L'animazione con cui le estrae; una che non c'è non dà nessun gesto, e le armi passano di mano lo stesso.</param>
     /// <param name="seconds">Quanto dura il gesto.</param>
     /// <param name="gripShare">A che punto del gesto la mano è sull'arma.</param>
+    /// <param name="clearShare">A che punto l'arma è uscita dal suo posto.</param>
     /// <param name="strikesWithIt">Se colpisce con l'arma: se no, per colpire la ripone.</param>
-    public void CarryWeapon(string? gesture, float seconds, float gripShare, bool strikesWithIt) =>
-        _draw.Carry(gesture is null ? null : _clips.GetValueOrDefault(gesture), seconds, gripShare, strikesWithIt);
+    /// <param name="weapons">Le armi.</param>
+    public void CarryWeapon(string? gesture, float seconds, float gripShare, float clearShare, bool strikesWithIt, IReadOnlyList<CarriedWeapon> weapons) =>
+        _draw.Carry(gesture is null ? null : _clips.GetValueOrDefault(gesture), seconds, gripShare, clearShare, strikesWithIt, weapons);
+
+    /// <summary>
+    /// Dov'è adesso l'arma <paramref name="index"/>: se la porta la mano o sta ancora al suo posto, la sua posa rispetto all'osso che la porta o a ciò a cui è
+    /// appesa, e quanto questo è girato.
+    /// </summary>
+    public (bool IsOnHand, ModelPose Local, Quaternion Lean) WeaponAt(int index) => _draw.WeaponAt(index);
+
+    /// <summary>La stessa arma, nello spazio del modello.</summary>
+    public ModelPose WeaponInModel(int index) => _draw.WeaponInModel(index, _posed);
 
     /// <summary>Si stacca da terra adesso, con un salto (SNZ-118); chi è per aria senza averlo detto cade.</summary>
     public void PlayJump() => _air.Jump();
@@ -308,7 +342,7 @@ public sealed class CharacterMotion
         _idleTime = (_idleTime + seconds) % _idle.Length;
         _crouchTime = (_crouchTime + seconds) % _crouchIdle.Length;
         _hits.Step(seconds);
-        _draw.Step(seconds, IsWeaponDrawn, IsAttacking, IsDead);
+        _draw.Step(seconds, IsWeaponDrawn, IsAttacking, _hits.Drawing, isSliding || IsDashing, IsDead);
         _deathTime = IsDead ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
         _dying = Math.Clamp(_dying + ((IsDead ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
 
@@ -317,6 +351,7 @@ public sealed class CharacterMotion
         Fall();
         StandOnTheSoles();
         LieOnTheSlope(seconds);
+        _draw.Place(_rotations, _positions, _posed, (1f - SlideWeight) * (1f - DashWeight) * (1f - _dying));
     }
 
     private void StepLegs(float seconds, Vector2 velocity)
@@ -430,8 +465,9 @@ public sealed class CharacterMotion
             // Il bacino ha un conto suo, in TurnTowardsTheWay. Da bassi la testa resta alta come prima del colpo: il busto è piegato.
             (rotation, position) = _air.Pose(bone, Quaternion.Normalize(rotation), position);
             rotation = _draw.Pose(bone, rotation);
+            position = bone == _pelvis ? position : Vector3.Lerp(_draw.Shift(bone, position), _hits.Positions[bone], hit);
             var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
-            _rotations[bone] = weight > 0f ? Quaternion.Slerp(rotation, _hits.Rotations[bone], weight) : rotation;
+            _rotations[bone] = _draw.PoseOfLeft(bone, weight > 0f ? Quaternion.Slerp(rotation, _hits.Rotations[bone], weight) : rotation);
             _positions[bone] = position;
             if (slide > 0f)
             {
@@ -474,7 +510,7 @@ public sealed class CharacterMotion
         var legs = Around(LegTurn) * Quaternion.Slerp(steps, hit, standing);
         var turned = Around(ofPelvis + (YawOf(hit) * _settings.JabPelvisShare * (ofLegs - standing))) * Quaternion.Slerp(steps, hit, standing);
         _rotations[_pelvis] = turned;
-        _positions[_pelvis] = Vector3.Lerp(Vector3.Transform(_positions[_pelvis], Around(LegTurn)), _hits.Pelvis, standing);
+        _positions[_pelvis] = Vector3.Lerp(Vector3.Transform(_positions[_pelvis], Around(LegTurn)), _hits.Positions[_pelvis], standing);
         _rotations[_torso] = Limited(_torso, Quaternion.Conjugate(turned) * torso);
         _rotations[_head] = Limited(_head, Quaternion.Conjugate(turned * _rotations[_torso]) * head);
         foreach (var thigh in _thighs)

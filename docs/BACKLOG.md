@@ -495,6 +495,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   Coi pezzi della classe (SNZ-153) si appoggiano anche a faretra, spallacci e armatura, con le forme che la scena della classe dichiara («I capelli e i pezzi della classe»).
 - **Le armi si estraggono solo in combattimento** (card «Armi riposte»): la spada sta nel fodero, scudo e arco sulla schiena; escono colpendo, colpiti o presi di mira, e si ripongono dopo 8 s. X, o croce in giù, le
   estrae e le ripone. L'arciere le estrae solo col tasto, finché non ha il suo tiro (T-020). Resta a T-021 dire chi è preso di mira (`PlayerCombat.Targeted`) (`docs/ARCHITETTURA.md` §7.4 «Le armi riposte»).
+- **I colpi e l'estrazione della spada**: tre colpi diversi in fila, uno per clic, con la scia della lama; quando arriva, schegge a cubetti, una fermata breve e un piccolo colpo di camera. La spada esce ed entra nel fodero lungo la lama, e colpendo
+  ad arma riposta la si estrae tagliando. Danni, portata e ricarica non cambiano (`docs/ARCHITETTURA.md` §7.4 «Il colpo con l'arma»).
 - **Barbe e baffi (SNZ-151)**: accanto ai capelli si sceglie anche la barba, abbinabile a ogni capigliatura e del loro colore: nessuna, corta, piena, lunga,
   intrecciata, a due punte, pizzetto, baffi folti e all'insù. Quelle lunghe cadono e si appoggiano al petto (`docs/ARCHITETTURA.md` §7.4 «Barbe e baffi»).
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione

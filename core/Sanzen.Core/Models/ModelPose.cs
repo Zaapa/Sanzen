@@ -11,4 +11,11 @@ public readonly record struct ModelPose(Quaternion Rotation, Vector3 Position)
 
     /// <summary>La posa di <paramref name="child"/>, data rispetto a questa, nello spazio di questa.</summary>
     public ModelPose Compose(ModelPose child) => new(Rotation * child.Rotation, Apply(child.Position));
+
+    /// <summary>Quella che la disfa.</summary>
+    public ModelPose Inverse()
+    {
+        var back = Quaternion.Conjugate(Rotation);
+        return new(back, Vector3.Transform(-Position, back));
+    }
 }

@@ -116,6 +116,9 @@
 >
 > **Versione 1.28** (14/12/2026, card «Armi riposte»): le armi della classe si estraggono solo in combattimento (§7.4 «Le armi riposte»), l'azione `draw_weapon` (§7.3), e se è estratta
 > lo dice lo stato del corpo (§6.1), `protocolVersion` 18.
+>
+> **Versione 1.29** (14/12/2026, card «I colpi e l'estrazione della spada»): tre colpi in fila, il fendente d'estrazione e i segni del colpo quando la lama arriva (§7.4 «Il colpo con l'arma»); le armi
+> escono scorrendo dal loro posto (§7.4 «Le armi riposte»). Nessun messaggio nuovo: `protocolVersion` resta 18.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1154,7 +1157,7 @@ se no lo riscrive.
 quei pezzi sul personaggio di questo PC (`Main.BindLocal`), sulle pedine degli altri (`MatchSync`, dalla classe in `PresentCharacters`, §6.5) e
 sull'anteprima della creazione. Nessun nome di pezzo sta nel codice. I pezzi tengono i colori loro, senza copie di materiali né texture; sfumano col
 corpo e prendono il velo della schivata. Una classe che non c'è, anche arrivata dalla rete, non dà nessun pezzo e nessun errore.
-`"showsWeapon": true` in `classi.json` dice che la classe **colpisce con la sua arma**: allora il colpo è sempre `attack`, mai un pugno, anche senza un'arma
+`"showsWeapon": true` in `classi.json` dice che la classe **colpisce con la sua arma**: allora il colpo è quello con l'arma, mai un pugno, anche senza un'arma
 indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: colpisce a mani nude, con l'arco sulla schiena. Quando avrà il suo
 tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, non quella dell'inventario.
 
@@ -1164,15 +1167,20 @@ dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di 
   (`CombatantDodged`) o `PlayerCombat.Targeted()`, che chiamerà chi muove i nemici (T-021); si ripone `combat.sheatheAfterSeconds` (8 s) dopo l'ultimo. Col tasto (`draw_weapon`, §7.3) si estrae e
   resta fuori finché non si ripreme, e si ripone anche in combattimento: la riestrae il colpo dopo, dato o preso, e non un nemico che continua a mirare. Chi non colpisce con la sua arma la estrae solo col
   tasto, e colpendo la ripone. Da morti resta com'era **sul corpo** (`IsWeaponInHand`), anche se il colpo mortale l'avrebbe estratta o il gesto era a metà, e chi rinasce ce l'ha riposta.
-- **Dove** lo dice la scena della classe. Un'arma sta in mano in un `BoneAttachment3D`; il suo posto riposto è un `Marker3D` **con lo stesso nome** in un altro. Una scena senza marcatore (il fodero) sta
+- **Dove** lo dice la scena della classe. Un'arma sta in mano in un `BoneAttachment3D`; il suo posto riposto è uno `StowedPlace` (un `Marker3D`) **con lo stesso nome** in un altro. Una scena senza marcatore (il fodero) sta
   sempre lì; un'arma in mano senza marcatore è un errore all'avvio. Ogni arma è un nodo solo, che cambia genitore (`WornOutfit.Show`): non ce ne sono mai due né nessuna. I posti li calcola `genera_classi.py` (`riponi`) e li stampa.
 - **Ciò che pende** (`HangingPiece`, col punto più lontano in `Tip`): in scivolata e da morti il fodero si coricherebbe sotto il pavimento; gira sul suo attacco quanto basta perché la punta resti a terra.
-- **Il gesto** (`DrawMotion`; `DrawGesture` nella radice della scena): `draw_hip_back` o `draw_back`, di `combat.drawSeconds` (0,3 s; al più 0,35), e a `combat.drawGripShare` la mano è sull'arma, che cambia posto. Riporre è lo
-  stesso gesto all'indietro. Muove busto e braccia sopra ciò che fanno le gambe, e la testa resta alla mira: non ferma e non rallenta niente. **Un colpo non lo aspetta**: l'arma è in mano dal primo fotogramma, e il
-  colpo è quello di sempre. Chi muore, rinasce o compare non fa il gesto. Li scrive `prova/genera_estrazione.py`.
+- **Il gesto** (`DrawMotion`; `DrawGesture` nella radice della scena): `draw_hip_back` o `draw_back`, di `combat.drawSeconds` (0,65 s; al più 0,8). Ha tre tempi: la mano arriva (`drawGripShare`), l'arma scorre fuori dal suo posto
+  (`drawClearShare`), e poi segue la mano fino in guardia. Riporre è lo stesso gesto all'indietro. Muove busto e braccia sopra ciò che fanno le gambe, e la testa resta alla mira: non ferma e non rallenta niente. Ogni braccio va per conto suo (`WeaponSide`).
+- **La strada** dell'arma la dice lo `StowedPlace`: `Way`, di quanto si sposta per uscire, e per la spada `LeanTo`, verso dove il fodero gira la bocca finché la lama esce. Finché non è fuori l'arma è figlia del suo posto, e scorre lungo `Way`; poi
+  della mano, che la raccoglie da dov'è: non scatta mai. La spada sta sul bacino e la mano sul busto: finché la lama scorre `ArmReach` porta il pugno sull'elsa, comunque si muova il corpo (il braccio è corto: al più gli mancano 4 unità).
+- **Un colpo non lo aspetta**: con la spada ancora nel fodero è il fendente d'estrazione (`attack_draw`), che la sfila tagliando, e lo scudo arriva subito dopo; se è già uscita è il colpo normale. Un altro X torna indietro da dov'è; un dash, una
+  scivolata o la morte la mandano in fretta dalla parte più vicina, e un salto non cambia niente. Chi rinasce o compare non fa il gesto. I gesti e i colpi li scrive `prova/genera_spada.py`, con gli stessi numeri del fodero che stanno nella scena del guerriero.
 - **I capelli** si appoggiano anche alle armi riposte: le loro forme stanno in `HairSupports/Stowed`, e `HairMotion.LeanOnStowed` le toglie quando le armi sono in mano, senza far ripartire le molle.
-  `HairCheck` li misura con le armi riposte e in mano, con i limiti di prima: da fermi al più 0,3 unità. Solo nel gesto (0,3 s) la mano che va alla schiena passa nei capelli che ci cadono: lunghi 1,4
-  (guerriero) e 0,95 (arciere), dreadlock 0,7, treccia 0,6; la mano che va all'elsa passa 1,4 nelle barbe lunghe; gli altri niente. Quel movimento ha il suo limite, 1,5. La punta dell'arco e la corda passano dietro le chiome ferme sulla testa, che ci entrano di 0,12.
+  `HairCheck` li misura con le armi riposte e in mano, con i limiti di prima: da fermi al più 0,3 unità. Nel gesto la mano che va alla schiena passa nei capelli che ci cadono: lunghi 1,4
+  (guerriero) e 0,95 (arciere), dreadlock 0,7, treccia 0,6; la mano che va all'elsa passa 1,4 nelle barbe lunghe; gli altri niente. Quel movimento ha il suo limite, 1,5.
+  Il braccio che sale porta anche lo spallaccio nelle ciocche: lunghi 1,41 e dreadlock 1,40 (arciere), dreadlock 0,79 (guerriero), col limite 1,45; nei colpi due trecce 0,92 (guerriero) e dreadlock 0,95 (arciere, l'arco che torna sulla schiena), col limite 1.
+  La misura si ferma a metà dello spessore del pezzo, 1,5 negli spallacci: 1,41 vuol dire che per un istante la ciocca è quasi a metà dello spallaccio. La punta dell'arco e la corda passano dietro le chiome ferme sulla testa, che ci entrano di 0,12.
 
 **La faccia** (SNZ-146 i modelli, SNZ-147 il codice). Un modulo per forma degli occhi, `mod_faccia_grandi`, `_tondi`, `_mandorla` e `_bottone`,
 con le stesse ossa e le stesse pose: cambiare forma è cambiare modulo. Li scrive `prova/genera_facce.py`, che ne controlla tutte le combinazioni.
@@ -1333,7 +1341,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack` (il colpo con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -1408,7 +1416,13 @@ pausa si ferma col gioco.
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
-- **Il colpo con l'arma** (`attack`) prende busto, testa e braccia, e le gambe continuano a camminare.
+- **Il colpo con l'arma** sono tre in fila, uno per clic (`HitMotion`): `attack`, fendente da destra in alto; `attack_2`, rovescio orizzontale da sinistra; `attack_3`, il più pesante, dall'alto. Ognuno comincia da dove finisce quello prima, e
+  dopo `ComboSeconds` (1 s) senza colpire si riparte; `attack_draw` è il fendente d'estrazione («Le armi riposte»), e dopo di lui si comincia dal primo. Una specie che ha solo `attack` ripete quello. Da fermi è tutto il corpo, con un mezzo passo solo disegnato;
+  camminando le gambe continuano, e il bacino aggiunge metà del suo giro. Caricata 0,1 s, taglio 0,1 s, poi la lama si ferma e torna. **Il danno resta al clic**, deciso come prima. Quale dei tre si vede non viaggia: ogni PC lo ricava dai gesti che arrivano, con la
+  stessa regola. A cavallo del secondo esatto la rete può farne vedere uno diverso, fino alla pausa dopo.
+- **Quando la lama arriva** lo misura `SwordCut` dall'animazione (`CharacterMotion.SecondsToContact`): cambiare un'animazione non chiede numeri. `World/BlowShow` tiene fino ad allora i segni sul colpito (`GameEvents.BlowLanded`, da cui parte `HitFlash`), e
+  poi fa partire le schegge, la fermata della posa (`combat.hitStopSeconds`, `heavyHitStopSeconds`) di chi colpisce e di chi è colpito, e un colpo di camera solo per chi attacca (`hitCameraDegrees`; 0 lo spegne; la mira non si sposta). Un colpo che non è di spada
+  si vede subito, come prima. La scia è in `strike_effects.tscn` (`StrikeEffects`): cubetti nell'arco vero della lama fra un fotogramma e l'altro, anche a vuoto. Tutto questo è di ogni PC, senza messaggi.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
   per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
   comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo

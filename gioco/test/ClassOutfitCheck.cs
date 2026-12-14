@@ -203,7 +203,7 @@ public sealed class ClassOutfitCheck
         var animator = Play.Player.Animator;
         animator.IsArmed = false;
         animator.PlayAttack();
-        Expect(animator.Motion!.Hit == "attack" == definition.ShowsWeapon, $"{definition.Id}, senza un'arma indossata, colpisce con «{animator.Motion.Hit}»");
+        Expect(animator.Motion!.Hit == "attack_draw" == definition.ShowsWeapon, $"{definition.Id}, senza un'arma indossata, colpisce con «{animator.Motion.Hit}»");
 
         await Frames(60);
         await TheWeaponComesOutInAFight(definition);
@@ -225,10 +225,10 @@ public sealed class ClassOutfitCheck
         void Pass(double seconds)
         {
             combat._PhysicsProcess(seconds);
-            for (var time = 0.0; time < Math.Min(seconds, 1.0); time += 1.0 / 60)
+            for (var time = 0.0; time < Math.Min(seconds, 1.2); time += 1.0 / 60)
             {
                 Play.Player.Animator._Process(1.0 / 60);
-                Expect(AreStowed(PlayerBody) || AreInHand(PlayerBody), $"{definition.Id}: armi doppie, sparite o a metà");
+                Expect(AreStowed(PlayerBody) || AreInHand(PlayerBody) || AreOnTheWay(PlayerBody), $"{definition.Id}: armi doppie, sparite o a metà");
             }
         }
 
@@ -237,25 +237,26 @@ public sealed class ClassOutfitCheck
         Pass(parameters.SheatheAfterSeconds + 1);
         Expect(AreStowed(PlayerBody), $"{definition.Id}: le armi non sono riposte fuori dal combattimento");
         Press();
-        Pass(0.5);
+        Pass(0.8);
         Expect(AreInHand(PlayerBody), $"{definition.Id}: il tasto non estrae le armi");
         Pass(parameters.SheatheAfterSeconds * 3);
         Expect(AreInHand(PlayerBody), $"{definition.Id}: estratte col tasto, si ripongono da sole");
         Press();
-        Pass(0.5);
+        Pass(0.8);
         Expect(AreStowed(PlayerBody), $"{definition.Id}: il tasto non ripone le armi");
 
-        // Un colpo vero: l'arma c'è già al primo fotogramma in cui il colpo si vede. Chi non colpisce ancora con la sua la lascia lì.
+        // Un colpo vero: la spada è fuori quando la lama arriva, e lo scudo subito dopo. Chi non colpisce ancora con la sua arma la lascia lì.
+        var animator = Play.Player.Animator.Motion!;
         Expect(combat.Attack() is { IsSuccess: true }, $"{definition.Id}: il colpo non parte ad arma riposta");
-        combat._PhysicsProcess(1.0 / 60);
-        Play.Player.Animator._Process(1.0 / 60);
-        Expect(definition.ShowsWeapon ? AreInHand(PlayerBody) : AreStowed(PlayerBody), $"{definition.Id}: colpendo, le armi non sono {(definition.ShowsWeapon ? "in mano" : "riposte")}");
-        Pass(1);
+        var contact = animator.SecondsToContact ?? 0f;
+        Pass(contact);
+        Expect(definition.ShowsWeapon ? PlayerBody.Outfit!.Weapons[0].IsOnHand : AreStowed(PlayerBody), $"{definition.Id}: colpendo, l'arma non è {(definition.ShowsWeapon ? "in mano quando arriva" : "riposta")}");
+        Pass(1.2);
         Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: dopo il colpo l'arma si ripone subito");
         Pass(parameters.SheatheAfterSeconds + 0.1);
         Expect(AreStowed(PlayerBody), $"{definition.Id}: {parameters.SheatheAfterSeconds} s dopo il colpo l'arma non è riposta");
         combat.Targeted();
-        Pass(0.5);
+        Pass(0.8);
         Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: preso di mira, l'arma è in mano: {!definition.ShowsWeapon}");
         Pass(parameters.SheatheAfterSeconds + 0.1);
 
@@ -263,7 +264,7 @@ public sealed class ClassOutfitCheck
         if (combat.Combatant is { } combatant)
         {
             _main.Simulation!.Events.Publish(new CombatantDamaged(combatant.Id, combatant.Id, 1, combatant.Health.Current));
-            Pass(0.5);
+            Pass(0.8);
             Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: colpito, l'arma è in mano: {!definition.ShowsWeapon}");
             Pass(parameters.SheatheAfterSeconds + 0.1);
         }
@@ -340,6 +341,12 @@ public sealed class ClassOutfitCheck
 
     private static bool AreAll(ModularRig body, bool drawn) => body.Outfit is { Weapons.Count: > 0 } outfit && outfit.Weapons.All(weapon =>
         weapon.Piece.GetParent() == (drawn ? weapon.Hand : weapon.Stow) && weapon.Piece.Transform.IsEqualApprox(drawn ? weapon.InHand : weapon.Stowed)
+        && body.FindChildren("*", nameof(Node3D), true, false).Count(node => node.SceneFilePath == weapon.Piece.SceneFilePath) == 1);
+
+    // Mentre vanno da un posto all'altro, ognuna per conto suo: c'è una volta, e se è ferma è in mano o al suo posto.
+    private static bool AreOnTheWay(ModularRig body) => body.Outfit is { Weapons.Count: > 0 } outfit && outfit.Weapons.All(weapon =>
+        (weapon.Piece.GetParent() == weapon.Hand || weapon.Piece.GetParent() == weapon.Stow)
+        && (weapon.IsTravelling || weapon.Piece.Transform.IsEqualApprox(weapon.IsOnHand ? weapon.InHand : weapon.Stowed))
         && body.FindChildren("*", nameof(Node3D), true, false).Count(node => node.SceneFilePath == weapon.Piece.SceneFilePath) == 1);
 
     private static List<MeshInstance3D> Clothes(ModularRig body) =>

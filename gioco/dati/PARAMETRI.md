@@ -23,6 +23,13 @@ percorso (`sezione.campo`).
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
 | `player.damage` | Danno di base di un colpo del personaggio, prima di classe, livello ed equipaggiamento | punti danno | intero > 0 | 5 | T-018 (combattimento) |
 | `combat.remoteReachTolerance` | Di quanto è più lunga la portata della mischia di chi non ospita, che vede i nemici in ritardo (`docs/ARCHITETTURA.md` §6.1). Provvisorio | metri | numero ≥ 0 | 0.5 | SNZ-92 (combattimento in rete) |
+| `combat.sheatheAfterSeconds` | Dopo quanto dall'ultimo colpo dato o preso le armi si ripongono da sole | secondi | numero > 0 | 8 | Armi riposte |
+| `combat.drawSeconds` | Quanto dura il gesto di estrarle, e quello di riporle. Non ferma niente, e un colpo non lo aspetta | secondi | > 0, al più 0,8 | 0.65 | L'estrazione della spada |
+| `combat.drawGripShare` | A che punto del gesto la mano è sull'arma. È disegnato così nelle animazioni (`prova/genera_spada.py`): si cambiano insieme | parte | > 0 e < `drawClearShare` | 0.3 | L'estrazione della spada |
+| `combat.drawClearShare` | A che punto la lama è fuori dal fodero, o l'arma via dalla schiena. Come sopra | parte | al più 0,9 | 0.55 | L'estrazione della spada |
+| `combat.hitStopSeconds` | Per quanto un colpo di spada andato a segno ferma la posa di chi colpisce e di chi è colpito. Si vede e basta; 0 lo spegne | secondi | da 0 a 0,1 | 0.05 | I colpi di spada |
+| `combat.heavyHitStopSeconds` | Lo stesso, nel terzo colpo della fila | secondi | da 0 a 0,1 | 0.07 | I colpi di spada |
+| `combat.hitCameraDegrees` | Di quanto si inclina per un attimo la camera di chi ha colpito (il terzo colpo una volta e mezzo); la mira non si sposta. 0 lo spegne | gradi | da 0 a 3 | 0.8 | I colpi di spada |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |

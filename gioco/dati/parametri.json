@@ -14,8 +14,12 @@
   "combat": {
     "remoteReachTolerance": 0.5,
     "sheatheAfterSeconds": 8.0,
-    "drawSeconds": 0.3,
-    "drawGripShare": 0.5
+    "drawSeconds": 0.65,
+    "drawGripShare": 0.3,
+    "drawClearShare": 0.55,
+    "hitStopSeconds": 0.05,
+    "heavyHitStopSeconds": 0.07,
+    "hitCameraDegrees": 0.8
   },
   "progression": {
     "shareRadius": 15.0,

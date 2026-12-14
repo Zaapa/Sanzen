@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://asset/modelli/base.bbmodel" id="1_base"]
 [ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_spallaccio_arciere.bbmodel" id="4_spallaccio"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_bracciale_arciere.bbmodel" id="5_bracciale"]
 [ext_resource type="PackedScene" path="res://scenes/visual/short_bow.tscn" id="6_arco"]
+[ext_resource type="Script" path="res://src/Gameplay/StowedPlace.cs" id="7_posto"]
 
 [node name="Archer" type="Node3D"]
 script = ExtResource("2_rig")
@@ -30,6 +31,8 @@ bone_name = "torso"
 
 [node name="Weapon" type="Marker3D" parent="Model/Skeleton3D/StowWeapon"]
 transform = Transform3D(0, 0.707107, 0.707107, 0, 0.707107, -0.707107, -1, 0, 0, -0.125, 0.03125, 0.21875)
+script = ExtResource("7_posto")
+Way = Vector3(-0.5, 0.59375, -0.03125)
 
 [node name="HairSupports" type="Node3D" parent="."]
 

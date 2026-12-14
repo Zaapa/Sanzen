@@ -41,7 +41,7 @@ public sealed class ModelAnimationTests
         var animations = ReadAnimations().Animations;
 
         Assert.Equal(
-            [("attack", 0.5f, ModelLoop.Once), ("crouch_idle", 2.4f, ModelLoop.Loop), ("crouch_walk", 0.8f, ModelLoop.Loop), ("dash", 0.4f, ModelLoop.Hold), ("dash_back", 0.4f, ModelLoop.Hold), ("death", 1.2f, ModelLoop.Hold), ("draw_back", 0.3f, ModelLoop.Hold), ("draw_hip_back", 0.3f, ModelLoop.Hold), ("guard", 1.2f, ModelLoop.Loop), ("idle", 2.4f, ModelLoop.Loop),
+            [("attack", 0.8f, ModelLoop.Once), ("attack_2", 0.8f, ModelLoop.Once), ("attack_3", 28f / 30f, ModelLoop.Once), ("attack_draw", 0.8f, ModelLoop.Once), ("crouch_idle", 2.4f, ModelLoop.Loop), ("crouch_walk", 0.8f, ModelLoop.Loop), ("dash", 0.4f, ModelLoop.Hold), ("dash_back", 0.4f, ModelLoop.Hold), ("death", 1.2f, ModelLoop.Hold), ("draw_back", 20f / 30f, ModelLoop.Hold), ("draw_hip_back", 20f / 30f, ModelLoop.Hold), ("guard", 1.2f, ModelLoop.Loop), ("idle", 2.4f, ModelLoop.Loop),
                 ("jab_left", 13f / 30f, ModelLoop.Once), ("jab_right", 13f / 30f, ModelLoop.Once), ("jump", 0.8f, ModelLoop.Hold), ("land", 0.4f, ModelLoop.Hold), ("leap", 0.8f, ModelLoop.Hold), ("run", 0.8f, ModelLoop.Loop), ("slide", 0.8f, ModelLoop.Hold), ("walk", 0.8f, ModelLoop.Loop), ("walk_left", 0.8f, ModelLoop.Loop), ("walk_right", 0.8f, ModelLoop.Loop)],
             animations.Select(animation => (animation.Name, MathF.Round(animation.Length * 30f) / 30f, animation.Loop)).OrderBy(animation => animation.Name, StringComparer.Ordinal));
         Assert.Empty(BlockModelReaderTests.ReadBase().Animations);
@@ -49,21 +49,19 @@ public sealed class ModelAnimationTests
 
     // I valori scritti nel file da Blockbench, letti a mano: a una chiave, fra due chiavi e all'ultimo istante.
     [Theory]
-    [InlineData("upper_arm_r", 0f, 0f, 0f, 3f)]
-    [InlineData("upper_arm_r", 1f / 6f, 66f, 0f, -12f)]
-    [InlineData("upper_arm_r", 0.2f, 53f, 0f, -13f)]
-    [InlineData("upper_arm_r", 0.5f, 0f, 0f, 3f)]
-    [InlineData("forearm_r", 4f / 30f, 46.5f, 0f, 0f)]
-    public void Sample_Attack_IsThePoseWrittenInTheFile(string bone, float time, float x, float y, float z)
+    [InlineData("upper_arm_r", 0f, 53.54f, 6.53f, 45.65f)]
+    [InlineData("upper_arm_r", 0.1f, 46.25f, -1.34f, 46.89f)]
+    [InlineData("forearm_r", 4f / 30f, 14.45f, 0f, 0f)]
+    [InlineData("thigh_l", 1f / 30f, 23.475f, 2.25f, -0.065f)]
+    public void Sample_JabRight_IsThePoseWrittenInTheFile(string bone, float time, float x, float y, float z)
     {
         var model = ReadAnimations();
-        var clip = PoseClips.Sample(model, model.Animations.Single(animation => animation.Name == "attack"));
+        var clip = PoseClips.Sample(model, model.Animations.Single(animation => animation.Name == "jab_right"));
 
         var arm = clip.Rotation(Bone(model, bone), time);
 
         Assert.NotNull(arm);
         Assert.True(Degrees(arm.Value, ModelPoses.RotationOf(new Vector3(x, y, z))) < 0.05f, $"a {time} s {bone} è a {arm}");
-        Assert.Null(clip.Rotation(Bone(model, "thigh_l"), time));
     }
 
     [Fact]

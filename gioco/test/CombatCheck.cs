@@ -233,7 +233,12 @@ public static class CombatCheck
             failures.Add($"combattimento: dopo l'uccisione il salvataggio ha esperienza {savedExperience}, non {progression.ProgressOf(characterId).Experience}");
         }
 
-        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        // Comincia a morire quando il colpo si vede arrivare.
+        for (var frame = 0; frame < 30 && !dummy.IsDying; frame++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+
         if (!dummy.IsDying || testPlay.Dummy is null)
         {
             failures.Add("combattimento: il nemico a vita zero non comincia l'animazione della morte (o sparisce subito)");

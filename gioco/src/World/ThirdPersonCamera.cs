@@ -82,6 +82,8 @@ public partial class ThirdPersonCamera : Camera3D
     private (Vector3 Position, float Yaw) _now;
     private CameraShoulder _startShoulder;
     private float _yaw;
+    private float _kick;
+    private float _kicked;
     private float _pitch;
     private float _side;
     private Arm _arm;
@@ -125,6 +127,10 @@ public partial class ThirdPersonCamera : Camera3D
 
     [Export]
     public NodePath PlayerPath { get; set; } = new();
+
+    /// <summary>In quanto passa l'inclinazione di un colpo andato a segno (<see cref="Kick"/>), in secondi; di quanti gradi lo dice <c>parametri.json</c>.</summary>
+    [Export]
+    public float KickSeconds { get; set; }
 
     [Export]
     public NodePath PointerPath { get; set; } = new();
@@ -266,6 +272,22 @@ public partial class ThirdPersonCamera : Camera3D
     /// Senza, si colpisce dove guarda il corpo, che per il colpo non si gira.
     /// </summary>
     public bool HasCrosshair => CanAim && !FrontView && _front <= 0f;
+
+    /// <summary>
+    /// Un colpo di chi gioca è andato a segno: ciò che si vede si inclina di <paramref name="degrees"/> gradi e torna. La mira e dove guarda la camera
+    /// non cambiano; 0 non fa niente.
+    /// </summary>
+    public void Kick(float degrees) => (_kick, _kicked) = (Mathf.DegToRad(degrees), 0f);
+
+    /// <summary>Di quanto è inclinata adesso per un colpo, in radianti.</summary>
+    public Vector3 Kicked
+    {
+        get
+        {
+            var left = Mathf.Max(0f, 1f - (_kicked / KickSeconds));
+            return new Vector3(-1f, 0f, 0.6f) * (_kick * left * left);
+        }
+    }
 
     /// <summary>Quanto il corpo è trasparente adesso: 0 pieno, 1 non si vede.</summary>
     public float BodyTransparency => _transparency;
@@ -585,7 +607,8 @@ public partial class ThirdPersonCamera : Camera3D
             (_aimFrom, _aimForward) = (Head + (basis.X * _arm.Side), -basis.Z);
         }
 
-        GlobalTransform = new Transform3D(basis, Head + _arm.Offset(basis));
+        _kicked += delta;
+        GlobalTransform = new Transform3D(basis * Basis.FromEuler(Kicked), Head + _arm.Offset(basis));
         ShowPlayer();
     }
 

@@ -81,10 +81,22 @@ internal static class ParametersReader
                     $"{parameters.Combat.DrawSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostDrawSeconds.ToString(CultureInfo.InvariantCulture)}]");
             }
 
-            if (parameters.Combat.DrawGripShare is not (> 0 and < 1))
+            RequireWithin(parameters.Combat.DrawClearShare, CombatParameters.MostDrawClearShare, nameof(CombatParameters.DrawClearShare));
+            if (!(parameters.Combat.DrawGripShare > 0 && parameters.Combat.DrawGripShare < Math.Min(1, parameters.Combat.DrawClearShare)))
             {
                 Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrawGripShare)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.DrawGripShare.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1)");
+                    $"{parameters.Combat.DrawGripShare.ToString(CultureInfo.InvariantCulture)} ∉ (0, drawClearShare)");
+            }
+
+            RequireWithin(parameters.Combat.HitStopSeconds, CombatParameters.MostHitStopSeconds, nameof(CombatParameters.HitStopSeconds));
+            RequireWithin(parameters.Combat.HeavyHitStopSeconds, CombatParameters.MostHitStopSeconds, nameof(CombatParameters.HeavyHitStopSeconds));
+            RequireWithin(parameters.Combat.HitCameraDegrees, CombatParameters.MostHitCameraDegrees, nameof(CombatParameters.HitCameraDegrees));
+            void RequireWithin(double value, double most, string name)
+            {
+                if (!(value >= 0 && value <= most))
+                {
+                    Report(Path(nameof(GameParameters.Combat), name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, {most.ToString(CultureInfo.InvariantCulture)}]");
+                }
             }
 
             CheckProgression(parameters.Progression, Report);

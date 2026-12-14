@@ -152,7 +152,7 @@ public sealed class CameraCheck
         var samples = _camera.GetNodeOrNull<Node3D>("Samples");
         var shapes = samples?.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().ToList() ?? [];
         Expect(_main.Loading.Covers && _main.Loading.GetNode<Label>("Text").Size.X > 0f, "aprendo la partita non c'è la schermata di caricamento");
-        Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.Name.ToString().StartsWith(Wardrobe.NodePrefix, StringComparison.Ordinal) && shape.Transparency is > 0f and < 1f) && shapes.Select(shape => shape.MaterialOverlay).OfType<Material>().Distinct().Count() == 2 && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0) && shapes.OfType<CubeSwarm>().Count(swarm => swarm.Multimesh.VisibleInstanceCount == 1) == 3
+        Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.Name.ToString().StartsWith(Wardrobe.NodePrefix, StringComparison.Ordinal) && shape.Transparency is > 0f and < 1f) && shapes.Select(shape => shape.MaterialOverlay).OfType<Material>().Distinct().Count() == 2 && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0) && shapes.OfType<CubeSwarm>().Count(swarm => swarm.Multimesh.VisibleInstanceCount == 1) == 5
             && samples!.IsVisibleInTree() && shapes.All(shape => _camera.IsPositionInFrustum(shape.GlobalPosition)),
             $"la scena non si prepara con un corpo che sfuma, uno colpito, uno che ha schivato, una pila a terra, la polvere e le scie davanti alla camera ({shapes.Count} forme)");
         for (var frame = 0; frame < 8; frame++)
@@ -973,7 +973,7 @@ public sealed class CameraCheck
                 _player.Animator.IsArmed = armed;
                 Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
                 var hit = _player.Animator.Motion!.Hit;
-                Expect(Enemy.Health.Current < health == ahead && (armed ? hit == "attack" : hit is "jab_right" or "jab_left") && !_camera.Crosshair.Visible,
+                Expect(Enemy.Health.Current < health == ahead && (armed ? hit?.StartsWith("attack", StringComparison.Ordinal) == true : hit is "jab_right" or "jab_left") && !_camera.Crosshair.Visible,
                     $"vista frontale {when}, nemico {(ahead ? "davanti" : "dietro")}: vita {health} → {Enemy.Health.Current}, animazione «{hit}», mirino {_camera.Crosshair.Visible}");
                 Expect(Same(_player.Rotation.Y, turn), $"vista frontale {when}: col colpo il corpo gira da {turn / Degree:0}° a {_player.Rotation.Y / Degree:0}°");
                 Enemy.Health.Restore(Enemy.Health.Max);

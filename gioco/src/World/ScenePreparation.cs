@@ -25,8 +25,8 @@ public partial class ScenePreparation : Node
     // Gli stessi materiali nei blocchi di copie dei luoghi (SNZ-108), che il motore disegna a modo suo.
     private static readonly string[] MovingBlocks = ["res://scenes/visual/amb_erba_alta.tscn", "res://scenes/visual/amb_foglia.tscn", "res://scenes/visual/amb_albero_arancio.tscn", "res://scenes/visual/amb_finestra_vetro.tscn", "res://scenes/visual/amb_serra_volta_vetro.tscn"];
 
-    // Gli effetti di chi corre (SNZ-111): compaiono la prima volta che si corre.
-    private static readonly string[] Swarms = ["res://scenes/visual/foot_dust.tscn", "res://scenes/visual/wind_trails.tscn", "res://scenes/visual/dash_wind.tscn"];
+    // Gli effetti di chi corre (SNZ-111) e di chi colpisce con la spada: compaiono la prima volta che lo si fa.
+    private static readonly string[] Swarms = ["res://scenes/visual/foot_dust.tscn", "res://scenes/visual/wind_trails.tscn", "res://scenes/visual/dash_wind.tscn", "res://scenes/visual/sword_trail.tscn", "res://scenes/visual/sword_shards.tscn"];
 
     // Il primo disegno è quello lungo; gli altri sono di margine, perché la camera si sposta sul personaggio.
     private const int Frames = 4;

@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/StrikeEffects.cs" id="1_effects"]
+[ext_resource type="PackedScene" path="res://scenes/visual/sword_trail.tscn" id="2_trail"]
+[ext_resource type="PackedScene" path="res://scenes/visual/sword_shards.tscn" id="3_shards"]
+
+[node name="StrikeEffects" type="Node3D"]
+script = ExtResource("1_effects")
+AnimatorPath = NodePath("../CharacterAnimator")
+Blade = Vector2(0.55, 1.1)
+TrailEveryMeters = 0.075
+TrailAcross = 5
+TrailSpeed = 0.8
+Splinters = 12
+HeavySplinters = 20
+SplinterSpeed = Vector2(2.6, 1.7)
+
+[node name="Trail" parent="." instance=ExtResource("2_trail")]
+
+[node name="Shards" parent="." instance=ExtResource("3_shards")]

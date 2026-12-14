@@ -35,6 +35,7 @@ public partial class CharacterAnimator : Node
     private Node3D _body = null!;
     private Skeleton3D _skeleton = null!;
     private CharacterFace? _face;
+    private float _frozen;
     private Transform3D[] _rests = [];
     private Vector3 _lastPosition;
     private Vector3 _velocity;
@@ -138,6 +139,10 @@ public partial class CharacterAnimator : Node
     /// <inheritdoc cref="MotionSettings" path="/param[@name='AttackFadeOutSeconds']"/>
     [Export]
     public float AttackFadeOutSeconds { get; set; }
+
+    /// <inheritdoc cref="MotionSettings" path="/param[@name='ComboSeconds']"/>
+    [Export]
+    public float ComboSeconds { get; set; }
 
     /// <inheritdoc cref="MotionSettings" path="/param[@name='GuardSeconds']"/>
     [Export]
@@ -281,7 +286,7 @@ public partial class CharacterAnimator : Node
         var (vertices, bones, weights) = ReadMesh(_skeleton.GetNode<MeshInstance3D>("Mesh").Mesh);
         var settings = new MotionSettings(
             TurnFromSpeed, TurnFullSpeed, TurnSeconds, PelvisShare, PelvisMaxDegrees, BlendSeconds, CrouchSeconds, SlideInSeconds, SlideOutSeconds, DashInSeconds, DashOutSeconds, AirInSeconds, AirOutSeconds, RunAboveShare, WalkBelowShare, MinPace, MaxPace,
-            AttackFadeInSeconds, AttackFadeOutSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
+            AttackFadeInSeconds, AttackFadeOutSeconds, ComboSeconds, GuardSeconds, GuardFadeOutSeconds, JabPelvisShare);
         var created = CharacterMotion.Create(rig, ReadClips(rig), vertices, bones, weights, _skeleton.GlobalBasis.Scale.Y, settings);
         if (created.IsSuccess)
         {
@@ -329,17 +334,24 @@ public partial class CharacterAnimator : Node
         if (outfit != (object?)_outfit)
         {
             _outfit = outfit;
-            Motion.CarryWeapon(outfit?.Draw.Gesture, outfit?.Draw.Seconds ?? 0f, outfit?.Draw.GripShare ?? 1f, outfit?.Draw.StrikesWithWeapon ?? false);
+            Motion.CarryWeapon(outfit?.Draw.Gesture, outfit?.Draw.Seconds ?? 0f, outfit?.Draw.GripShare ?? 0.5f, outfit?.Draw.ClearShare ?? 0.6f, outfit?.Draw.StrikesWithWeapon ?? false,
+                outfit?.Weapons.Select(weapon => weapon.Path).ToArray() ?? []);
         }
 
-        Motion.Step(seconds, -_velocity.Dot(basis.Z), -_velocity.Dot(basis.X));
+        var frozen = Mathf.Min(_frozen, seconds);
+        _frozen -= frozen;
+        if (seconds > frozen)
+        {
+            Motion.Step(seconds - frozen, -_velocity.Dot(basis.Z), -_velocity.Dot(basis.X));
+        }
+
         for (var bone = 0; bone < _rests.Length; bone++)
         {
             _skeleton.SetBonePoseRotation(bone, _rests[bone].Basis.GetRotationQuaternion() * ToGodot(Motion.Rotations[bone]));
             _skeleton.SetBonePosePosition(bone, _rests[bone].Origin + ToGodot(Motion.Positions[bone]));
         }
 
-        outfit?.Show(_skeleton, Motion.IsWeaponInHand);
+        outfit?.Show(_skeleton, Motion);
     }
 
     /// <summary>
@@ -374,6 +386,9 @@ public partial class CharacterAnimator : Node
     /// <summary>Quanta vita ha il personaggio, a ogni passo: lo sa la faccia (SNZ-152).</summary>
     public void ShowHealth(int health, int most) => _face?.Actions?.Life(health, most);
 
+    /// <summary>È stato colpito: tutta la posa si ferma per <paramref name="seconds"/> secondi. Il corpo si sposta lo stesso.</summary>
+    public void Freeze(float seconds) => _frozen = seconds;
+
     /// <summary>È già morto quando compare: è a terra dal primo fotogramma, senza cadere.</summary>
     public void LieDown()
     {
@@ -382,7 +397,7 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/> e l'arma della classe (SNZ-5), che se è riposta è in mano da subito; i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
+    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/> e l'arma della classe (SNZ-5), che se è riposta esce tagliando; i tre colpi con l'arma si seguono, e i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
     /// pedina, <see cref="PlayerAvatar"/>.
     /// </summary>
     public void PlayAttack()

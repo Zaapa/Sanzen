@@ -16,6 +16,15 @@ public sealed class GameEvents
     /// <summary>Qualcuno ha subito un colpo (T-018): il segnale sul colpito.</summary>
     public event Action<CombatantDamaged>? CombatantDamaged;
 
+    /// <summary>Il colpo si vede arrivare su chi l'ha subito: i segni su di lui. Con una spada è quando la lama arriva, un attimo dopo <see cref="CombatantDamaged"/>; se no, subito.</summary>
+    public event Action<CombatantDamaged>? BlowLanded;
+
+    /// <summary>Chi sa quando un colpo si vede arrivare (<see cref="World.BlowShow"/>): vero se ci pensa lui, e poi chiama <see cref="Land"/>.</summary>
+    public Func<CombatantDamaged, bool>? HoldBlow { get; set; }
+
+    /// <summary>Se un colpo già deciso su quel combattente si deve ancora vedere arrivare.</summary>
+    public Func<Guid, bool>? IsBlowComing { get; set; }
+
     /// <summary>Qualcuno ha schivato un colpo (SNZ-113): il segno discreto su di lui.</summary>
     public event Action<CombatantDodged>? CombatantDodged;
 
@@ -26,7 +35,17 @@ public sealed class GameEvents
 
     internal void Raise(CharacterLeveledUp leveledUp) => CharacterLeveledUp?.Invoke(leveledUp);
 
-    internal void Raise(CombatantDamaged damaged) => CombatantDamaged?.Invoke(damaged);
+    /// <summary>Il colpo è arrivato, a schermo.</summary>
+    public void Land(CombatantDamaged damaged) => BlowLanded?.Invoke(damaged);
+
+    internal void Raise(CombatantDamaged damaged)
+    {
+        CombatantDamaged?.Invoke(damaged);
+        if (HoldBlow?.Invoke(damaged) != true)
+        {
+            Land(damaged);
+        }
+    }
 
     internal void Raise(CombatantDodged dodged) => CombatantDodged?.Invoke(dodged);
 }

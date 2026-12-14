@@ -22,6 +22,9 @@ public partial class HangingPiece : Node3D
     /// <summary>Dove sta sull'osso in piedi: lo dice la scena della classe.</summary>
     public Transform3D Place { get; set; } = Transform3D.Identity;
 
+    /// <summary>Quanto è girato adesso verso la mano che estrae ciò che tiene, sul suo perno.</summary>
+    public Quaternion Lean { get; set; } = Quaternion.Identity;
+
     public override void _Ready()
     {
         ProcessPriority = AfterTheAnimator;
@@ -34,12 +37,13 @@ public partial class HangingPiece : Node3D
     public override void _Process(double delta)
     {
         // Nello scheletro: i piedi sono a quota zero.
-        var posed = _skeleton.GetBoneGlobalPose(_bone) * Place;
+        var place = Place * new Transform3D(new Basis(Lean), Vector3.Zero);
+        var posed = _skeleton.GetBoneGlobalPose(_bone) * place;
         var blade = posed.Basis * Tip;
         var down = -posed.Origin.Y;
         if (blade.Y >= down)
         {
-            Transform = Place;
+            Transform = place;
             return;
         }
 

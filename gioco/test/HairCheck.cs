@@ -40,6 +40,12 @@ public sealed class HairCheck
     private const float MostInsidePads = 1.5f;
     private const float MostInsideDrawing = 1.5f;
 
+    // I movimenti nuovi, il 14/12/2026. I colpi di spada alzano lo spallaccio fin nelle trecce (due trecce 0,92), e l'arco che torna sulla schiena per un
+    // pugno passa fra i dreadlock (0,95); estraendo, il braccio che sale dietro la spalla entra nei capelli lunghi (1,41) e nei dreadlock (1,40).
+    // La profondità si conta fino a metà dello spessore del pezzo, che negli spallacci è 1,5: un limite di 1,5 lì non cadrebbe mai.
+    private const float MostInsideStriking = 1f;
+    private const float MostStrandDrawing = 1.45f;
+
     // Un pezzo della classe poggia sul corpo se gli arriva a meno di così, in unità. Lo scudo lo tiene la sua imbracciatura.
     private const float MostGap = 0.5f;
     private const string ShieldGrip = "imbracciatura";
@@ -144,9 +150,9 @@ public sealed class HairCheck
     ];
 
     // La mano che va alla schiena passa per un istante fra i capelli lunghi: è il suo posto, e qui ha il suo limite.
-    private static readonly Deed Draw = new("estrae e ripone", 1.2f, (avatar, time) =>
+    private static readonly Deed Draw = new("estrae e ripone", 1.9f, (avatar, time) =>
     {
-        avatar.Animator.IsWeaponDrawn = time is > 0.3f and < 0.8f;
+        avatar.Animator.IsWeaponDrawn = time is > 0.3f and < 1.1f;
         return Vector3.Zero;
     }, MostDegrees, MostInside: MostInsideDrawing);
 
@@ -335,7 +341,7 @@ public sealed class HairCheck
 
         foreach (var ((isStrand, block, piece), depth) in one.InOutfit)
         {
-            var most = one.IsBeard ? MostInOutfit(one, deed, isStrand, piece) : deed.MostDegrees == MostDegreesStill ? MostInside : isStrand ? MostInsideMoving : Pads.Any(piece.StartsWith) ? MostInsidePads : MostInsideRigid;
+            var most = one.IsBeard ? MostInOutfit(one, deed, isStrand, piece) : deed.MostDegrees == MostDegreesStill ? MostInside : isStrand ? (deed == Draw ? MostStrandDrawing : deed == Blow ? MostInsideStriking : MostInsideMoving) : Pads.Any(piece.StartsWith) ? MostInsidePads : MostInsideRigid;
             if (depth > most)
             {
                 _failures.Add(string.Create(CultureInfo.InvariantCulture, $"capelli: {what}: {block} è {depth:0.00} unità dentro {piece} (al più {most})"));

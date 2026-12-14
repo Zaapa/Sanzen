@@ -7,7 +7,7 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Il segnale di un colpo subito (T-018): per un attimo il corpo si copre del materiale del lampo. Lo fa
-/// partire <see cref="CombatantDamaged"/> del suo combattente, che arriva da <see cref="GameEvents"/>; il
+/// partire <see cref="GameEvents.BlowLanded"/> del suo combattente, che arriva da <see cref="GameEvents"/>; il
 /// materiale e la durata li dà la scena. Chi invece il colpo l'ha schivato col dash (SNZ-113, <see cref="CombatantDodged"/>) ha per un
 /// attimo un velo chiaro, vestiti compresi: discreto, e mai rosso. Solo presentazione.
 /// </summary>
@@ -61,7 +61,7 @@ public partial class HitFlash : Node
         _events = events;
         _combatantId = combatantId;
         (Hits, Dodges) = (0, 0);
-        events.CombatantDamaged += OnCombatantDamaged;
+        events.BlowLanded += OnBlowLanded;
         events.CombatantDodged += OnCombatantDodged;
     }
 
@@ -127,7 +127,7 @@ public partial class HitFlash : Node
         };
     }
 
-    private void OnCombatantDamaged(CombatantDamaged damaged)
+    private void OnBlowLanded(CombatantDamaged damaged)
     {
         if (damaged.TargetId == _combatantId)
         {
@@ -148,7 +148,7 @@ public partial class HitFlash : Node
     {
         if (_events is not null)
         {
-            _events.CombatantDamaged -= OnCombatantDamaged;
+            _events.BlowLanded -= OnBlowLanded;
             _events.CombatantDodged -= OnCombatantDodged;
             _events = null;
         }

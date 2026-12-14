@@ -5,6 +5,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Models;
 
 namespace Sanzen.Gameplay;
 
@@ -12,7 +13,7 @@ namespace Sanzen.Gameplay;
 /// Mette addosso ai personaggi i pezzi della loro classe (SNZ-5, ARCHITETTURA §7.4 «Le classi addosso»): l'armatura, la faretra, le armi.
 /// Quali sono lo dice la scena <c>visual</c> della classe in <c>classi.json</c>: i suoi <see cref="ModularRig.Modules"/>, e ciò che tiene nei
 /// <see cref="BoneAttachment3D"/> sotto <c>Model/Skeleton3D</c>. Un'arma ha il suo posto in mano e, in un altro
-/// <see cref="BoneAttachment3D"/>, un <see cref="Marker3D"/> col suo nome: lì sta riposta (§7.4 «Le armi riposte»). Ciò che non ha un marcatore,
+/// <see cref="BoneAttachment3D"/>, uno <see cref="StowedPlace"/> col suo nome: lì sta riposta (§7.4 «Le armi riposte»). Ciò che non ha un marcatore,
 /// come il fodero, sta sempre dov'è. Si aprono tutte all'avvio: mentre si gioca non si carica niente. I vestiti sono di
 /// <see cref="Wardrobe"/>, e restano sotto.
 /// </summary>
@@ -45,7 +46,7 @@ public sealed class ClassOutfits
                 continue;
             }
 
-            var draw = new WeaponDrawing(definition.ShowsWeapon, null, (float)content.Parameters.Combat.DrawSeconds, (float)content.Parameters.Combat.DrawGripShare);
+            var draw = new WeaponDrawing(definition.ShowsWeapon, null, (float)content.Parameters.Combat.DrawSeconds, (float)content.Parameters.Combat.DrawGripShare, (float)content.Parameters.Combat.DrawClearShare);
             if (Load($"res://scenes/visual/{visual}.tscn", draw) is { } outfit)
             {
                 _outfits.Add(definition.Id, outfit);
@@ -123,7 +124,8 @@ public sealed class ClassOutfits
             pieces.Add(piece);
             if (isStowed)
             {
-                weapons.Add(new WornWeapon(piece, places[held.Mount], held.Place, places[held.Stowed!.Value.Mount], held.Stowed.Value.Place));
+                var stowed = held.Stowed!.Value;
+                weapons.Add(new WornWeapon(piece, places[held.Mount], held.Place, places[stowed.Mount], stowed.Place, PathOf(held, stowed)));
             }
         }
 
@@ -181,7 +183,7 @@ public sealed class ClassOutfits
     // I socket del corpo sono anche loro sotto un BoneAttachment3D, ma sono del modello: qui contano i nodi che ha messo la scena della classe.
     private static (List<Mount> Mounts, List<Held> Held) HeldIn(ModularRig rig, Skeleton3D skeleton, string path)
     {
-        var (mounts, pieces, markers) = (new List<Mount>(), new List<(string Name, Mount Mount, PackedScene Scene, Transform3D Place)>(), new Dictionary<string, (Mount Mount, Transform3D Place)>());
+        var (mounts, pieces, markers) = (new List<Mount>(), new List<(string Name, Mount Mount, PackedScene Scene, Transform3D Place)>(), new Dictionary<string, Stowing>());
         foreach (var attachment in skeleton.GetChildren().OfType<BoneAttachment3D>().Where(node => node.Owner == rig))
         {
             var hanging = attachment.GetChildren().OfType<HangingPiece>().FirstOrDefault();
@@ -193,19 +195,34 @@ public sealed class ClassOutfits
                 {
                     pieces.Add((child.Name, mount, GD.Load<PackedScene>(child.SceneFilePath), child.Transform));
                 }
-                else if (child is Marker3D)
+                else if (child is StowedPlace stowed)
                 {
-                    markers.Add(child.Name, (mount, child.Transform));
+                    markers.Add(child.Name, new Stowing(mount, stowed.Transform, stowed.Way, stowed.LeanTo));
                 }
             }
         }
 
         foreach (var piece in pieces.Where(piece => piece.Mount.Bone.StartsWith("hand_", StringComparison.Ordinal) && !markers.ContainsKey(piece.Name)))
         {
-            GD.PushError($"[classi] {path}: {piece.Name} è un'arma e non dice dove sta riposta: manca il suo Marker3D, e resta sempre in mano");
+            GD.PushError($"[classi] {path}: {piece.Name} è un'arma e non dice dove sta riposta: manca il suo StowedPlace, e resta sempre in mano");
         }
 
         return (mounts, [.. pieces.Select(piece => new Held(piece.Mount, piece.Scene, piece.Place, markers.TryGetValue(piece.Name, out var stowed) ? stowed : null))]);
+    }
+
+    // I suoi due posti e la strada, come li vuole chi anima il corpo.
+    private static CarriedWeapon PathOf(Held held, Stowing stowed)
+    {
+        var hanger = stowed.Mount.Hanging?.Place ?? Transform3D.Identity;
+        var lean = stowed.LeanTo.IsZeroApprox() ? Quaternion.Identity : new Quaternion(Vector3.Back, (hanger.Basis.Inverse() * stowed.LeanTo).Normalized());
+        return new CarriedWeapon(
+            held.Mount.Bone, ToPose(held.Place), stowed.Mount.Bone, ToPose(hanger), ToPose(stowed.Place), new(stowed.Way.X, stowed.Way.Y, stowed.Way.Z), new(lean.X, lean.Y, lean.Z, lean.W));
+    }
+
+    private static ModelPose ToPose(Transform3D place)
+    {
+        var turn = place.Basis.GetRotationQuaternion();
+        return new ModelPose(new(turn.X, turn.Y, turn.Z, turn.W), new(place.Origin.X, place.Origin.Y, place.Origin.Z));
     }
 
     // Le forme restano impacchettate: ogni personaggio coi capelli lunghi ne ha una copia sua.
@@ -246,7 +263,9 @@ public sealed class ClassOutfits
         public (Transform3D Place, Vector3 Tip)? Hanging { get; } = hanging;
     }
 
-    private sealed record Held(Mount Mount, PackedScene Scene, Transform3D Place, (Mount Mount, Transform3D Place)? Stowed);
+    private sealed record Held(Mount Mount, PackedScene Scene, Transform3D Place, Stowing? Stowed);
+
+    private readonly record struct Stowing(Mount Mount, Transform3D Place, Vector3 Way, Vector3 LeanTo);
 }
 
 /// <summary>Come una classe estrae la sua arma.</summary>
@@ -254,10 +273,39 @@ public sealed class ClassOutfits
 /// <param name="Gesture">Il gesto (<see cref="ModularRig.DrawGesture"/>).</param>
 /// <param name="Seconds">Quanto dura.</param>
 /// <param name="GripShare">A che punto la mano è sull'arma.</param>
-public sealed record WeaponDrawing(bool StrikesWithWeapon, string? Gesture, float Seconds, float GripShare);
+/// <param name="ClearShare">A che punto l'arma è uscita dal suo posto.</param>
+public sealed record WeaponDrawing(bool StrikesWithWeapon, string? Gesture, float Seconds, float GripShare, float ClearShare);
 
-/// <summary>Un'arma addosso a un personaggio, coi suoi due posti.</summary>
-public sealed record WornWeapon(Node3D Piece, Node3D Hand, Transform3D InHand, Node3D Stow, Transform3D Stowed);
+/// <summary>Un'arma addosso a un personaggio, coi suoi due posti e la strada dall'uno all'altro.</summary>
+public sealed record WornWeapon(Node3D Piece, Node3D Hand, Transform3D InHand, Node3D Stow, Transform3D Stowed, CarriedWeapon Path)
+{
+    /// <summary>Vero se riposta sta sul busto, dove cadono i capelli.</summary>
+    public bool IsOnTheBack { get; } = Path.StowBone == "torso";
+
+    /// <summary>Vero se adesso non sta né al suo posto né in mano: ci sta andando.</summary>
+    public bool IsTravelling { get; private set; }
+
+    /// <summary>Se adesso la porta la mano.</summary>
+    public bool IsOnHand => Piece.GetParent() == Hand;
+
+    /// <summary>La mette su un nodo o sull'altro, dove sta rispetto a lui. A ogni fotogramma si può: se è già lì non fa niente.</summary>
+    public void Put(bool isOnHand, Transform3D place)
+    {
+        var parent = isOnHand ? Hand : Stow;
+        if (Piece.GetParent() != parent)
+        {
+            Piece.GetParent().RemoveChild(Piece);
+            parent.AddChild(Piece);
+            Piece.Transform = place;
+        }
+        else if (IsTravelling || !Piece.Transform.IsEqualApprox(place))
+        {
+            Piece.Transform = place;
+        }
+
+        IsTravelling = !place.IsEqualApprox(isOnHand ? InHand : Stowed);
+    }
+}
 
 /// <summary>I pezzi della classe che un personaggio ha addosso; li mette <see cref="ClassOutfits"/>.</summary>
 /// <param name="Class">La classe.</param>
@@ -270,25 +318,64 @@ public sealed record WornWeapon(Node3D Piece, Node3D Hand, Transform3D InHand, N
 public sealed record WornOutfit(
     ClassId Class, IReadOnlyList<string> Sockets, IReadOnlyList<BoneAttachment3D> Mounts, IReadOnlyList<WornWeapon> Weapons, IReadOnlyList<GeometryInstance3D> Shapes, WeaponDrawing Draw, PackedScene? HairSupports = null)
 {
-    /// <summary>Vero se le armi sono in mano, falso se sono riposte: mai un po' e un po'.</summary>
+    /// <summary>Vero se le armi della schiena le portano le mani, falso se sono riposte: le altre possono essere uscite prima.</summary>
     public bool IsDrawn { get; private set; }
 
-    /// <summary>Mette tutte le armi in mano, o tutte al loro posto; i capelli di <paramref name="skeleton"/> si appoggiano a quelle riposte. Se ci sono già non fa niente: si può chiamare a ogni fotogramma.</summary>
+    /// <summary>Vero mentre un'arma va da un posto all'altro.</summary>
+    public bool IsTravelling
+    {
+        get
+        {
+            for (var index = 0; index < Weapons.Count; index++)
+            {
+                if (Weapons[index].IsTravelling)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Mette tutte le armi in mano, o tutte al loro posto, senza gesto; i capelli di <paramref name="skeleton"/> si appoggiano a quelle riposte.</summary>
     public void Show(Skeleton3D skeleton, bool isDrawn)
     {
-        if (isDrawn == IsDrawn)
+        for (var index = 0; index < Weapons.Count; index++)
         {
-            return;
+            Weapons[index].Put(isDrawn, isDrawn ? Weapons[index].InHand : Weapons[index].Stowed);
         }
 
-        IsDrawn = isDrawn;
-        foreach (var (piece, hand, inHand, stow, stowed) in Weapons)
+        Lean(skeleton, isDrawn);
+    }
+
+    /// <summary>Mette ogni arma dove la porta il corpo adesso, anche a metà strada, e gira verso la mano ciò a cui è appesa. Si chiama a ogni fotogramma, con le ossa già in posa.</summary>
+    public void Show(Skeleton3D skeleton, CharacterMotion motion)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        var isDrawn = IsDrawn;
+        for (var index = 0; index < Weapons.Count && index < motion.WeaponCount; index++)
         {
-            piece.GetParent().RemoveChild(piece);
-            (isDrawn ? hand : stow).AddChild(piece);
-            piece.Transform = isDrawn ? inHand : stowed;
+            var weapon = Weapons[index];
+            var (isOnHand, local, lean) = motion.WeaponAt(index);
+            weapon.Put(isOnHand, new Transform3D(new Basis(new Quaternion(local.Rotation.X, local.Rotation.Y, local.Rotation.Z, local.Rotation.W)), new Vector3(local.Position.X, local.Position.Y, local.Position.Z)));
+            if (weapon.Stow is HangingPiece hanger)
+            {
+                hanger.Lean = new Quaternion(lean.X, lean.Y, lean.Z, lean.W);
+            }
+
+            isDrawn = weapon.IsOnTheBack ? isOnHand : isDrawn;
         }
 
-        skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName)?.LeanOnStowed(!isDrawn);
+        Lean(skeleton, isDrawn);
+    }
+
+    private void Lean(Skeleton3D skeleton, bool isDrawn)
+    {
+        if (isDrawn != IsDrawn)
+        {
+            IsDrawn = isDrawn;
+            skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName)?.LeanOnStowed(!isDrawn);
+        }
     }
 }

@@ -457,7 +457,8 @@ public sealed class MatchCombat(
 
     // ---------------------------------------------------------------- le pedine degli altri
 
-    private PlayerAvatar? PawnOf(Guid characterId) =>
+    /// <summary>La pedina di un personaggio che qui si vede; <c>null</c> per quello di questo PC, e per chi non c'è.</summary>
+    public PlayerAvatar? PawnOf(Guid characterId) =>
         match.Present.FirstOrDefault(present => present.CharacterId == characterId) is { } present ? match.Avatars.GetValueOrDefault(present.Peer) as PlayerAvatar : null;
 
     private void ShowPawns()

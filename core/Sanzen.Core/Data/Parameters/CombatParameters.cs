@@ -7,9 +7,23 @@ namespace Sanzen.Core.Data.Parameters;
 /// </param>
 /// <param name="SheatheAfterSeconds">Quanti secondi dopo l'ultimo colpo, dato o preso, si ripone l'arma (<see cref="Rules.Combat.WeaponDraw"/>).</param>
 /// <param name="DrawSeconds">Quanti ne dura il gesto di estrarla, e quello di riporla: al più <see cref="MostDrawSeconds"/>.</param>
-/// <param name="DrawGripShare">A che punto del gesto la mano arriva all'arma, fra 0 e 1.</param>
-public sealed record CombatParameters(double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare)
+/// <param name="DrawGripShare">A che punto del gesto la mano arriva all'arma, fra 0 e <paramref name="DrawClearShare"/>.</param>
+/// <param name="DrawClearShare">A che punto l'arma è uscita dal suo posto, fra <paramref name="DrawGripShare"/> e 1.</param>
+/// <param name="HitStopSeconds">Per quanto un colpo d'arma andato a segno ferma la posa di chi colpisce e di chi è colpito: al più <see cref="MostHitStopSeconds"/>. Si vede e basta.</param>
+/// <param name="HeavyHitStopSeconds">E il terzo della fila, il più pesante.</param>
+/// <param name="HitCameraDegrees">Di quanto si inclina la camera di chi ha colpito, in gradi; 0 la lascia ferma.</param>
+public sealed record CombatParameters(
+    double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees)
 {
     /// <summary>Oltre, il gesto si farebbe aspettare.</summary>
-    public const double MostDrawSeconds = 0.35;
+    public const double MostDrawSeconds = 0.8;
+
+    /// <summary>Oltre, non resterebbe il tempo di portarla in guardia.</summary>
+    public const double MostDrawClearShare = 0.9;
+
+    /// <summary>Oltre, il colpo dopo sembrerebbe in ritardo.</summary>
+    public const double MostHitStopSeconds = 0.1;
+
+    /// <summary>Oltre, la camera darebbe fastidio.</summary>
+    public const double MostHitCameraDegrees = 3;
 }

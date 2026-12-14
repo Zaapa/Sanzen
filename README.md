@@ -153,7 +153,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo
-   combattendo e si ripongono dopo 8 s. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
+   combattendo e si ripongono dopo 8 s; con la spada, continuando a colpire i colpi sono tre, diversi, in fila. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova

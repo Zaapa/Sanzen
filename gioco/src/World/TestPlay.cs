@@ -186,6 +186,19 @@ public partial class TestPlay : Node3D
             line.Calendar = calendar;
         }
 
+        // Sul personaggio di questo PC, e sulle pedine degli altri: i colpi si vedono quando la lama arriva.
+        var combat = play.Simulation.State.Combat;
+        var blows = new BlowShow
+        {
+            Name = BlowShow.NodeName,
+            Parameters = play.Simulation.Content.Parameters.Combat,
+            BodyOf = id => id == play.CharacterId ? Player.Animator : Match?.Combat?.PawnOf(id)?.Animator,
+            PlaceOf = id => combat.TryGet(id, out var one) ? one.Position : null,
+            Own = play.CharacterId,
+            Camera = Camera,
+        };
+        AddChild(blows);
+        blows.Bind(play.Events);
         LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
         GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {BossKey}: il Re dei Lumi" : string.Empty)}");
