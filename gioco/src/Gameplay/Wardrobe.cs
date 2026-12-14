@@ -103,6 +103,8 @@ public sealed class Wardrobe
             }
         }
 
+        // La scena di chi muove i capelli si legge qui, e se ha un difetto lo dice all'avvio.
+        GameScenes.Instantiate<HairMotion>(HairScene).Free();
         var body = GameScenes.Instantiate<ModularRig>(BodyScene);
         var starting = Appearances.Starting(Content);
         foreach (var skin in Appearances.Of(Content, DyeUse.Skin))
@@ -236,8 +238,8 @@ public sealed class Wardrobe
             return;
         }
 
-        var bones = new List<int>(hair.Count);
-        foreach (var (name, parent, rest) in hair)
+        var bones = new Dictionary<int, float>(hair.Count);
+        foreach (var (name, parent, rest, thickness) in hair)
         {
             var bone = skeleton.FindBone(name);
             if (bone < 0)
@@ -248,7 +250,7 @@ public sealed class Wardrobe
             skeleton.SetBoneParent(bone, skeleton.FindBone(parent));
             skeleton.SetBoneRest(bone, rest);
             skeleton.ResetBonePose(bone);
-            bones.Add(bone);
+            bones.Add(bone, thickness);
         }
 
         if (motion is null)
@@ -281,7 +283,7 @@ public sealed class Wardrobe
             }
 
             var hair = Enumerable.Range(0, skeleton.GetBoneCount()).Where(bone => skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal))
-                .Select(bone => new HairBone(skeleton.GetBoneName(bone), skeleton.GetBoneName(skeleton.GetBoneParent(bone)), skeleton.GetBoneRest(bone)));
+                .Select(bone => new HairBone(skeleton.GetBoneName(bone), skeleton.GetBoneName(skeleton.GetBoneParent(bone)), skeleton.GetBoneRest(bone), Thickness(source.Mesh, bone, skeleton.GetBoneGlobalRest(bone).Origin)));
             garment = new Garment(source.Mesh, skin, [.. hair], [.. Enumerable.Range(0, source.Mesh.GetSurfaceCount()).Select(index => source.Mesh.SurfaceGetMaterial(index) as StandardMaterial3D)]);
         }
 
@@ -289,7 +291,27 @@ public sealed class Wardrobe
         return garment;
     }
 
-    private sealed record HairBone(string Name, string Parent, Transform3D Rest);
+    // Quanto sporgono dal perno dell'osso, verso il corpo, le facce che guardano avanti.
+    private static float Thickness(Mesh mesh, int bone, Vector3 pivot)
+    {
+        var most = 0f;
+        for (var surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+        {
+            using var arrays = mesh.SurfaceGetArrays(surface);
+            var (vertices, normals, bones) = (arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array(), arrays[(int)Mesh.ArrayType.Normal].AsVector3Array(), arrays[(int)Mesh.ArrayType.Bones].AsInt32Array());
+            for (var corner = 0; corner < vertices.Length; corner++)
+            {
+                if (bones[corner * 4] == bone && normals[corner].Z < -0.7f)
+                {
+                    most = Mathf.Max(most, (vertices[corner] - pivot).Dot(normals[corner]));
+                }
+            }
+        }
+
+        return most;
+    }
+
+    private sealed record HairBone(string Name, string Parent, Transform3D Rest, float Thickness);
 
     private sealed record Garment(Mesh Mesh, Skin Skin, IReadOnlyList<HairBone> Hair, IReadOnlyList<StandardMaterial3D?> Materials);
 }

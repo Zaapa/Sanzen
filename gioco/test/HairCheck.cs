@@ -8,6 +8,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Models;
 using Sanzen.Gameplay;
 
 namespace Sanzen.Tests;
@@ -24,9 +25,15 @@ public sealed class HairCheck
     private const float Units = 16f;
 
     // Quanto si ammette, in unità e in gradi. Da fermi i capelli sono quelli del modello.
-    private const float MostInside = 1.2f;
+    private const float MostInside = 0.3f;
+
+    // La mezza coda è disegnata appena dentro il petto della camicia già da ferma, e da ferma non si cambia: non deve entrare di più.
+    private const float MostInsideHalfUp = 0.36f;
+
+    // Partendo di lato il busto gira di 70° in un decimo di secondo: per qualche fotogramma un dreadlock sfiora la camicia e la manica.
+    private const float MostInsideTurning = 0.5f;
     private const float MostDetached = 0.1f;
-    private const float MostDegrees = 50f;
+    private const float MostDegrees = 65f;
     private const float MostDegreesStill = 1f;
 
     // Correndo restano indietro di almeno tanti gradi; a terra non stanno più sotto di così, in unità (la
@@ -34,31 +41,23 @@ public sealed class HairCheck
     private const float LeastDegrees = 15f;
     private const float MostUnderFloor = 1.6f;
 
-    // Dove comincia e dove finisce, a riposo, ogni pezzo che cade, e quanto è largo da una parte: le misure del modello.
+    // Dove comincia e dove finisce, a riposo, ogni pezzo che cade: le misure del modello.
     private static readonly Dictionary<string, Strand[]> Long = new()
     {
-        ["hair_long"] = [new(new(0f, 28.5f, 4.5f), new(0f, 19.5f, 4.5f), 5f)],
-        ["hair_braid"] = [new(new(0f, 33f, 7f), new(0f, 20.5f, 7f), 2.5f)],
-        ["hair_ponytail"] = [new(new(0f, 37f, 8.5f), new(0f, 22.5f, 9f), 3.5f)],
-        ["hair_two_braids"] = [new(new(-5f, 33f, 4f), new(-5.7f, 20.3f, 8.6f), 2.5f), new(new(5f, 33f, 4f), new(5.7f, 20.3f, 8.6f), 2.5f)],
+        ["hair_long"] = [new(new(0f, 28.5f, 4.5f), new(0f, 19.5f, 4.5f))],
+        ["hair_braid"] = [new(new(0f, 33f, 7f), new(0f, 20.5f, 7f))],
+        ["hair_ponytail"] = [new(new(0f, 37f, 8.5f), new(0f, 22.5f, 9f))],
+        ["hair_two_braids"] = [new(new(-5f, 33f, 4f), new(-5.7f, 20.3f, 8.6f)), new(new(5f, 33f, 4f), new(5.7f, 20.3f, 8.6f))],
         ["hair_dreadlocks"] =
         [
-            new(new(-4f, 29.5f, 4.5f), new(-4.4f, 21.5f, 4.5f), 1.2f), new(new(-1.5f, 29.5f, 4.5f), new(-1.7f, 18.5f, 4.5f), 1.2f),
-            new(new(1.5f, 29.5f, 4.5f), new(1.8f, 20.5f, 4.5f), 1.2f), new(new(4f, 29.5f, 4.5f), new(4.5f, 19.5f, 4.5f), 1.2f),
+            new(new(-4f, 29.5f, 4.5f), new(-4.4f, 21.5f, 4.5f)), new(new(-1.5f, 29.5f, 4.5f), new(-1.7f, 18.5f, 4.5f)),
+            new(new(1.5f, 29.5f, 4.5f), new(1.8f, 20.5f, 4.5f)), new(new(4f, 29.5f, 4.5f), new(4.5f, 19.5f, 4.5f)),
         ],
         ["hair_half_up"] =
         [
-            new(new(-3.5f, 32f, 3f), new(-4.35f, 27.04f, 3.76f), 1.5f), new(new(-0.5f, 32f, 4f), new(-0.4f, 26.02f, 4.81f), 2f), new(new(3f, 32.5f, 3f), new(3.89f, 27.54f, 3.76f), 1.5f),
+            new(new(-3.5f, 32f, 3f), new(-4.35f, 27.04f, 3.76f)), new(new(-0.5f, 32f, 4f), new(-0.4f, 26.02f, 4.81f)), new(new(3f, 32.5f, 3f), new(3.89f, 27.54f, 3.76f)),
         ],
     };
-
-    // I pezzi del corpo contro cui si misura (base.bbmodel): l'osso, da, a.
-    private static readonly (string Bone, Aabb Box)[] Body =
-    [
-        ("head", Box(-4f, 28f, -4f, 4f, 36f, 4f)), ("torso", Box(-4.5f, 22f, -3f, 4.5f, 27f, 2f)), ("torso", Box(-3.5f, 19f, -2f, 3.5f, 22f, 2f)), ("pelvis", Box(-4.5f, 17f, -2f, 4.5f, 19f, 2f)),
-        ("upper_arm_l", Box(-8f, 24f, -1.5f, -5f, 27f, 1.5f)), ("upper_arm_r", Box(5f, 24f, -1.5f, 8f, 27f, 1.5f)),
-        ("forearm_l", Box(-8f, 18f, -1.5f, -5f, 22f, 1.5f)), ("forearm_r", Box(5f, 18f, -1.5f, 8f, 22f, 1.5f)),
-    ];
 
     private static readonly Deed[] Deeds =
     [
@@ -74,7 +73,7 @@ public sealed class HairCheck
             return new(0f, 0f, -2.5f);
         }, MostDegrees),
         new("corsa", 2f, (_, time) => time < 1.6f ? new(0f, 0f, -8f) : Vector3.Zero, MostDegrees, LeastDegrees),
-        new("corsa di lato e indietro", 2f, (_, time) => time < 1f ? new(8f, 0f, 0f) : new(0f, 0f, 5f), MostDegrees),
+        new("corsa di lato e indietro", 2f, (_, time) => time < 1f ? new(8f, 0f, 0f) : new(0f, 0f, 5f), MostDegrees, MostInside: MostInsideTurning),
         new("salto", 1.6f, (avatar, time) =>
         {
             const float Up = 5.75f;
@@ -95,6 +94,17 @@ public sealed class HairCheck
             var sliding = time is >= 0.4f and < 1.2f;
             avatar.Impulse = sliding ? ImpulseKind.Slide : ImpulseKind.None;
             return new(0f, 0f, sliding ? -8f * Mathf.Lerp(1.1f, 0.3f, (time - 0.4f) / 0.8f) : -8f);
+        }, MostDegrees),
+        new("girandosi di scatto", 2f, (avatar, time) =>
+        {
+            avatar.Rotation = new Vector3(0f, time < 0.5f ? 0f : time < 1f ? Mathf.Min((time - 0.5f) * 15f, Mathf.Pi) : Mathf.Max(Mathf.Pi - ((time - 1f) * 15f), -Mathf.Pi / 2f), 0f);
+            return Vector3.Zero;
+        }, MostDegrees),
+        new("accovacciato che si gira", 2f, (avatar, time) =>
+        {
+            avatar.IsLow = true;
+            avatar.Rotation = new Vector3(0f, Mathf.Sin(time * 6f) * 1.5f, 0f);
+            return Vector3.Zero;
         }, MostDegrees),
         new("morto", 2.5f, (avatar, _) =>
         {
@@ -117,13 +127,14 @@ public sealed class HairCheck
             await check.LongHairHangs(deed);
         }
 
+        await check.CrouchedInTheGame();
         await check.ItSettlesAtOnce_AndStopsFarAway();
         await check.TheBonesBelongToTheHair();
 
         return check._failures;
     }
 
-    private static Aabb Box(float x0, float y0, float z0, float x1, float y1, float z1) => new(new Vector3(x0, y0, z0) / Units, new Vector3(x1 - x0, y1 - y0, z1 - z0) / Units);
+    private static float MostInsideOf(string hair) => hair == "hair_half_up" ? MostInsideHalfUp : MostInside;
 
     private async Task LongHairHangs(Deed deed)
     {
@@ -138,7 +149,7 @@ public sealed class HairCheck
             avatar.Animator.SetProcess(false);
             var body = avatar.GetNode<ModularRig>("Body");
             _wardrobe.Dress(body, Appearances.Starting(_wardrobe.Content) with { Hair = new WearableId(hair) });
-            worn.Add(new Worn(hair, avatar, body, strands));
+            worn.Add(new Worn(hair, _wardrobe.Content.Wearables.Get(new WearableId(hair)).Model!, body, strands) { Avatar = avatar });
         }
 
         var camera = new Camera3D { Current = true };
@@ -147,9 +158,9 @@ public sealed class HairCheck
         {
             foreach (var one in worn)
             {
-                one.Avatar.Position += deed.Act(one.Avatar, time) * Frame;
+                one.Avatar!.Position += deed.Act(one.Avatar, time) * Frame;
                 one.Avatar.Animator._Process(Frame);
-                camera.Position = worn[0].Avatar.Position + new Vector3(6f, 1.5f, 8f);
+                camera.Position = worn[0].Avatar!.Position + new Vector3(6f, 1.5f, 8f);
                 one.Step(Frame);
                 if (deed.OnFloor && time < deed.Seconds - 0.5f)
                 {
@@ -166,17 +177,43 @@ public sealed class HairCheck
                 $"[test-game] capelli: {one.Hair} {deed.Name}: {one.Inside:0.00} unità nel corpo, staccati di {one.Detached:0.00}, sporgono di {one.Degrees:0}° (media {one.MeanDegrees:0}°), punto più basso {one.Lowest:0.0}"));
 
             // A terra la testa ci è sopra, e l'attaccatura si alza fino al pavimento.
-            var (mostInside, mostDetached) = deed.OnFloor ? (2f, 1.5f) : (MostInside, MostDetached);
+            var (mostInside, mostDetached) = deed.OnFloor ? (2f, 1.5f) : (Math.Max(deed.MostInside, MostInsideOf(one.Hair)), MostDetached);
             if (one.Inside > mostInside || one.Detached > mostDetached || one.Degrees > deed.MostDegrees || one.Degrees < deed.LeastDegrees || one.Lowest < -MostUnderFloor || one.Frames < deed.Seconds / Frame * 0.9f)
             {
                 _failures.Add(string.Create(CultureInfo.InvariantCulture,
-                    $"capelli: {one.Hair} {deed.Name}: {one.Inside:0.00} unità nel corpo ({one.Where}; al più {mostInside}), staccati di {one.Detached:0.00} ({mostDetached}), sporgono di {one.Degrees:0.0}° (da {deed.LeastDegrees} a {deed.MostDegrees}), punto più basso {one.Lowest:0.0} (almeno {-MostUnderFloor}), {one.Frames} fotogrammi"));
+                    $"capelli: {one.Hair} {deed.Name}: {one.Inside:0.00} unità nel corpo e nei vestiti ({one.Where}; al più {mostInside}), staccati di {one.Detached:0.00} ({mostDetached}), sporgono di {one.Degrees:0.0}° (da {deed.LeastDegrees} a {deed.MostDegrees}), punto più basso {one.Lowest:0.0} (almeno {-MostUnderFloor}), {one.Frames} fotogrammi"));
             }
 
-            one.Avatar.Free();
+            one.Avatar!.Free();
         }
 
         camera.Free();
+    }
+
+    // Come nella foto della persona: il personaggio di questo PC nella scena di prova, accovacciato, col giro del motore e la sua camera.
+    private async Task CrouchedInTheGame()
+    {
+        foreach (var (hair, strands) in Long)
+        {
+            var scene = GD.Load<PackedScene>("res://scenes/world/test_play.tscn").Instantiate<Node3D>();
+            _host.AddChild(scene);
+            var player = scene.GetNode<PlayerController>("Player");
+            var body = player.GetNode<ModularRig>("Body");
+            _wardrobe.Dress(body, Appearances.Starting(_wardrobe.Content) with { Hair = new WearableId(hair) });
+            var one = new Worn(hair, _wardrobe.Content.Wearables.Get(new WearableId(hair)).Model!, body, strands);
+            await _host.ToSignal(_host.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+            _host.GetViewport().GuiReleaseFocus(); // il menu è aperto dietro, e terrebbe i comandi
+            _host.GetViewport().PushInput(new InputEventAction { Action = "crouch", Pressed = true });
+            _host.GetViewport().PushInput(new InputEventAction { Action = "crouch", Pressed = false });
+            await _host.ToSignal(_host.GetTree().CreateTimer(1.2), SceneTreeTimer.SignalName.Timeout);
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"[test-game] capelli: {hair} in partita: {one.Inside:0.00} unità nel corpo, staccati di {one.Detached:0.00}, sporgono di {one.Degrees:0}° (media {one.MeanDegrees:0}°), punto più basso {one.Lowest:0.0} ({one.Where}; basso {player.Animator.Motion?.LowWeight}, molle {one.Skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName)?.Active})"));
+            if (one.Inside > MostInsideOf(hair) || player.Animator.Motion?.LowWeight < 0.99f)
+            {
+                _failures.Add(string.Create(CultureInfo.InvariantCulture, $"capelli: {hair} accovacciato in partita: {one.Inside:0.00} unità ({one.Where}; al più {MostInsideOf(hair)}), basso {player.Animator.Motion?.LowWeight}"));
+            }
+
+            scene.Free();
+        }
     }
 
     // Vestito, spostato di colpo, girato o tornato vicino: al primo fotogramma i capelli sono come da fermo. Oltre la distanza delle
@@ -200,14 +237,19 @@ public sealed class HairCheck
 
         motion.SetProcess(false);
         var tip = skeleton.FindBone("hair_left_4");
-        var (rest, seen) = (skeleton.GetBoneGlobalRest(tip).Origin, Vector3.Zero);
-        skeleton.SkeletonUpdated += () => seen = skeleton.GetBoneGlobalPose(tip).Origin;
+        var (rest, seen, isSeen) = (skeleton.GetBoneGlobalRest(tip).Origin, Vector3.Zero, false);
+        skeleton.SkeletonUpdated += () => (seen, isSeen) = (skeleton.GetBoneGlobalPose(tip).Origin, true);
 
         async Task<float> Moved()
         {
+            isSeen = false;
             motion._Process(Frame);
             skeleton.Advance(Frame);
-            await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (var wait = 0; wait < 5 && !isSeen; wait++)
+            {
+                await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame); // la posa arriva a fine fotogramma, o a quello dopo
+            }
+
             return seen.DistanceTo(rest) * Units;
         }
 
@@ -221,7 +263,7 @@ public sealed class HairCheck
         }
 
         await Expect("appena messi,", true, 0.1f);
-        body.Position = new Vector3(0f, 0f, 0.1f);
+        body.Position = new Vector3(0f, 0f, -0.1f);
         if (await Moved() < 0.3f)
         {
             _failures.Add("capelli: partendo a sei metri al secondo non restano indietro");
@@ -299,58 +341,57 @@ public sealed class HairCheck
         body.Free();
     }
 
-    private sealed record Strand(Vector3 From, Vector3 To, float Width);
+    private sealed record Strand(Vector3 From, Vector3 To);
 
-    private sealed record Deed(string Name, float Seconds, Func<PlayerAvatar, float, Vector3> Act, float MostDegrees, float LeastDegrees = 0f, bool OnFloor = false);
+    private sealed record Deed(string Name, float Seconds, Func<PlayerAvatar, float, Vector3> Act, float MostDegrees, float LeastDegrees = 0f, bool OnFloor = false, float MostInside = HairCheck.MostInside);
 
-    // Una pedina con la sua capigliatura, e le misure peggiori viste finora.
+    // Una pedina con la sua capigliatura, e le misure peggiori viste finora. Contro il corpo e tutti i vestiti insieme, blocco per blocco:
+    // i capelli stanno sopra al più largo, qualunque cosa si porti. Di una ciocca si guardano i blocchi interi, non le ossa.
     private sealed class Worn
     {
+        private static readonly string[] Surfaces =
+        [
+            "base", "abito_sopra_camicia", "abito_sopra_tunica", "abito_sopra_gilet", "abito_sotto_pantaloni", "abito_sotto_corti", "abito_sotto_gonnellino",
+        ];
+
         private readonly int _head;
         private readonly (Vector3 From, Vector3 To, int First, int Last, Transform3D FirstRest, Transform3D LastRest)[] _strands;
-        private readonly (Vector3 Point, int Bone)[] _points;
-        private readonly (int Bone, Aabb Box)[] _body;
+        private readonly (int Bone, string Name, Vector3[] Points, Vector3 Middle, float Reach)[] _blocks;
+        private readonly (int Bone, string Name, Transform3D ToBox, Vector3 Half)[] _body;
         private float _seconds;
 
-        public Worn(string hair, PlayerAvatar avatar, ModularRig body, Strand[] strands)
+        public Worn(string hair, string model, ModularRig body, Strand[] strands)
         {
-            (Hair, Avatar, Skeleton) = (hair, avatar, body.GetNode<Skeleton3D>("Model/Skeleton3D"));
-            Skeleton.ModifierCallbackModeProcess = Skeleton3D.ModifierCallbackModeProcessEnum.Manual;
+            (Hair, Skeleton) = (hair, body.GetNode<Skeleton3D>("Model/Skeleton3D"));
             _head = Skeleton.FindBone("head");
-            _body = [.. Body.Select(part => (Skeleton.FindBone(part.Bone), part.Box))];
-            var mesh = Wardrobe.Worn(body, Core.Data.Definitions.WearablePart.Hair)!;
-            var points = Samples(mesh).ToList();
+            _body = [.. Surfaces.SelectMany(name => Blocks(name).Where(block => Skeleton.GetBoneName(block.Bone) != "head").Select(block => (block.Bone, $"{block.Name} di {name}", block.Place.AffineInverse(), block.Half)))];
+            var blocks = Blocks(model).Where(block => Skeleton.GetBoneName(block.Bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal)).ToList();
+            _blocks = [.. blocks.Select(block => (block.Bone, block.Name, Skin(block.Half).Select(point => block.Place * point).ToArray(), block.Place.Origin, block.Half.Length()))];
             _strands = [.. strands.Select(strand =>
             {
                 var (from, to) = (strand.From / Units, strand.To / Units);
-                var last = points.MinBy(point => point.Point.DistanceSquaredTo(to)).Bone;
+                var tips = Enumerable.Range(0, Skeleton.GetBoneCount()).Where(bone => Skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal));
+                var last = Skeleton.GetBoneParent(tips.MinBy(bone => Skeleton.GetBoneGlobalRest(bone).Origin.DistanceSquaredTo(to)));
                 var first = last;
-                while (Skeleton.GetBoneParent(first) is var parent && parent != _head && Skeleton.GetBoneName(parent).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal))
+                while (Skeleton.GetBoneParent(first) is var parent && parent != _head)
                 {
                     first = parent;
                 }
 
                 return (from, to, first, last, Skeleton.GetBoneGlobalRest(first).AffineInverse(), Skeleton.GetBoneGlobalRest(last).AffineInverse());
             })];
-
-            // Ciò che pende: dall'attacco in giù, sotto le spalle.
-            _points = [.. points.Where(point => point.Point.Y <= 28.6f / Units && strands.Any(strand =>
-            {
-                var near = Geometry3D.GetClosestPointToSegment(point.Point, strand.From / Units, strand.To / Units) * Units;
-                return Mathf.Abs(point.Point.X * Units - near.X) <= strand.Width && Mathf.Abs(point.Point.Z * Units - near.Z) <= 2.2f;
-            }))];
             Skeleton.SkeletonUpdated += Measure;
         }
 
         public string Hair { get; }
 
-        public PlayerAvatar Avatar { get; }
+        public PlayerAvatar? Avatar { get; init; }
 
         public Skeleton3D Skeleton { get; }
 
         public float Inside { get; private set; }
 
-        /// <summary>In che osso entrano di più, e con che punto, a riposo.</summary>
+        /// <summary>Quale blocco entra di più, e in quale.</summary>
         public string Where { get; private set; } = "";
 
         public float Detached { get; private set; }
@@ -366,6 +407,7 @@ public sealed class HairCheck
 
         public void Step(float seconds)
         {
+            Skeleton.ModifierCallbackModeProcess = Skeleton3D.ModifierCallbackModeProcessEnum.Manual;
             var motion = Skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName);
             motion?.SetProcess(false);
             motion?._Process(seconds);
@@ -387,41 +429,74 @@ public sealed class HairCheck
 
             Degrees = Math.Max(Degrees, most);
             _seconds += most;
-            foreach (var (point, bone) in _points)
+            foreach (var (bone, name, points, middle, reach) in _blocks)
             {
-                var at = Skeleton.GetBoneGlobalPose(bone) * (Skeleton.GetBoneGlobalRest(bone).AffineInverse() * point);
-                Lowest = Math.Min(Lowest, at.Y * Units);
-                foreach (var (part, box) in _body)
+                var pose = Skeleton.GetBoneGlobalPose(bone);
+                foreach (var point in points)
                 {
-                    var inBox = Skeleton.GetBoneGlobalRest(part) * (Skeleton.GetBoneGlobalPose(part).AffineInverse() * at);
-                    var (low, high) = (inBox - box.Position, box.End - inBox);
-                    var depth = Math.Min(Math.Min(Math.Min(low.X, low.Y), Math.Min(low.Z, high.X)), Math.Min(high.Y, high.Z));
-                    if (depth * Units > Inside)
+                    Lowest = Math.Min(Lowest, (pose * point).Y * Units);
+                }
+
+                foreach (var (part, surface, toBox, half) in _body)
+                {
+                    var inBox = toBox * Skeleton.GetBoneGlobalPose(part).AffineInverse() * pose;
+                    if ((inBox * middle).Length() > half.Length() + reach)
                     {
-                        (Inside, Where) = (depth * Units, $"{Skeleton.GetBoneName(part)}, punto {point * Units}");
+                        continue; // troppo lontani per toccarsi
+                    }
+
+                    foreach (var point in points)
+                    {
+                        var room = half - (inBox * point).Abs();
+                        var depth = Math.Min(room.X, Math.Min(room.Y, room.Z)) * Units;
+                        if (depth > Inside)
+                        {
+                            (Inside, Where) = (depth, $"{name} in {surface}");
+                        }
                     }
                 }
             }
         }
 
-        // I vertici della mesh, i punti di mezzo dei lati e i centri dei triangoli, con l'osso che li porta.
-        private IEnumerable<(Vector3 Point, int Bone)> Samples(MeshInstance3D mesh)
+        // I blocchi di un modello: l'osso, dove stanno rispetto all'osso e metà della loro misura, in metri del modello.
+        private List<(int Bone, string Name, Transform3D Place, Vector3 Half)> Blocks(string name)
         {
-            for (var surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            var model = BlockModelReader.Read($"{name}.bbmodel", FileAccess.GetFileAsString($"res://asset/modelli/{name}.bbmodel")).Value;
+
+            // Un giunto si piega a metà: la parte in alto segue l'osso di sopra.
+            var cubes = model.Cubes.SelectMany(cube => cube.Name.StartsWith("giunto_", StringComparison.Ordinal)
+                ? new[] { cube with { From = cube.From with { Y = (cube.From.Y + cube.To.Y) / 2f }, Bone = model.Bones[cube.Bone].Parent }, cube with { To = cube.To with { Y = (cube.From.Y + cube.To.Y) / 2f } } }
+                : [cube]);
+            return [.. cubes.Select(cube =>
             {
-                using var arrays = mesh.Mesh.SurfaceGetArrays(surface);
-                var vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-                var (bones, indices) = (arrays[(int)Mesh.ArrayType.Bones].AsInt32Array(), arrays[(int)Mesh.ArrayType.Index].AsInt32Array());
-                for (var corner = 0; corner < indices.Length; corner += 3)
+                var bone = Skeleton.FindBone(model.Bones[cube.Bone].Name);
+                var turn = ModelPoses.RotationOf(cube.Rotation);
+                var (origin, middle) = (ToGodot(cube.Origin), ToGodot((cube.From + cube.To) / 2f));
+                var basis = new Basis(new Quaternion(turn.X, turn.Y, turn.Z, turn.W));
+                var place = new Transform3D(basis, (origin + (basis * (middle - origin))) / Units);
+                return (bone, cube.Name, Skeleton.GetBoneGlobalRest(bone).AffineInverse() * place, ToGodot(cube.To - cube.From) / 2f / Units);
+            })];
+        }
+
+        // I punti della superficie di un blocco, ogni mezza unità al più.
+        private static IEnumerable<Vector3> Skin(Vector3 half)
+        {
+            var steps = (half * Units * 4f).Ceil();
+            for (var x = 0; x <= steps.X; x++)
+            {
+                for (var y = 0; y <= steps.Y; y++)
                 {
-                    var (a, b, c) = (vertices[indices[corner]], vertices[indices[corner + 1]], vertices[indices[corner + 2]]);
-                    var bone = Skeleton.FindBone(mesh.Skin.GetBindName(bones[indices[corner] * 4]));
-                    foreach (var point in new[] { a, b, c, (a + b) / 2f, (b + c) / 2f, (c + a) / 2f, (a + b + c) / 3f })
+                    for (var z = 0; z <= steps.Z; z++)
                     {
-                        yield return (point, bone);
+                        if (x == 0 || y == 0 || z == 0 || x == steps.X || y == steps.Y || z == steps.Z)
+                        {
+                            yield return ((new Vector3(x, y, z) / steps * 2f) - Vector3.One) * half;
+                        }
                     }
                 }
             }
         }
+
+        private static Vector3 ToGodot(System.Numerics.Vector3 value) => new(value.X, value.Y, value.Z);
     }
 }

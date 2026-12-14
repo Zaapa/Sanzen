@@ -1010,14 +1010,19 @@ presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa
 - **Dove vivono**: nel modello della capigliatura. `Wardrobe` le aggiunge allo scheletro di chi la mette, quando la mette: il corpo base, le animazioni e chi non ha
   capelli lunghi restano con le 15 ossa di sempre, e ogni capigliatura ne ha quante gliene servono. Stanno nello scheletro del corpo, e non in uno loro come la
   faccia, perché le capsule contro cui si appoggiano seguono busto e braccia. Cambiando capelli le ossa con lo stesso nome si riusano.
-- **Chi le muove**: lo `SpringBoneSimulator3D` di Godot, nella scena `scenes/gameplay/hair_motion.tscn` con le regolazioni e le sue forme (testa, bacino, braccia, il
-  piano della schiena, il pavimento). `HairMotion` aggiunge tre cose: la posa a cui tornano è quella disegnata, **a piombo** comunque si pieghi la testa (da fermi sono
-  uguali al modello, e la gravità delle molle non serve); la velocità che sentono ha un tetto (`MostSpeed`), così in un dash non partono per aria, e oltre 40 m/s
-  (viaggio, rinascita) ripartono da fermi; chi è a terra li ha stesi sul pavimento.
+- **Chi le muove**: lo `SpringBoneSimulator3D` di Godot, nella scena `scenes/gameplay/hair_motion.tscn` con le regolazioni e le sue forme (testa, bacino, orlo della
+  tunica, braccia, il piano della schiena, il pavimento), larghe quanto il vestito più largo. Ogni ciocca sta discosta di quanto è spessa, letto dalla sua mesh. `HairMotion`
+  aggiunge tre cose: la posa a cui tornano è quella disegnata, **a piombo** comunque si pieghi la testa (da fermi sono uguali al modello, e la gravità delle molle non
+  serve), ma chi si china li ha **aperti sopra la schiena** e sopra l'orlo della tunica; la velocità che sentono ha un tetto (`MostSpeed`), così in un dash non partono per
+  aria, di lato ne sentono un terzo e all'indietro niente (finirebbero nelle braccia e nella schiena), e oltre 40 m/s (viaggio, rinascita) ripartono da fermi; chi è a terra
+  li ha stesi sul pavimento.
 - **Il costo**: oltre `face.visibleDistance` (20 m) le molle si fermano e i capelli restano a piombo; dietro la camera o nascosti niente. Nessuna allocazione a fotogramma, niente rete.
-- **Una trappola di Godot**: il corpo è in scala 0,75 e `position_offset` delle forme si scrive in metri del gioco (unità × 0,75 / 16), mentre raggi e altezze sono in metri del modello (unità / 16).
-- **La prova** (`test/HairCheck.cs`): ogni capigliatura lunga, fermo, accovacciato, di corsa, nel salto, nel dash, in scivolata e da morto; al più 1,2 unità dentro
-  il corpo nudo, mai staccata dall'attaccatura, al più 50° da com'è da ferma.
+- **Due trappole di Godot**: `position_offset` e `rotation_offset` di una forma **si perdono nel gioco esportato** (la scena si salva senza uno scheletro, e le forme finiscono tutte
+  sui perni): dove sta una forma sul suo osso lo dice la sua `transform` nella scena, in unità / 16, e `HairMotion` lo riporta; una forma senza è un errore all'avvio. E il corpo è in
+  scala 0,75: gli spostamenti vanno scalati, raggi e altezze no.
+- **La prova** (`test/HairCheck.cs`): ogni capigliatura lunga, blocco per blocco, contro il corpo e **tutti i vestiti insieme**: fermo, accovacciato (anche in cammino, girandosi e
+  in partita), di corsa, di lato e indietro, nel salto, nel dash, in scivolata, girandosi di scatto e da morto. Al più 0,3 unità dentro, mai staccata dall'attaccatura, al più 65° da
+  com'è da ferma. Due eccezioni: la mezza coda, disegnata già 0,35 dentro il petto della camicia (0,36), e partendo di lato, dove il busto gira di 70° in un attimo (0,5).
 
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
