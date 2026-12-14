@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d71pj4ni1c61"
+path="res://.godot/imported/amb_muro_ala_rampa.bbmodel-dab1bf74eb674a7f9a61d4622808c7f0.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muro_ala_rampa.bbmodel"
+dest_files=["res://.godot/imported/amb_muro_ala_rampa.bbmodel-dab1bf74eb674a7f9a61d4622808c7f0.scn"]
+
+[params]
+

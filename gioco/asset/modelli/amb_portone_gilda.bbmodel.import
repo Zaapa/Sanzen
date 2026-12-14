@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bk480jy6si0a"
+path="res://.godot/imported/amb_portone_gilda.bbmodel-5f079e53c64687f434509a207ffd8b21.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_portone_gilda.bbmodel"
+dest_files=["res://.godot/imported/amb_portone_gilda.bbmodel-5f079e53c64687f434509a207ffd8b21.scn"]
+
+[params]
+

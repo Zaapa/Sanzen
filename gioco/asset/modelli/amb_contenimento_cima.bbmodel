@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						44,
+						16,
+						48
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						44,
+						16,
+						48
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						44,
+						16,
+						48
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						16,
+						32,
+						32,
+						48
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						44,
+						16,
+						48
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "risega",
+			"origin": [
+				0.0,
+				2.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				4,
+				8
+			],
+			"type": "cube",
+			"uuid": "8b0b01d1-21c6-5b6a-98cb-cdc0640e2e78"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						35,
+						15,
+						44
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						35,
+						16,
+						44
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						35,
+						16,
+						44
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						33,
+						16,
+						48
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						35,
+						16,
+						44
+					]
+				}
+			},
+			"from": [
+				-8,
+				4,
+				-7
+			],
+			"locked": false,
+			"name": "corso",
+			"origin": [
+				0.0,
+				8.5,
+				0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				13,
+				8
+			],
+			"type": "cube",
+			"uuid": "dd3be9f1-f5b0-5686-8bf3-56407ed02611"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						1,
+						19,
+						18
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						15,
+						15,
+						32,
+						18
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						14,
+						32,
+						17
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						12,
+						23,
+						28,
+						26
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						8,
+						0,
+						24,
+						17
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						18,
+						17,
+						21
+					]
+				}
+			},
+			"from": [
+				-8,
+				13,
+				-9
+			],
+			"locked": false,
+			"name": "lastra",
+			"origin": [
+				0.0,
+				14.5,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "6f979cee-c86f-5b68-b2bb-8aafa232e1bd"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "f36f03a3-69a2-563b-857e-4cbf6d5e4fc4",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_contenimento_cima",
+	"outliner": [
+		{
+			"children": [
+				"8b0b01d1-21c6-5b6a-98cb-cdc0640e2e78",
+				"dd3be9f1-f5b0-5686-8bf3-56407ed02611",
+				"6f979cee-c86f-5b68-b2bb-8aafa232e1bd"
+			],
+			"uuid": "f36f03a3-69a2-563b-857e-4cbf6d5e4fc4"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_contenimento_cima.png",
+			"relative_path": "amb_contenimento_cima.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "0d566c2c-f406-5fc2-9a0c-a2f7ab165f63",
+			"uv_height": 48,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

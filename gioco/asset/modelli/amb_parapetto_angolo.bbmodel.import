@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cuo1fm14xg3pa"
+path="res://.godot/imported/amb_parapetto_angolo.bbmodel-61cf048d6098332671491cfb9b234f56.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_parapetto_angolo.bbmodel"
+dest_files=["res://.godot/imported/amb_parapetto_angolo.bbmodel-61cf048d6098332671491cfb9b234f56.scn"]
+
+[params]
+

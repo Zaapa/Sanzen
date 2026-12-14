@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://0khjgqths4qw"
+path="res://.godot/imported/amb_scalinata_larga.bbmodel-c4d13a83684d0f5aec5368280a12ae22.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scalinata_larga.bbmodel"
+dest_files=["res://.godot/imported/amb_scalinata_larga.bbmodel-c4d13a83684d0f5aec5368280a12ae22.scn"]
+
+[params]
+

@@ -1,0 +1,497 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						17,
+						3,
+						21,
+						58
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						7,
+						32,
+						62
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						8,
+						25,
+						63
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						36,
+						32,
+						40
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						11,
+						1,
+						15,
+						56
+					]
+				}
+			},
+			"from": [
+				0,
+				0,
+				-2
+			],
+			"locked": false,
+			"name": "anta",
+			"origin": [
+				10.0,
+				27.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				20,
+				55,
+				2
+			],
+			"type": "cube",
+			"uuid": "aed47f58-f429-5f46-ae47-48a950538d5f"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						12,
+						67,
+						28.0,
+						72.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						5,
+						69,
+						10.0,
+						72
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						77,
+						18.0,
+						80
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						9,
+						70,
+						25.0,
+						73
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						66,
+						28.0,
+						71.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						3,
+						75,
+						8.0,
+						78
+					]
+				}
+			},
+			"from": [
+				0.5,
+				8,
+				-2.5
+			],
+			"locked": false,
+			"name": "bandella_1",
+			"origin": [
+				8.5,
+				9.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16.5,
+				11,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "3a833bd1-1b1f-55e6-9957-0a5ffb64bc11"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						14,
+						69,
+						30.0,
+						74.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						22,
+						74,
+						27.0,
+						77
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						77,
+						17.0,
+						80
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						10,
+						67,
+						26.0,
+						70
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						11,
+						66,
+						27.0,
+						71.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						18,
+						73,
+						23.0,
+						76
+					]
+				}
+			},
+			"from": [
+				0.5,
+				26,
+				-2.5
+			],
+			"locked": false,
+			"name": "bandella_2",
+			"origin": [
+				8.5,
+				27.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16.5,
+				29,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "6e1e3eb2-73a5-50de-aa6f-38eae2d30cb1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						13,
+						68,
+						29.0,
+						73.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						65,
+						21.0,
+						68
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						76,
+						17.0,
+						79
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						74,
+						29.0,
+						77
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						9,
+						70,
+						25.0,
+						75.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						25,
+						65,
+						30.0,
+						68
+					]
+				}
+			},
+			"from": [
+				0.5,
+				44,
+				-2.5
+			],
+			"locked": false,
+			"name": "bandella_3",
+			"origin": [
+				8.5,
+				45.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16.5,
+				47,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "ba7f292a-10e3-5d46-bcae-5a54c6bed48c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						11,
+						80,
+						14,
+						86
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						91,
+						6,
+						95
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						13,
+						82,
+						16,
+						86
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						80,
+						9,
+						84
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						83,
+						4,
+						89
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10,
+						92,
+						16,
+						96
+					]
+				}
+			},
+			"from": [
+				16,
+				24,
+				-3
+			],
+			"locked": false,
+			"name": "anello",
+			"origin": [
+				17.5,
+				26.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				19,
+				28,
+				3
+			],
+			"type": "cube",
+			"uuid": "f70b5fff-1fce-5d93-b71d-4e34df57bf19"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "9ea95ca9-ec7b-5b8a-9121-706e6463bbfb",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_portone_gilda_anta",
+	"outliner": [
+		{
+			"children": [
+				"aed47f58-f429-5f46-ae47-48a950538d5f",
+				"3a833bd1-1b1f-55e6-9957-0a5ffb64bc11",
+				"6e1e3eb2-73a5-50de-aa6f-38eae2d30cb1",
+				"ba7f292a-10e3-5d46-bcae-5a54c6bed48c",
+				"f70b5fff-1fce-5d93-b71d-4e34df57bf19"
+			],
+			"uuid": "9ea95ca9-ec7b-5b8a-9121-706e6463bbfb"
+		}
+	],
+	"resolution": {
+		"height": 96,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 96,
+			"id": "0",
+			"internal": true,
+			"name": "amb_portone_gilda_anta.png",
+			"relative_path": "amb_portone_gilda_anta.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "22ecb94c-da3f-545e-aa21-9b4ba58c7071",
+			"uv_height": 96,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

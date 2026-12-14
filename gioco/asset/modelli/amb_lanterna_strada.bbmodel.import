@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://lq6ua8aava2h"
+path="res://.godot/imported/amb_lanterna_strada.bbmodel-7fd7e6288718911d8bd3f50d1a65bf7f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lanterna_strada.bbmodel"
+dest_files=["res://.godot/imported/amb_lanterna_strada.bbmodel-7fd7e6288718911d8bd3f50d1a65bf7f.scn"]
+
+[params]
+
