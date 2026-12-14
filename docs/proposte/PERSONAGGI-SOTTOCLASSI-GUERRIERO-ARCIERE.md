@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-SOTTOCLASSI-INSIEME.md`:** «subito» vuol dire passivo e sanzen fatti con ciò che c'è o in forma provvisoria, la maestria può aspettare (SI-1); al più 2 alleati evocati per giocatore (SI-5); i sistemi e le statistiche prendono i nomi unici della tabella §4, in snake_case (SI-6); i colori mancanti vanno nella card unica della tavolozza (SI-7).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.**
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.**
 >
 > Sviluppa le righe delle sottoclassi di `PERSONAGGI-GUERRIERO-ARCIERE.md` (§2.6, §3.6, GA-8, approvate) secondo
 > le regole comuni di `PERSONAGGI-SOTTOCLASSI.md` (**SC-1 … SC-8**, che qui si citano e non si riscrivono). Valgono
@@ -432,7 +432,7 @@ Il Game designer può aggiungere un tetto di gruppo, se in quattro gli alleati s
 | Guardiano | `offhand` (PL-1), la parata da davanti, `taunt` (PL-2), SNZ-115 |
 | Cacciatore | `summon` (AR-1), zone posate, stato «bloccato» (MK-8), SNZ-115 |
 
-## 6. Decisioni (da approvare)
+## 6. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

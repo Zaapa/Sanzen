@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-SOTTOCLASSI-INSIEME.md`:** «subito» vuol dire passivo e sanzen fatti con ciò che c'è o in forma provvisoria, la maestria può aspettare (SI-1); al più 2 alleati evocati per giocatore (SI-5); i sistemi e le statistiche prendono i nomi unici della tabella §4, in snake_case (SI-6); i colori mancanti vanno nella card unica della tavolozza (SI-7).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Sviluppa le righe delle sottoclassi della scheda
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Sviluppa le righe delle sottoclassi della scheda
 > `PERSONAGGI-SPADACCINO-SHINOBI.md` (approvata il 13/12/2026: §2.6, §2.7, §3.6, §3.7, SP-6, SP-7, SH-7, SH-8),
 > con le regole comuni **SC-1 … SC-8** di `PERSONAGGI-SOTTOCLASSI.md`, che qui si citano e non si riscrivono.
 > Valgono CI-1 … CI-8 (`PERSONAGGI-CLASSI-INSIEME.md`) e JI-4 (`PERSONAGGI-JOB-INSIEME.md`). I **numeri** sono del
@@ -413,7 +413,7 @@ maestria sono parametri del Game designer (proposta del catalogo: 10 per la scel
 | §3.6, SH-7 | simbolo del Sabotatore: la **nuvola** | il **chiodo** (makibishi) | senza Fumogeno la nuvola non dice più niente della via |
 | §8.1 della classe | l'arancio del Sabotatore manca | c'è: #e09746 in `tavolozza.json`, come colore del simbolo | la fascia è della classe (CI-6); serve solo un simbolo arancio |
 
-## 6. Decisioni (da approvare)
+## 6. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

@@ -1,6 +1,6 @@
 # Le sottoclassi insieme — confronto delle 23 vie
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Questo documento mette accanto:
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Questo documento mette accanto:
 > - le regole comuni, in `PERSONAGGI-SOTTOCLASSI.md` (SC-1 … SC-8);
 > - le cinque schede delle sottoclassi:
 >   - `PERSONAGGI-SOTTOCLASSI-GUERRIERO-ARCIERE.md` (SG, SA);
@@ -173,7 +173,7 @@ correzioni valgono; ogni scheda della classe lo dice in testa. Le principali:
 **SI-9 — Il catalogo prende i nomi di MK-3.** In `PERSONAGGI.md` §4 la Miko ha ancora «Purificatrice» e
 «Sigillatrice»: diventano **Via della Purificazione** e **Via dei Sigilli**.
 
-## 8. Decisioni (da approvare)
+## 8. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

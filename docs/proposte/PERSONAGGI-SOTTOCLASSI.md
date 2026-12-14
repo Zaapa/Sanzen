@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-SOTTOCLASSI-INSIEME.md`:** SC-2 si legge come SI-1 (passivo e sanzen subito, la maestria può aspettare); in SC-3 il maestro fa un gesto per via (SI-2); il livello della maestria è un parametro (SI-3).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Le schede delle classi (approvate il
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Le schede delle classi (approvate il
 > 13/12/2026) danno a ogni sottoclasse **una riga**: l'idea, un'abilità, il segno e i sistemi che chiede. Qui
 > fisso le **regole comuni** a tutte le 23 sottoclassi. Ogni sottoclasse ha poi la sua parte nelle schede
 > `PERSONAGGI-SOTTOCLASSI-<CLASSI>.md`, una per coppia di classi come per le classi. Il confronto fra tutte è in
@@ -74,7 +74,7 @@ sottoclassi chiedono (cariche, accumulo, provocazione, trappole, furtività, `su
 coi nomi di CLASSI-INSIEME §2 e non ne inventano altri senza dirlo. Il confronto
 (`PERSONAGGI-SOTTOCLASSI-INSIEME.md`) li mette in ordine: quali servono a più sottoclassi, quali a una sola.
 
-## 5. Decisioni (da approvare)
+## 5. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-SOTTOCLASSI-INSIEME.md`:** «subito» vuol dire passivo e sanzen fatti con ciò che c'è o in forma provvisoria, la maestria può aspettare (SI-1); al più 2 alleati evocati per giocatore (SI-5); i sistemi e le statistiche prendono i nomi unici della tabella §4, in snake_case (SI-6); i colori mancanti vanno nella card unica della tavolozza (SI-7).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.**
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.**
 >
 > Sviluppa le righe delle sottoclassi della scheda approvata `PERSONAGGI-ARTIFICIERE-PALADINO-NEGROMANTE.md`
 > (§2.6, §3.6, §4.6, AR-6, PL-6, NG-4) secondo le regole comuni **SC-1 … SC-8** (`PERSONAGGI-SOTTOCLASSI.md`), che
@@ -519,7 +519,7 @@ Tutti da `gioco/asset/modelli/tavolozza.json`.
 | Luce del Voto; lampo e anello del Giudice | `città, vetro acceso 2` · `città, oro 3` | #f5c56b · #f3cd74 |
 | Tinta del padrone (laccio, veste) | `tinta, principale` | #d2d2d8 |
 
-## 8. Decisioni (da approvare)
+## 8. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

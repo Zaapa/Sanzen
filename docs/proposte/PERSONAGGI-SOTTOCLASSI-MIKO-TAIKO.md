@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-SOTTOCLASSI-INSIEME.md`:** «subito» vuol dire passivo e sanzen fatti con ciò che c'è o in forma provvisoria, la maestria può aspettare (SI-1); al più 2 alleati evocati per giocatore (SI-5); i sistemi e le statistiche prendono i nomi unici della tabella §4, in snake_case (SI-6); i colori mancanti vanno nella card unica della tavolozza (SI-7).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Sviluppa le quattro righe delle sottoclassi della
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Sviluppa le quattro righe delle sottoclassi della
 > scheda `PERSONAGGI-MIKO-TAIKO.md` (approvata: §2.7, §3.9, MK-7, MK-8, TK-7): **Via della Purificazione** e **Via
 > dei Sigilli** della Miko (i nomi sono di MK-3), **Ritmo di Guerra** e **Tuono** del Taiko. Segue le regole comuni
 > **SC-1 … SC-8** (`PERSONAGGI-SOTTOCLASSI.md`) e i sistemi coi nomi unici di **CI-1 … CI-8**
@@ -444,7 +444,7 @@ Altri colori:
 4. **Le due dita della Via dei Sigilli** (`seal_aura`) chiedono un dito che le mani di oggi non hanno: se il modulo
    non si fa, la posa resta col pugno chiuso davanti alla bocca.
 
-## 7. Decisioni (da approvare)
+## 7. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

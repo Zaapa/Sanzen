@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-SOTTOCLASSI-INSIEME.md`:** «subito» vuol dire passivo e sanzen fatti con ciò che c'è o in forma provvisoria, la maestria può aspettare (SI-1); al più 2 alleati evocati per giocatore (SI-5); i sistemi e le statistiche prendono i nomi unici della tabella §4, in snake_case (SI-6); i colori mancanti vanno nella card unica della tavolozza (SI-7).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.**
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.**
 >
 > Questa scheda sviluppa le quattro sottoclassi di `PERSONAGGI-MONACO-ONMYOJI.md` (approvata il 13/12/2026): le
 > righe di §2.6 e §3.6, e le decisioni MO-8, MO-9, ON-6 … ON-10. Valgono le regole comuni **SC-1 … SC-8** di
@@ -448,7 +448,7 @@ Le forme restano quelle di §3.7. Cambiano solo i colori che non erano in tavolo
 5. **La nappa a cinque fili** dell'Elementalista cambia la texture, non il modulo (SC-5 dice «uguale per tutti»):
    se non va, la nappa prende il fuoco #ffa53a.
 
-## 6. Decisioni (da approvare)
+## 6. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

@@ -99,7 +99,7 @@ Ruoli: **T** regge e attira i nemici, **D** danno, **S** supporto, **C** control
 
 Schede delle classi: **Guerriero e Arciere** in `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata il 13/12/2026), con le regole comuni a tutte le classi CL-1 … CL-6; **Spadaccino e Shinobi**, **Monaco e Onmyoji**, **Miko e Taiko**, **Artificiere, Paladino e Negromante** nelle schede omonime (approvate il 13/12/2026). Il confronto fra tutte, coi sistemi in comune e le fasce, è in `PERSONAGGI-CLASSI-INSIEME.md` (approvato il 13/12/2026, CI-1 … CI-8).
 
-Sottoclassi: le regole comuni sono in `PERSONAGGI-SOTTOCLASSI.md` (SC-1 … SC-8); le 23 vie nelle schede `PERSONAGGI-SOTTOCLASSI-GUERRIERO-ARCIERE.md`, `-SPADACCINO-SHINOBI.md`, `-MONACO-ONMYOJI.md`, `-MIKO-TAIKO.md` e `-ARTIFICIERE-PALADINO-NEGROMANTE.md`; il confronto in `PERSONAGGI-SOTTOCLASSI-INSIEME.md` (SI-1 … SI-10). Tutto da approvare.
+Sottoclassi: le regole comuni sono in `PERSONAGGI-SOTTOCLASSI.md` (SC-1 … SC-8); le 23 vie nelle schede `PERSONAGGI-SOTTOCLASSI-GUERRIERO-ARCIERE.md`, `-SPADACCINO-SHINOBI.md`, `-MONACO-ONMYOJI.md`, `-MIKO-TAIKO.md` e `-ARTIFICIERE-PALADINO-NEGROMANTE.md`; il confronto in `PERSONAGGI-SOTTOCLASSI-INSIEME.md` (SI-1 … SI-10). Tutto approvato il 14/12/2026.
 
 Copertura dei ruoli: ogni ruolo ha almeno tre classi, così un gruppo di 4 trova sempre un supporto e un
 tank anche senza ripetere le classi.
