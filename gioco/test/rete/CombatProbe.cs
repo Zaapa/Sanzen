@@ -108,6 +108,7 @@ public partial class CombatProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.StartsInTestScene = true;
             _main.Places = _main.Places with { IsDungeon = _ => _dungeon };
             AddChild(_main);
             await NextFrame();

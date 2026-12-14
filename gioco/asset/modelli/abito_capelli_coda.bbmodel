@@ -1208,6 +1208,98 @@
 			"shade": true,
 			"uuid": "629e71a7-028b-50ef-998d-ed0148a36e75",
 			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_1",
+			"origin": [
+				0,
+				37,
+				8.5
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "decde941-6335-5e23-b820-2c513f337450",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_2",
+			"origin": [
+				0,
+				30.5,
+				9
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "3ae766b3-2203-5a75-b61c-62adcc1d5c9a",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_3",
+			"origin": [
+				0,
+				25.5,
+				9
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "f92a6077-c905-5ba5-882b-595aad0f3419",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"mirror_uv": false,
+			"name": "hair_back_4",
+			"origin": [
+				0,
+				22.5,
+				9
+			],
+			"reset": false,
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scope": 0,
+			"shade": true,
+			"uuid": "f17a07f0-4032-5be9-9ad6-bc65107c098e",
+			"visibility": true
 		}
 	],
 	"meta": {
@@ -1223,16 +1315,35 @@
 					"children": [
 						{
 							"children": [
+								{
+									"children": [
+										{
+											"children": [
+												{
+													"children": [
+														{
+															"children": [],
+															"uuid": "f17a07f0-4032-5be9-9ad6-bc65107c098e"
+														},
+														"212fb25e-955d-5ee5-9ba2-989ac79c18ec"
+													],
+													"uuid": "f92a6077-c905-5ba5-882b-595aad0f3419"
+												},
+												"8cd4bd68-42e3-5045-a959-8888b33a9fee"
+											],
+											"uuid": "3ae766b3-2203-5a75-b61c-62adcc1d5c9a"
+										},
+										"842e9db4-4a3e-5eb8-8247-6f15ca99ac8e"
+									],
+									"uuid": "decde941-6335-5e23-b820-2c513f337450"
+								},
 								"435a014a-a57b-5753-a022-d6d3127d859f",
 								"d033f077-b527-5782-95fb-5cc42ee9b926",
 								"9b64a483-c116-5465-96da-8958e7df7636",
 								"dd663502-e93d-5e5f-ba6c-9a112a4c86ed",
 								"205bc255-6fa5-5212-a3ff-40cde3f32129",
 								"939661aa-26bd-502c-916b-82508d0372f3",
-								"51127be8-0b86-5857-9025-5918cd5cfd3b",
-								"842e9db4-4a3e-5eb8-8247-6f15ca99ac8e",
-								"8cd4bd68-42e3-5045-a959-8888b33a9fee",
-								"212fb25e-955d-5ee5-9ba2-989ac79c18ec"
+								"51127be8-0b86-5857-9025-5918cd5cfd3b"
 							],
 							"uuid": "a86a5d8b-f83f-56c9-a629-f199f8d3b77f"
 						},

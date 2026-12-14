@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -254,7 +255,8 @@ public partial class CharacterAnimator : Node
             _face.IsDead = _isDead;
         }
 
-        _rests = [.. Enumerable.Range(0, _skeleton.GetBoneCount()).Select(_skeleton.GetBoneRest)];
+        // Le ossa dei capelli vengono dopo quelle del corpo, e le muove HairMotion.
+        _rests = [.. Enumerable.Range(0, _skeleton.GetBoneCount()).TakeWhile(bone => !_skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal)).Select(_skeleton.GetBoneRest)];
         _lastPosition = _body.GlobalPosition;
         var rig = new PoseRig(
             [.. Enumerable.Range(0, _rests.Length).Select(_skeleton.GetBoneName)],

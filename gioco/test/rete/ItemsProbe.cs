@@ -79,6 +79,7 @@ public partial class ItemsProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.StartsInTestScene = true;
             AddChild(_main);
             await NextFrame();
             _main.Session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));

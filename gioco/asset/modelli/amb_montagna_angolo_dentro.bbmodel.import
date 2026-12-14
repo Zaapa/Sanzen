@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bhj54mn88e8hm"
+path="res://.godot/imported/amb_montagna_angolo_dentro.bbmodel-4c982bb707e5083a46d561296d4cff41.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_angolo_dentro.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_angolo_dentro.bbmodel-4c982bb707e5083a46d561296d4cff41.scn"]
+
+[params]
+

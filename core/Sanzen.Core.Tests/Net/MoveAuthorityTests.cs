@@ -44,6 +44,22 @@ public sealed class MoveAuthorityTests
         }
     }
 
+    // SNZ-24: un viaggio che l'ospite ha controllato sposta l'ultima posizione buona, ma non regala strada da lì in poi.
+    [Fact]
+    public void ATravel_IsTheNewGoodPosition_AndGivesNoCredit()
+    {
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
+
+        authority.Arrive(new BodyState(1033, 2000, 0, 30, 0), 1033 + HostClock);
+
+        Assert.Equal((0, 2000f), (authority.Epoch, authority.LastGood.X));
+        Assert.True(authority.IsStale(0, 1033));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1066, 2000.1f, 0, 30, 0), 1066 + HostClock));
+        Assert.Equal(MoveVerdict.Rejected, authority.Submit(0, new BodyState(1099, 2000.8f, 0, 30, 0), 1099 + HostClock));
+        Assert.Equal(2000.1f, authority.LastGood.X);
+    }
+
     [Fact]
     public void AJumpFasterThanTheSpeed_IsRejected_AndTheClientGoesBack()
     {

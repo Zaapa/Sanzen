@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b1v5a2nk5rtmd"
+path="res://.godot/imported/amb_cascata_stretta.bbmodel-f8bf55cd0589c0500dd7e6f417d7db6c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cascata_stretta.bbmodel"
+dest_files=["res://.godot/imported/amb_cascata_stretta.bbmodel-f8bf55cd0589c0500dd7e6f417d7db6c.scn"]
+
+[params]
+

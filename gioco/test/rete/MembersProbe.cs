@@ -52,8 +52,11 @@ public partial class MembersProbe : Node
     private const string AldoName = "Aldo";
     private const string BrunaName = "Bruna";
 
-    // L'ultimo punto dell'ospite, salvato nella partita di prova: lontano dal campo base.
-    private static readonly CharacterLocation HostLastPlace = Main.BaseCampStart with { X = -6f, Z = 7f };
+    private const string Camp = "campo_base";
+    private const string Town = "citta";
+
+    // L'ultimo punto dell'ospite, salvato nella partita di prova: nel campo, ma lontano da dove si comincia.
+    private static readonly CharacterLocation HostLastPlace = new(Camp, 31.5f, 0f, 60.5f);
     private static readonly StringName MoveRight = "move_right";
 
     private readonly List<string> _results = [];
@@ -177,16 +180,24 @@ public partial class MembersProbe : Node
         // L'esperienza la dà l'ospite (SNZ-92): un nemico muore accanto ad Aldo, che si è spostato, finché sale.
         var aldoSeat = seats.First(seat => seat.MemberId == aldo.MemberId);
         var sync = Play!.GetNode<MatchSync>("Match");
-        await WaitUntil(() => sync.PositionOf(aldoSeat.PeerId) is { } at && at.DistanceTo(PointOf(Main.BaseCampStart)) > FarFromBaseCamp, 30);
+        await WaitUntil(() => sync.PositionOf(aldoSeat.PeerId) is { } at && at.DistanceTo(PointOf(_main!.Places.BaseCamp)) > FarFromBaseCamp, 30);
         var simulation = main.Simulation!;
         for (var kill = 0; kill < 10 && simulation.State.Progression.ProgressOf(aldo.CharacterId).Level < 2 && sync.PositionOf(aldoSeat.PeerId) is { } near; kill++)
         {
-            simulation.Events.Publish(new EnemyKilled(Main.BaseCampStart.LocationId, new(near.X, near.Y, near.Z), simulation.Content.Parameters.Progression.ExperiencePerKill));
+            simulation.Events.Publish(new EnemyKilled(Camp, new(near.X, near.Y, near.Z), simulation.Content.Parameters.Progression.ExperiencePerKill));
         }
 
         // Aldo esce: sparisce per gli altri, e il suo personaggio è salvato come l'ha lasciato.
         var aldoPeer = seats.First(seat => seat.MemberId == aldo.MemberId).PeerId;
         var match = Play!.GetNode<MatchSync>("Match");
+
+        // SNZ-24: prima va in città, da solo: l'ospite resta al campo.
+        var refusedTravels = 0;
+        match.MoveRejected += _ => refusedTravels++;
+        var travelled = await WaitUntil(() => match.PositionOf(aldoPeer) is { } at && Play!.Places!.NameAt(at) == Town, 60);
+        await Delay(0.3);
+        Check(travelled && refusedTravels == 1 && Play!.Places!.Current?.Name == Camp && match.Avatars.TryGetValue(aldoPeer, out var away) && Play.Places.NameAt(away.Position) == Town,
+            $"Aldo è in città ({match.PositionOf(aldoPeer)}) e l'ospite è al campo; il viaggio da lontano dall'uscita non è passato ({refusedTravels} rifiuti)");
         await WaitUntil(() => !session.JoinedPlayers.Any(seat => seat.PeerId == aldoPeer), 60);
         await Delay(0.5);
         Check(!match.Avatars.ContainsKey(aldoPeer), $"la pedina di Aldo (peer {aldoPeer}) è tolta");
@@ -194,8 +205,8 @@ public partial class MembersProbe : Node
         var saved = Load(main, campaignId)?.Characters.FirstOrDefault(character => character.CharacterId == aldo.CharacterId);
         Check(left is not null && saved is not null && saved.Level == left.Level && saved.Experience == left.Experience && left.Level >= 2
               && Stacks(saved).SequenceEqual(left.Inventory) && left.Inventory.Length > 0
-              && saved.Location.LocationId == Main.BaseCampStart.LocationId
-              && new Vector3(saved.Location.X, saved.Location.Y, saved.Location.Z).DistanceTo(new Vector3(left.X, left.Y, left.Z)) < PositionTolerance,
+              && saved.Location.LocationId == Town
+              && PointOf(saved.Location).DistanceTo(new Vector3(left.X, left.Y, left.Z)) < PositionTolerance,
             $"Aldo è salvato come l'ha lasciato: su disco livello {saved?.Level}, esperienza {saved?.Experience}, {saved?.Inventory.Count(stack => stack is not null)} pile, in {saved?.Location}; lui diceva livello {left?.Level}, esperienza {left?.Experience}, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
         var moveRejections = 0;
         match.MoveRejected += _ => moveRejections++;
@@ -297,7 +308,7 @@ public partial class MembersProbe : Node
             await Delay(0.5);
             var after = Play!.Player.GlobalPosition;
             Check(state is not null && here.DistanceTo(PointOf(state)) < PositionTolerance && after.DistanceTo(PointOf(state)) < PositionTolerance
-                  && here.DistanceTo(PointOf(Main.BaseCampStart)) > FarFromBaseCamp && corrections == 0,
+                  && here.DistanceTo(PointOf(_main!.Places.BaseCamp)) > FarFromBaseCamp && corrections == 0,
                 $"compare dov'era uscito: in {At(here)}, poi in {At(after)}, e l'ospite non lo riporta indietro ({corrections} correzioni)");
         }
 
@@ -325,6 +336,11 @@ public partial class MembersProbe : Node
             // T-067: un altro giocatore si vede girato dove guarda la sua camera.
             var turned = await WaitUntil(() => match.Avatars.Any(avatar => avatar.Key != 1 && Math.Abs(avatar.Value.Rotation.Y - LeaverLook) < 0.01f), 30);
             Check(turned, $"vede l'altro girato dove guarda la sua camera, a {LeaverLook}");
+            await WaitUntil(() => match.Avatars.Any(avatar => Play!.Places!.NameAt(avatar.Value.Position) == Town), 60);
+            var near = new List<CompanionInSight>();
+            new MatchCompanions(match).AddTo(near);
+            Check(near.Count == 1 && near[0].Name == HostCharacterName && match.Avatars.Count == 2,
+                $"chi resta al campo non ha più il segno di chi è in città: {string.Join(", ", near.Select(companion => companion.Name))}");
             var gone = await WaitUntil(() => match.Avatars.Count == 1, 60);
             Check(gone, "chi esce sparisce dal mondo anche per gli altri");
             await WatchTheReturn(match);
@@ -406,8 +422,9 @@ public partial class MembersProbe : Node
         Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && mine.Level == 1 && mine.MemberId == main.Session.MemberId,
             $"«Crea»: l'ospite ha creato il personaggio {mine?.Name} ({mine?.CharacterClass}) e lo si gioca");
         Check(freeWhileCreating && pointer.Captured, $"il puntatore è libero creando il personaggio ({freeWhileCreating}) e poi lo prende il gioco ({pointer.Captured})");
-        Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(Main.BaseCampStart)) < PositionTolerance,
+        Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(_main!.Places.BaseCamp)) < PositionTolerance,
             $"chi crea il personaggio comincia al campo base: in {At(Play.Player.GlobalPosition)}");
+        Check(main.Places.BaseCamp.LocationId == Camp && Play.Places!.Current?.Name == Camp, $"e lo vede: è in {Play.Places!.Current?.Name}");
     }
 
     private async Task PlayAndLeave(Main main)
@@ -427,6 +444,7 @@ public partial class MembersProbe : Node
         var carried = play.Play!.Carried!;
         InventoryTestFill.Fill(new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried.Inventory);
         Check(play.Play.Save().IsSuccess, "il salvataggio del client va all'ospite");
+        await GoToTown(play);
 
         // Il tempo che l'ultima posizione arrivi; poi un cambio non ancora detto all'ospite: lo salva l'uscita (SNZ-93).
         await Delay(1.0);
@@ -445,6 +463,40 @@ public partial class MembersProbe : Node
         Check(running && main.Session.State == SessionState.Idle && main.Menu is { Notice.Visible: false } && main.World.GetChildCount() == 0,
             $"«Torna al menu principale» esce dalla partita senza chiedere altro (stato {main.Session.State})");
         Finish(_failures == 0 ? 0 : 1);
+    }
+
+    // SNZ-24: da lontano dall'uscita l'ospite non lo lascia viaggiare, dall'uscita sì.
+    private async Task GoToTown(TestPlay play)
+    {
+        var places = play.Places!;
+        var match = play.GetNode<MatchSync>("Match");
+        var corrections = 0;
+        match.OwnStateCorrected += () => corrections++;
+        var exit = places.Current!.Exits.Single();
+        var before = play.Player.GlobalPosition;
+        places.Travel(exit);
+        await WaitUntil(() => corrections > 0, 10);
+        await Delay(0.5);
+        Check(corrections == 1 && places.Current?.Name == Camp && play.Player.GlobalPosition.DistanceTo(before) < PositionTolerance,
+            $"chi dice di essere in città senza passare dall'uscita torna dov'era: in {At(play.Player.GlobalPosition)}, {places.Current?.Name}");
+
+        var gate = places.Map.MiddleOf(exit);
+        play.Camera.SetLook(Mathf.Pi, 0f);
+        Input.ActionPress("move_up");
+        var there = await WaitUntil(() => play.Player.GlobalPosition.Z > gate.Z - 2f, 20);
+        Input.ActionRelease("move_up");
+        await Delay(0.5);
+        Check(there && places.Invite?.Label is { Visible: true, Text: "Vai in città" }, $"all'uscita del campo si legge «{places.Invite?.Label.Text}», in {At(play.Player.GlobalPosition)}");
+
+        // A inizio fotogramma: dopo un timer i nodi hanno già fatto il loro, e «appena premuto» non lo vedrebbe nessuno.
+        await NextFrame();
+        Input.ActionPress("interact");
+        await NextFrame();
+        await NextFrame();
+        Input.ActionRelease("interact");
+        await WaitUntil(() => places.Current?.Name == Town, 10);
+        await Delay(1.0);
+        Check(corrections == 1 && places.Current?.Name == Town, $"dall'uscita si va in città e l'ospite è d'accordo: in {At(play.Player.GlobalPosition)}, {corrections} correzioni");
     }
 
     // ---------------------------------------------------------------- l'aspetto (SNZ-121)
@@ -488,7 +540,7 @@ public partial class MembersProbe : Node
 
     private static Vector3 PointOf(LeftState state) => new(state.X, state.Y, state.Z);
 
-    private static Vector3 PointOf(CharacterLocation place) => new(place.X, place.Y, place.Z);
+    private Vector3 PointOf(CharacterLocation place) => _main!.PointOf(place);
 
     private static string At(Vector3 point) => $"({point.X:0.00}, {point.Y:0.00}, {point.Z:0.00})";
 

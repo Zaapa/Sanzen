@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qd5pvb8fasir"
+path="res://.godot/imported/amb_pino_alto.bbmodel-978c8150329c3986a500bbd3e95a183f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pino_alto.bbmodel"
+dest_files=["res://.godot/imported/amb_pino_alto.bbmodel-978c8150329c3986a500bbd3e95a183f.scn"]
+
+[params]
+

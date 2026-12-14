@@ -38,6 +38,7 @@ class Livello:
         self.cartella, self.nome, self.tipo, self.lati, self.note, self.testa = cartella, nome, tipo, lati, note, testa
         self.celle, self.copie, self.semine, self.edifici, self.marcatori = {}, [], [], [], []
         self.piano = 0  # l'altezza a cui si posa ciò che segue
+        self.strati = 0  # quanti strati almeno: servono a un luogo senza celle sopra il terreno
 
     def cella(self, pezzo, i, y, k, giro=None):
         """Un pezzo in una cella; se è presa, diventa una copia nello stesso posto. Senza `giro` decide il seme del luogo."""
@@ -55,7 +56,7 @@ class Livello:
 
     def scrivi(self):
         x0, z0, x1, z1 = self.lati
-        alto = max(y for _, y, _ in self.celle) + 2
+        alto = max(self.strati, max(y for _, y, _ in self.celle) + 2)
         simboli = {}
         for voce in sorted(set(self.celle.values()), key=lambda v: (v[0], v[1] or 0)):
             preso = SIMBOLI[voce[0]]
@@ -114,12 +115,12 @@ class Edificio(Livello):
         self.cella('vetrata', i, y, k, giro)
         self.copia('vetrata_vetro', (i + 0.5, y, k + 0.5, giro))
 
-    def lampada(self, x, y, z, catene, luce):
-        """Una lampada appesa, con le catene che servono per arrivare in alto, e la sua luce: forza e portata."""
+    def lampada(self, x, y, z, catene, luce, pezzo='luce_lampada'):
+        """Una lampada appesa, con le catene che servono per arrivare in alto, e la sua luce: forza e portata. In una stanza piccola `luce_camera`, che si spegne a 9 m."""
         self.copia('lampada_soffitto', (x, y, z, 25 * x))
         self.copia('catena', *((x, y + 1.9 + 1.125 * j, z, 0) for j in range(catene)))
         if luce:
-            self.copia('luce_lampada', (x, y, z, 0), coda=f' luce {luce}')
+            self.copia(pezzo, (x, y, z, 0), coda=f' luce {luce}')
 
     def muro(self, quale, i, y, k):
         """Una cella di muro, se lì non c'è una finestra."""
@@ -576,7 +577,7 @@ def laboratorio():
     # Le luci: il camino fa ombra, il calderone fa luce verde; la lampada della sala non ne ha una sua.
     e.lampada(7, 3.6, 2.5, 2, '')
     e.copia('luce_verde', (4.6, 1.35, 3.6, 0))
-    e.lampada(6.2, SOPPALCO - 6 / 16 - 1.75, 11.0, 0, '1.5 6.5')
+    e.lampada(6.2, SOPPALCO - 6 / 16 - 1.75, 11.0, 0, '1.5 6.5', 'luce_camera')
     e.scrivi()
 
 
@@ -670,8 +671,8 @@ def casa():
     # Le luci: il camino fa ombra; una torcia di fronte a chi entra e tre lampade sotto le travi.
     e.copia('torcia', (6, 1.5, 8.375, 0))
     e.lampada(10.5, 2.4, 3.2, 0, '1.5 6.5')
-    e.lampada(9.0, 2.4, 11.0, 0, '1.2 5.5')
-    e.lampada(3.0, 2.4, 10.0, 0, '1.1 5.5')
+    e.lampada(9.0, 2.4, 11.0, 0, '1.2 5.5', 'luce_camera')
+    e.lampada(3.0, 2.4, 10.0, 0, '1.1 5.5', 'luce_camera')
     e.scrivi()
 
 

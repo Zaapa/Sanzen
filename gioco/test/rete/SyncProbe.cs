@@ -152,6 +152,7 @@ public partial class SyncProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.StartsInTestScene = true;
             _main.EntityKinds.Register(TestMover.Kind, TestMover.Create);
             _main.EntityKinds.Register(TestMover.PickupKind, TestMover.CreatePickup);
             AddChild(_main);

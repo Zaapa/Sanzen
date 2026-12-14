@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://63ossgghkuge"
+path="res://.godot/imported/amb_grotta_sorgente.bbmodel-21fce11a5cde4458007736f8fb49bc2c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_sorgente.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_sorgente.bbmodel-21fce11a5cde4458007736f8fb49bc2c.scn"]
+
+[params]
+

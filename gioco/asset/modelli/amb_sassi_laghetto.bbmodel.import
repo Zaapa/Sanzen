@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://6m1cd4178sg1"
+path="res://.godot/imported/amb_sassi_laghetto.bbmodel-c35824228a415fa03aa62f7c65e3d30d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_sassi_laghetto.bbmodel"
+dest_files=["res://.godot/imported/amb_sassi_laghetto.bbmodel-c35824228a415fa03aa62f7c65e3d30d.scn"]
+
+[params]
+

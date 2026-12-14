@@ -107,8 +107,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» apre la
    **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
    job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
-   in «Ospita») e porta, per ora, alla scena di prova del movimento (`gioco/scenes/world/test_play.tscn`,
-   vista in terza persona da sopra la spalla, col corpo base come personaggio). «Ospita» e «Unisciti» aprono una partita agli amici o
+   in «Ospita») e porta al **campo base** (SNZ-24), di giorno, in terza persona da sopra la spalla. Vicino ai lotti si legge «Lotto libero»;
+   dal portone in fondo alla strada, con **E**, si va in città, e dal suo passaggio a sud si torna. Ognuno viaggia per conto suo.
+   La **scena di prova** (`gioco/scenes/world/test_play.tscn`), di cui parlano i punti qui sotto, si apre per le partite nuove coi comandi di prova
+   e `--scena-di-prova` dopo `--`; una partita salvata lì si riapre lì coi comandi di prova, e senza comincia dal campo base. «Ospita» e «Unisciti» aprono una partita agli amici o
    entrano in quella di un amico (sotto, «Giocare in rete»); «Esci» o la chiusura della finestra
    terminano il gioco. I nomi si scrivono con la tastiera: col solo controller il campo si
    raggiunge, ma non c'è ancora una tastiera a schermo.
@@ -167,6 +169,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    provare ad accovacciarsi (SNZ-112) e a passarci sotto scivolando (SNZ-119). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
    `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: la partita comincia lì; con `--luogo=campo_base`, come qui sotto, si guarda da solo, senza lotti né viaggi.
+   **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
+   **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca
@@ -175,7 +180,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    `& $env:SANZEN_GODOT --path gioco -- --debug-commands --luogo=casa`; col gioco esportato,
    `build\windows\Sanzen.exe -- --debug-commands --luogo=casa`; dall'editor, che ha già i comandi di prova, in
    *Impostazioni del progetto → Editor → Run → Main Run Args* (`editor/run/main_run_args`): `-- --luogo=casa`. Un nome che non c'è
-   scrive nel registro quali ci sono, e si resta nella scena di prova. Vale solo per chi gioca da solo, e senza i
+   scrive nel registro quali ci sono, e si resta dov'era il personaggio. Vale solo per chi gioca da solo, e senza i
    comandi di prova non fa niente; chi esce da lì e riprende senza il parametro ricomincia dal punto d'inizio.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
    fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
@@ -188,7 +193,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (solo il nome, la razza, la classe e il job: la partita c'è già; «Esci dalla partita» torna al menu), le
    volte dopo ritrova il suo, con livello e inventario, **nell'ultimo punto in cui era**. Vale per tutti,
    anche per l'ospite e per chi gioca da solo con «Continua»: il punto si salva uscendo o chiudendo la
-   finestra. Solo il personaggio nuovo comincia al **campo base**, che per ora è la scena di prova. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
+   finestra. Solo il personaggio nuovo comincia al **campo base**. Il personaggio di chi si unisce è salvato dall'ospite, nella sua partita: quando esce
    (e a ogni cambio) com'è e dove l'ha lasciato. Con lo stesso `memberId` (le impostazioni di un altro PC
    copiate) non si entra mentre quel membro gioca: «Questo membro è già in partita». Se l'ospite chiude, gli
    altri tornano al menu con «L'ospite ha lasciato la partita». **Il combattimento lo decide l'ospite**

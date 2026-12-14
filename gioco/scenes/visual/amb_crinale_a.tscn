@@ -1,0 +1,16 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_crinale_a.bbmodel" id="1_model"]
+[ext_resource type="Shader" path="res://asset/materiali/vetta.tres" id="2_far"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_crinale.png" id="3_colors"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_far"]
+shader = ExtResource("2_far")
+shader_parameter/colori = ExtResource("3_colors")
+
+[node name="RidgeA" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+material_override = SubResource("ShaderMaterial_far")
+cast_shadow = 0
+extra_cull_margin = 100.0

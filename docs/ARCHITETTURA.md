@@ -105,6 +105,9 @@
 > **Versione 1.24** (13/12/2026, card SNZ-147): le facce nel gioco (§7.4 «La faccia»), `occhi.json` ed `espressioni.json` (§8.1), salvataggio
 > alla versione 5 (§8.2), le espressioni uguali per tutti (§6.1), `protocolVersion` 15.
 >
+> **Versione 1.25** (13/12/2026, card SNZ-24): il campo base nella conca, e la casa comune con le stanze scavate nella montagna (§7.5).
+> La partita comincia lì, e fra campo e città si viaggia (§6.4, §7.5).
+>
 > **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
 > Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4) e le classi addosso ai personaggi (§7.4, §6.5), `protocolVersion` 16.
 
@@ -473,6 +476,9 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   1.1, A-22): l'ospite lo assegna quando carica il luogo, il primo libero da 0, e lo libera quando il
   luogo si svuota; così un bioma o un dungeon in più non tocca questa regola. Il posto non si salva e
   non viaggia nei dati di gioco: i client lo ricevono col luogo.
+- **Com'è oggi** (SNZ-24): i luoghi sono due e fissi, e il posto viene dall'ordine dei file, uguali su ogni PC che entra (`contentHash`): `PlaceMap`, il campo
+  base a 2000 m e la città a 4000. Così nessun messaggio lo porta. Il posto assegnato dall'ospite servirà coi luoghi generati (dungeon, regione). L'ospite
+  tiene costruiti i due luoghi, e le pedine di chi è altrove restano replicate: a 2000 m non si vedono, e non hanno segni a schermo.
 - L'ospite **carica e simula solo i luoghi con almeno un giocatore**. Un luogo vuoto vive solo nei
   dati di salvataggio: ciò che deve cambiare col tempo (ricrescita dei nodi, ritorno dei goblin,
   timer di reset) è scritto come **istante di gioco di scadenza** e si applica quando il luogo si
@@ -531,7 +537,7 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   l'ospite (§6.1 e qui sotto). La vita non si salva: chi rientra comincia a vita piena, come con «Continua». Il
   client non scrive mai la partita sul suo disco.
 - **Da dove si comincia (D-42, dal 12/12/2026)**: dall'ultimo punto salvato, in qualunque luogo; il
-  personaggio nuovo dal campo base (oggi l'inizio della scena di prova, `Main.BaseCampStart`). La regola è
+  personaggio nuovo dal campo base (il marcatore `inizio` di `campo_base.livello`, SNZ-24). La regola è
   una, `MemberCharacters.StartFrom`, per chi gioca da solo, per l'ospite (`Main.BindLocal`) e per chi si
   unisce (`HostedCharacters`): se il punto non è più valido (il luogo non c'è per `WorldPlaces.Exists`, o le
   coordinate non sono finite), dal campo base. Il punto (0, 0, 0) della scena di prova, che avevano tutti i
@@ -1009,6 +1015,28 @@ texture, e i personaggi con la stessa tinta dividono lo stesso materiale (`TintC
 presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa tutto quello di partenza**
 (`Appearances.OrStarting`), senza errori: vale per un salvataggio, per un client e per l'ospite.
 
+**I capelli lunghi cadono** (SNZ-145). Treccia, due trecce, coda alta, lunghi, mezza coda e dreadlock hanno ossa loro, `hair_<pezzo>_<n>`, in fila sotto
+`head` coi perni dall'attaccatura in giù; l'ultima è la punta e non porta cubi. Le altre capigliature restano tutte in `head`.
+- **Dove vivono**: nel modello della capigliatura. `Wardrobe` le aggiunge allo scheletro di chi la mette, quando la mette: il corpo base, le animazioni e chi non ha
+  capelli lunghi restano con le 15 ossa di sempre, e ogni capigliatura ne ha quante gliene servono. Stanno nello scheletro del corpo, e non in uno loro come la
+  faccia, perché le capsule contro cui si appoggiano seguono busto e braccia. Cambiando capelli le ossa con lo stesso nome si riusano.
+- **Chi le muove**: lo `SpringBoneSimulator3D` di Godot, nella scena `scenes/gameplay/hair_motion.tscn` con le regolazioni e le sue forme (testa, bacino, orlo della
+  tunica, braccia, il piano della schiena, il pavimento), larghe quanto il vestito più largo. Ogni ciocca sta discosta di quanto è spessa, letto dalla sua mesh. `HairMotion`
+  aggiunge tre cose: la posa a cui tornano è quella disegnata, **a piombo** comunque si pieghi la testa (da fermi sono uguali al modello, e la gravità delle molle non
+  serve), ma chi si china li ha **aperti sopra la schiena** e sopra l'orlo della tunica; la velocità che sentono ha un tetto (`MostSpeed`), così in un dash non partono per
+  aria, di lato ne sentono un terzo e all'indietro niente (finirebbero nelle braccia e nella schiena), e oltre 40 m/s (viaggio, rinascita) ripartono da fermi; chi è a terra
+  li ha stesi sul pavimento.
+- **Il costo**: oltre `face.visibleDistance` (20 m) le molle si fermano e i capelli restano a piombo; dietro la camera o nascosti niente. Nessuna allocazione a fotogramma, niente rete.
+  Con 4 personaggi coi capelli lunghi vicini sono circa 0,05 ms a fotogramma nel gioco esportato: 7 µs di `HairMotion`, 42 di molle.
+- **Due trappole di Godot**: `position_offset` e `rotation_offset` di una forma **si perdono nel gioco esportato** (la scena si salva senza uno scheletro, e le forme finiscono tutte
+  sui perni): dove sta una forma sul suo osso lo dice la sua `transform` nella scena, in unità / 16, e `HairMotion` lo riporta; una forma senza è un errore all'avvio. `strumenti/build` lo guarda
+  nell'eseguibile (`World/HairSample`, dentro `--style-samples-check`): una pedina coi lunghi e una coi dreadlock si accovacciano, le molle girano, e fallisce se una forma non sta
+  dov'è nella scena o una punta entra nella schiena. E il corpo è in
+  scala 0,75: gli spostamenti vanno scalati, raggi e altezze no.
+- **La prova** (`test/HairCheck.cs`): ogni capigliatura lunga, blocco per blocco, contro il corpo e **tutti i vestiti insieme**: fermo, accovacciato (anche in cammino, girandosi e
+  in partita), di corsa, di lato e indietro, nel salto, nel dash, in scivolata, girandosi di scatto e da morto. Al più 0,3 unità dentro, mai staccata dall'attaccatura, al più 65° da
+  com'è da ferma. Due eccezioni: la mezza coda, disegnata già 0,35 dentro il petto della camicia (0,36), e partendo di lato, dove il busto gira di 70° in un attimo (0,5).
+
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
 se no lo riscrive.
@@ -1016,7 +1044,7 @@ se no lo riscrive.
 1. **File**: `gioco/asset/modelli/abito_<parte>_<nome>.bbmodel` e il suo PNG, con `<parte>` `capelli`, `sopra`, `sotto` o
    `scarpe`. Un file per vestito, una texture di **64 × 64** o meno, sfondo trasparente.
 2. **Ossa**: si parte da una copia di `base.bbmodel` e si cancellano i cubi, i locator e la texture, **lasciando tutti i 15
-   gruppi** col loro nome, posto e pivot, anche quelli vuoti. Niente ossa in più, niente animazioni, niente socket.
+   gruppi** col loro nome, posto e pivot, anche quelli vuoti. Niente ossa in più (solo i capelli lunghi: `hair_<pezzo>_<n>`, vedi sopra; nello script, `Vestito.catena`), niente animazioni, niente socket.
 3. **Cubi**: ognuno nel gruppo dell'osso che deve seguire. Capelli in `head`; busto in `torso`; spalla e manica in
    `upper_arm_*`, sotto il gomito in `forearm_*`; vita e falda in `pelvis`; gamba in `thigh_*` e `shin_*`; scarpa in `foot_*`.
    Dove il vestito passa su un gomito, un polso o un ginocchio ci vuole il suo `giunto_gomito_*`, `giunto_polso_*` o
@@ -1056,8 +1084,8 @@ se no lo riscrive.
      non è mai sullo stesso piano (`Vestito.fuori`).
    - **Ciò che pende segue la coscia**: i teli della tunica e le due metà del gonnellino stanno in `thigh_*`, non più giù di y = 11, perché a ginocchio
      piegato il polpaccio li bucherebbe. In mezzo un pezzo fermo in `pelvis` chiude fra le gambe.
-   - **Capelli più lunghi delle spalle**: la parte sulla schiena sta in `torso`, con la cima nascosta in quella di `head`. Una treccia sta in `head`,
-     staccata dalla schiena di almeno tre unità.
+   - **Capelli più lunghi delle spalle**: ciò che pende sta nelle ossa `hair_*`, col primo perno dentro un pezzo di `head` e un osso ogni 4-7 unità, dove un
+     blocco finisce; il centro sta almeno a z = 3,5, se no da fermo tocca la schiena e si sposta.
    - **Davanti alla faccia (x fra −4 e 4) niente scende sotto y = 34**, anche dopo la rotazione: occhi e sopracciglia stanno fra 30 e 34. La
      calotta, sulla fronte, finisce a 34,5; le ciocche che incorniciano il viso stanno da |x| = 3,5 in fuori («La faccia», sotto).
 5. **Colori**: ciò che prende la tinta si dipinge **solo** coi quattro toni chiave: chiaro `#e8e8ec`, principale `#d2d2d8`, scuro
@@ -1200,7 +1228,9 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
   `gioco/asset/materiali/`, scritti dentro i `.tres`; l'elenco è in `gioco/asset/ELENCO.md`. La fase viene dal posto nel
   mondo: nessun codice a ogni fotogramma, e le collisioni non si muovono. **Il vento è uno solo**, in `vento.tres`, che gli
   altri includono. Le foglie che cadono sono copie mosse dallo shader, non particelle: come particelle illuminate e girate
-  (`particle_flag_rotate_y`) nel gioco si vedevano nere. Le scintille sono particelle, e fanno luce da sé. Ogni shader nuovo si compila al
+  (`particle_flag_rotate_y`) nel gioco si vedevano nere, e nere si sono viste anche quelle della cascata, che non erano né illuminate né girate (SNZ-136): la
+  causa nel motore non è nota, quindi la schiuma è di cubi mossi dallo shader, e così il vapore della sorgente e le scintille del fuoco da campo. Le scintille
+  delle torce e dei camini sono ancora particelle, fatte come gli spruzzi che si vedevano nere. Ogni shader nuovo si compila al
   primo disegno: chi ne aggiunge uno, o una particella, lo mette in `World/ScenePreparation` (§7.6). L'erba si disegna a gruppi (`PieceBlock`, §7.5), un
   `MultiMesh` senza collisione né ombra, che ne mostra metà con la distanza visibile Corta e tre quarti con la Media.
 - **Un `Vector4[]` esportato da C# si scrive `PackedVector4Array(…)` nel `.tscn`** (SNZ-6): scritto `Array[Vector4]([…])`
@@ -1415,12 +1445,25 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
 | `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 14 m |
 | `hides` | Il raggio della chioma, che nasconde il bordo all'aperto ma non ferma | 0 |
-| `light` | Dove sta la luce, colore, forza, portata e se trema (`flickers`) | nessuna |
+| `light` | Dove sta la luce, colore, forza, portata, se trema (`flickers`) e se è la luce del giorno che entra da un'apertura (`daylight`, SNZ-24): segue la forza del sole, e di notte, anche con la luna, è spenta | nessuna |
 
 **Uguale per tutto il gruppo.** I luoghi e `pezzi.json` entrano in `contentHash` (§11.5): chi ha un muro diverso non entra
 nella partita. Il caso è solo quello del `seme`, con un generatore di soli interi (`LevelRandom`), che non dipende dalla
 versione di .NET; i giri a quarti sono conti esatti, e la scatola di un pezzo messo di traverso si gira al quarto più vicino.
 Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli in cui impigliarsi.
+
+**I luoghi in gioco** (SNZ-24). I luoghi del gioco sono il campo base e la città (`tipo campo_base` e `tipo citta`, fuori da `prova/`).
+
+- `PlaceMap` (Core/Levels) dà a ognuno il suo posto nel mondo (§6.4) e dice dove si comincia, dove portano le uscite e se un viaggio è vero. `GamePlaces`
+  (`gioco/src/World/`) costruisce il luogo la prima volta che serve e mostra quello in cui sta il personaggio di questo PC, chiunque ce l'abbia
+  messo. La scena resta `test_play.tscn`: coi comandi di prova le partite salvate lì si riaprono lì, senza cominciano dal campo base.
+- **Nel salvataggio** `location` è il nome del luogo coi metri dal suo angolo. Un luogo che non c'è più, o un punto fuori dal luogo, vale l'`inizio` del campo.
+- **Le uscite**: valgono solo i marcatori `uscita` scritti nel luogo (`Level.Markers`), non quelli dei suoi edifici (`LevelPlan.Markers`). Dal campo si va
+  in città, dalla città al campo. Si usa con `interact` quando c'è l'invito («Vai in città», «Torna al campo base»), e si arriva 4 m dentro
+  l'uscita dell'altro luogo, girati verso l'interno: quel tratto va lasciato libero.
+- **Ognuno viaggia per conto suo** (D-40). L'ospite decide senza messaggi nuovi: lo stato di un client che salta da un'uscita al suo arrivo è un viaggio
+  (`PlaceMap.IsTravel`, poi `MoveAuthority.Arrive`); ogni altro salto torna indietro. L'ospite tiene costruiti tutti i luoghi, perché guarda il terreno di tutti.
+- **«Lotto libero»** (`PlotHint`) si legge su un lotto, 18 × 16 m attorno al marcatore, e fino a `interaction.reach` metri dal bordo; un invito ha la precedenza.
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
@@ -1452,6 +1495,69 @@ arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di p
 salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests`, su ogni `tipo edificio`: un cerchio largo 2 m
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
+
+**Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 76 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
+mano, nessuno script li rigenera. Il bordo è la montagna («La conca», qui sotto): la sua linea va da 4, 13 a 72, 77. Il campo ha un marcatore `inizio`, quattro
+`lotto` e un'`uscita sud` larga 6 verso la città, la sola via, nel passaggio fra le rocce, chiusa dal portone (`montagna_porta`), che si attraversa con l'invito «Vai in città» (§6.4); niente
+portale, perché ai dungeon si va dalla città. I quattro `letto` e il `baule` sono marcatori della casa, quindi di `LevelPlan.Markers` e non di `Level.Markers`; lo sono anche
+le due `uscita` della casa, la porta e quella sul laghetto, che **non portano fuori dal campo**: chi fa i viaggi guarda solo `Level.Markers`. Un lotto è di 18 × 16 celle e il suo
+marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest 9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la
+porta guarda il fuoco (casa e Laboratorio, profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta
+lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
+
+- **La casa comune**: davanti, di legno, 22 × 14 m, una sala aperta fino al tetto e quattro camere; dietro, scavate nella montagna, la cucina con la dispensa, la sala delle armi e dei
+  trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. In cucina il focolare è fatto di pezzi che c'erano, e fa
+  da acquaio una `vasca`: li cambieranno i pezzi della cucina (SNZ-138).
+- **Le luci**: coi quattro lotti costruiti, in ogni ordine di Fucina, Laboratorio e case, da ogni punto se ne contano al più 8, di cui 2 con le ombre (contate a 1,5 e 6 m da terra; quelle che non sfumano
+  a 20 m, le altre dove si spengono). Per starci, nelle stanze piccole di casa, Laboratorio e casa comune c'è `luce_camera`, che si spegne a 9 m. Chi aggiunge una luce qui le riconta.
+- **Sott'acqua**, dove la riva finisce nel largo, il fondo scende di 6 cm e il modello non ha quella faccia: la coprono copie di `terreno_terra` in scala 0,625 a y = −1.
+
+**La conca** (SNZ-136): i pezzi per chiudere un luogo all'aperto con una montagna. Li mostra tutti montati `gioco/livelli/prova/conca_campione.livello`, 64 × 64 m,
+che scrive `prova/genera_conca.py`.
+
+- **Le pareti** sono copie con l'origine **sulla linea della conca**, nel mezzo del modulo: la roccia sta fuori, profonda 4 m, quindi il luogo ha 4 celle di bordo per
+  lato, col terreno anche lì sotto. Gradi: 0 la parete a sud (guarda a nord), 90 a est, 180 a nord, 270 a ovest. `montagna_a`, `_b`, `_c` sono larghe 8 m, `montagna_corta` 4, `cascata_stretta` 8, `cascata`
+  e `montagna_passaggio` 16. La collisione è a celle intere, dalla linea, e sale dritta da terra a 10 m: la faccia irregolare sta
+  fino a 1 m più dentro. Dove due pezzi si toccano il profilo è uguale in tutti, e la texture si prende dal posto: la giunta non si vede.
+- **`montagna_angolo_dentro`** ha l'origine dove due linee si incontrano e prende 4 m di tutte e due: 0 l'angolo a sud-est, 90 nord-est, 180 nord-ovest, 270 sud-ovest. È il solo che esce
+  dalla linea, a gradini di celle: di 3 m lungo le pareti, di 2 nel mezzo. Un lato libero è lungo quindi 8 m più i moduli. **`montagna_angolo_fuori`** è uno sperone di 4 × 4 m: a 0 gradi sta a sud-est
+  della sua origine e si vede da nord e da ovest; le pareti ripartono 4 m più in là.
+- **`montagna_passaggio`** sta sul bordo del luogo: l'`uscita` è nell'ultima fila di celle, larga 6. `montagna_porta`, nello stesso posto e con gli stessi gradi, lo chiude.
+- **Il crinale** (`crinale_a`, `_b`, alti 36 e 28 m, da 6 m dietro la linea) e **le vette** (`vetta_alta`, `vetta_larga`, 56 e 46 m, da 24 m dietro) si posano sulla stessa linea delle pareti e con gli
+  stessi gradi, a y = 0: un crinale ogni 24 m, una vetta ogni 40 o più. L'origine sta nella pianta, la montagna ne esce. Non fermano, non fanno ombra e **non seguono la distanza visibile**: il loro
+  shader (`vetta.tres`) le disegna dietro a ogni altra cosa, in fondo alla profondità, con una foschia sua. Con la nebbia del luogo sparirebbero: copre tutto a 56, 72 e 90 m, e la camera taglia a 60, 80 e 100. Una
+  stanza scavata nella roccia le copre, anche dove ci passano in mezzo.
+- **I pini** sono tre, `pino` 6 m, `pino_medio` 10 e `pino_alto` 14: gli alti al piede della roccia o piantati in cima alla prima fascia (una copia a y = 7, 3 m dietro la linea), i piccoli verso il campo.
+- **L'ombra**: la fa solo la prima fascia. Col sole d'autunno, alto 28° e da nord-ovest, una conca di 64 m resta al sole per circa due terzi del terreno (stima sul profilo medio); a 40° sarebbero quattro quinti.
+- **Il laghetto** è fatto di celle dello strato 0, al posto del terreno. A 0 gradi la terra è a nord per `laghetto_riva` e `_riva_sassi`, a nord e a ovest per `laghetto_angolo`, e solo
+  nello spigolo a nord-ovest per `laghetto_punta` (dove la riva gira attorno alla terra); 90 gradi portano il nord a ovest. Contro la roccia la riva non serve. Sulle rive si cammina, coi
+  piedi nell'acqua, fino alla cella del largo, `laghetto`, che **ferma chi cammina** (solo strato `corpi`, fino a 0,5 m: camera e colpi ci passano). `laghetto_basso` è uguale a vedersi ma non ferma: sta nelle
+  celle sotto il pontile, o dove si vuole un guado.
+- **`pontile`**, 3 × 4 m: l'origine è a metà del lato a terra, sul confine fra la terra e la riva; a 0 gradi va verso sud, a 180 verso nord. Le celle del largo
+  che copre sono `laghetto_basso`; quelle attorno, `laghetto`, fanno da parapetto.
+- **Quanto pesa** (dai triangoli dei pezzi, senza le ombre): un metro di parete circa 145; tutta la conca di prova, 64 × 64 m, 80 000: 39 000 la prima fascia con le cascate, 25 000 crinale e vette, 9 500
+  i pini. Solo la prima fascia e i pini fanno ombra **[da misurare dalla persona con F11]**. La cascata non ha luci; il fuoco da campo ne ha una, senza ombra.
+
+**Gli interni nella roccia** (SNZ-136): i pezzi per scavare stanze nella montagna. Li mostra montati `gioco/livelli/prova/grotta_campione.livello`, con le quattro
+stanze della casa comune (SNZ-24) alle misure della pianta; lo scrive `prova/genera_grotta.py`, e le sue copie si possono ricopiare, spostandole.
+
+- **La roccia è una massa sola**: la texture di fuori, `amb_montagna.png`, posata dallo shader `roccia_interna.tres` dal posto nel mondo. Pareti, celle di
+  pavimento e lastre di soffitto non hanno giunte, e possono sovrapporsi. Un edificio va su celle intere e girato a quarti, com'è di regola.
+- **Le pareti** hanno l'origine sulla linea della stanza, nel mezzo, e gli stessi gradi di quelle di fuori: 0 a sud, 90 a est, 180 a nord, 270 a ovest. `grotta_parete_a` e `_b`
+  sono larghe 4 m, `_media` 2, `_corta` 1. La collisione è il piano della linea, profonda 1 m e alta 5: la faccia arretra al più di 0,38 m, e sotto il soffitto, sopra i 3,5 m, esce di 0,12. Fra due stanze basta 1 m di roccia.
+- **`grotta_angolo_dentro`** va in ogni angolo (0 a sud-est, 90 a nord-est, 180 a nord-ovest, 270 a sud-ovest) e non toglie lunghezza alle pareti; non si mette dove il vano di un arco arriva all'angolo.
+  **`grotta_angolo_fuori`** copre uno spigolo che sporge nella stanza: a 0 gradi la roccia sta a sud-est dell'origine.
+- **`grotta_pavimento`** è una cella dello strato 0. **`grotta_soffitto`** è una copia a y = 0 ogni 4 × 4 m, con l'origine nel mezzo: 4 m liberi sotto, e la roccia finisce a 5. In una stanza che non è multipla di 4 due lastre si sovrappongono.
+- **`grotta_arco`** prende 4 m di parete, spessa 1, col vano di 2 × 3 m nel mezzo e le travi dalla parte della stanza; il dietro fa da parete alla stanza di là. Per un passaggio di 2 m se ne mettono due,
+  schiena a schiena. Contro la casa il dietro tocca il muro di fondo, col vano di fronte al suo. Sul pavimento del vano, celle di `grotta_pavimento`.
+- **`grotta_fenditura`**, nello stesso posto e con gli stessi gradi di un arco, ne chiude il vano: ci si vede attraverso, non ci si passa, e porta la luce del giorno (`daylight`): segue il sole, e di notte è spenta.
+- **`montagna_sbocco`** è un modulo della prima fascia, 8 m, con due vani a 2 m dal mezzo, per l'uscita e la fenditura: dietro, a 3 m dalla linea, ci vanno i due archi della stanza, voltati dalla sua parte. Il passaggio è lungo 3 m e una
+  porta può esserlo 2 (tabella qui sotto): l'`uscita` dell'edificio sta nella seconda cella. Sotto il modulo ci va il terreno, anche nei vani.
+- **`montagna_giunto`** copre lo spigolo in cui il fianco della casa entra nella montagna: origine sulla linea delle pareti, mezzo metro fuori dal fianco. Serve uguale dalle due parti.
+- **Sopra le stanze** la montagna ricomincia con gli stessi moduli (`montagna_a`…) a y = 5: in basso la loro collisione riempirebbe le stanze.
+- **`grotta_sorgente`**, 6 × 4 m, sta al posto di 6 × 4 celle di pavimento, con l'origine nel mezzo: acqua di 5 × 3,4 m, profonda 0,35, in cui si scende da ogni lato. Il vapore sono cubi mossi da uno shader.
+- **`grotta_puntello`** si posa sulla linea di una parete; una torcia gli sta davanti con l'origine 0,625 m dentro la stanza. **`grotta_trave`** è lunga 4 m: con un puntello per parte attraversa 6 m. Non fermano, e stanno sopra i 2,6 m, salvo il palo, che esce di 12 cm.
+- **Quanto pesa**: un metro di parete circa 80 triangoli, un metro quadro di soffitto 26; le quattro stanze coi passaggi 26 000, sorgente compresa.
 
 **Le misure per la terza persona** (dalla 1.5, A-34). La camera sta 2,8 m dietro la testa: dove manca lo
 spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corridoio largo 2 m, arrivava a meno di

@@ -1,0 +1,5978 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						192,
+						28,
+						224
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						192,
+						64,
+						224
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						64,
+						192,
+						128,
+						224
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						192,
+						36,
+						256,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						100,
+						192,
+						116,
+						224
+					]
+				}
+			},
+			"from": [
+				0,
+				-8,
+				36
+			],
+			"locked": false,
+			"name": "massa_1",
+			"origin": [
+				32.0,
+				8.0,
+				44.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				24,
+				52
+			],
+			"type": "cube",
+			"uuid": "5c8c8064-8480-5a87-a457-a7a30abd05ed"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						176,
+						12,
+						224
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						72,
+						176,
+						128,
+						224
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						200,
+						52,
+						256,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						176,
+						128,
+						224
+					]
+				}
+			},
+			"from": [
+				8,
+				-8,
+				52
+			],
+			"locked": false,
+			"name": "massa_2",
+			"origin": [
+				36.0,
+				16.0,
+				58.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				40,
+				64
+			],
+			"type": "cube",
+			"uuid": "d81a959b-5c1b-5edf-b0b4-4f149d01381c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						28,
+						216,
+						44,
+						224
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						216,
+						48,
+						224
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						20,
+						256,
+						36
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						216,
+						100,
+						224
+					]
+				}
+			},
+			"from": [
+				16,
+				-8,
+				20
+			],
+			"locked": false,
+			"name": "massa_3",
+			"origin": [
+				40.0,
+				-4.0,
+				28.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				0,
+				36
+			],
+			"type": "cube",
+			"uuid": "1566c012-5f1b-574c-94c9-6e3f5eca6e83"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						44,
+						200,
+						60,
+						224
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						200,
+						32,
+						224
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						4,
+						240,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68,
+						200,
+						84,
+						224
+					]
+				}
+			},
+			"from": [
+				32,
+				-8,
+				4
+			],
+			"locked": false,
+			"name": "massa_4",
+			"origin": [
+				40.0,
+				4.0,
+				12.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				16,
+				20
+			],
+			"type": "cube",
+			"uuid": "8d0afd62-6c32-5c6a-890e-b31fdb676de0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						44,
+						176,
+						52,
+						224
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						176,
+						16,
+						224
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						240,
+						12,
+						256,
+						20
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				48,
+				-8,
+				12
+			],
+			"locked": false,
+			"name": "massa_5",
+			"origin": [
+				56.0,
+				16.0,
+				16.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				40,
+				20
+			],
+			"type": "cube",
+			"uuid": "a6cea49a-d33d-57ef-8f95-bd2992ab256f"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						128,
+						92,
+						192,
+						100
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						28,
+						192,
+						36,
+						216
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						192,
+						64,
+						216
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						192,
+						28,
+						256,
+						36
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						92,
+						192,
+						100,
+						216
+					]
+				}
+			},
+			"from": [
+				0,
+				0,
+				28
+			],
+			"locked": false,
+			"name": "massa_6",
+			"origin": [
+				32.0,
+				12.0,
+				32.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				24,
+				36
+			],
+			"type": "cube",
+			"uuid": "d8302060-c3b7-5bfd-8f02-2caf43256309"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						152,
+						68,
+						160,
+						92
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						192,
+						40,
+						216
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						216,
+						4,
+						224,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68,
+						192,
+						92,
+						216
+					]
+				}
+			},
+			"from": [
+				24,
+				0,
+				4
+			],
+			"locked": false,
+			"name": "massa_7",
+			"origin": [
+				28.0,
+				12.0,
+				16.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				24,
+				28
+			],
+			"type": "cube",
+			"uuid": "7bdad34f-0375-515c-a5d9-0407b47d58ca"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						152,
+						44,
+						216
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						152,
+						32,
+						216
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						20,
+						256,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						152,
+						92,
+						216
+					]
+				}
+			},
+			"from": [
+				32,
+				0,
+				20
+			],
+			"locked": false,
+			"name": "massa_8",
+			"origin": [
+				48.0,
+				32.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				64,
+				28
+			],
+			"type": "cube",
+			"uuid": "bef6dc81-48ba-5b14-bfa6-d571e8885fa8"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						128,
+						88,
+						152,
+						92
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						40,
+						192,
+						64,
+						208
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						128,
+						24,
+						152,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						88,
+						192,
+						92,
+						208
+					]
+				}
+			},
+			"from": [
+				0,
+				8,
+				24
+			],
+			"locked": false,
+			"name": "massa_9",
+			"origin": [
+				12.0,
+				16.0,
+				26.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				24,
+				28
+			],
+			"type": "cube",
+			"uuid": "4f1cf633-c370-593b-8353-d3ba498cb9f7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						128,
+						80,
+						152,
+						88
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						40,
+						192,
+						64,
+						200
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						192,
+						16,
+						216,
+						24
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						192,
+						88,
+						200
+					]
+				}
+			},
+			"from": [
+				0,
+				16,
+				16
+			],
+			"locked": false,
+			"name": "massa_10",
+			"origin": [
+				12.0,
+				20.0,
+				20.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				24,
+				24
+			],
+			"type": "cube",
+			"uuid": "020f9df4-a761-5f07-86ba-9f1bc09a4007"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						128,
+						116,
+						136,
+						120
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						64,
+						176,
+						72,
+						200
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						128,
+						52,
+						136,
+						56
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						176,
+						120,
+						200
+					]
+				}
+			},
+			"from": [
+				0,
+				16,
+				52
+			],
+			"locked": false,
+			"name": "massa_11",
+			"origin": [
+				4.0,
+				28.0,
+				54.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				40,
+				56
+			],
+			"type": "cube",
+			"uuid": "68b9d378-3294-51c2-aad5-c9af9ddfb18e"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						44,
+						184,
+						60,
+						200
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						184,
+						32,
+						200
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						4,
+						232,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68,
+						184,
+						84,
+						200
+					]
+				}
+			},
+			"from": [
+				32,
+				16,
+				4
+			],
+			"locked": false,
+			"name": "massa_12",
+			"origin": [
+				36.0,
+				24.0,
+				12.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				32,
+				20
+			],
+			"type": "cube",
+			"uuid": "2bdef023-c45d-5044-93fd-24903bd6b9c0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						176,
+						24,
+						200
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						232,
+						12,
+						240,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						76,
+						176,
+						84,
+						200
+					]
+				}
+			},
+			"from": [
+				40,
+				16,
+				12
+			],
+			"locked": false,
+			"name": "massa_13",
+			"origin": [
+				44.0,
+				28.0,
+				16.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				40,
+				20
+			],
+			"type": "cube",
+			"uuid": "a7ad31b7-7b96-5b99-8432-3031a685d5f9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						176,
+						20,
+						192
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						176,
+						64,
+						192
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						192,
+						44,
+						256,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						108,
+						176,
+						116,
+						192
+					]
+				}
+			},
+			"from": [
+				0,
+				24,
+				44
+			],
+			"locked": false,
+			"name": "massa_14",
+			"origin": [
+				32.0,
+				32.0,
+				48.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				40,
+				52
+			],
+			"type": "cube",
+			"uuid": "87fc080e-4f18-5549-868b-9814992d4bb5"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						128,
+						120,
+						136,
+						128
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						64,
+						176,
+						72,
+						192
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						192,
+						56,
+						200,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						120,
+						176,
+						128,
+						192
+					]
+				}
+			},
+			"from": [
+				0,
+				24,
+				56
+			],
+			"locked": false,
+			"name": "massa_15",
+			"origin": [
+				4.0,
+				32.0,
+				60.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				40,
+				64
+			],
+			"type": "cube",
+			"uuid": "76d9cb94-e5d1-5c34-b687-b3bcc881a181"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						184,
+						56,
+						192
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						200,
+						16,
+						224,
+						44
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						184,
+						108,
+						192
+					]
+				}
+			},
+			"from": [
+				8,
+				24,
+				16
+			],
+			"locked": false,
+			"name": "massa_16",
+			"origin": [
+				20.0,
+				28.0,
+				30.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				32,
+				44
+			],
+			"type": "cube",
+			"uuid": "d360182a-541d-5ff4-bb4f-4b3cb71b1ef1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						20,
+						120,
+						36,
+						192
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						120,
+						32,
+						192
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						160,
+						28,
+						192,
+						44
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						92,
+						120,
+						108,
+						192
+					]
+				}
+			},
+			"from": [
+				32,
+				24,
+				28
+			],
+			"locked": false,
+			"name": "massa_17",
+			"origin": [
+				48.0,
+				60.0,
+				36.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				96,
+				44
+			],
+			"type": "cube",
+			"uuid": "0f6d005d-11e0-5736-b8fc-4c438c0bc486"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						184,
+						68,
+						192,
+						76
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						52,
+						176,
+						60,
+						192
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						176,
+						8,
+						192
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						248,
+						4,
+						256,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68,
+						176,
+						76,
+						192
+					]
+				}
+			},
+			"from": [
+				56,
+				24,
+				4
+			],
+			"locked": false,
+			"name": "massa_18",
+			"origin": [
+				60.0,
+				32.0,
+				8.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				40,
+				12
+			],
+			"type": "cube",
+			"uuid": "a66f63ba-a69e-55f5-ade1-569f71c3d591"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						20,
+						176,
+						48,
+						184
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						48,
+						176,
+						56,
+						184
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						200,
+						16,
+						208,
+						44
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						176,
+						108,
+						184
+					]
+				}
+			},
+			"from": [
+				8,
+				32,
+				16
+			],
+			"locked": false,
+			"name": "massa_19",
+			"origin": [
+				12.0,
+				36.0,
+				30.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				40,
+				44
+			],
+			"type": "cube",
+			"uuid": "2df32a69-6171-5e2d-8f6b-659f253a2a8a"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						168,
+						48,
+						184
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						144,
+						28,
+						160,
+						44
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						92,
+						168,
+						108,
+						184
+					]
+				}
+			},
+			"from": [
+				16,
+				32,
+				28
+			],
+			"locked": false,
+			"name": "massa_20",
+			"origin": [
+				24.0,
+				40.0,
+				36.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				48,
+				44
+			],
+			"type": "cube",
+			"uuid": "4946aa63-9231-5972-8f28-feb62ca620c7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						176,
+						40,
+						184
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						16,
+						160,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						176,
+						92,
+						184
+					]
+				}
+			},
+			"from": [
+				24,
+				32,
+				16
+			],
+			"locked": false,
+			"name": "massa_21",
+			"origin": [
+				28.0,
+				36.0,
+				22.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				40,
+				28
+			],
+			"type": "cube",
+			"uuid": "31331fb2-6f12-560b-a937-55bb6d0d19c8"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						176,
+						32,
+						184
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						160,
+						16,
+						168,
+						20
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				32,
+				32,
+				16
+			],
+			"locked": false,
+			"name": "massa_22",
+			"origin": [
+				36.0,
+				36.0,
+				18.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				40,
+				20
+			],
+			"type": "cube",
+			"uuid": "399159a5-6b40-5c32-b026-d5ddba45e8a5"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						168,
+						72,
+						184,
+						76
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						176,
+						24,
+						184
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						168,
+						8,
+						184,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						72,
+						176,
+						76,
+						184
+					]
+				}
+			},
+			"from": [
+				40,
+				32,
+				8
+			],
+			"locked": false,
+			"name": "massa_23",
+			"origin": [
+				48.0,
+				36.0,
+				10.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				40,
+				12
+			],
+			"type": "cube",
+			"uuid": "eeeb3047-26a4-51cf-af6e-7ebc5b4ad6b9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						176,
+						68,
+						184,
+						72
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						176,
+						16,
+						184
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						176,
+						4,
+						184,
+						8
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						68,
+						176,
+						72,
+						184
+					]
+				}
+			},
+			"from": [
+				48,
+				32,
+				4
+			],
+			"locked": false,
+			"name": "massa_24",
+			"origin": [
+				52.0,
+				36.0,
+				6.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				40,
+				8
+			],
+			"type": "cube",
+			"uuid": "5299abb7-3841-5387-8c1e-12afed4f6dcc"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						32,
+						168,
+						48,
+						176
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						48,
+						168,
+						56,
+						176
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						72,
+						168,
+						80,
+						176
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						200,
+						16,
+						208,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						168,
+						96,
+						176
+					]
+				}
+			},
+			"from": [
+				8,
+				40,
+				16
+			],
+			"locked": false,
+			"name": "massa_25",
+			"origin": [
+				12.0,
+				44.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				48,
+				32
+			],
+			"type": "cube",
+			"uuid": "ff17988a-19cf-532c-a34e-d0f7870f28a1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						168,
+						20,
+						176
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						168,
+						128,
+						176
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						44,
+						256,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						108,
+						168,
+						128,
+						176
+					]
+				}
+			},
+			"from": [
+				16,
+				40,
+				44
+			],
+			"locked": false,
+			"name": "massa_26",
+			"origin": [
+				40.0,
+				44.0,
+				54.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				48,
+				64
+			],
+			"type": "cube",
+			"uuid": "c4adc7fd-bc20-5951-a5a3-6e5b4e0e8b22"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						160,
+						40,
+						176
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						216,
+						20,
+						224,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						160,
+						92,
+						176
+					]
+				}
+			},
+			"from": [
+				24,
+				40,
+				20
+			],
+			"locked": false,
+			"name": "massa_27",
+			"origin": [
+				28.0,
+				48.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				56,
+				28
+			],
+			"type": "cube",
+			"uuid": "e1a026f9-6b13-5f26-9c51-936694af743b"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						44,
+						168,
+						48,
+						176
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						168,
+						8,
+						176
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						184,
+						16,
+						192,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						168,
+						84,
+						176
+					]
+				}
+			},
+			"from": [
+				56,
+				40,
+				16
+			],
+			"locked": false,
+			"name": "massa_28",
+			"origin": [
+				60.0,
+				44.0,
+				18.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				48,
+				20
+			],
+			"type": "cube",
+			"uuid": "b73fa768-4168-5282-8f66-c5a745f439a3"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						160,
+						48,
+						168
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						160,
+						96,
+						168
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						32,
+						224,
+						56
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						96,
+						160,
+						120,
+						168
+					]
+				}
+			},
+			"from": [
+				16,
+				48,
+				32
+			],
+			"locked": false,
+			"name": "massa_29",
+			"origin": [
+				24.0,
+				52.0,
+				44.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				56,
+				56
+			],
+			"type": "cube",
+			"uuid": "a2f33f23-fee5-5d36-a38a-2bc58eb93224"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						28,
+						160,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						92,
+						160,
+						96,
+						168
+					]
+				}
+			},
+			"from": [
+				24,
+				48,
+				28
+			],
+			"locked": false,
+			"name": "massa_30",
+			"origin": [
+				28.0,
+				52.0,
+				30.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				56,
+				32
+			],
+			"type": "cube",
+			"uuid": "be2da3d9-b0b4-511b-8743-01e4eca41bfe"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						120,
+						8,
+						168
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						88,
+						120,
+						128,
+						168
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						56,
+						192,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						120,
+						120,
+						128,
+						168
+					]
+				}
+			},
+			"from": [
+				24,
+				48,
+				56
+			],
+			"locked": false,
+			"name": "massa_31",
+			"origin": [
+				44.0,
+				72.0,
+				60.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				96,
+				64
+			],
+			"type": "cube",
+			"uuid": "2e7b9d39-bb94-5693-98d9-f8d8f84d9349"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						120,
+						20,
+						168
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						160,
+						44,
+						192,
+						56
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						108,
+						120,
+						120,
+						168
+					]
+				}
+			},
+			"from": [
+				32,
+				48,
+				44
+			],
+			"locked": false,
+			"name": "massa_32",
+			"origin": [
+				48.0,
+				72.0,
+				50.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				96,
+				56
+			],
+			"type": "cube",
+			"uuid": "ea60a736-45e5-5f75-94c3-836eb73f0ea0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						152,
+						48,
+						160
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						152,
+						96,
+						160
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						32,
+						224,
+						48
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						96,
+						152,
+						112,
+						160
+					]
+				}
+			},
+			"from": [
+				16,
+				56,
+				32
+			],
+			"locked": false,
+			"name": "massa_33",
+			"origin": [
+				24.0,
+				60.0,
+				40.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				64,
+				48
+			],
+			"type": "cube",
+			"uuid": "5d2aa63b-edef-5417-b01a-6f8d2484cbc7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						48,
+						160,
+						56
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						112,
+						128,
+						120,
+						160
+					]
+				}
+			},
+			"from": [
+				24,
+				56,
+				48
+			],
+			"locked": false,
+			"name": "massa_34",
+			"origin": [
+				28.0,
+				72.0,
+				52.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				88,
+				56
+			],
+			"type": "cube",
+			"uuid": "4928f140-31fb-5738-9594-17fcd3d85eec"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						136,
+						48,
+						152
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						136,
+						96,
+						152
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						144,
+						32,
+						160,
+						40
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						96,
+						136,
+						104,
+						152
+					]
+				}
+			},
+			"from": [
+				16,
+				64,
+				32
+			],
+			"locked": false,
+			"name": "massa_35",
+			"origin": [
+				24.0,
+				72.0,
+				36.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				80,
+				40
+			],
+			"type": "cube",
+			"uuid": "85f5a334-8ed5-5f35-a144-bbe7c43044de"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						128,
+						40,
+						152
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						40,
+						160,
+						48
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						104,
+						128,
+						112,
+						152
+					]
+				}
+			},
+			"from": [
+				24,
+				64,
+				40
+			],
+			"locked": false,
+			"name": "massa_36",
+			"origin": [
+				28.0,
+				76.0,
+				44.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				88,
+				48
+			],
+			"type": "cube",
+			"uuid": "2262e291-a14a-5c99-bf29-ef07eccd11df"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						144,
+						44,
+						152
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						144,
+						32,
+						152
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						20,
+						248,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						144,
+						92,
+						152
+					]
+				}
+			},
+			"from": [
+				32,
+				64,
+				20
+			],
+			"locked": false,
+			"name": "massa_37",
+			"origin": [
+				44.0,
+				68.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				72,
+				28
+			],
+			"type": "cube",
+			"uuid": "44d42f4d-9f12-52c8-ac38-d1fdef896cea"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						144,
+						104,
+						152,
+						108
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						40,
+						128,
+						48,
+						144
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						128,
+						88,
+						144
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						144,
+						40,
+						152,
+						44
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						104,
+						128,
+						108,
+						144
+					]
+				}
+			},
+			"from": [
+				16,
+				72,
+				40
+			],
+			"locked": false,
+			"name": "massa_38",
+			"origin": [
+				20.0,
+				80.0,
+				42.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				88,
+				44
+			],
+			"type": "cube",
+			"uuid": "f59be71d-4e46-541a-8da8-3e834af3fe58"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						152,
+						84,
+						160,
+						96
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						136,
+						40,
+						144
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						20,
+						160,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						136,
+						96,
+						144
+					]
+				}
+			},
+			"from": [
+				24,
+				72,
+				20
+			],
+			"locked": false,
+			"name": "massa_39",
+			"origin": [
+				28.0,
+				76.0,
+				26.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				80,
+				32
+			],
+			"type": "cube",
+			"uuid": "a42d274e-a058-5e3c-af7f-06baab148952"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						128,
+						44,
+						144
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						128,
+						32,
+						144
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						20,
+						240,
+						28
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				32,
+				72,
+				20
+			],
+			"locked": false,
+			"name": "massa_40",
+			"origin": [
+				40.0,
+				80.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				88,
+				28
+			],
+			"type": "cube",
+			"uuid": "868753e6-090a-5fbe-9319-f2e1bb7c6df7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						144,
+						84,
+						160,
+						92
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						128,
+						48,
+						136
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						128,
+						96,
+						136
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						144,
+						20,
+						160,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						128,
+						92,
+						136
+					]
+				}
+			},
+			"from": [
+				16,
+				80,
+				20
+			],
+			"locked": false,
+			"name": "massa_41",
+			"origin": [
+				24.0,
+				84.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				88,
+				28
+			],
+			"type": "cube",
+			"uuid": "4fa96709-64ab-5453-9d80-582ca6a44a45"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						176,
+						80,
+						192,
+						92
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						128,
+						48,
+						136
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						128,
+						16,
+						136
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						240,
+						16,
+						256,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						128,
+						92,
+						136
+					]
+				}
+			},
+			"from": [
+				48,
+				80,
+				16
+			],
+			"locked": false,
+			"name": "massa_42",
+			"origin": [
+				56.0,
+				84.0,
+				22.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				88,
+				28
+			],
+			"type": "cube",
+			"uuid": "6c67e488-20a6-5070-b854-bbaa7b338503"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						144,
+						116,
+						152,
+						128
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						40,
+						120,
+						48,
+						128
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						80,
+						120,
+						88,
+						128
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						52,
+						216,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						120,
+						128,
+						128
+					]
+				}
+			},
+			"from": [
+				16,
+				88,
+				52
+			],
+			"locked": false,
+			"name": "massa_43",
+			"origin": [
+				20.0,
+				92.0,
+				58.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				96,
+				64
+			],
+			"type": "cube",
+			"uuid": "92273d6c-60c8-5346-bb9f-760785b012d2"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						120,
+						40,
+						128
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						152,
+						52,
+						160,
+						56
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				24,
+				88,
+				52
+			],
+			"locked": false,
+			"name": "massa_44",
+			"origin": [
+				28.0,
+				92.0,
+				54.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				32,
+				96,
+				56
+			],
+			"type": "cube",
+			"uuid": "ea6b768c-8a22-5e78-a785-ccc3ff52ba18"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						104,
+						44,
+						128
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						104,
+						24,
+						128
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						168,
+						20,
+						176,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						104,
+						92,
+						128
+					]
+				}
+			},
+			"from": [
+				40,
+				88,
+				20
+			],
+			"locked": false,
+			"name": "massa_45",
+			"origin": [
+				44.0,
+				100.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				112,
+				28
+			],
+			"type": "cube",
+			"uuid": "22614885-f13c-5b03-8f85-05fbfd0fc971"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						120,
+						48,
+						128
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						120,
+						8,
+						128
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						184,
+						16,
+						192,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						120,
+						92,
+						128
+					]
+				}
+			},
+			"from": [
+				56,
+				88,
+				16
+			],
+			"locked": false,
+			"name": "massa_46",
+			"origin": [
+				60.0,
+				92.0,
+				22.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				96,
+				28
+			],
+			"type": "cube",
+			"uuid": "8ed2753a-a6d1-54a5-8920-ee8dad486a29"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						112,
+						12,
+						120
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						112,
+						32,
+						120
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						96,
+						112,
+						128,
+						120
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						160,
+						52,
+						192,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						112,
+						128,
+						120
+					]
+				}
+			},
+			"from": [
+				32,
+				96,
+				52
+			],
+			"locked": false,
+			"name": "massa_47",
+			"origin": [
+				48.0,
+				100.0,
+				58.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				104,
+				64
+			],
+			"type": "cube",
+			"uuid": "2d1f2d6d-31d3-5307-8372-b5522c0704dc"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						168,
+						80,
+						176,
+						84
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						44,
+						104,
+						48,
+						120
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						104,
+						24,
+						120
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						168,
+						16,
+						176,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						104,
+						84,
+						120
+					]
+				}
+			},
+			"from": [
+				40,
+				96,
+				16
+			],
+			"locked": false,
+			"name": "massa_48",
+			"origin": [
+				44.0,
+				104.0,
+				18.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				112,
+				20
+			],
+			"type": "cube",
+			"uuid": "23f8044a-4ed8-56aa-bc8d-379af6989d9a"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						104,
+						36,
+						120
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						104,
+						24,
+						120
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						168,
+						28,
+						192,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						92,
+						104,
+						116,
+						120
+					]
+				}
+			},
+			"from": [
+				40,
+				96,
+				28
+			],
+			"locked": false,
+			"name": "massa_49",
+			"origin": [
+				52.0,
+				104.0,
+				40.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				112,
+				52
+			],
+			"type": "cube",
+			"uuid": "fbbaa5fe-a877-5394-9c03-9f7e39be294e"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						160,
+						84,
+						168,
+						92
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						36,
+						96,
+						44,
+						112
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						96,
+						32,
+						112
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						96,
+						96,
+						104,
+						112
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						20,
+						232,
+						28
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						84,
+						96,
+						92,
+						112
+					]
+				}
+			},
+			"from": [
+				32,
+				104,
+				20
+			],
+			"locked": false,
+			"name": "massa_50",
+			"origin": [
+				36.0,
+				112.0,
+				24.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				120,
+				28
+			],
+			"type": "cube",
+			"uuid": "c838ba88-5c9f-55d7-9896-acfa4873de69"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						88,
+						12,
+						112
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						104,
+						88,
+						128,
+						112
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						232,
+						52,
+						256,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						88,
+						128,
+						112
+					]
+				}
+			},
+			"from": [
+				40,
+				104,
+				52
+			],
+			"locked": false,
+			"name": "massa_51",
+			"origin": [
+				52.0,
+				116.0,
+				58.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				128,
+				64
+			],
+			"type": "cube",
+			"uuid": "ffdf0369-5d62-5218-ba2d-188dc8add98c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						160,
+						80,
+						168,
+						84
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						44,
+						96,
+						48,
+						104
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						96,
+						32,
+						104
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						160,
+						16,
+						168,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						80,
+						96,
+						84,
+						104
+					]
+				}
+			},
+			"from": [
+				32,
+				112,
+				16
+			],
+			"locked": false,
+			"name": "massa_52",
+			"origin": [
+				36.0,
+				116.0,
+				18.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				120,
+				20
+			],
+			"type": "cube",
+			"uuid": "9ee3015a-ac22-5458-b59f-15dc3a6acd6d"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						160,
+						92,
+						176,
+						100
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						28,
+						96,
+						36,
+						104
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						96,
+						32,
+						104
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						96,
+						96,
+						112,
+						104
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						28,
+						240,
+						36
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						92,
+						96,
+						100,
+						104
+					]
+				}
+			},
+			"from": [
+				32,
+				112,
+				28
+			],
+			"locked": false,
+			"name": "massa_53",
+			"origin": [
+				40.0,
+				116.0,
+				32.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				120,
+				36
+			],
+			"type": "cube",
+			"uuid": "00578deb-fbd3-5ba9-8b3b-d31e02321602"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						96,
+						28,
+						104
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						168,
+						36,
+						176,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						100,
+						96,
+						116,
+						104
+					]
+				}
+			},
+			"from": [
+				40,
+				112,
+				36
+			],
+			"locked": false,
+			"name": "massa_54",
+			"origin": [
+				44.0,
+				116.0,
+				44.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				120,
+				52
+			],
+			"type": "cube",
+			"uuid": "c2d2712f-282f-5de2-845c-606957fdf855"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						72,
+						24,
+						104
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						72,
+						16,
+						104
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						176,
+						40,
+						192,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						104,
+						72,
+						116,
+						104
+					]
+				}
+			},
+			"from": [
+				48,
+				112,
+				40
+			],
+			"locked": false,
+			"name": "massa_55",
+			"origin": [
+				56.0,
+				128.0,
+				46.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				144,
+				52
+			],
+			"type": "cube",
+			"uuid": "51bffbca-2be0-52b4-9b6e-c82fee802b8b"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						16,
+						88,
+						24,
+						96
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						232,
+						40,
+						240,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						104,
+						88,
+						116,
+						96
+					]
+				}
+			},
+			"from": [
+				40,
+				120,
+				40
+			],
+			"locked": false,
+			"name": "massa_56",
+			"origin": [
+				44.0,
+				124.0,
+				46.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				48,
+				128,
+				52
+			],
+			"type": "cube",
+			"uuid": "42a90363-ca92-574a-8426-cd451760959d"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						160,
+						108,
+						168,
+						120
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						80,
+						20,
+						88
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						80,
+						32,
+						88
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						96,
+						80,
+						104,
+						88
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						44,
+						232,
+						56
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						108,
+						80,
+						120,
+						88
+					]
+				}
+			},
+			"from": [
+				32,
+				128,
+				44
+			],
+			"locked": false,
+			"name": "massa_57",
+			"origin": [
+				36.0,
+				132.0,
+				50.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				136,
+				56
+			],
+			"type": "cube",
+			"uuid": "16853ae4-1415-5b91-b7f7-b1269fccb820"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						64,
+						12,
+						88
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						112,
+						64,
+						128,
+						88
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						176,
+						52,
+						192,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						64,
+						128,
+						88
+					]
+				}
+			},
+			"from": [
+				48,
+				128,
+				52
+			],
+			"locked": false,
+			"name": "massa_58",
+			"origin": [
+				56.0,
+				140.0,
+				58.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				152,
+				64
+			],
+			"type": "cube",
+			"uuid": "2e4fa978-7ae0-5f29-a06f-7226d300ad6c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						160,
+						116,
+						168,
+						128
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						72,
+						12,
+						80
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						72,
+						32,
+						80
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						96,
+						72,
+						104,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						224,
+						52,
+						232,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						116,
+						72,
+						128,
+						80
+					]
+				}
+			},
+			"from": [
+				32,
+				136,
+				52
+			],
+			"locked": false,
+			"name": "massa_59",
+			"origin": [
+				36.0,
+				140.0,
+				58.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				144,
+				64
+			],
+			"type": "cube",
+			"uuid": "ba136394-ba9b-51ab-89d0-b9d1e30bd2bf"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						184,
+						100,
+						192,
+						104
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						24,
+						72,
+						28,
+						80
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						72,
+						8,
+						80
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						184,
+						36,
+						192,
+						40
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						100,
+						72,
+						104,
+						80
+					]
+				}
+			},
+			"from": [
+				56,
+				136,
+				36
+			],
+			"locked": false,
+			"name": "massa_60",
+			"origin": [
+				60.0,
+				140.0,
+				38.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				144,
+				40
+			],
+			"type": "cube",
+			"uuid": "4cc4e9cd-0323-5438-8d79-fd9b7587f732"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						64,
+						4,
+						72
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						24,
+						64,
+						32,
+						72
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						96,
+						64,
+						104,
+						72
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						160,
+						60,
+						168,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						124,
+						64,
+						128,
+						72
+					]
+				}
+			},
+			"from": [
+				32,
+				144,
+				60
+			],
+			"locked": false,
+			"name": "massa_61",
+			"origin": [
+				36.0,
+				148.0,
+				62.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				152,
+				64
+			],
+			"type": "cube",
+			"uuid": "281ca246-926a-5987-8c63-4a9da3628cc5"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						64,
+						20,
+						72
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						64,
+						16,
+						72
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						176,
+						44,
+						192,
+						52
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						108,
+						64,
+						116,
+						72
+					]
+				}
+			},
+			"from": [
+				48,
+				144,
+				44
+			],
+			"locked": false,
+			"name": "massa_62",
+			"origin": [
+				56.0,
+				148.0,
+				48.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				152,
+				52
+			],
+			"type": "cube",
+			"uuid": "d4326ebf-8871-5a13-9944-ca3b6d4f17c9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						56,
+						16,
+						64
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						56,
+						8,
+						64
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						120,
+						56,
+						128,
+						64
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						184,
+						48,
+						192,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						112,
+						56,
+						128,
+						64
+					]
+				}
+			},
+			"from": [
+				56,
+				152,
+				48
+			],
+			"locked": false,
+			"name": "massa_63",
+			"origin": [
+				60.0,
+				156.0,
+				56.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				160,
+				64
+			],
+			"type": "cube",
+			"uuid": "2e68c6ab-1b7e-510a-a258-193680b66517"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						48,
+						8,
+						56
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						48,
+						8,
+						56
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						120,
+						48,
+						128,
+						56
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						184,
+						56,
+						192,
+						64
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						120,
+						48,
+						128,
+						56
+					]
+				}
+			},
+			"from": [
+				56,
+				160,
+				56
+			],
+			"locked": false,
+			"name": "massa_64",
+			"origin": [
+				60.0,
+				164.0,
+				60.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				64,
+				168,
+				64
+			],
+			"type": "cube",
+			"uuid": "c4734490-5a57-5c8b-a2f4-d0d11c8d9ea8"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						183,
+						130,
+						192.0,
+						137
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						173,
+						140,
+						184.0,
+						147
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						174,
+						134,
+						185.0,
+						141
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						169,
+						133,
+						180.0,
+						142.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						182,
+						143,
+						191.0,
+						150
+					]
+				}
+			},
+			"from": [
+				-1.5,
+				40,
+				50.5
+			],
+			"locked": false,
+			"name": "macchia_1_a",
+			"origin": [
+				4.0,
+				43.5,
+				55.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				9.5,
+				47,
+				59.5
+			],
+			"type": "cube",
+			"uuid": "a0d424db-fbfb-5725-b1e1-f85204cb09d2"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						177,
+						147,
+						185.0,
+						152
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						165,
+						139,
+						176.0,
+						144
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						161,
+						149,
+						172.0,
+						154
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						173,
+						139,
+						184.0,
+						147.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						168,
+						139,
+						176.0,
+						144
+					]
+				}
+			},
+			"from": [
+				2.5,
+				40,
+				48.5
+			],
+			"locked": false,
+			"name": "macchia_1_b",
+			"origin": [
+				8.0,
+				42.5,
+				52.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				13.5,
+				45,
+				56.5
+			],
+			"type": "cube",
+			"uuid": "02cfa0fb-138e-543c-93e2-d4a1ecefe939"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						183,
+						152,
+						188.0,
+						159
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						165,
+						147,
+						171.0,
+						154
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						164,
+						140,
+						170.0,
+						147
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						185,
+						134,
+						191.0,
+						139.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						186,
+						131,
+						191.0,
+						138
+					]
+				}
+			},
+			"from": [
+				0.5,
+				43,
+				52.5
+			],
+			"locked": false,
+			"name": "macchia_1_c",
+			"origin": [
+				3.5,
+				46.5,
+				55.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				6.5,
+				50,
+				57.5
+			],
+			"type": "cube",
+			"uuid": "5d898c88-b177-5e24-9e8b-974a83a6bf5b"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						130,
+						112,
+						141,
+						123
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						223,
+						88,
+						234,
+						111
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						233,
+						89,
+						244,
+						112
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						197,
+						82,
+						208,
+						105
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						174,
+						34,
+						185,
+						45
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						228,
+						72,
+						239,
+						95
+					]
+				}
+			},
+			"from": [
+				7,
+				-8,
+				9
+			],
+			"locked": false,
+			"name": "masso_1",
+			"origin": [
+				12,
+				0,
+				14
+			],
+			"rotation": [
+				0,
+				-1,
+				0
+			],
+			"to": [
+				18,
+				15,
+				20
+			],
+			"type": "cube",
+			"uuid": "641b45db-2354-53b5-8b85-6fcaf613c0fe"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "5043d49c-de3c-5fa8-9fcd-853608f722de",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_montagna_angolo_fuori",
+	"outliner": [
+		{
+			"children": [
+				"5c8c8064-8480-5a87-a457-a7a30abd05ed",
+				"d81a959b-5c1b-5edf-b0b4-4f149d01381c",
+				"1566c012-5f1b-574c-94c9-6e3f5eca6e83",
+				"8d0afd62-6c32-5c6a-890e-b31fdb676de0",
+				"a6cea49a-d33d-57ef-8f95-bd2992ab256f",
+				"d8302060-c3b7-5bfd-8f02-2caf43256309",
+				"7bdad34f-0375-515c-a5d9-0407b47d58ca",
+				"bef6dc81-48ba-5b14-bfa6-d571e8885fa8",
+				"4f1cf633-c370-593b-8353-d3ba498cb9f7",
+				"020f9df4-a761-5f07-86ba-9f1bc09a4007",
+				"68b9d378-3294-51c2-aad5-c9af9ddfb18e",
+				"2bdef023-c45d-5044-93fd-24903bd6b9c0",
+				"a7ad31b7-7b96-5b99-8432-3031a685d5f9",
+				"87fc080e-4f18-5549-868b-9814992d4bb5",
+				"76d9cb94-e5d1-5c34-b687-b3bcc881a181",
+				"d360182a-541d-5ff4-bb4f-4b3cb71b1ef1",
+				"0f6d005d-11e0-5736-b8fc-4c438c0bc486",
+				"a66f63ba-a69e-55f5-ade1-569f71c3d591",
+				"2df32a69-6171-5e2d-8f6b-659f253a2a8a",
+				"4946aa63-9231-5972-8f28-feb62ca620c7",
+				"31331fb2-6f12-560b-a937-55bb6d0d19c8",
+				"399159a5-6b40-5c32-b026-d5ddba45e8a5",
+				"eeeb3047-26a4-51cf-af6e-7ebc5b4ad6b9",
+				"5299abb7-3841-5387-8c1e-12afed4f6dcc",
+				"ff17988a-19cf-532c-a34e-d0f7870f28a1",
+				"c4adc7fd-bc20-5951-a5a3-6e5b4e0e8b22",
+				"e1a026f9-6b13-5f26-9c51-936694af743b",
+				"b73fa768-4168-5282-8f66-c5a745f439a3",
+				"a2f33f23-fee5-5d36-a38a-2bc58eb93224",
+				"be2da3d9-b0b4-511b-8743-01e4eca41bfe",
+				"2e7b9d39-bb94-5693-98d9-f8d8f84d9349",
+				"ea60a736-45e5-5f75-94c3-836eb73f0ea0",
+				"5d2aa63b-edef-5417-b01a-6f8d2484cbc7",
+				"4928f140-31fb-5738-9594-17fcd3d85eec",
+				"85f5a334-8ed5-5f35-a144-bbe7c43044de",
+				"2262e291-a14a-5c99-bf29-ef07eccd11df",
+				"44d42f4d-9f12-52c8-ac38-d1fdef896cea",
+				"f59be71d-4e46-541a-8da8-3e834af3fe58",
+				"a42d274e-a058-5e3c-af7f-06baab148952",
+				"868753e6-090a-5fbe-9319-f2e1bb7c6df7",
+				"4fa96709-64ab-5453-9d80-582ca6a44a45",
+				"6c67e488-20a6-5070-b854-bbaa7b338503",
+				"92273d6c-60c8-5346-bb9f-760785b012d2",
+				"ea6b768c-8a22-5e78-a785-ccc3ff52ba18",
+				"22614885-f13c-5b03-8f85-05fbfd0fc971",
+				"8ed2753a-a6d1-54a5-8920-ee8dad486a29",
+				"2d1f2d6d-31d3-5307-8372-b5522c0704dc",
+				"23f8044a-4ed8-56aa-bc8d-379af6989d9a",
+				"fbbaa5fe-a877-5394-9c03-9f7e39be294e",
+				"c838ba88-5c9f-55d7-9896-acfa4873de69",
+				"ffdf0369-5d62-5218-ba2d-188dc8add98c",
+				"9ee3015a-ac22-5458-b59f-15dc3a6acd6d",
+				"00578deb-fbd3-5ba9-8b3b-d31e02321602",
+				"c2d2712f-282f-5de2-845c-606957fdf855",
+				"51bffbca-2be0-52b4-9b6e-c82fee802b8b",
+				"42a90363-ca92-574a-8426-cd451760959d",
+				"16853ae4-1415-5b91-b7f7-b1269fccb820",
+				"2e4fa978-7ae0-5f29-a06f-7226d300ad6c",
+				"ba136394-ba9b-51ab-89d0-b9d1e30bd2bf",
+				"4cc4e9cd-0323-5438-8d79-fd9b7587f732",
+				"281ca246-926a-5987-8c63-4a9da3628cc5",
+				"d4326ebf-8871-5a13-9944-ca3b6d4f17c9",
+				"2e68c6ab-1b7e-510a-a258-193680b66517",
+				"c4734490-5a57-5c8b-a2f4-d0d11c8d9ea8",
+				"a0d424db-fbfb-5725-b1e1-f85204cb09d2",
+				"02cfa0fb-138e-543c-93e2-d4a1ecefe939",
+				"5d898c88-b177-5e24-9e8b-974a83a6bf5b",
+				"641b45db-2354-53b5-8b85-6fcaf613c0fe"
+			],
+			"uuid": "5043d49c-de3c-5fa8-9fcd-853608f722de"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 256
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_montagna.png",
+			"relative_path": "amb_montagna.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "be7d8cca-bb54-58d9-8d3e-97408901ded8",
+			"uv_height": 256,
+			"uv_width": 256,
+			"visible": true,
+			"width": 256,
+			"wrap_mode": "limited"
+		}
+	]
+}

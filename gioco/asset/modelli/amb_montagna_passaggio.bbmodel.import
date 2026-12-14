@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ckqu68bjhnw6h"
+path="res://.godot/imported/amb_montagna_passaggio.bbmodel-442cd43e3e67bc97ab5406c5ac2804cc.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_passaggio.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_passaggio.bbmodel-442cd43e3e67bc97ab5406c5ac2804cc.scn"]
+
+[params]
+

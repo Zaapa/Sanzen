@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_laghetto_riva_sassi.bbmodel" id="1_model"]
+[ext_resource type="Material" path="res://asset/materiali/acqua_laghetto.tres" id="2_water"]
+
+[node name="PondStonyShore" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+surface_material_override/1 = ExtResource("2_water")

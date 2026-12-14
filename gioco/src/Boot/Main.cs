@@ -50,8 +50,8 @@ namespace Sanzen.Boot;
 /// prova si apre appena l'ospite lo accoglie; il personaggio arriva dall'ospite (o si crea con la schermata
 /// di creazione sopra la scena, <see cref="JoinCreation"/>), e ogni suo salvataggio va all'ospite come
 /// rapporto, mai sul disco del client. Chi gioca (da solo, ospitando o unendosi) ricomincia dall'ultimo punto in
-/// cui era, che si salva uscendo (D-42); il personaggio nuovo comincia al campo base (<see cref="BaseCampStart"/>),
-/// che è la scena di prova finché quello vero non c'è. Se l'ospite lascia la partita, si torna al menu con
+/// cui era, che si salva uscendo (D-42); il personaggio nuovo comincia al campo base
+/// (SNZ-24, <see cref="GamePlaces"/>). Se l'ospite lascia la partita, si torna al menu con
 /// «L'ospite ha lasciato la partita».</para>
 /// Registra nel log che la scena e la libreria Sanzen.Core sono caricate (la riga la cercano le prove
 /// headless di strumenti/).
@@ -68,14 +68,17 @@ public partial class Main : Node3D
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
     private const string HostLeftNotice = "menu.main.host_left";
+
+    // Coi comandi di prova, dopo «--»: le partite nuove cominciano nella scena di prova (SNZ-24).
+    private const string TestSceneArgument = "--scena-di-prova";
     private const string LoadFailedNotice = "menu.main.load_failed";
 
-    // Segnaposto: il personaggio nuovo comincia nella scena di prova, finché i luoghi (campo base) non ci sono.
+    // Il luogo salvato di chi sta nella scena di prova.
     private const string TestPlayLocationId = "test_play";
 
     /// <summary>
-    /// Il campo base, dove comincia il personaggio nuovo (T-011): per ora il punto d'inizio della scena di prova
-    /// (il nodo <c>Player</c>), il segnaposto finché il campo base vero non c'è.
+    /// Il punto d'inizio della scena di prova (il nodo <c>Player</c>), che col suo nome di prima usano le prove: il gioco comincia
+    /// al campo base vero (SNZ-24), che è <see cref="Places"/>. Vale ancora se i luoghi letti non hanno un campo base.
     /// </summary>
     public static CharacterLocation BaseCampStart { get; } = new(TestPlayLocationId, 0f, 0f, 3f);
 
@@ -84,10 +87,13 @@ public partial class Main : Node3D
     private static readonly CharacterLocation NeverSavedPoint = new(TestPlayLocationId, 0f, 0f, 0f);
 
     /// <summary>
-    /// I luoghi del gioco per il rientro (D-42). Oggi c'è solo la scena di prova e nessun dungeon: la card dei
-    /// luoghi e quella dei dungeon (T-040 e seguenti) li daranno dai dati dei luoghi.
+    /// I luoghi del gioco per il rientro (D-42): il campo base e la città (SNZ-24) e, coi comandi di prova, la scena di prova.
+    /// Nessun dungeon: lo daranno le loro card (T-040 e seguenti).
     /// </summary>
     public WorldPlaces Places { get; set; }
+
+    /// <summary>Se impostato prima che la scena entri nell'albero, le partite nuove cominciano nella scena di prova: per le prove che camminano lì.</summary>
+    public bool StartsInTestScene { get; set; }
 
     /// <summary>Se impostato prima che la scena entri nell'albero, decide i comandi di prova (<see cref="TestPlay.DebugCommandsOverride"/>).</summary>
     public bool? DebugCommandsOverride { get; set; }
@@ -161,6 +167,9 @@ public partial class Main : Node3D
     // SNZ-23: come cambia la luce con l'ora.
     private Daylight? _daylight;
 
+    // SNZ-24: dove stanno i luoghi del gioco.
+    private PlaceMap? _map;
+
     public Main() => Places = new(BaseCampStart, IsARealPlace, _ => false);
 
     public override void _Ready()
@@ -191,17 +200,24 @@ public partial class Main : Node3D
         }
 
         Levels = levels.Value;
+        _map = new PlaceMap(Levels.All, TestPlayLocationId);
+        StartsInTestScene |= TestPlay.HasDebugCommands && OS.GetCmdlineUserArgs().Contains(TestSceneArgument);
+        if (!StartsInTestScene && _map.Start is { } start)
+        {
+            Places = Places with { BaseCamp = new CharacterLocation(start.Place, start.At.X, start.At.Y, start.At.Z) };
+        }
+
         GD.Print($"[livelli] {Levels.All.Count} file letti");
         var simulation = Simulation = composed.Value;
         EntityKinds.RegisterStill(TestDummy.Kind, detail => TestDummy.Create(detail, simulation, GameEvents, TestPlayLocationId, gone => _match?.RemoveEntity(gone)));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Levels.ContentHash, graphics.Value);
-        var start = Time.GetTicksMsec();
+        var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
         Wardrobe.Prepare();
         Interactions = GameComposition.Interactions(simulation.Content, Wardrobe);
-        GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - start} ms");
+        GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
         StyleSamples.CheckIfAsked(this);
@@ -230,15 +246,26 @@ public partial class Main : Node3D
         });
     }
 
-    // Nella scena di prova i luoghi campione ci sono solo coi comandi di prova: senza, lì c'è il vuoto (SNZ-108). Un luogo da provare
-    // c'è solo col suo parametro, che ci riporta da sé (SNZ-131).
-    private bool IsARealPlace(CharacterLocation at) =>
-        at.LocationId == TestPlayLocationId && at != NeverSavedPoint && (!StyleSamples.Covers(at.X) || (DebugCommandsOverride ?? TestPlay.HasDebugCommands)) && !LevelTrial.Covers(at.X);
+    // La scena di prova coi suoi campioni c'è solo coi comandi di prova: senza, chi era lì ricomincia dal campo base (SNZ-24). Un luogo
+    // da provare c'è solo col suo parametro, che ci riporta da sé (SNZ-131).
+    private bool IsARealPlace(CharacterLocation at) => at.LocationId == TestPlayLocationId
+        ? (DebugCommandsOverride ?? TestPlay.HasDebugCommands) && at != NeverSavedPoint && !LevelTrial.Covers(at.X) && _map?.At(at.X) is null
+        : _map?.Contains(at.LocationId, new(at.X, at.Y, at.Z)) == true;
+
+    /// <summary>Il punto del mondo di un posto salvato.</summary>
+    public Vector3 PointOf(CharacterLocation at) =>
+        _map?.PointOf(at.LocationId, new(at.X, at.Y, at.Z)) is { } point ? new Vector3(point.X, point.Y, point.Z) : new Vector3(at.X, at.Y, at.Z);
+
+    // Come si salva un punto del mondo.
+    private CharacterLocation LocationOf(System.Numerics.Vector3 point) =>
+        _map?.LocationOf(point) is var (place, at) ? new CharacterLocation(place, at.X, at.Y, at.Z) : new CharacterLocation(TestPlayLocationId, point.X, point.Y, point.Z);
 
     // Un luogo che si apre mentre si gioca: la schermata è già a schermo quando comincia a costruirsi.
-    private void OpenUnderLoading(Action open) => OpenOrReturn(() =>
+    private void OpenUnderLoading(Action open) => OpenUnderLoading(open, null);
+
+    private void OpenUnderLoading(Action open, string? placeKey) => OpenOrReturn(() =>
     {
-        Loading.Cover();
+        Loading.Cover(placeKey);
         open();
         Prepare(World.GetChild<TestPlay>(0));
     });
@@ -300,7 +327,8 @@ public partial class Main : Node3D
         var body = testPlay.Player.GetNode<ModularRig>("Body");
         Wardrobe?.Dress(body, local.Appearance);
         Wardrobe?.Outfits.Wear(body, local.CharacterClass.Value);
-        testPlay.Player.GlobalPosition = new Vector3(start.X, start.Y, start.Z);
+        testPlay.Player.GlobalPosition = PointOf(start);
+        testPlay.Places?.Follow();
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
         ShowInventory(_carried, local.CharacterId);
@@ -472,7 +500,7 @@ public partial class Main : Node3D
     // Dove si trova ora il personaggio di questo PC: lo dice la scena alla simulazione a ogni passo.
     private CharacterLocation PlaceNow(CampaignCharacter mine) =>
         Simulation!.State.Progression.PlaceOf(mine.CharacterId) is { } place
-            ? new CharacterLocation(place.LocationId, place.Position.X, place.Position.Y, place.Position.Z)
+            ? LocationOf(place.Position)
             : mine.Location;
 
     // Il giorno e l'ora di adesso (SNZ-23): quelli del calendario, se il tempo lo decide questo PC.
@@ -502,11 +530,19 @@ public partial class Main : Node3D
         testPlay.Interactions = Interactions;
         testPlay.UnderLoading = OpenUnderLoading;
         testPlay.DebugCommandsOverride = DebugCommandsOverride;
+        GamePlaces? places = null;
+        if (_map is { } map)
+        {
+            testPlay.AddChild(places = new GamePlaces { Name = GamePlaces.NodeName, Map = map, Open = (place, open) => OpenUnderLoading(open, GamePlaces.NameKey(place)) });
+            testPlay.Player.Position = PointOf(Places.BaseCamp);
+        }
+
         if (testPlay.GetNodeOrNull<MatchSync>("Match") is { } match)
         {
             match.Session = Session;
             match.Kinds = EntityKinds;
             match.Wardrobe = Wardrobe;
+            match.Places = places;
             if (Simulation is { } simulation)
             {
                 match.Faces = new MatchFaces(match, simulation.Content);
@@ -662,7 +698,7 @@ public partial class Main : Node3D
     /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer, nella scena di prova.</summary>
     private CharacterLocation? LastSeen(int peer) =>
         _match is { } match && IsInstanceValid(match) && match.TryGetLastPosition(peer, out var position)
-            ? new CharacterLocation(TestPlayLocationId, position.X, position.Y, position.Z)
+            ? LocationOf(new(position.X, position.Y, position.Z))
             : null;
 
     /// <summary>Una pila che a un membro non è entrata va a terra accanto a lui (§6.5).</summary>
@@ -752,7 +788,7 @@ public partial class Main : Node3D
         }
 
         JoinCreation = null;
-        var character = CharacterWire.FromNet(offered, offer.Place is { } place ? CharacterWire.FromNet(place) : BaseCampStart);
+        var character = CharacterWire.FromNet(offered, offer.Place is { } place ? CharacterWire.FromNet(place) : Places.BaseCamp);
         var member = new CampaignMember(offered.MemberId, Session.DisplayName ?? offered.Name);
         var onlyMine = new Campaign(CampaignSchema.CurrentVersion, Guid.Empty, string.Empty, 0, DateTimeOffset.Now, GameVersion.Current, CampaignTime.Start, [member], [character]);
         _remoteCharacter = true;
@@ -855,7 +891,7 @@ public partial class Main : Node3D
         }
 
         var member = new CampaignMember(settings.Value.MemberId, settings.Value.DisplayName ?? request.CharacterName.Trim());
-        var character = request.ToCharacter(Guid.NewGuid(), member, BaseCampStart);
+        var character = request.ToCharacter(Guid.NewGuid(), member, Places.BaseCamp);
         var store = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content);
         var created = NewGame.Create(store, Simulation.Content, Guid.NewGuid(), request.CampaignName, character, GameVersion.Current, DateTimeOffset.Now);
         if (!created.IsSuccess)

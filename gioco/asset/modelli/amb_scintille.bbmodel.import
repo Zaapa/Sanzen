@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cox5lee2dirfa"
+path="res://.godot/imported/amb_scintille.bbmodel-4ddbb1c343ee0b7be990000ff6fe8385.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scintille.bbmodel"
+dest_files=["res://.godot/imported/amb_scintille.bbmodel-4ddbb1c343ee0b7be990000ff6fe8385.scn"]
+
+[params]
+

@@ -1,0 +1,100 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Gameplay;
+
+namespace Sanzen.World;
+
+/// <summary>
+/// I capelli lunghi nel gioco esportato (SNZ-145), dentro <see cref="StyleSamples.CheckArgument"/>: una pedina si accovaccia, le molle
+/// girano, e le ciocche devono stare sopra la schiena. Le forme d'appoggio si perdevano nell'esportazione, e nel progetto non si vedeva.
+/// </summary>
+public static class HairSample
+{
+    private const string AvatarScene = "res://scenes/gameplay/player_avatar.tscn";
+
+    // In unità del modello: dove arriva la schiena vestita dietro il busto, e quanto ci può entrare la punta di una ciocca.
+    private const float BackDepth = 2.5f;
+    private const float MostInside = 0.3f;
+
+    // Quanto dura, e quanti gradi almeno le molle devono spostare una ciocca mentre ci si abbassa: fermi non direbbe niente.
+    private const double StandingSeconds = 0.5;
+    private const double Seconds = 1.5;
+    private const float LeastDegrees = 1f;
+
+    /// <summary>Quanti difetti hanno i capelli lunghi e i dreadlock; ognuno è anche un errore nel registro.</summary>
+    public static async Task<int> Faults(Main main, Camera3D camera)
+    {
+        var faults = new List<string>();
+        foreach (var hair in new[] { "hair_long", "hair_dreadlocks" })
+        {
+            faults.AddRange(await FaultsOf(main, camera, hair));
+        }
+
+        foreach (var fault in faults)
+        {
+            GD.PushError($"[capelli] {fault}");
+        }
+
+        return faults.Count;
+    }
+
+    private static async Task<List<string>> FaultsOf(Main main, Camera3D camera, string hair)
+    {
+        var content = main.Simulation!.Content;
+        var avatar = GameScenes.Instantiate<PlayerAvatar>(AvatarScene);
+        main.World.AddChild(avatar);
+        avatar.Animator.SetSpeeds(ProvisionalParameters.LoadMovement().Value);
+        var body = avatar.GetNode<ModularRig>("Body");
+        main.Wardrobe!.Dress(body, Appearances.Starting(content) with { Hair = new WearableId(hair) });
+        var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
+        var motion = skeleton.GetNode<HairMotion>(HairMotion.NodeName);
+        var bones = Enumerable.Range(0, skeleton.GetBoneCount()).Where(bone => skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, System.StringComparison.Ordinal)).ToList();
+        var (head, torso) = (skeleton.FindBone("head"), skeleton.FindBone("torso"));
+        var roots = bones.Where(bone => skeleton.GetBoneParent(bone) == head).ToList();
+        var tips = bones.Where(bone => skeleton.GetBoneChildren(bone).Length == 0).ToList();
+        var hung = roots.ToDictionary(bone => bone, _ => Quaternion.Identity);
+        var (frames, turned, inside) = (0, 0f, 0f);
+        List<string> lost = [];
+        motion.ModificationProcessed += () => frames++;
+        skeleton.SkeletonUpdated += () =>
+        {
+            if (frames > 1)
+            {
+                turned = Mathf.Max(turned, roots.Max(bone => Mathf.RadToDeg(skeleton.GetBonePoseRotation(bone).AngleTo(hung[bone]))));
+                inside = tips.Max(bone => BackDepth - ((skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(bone)).Origin.Z * 16f));
+                lost = [.. motion.LostShapes()];
+            }
+        };
+
+        for (var time = 0.0; time < StandingSeconds + Seconds; time += main.GetProcessDeltaTime())
+        {
+            await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+            avatar.IsLow = time > StandingSeconds; // da in piedi: chi nasce accovacciato non si abbassa
+            avatar.GlobalPosition = camera.GlobalPosition - (camera.GlobalBasis.Z * 3f);
+            foreach (var bone in roots)
+            {
+                hung[bone] = skeleton.GetBonePoseRotation(bone); // com'è appesa, senza le molle
+            }
+        }
+
+        List<string> faults = [.. lost.Select(shape => $"{hair}: {shape} non sta dove la scena la mette")];
+        if (frames < 10 || turned < LeastDegrees || avatar.Animator.Motion?.LowWeight < 0.99f)
+        {
+            faults.Add($"{hair}: le molle non hanno girato ({frames} fotogrammi, {turned:0.0}° al più, basso {avatar.Animator.Motion?.LowWeight:0.00})");
+        }
+
+        if (inside > MostInside)
+        {
+            faults.Add($"{hair}: accovacciati, una punta sta {inside:0.0} unità dentro la schiena (al più {MostInside})");
+        }
+
+        GD.Print($"[campioni] {hair}: {frames} fotogrammi di molle, {turned:0.0}° al più, punte a {-inside:0.0} unità dalla schiena, {lost.Count} forme perse");
+        avatar.QueueFree();
+        return faults;
+    }
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://pssp16fmw3hj"
+path="res://.godot/imported/amb_montagna_porta.bbmodel-a3bf86ed36e0051a48310272b536c520.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_porta.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_porta.bbmodel-a3bf86ed36e0051a48310272b536c520.scn"]
+
+[params]
+

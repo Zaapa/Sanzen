@@ -1,0 +1,25 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_grotta_sorgente.bbmodel" id="1_model"]
+[ext_resource type="Material" path="res://asset/materiali/roccia_interna.tres" id="2_rock"]
+[ext_resource type="Shader" path="res://asset/materiali/acqua_calda.tres" id="3_water"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_grotta_acqua.png" id="4_water_colors"]
+[ext_resource type="Shader" path="res://asset/materiali/vapore.tres" id="5_steam"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_grotta_vapore.png" id="6_steam_colors"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+shader = ExtResource("3_water")
+shader_parameter/colori = ExtResource("4_water_colors")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_steam"]
+render_priority = 1
+shader = ExtResource("5_steam")
+shader_parameter/colori = ExtResource("6_steam_colors")
+
+[node name="HotSpring" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+extra_cull_margin = 2.0
+surface_material_override/0 = ExtResource("2_rock")
+surface_material_override/1 = SubResource("ShaderMaterial_water")
+surface_material_override/2 = SubResource("ShaderMaterial_steam")

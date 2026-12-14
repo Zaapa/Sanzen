@@ -489,7 +489,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   `vestiti.json` e `tinte.json` (`docs/ARCHITETTURA.md` §7.4). La prima serie (SNZ-120): camicia,
   tunica e gilet di cuoio; pantaloni, brache con le fasce e gonnellino; scarpe basse e stivali alti; capelli corti, lunghi, con la treccia o niente.
   Altre capigliature (SNZ-145): caschetto, ricci, coda alta, chignon, due trecce, dreadlock, cresta, rasati,
-  ciuffo di lato, all'indietro, mossi, mezza coda e a corona.
+  ciuffo di lato, all'indietro, mossi, mezza coda e a corona. I capelli lunghi (treccia, due trecce, coda alta, lunghi, mezza coda, dreadlock) cadono e si
+  appoggiano al corpo: restano indietro correndo, saltando e scattando, senza entrare nel busto (`docs/ARCHITETTURA.md` §7.4 «I capelli lunghi cadono»).
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
   si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
   (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.
@@ -619,6 +620,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Ogni lotto mostra, avvicinandosi, l'indicazione "Lotto libero".
   - Regge la terza persona (`docs/ARCHITETTURA.md` §7.5, §7.6): bordi chiusi, nessun vuoto visibile oltre la mappa, passaggi larghi almeno 2 m, il controllo sui `.livello` passa. Camminando ovunque la camera non si infila negli edifici. La persona legge la riga di misura nel punto peggiore: 60 fotogrammi al secondo (RNF-09), e il rapporto scrive chiamate e primitive; qui si confermano o si correggono i limiti di §7.6 per l'aperto.
 - **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-004, T-060, T-067 · **Stato**: Da fare
+- **Fatto il luogo (SNZ-24)**: `gioco/livelli/campo/campo_base.livello`, con la casa comune chiusa, a stanze, in `edifici/casa_comune.livello` (`docs/ARCHITETTURA.md` §7.5). Per decisione della persona nel campo non c'è il portale verso la regione: si esce solo verso la città. Il luogo è di 76 × 81 m, chiuso tutto intorno dalla montagna, col laghetto, la cascata e il pontile; la casa ha davanti la sala e le quattro camere, e dietro, scavate nella roccia, cucina, dispensa, armi e trofei e sorgente calda. Resta alla persona la misura con F11.
+- **Fatto il gioco (SNZ-24)**: la partita nuova comincia al campo, di giorno, da soli e in gruppo; una partita salvata in un luogo che non c'è più riparte da lì. «Lotto libero» vicino ai lotti. Dal portone si va in città e si torna (metà di T-035). La luce della fessura nella roccia segue il sole. Il manichino d'allenamento è di SNZ-133: il posto è 10.6 0 21. **Limite noto**: il caso dei messaggi di stato persi all'arrivo di un viaggio (l'ospite ha già spostato chi viaggia, ma il client può non saperlo) non è gestito: la revisione di SNZ-24 lo ha lasciato com'è.
+- **I pezzi per chiuderlo con una montagna (SNZ-136)**: pareti, passaggio, cascata, laghetto e fuoco da campo, montati in `gioco/livelli/prova/conca_campione.livello`; come si usano è in `docs/ARCHITETTURA.md` §7.5, «La conca». La persona li ha approvati il 13/12/2026.
+- **I pezzi per le stanze nella roccia (SNZ-136)**: pareti, angoli, soffitto, archi, fenditura, sorgente calda e giunto con la casa, montati in `gioco/livelli/prova/grotta_campione.livello` sulla pianta approvata; come si usano è in `docs/ARCHITETTURA.md` §7.5, «Gli interni nella roccia». La persona li ha approvati il 13/12/2026: ora il level designer monta campo e casa.
 
 ### T-025 Il baule condiviso
 - **Descrizione**: dove il gruppo mette al sicuro gli oggetti (RF-53).
@@ -733,6 +738,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Durante il caricamento compare una schermata con il nome del luogo di arrivo.
   - Il posto di un luogo nel mondo non è fisso nel codice (A-22, D-49, `docs/ARCHITETTURA.md` §6.4): l'ospite lo assegna quando carica il luogo, il primo libero da 0, e lo libera quando il luogo si svuota; i client lo ricevono col luogo. Un test di livello 1 carica e scarica luoghi in ordini diversi e verifica che due luoghi caricati insieme non abbiano mai lo stesso posto e che un posto liberato si riusi.
   - Il posto non sta nel salvataggio né nei dati di gioco.
+- **Già fatto (SNZ-24)**: il viaggio fra campo base e città, ognuno per conto suo, col nome del luogo nella schermata di caricamento. I due luoghi hanno un posto fisso, dall'ordine dei file (`docs/ARCHITETTURA.md` §6.4). Restano la regione col suo portale, e il posto assegnato dall'ospite quando i luoghi saranno di più o generati.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-030, T-033, T-010 · **Stato**: Da fare
 
 ### T-036 Scoperta del dungeon e persistenza della regione

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Rules.Time;
@@ -18,6 +19,7 @@ public partial class DayLight : Node
     private GameCalendar? _calendar;
     private Daylight? _light;
     private double _wait;
+    private IReadOnlyList<(OmniLight3D Light, float Energy)> _openings = [];
 
     private DirectionalLight3D? _sun;
     private Environment? _environment;
@@ -40,6 +42,13 @@ public partial class DayLight : Node
     public void Follow(GameCalendar calendar, Daylight? light)
     {
         (_calendar, _light) = (calendar, light);
+        Apply();
+    }
+
+    /// <summary>Da ora seguono il sole anche le luci che in <paramref name="place"/> entrano da un'apertura (SNZ-24): di notte sono spente.</summary>
+    public void Light(LevelPlace place)
+    {
+        _openings = place.Openings;
         Apply();
     }
 
@@ -81,13 +90,25 @@ public partial class DayLight : Node
     // Più volte al secondo: qui non si crea memoria (ARCHITETTURA §9.2).
     private void Apply()
     {
-        if (_light is null || _calendar is not { IsRunning: true } || _environment is null || _sun is null)
+        if (_light is null || _calendar is not { IsRunning: true })
         {
             return;
         }
 
         _wait = _light.RefreshSeconds;
         var look = _light.At(_calendar.HourOfDay);
+        for (var index = 0; index < _openings.Count; index++)
+        {
+            var (opening, energy) = _openings[index];
+            opening.LightEnergy = energy * look.DayEnergy;
+            opening.Visible = look.DayEnergy > 0f;
+        }
+
+        if (_environment is null || _sun is null)
+        {
+            return;
+        }
+
         _sun.Basis = Basis.FromEuler(new Vector3(-Mathf.Min(MaxHeight, _ownSun.Height * look.SunHeight), _ownSun.Turn + Mathf.DegToRad(look.SunTurn), 0f));
         _sun.LightColor = Colors.White.Lerp(_ownSun.Color, look.PlaceColor) * ToColor(look.SunColor);
         _sun.LightEnergy = _ownSun.Energy * look.SunEnergy;
