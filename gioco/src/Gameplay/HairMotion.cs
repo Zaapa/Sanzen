@@ -134,6 +134,17 @@ public partial class HairMotion : SpringBoneSimulator3D
         _isFresh = true;
     }
 
+    /// <summary>
+    /// Le forme che le molle non vedono dove la scena le mette sul loro osso, per posto o per verso. Si chiede quando lo scheletro è
+    /// aggiornato (<c>SkeletonUpdated</c>), dopo che le molle hanno girato.
+    /// </summary>
+    public IEnumerable<string> LostShapes() => _shapes
+        .Where(one => one.OnBone.IsEqualApprox(Transform3D.Identity) || !IsNear(_skeleton.GetBoneGlobalPose(_skeleton.FindBone(one.Shape.BoneName)).AffineInverse() * one.Shape.Transform, one.OnBone))
+        .Select(one => one.Shape.Name.ToString());
+
+    private static bool IsNear(Transform3D one, Transform3D other) =>
+        one.Origin.DistanceTo(other.Origin) < 0.01f && one.Basis.X.DistanceTo(other.Basis.X) + one.Basis.Y.DistanceTo(other.Basis.Y) < 0.05f;
+
     public override void _Notification(int what)
     {
         if (what != NotificationSceneInstantiated)

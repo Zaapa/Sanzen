@@ -1017,8 +1017,11 @@ presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa
   aria, di lato ne sentono un terzo e all'indietro niente (finirebbero nelle braccia e nella schiena), e oltre 40 m/s (viaggio, rinascita) ripartono da fermi; chi è a terra
   li ha stesi sul pavimento.
 - **Il costo**: oltre `face.visibleDistance` (20 m) le molle si fermano e i capelli restano a piombo; dietro la camera o nascosti niente. Nessuna allocazione a fotogramma, niente rete.
+  Con 4 personaggi coi capelli lunghi vicini sono circa 0,05 ms a fotogramma nel gioco esportato: 7 µs di `HairMotion`, 42 di molle.
 - **Due trappole di Godot**: `position_offset` e `rotation_offset` di una forma **si perdono nel gioco esportato** (la scena si salva senza uno scheletro, e le forme finiscono tutte
-  sui perni): dove sta una forma sul suo osso lo dice la sua `transform` nella scena, in unità / 16, e `HairMotion` lo riporta; una forma senza è un errore all'avvio. E il corpo è in
+  sui perni): dove sta una forma sul suo osso lo dice la sua `transform` nella scena, in unità / 16, e `HairMotion` lo riporta; una forma senza è un errore all'avvio. `strumenti/build` lo guarda
+  nell'eseguibile (`World/HairSample`, dentro `--style-samples-check`): una pedina coi lunghi e una coi dreadlock si accovacciano, le molle girano, e fallisce se una forma non sta
+  dov'è nella scena o una punta entra nella schiena. E il corpo è in
   scala 0,75: gli spostamenti vanno scalati, raggi e altezze no.
 - **La prova** (`test/HairCheck.cs`): ogni capigliatura lunga, blocco per blocco, contro il corpo e **tutti i vestiti insieme**: fermo, accovacciato (anche in cammino, girandosi e
   in partita), di corsa, di lato e indietro, nel salto, nel dash, in scivolata, girandosi di scatto e da morto. Al più 0,3 unità dentro, mai staccata dall'attaccatura, al più 65° da

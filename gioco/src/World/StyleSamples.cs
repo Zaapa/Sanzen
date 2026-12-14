@@ -87,6 +87,7 @@ public partial class StyleSamples : Node
             missing += samples.Missing().Count + samples.StillParts().Count;
         }
 
+        missing += await HairSample.Faults(main, samples.Place.Camera);
         GD.Print(missing == 0 ? "[campioni] completi" : $"[campioni] incompleti: {missing}");
         tree.Quit(missing == 0 ? 0 : 1);
     }
