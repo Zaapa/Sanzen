@@ -414,6 +414,10 @@ public partial class TestPlay : Node3D
             combatant.MoveTo(place, position);
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
+
+            // In gruppo, vita e massima come le dice l'ospite, insieme: qui la massima cambia prima, e sembrerebbe una cura.
+            var (health, most) = Match?.Combat?.ToldLife(combatant.Id) ?? (combatant.Health.Current, combatant.Health.Max);
+            Player.Animator.ShowHealth(health, most);
             var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
             PlayerCombatants.Refresh(combatant, level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression);
         }

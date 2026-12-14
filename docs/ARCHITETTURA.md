@@ -110,6 +110,8 @@
 >
 > **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
 > Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4) e le classi addosso ai personaggi (§7.4, §6.5), `protocolVersion` 16.
+>
+> **Versione 1.27** (14/12/2026, card SNZ-152): la faccia cambia con le azioni (§7.4 «La faccia»), `azioni_faccia.json` (§8.1). Nessun messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1149,7 +1151,7 @@ accendere. Il contratto:
   - `brows_`: `neutral`, `happy`, `sad`, `angry`, `scared`, `surprised`, `suspicious`, `disgusted`;
   - `eyes_`: `open`, `angry`, `sad`, `half`, `wide`, `scared`, e senza pupille `happy`, `closed`, `hurt`, `fainted`;
   - `mouth_`: `neutral`, `ajar`, `open`, `smile`, `sad`, `angry`, `scared`, `surprised`, `hurt`, `disgusted`.
-- **Espressione**: una posa per parte, in `gioco/dati/espressioni.json` (§8.1): le undici di `prova/facce_esempio.json`, la proposta di partenza, e `dead`. **Battito**: `eyes_closed` e poi gli occhi di prima, non se l'espressione ha `blinks` falso. **Parlato**: `mouth_neutral`,
+- **Espressione**: una posa per parte, in `gioco/dati/espressioni.json` (§8.1): le undici di `prova/facce_esempio.json`, la proposta di partenza, `dead`, e `determined` e `tired` (SNZ-152). **Battito**: `eyes_closed` e poi gli occhi di prima, non se l'espressione ha `blinks` falso. **Parlato**: `mouth_neutral`,
   `mouth_ajar`, `mouth_open` al posto della bocca dell'espressione, con qualsiasi sopracciglia e occhi; alla fine torna la sua.
 - **Sguardo**: dopo la posa si somma alla posizione di tutte e sei le `pupil*` lo stesso x, **−0,03125 o +0,03125 m** (mezza unità, un texel) nello
   spazio del modulo. Di più esce dall'occhio. x positivo è la destra del personaggio.
@@ -1172,7 +1174,26 @@ della forma scelta coi colori di `FaceTints` (un passaggio solo), quindi giocato
   `Talk`; o una traccia di proprietà, a scatti, su `Body/Face:Expression` e `Body/Face:Look`, che cambia l'espressione di fondo.
 - **In rete**: quelle chiamate valgono su un PC solo, e bastano a una scena che gira su tutti i PC. Ciò che decide uno solo passa da `MatchFaces` (§6.1):
   `Request` per il proprio personaggio, `ShowPlayer` e `ShowEntity` da chi decide.
-- **Da sola**: il battito; la faccia `hurt` a ogni colpo preso; `dead`, a occhi chiusi, finché è morto.
+- **Da sola**: il battito; la faccia `hurt` a ogni colpo preso; `dead`, a occhi chiusi, finché è morto; le azioni, qui sotto.
+
+*Le azioni* (SNZ-152). Quale azione fa quale faccia, per quanto e con quale precedenza sta in `gioco/dati/azioni_faccia.json`; una riga tolta, e quell'azione
+non cambia più niente. `FaceActions` (Core) le riconosce e `FaceMotion` sceglie la faccia:
+
+| Azione | Faccia | Da che cosa si capisce, su ogni PC |
+|---|---|---|
+| `attack` | `angry` | il gesto del colpo (`CharacterAnimator.PlayAttack`) |
+| `dash`, `run_jump` | `determined` | lo scatto, e il salto più vicino alla corsa che al passo, finché dura |
+| `high_fall` | `scared` | in aria, da `face.highFallMeters` sotto il punto più alto |
+| `potion` | `disgusted`, poi `happy` | la vita sale e la massima no: oggi cura solo la pozione. Una cura nuova avrà bisogno di distinguersi |
+| `pick_up` | `happy` | l'oggetto raccolto, che l'ospite annuncia già (`MatchSync.ItemPickedUp`) |
+| `low_health` | `tired` | la vita fino a `face.lowHealthShare` della massima |
+
+- **Precedenze**: morte, dolore, una faccia chiesta (`ShowExpression`, un'animazione, `MatchFaces`), le azioni, la neutra. Una faccia chiesta senza tempo vale
+  finché non si richiede `neutral`: un dialogo che finisce la rimette. Fra due azioni vince `priority`, poi l'ultima cominciata.
+- **Niente sfarfallio**: un'azione ripetuta fa ripartire il suo tempo, e a pari precedenza una faccia resta almeno `face.actionLeastSeconds`.
+- **In rete** niente messaggi: ogni PC le ricava da ciò che riceve già, anche chi entra dopo. Chi non ha il modulo della faccia non fa niente.
+- **Quando ci saranno**: comprare, il baule o una sorpresa, dormire, un oggetto *raro* (oggi gli oggetti non hanno rarità, e vale ogni raccolta). Ognuna è una
+  riga nei dati, un ID in `FaceActionDef.Actions` e la chiamata dove accade.
 
 *Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
 
@@ -1807,6 +1828,7 @@ Come sono fatti (SNZ-96):
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
+| `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |

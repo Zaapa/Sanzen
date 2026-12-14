@@ -11,6 +11,8 @@
     { "id": "fainted", "brows": "sad", "eyes": "fainted", "mouth": "open", "blinks": false },
     { "id": "suspicious", "brows": "suspicious", "eyes": "half", "mouth": "neutral" },
     { "id": "disgusted", "brows": "disgusted", "eyes": "half", "mouth": "disgusted" },
+    { "id": "determined", "brows": "angry", "eyes": "open", "mouth": "neutral" },
+    { "id": "tired", "brows": "sad", "eyes": "half", "mouth": "ajar" },
     { "id": "dead", "brows": "sad", "eyes": "closed", "mouth": "open", "blinks": false }
   ]
 }

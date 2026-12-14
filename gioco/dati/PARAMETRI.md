@@ -164,6 +164,11 @@ Solo aspetto: nessuna regola del gioco li guarda. Li legge `FaceMotion`, per tut
 | `visibleDistance` | 20 | Oltre questi metri dalla camera la faccia sta ferma |
 | `maxSeconds` | 60 | La durata più lunga di un'espressione o di un parlato in rete |
 | `requestSeconds` | 0.2 | Il tempo minimo fra due richieste dello stesso client |
+| `actionLeastSeconds` | 0.3 | Quanto resta almeno la faccia di un'azione, prima di quella di un'altra con la stessa precedenza (SNZ-152) |
+| `highFallMeters` | 2 | Da quanti metri sotto il punto più alto chi cade si spaventa; un salto ne fa 1,1 |
+| `lowHealthShare` | 0.3 | Fino a quale parte della vita massima si è affaticati |
+
+Quale azione fa quale faccia, e per quanti secondi, è in `azioni_faccia.json`.
 
 ### Combattimento e abilità (T-018)
 

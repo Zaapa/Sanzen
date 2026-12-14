@@ -79,6 +79,9 @@ public partial class CharacterFace : Node
     /// <summary>Che faccia ha e per quanto; <c>null</c> finché non ha il modulo della faccia.</summary>
     public FaceMotion? Motion { get; private set; }
 
+    /// <summary>Le azioni che le cambiano la faccia (SNZ-152); <c>null</c> finché non ha il modulo della faccia.</summary>
+    public FaceActions? Actions { get; private set; }
+
     /// <summary>
     /// La faccia di <paramref name="character"/>: il nodo stesso, o quello del suo corpo, sia il corpo o la radice del personaggio.
     /// <c>null</c> se non ne ha una.
@@ -133,6 +136,7 @@ public partial class CharacterFace : Node
         {
             Motion = new FaceMotion(content, Random.Shared.NextDouble) { IsDead = _isDead };
             Motion.Show(new ExpressionId(_expression), 0, _look);
+            Actions = new FaceActions(Motion, content.Parameters.Face);
         }
 
         Pose(0f);

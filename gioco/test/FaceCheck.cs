@@ -11,8 +11,10 @@ using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
+using Sanzen.Net;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -20,7 +22,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 delle facce (SNZ-147), coi dati e i modelli veri: ogni espressione mette sulle ossa le pose del suo modello, per ogni
 /// forma degli occhi; lo sguardo va dalla parte giusta; i colori sono quelli scelti; un <c>AnimationPlayer</c> le comanda; chi non ha
-/// la faccia non dà errori. In partita: il colpo, la morte, i tasti di prova, quanto costano quattro facce e che da lontano si fermano.
+/// la faccia non dà errori. In partita: le azioni (SNZ-152), il colpo, la morte, i tasti di prova, quanto costano quattro facce e che da lontano si fermano.
 /// </summary>
 public sealed class FaceCheck
 {
@@ -168,7 +170,7 @@ public sealed class FaceCheck
         face.Talk(1);
         face.Hurt();
         face._Process(0.1);
-        Expect(!face.ShowExpression("angry", 1, FaceLook.Left) && face.Motion is null, "senza il socket c'è una faccia");
+        Expect(!face.ShowExpression("angry", 1, FaceLook.Left) && face.Motion is null && face.Actions is null, "senza il socket c'è una faccia");
         Remove(nobody);
 
         var noNode = GameScenes.Instantiate<ModularRig>("res://test/rig_campione.tscn");
@@ -230,6 +232,8 @@ public sealed class FaceCheck
         await Seconds(0.5);
         Expect(Own.Motion is not null && Play.Player.GetNode<ModularRig>("Body").Mounted(Wardrobe.FaceSocket) is { } module && module.IsVisibleInTree(), "in partita il personaggio non ha la faccia");
 
+        await TheActions_ChangeTheFace();
+
         // I tasti di prova: tutte le espressioni, e poi si parla guardando di lato.
         var seen = new HashSet<string>();
         for (var press = 0; press < Content.Expressions.All.Count; press++)
@@ -255,6 +259,95 @@ public sealed class FaceCheck
         Expect(Own.Motion.Shown.Id.Value == "happy", $"rialzato, la faccia è {Own.Motion.Shown.Id}");
 
         FourFaces_CostLittle_AndStopFarAway();
+    }
+
+    // SNZ-152, coi comandi veri e i dati del gioco: ogni azione fa la sua faccia, poi torna quella di prima.
+    private async Task TheActions_ChangeTheFace()
+    {
+        var (player, life, seen) = (Play.Player, Play.PlayerCombat.Combatant!.Health, new List<string>());
+        var meadow = new Vector3(180f, 0f, 100f);
+        TestFloor.Add(Play, meadow);
+        player.PutBack(meadow + (Vector3.Back * 18f));
+        void See()
+        {
+            if (Own.Motion!.Shown.Id.Value is var shown && seen.LastOrDefault() != shown)
+            {
+                seen.Add(shown);
+            }
+        }
+
+        _host.GetTree().ProcessFrame += See;
+        await Expecting("fermo", 0.5, []);
+        await Expecting("camminando e correndo", 0.1, [], async () =>
+        {
+            Input.ActionPress("move_up");
+            await Seconds(0.6);
+            Input.ActionPress("run");
+            await Seconds(0.6);
+        });
+        await Expecting("saltando di corsa", 1.5, ["determined"], () => Tap("jump"));
+        Input.ActionRelease("run");
+        player.PutBack(meadow);
+        await Seconds(0.8);
+        await Expecting("saltando al passo", 1.2, [], () => Tap("jump"));
+        Input.ActionRelease("move_up");
+        await Expecting("scattando", 1.5, ["determined"], () => Tap("dash"));
+        var strikes = 0;
+        await Expecting("con colpi di fila", 1.6, ["angry"], async () =>
+        {
+            for (var turn = 0; turn < 20; turn++)
+            {
+                strikes += Play.PlayerCombat.Attack() is { IsSuccess: true } ? 1 : 0;
+                await Seconds(0.1);
+            }
+        });
+        Expect(strikes >= 3, $"in due secondi i colpi sono {strikes}");
+        await Expecting("cadendo da 5 m", 2.2, ["scared"], () =>
+        {
+            player.PutBack(meadow + (Vector3.Up * 5f));
+            return Task.CompletedTask;
+        });
+        await Expecting("con poca vita e poi curato", 3, ["tired", "disgusted", "happy"], async () =>
+        {
+            life.Lose(life.Max * 4 / 5);
+            await Seconds(0.5);
+            life.Restore(life.Max);
+        });
+        await Expecting("raccogliendo", 1.8, ["happy"], () =>
+        {
+            var match = Play.GetNode<MatchSync>("Match");
+            match.Items!.PickUp(match.SpawnEntity(GroundItem.Kind, player.GlobalPosition, 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Content.Items.All[0].Id, 1))));
+            return Task.CompletedTask;
+        });
+
+        // Chi parla in un dialogo tiene la faccia che gli hanno chiesto.
+        await Expecting("colpendo mentre un dialogo chiede una faccia", 2.5, ["sad"], () =>
+        {
+            Own.ShowExpression("sad", 2, FaceLook.Ahead);
+            Play.PlayerCombat.Attack();
+            return Task.CompletedTask;
+        });
+        _host.GetTree().ProcessFrame -= See;
+
+        async Task Expecting(string what, double seconds, string[] faces, Func<Task>? act = null)
+        {
+            seen.Clear();
+            See();
+            if (act is not null)
+            {
+                await act();
+            }
+
+            await Seconds(seconds);
+            Expect(seen.SequenceEqual([.. faces.Prepend("neutral"), .. faces.Length > 0 ? ["neutral"] : Array.Empty<string>()]), $"{what}, le facce sono {string.Join(", ", seen)}");
+        }
+
+        async Task Tap(string action)
+        {
+            Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = true });
+            await Seconds(0.1);
+            Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
+        }
     }
 
     private void FourFaces_CostLittle_AndStopFarAway()
@@ -283,6 +376,9 @@ public sealed class FaceCheck
             {
                 for (var index = 0; index < faces.Count; index++)
                 {
+                    faces[index].Actions!.Attack();
+                    faces[index].Actions!.Body(isDashing: frame % 40 < 20, isAirborne: frame % 200 > 100, -frame % 200);
+                    faces[index].Actions!.Life(frame % 100, 100);
                     faces[index]._Process(1.0 / 60);
                 }
             }
@@ -300,6 +396,7 @@ public sealed class FaceCheck
         far.GlobalPosition = Play.Camera.GlobalPosition + new Vector3(0f, 0f, distance + 3f);
         var skeleton = far.Mounted(Wardrobe.FaceSocket)!.GetNode<Skeleton3D>("Skeleton3D");
         faces[0].Talk(0);
+        faces[0]._Process(10);
         faces[0].ShowExpression("surprised", 0, FaceLook.Ahead);
         var still = Positions(skeleton);
         faces[0]._Process(0.2);

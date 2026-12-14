@@ -166,6 +166,7 @@ internal static class ParametersReader
             (face.BrowSeconds, nameof(FaceParameters.BrowSeconds)), (face.TalkMouthSeconds, nameof(FaceParameters.TalkMouthSeconds)),
             (face.HurtSeconds, nameof(FaceParameters.HurtSeconds)), (face.VisibleDistance, nameof(FaceParameters.VisibleDistance)),
             (face.MaxSeconds, nameof(FaceParameters.MaxSeconds)), (face.RequestSeconds, nameof(FaceParameters.RequestSeconds)),
+            (face.ActionLeastSeconds, nameof(FaceParameters.ActionLeastSeconds)), (face.HighFallMeters, nameof(FaceParameters.HighFallMeters)),
         })
         {
             RequirePositive(value, Field(name), report);
@@ -175,6 +176,11 @@ internal static class ParametersReader
         {
             report(Field(nameof(FaceParameters.BlinkMaxSeconds)), ContentErrorCodes.OutOfRange,
                 $"{face.BlinkMaxSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [{face.BlinkMinSeconds.ToString(CultureInfo.InvariantCulture)}, ∞)");
+        }
+
+        if (!(face.LowHealthShare is >= 0 and <= 1))
+        {
+            report(Field(nameof(FaceParameters.LowHealthShare)), ContentErrorCodes.OutOfRange, $"{face.LowHealthShare.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1]");
         }
 
         if (face.TalkMouths.Count < 2 || face.TalkMouths.Any(string.IsNullOrEmpty) || face.TalkMouths.Distinct(StringComparer.Ordinal).Count() != face.TalkMouths.Count)

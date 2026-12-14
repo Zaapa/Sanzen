@@ -11,6 +11,9 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="VisibleDistance">Oltre questi metri dalla camera la faccia resta ferma.</param>
 /// <param name="MaxSeconds">La durata più lunga che l'ospite accetta per un'espressione o un parlato.</param>
 /// <param name="RequestSeconds">Il tempo più corto fra due richieste dello stesso giocatore.</param>
+/// <param name="ActionLeastSeconds">Il tempo più corto della faccia di un'azione prima di un'altra di pari precedenza (SNZ-152).</param>
+/// <param name="HighFallMeters">Da quanti metri sotto il punto più alto una caduta fa paura.</param>
+/// <param name="LowHealthShare">Fino a quale parte della vita massima si è affaticati.</param>
 public sealed record FaceParameters(
     double BlinkMinSeconds,
     double BlinkMaxSeconds,
@@ -21,4 +24,7 @@ public sealed record FaceParameters(
     double HurtSeconds,
     double VisibleDistance,
     double MaxSeconds,
-    double RequestSeconds);
+    double RequestSeconds,
+    double ActionLeastSeconds,
+    double HighFallMeters,
+    double LowHealthShare);

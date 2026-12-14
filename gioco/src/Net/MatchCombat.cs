@@ -467,9 +467,10 @@ public sealed class MatchCombat(
             var present = match.Present[index];
             if (match.Avatars.GetValueOrDefault(present.Peer) is PlayerAvatar pawn)
             {
-                if (ToldHealth(present.CharacterId) is { } health)
+                if (ToldLife(present.CharacterId) is { } life)
                 {
-                    pawn.ShowLife(health == 0);
+                    pawn.ShowLife(life.Health == 0);
+                    pawn.Animator.ShowHealth(life.Health, life.Max);
                 }
 
                 pawn.IsArmed = present.Armed;
