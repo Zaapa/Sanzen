@@ -185,7 +185,7 @@ scene (`ClassOutfits`).
 | `mod_faretra_arciere` | 180 | `socket_busto` | Faretra appoggiata alla schiena, tracolla e sciarpa; i capelli lunghi le cadono sopra (SNZ-153). |
 | `mod_spallaccio_arciere` | 12 | `socket_braccio_l` | Lo spallaccio di cuoio. |
 | `mod_bracciale_arciere` | 12 | `socket_avambraccio_l` | Il parabraccio. |
-| `mod_arco_corto` | 80 | in `hand_l`, riposto su `torso` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Si monta con la corda da `scenes/visual/short_bow.tscn`. |
+| `mod_arco_corto` | 80 | in `hand_l`, riposto su `torso` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Alle pieghe i tratti si sporgono l'uno nell'altro, senza spazi né gradini (SNZ-160: lo controlla `spazi_arco` in `genera_classi.py`), e le vene del legno continuano da un tratto all'altro. Si monta con la corda da `scenes/visual/short_bow.tscn`, che parte dalle due punte. |
 | `mod_corda_arco` | 12 | in `short_bow.tscn` | La corda: nel file è larga un'unità, la scena la stringe a un quarto (1,2 cm). |
 
 Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la

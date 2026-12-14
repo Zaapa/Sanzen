@@ -312,25 +312,96 @@ def arciere():
     m.cubo('arma_l', 'impugnatura', (a - 0.5, b - 0.5, -2), (a + 0.5, b + 0.5, 2), cuoio, PELLAME, senza=('north', 'south'))
     (ya, za), (yb, zb) = flettenti(m, a, b)
     m.riponi('mod_arco_corto', 'torso', (-2, 19.5, 3.5), (-1, 1, 0), (1, 1, 0))
+    guai = spazi_arco(m.moduli['mod_arco_corto'][3])
+    assert not guai, 'l’arco ha degli spazi fra un tratto e l’altro:\n' + '\n'.join(guai)
     m.modulo('mod_corda_arco', 'arma_l', None)
     m.filo('arma_l', 'corda', (a, (ya + yb) / 2, (za + zb) / 2), round(math.hypot(ya - yb, za - zb)), math.degrees(math.atan2(ya - yb, zb - za)), 0.25, liscio, CORDA)
     return m
 
 
+# I tratti dei due flettenti (SNZ-160), da fuori in giù dall'impugnatura: ognuno sta su una retta che passa per un punto (avanti, su) della griglia
+# di mezza unità, misurato dal capo dell'impugnatura e dalla sua linea di mezzo, e gira di `gradi` attorno a quel punto; il tratto sta fra `da` e `a`,
+# lungo la retta, e il suo lato è intero. Ogni tratto sporge oltre il vicino di metà tangente della metà della piega, così alla piega il legno
+# è continuo e non resta un cuneo vuoto dal lato di fuori. Le rette sono state cercate, con gli angoli al decimo di grado, perché i capi cadessero
+# sulla griglia e la sagoma restasse entro mezza unità da quella di prima (6 + 6 + 3 sopra, 5 + 4 + 2 sotto, a 12°, 36°, 0° e 14°, 42°, 0°).
+# `spazi_arco` ricontrolla la tabella a ogni scrittura.
+TRATTI_ARCO = {'alto': ((9.4, 9.0, 1.5, -9.5, -2.5), (38.6, 5.0, 0.0, 1.5, 7.5), (-0.3, 15.5, 4.5, -5.0, -2.0)),
+               'basso': ((12.0, 16.5, 3.5, -17.0, -12.0), (39.2, 1.0, -2.0, 4.5, 9.5), (0.7, 21.0, 4.0, -13.0, -11.0))}
+VENE = (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 1, 2, 1)     # i toni del legno lungo il flettente: ogni texel ha il suo, dall'impugnatura in fuori
+
+
+def vena(inizio, lungo, verso, primo=None):
+    """Le vene di un tratto: il tono di ogni texel dipende da dov'è sul flettente intero, così le vene passano da un tratto all'altro. Il primo texel
+    è quello che il tratto condivide col precedente: lì i due si sovrappongono sugli stessi piani dei fianchi, e per non sfarfallare devono avere lo
+    stesso tono. Se il precedente è di un altro materiale, i fianchi di quel texel prendono i colori `primo`."""
+    def dipingi(lato, t, c):
+        if lato not in ('west', 'east', 'up', 'down'):
+            return
+        for p in range(lungo):
+            k = lungo - 1 - p if lato in ('east', 'down') else p           # il texel sulla z del cubo, dalla più bassa
+            i = k if verso > 0 else lungo - 1 - k                           # e sul flettente, dall'impugnatura in fuori
+            colori = primo if primo and i == 0 and lato in ('west', 'east') else c
+            tono = colori[VENE[(inizio + i) % len(VENE)]]
+            t.punto(p, 0, tono) if lato in ('west', 'east') else t.punto(0, p, tono)
+    return dipingi
+
+
 def flettenti(m, a, b):
-    """Spezzate nel piano y-z dell'arma. Dà le due punte, dove si lega la corda."""
+    """Spezzate nel piano y-z dell'arma, coi tratti raccordati. Dà le due punte, dove si lega la corda."""
     capi = []
-    for verso, tratti in ((-1, ((6, 12), (6, 36), (3, 0))), (1, ((5, 14), (4, 42), (2, 0)))):
-        y, z = b, 2.0 * verso
-        for i, (lungo, g) in enumerate(tratti):
-            # Si scrive dritto e si gira attorno al suo inizio, che sta sulla griglia di mezza unità.
-            y, z = round(y * 2) / 2, round(z * 2) / 2
-            z0, z1 = sorted((z, z + lungo * verso))
-            m.cubo('arma_l', f'flettente_{"alto" if verso < 0 else "basso"}_{i + 1}', (a - 0.5, y - 0.5, z0), (a + 0.5, y + 0.5, z1), venato,
-                   CORNO if i == 2 else LEGNO, gira=(-g * verso, 0, 0), perno=(a, y, z), fuori=('west', 'east', 'up', 'down'))
-            y, z = y + lungo * math.sin(math.radians(g)), z + verso * lungo * math.cos(math.radians(g))
-        capi.append((y, z - verso))
+    for lato, verso in (('alto', -1), ('basso', 1)):
+        inizio = 0
+        for i, (gradi, avanti, su, da, fino) in enumerate(TRATTI_ARCO[lato]):
+            z, lungo = verso * (2 + avanti), int(fino - da)
+            # il perno è sulla retta del tratto; il cubo, largo uno, ci sta centrato e va da `da` a `fino` lungo la retta
+            z0, z1 = (z - fino, z - da) if verso < 0 else (z + da, z + fino)
+            m.cubo('arma_l', f'flettente_{lato}_{i + 1}', (a - 0.5, b + su - 0.5, z0), (a + 0.5, b + su + 0.5, z1), liscio, CORNO if i == 2 else LEGNO,
+                   vena(inizio, lungo, verso, LEGNO if i == 2 else None), gira=(-gradi * verso, 0, 0), perno=(a, b + su, z), fuori=('west', 'east', 'up', 'down'))
+            inizio += lungo - 1
+        # la punta vera è il capo del corno, sulla sua retta: la corda parte da un'unità prima
+        dentro = fino - 1
+        capi.append((b + su + dentro * math.sin(math.radians(gradi)), z + verso * dentro * math.cos(math.radians(gradi))))
     return capi
+
+
+TOLLERANZA_ARCO = 0.0625    # quanto un angolo di un tratto può stare fuori dal tratto accanto: un sedicesimo di unità, tre millimetri
+
+
+def _fuori(c, p):
+    """Quanto il punto (y, z) sta fuori dal cubo `c`, che sta girato attorno a x: nel piano y-z, dove sta tutto l'arco."""
+    (_, y0, z0), (_, y1, z1), (_, oy, oz) = c['from'], c['to'], c['origin']
+    r = math.radians(-(c.get('rotation') or (0, 0, 0))[0])
+    y, z = p[0] - oy, p[1] - oz
+    y, z = y * math.cos(r) - z * math.sin(r) + oy, y * math.sin(r) + z * math.cos(r) + oz
+    return math.hypot(max(y0 - y, 0, y - y1), max(z0 - z, 0, z - z1))
+
+
+def _testa(c, verso):
+    """La faccia di un tratto da una parte (`verso` −1: la z più bassa): i due angoli e il mezzo, nel piano y-z del mondo."""
+    (_, y0, z0), (_, y1, z1), (_, oy, oz) = c['from'], c['to'], c['origin']
+    r = math.radians((c.get('rotation') or (0, 0, 0))[0])
+    z = z0 if verso < 0 else z1
+    return [(oy + (y - oy) * math.cos(r) - (z - oz) * math.sin(r), oz + (y - oy) * math.sin(r) + (z - oz) * math.cos(r)) for y in (y0, (y0 + y1) / 2, y1)]
+
+
+def spazi_arco(cubi):
+    """Fra due tratti vicini dell'arco (l'impugnatura e i flettenti, in fila) niente spazi né gradini: le due facce che si guardano, angoli e
+    mezzo, stanno dentro il tratto accanto, o fuori di non più di `TOLLERANZA_ARCO`. Dà le righe dei guai."""
+    per_nome = {c['name']: c for c in cubi}
+    guai = []
+    for lato in ('alto', 'basso'):
+        fila = [per_nome['impugnatura']] + [c for c in cubi if c['name'].startswith(f'flettente_{lato}_')]
+        for a, b in zip(fila, fila[1:]):
+            for uno, altro in ((a, b), (b, a)):
+                teste = [_testa(uno, verso) for verso in (-1, 1)]
+                # la faccia che guarda l'altro tratto: quella più vicina al suo mezzo
+                mezzo = _testa(altro, -1)[1], _testa(altro, 1)[1]
+                faccia = min((t for t in teste), key=lambda t: min(math.dist(t[1], q) for q in mezzo))
+                for punto, dove in zip(faccia, ('sotto', 'in mezzo', 'sopra')):
+                    fuori = _fuori(altro, punto)
+                    if fuori > TOLLERANZA_ARCO:
+                        guai.append(f'{uno["name"]} -> {altro["name"]}: la faccia {dove} sta a {fuori:.2f} unità dal tratto accanto')
+    return guai
 
 
 def faretra(lato, t, c):
