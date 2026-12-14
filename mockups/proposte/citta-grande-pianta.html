@@ -2,540 +2,988 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>SNZ-141 · La città grande: pianta con le quote e sezioni</title>
+<title>SNZ-141 · La città grande: pianta con le quote, sezioni e lotti-bottega (revisione 2)</title>
 <style>
-body { font-family: system-ui, sans-serif; margin: 24px; color: #222; background: #faf8f3; max-width: 1100px; }
-h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
+body { font-family: system-ui, sans-serif; margin: 24px; color: #222; background: #faf8f3; max-width: 1240px; }
+h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; } h3 { font-size: 14px; }
 .sw { display: inline-block; width: 14px; height: 14px; border: 1px solid #555; vertical-align: middle; }
-table { border-collapse: collapse; font-size: 13px; } td, th { border: 1px solid #ccc; padding: 3px 7px; text-align: left; }
+table { border-collapse: collapse; font-size: 13px; margin: 6px 0; } td, th { border: 1px solid #ccc; padding: 3px 7px; text-align: left; vertical-align: top; }
 .fig { overflow-x: auto; background: #fff; border: 1px solid #ddd; padding: 8px; margin: 8px 0; }
 .nota { background: #fff6dc; border-left: 4px solid #e0b040; padding: 8px 12px; }
+.nuovo { background: #e6f3f5; border-left: 4px solid #3f8fa0; padding: 8px 12px; }
 </style>
 </head>
 <body>
-<h1>La città grande, su più livelli (SNZ-141): pianta e sezioni</h1>
-<p>Una proposta da approvare prima del livello: il file <code>gioco/livelli/citta/citta.livello</code> non è ancora cambiato.
-La pianta è disegnata a mano dal Level designer, con le misure di ARCHITETTURA §7.5; la scheda di testo è
-<code>docs/proposte/CITTA-GRANDE-PIANTA.md</code>.</p>
-<p class="nota">La città cresce <b>verso est</b>, da 60 × 37 a <b>132 × 37 m</b>: la parte che c'è (piazza dei Mercanti, fabbro, erborista, portale, orologio,
-arrivo e uscita sud) resta dov'è, con le stesse coordinate. Più a nord o più a sud non si può crescere senza spostare l'arrivo
-(30 · 32,5), che sta 4 m dentro l'uscita sud, sull'ultimo bordo: è la prima domanda alla persona, in fondo.</p>
+<h1>La città grande, su più livelli (SNZ-141): pianta, sezioni e lotti-bottega · revisione 2</h1>
+<p>Una proposta da approvare prima del livello: il file <code>gioco/livelli/citta/citta.livello</code> non cambia.
+La pianta è disegnata dal Level designer con le misure di ARCHITETTURA §7.5; la scheda di testo è
+<code>docs/proposte/CITTA-GRANDE-PIANTA.md</code>. La revisione 1 è stata approvata il 2026-12-14 con le decisioni del suo §10, che qui restano.</p>
+<div class="nuovo"><b>Che cosa cambia rispetto alla revisione 1</b> (la città avrà molti negozi, e deve potersi allargare):
+<ul>
+<li>Le botteghe diventano <b>lotti-bottega</b> di due misure: <b>piccola</b> 14 × 15 m e <b>grande</b> 21 × 15 m, su un modulo di 7 m. Ogni lotto è un solo edificio (una riga di <code>edifici</code>): si cambia la bottega cambiando il nome, senza toccare il resto.</li>
+<li>Nella piazza dei Mercanti quattro lotti, due per lato: <b>fabbro</b>, <b>alchimista</b>, <b>taverna</b> (grande, col dehors) ed <b>erborista</b>. Le botteghe di oggi (18 × 16) se ne vanno; la piazza resta in mezzo, col portale, l'orologio, l'arrivo e l'uscita dove sono.</li>
+<li>Nella via del Borgo un lotto libero (B1) al posto di due case della fila nord.</li>
+<li>Il <b>Borgo d'Oriente</b>: la città cresce di 36 m verso est (<b>168 × 37</b>) a quota +6, oltre la Rocca, con quattro lotti liberi (E1-E4). Ci si arriva senza gradini dalla piazza della Gilda, per l'<b>androne</b> sotto il Belvedere. È anche la regola per crescere ancora (più sotto).</li>
+<li>Le case a schiera sono profonde 5,5 m (come i pezzi fatti in SNZ-157), non 6.</li>
+</ul></div>
 
 <h2>Pianta</h2>
-<p><span class="sw" style="background:#e3d7b0"></span> +0,00 m &nbsp; <span class="sw" style="background:#cfdca6"></span> +3,00 m &nbsp; <span class="sw" style="background:#a9d0bd"></span> +6,00 m &nbsp; <span class="sw" style="background:#a9bcd9"></span> +9,00 m &nbsp; <span class="sw" style="background:#c7b0d9"></span> +12,00 m &nbsp; <span class="sw" style="background:#efe3c9"></span> scalinata &nbsp; <span class="sw" style="background:#f2e6c4;border-color:#b9975b"></span> rampa di strada (tratteggio) &nbsp;
-<span class="sw" style="background:#2b2b2b"></span> parapetto 1 m &nbsp; <span class="sw" style="background:#6f6a64"></span> mura &nbsp;
-<span class="sw" style="background:#b0705a"></span> case chiuse &nbsp; <span class="sw" style="background:#7a4f8c"></span> gilda &nbsp;
-<span class="sw" style="background:#ffd23f;border-radius:7px"></span> luce nuova &nbsp; <span class="sw" style="background:#ff9f1c;border-radius:7px"></span> luce che c'è &nbsp;
-◆ mercante &nbsp; freccia: verso in cui si sale</p>
-<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 992 327" width="992" height="327" role="img" aria-label="Pianta della città grande con le quote">
-<rect x="34" y="34" width="924" height="259" fill="#6f6a64"/>
-<rect x="41" y="41" width="455" height="245" fill="#e3d7b0"/>
-<rect x="496" y="41" width="196" height="210" fill="#cfdca6"/>
-<rect x="622" y="251" width="42" height="35" fill="#cfdca6"/>
-<rect x="692" y="41" width="168" height="210" fill="#a9d0bd"/>
-<rect x="790" y="251" width="70" height="35" fill="#a9d0bd"/>
-<rect x="860" y="41" width="91" height="168" fill="#a9bcd9"/>
-<rect x="860" y="209" width="91" height="77" fill="#c7b0d9"/>
-<rect x="230" y="286" width="28" height="7" fill="#e3d7b0"/>
-<line x1="34" y1="34" x2="34" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="62" y1="34" x2="62" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="90" y1="34" x2="90" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="118" y1="34" x2="118" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="146" y1="34" x2="146" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="174" y1="34" x2="174" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="202" y1="34" x2="202" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="230" y1="34" x2="230" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="258" y1="34" x2="258" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="286" y1="34" x2="286" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="314" y1="34" x2="314" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="342" y1="34" x2="342" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="370" y1="34" x2="370" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="398" y1="34" x2="398" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="426" y1="34" x2="426" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="454" y1="34" x2="454" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="482" y1="34" x2="482" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="510" y1="34" x2="510" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="538" y1="34" x2="538" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="566" y1="34" x2="566" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="594" y1="34" x2="594" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="622" y1="34" x2="622" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="650" y1="34" x2="650" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="678" y1="34" x2="678" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="706" y1="34" x2="706" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="734" y1="34" x2="734" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="762" y1="34" x2="762" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="790" y1="34" x2="790" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="818" y1="34" x2="818" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="846" y1="34" x2="846" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="874" y1="34" x2="874" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="902" y1="34" x2="902" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="930" y1="34" x2="930" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="958" y1="34" x2="958" y2="293" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="34" x2="958" y2="34" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="62" x2="958" y2="62" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="90" x2="958" y2="90" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="118" x2="958" y2="118" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="146" x2="958" y2="146" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="174" x2="958" y2="174" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="202" x2="958" y2="202" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="230" x2="958" y2="230" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="258" x2="958" y2="258" stroke="#000" stroke-opacity="0.06"/>
-<line x1="34" y1="286" x2="958" y2="286" stroke="#000" stroke-opacity="0.06"/>
-<rect x="496" y="251" width="126" height="35" fill="#f2e6c4" stroke="#5a3d1e" stroke-width="1.5"/>
-<line x1="496" y1="251" x2="496" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="496" y1="259.40000000000003" x2="504.40000000000003" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="496" y1="267.80000000000007" x2="512.8000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="496" y1="276.20000000000005" x2="521.2" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="496" y1="284.6000000000001" x2="529.6000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="503.0000000000001" y1="286" x2="538.0000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="511.4000000000001" y1="286" x2="546.4000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="519.8000000000002" y1="286" x2="554.8000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="528.2000000000002" y1="286" x2="563.2000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="536.6000000000001" y1="286" x2="571.6000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="545.0000000000002" y1="286" x2="580.0000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="553.4000000000002" y1="286" x2="588.4000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="561.8000000000002" y1="286" x2="596.8000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="570.2000000000003" y1="286" x2="605.2000000000003" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="578.6000000000003" y1="286" x2="613.6000000000003" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="587.0000000000003" y1="286" x2="622" y2="251.00000000000028" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="595.4000000000003" y1="286" x2="622" y2="259.4000000000003" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="603.8000000000003" y1="286" x2="622" y2="267.80000000000035" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="612.2000000000004" y1="286" x2="622" y2="276.2000000000004" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="620.6000000000004" y1="286" x2="622" y2="284.60000000000036" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="500" y1="268.5" x2="618" y2="268.5" stroke="#5a3d1e" stroke-width="1.6"/>
-<path d="M618,268.5 l-8,-4 l0,8 z" fill="#5a3d1e"/>
-<text x="559.0" y="248" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">R1</text>
-<rect x="664" y="251" width="126" height="35" fill="#f2e6c4" stroke="#5a3d1e" stroke-width="1.5"/>
-<line x1="664" y1="251" x2="664" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="664" y1="259.40000000000003" x2="672.4" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="664" y1="267.80000000000007" x2="680.8000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="664" y1="276.20000000000005" x2="689.2" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="664" y1="284.6000000000001" x2="697.6000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="671.0000000000001" y1="286" x2="706.0000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="679.4000000000001" y1="286" x2="714.4000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="687.8000000000002" y1="286" x2="722.8000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="696.2000000000002" y1="286" x2="731.2000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="704.6000000000001" y1="286" x2="739.6000000000001" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="713.0000000000002" y1="286" x2="748.0000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="721.4000000000002" y1="286" x2="756.4000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="729.8000000000002" y1="286" x2="764.8000000000002" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="738.2000000000003" y1="286" x2="773.2000000000003" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="746.6000000000003" y1="286" x2="781.6000000000003" y2="251" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="755.0000000000003" y1="286" x2="790" y2="251.00000000000028" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="763.4000000000003" y1="286" x2="790" y2="259.4000000000003" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="771.8000000000003" y1="286" x2="790" y2="267.80000000000035" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="780.2000000000004" y1="286" x2="790" y2="276.2000000000004" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="788.6000000000004" y1="286" x2="790" y2="284.60000000000036" stroke="#b9975b" stroke-width="1.2"/>
-<line x1="668" y1="268.5" x2="786" y2="268.5" stroke="#5a3d1e" stroke-width="1.6"/>
-<path d="M786,268.5 l-8,-4 l0,8 z" fill="#5a3d1e"/>
-<text x="727.0" y="248" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">R2</text>
-<rect x="454" y="139" width="42" height="35" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
-<line x1="456.625" y1="139" x2="456.625" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="459.25" y1="139" x2="459.25" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="461.875" y1="139" x2="461.875" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="464.5" y1="139" x2="464.5" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="467.125" y1="139" x2="467.125" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="469.75" y1="139" x2="469.75" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="472.375" y1="139" x2="472.375" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="475.0" y1="139" x2="475.0" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="477.625" y1="139" x2="477.625" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="480.25" y1="139" x2="480.25" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="482.875" y1="139" x2="482.875" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="485.5" y1="139" x2="485.5" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="488.125" y1="139" x2="488.125" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="490.75" y1="139" x2="490.75" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="493.375" y1="139" x2="493.375" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="458" y1="156.5" x2="492" y2="156.5" stroke="#5a3d1e" stroke-width="1.6"/>
-<path d="M492,156.5 l-8,-4 l0,8 z" fill="#5a3d1e"/>
-<text x="475.0" y="136" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S1</text>
-<rect x="650" y="139" width="42" height="35" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
-<line x1="652.625" y1="139" x2="652.625" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="655.25" y1="139" x2="655.25" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="657.875" y1="139" x2="657.875" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="660.5" y1="139" x2="660.5" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="663.125" y1="139" x2="663.125" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="665.75" y1="139" x2="665.75" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="668.375" y1="139" x2="668.375" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="671.0" y1="139" x2="671.0" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="673.625" y1="139" x2="673.625" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="676.25" y1="139" x2="676.25" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="678.875" y1="139" x2="678.875" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="681.5" y1="139" x2="681.5" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="684.125" y1="139" x2="684.125" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="686.75" y1="139" x2="686.75" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="689.375" y1="139" x2="689.375" y2="174" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="654" y1="156.5" x2="688" y2="156.5" stroke="#5a3d1e" stroke-width="1.6"/>
-<path d="M688,156.5 l-8,-4 l0,8 z" fill="#5a3d1e"/>
-<text x="671.0" y="136" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S2</text>
-<rect x="818" y="188" width="42" height="35" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
-<line x1="820.625" y1="188" x2="820.625" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="823.25" y1="188" x2="823.25" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="825.875" y1="188" x2="825.875" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="828.5" y1="188" x2="828.5" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="831.125" y1="188" x2="831.125" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="833.75" y1="188" x2="833.75" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="836.375" y1="188" x2="836.375" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="839.0" y1="188" x2="839.0" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="841.625" y1="188" x2="841.625" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="844.25" y1="188" x2="844.25" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="846.875" y1="188" x2="846.875" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="849.5" y1="188" x2="849.5" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="852.125" y1="188" x2="852.125" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="854.75" y1="188" x2="854.75" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="857.375" y1="188" x2="857.375" y2="223" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="822" y1="205.5" x2="856" y2="205.5" stroke="#5a3d1e" stroke-width="1.6"/>
-<path d="M856,205.5 l-8,-4 l0,8 z" fill="#5a3d1e"/>
-<text x="839.0" y="185" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S3</text>
-<rect x="902" y="167" width="35" height="42" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
-<line x1="902" y1="169.625" x2="937" y2="169.625" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="172.25" x2="937" y2="172.25" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="174.875" x2="937" y2="174.875" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="177.5" x2="937" y2="177.5" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="180.125" x2="937" y2="180.125" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="182.75" x2="937" y2="182.75" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="185.375" x2="937" y2="185.375" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="188.0" x2="937" y2="188.0" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="190.625" x2="937" y2="190.625" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="193.25" x2="937" y2="193.25" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="195.875" x2="937" y2="195.875" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="198.5" x2="937" y2="198.5" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="201.125" x2="937" y2="201.125" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="203.75" x2="937" y2="203.75" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="902" y1="206.375" x2="937" y2="206.375" stroke="#8a6a3a" stroke-width="0.8"/>
-<line x1="919.5" y1="171" x2="919.5" y2="205" stroke="#5a3d1e" stroke-width="1.6"/>
-<path d="M919.5,205 l-4,-8 l8,0 z" fill="#5a3d1e"/>
-<text x="919.5" y="164" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S4</text>
-<rect x="62" y="62" width="126" height="112" fill="#8c7356" stroke="#2d2017" stroke-width="1"/>
-<text x="125.0" y="122.0" font-size="11" text-anchor="middle" fill="#fff">Fabbro</text>
-<rect x="300" y="62" width="126" height="112" fill="#8c7356" stroke="#2d2017" stroke-width="1"/>
-<text x="363.0" y="122.0" font-size="11" text-anchor="middle" fill="#fff">Erborista</text>
-<rect x="503" y="48" width="56" height="77" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="531.0" y="90.5" font-size="9" text-anchor="middle" fill="#fff">c8</text>
-<rect x="559" y="48" width="42" height="77" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="580.0" y="90.5" font-size="9" text-anchor="middle" fill="#fff">c6</text>
-<rect x="601" y="48" width="56" height="77" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="629.0" y="90.5" font-size="9" text-anchor="middle" fill="#fff">c8</text>
-<rect x="503" y="181" width="42" height="42" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="524.0" y="206.0" font-size="9" text-anchor="middle" fill="#fff">c6</text>
-<rect x="545" y="181" width="56" height="42" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="573.0" y="206.0" font-size="9" text-anchor="middle" fill="#fff">c8</text>
-<rect x="601" y="181" width="49" height="42" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="625.5" y="206.0" font-size="9" text-anchor="middle" fill="#fff">c8</text>
-<rect x="699" y="48" width="112" height="98" fill="#7a4f8c" stroke="#2d2017" stroke-width="1"/>
-<text x="755.0" y="101.0" font-size="11" text-anchor="middle" fill="#fff">GILDA</text>
-<rect x="881" y="48" width="56" height="56" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
-<text x="909.0" y="80.0" font-size="9" text-anchor="middle" fill="#fff">Torre</text>
-<rect x="744.5" y="143.2" width="21" height="5.6000000000000005" fill="#f4d35e"/>
-<rect x="737.5" y="181" width="35.0" height="35" rx="6" fill="#6fb3d9" stroke="#2f5f7a" stroke-width="2"/>
-<circle cx="755.0" cy="198.5" r="4.2" fill="#d9d2c3" stroke="#2f5f7a"/>
-<text x="755.0" y="227" font-size="10" text-anchor="middle" fill="#1d3d50">Fontana</text>
-<rect x="265" y="181" width="28" height="28" fill="none" stroke="#b03a2e" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="279.0" y="178" font-size="9" text-anchor="middle" fill="#b03a2e">orologio (libero)</text>
-<rect x="188" y="41" width="112" height="133" fill="none" stroke="#8a7a50" stroke-dasharray="2 3"/>
-<text x="244" y="111" font-size="10" text-anchor="middle" fill="#5a4a20">piazza dei Mercanti</text>
-<line x1="496" y1="41" x2="496" y2="139" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="496" y1="174" x2="496" y2="251" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="496" y1="251" x2="622" y2="251" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="692" y1="41" x2="692" y2="139" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="692" y1="174" x2="692" y2="251" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="692" y1="251" x2="790" y2="251" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="860" y1="41" x2="860" y2="188" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="860" y1="223" x2="860" y2="286" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="860" y1="209" x2="902" y2="209" stroke="#2b2b2b" stroke-width="3"/>
-<line x1="937" y1="209" x2="951" y2="209" stroke="#2b2b2b" stroke-width="3"/>
-<circle cx="244" cy="45.9" r="3.2" fill="#ff9f1c" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="219.5" cy="276.20000000000005" r="3.2" fill="#ff9f1c" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="268.5" cy="276.20000000000005" r="3.2" fill="#ff9f1c" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="506.5" cy="133.39999999999998" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="506.5" cy="179.6" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="629" cy="133.39999999999998" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="471.5" cy="247.5" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="566" cy="246.79999999999998" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="653.5" cy="281.09999999999997" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="737.5" cy="150.20000000000002" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="772.5" cy="150.20000000000002" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="849.5" cy="246.79999999999998" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="870.5" cy="184.5" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="902" cy="128.5" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="870.5" cy="280.40000000000003" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<circle cx="946.1000000000001" cy="216" r="3.2" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
-<rect x="234" y="41.9" width="20" height="8" fill="#4fc1c1" stroke="#1d5f5f"/>
-<circle cx="240.5" cy="58.5" r="2.5" fill="#1b1b1b"/>
-<path d="M142.5,143.5 L148.5,149.5 L142.5,155.5 L136.5,149.5 z" fill="#f4d35e" stroke="#5a4500"/>
-<text x="142.5" y="165.5" font-size="9" text-anchor="middle" fill="#fff">fabbro 15 1 16</text>
-<path d="M345.5,136.5 L351.5,142.5 L345.5,148.5 L339.5,142.5 z" fill="#f4d35e" stroke="#5a4500"/>
-<text x="345.5" y="158.5" font-size="9" text-anchor="middle" fill="#fff">erborista 44 1 15</text>
-<circle cx="247.5" cy="268.5" r="2.5" fill="#1b1b1b"/>
-<circle cx="244" cy="261.5" r="10.5" fill="#ffffff" fill-opacity="0.6" stroke="#c0392b" stroke-width="2"/>
-<text x="258" y="265.5" font-size="10" fill="#c0392b">arrivo 30 · 32,5 (libero)</text>
-<text x="244" y="307" font-size="10" text-anchor="middle" fill="#333">uscita sud → campo base (x 28-31)</text>
-<text x="356" y="219.5" font-size="11" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Città bassa</text>
-<text x="356" y="231.5" font-size="11" text-anchor="middle" fill="#1f1f1f">+0,00 m</text>
-<text x="552" y="161.39999999999998" font-size="11" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Borgo delle Case</text>
-<text x="552" y="173.39999999999998" font-size="11" text-anchor="middle" fill="#1f1f1f">+3,00 m</text>
-<text x="825" y="227.20000000000002" font-size="11" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Piazza della Gilda</text>
-<text x="825" y="239.20000000000002" font-size="11" text-anchor="middle" fill="#1f1f1f">+6,00 m</text>
-<text x="905.5" y="136.2" font-size="11" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Rocca</text>
-<text x="905.5" y="148.2" font-size="11" text-anchor="middle" fill="#1f1f1f">+9,00 m</text>
-<text x="888" y="247.5" font-size="11" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Belvedere</text>
-<text x="888" y="259.5" font-size="11" text-anchor="middle" fill="#1f1f1f">+12,00 m</text>
-<text x="573" y="238.4" font-size="9" text-anchor="middle" fill="#333">vicolo delle Mura +3</text>
-<text x="643" y="272" font-size="9" text-anchor="middle" fill="#333">P1 +3</text>
-<text x="461" y="97" font-size="9" text-anchor="middle" fill="#333" transform="rotate(-90 461 97)">via delle Mura ±0</text>
-<text x="34" y="28" font-size="9" text-anchor="middle" fill="#555">0</text>
-<text x="118" y="28" font-size="9" text-anchor="middle" fill="#555">12</text>
-<text x="202" y="28" font-size="9" text-anchor="middle" fill="#555">24</text>
-<text x="286" y="28" font-size="9" text-anchor="middle" fill="#555">36</text>
-<text x="370" y="28" font-size="9" text-anchor="middle" fill="#555">48</text>
-<text x="454" y="28" font-size="9" text-anchor="middle" fill="#555">60</text>
-<text x="538" y="28" font-size="9" text-anchor="middle" fill="#555">72</text>
-<text x="622" y="28" font-size="9" text-anchor="middle" fill="#555">84</text>
-<text x="706" y="28" font-size="9" text-anchor="middle" fill="#555">96</text>
-<text x="790" y="28" font-size="9" text-anchor="middle" fill="#555">108</text>
-<text x="874" y="28" font-size="9" text-anchor="middle" fill="#555">120</text>
-<text x="958" y="28" font-size="9" text-anchor="middle" fill="#555">132</text>
-<text x="28" y="37" font-size="9" text-anchor="end" fill="#555">0</text>
-<text x="28" y="79" font-size="9" text-anchor="end" fill="#555">6</text>
-<text x="28" y="121" font-size="9" text-anchor="end" fill="#555">12</text>
-<text x="28" y="163" font-size="9" text-anchor="end" fill="#555">18</text>
-<text x="28" y="205" font-size="9" text-anchor="end" fill="#555">24</text>
-<text x="28" y="247" font-size="9" text-anchor="end" fill="#555">30</text>
-<text x="28" y="289" font-size="9" text-anchor="end" fill="#555">36</text>
-<text x="34" y="12" font-size="10" fill="#555">x (est) →   z (sud) ↓   metri dall'angolo nord-ovest</text>
-<line x1="34" y1="156.5" x2="958" y2="156.5" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="10 4 2 4"/>
-<text x="22" y="160.5" font-size="12" fill="#c0392b" font-weight="bold">A</text>
-<line x1="538" y1="34" x2="538" y2="293" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="10 4 2 4"/>
-<text x="542" y="30" font-size="12" fill="#c0392b" font-weight="bold">B</text>
-<line x1="916" y1="34" x2="916" y2="293" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="10 4 2 4"/>
-<text x="920" y="30" font-size="12" fill="#c0392b" font-weight="bold">C</text>
-<line x1="755" y1="34" x2="755" y2="293" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="10 4 2 4"/>
-<text x="759" y="30" font-size="12" fill="#c0392b" font-weight="bold">D</text>
+<p><span class="sw" style="background:#e3d7b0"></span> ±0,00 &nbsp; <span class="sw" style="background:#cfdca6"></span> +3,00 &nbsp; <span class="sw" style="background:#a9d0bd"></span> +6,00 &nbsp; <span class="sw" style="background:#a9bcd9"></span> +9,00 &nbsp; <span class="sw" style="background:#c7b0d9"></span> +12,00 &nbsp;
+<span class="sw" style="background:#efe3c9"></span> scalinata &nbsp; <span class="sw" style="background:#f2e6c4;border-color:#5a3d1e"></span> rampa di strada &nbsp; <span class="sw" style="background:#2b2b2b"></span> parapetto 1 m &nbsp; <span class="sw" style="background:#6f6a64"></span> mura<br>
+<span class="sw" style="background:#3f8fa0"></span> bottega piccola assegnata &nbsp; <span class="sw" style="background:#2c5d8a"></span> bottega grande assegnata &nbsp; <span class="sw" style="background:#e9f3f5;border:1px dashed #1d4e5a"></span> lotto libero (bottega chiusa) &nbsp; <span class="sw" style="background:#9fc9d2"></span> sporto con l'insegna &nbsp; <span class="sw" style="background:#fff7d6"></span> porta &nbsp;
+<span class="sw" style="background:#b0705a"></span> case chiuse &nbsp; <span class="sw" style="background:#7a4f8c"></span> gilda<br>
+<span class="sw" style="background:#ffd23f;border-radius:7px"></span> luce nuova &nbsp; <span class="sw" style="background:#ff9f1c;border-radius:7px"></span> luce che c'è &nbsp; <span class="sw" style="background:#fff1a8;border-radius:7px"></span> luce dentro la bottega &nbsp; ◆ mercante &nbsp; freccia: verso in cui si sale</p>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1072 296" width="1072" height="296" role="img" aria-label="Pianta della città grande, revisione 2, con le quote e i lotti-bottega">
+<rect x="34" y="34" width="1008" height="222" fill="#6f6a64" />
+<rect x="40" y="40" width="390" height="210" fill="#e3d7b0" />
+<rect x="430" y="40" width="168" height="180" fill="#cfdca6" />
+<rect x="538" y="220" width="36" height="30" fill="#cfdca6" />
+<rect x="598" y="40" width="144" height="180" fill="#a9d0bd" />
+<rect x="682" y="220" width="60" height="30" fill="#a9d0bd" />
+<rect x="742" y="40" width="78" height="144" fill="#a9bcd9" />
+<rect x="742" y="184" width="78" height="66" fill="#c7b0d9" />
+<rect x="820" y="40" width="216" height="210" fill="#a9d0bd" />
+<rect x="202" y="250" width="24" height="6" fill="#e3d7b0" />
+<line x1="34" y1="34" x2="34" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="70" y1="34" x2="70" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="106" y1="34" x2="106" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="142" y1="34" x2="142" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="178" y1="34" x2="178" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="214" y1="34" x2="214" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="250" y1="34" x2="250" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="286" y1="34" x2="286" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="322" y1="34" x2="322" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="358" y1="34" x2="358" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="394" y1="34" x2="394" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="430" y1="34" x2="430" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="466" y1="34" x2="466" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="502" y1="34" x2="502" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="538" y1="34" x2="538" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="574" y1="34" x2="574" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="610" y1="34" x2="610" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="646" y1="34" x2="646" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="682" y1="34" x2="682" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="718" y1="34" x2="718" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="754" y1="34" x2="754" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="790" y1="34" x2="790" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="826" y1="34" x2="826" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="862" y1="34" x2="862" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="898" y1="34" x2="898" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="934" y1="34" x2="934" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="970" y1="34" x2="970" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="1006" y1="34" x2="1006" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="1042" y1="34" x2="1042" y2="256" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="34" x2="1042" y2="34" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="70" x2="1042" y2="70" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="106" x2="1042" y2="106" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="142" x2="1042" y2="142" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="178" x2="1042" y2="178" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="214" x2="1042" y2="214" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<line x1="34" y1="250" x2="1042" y2="250" stroke="#000" stroke-width="1" stroke-opacity="0.06"/>
+<rect x="742" y="220" width="78" height="30" fill="#a9d0bd" stroke="#2f5f50" stroke-width="1.5" stroke-dasharray="5 3" fill-opacity="0.85"/>
+<text x="781" y="238" font-size="8" text-anchor="middle" fill="#1f3f30" >androne +6 (sotto)</text>
+<rect x="430" y="220" width="108" height="30" fill="#f2e6c4" stroke="#5a3d1e" stroke-width="1.5"/>
+<line x1="433.6" y1="235" x2="534.4" y2="235" stroke="#5a3d1e" stroke-width="1.6" />
+<path d="M534.4,235 l-8,-4 l0,8 z" fill="#5a3d1e"/>
+<text x="484" y="217" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">R1</text>
+<rect x="574" y="220" width="108" height="30" fill="#f2e6c4" stroke="#5a3d1e" stroke-width="1.5"/>
+<line x1="577.6" y1="235" x2="678.4" y2="235" stroke="#5a3d1e" stroke-width="1.6" />
+<path d="M678.4,235 l-8,-4 l0,8 z" fill="#5a3d1e"/>
+<text x="628" y="217" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">R2</text>
+<rect x="394" y="124" width="36" height="30" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
+<line x1="396.25" y1="124" x2="396.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="398.5" y1="124" x2="398.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="400.75" y1="124" x2="400.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="403" y1="124" x2="403" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="405.25" y1="124" x2="405.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="407.5" y1="124" x2="407.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="409.75" y1="124" x2="409.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="412" y1="124" x2="412" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="414.25" y1="124" x2="414.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="416.5" y1="124" x2="416.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="418.75" y1="124" x2="418.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="421" y1="124" x2="421" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="423.25" y1="124" x2="423.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="425.5" y1="124" x2="425.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="427.75" y1="124" x2="427.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="397" y1="139" x2="427" y2="139" stroke="#5a3d1e" stroke-width="1.6" />
+<path d="M427,139 l-7,-4 l0,8 z" fill="#5a3d1e"/>
+<text x="412" y="121" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S1</text>
+<rect x="562" y="124" width="36" height="30" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
+<line x1="564.25" y1="124" x2="564.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="566.5" y1="124" x2="566.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="568.75" y1="124" x2="568.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="571" y1="124" x2="571" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="573.25" y1="124" x2="573.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="575.5" y1="124" x2="575.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="577.75" y1="124" x2="577.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="580" y1="124" x2="580" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="582.25" y1="124" x2="582.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="584.5" y1="124" x2="584.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="586.75" y1="124" x2="586.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="589" y1="124" x2="589" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="591.25" y1="124" x2="591.25" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="593.5" y1="124" x2="593.5" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="595.75" y1="124" x2="595.75" y2="154" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="565" y1="139" x2="595" y2="139" stroke="#5a3d1e" stroke-width="1.6" />
+<path d="M595,139 l-7,-4 l0,8 z" fill="#5a3d1e"/>
+<text x="580" y="121" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S2</text>
+<rect x="706" y="166" width="36" height="30" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
+<line x1="708.25" y1="166" x2="708.25" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="710.5" y1="166" x2="710.5" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="712.75" y1="166" x2="712.75" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="715" y1="166" x2="715" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="717.25" y1="166" x2="717.25" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="719.5" y1="166" x2="719.5" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="721.75" y1="166" x2="721.75" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="724" y1="166" x2="724" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="726.25" y1="166" x2="726.25" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="728.5" y1="166" x2="728.5" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="730.75" y1="166" x2="730.75" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="733" y1="166" x2="733" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="735.25" y1="166" x2="735.25" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="737.5" y1="166" x2="737.5" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="739.75" y1="166" x2="739.75" y2="196" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="709" y1="181" x2="739" y2="181" stroke="#5a3d1e" stroke-width="1.6" />
+<path d="M739,181 l-7,-4 l0,8 z" fill="#5a3d1e"/>
+<text x="724" y="163" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S3</text>
+<rect x="778" y="148" width="30" height="36" fill="#efe3c9" stroke="#5a3d1e" stroke-width="1.5"/>
+<line x1="778" y1="150.25" x2="808" y2="150.25" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="152.5" x2="808" y2="152.5" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="154.75" x2="808" y2="154.75" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="157" x2="808" y2="157" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="159.25" x2="808" y2="159.25" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="161.5" x2="808" y2="161.5" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="163.75" x2="808" y2="163.75" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="166" x2="808" y2="166" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="168.25" x2="808" y2="168.25" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="170.5" x2="808" y2="170.5" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="172.75" x2="808" y2="172.75" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="175" x2="808" y2="175" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="177.25" x2="808" y2="177.25" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="179.5" x2="808" y2="179.5" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="778" y1="181.75" x2="808" y2="181.75" stroke="#8a6a3a" stroke-width="0.8" />
+<line x1="793" y1="151" x2="793" y2="181" stroke="#5a3d1e" stroke-width="1.6" />
+<path d="M793,181 l-4,-7 l8,0 z" fill="#5a3d1e"/>
+<text x="793" y="145" font-size="10" text-anchor="middle" fill="#3b2a14" font-weight="bold">S4</text>
+<rect x="514" y="91" width="48" height="33" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
+<text x="538" y="110.5" font-size="8" text-anchor="middle" fill="#fff" >c8</text>
+<rect x="514" y="58" width="48" height="33" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
+<text x="538" y="77.5" font-size="8" text-anchor="middle" fill="#fff" >c8</text>
+<rect x="436" y="160" width="36" height="33" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
+<text x="454" y="179.5" font-size="8" text-anchor="middle" fill="#fff" >c6</text>
+<rect x="472" y="160" width="48" height="33" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
+<text x="496" y="179.5" font-size="8" text-anchor="middle" fill="#fff" >c8</text>
+<rect x="520" y="160" width="42" height="33" fill="#b0705a" stroke="#2d2017" stroke-width="1"/>
+<text x="541" y="179.5" font-size="8" text-anchor="middle" fill="#fff" >c7</text>
+<rect x="514" y="40" width="48" height="18" fill="#8fae6a" stroke="#2d2017" stroke-width="0.6"/>
+<rect x="562" y="40" width="36" height="81" fill="#8fae6a" stroke="#2d2017" stroke-width="0.6"/>
+<text x="580" y="82" font-size="8" text-anchor="middle" fill="#1f3a10" >orto</text>
+<text x="580" y="93.6" font-size="8" text-anchor="middle" fill="#1f3a10" >chiuso</text>
+<rect x="604" y="46" width="96" height="84" fill="#7a4f8c" stroke="#2d2017" stroke-width="1"/>
+<text x="652" y="92" font-size="11" text-anchor="middle" fill="#fff" >GILDA</text>
+<rect x="760" y="46" width="48" height="48" fill="#8c5a4a" stroke="#2d2017" stroke-width="1"/>
+<text x="784" y="73" font-size="9" text-anchor="middle" fill="#fff" >Torre</text>
+<rect x="637" y="160" width="30" height="30" fill="#6fb3d9" rx="6" stroke="#2f5f7a" stroke-width="2"/>
+<circle cx="652" cy="175" r="3.6" fill="#d9d2c3" stroke="#2f5f7a"/>
+<text x="652" y="198" font-size="9" text-anchor="middle" fill="#1d3d50" >Fontana</text>
+<rect x="40" y="40" width="84" height="84" fill="#3f8fa0" stroke="#1d4e5a" stroke-width="1.5"/>
+<rect x="124" y="40" width="6" height="84" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="124" y1="94" x2="124" y2="70" stroke="#fff7d6" stroke-width="4" />
+<text x="82" y="78" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold">M1</text>
+<text x="82" y="90" font-size="9" text-anchor="middle" fill="#fff" >fabbro</text>
+<path d="M67,81 L71,85 L67,89 L63,85 z" fill="#f4d35e" stroke="#5a4500"/>
+<rect x="40" y="124" width="84" height="84" fill="#3f8fa0" stroke="#1d4e5a" stroke-width="1.5"/>
+<rect x="124" y="124" width="6" height="84" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="124" y1="178" x2="124" y2="154" stroke="#fff7d6" stroke-width="4" />
+<text x="82" y="162" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold">M2</text>
+<text x="82" y="174" font-size="9" text-anchor="middle" fill="#fff" >alchimista</text>
+<path d="M67,165 L71,169 L67,173 L63,169 z" fill="#f4d35e" stroke="#5a4500"/>
+<rect x="286" y="40" width="84" height="126" fill="#2c5d8a" stroke="#1d4e5a" stroke-width="1.5"/>
+<rect x="280" y="40" width="6" height="126" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="286" y1="88" x2="286" y2="118" stroke="#fff7d6" stroke-width="4" />
+<text x="328" y="99" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold">M3</text>
+<text x="328" y="111" font-size="9" text-anchor="middle" fill="#fff" >taverna</text>
+<path d="M343,99 L347,103 L343,107 L339,103 z" fill="#f4d35e" stroke="#5a4500"/>
+<rect x="286" y="166" width="84" height="84" fill="#3f8fa0" stroke="#1d4e5a" stroke-width="1.5"/>
+<rect x="280" y="166" width="6" height="84" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="286" y1="196" x2="286" y2="220" stroke="#fff7d6" stroke-width="4" />
+<text x="328" y="204" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold">M4</text>
+<text x="328" y="216" font-size="9" text-anchor="middle" fill="#fff" >erborista</text>
+<path d="M343,201 L347,205 L343,209 L339,205 z" fill="#f4d35e" stroke="#5a4500"/>
+<rect x="430" y="40" width="84" height="84" fill="#e9f3f5" stroke="#1d4e5a" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="430" y="124" width="84" height="6" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="430" y1="40" x2="430" y2="40" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="438" y1="40" x2="430" y2="48" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="446" y1="40" x2="430" y2="56" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="454" y1="40" x2="430" y2="64" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="462" y1="40" x2="430" y2="72" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="470" y1="40" x2="430" y2="80" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="478" y1="40" x2="430" y2="88" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="486" y1="40" x2="430" y2="96" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="494" y1="40" x2="430" y2="104" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="502" y1="40" x2="430" y2="112" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="510" y1="40" x2="430" y2="120" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="44" x2="434" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="52" x2="442" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="60" x2="450" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="68" x2="458" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="76" x2="466" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="84" x2="474" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="92" x2="482" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="100" x2="490" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="108" x2="498" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="514" y1="116" x2="506" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="460" y1="124" x2="484" y2="124" stroke="#fff7d6" stroke-width="4" />
+<text x="472" y="78" font-size="11" text-anchor="middle" fill="#1d4e5a" font-weight="bold">B1</text>
+<text x="472" y="90" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero</text>
+<rect x="868" y="40" width="84" height="84" fill="#e9f3f5" stroke="#1d4e5a" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="868" y="124" width="84" height="6" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="868" y1="40" x2="868" y2="40" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="876" y1="40" x2="868" y2="48" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="884" y1="40" x2="868" y2="56" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="892" y1="40" x2="868" y2="64" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="900" y1="40" x2="868" y2="72" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="908" y1="40" x2="868" y2="80" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="916" y1="40" x2="868" y2="88" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="924" y1="40" x2="868" y2="96" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="932" y1="40" x2="868" y2="104" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="940" y1="40" x2="868" y2="112" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="948" y1="40" x2="868" y2="120" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="44" x2="872" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="52" x2="880" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="60" x2="888" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="68" x2="896" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="76" x2="904" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="84" x2="912" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="92" x2="920" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="100" x2="928" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="108" x2="936" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="116" x2="944" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="898" y1="124" x2="922" y2="124" stroke="#fff7d6" stroke-width="4" />
+<text x="910" y="78" font-size="11" text-anchor="middle" fill="#1d4e5a" font-weight="bold">E1</text>
+<text x="910" y="90" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero</text>
+<rect x="868" y="166" width="84" height="84" fill="#e9f3f5" stroke="#1d4e5a" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="868" y="160" width="84" height="6" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="868" y1="166" x2="868" y2="166" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="876" y1="166" x2="868" y2="174" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="884" y1="166" x2="868" y2="182" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="892" y1="166" x2="868" y2="190" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="900" y1="166" x2="868" y2="198" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="908" y1="166" x2="868" y2="206" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="916" y1="166" x2="868" y2="214" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="924" y1="166" x2="868" y2="222" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="932" y1="166" x2="868" y2="230" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="940" y1="166" x2="868" y2="238" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="948" y1="166" x2="868" y2="246" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="170" x2="872" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="178" x2="880" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="186" x2="888" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="194" x2="896" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="202" x2="904" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="210" x2="912" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="218" x2="920" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="226" x2="928" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="234" x2="936" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="952" y1="242" x2="944" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="922" y1="166" x2="898" y2="166" stroke="#fff7d6" stroke-width="4" />
+<text x="910" y="204" font-size="11" text-anchor="middle" fill="#1d4e5a" font-weight="bold">E2</text>
+<text x="910" y="216" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero</text>
+<rect x="952" y="40" width="84" height="84" fill="#e9f3f5" stroke="#1d4e5a" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="952" y="124" width="84" height="6" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="952" y1="40" x2="952" y2="40" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="960" y1="40" x2="952" y2="48" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="968" y1="40" x2="952" y2="56" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="976" y1="40" x2="952" y2="64" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="984" y1="40" x2="952" y2="72" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="992" y1="40" x2="952" y2="80" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1000" y1="40" x2="952" y2="88" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1008" y1="40" x2="952" y2="96" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1016" y1="40" x2="952" y2="104" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1024" y1="40" x2="952" y2="112" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1032" y1="40" x2="952" y2="120" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="44" x2="956" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="52" x2="964" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="60" x2="972" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="68" x2="980" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="76" x2="988" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="84" x2="996" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="92" x2="1004" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="100" x2="1012" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="108" x2="1020" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="116" x2="1028" y2="124" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="982" y1="124" x2="1006" y2="124" stroke="#fff7d6" stroke-width="4" />
+<text x="994" y="78" font-size="11" text-anchor="middle" fill="#1d4e5a" font-weight="bold">E3</text>
+<text x="994" y="90" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero</text>
+<rect x="952" y="166" width="84" height="84" fill="#e9f3f5" stroke="#1d4e5a" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="952" y="160" width="84" height="6" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.6"/>
+<line x1="952" y1="166" x2="952" y2="166" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="960" y1="166" x2="952" y2="174" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="968" y1="166" x2="952" y2="182" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="976" y1="166" x2="952" y2="190" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="984" y1="166" x2="952" y2="198" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="992" y1="166" x2="952" y2="206" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1000" y1="166" x2="952" y2="214" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1008" y1="166" x2="952" y2="222" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1016" y1="166" x2="952" y2="230" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1024" y1="166" x2="952" y2="238" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1032" y1="166" x2="952" y2="246" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="170" x2="956" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="178" x2="964" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="186" x2="972" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="194" x2="980" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="202" x2="988" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="210" x2="996" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="218" x2="1004" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="226" x2="1012" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="234" x2="1020" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1036" y1="242" x2="1028" y2="250" stroke="#3f8fa0" stroke-width="0.6" stroke-opacity="0.45"/>
+<line x1="1006" y1="166" x2="982" y2="166" stroke="#fff7d6" stroke-width="4" />
+<text x="994" y="204" font-size="11" text-anchor="middle" fill="#1d4e5a" font-weight="bold">E4</text>
+<text x="994" y="216" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero</text>
+<rect x="254.2" y="47.2" width="6" height="12" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="254.2" y="65.2" width="6" height="12" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="268.6" y="56.2" width="6" height="12" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<text x="265" y="45.6" font-size="8" text-anchor="middle" fill="#3b2a14" >dehors</text>
+<rect x="40" y="208" width="84" height="42" fill="#c4d89a" stroke="#5d7a2a" stroke-width="0.8"/>
+<text x="82" y="232" font-size="8" text-anchor="middle" fill="#2d4010" >pergolato e orto</text>
+<line x1="430" y1="40" x2="430" y2="124" stroke="#2b2b2b" stroke-width="3" />
+<line x1="430" y1="154" x2="430" y2="220" stroke="#2b2b2b" stroke-width="3" />
+<line x1="430" y1="220" x2="538" y2="220" stroke="#2b2b2b" stroke-width="3" />
+<line x1="598" y1="40" x2="598" y2="124" stroke="#2b2b2b" stroke-width="3" />
+<line x1="598" y1="154" x2="598" y2="220" stroke="#2b2b2b" stroke-width="3" />
+<line x1="598" y1="220" x2="682" y2="220" stroke="#2b2b2b" stroke-width="3" />
+<line x1="742" y1="40" x2="742" y2="166" stroke="#2b2b2b" stroke-width="3" />
+<line x1="742" y1="196" x2="742" y2="250" stroke="#2b2b2b" stroke-width="3" />
+<line x1="742" y1="184" x2="778" y2="184" stroke="#2b2b2b" stroke-width="3" />
+<line x1="808" y1="184" x2="820" y2="184" stroke="#2b2b2b" stroke-width="3" />
+<line x1="820" y1="40" x2="820" y2="250" stroke="#2b2b2b" stroke-width="3" />
+<rect x="232" y="160" width="24" height="24" fill="none" stroke="#b03a2e" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="244" y="157" font-size="8" text-anchor="middle" fill="#b03a2e" >orologio</text>
+<rect x="202" y="40" width="24" height="8.4" fill="#4fc1c1" stroke="#1d5f5f"/>
+<text x="214" y="62.8" font-size="8" text-anchor="middle" fill="#1d5f5f" >portale</text>
+<circle cx="214" cy="229" r="9" fill="#ffffff" fill-opacity="0.6" stroke="#c0392b" stroke-width="2"/>
+<circle cx="214" cy="229" r="2.2" fill="#1b1b1b" />
+<text x="202" y="219" font-size="9" text-anchor="end" fill="#c0392b" >arrivo 30 · 32,5</text>
+<text x="214" y="268" font-size="9" text-anchor="middle" fill="#333" >uscita sud → campo base (x 28-31)</text>
+<circle cx="214" cy="44.2" r="2.8" fill="#ff9f1c" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="193" cy="241.6" r="2.8" fill="#ff9f1c" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="235" cy="241.6" r="2.8" fill="#ff9f1c" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="132.4" cy="124" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="277.6" cy="166" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="439" cy="127.6" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="439" cy="158.8" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="520" cy="127.6" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="409" cy="217" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="490" cy="216.4" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="565" cy="245.8" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="637" cy="133.6" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="667" cy="133.6" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="733" cy="216.4" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="751" cy="163" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="778" cy="115" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="751" cy="245.2" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="815.8" cy="190" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="781" cy="235" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="838" cy="52" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="880" cy="132.4" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="952" cy="157.6" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="1032.4" cy="132.4" r="2.8" fill="#ffd23f" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="79" cy="82" r="2.4" fill="#fff1a8" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="79" cy="166" r="2.4" fill="#fff1a8" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="331" cy="76" r="2.4" fill="#fff1a8" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="331" cy="130" r="2.4" fill="#fff1a8" stroke="#7a5200" stroke-width="0.8"/>
+<circle cx="331" cy="208" r="2.4" fill="#fff1a8" stroke="#7a5200" stroke-width="0.8"/>
+<text x="205" y="127" font-size="10" text-anchor="middle" fill="#1f1f1f" font-weight="bold">piazza dei Mercanti</text>
+<text x="205" y="138" font-size="9" text-anchor="middle" fill="#1f1f1f" >±0,00</text>
+<text x="496" y="149.8" font-size="10" text-anchor="middle" fill="#1f1f1f" font-weight="bold">via del Borgo</text>
+<text x="496" y="160.8" font-size="9" text-anchor="middle" fill="#1f1f1f" >+3,00</text>
+<text x="670" y="208" font-size="10" text-anchor="middle" fill="#1f1f1f" font-weight="bold">piazza della Gilda</text>
+<text x="670" y="219" font-size="9" text-anchor="middle" fill="#1f1f1f" >+6,00</text>
+<text x="781" y="125.8" font-size="10" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Rocca</text>
+<text x="781" y="136.8" font-size="9" text-anchor="middle" fill="#1f1f1f" >+9,00</text>
+<text x="781" y="203.8" font-size="10" text-anchor="middle" fill="#1f1f1f" font-weight="bold">Belvedere</text>
+<text x="781" y="214.8" font-size="9" text-anchor="middle" fill="#1f1f1f" >+12,00</text>
+<text x="952" y="147.4" font-size="10" text-anchor="middle" fill="#1f1f1f" font-weight="bold">via d'Oriente</text>
+<text x="952" y="158.4" font-size="9" text-anchor="middle" fill="#1f1f1f" >+6,00</text>
+<text x="400" y="82" font-size="8" text-anchor="middle" fill="#333" transform="rotate(-90 400 82)">via delle Mura ±0</text>
+<text x="844" y="190" font-size="8" text-anchor="middle" fill="#333" transform="rotate(-90 844 190)">piazzetta d'Oriente</text>
+<text x="502" y="210.4" font-size="8" text-anchor="middle" fill="#333" >vicolo delle Mura +3</text>
+<text x="556" y="238" font-size="8" text-anchor="middle" fill="#333" >P1</text>
+<text x="34" y="28" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="28" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="178" y="28" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="250" y="28" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<text x="322" y="28" font-size="9" text-anchor="middle" fill="#555" >48</text>
+<text x="394" y="28" font-size="9" text-anchor="middle" fill="#555" >60</text>
+<text x="466" y="28" font-size="9" text-anchor="middle" fill="#555" >72</text>
+<text x="538" y="28" font-size="9" text-anchor="middle" fill="#555" >84</text>
+<text x="610" y="28" font-size="9" text-anchor="middle" fill="#555" >96</text>
+<text x="682" y="28" font-size="9" text-anchor="middle" fill="#555" >108</text>
+<text x="754" y="28" font-size="9" text-anchor="middle" fill="#555" >120</text>
+<text x="826" y="28" font-size="9" text-anchor="middle" fill="#555" >132</text>
+<text x="898" y="28" font-size="9" text-anchor="middle" fill="#555" >144</text>
+<text x="970" y="28" font-size="9" text-anchor="middle" fill="#555" >156</text>
+<text x="1042" y="28" font-size="9" text-anchor="middle" fill="#555" >168</text>
+<text x="28" y="37" font-size="9" text-anchor="end" fill="#555" >0</text>
+<text x="28" y="73" font-size="9" text-anchor="end" fill="#555" >6</text>
+<text x="28" y="109" font-size="9" text-anchor="end" fill="#555" >12</text>
+<text x="28" y="145" font-size="9" text-anchor="end" fill="#555" >18</text>
+<text x="28" y="181" font-size="9" text-anchor="end" fill="#555" >24</text>
+<text x="28" y="217" font-size="9" text-anchor="end" fill="#555" >30</text>
+<text x="28" y="253" font-size="9" text-anchor="end" fill="#555" >36</text>
+<text x="34" y="12" font-size="10" text-anchor="start" fill="#555" >x (est) →   z (sud) ↓   metri dall'angolo nord-ovest</text>
+<line x1="34" y1="139" x2="1042" y2="139" stroke="#c0392b" stroke-width="1.1" stroke-dasharray="10 4 2 4"/>
+<text x="22" y="143" font-size="12" text-anchor="start" fill="#c0392b" font-weight="bold">A</text>
+<line x1="34" y1="232" x2="1042" y2="232" stroke="#c0392b" stroke-width="1.1" stroke-dasharray="10 4 2 4"/>
+<text x="22" y="236" font-size="12" text-anchor="start" fill="#c0392b" font-weight="bold">F</text>
+<line x1="466" y1="34" x2="466" y2="256" stroke="#c0392b" stroke-width="1.1" stroke-dasharray="10 4 2 4"/>
+<text x="470" y="30" font-size="12" text-anchor="start" fill="#c0392b" font-weight="bold">B</text>
+<line x1="652" y1="34" x2="652" y2="256" stroke="#c0392b" stroke-width="1.1" stroke-dasharray="10 4 2 4"/>
+<text x="656" y="30" font-size="12" text-anchor="start" fill="#c0392b" font-weight="bold">D</text>
+<line x1="790" y1="34" x2="790" y2="256" stroke="#c0392b" stroke-width="1.1" stroke-dasharray="10 4 2 4"/>
+<text x="794" y="30" font-size="12" text-anchor="start" fill="#c0392b" font-weight="bold">C</text>
+<line x1="910" y1="34" x2="910" y2="256" stroke="#c0392b" stroke-width="1.1" stroke-dasharray="10 4 2 4"/>
+<text x="914" y="30" font-size="12" text-anchor="start" fill="#c0392b" font-weight="bold">E</text>
 </svg></div>
-
+<h2>I lotti-bottega</h2>
+<p>Due misure, sul modulo di 7 m delle case a schiera: un lotto libero può tenere anche case da 7 m, e un lotto grande prende il posto di un piccolo più una casa da 7.
+Il lotto è l'edificio intero: il corpo (14 m di profondità, muri di 1 m, interno di 12 m, il minimo di §7.5 per una bottega) e davanti lo <b>sporto</b>, una fila di 1 m lastricata
+su cui stanno l'insegna e la gronda. La porta è a filo della strada, senza gradino. Coordinate del lotto col suo sporto; il mercante è la cella dietro il banco.</p>
+<table>
+<tr><th>Lotto</th><th>Misura</th><th>Dove (x · z)</th><th>x × z (m)</th><th>Quota</th><th>Su</th><th>Porta</th><th>Mercante (x · z)</th><th>Chi ci va</th></tr>
+<tr><td><b>M1</b></td><td>piccola (P)</td><td>1-16 · 1-15</td><td>15 × 14</td><td>±0,00</td><td>piazza dei Mercanti</td><td>a est: x 15, z 6-10</td><td>5,5 · 8,5</td><td>fabbro</td></tr>
+<tr><td><b>M2</b></td><td>piccola (P)</td><td>1-16 · 15-29</td><td>15 × 14</td><td>±0,00</td><td>piazza dei Mercanti</td><td>a est: x 15, z 20-24</td><td>5,5 · 22,5</td><td>alchimista</td></tr>
+<tr><td><b>M3</b></td><td>grande (G)</td><td>41-56 · 1-22</td><td>15 × 21</td><td>±0,00</td><td>piazza dei Mercanti</td><td>a ovest: x 42, z 9-14</td><td>51,5 · 11,5</td><td>taverna</td></tr>
+<tr><td><b>M4</b></td><td>piccola (P)</td><td>41-56 · 22-36</td><td>15 × 14</td><td>±0,00</td><td>piazza dei Mercanti</td><td>a ovest: x 42, z 27-31</td><td>51,5 · 28,5</td><td>erborista</td></tr>
+<tr><td><b>B1</b></td><td>piccola (P)</td><td>66-80 · 1-16</td><td>14 × 15</td><td>+3,00</td><td>via del Borgo</td><td>a sud: z 15, x 71-75</td><td>72,5 · 5,5</td><td><i>libero</i>: bottega chiusa</td></tr>
+<tr><td><b>E1</b></td><td>piccola (P)</td><td>139-153 · 1-16</td><td>14 × 15</td><td>+6,00</td><td>via d'Oriente</td><td>a sud: z 15, x 144-148</td><td>145,5 · 5,5</td><td><i>libero</i>: bottega chiusa</td></tr>
+<tr><td><b>E2</b></td><td>piccola (P)</td><td>139-153 · 21-36</td><td>14 × 15</td><td>+6,00</td><td>via d'Oriente</td><td>a nord: z 22, x 144-148</td><td>146,5 · 31,5</td><td><i>libero</i>: bottega chiusa</td></tr>
+<tr><td><b>E3</b></td><td>piccola (P)</td><td>153-167 · 1-16</td><td>14 × 15</td><td>+6,00</td><td>via d'Oriente</td><td>a sud: z 15, x 158-162</td><td>159,5 · 5,5</td><td><i>libero</i>: bottega chiusa</td></tr>
+<tr><td><b>E4</b></td><td>piccola (P)</td><td>153-167 · 21-36</td><td>14 × 15</td><td>+6,00</td><td>via d'Oriente</td><td>a nord: z 22, x 158-162</td><td>160,5 · 31,5</td><td><i>libero</i>: bottega chiusa</td></tr>
+</table>
+<p>Cinque lotti nella città della revisione 1 (M1-M4 e B1) e quattro nel Borgo d'Oriente (E1-E4): <b>quattro mestieri e cinque lotti liberi</b>.
+La piazza della Gilda non ha lotti: fra la Gilda, la fontana, S2 e S3 non entra un corpo profondo 14 m senza spostarle; è da lei che si va nel Borgo d'Oriente.</p>
+<h2>Le botteghe tipo (da modellare in SNZ-158)</h2>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 414" width="540" height="414" role="img" aria-label="Bottega piccola (P): 14 × 15 m, interno 12 × 12">
+<rect x="40" y="44" width="280" height="280" fill="#5b4a3a" />
+<rect x="60" y="64" width="240" height="240" fill="#efe6d2" />
+<rect x="40" y="324" width="280" height="20" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.8"/>
+<rect x="100" y="164" width="160" height="80" fill="#d7eef5" stroke="#3f8fa0" stroke-dasharray="4 3"/>
+<text x="180" y="210" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero 8 × 4 m davanti al banco</text>
+<rect x="140" y="304" width="80" height="20" fill="#efe6d2" />
+<text x="180" y="321" font-size="8" text-anchor="middle" fill="#5a3d1e" >vano 4 m, alto 3,5</text>
+<rect x="70" y="311" width="40" height="6" fill="#9ed0f0" stroke="#2f5f7a" stroke-width="0.6"/>
+<rect x="250" y="311" width="40" height="6" fill="#9ed0f0" stroke="#2f5f7a" stroke-width="0.6"/>
+<rect x="120" y="144" width="120" height="20" fill="#8a5a2b" stroke="#3b2a14"/>
+<text x="180" y="159" font-size="8" text-anchor="middle" fill="#fff" >bancone 6 × 1 m, alto 1</text>
+<path d="M170,128 L176,134 L170,140 L164,134 z" fill="#f4d35e" stroke="#5a4500"/>
+<text x="179" y="137" font-size="9" text-anchor="start" fill="#3b2a14" >mercante</text>
+<circle cx="170" cy="188" r="5" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+<line x1="170" y1="140" x2="170" y2="183" stroke="#c0392b" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="178" y="191" font-size="8" text-anchor="start" fill="#c0392b" >chi compra: 2,7 m</text>
+<rect x="70" y="64" width="220" height="10" fill="#a07850" stroke="#3b2a14" stroke-width="0.6"/>
+<text x="180" y="92" font-size="8" text-anchor="middle" fill="#5a3d1e" >scaffali e merce contro il muro di fondo (4 m dietro il banco)</text>
+<rect x="60" y="204" width="12" height="50" fill="#a07850" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="288" y="204" width="12" height="50" fill="#a07850" stroke="#3b2a14" stroke-width="0.6"/>
+<circle cx="180" cy="174" r="4" fill="#fff1a8" stroke="#7a5200"/>
+<rect x="150" y="329" width="60" height="7" fill="#c0392b" />
+<rect x="236" y="324" width="5" height="20" fill="#c0392b" />
+<text x="180" y="360" font-size="8" text-anchor="middle" fill="#c0392b" >insegna sopra la porta (bordo basso a 4 m) e a bandiera (sporge 1 m, da 3 m in su)</text>
+<text x="180" y="382" font-size="8" text-anchor="middle" fill="#333" >↓ strada: 4 × 4 m liberi davanti alla porta (nel luogo, non nel blocco)</text>
+<text x="40" y="38" font-size="9" text-anchor="start" fill="#333" >14 m di fronte</text>
+<text x="326" y="54" font-size="8" text-anchor="start" fill="#333" >muro di fondo</text>
+<text x="326" y="314" font-size="8" text-anchor="start" fill="#333" >fronte (muro di 1 m)</text>
+<text x="326" y="336" font-size="8" text-anchor="start" fill="#333" >sporto: 1 m, lastricato</text>
+<text x="326" y="156" font-size="8" text-anchor="start" fill="#333" >banco a 7 m dalla porta</text>
+<text x="326" y="138" font-size="8" text-anchor="start" fill="#333" >mercante: la cella dietro il banco</text>
+<text x="40" y="16" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Bottega piccola (P): 14 × 15 m, interno 12 × 12 · la porta in basso</text>
+</svg></div>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 414" width="680" height="414" role="img" aria-label="Bottega grande (G): 21 × 15 m, interno 19 × 12 (la taverna)">
+<rect x="40" y="44" width="420" height="280" fill="#5b4a3a" />
+<rect x="60" y="64" width="380" height="240" fill="#efe6d2" />
+<rect x="40" y="324" width="420" height="20" fill="#9fc9d2" stroke="#1d4e5a" stroke-width="0.8"/>
+<rect x="150" y="164" width="200" height="80" fill="#d7eef5" stroke="#3f8fa0" stroke-dasharray="4 3"/>
+<text x="250" y="210" font-size="9" text-anchor="middle" fill="#1d4e5a" >libero 10 × 4 m davanti al banco</text>
+<rect x="200" y="304" width="100" height="20" fill="#efe6d2" />
+<text x="250" y="321" font-size="8" text-anchor="middle" fill="#5a3d1e" >vano 5 m, alto 3,5</text>
+<rect x="70" y="311" width="40" height="6" fill="#9ed0f0" stroke="#2f5f7a" stroke-width="0.6"/>
+<rect x="130" y="311" width="40" height="6" fill="#9ed0f0" stroke="#2f5f7a" stroke-width="0.6"/>
+<rect x="330" y="311" width="40" height="6" fill="#9ed0f0" stroke="#2f5f7a" stroke-width="0.6"/>
+<rect x="390" y="311" width="40" height="6" fill="#9ed0f0" stroke="#2f5f7a" stroke-width="0.6"/>
+<rect x="160" y="144" width="180" height="20" fill="#8a5a2b" stroke="#3b2a14"/>
+<text x="250" y="159" font-size="8" text-anchor="middle" fill="#fff" >bancone 9 × 1 m, alto 1</text>
+<path d="M250,128 L256,134 L250,140 L244,134 z" fill="#f4d35e" stroke="#5a4500"/>
+<text x="259" y="137" font-size="9" text-anchor="start" fill="#3b2a14" >mercante</text>
+<circle cx="250" cy="188" r="5" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+<line x1="250" y1="140" x2="250" y2="183" stroke="#c0392b" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="258" y="191" font-size="8" text-anchor="start" fill="#c0392b" >chi compra: 2,7 m</text>
+<rect x="70" y="64" width="360" height="10" fill="#a07850" stroke="#3b2a14" stroke-width="0.6"/>
+<text x="250" y="92" font-size="8" text-anchor="middle" fill="#5a3d1e" >scaffali e merce contro il muro di fondo (4 m dietro il banco)</text>
+<rect x="70" y="184" width="40" height="20" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="70" y="174" width="40" height="7" fill="#b99a6a" />
+<rect x="70" y="207" width="40" height="7" fill="#b99a6a" />
+<rect x="70" y="264" width="40" height="20" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="70" y="254" width="40" height="7" fill="#b99a6a" />
+<rect x="70" y="287" width="40" height="7" fill="#b99a6a" />
+<rect x="390" y="184" width="40" height="20" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="390" y="174" width="40" height="7" fill="#b99a6a" />
+<rect x="390" y="207" width="40" height="7" fill="#b99a6a" />
+<rect x="390" y="264" width="40" height="20" fill="#8a5a2b" stroke="#3b2a14" stroke-width="0.6"/>
+<rect x="390" y="254" width="40" height="7" fill="#b99a6a" />
+<rect x="390" y="287" width="40" height="7" fill="#b99a6a" />
+<text x="90" y="240" font-size="8" text-anchor="middle" fill="#5a3d1e" >tavoli</text>
+<text x="410" y="240" font-size="8" text-anchor="middle" fill="#5a3d1e" >tavoli</text>
+<rect x="420" y="74" width="20" height="50" fill="#7a3a2a" stroke="#3b2a14" stroke-width="0.6"/>
+<text x="416" y="104" font-size="8" text-anchor="end" fill="#5a3d1e" >camino</text>
+<circle cx="160" cy="174" r="4" fill="#fff1a8" stroke="#7a5200"/>
+<circle cx="340" cy="174" r="4" fill="#fff1a8" stroke="#7a5200"/>
+<rect x="220" y="329" width="60" height="7" fill="#c0392b" />
+<rect x="316" y="324" width="5" height="20" fill="#c0392b" />
+<text x="250" y="360" font-size="8" text-anchor="middle" fill="#c0392b" >insegna sopra la porta (bordo basso a 4 m) e a bandiera (sporge 1 m, da 3 m in su)</text>
+<text x="250" y="382" font-size="8" text-anchor="middle" fill="#333" >↓ strada: 4 × 4 m liberi davanti alla porta (nel luogo, non nel blocco)</text>
+<text x="40" y="38" font-size="9" text-anchor="start" fill="#333" >21 m di fronte</text>
+<text x="466" y="54" font-size="8" text-anchor="start" fill="#333" >muro di fondo</text>
+<text x="466" y="314" font-size="8" text-anchor="start" fill="#333" >fronte (muro di 1 m)</text>
+<text x="466" y="336" font-size="8" text-anchor="start" fill="#333" >sporto: 1 m, lastricato</text>
+<text x="466" y="156" font-size="8" text-anchor="start" fill="#333" >banco a 7 m dalla porta</text>
+<text x="466" y="138" font-size="8" text-anchor="start" fill="#333" >mercante: la cella dietro il banco</text>
+<text x="40" y="16" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Bottega grande (G): 21 × 15 m, interno 19 × 12 (la taverna) · la porta in basso</text>
+</svg></div>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 268" width="650" height="268" role="img" aria-label="Sezione della bottega piccola, lungo l'asse della porta">
+<rect x="70" y="30" width="350" height="198" fill="#eef4f8" />
+<line x1="70" y1="228" x2="420" y2="228" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="231" font-size="9" text-anchor="end" fill="#555" >0</text>
+<line x1="70" y1="206" x2="420" y2="206" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="209" font-size="9" text-anchor="end" fill="#555" >1</text>
+<line x1="70" y1="184" x2="420" y2="184" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="187" font-size="9" text-anchor="end" fill="#555" >2</text>
+<line x1="70" y1="162" x2="420" y2="162" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="165" font-size="9" text-anchor="end" fill="#555" >3</text>
+<line x1="70" y1="140" x2="420" y2="140" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="143" font-size="9" text-anchor="end" fill="#555" >4</text>
+<line x1="70" y1="118" x2="420" y2="118" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="121" font-size="9" text-anchor="end" fill="#555" >5</text>
+<line x1="70" y1="96" x2="420" y2="96" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="99" font-size="9" text-anchor="end" fill="#555" >6</text>
+<line x1="70" y1="74" x2="420" y2="74" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="77" font-size="9" text-anchor="end" fill="#555" >7</text>
+<line x1="70" y1="52" x2="420" y2="52" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="55" font-size="9" text-anchor="end" fill="#555" >8</text>
+<line x1="70" y1="30" x2="420" y2="30" stroke="#000" stroke-width="1" stroke-opacity="0.07"/>
+<text x="66" y="33" font-size="9" text-anchor="end" fill="#555" >9</text>
+<rect x="70" y="228" width="350" height="6" fill="#8a7350" />
+<rect x="80" y="107" width="22" height="121" fill="#5b4a3a" />
+<rect x="366" y="107" width="22" height="44" fill="#5b4a3a" />
+<polygon points="66.8,109.2 234,52 401.2,109.2" fill="#7a3a2a" stroke="#3b2a14"/>
+<rect x="102" y="126.8" width="264" height="5.5" fill="#a07850" />
+<text x="234" y="122.8" font-size="8" text-anchor="middle" fill="#3b2a14" >catena o soffitto a 4,5 m (almeno 4 liberi)</text>
+<text x="234" y="47" font-size="9" text-anchor="middle" fill="#3b2a14" >colmo 8 m</text>
+<text x="62.4" y="110" font-size="8" text-anchor="end" fill="#3b2a14" >gronda 5,5</text>
+<rect x="190" y="206" width="22" height="22" fill="#8a5a2b" />
+<rect x="174.6" y="188.4" width="8.8" height="39.6" fill="#5a4500" />
+<rect x="234" y="188.4" width="8.8" height="39.6" fill="#c0392b" />
+<text x="179" y="184.4" font-size="8" text-anchor="middle" fill="#5a4500" >mercante</text>
+<text x="238.4" y="184.4" font-size="8" text-anchor="middle" fill="#c0392b" >chi compra</text>
+<rect x="102" y="179.6" width="11" height="48.4" fill="#a07850" />
+<circle cx="223" cy="151" r="4" fill="#fff1a8" stroke="#7a5200"/>
+<text x="230" y="154" font-size="8" text-anchor="start" fill="#7a5200" >luce a 3,5</text>
+<text x="377" y="189.5" font-size="8" text-anchor="middle" fill="#5a3d1e" >vano</text>
+<text x="377" y="199.5" font-size="8" text-anchor="middle" fill="#5a3d1e" >3,5 m</text>
+<rect x="388" y="122.4" width="6.6" height="17.6" fill="#c0392b" />
+<text x="396.8" y="131.2" font-size="8" text-anchor="start" fill="#c0392b" >insegna 4,0-4,8</text>
+<rect x="388" y="142.2" width="22" height="17.6" fill="#e07a6a" />
+<text x="412.2" y="151" font-size="8" text-anchor="start" fill="#c0392b" >a bandiera, da 3 m, sporge 1</text>
+<text x="91" y="244" font-size="9" text-anchor="middle" fill="#333" >fondo</text>
+<text x="399" y="244" font-size="9" text-anchor="middle" fill="#333" >sporto</text>
+<text x="234" y="244" font-size="9" text-anchor="middle" fill="#333" >0 = quota della strada: la soglia è a filo, nessun gradino</text>
+<text x="80" y="18" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione della bottega piccola lungo l'asse della porta (la grande è uguale, colmo 9 m)</text>
+</svg></div>
+<table>
+<tr><th></th><th>Piccola (P)</th><th>Grande (G)</th></tr>
+<tr><td>Lotto (edificio)</td><td>14 × 15 m: corpo 14 × 14, sporto 1</td><td>21 × 15 m: corpo 21 × 14, sporto 1</td></tr>
+<tr><td>Interno libero</td><td>12 × 12 m</td><td>19 × 12 m</td></tr>
+<tr><td>Altezza</td><td>gronda 5,5 m, colmo 8 m; catena o soffitto a 4,5 m</td><td>gronda 5,5 m, colmo 9 m; catena o soffitto a 4,5 m</td></tr>
+<tr><td>Porta</td><td>vano 4 × 3,5 m nel mezzo del fronte, senza ante (tenda corta sopra i 2,4 m)</td><td>vano 5 × 3,5 m nel mezzo</td></tr>
+<tr><td>Finestre</td><td>due sul fronte, 2 m larghe, davanzale a 1, bordo alto a 2,1</td><td>quattro sul fronte, uguali</td></tr>
+<tr><td>Bancone</td><td>6 × 1 m, alto 1, di traverso, la faccia davanti a 7 m dalla porta</td><td>9 × 1 m, alto 1, nello stesso posto</td></tr>
+<tr><td>Mercante</td><td>la cella subito dietro il banco, a 2,7 m da chi compra; 4 m dal banco al muro di fondo</td><td>uguale, sull'asse della porta</td></tr>
+<tr><td>Davanti al banco</td><td>8 × 4 m liberi: quattro o cinque giocatori in fila al banco</td><td>10 × 4 m liberi; i tavoli ai lati</td></tr>
+<tr><td>Arredi</td><td>contro il muro di fondo e i fianchi, 2 m fra l'uno e l'altro e dal banco</td><td>4 tavoli con le panche, il camino su un fianco, barili sul fondo</td></tr>
+<tr><td>Insegna</td><td>sopra la porta, 3 × 0,8 m, bordo basso a 4 m; una a bandiera, 0,8 × 0,8, da 3 m in su, sporge 1 m sullo sporto</td><td>uguale, più grande se serve</td></tr>
+<tr><td>Luci</td><td>una luce_lampada a 3,5 m sopra il banco, che si spegne a 14 m, senza ombra</td><td>due, uguali</td></tr>
+</table>
+<h2>Senza gradini</h2>
+<ul>
+<li>Piazza dei Mercanti (M1-M4): alla quota dell'arrivo, ±0. Nessuna rampa.</li>
+<li>Via del Borgo (B1, +3): dall'arrivo per la Salita del Borgo (R1, 1:6), il pianerottolo P1 e il vicolo delle Mura, che sbuca nella via a est delle case (x 88-93).</li>
+<li>Borgo d'Oriente (E1-E4, +6): R1, P1, la Salita della Gilda (R2), la piazza della Gilda e l'androne, piano, lungo 13 m.</li>
+<li>Dentro ogni bottega un piano solo, alla quota della strada: il banco e il mercante stanno lì. Davanti alla porta, nel luogo, 4 × 4 m restano liberi (niente lanterne, panche o tavoli).</li>
+</ul>
+<h2>Come cresce la città</h2>
+<ol>
+<li><b>Solo verso est.</b> Tutto ciò che c'è tiene le sue coordinate; la profondità resta 37 m, l'arrivo 30 · 32,5 e l'uscita sud non si muovono.</li>
+<li><b>Un lotto cambia bottega</b> cambiando il nome nella sua riga di <code>edifici</code>: tutti i file di una misura hanno la stessa impronta, il mercante e le luci dentro.</li>
+<li><b>Un passo di crescita</b> sono 14 m: il muro est si sposta di 14 m e la via d'Oriente si allunga, con un lotto piccolo per lato (o 21 m, con un grande da una parte e un piccolo più una casa da 7 dall'altra). Una lanterna per passo, su un confine fra lotti, a lati alterni.</li>
+<li><b>Una quota nuova</b> solo con una rampa 1:6 (R3, 18 m) dalla via d'Oriente: niente lotti dietro una scala.</li>
+<li><b>Ogni passo si ricontano le luci</b> (al più 8) e si guardano i fotogrammi con F11.</li>
+</ol>
 <h2>Le zone e le quote</h2>
 <table>
 <tr><th>Zona</th><th>Dove (x · z, m)</th><th>Quota</th><th>Che cosa c'è</th></tr>
-<tr><td>Città bassa (com'è oggi)</td><td>1-65 · 1-35</td><td>±0,00</td><td>piazza dei Mercanti, fabbro, erborista, portale, orologio, pergolato, orto, arrivo e uscita sud; a est la via delle Mura (x 56-65), dove c'erano le mura</td></tr>
-<tr><td>Borgo delle Case</td><td>66-93 · 1-30, più P1 84-89 · 31-35</td><td>+3,00</td><td>due file di case chiuse a schiera ai lati della via del Borgo (7 m), il vicolo delle Mura (4 m) sopra la Salita</td></tr>
-<tr><td>Piazza della Gilda</td><td>94-117 · 1-30, più 108-117 · 31-35</td><td>+6,00</td><td>la Gilda degli avventurieri a nord, la fontana nel mezzo, la piazza aperta verso sud</td></tr>
-<tr><td>Rocca</td><td>118-130 · 1-24</td><td>+9,00</td><td>la torre di guardia (chiusa), alberi e panche</td></tr>
-<tr><td>Belvedere</td><td>118-130 · 25-35</td><td>+12,00</td><td>il punto alto: un bastione col parapetto, che guarda a ovest e a nord-ovest su tutta la città</td></tr>
+<tr><td>Città bassa</td><td>1-65 · 1-35</td><td>±0,00</td><td>la piazza dei Mercanti (x 16-40) coi lotti M1-M4 ai lati, il portale, l'orologio, l'arrivo e l'uscita sud; a sud-ovest il giardino col pergolato e l'orto; a est la via delle Mura</td></tr>
+<tr><td>Borgo delle Case</td><td>66-93 · 1-30, più P1 84-89 · 31-35</td><td>+3,00</td><td>il lotto B1 e le case chiuse a nord della via del Borgo, le case a sud, il vicolo delle Mura</td></tr>
+<tr><td>Piazza della Gilda</td><td>94-117 · 1-30, più 108-117 · 31-35</td><td>+6,00</td><td>la Gilda, la fontana; a sud-est l'androne verso il Borgo d'Oriente</td></tr>
+<tr><td>Rocca</td><td>118-130 · 1-24</td><td>+9,00</td><td>la torre di guardia; a est ora un parapetto che guarda giù sul Borgo d'Oriente</td></tr>
+<tr><td>Belvedere</td><td>118-130 · 25-35</td><td>+12,00</td><td>il punto alto; sotto la sua metà sud passa l'androne</td></tr>
+<tr><td>Borgo d'Oriente</td><td>131-166 · 1-35</td><td>+6,00</td><td>la piazzetta d'Oriente (x 131-138) e la via d'Oriente coi lotti E1-E4</td></tr>
 </table>
-
-<h2>Scalinate e rampe</h2>
+<h2>Scalinate, rampe e androne</h2>
 <table>
-<tr><th>Sigla</th><th>Dove (x · z)</th><th>Da → a</th><th>Larga</th><th>Lunga</th><th>Pendenza</th><th>Piani ai capi</th></tr>
-<tr><td>S1 Scalinata Grande</td><td>60-65 · 15-19</td><td>±0 → +3, sale verso est</td><td>5 m</td><td>6 m</td><td>26,6° (16 alzate di 3/16, pedate di 6/16 m)</td><td>piede 56-59 (4 m), cima nella via del Borgo</td></tr>
-<tr><td>S2 Scalinata della Gilda</td><td>88-93 · 15-19</td><td>+3 → +6, verso est</td><td>5 m</td><td>6 m</td><td>26,6°</td><td>piede 84-87 (4 m), cima in piazza</td></tr>
-<tr><td>S3 Scalinata della Rocca</td><td>112-117 · 22-26</td><td>+6 → +9, verso est</td><td>5 m</td><td>6 m</td><td>26,6°</td><td>piede 108-111 (4 m), cima sulla Rocca</td></tr>
-<tr><td>S4 Scalinata del Belvedere</td><td>124-128 · 19-24</td><td>+9 → +12, verso sud</td><td>5 m</td><td>6 m</td><td>26,6°</td><td>piede z 15-18 (4 m), cima sul Belvedere</td></tr>
-<tr><td>R1 Salita del Borgo</td><td>66-83 · 31-35</td><td>±0 → +3, verso est</td><td>5 m</td><td>18 m</td><td>1:6, 9,5°</td><td>piede 62-65, cima P1 (6 m)</td></tr>
-<tr><td>R2 Salita della Gilda</td><td>90-107 · 31-35</td><td>+3 → +6, verso est</td><td>5 m</td><td>18 m</td><td>1:6, 9,5°</td><td>piede P1, cima 108-117</td></tr>
+<tr><th>Sigla</th><th>Dove (x · z)</th><th>Da → a</th><th>Larga</th><th>Lunga</th><th>Pendenza</th></tr>
+<tr><td>S1 Scalinata Grande</td><td>60-65 · 15-19</td><td>±0 → +3, verso est</td><td>5 m</td><td>6 m</td><td>26,6°</td></tr>
+<tr><td>S2 Scalinata della Gilda</td><td>88-93 · 15-19</td><td>+3 → +6, verso est</td><td>5 m</td><td>6 m</td><td>26,6°</td></tr>
+<tr><td>S3 Scalinata della Rocca</td><td>112-117 · 22-26</td><td>+6 → +9, verso est</td><td>5 m</td><td>6 m</td><td>26,6°</td></tr>
+<tr><td>S4 Scalinata del Belvedere</td><td>124-128 · 19-24</td><td>+9 → +12, verso sud</td><td>5 m</td><td>6 m</td><td>26,6°</td></tr>
+<tr><td>R1 Salita del Borgo</td><td>66-83 · 31-35</td><td>±0 → +3, verso est</td><td>5 m</td><td>18 m</td><td>1:6, 9,5°</td></tr>
+<tr><td>R2 Salita della Gilda</td><td>90-107 · 31-35</td><td>+3 → +6, verso est</td><td>5 m</td><td>18 m</td><td>1:6, 9,5°</td></tr>
+<tr><td>Androne (nuovo)</td><td>118-130 · 31-35</td><td>+6, piano, coperto</td><td>5 m</td><td>13 m</td><td>—; alto 4 m, il Belvedere sopra</td></tr>
 </table>
-<p>Ogni quota si raggiunge per due vie, salvo il Belvedere: a piedi su per le scale (S1, S2, S3, S4), o con la strada in salita lungo le mura a sud
-(R1, P1, R2), da cui si arriva in piazza della Gilda senza un gradino. Le misure delle scale sono quelle del §7.5: almeno 2 m di larghezza, al più 40°,
-2 m piani ai due capi, 3 m liberi sopra.</p>
-
 <h2>Sezioni</h2>
-<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 200" width="860" height="200" role="img" aria-label="Sezione A-A, lungo x a z = 17,5 (via del Borgo, S1, S2): da ovest a est">
-<rect x="34" y="34" width="792" height="132" fill="#eef4f8"/>
-<line x1="34" y1="166" x2="826" y2="166" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="169" font-size="9" text-anchor="end" fill="#555">+0</text>
-<line x1="34" y1="148" x2="826" y2="148" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="151" font-size="9" text-anchor="end" fill="#555">+3</text>
-<line x1="34" y1="130" x2="826" y2="130" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="133" font-size="9" text-anchor="end" fill="#555">+6</text>
-<line x1="34" y1="112" x2="826" y2="112" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="115" font-size="9" text-anchor="end" fill="#555">+9</text>
-<line x1="34" y1="94" x2="826" y2="94" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="97" font-size="9" text-anchor="end" fill="#555">+12</text>
-<line x1="34" y1="76" x2="826" y2="76" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="79" font-size="9" text-anchor="end" fill="#555">+15</text>
-<line x1="34" y1="58" x2="826" y2="58" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="61" font-size="9" text-anchor="end" fill="#555">+18</text>
-<line x1="34" y1="40" x2="826" y2="40" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="43" font-size="9" text-anchor="end" fill="#555">+21</text>
-<text x="34" y="190" font-size="9" text-anchor="middle" fill="#555">0</text>
-<text x="106" y="190" font-size="9" text-anchor="middle" fill="#555">12</text>
-<text x="178" y="190" font-size="9" text-anchor="middle" fill="#555">24</text>
-<text x="250" y="190" font-size="9" text-anchor="middle" fill="#555">36</text>
-<text x="322" y="190" font-size="9" text-anchor="middle" fill="#555">48</text>
-<text x="394" y="190" font-size="9" text-anchor="middle" fill="#555">60</text>
-<text x="466" y="190" font-size="9" text-anchor="middle" fill="#555">72</text>
-<text x="538" y="190" font-size="9" text-anchor="middle" fill="#555">84</text>
-<text x="610" y="190" font-size="9" text-anchor="middle" fill="#555">96</text>
-<text x="682" y="190" font-size="9" text-anchor="middle" fill="#555">108</text>
-<text x="754" y="190" font-size="9" text-anchor="middle" fill="#555">120</text>
-<text x="826" y="190" font-size="9" text-anchor="middle" fill="#555">132</text>
-<rect x="436" y="100" width="132" height="48" fill="#b0705a" fill-opacity="0.35" stroke="#b0705a" stroke-dasharray="3 2"/>
-<text x="502.0" y="97" font-size="9" text-anchor="middle" fill="#555">case del Borgo (dietro)</text>
-<rect x="604" y="64" width="96" height="66" fill="#7a4f8c" fill-opacity="0.35" stroke="#7a4f8c" stroke-dasharray="3 2"/>
-<text x="652.0" y="61" font-size="9" text-anchor="middle" fill="#555">Gilda (dietro)</text>
-<rect x="760" y="52" width="48" height="60" fill="#8c5a4a" fill-opacity="0.35" stroke="#8c5a4a" stroke-dasharray="3 2"/>
-<text x="784.0" y="49" font-size="9" text-anchor="middle" fill="#555">Torre</text>
-<rect x="742" y="88" width="78" height="6" fill="#7d6aa0" fill-opacity="0.35" stroke="#7d6aa0" stroke-dasharray="3 2"/>
-<text x="781.0" y="85" font-size="9" text-anchor="middle" fill="#555">Belvedere (davanti)</text>
-<polygon points="34,166 34.0,166.0 35.5,166.0 37.0,166.0 38.5,166.0 40.0,166 41.5,166 43.0,166 44.5,166 46.0,166 47.5,166 49.0,166 50.5,166 52.0,166 53.5,166 55.0,166 56.5,166 58.0,166 59.5,166 61.0,166 62.5,166 64.0,166 65.5,166 67.0,166 68.5,166 70.0,166 71.5,166 73.0,166 74.5,166 76.0,166 77.5,166 79.0,166 80.5,166 82.0,166 83.5,166 85.0,166 86.5,166 88.0,166 89.5,166 91.0,166 92.5,166 94.0,166 95.5,166 97.0,166 98.5,166 100.0,166 101.5,166 103.0,166 104.5,166 106.0,166 107.5,166 109.0,166 110.5,166 112.0,166 113.5,166 115.0,166 116.5,166 118.0,166 119.5,166 121.0,166 122.5,166 124.0,166 125.5,166 127.0,166 128.5,166 130.0,166 131.5,166 133.0,166 134.5,166 136.0,166 137.5,166 139.0,166 140.5,166 142.0,166 143.5,166 145.0,166 146.5,166 148.0,166 149.5,166 151.0,166 152.5,166 154.0,166 155.5,166 157.0,166 158.5,166 160.0,166 161.5,166 163.0,166 164.5,166 166.0,166 167.5,166 169.0,166 170.5,166 172.0,166 173.5,166 175.0,166 176.5,166 178.0,166 179.5,166 181.0,166 182.5,166 184.0,166 185.5,166 187.0,166 188.5,166 190.0,166 191.5,166 193.0,166 194.5,166 196.0,166 197.5,166 199.0,166 200.5,166 202.0,166 203.5,166 205.0,166 206.5,166 208.0,166 209.5,166 211.0,166 212.5,166 214.0,166 215.5,166 217.0,166 218.5,166 220.0,166 221.5,166 223.0,166 224.5,166 226.0,166 227.5,166 229.0,166 230.5,166 232.0,166 233.5,166 235.0,166 236.5,166 238.0,166 239.5,166 241.0,166 242.5,166 244.0,166 245.5,166 247.0,166 248.5,166 250.0,166 251.5,166 253.0,166 254.5,166 256.0,166 257.5,166 259.0,166 260.5,166 262.0,166 263.5,166 265.0,166 266.5,166 268.0,166 269.5,166 271.0,166 272.5,166 274.0,166 275.5,166 277.0,166 278.5,166 280.0,166 281.5,166 283.0,166 284.5,166 286.0,166 287.5,166 289.0,166 290.5,166 292.0,166 293.5,166 295.0,166 296.5,166 298.0,166 299.5,166 301.0,166 302.5,166 304.0,166 305.5,166 307.0,166 308.5,166 310.0,166 311.5,166 313.0,166 314.5,166 316.0,166 317.5,166 319.0,166 320.5,166 322.0,166 323.5,166 325.0,166 326.5,166 328.0,166 329.5,166 331.0,166 332.5,166 334.0,166 335.5,166 337.0,166 338.5,166 340.0,166 341.5,166 343.0,166 344.5,166 346.0,166 347.5,166 349.0,166 350.5,166 352.0,166 353.5,166 355.0,166 356.5,166 358.0,166 359.5,166 361.0,166 362.5,166 364.0,166 365.5,166 367.0,166 368.5,166 370.0,166 371.5,166 373.0,166 374.5,166 376.0,166 377.5,166 379.0,166 380.5,166 382.0,166 383.5,166 385.0,166 386.5,166 388.0,166 389.5,166 391.0,166 392.5,166 394.0,166.0 395.5,165.25 397.0,164.5 398.5,163.75 400.0,163.0 401.5,162.25 403.0,161.5 404.5,160.75 406.0,160.0 407.5,159.25 409.0,158.5 410.5,157.75 412.0,157.0 413.5,156.25 415.0,155.5 416.5,154.75 418.0,154.0 419.5,153.25 421.0,152.5 422.5,151.75 424.0,151.0 425.5,150.25 427.0,149.5 428.5,148.75 430.0,148 431.5,148 433.0,148 434.5,148 436.0,148 437.5,148 439.0,148 440.5,148 442.0,148 443.5,148 445.0,148 446.5,148 448.0,148 449.5,148 451.0,148 452.5,148 454.0,148 455.5,148 457.0,148 458.5,148 460.0,148 461.5,148 463.0,148 464.5,148 466.0,148 467.5,148 469.0,148 470.5,148 472.0,148 473.5,148 475.0,148 476.5,148 478.0,148 479.5,148 481.0,148 482.5,148 484.0,148 485.5,148 487.0,148 488.5,148 490.0,148 491.5,148 493.0,148 494.5,148 496.0,148 497.5,148 499.0,148 500.5,148 502.0,148 503.5,148 505.0,148 506.5,148 508.0,148 509.5,148 511.0,148 512.5,148 514.0,148 515.5,148 517.0,148 518.5,148 520.0,148 521.5,148 523.0,148 524.5,148 526.0,148 527.5,148 529.0,148 530.5,148 532.0,148 533.5,148 535.0,148 536.5,148 538.0,148 539.5,148 541.0,148 542.5,148 544.0,148 545.5,148 547.0,148 548.5,148 550.0,148 551.5,148 553.0,148 554.5,148 556.0,148 557.5,148 559.0,148 560.5,148 562.0,148.0 563.5,147.25 565.0,146.5 566.5,145.75 568.0,145.0 569.5,144.25 571.0,143.5 572.5,142.75 574.0,142.0 575.5,141.25 577.0,140.5 578.5,139.75 580.0,139.0 581.5,138.25 583.0,137.5 584.5,136.75 586.0,136.0 587.5,135.25 589.0,134.5 590.5,133.75 592.0,133.0 593.5,132.25 595.0,131.5 596.5,130.75 598.0,130 599.5,130 601.0,130 602.5,130 604.0,130 605.5,130 607.0,130 608.5,130 610.0,130 611.5,130 613.0,130 614.5,130 616.0,130 617.5,130 619.0,130 620.5,130 622.0,130 623.5,130 625.0,130 626.5,130 628.0,130 629.5,130 631.0,130 632.5,130 634.0,130 635.5,130 637.0,130 638.5,130 640.0,130 641.5,130 643.0,130 644.5,130 646.0,130 647.5,130 649.0,130 650.5,130 652.0,130 653.5,130 655.0,130 656.5,130 658.0,130 659.5,130 661.0,130 662.5,130 664.0,130 665.5,130 667.0,130 668.5,130 670.0,130 671.5,130 673.0,130 674.5,130 676.0,130 677.5,130 679.0,130 680.5,130 682.0,130 683.5,130 685.0,130 686.5,130 688.0,130 689.5,130 691.0,130 692.5,130 694.0,130 695.5,130 697.0,130 698.5,130 700.0,130 701.5,130 703.0,130 704.5,130 706.0,130 707.5,130 709.0,130 710.5,130 712.0,130 713.5,130 715.0,130 716.5,130 718.0,130 719.5,130 721.0,130 722.5,130 724.0,130 725.5,130 727.0,130 728.5,130 730.0,130 731.5,130 733.0,130 734.5,130 736.0,130 737.5,130 739.0,130 740.5,130 742.0,112 743.5,112 745.0,112 746.5,112 748.0,112 749.5,112 751.0,112 752.5,112 754.0,112 755.5,112 757.0,112 758.5,112 760.0,112 761.5,112 763.0,112 764.5,112 766.0,112 767.5,112 769.0,112 770.5,112 772.0,112 773.5,112 775.0,112 776.5,112 778.0,112 779.5,112 781.0,112 782.5,112 784.0,112 785.5,112 787.0,112 788.5,112 790.0,112 791.5,112 793.0,112 794.5,112 796.0,112 797.5,112 799.0,112 800.5,112 802.0,112 803.5,112 805.0,112 806.5,112 808.0,112 809.5,112 811.0,112 812.5,112 814.0,112 815.5,112 817.0,112 818.5,112 820.0,112 821.5,112 823.0,112 824.5,112 826.0,112 826,166" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.5"/>
-<rect x="34" y="166" width="792" height="6" fill="#8a7350"/>
-<rect x="34" y="142" width="6" height="24" fill="#6f6a64" stroke="#222" stroke-width="1"/>
-<rect x="820" y="70" width="6" height="96" fill="#6f6a64" stroke="#222" stroke-width="1"/>
-<rect x="428.79999999999995" y="142" width="2.400000000000034" height="6" fill="#2b2b2b" stroke="#222" stroke-width="1"/>
-<rect x="596.8" y="124" width="2.400000000000034" height="6" fill="#2b2b2b" stroke="#222" stroke-width="1"/>
-<rect x="740.8" y="106" width="2.400000000000034" height="6" fill="#2b2b2b" stroke="#222" stroke-width="1"/>
-<rect x="58" y="112" width="108" height="54" fill="#8c7356" stroke="#222" stroke-width="1"/>
-<text x="112.0" y="142.0" font-size="9" text-anchor="middle" fill="#fff">Fabbro</text>
-<rect x="262" y="118" width="108" height="48" fill="#8c7356" stroke="#222" stroke-width="1"/>
-<text x="316.0" y="145.0" font-size="9" text-anchor="middle" fill="#fff">Erborista</text>
-<rect x="211.60000000000002" y="155.2" width="4.799999999999983" height="10.8" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="511.59999999999997" y="137.2" width="4.800000000000068" height="10.799999999999999" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="655.5999999999999" y="119.19999999999999" width="4.800000000000068" height="10.799999999999999" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="775.5999999999999" y="101.19999999999999" width="4.800000000000068" height="10.800000000000004" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<text x="34" y="24" font-size="11" fill="#222" font-weight="bold">Sezione A-A, lungo x a z = 17,5 (via del Borgo, S1, S2): da ovest a est</text>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1076 196" width="1076" height="196" role="img" aria-label="Sezione A-A, lungo x a z = 17,5 (alchimista, piazza, taverna, S1, via del Borgo, S2, piazza della Gilda, Rocca, via d'Oriente): da ovest a est">
+<rect x="34" y="34" width="1008" height="126" fill="#eef4f8" />
+<line x1="34" y1="160" x2="1042" y2="160" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="163" font-size="9" text-anchor="end" fill="#555" >±0</text>
+<line x1="34" y1="142" x2="1042" y2="142" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="145" font-size="9" text-anchor="end" fill="#555" >+3</text>
+<line x1="34" y1="124" x2="1042" y2="124" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="127" font-size="9" text-anchor="end" fill="#555" >+6</text>
+<line x1="34" y1="106" x2="1042" y2="106" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="109" font-size="9" text-anchor="end" fill="#555" >+9</text>
+<line x1="34" y1="88" x2="1042" y2="88" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="91" font-size="9" text-anchor="end" fill="#555" >+12</text>
+<line x1="34" y1="70" x2="1042" y2="70" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="73" font-size="9" text-anchor="end" fill="#555" >+15</text>
+<line x1="34" y1="52" x2="1042" y2="52" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="55" font-size="9" text-anchor="end" fill="#555" >+18</text>
+<line x1="34" y1="34" x2="1042" y2="34" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="37" font-size="9" text-anchor="end" fill="#555" >+21</text>
+<text x="34" y="182" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="182" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="178" y="182" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="250" y="182" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<text x="322" y="182" font-size="9" text-anchor="middle" fill="#555" >48</text>
+<text x="394" y="182" font-size="9" text-anchor="middle" fill="#555" >60</text>
+<text x="466" y="182" font-size="9" text-anchor="middle" fill="#555" >72</text>
+<text x="538" y="182" font-size="9" text-anchor="middle" fill="#555" >84</text>
+<text x="610" y="182" font-size="9" text-anchor="middle" fill="#555" >96</text>
+<text x="682" y="182" font-size="9" text-anchor="middle" fill="#555" >108</text>
+<text x="754" y="182" font-size="9" text-anchor="middle" fill="#555" >120</text>
+<text x="826" y="182" font-size="9" text-anchor="middle" fill="#555" >132</text>
+<text x="898" y="182" font-size="9" text-anchor="middle" fill="#555" >144</text>
+<text x="970" y="182" font-size="9" text-anchor="middle" fill="#555" >156</text>
+<text x="1042" y="182" font-size="9" text-anchor="middle" fill="#555" >168</text>
+<rect x="430" y="94" width="84" height="48" fill="#5f9aa6" fill-opacity="0.3" stroke="#5f9aa6" stroke-dasharray="3 2"/>
+<text x="472" y="91" font-size="8" text-anchor="middle" fill="#555" >B1 (dietro)</text>
+<rect x="514" y="94.6" width="48" height="47.4" fill="#b0705a" fill-opacity="0.3" stroke="#b0705a" stroke-dasharray="3 2"/>
+<text x="538" y="91.6" font-size="8" text-anchor="middle" fill="#555" >case (dietro)</text>
+<rect x="604" y="58" width="96" height="66" fill="#7a4f8c" fill-opacity="0.3" stroke="#7a4f8c" stroke-dasharray="3 2"/>
+<text x="652" y="55" font-size="8" text-anchor="middle" fill="#555" >Gilda (dietro)</text>
+<rect x="760" y="46" width="48" height="60" fill="#8c5a4a" fill-opacity="0.3" stroke="#8c5a4a" stroke-dasharray="3 2"/>
+<text x="784" y="43" font-size="8" text-anchor="middle" fill="#555" >Torre (dietro)</text>
+<rect x="868" y="76" width="168" height="48" fill="#5f9aa6" fill-opacity="0.3" stroke="#5f9aa6" stroke-dasharray="3 2"/>
+<text x="952" y="73" font-size="8" text-anchor="middle" fill="#555" >E1, E3 (dietro)</text>
+<polygon points="34,160 34,160 35.5,160 37,160 38.5,160 40,160 41.5,160 43,160 44.5,160 46,160 47.5,160 49,160 50.5,160 52,160 53.5,160 55,160 56.5,160 58,160 59.5,160 61,160 62.5,160 64,160 65.5,160 67,160 68.5,160 70,160 71.5,160 73,160 74.5,160 76,160 77.5,160 79,160 80.5,160 82,160 83.5,160 85,160 86.5,160 88,160 89.5,160 91,160 92.5,160 94,160 95.5,160 97,160 98.5,160 100,160 101.5,160 103,160 104.5,160 106,160 107.5,160 109,160 110.5,160 112,160 113.5,160 115,160 116.5,160 118,160 119.5,160 121,160 122.5,160 124,160 125.5,160 127,160 128.5,160 130,160 131.5,160 133,160 134.5,160 136,160 137.5,160 139,160 140.5,160 142,160 143.5,160 145,160 146.5,160 148,160 149.5,160 151,160 152.5,160 154,160 155.5,160 157,160 158.5,160 160,160 161.5,160 163,160 164.5,160 166,160 167.5,160 169,160 170.5,160 172,160 173.5,160 175,160 176.5,160 178,160 179.5,160 181,160 182.5,160 184,160 185.5,160 187,160 188.5,160 190,160 191.5,160 193,160 194.5,160 196,160 197.5,160 199,160 200.5,160 202,160 203.5,160 205,160 206.5,160 208,160 209.5,160 211,160 212.5,160 214,160 215.5,160 217,160 218.5,160 220,160 221.5,160 223,160 224.5,160 226,160 227.5,160 229,160 230.5,160 232,160 233.5,160 235,160 236.5,160 238,160 239.5,160 241,160 242.5,160 244,160 245.5,160 247,160 248.5,160 250,160 251.5,160 253,160 254.5,160 256,160 257.5,160 259,160 260.5,160 262,160 263.5,160 265,160 266.5,160 268,160 269.5,160 271,160 272.5,160 274,160 275.5,160 277,160 278.5,160 280,160 281.5,160 283,160 284.5,160 286,160 287.5,160 289,160 290.5,160 292,160 293.5,160 295,160 296.5,160 298,160 299.5,160 301,160 302.5,160 304,160 305.5,160 307,160 308.5,160 310,160 311.5,160 313,160 314.5,160 316,160 317.5,160 319,160 320.5,160 322,160 323.5,160 325,160 326.5,160 328,160 329.5,160 331,160 332.5,160 334,160 335.5,160 337,160 338.5,160 340,160 341.5,160 343,160 344.5,160 346,160 347.5,160 349,160 350.5,160 352,160 353.5,160 355,160 356.5,160 358,160 359.5,160 361,160 362.5,160 364,160 365.5,160 367,160 368.5,160 370,160 371.5,160 373,160 374.5,160 376,160 377.5,160 379,160 380.5,160 382,160 383.5,160 385,160 386.5,160 388,160 389.5,160 391,160 392.5,160 394,160 395.5,159.25 397,158.5 398.5,157.75 400,157 401.5,156.25 403,155.5 404.5,154.75 406,154 407.5,153.25 409,152.5 410.5,151.75 412,151 413.5,150.25 415,149.5 416.5,148.75 418,148 419.5,147.25 421,146.5 422.5,145.75 424,145 425.5,144.25 427,143.5 428.5,142.75 430,142 431.5,142 433,142 434.5,142 436,142 437.5,142 439,142 440.5,142 442,142 443.5,142 445,142 446.5,142 448,142 449.5,142 451,142 452.5,142 454,142 455.5,142 457,142 458.5,142 460,142 461.5,142 463,142 464.5,142 466,142 467.5,142 469,142 470.5,142 472,142 473.5,142 475,142 476.5,142 478,142 479.5,142 481,142 482.5,142 484,142 485.5,142 487,142 488.5,142 490,142 491.5,142 493,142 494.5,142 496,142 497.5,142 499,142 500.5,142 502,142 503.5,142 505,142 506.5,142 508,142 509.5,142 511,142 512.5,142 514,142 515.5,142 517,142 518.5,142 520,142 521.5,142 523,142 524.5,142 526,142 527.5,142 529,142 530.5,142 532,142 533.5,142 535,142 536.5,142 538,142 539.5,142 541,142 542.5,142 544,142 545.5,142 547,142 548.5,142 550,142 551.5,142 553,142 554.5,142 556,142 557.5,142 559,142 560.5,142 562,142 563.5,141.25 565,140.5 566.5,139.75 568,139 569.5,138.25 571,137.5 572.5,136.75 574,136 575.5,135.25 577,134.5 578.5,133.75 580,133 581.5,132.25 583,131.5 584.5,130.75 586,130 587.5,129.25 589,128.5 590.5,127.75 592,127 593.5,126.25 595,125.5 596.5,124.75 598,124 599.5,124 601,124 602.5,124 604,124 605.5,124 607,124 608.5,124 610,124 611.5,124 613,124 614.5,124 616,124 617.5,124 619,124 620.5,124 622,124 623.5,124 625,124 626.5,124 628,124 629.5,124 631,124 632.5,124 634,124 635.5,124 637,124 638.5,124 640,124 641.5,124 643,124 644.5,124 646,124 647.5,124 649,124 650.5,124 652,124 653.5,124 655,124 656.5,124 658,124 659.5,124 661,124 662.5,124 664,124 665.5,124 667,124 668.5,124 670,124 671.5,124 673,124 674.5,124 676,124 677.5,124 679,124 680.5,124 682,124 683.5,124 685,124 686.5,124 688,124 689.5,124 691,124 692.5,124 694,124 695.5,124 697,124 698.5,124 700,124 701.5,124 703,124 704.5,124 706,124 707.5,124 709,124 710.5,124 712,124 713.5,124 715,124 716.5,124 718,124 719.5,124 721,124 722.5,124 724,124 725.5,124 727,124 728.5,124 730,124 731.5,124 733,124 734.5,124 736,124 737.5,124 739,124 740.5,124 742,106 743.5,106 745,106 746.5,106 748,106 749.5,106 751,106 752.5,106 754,106 755.5,106 757,106 758.5,106 760,106 761.5,106 763,106 764.5,106 766,106 767.5,106 769,106 770.5,106 772,106 773.5,106 775,106 776.5,106 778,106 779.5,106 781,106 782.5,106 784,106 785.5,106 787,106 788.5,106 790,106 791.5,106 793,106 794.5,106 796,106 797.5,106 799,106 800.5,106 802,106 803.5,106 805,106 806.5,106 808,106 809.5,106 811,106 812.5,106 814,106 815.5,106 817,106 818.5,106 820,124 821.5,124 823,124 824.5,124 826,124 827.5,124 829,124 830.5,124 832,124 833.5,124 835,124 836.5,124 838,124 839.5,124 841,124 842.5,124 844,124 845.5,124 847,124 848.5,124 850,124 851.5,124 853,124 854.5,124 856,124 857.5,124 859,124 860.5,124 862,124 863.5,124 865,124 866.5,124 868,124 869.5,124 871,124 872.5,124 874,124 875.5,124 877,124 878.5,124 880,124 881.5,124 883,124 884.5,124 886,124 887.5,124 889,124 890.5,124 892,124 893.5,124 895,124 896.5,124 898,124 899.5,124 901,124 902.5,124 904,124 905.5,124 907,124 908.5,124 910,124 911.5,124 913,124 914.5,124 916,124 917.5,124 919,124 920.5,124 922,124 923.5,124 925,124 926.5,124 928,124 929.5,124 931,124 932.5,124 934,124 935.5,124 937,124 938.5,124 940,124 941.5,124 943,124 944.5,124 946,124 947.5,124 949,124 950.5,124 952,124 953.5,124 955,124 956.5,124 958,124 959.5,124 961,124 962.5,124 964,124 965.5,124 967,124 968.5,124 970,124 971.5,124 973,124 974.5,124 976,124 977.5,124 979,124 980.5,124 982,124 983.5,124 985,124 986.5,124 988,124 989.5,124 991,124 992.5,124 994,124 995.5,124 997,124 998.5,124 1000,124 1001.5,124 1003,124 1004.5,124 1006,124 1007.5,124 1009,124 1010.5,124 1012,124 1013.5,124 1015,124 1016.5,124 1018,124 1019.5,124 1021,124 1022.5,124 1024,124 1025.5,124 1027,124 1028.5,124 1030,124 1031.5,124 1033,124 1034.5,124 1036,124 1037.5,160 1039,160 1040.5,160 1042,160 1042,160" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.2"/>
+<rect x="34" y="160" width="1008" height="5" fill="#8a7350" />
+<rect x="34" y="136" width="6" height="24" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="1036" y="100" width="6" height="60" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="40" y="112" width="84" height="48" fill="#3f8fa0" stroke="#222" stroke-width="1"/>
+<text x="82" y="139" font-size="8" text-anchor="middle" fill="#fff" >alchimista</text>
+<rect x="286" y="106" width="84" height="54" fill="#2c5d8a" stroke="#222" stroke-width="1"/>
+<text x="328" y="136" font-size="8" text-anchor="middle" fill="#fff" >taverna</text>
+<rect x="740.8" y="100" width="2.4" height="6" fill="#2b2b2b" />
+<rect x="817.6" y="100" width="2.4" height="6" fill="#2b2b2b" />
+<rect x="212.8" y="149.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="494.8" y="131.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="632.8" y="113.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="776.8" y="95.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="908.8" y="113.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<text x="34" y="20" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione A-A, lungo x a z = 17,5 (alchimista, piazza, taverna, S1, via del Borgo, S2, piazza della Gilda, Rocca, via d'Oriente): da ovest a est</text>
 </svg></div>
-<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 236" width="512" height="236" role="img" aria-label="Sezione B-B, lungo z a x = 72 (Borgo delle Case e Salita del Borgo): da nord a sud">
-<rect x="34" y="34" width="444" height="168" fill="#eef4f8"/>
-<line x1="34" y1="202" x2="478" y2="202" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="205" font-size="9" text-anchor="end" fill="#555">+0</text>
-<line x1="34" y1="166" x2="478" y2="166" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="169" font-size="9" text-anchor="end" fill="#555">+3</text>
-<line x1="34" y1="130" x2="478" y2="130" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="133" font-size="9" text-anchor="end" fill="#555">+6</text>
-<line x1="34" y1="94" x2="478" y2="94" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="97" font-size="9" text-anchor="end" fill="#555">+9</text>
-<line x1="34" y1="58" x2="478" y2="58" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="61" font-size="9" text-anchor="end" fill="#555">+12</text>
-<text x="34" y="226" font-size="9" text-anchor="middle" fill="#555">0</text>
-<text x="106" y="226" font-size="9" text-anchor="middle" fill="#555">6</text>
-<text x="178" y="226" font-size="9" text-anchor="middle" fill="#555">12</text>
-<text x="250" y="226" font-size="9" text-anchor="middle" fill="#555">18</text>
-<text x="322" y="226" font-size="9" text-anchor="middle" fill="#555">24</text>
-<text x="394" y="226" font-size="9" text-anchor="middle" fill="#555">30</text>
-<text x="466" y="226" font-size="9" text-anchor="middle" fill="#555">36</text>
-<polygon points="34,202 34.0,202.0 37.0,202.0 40.0,202.0 43.0,202.0 46.0,166 49.0,166 52.0,166 55.0,166 58.0,166 61.0,166 64.0,166 67.0,166 70.0,166 73.0,166 76.0,166 79.0,166 82.0,166 85.0,166 88.0,166 91.0,166 94.0,166 97.0,166 100.0,166 103.0,166 106.0,166 109.0,166 112.0,166 115.0,166 118.0,166 121.0,166 124.0,166 127.0,166 130.0,166 133.0,166 136.0,166 139.0,166 142.0,166 145.0,166 148.0,166 151.0,166 154.0,166 157.0,166 160.0,166 163.0,166 166.0,166 169.0,166 172.0,166 175.0,166 178.0,166 181.0,166 184.0,166 187.0,166 190.0,166 193.0,166 196.0,166 199.0,166 202.0,166 205.0,166 208.0,166 211.0,166 214.0,166 217.0,166 220.0,166 223.0,166 226.0,166 229.0,166 232.0,166 235.0,166 238.0,166 241.0,166 244.0,166 247.0,166 250.0,166 253.0,166 256.0,166 259.0,166 262.0,166 265.0,166 268.0,166 271.0,166 274.0,166 277.0,166 280.0,166 283.0,166 286.0,166 289.0,166 292.0,166 295.0,166 298.0,166 301.0,166 304.0,166 307.0,166 310.0,166 313.0,166 316.0,166 319.0,166 322.0,166 325.0,166 328.0,166 331.0,166 334.0,166 337.0,166 340.0,166 343.0,166 346.0,166 349.0,166 352.0,166 355.0,166 358.0,166 361.0,166 364.0,166 367.0,166 370.0,166 373.0,166 376.0,166 379.0,166 382.0,166 385.0,166 388.0,166 391.0,166 394.0,166 397.0,166 400.0,166 403.0,166 406.0,190.0 409.0,190.0 412.0,190.0 415.0,190.0 418.0,190.0 421.0,190.0 424.0,190.0 427.0,190.0 430.0,190.0 433.0,190.0 436.0,190.0 439.0,190.0 442.0,190.0 445.0,190.0 448.0,190.0 451.0,190.0 454.0,190.0 457.0,190.0 460.0,190.0 463.0,190.0 466.0,190.0 469.0,190.0 472.0,190.0 475.0,190.0 478.0,190.0 478,202" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.5"/>
-<rect x="34" y="202" width="444" height="6" fill="#8a7350"/>
-<rect x="34" y="58" width="12" height="144" fill="#6f6a64" stroke="#222" stroke-width="1"/>
-<rect x="466" y="106" width="12" height="96" fill="#6f6a64" stroke="#222" stroke-width="1"/>
-<rect x="58" y="70" width="132" height="96" fill="#b0705a" stroke="#222" stroke-width="1"/>
-<text x="124.0" y="121.0" font-size="9" text-anchor="middle" fill="#fff">casa c8</text>
-<rect x="286" y="82" width="72" height="84" fill="#b0705a" stroke="#222" stroke-width="1"/>
-<text x="322.0" y="127.0" font-size="9" text-anchor="middle" fill="#fff">c6</text>
-<rect x="403.6" y="154" width="4.799999999999983" height="12" fill="#2b2b2b" stroke="#222" stroke-width="1"/>
-<rect x="233.20000000000002" y="144.39999999999998" width="9.599999999999966" height="21.599999999999998" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="377.20000000000005" y="144.39999999999998" width="9.599999999999966" height="21.599999999999998" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="431.20000000000005" y="168.39999999999998" width="9.599999999999966" height="21.599999999999998" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<text x="34" y="24" font-size="11" fill="#222" font-weight="bold">Sezione B-B, lungo z a x = 72 (Borgo delle Case e Salita del Borgo): da nord a sud</text>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1076 196" width="1076" height="196" role="img" aria-label="Sezione F-F, lungo x a z = 33 (giardino, arrivo, erborista, R1, P1, R2, androne sotto il Belvedere, Borgo d'Oriente): da ovest a est">
+<rect x="34" y="34" width="1008" height="126" fill="#eef4f8" />
+<line x1="34" y1="160" x2="1042" y2="160" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="163" font-size="9" text-anchor="end" fill="#555" >±0</text>
+<line x1="34" y1="142" x2="1042" y2="142" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="145" font-size="9" text-anchor="end" fill="#555" >+3</text>
+<line x1="34" y1="124" x2="1042" y2="124" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="127" font-size="9" text-anchor="end" fill="#555" >+6</text>
+<line x1="34" y1="106" x2="1042" y2="106" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="109" font-size="9" text-anchor="end" fill="#555" >+9</text>
+<line x1="34" y1="88" x2="1042" y2="88" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="91" font-size="9" text-anchor="end" fill="#555" >+12</text>
+<line x1="34" y1="70" x2="1042" y2="70" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="73" font-size="9" text-anchor="end" fill="#555" >+15</text>
+<line x1="34" y1="52" x2="1042" y2="52" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="55" font-size="9" text-anchor="end" fill="#555" >+18</text>
+<line x1="34" y1="34" x2="1042" y2="34" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="37" font-size="9" text-anchor="end" fill="#555" >+21</text>
+<text x="34" y="182" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="182" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="178" y="182" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="250" y="182" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<text x="322" y="182" font-size="9" text-anchor="middle" fill="#555" >48</text>
+<text x="394" y="182" font-size="9" text-anchor="middle" fill="#555" >60</text>
+<text x="466" y="182" font-size="9" text-anchor="middle" fill="#555" >72</text>
+<text x="538" y="182" font-size="9" text-anchor="middle" fill="#555" >84</text>
+<text x="610" y="182" font-size="9" text-anchor="middle" fill="#555" >96</text>
+<text x="682" y="182" font-size="9" text-anchor="middle" fill="#555" >108</text>
+<text x="754" y="182" font-size="9" text-anchor="middle" fill="#555" >120</text>
+<text x="826" y="182" font-size="9" text-anchor="middle" fill="#555" >132</text>
+<text x="898" y="182" font-size="9" text-anchor="middle" fill="#555" >144</text>
+<text x="970" y="182" font-size="9" text-anchor="middle" fill="#555" >156</text>
+<text x="1042" y="182" font-size="9" text-anchor="middle" fill="#555" >168</text>
+<polygon points="34,160 34,160 35.5,160 37,160 38.5,160 40,160 41.5,160 43,160 44.5,160 46,160 47.5,160 49,160 50.5,160 52,160 53.5,160 55,160 56.5,160 58,160 59.5,160 61,160 62.5,160 64,160 65.5,160 67,160 68.5,160 70,160 71.5,160 73,160 74.5,160 76,160 77.5,160 79,160 80.5,160 82,160 83.5,160 85,160 86.5,160 88,160 89.5,160 91,160 92.5,160 94,160 95.5,160 97,160 98.5,160 100,160 101.5,160 103,160 104.5,160 106,160 107.5,160 109,160 110.5,160 112,160 113.5,160 115,160 116.5,160 118,160 119.5,160 121,160 122.5,160 124,160 125.5,160 127,160 128.5,160 130,160 131.5,160 133,160 134.5,160 136,160 137.5,160 139,160 140.5,160 142,160 143.5,160 145,160 146.5,160 148,160 149.5,160 151,160 152.5,160 154,160 155.5,160 157,160 158.5,160 160,160 161.5,160 163,160 164.5,160 166,160 167.5,160 169,160 170.5,160 172,160 173.5,160 175,160 176.5,160 178,160 179.5,160 181,160 182.5,160 184,160 185.5,160 187,160 188.5,160 190,160 191.5,160 193,160 194.5,160 196,160 197.5,160 199,160 200.5,160 202,160 203.5,160 205,160 206.5,160 208,160 209.5,160 211,160 212.5,160 214,160 215.5,160 217,160 218.5,160 220,160 221.5,160 223,160 224.5,160 226,160 227.5,160 229,160 230.5,160 232,160 233.5,160 235,160 236.5,160 238,160 239.5,160 241,160 242.5,160 244,160 245.5,160 247,160 248.5,160 250,160 251.5,160 253,160 254.5,160 256,160 257.5,160 259,160 260.5,160 262,160 263.5,160 265,160 266.5,160 268,160 269.5,160 271,160 272.5,160 274,160 275.5,160 277,160 278.5,160 280,160 281.5,160 283,160 284.5,160 286,160 287.5,160 289,160 290.5,160 292,160 293.5,160 295,160 296.5,160 298,160 299.5,160 301,160 302.5,160 304,160 305.5,160 307,160 308.5,160 310,160 311.5,160 313,160 314.5,160 316,160 317.5,160 319,160 320.5,160 322,160 323.5,160 325,160 326.5,160 328,160 329.5,160 331,160 332.5,160 334,160 335.5,160 337,160 338.5,160 340,160 341.5,160 343,160 344.5,160 346,160 347.5,160 349,160 350.5,160 352,160 353.5,160 355,160 356.5,160 358,160 359.5,160 361,160 362.5,160 364,160 365.5,160 367,160 368.5,160 370,160 371.5,160 373,160 374.5,160 376,160 377.5,160 379,160 380.5,160 382,160 383.5,160 385,160 386.5,160 388,160 389.5,160 391,160 392.5,160 394,160 395.5,160 397,160 398.5,160 400,160 401.5,160 403,160 404.5,160 406,160 407.5,160 409,160 410.5,160 412,160 413.5,160 415,160 416.5,160 418,160 419.5,160 421,160 422.5,160 424,160 425.5,160 427,160 428.5,160 430,160 431.5,159.75 433,159.5 434.5,159.25 436,159 437.5,158.75 439,158.5 440.5,158.25 442,158 443.5,157.75 445,157.5 446.5,157.25 448,157 449.5,156.75 451,156.5 452.5,156.25 454,156 455.5,155.75 457,155.5 458.5,155.25 460,155 461.5,154.75 463,154.5 464.5,154.25 466,154 467.5,153.75 469,153.5 470.5,153.25 472,153 473.5,152.75 475,152.5 476.5,152.25 478,152 479.5,151.75 481,151.5 482.5,151.25 484,151 485.5,150.75 487,150.5 488.5,150.25 490,150 491.5,149.75 493,149.5 494.5,149.25 496,149 497.5,148.75 499,148.5 500.5,148.25 502,148 503.5,147.75 505,147.5 506.5,147.25 508,147 509.5,146.75 511,146.5 512.5,146.25 514,146 515.5,145.75 517,145.5 518.5,145.25 520,145 521.5,144.75 523,144.5 524.5,144.25 526,144 527.5,143.75 529,143.5 530.5,143.25 532,143 533.5,142.75 535,142.5 536.5,142.25 538,142 539.5,142 541,142 542.5,142 544,142 545.5,142 547,142 548.5,142 550,142 551.5,142 553,142 554.5,142 556,142 557.5,142 559,142 560.5,142 562,142 563.5,142 565,142 566.5,142 568,142 569.5,142 571,142 572.5,142 574,142 575.5,141.75 577,141.5 578.5,141.25 580,141 581.5,140.75 583,140.5 584.5,140.25 586,140 587.5,139.75 589,139.5 590.5,139.25 592,139 593.5,138.75 595,138.5 596.5,138.25 598,138 599.5,137.75 601,137.5 602.5,137.25 604,137 605.5,136.75 607,136.5 608.5,136.25 610,136 611.5,135.75 613,135.5 614.5,135.25 616,135 617.5,134.75 619,134.5 620.5,134.25 622,134 623.5,133.75 625,133.5 626.5,133.25 628,133 629.5,132.75 631,132.5 632.5,132.25 634,132 635.5,131.75 637,131.5 638.5,131.25 640,131 641.5,130.75 643,130.5 644.5,130.25 646,130 647.5,129.75 649,129.5 650.5,129.25 652,129 653.5,128.75 655,128.5 656.5,128.25 658,128 659.5,127.75 661,127.5 662.5,127.25 664,127 665.5,126.75 667,126.5 668.5,126.25 670,126 671.5,125.75 673,125.5 674.5,125.25 676,125 677.5,124.75 679,124.5 680.5,124.25 682,124 683.5,124 685,124 686.5,124 688,124 689.5,124 691,124 692.5,124 694,124 695.5,124 697,124 698.5,124 700,124 701.5,124 703,124 704.5,124 706,124 707.5,124 709,124 710.5,124 712,124 713.5,124 715,124 716.5,124 718,124 719.5,124 721,124 722.5,124 724,124 725.5,124 727,124 728.5,124 730,124 731.5,124 733,124 734.5,124 736,124 737.5,124 739,124 740.5,124 742,88 743.5,88 745,88 746.5,88 748,88 749.5,88 751,88 752.5,88 754,88 755.5,88 757,88 758.5,88 760,88 761.5,88 763,88 764.5,88 766,88 767.5,88 769,88 770.5,88 772,88 773.5,88 775,88 776.5,88 778,88 779.5,88 781,88 782.5,88 784,88 785.5,88 787,88 788.5,88 790,88 791.5,88 793,88 794.5,88 796,88 797.5,88 799,88 800.5,88 802,88 803.5,88 805,88 806.5,88 808,88 809.5,88 811,88 812.5,88 814,88 815.5,88 817,88 818.5,88 820,124 821.5,124 823,124 824.5,124 826,124 827.5,124 829,124 830.5,124 832,124 833.5,124 835,124 836.5,124 838,124 839.5,124 841,124 842.5,124 844,124 845.5,124 847,124 848.5,124 850,124 851.5,124 853,124 854.5,124 856,124 857.5,124 859,124 860.5,124 862,124 863.5,124 865,124 866.5,124 868,124 869.5,124 871,124 872.5,124 874,124 875.5,124 877,124 878.5,124 880,124 881.5,124 883,124 884.5,124 886,124 887.5,124 889,124 890.5,124 892,124 893.5,124 895,124 896.5,124 898,124 899.5,124 901,124 902.5,124 904,124 905.5,124 907,124 908.5,124 910,124 911.5,124 913,124 914.5,124 916,124 917.5,124 919,124 920.5,124 922,124 923.5,124 925,124 926.5,124 928,124 929.5,124 931,124 932.5,124 934,124 935.5,124 937,124 938.5,124 940,124 941.5,124 943,124 944.5,124 946,124 947.5,124 949,124 950.5,124 952,124 953.5,124 955,124 956.5,124 958,124 959.5,124 961,124 962.5,124 964,124 965.5,124 967,124 968.5,124 970,124 971.5,124 973,124 974.5,124 976,124 977.5,124 979,124 980.5,124 982,124 983.5,124 985,124 986.5,124 988,124 989.5,124 991,124 992.5,124 994,124 995.5,124 997,124 998.5,124 1000,124 1001.5,124 1003,124 1004.5,124 1006,124 1007.5,124 1009,124 1010.5,124 1012,124 1013.5,124 1015,124 1016.5,124 1018,124 1019.5,124 1021,124 1022.5,124 1024,124 1025.5,124 1027,124 1028.5,124 1030,124 1031.5,124 1033,124 1034.5,124 1036,124 1037.5,160 1039,160 1040.5,160 1042,160 1042,160" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.2"/>
+<rect x="34" y="160" width="1008" height="5" fill="#8a7350" />
+<rect x="742" y="100" width="78" height="24" fill="#d9ece3" stroke="#5a3d1e" stroke-width="1"/>
+<text x="781" y="115" font-size="8" text-anchor="middle" fill="#1f3f30" >androne +6, alto 4 m</text>
+<rect x="34" y="136" width="6" height="24" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="1036" y="100" width="6" height="60" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="40" y="144.4" width="84" height="15.6" fill="#8fae6a" stroke="#222" stroke-width="1"/>
+<text x="82" y="155.2" font-size="8" text-anchor="middle" fill="#fff" >pergolato</text>
+<rect x="286" y="112" width="84" height="48" fill="#3f8fa0" stroke="#222" stroke-width="1"/>
+<text x="328" y="139" font-size="8" text-anchor="middle" fill="#fff" >erborista</text>
+<rect x="868" y="76" width="168" height="48" fill="#5f9aa6" stroke="#222" stroke-width="1"/>
+<text x="952" y="103" font-size="8" text-anchor="middle" fill="#fff" >E2, E4 chiuse</text>
+<rect x="742" y="82" width="2.4" height="6" fill="#2b2b2b" />
+<rect x="817.6" y="82" width="2.4" height="6" fill="#2b2b2b" />
+<rect x="212.8" y="149.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="482.8" y="140.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="554.8" y="131.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="704.8" y="113.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="776.8" y="113.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="842.8" y="113.2" width="2.4" height="10.8" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<text x="34" y="20" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione F-F, lungo x a z = 33 (giardino, arrivo, erborista, R1, P1, R2, androne sotto il Belvedere, Borgo d'Oriente): da ovest a est</text>
 </svg></div>
-<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 284" width="512" height="284" role="img" aria-label="Sezione D-D, lungo z a x = 103 (Gilda, fontana, Salita della Gilda): da nord a sud">
-<rect x="34" y="34" width="444" height="216" fill="#eef4f8"/>
-<line x1="34" y1="250" x2="478" y2="250" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="253" font-size="9" text-anchor="end" fill="#555">+0</text>
-<line x1="34" y1="214" x2="478" y2="214" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="217" font-size="9" text-anchor="end" fill="#555">+3</text>
-<line x1="34" y1="178" x2="478" y2="178" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="181" font-size="9" text-anchor="end" fill="#555">+6</text>
-<line x1="34" y1="142" x2="478" y2="142" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="145" font-size="9" text-anchor="end" fill="#555">+9</text>
-<line x1="34" y1="106" x2="478" y2="106" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="109" font-size="9" text-anchor="end" fill="#555">+12</text>
-<line x1="34" y1="70" x2="478" y2="70" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="73" font-size="9" text-anchor="end" fill="#555">+15</text>
-<line x1="34" y1="34" x2="478" y2="34" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="37" font-size="9" text-anchor="end" fill="#555">+18</text>
-<text x="34" y="274" font-size="9" text-anchor="middle" fill="#555">0</text>
-<text x="106" y="274" font-size="9" text-anchor="middle" fill="#555">6</text>
-<text x="178" y="274" font-size="9" text-anchor="middle" fill="#555">12</text>
-<text x="250" y="274" font-size="9" text-anchor="middle" fill="#555">18</text>
-<text x="322" y="274" font-size="9" text-anchor="middle" fill="#555">24</text>
-<text x="394" y="274" font-size="9" text-anchor="middle" fill="#555">30</text>
-<text x="466" y="274" font-size="9" text-anchor="middle" fill="#555">36</text>
-<polygon points="34,250 34.0,250.0 37.0,250.0 40.0,250.0 43.0,250.0 46.0,178 49.0,178 52.0,178 55.0,178 58.0,178 61.0,178 64.0,178 67.0,178 70.0,178 73.0,178 76.0,178 79.0,178 82.0,178 85.0,178 88.0,178 91.0,178 94.0,178 97.0,178 100.0,178 103.0,178 106.0,178 109.0,178 112.0,178 115.0,178 118.0,178 121.0,178 124.0,178 127.0,178 130.0,178 133.0,178 136.0,178 139.0,178 142.0,178 145.0,178 148.0,178 151.0,178 154.0,178 157.0,178 160.0,178 163.0,178 166.0,178 169.0,178 172.0,178 175.0,178 178.0,178 181.0,178 184.0,178 187.0,178 190.0,178 193.0,178 196.0,178 199.0,178 202.0,178 205.0,178 208.0,178 211.0,178 214.0,178 217.0,178 220.0,178 223.0,178 226.0,178 229.0,178 232.0,178 235.0,178 238.0,178 241.0,178 244.0,178 247.0,178 250.0,178 253.0,178 256.0,178 259.0,178 262.0,178 265.0,178 268.0,178 271.0,178 274.0,178 277.0,178 280.0,178 283.0,178 286.0,178 289.0,178 292.0,178 295.0,178 298.0,178 301.0,178 304.0,178 307.0,178 310.0,178 313.0,178 316.0,178 319.0,178 322.0,178 325.0,178 328.0,178 331.0,178 334.0,178 337.0,178 340.0,178 343.0,178 346.0,178 349.0,178 352.0,178 355.0,178 358.0,178 361.0,178 364.0,178 367.0,178 370.0,178 373.0,178 376.0,178 379.0,178 382.0,178 385.0,178 388.0,178 391.0,178 394.0,178 397.0,178 400.0,178 403.0,178 406.0,188.0 409.0,188.0 412.0,188.0 415.0,188.0 418.0,188.0 421.0,188.0 424.0,188.0 427.0,188.0 430.0,188.0 433.0,188.0 436.0,188.0 439.0,188.0 442.0,188.0 445.0,188.0 448.0,188.0 451.0,188.0 454.0,188.0 457.0,188.0 460.0,188.0 463.0,188.0 466.0,188.0 469.0,188.0 472.0,188.0 475.0,188.0 478.0,188.0 478,250" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.5"/>
-<rect x="34" y="250" width="444" height="6" fill="#8a7350"/>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 214" width="512" height="214" role="img" aria-label="Sezione B-B, lungo z a x = 72 (bottega B1, via del Borgo, casa c6, vicolo, Salita del Borgo): da nord a sud">
+<rect x="34" y="34" width="444" height="144" fill="#eef4f8" />
+<line x1="34" y1="178" x2="478" y2="178" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="181" font-size="9" text-anchor="end" fill="#555" >±0</text>
+<line x1="34" y1="142" x2="478" y2="142" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="145" font-size="9" text-anchor="end" fill="#555" >+3</text>
+<line x1="34" y1="106" x2="478" y2="106" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="109" font-size="9" text-anchor="end" fill="#555" >+6</text>
+<line x1="34" y1="70" x2="478" y2="70" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="73" font-size="9" text-anchor="end" fill="#555" >+9</text>
+<line x1="34" y1="34" x2="478" y2="34" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="37" font-size="9" text-anchor="end" fill="#555" >+12</text>
+<text x="34" y="200" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="200" font-size="9" text-anchor="middle" fill="#555" >6</text>
+<text x="178" y="200" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="250" y="200" font-size="9" text-anchor="middle" fill="#555" >18</text>
+<text x="322" y="200" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="394" y="200" font-size="9" text-anchor="middle" fill="#555" >30</text>
+<text x="466" y="200" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<polygon points="34,178 34,178 37,178 40,178 43,178 46,142 49,142 52,142 55,142 58,142 61,142 64,142 67,142 70,142 73,142 76,142 79,142 82,142 85,142 88,142 91,142 94,142 97,142 100,142 103,142 106,142 109,142 112,142 115,142 118,142 121,142 124,142 127,142 130,142 133,142 136,142 139,142 142,142 145,142 148,142 151,142 154,142 157,142 160,142 163,142 166,142 169,142 172,142 175,142 178,142 181,142 184,142 187,142 190,142 193,142 196,142 199,142 202,142 205,142 208,142 211,142 214,142 217,142 220,142 223,142 226,142 229,142 232,142 235,142 238,142 241,142 244,142 247,142 250,142 253,142 256,142 259,142 262,142 265,142 268,142 271,142 274,142 277,142 280,142 283,142 286,142 289,142 292,142 295,142 298,142 301,142 304,142 307,142 310,142 313,142 316,142 319,142 322,142 325,142 328,142 331,142 334,142 337,142 340,142 343,142 346,142 349,142 352,142 355,142 358,142 361,142 364,142 367,142 370,142 373,142 376,142 379,142 382,142 385,142 388,142 391,142 394,142 397,142 400,142 403,142 406,166 409,166 412,166 415,166 418,166 421,166 424,166 427,166 430,166 433,166 436,166 439,166 442,166 445,166 448,166 451,166 454,166 457,166 460,166 463,166 466,166 469,178 472,178 475,178 478,178 478,178" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.2"/>
+<rect x="34" y="178" width="444" height="5" fill="#8a7350" />
+<rect x="34" y="82" width="12" height="96" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="466" y="82" width="12" height="96" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="46" y="46" width="168" height="96" fill="#5f9aa6" stroke="#222" stroke-width="1"/>
+<text x="130" y="97" font-size="8" text-anchor="middle" fill="#fff" >B1 (bottega chiusa)</text>
+<rect x="286" y="56.8" width="66" height="85.2" fill="#b0705a" stroke="#222" stroke-width="1"/>
+<text x="319" y="102.4" font-size="8" text-anchor="middle" fill="#fff" >c6</text>
+<rect x="401.2" y="130" width="4.8" height="12" fill="#2b2b2b" />
+<rect x="247.6" y="120.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="379.6" y="120.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="433.6" y="144.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<text x="34" y="20" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione B-B, lungo z a x = 72 (bottega B1, via del Borgo, casa c6, vicolo, Salita del Borgo): da nord a sud</text>
+</svg></div>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 286" width="512" height="286" role="img" aria-label="Sezione D-D, lungo z a x = 103 (Gilda, fontana, Salita della Gilda): da nord a sud, come nella revisione 1">
+<rect x="34" y="34" width="444" height="216" fill="#eef4f8" />
+<line x1="34" y1="250" x2="478" y2="250" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="253" font-size="9" text-anchor="end" fill="#555" >±0</text>
+<line x1="34" y1="214" x2="478" y2="214" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="217" font-size="9" text-anchor="end" fill="#555" >+3</text>
+<line x1="34" y1="178" x2="478" y2="178" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="181" font-size="9" text-anchor="end" fill="#555" >+6</text>
+<line x1="34" y1="142" x2="478" y2="142" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="145" font-size="9" text-anchor="end" fill="#555" >+9</text>
+<line x1="34" y1="106" x2="478" y2="106" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="109" font-size="9" text-anchor="end" fill="#555" >+12</text>
+<line x1="34" y1="70" x2="478" y2="70" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="73" font-size="9" text-anchor="end" fill="#555" >+15</text>
+<line x1="34" y1="34" x2="478" y2="34" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="37" font-size="9" text-anchor="end" fill="#555" >+18</text>
+<text x="34" y="272" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="272" font-size="9" text-anchor="middle" fill="#555" >6</text>
+<text x="178" y="272" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="250" y="272" font-size="9" text-anchor="middle" fill="#555" >18</text>
+<text x="322" y="272" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="394" y="272" font-size="9" text-anchor="middle" fill="#555" >30</text>
+<text x="466" y="272" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<polygon points="34,250 34,250 37,250 40,250 43,250 46,178 49,178 52,178 55,178 58,178 61,178 64,178 67,178 70,178 73,178 76,178 79,178 82,178 85,178 88,178 91,178 94,178 97,178 100,178 103,178 106,178 109,178 112,178 115,178 118,178 121,178 124,178 127,178 130,178 133,178 136,178 139,178 142,178 145,178 148,178 151,178 154,178 157,178 160,178 163,178 166,178 169,178 172,178 175,178 178,178 181,178 184,178 187,178 190,178 193,178 196,178 199,178 202,178 205,178 208,178 211,178 214,178 217,178 220,178 223,178 226,178 229,178 232,178 235,178 238,178 241,178 244,178 247,178 250,178 253,178 256,178 259,178 262,178 265,178 268,178 271,178 274,178 277,178 280,178 283,178 286,178 289,178 292,178 295,178 298,178 301,178 304,178 307,178 310,178 313,178 316,178 319,178 322,178 325,178 328,178 331,178 334,178 337,178 340,178 343,178 346,178 349,178 352,178 355,178 358,178 361,178 364,178 367,178 370,178 373,178 376,178 379,178 382,178 385,178 388,178 391,178 394,178 397,178 400,178 403,178 406,188 409,188 412,188 415,188 418,188 421,188 424,188 427,188 430,188 433,188 436,188 439,188 442,188 445,188 448,188 451,188 454,188 457,188 460,188 463,188 466,188 469,250 472,250 475,250 478,250 478,250" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.2"/>
+<rect x="34" y="250" width="444" height="5" fill="#8a7350" />
 <rect x="34" y="130" width="12" height="120" fill="#6f6a64" stroke="#222" stroke-width="1"/>
 <rect x="466" y="130" width="12" height="120" fill="#6f6a64" stroke="#222" stroke-width="1"/>
 <rect x="58" y="46" width="168" height="132" fill="#7a4f8c" stroke="#222" stroke-width="1"/>
-<text x="142.0" y="115.0" font-size="9" text-anchor="middle" fill="#fff">Gilda</text>
-<rect x="286" y="170.8" width="60" height="7.199999999999996" fill="#6fb3d9" stroke="#222" stroke-width="1"/>
-<rect x="308.79999999999995" y="146.8" width="14.400000000000034" height="31.199999999999996" fill="#d9d2c3" stroke="#222" stroke-width="1"/>
-<rect x="403.6" y="166" width="4.799999999999983" height="12" fill="#2b2b2b" stroke="#222" stroke-width="1"/>
-<rect x="257.20000000000005" y="156.39999999999998" width="9.599999999999966" height="21.599999999999998" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="431.20000000000005" y="166.36" width="9.599999999999966" height="21.599999999999998" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<text x="34" y="24" font-size="11" fill="#222" font-weight="bold">Sezione D-D, lungo z a x = 103 (Gilda, fontana, Salita della Gilda): da nord a sud</text>
+<text x="142" y="115" font-size="8" text-anchor="middle" fill="#fff" >Gilda</text>
+<rect x="286" y="170.8" width="60" height="7.2" fill="#6fb3d9" stroke="#222" stroke-width="1"/>
+<text x="316" y="177.4" font-size="8" text-anchor="middle" fill="#fff" ></text>
+<rect x="308.8" y="146.8" width="14.4" height="31.2" fill="#d9d2c3" stroke="#222" stroke-width="1"/>
+<text x="316" y="165.4" font-size="8" text-anchor="middle" fill="#fff" ></text>
+<rect x="401.2" y="166" width="4.8" height="12" fill="#2b2b2b" />
+<rect x="247.6" y="156.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="433.6" y="166.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<text x="34" y="20" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione D-D, lungo z a x = 103 (Gilda, fontana, Salita della Gilda): da nord a sud, come nella revisione 1</text>
 </svg></div>
-<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 308" width="512" height="308" role="img" aria-label="Sezione C-C, lungo z a x = 126 (Rocca, S4, Belvedere): da nord a sud">
-<rect x="34" y="34" width="444" height="240" fill="#eef4f8"/>
-<line x1="34" y1="274" x2="478" y2="274" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="277" font-size="9" text-anchor="end" fill="#555">+0</text>
-<line x1="34" y1="238" x2="478" y2="238" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="241" font-size="9" text-anchor="end" fill="#555">+3</text>
-<line x1="34" y1="202" x2="478" y2="202" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="205" font-size="9" text-anchor="end" fill="#555">+6</text>
-<line x1="34" y1="166" x2="478" y2="166" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="169" font-size="9" text-anchor="end" fill="#555">+9</text>
-<line x1="34" y1="130" x2="478" y2="130" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="133" font-size="9" text-anchor="end" fill="#555">+12</text>
-<line x1="34" y1="94" x2="478" y2="94" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="97" font-size="9" text-anchor="end" fill="#555">+15</text>
-<line x1="34" y1="58" x2="478" y2="58" stroke="#000" stroke-opacity="0.08"/>
-<text x="30" y="61" font-size="9" text-anchor="end" fill="#555">+18</text>
-<text x="34" y="298" font-size="9" text-anchor="middle" fill="#555">0</text>
-<text x="106" y="298" font-size="9" text-anchor="middle" fill="#555">6</text>
-<text x="178" y="298" font-size="9" text-anchor="middle" fill="#555">12</text>
-<text x="250" y="298" font-size="9" text-anchor="middle" fill="#555">18</text>
-<text x="322" y="298" font-size="9" text-anchor="middle" fill="#555">24</text>
-<text x="394" y="298" font-size="9" text-anchor="middle" fill="#555">30</text>
-<text x="466" y="298" font-size="9" text-anchor="middle" fill="#555">36</text>
-<polygon points="34,274 34.0,274.0 37.0,274.0 40.0,274.0 43.0,274.0 46.0,166 49.0,166 52.0,166 55.0,166 58.0,166 61.0,166 64.0,166 67.0,166 70.0,166 73.0,166 76.0,166 79.0,166 82.0,166 85.0,166 88.0,166 91.0,166 94.0,166 97.0,166 100.0,166 103.0,166 106.0,166 109.0,166 112.0,166 115.0,166 118.0,166 121.0,166 124.0,166 127.0,166 130.0,166 133.0,166 136.0,166 139.0,166 142.0,166 145.0,166 148.0,166 151.0,166 154.0,166 157.0,166 160.0,166 163.0,166 166.0,166 169.0,166 172.0,166 175.0,166 178.0,166 181.0,166 184.0,166 187.0,166 190.0,166 193.0,166 196.0,166 199.0,166 202.0,166 205.0,166 208.0,166 211.0,166 214.0,166 217.0,166 220.0,166 223.0,166 226.0,166 229.0,166 232.0,166 235.0,166 238.0,166 241.0,166 244.0,166 247.0,166 250.0,166 253.0,166 256.0,166 259.0,166 262.0,166.0 265.0,164.5 268.0,163.0 271.0,161.5 274.0,160.0 277.0,158.5 280.0,157.0 283.0,155.5 286.0,154.0 289.0,152.5 292.0,151.0 295.0,149.5 298.0,148.0 301.0,146.5 304.0,145.0 307.0,143.5 310.0,142.0 313.0,140.5 316.0,139.0 319.0,137.5 322.0,136.0 325.0,134.5 328.0,133.0 331.0,131.5 334.0,130 337.0,130 340.0,130 343.0,130 346.0,130 349.0,130 352.0,130 355.0,130 358.0,130 361.0,130 364.0,130 367.0,130 370.0,130 373.0,130 376.0,130 379.0,130 382.0,130 385.0,130 388.0,130 391.0,130 394.0,130 397.0,130 400.0,130 403.0,130 406.0,130 409.0,130 412.0,130 415.0,130 418.0,130 421.0,130 424.0,130 427.0,130 430.0,130 433.0,130 436.0,130 439.0,130 442.0,130 445.0,130 448.0,130 451.0,130 454.0,130 457.0,130 460.0,130 463.0,130 466.0,130 469.0,130 472.0,130 475.0,130 478.0,130 478,274" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.5"/>
-<rect x="34" y="274" width="444" height="6" fill="#8a7350"/>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 310" width="512" height="310" role="img" aria-label="Sezione C-C, lungo z a x = 126 (torre, Rocca, S4, Belvedere e, sotto, l'androne): da nord a sud">
+<rect x="34" y="34" width="444" height="240" fill="#eef4f8" />
+<line x1="34" y1="274" x2="478" y2="274" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="277" font-size="9" text-anchor="end" fill="#555" >±0</text>
+<line x1="34" y1="238" x2="478" y2="238" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="241" font-size="9" text-anchor="end" fill="#555" >+3</text>
+<line x1="34" y1="202" x2="478" y2="202" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="205" font-size="9" text-anchor="end" fill="#555" >+6</text>
+<line x1="34" y1="166" x2="478" y2="166" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="169" font-size="9" text-anchor="end" fill="#555" >+9</text>
+<line x1="34" y1="130" x2="478" y2="130" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="133" font-size="9" text-anchor="end" fill="#555" >+12</text>
+<line x1="34" y1="94" x2="478" y2="94" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="97" font-size="9" text-anchor="end" fill="#555" >+15</text>
+<line x1="34" y1="58" x2="478" y2="58" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="61" font-size="9" text-anchor="end" fill="#555" >+18</text>
+<text x="34" y="296" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="296" font-size="9" text-anchor="middle" fill="#555" >6</text>
+<text x="178" y="296" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="250" y="296" font-size="9" text-anchor="middle" fill="#555" >18</text>
+<text x="322" y="296" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="394" y="296" font-size="9" text-anchor="middle" fill="#555" >30</text>
+<text x="466" y="296" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<polygon points="34,274 34,274 37,274 40,274 43,274 46,166 49,166 52,166 55,166 58,166 61,166 64,166 67,166 70,166 73,166 76,166 79,166 82,166 85,166 88,166 91,166 94,166 97,166 100,166 103,166 106,166 109,166 112,166 115,166 118,166 121,166 124,166 127,166 130,166 133,166 136,166 139,166 142,166 145,166 148,166 151,166 154,166 157,166 160,166 163,166 166,166 169,166 172,166 175,166 178,166 181,166 184,166 187,166 190,166 193,166 196,166 199,166 202,166 205,166 208,166 211,166 214,166 217,166 220,166 223,166 226,166 229,166 232,166 235,166 238,166 241,166 244,166 247,166 250,166 253,166 256,166 259,166 262,166 265,164.5 268,163 271,161.5 274,160 277,158.5 280,157 283,155.5 286,154 289,152.5 292,151 295,149.5 298,148 301,146.5 304,145 307,143.5 310,142 313,140.5 316,139 319,137.5 322,136 325,134.5 328,133 331,131.5 334,130 337,130 340,130 343,130 346,130 349,130 352,130 355,130 358,130 361,130 364,130 367,130 370,130 373,130 376,130 379,130 382,130 385,130 388,130 391,130 394,130 397,130 400,130 403,130 406,130 409,130 412,130 415,130 418,130 421,130 424,130 427,130 430,130 433,130 436,130 439,130 442,130 445,130 448,130 451,130 454,130 457,130 460,130 463,130 466,130 469,274 472,274 475,274 478,274 478,274" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.2"/>
+<rect x="34" y="274" width="444" height="5" fill="#8a7350" />
+<rect x="406" y="154" width="60" height="48" fill="#d9ece3" stroke="#5a3d1e" stroke-width="1"/>
+<text x="436" y="181" font-size="8" text-anchor="middle" fill="#1f3f30" >androne</text>
 <rect x="34" y="106" width="12" height="168" fill="#6f6a64" stroke="#222" stroke-width="1"/>
 <rect x="466" y="82" width="12" height="192" fill="#6f6a64" stroke="#222" stroke-width="1"/>
 <rect x="58" y="46" width="96" height="120" fill="#8c5a4a" stroke="#222" stroke-width="1"/>
-<text x="106.0" y="109.0" font-size="9" text-anchor="middle" fill="#fff">Torre</text>
-<rect x="197.2" y="144.39999999999998" width="9.600000000000009" height="21.60000000000001" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<rect x="389.20000000000005" y="108.39999999999999" width="9.599999999999966" height="21.60000000000001" fill="#c0392b" stroke="#222" stroke-width="1"/>
-<text x="34" y="24" font-size="11" fill="#222" font-weight="bold">Sezione C-C, lungo z a x = 126 (Rocca, S4, Belvedere): da nord a sud</text>
+<text x="106" y="109" font-size="8" text-anchor="middle" fill="#fff" >Torre</text>
+<rect x="199.6" y="144.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="367.6" y="108.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<rect x="433.6" y="180.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<text x="34" y="20" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione C-C, lungo z a x = 126 (torre, Rocca, S4, Belvedere e, sotto, l'androne): da nord a sud</text>
 </svg></div>
-<p>In rosso, una persona alta 1,8 m. Le sezioni sono senza esagerazione verticale (A-A a 6 px/m, le altre a 12 px/m).</p>
-
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 262" width="512" height="262" role="img" aria-label="Sezione E-E, lungo z a x = 146 (Borgo d'Oriente: E1, via d'Oriente, E2): da nord a sud">
+<rect x="34" y="34" width="444" height="192" fill="#eef4f8" />
+<line x1="34" y1="226" x2="478" y2="226" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="229" font-size="9" text-anchor="end" fill="#555" >±0</text>
+<line x1="34" y1="190" x2="478" y2="190" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="193" font-size="9" text-anchor="end" fill="#555" >+3</text>
+<line x1="34" y1="154" x2="478" y2="154" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="157" font-size="9" text-anchor="end" fill="#555" >+6</text>
+<line x1="34" y1="118" x2="478" y2="118" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="121" font-size="9" text-anchor="end" fill="#555" >+9</text>
+<line x1="34" y1="82" x2="478" y2="82" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="85" font-size="9" text-anchor="end" fill="#555" >+12</text>
+<line x1="34" y1="46" x2="478" y2="46" stroke="#000" stroke-width="1" stroke-opacity="0.08"/>
+<text x="30" y="49" font-size="9" text-anchor="end" fill="#555" >+15</text>
+<text x="34" y="248" font-size="9" text-anchor="middle" fill="#555" >0</text>
+<text x="106" y="248" font-size="9" text-anchor="middle" fill="#555" >6</text>
+<text x="178" y="248" font-size="9" text-anchor="middle" fill="#555" >12</text>
+<text x="250" y="248" font-size="9" text-anchor="middle" fill="#555" >18</text>
+<text x="322" y="248" font-size="9" text-anchor="middle" fill="#555" >24</text>
+<text x="394" y="248" font-size="9" text-anchor="middle" fill="#555" >30</text>
+<text x="466" y="248" font-size="9" text-anchor="middle" fill="#555" >36</text>
+<polygon points="34,226 34,226 37,226 40,226 43,226 46,154 49,154 52,154 55,154 58,154 61,154 64,154 67,154 70,154 73,154 76,154 79,154 82,154 85,154 88,154 91,154 94,154 97,154 100,154 103,154 106,154 109,154 112,154 115,154 118,154 121,154 124,154 127,154 130,154 133,154 136,154 139,154 142,154 145,154 148,154 151,154 154,154 157,154 160,154 163,154 166,154 169,154 172,154 175,154 178,154 181,154 184,154 187,154 190,154 193,154 196,154 199,154 202,154 205,154 208,154 211,154 214,154 217,154 220,154 223,154 226,154 229,154 232,154 235,154 238,154 241,154 244,154 247,154 250,154 253,154 256,154 259,154 262,154 265,154 268,154 271,154 274,154 277,154 280,154 283,154 286,154 289,154 292,154 295,154 298,154 301,154 304,154 307,154 310,154 313,154 316,154 319,154 322,154 325,154 328,154 331,154 334,154 337,154 340,154 343,154 346,154 349,154 352,154 355,154 358,154 361,154 364,154 367,154 370,154 373,154 376,154 379,154 382,154 385,154 388,154 391,154 394,154 397,154 400,154 403,154 406,154 409,154 412,154 415,154 418,154 421,154 424,154 427,154 430,154 433,154 436,154 439,154 442,154 445,154 448,154 451,154 454,154 457,154 460,154 463,154 466,154 469,226 472,226 475,226 478,226 478,226" fill="#c9b48a" stroke="#5a3d1e" stroke-width="1.2"/>
+<rect x="34" y="226" width="444" height="5" fill="#8a7350" />
+<rect x="34" y="106" width="12" height="120" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="466" y="106" width="12" height="120" fill="#6f6a64" stroke="#222" stroke-width="1"/>
+<rect x="46" y="58" width="168" height="96" fill="#5f9aa6" stroke="#222" stroke-width="1"/>
+<text x="130" y="109" font-size="8" text-anchor="middle" fill="#fff" >E1 (chiusa)</text>
+<rect x="298" y="58" width="168" height="96" fill="#5f9aa6" stroke="#222" stroke-width="1"/>
+<text x="382" y="109" font-size="8" text-anchor="middle" fill="#fff" >E2 (chiusa)</text>
+<rect x="253.6" y="132.4" width="4.8" height="21.6" fill="#c0392b" stroke="#222" stroke-width="0.6"/>
+<text x="34" y="20" font-size="11" text-anchor="start" fill="#222" font-weight="bold">Sezione E-E, lungo z a x = 146 (Borgo d'Oriente: E1, via d'Oriente, E2): da nord a sud</text>
+</svg></div>
+<p>In rosso, una persona alta 1,8 m. Nessuna esagerazione verticale (A-A e F-F a 6 px/m, le altre a 12).</p>
 <h2>Le luci</h2>
-<p>Contate come al campo base (§7.5): a 1,5 e a 6 m sopra ogni punto calpestabile, ogni mezzo metro, quelle che non sfumano entro 20 m,
-le altre fin dove si spengono (la lanterna nuova a 18 m, come le si chiede). Il punto peggiore ne ha <b>7</b> (al più 8);
-nessuna nuova ha l'ombra.</p>
-<table><tr><th>Luce</th><th>x · z</th><th>Quota del piede</th><th>Si conta entro</th><th></th></tr><tr><td>portale</td><td>30 · 1.7</td><td>+0</td><td>20 m</td><td>c'è già</td></tr><tr><td>torcia_palo</td><td>26.5 · 34.6</td><td>+0</td><td>20 m</td><td>c'è già</td></tr><tr><td>torcia_palo</td><td>33.5 · 34.6</td><td>+0</td><td>20 m</td><td>c'è già</td></tr><tr><td>luce_serra (erborista)</td><td>48 · 8.4</td><td>+0</td><td>36 m</td><td>c'è già</td></tr><tr><td>luce_lampada (erborista)</td><td>48 · 13.6</td><td>+0</td><td>14 m</td><td>c'è già</td></tr><tr><td>luce_camera (erborista)</td><td>51.5 · 14.8</td><td>+0</td><td>9 m</td><td>c'è già</td></tr><tr><td>luce_lampada (fabbro)</td><td>15.8 · 12.5</td><td>+0</td><td>14 m</td><td>c'è già</td></tr><tr><td>luce_lampada (fabbro)</td><td>10.2 · 13.75</td><td>+0</td><td>14 m</td><td>c'è già</td></tr><tr><td>luce_lampada (fabbro)</td><td>15.8 · 12.5</td><td>+0</td><td>14 m</td><td>c'è già</td></tr><tr><td>lanterna_strada</td><td>67.5 · 14.2</td><td>+3</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>67.5 · 20.8</td><td>+3</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>85 · 14.2</td><td>+3</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>62.5 · 30.5</td><td>+0</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>76 · 30.4</td><td>+3</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>88.5 · 35.3</td><td>+3</td><td>18 m</td><td>nuova</td></tr><tr><td>torcia (gilda)</td><td>100.5 · 16.6</td><td>+6</td><td>20 m</td><td>nuova</td></tr><tr><td>torcia (gilda)</td><td>105.5 · 16.6</td><td>+6</td><td>20 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>116.5 · 30.4</td><td>+6</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>119.5 · 21.5</td><td>+9</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>124 · 13.5</td><td>+9</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>119.5 · 35.2</td><td>+12</td><td>18 m</td><td>nuova</td></tr><tr><td>lanterna_strada</td><td>130.3 · 26</td><td>+12</td><td>18 m</td><td>nuova</td></tr></table>
-
-<h2>I bordi, il salto e lo scatto</h2>
-<ul>
-<li>Le mura restano a 1 m di spessore su tutto il giro, e la loro cima sta almeno 4 m sopra la quota a cui si cammina accanto: +4 nella Città bassa (come oggi), +8 lungo il Borgo, +10 lungo la Gilda, +14 a nord della Rocca, +16 attorno al Belvedere.</li>
-<li>Dove si cadrebbe di più di 1 m c'è un parapetto di 1 m (in nero in pianta): i cigli fra le quote e i fianchi delle salite. Sopra i parapetti, le case, la gilda e le mura il gioco mette lo strato <code>salto</code> (§7.3): non si sale su un tetto e non si scavalca un ciglio saltando o scattando in volo.</li>
-<li>Da una quota bassa non si sale a una alta saltando: ogni ciglio è alto 3 m, più di 1,05 m.</li>
-<li>Uno scatto in volo porta fino a 11,5 m: fra due posti in cui si cammina e che non si toccano a piedi non resta un varco aperto più corto di così; i cigli sono chiusi dai parapetti.</li>
-<li>Fuori dalle mura, a nord e a sud, i crinali e le vette della conca (<code>crinale_a</code>, <code>vetta_larga</code>…), come al campo base: dal Belvedere, sopra le mura basse della Città bassa, non si deve vedere il vuoto (lista di collaudo).</li>
-</ul>
-
-<h2>I pezzi che servono dall'altro team</h2>
+<p>Contate come al campo base: a 1,5 e a 6 m sopra ogni punto in cui si cammina (botteghe comprese), ogni mezzo metro, quelle che non sfumano entro 20 m
+e le altre fin dove si spengono (lanterna 18 m, luce di bottega 14). Il punto peggiore ne ha <b>7</b> coi lotti liberi chiusi e
+<b>7</b> con tutti i lotti aperti (al più 8); nessuna ha l'ombra. Le luci delle botteghe di oggi (le tre del fabbro, la serra e le due dell'erborista) se ne vanno con loro.</p>
 <table>
-<tr><th>Pezzo</th><th>Misure</th><th>Collisione e note</th></tr>
-<tr><td>fontana</td><td>vasca 5 × 5 m, bordo alto 0,6 e largo 0,5; colonna Ø 1,2 m con la tazza a 2,6 m; acqua che si muove</td><td>origine nel mezzo; sul bordo si sale, la colonna ferma; niente luce</td></tr>
-<tr><td>casa_schiera_6, _7, _8</td><td>fronte 6, 7, 8 m; profonde 6 m (fila sud) e 11 m (fila nord); 2 piani, gronda a 5,5, colmo a 7-8 m; porte e finestre finte</td><td>scatola intera; origine a metà del fronte, fronte a sud a 0 gradi; tre intonaci, i tetti di colore che ci sono</td></tr>
-<tr><td>torre_guardia</td><td>8 × 8 m, colmo a 10 m</td><td>chiusa; va a +9</td></tr>
-<tr><td>Gilda (tipo edificio)</td><td>corpo 16 × 14 m, interno 14 × 12, portone 3 × 3,5 a sud, colmo a 11 m; bacheca_incarichi 2 × 0,3 × 2,2, insegna_gilda, due stendardo_gilda 1 × 4 m</td><td>si entra; misure di botteghe e arredi del §7.5; va a +6</td></tr>
-<tr><td>scalinata_larga</td><td>5 m larga, sale 3 m in 6 m, 26,6°</td><td>ramp [-0.5, 0, -0.5, 4.5, 3, 5.5]; gradini solo disegnati</td></tr>
-<tr><td>muro_ala</td><td>fianco della scalinata, 6 m, da 0 a 3 m più 1 m di parapetto</td><td>ferma chi cammina; spesso 0,5, fuori dai 5 m</td></tr>
-<tr><td>rampa_strada</td><td>modulo 5 × 6 m che sale di 1 m (1:6, 9,5°)</td><td>ramp [-0.5, 0, -0.5, 4.5, 1, 5.5]; lastricato col cordolo</td></tr>
-<tr><td>muro_ala_rampa</td><td>fianco di un modulo di rampa, 6 m, tre altezze (0-1, 1-2, 2-3)</td><td>come muro_ala</td></tr>
-<tr><td>contenimento, contenimento_cima</td><td>celle 1 × 1 × 1 m di muro a grossi blocchi; la cima col coronamento sporgente 10 cm</td><td>cella intera; diverse a vedersi dalle mura</td></tr>
-<tr><td>parapetto, parapetto_angolo</td><td>1 m alto, 0,4 spesso, moduli da 1 e 2 m</td><td>solo strato corpi, come ringhiera</td></tr>
-<tr><td>lanterna_strada</td><td>palo di 3 m; luce calda, forza 1,6, portata 7</td><td>visibleTo 18 m; scatola del palo 0,3 × 0,3</td></tr>
+<tr><th>Luce</th><th>x · z</th><th>Quota del piede</th><th>Si conta entro</th><th></th></tr>
+<tr><td>portale</td><td>30 · 1,7</td><td>±0</td><td>20 m</td><td>c'è già</td></tr>
+<tr><td>torcia_palo</td><td>26,5 · 34,6</td><td>±0</td><td>20 m</td><td>c'è già</td></tr>
+<tr><td>torcia_palo</td><td>33,5 · 34,6</td><td>±0</td><td>20 m</td><td>c'è già</td></tr>
+<tr><td>lanterna_strada</td><td>16,4 · 15</td><td>±0</td><td>18 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>lanterna_strada</td><td>40,6 · 22</td><td>±0</td><td>18 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>lanterna_strada</td><td>67,5 · 15,6</td><td>+3</td><td>18 m</td><td>spostata (rev. 1: 67,5 · 14,2)</td></tr>
+<tr><td>lanterna_strada</td><td>67,5 · 20,8</td><td>+3</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>81 · 15,6</td><td>+3</td><td>18 m</td><td>spostata (rev. 1: 85 · 14,2)</td></tr>
+<tr><td>lanterna_strada</td><td>62,5 · 30,5</td><td>±0</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>76 · 30,4</td><td>+3</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>88,5 · 35,3</td><td>+3</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>torcia (gilda)</td><td>100,5 · 16,6</td><td>+6</td><td>20 m</td><td>come rev. 1</td></tr>
+<tr><td>torcia (gilda)</td><td>105,5 · 16,6</td><td>+6</td><td>20 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>116,5 · 30,4</td><td>+6</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>119,5 · 21,5</td><td>+9</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>124 · 13,5</td><td>+9</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>119,5 · 35,2</td><td>+12</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>lanterna_strada</td><td>130,3 · 26</td><td>+12</td><td>18 m</td><td>come rev. 1</td></tr>
+<tr><td>luce_camera (androne)</td><td>124,5 · 33,5</td><td>+6</td><td>9 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>lanterna_strada</td><td>134 · 3</td><td>+6</td><td>18 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>lanterna_strada</td><td>141 · 16,4</td><td>+6</td><td>18 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>lanterna_strada</td><td>153 · 20,6</td><td>+6</td><td>18 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>lanterna_strada</td><td>166,4 · 16,4</td><td>+6</td><td>18 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>luce_lampada (fabbro)</td><td>7,5 · 8</td><td>±0</td><td>14 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>luce_lampada (alchimista)</td><td>7,5 · 22</td><td>±0</td><td>14 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>luce_lampada (taverna)</td><td>49,5 · 7</td><td>±0</td><td>14 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>luce_lampada (taverna)</td><td>49,5 · 16</td><td>±0</td><td>14 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>luce_lampada (erborista)</td><td>49,5 · 29</td><td>±0</td><td>14 m</td><td>nuova (rev. 2)</td></tr>
+<tr><td>luce_lampada (lotto B1)</td><td>73 · 7,5</td><td>+3</td><td>14 m</td><td>quando il lotto apre</td></tr>
+<tr><td>luce_lampada (lotto E1)</td><td>146 · 7,5</td><td>+6</td><td>14 m</td><td>quando il lotto apre</td></tr>
+<tr><td>luce_lampada (lotto E2)</td><td>146 · 29,5</td><td>+6</td><td>14 m</td><td>quando il lotto apre</td></tr>
+<tr><td>luce_lampada (lotto E3)</td><td>160 · 7,5</td><td>+6</td><td>14 m</td><td>quando il lotto apre</td></tr>
+<tr><td>luce_lampada (lotto E4)</td><td>160 · 29,5</td><td>+6</td><td>14 m</td><td>quando il lotto apre</td></tr>
 </table>
-<p class="nota">Dal codice serve SNZ-143, che nel ramo da cui nasce questa proposta non c'è ancora: oggi il §7.5 dice «All'aperto la quota resta una»,
-<code>edifici</code> non ha la quota, e <code>LevelGuards</code> coprirebbe con lo strato <code>salto</code> la cima di un terrapieno pieno.</p>
-
+<h2>I bordi</h2>
+<ul>
+<li>Mura di 1 m su tutto il giro, la cima almeno 4 m sopra la quota accanto: +4 nella Città bassa, +8 lungo il Borgo, +10 lungo la Gilda e il Borgo d'Oriente, +14 a nord della Rocca, +16 attorno al Belvedere.</li>
+<li>Il muro est di oggi (x 131) diventa un ciglio: 3 m sotto la Rocca e 6 sotto il Belvedere, con il parapetto in cima. Il nuovo muro est è a x 167.</li>
+<li>Parapetto di 1 m dove si cadrebbe di più di 1 m, come nella revisione 1; fuori dalle mura crinali e vette, anche oltre il Borgo d'Oriente.</li>
+</ul>
+<h2>I pezzi</h2>
+<h3>Fatti in SNZ-157 (ramo feat/snz-157)</h3>
+<table>
+<tr><th>Pezzo</th><th>Come sono</th><th>Che cosa cambia nella pianta</th></tr>
+<tr><td>casa_schiera_6, _7, _8</td><td>fronte 6, 7, 8 m, <b>profonde 5,5 m</b>, colmo 7,1-7,9 m</td><td>fila sud 21-26,5; fila nord due moduli schiena a schiena (11 m); il vicolo largo 4,5</td></tr>
+<tr><td>torre_guardia, fontana, lanterna_strada</td><td>come chiesto</td><td>—</td></tr>
+<tr><td>scalinata_larga, muro_ala</td><td>5 m, sale 3 in 6</td><td>—</td></tr>
+<tr><td>rampa_strada, muro_ala_rampa</td><td>il fianco della rampa ha <b>una sola altezza</b> (1,2-2 m)</td><td>si posa su file di contenimento: 0, 1 e 2 celle sotto i tre moduli</td></tr>
+<tr><td>contenimento, _cima, parapetto, _lungo, _angolo</td><td>celle 1 m; parapetti da 1 e 2 m</td><td>—</td></tr>
+<tr><td>portone_gilda (e anta), bacheca_incarichi, insegna_gilda, stendardo_gilda</td><td>come chiesto</td><td>—</td></tr>
+</table>
+<h3>Nuovi</h3>
+<table>
+<tr><th>Pezzo</th><th>Chi</th><th>Misure</th></tr>
+<tr><td>bottega piccola e grande nello stile della città (muri, fronte con la porta e le finestre, tetto)</td><td>SNZ-158</td><td>la tabella delle botteghe tipo</td></tr>
+<tr><td>bancone 6 m e 9 m (o a moduli di 1,5 m)</td><td>SNZ-158</td><td>1 m di profondità, alto 1</td></tr>
+<tr><td>insegne: fabbro, alchimista, erborista, taverna, e una vuota per la bottega chiusa</td><td>SNZ-158</td><td>3 × 0,8 m sopra la porta, 0,8 × 0,8 a bandiera; senza scritte</td></tr>
+<tr><td>bottega chiusa (il lotto libero)</td><td>SNZ-158</td><td>la piccola, con le imposte e la porta chiuse: non si entra</td></tr>
+<tr><td>arredi della taverna e del dehors: tavoli, panche, barili, camino, una tettoia</td><td>SNZ-158</td><td>tavolo 2 × 1 m; 2 m fra un arredo e l'altro</td></tr>
+<tr><td>arco_androne (le due bocche dell'androne)</td><td>voxel artist</td><td>vano 5 × 4 m in un muro di contenimento</td></tr>
+<tr><td>mercanti nuovi in mercanti.json: taverna, alchimista</td><td>altro team</td><td>id e testi</td></tr>
+</table>
+<p class="nota">Dal codice serve SNZ-143 (non prima di venerdì): gli edifici a una quota (la Gilda, B1, E1-E4), la cima dei terrapieni calpestabile,
+il bordo alto 4 m a ogni quota e, nuovo, l'androne: un passaggio coperto all'aperto. E, per il Developer: il «davanti al banco» delle prove
+(oggi sempre a nord del mercante) preso dal giro della bottega; <code>bottega_fabbro</code> resta finché le prove del soppalco la usano.</p>
 <h2>Domande alla persona</h2>
 <ol>
-<li><b>La forma della città.</b> Con l'arrivo a 30 · 32,5 la città resta profonda 37 m: 132 × 37. Più profonda (per esempio 120 × 80) vuol dire spostare l'uscita sud e l'arrivo, e aggiornare le prove con le coordinate. <i>Proposta: 132 × 37 ora, la città profonda dopo averla giocata.</i></li>
-<li><b>Saltare giù dai cigli.</b> Tutti chiusi dal parapetto, o qualche punto aperto per scendere in fretta? <i>Proposta: tutti chiusi.</i></li>
-<li><b>Le case</b> solo chiuse, senza interni. <i>Proposta: sì.</i></li>
-<li><b>La Gilda</b> arredata ma senza funzione né persone, finché una card non gliele dà. <i>Proposta: sì.</i></li>
-<li><b>Le mura a est</b> della Città bassa (x 59) si tolgono per la via delle Mura. <i>Proposta: sì.</i></li>
+<li><b>Il Borgo d'Oriente subito?</b> Nella città di 132 m entrano cinque lotti con le misure di §7.5 (quattro mestieri e uno libero). Coi 36 m del Borgo d'Oriente la città fa 168 × 37 e i liberi sono cinque. <i>Proposta: sì, subito.</i></li>
+<li><b>L'interno di 12 × 12</b> per ogni bottega, la misura minima di §7.5. <i>Proposta: tenerlo.</i></li>
+<li><b>La taverna nella piazza dei Mercanti</b>, accanto al portale, coi tavoli fuori. In piazza della Gilda non c'è posto. <i>Proposta: sì.</i></li>
+<li><b>I lotti liberi</b> come botteghe chiuse, con le imposte chiuse e l'insegna vuota. <i>Proposta: sì.</i></li>
+<li><b>Il pergolato e l'orto</b> si spostano nel giardino a sud-ovest. <i>Proposta: sì.</i></li>
+<li><b>La porta delle botteghe</b> senza ante: un vano largo, con una tenda corta in alto. <i>Proposta: sì.</i></li>
 </ol>
 </body>
 </html>
