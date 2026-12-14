@@ -149,7 +149,7 @@ def guerriero():
 
     m.modulo('mod_corazza_guerriero', 'torso', 'socket_busto')
     m.cubo('torso', 'piastra_davanti', (-4, 22.5, -5), (4, 25.5, -2), lastra, ACCIAIO, insieme(spina, borchie), senza=('south',))
-    m.cubo('torso', 'piastra_dietro', (-3.5, 21.5, 1), (3.5, 25.5, 4), lastra, ACCIAIO, insieme(borchie, stemma), senza=('north',))
+    m.cubo('torso', 'piastra_dietro', (-3.5, 21.5, 0), (3.5, 25.5, 3), lastra, ACCIAIO, insieme(borchie, stemma), senza=('north',))
     collare(m, 'gorgiera', lastra, ACCIAIO, borchie)
 
     for lato, segno in (('l', 1), ('r', -1)):
@@ -158,10 +158,10 @@ def guerriero():
         fuori = 'west' if segno > 0 else 'east'
         m.modulo('mod_spallaccio_guerriero_' + lato, 'upper_arm_' + lato, 'socket_braccio_' + lato)
         for nome, da, a, alto, basso, fondo, colori, gradi in (
-                ('lama_alta', -11, -7, 28.5, 25.5, 4, ACCIAIO, 17), ('lama_bassa', -10.5, -7.5, 26.5, 24.5, 3.5, ROSSO, 17)):
+                ('lama_alta', -11.5, -7.5, 28.5, 25.5, 4, ACCIAIO, 17), ('lama_bassa', -11, -8, 26.5, 24.5, 3.5, ROSSO, 17)):
             x0, x1 = x(da, a)
             m.cubo('upper_arm_' + lato, f'{nome}_{lato}', (x0, basso, -fondo), (x1, alto, fondo), lastra, colori, filo_d_acciaio if colori is ROSSO else borchie,
-                   gira=(0, 0, gradi * segno), perno=(-7 * segno, 27, 0), fuori=(fuori, 'north', 'south', 'up'))
+                   gira=(0, 0, gradi * segno), perno=(-7.5 * segno, 27, 0), fuori=(fuori, 'north', 'south', 'up'))
 
     # Lo scudo sta fuori dall'avambraccio, girato un poco verso dietro: la faccia si vede anche da chi segue.
     m.modulo('mod_scudo_guerriero', 'forearm_l', 'socket_avambraccio_l')
@@ -189,11 +189,11 @@ def guerriero():
 
 
 def collare(m, nome, *come):
-    """Un giro attorno al collo: copre i colletti e chiude in cima ciò che sta sul petto e sulla schiena. Dietro è più stretto, e sparisce sotto i
-    capelli lunghi. È girato di poco: così nessun suo piano è quello di un vestito."""
+    """Un giro attorno al collo: copre i colletti e chiude in cima ciò che sta sul petto e sulla schiena. Dietro è più stretto e
+    più basso: lì cadono i capelli, e muovendosi la testa ce li porta (SNZ-153). È girato di poco: così nessun suo piano è quello di un vestito."""
     giro = {'gira': (3, 0, 1.5), 'perno': (0, 26.5, -0.5)}
-    m.cubo('torso', nome, (-4.5, 25, -5.5), (4.5, 28, -0.5), *come, fuori=('north',), **giro)
-    m.cubo('torso', nome + '_dietro', (-4, 25, -0.5), (4, 28, 4.5), *come, senza=('north',), fuori=('south',), **giro)
+    m.cubo('torso', nome, (-4.5, 24.5, -5.5), (4.5, 27.5, -0.5), *come, fuori=('north',), **giro)
+    m.cubo('torso', nome + '_dietro', (-4, 24.5, -1), (4, 26.5, 3), *come, senza=('north',), fuori=('south',), **giro)
 
 
 def stemma(lato, t, c):
@@ -247,25 +247,25 @@ def arciere():
     m = Classe('classe_arciere')
 
     m.modulo('mod_faretra_arciere', 'torso', 'socket_busto')
-    giro = {'gira': (0, 0, -18), 'perno': (4, 22, 6.5)}
-    m.cubo('torso', 'faretra', (3, 21, 6), (6, 26, 9), cuoio, PELLAME, faretra, fuori=('south', 'east', 'west'), **giro)
-    m.cubo('torso', 'faretra_bocca', (2.5, 26, 5.5), (6.5, 28, 9.5), cuoio, VERDE, orlo_cucito, fuori=('south', 'east', 'west'), **giro)
-    for i, (x, z, alta) in enumerate(((3, 6, 4), (5, 6, 5), (3.5, 8, 5), (5, 7.5, 3))):
-        m.cubo('torso', f'piuma_{i + 1}', (x, 28, z), (x + 1, 28 + alta, z + 1), liscio, PIUME, penna, senza=('down',), fuori=FIANCHI, **giro)
+    giro = {'gira': (0, 0, -22), 'perno': (5, 22, 8)}
+    m.cubo('torso', 'faretra', (4, 21, 6.5), (7, 25, 9.5), cuoio, PELLAME, faretra, fuori=('south', 'east', 'west'), **giro)
+    m.cubo('torso', 'faretra_bocca', (3.5, 25, 6.5), (7.5, 27, 9.5), cuoio, VERDE, orlo_cucito, fuori=('south', 'east', 'west'), **giro)
+    for i, (x, z, alta) in enumerate(((4, 6.5, 4), (6, 6.5, 5), (4.5, 8.5, 5), (6, 8, 3))):
+        m.cubo('torso', f'piuma_{i + 1}', (x, 27, z), (x + 1, 27 + alta, z + 1), liscio, PIUME, penna, senza=('down',), fuori=FIANCHI, **giro)
     # Poggia sulla schiena con un cuscinetto: coi capelli lunghi sparisce lì sotto, e ne esce solo l'attacco.
-    m.cubo('torso', 'faretra_cuscino', (1.5, 21, 1), (3.5, 24, 4), cuoio, PELLAME, senza=('north',), fuori=('south',), **giro)
-    m.cubo('torso', 'faretra_attacco', (3, 21.5, 4), (4, 23.5, 6), cuoio, VERDE, senza=('north', 'south'), fuori=(), **giro)
+    m.cubo('torso', 'faretra_cuscino', (3, 21, 1), (5, 24, 3), cuoio, PELLAME, senza=('north',), fuori=('south',), **giro)
+    m.cubo('torso', 'faretra_attacco', (4.5, 21.5, 3), (5.5, 23.5, 7), cuoio, VERDE, senza=('north', 'south'), fuori=(), **giro)
     # La tracolla scende a gradini dalla spalla destra al fianco sinistro, davanti e dietro, e sul fianco gira tutt'intorno.
     storto = {'gira': (0, 1.5, 0), 'perno': (0, 22, -0.5)}     # di poco, come il collare
     for i, x in enumerate((1.5, -0.5, -2.5, -4.5)):
         m.cubo('torso', f'tracolla_davanti_{i + 1}', (x, 25 - i, -5), (x + 2, 27 - i, -3), cuoio, PELLAME, fibbia_lunga if i == 2 else None, senza=('south',), fuori=('north',), **storto)
-        m.cubo('torso', f'tracolla_dietro_{i + 1}', (x, 25 - i, 2), (x + 2, 27 - i, 4), cuoio, PELLAME, senza=('north',), fuori=('south',), **storto)
+        m.cubo('torso', f'tracolla_dietro_{i + 1}', (x, 24.5 - i, 1), (x + 2, 26.5 - i, 3), cuoio, PELLAME, senza=('north',), fuori=('south',), **storto)
     # Inclinata di un soffio: accovacciati non sta sul piano della falda della tunica.
     m.cubo('torso', 'tracolla_fianco', (-5.5, 21, -4.5), (-4.5, 23, 3.5), cuoio, PELLAME, fuori=('west', 'north', 'south'), gira=(0, 1.5, 2), perno=(0, 22, -0.5))
     collare(m, 'sciarpa', stoffa, VERDE, orlo_cucito)
 
     m.modulo('mod_spallaccio_arciere', 'upper_arm_l', 'socket_braccio_l')
-    m.cubo('upper_arm_l', 'spallaccio', (-10, 25.5, -3), (-7, 28.5, 3), cuoio, PELLAME, orlo_cucito, gira=(0, 0, 10), perno=(-7, 27, 0),
+    m.cubo('upper_arm_l', 'spallaccio', (-10.5, 25.5, -3), (-7.5, 28.5, 3), cuoio, PELLAME, orlo_cucito, gira=(0, 0, 10), perno=(-7.5, 27, 0),
            fuori=('west', 'north', 'south', 'up'))
 
     m.modulo('mod_bracciale_arciere', 'forearm_l', 'socket_avambraccio_l')

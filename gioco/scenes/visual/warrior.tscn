@@ -31,4 +31,22 @@ bone_name = "hand_r"
 [node name="Weapon" parent="Model/Skeleton3D/AttachWeapon" instance=ExtResource("9_spada")]
 transform = Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 0, -0.15625, 0)
 
+[node name="HairSupports" type="Node3D" parent="."]
+
+[node name="Back" type="SpringBoneCollisionPlane3D" parent="HairSupports"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.1875)
+bone_name = "torso"
+
+[node name="ShoulderL" type="SpringBoneCollisionCapsule3D" parent="HairSupports"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.18125, 0.06875, 0)
+bone_name = "upper_arm_l"
+radius = 0.1375
+height = 0.5625
+
+[node name="ShoulderR" type="SpringBoneCollisionCapsule3D" parent="HairSupports"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.18125, 0.06875, 0)
+bone_name = "upper_arm_r"
+radius = 0.1375
+height = 0.5625
+
 [editable path="Model"]
