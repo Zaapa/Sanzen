@@ -1,6 +1,8 @@
 # La città grande, su più livelli (SNZ-141): pianta e sezioni
 
-Proposta del Level designer, da approvare **prima** del livello: `gioco/livelli/citta/citta.livello` non cambia in questo giro.
+**Approvata dalla persona il 2026-12-14**, con le risposte proposte alle domande del §9 (sotto, «Decisioni»).
+
+Proposta del Level designer, approvata **prima** del livello: `gioco/livelli/citta/citta.livello` non cambia in questo giro.
 La stessa pianta, disegnata, con le quattro sezioni e la tabella delle luci, è `mockups/proposte/citta-grande-pianta.html`
 (un file HTML autonomo: SVG in linea, nessuno script).
 
@@ -122,3 +124,13 @@ E dal codice (SNZ-143, che in `develop` 387fc9f **non c'è ancora**):
 4. **La Gilda dentro.** Arredata, senza funzione e senza nessuno finché non c'è una card che le dia un incarico o un mercante.
    *Proposta: sì; chi scrive il suo `.livello` di `tipo edificio` lo decide chi coordina, noi o l'altro team.*
 5. **Le mura a est della Città bassa** (x 59) si tolgono per aprire la via delle Mura. *Proposta: sì.*
+
+## 10. Decisioni (2026-12-14)
+
+1. Forma: 132 × 37, lunga e stretta; la città profonda, se serve, dopo averla giocata.
+2. Cigli: tutti chiusi dal parapetto.
+3. Case: solo chiuse, senza interni.
+4. Gilda: arredata, senza funzione né persone per ora. Il suo `.livello` di tipo edificio lo scriviamo noi (Level designer), coi pezzi dell'altro team.
+5. Le mura est di oggi (x 59) si tolgono.
+
+Il livello si scrive quando in develop ci sono SNZ-143 (le quattro cose del §7) e i pezzi nuovi.
