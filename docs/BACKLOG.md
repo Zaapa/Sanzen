@@ -492,6 +492,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   ciuffo di lato, all'indietro, mossi, mezza coda e a corona. I capelli lunghi (treccia, due trecce, coda alta, lunghi, mezza coda, dreadlock) cadono e si
   appoggiano al corpo: restano indietro correndo, saltando e scattando, senza entrare nel busto (`docs/ARCHITETTURA.md` §7.4 «I capelli lunghi cadono»).
   Coi pezzi della classe (SNZ-153) si appoggiano anche a faretra, spallacci e armatura, con le forme che la scena della classe dichiara («I capelli e i pezzi della classe»).
+- **Barbe e baffi (SNZ-151)**: accanto ai capelli si sceglie anche la barba, abbinabile a ogni capigliatura e del loro colore: nessuna, corta, piena, lunga,
+  intrecciata, a due punte, pizzetto, baffi folti e all'insù. Quelle lunghe cadono e si appoggiano al petto (`docs/ARCHITETTURA.md` §7.4 «Barbe e baffi»).
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
   si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
   (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.

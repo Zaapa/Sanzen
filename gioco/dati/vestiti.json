@@ -24,6 +24,15 @@
     { "id": "shorts", "part": "bottom", "model": "abito_sotto_corti", "dye": "cloth_brown" },
     { "id": "kilt", "part": "bottom", "model": "abito_sotto_gonnellino", "dye": "cloth_red" },
     { "id": "low_shoes", "part": "shoes", "model": "abito_scarpe_basse", "dye": "cloth_brown" },
-    { "id": "boots", "part": "shoes", "model": "abito_scarpe_stivali", "dye": "cloth_brown" }
+    { "id": "boots", "part": "shoes", "model": "abito_scarpe_stivali", "dye": "cloth_brown" },
+    { "id": "beard_none", "part": "beard", "model": null, "dye": "hair_brown" },
+    { "id": "beard_short", "part": "beard", "model": "abito_capelli_barba_corta", "dye": "hair_brown" },
+    { "id": "beard_full", "part": "beard", "model": "abito_capelli_barba_piena", "dye": "hair_brown" },
+    { "id": "beard_long", "part": "beard", "model": "abito_capelli_barba_lunga", "dye": "hair_brown" },
+    { "id": "beard_braided", "part": "beard", "model": "abito_capelli_barba_intrecciata", "dye": "hair_brown" },
+    { "id": "beard_forked", "part": "beard", "model": "abito_capelli_barba_due_punte", "dye": "hair_brown" },
+    { "id": "goatee", "part": "beard", "model": "abito_capelli_barba_pizzetto", "dye": "hair_brown" },
+    { "id": "moustache_thick", "part": "beard", "model": "abito_capelli_baffi_folti", "dye": "hair_brown" },
+    { "id": "moustache_curled", "part": "beard", "model": "abito_capelli_baffi_insu", "dye": "hair_brown" }
   ]
 }

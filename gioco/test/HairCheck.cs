@@ -41,6 +41,19 @@ public sealed class HairCheck
     private const float MostInsidePads = 1.5f;
     private const float MostInsidePeg = 0.51f;
     private const string Peg = "faretra_attacco";
+
+    // Barbe e baffi (SNZ-151). Ciò che cade, contro il busto, muovendosi. Sotto il mento il colletto di chiunque ne tocca l'attaccatura, e
+    // resta dietro: la barba è spessa due o tre unità. Le braccia e le ginocchia che le passano attraverso sono delle animazioni.
+    private const float MostInsideChest = 0.5f;
+    private const float MostInsideCollar = 0.6f;
+    private const float MostInsideLimbs = 1.5f;
+    // In scivolata il mento è chino sul petto, e la corazza copre l'attaccatura della barba.
+    private const float MostInsideSliding = 1.3f;
+    private static readonly string[] Collars = ["gorgiera", "sciarpa"];
+
+    // Ciò che sta fermo sulla testa: com'è disegnato sopra colletti e fazzoletti, e chinando la testa.
+    private const float MostInsideDrawn = 1f;
+    private const float MostInsideChin = 1.5f;
     private static readonly string[] Pads = ["lama_", "spallaccio", "gorgiera", "sciarpa"];
     private const float MostDetached = 0.1f;
     private const float MostDegrees = 65f;
@@ -148,6 +161,7 @@ public sealed class HairCheck
         }
 
         await check.WithEveryClass();
+        await check.HairAndBeard_FallEachOnItsSide();
         await check.TheClassBringsItsShapes();
         await check.CrouchedInTheGame();
         await check.ItSettlesAtOnce_AndStopsFarAway();
@@ -174,19 +188,20 @@ public sealed class HairCheck
     {
         var movement = ProvisionalParameters.LoadMovement().Value;
         var worn = new List<Worn>();
-        var hairs = characterClass is null ? Long.Keys : _wardrobe.Content.Wearables.All.Where(one => one is { Part: WearablePart.Hair, Model: not null }).Select(one => one.Id.Value);
-        foreach (var hair in hairs)
+        var starting = Appearances.Starting(_wardrobe.Content) with { Hair = Appearances.Of(_wardrobe.Content, WearablePart.Hair).First(one => one.Model is null).Id };
+        foreach (var (hair, part) in _wardrobe.Content.Wearables.All.Where(one => one.Model is not null && (one.Part == WearablePart.Beard || (one.Part == WearablePart.Hair && (characterClass is not null || Long.ContainsKey(one.Id.Value))))).Select(one => (one.Id.Value, one.Part)))
         {
+            var isBeard = part == WearablePart.Beard;
             var avatar = GameScenes.Instantiate<PlayerAvatar>(AvatarScene);
             _host.AddChild(avatar);
-            avatar.Position = new Vector3(worn.Count * 3f, 0f, 0f);
+            avatar.Position = new Vector3(worn.Count, 0f, 0f);
             avatar.Animator.SetSpeeds(movement);
             avatar.Animator.SetProcess(false);
             var body = avatar.GetNode<ModularRig>("Body");
-            _wardrobe.Dress(body, Appearances.Starting(_wardrobe.Content) with { Hair = new WearableId(hair) });
+            _wardrobe.Dress(body, isBeard ? starting with { Beard = new WearableId(hair) } : starting with { Hair = new WearableId(hair) });
             _wardrobe.Outfits.Wear(body, characterClass?.Value);
             avatar.IsArmed = body.Outfit?.HoldsWeapon ?? false;
-            worn.Add(new Worn(hair, _wardrobe.Content.Wearables.Get(new WearableId(hair)).Model!, body, Long.GetValueOrDefault(hair) ?? []) { Avatar = avatar });
+            worn.Add(new Worn(hair, _wardrobe.Content.Wearables.Get(new WearableId(hair)).Model!, body, Long.GetValueOrDefault(hair) ?? [], isBeard) { Avatar = avatar });
         }
 
         var camera = new Camera3D { Current = true };
@@ -197,7 +212,7 @@ public sealed class HairCheck
             {
                 one.Avatar!.Position += deed.Act(one.Avatar, time) * Frame;
                 one.Avatar.Animator._Process(Frame);
-                camera.Position = worn[0].Avatar!.Position + new Vector3(6f, 1.5f, 8f);
+                camera.Position = worn[worn.Count / 2].Avatar!.Position + new Vector3(0f, 1.5f, 8f); // più in là delle facce le molle si fermano
                 one.Step(Frame);
                 if (deed.OnFloor && time < deed.Seconds - 0.5f)
                 {
@@ -218,11 +233,14 @@ public sealed class HairCheck
             }
 
             GD.Print(string.Create(CultureInfo.InvariantCulture,
-                $"[test-game] capelli: {one.Hair} {deed.Name}: {one.Inside:0.00} unità nel corpo, staccati di {one.Detached:0.00}, sporgono di {one.Degrees:0}° (media {one.MeanDegrees:0}°), punto più basso {one.Lowest:0.0}"));
+                $"[test-game] capelli: {one.Hair} {deed.Name}: {one.Inside:0.00} unità nel corpo, staccati di {one.Detached:0.00}, sporgono di {one.Degrees:0}° (media {one.MeanDegrees:0}°), punto più basso {one.Lowest:0.0} ({one.Where}){(one.IsBeard ? FormattableString.Invariant($", braccia e gambe {one.Limbs.Depth:0.00} ({one.Limbs.Where}), ferma sulla testa {one.Rigid.Depth:0.00} ({one.Rigid.Where})") : "")}"));
+
+            JudgeBeard(one, deed, $"{one.Hair} {deed.Name}");
 
             // A terra la testa ci è sopra, e l'attaccatura si alza fino al pavimento.
-            var (mostInside, mostDetached) = deed.OnFloor ? (2f, 1.5f) : (Math.Max(deed.MostInside, MostInsideOf(one.Hair)), MostDetached);
-            if (one.Inside > mostInside || one.Detached > mostDetached || one.Degrees > deed.MostDegrees || one.Degrees < deed.LeastDegrees || one.Lowest < -MostUnderFloor || one.Frames < deed.Seconds / Frame * 0.9f)
+            var (mostInside, mostDetached) = deed.OnFloor ? (2f, 1.5f) : (one.IsBeard ? MostInsideBeard(deed) : Math.Max(deed.MostInside, MostInsideOf(one.Hair)), MostDetached);
+            var leastDegrees = one.IsBeard ? 0f : deed.LeastDegrees; // correndo una barba sta contro il petto
+            if (one.Inside > mostInside || one.Detached > mostDetached || one.Degrees > deed.MostDegrees || one.Degrees < leastDegrees || one.Lowest < -MostUnderFloor || one.Frames < deed.Seconds / Frame * 0.9f)
             {
                 _failures.Add(string.Create(CultureInfo.InvariantCulture,
                     $"capelli: {one.Hair} {deed.Name}: {one.Inside:0.00} unità nel corpo e nei vestiti ({one.Where}; al più {mostInside}), staccati di {one.Detached:0.00} ({mostDetached}), sporgono di {one.Degrees:0.0}° (da {deed.LeastDegrees} a {deed.MostDegrees}), punto più basso {one.Lowest:0.0} (almeno {-MostUnderFloor}), {one.Frames} fotogrammi"));
@@ -234,14 +252,36 @@ public sealed class HairCheck
         camera.Free();
     }
 
+    private static bool IsStill(Deed deed) => deed.MostDegrees == MostDegreesStill;
+
+    private static float MostInsideBeard(Deed deed) => IsStill(deed) ? MostInside : MostInsideChest;
+
+    // Di una barba: contro i pezzi della classe, e quanto entrano nel corpo i pezzi fermi sulla testa e le braccia e le gambe in lei.
+    private static float MostInOutfit(Worn one, Deed deed, bool isStrand, string piece) =>
+        !isStrand ? MostInsideChin
+        : one.IsLimb(piece) ? MostInsideLimbs
+        : Collars.Contains(piece) ? (IsStill(deed) ? MostInsideCollar : MostInsideChin)
+        : IsStill(deed) ? MostInside
+        : deed.Name == "scivolata" ? MostInsideSliding : MostInsideMoving;
+
+    private void JudgeBeard(Worn one, Deed deed, string what)
+    {
+        var mostRigid = IsStill(deed) ? MostInsideDrawn : MostInsideChin;
+        if (one.IsBeard && (one.Rigid.Depth > mostRigid + 0.01f || one.Limbs.Depth > (IsStill(deed) ? MostInside : MostInsideLimbs + 0.01f)))
+        {
+            _failures.Add(string.Create(CultureInfo.InvariantCulture, $"barbe: {what}: ferma sulla testa è {one.Rigid.Depth:0.00} unità dentro ({one.Rigid.Where}; al più {mostRigid}), e una gamba o un braccio {one.Limbs.Depth:0.00} in ciò che cade ({one.Limbs.Where})"));
+        }
+    }
+
     // Da fermi niente entra nei pezzi della classe. Muovendosi una ciocca può sfiorarli, e un blocco fisso della testa entra nello
     // spallaccio e nel collare quanto ci entra la testa stessa: sono le animazioni del corpo, e le misure di oggi stanno in ARCHITETTURA §7.4.
     private void JudgeOutfit(Worn one, Deed deed, ClassId characterClass)
     {
         var what = $"{one.Hair} {characterClass} {deed.Name}";
+        JudgeBeard(one, deed, what);
         foreach (var ((isStrand, block, piece), depth) in one.InOutfit)
         {
-            var most = piece == Peg ? MostInsidePeg : deed.MostDegrees == MostDegreesStill ? MostInside : isStrand ? MostInsideMoving : Pads.Any(piece.StartsWith) ? MostInsidePads : MostInsideRigid;
+            var most = one.IsBeard ? MostInOutfit(one, deed, isStrand, piece) : piece == Peg ? MostInsidePeg : deed.MostDegrees == MostDegreesStill ? MostInside : isStrand ? MostInsideMoving : Pads.Any(piece.StartsWith) ? MostInsidePads : MostInsideRigid;
             if (depth > most)
             {
                 _failures.Add(string.Create(CultureInfo.InvariantCulture, $"capelli: {what}: {block} è {depth:0.00} unità dentro {piece} (al più {most})"));
@@ -249,12 +289,65 @@ public sealed class HairCheck
         }
 
         var worst = one.InOutfit.OrderByDescending(pair => pair.Value).FirstOrDefault();
-        GD.Print(string.Create(CultureInfo.InvariantCulture, $"[test-game] capelli: {what}: {worst.Value:0.00} unità nei pezzi della classe ({worst.Key.Block} in {worst.Key.Piece}), {one.Inside:0.00} nel corpo"));
-        if (!deed.OnFloor && (one.Inside > MostInsideMoving || one.Detached > MostDetached || one.Degrees > MostDegrees))
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"[test-game] capelli: {what}: {worst.Value:0.00} unità nei pezzi della classe ({worst.Key.Block} in {worst.Key.Piece}), {one.Inside:0.00} nel corpo{(one.IsBeard ? FormattableString.Invariant($" ({one.Where}), braccia e gambe {one.Limbs.Depth:0.00} ({one.Limbs.Where}), ferma sulla testa {one.Rigid.Depth:0.00} ({one.Rigid.Where})") : "")}"));
+        if (!deed.OnFloor && (one.Inside > (one.IsBeard ? MostInsideBeard(deed) : MostInsideMoving) || one.Detached > MostDetached || one.Degrees > MostDegrees))
         {
             _failures.Add(string.Create(CultureInfo.InvariantCulture, $"capelli: {what}: {one.Inside:0.00} unità nel corpo ({one.Where}; al più {MostInsideMoving}), staccati di {one.Detached:0.00}, sporgono di {one.Degrees:0.0}°"));
         }
     }
+
+    /// <summary>
+    /// SNZ-151: una barba lunga insieme ai capelli lunghi. Ogni pezzo si appoggia dal suo lato, la barba ha il materiale dei capelli, e
+    /// togliendo l'uno o l'altra cade solo ciò che resta.
+    /// </summary>
+    private async Task HairAndBeard_FallEachOnItsSide()
+    {
+        var body = GameScenes.Instantiate<ModularRig>("res://scenes/visual/base_body.tscn");
+        _host.AddChild(body);
+        _wardrobe.Outfits.Wear(body, "archer");
+        var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
+        var starting = Appearances.Starting(_wardrobe.Content);
+        foreach (var beard in Appearances.Of(_wardrobe.Content, WearablePart.Beard).Where(one => one.Model is not null))
+        {
+            foreach (var (hair, chains) in new[] { ("hair_two_braids", 2), ("hair_short", 0), ("hair_none", 0), ("hair_two_braids", 2) })
+            {
+                _wardrobe.Dress(body, starting with { Hair = new WearableId(hair), Beard = beard.Id });
+                await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame);
+                var (mesh, hairMesh) = (Wardrobe.Worn(body, WearablePart.Beard)!, Wardrobe.Worn(body, WearablePart.Hair));
+                var isLong = Enumerable.Range(0, mesh.Skin.GetBindCount()).Any(bind => mesh.Skin.GetBindName(bind).ToString().StartsWith(HairMotion.BeardPrefix, StringComparison.Ordinal));
+                if (mesh.GetSurfaceOverrideMaterial(0) is not { } material || material == mesh.Mesh.SurfaceGetMaterial(0) || (hairMesh is not null && hairMesh.GetSurfaceOverrideMaterial(0) != material))
+                {
+                    _failures.Add($"barbe: {beard.Id} con {hair} non ha il materiale tinto dei capelli");
+                }
+
+                var motion = skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName);
+                if ((motion?.SettingCount ?? 0) != chains + (isLong ? 1 : 0))
+                {
+                    _failures.Add($"barbe: {beard.Id} con {hair}: {motion?.SettingCount} pezzi che cadono, attesi {chains + (isLong ? 1 : 0)}");
+                }
+
+                for (var chain = 0; chain < (motion?.SettingCount ?? 0); chain++)
+                {
+                    var felt = Felt(motion!, chain);
+                    var isBeard = motion!.GetRootBoneName(chain).StartsWith(HairMotion.BeardPrefix, StringComparison.Ordinal);
+                    if (felt.Contains("Back") == isBeard || felt.Contains("Chest") != isBeard || !felt.Contains("Floor") || !felt.Contains("Head") || (isBeard && felt.Contains("UnderQuiver")))
+                    {
+                        _failures.Add($"barbe: {beard.Id} con {hair}: {motion.GetRootBoneName(chain)} sente {string.Join(", ", felt)}");
+                    }
+                }
+            }
+        }
+
+        _wardrobe.Dress(body, starting);
+        if (skeleton.GetNode<HairMotion>(HairMotion.NodeName).SettingCount != 0 || Wardrobe.Worn(body, WearablePart.Beard) is not null)
+        {
+            _failures.Add($"barbe: tolta la barba resta {Wardrobe.Worn(body, WearablePart.Beard)?.Name}");
+        }
+
+        body.Free();
+    }
+
+    private static HashSet<string> Felt(HairMotion motion, int chain) => [.. Enumerable.Range(0, motion.GetCollisionCount(chain)).Select(index => motion.GetCollisionPath(chain, index).ToString())];
 
     // Le forme arrivano con la classe, in qualunque ordine ci si vesta, stanno dove la sua scena le mette e se ne vanno con lei. La faretra
     // tiene giù la treccia che le passa sotto, e non l'altra.
@@ -305,7 +398,7 @@ public sealed class HairCheck
                     foreach (var chain in new[] { 0, 1 })
                     {
                         var isLeft = skeleton.GetBoneName(motion.GetRootBone(chain)).Contains("left", StringComparison.Ordinal);
-                        if (motion.GetExcludeCollisionCount(chain) != (isLeft ? 1 : 0))
+                        if (Felt(motion, chain).Contains("UnderQuiver") == isLeft)
                         {
                             _failures.Add($"capelli: la faretra {(isLeft ? "tiene giù anche la treccia sinistra" : "non tiene giù la treccia destra")}");
                         }
@@ -491,16 +584,16 @@ public sealed class HairCheck
         private readonly (int Bone, string Name, Vector3[] Points, Vector3 Middle, Basis Turn, Vector3 Half)[] _all;
         private float _seconds;
 
-        public Worn(string hair, string model, ModularRig body, Strand[] strands)
+        public Worn(string hair, string model, ModularRig body, Strand[] strands, bool isBeard = false)
         {
-            (Hair, Skeleton) = (hair, body.GetNode<Skeleton3D>("Model/Skeleton3D"));
+            (Hair, IsBeard, Skeleton) = (hair, isBeard, body.GetNode<Skeleton3D>("Model/Skeleton3D"));
             _head = Skeleton.FindBone("head");
             _body = [.. Surfaces.SelectMany(name => Blocks(name).Where(block => Skeleton.GetBoneName(block.Bone) != "head").Select(block => (block.Bone, $"{block.Name} di {name}", block.Place.AffineInverse(), block.Half)))];
-            var blocks = Blocks(model).Where(block => Skeleton.GetBoneName(block.Bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal)).ToList();
+            var blocks = Blocks(model).Where(block => isBeard || Skeleton.GetBoneName(block.Bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal)).ToList();
             _blocks = [.. blocks.Select(block => (block.Bone, block.Name, Skin(block.Half).Select(point => block.Place * point).ToArray(), block.Place.Origin, block.Place.Basis, block.Half))];
             _outfit = body.Outfit is null ? [] : [.. body.Outfit.Sockets.SelectMany(socket => Pieces(body.Mounted(socket)!))];
             _all = _outfit.Length == 0 ? [] : [.. Blocks(model).Select(block => (block.Bone, block.Name, Skin(block.Half).Select(point => block.Place * point).ToArray(), block.Place.Origin, block.Place.Basis, block.Half))];
-            _strands = [.. strands.Select(strand =>
+            _strands = [.. (isBeard ? Fallen(model) : strands).Select(strand =>
             {
                 var (from, to) = (strand.From / Units, strand.To / Units);
                 var tips = Enumerable.Range(0, Skeleton.GetBoneCount()).Where(bone => Skeleton.GetBoneName(bone).StartsWith(HairMotion.BonePrefix, StringComparison.Ordinal));
@@ -518,6 +611,8 @@ public sealed class HairCheck
 
         public string Hair { get; }
 
+        public bool IsBeard { get; }
+
         public PlayerAvatar? Avatar { get; init; }
 
         public Skeleton3D Skeleton { get; }
@@ -530,6 +625,12 @@ public sealed class HairCheck
         /// <summary>Di ogni blocco, anche della testa, quanto entra in ogni pezzo della classe, al peggio e in unità.</summary>
         public Dictionary<(bool IsStrand, string Block, string Piece), float> InOutfit { get; } = [];
 
+        /// <summary>Lo stesso, dei pezzi di una barba fermi sulla testa.</summary>
+        public (float Depth, string Where) Rigid { get; private set; }
+
+        /// <summary>Quanto una gamba o un braccio entra in ciò che cade di una barba.</summary>
+        public (float Depth, string Where) Limbs { get; private set; }
+
         public float Detached { get; private set; }
 
         public float Degrees { get; private set; }
@@ -540,6 +641,11 @@ public sealed class HairCheck
         public float MeanDegrees => _seconds / Math.Max(1, Frames);
 
         public int Frames { get; private set; }
+
+        /// <summary>Se il pezzo della classe sta su un braccio o una gamba.</summary>
+        public bool IsLimb(string piece) => _outfit.Any(part => part.Name == piece && !IsTrunk(part.Bone));
+
+        private bool IsTrunk(int bone) => Skeleton.GetBoneName(bone) is "torso" or "pelvis";
 
         public void Step(float seconds)
         {
@@ -568,6 +674,7 @@ public sealed class HairCheck
             foreach (var block in _blocks)
             {
                 var pose = Skeleton.GetBoneGlobalPose(block.Bone);
+                var isRigid = block.Bone == _head;
                 foreach (var point in block.Points)
                 {
                     Lowest = Math.Min(Lowest, (pose * point).Y * Units);
@@ -575,7 +682,16 @@ public sealed class HairCheck
 
                 foreach (var part in _body)
                 {
-                    if (Depth(block, part) is var depth && depth > Inside)
+                    var depth = Depth(block, part);
+                    if (isRigid)
+                    {
+                        Rigid = depth > Rigid.Depth ? (depth, $"{block.Name} in {part.Name}") : Rigid;
+                    }
+                    else if (IsBeard && !IsTrunk(part.Bone))
+                    {
+                        Limbs = depth > Limbs.Depth ? (depth, $"{block.Name} in {part.Name}") : Limbs;
+                    }
+                    else if (depth > Inside)
                     {
                         (Inside, Where) = (depth, $"{block.Name} in {part.Name}");
                     }
@@ -593,6 +709,13 @@ public sealed class HairCheck
                     }
                 }
             }
+        }
+
+        // Di una barba lunga il filo che cade va dalla prima all'ultima delle sue ossa.
+        private static Strand[] Fallen(string model)
+        {
+            var bones = BlockModelReader.Read($"{model}.bbmodel", FileAccess.GetFileAsString($"res://asset/modelli/{model}.bbmodel")).Value.Bones.Where(bone => bone.Name.StartsWith(HairMotion.BeardPrefix, StringComparison.Ordinal)).ToList();
+            return bones.Count == 0 ? [] : [new(ToGodot(bones[0].Origin), ToGodot(bones[^1].Origin))];
         }
 
         // Quanto il blocco entra nella scatola, in unità.

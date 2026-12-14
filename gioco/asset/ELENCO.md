@@ -193,7 +193,7 @@ spada e di (−28, 20, 60) l'arco.
 ### Barbe e baffi (SNZ-151)
 
 Li scrive `prova/genera_vestiti.py`; `prova/guarda_barbe.py` li controlla con ogni faccia, capigliatura e animazione, e li monta addosso in
-`build/da-guardare/`. Come stanno insieme ai capelli è in `docs/ARCHITETTURA.md` §7.4, «Barbe e baffi». Non sono ancora nei dati del gioco.
+`build/da-guardare/`. Come stanno insieme ai capelli è in `docs/ARCHITETTURA.md` §7.4, «Barbe e baffi». Nel gioco sono la parte `beard` di `vestiti.json`.
 Tutti citano `abito_capelli_barbe.png`, la cui metà usata (le righe da 40 a 63) è uguale in ogni texture di capelli.
 
 | File | Triangoli | Uso |

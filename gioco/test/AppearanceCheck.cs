@@ -81,14 +81,14 @@ public static class AppearanceCheck
                 }
             }
 
-            // I capelli lunghi hanno in più le ossa loro (SNZ-145).
-            if (worn.Skin.GetBindCount() < own || (wearable.Part != WearablePart.Hair && worn.Skin.GetBindCount() != own) || worn.GetNodeOrNull(worn.Skeleton) != skeleton)
+            // I capelli lunghi e le barbe lunghe hanno in più le ossa loro (SNZ-145, SNZ-151).
+            if (worn.Skin.GetBindCount() < own || (wearable.Part is not (WearablePart.Hair or WearablePart.Beard) && worn.Skin.GetBindCount() != own) || worn.GetNodeOrNull(worn.Skeleton) != skeleton)
             {
                 failures.Add($"aspetto: {wearable.Id} non segue lo scheletro del corpo ({worn.Skin.GetBindCount()} ossa, scheletro {worn.Skeleton})");
             }
 
             // Con una tinta nessun colore chiave resta sulla texture, e quella importata non cambia.
-            var tones = wardrobe.Content.Dyes.Get(new DyeId(AppearanceSlots.Chosen(starting, slot + 1))).Tones;
+            var tones = wardrobe.Content.Dyes.Get(new DyeId(AppearanceSlots.Chosen(starting, wearable.Part == WearablePart.Beard ? AppearanceSlot.HairDye : slot + 1))).Tones;
             var (before, after) = (Colors(worn.Mesh.SurfaceGetMaterial(0)), Colors(worn.GetSurfaceOverrideMaterial(0)));
             if (after.Overlaps(DyeDef.ClothKeys) || !after.Contains(tones[1]) || !before.Contains(DyeDef.ClothKeys[1]))
             {
@@ -115,12 +115,13 @@ public static class AppearanceCheck
             failures.Add($"aspetto: vestendo i personaggi le texture tinte passano da {prepared} a {wardrobe.Tints.Count}: all'avvio non erano tutte pronte");
         }
 
+        var same = Appearances.Starting(wardrobe.Content) with { Beard = Appearances.Of(wardrobe.Content, WearablePart.Beard)[^1].Id };
         foreach (var body in bodies)
         {
-            wardrobe.Dress(body, null);
+            wardrobe.Dress(body, same);
         }
 
-        var parts = new[] { WearablePart.Hair, WearablePart.Top, WearablePart.Bottom, WearablePart.Shoes };
+        var parts = new[] { WearablePart.Hair, WearablePart.Beard, WearablePart.Top, WearablePart.Bottom, WearablePart.Shoes };
         if (parts.Any(part => bodies.Select(body => Wardrobe.Worn(body, part)?.GetSurfaceOverrideMaterial(0)).Distinct().Count() != 1)
             || bodies.Select(body => body.GetNode<MeshInstance3D>("Model/Skeleton3D/Mesh").GetSurfaceOverrideMaterial(0)).Distinct().Count() != 1)
         {
@@ -147,6 +148,16 @@ public static class AppearanceCheck
             {
                 failures.Add($"aspetto: {look?.ToString() ?? "nessun aspetto"} non diventa quello di partenza ma {body.Look}");
             }
+        }
+
+        // Una barba che non c'è, anche addosso a chi ne aveva una: nessuna barba, e il resto com'era.
+        var own = starting with { Hair = Appearances.Of(wardrobe.Content, WearablePart.Hair)[1].Id, Beard = Appearances.Of(wardrobe.Content, WearablePart.Beard)[^1].Id };
+        wardrobe.Dress(body, own);
+        var had = Wardrobe.Worn(body, WearablePart.Beard);
+        wardrobe.Dress(body, own with { Beard = new WearableId("beard_of_bees") });
+        if (had is null || Wardrobe.Worn(body, WearablePart.Beard) is not null || body.Look != own with { Beard = starting.Beard })
+        {
+            failures.Add($"aspetto: una barba che non c'è dà {body.Look}");
         }
 
         body.Free();
@@ -227,7 +238,7 @@ public static class AppearanceCheck
         failures.AddRange(await TheCharacterTurns(host, menu, picker));
         failures.AddRange(await EveryButtonIsReachedByArrows(host, menu, screen));
 
-        // Senza capelli il loro colore non si sceglie.
+        // Senza capelli il loro colore non si sceglie; con una barba sì, che lo prende.
         while (wardrobe.Content.Wearables.Get(picker.Chosen!.Hair).Model is not null)
         {
             picker.ButtonsOf(AppearanceSlot.Hair).Next.EmitSignal(BaseButton.SignalName.Pressed);
@@ -236,6 +247,12 @@ public static class AppearanceCheck
         if (!picker.ButtonsOf(AppearanceSlot.HairDye).Next.Disabled || Wardrobe.Worn(picker.Body, WearablePart.Hair) is not null)
         {
             failures.Add("aspetto: senza capelli il colore dei capelli si può scegliere");
+        }
+
+        picker.ButtonsOf(AppearanceSlot.Beard).Next.EmitSignal(BaseButton.SignalName.Pressed);
+        if (picker.ButtonsOf(AppearanceSlot.HairDye).Next.Disabled || Wardrobe.Worn(picker.Body, WearablePart.Beard) is null)
+        {
+            failures.Add("aspetto: senza capelli ma con la barba il suo colore non si può scegliere");
         }
 
         var looks = new HashSet<CharacterAppearance?>();
@@ -307,13 +324,13 @@ public static class AppearanceCheck
         var viewport = body.GetViewport();
         var (camera, size) = (viewport.GetCamera3D(), viewport.GetVisibleRect().Size);
         var (highest, name) = (float.MaxValue, string.Empty);
-        foreach (var hair in wardrobe.Content.Wearables.All.Where(wearable => wearable.Part == WearablePart.Hair))
+        foreach (var hair in wardrobe.Content.Wearables.All.Where(wearable => wearable.Part is WearablePart.Hair or WearablePart.Beard))
         {
-            wardrobe.Dress(body, look with { Hair = hair.Id });
+            wardrobe.Dress(body, hair.Part == WearablePart.Hair ? look with { Hair = hair.Id } : look with { Beard = hair.Id });
             for (var angle = 0; angle < 8; angle++)
             {
                 body.Rotation = new Vector3(0f, angle * Mathf.Pi / 4f, 0f);
-                foreach (var mesh in new[] { Wardrobe.Worn(body, WearablePart.Hair), Wardrobe.Worn(body, WearablePart.Shoes), body.Mounted(Wardrobe.FaceSocket)!.GetNode<MeshInstance3D>("Skeleton3D/Mesh") }.OfType<MeshInstance3D>())
+                foreach (var mesh in new[] { Wardrobe.Worn(body, WearablePart.Hair), Wardrobe.Worn(body, WearablePart.Beard), Wardrobe.Worn(body, WearablePart.Shoes), body.Mounted(Wardrobe.FaceSocket)!.GetNode<MeshInstance3D>("Skeleton3D/Mesh") }.OfType<MeshInstance3D>())
                 {
                     var vertices = mesh.Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                     foreach (var corner in vertices.Select(vertex => camera.UnprojectPosition(mesh.GlobalTransform * vertex)))

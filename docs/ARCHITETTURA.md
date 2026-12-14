@@ -109,7 +109,8 @@
 > La partita comincia lì, e fra campo e città si viaggia (§6.4, §7.5).
 >
 > **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
-> Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4) e le classi addosso ai personaggi (§7.4, §6.5), `protocolVersion` 16.
+> Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4) e le classi addosso ai personaggi (§7.4, §6.5), `protocolVersion` 16;
+> e, con la SNZ-151, barbe e baffi (§7.4) e il salvataggio alla versione 6 (§8.2).
 >
 > **Versione 1.27** (14/12/2026, card SNZ-152): la faccia cambia con le azioni (§7.4 «La faccia»), `azioni_faccia.json` (§8.1). Nessun messaggio nuovo.
 
@@ -1053,11 +1054,19 @@ presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa
   piegata portano lo spallaccio anche nella testa senza capelli, e si toglie solo cambiando le animazioni. Nell'eseguibile lo guarda `World/HairSample`: lunghi col guerriero, due trecce con l'arciere. `genera_classi.py --misure`, che guarda
   solo ciò che si vede, dà ancora un passaggio ed esce con 1: la punta sinistra dei mossi nello spallaccio del guerriero, 0,8 in corsa, 1,4 in scivolata e nel dash, 2,0 nel dash indietro.
 
-**Barbe e baffi** (SNZ-151, per ora solo i modelli). `abito_capelli_barba_<nome>` e `abito_capelli_baffi_<nome>`: si portano **insieme** a una capigliatura, e prendono la sua tinta.
-- **Il materiale è quello dei capelli**, se no sarebbe il nono: le righe da 40 a 63 di ogni texture di capelli sono uguali (`striscia_barbe`), e una barba prende i texel solo da lì. Chi monta
-  una barba le dà il materiale tinto della capigliatura; a chi è senza capelli resta il suo, `abito_capelli_barbe.png`. Una capigliatura nuova sta nelle prime 40 righe.
+**Barbe e baffi** (SNZ-151). La parte `beard` dell'aspetto: una riga di `vestiti.json` per barba, la prima (`beard_none`) è nessuna. `abito_capelli_barba_<nome>` e
+`abito_capelli_baffi_<nome>` si portano **insieme** a qualunque capigliatura, e ne prendono la tinta: un colore loro non c'è (`dye` nella riga non conta, ma deve essere dei capelli).
+Toglierne, aggiungerne o cambiarne una è la riga, il suo testo e il modello: le prove le leggono dai dati.
+- **Il materiale è quello dei capelli**, se no sarebbe il nono: le righe da 40 a 63 di ogni texture di capelli sono uguali (`striscia_barbe`), e una barba prende i texel solo da lì. `Wardrobe`
+  le dà il materiale tinto della capigliatura; a chi è senza capelli resta il suo, `abito_capelli_barbe.png`, tinto uguale. Una capigliatura nuova sta nelle prime 40 righe.
 - **La bocca resta libera**: fra x −1,5 e 1,5 e y 28,5 e 30 niente davanti; i baffi sono un listello girato fra naso e bocca. La basetta sale a y = 33,5, sotto ogni capigliatura.
-- **Ciò che pende sotto il mento** nelle due barbe lunghe sta nelle ossa `hair_beard_<n>`. Le altre seguono la testa, e nelle animazioni entrano nel petto al più di un'unità su due di spessore.
+- **Ciò che pende sotto il mento** nelle due barbe lunghe sta nelle ossa `hair_beard_<n>`, e lo muove la stessa `HairMotion` dei capelli, a specchio: si appoggia al piano `Chest` di
+  `hair_motion.tscn` (z = −4, il laccio del gilet), e chi si piega indietro ce l'ha stesa sul petto. Un piano voltato in avanti lo sentono solo le barbe, uno voltato indietro solo i capelli, un `HairPress` mai
+  le barbe. Ogni classe dichiara il suo in `HairSupports/Chest`: −5,5 il guerriero, −5 l'arciere, per la tracolla. Le forme di ogni pezzo sono elencate una per una: di più esclusioni Godot ne segue una sola.
+- **La prova** (`HairCheck`): ogni barba in tutti i movimenti, senza classe e con ognuna. Ciò che cade, da fermi: 0 nel corpo e 0,6 nel colletto della classe (gorgiera, sciarpa), che resta dietro.
+  Muovendosi: 0,5 nel busto vestito, 0,7 nei pezzi della classe, 1,3 nella corazza in scivolata, dove il mento è chino sul petto. Braccia e ginocchia le passano attraverso per un istante, fino a 1,5: l'avambraccio
+  partendo di lato e colpendo, la coscia in scivolata. Ciò che è fermo sulla testa è com'è disegnato: 0,5 nel colletto (1 il pizzetto nel fazzoletto del gilet, 1,3 in gorgiera e sciarpa), e
+  fino a 1,5 muovendosi. Nell'eseguibile lo guarda `World/HairSample`: ogni barba lunga, avanti e indietro, senza classe, col guerriero e con l'arciere.
 
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
@@ -1114,7 +1123,7 @@ se no lo riscrive.
    `#babac2`, più scuro `#a0a0aa` (in tavolozza «tinta, …»). Il gioco li cambia coi quattro toni della tinta scelta, nello stesso
    ordine. Tutto il resto (cinture, bottoni, suole) ha i suoi colori della tavolozza e non cambia mai.
 6. **Dati**: la riga in `gioco/dati/vestiti.json`, per esempio
-   `{ "id": "coat", "part": "top", "model": "abito_sopra_cappotto", "dye": "cloth_brown" }`: `part` è `hair`, `top`, `bottom` o
+   `{ "id": "coat", "part": "top", "model": "abito_sopra_cappotto", "dye": "cloth_brown" }`: `part` è `hair`, `beard`, `top`, `bottom` o
    `shoes`, `dye` la tinta che ha di partenza, `model` `null` vuol dire niente addosso. L'ordine è quello della schermata e **la
    prima voce di ogni parte è quella di partenza**. Il nome in `gioco/testi/testi.csv`: `wearable.coat.name`, IT ed EN. Una tinta
    nuova è una riga di `tinte.json` (`use` `skin`, `hair` o `cloth`, e i quattro toni, che vanno anche in tavolozza) e
@@ -1826,7 +1835,7 @@ Come sono fatti (SNZ-96):
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
-| `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti e capelli (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
+| `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
@@ -1864,7 +1873,7 @@ Campaign
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
-                  appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye },
+                  appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
                   inventory: [ItemStack|null] (posti fissi), equipment: { weapon, armor },
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
@@ -1922,6 +1931,8 @@ esperienza stanno solo qui, nello stato persistente del personaggio: la morte (T
 lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può portare: un vestito non costa mai la partita.
 **La versione 5 (SNZ-147)** aggiunge ad `appearance` `eyes` (ID di `occhi.json`) ed `eyesDye`; la migrazione dalla 4 li mette a `null`, e la lettura dà
 quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
+**La versione 6 (SNZ-151)** aggiunge ad `appearance` `beard` (ID di `vestiti.json`); la migrazione dalla 5 lo mette a `null`, e la lettura dà nessuna barba a chi non
+l'ha o ne ha una che non c'è, senza toccare il resto.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

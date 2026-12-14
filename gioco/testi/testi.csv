@@ -104,6 +104,7 @@ menu.create.leave,Esci dalla partita,Leave the game
 menu.create.skin,Pelle,Skin
 menu.create.hair,Capelli,Hair
 menu.create.hair_dye,Colore capelli,Hair colour
+menu.create.beard,Barba,Beard
 menu.create.eyes,Occhi,Eyes
 menu.create.eyes_dye,Colore occhi,Eye colour
 menu.create.top,Sopra,Top
@@ -216,6 +217,15 @@ wearable.shorts.name,Brache e fasce,Breeches and wraps
 wearable.kilt.name,Gonnellino,Kilt
 wearable.low_shoes.name,Scarpe basse,Low shoes
 wearable.boots.name,Stivali alti,High boots
+wearable.beard_none.name,Nessuna,None
+wearable.beard_short.name,Corta,Short
+wearable.beard_full.name,Piena,Full
+wearable.beard_long.name,Lunga,Long
+wearable.beard_braided.name,Intrecciata,Braided
+wearable.beard_forked.name,A due punte,Forked
+wearable.goatee.name,Pizzetto,Goatee
+wearable.moustache_thick.name,Baffi folti,Thick moustache
+wearable.moustache_curled.name,Baffi all'insù,Curled moustache
 dye.skin_clay.name,Argilla,Clay
 dye.skin_light.name,Chiara,Light
 dye.skin_amber.name,Ambrata,Amber

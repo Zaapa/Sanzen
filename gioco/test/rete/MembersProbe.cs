@@ -47,7 +47,10 @@ public partial class MembersProbe : Node
 
     // SNZ-121: l'aspetto scelto dall'ospite; Aldo cambia il suo dalla schermata, Bruna ne manda uno che non esiste.
     private static readonly CharacterAppearance HostLook = new(
-        new("skin_dark"), new("hair_long"), new("hair_red"), new("tunic"), new("cloth_green"), new("shorts"), new("cloth_brown"), new("low_shoes"), new("cloth_red"), new("eyes_almond"), new("eyes_violet"));
+        new("skin_dark"), new("hair_long"), new("hair_red"), new("tunic"), new("cloth_green"), new("shorts"), new("cloth_brown"), new("low_shoes"), new("cloth_red"), new("eyes_almond"), new("eyes_violet"), default);
+
+    // Con l'ultima barba dei dati, qualunque sia (SNZ-151).
+    private static CharacterAppearance LookOfTheHost(ContentDb content) => HostLook with { Beard = Appearances.Of(content, WearablePart.Beard)[^1].Id };
 
     private const string AldoName = "Aldo";
     private const string BrunaName = "Bruna";
@@ -507,7 +510,7 @@ public partial class MembersProbe : Node
         var starting = Appearances.Starting(content);
         return name switch
         {
-            HostCharacterName => HostLook,
+            HostCharacterName => LookOfTheHost(content),
             AldoName => AppearanceSlots.All.Aggregate(starting, (look, slot) => AppearanceSlots.Step(content, look, slot, 1)),
             _ => starting,
         };
@@ -529,6 +532,10 @@ public partial class MembersProbe : Node
             var top = body is null ? null : Wardrobe.Worn(body, WearablePart.Top);
             Check(body?.Look == expected && top is not null && top.Mesh.ResourcePath.Contains(model, StringComparison.Ordinal),
                 $"{who} vede {name} vestito come ha scelto: {body?.Look}, sopra {top?.Mesh.ResourcePath}");
+            var (beard, hair) = body is null ? default : (Wardrobe.Worn(body, WearablePart.Beard), Wardrobe.Worn(body, WearablePart.Hair));
+            var beardModel = _main.Simulation.Content.Wearables.Get(expected.Beard).Model;
+            Check(body is not null && (beardModel is null ? beard is null : beard is not null && beard.Mesh.ResourcePath.Contains($"{beardModel}.", StringComparison.Ordinal) && beard.GetSurfaceOverrideMaterial(0) == hair!.GetSurfaceOverrideMaterial(0)),
+                $"{who} vede {name} con la barba che ha scelto, del colore dei capelli: {beardModel ?? "nessuna"}, {beard?.Mesh.ResourcePath}");
             Check(body?.Outfit is { } outfit && outfit.Class.Value == ExpectedClass(name) && outfit.Shapes.Count > 0 && outfit.Shapes.All(shape => shape.IsInsideTree()) && outfit.HoldsWeapon == (ExpectedClass(name) == "warrior"),
                 $"{who} vede {name} coi pezzi di {ExpectedClass(name)}: {body?.Outfit?.Class}, {body?.Outfit?.Shapes.Count} forme, arma in mano {body?.Outfit?.HoldsWeapon}");
         }
@@ -573,7 +580,7 @@ public partial class MembersProbe : Node
 
         var settings = new SettingsStore(storage).LoadOrCreate(Guid.NewGuid).Value;
         var member = new CampaignMember(settings.MemberId, HostCharacterName);
-        var request = new NewGameRequest(CampaignName, HostCharacterName, new("human"), new("warrior"), new("blacksmith"), HostLook);
+        var request = new NewGameRequest(CampaignName, HostCharacterName, new("human"), new("warrior"), new("blacksmith"), LookOfTheHost(content));
         var created = NewGame.Create(store, content, Guid.NewGuid(), CampaignName, request.ToCharacter(Guid.NewGuid(), member, HostLastPlace), "test", DateTimeOffset.Now);
         if (!created.IsSuccess)
         {

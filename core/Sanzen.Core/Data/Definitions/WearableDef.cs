@@ -9,15 +9,15 @@ namespace Sanzen.Core.Data.Definitions;
 /// </summary>
 /// <param name="Id">L'ID; il nome a schermo è <c>wearable.&lt;id&gt;.name</c>.</param>
 /// <param name="Part">La parte del corpo.</param>
-/// <param name="Model">Il modello, <c>asset/modelli/&lt;model&gt;.bbmodel</c>; <c>null</c> se non si porta niente (la testa rasata).</param>
-/// <param name="Dye">La tinta che ha nell'aspetto di partenza.</param>
+/// <param name="Model">Il modello, <c>asset/modelli/&lt;model&gt;.bbmodel</c>; <c>null</c> se non si porta niente (la testa rasata, nessuna barba).</param>
+/// <param name="Dye">La tinta che ha nell'aspetto di partenza. Una barba prende sempre quella dei capelli.</param>
 public sealed record WearableDef(WearableId Id, WearablePart Part, string? Model, DyeId Dye) : IContentDef<WearableId>
 {
     /// <summary>Le tinte fra cui si sceglie.</summary>
     public DyeUse DyeUse => UseOf(Part);
 
-    /// <summary>Le tinte di una parte: quelle dei capelli, o quelle della stoffa.</summary>
-    public static DyeUse UseOf(WearablePart part) => part == WearablePart.Hair ? DyeUse.Hair : DyeUse.Cloth;
+    /// <summary>Le tinte di una parte: quelle dei capelli, anche per la barba, o quelle della stoffa.</summary>
+    public static DyeUse UseOf(WearablePart part) => part is WearablePart.Hair or WearablePart.Beard ? DyeUse.Hair : DyeUse.Cloth;
 
     public void Validate(ValidationScope scope)
     {

@@ -21,7 +21,7 @@ public sealed class AppearanceTests
 
     private static readonly CharacterAppearance Starting = new(
         new("skin_clay"), new("hair_short"), new("hair_brown"), new("shirt"), new("cloth_linen"), new("trousers"), new("cloth_blue"), new("low_shoes"), new("cloth_linen"),
-        new("eyes_large"), new("eyes_green"));
+        new("eyes_large"), new("eyes_green"), new("beard_none"));
 
     // Ciò che può arrivare dalla rete, o da un file toccato a mano, al posto di un aspetto.
     public static TheoryData<string> Ruined =>
@@ -79,7 +79,7 @@ public sealed class AppearanceTests
     [Fact]
     public void TheSampleOfThisVersion_KeepsItsAppearance()
     {
-        var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v5.json"));
+        var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v6.json"));
 
         Assert.Equal(Chosen, CampaignCodec.Read(text, SaveTestContent.Load()).Value.Characters[0].Appearance);
     }
@@ -90,7 +90,33 @@ public sealed class AppearanceTests
     {
         var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v4.json"));
 
-        Assert.Equal(Chosen with { Eyes = Starting.Eyes, EyesDye = Starting.EyesDye }, CampaignCodec.Read(text, SaveTestContent.Load()).Value.Characters[0].Appearance);
+        Assert.Equal(Chosen with { Eyes = Starting.Eyes, EyesDye = Starting.EyesDye, Beard = Starting.Beard }, CampaignCodec.Read(text, SaveTestContent.Load()).Value.Characters[0].Appearance);
+    }
+
+    // SNZ-151: chi c'era prima delle barbe non ne ha, e il resto è suo.
+    [Fact]
+    public void ACharacterFromBeforeTheBeards_OpensWithoutABeard_AndKeepsTheRest()
+    {
+        var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", "campaign.v5.json"));
+
+        Assert.Equal(Chosen with { Beard = new("beard_none") }, CampaignCodec.Read(text, SaveTestContent.Load()).Value.Characters[0].Appearance);
+    }
+
+    // Una barba che qui non c'è, dalla rete o da un salvataggio: nessuna barba, nessun errore, e il resto com'era.
+    [Theory]
+    [InlineData("beard_of_bees")]
+    [InlineData("hair_short")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void AnUnknownBeard_IsNoBeard_AndNothingElseChanges(string? beard)
+    {
+        var content = SaveTestContent.Load();
+        var look = Chosen with { Beard = beard is null ? default : new(beard) };
+        var present = PresentCharacters.FromBytes(new PresentCharacters([new PresentCharacter(1, Guid.NewGuid(), "Aiko", true, "warrior", look)]).ToBytes());
+
+        Assert.False(Appearances.IsValid(content, look));
+        Assert.Equal(Chosen with { Beard = new("beard_none") }, Appearances.OrStarting(content, present!.Characters[0].Appearance));
+        Assert.Equal(Chosen with { Beard = new("beard_none") }, Created(content, look).Appearance);
     }
 
     [Theory]
@@ -167,9 +193,9 @@ public sealed class AppearanceTests
     public void FourPresentCharacters_WithTheLongestIds_FitInAMessage()
     {
         var id = new string('a', Sanzen.Core.Common.ContentIdFormat.MaxLength);
-        var look = new CharacterAppearance(new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id));
+        var look = new CharacterAppearance(new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id), new(id));
         var name = string.Concat(Enumerable.Repeat("\U0001F600", CharacterName.MaxLength));
-        var present = new PresentCharacters([.. Enumerable.Range(1, NetProtocol.MaxPlayers).Select(_ => new PresentCharacter(int.MaxValue, Guid.NewGuid(), name, true, "warrior", look))]);
+        var present = new PresentCharacters([.. Enumerable.Range(1, NetProtocol.MaxPlayers).Select(_ => new PresentCharacter(int.MaxValue, Guid.NewGuid(), name, true, id, look))]);
 
         Assert.NotNull(PresentCharacters.FromBytes(present.ToBytes()));
     }
@@ -184,7 +210,7 @@ public sealed class AppearanceTests
         {
             var look = Appearances.Random(content, random.Next);
             Assert.True(Appearances.IsValid(content, look), look.ToString());
-            seen.UnionWith([look.Skin.Value, look.Hair.Value, look.HairDye.Value, look.Top.Value, look.TopDye.Value, look.Bottom.Value, look.Shoes.Value, look.Eyes.Value, look.EyesDye.Value]);
+            seen.UnionWith([look.Skin.Value, look.Hair.Value, look.HairDye.Value, look.Top.Value, look.TopDye.Value, look.Bottom.Value, look.Shoes.Value, look.Eyes.Value, look.EyesDye.Value, look.Beard.Value]);
         }
 
         Assert.Superset(content.Wearables.All.Select(wearable => wearable.Id.Value).Concat(content.Dyes.All.Select(dye => dye.Id.Value)).Concat(content.Eyes.All.Select(eyes => eyes.Id.Value)).ToHashSet(), seen);
@@ -224,6 +250,7 @@ public sealed class AppearanceTests
         Assert.True(Appearances.Of(content, WearablePart.Hair).Count >= 4 && Appearances.Of(content, WearablePart.Hair).Any(hair => hair.Model is null));
         Assert.True(Appearances.Of(content, WearablePart.Top).Count >= 3 && Appearances.Of(content, WearablePart.Bottom).Count >= 3);
         Assert.True(Appearances.Of(content, WearablePart.Shoes).Count >= 2);
+        Assert.True(Appearances.Of(content, WearablePart.Beard).Count >= 6 && content.Wearables.Get(Appearances.Starting(content).Beard).Model is null, "si parte senza barba (SNZ-151)");
         Assert.True(Appearances.Of(content, DyeUse.Skin).Count >= 5 && Appearances.Of(content, DyeUse.Hair).Count >= 6 && Appearances.Of(content, DyeUse.Cloth).Count >= 6);
         var palette = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.Models, ModelFolderVerifier.Palette)))!["colors"]!.AsArray()
             .Select(color => color!["color"]!.GetValue<string>()).ToHashSet();

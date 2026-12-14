@@ -12,7 +12,7 @@ public static class SampleCampaigns
     public static readonly Guid HerbInstance = Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789");
     public static readonly CharacterAppearance Appearance = new(
         new("skin_dark"), new("hair_long"), new("hair_black"), new("tunic"), new("cloth_red"), new("shorts"), new("cloth_linen"), new("low_shoes"), new("cloth_blue"),
-        new("eyes_button"), new("eyes_blue"));
+        new("eyes_button"), new("eyes_blue"), new("beard_full"));
 
     public static readonly DateTimeOffset Morning = new(2026, 12, 11, 9, 30, 0, TimeSpan.FromHours(1));
 

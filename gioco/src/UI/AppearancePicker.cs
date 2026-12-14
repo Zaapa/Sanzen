@@ -141,7 +141,7 @@ public partial class AppearancePicker : HBoxContainer
         }
 
         // Il colore di ciò che non si porta non si vede: non si sceglie.
-        Enable(AppearanceSlot.HairDye, IsWorn(look.Hair));
+        Enable(AppearanceSlot.HairDye, IsWorn(look.Hair) || IsWorn(look.Beard));
         Enable(AppearanceSlot.TopDye, IsWorn(look.Top));
         Enable(AppearanceSlot.BottomDye, IsWorn(look.Bottom));
         Enable(AppearanceSlot.ShoesDye, IsWorn(look.Shoes));
@@ -186,6 +186,7 @@ public partial class AppearancePicker : HBoxContainer
         AppearanceSlot.Skin => "menu.create.skin",
         AppearanceSlot.Hair => "menu.create.hair",
         AppearanceSlot.HairDye => "menu.create.hair_dye",
+        AppearanceSlot.Beard => "menu.create.beard",
         AppearanceSlot.Eyes => "menu.create.eyes",
         AppearanceSlot.EyesDye => "menu.create.eyes_dye",
         AppearanceSlot.Top => "menu.create.top",

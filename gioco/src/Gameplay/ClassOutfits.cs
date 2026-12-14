@@ -26,8 +26,8 @@ public sealed class ClassOutfits
     /// </summary>
     public const string HairSupports = "HairSupports";
 
-    // Mentre il corpo sfuma i pezzi si disegnano dopo i vestiti, che arrivano a 0,04 (Wardrobe).
-    private const float SortingOffset = 0.05f;
+    // Mentre il corpo sfuma i pezzi si disegnano dopo i vestiti, che arrivano a 0,05 (Wardrobe).
+    private const float SortingOffset = 0.06f;
 
     private readonly Dictionary<ClassId, Outfit> _outfits = [];
 

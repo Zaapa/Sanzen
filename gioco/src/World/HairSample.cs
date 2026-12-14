@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Gameplay;
@@ -11,7 +12,7 @@ namespace Sanzen.World;
 
 /// <summary>
 /// I capelli lunghi nel gioco esportato (SNZ-145), dentro <see cref="StyleSamples.CheckArgument"/>: una pedina si accovaccia, le molle
-/// girano, e le ciocche devono stare sopra la schiena. Le forme d'appoggio si perdevano nell'esportazione, e nel progetto non si vedeva.
+/// girano, e le ciocche devono stare sopra la schiena. Una con una barba lunga (SNZ-151) va avanti e indietro, e la barba sta davanti al petto. Le forme d'appoggio si perdevano nell'esportazione, e nel progetto non si vedeva.
 /// </summary>
 public static class HairSample
 {
@@ -20,6 +21,11 @@ public static class HairSample
     // In unità del modello: dove arriva la schiena vestita dietro il busto, e quanto ci può entrare la punta di una ciocca.
     private const float BackDepth = 2.5f;
     private const float MostInside = 0.3f;
+
+    // Dove arriva il petto vestito con mezzo spessore di una barba, e di quanto e quanto in fretta va avanti e indietro chi ha la barba: in metri, e in radianti al secondo.
+    private const float ChestDepth = 5f;
+    private const float Sway = 0.8f;
+    private const float SwaySpeed = 6f;
 
     // Quanto dura, e quanti gradi almeno le molle devono spostare una ciocca mentre ci si abbassa: fermi non direbbe niente.
     private const double StandingSeconds = 0.5;
@@ -39,6 +45,15 @@ public static class HairSample
             faults.AddRange(await FaultsOf(main, camera, hair, characterClass));
         }
 
+        // Le barbe lunghe le dicono i modelli: se ne toglie una dai dati, qui non si cambia niente.
+        foreach (var beard in Appearances.Of(main.Simulation!.Content, WearablePart.Beard).Where(one => main.Wardrobe!.Hangs(one.Id)))
+        {
+            foreach (var characterClass in new[] { null, "warrior", "archer" })
+            {
+                faults.AddRange(await FaultsOf(main, camera, beard.Id.Value, characterClass, isBeard: true));
+            }
+        }
+
         foreach (var fault in faults)
         {
             GD.PushError($"[capelli] {fault}");
@@ -47,14 +62,15 @@ public static class HairSample
         return faults.Count;
     }
 
-    private static async Task<List<string>> FaultsOf(Main main, Camera3D camera, string hair, string? characterClass)
+    private static async Task<List<string>> FaultsOf(Main main, Camera3D camera, string hair, string? characterClass, bool isBeard = false)
     {
         var content = main.Simulation!.Content;
         var avatar = GameScenes.Instantiate<PlayerAvatar>(AvatarScene);
         main.World.AddChild(avatar);
         avatar.Animator.SetSpeeds(ProvisionalParameters.LoadMovement().Value);
         var body = avatar.GetNode<ModularRig>("Body");
-        main.Wardrobe!.Dress(body, Appearances.Starting(content) with { Hair = new WearableId(hair) });
+        var starting = Appearances.Starting(content);
+        main.Wardrobe!.Dress(body, isBeard ? starting with { Beard = new WearableId(hair) } : starting with { Hair = new WearableId(hair) });
         main.Wardrobe.Outfits.Wear(body, characterClass);
         var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
         var motion = skeleton.GetNode<HairMotion>(HairMotion.NodeName);
@@ -63,8 +79,8 @@ public static class HairSample
         var roots = bones.Where(bone => skeleton.GetBoneParent(bone) == head).ToList();
         var tips = bones.Where(bone => skeleton.GetBoneChildren(bone).Length == 0).ToList();
         var hung = roots.ToDictionary(bone => bone, _ => Quaternion.Identity);
-        var (frames, turned, inside, behind) = (0, 0f, 0f, 0f);
-        var pressed = characterClass == "archer" ? skeleton.FindBone(UnderTheQuiver) : -1;
+        var (frames, turned, inside, behind) = (0, 0f, isBeard ? float.NegativeInfinity : 0f, 0f);
+        var pressed = characterClass == "archer" && !isBeard ? skeleton.FindBone(UnderTheQuiver) : -1;
         var what = characterClass is null ? hair : $"{hair} con {characterClass}";
         List<string> lost = [];
         motion.ModificationProcessed += () => frames++;
@@ -73,7 +89,8 @@ public static class HairSample
             if (frames > 1)
             {
                 turned = Mathf.Max(turned, roots.Max(bone => Mathf.RadToDeg(skeleton.GetBonePoseRotation(bone).AngleTo(hung[bone]))));
-                inside = tips.Max(bone => BackDepth - ((skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(bone)).Origin.Z * 16f));
+                var depth = tips.Max(bone => Depth((skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(bone)).Origin.Z * 16f));
+                inside = isBeard ? Mathf.Max(inside, depth) : depth;
                 behind = pressed < 0 ? 0f : (skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(pressed)).Origin.Z * 16f;
                 lost = [.. motion.LostShapes()];
             }
@@ -82,8 +99,8 @@ public static class HairSample
         for (var time = 0.0; time < StandingSeconds + Seconds; time += main.GetProcessDeltaTime())
         {
             await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
-            avatar.IsLow = time > StandingSeconds; // da in piedi: chi nasce accovacciato non si abbassa
-            avatar.GlobalPosition = camera.GlobalPosition - (camera.GlobalBasis.Z * 3f);
+            avatar.IsLow = !isBeard && time > StandingSeconds; // da in piedi: chi nasce accovacciato non si abbassa
+            avatar.GlobalPosition = camera.GlobalPosition - (camera.GlobalBasis.Z * 3f) + (isBeard ? avatar.GlobalBasis.Z * Sway * Mathf.Sin((float)time * SwaySpeed) : Vector3.Zero);
             foreach (var bone in roots)
             {
                 hung[bone] = skeleton.GetBonePoseRotation(bone); // com'è appesa, senza le molle
@@ -91,7 +108,7 @@ public static class HairSample
         }
 
         List<string> faults = [.. lost.Select(shape => $"{what}: {shape} non sta dove la scena la mette")];
-        if (frames < 10 || turned < LeastDegrees || avatar.Animator.Motion?.LowWeight < 0.99f)
+        if (frames < 10 || turned < LeastDegrees || (!isBeard && avatar.Animator.Motion?.LowWeight < 0.99f))
         {
             faults.Add($"{what}: le molle non hanno girato ({frames} fotogrammi, {turned:0.0}° al più, basso {avatar.Animator.Motion?.LowWeight:0.00})");
         }
@@ -103,11 +120,13 @@ public static class HairSample
 
         if (inside > MostInside)
         {
-            faults.Add($"{what}: accovacciati, una punta sta {inside:0.0} unità dentro la schiena (al più {MostInside})");
+            faults.Add($"{what}: una punta sta {inside:0.0} unità dentro {(isBeard ? "il petto" : "la schiena, accovacciati")} (al più {MostInside})");
         }
 
-        GD.Print($"[campioni] {what}: {frames} fotogrammi di molle, {turned:0.0}° al più, punte a {-inside:0.0} unità dalla schiena, {lost.Count} forme perse, {motion.ClassShapes} della classe, sotto la faretra {behind:0.0}");
+        GD.Print($"[campioni] {what}: {frames} fotogrammi di molle, {turned:0.0}° al più, punte a {-inside:0.0} unità {(isBeard ? "dal petto" : "dalla schiena")}, {lost.Count} forme perse, {motion.ClassShapes} della classe, sotto la faretra {behind:0.0}");
         avatar.QueueFree();
         return faults;
+
+        float Depth(float z) => isBeard ? ChestDepth + z : BackDepth - z;
     }
 }

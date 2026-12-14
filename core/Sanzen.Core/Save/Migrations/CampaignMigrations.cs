@@ -6,5 +6,5 @@ namespace Sanzen.Core.Save.Migrations;
 /// </summary>
 public static class CampaignMigrations
 {
-    public static MigrationChain Chain { get; } = new(CampaignSchema.CurrentVersion, [new CampaignV1ToV2(), new CampaignV2ToV3(), new CampaignV3ToV4(), new CampaignV4ToV5()]);
+    public static MigrationChain Chain { get; } = new(CampaignSchema.CurrentVersion, [new CampaignV1ToV2(), new CampaignV2ToV3(), new CampaignV3ToV4(), new CampaignV4ToV5(), new CampaignV5ToV6()]);
 }

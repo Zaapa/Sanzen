@@ -59,5 +59,9 @@ height = 0.75
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.15625)
 bone_name = "torso"
 
+[node name="Chest" type="SpringBoneCollisionPlane3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.25)
+bone_name = "torso"
+
 [node name="Floor" type="SpringBoneCollisionPlane3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03125, 0)

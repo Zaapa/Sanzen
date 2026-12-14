@@ -40,7 +40,8 @@ public static class SaveTestContent
                   { "id": "hair_short", "part": "hair", "model": "m", "dye": "hair_brown" }, { "id": "hair_long", "part": "hair", "model": "m", "dye": "hair_black" },
                   { "id": "shirt", "part": "top", "model": "m", "dye": "cloth_linen" }, { "id": "tunic", "part": "top", "model": "m", "dye": "cloth_red" },
                   { "id": "trousers", "part": "bottom", "model": "m", "dye": "cloth_blue" }, { "id": "shorts", "part": "bottom", "model": "m", "dye": "cloth_red" },
-                  { "id": "low_shoes", "part": "shoes", "model": "m", "dye": "cloth_linen" } ] }
+                  { "id": "low_shoes", "part": "shoes", "model": "m", "dye": "cloth_linen" },
+                  { "id": "beard_none", "part": "beard", "model": null, "dye": "hair_brown" }, { "id": "beard_full", "part": "beard", "model": "m", "dye": "hair_brown" } ] }
                 """)
             .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")
             .Write("tinte.json", """

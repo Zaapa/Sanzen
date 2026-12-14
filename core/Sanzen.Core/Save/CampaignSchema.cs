@@ -8,5 +8,5 @@ namespace Sanzen.Core.Save;
 /// </summary>
 public static class CampaignSchema
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 }
