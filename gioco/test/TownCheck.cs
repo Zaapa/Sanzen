@@ -244,7 +244,13 @@ public static class TownCheck
             var home = spot.GlobalPosition;
             var obstacle = spot.GetNode<StaticBody3D>("Merchant/Obstacle");
             var obstacleHome = obstacle.GlobalPosition;
-            var paths = ground.From(home + new Vector3(0f, 0f, -2.7f));
+            var paths = ground.InFrontOf(home);
+            if (paths.Count == 0)
+            {
+                failures.Add($"città: davanti al mercante {id}, oltre il bancone (da 2,7 a 4 m verso -z), non c'è un posto in cui stare in piedi da cui partire a piedi");
+                continue;
+            }
+
             var starts = new List<(Vector3 At, Vector2 Way)>();
             for (var step = 0; step < 8; step++)
             {
@@ -312,7 +318,13 @@ public static class TownCheck
                 }
             }
 
-            var paths = ground.From(spot.GlobalPosition + new Vector3(0f, 0f, -2.7f));
+            var paths = ground.InFrontOf(spot.GlobalPosition);
+            if (paths.Count == 0)
+            {
+                failures.Add($"città: davanti al mercante {id}, oltre il bancone (da 2,7 a 4 m verso -z), non c'è un posto in cui stare in piedi da cui partire a piedi");
+                continue;
+            }
+
             var (near, around, nearSeen, aroundSeen) = (0, 0, 0, 0);
             var examples = new List<string>();
             foreach (var (cell, walk) in paths)
@@ -564,6 +576,22 @@ public static class TownCheck
         public Vector3 Feet((int I, int K) cell) => corner + new Vector3((cell.I + 0.5f) * Step, 0f, (cell.K + 0.5f) * Step);
 
         public (int I, int K) CellOf(Vector3 at) => ((int)((at.X - corner.X) / Step), (int)((at.Z - corner.Z) / Step));
+
+        // Dove si arriva a piedi partendo davanti al mercante, oltre il bancone: il primo posto in cui si sta in piedi lungo -z, da
+        // 2,7 a 4 m a passi di 25 cm. Vuoto se non ce n'è nessuno.
+        public Dictionary<(int I, int K), float> InFrontOf(Vector3 home)
+        {
+            for (var distance = 2.7f; distance <= 4.001f; distance += Step)
+            {
+                var walk = From(home + new Vector3(0f, 0f, -distance));
+                if (walk.Count > 0)
+                {
+                    return walk;
+                }
+            }
+
+            return [];
+        }
 
         public Dictionary<(int I, int K), float> From(Vector3 start)
         {

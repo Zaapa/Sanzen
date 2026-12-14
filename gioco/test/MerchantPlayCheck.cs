@@ -212,7 +212,13 @@ public static class MerchantPlayCheck
         var home = spot.GlobalPosition;
         var space = play.GetWorld3D().DirectSpaceState;
         var ground = new Ground(space, trial.Shown!.Position, trial.Level!.Plan.Level.Width, trial.Level.Plan.Level.Depth);
-        var paths = ground.From(home + new Vector3(0f, 0f, -2.7f));
+        var paths = ground.InFrontOf(home);
+        if (paths.Count == 0)
+        {
+            failures.Add($"mercanti: davanti al mercante {id}, oltre il bancone (da 2,7 a 4 m verso -z), non c'è un posto in cui stare in piedi da cui partire a piedi");
+            return failures;
+        }
+
         var near = paths.Select(ground.Feet).Where(at => Flat(at - home).Length() < 1.4f).OrderBy(at => Flat(at - home).Length()).ToList();
 
         // Al più 8 posti, sparsi: i più vicini prima, poi uno ogni tanto.
@@ -355,6 +361,22 @@ public static class MerchantPlayCheck
         private readonly Dictionary<(int I, int K), bool> _free = [];
 
         public Vector3 Feet((int I, int K) cell) => corner + new Vector3((cell.I + 0.5f) * Step, 0f, (cell.K + 0.5f) * Step);
+
+        // Dove si arriva a piedi partendo davanti al mercante, oltre il bancone: il primo posto in cui si sta in piedi lungo -z, da
+        // 2,7 a 4 m a passi di 25 cm. Vuoto se non ce n'è nessuno.
+        public HashSet<(int I, int K)> InFrontOf(Vector3 home)
+        {
+            for (var distance = 2.7f; distance <= 4.001f; distance += Step)
+            {
+                var seen = From(home + new Vector3(0f, 0f, -distance));
+                if (seen.Count > 0)
+                {
+                    return seen;
+                }
+            }
+
+            return [];
+        }
 
         public HashSet<(int I, int K)> From(Vector3 start)
         {
