@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://flmeprpoclp8"
+path="res://.godot/imported/amb_fontana.bbmodel-ada84aa305784d366df4b3b304b193ff.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fontana.bbmodel"
+dest_files=["res://.godot/imported/amb_fontana.bbmodel-ada84aa305784d366df4b3b304b193ff.scn"]
+
+[params]
+

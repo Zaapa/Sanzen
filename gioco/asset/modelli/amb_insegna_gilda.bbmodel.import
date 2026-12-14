@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://froybjyi8utn"
+path="res://.godot/imported/amb_insegna_gilda.bbmodel-ffb2c3588b276a10b4b97dcc3a379b6f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_gilda.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_gilda.bbmodel-ffb2c3588b276a10b4b97dcc3a379b6f.scn"]
+
+[params]
+

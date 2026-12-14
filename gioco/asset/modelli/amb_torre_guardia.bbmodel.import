@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b1fxpminkeqsl"
+path="res://.godot/imported/amb_torre_guardia.bbmodel-3cac164f267a643171f18c55f67597de.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_torre_guardia.bbmodel"
+dest_files=["res://.godot/imported/amb_torre_guardia.bbmodel-3cac164f267a643171f18c55f67597de.scn"]
+
+[params]
+

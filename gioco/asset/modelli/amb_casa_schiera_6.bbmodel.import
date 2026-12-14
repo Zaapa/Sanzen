@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cswc4kl6wrhm8"
+path="res://.godot/imported/amb_casa_schiera_6.bbmodel-acbeced3ae256284b32de90a67dd0768.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_casa_schiera_6.bbmodel"
+dest_files=["res://.godot/imported/amb_casa_schiera_6.bbmodel-acbeced3ae256284b32de90a67dd0768.scn"]
+
+[params]
+

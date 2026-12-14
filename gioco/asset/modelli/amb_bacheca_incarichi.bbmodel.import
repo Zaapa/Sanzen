@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dxhup8gursnn6"
+path="res://.godot/imported/amb_bacheca_incarichi.bbmodel-f31e5c3070c1476ad03c28e422186043.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bacheca_incarichi.bbmodel"
+dest_files=["res://.godot/imported/amb_bacheca_incarichi.bbmodel-f31e5c3070c1476ad03c28e422186043.scn"]
+
+[params]
+

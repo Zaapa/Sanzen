@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cuo7pxtxbnlj4"
+path="res://.godot/imported/amb_rampa_strada.bbmodel-39f1cdd65f584e72012334fcb22dbf23.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_rampa_strada.bbmodel"
+dest_files=["res://.godot/imported/amb_rampa_strada.bbmodel-39f1cdd65f584e72012334fcb22dbf23.scn"]
+
+[params]
+

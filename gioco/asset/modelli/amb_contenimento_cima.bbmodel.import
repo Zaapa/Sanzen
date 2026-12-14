@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bi06r5xilmmsv"
+path="res://.godot/imported/amb_contenimento_cima.bbmodel-8a57c0f76c8e5b10324511d33b0de7fa.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_contenimento_cima.bbmodel"
+dest_files=["res://.godot/imported/amb_contenimento_cima.bbmodel-8a57c0f76c8e5b10324511d33b0de7fa.scn"]
+
+[params]
+

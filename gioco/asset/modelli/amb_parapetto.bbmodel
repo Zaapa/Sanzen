@@ -1,0 +1,236 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						17,
+						0,
+						23,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						2,
+						28,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						1,
+						23,
+						15
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						15,
+						0,
+						31,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10,
+						2,
+						16,
+						16
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-3
+			],
+			"locked": false,
+			"name": "conci",
+			"origin": [
+				0.0,
+				7.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				14,
+				3
+			],
+			"type": "cube",
+			"uuid": "e80e9c23-b3e5-53a2-8f71-9da1ff0973f1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						8,
+						24,
+						24,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						24,
+						12,
+						26
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						16,
+						19,
+						18
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						24,
+						18,
+						26
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						11,
+						21,
+						27,
+						29
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						13,
+						27,
+						21,
+						29
+					]
+				}
+			},
+			"from": [
+				-8,
+				14,
+				-4
+			],
+			"locked": false,
+			"name": "cimasa",
+			"origin": [
+				0.0,
+				15.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				4
+			],
+			"type": "cube",
+			"uuid": "88fae60d-98ff-5320-b578-0cd3367d44f5"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "96a89949-4c96-5b4d-8957-0e107c721288",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_parapetto",
+	"outliner": [
+		{
+			"children": [
+				"e80e9c23-b3e5-53a2-8f71-9da1ff0973f1",
+				"88fae60d-98ff-5320-b578-0cd3367d44f5"
+			],
+			"uuid": "96a89949-4c96-5b4d-8957-0e107c721288"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_parapetto.png",
+			"relative_path": "amb_parapetto.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "5a8bd0ef-7d01-56dc-b79c-0912797345b7",
+			"uv_height": 32,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

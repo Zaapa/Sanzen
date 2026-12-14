@@ -257,6 +257,29 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `amb_barile` · `amb_barile_rotto` | 48 · 144 | Barile distruttibile, intero e rotto. |
 | `amb_vaso` · `amb_vaso_rotto` | 72 · 132 | Vaso distruttibile, intero e rotto. |
 
+### La città grande (SNZ-157)
+
+I pezzi della pianta della città grande (SNZ-141, `docs/proposte/CITTA-GRANDE-PIANTA.md` §7). Li scrive `prova/genera_citta.py`, che si lancia
+dopo gli altri generatori (ne usa gli attrezzi) e si rilancia uguale: modelli e PNG, i colori «città grande, …» in `tavolozza.json`, le loro
+righe in `gioco/dati/pezzi.json` (dopo `torcia_palo`) e la scena della fontana; poi `strumenti/verifica_modelli --correggi`. Con le misure
+della pianta stampa quelle che ha fatto. Case e torre hanno il fronte a +Z (a sud, a 0 gradi) e l'origine a metà del fronte.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_fontana` | 456 | La fontana della piazza della Gilda: vasca ottagonale di 5 × 5 m, bordo alto 0,625 m e largo 0,5, colonna larga 1,25 m, tazza con l'orlo a 2,625 m, l'acqua che cade in quattro fili. L'origine è nel mezzo. Si istanzia `scenes/visual/amb_fontana.tscn`, che dà al pelo dell'acqua (vasca e tazza) `acqua_laghetto.tres`. Sul bordo si sale; dentro si cammina nell'acqua; la colonna ferma. |
+| `amb_casa_schiera_6` · `amb_casa_schiera_7` · `amb_casa_schiera_8` | 1272 · 1296 · 1608 | Case chiuse a schiera, fronte di 6, 7 e 8 m, profonde 5,5 m: due piani, gronda a 5,5 m, colmo a 7,125, 7,375 e 7,875 m (il comignolo 0,6 m più su). Zoccolo di pietra, travi a vista, finestre chiuse con le persiane, un uscio finto sul fronte; il retro ha le stesse finestre, così due case schiena contro schiena fanno la fila nord, profonda 11 m. Intonaco ocra e tegole rosse; rosa e ardesia; chiaro e tegole verdi. I fianchi sono intonaco: accostate si chiudono. Una scatola intera. |
+| `amb_torre_guardia` | 1008 | La torre di guardia chiusa, 8 × 8 m, colmo a 10 m: zoccolo a scarpa, pietra, cornice, feritoie, porta finta, beccatelli e tetto a piramide d'ardesia, che sporge di 0,5 m. Una scatola intera. |
+| `amb_bacheca_incarichi` | 144 | La bacheca della Gilda, 2 × 0,3125 × 2,1875 m, contro il muro a +Z: ritti, tavolato, tettuccio e sei avvisi. Due celle verso +X, l'origine nella prima. |
+| `amb_insegna_gilda` | 156 | Come le altre insegne: lo scudo rosso con la spada e due spade incrociate, dai due lati; il muro sta a +Z. |
+| `amb_stendardo_gilda` | 96 | Stendardo di 1 × 4 m da appendere alla facciata, il muro a +Z: drappo rosso col bordo d'oro e lo stemma, la coda a due punte, l'asta in cima. L'origine è alla punta più bassa. |
+| `amb_portone_gilda` · `amb_portone_gilda_anta` | 48 · 60 | Il portone della Gilda: il telaio di un vano di 3 celle per 3,5 m (stipiti di pietra larghi 4 voxel dentro il vano, come `amb_porta_telaio`: la luce è 2,5 × 3,5 m) con l'architrave che chiude la mezza cella sopra; l'origine nella prima cella. L'anta ha l'origine sul cardine e va verso +X per 1,25 m: i cardini stanno a x = −4/16 e 36/16 m dal telaio, la seconda girata di 180°; aperte, 90° in più. |
+| `amb_scalinata_larga` | 192 | Scalinata larga 5 m che sale di 3 m in 6 verso −Z: 16 alzate di 3/16 m e pedate di 6/16 (26,6°). L'origine è nella cella in cima più a ovest, come `amb_scala`. I gradini sono disegnati; la collisione è la rampa di `pezzi.json`. |
+| `amb_rampa_strada` | 384 | Un modulo di strada in salita: 5 × 6 m, sale di 1 m verso −Z (1:6, 9,5°), lastricato col cordolo ai lati. Tre in fila, ognuno 1 m più su, fanno R1 o R2. Origine come la scalinata; la collisione è la rampa. |
+| `amb_muro_ala` · `amb_muro_ala_rampa` | 384 · 192 | Il fianco della scalinata e quello di un modulo di rampa: muro di pietre grosse spesso 0,5 m e lungo 6, sul mezzo della sua cella in x, che supera di 1 m il piano su cui si cammina (in cima a 4 e a 2 m), con la cimasa. Si posa con la stessa origine in z e alla stessa quota della sua scala, 0,75 m a ovest dell'origine e 4,75 m a est. Sotto i moduli di rampa più alti la base la fanno i `contenimento`. Ferma chi cammina, a tratti di 1 m. |
+| `amb_contenimento` · `amb_contenimento_cima` | 24 · 36 | Una cella del ciglio fra due quote, di pietre grosse a corsi di mezzo metro, più calde delle mura: la faccia a vista è a −Z, con una risega di un voxel alla base (la scarpa). La cima ha la lastra di coronamento che sporge di 2 voxel. Ferma come una cella piena; si gira coi `giri`. |
+| `amb_parapetto` · `amb_parapetto_lungo` · `amb_parapetto_angolo` | 24 · 24 · 72 | Parapetto alto 1 m e spesso 0,375, lungo X sul mezzo della cella, pietra delle mura con la cimasa: 1 m, 2 m (verso +X, l'origine nella prima cella) e l'angolo, un pilastrino col cappello che unisce un tratto da −X e uno da +Z. Ferma chi cammina, non la camera. |
+| `amb_lanterna_strada` | 144 | Palo di ferro alto 3 m su un dado di pietra, con la lanterna a quattro vetri accesi sopra. La luce, calda, forza 1,6 e portata 7, senza ombra, va in `socket_luce` a 3,25 m; il pezzo si smette di disegnare a 18 m. |
+
 ### La conca: montagna, cascata, laghetto e fuoco (SNZ-136)
 
 Li scrivono `prova/genera_conca.py`, `prova/genera_roccia.py` (le masse di roccia e la loro grana) e `prova/genera_conca_luogo.py`: si lancia il primo. Fanno modelli, righe
@@ -388,6 +411,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `vetro.tres`, su `amb_finestra_vetro` e `amb_vetrata_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |
 | `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
+| `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

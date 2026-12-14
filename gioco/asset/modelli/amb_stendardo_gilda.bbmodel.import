@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://m62qiytxdt0x"
+path="res://.godot/imported/amb_stendardo_gilda.bbmodel-2dad1ade43882237c406fd972a60f661.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_stendardo_gilda.bbmodel"
+dest_files=["res://.godot/imported/amb_stendardo_gilda.bbmodel-2dad1ade43882237c406fd972a60f661.scn"]
+
+[params]
+
