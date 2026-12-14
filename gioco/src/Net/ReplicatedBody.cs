@@ -9,7 +9,7 @@ namespace Sanzen.Net;
 /// <summary>
 /// Il componente di rete di un'entità mobile (T-010, ARCHITETTURA §6.3): sta sotto la radice
 /// dell'entità, accanto al suo <see cref="MultiplayerSynchronizer"/>, che replica <see cref="NetState"/>
-/// (istante, posizione, imbardata, se il corpo è basso, lo slancio, se è per aria) a 20 Hz ai peer a cui il filtro la rende visibile; lo stesso filtro
+/// (istante, posizione, imbardata, se il corpo è basso, lo slancio, se è per aria, se ha l'arma estratta) a 20 Hz ai peer a cui il filtro la rende visibile; lo stesso filtro
 /// decide anche se l'entità nasce o sparisce per quel peer (T-059). Quattro modi:
 /// <list type="bullet">
 /// <item><see cref="BodyMode.Source"/>, sull'ospite: la radice la muove la logica dell'ospite (o segue il
@@ -28,13 +28,13 @@ public partial class ReplicatedBody : Node
 {
     public const string NodeName = "NetBody";
     public const string SyncName = "NetSync";
-    private const int StateLength = 9;
+    private const int StateLength = 10;
 
     private readonly InterpolationBuffer _history = new();
     private readonly PlaybackClock _clock = new();
     private double[] _netState = [];
 
-    /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata, 1 se è accovacciato (SNZ-112), il numero dello slancio (SNZ-119), 1 se è per aria e quanti salti ha fatto (SNZ-118).</summary>
+    /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata, 1 se è accovacciato (SNZ-112), il numero dello slancio (SNZ-119), 1 se è per aria quanti salti ha fatto (SNZ-118) e 1 se ha l'arma estratta.</summary>
     [Export]
     public double[] NetState
     {
@@ -93,7 +93,7 @@ public partial class ReplicatedBody : Node
     {
         var root = Root;
         var avatar = root as PlayerAvatar;
-        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? 0));
+        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? 0, avatar?.IsWeaponDrawn ?? false));
     }
 
     /// <summary>Sull'ospite, in <see cref="BodyMode.Fed"/>: uno stato accettato, che diventa quello di tutti.</summary>
@@ -115,7 +115,7 @@ public partial class ReplicatedBody : Node
             {
                 avatar.IsLow = player.IsLow;
                 avatar.Impulse = player.Impulse;
-                (avatar.IsAirborne, avatar.Jumps) = (player.IsAirborne, player.Jumps);
+                (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn) = (player.IsAirborne, player.Jumps, player.Animator.IsWeaponDrawn);
             }
         }
 
@@ -140,7 +140,7 @@ public partial class ReplicatedBody : Node
             return;
         }
 
-        _netState = [state.Stamp, state.X, state.Y, state.Z, state.Yaw, state.IsLow ? 1 : 0, (int)state.Impulse, state.IsAirborne ? 1 : 0, state.Jumps];
+        _netState = [state.Stamp, state.X, state.Y, state.Z, state.Yaw, state.IsLow ? 1 : 0, (int)state.Impulse, state.IsAirborne ? 1 : 0, state.Jumps, state.IsDrawn ? 1 : 0];
         if (Mode == BodyMode.Fed)
         {
             _clock.Observe(state.Stamp, state.Stamp);
@@ -155,7 +155,7 @@ public partial class ReplicatedBody : Node
         }
 
         var first = _history.Count == 0;
-        var state = new BodyState((long)values[0], (float)values[1], (float)values[2], (float)values[3], (float)values[4], values[5] > 0, (ImpulseKind)(int)values[6], values[7] > 0, (byte)(int)values[8]);
+        var state = new BodyState((long)values[0], (float)values[1], (float)values[2], (float)values[3], (float)values[4], values[5] > 0, (ImpulseKind)(int)values[6], values[7] > 0, (byte)(int)values[8], values[9] > 0);
         if (!_history.Add(state))
         {
             return;
@@ -178,7 +178,7 @@ public partial class ReplicatedBody : Node
         {
             avatar.IsLow = state.IsLow;
             avatar.Impulse = state.Impulse;
-            (avatar.IsAirborne, avatar.Jumps) = (state.IsAirborne, state.Jumps);
+            (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn) = (state.IsAirborne, state.Jumps, state.IsDrawn);
         }
     }
 }

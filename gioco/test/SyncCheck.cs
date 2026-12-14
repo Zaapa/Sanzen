@@ -120,7 +120,7 @@ public static class SyncCheck
         var start = moverNode?.Position ?? Vector3.Zero;
         await PhysicsFrames(host, 6);
         if (moverNode is null || !match.Entities.ContainsKey(item) || moverNode.Position.DistanceTo(start) < 0.01f
-            || MatchSync.BodyOf(moverNode).NetState.Length != 9)
+            || MatchSync.BodyOf(moverNode).NetState.Length != 10)
         {
             failures.Add("sincronizzazione: le entità di prova non nascono o quella che si muove resta ferma");
         }

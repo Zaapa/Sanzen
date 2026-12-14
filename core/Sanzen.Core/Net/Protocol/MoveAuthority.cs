@@ -321,7 +321,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         // Da lì, e non dall'ultimo punto visto a terra, si può saltare: il pavimento su cui si è posato senza dirlo (SNZ-118). Da un bordo
         // già lasciato non si scende: la quota sotto i piedi cala a ogni stato, quella da cui si salta no.
         _grounded = hasLanded && footing?.FloorBefore is { } under ? LastGood with { Y = MathF.Max(under, MathF.Min(_grounded.Y, LastGood.Y)) } : _grounded;
-        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow, Impulse = ImpulseKind.None, IsAirborne = state.IsAirborne, Jumps = state.Jumps };
+        LastGood = canMove ? state : LastGood with { Stamp = state.Stamp, Y = state.Y, IsLow = state.IsLow, Impulse = ImpulseKind.None, IsAirborne = state.IsAirborne, Jumps = state.Jumps, IsDrawn = state.IsDrawn };
         (_hasClientStamp, _lastHost) = (true, at);
         if (!isUp)
         {

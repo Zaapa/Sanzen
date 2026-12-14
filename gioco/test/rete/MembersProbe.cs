@@ -157,6 +157,7 @@ public partial class MembersProbe : Node
             "«Entra in partita»: l'ospite gioca col suo personaggio");
         Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(HostLastPlace)) < PositionTolerance,
             $"anche l'ospite ricomincia dal suo ultimo punto {HostLastPlace}: è in {At(Play.Player.GlobalPosition)}");
+        PressDraw();
         WriteAtomically(_options.Require("invite-file"), invite);
         WriteAtomically(statusFile, "aperta");
 
@@ -177,6 +178,7 @@ public partial class MembersProbe : Node
         }
 
         CheckLooks(Play!.GetNode<MatchSync>("Match"), "l'ospite", AldoName, BrunaName);
+        await CheckWeapons(Play!.GetNode<MatchSync>("Match"), "l'ospite", AldoName, BrunaName);
         Check(Load(main, campaignId) is { } looks && LookOf(looks, AldoName) == ExpectedLook(main, AldoName) && LookOf(looks, BrunaName) == ExpectedLook(main, BrunaName),
             $"su disco l'aspetto scelto da Aldo, e quello di partenza a Bruna che ne ha mandato uno che non esiste: {LookOf(Load(main, campaignId)!, BrunaName)}");
 
@@ -324,7 +326,13 @@ public partial class MembersProbe : Node
         // Chi rientra (aldo-2) arriva a partita cominciata: anche lui vede tutti vestiti come hanno scelto.
         var other = name == AldoName ? BrunaName : AldoName;
         await WaitUntil(() => match.Present.Count >= 3, 30);
+        if (name == AldoName)
+        {
+            PressDraw();
+        }
+
         CheckLooks(match, name, HostCharacterName, other);
+        await CheckWeapons(match, name, HostCharacterName, other);
         Check(Play!.Player.GetNode<ModularRig>("Body").Look == ExpectedLook(main, name), $"{name} ha addosso il suo aspetto");
         Check(Play!.Player.GetNode<ModularRig>("Body").Outfit is { } own && own.Class.Value == ExpectedClass(name) && own.Shapes.Count > 0, $"{name} ha addosso i pezzi della sua classe");
 
@@ -538,6 +546,21 @@ public partial class MembersProbe : Node
                 $"{who} vede {name} con la barba che ha scelto, del colore dei capelli: {beardModel ?? "nessuna"}, {beard?.Mesh.ResourcePath}");
             Check(body?.Outfit is { } outfit && outfit.Class.Value == ExpectedClass(name) && outfit.Shapes.Count > 0 && outfit.Shapes.All(shape => shape.IsInsideTree()) && outfit.Draw.StrikesWithWeapon == (ExpectedClass(name) == "warrior"),
                 $"{who} vede {name} coi pezzi di {ExpectedClass(name)}: {body?.Outfit?.Class}, {body?.Outfit?.Shapes.Count} forme, colpisce con l'arma {body?.Outfit?.Draw.StrikesWithWeapon}");
+        }
+    }
+
+    // Le armi riposte: col tasto le estraggono l'ospite e Aldo, e Bruna no. Lo vedono tutti, anche chi è entrato dopo, senza che nessuno colpisca.
+    private void PressDraw() => Play!.PlayerCombat._UnhandledInput(new InputEventAction { Action = "draw_weapon", Pressed = true });
+
+    private async Task CheckWeapons(MatchSync match, string who, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            WornOutfit? Outfit() => match.Avatars.TryGetValue(match.Present.FirstOrDefault(character => character.Name == name)?.Peer ?? 0, out var avatar) ? avatar.GetNode<ModularRig>("Body").Outfit : null;
+            var isDrawn = name != BrunaName;
+            await WaitUntil(() => Outfit() is { } outfit && outfit.IsDrawn == isDrawn, 10);
+            Check(Outfit() is { Weapons.Count: > 0 } worn && worn.IsDrawn == isDrawn && worn.Weapons.All(weapon => weapon.Piece.GetParent() == (isDrawn ? weapon.Hand : weapon.Stow)),
+                $"{who} vede {name} con le armi {(isDrawn ? "in mano" : "riposte")}");
         }
     }
 

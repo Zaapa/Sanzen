@@ -114,7 +114,8 @@
 >
 > **Versione 1.27** (14/12/2026, card SNZ-152): la faccia cambia con le azioni (§7.4 «La faccia»), `azioni_faccia.json` (§8.1). Nessun messaggio nuovo.
 >
-> **Versione 1.28** (14/12/2026, card «Armi riposte»): le armi della classe si estraggono solo in combattimento (§7.4 «Le armi riposte»), l'azione `draw_weapon` (§7.3).
+> **Versione 1.28** (14/12/2026, card «Armi riposte»): le armi della classe si estraggono solo in combattimento (§7.4 «Le armi riposte»), l'azione `draw_weapon` (§7.3), e se è estratta
+> lo dice lo stato del corpo (§6.1), `protocolVersion` 18.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -365,6 +366,9 @@ da quello prima c'è stato il tempo di salire e tornare giù. In volo l'altezza 
 senza pavimento non supera quello che serve a ricadere: respinge chi vola, resta sospeso, sale troppo o salta di nuovo a mezz'aria. Sul piano
 vale la velocità di prima dello stacco. Un giocatore onesto non è respinto fino a 300 ms di ritardo e al 20 % di messaggi persi; a metà
 persi succede a meno di uno stato su 10 000.
+
+**L'arma estratta** (card «Armi riposte», `protocolVersion` 18). Con la posizione viaggia anche `BodyState.IsDrawn`, il decimo valore di `NetState`: lo decide il proprietario, l'ospite non lo
+controlla (non cambia danni né tempi) e vale anche da morti. Chi entra dopo vede l'arma dov'è. Il colpo di una pedina la mostra in mano da subito, anche se lo stato arriva dopo (§7.4 «Le armi riposte»).
 
 Limiti noti, per le card che vengono:
 
@@ -1168,7 +1172,7 @@ dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di 
   colpo è quello di sempre. Chi muore, rinasce o compare non fa il gesto. Li scrive `prova/genera_estrazione.py`.
 - **I capelli** si appoggiano anche alle armi riposte: le loro forme stanno in `HairSupports/Stowed`, e `HairMotion.LeanOnStowed` le toglie quando le armi sono in mano, senza far ripartire le molle.
   `HairCheck` li misura con le armi riposte e in mano, con i limiti di prima: da fermi al più 0,3 unità. Solo nel gesto (0,3 s) la mano che va alla schiena passa nei capelli che ci cadono: lunghi 1,4
-  (guerriero) e 0,95 (arciere), dreadlock 0,7, treccia 0,6, gli altri niente; quel movimento ha il suo limite, 1,5. La punta dell'arco e la corda passano dietro le chiome ferme sulla testa, che ci entrano di 0,12.
+  (guerriero) e 0,95 (arciere), dreadlock 0,7, treccia 0,6; la mano che va all'elsa passa 1,4 nelle barbe lunghe; gli altri niente. Quel movimento ha il suo limite, 1,5. La punta dell'arco e la corda passano dietro le chiome ferme sulla testa, che ci entrano di 0,12.
 
 **La faccia** (SNZ-146 i modelli, SNZ-147 il codice). Un modulo per forma degli occhi, `mod_faccia_grandi`, `_tondi`, `_mandorla` e `_bottone`,
 con le stesse ossa e le stesse pose: cambiare forma è cambiare modulo. Li scrive `prova/genera_facce.py`, che ne controlla tutte le combinazioni.

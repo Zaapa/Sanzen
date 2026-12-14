@@ -1984,7 +1984,7 @@ public partial class SyncProbe : Node
     private void ReportDigest(string[] entries) => _digests[Multiplayer.GetRemoteSenderId()] = [.. entries];
 
     private static string Entry(string key, BodyState? state) => state is { } s
-        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}|{(s.IsLow ? 1 : 0)}|{(int)s.Impulse}|{(s.IsAirborne ? 1 : 0)}|{s.Jumps}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{key}|{s.Stamp}|{s.X:R}|{s.Y:R}|{s.Z:R}|{s.Yaw:R}|{(s.IsLow ? 1 : 0)}|{(int)s.Impulse}|{(s.IsAirborne ? 1 : 0)}|{s.Jumps}|{(s.IsDrawn ? 1 : 0)}")
         : $"{key}|-";
 
     // ---------------------------------------------------------------- comuni

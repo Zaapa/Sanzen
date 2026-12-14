@@ -230,6 +230,23 @@ public sealed class JumpMoveTests(ITestOutputHelper output)
         Assert.Equal(MoveVerdict.Accepted, host.Submit(1, new BodyState(1066, 0, 0, 0, 0, Jumps: 1), 1066, false, new Footing(true, false, true, 0f, 0f)));
     }
 
+    // Le armi riposte: con la posizione viaggia anche se l'arma è estratta, e a chi è morto l'ospite crede lo stesso.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IsDrawn_TravelsWithThePosition(bool canMove)
+    {
+        var host = Standing();
+        Assert.Equal(MoveVerdict.Accepted, host.Submit(0, new BodyState(1033, 0, 0, 0, 0, IsDrawn: true), 1033, canMove));
+        Assert.True(host.LastGood.IsDrawn);
+
+        var buffer = new InterpolationBuffer();
+        buffer.Add(new BodyState(100, 0, 0, 0, 0));
+        buffer.Add(new BodyState(200, 0, 0, 0, 0, IsDrawn: true));
+        buffer.Add(new BodyState(300, 0, 0, 0, 0, IsDrawn: true));
+        Assert.Equal((false, true), (buffer.Sample(150)!.Value.IsDrawn, buffer.Sample(250)!.Value.IsDrawn));
+    }
+
     [Fact]
     public void Sample_TellsWhoIsInTheAir_FromTheStateBefore()
     {

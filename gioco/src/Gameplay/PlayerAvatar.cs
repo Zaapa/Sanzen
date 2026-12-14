@@ -100,6 +100,13 @@ public partial class PlayerAvatar : Node3D
         }
     }
 
+    /// <summary>Se ha l'arma estratta: viaggia con la posizione.</summary>
+    public bool IsWeaponDrawn
+    {
+        get => Animator.IsWeaponDrawn;
+        set => Animator.IsWeaponDrawn = value;
+    }
+
     /// <summary>
     /// L'ospite dice se è vivo o morto: morendo il corpo cade e resta a terra. Se è già morto la prima volta che se ne sa
     /// qualcosa, è a terra da subito: chi entra dopo non lo vede cadere.
