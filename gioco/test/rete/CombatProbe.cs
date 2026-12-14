@@ -168,6 +168,7 @@ public partial class CombatProbe : Node
         var aldoGestures = Gestures(Aldo);
         Step("pronti", $"{Enemy!.Id:D}");
         await WaitStep("bruna-guarda");
+        var aldoActs = FacesOf(Face(Aldo));
         Step("primo");
 
         // 1. Un colpo di Aldo: lo stesso nemico, la stessa vita per tutti.
@@ -175,6 +176,7 @@ public partial class CombatProbe : Node
         await Delay(0.3);
         Check(Enemy!.Health.Current == Enemy.Health.Max - Damage.Amount(aldo, Enemy, 1), $"un colpo di Aldo: il nemico ha {Enemy.Health.Current}/{Enemy.Health.Max}");
         Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno sull'ospite ({string.Join(", ", aldoGestures)})");
+        Check(aldoActs.SequenceEqual(["neutral", "angry"]), $"colpendo, la pedina di Aldo fa {string.Join(", ", aldoActs)} sull'ospite (SNZ-152)");
         Step("vite-1", Lives());
         await WaitStep("aldo-vite-1");
         await WaitStep("bruna-vite-1");
@@ -263,6 +265,7 @@ public partial class CombatProbe : Node
 
         // 6. Il nemico colpisce tutti: la vita cambia per tutti, e la pozione.
         await WaitStep("bruna-pozioni");
+        var brunaFaces = FacesOf(Face(Bruna));
         Check(Play!.DummyHitsPlayer() && Play.DummyHitsPlayer(), "il nemico di prova colpisce tutti, due volte");
         await CheckMarks(HostName, Aldo, Bruna);
         await Delay(BlowSeconds);
@@ -277,8 +280,23 @@ public partial class CombatProbe : Node
         Check(bruna.Health.Current == bruna.Health.Max && Potions(_main.Campaign, Bruna) == 2 && Potions(Load(campaignId), Bruna) == 2,
             $"Bruna ha bevuto una volta sola (premuto due volte): vita {bruna.Health.Current}/{bruna.Health.Max}, pozioni {Potions(_main.Campaign, Bruna)}, su disco {Potions(Load(campaignId), Bruna)}");
 
+        // SNZ-152: la sua faccia la ricavano tutti dalla vita che sale e dall'oggetto preso, senza messaggi sulle facce.
+        await WaitUntil(() => brunaFaces.LastOrDefault() == "neutral", 5);
+        Check(brunaFaces.Except(["neutral", "angry"]).SequenceEqual(["hurt", "disgusted", "happy"]) && brunaFaces.Count(face => face == "disgusted") == 1,
+            $"colpita e poi bevendo, la pedina di Bruna fa {string.Join(", ", brunaFaces)} sull'ospite");
+        brunaFaces.Clear();
+        Step("a-terra", Match.SpawnEntity(GroundItem.Kind, Where(Bruna), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), new ItemId("iron_ore"), 1))).ToString(CultureInfo.InvariantCulture));
+        await WaitStep("bruna-raccolto");
+        await WaitUntil(() => brunaFaces.Contains("happy"), 3);
+        Check(brunaFaces.SequenceEqual(["neutral", "happy"]), $"raccogliendo, la pedina di Bruna fa {string.Join(", ", brunaFaces)} sull'ospite");
+
         // 6b. La schivata di chi è lontano (SNZ-113).
+        var aldoDashes = false;
+        void SeeDash() => aldoDashes |= IsInstanceValid(this) && Face(Aldo).Motion!.Acting == FaceActionDef.Dash;
+        GetTree().ProcessFrame += SeeDash;
         await BlowsOnTheDasher(aldo);
+        GetTree().ProcessFrame -= SeeDash;
+        Check(aldoDashes && Face(Aldo).Expression == "happy", "la pedina di Aldo scatta anche con la faccia, sotto a quella che ha chiesto");
 
         // 7. Carla entra tardi, trova le vite com'erano, e manda ciò che non deve passare.
         Enemy!.Health.Lose(7);
@@ -296,6 +314,10 @@ public partial class CombatProbe : Node
         await WalkTo(Where(Carla) + new Vector3(-1.2f, 0f, 0f));
         var fallen = Match.SpawnEntity(GroundItem.Kind, Where(Carla), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Potion, 2)));
         var (where, turned, own) = (Where(Carla), Pawn(Carla).Rotation.Y, Potions(_main.Campaign, HostName));
+        carla.Health.Show(carla.Health.Max / 5);
+        Check(await WaitUntil(() => Face(Carla).Motion!.Shown.Id.Value == "tired", 3), $"con poca vita la pedina di Carla fa {Face(Carla).Motion!.Shown.Id}");
+        Step("carla-stanca");
+        await WaitStep("carla-vista-stanca");
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
         await Delay(BlowSeconds);
         Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
@@ -452,6 +474,7 @@ public partial class CombatProbe : Node
         Check(ownFace.Expression == "happy" && Face(HostName) is { Expression: "angry", Look: FaceLook.Left }, $"facce: la mia è {ownFace.Expression}, quella dell'ospite {Face(HostName).Expression}");
         Step("aldo-faccia");
         var hostFaces = FacesOf(Face(HostName));
+        var brunaFaces = FacesOf(Face(Bruna));
 
         // 2a. Con un'arma indossata il gesto è l'altro, qui subito e sulla pedina degli altri (lo guarda Bruna).
         await WaitStep("mira");
@@ -587,6 +610,8 @@ public partial class CombatProbe : Node
         await NextFrame();
         Check(hostFaces.SequenceEqual(["angry", "hurt", "angry"]), $"colpito, l'ospite qui fa {string.Join(", ", hostFaces)}");
         await DashUnderTheBlows();
+        Check(brunaFaces.IndexOf("disgusted") is > 0 and var drunk && brunaFaces.Skip(drunk).SequenceEqual(["disgusted", "happy", "neutral", "happy", "neutral"]),
+            $"bevendo e raccogliendo, la pedina di Bruna qui fa {string.Join(", ", brunaFaces)}");
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
         await WaitUntil(() => Lies(Carla), 3);
         Check(Lies(Carla) && Face(Carla).Motion!.Eyes == FaceMotion.ClosedEyes && !Lies(HostName) && !Lies(Bruna), "la pedina di Carla cade anche qui a occhi chiusi, le altre no");
@@ -727,8 +752,10 @@ public partial class CombatProbe : Node
         await WalkTo(DummyAt + new Vector3(-1.6f, 0f, 3f));
         await WaitUntil(() => Match.Present.Count == 3, 5);
         var aldoGestures = Gestures(Aldo);
+        var aldoActs = FacesOf(Face(Aldo));
         Step("bruna-guarda");
         await CheckLives("vite-1", "bruna-vite-1");
+        Check(aldoActs.Take(2).SequenceEqual(["neutral", "angry"]), $"colpendo, la pedina di Aldo fa {string.Join(", ", aldoActs)} anche qui");
         Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
         aldoGestures.Clear();
         await WaitStep("aldo-faccia");
@@ -763,8 +790,16 @@ public partial class CombatProbe : Node
         await WaitUntil(() => PotionCount == 2 && Own.Health.Current > hurt, 3);
         await Delay(0.4);
         Check(PotionCount == 2 && Own.Health.Current == Own.Health.Max, $"bevuta: vita {hurt} -> {Own.Health.Current}/{Own.Health.Max}, pozioni {PotionCount}");
-        Check(ownFaces.Contains("hurt"), $"colpita, Bruna fa {string.Join(", ", ownFaces)}");
+        Check(ownFaces.Contains("hurt") && ownFaces.Contains("disgusted"), $"colpita e bevendo, Bruna fa {string.Join(", ", ownFaces)}");
         Step("bruna-bevuto");
+        var ore = int.Parse(await WaitStep("a-terra"), CultureInfo.InvariantCulture);
+        await WaitUntil(() => ownFaces.LastOrDefault() == "neutral", 3);
+        ownFaces.Clear();
+        await NextFrame();
+        Match.Items!.PickUp(ore);
+        await WaitUntil(() => ownFaces.Contains("happy"), 3);
+        Check(ownFaces.SequenceEqual(["neutral", "happy"]), $"raccogliendo, Bruna fa {string.Join(", ", ownFaces)}");
+        Step("bruna-raccolto");
 
         // Cade con la risposta in viaggio: la richiesta arriva, la risposta no (un ritardo e mezzo).
         await WaitStep("bruna-ferita");
@@ -834,6 +869,9 @@ public partial class CombatProbe : Node
         await Delay(0.5);
         Step("carla-richieste");
 
+        await WaitStep("carla-stanca");
+        Check(await WaitUntil(() => CharacterFace.Of(Play.Player)!.Motion!.Shown.Id.Value == "tired", 3), "con poca vita Carla è affaticata");
+        Step("carla-vista-stanca");
         var fallen = int.Parse(await WaitStep("carla-morta"), CultureInfo.InvariantCulture);
         await WaitUntil(() => Own.Health.IsDead, 3);
         Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is null, "da morta il colpo non parte nemmeno");

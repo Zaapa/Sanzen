@@ -1,0 +1,11 @@
+{
+  "entries": [
+    { "id": "low_health", "priority": 1, "faces": [ { "expression": "tired", "seconds": 0.5 } ] },
+    { "id": "attack", "priority": 2, "faces": [ { "expression": "angry", "seconds": 1.0 } ] },
+    { "id": "dash", "priority": 2, "faces": [ { "expression": "determined", "seconds": 0.6 } ] },
+    { "id": "run_jump", "priority": 2, "faces": [ { "expression": "determined", "seconds": 0.4 } ] },
+    { "id": "potion", "priority": 2, "faces": [ { "expression": "disgusted", "seconds": 0.9 }, { "expression": "happy", "seconds": 1.2 } ] },
+    { "id": "pick_up", "priority": 2, "faces": [ { "expression": "happy", "seconds": 1.2 } ] },
+    { "id": "high_fall", "priority": 3, "faces": [ { "expression": "scared", "seconds": 0.5 } ] }
+  ]
+}

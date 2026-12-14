@@ -48,6 +48,9 @@
     "hurtSeconds": 0.6,
     "visibleDistance": 20.0,
     "maxSeconds": 60.0,
-    "requestSeconds": 0.2
+    "requestSeconds": 0.2,
+    "actionLeastSeconds": 0.3,
+    "highFallMeters": 2.0,
+    "lowHealthShare": 0.3
   }
 }

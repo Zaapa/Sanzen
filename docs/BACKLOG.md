@@ -494,6 +494,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
   si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
   (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.
+- **La faccia cambia con le azioni (SNZ-152)**: colpo, scatto, salto di corsa, caduta alta, pozione, raccolta e poca vita, da `azioni_faccia.json`; in gruppo
+  si vede uguale senza messaggi in più. Comprare, bauli, dormire e gli oggetti rari si aggiungono con le loro card.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
 
 ### T-014 Esperienza, livello e statistiche

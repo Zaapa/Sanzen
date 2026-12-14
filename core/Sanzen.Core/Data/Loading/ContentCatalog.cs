@@ -36,6 +36,7 @@ public sealed class ContentCatalog
         new ContentFile<DyeId, DyeDef>("tinte.json"),
         new ContentFile<EyesId, EyesDef>("occhi.json"),
         new ContentFile<ExpressionId, ExpressionDef>("espressioni.json"),
+        new ContentFile<FaceActionId, FaceActionDef>("azioni_faccia.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }

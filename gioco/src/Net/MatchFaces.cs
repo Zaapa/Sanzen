@@ -93,6 +93,15 @@ public sealed class MatchFaces(MatchSync match, ContentDb content)
         _waiting.RemoveAll(waiting => waiting.Shown.Peer == peer);
     }
 
+    /// <summary>Su ogni PC: il peer ha raccolto un'entità (SNZ-152), come dice già <see cref="MatchSync.ItemPickedUp"/>.</summary>
+    public void ShowPickUp(int entity, string kind, int peer)
+    {
+        if (kind == GroundItem.Kind)
+        {
+            match.FaceOf(peer)?.Actions?.PickUp();
+        }
+    }
+
     /// <summary>Un passo di fisica.</summary>
     public void Step(double delta)
     {

@@ -303,6 +303,8 @@ public partial class CharacterAnimator : Node
         var most = _sinceDash < SpeedSeconds ? Mathf.Max(JumpSpeed, _dashSpeed * DashMargin) : JumpSpeed;
         _velocity = velocity.Length() > most ? Vector3.Zero : _velocity.Lerp(velocity, 1f - Mathf.Exp(-seconds / SpeedSeconds));
 
+        _face?.Actions?.Body(_isDashing, _isAirborne, position.Y);
+
         var basis = _body.GlobalBasis.Orthonormalized();
         Motion.Incline = Mathf.Atan2(_velocity.Y, new Vector2(_velocity.X, _velocity.Z).Length());
         Motion.VerticalSpeed = _velocity.Y;
@@ -337,7 +339,14 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>Si stacca da terra adesso, con un salto (SNZ-118).</summary>
-    public void PlayJump() => Motion?.PlayJump();
+    public void PlayJump()
+    {
+        Motion?.PlayJump();
+        _face?.Actions?.Jump(new Vector2(_velocity.X, _velocity.Z).Length(), _walkSpeed, _runSpeed);
+    }
+
+    /// <summary>Quanta vita ha il personaggio, a ogni passo: lo sa la faccia (SNZ-152).</summary>
+    public void ShowHealth(int health, int most) => _face?.Actions?.Life(health, most);
 
     /// <summary>È già morto quando compare: è a terra dal primo fotogramma, senza cadere.</summary>
     public void LieDown()
@@ -352,6 +361,7 @@ public partial class CharacterAnimator : Node
     /// </summary>
     public void PlayAttack()
     {
+        _face?.Actions?.Attack();
         if (Motion is not null)
         {
             Motion.IsArmed = _isArmed || _body is ModularRig { Outfit.HoldsWeapon: true };

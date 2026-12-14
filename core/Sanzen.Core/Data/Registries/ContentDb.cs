@@ -70,6 +70,8 @@ public sealed class ContentDb
 
     public Registry<ExpressionId, ExpressionDef> Expressions => Registry<ExpressionId, ExpressionDef>();
 
+    public Registry<FaceActionId, FaceActionDef> FaceActions => Registry<FaceActionId, FaceActionDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>

@@ -9,7 +9,7 @@ namespace Sanzen.Core.Rules.Characters;
 /// <summary>
 /// Che faccia ha adesso un personaggio (SNZ-147, ARCHITETTURA §7.4 «La faccia»): giocatore, NPC o nemico. Sotto c'è
 /// l'espressione di fondo; sopra, quelle chieste per un tempo, che scadendo lasciano il posto a quella di prima. Il dolore di un
-/// colpo passa davanti a tutte, e la morte davanti al dolore. Il battito di ciglia e la bocca di chi parla vanno da sé. Dà i nomi
+/// colpo passa davanti a tutte, e la morte davanti al dolore. Le facce delle azioni (SNZ-152) si vedono solo se nessuno ne ha chiesta una. Il battito di ciglia e la bocca di chi parla vanno da sé. Dà i nomi
 /// delle pose: sulle ossa le mette chi disegna. <see cref="Step"/> non alloca.
 /// </summary>
 public sealed class FaceMotion
@@ -36,6 +36,13 @@ public sealed class FaceMotion
     private double _untilBlink;
     private double _blinkLeft;
 
+    // Le azioni di azioni_faccia.json, ognuna col tempo che le resta, e quella che si vede (-1: nessuna).
+    private readonly ActionState[] _actions;
+    private readonly Dictionary<FaceActionId, int> _actionIndex = [];
+    private int _acting = -1;
+    private double _actingFor;
+    private int _lastTurn;
+
     /// <param name="content">Le espressioni e i tempi.</param>
     /// <param name="random">Dà un numero a caso da 0 a 1, escluso.</param>
     public FaceMotion(ContentDb content, Func<double> random)
@@ -50,6 +57,11 @@ public sealed class FaceMotion
         _dead = _expressions.TryGet(Dead, out var dead) ? dead : neutral with { Eyes = ClosedEyes, Blinks = false };
         _layers[0] = new Layer(neutral, FaceLook.Ahead, double.PositiveInfinity);
         _untilBlink = NextBlink();
+        _actions = [.. content.FaceActions.All.Select(action => new ActionState(action, [.. action.Faces.Select(face => _expressions.Get(face.Expression))], action.Faces.Sum(face => face.Seconds)))];
+        for (var index = 0; index < _actions.Length; index++)
+        {
+            _actionIndex[_actions[index].Action.Id] = index;
+        }
     }
 
     /// <summary>L'espressione di chi non ne ha un'altra.</summary>
@@ -65,10 +77,19 @@ public sealed class FaceMotion
     public bool IsDead { get; set; }
 
     /// <summary>L'espressione che si vede adesso.</summary>
-    public ExpressionDef Shown => IsDead ? _dead : _painLeft > 0 ? _pain : _layers[_last].Expression;
+    public ExpressionDef Shown => IsDead ? _dead : _painLeft > 0 ? _pain : _acting >= 0 && !IsAsked ? ActionFace : _layers[_last].Expression;
 
     /// <summary>L'espressione di fondo, a cui si torna quando finiscono quelle a tempo.</summary>
     public ExpressionId Resting => _layers[0].Expression.Id;
+
+    /// <summary>L'azione che la faccia seguirebbe adesso, anche se sotto a un'altra; <c>null</c> se nessuna.</summary>
+    public FaceActionId? Acting => _acting >= 0 ? _actions[_acting].Action.Id : null;
+
+    /// <summary>
+    /// Vero se qualcuno ha chiesto una faccia (un dialogo, una cutscene, un comando): a tempo, o di fondo e non neutra. Passa davanti
+    /// alle azioni.
+    /// </summary>
+    public bool IsAsked => _last > 0 || Resting != Neutral;
 
     /// <summary>Se sta parlando.</summary>
     public bool IsTalking => _talkLeft > 0;
@@ -127,6 +148,33 @@ public sealed class FaceMotion
     /// <summary>È stato colpito: la faccia di dolore, per il suo tempo.</summary>
     public void Hurt() => _painLeft = _parameters.HurtSeconds;
 
+    /// <summary>
+    /// Comincia un'azione di <c>azioni_faccia.json</c>; una che dura poi si tiene con <see cref="Hold"/>. Fra più azioni si vede quella che ha la
+    /// precedenza, poi l'ultima cominciata; a pari precedenza non prima di <c>face.actionLeastSeconds</c> dalla faccia di adesso.
+    /// Un'azione senza riga, o di un morto, non fa niente.
+    /// </summary>
+    public void Act(FaceActionId action) => Act(action, isNew: true);
+
+    /// <summary>L'azione dura ancora, da dire a ogni fotogramma: se non era in corso comincia, se no resta al suo posto fra le altre.</summary>
+    public void Hold(FaceActionId action) => Act(action, isNew: false);
+
+    private void Act(FaceActionId action, bool isNew)
+    {
+        if (IsDead || !_actionIndex.TryGetValue(action, out var index))
+        {
+            return;
+        }
+
+        ref var state = ref _actions[index];
+        if (isNew || state.Left <= 0)
+        {
+            state.Turn = ++_lastTurn;
+        }
+
+        state.Left = state.Seconds;
+        ChooseAction();
+    }
+
     /// <summary>Passa il tempo.</summary>
     public void Step(double seconds)
     {
@@ -140,6 +188,7 @@ public sealed class FaceMotion
         }
 
         _painLeft = Math.Max(0, _painLeft - seconds);
+        StepActions(seconds);
         StepTalk(seconds);
         StepBlink(seconds);
     }
@@ -167,6 +216,52 @@ public sealed class FaceMotion
         _last--;
     }
 
+    private ExpressionDef ActionFace
+    {
+        get
+        {
+            ref readonly var state = ref _actions[_acting];
+            var passed = state.Seconds - state.Left;
+            var face = 0;
+            while (face < state.Faces.Length - 1 && passed >= state.Action.Faces[face].Seconds)
+            {
+                passed -= state.Action.Faces[face++].Seconds;
+            }
+
+            return state.Faces[face];
+        }
+    }
+
+    private void StepActions(double seconds)
+    {
+        _actingFor += seconds;
+        for (var index = 0; index < _actions.Length; index++)
+        {
+            _actions[index].Left = Math.Max(0, _actions[index].Left - seconds);
+        }
+
+        ChooseAction();
+    }
+
+    private void ChooseAction()
+    {
+        var best = -1;
+        for (var index = 0; index < _actions.Length; index++)
+        {
+            if (_actions[index].Left > 0 && (best < 0 || (_actions[index].Action.Priority, _actions[index].Turn).CompareTo((_actions[best].Action.Priority, _actions[best].Turn)) > 0))
+            {
+                best = index;
+            }
+        }
+
+        var isTooSoon = best >= 0 && _acting >= 0 && _actions[_acting].Left > 0 && _actingFor < _parameters.ActionLeastSeconds
+            && _actions[best].Action.Priority == _actions[_acting].Action.Priority;
+        if (best != _acting && !isTooSoon)
+        {
+            (_acting, _actingFor) = (best, 0);
+        }
+    }
+
     private void StepTalk(double seconds)
     {
         _talkLeft = Math.Max(0, _talkLeft - seconds);
@@ -192,6 +287,15 @@ public sealed class FaceMotion
     }
 
     private double NextBlink() => _parameters.BlinkMinSeconds + (_random() * (_parameters.BlinkMaxSeconds - _parameters.BlinkMinSeconds));
+
+    private record struct ActionState(FaceActionDef Action, ExpressionDef[] Faces, double Seconds)
+    {
+        /// <summary>Quanto le resta; 0 se non è in corso.</summary>
+        public double Left { get; set; }
+
+        /// <summary>Quando è cominciata, rispetto alle altre.</summary>
+        public int Turn { get; set; }
+    }
 
     private record struct Layer(ExpressionDef Expression, FaceLook Look, double Left);
 }
