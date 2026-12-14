@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.World;
 
 namespace Sanzen.Gameplay;
@@ -28,13 +29,16 @@ public partial class BowAim : Node
     private const float SlowArrow = 18f;
     private const float FastArrow = 55f;
     private const float ArrowLength = 1.1f;
-    private const float StuckSeconds = 6f;
+    private const float StuckSeconds = 10f;
+    private const float LostSeconds = 8f;
+    private const float Gravity = 9.8f;
+    private const float Bite = 0.12f;
 
     // Gli estremi della corda nello spazio dell'arco.
     private static readonly Vector3 LowTip = new(0f, 0.2408f, 0.688f);
     private static readonly Vector3 HighTip = new(0f, 0.2822f, -0.906f);
 
-    private readonly List<(Node3D Arrow, Vector3 To, float Speed, double Left)> _flying = [];
+    private readonly List<Flight> _flying = [];
     private PlayerController _player = null!;
     private Skeleton3D _skeleton = null!;
     private Node3D _arrow = null!;
@@ -157,31 +161,94 @@ public partial class BowAim : Node
             arrow.LookAt(to, Vector3.Up);
         }
 
-        _flying.Add((arrow, to, Mathf.Lerp(SlowArrow, FastArrow, Charge), StuckSeconds));
+        _flying.Add(new Flight(arrow, -arrow.GlobalBasis.Z * Mathf.Lerp(SlowArrow, FastArrow, Charge)));
         camera?.Kick(0.5f + (0.7f * Charge));
         (Charge, _follow) = (0f, FollowSeconds);
         Shots++;
     }
 
-    // Dritta fino al punto sotto il mirino, e ci resta piantata un po'.
+    // Parte verso il punto sotto il mirino e cade per gravità, con la punta lungo la traiettoria. Si pianta in ciò che trova la punta, e segue il
+    // nemico che ha colpito; se non trova niente sparisce dopo un po'.
     private void Fly(double delta)
     {
         for (var index = _flying.Count - 1; index >= 0; index--)
         {
-            var (arrow, to, speed, left) = _flying[index];
-            var stop = to + (arrow.GlobalBasis.Z * (ArrowLength * 0.85f));
-            if (arrow.GlobalPosition.DistanceTo(stop) > 0.01f && (stop - arrow.GlobalPosition).Dot(-arrow.GlobalBasis.Z) > 0f)
+            var flight = _flying[index];
+            flight.Left -= delta;
+            if (!IsInstanceValid(flight.Arrow) || flight.Left <= 0)
             {
-                arrow.GlobalPosition = arrow.GlobalPosition.MoveToward(stop, speed * (float)delta);
-            }
-            else if ((left -= delta) <= 0)
-            {
-                arrow.QueueFree();
+                if (IsInstanceValid(flight.Arrow))
+                {
+                    flight.Arrow.QueueFree();
+                }
+
                 _flying.RemoveAt(index);
                 continue;
             }
 
-            _flying[index] = (arrow, to, speed, left);
+            if (!flight.IsStuck)
+            {
+                Step(flight, (float)delta);
+            }
+        }
+    }
+
+    private void Step(Flight flight, float seconds)
+    {
+        var arrow = flight.Arrow;
+        var nock = arrow.GlobalPosition;
+
+        // Al primo passo si guarda anche il tratto occupato dalla freccia stessa: chi tira può essere addosso a un muro.
+        var from = flight.HasMoved ? nock - (arrow.GlobalBasis.Z * ArrowLength) : nock;
+        nock += (flight.Velocity * seconds) + (Vector3.Down * (Gravity * seconds * seconds / 2f));
+        flight.Velocity += Vector3.Down * (Gravity * seconds);
+        flight.HasMoved = true;
+        var way = flight.Velocity.Normalized();
+        arrow.LookAtFromPosition(nock, nock + way, Mathf.Abs(way.Y) > 0.99f ? Vector3.Right : Vector3.Up);
+        if (Hit(from, nock + (way * ArrowLength)) is not { } hit)
+        {
+            return;
+        }
+
+        (flight.IsStuck, flight.Left) = (true, StuckSeconds);
+        arrow.GlobalPosition = hit.Point - (way * (ArrowLength - Bite));
+        if (hit.Enemy is not null)
+        {
+            var place = arrow.GlobalTransform;
+            arrow.Reparent(hit.Enemy);
+            arrow.TopLevel = false;
+            arrow.GlobalTransform = place;
+        }
+    }
+
+    // Come il mirino (ThirdPersonCamera.AimPoint): fermano la freccia i nemici e le cose solide, non chi l'ha tirata né le altre aree.
+    private (Vector3 Point, Node3D? Enemy)? Hit(Vector3 from, Vector3 to)
+    {
+        using var query = PhysicsRayQueryParameters3D.Create(from, to, ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer);
+        query.CollideWithAreas = true;
+        query.HitFromInside = true;
+        var crossed = new Godot.Collections.Array<Rid> { _player.GetRid() };
+        while (true)
+        {
+            query.Exclude = crossed;
+            var hit = _player.GetWorld3D().DirectSpaceState.IntersectRay(query);
+            if (hit.Count == 0)
+            {
+                return null;
+            }
+
+            var collider = hit["collider"].AsGodotObject();
+            if (collider is Hurtbox { Combatant.Team: CombatTeam.Enemies } enemy)
+            {
+                return (hit["position"].AsVector3(), enemy);
+            }
+
+            if (collider is not Area3D)
+            {
+                return (hit["position"].AsVector3(), null);
+            }
+
+            crossed.Add(hit["rid"].AsRid());
         }
     }
 
@@ -241,5 +308,18 @@ public partial class BowAim : Node
         }
 
         return arrow;
+    }
+
+    private sealed class Flight(Node3D arrow, Vector3 velocity)
+    {
+        public Node3D Arrow { get; } = arrow;
+
+        public Vector3 Velocity { get; set; } = velocity;
+
+        public bool HasMoved { get; set; }
+
+        public bool IsStuck { get; set; }
+
+        public double Left { get; set; } = LostSeconds;
     }
 }

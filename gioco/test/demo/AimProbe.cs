@@ -100,9 +100,52 @@ public partial class AimProbe : Node
             bow.IsHeld = false;
             await Frames(90);
             var shot = player.GetParent().GetChild<Node3D>(-1);
-            GD.Print($"[demo] {name}: tiri {bow.Shots}, punta a {(shot.GlobalPosition - (shot.GlobalBasis.Z * 0.8f)).DistanceTo(target):0.00} m dal punto mirato, posa finita, vicina {play.Camera.WeaponShare:0.00}");
+            GD.Print($"[demo] {name}: tiri {bow.Shots}, punta a {(shot.GlobalPosition - (shot.GlobalBasis.Z * 1.1f)).DistanceTo(target):0.00} m dal punto mirato, posa finita, vicina {play.Camera.WeaponShare:0.00}");
             play.Camera.IsAimingWeapon = false;
             await Frames(40);
+        }
+
+        // Il volo: forte e debole, in piano e verso il cielo, fino a che si ferma.
+        foreach (var (name, pitch, hold) in new[] { ("forte in piano", -150f, 90), ("debole in piano", 0f, 27), ("forte verso il cielo", -450f, 90), ("debole verso il cielo", 0f, 27) })
+        {
+            foreach (var key in new[] { "move_up", "move_left", "move_down" })
+            {
+                Input.ActionRelease(key);
+            }
+
+            player.GlobalPosition = trial.Shown!.Position + new Vector3(30f, 1.05f, 25f);
+            Input.ParseInputEvent(new InputEventMouseMotion { Relative = new Vector2(0f, pitch), ScreenRelative = new Vector2(0f, pitch) });
+            await Frames(30);
+            bow.IsHeld = true;
+            play.Camera.IsAimingWeapon = true;
+            await Frames(hold);
+            var (charge, target) = (bow.Charge, play.Camera.AimPoint());
+            bow.IsHeld = false;
+            await Frames(2);
+            var shot = player.GetParent().GetChild<Node3D>(-1);
+            var start = shot.GlobalPosition;
+            var top = start.Y;
+            var seconds = 0f;
+            var last = start;
+            var way = -shot.GlobalBasis.Z;
+            var gone = false;
+            for (var step = 0; step < 600 && IsInstanceValid(shot); step++)
+            {
+                await Frames(1);
+                gone = !IsInstanceValid(shot);
+                if (gone || (seconds > 0f && shot.GlobalPosition.IsEqualApprox(last)))
+                {
+                    break;
+                }
+
+                way = -shot.GlobalBasis.Z;
+
+                (last, top, seconds) = (shot.GlobalPosition, Mathf.Max(top, shot.GlobalPosition.Y), seconds + (1f / 60f));
+            }
+
+            var tip = last + (way * 1.1f);
+            GD.Print($"[demo] volo {name}{(gone ? " (sparita)" : "")}: carica {charge:0.00}, inclinazione {play.Camera.LookPitch:0.00}, mirato a {target.DistanceTo(start):0.0} m, sale di {top - start.Y:0.0} m, si ferma dopo {seconds:0.00} s a {new Vector2(tip.X - start.X, tip.Z - start.Z).Length():0.0} m, quota punta {tip.Y - trial.Shown!.Position.Y:0.00}, scarto dal mirino {tip.DistanceTo(target):0.00} m, punta inclinata di {Mathf.RadToDeg(Mathf.Asin(way.Y)):0} gradi");
+            play.Camera.IsAimingWeapon = false;
         }
 
         GameExit.Quit(GetTree(), 0);
