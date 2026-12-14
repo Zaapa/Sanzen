@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-JOB-INSIEME.md`:** JI-1 (le tre famiglie: pozione, pasto, tè); JI-2 (il tè nel cerchio riusa la forma `circle` con `affects: allies`; giara e borsa usano lo stesso sistema «più posti»); JI-7 (verde chiaro al tè, verde bosco scuro senza orli all'Arciere); JI-8 (i colori di `tinte.json` vanno nella card della tavolozza).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Seconda scheda dei job del catalogo
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Seconda scheda dei job del catalogo
 > `docs/proposte/PERSONAGGI.md` (§5): il **Ceramista** (`potter`, Fornace) e il **Maestro del tè** (`tea_master`,
 > Casa del tè). Tutti e due vengono **dopo la MVP** (RF-11). Segue il modello di `PERSONAGGI-FABBRO-ALCHIMISTA.md`
 > (approvata il 14/12/2026) e le sue **regole comuni JB-1 … JB-6**, che qui si citano e non si riscrivono. Dà al
@@ -266,7 +266,7 @@ salvo la ricetta del tè senza oggetto; la zucca dell'Alchimista e la fiala dell
 gruppo (D-41) e i passivi di Umani e Tanuki; le fasce di classe (CI-6), di cui si precisa solo la tinta
 dell'Arciere.
 
-## 6. Decisioni (da approvare)
+## 6. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

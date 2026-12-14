@@ -1,10 +1,10 @@
 # I job insieme — confronto delle dieci schede
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Mette accanto le schede dei 10 job del catalogo
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Mette accanto le schede dei 10 job del catalogo
 > `docs/proposte/PERSONAGGI.md` (§5):
 > - `PERSONAGGI-FABBRO-ALCHIMISTA.md`, approvata il 14/12/2026, con le regole comuni JB-1 … JB-6;
 > - `PERSONAGGI-CUOCO-CONTADINO.md`, `PERSONAGGI-CONCIATORE-ALLEVATORE.md`, `PERSONAGGI-FALEGNAME-INCISORE.md` e
->   `PERSONAGGI-CERAMISTA-MAESTRO-TE.md`, da approvare.
+>   `PERSONAGGI-CERAMISTA-MAESTRO-TE.md`, approvate il 14/12/2026.
 >
 > Serve a fare **una volta sola** ciò che più schede chiedono e a sciogliere i punti in cui si toccano. Fa per
 > i job quello che `PERSONAGGI-CLASSI-INSIEME.md` fa per le classi. Le decisioni sono **JI-1 … JI-9** (§9).
@@ -132,7 +132,7 @@ viene precisato. Si prova nel foglio dei manichini, da lontano.
 del tè usano colori di `tinte.json` che la tavolozza dei moduli non ha. È lo stesso problema del grigio acciaio
 (CI-7): **una sola card** per allineare stile, `tavolozza.json` e `tinte.json`, del Voxel artist.
 
-## 9. Decisioni (da approvare)
+## 9. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

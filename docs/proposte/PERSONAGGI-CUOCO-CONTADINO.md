@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-JOB-INSIEME.md`:** JI-1 (il latte di capra dell'Allevatore è un materiale che entra nei pasti); JI-3 (il Contadino dà anche il **mangime**, crusca di riso, all'Allevatore; ogni materiale ha un ripiego); JI-6 (`socket_cappello_schiena` e `mod_bocca_soffio` comuni).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Seconda scheda dei job del catalogo
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Seconda scheda dei job del catalogo
 > `docs/proposte/PERSONAGGI.md` (§5), sul modello di `PERSONAGGI-FABBRO-ALCHIMISTA.md` (approvata il 14/12/2026).
 > Cuoco (`cook`, la **Cucina**) e Contadino (`farmer`, i **Campi**) vengono **dopo la MVP** (RF-11): oggi non hanno
 > né una voce in `gioco/dati/job.json` né una card. Li metto in una scheda sola perché sono legati: il Contadino
@@ -266,7 +266,7 @@ Le regole dei job esclusivi (D-27, D-36): solo il Cuoco usa la Cucina e solo il 
 schermata di lavorazione comune (SNZ-29) per la Cucina. Gli ID di oggi e le ricette dell'Alchimista (lo yomogi
 resta lo stesso oggetto). I passivi delle razze (KD-1, NA-1). La MVP (RF-11): questi job vengono dopo.
 
-## 7. Decisioni (da approvare)
+## 7. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

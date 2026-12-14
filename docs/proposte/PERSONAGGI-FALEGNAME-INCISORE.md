@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-JOB-INSIEME.md`:** JI-4 (i **due hankyu** restano tutti e due: dubbio 2 chiuso); JI-5 (le rune si incastonano **dall'inventario**: dubbio 3 chiuso); JI-6 (il socket `mano` a strati di IR-9 vale per tutti i job; `mod_bocca_soffio` è comune).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Seconda scheda dei job del catalogo
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Seconda scheda dei job del catalogo
 > `docs/proposte/PERSONAGGI.md` (§5): il **Falegname** (`carpenter`, Segheria) e l'**Incisore di rune**
 > (`runesmith`, Bottega delle rune), che sostituisce il Calligrafo (C-5). Segue il modello di
 > `PERSONAGGI-FABBRO-ALCHIMISTA.md` (approvata il 14/12/2026) e ne rispetta le regole comuni **JB-1 … JB-6**, che
@@ -284,7 +284,7 @@ job esclusivi (D-27, D-36); la schermata di lavorazione comune (SNZ-29), che non
 si fanno lì. Lo Hankyu rinforzato resta al Fabbro (FA-4). La perdita dell'equipaggiamento morendo (D-05) non ha
 eccezioni per le rune.
 
-## 6. Decisioni (da approvare)
+## 6. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|

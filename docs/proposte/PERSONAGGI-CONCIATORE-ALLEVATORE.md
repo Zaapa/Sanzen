@@ -2,7 +2,7 @@
 
 > **Correzioni da `PERSONAGGI-JOB-INSIEME.md`:** JI-1 (il **Latte di capra** non è più un aiuto da bere ma un **materiale** per Cuoco e Alchimista: AL-4 cambia, e il dubbio 2 è chiuso); JI-3 (il mangime viene dal Contadino: dubbio 3 chiuso); JI-4 (proposta di **non** limitare il *kozane* al corpo a corpo: dubbio 4, al Game designer); JI-8 (i colori della tracolla vanno nella card della tavolozza).
 
-> **Proposta del Character designer, 14/12/2026, da approvare.** Seconda scheda dei job del catalogo
+> **Proposta del Character designer, 14/12/2026, approvata dall'utente in chat il 14/12/2026.** Seconda scheda dei job del catalogo
 > `docs/proposte/PERSONAGGI.md` (§5): il **Conciatore** (`tanner`, Conceria) e l'**Allevatore** (`breeder`,
 > Stalla). Non sono nella MVP (RF-11) e non hanno ancora una card. Segue il modello di
 > `PERSONAGGI-FABBRO-ALCHIMISTA.md` (approvata il 14/12/2026) e ne rispetta le regole comuni **JB-1 … JB-6**, che
@@ -284,7 +284,7 @@ Gli ID `blacksmith`, `alchemist`, `leather_armor`, `iron_ore`, `healing_potion`;
 (D-27, D-36); la schermata di lavorazione comune (SNZ-29); le regole JB-1 … JB-6; il sistema `summon` come lo
 descrive AR-1; l'aspetto della corazza cucita (FA-3), che cambia solo struttura.
 
-## 6. Decisioni (da approvare)
+## 6. Decisioni (approvate il 14/12/2026)
 
 | # | Decisione |
 |---|---|
