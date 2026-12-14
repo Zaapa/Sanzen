@@ -309,10 +309,10 @@ def arciere():
     # Le due metà non sono uguali: quella di sotto è più corta, perché a terra, in scivolata, non entri nel pavimento.
     m.modulo('mod_arco_corto', 'arma_l', None)
     a, b, _ = PUGNO_L
-    m.cubo('arma_l', 'impugnatura', (a - 0.5, b - 0.5, -2), (a + 0.5, b + 0.5, 2), cuoio, PELLAME, senza=('north', 'south'))
+    m.cubo('arma_l', 'impugnatura', (a - 0.5, b - 0.5, -2), (a + 0.5, b + 0.5, 2), cuoio, PELLAME, capi_di_cuoio, senza=('north', 'south'))
     (ya, za), (yb, zb) = flettenti(m, a, b)
     m.riponi('mod_arco_corto', 'torso', (-2, 19.5, 3.5), (-1, 1, 0), (1, 1, 0))
-    guai = spazi_arco(m.moduli['mod_arco_corto'][3])
+    guai = spazi_arco(m.moduli['mod_arco_corto'][3]) + toni_diversi(m.moduli['mod_arco_corto'][3], m.toppe)
     assert not guai, 'l’arco ha degli spazi fra un tratto e l’altro:\n' + '\n'.join(guai)
     m.modulo('mod_corda_arco', 'arma_l', None)
     m.filo('arma_l', 'corda', (a, (ya + yb) / 2, (za + zb) / 2), round(math.hypot(ya - yb, za - zb)), math.degrees(math.atan2(ya - yb, zb - za)), 0.25, liscio, CORDA)
@@ -346,6 +346,13 @@ def vena(inizio, lungo, verso, primo=None):
     return dipingi
 
 
+def capi_di_cuoio(lato, t, c):
+    """I due texel di capo dei fianchi dell'impugnatura hanno un tono solo: lì i flettenti la coprono sugli stessi piani, e il loro primo texel ha lo stesso."""
+    if lato in ('west', 'east'):
+        t.punto(0, 0, c[1])
+        t.punto(t.w - 1, 0, c[1])
+
+
 def flettenti(m, a, b):
     """Spezzate nel piano y-z dell'arma, coi tratti raccordati. Dà le due punte, dove si lega la corda."""
     capi = []
@@ -356,7 +363,7 @@ def flettenti(m, a, b):
             # il perno è sulla retta del tratto; il cubo, largo uno, ci sta centrato e va da `da` a `fino` lungo la retta
             z0, z1 = (z - fino, z - da) if verso < 0 else (z + da, z + fino)
             m.cubo('arma_l', f'flettente_{lato}_{i + 1}', (a - 0.5, b + su - 0.5, z0), (a + 0.5, b + su + 0.5, z1), liscio, CORNO if i == 2 else LEGNO,
-                   vena(inizio, lungo, verso, LEGNO if i == 2 else None), gira=(-gradi * verso, 0, 0), perno=(a, b + su, z), fuori=('west', 'east', 'up', 'down'))
+                   vena(inizio, lungo, verso, (PELLAME[1],) * 3 if i == 0 else LEGNO if i == 2 else None), gira=(-gradi * verso, 0, 0), perno=(a, b + su, z), fuori=('west', 'east', 'up', 'down'))
             inizio += lungo - 1
         # la punta vera è il capo del corno, sulla sua retta: la corda parte da un'unità prima
         dentro = fino - 1
@@ -382,6 +389,40 @@ def _testa(c, verso):
     r = math.radians((c.get('rotation') or (0, 0, 0))[0])
     z = z0 if verso < 0 else z1
     return [(oy + (y - oy) * math.cos(r) - (z - oz) * math.sin(r), oz + (y - oy) * math.sin(r) + (z - oz) * math.cos(r)) for y in (y0, (y0 + y1) / 2, y1)]
+
+
+def _tono_fianco(c, lato, p, toppe):
+    """Il colore del fianco `lato` (west o east) del cubo `c` nel punto (y, z) del mondo, o None se il punto è fuori dal cubo."""
+    (_, y0, z0), (_, y1, z1), (_, oy, oz) = c['from'], c['to'], c['origin']
+    r = math.radians(-(c.get('rotation') or (0, 0, 0))[0])
+    y, z = p[0] - oy, p[1] - oz
+    y, z = y * math.cos(r) - z * math.sin(r) + oy, y * math.sin(r) + z * math.cos(r) + oz
+    if not (y0 <= y <= y1 and z0 <= z <= z1):
+        return None
+    t = toppe[id(c['faces'][lato])]
+    k = min(int(z - z0), t.w - 1)
+    return t.p[0][k if lato == 'west' else t.w - 1 - k]
+
+
+def toni_diversi(cubi, toppe):
+    """Dove due tratti vicini si coprono, i loro fianchi (west, east) sono sullo stesso piano: lì i texel devono avere lo stesso colore, se no
+    sfarfallano. Dà le righe dei guai."""
+    toppe = {id(f): t for t, f in toppe}
+    per_nome = {c['name']: c for c in cubi}
+    guai = []
+    for lato in ('alto', 'basso'):
+        fila = [per_nome['impugnatura']] + [c for c in cubi if c['name'].startswith(f'flettente_{lato}_')]
+        for a, b in zip(fila, fila[1:]):
+            vicini = set()
+            for passo_y in range(-40, 41):
+                for passo_z in range(-60, 61):
+                    p = ((a['from'][1] + a['to'][1]) / 2 + passo_y / 8, (a['from'][2] + a['to'][2]) / 2 + passo_z / 8)
+                    for fianco in ('west', 'east'):
+                        uno, due = _tono_fianco(a, fianco, p, toppe), _tono_fianco(b, fianco, p, toppe)
+                        if uno is not None and due is not None and uno != due:
+                            vicini.add(fianco)
+            guai += [f'{a["name"]} / {b["name"]}: dove si coprono, il fianco {f} ha colori diversi (sfarfalla)' for f in sorted(vicini)]
+    return guai
 
 
 def spazi_arco(cubi):
