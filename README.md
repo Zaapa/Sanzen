@@ -200,7 +200,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 16): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 17): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 

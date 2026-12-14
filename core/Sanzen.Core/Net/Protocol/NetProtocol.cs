@@ -27,9 +27,10 @@ public static class NetProtocol
     /// quella dell'ora uguale per tutti (SNZ-23: <see cref="TimeUpdate"/>), 14
     /// quella che le tiene insieme: la 13 era uscita senza salto né dash; 15
     /// quella delle facce (SNZ-147: <see cref="FaceRequest"/>, <see cref="FaceShown"/> e gli occhi nell'aspetto), 16
-    /// quella delle classi addosso (SNZ-5: <see cref="PresentCharacter.CharacterClass"/>).
+    /// quella delle classi addosso (SNZ-5: <see cref="PresentCharacter.CharacterClass"/>), 17
+    /// quella delle barbe (SNZ-151: <see cref="Data.Ids.CharacterAppearance.Beard"/>, nell'aspetto).
     /// </summary>
-    public const int Version = 16;
+    public const int Version = 17;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

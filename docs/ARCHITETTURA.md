@@ -110,7 +110,7 @@
 >
 > **Versione 1.26** (13/12/2026, card SNZ-5): il colore di una parte emissiva che cambia mentre si gioca, e le mosse che spostano il corpo (§7.4).
 > Il 14/12/2026 si aggiungono gli effetti a cubetti legati a una mossa (§7.4) e le classi addosso ai personaggi (§7.4, §6.5), `protocolVersion` 16;
-> e, con la SNZ-151, barbe e baffi (§7.4) e il salvataggio alla versione 6 (§8.2).
+> e, con la SNZ-151, barbe e baffi (§7.4) e il salvataggio alla versione 6 (§8.2), `protocolVersion` 17.
 >
 > **Versione 1.27** (14/12/2026, card SNZ-152): la faccia cambia con le azioni (§7.4 «La faccia»), `azioni_faccia.json` (§8.1). Nessun messaggio nuovo.
 
@@ -585,7 +585,8 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
   viaggia solo alla nascita (`BodyMode.Still`). Chi c'è, col nome del personaggio per «Dai a …», lo dice
   l'ospite a ogni ingresso e uscita (`PresentCharacters`, 8), con l'arma indossata o no, l'aspetto e la classe (SNZ-5, `protocolVersion` 16).
-  Una classe che chi riceve non conosce non è un errore: quel personaggio si vede senza i pezzi della classe. **Gli oggetti a terra restano fuori dal
+  La barba sta nell'aspetto (SNZ-151, `protocolVersion` 17): quattro personaggi con gli ID e i nomi più lunghi stanno ancora nei 4096 byte del messaggio, e una
+  barba che chi riceve non conosce vale nessuna barba. Una classe che chi riceve non conosce non è un errore: quel personaggio si vede senza i pezzi della classe. **Gli oggetti a terra restano fuori dal
   salvataggio**, come prima: alla chiusura della partita ciò che è a terra è perso, finché la card dei luoghi
   non porta i `groundItems` di §8.2.
 

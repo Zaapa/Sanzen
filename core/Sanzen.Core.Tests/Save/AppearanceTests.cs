@@ -172,7 +172,7 @@ public sealed class AppearanceTests
 
         Assert.Equal(Chosen, CharacterCreateRequest.FromBytes(request.ToBytes())!.Appearance);
         Assert.Equal(present.Characters, PresentCharacters.FromBytes(present.ToBytes())!.Characters);
-        Assert.True(NetProtocol.Version >= 15, "il protocollo di prima non sa degli occhi (SNZ-147)");
+        Assert.True(NetProtocol.Version >= 17, "il protocollo di prima non sa della barba (SNZ-151)");
     }
 
     [Theory]
