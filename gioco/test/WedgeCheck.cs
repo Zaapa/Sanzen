@@ -54,6 +54,7 @@ public sealed class WedgeCheck
     private List<LevelPlace> _places = [];
     private Vector3 _refusedAt;
     private int _tries;
+    private LevelPlace? _zone;
 
     private WedgeCheck(Node host, TestPlay play, List<string> failures)
     {
@@ -104,6 +105,34 @@ public sealed class WedgeCheck
                         {
                             check.WhateverHappens(place, seed, size.Walks);
                         }
+                    }
+                }
+            }
+
+            if (Includes("spigoli di campo_base") || Includes("giri a caso in campo_base"))
+            {
+                var places = check._play.Places!;
+                var begin = places.Map.Start!.Value;
+                var there = places.Map.PointOf(begin.Place, begin.At);
+                check._player.PutBack(new Vector3(there.X, there.Y, there.Z));
+                places.Follow();
+                for (var wait = 0; wait < 5; wait++)
+                {
+                    await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+
+                var camp = places.Level!;
+                check._zone = camp;
+                foreach (var seed in size.Seeds)
+                {
+                    if (Includes("spigoli di campo_base"))
+                    {
+                        check.EveryCornerIsLeft(camp, seed, size.Corners);
+                    }
+
+                    if (Includes("giri a caso in campo_base"))
+                    {
+                        check.WhateverHappens(camp, seed, size.Walks);
                     }
                 }
             }
@@ -295,6 +324,11 @@ public sealed class WedgeCheck
         var (random, corner, tally) = (new Random(seed), place.GlobalPosition, new Tally());
         var start = place.Plan.Start is { } point ? corner + new Vector3(point.X, point.Y, point.Z) : corner + new Vector3(28f, 0f, 30f);
         var reached = new List<Vector3> { start };
+        if (_zone is not null)
+        {
+            reached.AddRange(place.Plan.Markers.Select(marker => corner + new Vector3(marker.X + 0.5f, 0.02f, marker.Z + 0.5f)).Where(HasRoom));
+        }
+
         for (var walk = 0; walk < walks; walk++)
         {
             Place(reached[random.Next(4) == 0 ? 0 : random.Next(reached.Count)], 0f, 15);

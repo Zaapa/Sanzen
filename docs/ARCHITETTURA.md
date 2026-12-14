@@ -1453,7 +1453,7 @@ dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la ca
 
 **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 76 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
 mano, nessuno script li rigenera. Il bordo è la montagna («La conca», qui sotto): la sua linea va da 4, 13 a 72, 77. Il campo ha un marcatore `inizio`, quattro
-`lotto` e un'`uscita sud` larga 6 verso la città, la sola via, nel passaggio fra le rocce, chiusa dal portone (`montagna_porta`) finché i viaggi non ci sono; niente
+`lotto` e un'`uscita sud` larga 6 verso la città, la sola via, nel passaggio fra le rocce, chiusa dal portone (`montagna_porta`), che si attraversa con l'invito «Vai in città» (§6.4); niente
 portale, perché ai dungeon si va dalla città. I quattro `letto` e il `baule` sono marcatori della casa, quindi di `LevelPlan.Markers` e non di `Level.Markers`; lo sono anche
 le due `uscita` della casa, la porta e quella sul laghetto, che **non portano fuori dal campo**: chi fa i viaggi guarda solo `Level.Markers`. Un lotto è di 18 × 16 celle e il suo
 marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest 9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la

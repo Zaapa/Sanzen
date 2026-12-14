@@ -22,7 +22,10 @@ public partial class PlotHint : CanvasLayer
     /// <summary>Da quanti metri dal bordo del lotto si vede.</summary>
     public float Reach { get; set; }
 
-    public Label Label => GetNode<Label>("Label");
+    private Label? _label;
+
+    /// <summary>L'etichetta, cercata una volta: è figlia di questo nodo, e se ne va con lui.</summary>
+    public Label Label => _label ??= GetNode<Label>("Label");
 
     public override void _Process(double delta) => Refresh();
 

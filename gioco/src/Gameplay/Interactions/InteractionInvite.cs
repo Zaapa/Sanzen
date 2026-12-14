@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using Sanzen.Core.Rules.World;
 using CoreVector3 = System.Numerics.Vector3;
@@ -23,6 +22,7 @@ public partial class InteractionInvite : CanvasLayer
 
     private IReadOnlyList<InteractionSpot> _spots = [];
     private CoreVector3[] _centers = [];
+    private Label? _label;
 
     /// <summary>Il personaggio di questo PC, coi piedi nella sua origine.</summary>
     public Node3D? Player { get; set; }
@@ -51,7 +51,7 @@ public partial class InteractionInvite : CanvasLayer
     public InteractionSpot? Chosen { get; private set; }
 
     /// <summary>L'etichetta dell'invito: visibile solo mentre c'è.</summary>
-    public Label Label => GetNode<Label>("Label");
+    public Label Label => _label ??= GetNode<Label>("Label");
 
     public override void _Ready() => Label.Visible = false;
 
@@ -78,9 +78,17 @@ public partial class InteractionInvite : CanvasLayer
     private InteractionSpot? Pick()
     {
         if (Player is not { } player || Camera is not { } camera || _spots.Count == 0 || !player.IsInsideTree() || !camera.IsInsideTree()
-            || CanAct?.Invoke() == false || _spots.Any(spot => !IsInstanceValid(spot) || !spot.IsInsideTree()))
+            || CanAct?.Invoke() == false)
         {
             return null;
+        }
+
+        for (var index = 0; index < _spots.Count; index++)
+        {
+            if (!IsInstanceValid(_spots[index]) || !_spots[index].IsInsideTree())
+            {
+                return null;
+            }
         }
 
         for (var index = 0; index < _spots.Count; index++)

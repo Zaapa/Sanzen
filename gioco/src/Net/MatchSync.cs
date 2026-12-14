@@ -734,10 +734,11 @@ public partial class MatchSync : Node
 
         // Il terreno lo si guarda sulla scena dell'ospite, che ha costruito i luoghi di tutti.
         var last = authority.LastGood;
-        if (Places is { } places && !IsDead(peer) && places.IsTravel(new Vector3(last.X, last.Y, last.Z), new Vector3(x, y, z)))
+        var reported = new BodyState(stamp, x, y, z, yaw, isLow);
+        if (Places is { } places && !IsDead(peer) && IsTravel(places, last, reported))
         {
             places.Prepare(new Vector3(x, y, z));
-            authority.Arrive(new BodyState(stamp, x, y, z, yaw, isLow), ReplicatedBody.Now);
+            authority.Arrive(reported, ReplicatedBody.Now);
             Put(peer, avatar, authority.LastGood);
             GD.Print($"{Tag} il peer {peer} ha viaggiato: è in {places.NameAt(_lastPositions[peer])}");
             return;
@@ -767,6 +768,13 @@ public partial class MatchSync : Node
 
     // Un numero che non è di nessuno slancio resta tale anche stretto in un byte, e l'ospite lo respinge.
     private static ImpulseKind ToKind(int impulse) => impulse is >= 0 and <= byte.MaxValue ? (ImpulseKind)impulse : (ImpulseKind)byte.MaxValue;
+
+    /// <summary>Se <paramref name="to"/>, detto da chi era in <paramref name="from"/>, è un viaggio: uscita usata e stato intero (un numero che non lo è non arriva mai: lo respinge il percorso di tutti i passi).</summary>
+    public static bool IsTravel(IMatchPlaces places, BodyState from, BodyState to)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        return to.IsFinite && places.IsTravel(new Vector3(from.X, from.Y, from.Z), new Vector3(to.X, to.Y, to.Z));
+    }
 
     private void Put(int peer, Node3D avatar, BodyState at)
     {

@@ -51,7 +51,15 @@ public partial class GamePlaces : Node3D, IMatchPlaces
     /// <summary>Le interazioni del luogo in cui ci si trova, uscite comprese.</summary>
     public InteractionInvite? Invite => Level?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite));
 
-    private TestPlay Place => GetParent<TestPlay>();
+    private static readonly NodePath PointerPath = "PointerControl";
+
+    private TestPlay? _place;
+    private PointerControl? _pointer;
+
+    private TestPlay Place => _place ??= GetParent<TestPlay>();
+
+    /// <summary>Il puntatore della partita, cercato una volta (a ogni fotogramma sarebbe memoria): se è stato liberato si cerca di nuovo.</summary>
+    private PointerControl? Pointer => GodotObject.IsInstanceValid(_pointer) ? _pointer : _pointer = Place.GetNodeOrNull<PointerControl>(PointerPath);
 
     private float Reach => Place.Interactions?.Reach ?? 0f;
 
@@ -72,13 +80,19 @@ public partial class GamePlaces : Node3D, IMatchPlaces
 
         if (Map.At(Place.Player.GlobalPosition.X) is { } place && !_built.ContainsKey(place.Name))
         {
-            _opening = true;
-            Callable.From(() => Open(place.Name, Follow)).CallDeferred();
+            OpenLater(place);
         }
         else
         {
             Follow();
         }
+    }
+
+    // A parte: una lambda che cattura costa memoria fin dall'inizio del metodo che la contiene, anche quando non ci si arriva.
+    private void OpenLater(GamePlace place)
+    {
+        _opening = true;
+        Callable.From(() => Open(place.Name, Follow)).CallDeferred();
     }
 
     /// <summary>Mostra il luogo in cui è adesso il personaggio di questo PC.</summary>
@@ -172,7 +186,7 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level))];
         (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, Reach);
-        invite.CanAct = () => level.Visible && Place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead;
+        invite.CanAct = () => level.Visible && Pointer is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead;
         level.AddChild(invite);
         var plots = GameScenes.Instantiate<PlotHint>(PlotHint.Scene);
         (plots.Level, plots.Player, plots.Invite, plots.Reach) = (level, Place.Player, invite, Reach);

@@ -41,7 +41,7 @@ $parti = [System.Collections.Generic.Queue[object]]::new()
 foreach ($posto in @('muro e cassa', 'scaffale e armadio', 'muro e banco, di fronte', 'muro e banco, di fianco', 'muro vicino alla cassa', 'muro basso e tenda')) {
     $parti.Enqueue(@{ Nome = ($posto -replace ',? ', '-'); Solo = $posto; Seme = $Semi[0] })
 }
-foreach ($luogo in @('piazza_campione', 'campo_campione', 'dungeon_campione')) {
+foreach ($luogo in @('piazza_campione', 'campo_campione', 'dungeon_campione', 'campo_base')) {
     foreach ($seme in $Semi) {
         $parti.Enqueue(@{ Nome = "spigoli-$luogo-$seme"; Solo = "spigoli di $luogo"; Seme = $seme })
         $parti.Enqueue(@{ Nome = "giri-$luogo-$seme"; Solo = "giri a caso in $luogo"; Seme = $seme })

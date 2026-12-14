@@ -6,9 +6,11 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay.Interactions;
+using Sanzen.Net;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -47,6 +49,8 @@ public sealed class PlacesCheck
             await check.APlotSaysItIsFree();
             await check.TheHouseDoorsGoNowhere();
             await check.TheCrackFollowsTheSun();
+            check.NothingIsAllocatedEveryFrame();
+            check.ARoughTravelIsRefused();
             await check.OneGoesToTownAndBack();
             await check.Travel(Town);
             check.Close();
@@ -144,6 +148,45 @@ public sealed class PlacesCheck
         var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Expect(bytes == 0, $"mille aggiornamenti della luce allocano {bytes} byte");
         await At(10);
+    }
+
+    // ARCHITETTURA §9.2: l'invito, la scritta «Lotto libero» e il passaggio da un luogo all'altro non creano memoria a ogni fotogramma.
+    private void NothingIsAllocatedEveryFrame()
+    {
+        var hint = Places.Level!.GetNode<PlotHint>("PlotHint");
+        var invite = Places.Invite!;
+        Measure("l'invito", invite.Refresh);
+        Measure("«Lotto libero»", hint.Refresh);
+        var places = Places;
+        Measure("il luogo del personaggio", () => places._PhysicsProcess(0.016));
+
+        void Measure(string what, Action frame)
+        {
+            frame();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var count = 0; count < 1000; count++)
+            {
+                frame();
+            }
+
+            var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            GD.Print($"[test-game] luoghi: {what}, mille fotogrammi allocano {bytes} byte");
+            Expect(bytes == 0, $"mille fotogrammi di {what} allocano {bytes} byte");
+        }
+    }
+
+    // Chi parte da un'uscita e arriva dove si arriva viaggia; con un angolo che non è un numero no.
+    private void ARoughTravelIsRefused()
+    {
+        var exit = Places.Current!.Exits.Single();
+        var middle = Places.Map.MiddleOf(exit);
+        var from = new BodyState(1, middle.X, middle.Y, middle.Z - 2f, 0f);
+        var (point, _) = Places.Map.ArrivalOf(exit);
+        Expect(MatchSync.IsTravel(Places, from, new BodyState(2, point.X, point.Y, point.Z, 0f)), "chi parte dall'uscita e arriva non ha viaggiato");
+        foreach (var yaw in new[] { float.NaN, float.PositiveInfinity })
+        {
+            Expect(!MatchSync.IsTravel(Places, from, new BodyState(2, point.X, point.Y, point.Z, yaw)), $"un viaggio con l'angolo {yaw} è ammesso");
+        }
     }
 
     private async Task OneGoesToTownAndBack()
