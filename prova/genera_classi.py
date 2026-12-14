@@ -355,7 +355,7 @@ def leggi(nome):
 def disegnabile(m):
     """L'equipaggiamento per `disegna`: solo i nomi dei cubi, senza la texture."""
     d = Modello.__new__(Modello)
-    d.quadri, d.texture = [], None
+    d.quadri, d.bordi, d.texture = [], [], None
     for osso, c in m.cubi:
         d.aggiungi({**c, 'name': 'equip ' + c['name']}, osso, m.padri[osso])
     return d

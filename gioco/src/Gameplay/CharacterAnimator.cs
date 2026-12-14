@@ -345,10 +345,17 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/>; i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
+    /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/> e ciò che la classe tiene in mano (SNZ-5); i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
     /// pedina, <see cref="PlayerAvatar"/>.
     /// </summary>
-    public void PlayAttack() => Motion?.PlayAttack();
+    public void PlayAttack()
+    {
+        if (Motion is not null)
+        {
+            Motion.IsArmed = _isArmed || _body is ModularRig { Outfit.HoldsWeapon: true };
+            Motion.PlayAttack();
+        }
+    }
 
     // Gli scarti dal riposo dello scheletro delle animazioni, sulle ossa di questo corpo che hanno lo stesso nome.
     private List<PoseClip> ReadClips(PoseRig rig)

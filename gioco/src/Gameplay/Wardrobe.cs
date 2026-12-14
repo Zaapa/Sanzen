@@ -40,6 +40,7 @@ public sealed class Wardrobe
     {
         ArgumentNullException.ThrowIfNull(content);
         Content = content;
+        Outfits = new ClassOutfits(content);
         foreach (var dye in content.Dyes.All)
         {
             _tints.Add(dye.Id, ModelTint.Read(dye.Id.Value, dye.Colors).Value);
@@ -75,6 +76,9 @@ public sealed class Wardrobe
     }
 
     public ContentDb Content { get; }
+
+    /// <summary>I pezzi delle classi (SNZ-5), sopra i vestiti.</summary>
+    public ClassOutfits Outfits { get; }
 
     /// <summary>I materiali tinti di tutti i personaggi.</summary>
     public TintCache Tints { get; } = new();

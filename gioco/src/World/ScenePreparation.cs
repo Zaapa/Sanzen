@@ -65,6 +65,26 @@ public partial class ScenePreparation : Node
         var dodged = Sample<Gameplay.ModularRig>(BodyScene, -0.4f);
         Wardrobe?.Dress(dodged, null);
         Gameplay.HitFlash.Veil(dodged.GetNode<GeometryInstance3D>("Model/Skeleton3D/Mesh"), DodgeMaterial);
+
+        // I pezzi di ogni classe (SNZ-5), che compaiono con chi entra: pieni col velo, e mentre sfumano.
+        foreach (var characterClass in Wardrobe?.Outfits.Classes ?? [])
+        {
+            foreach (var isFading in new[] { false, true })
+            {
+                var dressed = Sample<Gameplay.ModularRig>(BodyScene, 0.4f);
+                Wardrobe!.Dress(dressed, null);
+                Wardrobe.Outfits.Wear(dressed, characterClass.Value);
+                if (isFading)
+                {
+                    BodyFade.Show(dressed, 0.5f);
+                }
+                else
+                {
+                    Gameplay.HitFlash.Veil(dressed.GetNode<GeometryInstance3D>("Model/Skeleton3D/Mesh"), DodgeMaterial);
+                }
+            }
+        }
+
         var ground = Sample<Gameplay.GroundItem>(GroundItemScene, 0.8f);
         foreach (var scene in MovingScenes)
         {

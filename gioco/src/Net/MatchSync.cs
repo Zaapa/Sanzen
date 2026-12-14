@@ -691,7 +691,9 @@ public partial class MatchSync : Node
     {
         if (Present.FirstOrDefault(character => character.Peer == peer) is { } character)
         {
-            Wardrobe?.Dress(_avatars[peer].GetNode<ModularRig>("Body"), character.Appearance);
+            var body = _avatars[peer].GetNode<ModularRig>("Body");
+            Wardrobe?.Dress(body, character.Appearance);
+            Wardrobe?.Outfits.Wear(body, character.CharacterClass);
         }
     }
 

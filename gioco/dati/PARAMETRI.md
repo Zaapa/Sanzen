@@ -184,6 +184,7 @@ Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc`
 |---|---|---|
 | `abilita.json` | `basic_strike` | `melee_arc`, `range` 1.8, `arcDegrees` 100, `cooldownSeconds` 0.5, un `damage` con `scale` 1 |
 | `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
+| `classi.json` | `warrior`, `archer` | `visual`: la scena coi pezzi addosso; `showsWeapon` `true` per il guerriero, `false` per l'arciere finché colpisce da vicino (SNZ-5) |
 | `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |
 
 Il nemico di prova della scena di prova non è nei dati: i suoi valori (vita 30, danno 8, l'animazione della

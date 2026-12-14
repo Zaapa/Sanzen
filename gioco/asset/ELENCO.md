@@ -165,7 +165,8 @@ Lo disegna `prova/genera_classi.py`; `--misure` controlla senza scrivere, in tut
 cartella: i pezzi sono fatti su quelli a filo di SNZ-120). Il personaggio resta
 `base` con capelli, vestiti e tinte scelti: la classe sono moduli sopra, montati sui socket del corpo (`ModularRig`), e un'arma in mano. I pezzi di una
 classe dividono una texture sola (`classe_guerriero.png`, `classe_arciere.png`) e coprono ogni vestito di SNZ-120; col corpo e i vestiti più pesanti si sta
-sotto 1450 triangoli e a 6 texture. Le animazioni sono quelle comuni. Il `visual` è l'ID della classe in `classi.json`.
+sotto 1450 triangoli e a 6 texture. Le animazioni sono quelle comuni. Il `visual` è quello della classe in `classi.json`: il gioco prende i pezzi da queste
+scene (`ClassOutfits`), e l'arma solo con `showsWeapon`.
 
 | Scena (`visual`) | Triangoli | Com'è |
 |---|---|---|

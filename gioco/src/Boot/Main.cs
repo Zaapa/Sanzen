@@ -297,7 +297,9 @@ public partial class Main : Node3D
         }
 
         var start = local.Location;
-        Wardrobe?.Dress(testPlay.Player.GetNode<ModularRig>("Body"), local.Appearance);
+        var body = testPlay.Player.GetNode<ModularRig>("Body");
+        Wardrobe?.Dress(body, local.Appearance);
+        Wardrobe?.Outfits.Wear(body, local.CharacterClass.Value);
         testPlay.Player.GlobalPosition = new Vector3(start.X, start.Y, start.Z);
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));

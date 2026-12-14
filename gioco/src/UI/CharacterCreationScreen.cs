@@ -31,7 +31,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
     private const string CharacterNameTitleKey = "menu.create.character_name";
     private const string BackKey = "menu.common.back";
     private const string LeaveKey = "menu.create.leave";
-    private const float OptionWidth = 280f;
+    private const float OptionWidth = 256f;
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName MenuAction = "menu_toggle";
     private static readonly StringName UpAction = "ui_up";
@@ -158,7 +158,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
         Look.Setup(wardrobe);
         _choices = choices;
         Fill(RaceList, _races, choices.Races);
-        Fill(ClassList, _classes, choices.Classes);
+        Fill(ClassList, _classes, choices.Classes, Look.ShowClass);
         Fill(JobList, _jobs, choices.Jobs);
         RefreshCreate();
     }
@@ -189,7 +189,7 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
         ErrorLabel.Text = errorCode is null ? string.Empty : ErrorKeyPrefix + errorCode;
     }
 
-    private static void Fill(HFlowContainer list, List<(CharacterChoice Choice, Button Button)> options, IReadOnlyList<CharacterChoice> choices)
+    private static void Fill(HFlowContainer list, List<(CharacterChoice Choice, Button Button)> options, IReadOnlyList<CharacterChoice> choices, Action<string>? chosen = null)
     {
         foreach (var child in list.GetChildren())
         {
@@ -205,6 +205,17 @@ public partial class CharacterCreationScreen : VBoxContainer, IMenuScreen
             var option = new VBoxContainer { CustomMinimumSize = new Vector2(OptionWidth, 0f) };
             var button = new Button { Text = choice.NameKey, ToggleMode = true, ButtonGroup = group };
             option.AddChild(button);
+            if (chosen is not null)
+            {
+                button.Toggled += pressed =>
+                {
+                    if (pressed)
+                    {
+                        chosen(choice.Id);
+                    }
+                };
+            }
+
             if (choice.DescriptionKey is { } descriptionKey)
             {
                 option.AddChild(new Label { Text = descriptionKey, AutowrapMode = TextServer.AutowrapMode.WordSmart });

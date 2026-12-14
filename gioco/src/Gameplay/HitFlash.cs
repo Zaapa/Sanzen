@@ -92,7 +92,7 @@ public partial class HitFlash : Node
         EndAfter(DodgeSeconds, mesh);
     }
 
-    /// <summary>Copre il corpo e ciò che indossa, le mesh accanto alla sua sullo stesso scheletro; <c>null</c> scopre.</summary>
+    /// <summary>Copre il corpo e ciò che indossa, le mesh accanto alla sua sullo stesso scheletro e i pezzi della classe; <c>null</c> scopre.</summary>
     public static void Veil(GeometryInstance3D mesh, Material? material)
     {
         ArgumentNullException.ThrowIfNull(mesh);
@@ -101,6 +101,15 @@ public partial class HitFlash : Node
             if (part is GeometryInstance3D shown)
             {
                 shown.MaterialOverlay = material;
+            }
+        }
+
+        // I pezzi della classe (SNZ-5) stanno sui socket, non accanto al corpo.
+        if (mesh.GetNodeOrNull("../../..") is ModularRig { Outfit: { } outfit })
+        {
+            foreach (var shape in outfit.Shapes)
+            {
+                shape.MaterialOverlay = material;
             }
         }
     }

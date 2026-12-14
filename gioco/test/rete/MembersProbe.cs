@@ -312,6 +312,7 @@ public partial class MembersProbe : Node
         await WaitUntil(() => match.Present.Count >= 3, 30);
         CheckLooks(match, name, HostCharacterName, other);
         Check(Play!.Player.GetNode<ModularRig>("Body").Look == ExpectedLook(main, name), $"{name} ha addosso il suo aspetto");
+        Check(Play!.Player.GetNode<ModularRig>("Body").Outfit is { } own && own.Class.Value == ExpectedClass(name) && own.Shapes.Count > 0, $"{name} ha addosso i pezzi della sua classe");
 
         if (_options.Get("play-and-leave", "false") == "true")
         {
@@ -460,6 +461,9 @@ public partial class MembersProbe : Node
         };
     }
 
+    // L'ospite è guerriero, chi entra sceglie l'ultima classe dell'elenco.
+    private static string ExpectedClass(string name) => name == HostCharacterName ? "warrior" : "archer";
+
     private static CharacterAppearance? LookOf(Campaign campaign, string name) => campaign.Characters.FirstOrDefault(character => character.Name == name)?.Appearance;
 
     private void CheckLooks(MatchSync match, string who, params string[] names)
@@ -473,6 +477,8 @@ public partial class MembersProbe : Node
             var top = body is null ? null : Wardrobe.Worn(body, WearablePart.Top);
             Check(body?.Look == expected && top is not null && top.Mesh.ResourcePath.Contains(model, StringComparison.Ordinal),
                 $"{who} vede {name} vestito come ha scelto: {body?.Look}, sopra {top?.Mesh.ResourcePath}");
+            Check(body?.Outfit is { } outfit && outfit.Class.Value == ExpectedClass(name) && outfit.Shapes.Count > 0 && outfit.Shapes.All(shape => shape.IsInsideTree()) && outfit.HoldsWeapon == (ExpectedClass(name) == "warrior"),
+                $"{who} vede {name} coi pezzi di {ExpectedClass(name)}: {body?.Outfit?.Class}, {body?.Outfit?.Shapes.Count} forme, arma in mano {body?.Outfit?.HoldsWeapon}");
         }
     }
 

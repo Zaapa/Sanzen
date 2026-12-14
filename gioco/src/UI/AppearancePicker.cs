@@ -109,6 +109,9 @@ public partial class AppearancePicker : HBoxContainer
         Choose(_wardrobe is null ? null : Appearances.Starting(_wardrobe.Content));
     }
 
+    /// <summary>Il personaggio ha addosso i pezzi di questa classe (SNZ-5).</summary>
+    public void ShowClass(string characterClass) => _wardrobe?.Outfits.Wear(Body, characterClass);
+
     /// <summary>I pulsanti di una scelta: quello della voce prima e quello della voce dopo.</summary>
     public (Button Previous, Button Next) ButtonsOf(AppearanceSlot slot) => (_rows[slot].Previous, _rows[slot].Next);
 

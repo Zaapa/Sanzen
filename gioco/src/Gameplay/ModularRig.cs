@@ -42,6 +42,9 @@ public partial class ModularRig : Node3D
     /// <summary>L'aspetto che ha addosso (SNZ-121); lo scrive <see cref="Wardrobe"/>.</summary>
     public CharacterAppearance? Look { get; set; }
 
+    /// <summary>I pezzi della sua classe (SNZ-5); li scrive <see cref="ClassOutfits"/>.</summary>
+    public WornOutfit? Outfit { get; set; }
+
     private Node3D Model => GetNode<Node3D>("Model");
 
     private string SceneFile => string.IsNullOrEmpty(SceneFilePath) ? Name : SceneFilePath.GetFile();

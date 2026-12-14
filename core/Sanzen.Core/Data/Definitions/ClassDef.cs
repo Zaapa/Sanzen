@@ -21,6 +21,15 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// <summary>L'abilità dell'attacco base (clic sinistro, T-018); senza, la classe non ha attacco base.</summary>
     public AbilityId? BasicAttack { get; init; }
 
+    /// <summary>
+    /// La scena <c>gioco/scenes/visual/&lt;visual&gt;.tscn</c> coi pezzi che la classe ha addosso (SNZ-5, ARCHITETTURA §7.4); senza, non si
+    /// vede niente. Che ci sia lo controlla <c>test-game</c>.
+    /// </summary>
+    public string? Visual { get; init; }
+
+    /// <summary>Se l'arma che la scena tiene in mano si vede: solo quando l'attacco della classe è fatto per quell'arma.</summary>
+    public bool ShowsWeapon { get; init; }
+
     /// <summary>I modificatori della classe sulle statistiche del personaggio; vuoto se non ne ha.</summary>
     public IReadOnlyList<StatModifierDef> Modifiers { get; init; } = [];
 

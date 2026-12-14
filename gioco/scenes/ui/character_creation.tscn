@@ -17,7 +17,7 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="Form" type="VBoxContainer" parent="Columns"]
-custom_minimum_size = Vector2(576, 0)
+custom_minimum_size = Vector2(528, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 

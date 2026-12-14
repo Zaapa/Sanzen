@@ -1077,6 +1077,17 @@ se no lo riscrive.
    di ogni animazione, contro il corpo nudo nella stessa posa: quanto il bacino sporge, dietro e ai fianchi, oltre il busto e oltre le cosce, quanto
    la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
+**Le classi addosso** (SNZ-5). Una classe non cambia il corpo né i vestiti: ci mette sopra dei pezzi. Quali sono lo dice la scena del suo
+`visual` (`warrior.tscn`, `archer.tscn`): i `Modules` della radice `ModularRig`, e le scene istanziate nei `BoneAttachment3D` sotto
+`Model/Skeleton3D`, cioè l'arma in mano. `ClassOutfits` (`gioco/src/Gameplay/`, lo tiene `Wardrobe.Outfits`) apre tutte le scene all'avvio e monta
+quei pezzi sul personaggio di questo PC (`Main.BindLocal`), sulle pedine degli altri (`MatchSync`, dalla classe in `PresentCharacters`, §6.5) e
+sull'anteprima della creazione. Nessun nome di pezzo sta nel codice. I pezzi tengono i colori loro, senza copie di materiali né texture; sfumano col
+corpo e prendono il velo della schivata. Una classe che non c'è, anche arrivata dalla rete, non dà nessun pezzo e nessun errore.
+**L'arma in mano** si vede solo con `"showsWeapon": true` in `classi.json`: allora il colpo è sempre `attack`, mai un pugno, anche senza un'arma
+indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: `attack` lo fa la mano destra, vuota, mentre l'arco pende nella
+sinistra, e i pugni colpirebbero con l'arco in mano. Quando avrà il suo tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe,
+non quella dell'inventario.
+
 **La faccia** (SNZ-146 i modelli, SNZ-147 il codice). Un modulo per forma degli occhi, `mod_faccia_grandi`, `_tondi`, `_mandorla` e `_bottone`,
 con le stesse ossa e le stesse pose: cambiare forma è cambiare modulo. Li scrive `prova/genera_facce.py`, che ne controlla tutte le combinazioni.
 Ogni disegno è un pezzo col suo osso; quelli che non servono stanno dentro la testa, e una posa li porta fuori. Niente shader, niente nodi da
@@ -2146,8 +2157,12 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
    scena in `gioco/scenes/world/ambienti/`.
 3. Codice: nessuno. `strumenti/test-core` controlla il file.
 
-Allo stesso modo una **razza** o una **classe** nuova sono una voce di `razze.json`/`classi.json`
-(modificatori, abilità, `tags` come `melee`/`ranged`), aspetto e testi; un **bioma** nuovo è una voce
+**Una classe nuova** (SNZ-5)
+1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`.
+2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules` e l'arma nel suo `BoneAttachment3D`.
+3. Testi `class.<id>.name` e `class.<id>.desc`, IT ed EN. Codice: nessuno.
+
+Allo stesso modo una **razza** nuova è una voce di `razze.json` (modificatori, abilità), aspetto e testi; un **bioma** nuovo è una voce
 di `biomi.json`, un `.livello` di regione, un gruppo di stanze e il portale che lo raggiunge.
 
 ### 11.7 Che cosa NON si astrae ora

@@ -128,7 +128,7 @@ public sealed class CameraCheck
     private static void OpenHostedGame(Main main, int port)
     {
         var content = main.Simulation!.Content;
-        var fighter = content.Classes.All.First(definition => definition.BasicAttack is not null);
+        var fighter = content.Classes.All.First(definition => definition.BasicAttack is not null && !definition.ShowsWeapon); // senza un'arma in mano si vedono anche i pugni
         var store = new CampaignStore(SaveLocation.OpenStorage(), content);
         var campaign = CharacterCreation.Add(
             store.Create(Guid.NewGuid(), "Prova T-067", "test", DateTimeOffset.Now).Value,
