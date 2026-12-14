@@ -34,9 +34,7 @@ public static class TownCheck
         var failures = new List<string>();
         var content = ContentLoader.Load(new GodotContentSource("res://dati")).Value;
         var levels = LevelLibrary.Load(LevelFiles.ReadAll(), content).Value;
-        var wardrobe = new Wardrobe(content);
-        wardrobe.Prepare();
-        var catalog = GameComposition.Interactions(content, wardrobe);
+        var catalog = GameComposition.Interactions(content);
         var play = testPlayScene.Instantiate<TestPlay>();
         play.DebugCommandsOverride = true;
         play.Levels = levels;
@@ -51,6 +49,7 @@ public static class TownCheck
             await Frames(host, 3);
             failures.AddRange(await ThePlaces(host, play, trial));
             failures.AddRange(await TheSouthEdge(host, play, trial));
+            failures.AddRange(await TheMerchantModels(host, Merchants(trial)));
             failures.AddRange(await TheMerchantsStand(host, play, trial));
             failures.AddRange(await TheReach(host, play, trial));
             failures.AddRange(await TwoMerchantsInReach(host, play, trial));
@@ -152,6 +151,84 @@ public static class TownCheck
         }
 
         GD.Print($"[test-città] passaggio a sud: {tries} prove di cammino contro il bordo");
+        return failures;
+    }
+
+    /// <summary>
+    /// Ogni mercante (SNZ-5) porta nel nodo <c>Merchant/Body</c> il modello col suo id, <c>res://scenes/visual/&lt;id&gt;.tscn</c>, e
+    /// basta: l'animazione <c>idle</c> gira davvero (la posizione avanza), i piedi stanno sul pavimento del marcatore e la figura
+    /// non esce dall'alto della capsula che ferma. Anche per InteractionCheck.
+    /// </summary>
+    internal static async Task<List<string>> TheMerchantModels(Node host, IEnumerable<InteractionSpot> merchants)
+    {
+        var failures = new List<string>();
+        var players = new List<(string Id, AnimationPlayer Player, double At)>();
+        foreach (var spot in merchants.ToList())
+        {
+            var id = spot.Marker!.Id;
+            var expected = $"res://scenes/visual/{id}.tscn";
+            var body = spot.GetNodeOrNull<Node3D>("Merchant/Body");
+            var models = body?.GetChildren().OfType<Node3D>().ToList() ?? [];
+            if (models.Count != 1 || models[0].SceneFilePath != expected)
+            {
+                failures.Add($"città: il mercante {id} non porta il suo modello {expected} ({string.Join(", ", models.Select(model => model.SceneFilePath))})");
+                continue;
+            }
+
+            var model = models[0];
+            if (spot.FindChildren("*", nameof(CharacterAnimator), true, false).Count > 0 || model is ModularRig { Look: not null } || model is ModularRig { Outfit: not null })
+            {
+                failures.Add($"città: il mercante {id} ha ancora l'animatore o i vestiti del corpo base");
+            }
+
+            var player = model.GetNodeOrNull<AnimationPlayer>("Model/AnimationPlayer");
+            if (player is not { } || !player.IsPlaying() || player.CurrentAnimation != "idle")
+            {
+                failures.Add($"città: il mercante {id} non è nell'animazione idle ({player?.CurrentAnimation})");
+            }
+            else
+            {
+                players.Add((id!, player, player.CurrentAnimationPosition));
+            }
+
+            // I piedi: il punto più basso della figura sta sul pavimento del marcatore, che è sotto il posto.
+            var toSpot = spot.GlobalTransform.AffineInverse();
+            var meshes = model.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToList();
+            if (meshes.Count == 0)
+            {
+                failures.Add($"città: il modello del mercante {id} non ha niente da vedere");
+                continue;
+            }
+
+            var bounds = meshes.Select(mesh => toSpot * mesh.GlobalTransform * mesh.GetAabb()).Aggregate((all, one) => all.Merge(one));
+            var space = spot.GetWorld3D().DirectSpaceState;
+            var ray = PhysicsRayQueryParameters3D.Create(spot.GlobalPosition + (Vector3.Up * 0.3f), spot.GlobalPosition + (Vector3.Down * 0.5f), 3u);
+            ray.Exclude = [spot.GetNode<StaticBody3D>("Merchant/Obstacle").GetRid()];
+            var floor = space.IntersectRay(ray);
+            var floorY = floor.Count > 0 ? floor["position"].AsVector3().Y - spot.GlobalPosition.Y : float.NaN;
+            var capsule = (CapsuleShape3D)spot.GetNode<CollisionShape3D>("Merchant/Obstacle/Collision").Shape;
+            var capsuleTop = spot.GetNode<CollisionShape3D>("Merchant/Obstacle/Collision").Position.Y + (capsule.Height / 2f);
+            GD.Print($"[test-città] mercante {id}: figura da {bounds.Position.Y:0.00} a {bounds.End.Y:0.00} m, larga {bounds.Size.X:0.00} e profonda {bounds.Size.Z:0.00} m a riposo; pavimento a {floorY:0.00}; capsula alta {capsuleTop:0.00}, raggio {capsule.Radius:0.00}");
+            if (float.IsNaN(floorY) || Mathf.Abs(floorY) > 0.02f || Mathf.Abs(bounds.Position.Y - floorY) > 0.02f)
+            {
+                failures.Add($"città: il mercante {id} non ha i piedi sul pavimento (piedi a {bounds.Position.Y:0.00}, pavimento a {floorY:0.00})");
+            }
+
+            if (bounds.End.Y > capsuleTop + 0.02f || bounds.End.Y < capsuleTop * 0.75f)
+            {
+                failures.Add($"città: il mercante {id} è alto {bounds.End.Y:0.00} m, la capsula che ferma {capsuleTop:0.00} m");
+            }
+        }
+
+        await Frames(host, 10);
+        foreach (var (id, player, at) in players)
+        {
+            if (!player.IsPlaying() || Mathf.IsEqualApprox(player.CurrentAnimationPosition, at))
+            {
+                failures.Add($"città: l'idle del mercante {id} non avanza ({at:0.000} s, poi {player.CurrentAnimationPosition:0.000} s)");
+            }
+        }
+
         return failures;
     }
 

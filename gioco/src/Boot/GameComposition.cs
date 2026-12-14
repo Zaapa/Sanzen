@@ -43,7 +43,6 @@ public static class GameComposition
     /// Le interazioni dei luoghi (ARCHITETTURA §11.3, SNZ-30), una per tipo di marcatore: qui, e solo qui, se ne aggiunge una.
     /// </summary>
     /// <param name="content">I dati del gioco.</param>
-    /// <param name="wardrobe">Chi veste i personaggi, per i mercanti; senza, restano nudi.</param>
-    public static InteractionCatalog Interactions(ContentDb content, Wardrobe? wardrobe) =>
-        new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content, wardrobe));
+    public static InteractionCatalog Interactions(ContentDb content) =>
+        new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content));
 }
