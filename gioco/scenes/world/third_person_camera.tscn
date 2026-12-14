@@ -39,6 +39,7 @@ AimHoldSeconds = 0.4
 AimRange = 40.0
 AimMinDistance = 0.3
 FrontSeconds = 0.35
+FirstPersonIndoors = false
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 

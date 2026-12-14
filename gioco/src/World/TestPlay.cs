@@ -63,6 +63,9 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «un'altra espressione» (SNZ-147): le scorre tutte, nell'ordine dei dati.</summary>
     public const Key ExpressionKey = Key.F2;
 
+    /// <summary>Il tasto del comando di prova «prima persona dentro gli edifici» (SNZ-161), accesa e spenta.</summary>
+    public const Key FirstPersonKey = Key.F4;
+
     /// <summary>Il tasto del comando di prova «parla» (SNZ-147), guardando ogni volta da un'altra parte.</summary>
     public const Key TalkKey = Key.F3;
 
@@ -204,7 +207,7 @@ public partial class TestPlay : Node3D
         blows.Bind(play.Events);
         LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {BossKey}: il Re dei Lumi" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -241,6 +244,12 @@ public partial class TestPlay : Node3D
         {
             Marks.Show(MarkKind.Threat, dummy, ThreatSeconds);
             PlayerCombat.Targeted();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: FirstPersonKey })
+        {
+            Camera.FirstPersonIndoors = !Camera.FirstPersonIndoors;
+            GD.Print($"[Sanzen] comando di prova: prima persona dentro gli edifici {(Camera.FirstPersonIndoors ? "accesa" : "spenta")}");
             GetViewport().SetInputAsHandled();
         }
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: HourKey })

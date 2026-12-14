@@ -112,6 +112,7 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         }
 
         Current = place;
+        Place.Camera.HasBuildings = level is { Plan.Level.Buildings.Count: > 0 };
         if (level is null)
         {
             return;

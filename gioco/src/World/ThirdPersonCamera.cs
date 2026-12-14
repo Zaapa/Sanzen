@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Save;
@@ -304,6 +305,115 @@ public partial class ThirdPersonCamera : Camera3D
     // Dove sta la spalla, di lato alla testa: la scelta o, cambiandola, un punto fra le due.
     private float ShoulderSide => ShoulderOffset * Mathf.Sin(_side * Mathf.Pi / 2f);
 
+    // In prima persona dentro gli edifici (SNZ-161), se FirstPersonIndoors è acceso. Dentro: c'è un tetto sopra la testa e, guardando tutto intorno, quasi sempre un muro. Per uscire ne bastano meno, così sulla porta non si va avanti e indietro.
+    private const int AroundRays = 16;
+    private const float RoofMeters = 14f;
+    private const float WallMeters = 16f;
+    private const float EnterShare = 0.7f;
+    private const float LeaveShare = 0.6f;
+    private const int IndoorTicks = 6;
+    private const float IndoorSeconds = 0.45f;
+    private const float EyeUp = 0.06f;
+    private const float EyeForward = 0.27f;
+    private const float IndoorFov = 72f;
+    private const float EyeOverNeck = 0.33f;
+    private const float EyeSeconds = 0.05f;
+    private const float WallGap = 0.12f;
+
+    private Skeleton3D? _skeleton;
+    private int _headBone = -1;
+    private Vector2 _eye;
+
+    private float _usualFov;
+    private float _indoor;
+    private int _indoorTick;
+    private bool _headHidden;
+
+    /// <summary>
+    /// Il flag di SNZ-161: entrando in un edificio si passa in prima persona, col proprio corpo. Spento finché non lo decide la persona; spento non
+    /// cambia e non costa niente. Coi comandi di prova lo gira F4.
+    /// </summary>
+    [Export]
+    public bool FirstPersonIndoors { get; set; }
+
+    /// <summary>Se in questo luogo ci sono edifici in cui entrare: nei dungeon si resta in terza persona.</summary>
+    public bool HasBuildings { get; set; }
+
+    /// <summary>Se il personaggio è dentro un edificio; col flag spento non si guarda, ed è falso.</summary>
+    public bool IsIndoors { get; private set; }
+
+    /// <summary>Vero quando la vista è del tutto in prima persona.</summary>
+    public bool IsFirstPerson => _indoor >= 1f;
+
+    // Quanta parte dei raggi attorno trova un muro, o 0 senza un tetto sopra.
+    private float Enclosed(Vector3 head)
+    {
+        if (!IsBlocked(head, Vector3.Up * RoofMeters))
+        {
+            return 0f;
+        }
+
+        var walls = 0;
+        for (var ray = 0; ray < AroundRays; ray++)
+        {
+            walls += IsBlocked(head, Vector3.Forward.Rotated(Vector3.Up, ray * Mathf.Tau / AroundRays) * WallMeters) ? 1 : 0;
+        }
+
+        return walls / (float)AroundRays;
+    }
+
+    private bool IsBlocked(Vector3 from, Vector3 way)
+    {
+        _wall.GlobalPosition = from;
+        _wall.TargetPosition = way;
+        _wall.ForceRaycastUpdate();
+        return _wall.IsColliding();
+    }
+
+    // Dentro un edificio il braccio si accorcia fino agli occhi, e uscendo torna. La vista frontale e chi è morto restano in terza persona.
+    private void LookFromTheEyes(float delta)
+    {
+        var eye = Eye(delta);
+        _indoor = Mathf.MoveToward(_indoor, IsIndoors && !FrontView && !IsDead ? 1f : 0f, delta / IndoorSeconds);
+        var share = Mathf.SmoothStep(0f, 1f, _indoor);
+        _aimFrom = _aimFrom.Lerp(eye, share);
+        Fov = Mathf.Lerp(_usualFov, IndoorFov, share);
+        GlobalPosition = GlobalPosition.Lerp(eye, share);
+    }
+
+    // Gli occhi vanno con la testa: correndo e scattando il busto si piega, e fermi a mezz'aria le passerebbero dietro. Verso l'alto stanno
+    // al più poco sopra di lei. Dolce, così i passi non fanno ballare la vista; e mai dentro un muro.
+    private Vector3 Eye(float delta)
+    {
+        _skeleton ??= _body!.GetNode<Skeleton3D>("Model/Skeleton3D");
+        _headBone = _headBone < 0 ? _skeleton.FindBone("head") : _headBone;
+        var forward = Vector3.Forward.Rotated(Vector3.Up, _yaw);
+        var neck = (_skeleton.GlobalTransform * _skeleton.GetBoneGlobalPose(_headBone).Origin) - _body!.GlobalPosition;
+        var usual = HeadHeight + EyeUp;
+        var target = new Vector2(EyeForward + Mathf.Max(0f, neck.Dot(forward)), Mathf.Min(usual, neck.Y + EyeOverNeck) - usual);
+        _eye = _indoor <= 0f ? target : _eye.Lerp(target, 1f - Mathf.Exp(-delta / EyeSeconds));
+        var from = Head + (Vector3.Up * (EyeUp + _eye.Y));
+        var ahead = IsBlocked(from, forward * (_eye.X + WallGap)) ? Mathf.Max(0f, from.DistanceTo(_wall.GetCollisionPoint()) - WallGap) : _eye.X;
+        return from + (forward * ahead);
+    }
+
+    // Capelli, barba e faccia in prima persona non si disegnano, e la testa si chiude nel collo (anche la sua ombra).
+    private void HideHead(bool hidden)
+    {
+        if (hidden == _headHidden)
+        {
+            return;
+        }
+
+        _headHidden = hidden;
+        _skeleton!.SetBonePoseScale(_headBone, hidden ? Vector3.One * 0.001f : Vector3.One);
+        var shadow = hidden ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : GeometryInstance3D.ShadowCastingSetting.On;
+        foreach (var mesh in new[] { Wardrobe.Worn(_body!, WearablePart.Hair), Wardrobe.Worn(_body!, WearablePart.Beard), (_body as ModularRig)?.Mounted(Wardrobe.FaceSocket)?.GetNodeOrNull<MeshInstance3D>("Skeleton3D/Mesh") })
+        {
+            mesh?.CastShadow = shadow;
+        }
+    }
+
     private Vector3 Head => ShownPosition + _lag + (Vector3.Up * (HeadHeight + _behind));
 
     private Vector3 LowHead => ShownPosition + (Vector3.Up * (Height - CrouchDrop));
@@ -349,6 +459,7 @@ public partial class ThirdPersonCamera : Camera3D
     public override void _Ready()
     {
         TopLevel = true;
+        _usualFov = Fov;
         _pointer = GetNodeOrNull<PointerControl>(PointerPath);
         _player = GetNodeOrNull<PlayerController>(PlayerPath);
         if (_player is not null)
@@ -424,6 +535,14 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         _aimHold = Mathf.Max(0f, _aimHold - (float)delta);
+        if (!FirstPersonIndoors)
+        {
+            IsIndoors = false;
+        }
+        else if (_indoorTick++ % IndoorTicks == 0)
+        {
+            IsIndoors = HasBuildings && Enclosed(_now.Position + (Vector3.Up * Height)) >= (IsIndoors ? LeaveShare : EnterShare);
+        }
     }
 
     public override void _Process(double delta)
@@ -608,7 +727,13 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         _kicked += delta;
+
         GlobalTransform = new Transform3D(basis * Basis.FromEuler(Kicked), Head + _arm.Offset(basis));
+        if (_indoor > 0f || IsIndoors)
+        {
+            LookFromTheEyes(delta);
+        }
+
         ShowPlayer();
     }
 
@@ -849,15 +974,17 @@ public partial class ThirdPersonCamera : Camera3D
 
     private void ShowPlayer()
     {
+        // In prima persona il corpo resta indietro quanto la camera: scattando non le passa davanti.
         var yaw = Mathf.LerpAngle(_before.Yaw, _now.Yaw, (float)Engine.GetPhysicsInterpolationFraction());
-        var shown = _player!.GlobalTransform.AffineInverse() * new Transform3D(new Basis(Vector3.Up, yaw), ShownPosition);
+        var shown = _player!.GlobalTransform.AffineInverse() * new Transform3D(new Basis(Vector3.Up, yaw), IsFirstPerson ? ShownPosition + _lag + (Vector3.Up * _behind) : ShownPosition);
         foreach (var (node, rest) in _shownParts)
         {
             node.Transform = shown * rest;
         }
 
         // Anche a trasparenza ferma, finché c'è: un modulo montato in quel momento sfuma col resto.
-        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f);
+        HideHead(IsFirstPerson);
+        var transparency = IsFirstPerson ? 0f : Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f);
         if (transparency > 0f || _transparency > 0f)
         {
             BodyFade.Show(_body!, transparency);
