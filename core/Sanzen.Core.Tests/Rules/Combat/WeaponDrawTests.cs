@@ -15,7 +15,7 @@ public class WeaponDrawTests
     {
         for (var time = 0.0; time < seconds; time += Step)
         {
-            weapon.Step(Step, isDead);
+            weapon.Step(Step, isDead, isInHand: weapon.IsDrawn);
         }
     }
 
@@ -65,7 +65,7 @@ public class WeaponDrawTests
         for (var time = 0.0; time < 12; time += Step)
         {
             weapon.Targeted();
-            weapon.Step(Step, isDead: false);
+            weapon.Step(Step, isDead: false, isInHand: weapon.IsDrawn);
             Assert.False(weapon.IsDrawn);
         }
 
@@ -114,7 +114,7 @@ public class WeaponDrawTests
 
         Wait(weapon, 20, isDead: true);
         Assert.True(weapon.IsDrawn);
-        weapon.Step(Step, isDead: false);
+        weapon.Step(Step, isDead: false, isInHand: weapon.IsDrawn);
         Assert.False(weapon.IsDrawn);
         Wait(weapon, 1);
         Assert.False(weapon.IsDrawn);

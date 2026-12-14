@@ -329,6 +329,7 @@ public partial class CombatProbe : Node
         Match.RemoveEntity(fallen);
         await WaitStep("aldo-vista-carla");
         Check(Lies(Carla) && !Lies(Aldo), "la pedina di Carla è a terra sull'ospite, quella di Aldo no");
+        CheckStowed(Carla);
         Check(carla.Health.IsDead && Enemy.Health.Current == Enemy.Health.Max - 7 && Potions(_main.Campaign, Carla) == 1, "da morta Carla non colpisce e non beve");
 
         // Nessuno fa rinascere ancora (SNZ-42): qui la vita la rimette la prova.
@@ -615,6 +616,8 @@ public partial class CombatProbe : Node
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
         await WaitUntil(() => Lies(Carla), 3);
         Check(Lies(Carla) && Face(Carla).Motion!.Eyes == FaceMotion.ClosedEyes && !Lies(HostName) && !Lies(Bruna), "la pedina di Carla cade anche qui a occhi chiusi, le altre no");
+        await Delay(0.8);
+        CheckStowed(Carla);
         Step("aldo-vista-carla");
         await WaitStep("carla-viva");
         await WaitUntil(() => !Lies(Carla), 3);
@@ -871,6 +874,12 @@ public partial class CombatProbe : Node
 
         await WaitStep("carla-stanca");
         Check(await WaitUntil(() => CharacterFace.Of(Play.Player)!.Motion!.Shown.Id.Value == "tired", 3), "con poca vita Carla è affaticata");
+        if (Play.PlayerCombat.IsWeaponDrawn)
+        {
+            Play.PlayerCombat._UnhandledInput(new InputEventAction { Action = "draw_weapon", Pressed = true });
+        }
+
+        await Delay(0.8);
         Step("carla-vista-stanca");
         var fallen = int.Parse(await WaitStep("carla-morta"), CultureInfo.InvariantCulture);
         await WaitUntil(() => Own.Health.IsDead, 3);
@@ -991,8 +1000,8 @@ public partial class CombatProbe : Node
             screen.CharacterNameEdit.Text = name;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
 
-            // Una classe senza l'arma in mano (SNZ-5): se no non si vedrebbero i pugni.
-            screen.ClassButtons[_main.Simulation!.Content.Classes.All.ToList().FindIndex(definition => !definition.ShowsWeapon)].ButtonPressed = true;
+            // Una classe senza l'arma in mano (SNZ-5): se no non si vedrebbero i pugni. Carla invece ce l'ha: un colpo la estrae.
+            screen.ClassButtons[_main.Simulation!.Content.Classes.All.ToList().FindIndex(definition => definition.ShowsWeapon == (name == Carla))].ButtonPressed = true;
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
@@ -1027,6 +1036,13 @@ public partial class CombatProbe : Node
             wasDead = isDead;
         };
         return heights;
+    }
+
+    // Morta per un colpo preso ad arma riposta: riposta su di lei, e riposta nello stato che riceve chi entra dopo.
+    private void CheckStowed(string name)
+    {
+        var (outfit, state) = (Pawn(name).GetNode<ModularRig>("Body").Outfit, MatchSync.BodyOf(Pawn(name)).History.Latest);
+        Check(outfit is { IsDrawn: false, Draw.StrikesWithWeapon: true } && state is { IsDrawn: false }, $"{name} è morta ad arma riposta: in mano {outfit?.IsDrawn}, nello stato {state?.IsDrawn}");
     }
 
     private bool Lies(string name) => Pawn(name).IsDead && Pawn(name).Animator.Motion is { IsDead: true };

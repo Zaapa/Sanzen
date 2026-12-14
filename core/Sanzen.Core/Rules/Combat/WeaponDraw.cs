@@ -61,12 +61,15 @@ public sealed class WeaponDraw(CombatParameters parameters, bool strikesWithIt)
         (_isHeld, _isPutAway) = (IsDrawn, !IsDrawn);
     }
 
-    /// <summary>Passa il tempo. Chi muore resta com'è, e tornato in vita ha l'arma riposta.</summary>
-    public void Step(double seconds, bool isDead)
+    /// <summary>
+    /// Passa il tempo. Chi muore resta com'è, cioè come lo si vede: <paramref name="isInHand"/> dice dov'è l'arma sul corpo, che il colpo
+    /// mortale o un gesto a metà possono aver lasciato dall'altra parte. Tornato in vita ha l'arma riposta.
+    /// </summary>
+    public void Step(double seconds, bool isDead, bool isInHand)
     {
         if (isDead || _wasDead)
         {
-            (_left, _isHeld, _isPutAway, IsDrawn) = (0, false, false, IsDrawn && isDead);
+            (_left, _isHeld, _isPutAway, IsDrawn) = (0, false, false, isInHand && isDead);
             _wasDead = isDead;
             return;
         }

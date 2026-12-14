@@ -368,7 +368,7 @@ vale la velocità di prima dello stacco. Un giocatore onesto non è respinto fin
 persi succede a meno di uno stato su 10 000.
 
 **L'arma estratta** (card «Armi riposte», `protocolVersion` 18). Con la posizione viaggia anche `BodyState.IsDrawn`, il decimo valore di `NetState`: lo decide il proprietario, l'ospite non lo
-controlla (non cambia danni né tempi) e vale anche da morti. Chi entra dopo vede l'arma dov'è. Il colpo di una pedina la mostra in mano da subito, anche se lo stato arriva dopo (§7.4 «Le armi riposte»).
+controlla (non cambia danni né tempi) e da morti è il lato che si vede sul suo corpo. Una pedina morta da un'altra parte del gesto ci si adegua dopo mezzo secondo. Chi entra dopo vede l'arma dov'è. Il colpo di una pedina la mostra in mano da subito, anche se lo stato arriva dopo (§7.4 «Le armi riposte»).
 
 Limiti noti, per le card che vengono:
 
@@ -1163,7 +1163,7 @@ dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di 
 - **Quando** lo decide `WeaponDraw` (`Sanzen.Core/Rules/Combat`, lo tiene `PlayerCombat`): si estrae quando si colpisce, si è colpiti (`CombatantDamaged`) o si è presi di mira, cioè un colpo schivato
   (`CombatantDodged`) o `PlayerCombat.Targeted()`, che chiamerà chi muove i nemici (T-021); si ripone `combat.sheatheAfterSeconds` (8 s) dopo l'ultimo. Col tasto (`draw_weapon`, §7.3) si estrae e
   resta fuori finché non si ripreme, e si ripone anche in combattimento: la riestrae il colpo dopo, dato o preso, e non un nemico che continua a mirare. Chi non colpisce con la sua arma la estrae solo col
-  tasto, e colpendo la ripone. Da morti resta com'era, e chi rinasce ce l'ha riposta.
+  tasto, e colpendo la ripone. Da morti resta com'era **sul corpo** (`IsWeaponInHand`), anche se il colpo mortale l'avrebbe estratta o il gesto era a metà, e chi rinasce ce l'ha riposta.
 - **Dove** lo dice la scena della classe. Un'arma sta in mano in un `BoneAttachment3D`; il suo posto riposto è un `Marker3D` **con lo stesso nome** in un altro. Una scena senza marcatore (il fodero) sta
   sempre lì; un'arma in mano senza marcatore è un errore all'avvio. Ogni arma è un nodo solo, che cambia genitore (`WornOutfit.Show`): non ce ne sono mai due né nessuna. I posti li calcola `genera_classi.py` (`riponi`) e li stampa.
 - **Ciò che pende** (`HangingPiece`, col punto più lontano in `Tip`): in scivolata e da morti il fodero si coricherebbe sotto il pavimento; gira sul suo attacco quanto basta perché la punta resti a terra.

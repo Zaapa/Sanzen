@@ -34,7 +34,7 @@ public partial class ReplicatedBody : Node
     private readonly PlaybackClock _clock = new();
     private double[] _netState = [];
 
-    /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata, 1 se è accovacciato (SNZ-112), il numero dello slancio (SNZ-119), 1 se è per aria quanti salti ha fatto (SNZ-118) e 1 se ha l'arma estratta.</summary>
+    /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata, 1 se è accovacciato (SNZ-112), il numero dello slancio (SNZ-119), 1 se è per aria, quanti salti ha fatto (SNZ-118) e 1 se ha l'arma estratta.</summary>
     [Export]
     public double[] NetState
     {

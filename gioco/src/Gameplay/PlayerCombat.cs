@@ -107,8 +107,9 @@ public partial class PlayerCombat : Node
             return;
         }
 
-        _weapon.Step(delta, IsDead);
-        GetParent<PlayerController>().Animator.IsWeaponDrawn = _weapon.IsDrawn;
+        var animator = GetParent<PlayerController>().Animator;
+        _weapon.Step(delta, IsDead, animator.Motion?.IsWeaponInHand ?? false);
+        animator.IsWeaponDrawn = _weapon.IsDrawn;
     }
 
     private void OnDamaged(CombatantDamaged damaged)

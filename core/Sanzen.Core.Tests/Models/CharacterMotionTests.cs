@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Models;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Tests.Support;
 using Xunit.Abstractions;
 
@@ -1134,6 +1136,46 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         }
     }
 
+    // Muore per il colpo che gliela farebbe estrarre, o `after` secondi dentro il gesto: ciò che viaggia è ciò che si vede sul suo corpo, e lo
+    // vedono uguale il compagno che c'era, indietro di quanto ci mette la rete, e chi entra dopo.
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(0.1f, false)]
+    [InlineData(0.2f, true)]
+    public void Dead_TheWeaponIsOnTheSameSide_ForEveryone(float after, bool isInHand)
+    {
+        const int Late = 9;
+        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, DrawGripShare: 0.5), strikesWithIt: true);
+        CharacterMotion own = Create(), companion = Create(), newcomer = Create();
+        foreach (var one in new[] { own, companion, newcomer })
+        {
+            one.CarryWeapon("draw_hip_back", DrawSeconds, 0.5f, strikesWithIt: true);
+        }
+
+        Queue<bool> onTheWay = new(Enumerable.Repeat(false, Late));
+        void Pass(float seconds, bool isDead)
+        {
+            for (var time = 0f; time < seconds - 0.001f; time += Frame)
+            {
+                rule.Step(Frame, isDead, own.IsWeaponInHand);
+                (own.IsWeaponDrawn, own.IsDead) = (rule.IsDrawn, isDead);
+                own.Step(Frame, 0f, 0f);
+                onTheWay.Enqueue(own.IsWeaponDrawn);
+                (companion.IsWeaponDrawn, companion.IsDead) = (onTheWay.Dequeue(), isDead); // la morte non aspetta l'interpolazione degli stati
+                companion.Step(Frame, 0f, 0f);
+            }
+        }
+
+        Pass(0.5f, isDead: false);
+        rule.Hurt();
+        Pass(after, isDead: false);
+        rule.Hurt();
+        Pass(1.5f, isDead: true);
+        (newcomer.IsWeaponDrawn, newcomer.IsDead) = (rule.IsDrawn, true);
+        newcomer.Step(Frame, 0f, 0f);
+        Assert.Equal((isInHand, isInHand, isInHand, isInHand), (own.IsWeaponInHand, rule.IsDrawn, companion.IsWeaponInHand, newcomer.IsWeaponInHand));
+    }
+
     // Mai a metà: chi compare, chi muore e chi torna in vita ha l'arma da una parte o dall'altra, senza gesto; e chi cambia idea torna indietro.
     [Fact]
     public void IsWeaponInHand_IsNeverHalfway()
@@ -1154,9 +1196,10 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         motion.IsWeaponDrawn = false;
         Run(motion, 0.1f, 0f, 0f, () => { });
         motion.IsDead = true;
+        motion.IsWeaponDrawn = motion.IsWeaponInHand; // come fa WeaponDraw
         Run(motion, 2f, 0f, 0f, () => Assert.True(motion.IsWeaponInHand));
         Assert.Equal(0f, motion.DrawWeight);
-        motion.IsDead = false;
+        (motion.IsDead, motion.IsWeaponDrawn) = (false, false);
         motion.Step(Frame, 0f, 0f);
         Assert.Equal((false, 0f), (motion.IsWeaponInHand, motion.DrawWeight));
 

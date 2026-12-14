@@ -15,6 +15,10 @@ internal sealed class DrawMotion
     // In quanto un colpo toglie il gesto che era a metà, in secondi: quanto ci mette il colpo a prendere il corpo.
     private const float CutSeconds = 0.05f;
 
+    // Per quanto chi è morto tiene l'arma dov'era prima di crederla dove dice chi decide: una pedina fa il gesto in ritardo, e può essere
+    // morta da un'altra parte del gesto. Meno, e cambierebbe posto due volte aspettando lo stato in viaggio.
+    private const float DeadLagSeconds = 0.5f;
+
     private readonly bool[] _isOfArms;
     private readonly int _torso;
     private readonly int _head;
@@ -27,6 +31,7 @@ internal sealed class DrawMotion
     private float _progress;
     private float _shown;
     private float _linear;
+    private float _disagrees;
 
     public DrawMotion(PoseRig rig)
     {
@@ -49,7 +54,9 @@ internal sealed class DrawMotion
         if (isDead)
         {
             // Chi muore a metà del gesto ha l'arma da una parte o dall'altra; tornato in vita è com'è, senza gesto.
-            _progress = (_isSettled || _wasDead ? IsInHand : isDrawn) ? 1f : 0f;
+            var isInHand = _isSettled || _wasDead ? IsInHand : isDrawn;
+            _disagrees = isInHand == isDrawn ? 0f : _disagrees + seconds;
+            _progress = (_disagrees < DeadLagSeconds ? isInHand : isDrawn) ? 1f : 0f;
             _isSettled = false;
         }
         else if (isHitting)
@@ -66,6 +73,7 @@ internal sealed class DrawMotion
             _progress = Math.Clamp(_progress + ((isDrawn ? seconds : -seconds) / _seconds), 0f, 1f);
         }
 
+        _disagrees = isDead ? _disagrees : 0f;
         _wasDead = isDead;
         var wanted = _clip is null ? 0f : Math.Min(1f, Math.Min(_progress, 1f - _progress) / EaseShare);
         _shown = wanted > 0f ? _progress : _shown;
