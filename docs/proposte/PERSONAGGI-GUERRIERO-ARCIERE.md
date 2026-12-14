@@ -1,5 +1,7 @@
 # Scheda — Guerriero e Arciere
 
+> **Sottoclassi:** le sottoclassi di questa scheda sono sviluppate in `PERSONAGGI-SOTTOCLASSI-GUERRIERO-ARCIERE.md`, che corregge alcune righe di qui col motivo in §0. Le correzioni valgono (SI-8 di `PERSONAGGI-SOTTOCLASSI-INSIEME.md`).
+
 > **Corretta il 13/12/2026 da `PERSONAGGI-CLASSI-INSIEME.md`** (CI-6, approvata): il **colore della fascia è della classe** (Guerriero rosso, Arciere verde bosco) e il simbolo resta della sottoclasse; i colori delle sottoclassi in §2.6, §3.6 e GA-8 non valgono più come colore della fascia. Valgono anche CI-2 (`affects`), CI-3 (abilità in due tempi: il Passo indietro è scatto + freccia) e CI-4 (le abilità non chiedono l'arma).
 >
 > **Proposta del Character designer, 13/12/2026, approvata dall'utente il 13/12/2026** («Approvo tutto»: CL-1 … CL-6 e GA-1 … GA-8 di §7 sono decisioni). Prima scheda delle classi del catalogo

@@ -91,13 +91,15 @@ Ruoli: **T** regge e attira i nemici, **D** danno, **S** supporto, **C** control
 | `shinobi` | **Shinobi** | D/C | kunai, lame corte | **Assassino** (furtività, colpi alle spalle) · **Sabotatore** (fumogeni, trappole, kunai da lancio) |
 | `monk` | **Monaco** | D/T | pugni fasciati, bastone | **Pugno di Ferro** (corpo a corpo duro) · **Via del Vento** (schivate, mobilità) |
 | `onmyoji` | **Onmyoji** | D/C | ventaglio o bacchetta, sigilli | **Elementalista** (i cinque elementi: legno, fuoco, terra, metallo, acqua) · **Evocatore di shikigami** |
-| `miko` | **Miko** | S | campanelli, bastone con nastri | **Purificatrice** (cure, barriere) · **Sigillatrice** (ofuda, aure, nemici bloccati) |
+| `miko` | **Miko** | S | campanelli, bastone con nastri | **Via della Purificazione** (cure, barriere) · **Via dei Sigilli** (ofuda, aure, nemici bloccati) |
 | `taiko` | **Taiko** | S/D | tamburo sulla schiena, bacchette | **Ritmo di Guerra** (potenzia il gruppo a tempo) · **Tuono** (onde d'urto, stordimenti) |
 | `artificer` | **Artificiere** | D/C | zaino d'ingranaggi, arma da fuoco | **Karakuri** (automi meccanici) · **Polvere Nera** (archibugio, bombe) |
 | `paladin` | **Paladino** | T/S | martello o spada, scudo grande | **Votato** (regge e cura chi gli sta vicino) · **Giudice** (punizioni sacre, danno sui nemici forti) |
 | `necromancer` | **Negromante** | D/C | falce o grimorio, lanterna | **Signore delle Ossa** (scheletri che combattono) · **Mietitore** (drena vita, maledizioni) |
 
 Schede delle classi: **Guerriero e Arciere** in `PERSONAGGI-GUERRIERO-ARCIERE.md` (approvata il 13/12/2026), con le regole comuni a tutte le classi CL-1 … CL-6; **Spadaccino e Shinobi**, **Monaco e Onmyoji**, **Miko e Taiko**, **Artificiere, Paladino e Negromante** nelle schede omonime (approvate il 13/12/2026). Il confronto fra tutte, coi sistemi in comune e le fasce, è in `PERSONAGGI-CLASSI-INSIEME.md` (approvato il 13/12/2026, CI-1 … CI-8).
+
+Sottoclassi: le regole comuni sono in `PERSONAGGI-SOTTOCLASSI.md` (SC-1 … SC-8); le 23 vie nelle schede `PERSONAGGI-SOTTOCLASSI-GUERRIERO-ARCIERE.md`, `-SPADACCINO-SHINOBI.md`, `-MONACO-ONMYOJI.md`, `-MIKO-TAIKO.md` e `-ARTIFICIERE-PALADINO-NEGROMANTE.md`; il confronto in `PERSONAGGI-SOTTOCLASSI-INSIEME.md` (SI-1 … SI-10). Tutto da approvare.
 
 Copertura dei ruoli: ogni ruolo ha almeno tre classi, così un gruppo di 4 trova sempre un supporto e un
 tank anche senza ripetere le classi.
