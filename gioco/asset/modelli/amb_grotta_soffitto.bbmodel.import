@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qup5ufy5vrux"
+path="res://.godot/imported/amb_grotta_soffitto.bbmodel-1368c51a39e7d828b161a6dc023568d7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_soffitto.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_soffitto.bbmodel-1368c51a39e7d828b161a6dc023568d7.scn"]
+
+[params]
+

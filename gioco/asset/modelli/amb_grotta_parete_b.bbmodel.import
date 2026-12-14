@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c4k1cfgd0s4xm"
+path="res://.godot/imported/amb_grotta_parete_b.bbmodel-afb0db7ae18182e1fc369a223cbbe42f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_parete_b.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_parete_b.bbmodel-afb0db7ae18182e1fc369a223cbbe42f.scn"]
+
+[params]
+

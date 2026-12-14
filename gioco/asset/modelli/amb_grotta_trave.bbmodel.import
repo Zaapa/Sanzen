@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dast4mfqhkot2"
+path="res://.godot/imported/amb_grotta_trave.bbmodel-75f29c1d1ecda9456890d65551c6d7fd.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_trave.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_trave.bbmodel-75f29c1d1ecda9456890d65551c6d7fd.scn"]
+
+[params]
+

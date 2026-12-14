@@ -56,6 +56,7 @@ public partial class SessionProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.StartsInTestScene = true;
             _main.ContentSource = source;
             AddChild(_main);
             await NextFrame();

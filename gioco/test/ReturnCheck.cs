@@ -38,6 +38,8 @@ public static class ReturnCheck
             await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 0f, Y = 0f, Z = 0f }, failures);
 
             // I luoghi campione ci sono solo coi comandi di prova: senza, lì il personaggio starebbe nel vuoto (SNZ-108).
+            await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 6f, Z = -5f }, failures, debugCommands: false);
+            await AnInvalidPointIsTheBaseCamp(host, mainScene, new CharacterLocation("campo_base", 500f, 0f, 20f), failures);
             await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 200f, Z = 6f }, failures, debugCommands: false);
             await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 405f, Z = 15f }, failures, debugCommands: false);
             await ASamplePlaceIsThereWithDebugCommands(host, mainScene, failures);
@@ -79,7 +81,7 @@ public static class ReturnCheck
     {
         var (main, _) = await Continue(host, mainScene, last, null, debugCommands: debugCommands);
         var at = ((TestPlay)main.World.GetChild(0)).Player.GlobalPosition;
-        if (at.DistanceTo(PointOf(Main.BaseCampStart)) > Tolerance)
+        if (at.DistanceTo(main.PointOf(main.Places.BaseCamp)) > Tolerance || main.Places.BaseCamp.LocationId != "campo_base")
         {
             failures.Add($"rientro: da un punto non più valido ({last}) il personaggio è in {at}, non al campo base");
         }

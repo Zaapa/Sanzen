@@ -201,4 +201,16 @@ public sealed class DaylightTests
         using var data = new TestDataDirectory().Write(DaylightReader.FileName, root.ToJsonString());
         return [.. DaylightReader.Load(data.Source).Errors.Cast<ContentError>()];
     }
+
+    // SNZ-24: la luce che entra da una fessura è quella del sole, non quella della luna.
+    [Fact]
+    public void TheLightOfTheDay_IsTheSunsAtNoon_AndNothingAtNight()
+    {
+        var light = DaylightReader.Load(new DirectoryContentSource(Path.Combine(RepositoryPaths.Root, "gioco", "dati"))).Value;
+
+        Assert.Equal(1f, light.At(12.5).DayEnergy);
+        Assert.InRange(light.At(18.5).DayEnergy, 0.1f, 0.75f);
+        Assert.All([0.0, 2, 4.5, 5, 19.5, 20.25, 21, 23.9], hour => Assert.Equal(0f, light.At(hour).DayEnergy));
+        Assert.True(light.At(2).SunEnergy > 0f, "di notte c'è la luna");
+    }
 }

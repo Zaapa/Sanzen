@@ -57,6 +57,7 @@ public static class SyncCheck
     {
         var failures = new List<string>();
         var main = mainScene.Instantiate<Main>();
+        main.StartsInTestScene = true;
         host.AddChild(main);
         await NextFrame(host);
         main.StartTestPlay();
@@ -75,6 +76,7 @@ public static class SyncCheck
     {
         var failures = new List<string>();
         var main = mainScene.Instantiate<Main>();
+        main.StartsInTestScene = true;
         main.EntityKinds.Register(TestMover.Kind, TestMover.Create);
         main.EntityKinds.Register(TestMover.PickupKind, TestMover.CreatePickup);
         host.AddChild(main);

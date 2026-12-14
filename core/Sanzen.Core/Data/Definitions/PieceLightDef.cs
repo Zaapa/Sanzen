@@ -23,6 +23,9 @@ public sealed partial record PieceLightDef(IReadOnlyList<double> At, string Colo
     /// <summary>Se trema come un fuoco, insieme alla fiamma del pezzo.</summary>
     public bool Flickers { get; init; }
 
+    /// <summary>Se è la luce del giorno che entra da un'apertura (SNZ-24): segue la forza del sole, e di notte è spenta.</summary>
+    public bool Daylight { get; init; }
+
     internal void Validate(ValidationScope scope)
     {
         if (At.Count != 3 || !At.All(PieceDef.IsASize))

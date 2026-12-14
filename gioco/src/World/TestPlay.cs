@@ -74,6 +74,7 @@ public partial class TestPlay : Node3D
 
     private PlayerController? _player;
     private ItemRules? _itemRules;
+    private GamePlaces? _places;
     private Result<Campaign>? _lastKillSave;
     private long _tick;
     private int _expression;
@@ -126,6 +127,9 @@ public partial class TestPlay : Node3D
     // I comandi di prova F9 e F10 cambiano la partita: in rete li ha solo l'ospite.
     private bool IsClient => Match is { IsClient: true };
 
+    /// <summary>I luoghi del gioco (SNZ-24); senza, c'è solo la scena di prova.</summary>
+    public GamePlaces? Places => GetNodeOrNull<GamePlaces>(GamePlaces.NodeName);
+
     private MatchSync? Match => GetNodeOrNull<MatchSync>("Match");
 
     /// <summary>La riga di misura; coi comandi di prova spenti non c'è.</summary>
@@ -133,6 +137,7 @@ public partial class TestPlay : Node3D
 
     public override void _Ready()
     {
+        _places = Places;
         DebugCommandsEnabled = DebugCommandsOverride ?? HasDebugCommands;
 
         // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
@@ -316,7 +321,7 @@ public partial class TestPlay : Node3D
         ReportPlace();
         var parameters = play.Simulation.Content.Parameters;
         _lastKillSave = null;
-        play.Simulation.Events.Publish(new EnemyKilled(play.LocationId, ToCore(Player.GlobalPosition), parameters.Progression.ExperiencePerKill));
+        play.Simulation.Events.Publish(new EnemyKilled(_places?.NameAt(Player.GlobalPosition) ?? play.LocationId, ToCore(Player.GlobalPosition), parameters.Progression.ExperiencePerKill));
 
         var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
         var bonus = Progression.Bonus(progress.Level, parameters.Progression);
@@ -376,11 +381,12 @@ public partial class TestPlay : Node3D
         }
 
         var position = ToCore(Player.GlobalPosition);
-        play.Simulation.State.Progression.MoveTo(play.CharacterId, new CharacterPlace(play.LocationId, position));
+        var place = _places?.NameAt(Player.GlobalPosition) ?? play.LocationId;
+        play.Simulation.State.Progression.MoveTo(play.CharacterId, new CharacterPlace(place, position));
         if (PlayerCombat.Combatant is { } combatant && play.Carried is { } carried && _itemRules is not null)
         {
             // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).
-            combatant.MoveTo(play.LocationId, position);
+            combatant.MoveTo(place, position);
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
             var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;

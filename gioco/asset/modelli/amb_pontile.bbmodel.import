@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://i0xrep0kyygj"
+path="res://.godot/imported/amb_pontile.bbmodel-279a11c1d0695d1460a346af75c87971.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pontile.bbmodel"
+dest_files=["res://.godot/imported/amb_pontile.bbmodel-279a11c1d0695d1460a346af75c87971.scn"]
+
+[params]
+

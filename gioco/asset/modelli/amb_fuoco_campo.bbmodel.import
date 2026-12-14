@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://nv5w6y2q2yjq"
+path="res://.godot/imported/amb_fuoco_campo.bbmodel-61fc5effa0f3751a880afbebf8deeb1c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fuoco_campo.bbmodel"
+dest_files=["res://.godot/imported/amb_fuoco_campo.bbmodel-61fc5effa0f3751a880afbebf8deeb1c.scn"]
+
+[params]
+

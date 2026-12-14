@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://di7jmd46ymacd"
+path="res://.godot/imported/amb_montagna_giunto.bbmodel-9e0d22900b957293741141ed300caf6f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_montagna_giunto.bbmodel"
+dest_files=["res://.godot/imported/amb_montagna_giunto.bbmodel-9e0d22900b957293741141ed300caf6f.scn"]
+
+[params]
+

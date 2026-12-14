@@ -94,6 +94,48 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `amb_barile` · `amb_barile_rotto` | 48 · 144 | Barile distruttibile, intero e rotto. |
 | `amb_vaso` · `amb_vaso_rotto` | 72 · 132 | Vaso distruttibile, intero e rotto. |
 
+### La conca: montagna, cascata, laghetto e fuoco (SNZ-136)
+
+Li scrivono `prova/genera_conca.py`, `prova/genera_roccia.py` (le masse di roccia e la loro grana) e `prova/genera_conca_luogo.py`: si lancia il primo. Fanno modelli, righe
+di `pezzi.json`, scene e il luogo di prova `conca_campione`, dove sono montati tutti; poi `strumenti/verifica_modelli --correggi`. Come si montano è in
+`docs/ARCHITETTURA.md` §7.5, «La conca». Aspettano il giudizio della persona.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_montagna_a` · `amb_montagna_b` · `amb_montagna_c` | 1096 · 1300 · 1036 | Parete dritta, 8 m, alta 11-14: strati inclinati e spezzati, gradoni con erba, pini e cespugli, massi al piede. Dividono la texture `amb_montagna.png`, che passa da un pezzo all'altro senza salti. |
+| `amb_montagna_corta` | 506 | La stessa, 4 m. |
+| `amb_montagna_angolo_dentro` · `amb_montagna_angolo_fuori` | 1560 · 562 | L'angolo della conca, 4 m per lato, arrotondato; lo sperone, un quadrato di 4 m. |
+| `amb_montagna_passaggio` · `amb_montagna_porta` | 2012 · 224 | L'arco verso la città, 16 m, col vano di 6 × 4,5 m; il portone di tronchi che lo chiude, nello stesso posto. |
+| `amb_crinale_a` · `amb_crinale_b` | 670 · 546 | La seconda fascia, alta 36 e 28 m, larga 36: bosco d'autunno ai piedi. Solo da vedere. Texture `amb_crinale.png`. |
+| `amb_vetta_alta` · `amb_vetta_larga` | 1634 · 1680 | Le vette innevate, alte 56 e 46 m, larghe 56. Solo da vedere. Texture `amb_vetta.png`. Crinale e vette: un'unità vale 25 cm, e si istanzia la scena. |
+| `amb_cascata` · `amb_cascata_stretta` · `amb_cascata_acqua` | 2066 · 924 · 618 | La parete con le tre balze, 16 m o 8, e l'acqua che ci scende con la schiuma e gli spruzzi. Si istanziano le scene `amb_cascata.tscn` e `amb_cascata_stretta.tscn`. |
+| `amb_laghetto` · `amb_laghetto_riva` · `amb_laghetto_riva_sassi` · `amb_laghetto_angolo` · `amb_laghetto_punta` | 4 · 52 · 84 · 52 · 44 | Celle d'acqua bassa, al posto del terreno: fondo a −0,44 m, pelo a −0,12. Si istanzia la scena, col pelo che si muove. Texture `amb_laghetto.png` e `amb_laghetto_acqua.png`. |
+| `amb_pontile` | 252 | Un pontile piano di assi, 3 × 4 m, coi pali. |
+| `amb_sassi_laghetto` · `amb_canne` · `amb_ninfee` | 66 · 180 · 110 | Massi, canne con le spighe (mosse dal vento) e foglie col fiore. Si posano a quota 0, anche in acqua. |
+| `amb_pino` · `amb_pino_medio` · `amb_pino_alto` | 240 · 288 · 336 | Pini snelli, alti 6, 10 e 14 m. |
+| `amb_cespuglio` | 62 | Un cespuglio d'autunno alto 1,2 m. |
+| `amb_fuoco_campo` | 290 | Il fuoco da campo: sassi, cenere, ceppi e braci accese. Si istanzia la scena, con tre fiamme, le scintille a cubetti e una luce che trema. |
+
+### Gli interni nella roccia (SNZ-136)
+
+Li scrivono `prova/genera_grotta.py` e `prova/genera_grotta_luogo.py`: si lancia il primo, poi `strumenti/verifica_modelli --correggi`. Come si montano è in
+`docs/ARCHITETTURA.md` §7.5, «Gli interni nella roccia»; montati, `--luogo=grotta_campione`. La texture è `amb_montagna.png`, e il legno è in `amb_grotta_legno.png`. Si istanzia la scena, che ha
+lo shader; `amb_montagna_*` e `amb_grotta_trave` non ne hanno. Aspettano il giudizio della persona.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_grotta_parete_a` · `amb_grotta_parete_b` · `amb_grotta_parete_media` · `amb_grotta_parete_corta` | 384 · 304 · 162 · 134 | Parete di una stanza, 4, 4, 2 e 1 m, alta 4 fino al soffitto: strati inclinati e chiazze entro 0,38 m. |
+| `amb_grotta_angolo_dentro` · `amb_grotta_angolo_fuori` | 296 · 78 | L'angolo smussato di una stanza, e lo spigolo che sporge. |
+| `amb_grotta_pavimento` · `amb_grotta_soffitto` | 2 · 410 | Una cella spianata; una lastra di 4 × 4 m, a 4 m da terra. |
+| `amb_grotta_arco` | 706 | Il passaggio di 2 × 3 m con ritti, architrave e soglia di legno, in 4 m di parete. |
+| `amb_grotta_fenditura` | 324 | Chiude il vano di un arco e lascia una spaccatura da cui entra la luce del giorno. |
+| `amb_grotta_puntello` · `amb_grotta_trave` | 90 · 36 | Il palo con la mensola e il saettone, contro la parete; la trave di 4 m sotto il soffitto. |
+| `amb_grotta_sassi` | 70 | Sassi bassi al piede di una parete: non fermano. |
+| `amb_grotta_sorgente` | 808 | La sorgente calda, 6 × 4 m: scalini nella roccia, acqua di 5 × 3,4 m e vapore. Texture sue `amb_grotta_acqua.png` e `amb_grotta_vapore.png`. |
+| `amb_montagna_sbocco` | 1010 | Un modulo della prima fascia, 8 m, coi vani per l'uscita e per la fenditura. |
+| `amb_montagna_giunto` | 466 | Il costone che abbraccia lo spigolo di una casa, dove entra nella montagna. |
+| `amb_scintille` | 192 | Le scintille del fuoco da campo: 16 cubetti, texture `amb_scintille_emissivo.png`. Non è un pezzo: sta nella scena del fuoco. |
+
 ### Il manichino d'allenamento (SNZ-133)
 
 Lo disegna `prova/genera_manichino.py`, animazioni comprese; con `--misure` ne controlla ingombri, distanze e angoli senza scrivere.
@@ -167,7 +209,15 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `stelo_vento.tres` (`erba_vento.tres` è il materiale dell'erba), in `amb_erba_alta` e `amb_fiore_*` | Erba alta e fiori. |
 | `chioma_vento.tres`, nelle tre scene `amb_albero_*` | Le chiome; il tronco resta fermo. |
 | `fiamma.tres`, in `amb_torcia`, `amb_torcia_palo` e `amb_fuoco` | La fiamma a scatti: il ritmo è `SCATTI`, lì dentro; dopo averlo cambiato si rilancia `prova/genera_campioni.py`, che dà lo stesso passo alla luce, e si cambia `FlickeringLight.Pace`. Il parametro `vigore` lo dà la luce. |
-| `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono. |
+| `scintille.tscn`, dentro torce e `amb_fuoco` | 7 cubetti che salgono: particelle. |
+| `scintille.tres`, in `amb_scintille`, dentro `amb_fuoco_campo` | 16 cubetti del modello che salgono a scatti (SNZ-136), coi colori pieni: niente particelle, non possono vedersi neri. Le fiamme sono `amb_fiamma.tscn`, `amb_fuoco` senza particelle. |
+| `roccia_interna.tres`, sugli `amb_grotta_*` di roccia | Non si muove: posa la texture della montagna dal posto nel mondo, così fra i pezzi non ci sono giunte. `sopra` e `sotto` schiariscono il pavimento e scuriscono il soffitto. |
+| `acqua_calda.tres`, in `amb_grotta_sorgente` | Come `acqua_laghetto.tres`, più lenta e con le bolle. |
+| `vapore.tres`, in `amb_grotta_sorgente` | 32 cubi appena visibili che salgono e svaniscono, mossi dai vertici. `denso` è quanto si vede, `alto` fin dove sale. |
+| `cascata.tres`, in `amb_cascata_acqua` | L'acqua che cade (SNZ-136): la texture scorre a scatti, a fasce, ognuna col suo passo. Opaca. |
+| `schiuma.tres`, in `amb_cascata_acqua` | La schiuma sobbalza a cubi interi, a scatti; 32 spruzzi saltano e ricadono. Solo vertici, niente particelle: nel gioco si vedevano nere. Resta chiara anche in ombra. |
+| `vetta.tres`, su crinale e vette | Le disegna quattro volte più grandi, dietro a ogni altra cosa e con la loro foschia: il taglio della camera e la nebbia del luogo non le toccano. |
+| `acqua_laghetto.tres`, sulle cinque celle `amb_laghetto*` | Il pelo del laghetto: quadretti che cambiano tono piano, senza giunture fra le celle. `velo` è quanto copre il fondo. È la sola trasparenza. |
 | `foot_dust.tscn`, `wind_trails.tscn` e `dash_wind.tscn`, in `run_effects.tscn` | La polvere dai piedi, le scie d'aria di chi corre (SNZ-111) e il vento di chi scatta (SNZ-113): li muove `World/CubeSwarm`, i valori sono nelle scene. |
 | `vortice.tres`, in `amb_portale` | Il velo a spirale del portale, a scatti, e le rune che pulsano. |
 | `vetro.tres`, su `amb_finestra_vetro` e `amb_vetrata_vetro` | Non si muove: entro 6 m dalla camera (`da`) il vetro non si vede, da 11 m in su (`a`) da fuori è scuro e appena caldo: quanto, lo dice `spento`. Scarta i pixel a retino, senza trasparenza. |

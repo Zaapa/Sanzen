@@ -35,7 +35,7 @@ namespace Sanzen.Net;
 /// <param name="events">I fatti verso la UI, e quelli che l'ospite manda ai client.</param>
 /// <param name="rules">Le regole degli oggetti, per l'equipaggiamento e le pozioni.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
-/// <param name="locationId">Il luogo della scena.</param>
+/// <param name="locationId">Il luogo della scena, quando la partita non ha i luoghi del gioco (<see cref="MatchSync.Places"/>).</param>
 /// <param name="protection">Per quanti secondi un personaggio non subisce danni da dove comincia (D-42).</param>
 /// <param name="save">Salva la partita.</param>
 public sealed class MatchCombat(
@@ -367,9 +367,10 @@ public sealed class MatchCombat(
     {
         if (match.PositionOf(member.Peer) is { } at)
         {
+            var place = match.Places?.NameAt(at) ?? locationId;
             var position = new CoreVector3(at.X, at.Y, at.Z);
-            member.Combatant.MoveTo(locationId, position);
-            simulation.State.Progression.MoveTo(character.CharacterId, new CharacterPlace(locationId, position));
+            member.Combatant.MoveTo(place, position);
+            simulation.State.Progression.MoveTo(character.CharacterId, new CharacterPlace(place, position));
         }
 
         if (!ReferenceEquals(member.Equipment, character.Equipment))

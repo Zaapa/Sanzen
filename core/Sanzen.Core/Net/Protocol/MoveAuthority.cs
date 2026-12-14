@@ -344,6 +344,17 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     }
 
     /// <summary>
+    /// Il client ha viaggiato (SNZ-24), e l'ospite ha già controllato che il viaggio sia vero: <paramref name="state"/> è l'ultima
+    /// posizione buona, come all'ingresso ma senza nessun credito. L'epoca resta, perché nessuno è stato corretto.
+    /// </summary>
+    public void Arrive(BodyState state, long hostNow)
+    {
+        LastGood = _grounded = state with { Impulse = ImpulseKind.None };
+        (_credit, _climbCredit, _fallCredit, _slowing) = (0f, 0f, 0f, 0f);
+        (_anchorStamp, _anchorHost, _hasClientStamp, _airborne) = (state.Stamp, hostNow, true, false);
+    }
+
+    /// <summary>
     /// Un colpo del client, accettato dall'ospite (SNZ-111): finché dura non si corre. Comincia dall'ultimo stato arrivato,
     /// che il client manda insieme alla richiesta.
     /// </summary>

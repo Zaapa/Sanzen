@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_cascata.bbmodel" id="1_model"]
+[ext_resource type="PackedScene" path="res://scenes/visual/amb_cascata_acqua.tscn" id="2_water"]
+
+[node name="Waterfall" instance=ExtResource("1_model")]
+
+[node name="Water" parent="." instance=ExtResource("2_water")]

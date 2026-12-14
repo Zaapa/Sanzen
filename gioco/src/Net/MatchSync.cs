@@ -82,6 +82,9 @@ public partial class MatchSync : Node
     /// <summary>L'ora della partita (SNZ-23); la mette <c>Main</c> aprendo la scena. Senza, i client non la sanno.</summary>
     public MatchClock? Clock { get; set; }
 
+    /// <summary>I luoghi del gioco (SNZ-24); li mette <c>Main</c> aprendo la scena. Senza, si sta tutti nella scena.</summary>
+    public IMatchPlaces? Places { get; set; }
+
     /// <summary>Le espressioni (SNZ-147); le mette <c>Main</c> aprendo la scena. Senza, nessuno ne chiede.</summary>
     public MatchFaces? Faces { get; set; }
 
@@ -626,6 +629,7 @@ public partial class MatchSync : Node
         }
 
         var start = StartOf(peer);
+        Places?.Prepare(start);
         if (peer != HostPeer)
         {
             _moves[peer] = new MoveAuthority(new BodyState(0, start.X, start.Y, start.Z, 0f), LimitsOf(_movement));
@@ -640,7 +644,7 @@ public partial class MatchSync : Node
     private Vector3 StartOf(int peer)
     {
         var member = peer == HostPeer ? Session!.MemberId : Session!.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer)?.MemberId;
-        return member is { } memberId && Session.Characters?.StartOf(memberId) is { } start ? new Vector3(start.X, start.Y, start.Z) : _spawnPoint;
+        return member is { } memberId && Session.Characters?.StartOf(memberId) is { } start ? Places?.PointOf(start) ?? new Vector3(start.X, start.Y, start.Z) : _spawnPoint;
     }
 
     /// <summary>Sull'ospite: dice al client, che ha la scena pronta, da dove comincia.</summary>
@@ -728,8 +732,18 @@ public partial class MatchSync : Node
             return;
         }
 
-        // Il terreno lo si guarda sulla scena dell'ospite, che oggi ha lo stesso luogo di tutti.
+        // Il terreno lo si guarda sulla scena dell'ospite, che ha costruito i luoghi di tutti.
         var last = authority.LastGood;
+        var reported = new BodyState(stamp, x, y, z, yaw, isLow);
+        if (Places is { } places && !IsDead(peer) && IsTravel(places, last, reported))
+        {
+            places.Prepare(new Vector3(x, y, z));
+            authority.Arrive(reported, ReplicatedBody.Now);
+            Put(peer, avatar, authority.LastGood);
+            GD.Print($"{Tag} il peer {peer} ha viaggiato: è in {places.NameAt(_lastPositions[peer])}");
+            return;
+        }
+
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
         switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
@@ -754,6 +768,13 @@ public partial class MatchSync : Node
 
     // Un numero che non è di nessuno slancio resta tale anche stretto in un byte, e l'ospite lo respinge.
     private static ImpulseKind ToKind(int impulse) => impulse is >= 0 and <= byte.MaxValue ? (ImpulseKind)impulse : (ImpulseKind)byte.MaxValue;
+
+    /// <summary>Se <paramref name="to"/>, detto da chi era in <paramref name="from"/>, è un viaggio: uscita usata e stato intero (un numero che non lo è non arriva mai: lo respinge il percorso di tutti i passi).</summary>
+    public static bool IsTravel(IMatchPlaces places, BodyState from, BodyState to)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        return to.IsFinite && places.IsTravel(new Vector3(from.X, from.Y, from.Z), new Vector3(to.X, to.Y, to.Z));
+    }
 
     private void Put(int peer, Node3D avatar, BodyState at)
     {

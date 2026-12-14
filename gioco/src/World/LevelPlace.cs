@@ -30,10 +30,15 @@ public partial class LevelPlace : Node3D
     /// <summary>Lo strato <c>salto</c> di project.godot: ciò che non si vede e ferma solo il personaggio, dove saltando non si deve salire (SNZ-118).</summary>
     public const uint GuardsLayer = 4;
 
+    private readonly List<(OmniLight3D Light, float Energy)> _openings = [];
+
     public LevelPlan Plan { get; private init; } = null!;
 
     /// <summary>Quanto ci ha messo a nascere, in millisecondi.</summary>
     public double BuildMilliseconds { get; private set; }
+
+    /// <summary>Le luci che entrano da un'apertura (SNZ-24), con la loro forza a mezzogiorno: le accende e le spegne <see cref="DayLight"/>.</summary>
+    public IReadOnlyList<(OmniLight3D Light, float Energy)> Openings => _openings;
 
     public static LevelPlace Build(LevelPlan plan)
     {
@@ -122,6 +127,11 @@ public partial class LevelPlace : Node3D
     {
         var (own, spec) = (placed.Piece.Light!, placed.Light!.Value);
         OmniLight3D light = own.Flickers ? new FlickeringLight { LightEnergy = spec.Energy, Steady = spec.Energy, Flame = flame } : new OmniLight3D { LightEnergy = spec.Energy };
+        if (own.Daylight)
+        {
+            _openings.Add((light, spec.Energy));
+        }
+
         AddLight(light, TransformOf(placed) * new Vector3((float)own.At[0], (float)own.At[1], (float)own.At[2]), spec, Color.FromHtml(own.Color), placed.InBuilding, (float)(placed.Piece.VisibleTo ?? BuildingLightEnd));
     }
 

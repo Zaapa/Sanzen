@@ -84,6 +84,117 @@ public class BuildingMeasuresTests
         Assert.All(panes, pane => Assert.Single(MissingPanes(LevelSample.Load(($"{name}.livello", string.Join('\n', lines.Where((_, at) => at != pane)))).Value.PlanOf(name))));
     }
 
+    // Più uscite (SNZ-140): l'interno resta nella pianta e si ferma alle uscite, in qualunque ordine e su qualunque lato.
+    [Theory]
+    [InlineData(12, 12, "nord 6", "sud 6")]
+    [InlineData(12, 12, "sud 6", "nord 6")]
+    [InlineData(12, 12, "nord 6", "est 5")]
+    [InlineData(12, 12, "est 5", "nord 6")]
+    [InlineData(12, 12, "ovest 3", "sud 8")]
+    [InlineData(12, 12, "sud 8", "ovest 3")]
+    [InlineData(12, 12, "nord 3", "sud 9", "est 5")]
+    [InlineData(12, 12, "ovest 4", "est 4")]
+    public void AnInterior_WithMoreExits_IsMeasuredInItsPlan(int width, int depth, params string[] exits)
+    {
+        var inside = InteriorOf(PlanOf(width, depth, exits));
+
+        Assert.Equal(width * depth, inside.Count);
+        Assert.Empty(InteriorProblems(inside));
+    }
+
+    [Theory]
+    [InlineData(12, 8, "nord 6", "sud 6")]
+    [InlineData(8, 12, "nord 4", "est 5")]
+    [InlineData(11, 12, "sud 3", "ovest 3")]
+    public void ATooNarrowInterior_WithMoreExits_IsStillFound(int width, int depth, params string[] exits) =>
+        Assert.Contains(InteriorProblems(InteriorOf(PlanOf(width, depth, exits))), one => one.StartsWith("l'interno è", StringComparison.Ordinal));
+
+    // Un interno chiuso a metà da un muro, che l'uscita non apre, è troppo stretto anche con la seconda porta.
+    [Fact]
+    public void AnUnreachableHalf_WithMoreExits_IsStillFound() =>
+        Assert.Contains(InteriorProblems(InteriorOf(PlanOf(12, 12, ["nord 6", "sud 6"], partition: 7))), one => one.StartsWith("l'interno è", StringComparison.Ordinal));
+
+    // La casa con una seconda porta, a sud, scritta dopo la sua (la prova dell'arredo parte dalla prima): stesse misure di prima, e gli arredi che non si raggiungono si trovano ancora.
+    [Fact]
+    public void AHouse_WithASecondDoor_IsMeasuredAsBefore()
+    {
+        var text = WithSouthDoor(Text("casa"));
+
+        Assert.Equal(Problems(Text("casa"), "casa"), Problems(text, "casa"));
+        Assert.Equal(InteriorOf(LevelSample.Load(("casa.livello", Text("casa"))).Value.PlanOf("casa")), InteriorOf(LevelSample.Load(("casa.livello", text)).Value.PlanOf("casa")));
+        Assert.Contains(Problems(text.Replace("\ncopie\n", "\ncopie\nmuro_legno 10 0 12.5 0 scala 2\n"), "casa"), one => one.Contains("non si arriva a", StringComparison.Ordinal));
+    }
+
+    // LevelCheck guarda tutte le uscite, non la prima: un edificio a due porte, su lati opposti o adiacenti, è a posto, e uno col muro al posto di una porta no.
+    [Theory]
+    [InlineData("nord 6", "sud 6")]
+    [InlineData("est 5", "nord 6")]
+    [InlineData("ovest 3", "sud 8", "est 5")]
+    public void ABuilding_WithMoreExits_PassesTheLevelCheck(params string[] exits) => Assert.Empty(LevelCheck.Check(PlanOf(12, 12, exits)));
+
+    [Fact]
+    public void ABuilding_WithAWallInASecondExit_IsStoppedByTheLevelCheck() =>
+        Assert.Contains(LevelCheck.Check(PlanOf(12, 12, ["nord 6", "sud 6"], closed: true)), error => error.Code == LevelRuleCodes.Door);
+
+    private static string WithSouthDoor(string text)
+    {
+        var lines = text.Split('\n');
+        var start = 0;
+        for (var at = 0; at < lines.Length; at++)
+        {
+            if (lines[at].StartsWith("strato ", StringComparison.Ordinal))
+            {
+                start = at;
+                var layer = int.Parse(lines[at][7..], System.Globalization.CultureInfo.InvariantCulture);
+                if (layer <= 3)
+                {
+                    var row = lines[at + 1 + 15].ToCharArray();
+                    row[11] = row[12] = layer == 0 ? 's' : '.';
+                    lines[at + 1 + 15] = new string(row);
+                }
+            }
+        }
+
+        Assert.True(start > 0);
+        var joined = string.Join('\n', lines);
+        return joined.Replace("uscita nord 7 1 2", "uscita nord 7 1 2\nuscita sud 11 1 15");
+    }
+
+    // Un edificio finto: una sala di width × depth con un anello di muri e un margine di prato di 3 celle intorno, a ogni lato un'uscita larga 2.
+    private static LevelPlan PlanOf(int width, int depth, string[] exits, int partition = 0, bool closed = false)
+    {
+        const int margin = 3;
+        var (columns, rows) = (width + 2 + (2 * margin), depth + 2 + (2 * margin));
+        var gaps = exits.Select(one => one.Split(' ')).Select(parts => (Side: parts[0], At: int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture))).ToList();
+        var (left, top, right, bottom) = (margin, margin, margin + width + 1, margin + depth + 1);
+        string Cell(int layer, int x, int z)
+        {
+            var onRing = x >= left && x <= right && z >= top && z <= bottom && (x == left || x == right || z == top || z == bottom);
+            var inGap = gaps.Take(closed ? gaps.Count - 1 : gaps.Count).Any(gap => gap.Side switch
+            {
+                "nord" => z == top && x >= left + gap.At && x < left + gap.At + 2,
+                "sud" => z == bottom && x >= left + gap.At && x < left + gap.At + 2,
+                "ovest" => x == left && z >= top + gap.At && z < top + gap.At + 2,
+                _ => x == right && z >= top + gap.At && z < top + gap.At + 2,
+            });
+            var cut = partition > 0 && x == left + partition && z > top && z < bottom;
+            return layer == 0 || (layer == 5 && x >= left && x <= right && z >= top && z <= bottom) ? "#" : layer <= 4 && ((onRing && !inGap) || cut) ? "M" : ".";
+        }
+
+        var layers = string.Join('\n', Enumerable.Range(0, 6).Select(layer => $"strato {layer}\n" + string.Join('\n', Enumerable.Range(0, rows).Select(z => string.Concat(Enumerable.Range(0, columns).Select(x => Cell(layer, x, z)))))));
+        var markers = string.Join('\n', gaps.Select(gap => gap.Side switch
+        {
+            "nord" => $"uscita nord {left + gap.At} 1 {top}",
+            "sud" => $"uscita sud {left + gap.At} 1 {bottom}",
+            "ovest" => $"uscita ovest {left} 1 {top + gap.At}",
+            _ => $"uscita est {right} 1 {top + gap.At}",
+        }));
+        var text = $"sanzen-livello 1\nnome finto\ntipo edificio\ndimensioni {columns} 6 {rows}\n\nlegenda\n# pavimento_pietra_scura\nM muro_pietra_scura\n\n{layers}\n\nmarcatori\n{markers}\n";
+        var library = LevelSample.Load(("finto.livello", text));
+        Assert.Empty(library.Errors);
+        return library.Value.PlanOf("finto");
+    }
+
     private static string Text(string name) => File.ReadAllText(Path.Combine(Folder, name + LevelLibrary.Extension)).ReplaceLineEndings("\n");
 
     private static List<string> Problems(string text, string name)
@@ -93,16 +204,8 @@ public class BuildingMeasuresTests
         var plan = library.Value.PlanOf(name);
         var problems = new List<string>();
         var door = plan.Markers.First(marker => marker.Kind == LevelMarkerKind.Exit);
-        Assert.Equal(LevelSide.North, door.Side);
-
-        // L'interno: dalla porta, dove al pianterreno non c'è un muro.
-        var walls = plan.Level.Cells.Where(cell => cell.Layer == 1).Select(cell => (cell.X, cell.Z)).ToHashSet();
-        var inside = Inside(door.X, door.Z + 1, (x, z) => !walls.Contains((x, z)) && z > door.Z);
-        var (width, depth) = (inside.Max(cell => cell.X) - inside.Min(cell => cell.X) + 1, inside.Max(cell => cell.Z) - inside.Min(cell => cell.Z) + 1);
-        if (width < InteriorSide || depth < InteriorSide)
-        {
-            problems.Add($"l'interno è {width} × {depth}");
-        }
+        var inside = InteriorOf(plan);
+        problems.AddRange(InteriorProblems(inside));
 
         var leaves = plan.Pieces.Where(placed => placed.Piece.Id.Value == Leaf).SelectMany(BoxesOf).Select(box => new Area(box.Low.X, box.Low.Z, box.High.X, box.High.Z)).ToList();
         Assert.True(leaves.Count >= 2, $"{name} ha {leaves.Count} ante");
@@ -111,8 +214,10 @@ public class BuildingMeasuresTests
                           where one.X0 < other.X0 && one.Gap(other) < BetweenLeaves
                           select $"fra le ante restano {one.Gap(other)} m");
 
-        var rooms = inside.Select(cell => new Area(cell.X, cell.Z, cell.X + 1, cell.Z + 1)).Append(new Area(door.X, door.Z, door.X + door.Width, door.Z + 1)).ToList();
-        LookAround(0f, new Vector2(door.X + (door.Width / 2f), door.Z + 0.5f), rooms);
+        var rooms = inside.Select(cell => new Area(cell.X, cell.Z, cell.X + 1, cell.Z + 1))
+            .Concat(plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Exit).SelectMany(marker => marker.Cells).Select(cell => new Area(cell.X, cell.Z, cell.X + 1, cell.Z + 1))).ToList();
+        var (doorX, doorZ) = (door.Cells.Average(cell => cell.X + 0.5f), door.Cells.Average(cell => cell.Z + 0.5f));
+        LookAround(0f, new Vector2(doorX, doorZ), rooms);
         foreach (var ramp in plan.Ramps)
         {
             var stairs = new Area(ramp.X0, ramp.Z0, ramp.X1, ramp.Z1);
@@ -179,6 +284,27 @@ public class BuildingMeasuresTests
         var middle = new Vector2(ramp.X0 + ramp.X1, ramp.Z0 + ramp.Z1) / 2f;
         var up = ramp.Up switch { LevelSide.North => -Vector2.UnitY, LevelSide.South => Vector2.UnitY, LevelSide.West => -Vector2.UnitX, _ => Vector2.UnitX };
         return middle + ((top ? up : -up) * ((ramp.Length / 2f) + Half));
+    }
+
+    /// <summary>
+    /// L'interno: dalla prima uscita verso dentro, dove al pianterreno non c'è un muro, dentro la pianta del luogo e senza passare
+    /// da nessuna uscita, in qualunque ordine e su qualunque lato stiano.
+    /// </summary>
+    private static HashSet<(int X, int Z)> InteriorOf(LevelPlan plan)
+    {
+        var exits = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Exit).ToList();
+        var door = exits[0];
+        var walls = plan.Level.Cells.Where(cell => cell.Layer == 1).Select(cell => (cell.X, cell.Z)).ToHashSet();
+        var doors = exits.SelectMany(marker => marker.Cells).ToHashSet();
+        var (stepX, stepZ) = door.Side switch { LevelSide.North => (0, 1), LevelSide.South => (0, -1), LevelSide.West => (1, 0), _ => (-1, 0) };
+        var first = door.Cells.First();
+        return Inside(first.X + stepX, first.Z + stepZ, (x, z) => x >= 0 && z >= 0 && x < plan.Level.Width && z < plan.Level.Depth && !walls.Contains((x, z)) && !doors.Contains((x, z)));
+    }
+
+    private static List<string> InteriorProblems(HashSet<(int X, int Z)> inside)
+    {
+        var (width, depth) = (inside.Max(cell => cell.X) - inside.Min(cell => cell.X) + 1, inside.Max(cell => cell.Z) - inside.Min(cell => cell.Z) + 1);
+        return width < InteriorSide || depth < InteriorSide ? [$"l'interno è {width} × {depth}"] : [];
     }
 
     private static HashSet<(int X, int Z)> Inside(int x, int z, Func<int, int, bool> free)

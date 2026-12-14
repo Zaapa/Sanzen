@@ -125,7 +125,11 @@ public partial class LevelTrial : Node
         Place.AddChild(shown);
         if (plan.Level.Kind != LevelKind.Building)
         {
-            UseSurroundings(plan.Level.Surroundings);
+            UseSurroundings(Place, level);
+        }
+        else
+        {
+            Place.GetNode<DayLight>("DayLight").Light(level);
         }
 
         var arrival = shown.Position + new Vector3(x, y, z);
@@ -150,11 +154,11 @@ public partial class LevelTrial : Node
     }
 
     // Un luogo ha un ambiente e un sole soli: i suoi prendono il posto di quelli della scena di prova.
-    private void UseSurroundings(string name)
+    internal static void UseSurroundings(TestPlay place, LevelPlace level)
     {
-        var surroundings = GameScenes.Instantiate<Node3D>(LevelPlace.SurroundingsScene(name));
-        Place.GetNode<WorldEnvironment>("WorldEnvironment").Environment = surroundings.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
-        var sun = Place.GetNode<DirectionalLight3D>("Sun");
+        var surroundings = GameScenes.Instantiate<Node3D>(LevelPlace.SurroundingsScene(level.Plan.Level.Surroundings));
+        place.GetNode<WorldEnvironment>("WorldEnvironment").Environment = surroundings.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
+        var sun = place.GetNode<DirectionalLight3D>("Sun");
         var own = surroundings.GetNodeOrNull<DirectionalLight3D>("Sun");
         sun.Visible = own is not null;
         if (own is not null)
@@ -163,7 +167,9 @@ public partial class LevelTrial : Node
         }
 
         surroundings.Free();
-        Place.GetNode<DayLight>("DayLight").TakePlace();
-        Place.GetNode<LocationGraphics>("Graphics").Apply();
+        var daylight = place.GetNode<DayLight>("DayLight");
+        daylight.TakePlace();
+        daylight.Light(level);
+        place.GetNode<LocationGraphics>("Graphics").Apply();
     }
 }

@@ -1,0 +1,32 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode cull_back, fog_disabled, shadows_disabled, specular_disabled;
+
+// Crinale e vette dietro la conca (SNZ-136). Il modello è quattro volte più piccolo. La camera disegna fino a 60-100 m e la nebbia copre tutto
+// già a 56-90 (dati/grafica.json): qui la montagna si disegna dietro a ogni altra cosa, in fondo alla profondità, così
+// il taglio della camera non la tocca, e la foschia è la sua. Una stanza scavata nella roccia la copre, anche se ci passa in mezzo.
+const float SCALA = 4.0;
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform vec3 foschia : source_color = vec3(0.87, 0.71, 0.56); // vicina all'orizzonte del cielo d'autunno
+uniform float velo = 0.16; // quanta foschia c'è anche in cima
+
+varying float quanta;
+
+void vertex() {
+	VERTEX *= SCALA;
+	vec3 posto = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float alto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	quanta = min(0.85, velo + 0.4 * (1.0 - smoothstep(4.0, 34.0, alto)) + 0.28 * smoothstep(35.0, 110.0, length(posto)));
+	vec4 punto = PROJECTION_MATRIX * vec4(posto, 1.0);
+	// Più vicina a zero di ogni altra cosa (zero è il cielo), ma ancora ordinata: punto.w è la distanza.
+	punto.z = 0.0005;
+	POSITION = punto;
+}
+
+void fragment() {
+	ALBEDO = mix(texture(colori, UV).rgb, foschia, quanta);
+	ROUGHNESS = 1.0;
+}
+"

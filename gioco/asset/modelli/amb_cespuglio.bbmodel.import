@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cyhcop7nx3lt3"
+path="res://.godot/imported/amb_cespuglio.bbmodel-06d0d15aa8bf3e7c30154f8043d6710e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cespuglio.bbmodel"
+dest_files=["res://.godot/imported/amb_cespuglio.bbmodel-06d0d15aa8bf3e7c30154f8043d6710e.scn"]
+
+[params]
+

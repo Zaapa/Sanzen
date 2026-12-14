@@ -1,0 +1,43 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
+
+// Il vapore della sorgente calda (SNZ-136): cubi del modello che salgono interi, a scatti, e svaniscono; niente particelle, che nel gioco si
+// vedevano nere. Partono da sotto il fondo della vasca; ognuno si riconosce dal suo quadretto di otto texel (sorgente() di
+// prova/genera_grotta.py).
+const float SCATTI = 12.0; // al secondo
+uniform sampler2D colori : source_color, filter_nearest_mipmap, repeat_disable;
+uniform float denso = 0.2; // quanto si vede, al più
+uniform float alto = 1.7;  // fin dove sale, in metri sopra l'acqua
+
+varying float resta;
+
+float caso(float quando, float quale) {
+	return fract(sin(quando * 12.9898 + quale * 78.233) * 43758.5453);
+}
+
+void vertex() {
+	float quale = floor(UV.x * 8.0) + 8.0 * floor(UV.y * 4.0);
+	float tempo = floor(mod(TIME, 512.0) * SCATTI) / SCATTI / (4.0 + 3.0 * caso(1.0, quale)) + caso(2.0, quale);
+	float giro = floor(tempo);
+	float fatto = fract(tempo);
+	// 0,8 m portano dal fondo del modello al pelo dell'acqua.
+	VERTEX += vec3((caso(giro, quale + 3.0) - 0.5) * 0.9 * fatto, 0.8 + alto * (0.6 + 0.4 * caso(giro, quale + 5.0)) * fatto, (caso(giro, quale + 7.0) - 0.5) * 0.9 * fatto);
+	resta = min(1.0, fatto * 5.0) * (1.0 - fatto);
+}
+
+void fragment() {
+	ALBEDO = texture(colori, UV).rgb;
+	ALPHA = denso * resta;
+	EMISSION = ALBEDO * 0.05; // mai nero, neanche dove non arriva una luce
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+
+// La nebbia prende la luce da ogni parte: nessuna faccia resta in ombra.
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? 0.5 : 0.8) / PI;
+}
+"

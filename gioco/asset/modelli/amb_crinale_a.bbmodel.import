@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bmmtmtmljn7t6"
+path="res://.godot/imported/amb_crinale_a.bbmodel-26b30a9c7a2d20c12d96f5814f1632f0.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_crinale_a.bbmodel"
+dest_files=["res://.godot/imported/amb_crinale_a.bbmodel-26b30a9c7a2d20c12d96f5814f1632f0.scn"]
+
+[params]
+

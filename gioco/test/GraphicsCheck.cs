@@ -74,6 +74,7 @@ public sealed class GraphicsCheck
     private async Task With(PackedScene mainScene, Func<Task> checks)
     {
         _main = mainScene.Instantiate<Main>();
+        _main.StartsInTestScene = true;
         _host.AddChild(_main);
         try
         {
