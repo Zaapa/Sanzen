@@ -170,18 +170,18 @@ scene (`ClassOutfits`), e l'arma solo con `showsWeapon`.
 
 | Scena (`visual`) | Triangoli | Com'è |
 |---|---|---|
-| `warrior.tscn` (`warrior`) | 256 | Il guerriero, largo 1,15 m: spallacci d'acciaio con la seconda lama rossa, gorgiera e mezza corazza con la banda rossa sulla schiena, scudo tondo rosso a sinistra, bracciale, schinieri, spada. |
-| `archer.tscn` (`archer`) | 312 | L'arciere, snello: faretra piena dietro la spalla destra, tracolla a gradini che gira sul fianco, sciarpa verde, spallaccio e parabraccio di cuoio a sinistra, arco corto. |
+| `warrior.tscn` (`warrior`) | 244 | Il guerriero, largo 1,15 m: spallacci d'acciaio con la seconda lama rossa, mezza corazza con la gorgiera e la banda rossa sulla schiena, scudo tondo rosso a sinistra, bracciale, schinieri, spada. |
+| `archer.tscn` (`archer`) | 296 | L'arciere, snello: faretra piena dietro la spalla destra, tracolla a gradini che gira sul fianco, sciarpa verde, spallaccio e parabraccio di cuoio a sinistra, arco corto. |
 
 | File | Triangoli | Socket | Uso |
 |---|---|---|---|
-| `mod_corazza_guerriero` | 42 | `socket_busto` | Le due piastre e la gorgiera, che davanti copre i colletti; dietro è bassa, per i capelli (SNZ-153). |
+| `mod_corazza_guerriero` | 30 | `socket_busto` | Le due piastre, e la gorgiera solo dietro, bassa per i capelli: davanti l'acciaio sta sotto il mento, per le barbe (SNZ-153). |
 | `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7,5 unità dal mezzo. |
 | `mod_scudo_guerriero` | 54 | `socket_avambraccio_l` | Lo scudo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. |
 | `mod_bracciale_guerriero` | 12 | `socket_avambraccio_r` | Il bracciale destro. |
 | `mod_schiniere_guerriero` | 24 | `socket_stinco_l` e `_r` | Schiniere e ginocchiera: lo stesso file sulle due gambe. |
 | `mod_spada_ferro` | 52 | in `hand_r` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
-| `mod_faretra_arciere` | 196 | `socket_busto` | Faretra, tracolla e sciarpa; fra faretra e schiena passa una treccia (SNZ-153). |
+| `mod_faretra_arciere` | 180 | `socket_busto` | Faretra appoggiata alla schiena, tracolla e sciarpa; i capelli lunghi le cadono sopra (SNZ-153). |
 | `mod_spallaccio_arciere` | 12 | `socket_braccio_l` | Lo spallaccio di cuoio. |
 | `mod_bracciale_arciere` | 12 | `socket_avambraccio_l` | Il parabraccio. |
 | `mod_arco_corto` | 80 | in `hand_l` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Si monta con la corda da `scenes/visual/short_bow.tscn`. |

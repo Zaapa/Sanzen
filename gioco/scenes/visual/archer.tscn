@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://asset/modelli/base.bbmodel" id="1_base"]
 [ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_spallaccio_arciere.bbmodel" id="4_spallaccio"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_bracciale_arciere.bbmodel" id="5_bracciale"]
 [ext_resource type="PackedScene" path="res://scenes/visual/short_bow.tscn" id="6_arco"]
-[ext_resource type="Script" path="res://src/Gameplay/HairPress.cs" id="7_press"]
 
 [node name="Archer" type="Node3D"]
 script = ExtResource("2_rig")
@@ -36,17 +35,16 @@ transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.3125)
 bone_name = "torso"
 
 [node name="Quiver" type="SpringBoneCollisionCapsule3D" parent="HairSupports"]
-transform = Transform3D(0.927184, 0.374607, 0, -0.374607, 0.927184, 0, 0, 0, 1, 0.446833, 0.436564, 0.5)
+transform = Transform3D(0.798636, 0.601815, 0, -0.601815, 0.798636, 0, 0, 0, 1, 0.1495, 0.2, 0.1875)
 bone_name = "torso"
-radius = 0.1125
-height = 0.6875
+radius = 0.09375
+height = 0.4375
 
-[node name="UnderQuiver" type="SpringBoneCollisionPlane3D" parent="HairSupports"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0.41875)
-script = ExtResource("7_press")
-Left = 0.2
-Right = 0.5
+[node name="OverQuiver" type="SpringBoneCollisionCapsule3D" parent="HairSupports"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.125, 0.09375, 0.08125)
 bone_name = "torso"
+radius = 0.25
+height = 0.875
 
 [node name="ShoulderL" type="SpringBoneCollisionCapsule3D" parent="HairSupports"]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.15625, 0.0875, 0)

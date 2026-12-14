@@ -38,7 +38,7 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.1875)
 bone_name = "torso"
 
 [node name="Chest" type="SpringBoneCollisionPlane3D" parent="HairSupports"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.34375)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.3125)
 bone_name = "torso"
 
 [node name="ShoulderL" type="SpringBoneCollisionCapsule3D" parent="HairSupports"]

@@ -42,7 +42,6 @@ public partial class HairMotion : SpringBoneSimulator3D
     private readonly List<SpringBoneCollision3D> _felt = [];
     private Skeleton3D _skeleton = null!;
     private PackedScene? _supports;
-    private IReadOnlyDictionary<int, HairShape> _bones = new Dictionary<int, HairShape>();
     private Node3D _center = null!;
     private Node3D _trunk = null!;
     private int _head;
@@ -80,15 +79,14 @@ public partial class HairMotion : SpringBoneSimulator3D
 
     /// <summary>
     /// Da ora muove le ossa dei capelli di <paramref name="skeleton"/>, che è il suo genitore: solo quelle di <paramref name="bones"/>,
-    /// ognuna con la misura del suo pezzo.
+    /// ognuna con quanto sporge il suo pezzo dal perno verso il corpo, in metri del modello.
     /// </summary>
-    public void Wear(Skeleton3D skeleton, IReadOnlyDictionary<int, HairShape> bones, float visibleDistance)
+    public void Wear(Skeleton3D skeleton, IReadOnlyDictionary<int, float> bones, float visibleDistance)
     {
         ArgumentNullException.ThrowIfNull(skeleton);
         ArgumentNullException.ThrowIfNull(bones);
         (_skeleton, _visibleDistance, _head) = (skeleton, visibleDistance, skeleton.FindBone("head"));
         (_torso, _pelvis) = (skeleton.FindBone("torso"), skeleton.FindBone("pelvis"));
-        _bones = bones;
         Active = false; // finché _Process non ha messo il centro al suo posto
         PutOnBones(_shapes);
         PutOnBones(_ofClass);
@@ -124,7 +122,7 @@ public partial class HairMotion : SpringBoneSimulator3D
                 var room = Room(tip, isBeard);
                 SetJointStiffness(chain, joint, Stiffness);
                 SetJointDrag(chain, joint, Drag);
-                var thickness = Mathf.Min(bones[GetJointBone(chain, joint)].Thickness + Margin, room);
+                var thickness = Mathf.Min(bones[GetJointBone(chain, joint)] + Margin, room);
                 SetJointRadius(chain, joint, thickness);
                 most = Mathf.Max(most, thickness);
                 SetJointGravity(chain, joint, 0f);
@@ -191,32 +189,17 @@ public partial class HairMotion : SpringBoneSimulator3D
         .Where(one => one.OnBone.IsEqualApprox(Transform3D.Identity) || !IsNear(_skeleton.GetBoneGlobalPose(_skeleton.FindBone(one.Shape.BoneName)).AffineInverse() * one.Shape.Transform, one.OnBone))
         .Select(one => one.Shape.Name.ToString());
 
-    // Un HairPress tiene giù solo le ciocche che gli passano sotto: le altre non lo sentono. E un piano non ha fine: chi cade dietro non
-    // sente quelli voltati in avanti, che sono il petto, e una barba non sente quelli voltati indietro, che sono la schiena.
+    // Un piano non ha fine: chi cade dietro non sente quelli voltati in avanti, che sono il petto, e una barba non sente quelli voltati
+    // indietro, che sono la schiena.
     private void LeanOnlyOnWhatIsThere()
     {
         for (var chain = 0; chain < SettingCount; chain++)
         {
-            var (left, right) = (float.PositiveInfinity, float.NegativeInfinity);
-            for (var joint = 0; joint < GetJointCount(chain); joint++)
-            {
-                if (_bones.TryGetValue(GetJointBone(chain, joint), out var shape))
-                {
-                    (left, right) = (Mathf.Min(left, shape.Left), Mathf.Max(right, shape.Right));
-                }
-            }
-
             var isBeard = _roots[chain].IsBeard;
             _felt.Clear();
             foreach (var shape in GetChildren().OfType<SpringBoneCollision3D>())
             {
-                var isFelt = shape switch
-                {
-                    HairPress press => !isBeard && right > press.Left && left < press.Right,
-                    SpringBoneCollisionPlane3D => Facing(shape) == 0 || Facing(shape) < 0 == isBeard,
-                    _ => true,
-                };
-                if (isFelt)
+                if (shape is not SpringBoneCollisionPlane3D || Facing(shape) == 0 || Facing(shape) < 0 == isBeard)
                 {
                     _felt.Add(shape);
                 }
@@ -375,9 +358,3 @@ public partial class HairMotion : SpringBoneSimulator3D
     // Un pezzo che cade: l'osso da cui pende, dove sta sulla testa, quanto è lungo, di quanto è disegnato in fuori, quanto è spesso, e se è una barba.
     private readonly record struct Root(int Bone, Vector3 InHead, float Length, float Slope, float Thickness, bool IsBeard);
 }
-
-/// <summary>La misura del pezzo di capelli di un osso, letta dalla sua mesh, in metri del modello.</summary>
-/// <param name="Thickness">Quanto sporge dal perno verso il corpo.</param>
-/// <param name="Left">Da dove comincia, lungo x, com'è disegnato.</param>
-/// <param name="Right">Dove finisce.</param>
-public readonly record struct HairShape(float Thickness, float Left, float Right);

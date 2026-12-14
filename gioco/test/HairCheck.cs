@@ -34,13 +34,19 @@ public sealed class HairCheck
     // Partendo di lato il busto gira di 70° in un decimo di secondo: per qualche fotogramma un dreadlock sfiora la camicia e la manica.
     private const float MostInsideTurning = 0.5f;
 
-    // Coi pezzi della classe (SNZ-153), muovendosi: le ciocche, i blocchi fermi sulla testa, e gli stessi contro spallacci e collare. L'attacco
-    // della faretra è largo un'unità e passa in mezzo ai capelli: di più non ci si può entrare.
+    // Coi pezzi della classe (SNZ-153), muovendosi: le ciocche, i blocchi fermi sulla testa, e gli stessi contro spallacci e collare.
     private const float MostInsideMoving = 0.7f;
     private const float MostInsideRigid = 0.85f;
     private const float MostInsidePads = 1.5f;
-    private const float MostInsidePeg = 0.51f;
-    private const string Peg = "faretra_attacco";
+
+    // Un pezzo della classe poggia sul corpo se gli arriva a meno di così, in unità. Lo scudo lo tiene la sua imbracciatura.
+    private const float MostGap = 0.5f;
+    private const string ShieldGrip = "imbracciatura";
+
+    // Quanto acciaio del petto può vedersi in mezzo a una barba, fermi o accovacciati e guardando di fronte, in unità quadre: due fessure di un
+    // quarto, di qua e di là dal primo anello della barba intrecciata.
+    private const float MostSteel = 0.5f;
+    private static readonly string[] Steel = ["piastra", "gorgiera"];
 
     // Barbe e baffi (SNZ-151). Ciò che cade, contro il busto, muovendosi. Sotto il mento il colletto di chiunque ne tocca l'attaccatura, e
     // resta dietro: la barba è spessa due o tre unità. Le braccia e le ginocchia che le passano attraverso sono delle animazioni.
@@ -160,6 +166,7 @@ public sealed class HairCheck
             await check.LongHairHangs(deed);
         }
 
+        check.NothingIsDetached();
         await check.WithEveryClass();
         await check.HairAndBeard_FallEachOnItsSide();
         await check.TheClassBringsItsShapes();
@@ -179,6 +186,26 @@ public sealed class HairCheck
             {
                 await LongHairHangs(deed, characterClass);
             }
+        }
+    }
+
+    /// <summary>
+    /// SNZ-153: nessun pezzo della classe resta staccato dal corpo. Ognuno ci poggia sopra, o sta attaccato a uno che ci poggia e che non è più
+    /// piccolo di lui: la faretra su un bastoncino galleggiava.
+    /// </summary>
+    private void NothingIsDetached()
+    {
+        var starting = Appearances.Starting(_wardrobe.Content);
+        foreach (var characterClass in _wardrobe.Outfits.Classes)
+        {
+            var body = GameScenes.Instantiate<ModularRig>("res://scenes/visual/base_body.tscn");
+            _host.AddChild(body);
+            _wardrobe.Dress(body, starting);
+            _wardrobe.Outfits.Wear(body, characterClass.Value);
+            var loose = new Worn("hair_short", _wardrobe.Content.Wearables.Get(new WearableId("hair_short")).Model!, body, []).Loose().ToList();
+            GD.Print($"[test-game] classi: {characterClass}, pezzi staccati dal corpo: {loose.Count}");
+            _failures.AddRange(loose.Select(piece => $"classi: {characterClass}: {piece}"));
+            body.Free();
         }
     }
 
@@ -279,9 +306,19 @@ public sealed class HairCheck
     {
         var what = $"{one.Hair} {characterClass} {deed.Name}";
         JudgeBeard(one, deed, what);
+        if (one.IsBeard && (IsStill(deed) || deed.Name == "accovacciato"))
+        {
+            var steel = one.SteelInBeard();
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"[test-game] barbe: {what}: {steel:0.00} unità quadre d'acciaio in mezzo alla barba"));
+            if (steel > MostSteel)
+            {
+                _failures.Add(string.Create(CultureInfo.InvariantCulture, $"barbe: {what}: in mezzo alla barba si vedono {steel:0.00} unità quadre d'acciaio (al più {MostSteel})"));
+            }
+        }
+
         foreach (var ((isStrand, block, piece), depth) in one.InOutfit)
         {
-            var most = one.IsBeard ? MostInOutfit(one, deed, isStrand, piece) : piece == Peg ? MostInsidePeg : deed.MostDegrees == MostDegreesStill ? MostInside : isStrand ? MostInsideMoving : Pads.Any(piece.StartsWith) ? MostInsidePads : MostInsideRigid;
+            var most = one.IsBeard ? MostInOutfit(one, deed, isStrand, piece) : deed.MostDegrees == MostDegreesStill ? MostInside : isStrand ? MostInsideMoving : Pads.Any(piece.StartsWith) ? MostInsidePads : MostInsideRigid;
             if (depth > most)
             {
                 _failures.Add(string.Create(CultureInfo.InvariantCulture, $"capelli: {what}: {block} è {depth:0.00} unità dentro {piece} (al più {most})"));
@@ -330,7 +367,7 @@ public sealed class HairCheck
                 {
                     var felt = Felt(motion!, chain);
                     var isBeard = motion!.GetRootBoneName(chain).StartsWith(HairMotion.BeardPrefix, StringComparison.Ordinal);
-                    if (felt.Contains("Back") == isBeard || felt.Contains("Chest") != isBeard || !felt.Contains("Floor") || !felt.Contains("Head") || (isBeard && felt.Contains("UnderQuiver")))
+                    if (felt.Contains("Back") == isBeard || felt.Contains("Chest") != isBeard || !felt.Contains("Floor") || !felt.Contains("Head"))
                     {
                         _failures.Add($"barbe: {beard.Id} con {hair}: {motion.GetRootBoneName(chain)} sente {string.Join(", ", felt)}");
                     }
@@ -349,8 +386,7 @@ public sealed class HairCheck
 
     private static HashSet<string> Felt(HairMotion motion, int chain) => [.. Enumerable.Range(0, motion.GetCollisionCount(chain)).Select(index => motion.GetCollisionPath(chain, index).ToString())];
 
-    // Le forme arrivano con la classe, in qualunque ordine ci si vesta, stanno dove la sua scena le mette e se ne vanno con lei. La faretra
-    // tiene giù la treccia che le passa sotto, e non l'altra.
+    // Le forme arrivano con la classe, in qualunque ordine ci si vesta, stanno dove la sua scena le mette e se ne vanno con lei.
     private async Task TheClassBringsItsShapes()
     {
         var camera = new Camera3D { Current = true, Position = new Vector3(0f, 1.5f, 5f) };
@@ -391,18 +427,6 @@ public sealed class HairCheck
                 if (motion.ClassShapes != wanted || (characterClass is not null && wanted == 0) || lost.Count > 0)
                 {
                     _failures.Add($"capelli: con «{characterClass}» le forme della classe sono {motion.ClassShapes}, la sua scena ne ha {wanted}; fuori posto {string.Join(", ", lost)}");
-                }
-
-                if (characterClass == "archer")
-                {
-                    foreach (var chain in new[] { 0, 1 })
-                    {
-                        var isLeft = skeleton.GetBoneName(motion.GetRootBone(chain)).Contains("left", StringComparison.Ordinal);
-                        if (Felt(motion, chain).Contains("UnderQuiver") == isLeft)
-                        {
-                            _failures.Add($"capelli: la faretra {(isLeft ? "tiene giù anche la treccia sinistra" : "non tiene giù la treccia destra")}");
-                        }
-                    }
                 }
             }
 
@@ -644,6 +668,102 @@ public sealed class HairCheck
 
         /// <summary>Se il pezzo della classe sta su un braccio o una gamba.</summary>
         public bool IsLimb(string piece) => _outfit.Any(part => part.Name == piece && !IsTrunk(part.Bone));
+
+        /// <summary>I pezzi della classe che non poggiano sul corpo, e il vuoto che hanno sotto. Com'è disegnato: stanno fermi sul loro osso.</summary>
+        public IEnumerable<string> Loose()
+        {
+            var pieces = _outfit.Select(piece => (piece.Name, piece.Bone, Place: Skeleton.GetBoneGlobalRest(piece.Bone) * piece.ToBox.AffineInverse(), piece.Half)).ToList();
+            var gaps = pieces.Select(piece => _body.Where(part => part.Bone == piece.Bone || (IsTrunk(part.Bone) && IsTrunk(piece.Bone)))
+                .Min(part => Gap(piece.Place, piece.Half, Skeleton.GetBoneGlobalRest(part.Bone) * part.ToBox.AffineInverse(), part.Half))).ToList();
+            var resting = Enumerable.Range(0, pieces.Count).Where(index => gaps[index] <= MostGap).ToHashSet();
+            for (var count = 0; count < resting.Count;)
+            {
+                count = resting.Count;
+                resting.UnionWith(Enumerable.Range(0, pieces.Count).Where(index => resting.Any(other => pieces[other].Bone == pieces[index].Bone
+                    && (pieces[other].Name == ShieldGrip || Volume(pieces[other].Half) >= Volume(pieces[index].Half) - 1e-6f)
+                    && Gap(pieces[index].Place, pieces[index].Half, pieces[other].Place, pieces[other].Half) <= 0.01f)).ToList());
+            }
+
+            return Enumerable.Range(0, pieces.Count).Where(index => !resting.Contains(index)).Select(index => string.Create(CultureInfo.InvariantCulture, $"{pieces[index].Name} è staccato dal corpo di {gaps[index]:0.0} unità"));
+
+            static float Volume(Vector3 half) => half.X * half.Y * half.Z;
+        }
+
+        /// <summary>
+        /// Quanto acciaio del petto si vede di fronte, com'è adesso, con un pezzo di barba sopra, sotto e da tutti e due i lati: in unità quadre.
+        /// </summary>
+        public float SteelInBeard()
+        {
+            const float Step = 0.25f;
+            const int Wide = 48;
+            const int High = 64;
+            var middle = Skeleton.GetBoneGlobalPose(Skeleton.FindBone("torso")) * new Vector3(0f, 6f / Units, 0f);
+            var beard = Seen(_all.Select(block => ((Skeleton.GetBoneGlobalPose(block.Bone) * new Transform3D(block.Turn, block.Middle)).AffineInverse(), block.Half)));
+            var steel = Seen(_outfit.Where(part => Steel.Any(part.Name.StartsWith)).Select(part => (part.ToBox * Skeleton.GetBoneGlobalPose(part.Bone).AffineInverse(), part.Half)));
+            var rest = Seen(_body.Concat(Blocks("base").Where(block => block.Bone == _head).Select(block => (block.Bone, block.Name, block.Place.AffineInverse(), block.Half)))
+                .Select(part => (part.Item3 * Skeleton.GetBoneGlobalPose(part.Item1).AffineInverse(), part.Item4)));
+            var count = 0;
+            for (var x = 0; x < Wide; x++)
+            {
+                for (var y = 0; y < High; y++)
+                {
+                    if (steel[x, y] < beard[x, y] && steel[x, y] < rest[x, y] && Range(0, x).Any(other => IsBeardAt(other, y)) && Range(x + 1, Wide).Any(other => IsBeardAt(other, y))
+                        && Range(0, y).Any(other => IsBeardAt(x, other)) && Range(y + 1, High).Any(other => IsBeardAt(x, other)))
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count * Step * Step;
+
+            bool IsBeardAt(int x, int y) => float.IsFinite(beard[x, y]);
+
+            static IEnumerable<int> Range(int from, int to) => Enumerable.Range(from, to - from);
+
+            // Di ogni punto guardato di fronte, quanto è lontana la prima scatola che incontra.
+            float[,] Seen(IEnumerable<(Transform3D ToBox, Vector3 Half)> boxes)
+            {
+                var (seen, all) = (new float[Wide, High], boxes.ToList());
+                for (var x = 0; x < Wide; x++)
+                {
+                    for (var y = 0; y < High; y++)
+                    {
+                        seen[x, y] = float.PositiveInfinity;
+                        var eye = middle + (new Vector3((x + 0.5f - (Wide / 2)) * Step, (y + 0.5f - (High / 2)) * Step, -32f) / Units);
+                        foreach (var (toBox, half) in all)
+                        {
+                            var (from, along) = (toBox * eye, toBox.Basis * Vector3.Back);
+                            var (near, far) = (0f, float.PositiveInfinity);
+                            for (var axis = 0; axis < 3; axis++)
+                            {
+                                if (Mathf.Abs(along[axis]) < 1e-6f)
+                                {
+                                    far = Mathf.Abs(from[axis]) > half[axis] ? -1f : far;
+                                    continue;
+                                }
+
+                                var (one, two) = ((-half[axis] - from[axis]) / along[axis], (half[axis] - from[axis]) / along[axis]);
+                                (near, far) = (Math.Max(near, Math.Min(one, two)), Math.Min(far, Math.Max(one, two)));
+                            }
+
+                            seen[x, y] = near <= far ? Math.Min(seen[x, y], near) : seen[x, y];
+                        }
+                    }
+                }
+
+                return seen;
+            }
+        }
+
+        // Il vuoto fra due scatole, in unità: 0 se si toccano.
+        private static float Gap(Transform3D one, Vector3 half, Transform3D other, Vector3 otherHalf)
+        {
+            return Math.Min(Nearest(one, half, other.AffineInverse(), otherHalf), Nearest(other, otherHalf, one.AffineInverse(), half));
+
+            static float Nearest(Transform3D place, Vector3 half, Transform3D toBox, Vector3 box) =>
+                Skin(half).Min(point => ((toBox * place * point).Abs() - box).Max(Vector3.Zero).Length()) * Units;
+        }
 
         private bool IsTrunk(int bone) => Skeleton.GetBoneName(bone) is "torso" or "pelvis";
 

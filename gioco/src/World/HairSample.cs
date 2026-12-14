@@ -32,15 +32,15 @@ public static class HairSample
     private const double Seconds = 1.5;
     private const float LeastDegrees = 1f;
 
-    // Dove arriva al più, dietro il busto, la treccia che passa sotto la faretra dell'arciere (SNZ-153): senza le forme della classe sta a 6,3, con a 4,9.
-    private const string UnderTheQuiver = "hair_right_4";
-    private const float MostBehind = 5.5f;
+    // Quanto sta almeno dietro il busto la punta del dreadlock che cade sopra la faretra dell'arciere (SNZ-153), in piedi: chi si china li ha aperti comunque.
+    private const string OverTheQuiver = "hair_back4_2";
+    private const float LeastBehind = 5.5f;
 
-    /// <summary>Quanti difetti hanno i capelli lunghi e i dreadlock, e quelli sotto i pezzi di una classe; ognuno è anche un errore nel registro.</summary>
+    /// <summary>Quanti difetti hanno i capelli lunghi e i dreadlock, e quelli sopra i pezzi di una classe; ognuno è anche un errore nel registro.</summary>
     public static async Task<int> Faults(Main main, Camera3D camera)
     {
         var faults = new List<string>();
-        foreach (var (hair, characterClass) in new[] { ("hair_long", null), ("hair_dreadlocks", null), ("hair_long", "warrior"), ("hair_two_braids", "archer") })
+        foreach (var (hair, characterClass) in new[] { ("hair_long", null), ("hair_dreadlocks", null), ("hair_long", "warrior"), ("hair_dreadlocks", "archer") })
         {
             faults.AddRange(await FaultsOf(main, camera, hair, characterClass));
         }
@@ -80,7 +80,7 @@ public static class HairSample
         var tips = bones.Where(bone => skeleton.GetBoneChildren(bone).Length == 0).ToList();
         var hung = roots.ToDictionary(bone => bone, _ => Quaternion.Identity);
         var (frames, turned, inside, behind) = (0, 0f, isBeard ? float.NegativeInfinity : 0f, 0f);
-        var pressed = characterClass == "archer" && !isBeard ? skeleton.FindBone(UnderTheQuiver) : -1;
+        var over = isBeard ? -1 : skeleton.FindBone(OverTheQuiver);
         var what = characterClass is null ? hair : $"{hair} con {characterClass}";
         List<string> lost = [];
         motion.ModificationProcessed += () => frames++;
@@ -91,7 +91,7 @@ public static class HairSample
                 turned = Mathf.Max(turned, roots.Max(bone => Mathf.RadToDeg(skeleton.GetBonePoseRotation(bone).AngleTo(hung[bone]))));
                 var depth = tips.Max(bone => Depth((skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(bone)).Origin.Z * 16f));
                 inside = isBeard ? Mathf.Max(inside, depth) : depth;
-                behind = pressed < 0 ? 0f : (skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(pressed)).Origin.Z * 16f;
+                behind = over < 0 || avatar.IsLow ? behind : (skeleton.GetBoneGlobalPose(torso).AffineInverse() * skeleton.GetBoneGlobalPose(over)).Origin.Z * 16f;
                 lost = [.. motion.LostShapes()];
             }
         };
@@ -113,9 +113,9 @@ public static class HairSample
             faults.Add($"{what}: le molle non hanno girato ({frames} fotogrammi, {turned:0.0}° al più, basso {avatar.Animator.Motion?.LowWeight:0.00})");
         }
 
-        if ((characterClass is null) != (motion.ClassShapes == 0) || behind > MostBehind)
+        if ((characterClass is null) != (motion.ClassShapes == 0) || (characterClass == "archer" && !isBeard && behind < LeastBehind))
         {
-            faults.Add($"{what}: {motion.ClassShapes} forme della classe, e la treccia sotto la faretra a {behind:0.0} unità dal busto (al più {MostBehind})");
+            faults.Add($"{what}: {motion.ClassShapes} forme della classe, e il dreadlock sopra la faretra a {behind:0.0} unità dal busto (almeno {LeastBehind})");
         }
 
         if (inside > MostInside)
@@ -123,7 +123,7 @@ public static class HairSample
             faults.Add($"{what}: una punta sta {inside:0.0} unità dentro {(isBeard ? "il petto" : "la schiena, accovacciati")} (al più {MostInside})");
         }
 
-        GD.Print($"[campioni] {what}: {frames} fotogrammi di molle, {turned:0.0}° al più, punte a {-inside:0.0} unità {(isBeard ? "dal petto" : "dalla schiena")}, {lost.Count} forme perse, {motion.ClassShapes} della classe, sotto la faretra {behind:0.0}");
+        GD.Print($"[campioni] {what}: {frames} fotogrammi di molle, {turned:0.0}° al più, punte a {-inside:0.0} unità {(isBeard ? "dal petto" : "dalla schiena")}, {lost.Count} forme perse, {motion.ClassShapes} della classe, sopra la faretra {behind:0.0}");
         avatar.QueueFree();
         return faults;
 

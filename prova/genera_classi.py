@@ -24,6 +24,7 @@ ACCIAIO = toni('ferro chiaro', 3, 2, 1, 0)
 ROSSO = [*reversed(T['tenda rossa']), T['fiori rossi'][0]]
 VERDE = [*reversed(T['tenda verde']), T['tegole verdi'][0]]
 PELLAME = toni('cuoio', 2, 1, 0, 0)
+CUOIO_CHIARO = [T['lino'][2], T['lino'][1], T['lino'][0], T['lino'][0]]
 LEGNO = toni('legno', 3, 2, 1, 0)
 CORNO = toni('legno scuro', 2, 1, 0, 0)
 OTTONE = T['oro']
@@ -148,9 +149,10 @@ def guerriero():
     m = Classe('classe_guerriero')
 
     m.modulo('mod_corazza_guerriero', 'torso', 'socket_busto')
-    m.cubo('torso', 'piastra_davanti', (-4, 22.5, -5), (4, 25.5, -2), lastra, ACCIAIO, insieme(spina, borchie), senza=('south',))
+    # Davanti l'acciaio finisce sotto il mento (y 24), e il collare c'è solo dietro: più su si vedeva in mezzo alle barbe (SNZ-153).
+    m.cubo('torso', 'piastra_davanti', (-4, 21, -5), (4, 24, -2), lastra, ACCIAIO, insieme(spina, borchie), senza=('south',))
     m.cubo('torso', 'piastra_dietro', (-3.5, 21.5, 0), (3.5, 25.5, 3), lastra, ACCIAIO, insieme(borchie, stemma), senza=('north',))
-    collare(m, 'gorgiera', lastra, ACCIAIO, borchie)
+    collare(m, 'gorgiera', lastra, ACCIAIO, borchie, davanti=False)
 
     for lato, segno in (('l', 1), ('r', -1)):
         def x(a, b):
@@ -188,11 +190,12 @@ def guerriero():
     return m
 
 
-def collare(m, nome, *come):
+def collare(m, nome, *come, davanti=True):
     """Un giro attorno al collo: copre i colletti e chiude in cima ciò che sta sul petto e sulla schiena. Dietro è più stretto e
     più basso: lì cadono i capelli, e muovendosi la testa ce li porta (SNZ-153). È girato di poco: così nessun suo piano è quello di un vestito."""
     giro = {'gira': (3, 0, 1.5), 'perno': (0, 26.5, -0.5)}
-    m.cubo('torso', nome, (-4.5, 24.5, -5.5), (4.5, 27.5, -0.5), *come, fuori=('north',), **giro)
+    if davanti:
+        m.cubo('torso', nome, (-4.5, 24.5, -5.5), (4.5, 27.5, -0.5), *come, fuori=('north',), **giro)
     m.cubo('torso', nome + '_dietro', (-4, 24.5, -1), (4, 26.5, 3), *come, senza=('north',), fuori=('south',), **giro)
 
 
@@ -247,14 +250,14 @@ def arciere():
     m = Classe('classe_arciere')
 
     m.modulo('mod_faretra_arciere', 'torso', 'socket_busto')
-    giro = {'gira': (0, 0, -22), 'perno': (5, 22, 8)}
-    m.cubo('torso', 'faretra', (4, 21, 6.5), (7, 25, 9.5), cuoio, PELLAME, faretra, fuori=('south', 'east', 'west'), **giro)
-    m.cubo('torso', 'faretra_bocca', (3.5, 25, 6.5), (7.5, 27, 9.5), cuoio, VERDE, orlo_cucito, fuori=('south', 'east', 'west'), **giro)
-    for i, (x, z, alta) in enumerate(((4, 6.5, 4), (6, 6.5, 5), (4.5, 8.5, 5), (6, 8, 3))):
-        m.cubo('torso', f'piuma_{i + 1}', (x, 27, z), (x + 1, 27 + alta, z + 1), liscio, PIUME, penna, senza=('down',), fuori=FIANCHI, **giro)
-    # Poggia sulla schiena con un cuscinetto: coi capelli lunghi sparisce lì sotto, e ne esce solo l'attacco.
-    m.cubo('torso', 'faretra_cuscino', (3, 21, 1), (5, 24, 3), cuoio, PELLAME, senza=('north',), fuori=('south',), **giro)
-    m.cubo('torso', 'faretra_attacco', (4.5, 21.5, 3), (5.5, 23.5, 7), cuoio, VERDE, senza=('north', 'south'), fuori=(), **giro)
+    # Appoggiata alla schiena, dove arrivano i vestiti (z 2,5), e sottile (SNZ-153): i capelli lunghi le cadono sopra. Inclinata quanto serve
+    # perché le penne escano oltre i capelli fermi sulla testa, la bocca stia sotto di loro e il gomito, correndo, quasi non la tocchi.
+    giro = {'gira': (0, 0, -37), 'perno': (3, 25.5, 1.5)}
+    m.cubo('torso', 'faretra_bocca', (3, 24.5, 1.5), (6, 25.5, 4.5), cuoio, CUOIO_CHIARO, fuori=('south',), **giro)
+    m.cubo('torso', 'faretra', (3, 21.5, 1.5), (6, 24.5, 4.5), cuoio, PELLAME, faretra, fuori=('south',), **giro)
+    m.cubo('torso', 'faretra_fondo', (3.5, 20.5, 2), (5.5, 21.5, 4), cuoio, PELLAME, fuori=('south',), **giro)
+    for i, (x, z, alta) in enumerate(((4, 2.5, 3), (4, 3.5, 1), (5, 3.5, 5))):
+        m.cubo('torso', f'piuma_{i + 1}', (x, 25.5, z), (x + 1, 25.5 + alta, z + 1), liscio, PIUME, penna, senza=('down',), fuori=('south',), **giro)
     # La tracolla scende a gradini dalla spalla destra al fianco sinistro, davanti e dietro, e sul fianco gira tutt'intorno.
     storto = {'gira': (0, 1.5, 0), 'perno': (0, 22, -0.5)}     # di poco, come il collare
     for i, x in enumerate((1.5, -0.5, -2.5, -4.5)):
@@ -300,7 +303,7 @@ def flettenti(m, a, b):
 def faretra(lato, t, c):
     orlo_cucito(lato, t, c)
     if lato in FIANCHI:
-        t.rett(0, 3, t.w, 1, VERDE[1])
+        t.rett(0, 1, t.w, 1, OTTONE[1])
 
 
 def penna(lato, t, c):
@@ -359,6 +362,10 @@ def disegnabile(m):
     for osso, c in m.cubi:
         d.aggiungi({**c, 'name': 'equip ' + c['name']}, osso, m.padri[osso])
     return d
+
+
+# I cubi delle ciocche con le ossa loro: nel gioco cadono sopra la faretra (ARCHITETTURA §7.4), e qui le molle non ci sono.
+CADONO = {c['name'] for v in di('hair') if VESTITI[v]['model'] for osso, c in leggi(VESTITI[v]['model']) if osso.startswith('hair_')}
 
 
 def controlla(m, base, abiti):
@@ -437,7 +444,9 @@ def controlla(m, base, abiti):
     trovati = cerca(addosso, m.esterne, pose, ARMATE)
     for (a, b, gruppo, che, di_suo), clip in sorted(trovati.items(), key=lambda v: -max(c[0] for c in v[1].values())):
         riga = f'{a} e {b} ({gruppo}): {che}, unità ' + '; '.join(f'{v[0]:.1f} in {v[1]}, {v[2]} istanti' for v in clip.values())
-        if di_suo:
+        if gruppo == 'capelli' and b in CADONO and a.startswith(('faretra', 'piuma')):
+            print('     le ciocche che cadono le misura il gioco (HairCheck): qui stanno ferme con la testa,', riga)
+        elif di_suo:
             print('     capelli già dentro il busto,', riga)
         elif 'idle' in clip or che == 'sfarfalla' or any(clip[n][0] > PASSAGGIO for n in ARMATE if n in clip):
             guai.append(riga)

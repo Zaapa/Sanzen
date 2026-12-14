@@ -1043,17 +1043,21 @@ presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa
 
 **I capelli e i pezzi della classe** (SNZ-153). Le ciocche si appoggiano anche a ciò che la classe ha addosso.
 - **Le forme le dichiara la scena della classe**, nel nodo `HairSupports` sotto la radice: capsule, sfere e piani di Godot (`SpringBoneCollision*3D`), ognuno col suo `bone_name` e con
-  la sua `transform` sull'osso, in unità / 16 (mai `position_offset`: nell'esportato si perde). Un piano `HairPress` è un pezzo che sta **sopra** i capelli e li tiene contro la schiena, come
-  la faretra: vale solo per le ciocche disegnate fra `Left` e `Right`, lungo x. `ClassOutfits` le dà a `HairMotion` quando la classe si indossa e le toglie quando cambia; una forma senza
+  la sua `transform` sull'osso, in unità / 16 (mai `position_offset`: nell'esportato si perde). `ClassOutfits` le dà a `HairMotion` quando la classe si indossa e le toglie quando cambia; una forma senza
   osso o senza posto è un errore all'avvio. Chi non ha classe ha solo quelle del corpo. Quando non c'è posto per tutte, vince il tronco, poi la classe, poi le braccia.
 - **Le capigliature ferme non si toccano**: si fa posto nei pezzi. Dietro il busto armatura, tracolla e collare arrivano a z = 3 (le ciocche cominciano a 3,5) e il collare a y = 26,5;
-  gli spallacci cominciano a 7,5 unità dal mezzo; la faretra sta a destra, da z = 6,5, e la treccia destra le passa sotto.
-- **La prova** (`HairCheck`, `WithEveryClass`): le 16 capigliature coi pezzi di ogni classe, in tutti i movimenti di sopra e colpendo. Da fermi al più 0,3 unità, tranne l'attacco della
-  faretra, largo un'unità, che passa in mezzo a due trecce e dreadlock (0,5). Muovendosi restano, per qualche istante: le ciocche a 0,7 (coda alta e treccia contro la faretra girandosi di
-  scatto o partendo di lato, due trecce contro gli spallacci 0,6, mezza coda nel collare 0,5; e, strette fra faretra e braccio, dreadlock e due trecce nella manica o nella falda); i blocchi fermi sulla testa a 0,85 (la chioma dei lunghi, che copre il collare, il
-  caschetto contro la faretra 0,6, i ricci contro le piume 0,5); e fino a 1,5 negli spallacci e nel collare davanti, in salto, scivolata, dash, colpo e da morti: lì il braccio alzato o la testa
-  piegata portano lo spallaccio anche nella testa senza capelli, e si toglie solo cambiando le animazioni. Nell'eseguibile lo guarda `World/HairSample`: lunghi col guerriero, due trecce con l'arciere. `genera_classi.py --misure`, che guarda
-  solo ciò che si vede, dà ancora un passaggio ed esce con 1: la punta sinistra dei mossi nello spallaccio del guerriero, 0,8 in corsa, 1,4 in scivolata e nel dash, 2,0 nel dash indietro.
+  gli spallacci cominciano a 7,5 unità dal mezzo.
+- **La faretra è appoggiata alla schiena** e i capelli le cadono sopra: da z = 1,5, un'unità dentro i vestiti, a 4,5, dietro la spalla destra e inclinata di 37°. Così la bocca sta sotto i capelli
+  fermi sulla testa (y 25,5), le penne escono oltre di loro e il gomito, che correndo va indietro, la sfiora e basta (0,8 unità; 1 nello scatto). Le forme sono due: `Quiver`, stretta come lei, e
+  `OverQuiver`, una capsula di traverso che alza le ciocche larghe, perché le molle sentono solo l'osso in mezzo: lunghi e dreadlock da fermi se ne stanno fuori di 10-14°.
+- **Niente resta staccato dal corpo** (`HairCheck.NothingIsDetached`): ogni pezzo di una classe arriva a meno di 0,5 unità dal corpo vestito, o tocca un pezzo che ci poggia e che non è più piccolo
+  di lui. Fa eccezione lo scudo, tenuto dalla sua imbracciatura.
+- **La prova** (`HairCheck`, `WithEveryClass`): le 16 capigliature coi pezzi di ogni classe, in tutti i movimenti di sopra e colpendo. Da fermi al più 0,3 unità. Muovendosi restano, per qualche
+  istante, nella faretra e nelle penne: la punta dei capelli all'indietro 0,7, accovacciati; dreadlock 0,5, due trecce e mezza coda 0,5, caschetto 0,4, lunghi 0,3, mossi 0,2, le altre niente; negli altri pezzi la
+  chioma dei lunghi nella tracolla e nella gorgiera 0,85, due trecce contro gli spallacci 0,6 e fino a 1,5 negli spallacci e nel collare davanti, in salto, scivolata, dash, colpo e da morti: lì il braccio alzato o la testa
+  piegata portano lo spallaccio anche nella testa senza capelli, e si toglie solo cambiando le animazioni. Nell'eseguibile lo guarda `World/HairSample`: lunghi col guerriero, dreadlock con l'arciere. `genera_classi.py --misure`, che guarda
+  solo ciò che si vede, dà ancora un passaggio ed esce con 1: la punta sinistra dei mossi nello spallaccio del guerriero, 0,8 in corsa, 1,4 in scivolata e nel dash, 2,0 nel dash indietro. Segnala anche il collare sulla piastra e sulla tracolla dietro, che
+  ci poggia sopra, e un moncone del fazzoletto del gilet sotto la sciarpa. Le ciocche con le ossa loro, contro la faretra, le stampa e basta: lì stanno ferme con la testa.
 
 **Barbe e baffi** (SNZ-151). La parte `beard` dell'aspetto: una riga di `vestiti.json` per barba, la prima (`beard_none`) è nessuna. `abito_capelli_barba_<nome>` e
 `abito_capelli_baffi_<nome>` si portano **insieme** a qualunque capigliatura, e ne prendono la tinta: un colore loro non c'è (`dye` nella riga non conta, ma deve essere dei capelli).
@@ -1062,11 +1066,12 @@ Toglierne, aggiungerne o cambiarne una è la riga, il suo testo e il modello: le
   le dà il materiale tinto della capigliatura; a chi è senza capelli resta il suo, `abito_capelli_barbe.png`, tinto uguale. Una capigliatura nuova sta nelle prime 40 righe.
 - **La bocca resta libera**: fra x −1,5 e 1,5 e y 28,5 e 30 niente davanti; i baffi sono un listello girato fra naso e bocca. La basetta sale a y = 33,5, sotto ogni capigliatura.
 - **Ciò che pende sotto il mento** nelle due barbe lunghe sta nelle ossa `hair_beard_<n>`, e lo muove la stessa `HairMotion` dei capelli, a specchio: si appoggia al piano `Chest` di
-  `hair_motion.tscn` (z = −4, il laccio del gilet), e chi si piega indietro ce l'ha stesa sul petto. Un piano voltato in avanti lo sentono solo le barbe, uno voltato indietro solo i capelli, un `HairPress` mai
-  le barbe. Ogni classe dichiara il suo in `HairSupports/Chest`: −5,5 il guerriero, −5 l'arciere, per la tracolla. Le forme di ogni pezzo sono elencate una per una: di più esclusioni Godot ne segue una sola.
-- **La prova** (`HairCheck`): ogni barba in tutti i movimenti, senza classe e con ognuna. Ciò che cade, da fermi: 0 nel corpo e 0,6 nel colletto della classe (gorgiera, sciarpa), che resta dietro.
+  `hair_motion.tscn` (z = −4, il laccio del gilet), e chi si piega indietro ce l'ha stesa sul petto. Un piano voltato in avanti lo sentono solo le barbe, uno voltato indietro solo i capelli. Ogni classe dichiara il suo in `HairSupports/Chest`: −5 il guerriero, per la piastra, e l'arciere, per la tracolla. Le forme di ogni pezzo sono elencate una per una: di più esclusioni Godot ne segue una sola.
+- **L'acciaio del petto sta sotto il mento**: la piastra davanti finisce a y = 24 e la gorgiera c'è solo dietro. Fino a 27,5 se ne vedevano 3,1 unità quadre fra le treccine della barba intrecciata,
+  2,8 accovacciati; ora 0,5 e 0,25, due fessure accanto al primo anello (`Worn.SteelInBeard`, di fronte; al più 0,5). Le altre barbe 0.
+- **La prova** (`HairCheck`): ogni barba in tutti i movimenti, senza classe e con ognuna. Ciò che cade, da fermi: 0 nel corpo e 0,6 nella sciarpa dell'arciere, che resta dietro.
   Muovendosi: 0,5 nel busto vestito, 0,7 nei pezzi della classe, 1,3 nella corazza in scivolata, dove il mento è chino sul petto. Braccia e ginocchia le passano attraverso per un istante, fino a 1,5: l'avambraccio
-  partendo di lato e colpendo, la coscia in scivolata. Ciò che è fermo sulla testa è com'è disegnato: 0,5 nel colletto (1 il pizzetto nel fazzoletto del gilet, 1,3 in gorgiera e sciarpa), e
+  partendo di lato e colpendo, la coscia in scivolata. Ciò che è fermo sulla testa è com'è disegnato: 0,5 nel colletto (1 il pizzetto nel fazzoletto del gilet, 1,3 nella sciarpa), e
   fino a 1,5 muovendosi. Nell'eseguibile lo guarda `World/HairSample`: ogni barba lunga, avanti e indietro, senza classe, col guerriero e con l'arciere.
 
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
