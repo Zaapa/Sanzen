@@ -13,7 +13,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 di T-060: la scena che l'importatore fa di <c>base.bbmodel</c> (scheletro, mesh, socket,
 /// texture), un modello statico, e il corpo base nella scena del giocatore locale e in quella della
-/// pedina degli altri: piedi a terra, altezza, dove guarda, disco ai piedi, lampo del colpo. La lettura
+/// pedina degli altri: piedi a terra, altezza, dove guarda, niente segni a terra, lampo del colpo. La lettura
 /// e la geometria si provano senza motore, nel livello 1.
 /// </summary>
 public static class ModelCheck
@@ -25,9 +25,6 @@ public static class ModelCheck
 
     // I modelli del gioco e i campioni delle prove, che nel gioco esportato non entrano.
     private static readonly string[] Folders = ["res://asset/modelli/", "res://test/modelli/"];
-
-    private static readonly Color LocalColor = new(0.25f, 0.5f, 0.85f);
-    private static readonly Color OthersColor = new(0.85f, 0.45f, 0.3f);
 
     public static async Task<List<string>> Run(Node host)
     {
@@ -49,8 +46,8 @@ public static class ModelCheck
 #if TOOLS
         failures.AddRange(AModelWithOneGroupIsStatic());
 #endif
-        failures.AddRange(await TheBodyStandsWhereTheCharacterLooks(host, "res://scenes/gameplay/player.tscn", LocalColor));
-        failures.AddRange(await TheBodyStandsWhereTheCharacterLooks(host, "res://scenes/gameplay/player_avatar.tscn", OthersColor));
+        failures.AddRange(await TheBodyStandsWhereTheCharacterLooks(host, "res://scenes/gameplay/player.tscn"));
+        failures.AddRange(await TheBodyStandsWhereTheCharacterLooks(host, "res://scenes/gameplay/player_avatar.tscn"));
         failures.AddRange(TheHitFlashCoversTheBody(host));
         return failures;
     }
@@ -260,7 +257,7 @@ public static class ModelCheck
     }
 #endif
 
-    private static async Task<List<string>> TheBodyStandsWhereTheCharacterLooks(Node host, string path, Color discColor)
+    private static async Task<List<string>> TheBodyStandsWhereTheCharacterLooks(Node host, string path)
     {
         var failures = new List<string>();
         var character = GD.Load<PackedScene>(path).Instantiate<Node3D>();
@@ -298,11 +295,10 @@ public static class ModelCheck
             }
         }
 
-        var disc = character.GetNodeOrNull<MeshInstance3D>("GroundDisc");
-        if (disc?.GetActiveMaterial(0) is not StandardMaterial3D material || !material.AlbedoColor.IsEqualApprox(discColor)
-            || disc.Mesh.GetAabb().Size.Y > 0.05f || disc.FindChildren("*", nameof(CollisionObject3D), owned: false).Count != 0)
+        // La persona, 14/12/2026: niente cerchio sotto i personaggi. Di mesh c'è solo il corpo, con ciò che indossa e i suoi effetti.
+        foreach (var mark in character.GetChildren().OfType<MeshInstance3D>())
         {
-            failures.Add($"modelli: {path} non ha ai piedi il disco piatto del suo colore, senza collisione");
+            failures.Add($"modelli: {path} ha {mark.Name} attorno al personaggio");
         }
 
         host.RemoveChild(character);
