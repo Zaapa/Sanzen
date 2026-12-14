@@ -912,7 +912,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         // Anche a trasparenza ferma, finché c'è: un modulo montato in quel momento sfuma col resto.
-        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f);
+        var transparency = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f) * (1f - WeaponShare);
         if (transparency > 0f || _transparency > 0f)
         {
             BodyFade.Show(_body!, transparency);

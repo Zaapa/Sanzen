@@ -39,12 +39,12 @@ AimHoldSeconds = 0.4
 AimRange = 40.0
 AimMinDistance = 0.3
 FrontSeconds = 0.35
-WeaponDistance = 1.5
+WeaponDistance = 1.05
 WeaponShoulder = 0.4
-WeaponDrop = 0.18
-WeaponFov = 48.0
+WeaponDrop = 0.06
+WeaponFov = 58.0
 WeaponSeconds = 0.22
-WeaponSensitivity = 0.65
+WeaponSensitivity = 0.75
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 

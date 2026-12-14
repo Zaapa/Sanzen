@@ -28,8 +28,8 @@ public partial class PlayerCombat : Node
     private static readonly StringName AttackAction = "attack";
     private static readonly StringName PotionAction = "use_potion";
     private static readonly StringName DrawAction = "draw_weapon";
-    private static readonly StringName AimAction = "aim_weapon";
     private bool _isRanged;
+    private BowAim? _bow;
 
     private ClassDef? _class;
     private Potions? _potions;
@@ -87,7 +87,7 @@ public partial class PlayerCombat : Node
         _events.CombatantDodged += OnDodged;
     }
 
-    /// <summary>Vero finché chi combatte da lontano tiene premuto <c>aim_weapon</c> (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
+    /// <summary>Vero finché chi combatte da lontano tiene premuto l'attacco (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
     public bool IsAiming { get; private set; }
 
     /// <summary>Vero se ha le armi in mano: lo vedono anche gli altri.</summary>
@@ -114,7 +114,14 @@ public partial class PlayerCombat : Node
             return;
         }
 
-        IsAiming = !IsDead && !UiHasFocus && _isRanged && Input.IsActionPressed(AimAction);
+        IsAiming = !IsDead && !UiHasFocus && _isRanged && Input.IsActionPressed(AttackAction) && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
+        if (_isRanged && _bow is null)
+        {
+            _bow = new BowAim();
+            GetParent().AddChild(_bow);
+        }
+
+        _bow?.IsHeld = IsAiming;
         if (IsAiming && !_weapon.IsDrawn)
         {
             _weapon.Toggle();
@@ -122,7 +129,7 @@ public partial class PlayerCombat : Node
 
         if (GetViewport().GetCamera3D() is World.ThirdPersonCamera camera)
         {
-            camera.IsAimingWeapon = IsAiming;
+            camera.IsAimingWeapon = _bow is { IsClose: true };
         }
 
         var animator = GetParent<PlayerController>().Animator;
@@ -196,9 +203,9 @@ public partial class PlayerCombat : Node
     /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()
     {
-        if (IsAiming)
+        if (_isRanged)
         {
-            return null; // il tiro arriva con SNZ-20: mirando non si dà un pugno
+            return null; // DEMO (SNZ-20): chi tira carica e rilascia, vedi BowAim
         }
 
         var player = GetParent<PlayerController>();
