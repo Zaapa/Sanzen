@@ -95,7 +95,7 @@ ANGOLI = {
 class Modello:
     def __init__(self, nome):
         m = leggi_json(CARTELLA, nome + '.bbmodel')
-        self.nome, self.texture = nome, leggi_png(os.path.join(CARTELLA, nome + '.png'))
+        self.nome, self.texture = nome, leggi_png(os.path.join(CARTELLA, m['textures'][0]['relative_path']))
         gruppi = {g['uuid']: g for g in m['groups']}
         cubi = {e['uuid']: e for e in m['elements'] if e['type'] == 'cube'}
         self.bordi = []   # (cubo, osso, inizio, fine) dei lati di una faccia dove quella accanto non si disegna

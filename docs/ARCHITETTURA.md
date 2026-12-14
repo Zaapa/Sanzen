@@ -1037,6 +1037,12 @@ presenti). **Un aspetto che manca, rovinato o di un vestito che non c'è diventa
   in partita), di corsa, di lato e indietro, nel salto, nel dash, in scivolata, girandosi di scatto e da morto. Al più 0,3 unità dentro, mai staccata dall'attaccatura, al più 65° da
   com'è da ferma. Due eccezioni: la mezza coda, disegnata già 0,35 dentro il petto della camicia (0,36), e partendo di lato, dove il busto gira di 70° in un attimo (0,5).
 
+**Barbe e baffi** (SNZ-151, per ora solo i modelli). `abito_capelli_barba_<nome>` e `abito_capelli_baffi_<nome>`: si portano **insieme** a una capigliatura, e prendono la sua tinta.
+- **Il materiale è quello dei capelli**, se no sarebbe il nono: le righe da 40 a 63 di ogni texture di capelli sono uguali (`striscia_barbe`), e una barba prende i texel solo da lì. Chi monta
+  una barba le dà il materiale tinto della capigliatura; a chi è senza capelli resta il suo, `abito_capelli_barbe.png`. Una capigliatura nuova sta nelle prime 40 righe.
+- **La bocca resta libera**: fra x −1,5 e 1,5 e y 28,5 e 30 niente davanti; i baffi sono un listello girato fra naso e bocca. La basetta sale a y = 33,5, sotto ogni capigliatura.
+- **Ciò che pende sotto il mento** nelle due barbe lunghe sta nelle ossa `hair_beard_<n>`. Le altre seguono la testa, e nelle animazioni entrano nel petto al più di un'unità su due di spessore.
+
 *Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
 se no lo riscrive.

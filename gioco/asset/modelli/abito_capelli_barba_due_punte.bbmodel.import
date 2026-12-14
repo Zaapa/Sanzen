@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c0a4h8ajke83d"
+path="res://.godot/imported/abito_capelli_barba_due_punte.bbmodel-086cab5f587f3c8d8ee77e72504549fb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_barba_due_punte.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_barba_due_punte.bbmodel-086cab5f587f3c8d8ee77e72504549fb.scn"]
+
+[params]
+

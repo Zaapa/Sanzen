@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://x0i0v1rt24oh"
+path="res://.godot/imported/abito_capelli_barba_lunga.bbmodel-69f19eb4a8f815ffee2d8da5c57d579a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_barba_lunga.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_barba_lunga.bbmodel-69f19eb4a8f815ffee2d8da5c57d579a.scn"]
+
+[params]
+

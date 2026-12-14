@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://clm5t2k2ly85c"
+path="res://.godot/imported/abito_capelli_barba_piena.bbmodel-5b04e9f86331d1ca4e34918302e89ff2.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_barba_piena.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_barba_piena.bbmodel-5b04e9f86331d1ca4e34918302e89ff2.scn"]
+
+[params]
+

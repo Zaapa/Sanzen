@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b55bv14itgauv"
+path="res://.godot/imported/abito_capelli_barba_pizzetto.bbmodel-c1e180b42b3abfe9e886676e5b03b1c3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_barba_pizzetto.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_barba_pizzetto.bbmodel-c1e180b42b3abfe9e886676e5b03b1c3.scn"]
+
+[params]
+

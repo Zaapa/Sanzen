@@ -190,6 +190,23 @@ scene (`ClassOutfits`), e l'arma solo con `showsWeapon`.
 Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la
 spada e di (−28, 20, 60) l'arco.
 
+### Barbe e baffi (SNZ-151)
+
+Li scrive `prova/genera_vestiti.py`; `prova/guarda_barbe.py` li controlla con ogni faccia, capigliatura e animazione, e li monta addosso in
+`build/da-guardare/`. Come stanno insieme ai capelli è in `docs/ARCHITETTURA.md` §7.4, «Barbe e baffi». Non sono ancora nei dati del gioco.
+Tutti citano `abito_capelli_barbe.png`, la cui metà usata (le righe da 40 a 63) è uguale in ogni texture di capelli.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `abito_capelli_barba_corta` | 108 | Curata, a filo della mascella. |
+| `abito_capelli_barba_piena` | 132 | Folta e tonda, più larga della testa. |
+| `abito_capelli_barba_lunga` | 156 | Cade fino in fondo al petto e si stringe a punta, coi baffi lunghi; sotto il mento cade (`hair_beard_1` … `_3`). |
+| `abito_capelli_barba_intrecciata` | 216 | Una treccia grossa con gli anelli d'oro e due treccine corte ai lati; la treccia cade (`hair_beard_1` … `_3`). |
+| `abito_capelli_barba_due_punte` | 144 | Divisa in due punte che si aprono in fuori. |
+| `abito_capelli_barba_pizzetto` | 36 | Solo sul mento, a punta, coi baffetti. |
+| `abito_capelli_baffi_folti` | 84 | Spioventi ai lati della bocca, fin sotto la mascella. |
+| `abito_capelli_baffi_insu` | 84 | Sottili, escono dal viso e le punte si arricciano in su. |
+
 ### Facce (SNZ-146)
 
 Un modulo per forma degli occhi, sul `socket_bocca` del corpo; ognuno ha tutte le espressioni, le bocche e le pose delle altre. Li scrive

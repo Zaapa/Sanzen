@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cyhjda1h332wf"
+path="res://.godot/imported/abito_capelli_baffi_insu.bbmodel-b412ea483f6e8971429fc405e81a9112.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_baffi_insu.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_baffi_insu.bbmodel-b412ea483f6e8971429fc405e81a9112.scn"]
+
+[params]
+

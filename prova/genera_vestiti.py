@@ -110,6 +110,8 @@ def ciocche(w, h, r, c):
 
 
 class Vestito:
+    immagine = None    # la texture, se non ha il nome del modello: vedi `Barba`
+
     def __init__(self, nome, lato=64):
         self.nome, self.r, self.lato = nome, random.Random(nome), lato
         self.cubi = []    # (osso, cubo)
@@ -206,10 +208,14 @@ class Vestito:
                 tela.p[y + j][x:x + t.w] = t.p[j]
             faccia['uv'] = [x, y, x + t.w, y + t.h]
             x, alta = x + t.w, max(alta, t.h)
+        if self.nome.startswith('abito_capelli_'):
+            assert y + alta <= STRISCIA, f'{self.nome}: le ultime righe della texture sono delle barbe'
+            tela.p[STRISCIA:] = striscia_barbe().p
         return tela
 
     def scrivi(self):
-        scrivi_png(os.path.join(CARTELLA, self.nome + '.png'), self.stendi())
+        immagine = (self.immagine or self.nome) + '.png'
+        scrivi_png(os.path.join(CARTELLA, immagine), self.stendi())
         self.taglia()
         nomi = {g['uuid']: g['name'] for g in BASE['groups']}
 
@@ -234,8 +240,8 @@ class Vestito:
             'groups': [{**g, 'uuid': self.uuid('osso ' + g['name'])} for g in ossa],
             'meta': {'box_uv': False, 'format_version': '5.0', 'model_format': 'free'}, 'name': self.nome,
             'outliner': [ramo(n) for n in BASE['outliner']], 'resolution': {'height': lato, 'width': lato},
-            'textures': [{'folder': '', 'height': lato, 'id': '0', 'internal': True, 'name': self.nome + '.png',
-                          'relative_path': self.nome + '.png', 'render_mode': 'default', 'saved': True,
+            'textures': [{'folder': '', 'height': lato, 'id': '0', 'internal': True, 'name': immagine,
+                          'relative_path': immagine, 'render_mode': 'default', 'saved': True,
                           'uuid': self.uuid('texture'), 'uv_height': lato, 'uv_width': lato, 'visible': True, 'width': lato,
                           'wrap_mode': 'limited'}]}
         with open(os.path.join(CARTELLA, self.nome + '.bbmodel'), 'w', encoding='utf-8', newline='\n') as f:
@@ -941,8 +947,207 @@ def a_corona():
     return v
 
 
+# ---- barbe e baffi (SNZ-151) -------------------------------------------------------------------------------------
+#
+# Una barba si disegna col materiale dei capelli che ha sopra, se no sarebbe il nono del personaggio (ARCHITETTURA 7.6). Per questo le
+# ultime 24 righe della texture di ogni capigliatura sono uguali, e tutte le barbe prendono da lì i loro texel. La loro texture,
+# abito_capelli_barbe.png, ha la stessa striscia allo stesso posto: serve a chi non ha capelli.
+
+STRISCIA = 40
+
+
+def peli(w, h, r, c):
+    """Barba corta: scura e fitta, con qualche punto in luce."""
+    t = rasati(w, h, r, c)
+    for _ in range(w * h // 9):
+        t.punto(r.randrange(w), r.randrange(h), c[1])
+    return t
+
+
+def pettinati(w, h, r, c):
+    """Baffi: peli stesi di lato, in luce in alto e in ombra sotto."""
+    t = Toppa(w, h, c[1])
+    for y in range(h):
+        for x in range(-r.randint(0, 2), w, 4):
+            t.rett(x, y, r.randint(2, 3), 1, (c[0], c[1], c[2])[min(2, y)])
+    return t
+
+
+def anello_d_oro(w, h, r, c):
+    t = Toppa(w, h, ORO[1])
+    t.rett(0, 0, w, 1, ORO[2])
+    for x in range(1, w, 3):
+        t.punto(x, 0, ORO[0])
+    return t
+
+
+# nome -> (x, y, larghezza, altezza, superficie); y dalla cima della striscia. Dove si può, la riga più bassa è la punta in ombra.
+PEZZE = {'ciocche': (0, 0, 32, 12, ciocche), 'corta': (0, 12, 32, 12, peli), 'treccia': (32, 0, 20, 12, None), 'baffi': (32, 12, 20, 4, pettinati),
+         'anello': (32, 16, 20, 4, anello_d_oro), 'buio': (52, 0, 12, 12, None), 'cima': (52, 12, 12, 12, ciocche)}
+
+
+def striscia_barbe():
+    """Le ultime righe di ogni texture di capelli: sempre le stesse."""
+    tela, r = Toppa(64, 64 - STRISCIA, TONI[2]), random.Random('barbe')
+    for nome, (x, y, w, h, materia) in PEZZE.items():
+        if nome == 'treccia':
+            t = Toppa(w, h, TONI[1])
+            intreccio('north', t, TONI)
+        elif nome == 'buio':
+            t = Toppa(w, h, TONI[3])
+            for _ in range(w * h // 6):
+                t.punto(r.randrange(w), r.randrange(h), TONI[2])
+        else:
+            t = materia(w, h, r, TONI)
+            if nome == 'ciocche':
+                orlo('north', t, TONI)
+        for j in range(h):
+            tela.p[y + j][x:x + w] = t.p[j]
+    return tela
+
+
+class Barba(Vestito):
+    """Come un vestito, ma ogni faccia prende una finestra di una pezza della striscia. Tutto segue la testa, tolte le catene."""
+    immagine = 'abito_capelli_barbe'
+
+    def cubo(self, osso, nome, da, a, pezza='ciocche', senza=(), solo=None, gira=None, perno=None, fondo=False):
+        """`fondo`: finisce lì, e la riga più bassa è la punta in ombra."""
+        prima = len(self.toppe)
+        super().cubo(osso, nome, da, a, senza=senza, solo=solo, gira=gira, perno=perno)
+        for t, faccia in self.toppe[prima:]:
+            lato = next(k for k, f in self.cubi[-1][1]['faces'].items() if f is faccia)
+            quale = pezza if pezza in ('corta', 'anello') or lato in FIANCHI else 'cima' if lato == 'up' else 'buio'
+            x, y, w, h, _ = PEZZE[quale]
+            assert t.w <= w and t.h <= h, f'{self.nome}, {nome}, {lato}: {t.w} x {t.h} non sta in {quale}'
+            # Le pezze con una riga diversa in cima o in fondo si prendono da lì.
+            giu = (h - t.h if fondo else self.r.randint(0, h - t.h - 1)) if quale == 'ciocche' else 0 if quale in ('baffi', 'anello', 'treccia') else self.r.randint(0, h - t.h)
+            u, v = x + self.r.randint(0, w - t.w), STRISCIA + y + giu
+            faccia['uv'] = [u, v, u + t.w, v + t.h]
+
+    def stendi(self):
+        tela = Toppa(self.lato, self.lato, None)
+        tela.p[STRISCIA:] = striscia_barbe().p
+        return tela
+
+
+def basette(v, pezza='ciocche'):
+    """Dalla mascella ai capelli: in cima rientrano di poco, e ogni capigliatura le copre senza un buco."""
+    v.due('head', 'basetta', (-4.5, 29.5, -3), (-3.5, 33.5, -1), pezza, gira=(0, 0, -2), perno=(-4.5, 29.5, -2))
+
+
+def baffetti(v, pezza='baffi', mezzo=2):
+    """Fra naso e bocca c'è poco posto: un listello girato, che mostra uno spigolo e lascia vedere occhi e bocca."""
+    v.cubo('head', 'baffi', (-mezzo, 29.5, -4.5), (mezzo, 30.5, -3.5), pezza, gira=(30, 0, 0), perno=(0, 30, -3.5))
+
+
+def guance(v, pezza='ciocche', larga=0.5, davanti=-5):
+    """Ai lati della bocca, da 2,5 unità dal mezzo in fuori, e lungo la mascella. Girate di poco: i capelli lunghi hanno gli stessi piani."""
+    v.due('head', 'guancia', (-4.5, 28, davanti), (-2.5, 30, davanti + 1), pezza, gira=(2, 0, 0))
+    v.due('head', 'mascella', (-4 - larga, 27.5, -4.5), (-3 - larga, 30.5, -0.5), pezza, gira=(0, 0, -2), perno=(-4 - larga, 27.5, -2))
+
+
+def barba_corta():
+    """Curata, a filo della mascella."""
+    v = Barba('abito_capelli_barba_corta')
+    basette(v, 'corta')
+    guance(v, 'corta', davanti=-4.5)
+    baffetti(v, 'corta')
+    v.cubo('head', 'mento', (-4, 27.5, -5), (4, 28.5, -3), 'corta', gira=(2, 0, 0))
+    v.cubo('head', 'punta_del_mento', (-2, 26.5, -5.5), (2, 28.5, -4.5), 'corta')
+    return v
+
+
+def barba_piena():
+    """Folta e tonda: più larga della testa, fin sopra il petto."""
+    v = Barba('abito_capelli_barba_piena')
+    basette(v)
+    guance(v, larga=1.5, davanti=-5.5)
+    baffetti(v)
+    v.cubo('head', 'mento', (-4.5, 26.5, -6), (4.5, 28.5, -4))
+    v.cubo('head', 'barba', (-3.5, 24.5, -7), (3.5, 27.5, -5), fondo=True)
+    v.due('head', 'ciuffo', (-5.5, 25.5, -6.5), (-2.5, 28.5, -4.5), fondo=True, gira=(0, 0, 14))
+    return v
+
+
+def barba_lunga():
+    """Da vecchio saggio: cade sul petto e si stringe a punta."""
+    v = Barba('abito_capelli_barba_lunga')
+    v.catena('beard', (0, 27, -6), (0, 22.5, -6), (0, 18.5, -6))
+    basette(v)
+    guance(v, larga=1, davanti=-5.5)
+    baffetti(v)
+    v.cubo('head', 'mento', (-4, 26.5, -6), (4, 28.5, -4))
+    v.due('head', 'baffo_lungo', (-4, 25.5, -7), (-2, 29.5, -5), fondo=True, gira=(0, 0, -5))
+    v.cubo('hair_beard_1', 'barba', (-3, 22.5, -7), (3, 27.5, -5))
+    v.cubo('hair_beard_2', 'barba_in_fondo', (-2, 19.5, -7), (2, 22.5, -5), fondo=True)
+    v.cubo('hair_beard_2', 'punta', (-1, 18.5, -6.5), (1, 19.5, -5.5), fondo=True)
+    return v
+
+
+def barba_intrecciata():
+    """Da guerriero del nord: una treccia grossa stretta da tre anelli, e due treccine ai lati."""
+    v = Barba('abito_capelli_barba_intrecciata')
+    v.catena('beard', (0, 27, -6.5), (0, 21.5, -6.5), (0, 17.5, -6.5))
+    basette(v)
+    guance(v, larga=1, davanti=-5.5)
+    baffetti(v)
+    v.cubo('head', 'mento', (-4, 26.5, -6), (4, 28.5, -4))
+    v.due('head', 'treccina', (-4, 24.5, -7), (-3, 27.5, -6), 'treccia')
+    v.due('head', 'anellino', (-4.5, 23.5, -7.5), (-2.5, 24.5, -5.5), 'anello')
+    v.cubo('hair_beard_1', 'treccia_1', (-2, 24.5, -8), (2, 27.5, -5), 'treccia')
+    v.cubo('hair_beard_1', 'anello_1', (-1.5, 23.5, -7.5), (1.5, 24.5, -5.5), 'anello')
+    v.cubo('hair_beard_1', 'treccia_2', (-2, 21.5, -8), (2, 23.5, -5), 'treccia')
+    v.cubo('hair_beard_2', 'anello_2', (-1.5, 20.5, -7.5), (1.5, 21.5, -5.5), 'anello')
+    v.cubo('hair_beard_2', 'pennello', (-2, 18.5, -8), (2, 20.5, -5), fondo=True)
+    v.cubo('hair_beard_2', 'pennello_punta', (-1, 17.5, -7), (1, 18.5, -6), fondo=True)
+    return v
+
+
+def barba_a_due_punte():
+    """Divisa in mezzo: due punte che si aprono in fuori e in avanti."""
+    v = Barba('abito_capelli_barba_due_punte')
+    basette(v)
+    guance(v, larga=0.5, davanti=-5.5)
+    baffetti(v)
+    v.cubo('head', 'mento', (-4, 26.5, -6), (4, 28.5, -4))
+    apre = {'gira': (12, 0, -16), 'perno': (-2, 27.5, -5)}
+    v.due('head', 'corno', (-3.5, 24.5, -6.5), (-0.5, 27.5, -4.5), **apre)
+    v.due('head', 'corno_in_fondo', (-3, 22.5, -6), (-1, 24.5, -5), fondo=True, **apre)
+    return v
+
+
+def pizzetto():
+    """Solo sul mento, a punta, coi baffetti: le guance restano nude."""
+    v = Barba('abito_capelli_barba_pizzetto')
+    baffetti(v)
+    v.cubo('head', 'mento', (-2, 26.5, -5.5), (2, 28.5, -3.5))
+    v.cubo('head', 'punta', (-1, 24.5, -6), (1, 27.5, -5), fondo=True, gira=(8, 0, 0))
+    return v
+
+
+def baffi_folti():
+    """Spioventi: due ciuffi grossi che scendono ai lati della bocca, oltre la mascella."""
+    v = Barba('abito_capelli_baffi_folti')
+    baffetti(v)
+    v.due('head', 'baffo', (-5, 29.5, -6), (-2, 30.5, -4), 'baffi', gira=(0, 0, 14), perno=(-1, 30.5, -5))
+    v.due('head', 'baffo_spiovente', (-5.5, 27.5, -6), (-3.5, 29.5, -4), gira=(0, 0, 8))
+    v.due('head', 'baffo_punta', (-5.5, 25.5, -5.5), (-3.5, 28.5, -3.5), fondo=True, gira=(0, 0, -4))
+    return v
+
+
+def baffi_all_insu():
+    """Arricciati: sottili sopra la bocca, escono dal viso e le punte salgono."""
+    v = Barba('abito_capelli_baffi_insu')
+    baffetti(v)
+    v.due('head', 'baffo', (-5, 29, -5.5), (-2, 30, -4.5), 'baffi', gira=(0, 0, 6))
+    v.due('head', 'ricciolo', (-6, 29, -6), (-5, 32, -5), fondo=True, gira=(0, 0, 8))
+    v.due('head', 'ricciolo_punta', (-5.5, 31.5, -5.5), (-4.5, 32.5, -4.5), 'baffi', gira=(0, 0, 8))
+    return v
+
+
+BARBE = (barba_corta, barba_piena, barba_lunga, barba_intrecciata, barba_a_due_punte, pizzetto, baffi_folti, baffi_all_insu)
 VESTITI = (capelli_corti, capelli_lunghi, treccia, cresta, coda_alta, chignon, due_trecce, ricci, caschetto, dreadlock, taglio_rasato, ciuffo,
-           all_indietro, mossi, mezza_coda, a_corona, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali)
+           all_indietro, mossi, mezza_coda, a_corona, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali, *BARBE)
 
 
 def tavolozza():

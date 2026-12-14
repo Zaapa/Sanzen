@@ -233,7 +233,7 @@ def cubi_del_modello(cartella, nome, ossa=None):
                 trovati.append({'rotation': c.get('rotation') or [0, 0, 0], **{k: c[k] for k in ('name', 'from', 'to', 'origin', 'faces')}})
     for nodo in m['outliner']:
         scendi(nodo, False)
-    return trovati, leggi_png(os.path.join(cartella, nome + '.png'))
+    return trovati, leggi_png(os.path.join(cartella, m['textures'][0]['relative_path']))
 
 
 OCCHI = {k: [rgb(c) for c in v] for k, v in {

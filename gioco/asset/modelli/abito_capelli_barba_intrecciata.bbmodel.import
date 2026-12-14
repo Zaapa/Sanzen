@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ca2h5nnt01cde"
+path="res://.godot/imported/abito_capelli_barba_intrecciata.bbmodel-b8aeb568a8cc5b3196c693e37ba63929.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_capelli_barba_intrecciata.bbmodel"
+dest_files=["res://.godot/imported/abito_capelli_barba_intrecciata.bbmodel-b8aeb568a8cc5b3196c693e37ba63929.scn"]
+
+[params]
+
