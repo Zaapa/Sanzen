@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/visual/base_body.tscn" id="1_body"]
 [ext_resource type="Script" path="res://src/Gameplay/Hurtbox.cs" id="2_hurtbox"]
@@ -6,14 +6,6 @@
 [ext_resource type="Script" path="res://src/Gameplay/PlayerAvatar.cs" id="4_avatar"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/character_animator.tscn" id="5_animator"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/run_effects.tscn" id="6_effects"]
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_disc"]
-top_radius = 0.5
-bottom_radius = 0.5
-height = 0.02
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_disc"]
-albedo_color = Color(0.85, 0.45, 0.3, 1)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
 resource_local_to_scene = true
@@ -28,12 +20,6 @@ script = ExtResource("4_avatar")
 [node name="CharacterAnimator" parent="." instance=ExtResource("5_animator")]
 
 [node name="RunEffects" parent="." instance=ExtResource("6_effects")]
-
-[node name="GroundDisc" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-cast_shadow = 0
-mesh = SubResource("CylinderMesh_disc")
-surface_material_override/0 = SubResource("StandardMaterial3D_disc")
 
 [node name="Hurtbox" type="Area3D" parent="."]
 monitoring = false

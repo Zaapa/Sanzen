@@ -333,8 +333,6 @@ public partial class ThirdPersonCamera : Camera3D
         {
             _body = _player.GetNode<Node3D>("Body");
             _shownParts.Add((_body, _body.Transform));
-            var disc = _player.GetNode<Node3D>("GroundDisc");
-            _shownParts.Add((disc, disc.Transform));
             _now = (_player.GlobalPosition, _player.Rotation.Y);
             _before = _now;
         }
