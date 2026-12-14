@@ -175,13 +175,13 @@ scene (`ClassOutfits`), e l'arma solo con `showsWeapon`.
 
 | File | Triangoli | Socket | Uso |
 |---|---|---|---|
-| `mod_corazza_guerriero` | 42 | `socket_busto` | Le due piastre e la gorgiera, che copre i colletti. |
-| `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7 unità dal mezzo. |
+| `mod_corazza_guerriero` | 42 | `socket_busto` | Le due piastre e la gorgiera, che davanti copre i colletti; dietro è bassa, per i capelli (SNZ-153). |
+| `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7,5 unità dal mezzo. |
 | `mod_scudo_guerriero` | 54 | `socket_avambraccio_l` | Lo scudo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. |
 | `mod_bracciale_guerriero` | 12 | `socket_avambraccio_r` | Il bracciale destro. |
 | `mod_schiniere_guerriero` | 24 | `socket_stinco_l` e `_r` | Schiniere e ginocchiera: lo stesso file sulle due gambe. |
 | `mod_spada_ferro` | 52 | in `hand_r` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
-| `mod_faretra_arciere` | 196 | `socket_busto` | Faretra, tracolla e sciarpa. |
+| `mod_faretra_arciere` | 196 | `socket_busto` | Faretra, tracolla e sciarpa; fra faretra e schiena passa una treccia (SNZ-153). |
 | `mod_spallaccio_arciere` | 12 | `socket_braccio_l` | Lo spallaccio di cuoio. |
 | `mod_bracciale_arciere` | 12 | `socket_avambraccio_l` | Il parabraccio. |
 | `mod_arco_corto` | 80 | in `hand_l` | Il legno dell'arco corto (`short_bow`): la metà di sotto è più corta, così in scivolata non entra a terra. Si monta con la corda da `scenes/visual/short_bow.tscn`. |
