@@ -3,7 +3,7 @@ sanzen-livello 1
 // Al centro il fuoco. A nord la casa comune (edifici/casa_comune), col dietro scavato nella roccia, e accanto il laghetto con la cascata e il
 // pontile; a ovest e a est due lotti per parte; a sud il passaggio verso la città, l'unica uscita. Gli angoli: a nord-ovest la terra battuta per
 // allenarsi, a nord-est l'orto, a sud-ovest lo scarico della merce, a sud-est un posto quieto sotto il grande albero.
-// Il manichino d'allenamento (SNZ-133) va in mezzo alla terra battuta, in 10.6 0 21: attorno restano liberi 8 × 8 m.
+// Il manichino d'allenamento (SNZ-134) sta in mezzo alla terra battuta, in 10.6 0 21, e guarda verso il fuoco: attorno restano liberi 8 × 8 m.
 // Fra due cose che fermano ci sono almeno 1,2 m, o meno di 0,7, dove il corpo (0,8 m) non entra.
 nome campo_base
 tipo campo_base
@@ -460,6 +460,8 @@ edifici
 casa_comune 16 1 180
 
 copie
+// nella terra battuta, per allenarsi: il manichino, voltato verso il fuoco
+manichino_allenamento 10.6 0 21 270
 // la montagna tutto intorno: la linea va da 4 13 a 72 77, la roccia è fuori
 montagna_b 12 0 13 180
 cascata_stretta 52 0 13 180

@@ -305,7 +305,7 @@ Lo disegna `prova/genera_manichino.py`, animazioni comprese; con `--misure` ne c
 
 | Pezzo | Triangoli | Uso |
 |---|---|---|
-| `amb_manichino_allenamento` | 648 | Bersaglio da colpire: ceppo, palo, paglia legata, testa di sacco e un tondo dipinto sul petto. Guarda −Z, alto 1,84 m; la base sta in 0,51 m di raggio, la traversa esce fino a 0,63. Non è un arredo fermo: ha tre ossa, `base`, `sway` (perno all'uscita del palo, a 5 unità da terra) e `dummy_head`, e un `AnimationPlayer` con `idle` (4 s, ciclo) e `hit_front`, `hit_back`, `hit_left`, `hit_right` (0,533 s, una volta). Il nome dice da che parte arriva il colpo: la sinistra è la sua, −X. Non è `amb_manichino`, il sostegno delle armature. |
+| `amb_manichino_allenamento` | 648 | Bersaglio da colpire: ceppo, palo, paglia legata, testa di sacco e un tondo dipinto sul petto. Guarda −Z, alto 1,84 m; la base sta in 0,51 m di raggio, la traversa esce fino a 0,63. Non è un arredo fermo: ha tre ossa, `base`, `sway` (perno all'uscita del palo, a 5 unità da terra) e `dummy_head`, e un `AnimationPlayer` con `idle` (4 s, ciclo) e `hit_front`, `hit_back`, `hit_left`, `hit_right` (0,533 s, una volta). Il nome dice da che parte arriva il colpo: la sinistra è la sua, −X. Non è `amb_manichino`, il sostegno delle armature. In un luogo si mette col pezzo `manichino_allenamento`, la scena `scenes/visual/amb_manichino_allenamento.tscn` con la paglia di `straw_bits.tscn` (SNZ-134); in gioco l'`idle` non si usa. |
 
 ### Arredi ed edifici in cui si entra (SNZ-109)
 

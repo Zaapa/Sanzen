@@ -295,6 +295,11 @@ public partial class StyleSamples : Node
 
         (Shown, Level) = (shown, level);
         Place.AddChild(shown);
+        foreach (var place in shown.GetChildren().OfType<LevelPlace>())
+        {
+            Place.Dummies?.Enter(place, $"{shown.Name}/{place.Name}", place.Plan.Level.Name);
+        }
+
         UseSurroundings(plan.Level.Surroundings);
     }
 

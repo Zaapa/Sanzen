@@ -12,12 +12,12 @@ namespace Sanzen.Core.Rules.Combat;
 /// </summary>
 public static class Damage
 {
-    /// <summary>Se un colpo di <paramref name="attacker"/> può ferire <paramref name="target"/>: solo una parte diversa (niente fuoco amico).</summary>
+    /// <summary>Se un colpo di <paramref name="attacker"/> può ferire <paramref name="target"/>: solo una parte diversa (niente fuoco amico), e un oggetto solo un giocatore.</summary>
     public static bool CanHurt(Combatant attacker, Combatant target)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(target);
-        return attacker.Team != target.Team;
+        return target.Team == CombatTeam.Objects ? attacker.Team == CombatTeam.Players : attacker.Team != target.Team;
     }
 
     /// <summary>I punti di un colpo di <paramref name="attacker"/> su <paramref name="target"/>, col moltiplicatore <paramref name="scale"/>.</summary>
@@ -70,7 +70,7 @@ public static class Damage
             return 0;
         }
 
-        var lost = target.Health.Lose(amount);
+        var lost = target.IsUnbreakable ? 0 : target.Health.Lose(amount);
         publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current));
         if (target.Health.IsDead)
         {

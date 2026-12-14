@@ -12,6 +12,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -236,6 +237,7 @@ public partial class MembersProbe : Node
               && session.JoinedPlayers.Count == 2 && main.Campaign!.Characters.Count == 3,
             $"chi si presenta col memberId di Aldo è rifiutato: {string.Join(", ", rejections.Select(r => $"{r.Code} {r.Member:D}"))}; giocatori {session.PlayerCount}");
         WriteAtomically(statusFile, "impostore-rifiutato");
+        await HitTheDummyWithBruna();
 
         // L'ospite chiude: salva, coi personaggi di chi è dentro.
         var revision = Load(main, campaignId)?.Revision ?? 0;
@@ -355,6 +357,7 @@ public partial class MembersProbe : Node
             var gone = await WaitUntil(() => match.Avatars.Count == 1, 60);
             Check(gone, "chi esce sparisce dal mondo anche per gli altri");
             await WatchTheReturn(match);
+            await HitTheDummyAfterTheHost();
         }
 
         await WaitUntil(() => hostLeft, _options.GetInt("timeout", 120));
@@ -364,6 +367,53 @@ public partial class MembersProbe : Node
               && notice == "L'ospite ha lasciato la partita",
             $"l'ospite ha chiuso: di nuovo nel menu con «{notice}»");
         Finish(_failures == 0 ? 0 : 1);
+    }
+
+    private TrainingDummy? Dummy => Play?.Places?.Level?.GetChildren().OfType<TrainingDummy>().FirstOrDefault();
+
+    /// <summary>SNZ-134: l'ospite colpisce il manichino del campo da davanti, e poi ci arriva Bruna, da destra; la reazione è la stessa per tutti.</summary>
+    private async Task HitTheDummyWithBruna()
+    {
+        var player = Play!.Player;
+        var before = player.GlobalPosition;
+        var dummy = Dummy!;
+        player.PutBack(dummy.GlobalPosition + new Vector3(1.2f, 0f, 0f));
+        Play.Camera.SetLook(Mathf.Pi / 2f, 0f);
+        await Delay(1.0); // la pedina dell'ospite arriva lì anche dagli altri
+        Play.PlayerCombat.Attack();
+        Check(dummy.Hits == 1 && dummy.LastSide == HitSide.Front, $"l'ospite colpisce il manichino: {dummy.Hits} colpi, da {dummy.LastSide}");
+        var hit = await WaitUntil(() => dummy.Hits == 2, 40);
+        Check(hit && dummy.LastSide == HitSide.Right && dummy.Combatant is { Health.IsDead: false }, $"l'ospite vede il colpo di Bruna sul manichino: {dummy.Hits} colpi, da {dummy.LastSide}");
+        player.PutBack(before);
+        await Delay(0.3);
+    }
+
+    // Bruna è entrata dopo: vede il colpo dell'ospite, ci cammina e colpisce anche lei.
+    private async Task HitTheDummyAfterTheHost()
+    {
+        var play = Play!;
+        var dummy = Dummy!;
+        var progress = _main!.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId);
+        var seen = await WaitUntil(() => dummy.Hits == 1, 60);
+        Check(seen && dummy.LastSide == HitSide.Front && dummy.Animation.IsPlaying() && dummy.Straw.Count > 0, $"vede il colpo dell'ospite sul manichino: {dummy.Hits} colpi, da {dummy.LastSide}, {dummy.Straw.Count} fili");
+        var goal = dummy.GlobalPosition + new Vector3(0f, 0f, 1.2f);
+        Input.ActionPress("move_up");
+        Input.ActionPress("run");
+        var there = await WaitUntil(() =>
+        {
+            var way = goal - play.Player.GlobalPosition;
+            play.Camera.SetLook(Mathf.Atan2(-way.X, -way.Z), 0f);
+            return (way with { Y = 0f }).Length() < 0.4f;
+        }, 25);
+        Input.ActionRelease("run");
+        Input.ActionRelease("move_up");
+        play.Camera.SetLook(0f, 0f);
+        await Delay(0.6);
+        play.PlayerCombat.Attack();
+        var hit = await WaitUntil(() => dummy.Hits == 2, 10);
+        Check(there && hit && dummy.LastSide == HitSide.Right, $"cammina fino al manichino e lo colpisce: è in {At(play.Player.GlobalPosition)}, {dummy.Hits} colpi, da {dummy.LastSide}");
+        var after = _main!.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId);
+        Check(dummy.Combatant is { Health.IsDead: false } && after == progress, $"il manichino non muore e non dà esperienza: {after}");
     }
 
     /// <summary>Chi rientra si vede nel suo ultimo punto dal primo fotogramma, senza partire dal campo base.</summary>

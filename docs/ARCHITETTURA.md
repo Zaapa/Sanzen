@@ -116,6 +116,8 @@
 >
 > **Versione 1.28** (14/12/2026, card «Armi riposte»): le armi della classe si estraggono solo in combattimento (§7.4 «Le armi riposte»), l'azione `draw_weapon` (§7.3), e se è estratta
 > lo dice lo stato del corpo (§6.1), `protocolVersion` 18.
+>
+> **Versione 1.29** (14/12/2026, card SNZ-134): il manichino d'allenamento si colpisce (§7.5), e la parte `Objects` di chi combatte. Nessun messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1541,6 +1543,14 @@ Le celle piene vicine diventano una scatola sola: in un muro non restano spigoli
 - **Ognuno viaggia per conto suo** (D-40). L'ospite decide senza messaggi nuovi: lo stato di un client che salta da un'uscita al suo arrivo è un viaggio
   (`PlaceMap.IsTravel`, poi `MoveAuthority.Arrive`); ogni altro salto torna indietro. L'ospite tiene costruiti tutti i luoghi, perché guarda il terreno di tutti.
 - **«Lotto libero»** (`PlotHint`) si legge su un lotto, 18 × 16 m attorno al marcatore, e fino a `interaction.reach` metri dal bordo; un invito ha la precedenza.
+
+**Il manichino d'allenamento** (SNZ-134). Il pezzo `manichino_allenamento`, in qualunque luogo: basta una riga di `copie`. La sua scena ha `World/TrainingDummy`, e chi costruisce un
+luogo lo fa entrare in partita (`TestPlay.Dummies`, `TrainingDummies.Enter`). Per Sanzen.Core (`Rules/Combat/TrainingTarget`) è un combattente della parte `Objects`, che solo i giocatori
+colpiscono, e `IsUnbreakable`: il colpo arriva, la vita non cambia, quindi niente morte, esperienza o bottino. Non è un'entità della rete: l'identità viene dal luogo e dal suo numero fra
+i manichini del luogo, uguale per tutti, e il colpo arriva a ogni PC con `HealthUpdate`. **Da che parte** lo decide ogni PC da dove vede chi colpisce: per chi colpisce correndo proprio
+sulla diagonale due PC possono scegliere due parti vicine. `blocksCamera` è `false`: se no la sua scatola fermerebbe i colpi (§7.3). **La reazione** comincia da `TrainingDummy.Hit(da dove,
+in che punto)`, oggi quando il colpo è deciso: chi vuole l'istante del contatto chiama quella. Le animazioni sono in due librerie, usate a turno, perché `AnimationPlayer` non ricomincia né
+sfuma un'animazione in sé stessa. A riposo non gira niente: l'`idle` del modello non si usa, e `CubeSwarm` senza cubetti si spegne.
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un

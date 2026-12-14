@@ -177,6 +177,7 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         level.Visible = false;
         AddInvites(place, level);
         AddChild(level);
+        Place.Dummies?.Enter(level, place.Name, place.Name);
         _built[place.Name] = level;
         return level;
     }
