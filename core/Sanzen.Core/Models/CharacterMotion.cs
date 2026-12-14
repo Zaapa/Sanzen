@@ -231,6 +231,9 @@ public sealed class CharacterMotion
     /// <summary>Di quanto sono girate le gambe rispetto alla mira, in radianti, positivo a sinistra.</summary>
     public float LegTurn { get; private set; }
 
+    /// <summary>Di quanto stanno girati bacino e gambe, in radianti e positivo a sinistra, anche da fermo: chi tira con l'arco sta di fianco (SNZ-20). I passi seguono comunque la direzione in cui va. <c>null</c>: come sempre.</summary>
+    public float? Stance { get; set; }
+
     /// <summary>Quanti metri si fanno in un ciclo di <c>walk</c>, <c>walk_left</c>, <c>walk_right</c>, <c>run</c> e <c>crouch_walk</c>: in avanti (X) e a sinistra (Y).</summary>
     public IReadOnlyList<Vector2> Strides => _strides;
 
@@ -362,12 +365,15 @@ public sealed class CharacterMotion
         // Da accovacciati si fanno solo passi in avanti o a ritroso, a ogni velocità: le gambe si girano sempre del tutto.
         var low = LowWeight;
         var share = Math.Max(low, Math.Clamp((speed - _settings.TurnFromSpeed) / (_settings.TurnFullSpeed - _settings.TurnFromSpeed), 0f, 1f));
+        share = Stance is null ? share : low;
         Span<float> wanted = [0f, 0f, 0f, 0f, 0f];
         var turn = 0f;
         if (isMoving)
         {
             turn = share * WantedTurn(velocity);
         }
+
+        turn = Stance ?? turn;
 
         if (_wasSliding && isMoving)
         {

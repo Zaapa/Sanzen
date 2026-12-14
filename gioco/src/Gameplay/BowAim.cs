@@ -15,15 +15,19 @@ public partial class BowAim : Node
     private const float ChargeSeconds = 0.8f;
     private const float LeastCharge = 0.2f;
     private const float FollowSeconds = 0.25f;
-    private const float TorsoTurn = -75f;
-    private const float LineHeight = 1.63f;
-    private const float LineSide = 0.18f;
-    private const float GripAhead = 1.02f;
-    private const float HandBack = 0.02f;
+    private const float TorsoTurn = -60f;
+    private const float MostBend = 0.6f;
+
+    // La linea della freccia, dalla vita: a destra del viso, all'altezza della guancia. Più vicina o più bassa, il braccio che tira entra nel petto.
+    private const float LineHeight = 10.5f / 16f;
+    private const float LineSide = 5.75f / 16f;
+    private const float GripAhead = 10.4f / 16f;
+    private const float HandAhead = 2.5f / 16f;
+    private const float HandBack = 6f / 16f;
     private const float GripLength = 2.5f / 16f;
     private const float SlowArrow = 18f;
     private const float FastArrow = 55f;
-    private const float ArrowLength = 0.8f;
+    private const float ArrowLength = 1.1f;
     private const float StuckSeconds = 6f;
 
     // Gli estremi della corda nello spazio dell'arco.
@@ -96,6 +100,11 @@ public partial class BowAim : Node
             straight.Visible = !shows;
         }
 
+        if (_player.Animator.Motion is { } motion)
+        {
+            motion.Stance = bow is not null && IsClose ? Mathf.DegToRad(TorsoTurn) : null;
+        }
+
         if (shows)
         {
             Stand(bow!);
@@ -107,18 +116,20 @@ public partial class BowAim : Node
         var share = Mathf.SmoothStep(0f, 1f, _pose);
         var pitch = GetViewport().GetCamera3D() is ThirdPersonCamera camera ? camera.LookPitch : 0f;
         var aim = new Basis(Vector3.Right, pitch);
-        var sway = At("torso") - new Vector3(0f, 19f / 16f, 0f);
-        var pivot = new Vector3(LineSide, LineHeight, 0f) + sway;
+
+        // Mirando in alto o in basso si piega tutto il busto dalla vita, così le braccia restano alla stessa distanza dal petto.
+        var upper = new Basis(Vector3.Right, Mathf.Clamp(pitch, -MostBend, MostBend));
+        var pivot = At("torso") + (upper * new Vector3(LineSide, LineHeight, 0f));
         var grip = pivot + (aim * new Vector3(0f, 0f, -GripAhead));
-        var rest = grip + (aim * new Vector3(0f, 0f, 0.2615f));
+        var rest = pivot + (aim * new Vector3(0f, 0f, -HandAhead));
         var full = pivot + (aim * new Vector3(0f, 0f, HandBack));
         var ease = _follow > 0f ? 1f : 1f - ((1f - Charge) * (1f - Charge));
         var fingers = rest.Lerp(full, ease);
 
-        Turn("torso", new Quaternion(Vector3.Up, Mathf.DegToRad(TorsoTurn)), share);
-        Turn("head", new Quaternion(Vector3.Right, pitch * 0.7f), share);
-        Reach("l", grip, new Vector3(-0.2f, -1f, 0f), share);
-        Reach("r", fingers, new Vector3(0.3f, 0.6f, 0.6f), share);
+        Turn("torso", (upper * new Basis(Vector3.Up, Mathf.DegToRad(TorsoTurn))).GetRotationQuaternion(), share);
+        Turn("head", upper.GetRotationQuaternion(), share);
+        Reach("l", grip, upper * new Vector3(0.2f, -1f, 0f), share);
+        Reach("r", fingers, upper * new Vector3(0.5f, 0.3f, 1f), share);
 
         // L'arco in piedi nella mano, coi flettenti in su e in giù e la corda verso chi tira.
         var space = _skeleton.GlobalTransform;

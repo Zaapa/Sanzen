@@ -11,6 +11,19 @@ namespace Sanzen.Tests;
 /// <summary>Prova della camera di mira (SNZ-20).</summary>
 public partial class AimProbe : Node
 {
+    private static readonly (string Bone, Vector3 From, Vector3 To, Vector3 Joint)[] Arms =
+    [
+        ("forearm_r", new(5f, 18f, -1.5f), new(8f, 24f, 1.5f), new(6.5f, 22f, 0f)), ("hand_r", new(5f, 13f, -1.5f), new(8f, 18f, 1.5f), new(6.5f, 17f, 0f)), ("upper_arm_r", new(5f, 24f, -1.5f), new(8f, 27f, 1.5f), new(6.5f, 25.5f, 0f)),
+        ("forearm_l", new(-8f, 18f, -1.5f), new(-5f, 24f, 1.5f), new(-6.5f, 22f, 0f)), ("forearm_l", new(-10f, 17.5f, -3f), new(-7f, 20.5f, 3f), new(-6.5f, 22f, 0f)), ("hand_l", new(-8f, 13f, -1.5f), new(-5f, 18f, 1.5f), new(-6.5f, 17f, 0f)),
+    ];
+
+    private static readonly (string Bone, Vector3 Low, Vector3 High, Vector3 Origin)[] Trunk =
+    [
+        ("torso", new(-3.5f, 19f, -2f), new(3.5f, 22f, 2f), new(0f, 19f, 0f)), ("torso", new(-4.5f, 22f, -3f), new(4.5f, 27f, 2f), new(0f, 19f, 0f)),
+        ("torso", new(-4.5f, 24.5f, -5.5f), new(4.5f, 27.5f, 0f), new(0f, 19f, 0f)), ("torso", new(-4.5f, 22f, -5f), new(3.5f, 27f, -3f), new(0f, 19f, 0f)),
+        ("head", new(-4f, 28f, -4f), new(4f, 36f, 4f), new(0f, 28f, 0f)), ("pelvis", new(-4.5f, 17f, -2f), new(4.5f, 19f, 2f), new(0f, 17f, 0f)),
+    ];
+
     public override async void _Ready()
     {
         var content = ContentLoader.Load(new GodotContentSource("res://dati")).Value;
@@ -29,16 +42,26 @@ public partial class AimProbe : Node
         var bow = new BowAim();
         player.AddChild(bow);
         var skeleton = body.GetNode<Skeleton3D>("Model/Skeleton3D");
-        foreach (var (name, x, z, pitch) in new[] { ("piazza", 30f, 25f, 0f), ("in alto", 30f, 25f, -300f), ("in basso", 30f, 25f, 700f), ("bottega", 46f, 9f, -400f) })
+        foreach (var (name, x, z, pitch) in new[] { ("piazza", 30f, 25f, 0f), ("in alto", 30f, 25f, -300f), ("in basso", 30f, 25f, 700f), ("cammina avanti", 30f, 25f, -400f), ("cammina a sinistra", 30f, 25f, 0f), ("cammina indietro", 30f, 25f, 0f) })
         {
+            foreach (var key in new[] { "move_up", "move_left", "move_down" })
+            {
+                Input.ActionRelease(key);
+            }
+
+            if (name.StartsWith("cammina", System.StringComparison.Ordinal))
+            {
+                Input.ActionPress(name.EndsWith("avanti", System.StringComparison.Ordinal) ? "move_up" : name.EndsWith("sinistra", System.StringComparison.Ordinal) ? "move_left" : "move_down");
+            }
+
             player.GlobalPosition = trial.Shown!.Position + new Vector3(x, 1.05f, z);
             Input.ParseInputEvent(new InputEventMouseMotion { Relative = new Vector2(0f, pitch), ScreenRelative = new Vector2(0f, pitch) });
             play.Camera.IsAimingWeapon = true;
             await Frames(60);
             bow.IsHeld = true;
-            for (var step = 0; step < 3; step++)
+            for (var step = 0; step < 5; step++)
             {
-                await Frames(step == 0 ? 14 : 45);
+                await Frames(step == 0 ? 13 : 12);
                 play.Camera.IsAimingWeapon = bow.IsClose;
                 var camera = play.Camera;
                 var piece = body.Outfit!.Weapons[0].Piece;
@@ -47,6 +70,29 @@ public partial class AimProbe : Node
                 Vector3 Bone(string bone) => skeleton.GlobalTransform * skeleton.GetBoneGlobalPose(skeleton.FindBone(bone)).Origin;
                 Vector3 Tip(string side) => skeleton.GlobalTransform * (skeleton.GetBoneGlobalPose(skeleton.FindBone("hand_" + side)) * new Vector3(0f, -0.15625f, 0f));
                 var arrow = bow.GetChild<Node3D>(0);
+                var deepest = 0f;
+                var where = "";
+                foreach (var (bone, from, to, joint) in Arms)
+                {
+                    var pose = skeleton.GetBoneGlobalPose(skeleton.FindBone(bone));
+                    for (var n = 0; n < 5 * 9 * 5; n++)
+                    {
+                        var share = new Vector3(n % 5 / 4f, n / 5 % 9 / 8f, n / 45 / 4f);
+                        var at = pose * ((from + ((to - from) * share) - joint) / 16f);
+                        foreach (var (part, low, high, origin) in Trunk)
+                        {
+                            var local = (skeleton.GetBoneGlobalPose(skeleton.FindBone(part)).AffineInverse() * at * 16f) + origin;
+                            var inside = Mathf.Min(Mathf.Min(Mathf.Min(local.X - low.X, high.X - local.X), Mathf.Min(local.Y - low.Y, high.Y - local.Y)), Mathf.Min(local.Z - low.Z, high.Z - local.Z));
+                            if (inside > deepest)
+                            {
+                                (deepest, where) = (inside, bone + " in " + part);
+                            }
+                        }
+                    }
+                }
+
+                Quaternion Of(string bone) => skeleton.GetBoneGlobalPose(skeleton.FindBone(bone)).Basis.GetRotationQuaternion();
+                GD.Print($"[demo] {name} passo {step}: velocità {player.Velocity.Length():0.0}, nel corpo {deepest:0.00} unità {where}, bacino {Mathf.RadToDeg(Of("pelvis").GetEuler().Y):0}, busto {Mathf.RadToDeg(Of("torso").GetEuler().Y):0}, coscia {Mathf.RadToDeg(Of("thigh_l").GetEuler().Y):0}, piede {Mathf.RadToDeg(Of("foot_l").GetEuler().Y):0}");
                 GD.Print($"[demo] {name} passo {step}: tensione {bow.Charge:0.00}, estratto {body.Outfit.IsDrawn}, inclinazione {camera.LookPitch:0.00}, campo {camera.Fov:0}, {On("testa", Bone("head"))}, {On("busto", Bone("torso"))}, {On("spalla l", Bone("upper_arm_l"))}, {On("mano l", Tip("l"))}, {On("mano r", Tip("r"))}, {On("cima", piece.GlobalTransform * new Vector3(0f, 0.28f, -0.906f))}, {On("fondo", piece.GlobalTransform * new Vector3(0f, 0.24f, 0.688f))}, mano-arco {Tip("l").DistanceTo(piece.GlobalPosition):0.000}, mano-cocca {Tip("r").DistanceTo(arrow.GlobalPosition):0.000}, freccia su mira {Mathf.RadToDeg((-arrow.GlobalBasis.Z).AngleTo(-camera.GlobalBasis.Z)):0.0} gradi, spalle {Mathf.RadToDeg((Bone("upper_arm_l") - Bone("upper_arm_r")).AngleTo(-camera.GlobalBasis.Z)):0} gradi dalla vista");
             }
 

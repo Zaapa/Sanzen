@@ -26,6 +26,9 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName MoveRight = "move_right";
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
+    // DEMO (SNZ-20): quanto del passo resta a chi mira con l'arco.
+    private const float AimingPace = 0.6f;
+
     private static readonly StringName Run = "run";
     private static readonly StringName Crouch = "crouch";
     private static readonly StringName JumpAction = "jump";
@@ -253,7 +256,7 @@ public partial class PlayerController : CharacterBody3D
         var (isJump, isHeld) = (_jump.IsJumping, _jump.IsHeld);
         var velocity = isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
             : isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
-            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow));
+            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow) * (camera.IsAimingWeapon ? AimingPace : 1f));
         var from = Position;
         _drop = 0f;
         if (isHeld)
