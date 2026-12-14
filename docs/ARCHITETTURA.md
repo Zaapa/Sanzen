@@ -1550,7 +1550,8 @@ colpiscono, e `IsUnbreakable`: il colpo arriva, la vita non cambia, quindi nient
 i manichini del luogo, uguale per tutti, e il colpo arriva a ogni PC con `HealthUpdate`. **Da che parte** lo decide ogni PC da dove vede chi colpisce: per chi colpisce correndo proprio
 sulla diagonale due PC possono scegliere due parti vicine. `blocksCamera` è `false`: se no la sua scatola fermerebbe i colpi (§7.3). **La reazione** comincia da `TrainingDummy.Hit(da dove,
 in che punto)`, oggi quando il colpo è deciso: chi vuole l'istante del contatto chiama quella. Le animazioni sono in due librerie, usate a turno, perché `AnimationPlayer` non ricomincia né
-sfuma un'animazione in sé stessa. A riposo non gira niente: l'`idle` del modello non si usa, e `CubeSwarm` senza cubetti si spegne.
+sfuma un'animazione in sé stessa. A riposo
+dondola (`idle`) solo se è sullo schermo (`VisibleOnScreenNotifier3D`) ed entro `SwayDistance` dalla camera, 20 m: se no non gira niente. `CubeSwarm` senza cubetti si spegne.
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un

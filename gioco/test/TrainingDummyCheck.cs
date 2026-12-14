@@ -15,7 +15,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 del manichino d'allenamento (SNZ-134), nel campo base vero e senza i comandi di prova: c'è, si colpisce con le regole
 /// di tutti, si piega dalla parte giusta e riparte dalla posa in cui si trova, perde paglia, non muore, non dà niente, ferma chi
-/// cammina, a riposo non costa; un altro si mette con una riga del <c>.livello</c>.
+/// cammina, dondola solo se si vede da vicino e se no non costa; un altro si mette con una riga del <c>.livello</c>.
 /// </summary>
 public sealed class TrainingDummyCheck
 {
@@ -89,6 +89,7 @@ public sealed class TrainingDummyCheck
         }
 
         await BlowsInARowDoNotJump(dummy);
+        await ItSwaysOnlyWhenSeenFromNear(dummy);
         await WhatIsOutOfReachIsNotHit(dummy);
         await ItNeverDies(dummy);
         Expect(_main.Simulation.State.Progression.ProgressOf(character.CharacterId) == progress, "colpirlo dà esperienza");
@@ -160,6 +161,65 @@ public sealed class TrainingDummyCheck
             await UntilStill(dummy);
             IsAtRest(dummy, "dopo due colpi di fila");
         }
+    }
+
+    // Senza finestra il motore non dice che cosa è sullo schermo: lo dice la prova.
+    private async Task ItSwaysOnlyWhenSeenFromNear(TrainingDummy dummy)
+    {
+        var screen = dummy.GetNode("OnScreen");
+        Play.Player.PutBack(dummy.GlobalPosition + new Vector3(3f, 0f, 0f));
+        await Physics(10);
+        screen.EmitSignal(VisibleOnScreenNotifier3D.SignalName.ScreenEntered);
+        await Process(2);
+        Expect(IsSwaying(), $"da vicino e sullo schermo non dondola («{dummy.Animation.CurrentAnimation}»)");
+        var farthest = 0f;
+        for (var frame = 0; frame < 90; frame++)
+        {
+            await Process(1);
+            farthest = Math.Max(farthest, Lean(dummy).Length());
+        }
+
+        Expect(farthest is > 0.003f and < 0.05f, $"il dondolio sposta la testa di {farthest:0.000} m");
+        dummy._Process(0.001);
+        var bytes = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < 1000; frame++)
+        {
+            dummy._Process(0.001);
+        }
+
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        Expect(bytes == 0, $"mille fotogrammi del dondolio allocano {bytes} byte");
+
+        // Un colpo parte dalla posa del dondolio, e alla fine ci si torna senza salti.
+        var bent = Lean(dummy);
+        dummy.Hit(dummy.GlobalPosition + Vector3.Right);
+        dummy.Animation.Advance(0.001);
+        Expect(Lean(dummy).DistanceTo(bent) < 0.01f, $"un colpo mentre dondola fa saltare la posa di {Lean(dummy).DistanceTo(bent):0.000} m");
+        for (var frame = 0; frame < 300 && !IsSwaying(); frame++)
+        {
+            bent = Lean(dummy);
+            await Process(1);
+        }
+
+        Expect(IsSwaying() && Lean(dummy).DistanceTo(bent) < 0.01f, $"dopo un colpo non torna a dondolare, o salta di {Lean(dummy).DistanceTo(bent):0.000} m");
+
+        Play.Player.PutBack(dummy.GlobalPosition + new Vector3(30f, 0f, 30f));
+        await Physics(10);
+        await Process(2);
+        Expect(!dummy.Animation.IsPlaying(), "da lontano dondola ancora");
+        Play.Player.PutBack(dummy.GlobalPosition + new Vector3(3f, 0f, 0f));
+        await Physics(10);
+        await Process(2);
+        Expect(IsSwaying(), "tornando vicino non dondola più");
+        screen.EmitSignal(VisibleOnScreenNotifier3D.SignalName.ScreenExited);
+        Expect(!dummy.Animation.IsPlaying() && !dummy.IsProcessing(), "fuori dallo schermo costa ancora");
+
+        // Colpito fuori dallo schermo finisce e resta fermo.
+        dummy.Hit(dummy.GlobalPosition + Vector3.Right);
+        await UntilStill(dummy);
+        IsAtRest(dummy, "fuori dallo schermo, dopo un colpo");
+
+        bool IsSwaying() => dummy.Animation.IsPlaying() && dummy.Animation.CurrentAnimation == "idle";
     }
 
     private async Task WhatIsOutOfReachIsNotHit(TrainingDummy dummy)

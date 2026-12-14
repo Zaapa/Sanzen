@@ -12,6 +12,8 @@ height = 1.8
 [node name="TrainingDummy" type="Node3D"]
 script = ExtResource("1_dummy")
 BlendSeconds = 0.06
+SwayDistance = 20.0
+SwayBlendSeconds = 0.3
 BodyRadius = 0.3
 HitHeight = 1.0
 Straws = 7
@@ -26,5 +28,8 @@ script = ExtResource("3_hurtbox")
 [node name="Collision" type="CollisionShape3D" parent="Hurtbox"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="OnScreen" type="VisibleOnScreenNotifier3D" parent="."]
+aabb = AABB(-0.7, 0, -0.7, 1.4, 1.9, 1.4)
 
 [node name="Straw" parent="." instance=ExtResource("4_straw")]

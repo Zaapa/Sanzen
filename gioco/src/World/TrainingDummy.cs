@@ -12,7 +12,7 @@ namespace Sanzen.World;
 /// <summary>
 /// Il manichino d'allenamento (SNZ-134): un pezzo di un luogo che si colpisce come un nemico e non muore mai
 /// (<see cref="TrainingTarget"/>). A ogni colpo si piega dalla parte da cui arriva e perde qualche filo di paglia, su ogni PC e
-/// coi messaggi che ci sono già: solo aspetto. A riposo è fermo, senza animazione né fotogrammi suoi.
+/// coi messaggi che ci sono già: solo aspetto. A riposo dondola appena, solo se è sullo schermo e vicino; se no è fermo, senza animazione né fotogrammi suoi.
 /// <para>La reazione comincia da <see cref="Hit(Vector3, Vector3)"/>: oggi quando il colpo è deciso, e chi vorrà l'istante del
 /// contatto chiama quella.</para>
 /// </summary>
@@ -24,16 +24,26 @@ public partial class TrainingDummy : Node3D
     private static readonly StringName[] First = ["hit_front", "hit_back", "hit_left", "hit_right"];
     private static readonly StringName[] Second = [$"{Again}/hit_front", $"{Again}/hit_back", $"{Again}/hit_left", $"{Again}/hit_right"];
 
+    private static readonly StringName Sway = "idle";
+
     private Simulation? _simulation;
     private GameEvents? _events;
     private Func<Guid, Vector3?>? _placeOf;
     private AnimationPlayer _player = null!;
     private CubeSwarm _straw = null!;
     private bool _isAgain;
+    private bool _isSwaying;
 
     /// <summary>In quanto la posa di adesso sfuma nel colpo nuovo, in secondi.</summary>
     [Export]
     public double BlendSeconds { get; set; }
+
+    /// <summary>Entro quanti metri dalla camera dondola, e in quanto ci torna dopo un colpo, in secondi.</summary>
+    [Export]
+    public float SwayDistance { get; set; }
+
+    [Export]
+    public double SwayBlendSeconds { get; set; }
 
     /// <summary>Quanto è largo il corpo di paglia, dal centro, e a che altezza arriva un colpo, in metri.</summary>
     [Export]
@@ -75,6 +85,38 @@ public partial class TrainingDummy : Node3D
         }
 
         _player.AddAnimationLibrary(Again, again);
+        SetProcess(false);
+        var screen = GetNode<VisibleOnScreenNotifier3D>("OnScreen");
+        screen.ScreenEntered += () => SetProcess(true);
+        screen.ScreenExited += () =>
+        {
+            SetProcess(false);
+            StopSwaying();
+        };
+    }
+
+    /// <summary>Solo mentre è sullo schermo: dondola se la camera è vicina e non sta reagendo a un colpo.</summary>
+    public override void _Process(double delta)
+    {
+        if (GetViewport().GetCamera3D() is not { } camera || camera.GlobalPosition.DistanceSquaredTo(GlobalPosition) > SwayDistance * SwayDistance)
+        {
+            StopSwaying();
+        }
+        else if (!_player.IsPlaying())
+        {
+            _isSwaying = true;
+            _player.Play(Sway, SwayBlendSeconds);
+        }
+    }
+
+    // Resta nella posa in cui è, e da lì riprende.
+    private void StopSwaying()
+    {
+        if (_isSwaying)
+        {
+            _isSwaying = false;
+            _player.Pause();
+        }
     }
 
     /// <summary>Da ora si colpisce: <paramref name="combatant"/> è il suo, e <paramref name="placeOf"/> dice dove si vede chi colpisce.</summary>
@@ -119,6 +161,7 @@ public partial class TrainingDummy : Node3D
             return; // il luogo di un altro: lì lo vede chi c'è
         }
 
+        _isSwaying = false;
         _isAgain = !_isAgain;
         _player.Play((_isAgain ? Second : First)[(int)LastSide], BlendSeconds);
         Shed(at, Flat(offset));
