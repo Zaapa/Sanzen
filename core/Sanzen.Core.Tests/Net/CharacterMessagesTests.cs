@@ -22,11 +22,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsEighteen_AndAClientOfSeventeenIsRefused()
+    public void TheProtocolVersion_IsNineteen_AndAClientOfEighteenIsRefused()
     {
-        Assert.Equal(18, NetProtocol.Version);
+        Assert.Equal(19, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 17, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 18, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -78,12 +78,12 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void TheCombatMessages_GoAndComeBack()
     {
-        var request = new AbilityRequest(7, "basic_strike", 1.2345678f, -0.3f);
+        var request = new AbilityRequest(7, "arrow_shot", 1.2345678f, -0.3f, 0.45f);
         var refusal = new AbilityRefusal(7, "ability_not_ready");
         var hit = new HealthUpdate(Guid.NewGuid(), 12, 30, Character.CharacterId, 5);
         var healed = new HealthUpdate(Character.CharacterId, 80, 110, null, 0);
         var progress = new ProgressUpdate(Character.CharacterId, 2, 125);
-        var used = new AbilityUsed(Character.CharacterId, "basic_strike");
+        var used = new AbilityUsed(Character.CharacterId, "arrow_shot", 1.2345678f, -0.3f, 0.45f); // SNZ-20: la mira e la carica, per la freccia degli altri
 
         Assert.Equal(request, AbilityRequest.FromBytes(request.ToBytes()));
         Assert.True(request.IsFinite);
@@ -94,6 +94,7 @@ public sealed class CharacterMessagesTests
         Assert.Equal(dodged, HealthUpdate.FromBytes(dodged.ToBytes()));
         Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
+        Assert.True(used.IsFinite);
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));
     }
 
@@ -111,13 +112,25 @@ public sealed class CharacterMessagesTests
     }
 
     [Theory]
-    [InlineData("1e99", "0")]
-    [InlineData("0", "-1e99")]
-    public void AnAimOutOfTheNumbers_IsReadButIsNotFinite(string yaw, string pitch)
+    [InlineData("1e99", "0", "1")]
+    [InlineData("0", "-1e99", "1")]
+    [InlineData("0", "0", "1e99")] // SNZ-20: anche la carica
+    public void AnAimOutOfTheNumbers_IsReadButIsNotFinite(string yaw, string pitch, string draw)
     {
-        var json = System.Text.Encoding.UTF8.GetBytes($"{{\"number\":1,\"abilityId\":\"basic_strike\",\"yaw\":{yaw},\"pitch\":{pitch}}}");
+        var json = System.Text.Encoding.UTF8.GetBytes($"{{\"number\":1,\"abilityId\":\"basic_strike\",\"yaw\":{yaw},\"pitch\":{pitch},\"draw\":{draw}}}");
+        var used = System.Text.Encoding.UTF8.GetBytes($"{{\"characterId\":\"{Character.CharacterId:D}\",\"abilityId\":\"basic_strike\",\"yaw\":{yaw},\"pitch\":{pitch},\"draw\":{draw}}}");
 
         Assert.False(AbilityRequest.FromBytes([AbilityRequest.TypeId, .. json])!.IsFinite);
+        Assert.False(AbilityUsed.FromBytes([AbilityUsed.TypeId, .. used])!.IsFinite);
+    }
+
+    // SNZ-20: una richiesta senza la carica è della versione di prima, e non si legge.
+    [Fact]
+    public void ARequestWithoutTheDraw_IsNotRead()
+    {
+        var json = System.Text.Encoding.UTF8.GetBytes("{\"number\":1,\"abilityId\":\"arrow_shot\",\"yaw\":0,\"pitch\":0}");
+
+        Assert.Null(AbilityRequest.FromBytes([AbilityRequest.TypeId, .. json]));
     }
 
     [Fact]

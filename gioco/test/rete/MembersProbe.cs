@@ -360,6 +360,15 @@ public partial class MembersProbe : Node
             await HitTheDummyAfterTheHost();
         }
 
+        if (name == AldoName && _options.Get("first-time", "false") != "true")
+        {
+            // SNZ-20: Aldo rientrato vede partire la freccia di Bruna dalla sua pedina, con la mira e la carica che l'ospite gli ha detto.
+            var seen = await WaitUntil(() => CasterOf(match, BrunaName) is { Shown: > 0 } || hostLeft, _options.GetInt("timeout", 120));
+            var bruna = CasterOf(match, BrunaName);
+            Check(seen && !hostLeft && bruna is { Shown: 1, Launched: 0 } && bruna.LastDraw is >= BrunaDraw and <= BrunaDraw + 0.25f,
+                $"vede la freccia di Bruna partire dalla sua pedina: {bruna?.Shown} mostrate, {bruna?.Launched} decise qui, carica {bruna?.LastDraw:0.00}");
+        }
+
         await WaitUntil(() => hostLeft, _options.GetInt("timeout", 120));
         await NextFrame();
         var notice = main.Menu is { } back ? back.Notice.Atr(back.Notice.Text) : string.Empty;
@@ -368,6 +377,14 @@ public partial class MembersProbe : Node
             $"l'ospite ha chiuso: di nuovo nel menu con «{notice}»");
         Finish(_failures == 0 ? 0 : 1);
     }
+
+    // SNZ-20: la carica a cui Bruna rilascia la freccia.
+    private const float BrunaDraw = 0.5f;
+
+    // Chi tira per il personaggio che si chiama così, su questo PC: la sua pedina.
+    private static AbilityCaster? CasterOf(MatchSync match, string name) =>
+        match.Present.FirstOrDefault(present => present.Name == name) is { } present && match.Avatars.GetValueOrDefault(present.Peer) is { } pawn
+            ? pawn.GetNodeOrNull<AbilityCaster>("AbilityCaster") : null;
 
     private TrainingDummy? Dummy => Play?.Places?.Level?.GetChildren().OfType<TrainingDummy>().FirstOrDefault();
 
@@ -385,6 +402,10 @@ public partial class MembersProbe : Node
         Check(landed && dummy.LastSide == HitSide.Front, $"l'ospite colpisce il manichino: {dummy.Hits} colpi, da {dummy.LastSide}");
         var hit = await WaitUntil(() => dummy.Hits == 2, 40);
         Check(hit && dummy.LastSide == HitSide.Right && dummy.Combatant is { Health.IsDead: false }, $"l'ospite vede il colpo di Bruna sul manichino: {dummy.Hits} colpi, da {dummy.LastSide}");
+        // SNZ-20: la freccia di Bruna l'ha fatta partire l'ospite con la carica della richiesta, non a carica piena.
+        var shooter = CasterOf(Play.GetNode<MatchSync>("Match"), BrunaName);
+        Check(shooter is { Launched: 1 } && shooter.LastDraw is >= BrunaDraw and <= BrunaDraw + 0.25f,
+            $"l'ospite tira la freccia di Bruna con la carica di Bruna ({BrunaDraw:0.00} o poco più): {shooter?.Launched} frecce, carica {shooter?.LastDraw:0.00}");
         player.PutBack(before);
         await Delay(0.3);
     }
@@ -412,12 +433,13 @@ public partial class MembersProbe : Node
         play.Camera.SetLook(0f, -0.25f);
         await Delay(0.6);
         Input.ActionPress("attack");
-        await Delay(2.6);
+        // SNZ-20: rilascia a metà carica, perché l'ospite la deve usare (prima tirava i colpi dei client a carica piena).
+        var drawn = await WaitUntil(() => play.PlayerCombat.Charge >= BrunaDraw, 6);
         var aiming = play.PlayerCombat.IsAiming;
         Input.ActionRelease("attack");
         var hit = await WaitUntil(() => dummy.Hits == 2, 10);
-        Check(there && aiming && hit && dummy.LastSide == HitSide.Right,
-            $"cammina fino al manichino e lo colpisce con una freccia: è in {At(play.Player.GlobalPosition)}, mirava {aiming}, tiro riuscito {play.PlayerCombat.LastShot?.IsSuccess}, {dummy.Hits} colpi, da {dummy.LastSide}");
+        Check(there && aiming && drawn && hit && dummy.LastSide == HitSide.Right,
+            $"cammina fino al manichino e lo colpisce con una freccia a metà carica: è in {At(play.Player.GlobalPosition)}, mirava {aiming}, carica {drawn}, tiro riuscito {play.PlayerCombat.LastShot?.IsSuccess}, {dummy.Hits} colpi, da {dummy.LastSide}");
         var after = _main!.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId);
         Check(dummy.Combatant is { Health.IsDead: false } && after == progress, $"il manichino non muore e non dà esperienza: {after}");
     }

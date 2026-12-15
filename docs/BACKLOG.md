@@ -586,8 +586,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Fatto il tiro (SNZ-20, 15/12/2026)**: l'attacco base dell'arciere è `arrow_shot`, con la forma `projectile`: si tiene premuto per mirare e tendere,
   si rilascia per tirare; la freccia cade per il suo peso (scelta della persona: non vola dritta), si pianta dove arriva e toglie vita al primo
   nemico che tocca, una volta. I proiettili sono dati, `gioco/dati/proiettili.json` (`docs/ARCHITETTURA.md` §7.6 «I proiettili», §11.6): un kunai
-  o uno shuriken sono una voce e un aspetto. Il colpo lo decide l'ospite, che fa partire la freccia dalla pedina e la vede. **Restano**: la
-  carica di un client e la mira nell'annuncio, perché gli altri client vedano la freccia e la posa (Developer rete); il mirino che cambia
+  o uno shuriken sono una voce e un aspetto. Il colpo lo decide l'ospite, che fa partire la freccia dalla pedina e la vede. In rete (`protocolVersion` 19) la richiesta
+  porta la carica, che l'ospite tiene fra 0 e 1, e l'annuncio la mira e la carica: gli altri client vedono partire la freccia dalla pedina di chi
+  tira (prova: `test-membri`). **Restano**: la posa da arciere degli altri (oggi vedono il gesto e la freccia); il mirino che cambia
   forma dietro un muro; le 2 abilità; la prova da tutte e due le spalle a 3, 10 e 25 m.
 
 ### T-021 Il Goblin: comportamento e bottino

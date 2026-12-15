@@ -127,6 +127,9 @@
 > **Versione 1.32** (15/12/2026, card SNZ-20): i proiettili come dati, `proiettili.json` (§7.6 «I proiettili», §8.1, §11.6); il tiro dell'arciere
 > è la forma `projectile`, con la carica e la gravità; i numeri del tiro in `parametri.json` (`combat.aimingPace`, `chargeSeconds`, `leastCharge`).
 > Nessun messaggio nuovo: la carica di un client e la mira per gli altri client restano da portare in rete (§7.6).
+>
+> **Versione 1.33** (15/12/2026, card SNZ-20, rete): la carica nella richiesta `AbilityRequest` e la mira e la carica nell'annuncio `AbilityUsed`
+> (§6.1, §7.6 «I proiettili»): gli altri client vedono la freccia. `protocolVersion` 19.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -279,14 +282,15 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 
 - **Un codice solo**: chi decide (da soli questo PC, in rete l'ospite) usa `AbilityCaster.Cast` per il suo personaggio
   e per la pedina di ogni client; sull'ospite la pedina ha il combattente di Sanzen.Core, la `Hurtbox` e l'`AbilityCaster`.
-- **Andata**: `AbilityRequest` (9: numero progressivo da 1 a ogni ingresso, abilità, imbardata, inclinazione) e la RPC
+- **Andata**: `AbilityRequest` (9: numero progressivo da 1 a ogni ingresso, abilità, imbardata, inclinazione e, dalla SNZ-20 con
+  `protocolVersion` 19, la carica del tiro: l'ospite la tiene fra 0 e 1, `ShotCharge.Bound`, e fuori da un proiettile non conta) e la RPC
   `DrinkPotion`, senza corpo. Appena prima della richiesta parte la posizione di adesso, se l'ospite non l'ha ancora:
   così mira e posizione sono dello stesso passo, e un nemico addosso visto di lato (fino a 90°) si colpisce come da
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
-  colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa), agli
-  altri client, solo per mostrare il gesto.
+  colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
+  la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
 - **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
   quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
   `face.requestSeconds` dalla precedente (`FaceRequests`); `FaceShown` (16, ospite → client, RPC `ShowFace`) dice di chi è: il peer, o il numero dell'entità per
@@ -1791,10 +1795,12 @@ una sfera che scorre), `impact` (`stick` si pianta e segue il nemico, `bounce` r
   di chi decide, come le altre forme; sul client che tira, lo stesso proiettile parte solo per farsi vedere (`AbilityCaster.Show`).
 - **Il tiro** del personaggio di questo PC è di `PlayerCombat`: se l'attacco base ha un proiettile, tenendo l'attacco si mira (si cammina a
   `combat.aimingPace`) e si tende, rilasciando si tira. Come si vede (la posa, la corda, la camera) è `BowAim`, che non decide niente.
-- **In rete** il colpo lo decide l'ospite: la richiesta è quella di ogni abilità (§6.1), e l'ospite fa partire il proiettile dalla pedina,
-  con la direzione della richiesta, e lo vede volare e piantarsi. **Resta da portare in rete** (Developer rete): la carica di un client
-  (oggi l'ospite tira i suoi colpi a carica piena) e la mira nell'annuncio `AbilityUsed`, perché gli altri client vedano la freccia e
-  la posa da arciere; oggi vedono solo il gesto.
+- **In rete** il colpo lo decide l'ospite: la richiesta è quella di ogni abilità (§6.1), con la carica (`AbilityRequest.Draw`, tenuta fra 0
+  e 1: scritta a mano non tira più forte di un tiro carico del tutto), e l'ospite fa partire il proiettile dalla pedina, con la direzione e la
+  carica della richiesta, e lo vede volare e piantarsi. L'annuncio `AbilityUsed` porta agli altri client la mira e la carica: la pedina di chi
+  tira fa partire lo stesso proiettile, solo per farlo vedere (`AbilityCaster.Watch` e `Show`). **Resta** la posa da arciere degli altri
+  (lo stato del corpo dovrebbe dire che mira, quanto è tesa la corda e l'inclinazione, e `BowAim` girare sulla pedina): oggi vedono il gesto e
+  la freccia.
 - Se il punto è a meno di 0,3 m dal personaggio, in orizzontale, si usa la direzione della camera. Più in là vale il
   punto: il raggio parte di lato, sopra la spalla, e un nemico addosso sta a 0,3-1 m, anche a 90° dalla vista. Con 1 m
   (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la

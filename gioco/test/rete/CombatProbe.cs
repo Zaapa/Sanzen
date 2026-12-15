@@ -848,17 +848,17 @@ public partial class CombatProbe : Node
         Match.Combat!.Refused += (number, code) => refused.Add($"{number} {code}");
         var yaw = Towards(Play!.Player.GlobalPosition, DummyAt).Yaw;
 
-        Send(new AbilityRequest(1, "rage", yaw, 0f).ToBytes());
-        Send(new AbilityRequest(2, "nowhere", yaw, 0f).ToBytes());
-        SendText("{\"number\":3,\"abilityId\":\"basic_strike\",\"yaw\":1e99,\"pitch\":0}");
-        SendText("{\"number\":4,\"abilityId\":\"basic_strike\",\"yaw\":0,\"pitch\":-1e99}");
-        Send(new AbilityRequest(4, Strike.Value, yaw, 0f).ToBytes());
+        Send(new AbilityRequest(1, "rage", yaw, 0f, 1f).ToBytes());
+        Send(new AbilityRequest(2, "nowhere", yaw, 0f, 1f).ToBytes());
+        SendText("{\"number\":3,\"abilityId\":\"basic_strike\",\"yaw\":1e99,\"pitch\":0,\"draw\":1}");
+        SendText("{\"number\":4,\"abilityId\":\"basic_strike\",\"yaw\":0,\"pitch\":-1e99,\"draw\":1}");
+        Send(new AbilityRequest(4, Strike.Value, yaw, 0f, 1f).ToBytes());
         SendText("{\"number\":5,\"abilityId\":");
         Send([200]);
 
         // Due di fila: la prima colpirebbe, ma verso il vuoto; la seconda è in ricarica.
-        Send(new AbilityRequest(6, Strike.Value, yaw + Mathf.Pi, 0f).ToBytes());
-        Send(new AbilityRequest(7, Strike.Value, yaw, 0f).ToBytes());
+        Send(new AbilityRequest(6, Strike.Value, yaw + Mathf.Pi, 0f, 1f).ToBytes());
+        Send(new AbilityRequest(7, Strike.Value, yaw, 0f, 1f).ToBytes());
         await WaitUntil(() => refused.Count >= 8, 3);
         await Delay(0.2);
         var expected = new[]
@@ -887,7 +887,7 @@ public partial class CombatProbe : Node
         await WaitUntil(() => Own.Health.IsDead, 3);
         Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is null, "da morta il colpo non parte nemmeno");
         refused.Clear();
-        Send(new AbilityRequest(8, Strike.Value, yaw, 0f).ToBytes());
+        Send(new AbilityRequest(8, Strike.Value, yaw, 0f, 1f).ToBytes());
         Match.RequestPotion();
         await WaitUntil(() => refused.Count > 0, 3);
         await Delay(0.2);

@@ -50,4 +50,15 @@ public class ShotChargeTests
         Assert.False(charge.IsReady);
         Assert.Equal(0, charge.Value);
     }
+
+    // La carica che arriva da un client: l'ospite la tiene fra 0 e 1, così non vale più di un tiro carico del tutto.
+    [Theory]
+    [InlineData(0.45, 0.45)]
+    [InlineData(1, 1)]
+    [InlineData(7.5, 1)]
+    [InlineData(-3, 0)]
+    public void Bound_KeepsAClientDrawBetweenZeroAndOne(double claimed, double kept)
+    {
+        Assert.Equal(kept, ShotCharge.Bound(claimed));
+    }
 }

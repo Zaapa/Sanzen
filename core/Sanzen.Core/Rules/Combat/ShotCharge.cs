@@ -35,4 +35,10 @@ public sealed class ShotCharge(CombatParameters parameters)
 
     /// <summary>Si smette senza tirare.</summary>
     public void Cancel() => Value = 0;
+
+    /// <summary>
+    /// La carica che un client dice d'aver tirato, come la usa l'ospite (SNZ-20): fra 0 e 1, così chi la scrive a mano non tira più forte di un
+    /// tiro carico del tutto. Che sia un numero finito lo guarda chi legge il messaggio.
+    /// </summary>
+    public static double Bound(double claimed) => Math.Clamp(claimed, 0, 1);
 }

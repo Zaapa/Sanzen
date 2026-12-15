@@ -100,6 +100,9 @@ public partial class PlayerCombat : Node
     /// <summary>Vero finché chi combatte da lontano tiene premuto l'attacco (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
     public bool IsAiming { get; private set; }
 
+    /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
+    public double Charge => _charge?.Value ?? 0;
+
     /// <summary>Vero se ha le armi in mano: lo vedono anche gli altri.</summary>
     public bool IsWeaponDrawn => _weapon?.IsDrawn ?? false;
 

@@ -157,12 +157,13 @@ public sealed class MatchCombat(
     public Result<AbilityUse>? Use(AbilityCaster caster, AbilityId abilityId, AimDirection aim)
     {
         ArgumentNullException.ThrowIfNull(caster);
+        var draw = caster.Draw; // Cast la consuma
         if (!match.IsClient)
         {
             var used = caster.Cast(abilityId, aim);
             if (used is { IsSuccess: true } && caster.Caster is { } host)
             {
-                Announce(host.Id, abilityId, match.OwnPeer);
+                Announce(host.Id, abilityId, aim, draw, match.OwnPeer);
             }
 
             return used;
@@ -177,7 +178,7 @@ public sealed class MatchCombat(
         if (begun.IsSuccess && match.HostInWorld)
         {
             _lastAbility = abilityId;
-            match.RequestAbility(new AbilityRequest(++_lastNumber, abilityId.Value, aim.Yaw, aim.Pitch));
+            match.RequestAbility(new AbilityRequest(++_lastNumber, abilityId.Value, aim.Yaw, aim.Pitch, draw));
         }
 
         return begun;
@@ -225,12 +226,15 @@ public sealed class MatchCombat(
         }
 
         var tolerance = simulation.Content.Parameters.Combat.RemoteReachTolerance;
-        var (member, abilityId) = (_members[peer], new AbilityId(request!.AbilityId));
-        if (member.Caster.Cast(abilityId, new AimDirection(request.Yaw, request.Pitch), match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
+        var (member, abilityId, aim) = (_members[peer], new AbilityId(request!.AbilityId), new AimDirection(request.Yaw, request.Pitch));
+        // La carica la dice il client (SNZ-20): fra 0 e 1, così scritta a mano non vale più di un tiro carico del tutto.
+        var draw = (float)ShotCharge.Bound(request.Draw);
+        member.Caster.Draw = draw;
+        if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
             match.Strike(peer);
             PawnOf(member.Combatant.Id)?.ShowAbility(abilityId);
-            Announce(member.Combatant.Id, abilityId, peer);
+            Announce(member.Combatant.Id, abilityId, aim, draw, peer);
         }
     }
 
@@ -263,8 +267,8 @@ public sealed class MatchCombat(
         }
     }
 
-    // Il gesto di un giocatore, agli altri client: chi l'ha fatto l'ha già visto.
-    private void Announce(Guid characterId, AbilityId abilityId, int by)
+    // Il gesto di un giocatore, agli altri client, con la mira e la carica decise qui (SNZ-20: per il proiettile): chi l'ha fatto l'ha già visto.
+    private void Announce(Guid characterId, AbilityId abilityId, AimDirection aim, float draw, int by)
     {
         if (!match.IsHost)
         {
@@ -273,7 +277,7 @@ public sealed class MatchCombat(
 
         foreach (var peer in match.Session!.PeersInWorld.Where(peer => peer != by))
         {
-            match.SendUsed(peer, new AbilityUsed(characterId, abilityId.Value));
+            match.SendUsed(peer, new AbilityUsed(characterId, abilityId.Value, aim.Yaw, aim.Pitch, draw));
         }
     }
 
@@ -481,12 +485,23 @@ public sealed class MatchCombat(
 
     // ---------------------------------------------------------------- client: mostra
 
-    /// <summary>Un altro giocatore ha usato un'abilità: lo mostra la sua pedina.</summary>
+    /// <summary>
+    /// Un altro giocatore ha usato un'abilità: lo mostra la sua pedina, e se l'abilità ha un proiettile (SNZ-20) lo fa partire da lei, con la mira e
+    /// la carica dell'ospite, solo per farlo vedere: il colpo l'ha deciso l'ospite.
+    /// </summary>
     public void Receive(AbilityUsed? used)
     {
-        if (used is not null)
+        if (used is null || PawnOf(used.CharacterId) is not { } pawn)
         {
-            PawnOf(used.CharacterId)?.ShowAbility(new AbilityId(used.AbilityId));
+            return;
+        }
+
+        var abilityId = new AbilityId(used.AbilityId);
+        pawn.ShowAbility(abilityId);
+        if (used.IsFinite && simulation.Content.Abilities.TryGet(abilityId, out _) && pawn.GetNodeOrNull<AbilityCaster>("AbilityCaster") is { } caster)
+        {
+            caster.Watch(simulation);
+            caster.Show(abilityId, new AimDirection(used.Yaw, used.Pitch), (float)ShotCharge.Bound(used.Draw));
         }
     }
 

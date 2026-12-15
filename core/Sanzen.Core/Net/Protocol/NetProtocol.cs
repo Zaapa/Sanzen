@@ -29,9 +29,10 @@ public static class NetProtocol
     /// quella delle facce (SNZ-147: <see cref="FaceRequest"/>, <see cref="FaceShown"/> e gli occhi nell'aspetto), 16
     /// quella delle classi addosso (SNZ-5: <see cref="PresentCharacter.CharacterClass"/>), 17
     /// quella delle barbe (SNZ-151: <see cref="Data.Ids.CharacterAppearance.Beard"/>, nell'aspetto), 18
-    /// quella delle armi riposte (<see cref="BodyState.IsDrawn"/>, negli stati del proprio personaggio e in quelli delle pedine).
+    /// quella delle armi riposte (<see cref="BodyState.IsDrawn"/>, negli stati del proprio personaggio e in quelli delle pedine), 19
+    /// quella del tiro (SNZ-20: la carica in <see cref="AbilityRequest.Draw"/>, la mira e la carica in <see cref="AbilityUsed"/>).
     /// </summary>
-    public const int Version = 18;
+    public const int Version = 19;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

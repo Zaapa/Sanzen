@@ -30,12 +30,18 @@ public partial class AbilityCaster : Node3D
 
     /// <summary>
     /// La carica del prossimo tiro, da 0 a 1 (SNZ-20): la dice chi tira, appena prima di chiedere l'abilità, e vale per un uso solo. Senza, il tiro
-    /// è carico del tutto: così è oggi quello di un client, che l'ospite decide senza saperne la carica.
+    /// è carico del tutto. Per la pedina di un client la dice l'ospite, dalla richiesta (<c>AbilityRequest.Draw</c>).
     /// </summary>
     public float Draw { get; set; } = 1f;
 
     /// <summary>Quanti proiettili sono partiti da qui, decisi da questo PC: se un uso riuscito non ne ha fatto partire uno, lo decide un altro.</summary>
     public int Launched { get; private set; }
+
+    /// <summary>Quanti proiettili sono partiti da qui solo per farsi vedere (<see cref="Show"/>).</summary>
+    public int Shown { get; private set; }
+
+    /// <summary>La carica dell'ultimo proiettile partito da qui, deciso o mostrato; 0 finché non ne parte uno.</summary>
+    public float LastDraw { get; private set; }
 
     /// <summary>Il bersaglio di un'abilità, dal registro; <c>null</c> finché il corpo non è in partita.</summary>
     public TargetingDef? TargetingOf(AbilityId abilityId) => _simulation?.Content.Abilities.Get(abilityId).Targeting;
@@ -48,6 +54,12 @@ public partial class AbilityCaster : Node3D
         _simulation = simulation;
         Caster = caster;
     }
+
+    /// <summary>
+    /// Sulla pedina di un altro giocatore, su un client (SNZ-20): i registri per mostrarne i proiettili (<see cref="Show"/>), senza un combattente, che
+    /// qui non c'è. Se è già legato non cambia niente.
+    /// </summary>
+    public void Watch(Simulation simulation) => _simulation ??= simulation;
 
     /// <summary>Usa <paramref name="abilityId"/> nella direzione <paramref name="aim"/>; <c>null</c> se non è in partita.</summary>
     /// <param name="abilityId">L'abilità.</param>
@@ -74,6 +86,7 @@ public partial class AbilityCaster : Node3D
             var (simulation, caster) = (_simulation, Caster);
             Shoot(body, start, targeting, projectile, aim, draw, target => simulation.Abilities.Land(caster, abilityId, target));
             Launched++;
+            LastDraw = draw;
         }
 
         return used;
@@ -88,6 +101,8 @@ public partial class AbilityCaster : Node3D
         if (_simulation is not null && GetParent() is Node3D body && _simulation.Content.Abilities.Get(abilityId).Targeting is { Projectile: { } projectile } targeting)
         {
             Shoot(body, body.GlobalPosition, targeting, projectile, aim, draw, null);
+            Shown++;
+            LastDraw = draw;
         }
     }
 
