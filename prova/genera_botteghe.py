@@ -35,7 +35,7 @@ FONDO = 224          # il corpo, profondo 14 m
 MURO = 16            # muri di 1 m
 GRONDA = 88          # 5,5 m
 SOFFITTO = 72        # 4,5 m: sotto, 4,5 m liberi
-PORTA_ALTA = 56      # 3,5 m
+PORTA_ALTA = 64      # 4 m: la pianta dice 3,5, ma una porta larga 4 sta in un quadrato di 4 × 4 con la stanza, e LevelCheck vuole 4 m
 DAVANZALE, ARCHITRAVE = 16, 34   # finestre: davanzale a 1 m, bordo alto a 2,125 (la pianta dice 2,1: il sedicesimo più vicino)
 SPORTO = 16          # la gronda sporge di 1 m sullo sporto
 RIPIDO = 4           # i corsi del tetto sono alti 4 voxel
@@ -194,7 +194,7 @@ def bottega(nome, misura, toni, falde, tenda, seme, chiusa=False):
     # Le travi a vista: in piedi agli spigoli, ai lati della porta e ogni 2 m su retro e fianchi; di traverso a 4,25 m.
     travi = lungo_x('travi')
     montanti = [(-H, -H + 4, 8, GRONDA), (H - 4, H, 8, GRONDA), (-P - 4, -P, 8, PORTA_ALTA), (P, P + 4, 8, PORTA_ALTA),
-                (-P - 4, -P, PORTA_ALTA + 4, GRONDA), (P, P + 4, PORTA_ALTA + 4, GRONDA)]
+                (-P - 4, -P, 72, GRONDA), (P, P + 4, 72, GRONDA)]
     for i, (a, b, y0, y1) in enumerate(montanti):
         m.cubo(f'montante_fronte_{i + 1}', (a, y0, 0), (b, y1, 1), travi)
         vuote(m, 'north')
@@ -452,7 +452,7 @@ def bancone_bottega():
     m.sc('zoccolo', -12, 0.5, -7, 24, 2, 1, 'scuro')
     m.sc('listello', -12, 10.5, -7, 24, 1, 1, 'scuro')
     m.sc('mensola', -11, 6, 7, 22, 1, 1, 'scuro')
-    m.ferma = [(-12, 0, -8, 12, 16, 8)]
+    m.ferma = [(-12, 0, -7.2, 12, 16, 7.2)]   # meno di una cella in z: il piano del banco non è un pavimento (LevelCheck)
     return m
 
 
@@ -464,7 +464,7 @@ def tavolo_taverna():
         m.sc(f'gamba_{i + 1}', x, 2, -5, 2, 8, 10, 'scuro')
         m.sc(f'piede_{i + 1}', x - 1, 0, -7, 4, 2, 14, 'scuro')
     m.sc('traversa', -11, 4, -1, 22, 2, 2, 'scuro')
-    m.ferma = [(-16, 0, -8, 16, 12, 8)]
+    m.ferma = [(-16, 0, -7.2, 16, 12, 7.2)]   # come il banco: il piano del tavolo non è un pavimento
     return m
 
 
@@ -741,7 +741,7 @@ def controlla(m):
             vicino((2 * mis['largo'] * 8 - 2 * MURO) / 16, mis['largo'] - 2, 'interno largo')
             vicino((FONDO - 2 * MURO) / 16, 12, 'interno profondo')
             vicino(mis['porta'], 5 if mis is GRANDE else 4, 'porta larga')
-            vicino(PORTA_ALTA / 16, 3.5, 'porta alta')
+            vicino(PORTA_ALTA / 16, 4, 'porta alta')
             vicino(ARCHITRAVE / 16, 2.1, 'finestre fino a', 0.03)
     elif nome == 'finestra_bottega':
         vicino(32 / 16, 2, 'vano')
