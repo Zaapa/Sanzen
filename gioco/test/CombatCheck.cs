@@ -61,8 +61,9 @@ public static class CombatCheck
     private static async Task Fight(Node host, Main main, List<string> failures)
     {
         var content = main.Simulation!.Content;
-        // Senza un'arma in mano (SNZ-5), che si vedano i pugni e poi il colpo con l'arma indossata.
-        var characterClass = content.Classes.All.FirstOrDefault(definition => definition.BasicAttack is not null && !definition.ShowsWeapon);
+        // Una classe che colpisce in mischia (il tiro lo prova Shots); senza un'arma in mano (SNZ-5), se c'è, perché si vedano i pugni e poi il
+        // colpo con l'arma indossata.
+        var characterClass = content.Classes.All.Where(definition => IsMelee(content, definition)).OrderBy(definition => definition.ShowsWeapon).FirstOrDefault();
         var potion = content.Items.All.FirstOrDefault(item => item.Kind == ItemKind.Potion && item.Heal > 0);
         if (characterClass is null || potion is null)
         {
@@ -101,6 +102,7 @@ public static class CombatCheck
         await Look(host, testPlay, 0f);
 
         var full = enemy.Health.Current;
+        var flashes = dummy.HitFlash.Hits;
         Push(host, new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
         var afterButton = enemy.Health.Current;
         if (afterButton >= full)
@@ -109,9 +111,9 @@ public static class CombatCheck
         }
 
         var animator = body.GetNodeOrNull<CharacterAnimator>(CharacterAnimator.NodeName);
-        if (animator?.Motion?.Hit != CharacterMotion.JabRight)
+        if (characterClass.ShowsWeapon ? animator?.Motion?.Hit?.StartsWith(CharacterMotion.Attack, StringComparison.Ordinal) != true : animator?.Motion?.Hit != CharacterMotion.JabRight)
         {
-            failures.Add($"combattimento: colpendo a mani nude il personaggio mostra «{animator?.Motion?.Hit}», non il pugno destro");
+            failures.Add($"combattimento: colpendo senza un'arma indossata il personaggio mostra «{animator?.Motion?.Hit}», non {(characterClass.ShowsWeapon ? "il colpo con l'arma della classe" : "il pugno destro")}");
         }
 
         // Il grilletto tenuto premuto non ripete il colpo; rilasciato e ripremuto sì.
@@ -145,9 +147,16 @@ public static class CombatCheck
 
         failures.AddRange(await TriggerAcrossTheInventory(host, main, enemy));
 
-        if (!dummy.HitFlash.IsFlashing)
+        // Il segnale arriva col colpo: con un'arma quando la lama arriva, un poco dopo il clic (BlowShow, a tempo vero).
+        var until = Time.GetTicksMsec() + 1500;
+        while (characterClass.ShowsWeapon && dummy.HitFlash.Hits <= flashes && Time.GetTicksMsec() < until)
         {
-            failures.Add("combattimento: il nemico colpito non mostra il segnale del colpo");
+            await Frames(host);
+        }
+
+        if (characterClass.ShowsWeapon ? dummy.HitFlash.Hits <= flashes : !dummy.HitFlash.IsFlashing)
+        {
+            failures.Add($"combattimento: il nemico colpito non mostra il segnale del colpo ({dummy.HitFlash.Hits - flashes} lampi)");
         }
 
         SkipCooldowns(main.Simulation);
@@ -177,7 +186,7 @@ public static class CombatCheck
         await Frames(host);
         SkipCooldowns(main.Simulation);
         testPlay.PlayerCombat.Attack();
-        if (!equipped.IsSuccess || animator?.Motion?.Hit != CharacterMotion.Attack)
+        if (!equipped.IsSuccess || animator?.Motion?.Hit?.StartsWith(CharacterMotion.Attack, StringComparison.Ordinal) != true || (!characterClass.ShowsWeapon && animator.Motion.Hit != CharacterMotion.Attack))
         {
             failures.Add($"combattimento: con {weapon.Id} indossata (riuscito {equipped.IsSuccess}) si vede «{animator?.Motion?.Hit}», non il colpo con l'arma");
         }
@@ -416,6 +425,10 @@ public static class CombatCheck
             failures.Add($"combattimento: l'inventario non si {(open ? "apre col focus" : "chiude")} con Back (visibile {main.Inventory?.Visible}, focus {focused})");
         }
     }
+
+    /// <summary>Se l'attacco base della classe è di mischia.</summary>
+    public static bool IsMelee(ContentDb content, ClassDef definition) =>
+        definition.BasicAttack is { } attack && content.Abilities.Get(attack).Targeting.Shape == TargetShape.MeleeArc;
 
     /// <summary>Gira la vista verso <paramref name="yaw"/> e aspetta che la camera ci arrivi.</summary>
     private static async Task Look(Node host, TestPlay testPlay, float yaw)

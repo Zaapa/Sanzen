@@ -316,6 +316,8 @@ error.slot_empty,Il posto è vuoto,The slot is empty
 error.invalid_quantity,Quantità non valida,Invalid quantity
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
+ability.arrow_shot.name,Tiro con l'arco,Bow shot
+ability.arrow_shot.desc,"L'attacco base a distanza: tieni premuto per tendere la corda, rilascia per tirare la freccia verso il mirino.","The basic ranged attack: hold to draw the string, release to shoot the arrow towards the crosshair."
 controls.action.attack,Attacca,Attack
 controls.action.use_potion,Bevi una pozione,Drink a potion
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon

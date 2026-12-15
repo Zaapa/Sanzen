@@ -30,6 +30,9 @@ percorso (`sezione.campo`).
 | `combat.hitStopSeconds` | Per quanto un colpo di spada andato a segno ferma la posa di chi colpisce e di chi è colpito. Si vede e basta; 0 lo spegne | secondi | da 0 a 0,1 | 0.05 | I colpi di spada |
 | `combat.heavyHitStopSeconds` | Lo stesso, nel terzo colpo della fila | secondi | da 0 a 0,1 | 0.07 | I colpi di spada |
 | `combat.hitCameraDegrees` | Di quanto si inclina per un attimo la camera di chi ha colpito (il terzo colpo una volta e mezzo); la mira non si sposta. 0 lo spegne | gradi | da 0 a 3 | 0.8 | I colpi di spada |
+| `combat.aimingPace` | A che parte dell'andatura si cammina mirando con un'arma da tiro | parte | > 0, al più 1 | 0.6 | SNZ-20 (il tiro) |
+| `combat.chargeSeconds` | In quanto si tende del tutto la corda, da quando la posa è presa: la carica dà la velocità del proiettile | secondi | > 0, al più 5 | 0.8 | SNZ-20 |
+| `combat.leastCharge` | Sotto questa carica, rilasciando, il tiro non parte | parte | da 0 a meno di 1 | 0.2 | SNZ-20 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -53,8 +56,8 @@ valori ammessi e controllo in `ParametersReader`.
 
 **La camera non sta qui** (D-53, `docs/ARCHITETTURA.md` §7.3): distanza, altezza, campo visivo e
 inclinazione sono presentazione e stanno nella scena della camera (T-067); sensibilità, asse invertito e spalla
-sono scelte di ogni giocatore, nelle sue opzioni. I numeri di un proiettile (altezza di partenza, velocità, raggio,
-portata) sono dell'abilità, in `abilita.json` (T-020).
+sono scelte di ogni giocatore, nelle sue opzioni. I numeri di un proiettile (velocità, gravità, misura, durata) sono del
+suo tipo, in `proiettili.json`, e l'altezza da cui parte è dell'abilità, in `abilita.json` (SNZ-20, `docs/ARCHITETTURA.md` §7.6).
 
 **La grafica non sta qui** (SNZ-96, `docs/ARCHITETTURA.md` §7.6): i valori di Bassa, Media e Alta e le misure di ombre e
 nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra nell'impronta dei dati.

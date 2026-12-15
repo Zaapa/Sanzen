@@ -1,0 +1,47 @@
+[gd_scene load_steps=9 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_shaft"]
+albedo_color = Color(0.541176, 0.376471, 0.219608, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Box_shaft"]
+material = SubResource("Mat_shaft")
+size = Vector3(0.024, 0.024, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_head"]
+albedo_color = Color(0.603922, 0.627451, 0.658824, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Box_head"]
+material = SubResource("Mat_head")
+size = Vector3(0.05, 0.05, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="Mat_fletch"]
+albedo_color = Color(0.85098, 0.823529, 0.752941, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Box_fletch_flat"]
+material = SubResource("Mat_fletch")
+size = Vector3(0.09, 0.012, 0.13)
+
+[sub_resource type="BoxMesh" id="Box_fletch_up"]
+material = SubResource("Mat_fletch")
+size = Vector3(0.012, 0.09, 0.13)
+
+[node name="Arrow" type="Node3D"]
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.55)
+mesh = SubResource("Box_shaft")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.1)
+mesh = SubResource("Box_head")
+
+[node name="FletchFlat" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+mesh = SubResource("Box_fletch_flat")
+
+[node name="FletchUp" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+mesh = SubResource("Box_fletch_up")

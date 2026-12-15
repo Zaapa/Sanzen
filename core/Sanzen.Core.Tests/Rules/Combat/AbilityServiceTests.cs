@@ -189,4 +189,50 @@ public class AbilityServiceTests
         Assert.Equal(strike with { Range = strike.Range + 0.5 }, strike.WithMeleeReach(0.5));
         Assert.Equal(rage, rage.WithMeleeReach(0.5));
     }
+    // SNZ-20: un tiro fa partire la ricarica e basta; il danno lo porta il proiettile, a chi tocca, quando arriva, una volta.
+    [Fact]
+    public void Use_AProjectileAbilityStartsTheCooldownWithoutTouchingAnyone()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1), armed: true);
+        var enemy = Enemy(Id(2));
+
+        var used = simulation.Abilities.Use(player, Shot, [enemy]);
+
+        Assert.True(used.IsSuccess);
+        Assert.Empty(used.Value.Targets);
+        Assert.Equal(30, enemy.Health.Current);
+        Assert.Equal(0.5, player.Abilities.RemainingCooldown(Shot), 6);
+    }
+
+    [Fact]
+    public void Land_TheProjectileHitsWithTheDamageOfTheAbilityAndTheCaster()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1), armed: true);
+        var enemy = Enemy(Id(2));
+        simulation.Abilities.Use(player, Shot, []);
+
+        var landed = simulation.Abilities.Land(player, Shot, enemy);
+
+        Assert.True(landed.IsSuccess);
+        Assert.Equal([enemy.Id], landed.Value.Targets);
+        Assert.Equal(18, enemy.Health.Current); // come il colpo di mischia della stessa classe con la stessa arma
+    }
+
+    [Fact]
+    public void Land_OnTheShooterOrOnTheDeadDoesNothing()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1), armed: true);
+        var dead = Enemy(Id(2), maxHealth: 5);
+        Damage.Deal(player, dead, 50, _ => { });
+
+        var onSelf = simulation.Abilities.Land(player, Shot, player);
+        var onDead = simulation.Abilities.Land(player, Shot, dead);
+
+        Assert.Empty(onSelf.Value.Targets);
+        Assert.Empty(onDead.Value.Targets);
+        Assert.Equal(player.Health.Max, player.Health.Current);
+    }
 }

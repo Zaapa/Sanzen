@@ -175,7 +175,7 @@ public partial class CombatProbe : Node
         await WaitStep("aldo-primo");
         await Delay(0.3);
         Check(Enemy!.Health.Current == Enemy.Health.Max - Damage.Amount(aldo, Enemy, 1), $"un colpo di Aldo: il nemico ha {Enemy.Health.Current}/{Enemy.Health.Max}");
-        Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno sull'ospite ({string.Join(", ", aldoGestures)})");
+        Check(aldoGestures.Count == 1 && IsBareHit(aldoGestures[0], CharacterMotion.JabRight), $"la pedina di Aldo dà un pugno sull'ospite ({string.Join(", ", aldoGestures)})");
         Check(aldoActs.SequenceEqual(["neutral", "angry"]), $"colpendo, la pedina di Aldo fa {string.Join(", ", aldoActs)} sull'ospite (SNZ-152)");
         Step("vite-1", Lives());
         await WaitStep("aldo-vite-1");
@@ -490,7 +490,7 @@ public partial class CombatProbe : Node
         await StrikeWhenReady(DummyAt);
         var first = animator.Motion?.Hit;
         await Delay(0.3);
-        Check(first == CharacterMotion.Attack && refused.Count == 0, $"con {weapon.Id} il gesto qui è {first}");
+        Check((BareHanded.ShowsWeapon ? first?.StartsWith(CharacterMotion.Attack, StringComparison.Ordinal) == true : first == CharacterMotion.Attack) && refused.Count == 0, $"con {weapon.Id} il gesto qui è {first}");
         await Wear(() => rules.Unequip(worn.Equipment, EquipmentSlot.Weapon, worn.Inventory));
 
         // 2b. Con V premuto: la camera guarda in viso, il corpo non si gira, e il colpo va davanti e lo decide l'ospite.
@@ -759,7 +759,7 @@ public partial class CombatProbe : Node
         Step("bruna-guarda");
         await CheckLives("vite-1", "bruna-vite-1");
         Check(aldoActs.Take(2).SequenceEqual(["neutral", "angry"]), $"colpendo, la pedina di Aldo fa {string.Join(", ", aldoActs)} anche qui");
-        Check(aldoGestures.SequenceEqual([CharacterMotion.JabRight]), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
+        Check(aldoGestures.Count == 1 && IsBareHit(aldoGestures[0], CharacterMotion.JabRight), $"la pedina di Aldo dà un pugno anche qui, una volta ({string.Join(", ", aldoGestures)})");
         aldoGestures.Clear();
         await WaitStep("aldo-faccia");
         await Delay(0.3);
@@ -769,8 +769,10 @@ public partial class CombatProbe : Node
         Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
         await WaitStep("aldo-muro"); // a metà: tutta la mira di Aldo dura più dell'attesa di un passo
         await WaitStep("aldo-mira");
-        Check(aldoGestures.Count > 40 && aldoGestures[0] == CharacterMotion.Attack && aldoGestures.Count(hit => hit == CharacterMotion.Attack) == 1
-              && aldoGestures.Contains(CharacterMotion.JabLeft) && aldoGestures.Contains(CharacterMotion.JabRight),
+        Check(aldoGestures.Count > 40 && aldoGestures[0]?.StartsWith(CharacterMotion.Attack, StringComparison.Ordinal) == true
+              && (BareHanded.ShowsWeapon
+                  ? aldoGestures.All(hit => IsBareHit(hit, CharacterMotion.JabRight))
+                  : aldoGestures[0] == CharacterMotion.Attack && aldoGestures.Count(hit => hit == CharacterMotion.Attack) == 1 && aldoGestures.Contains(CharacterMotion.JabLeft) && aldoGestures.Contains(CharacterMotion.JabRight)),
             $"la pedina di Aldo: prima il colpo con l'arma, poi, tolta, pugni a turno ({string.Join(", ", aldoGestures.Take(5))}; {aldoGestures.Count} colpi)");
         await WalkTo(DummyAt + new Vector3(-1.6f, 0f, 0f));
         Step("bruna-vicina");
@@ -1000,8 +1002,10 @@ public partial class CombatProbe : Node
             screen.CharacterNameEdit.Text = name;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
 
-            // Una classe senza l'arma in mano (SNZ-5): se no non si vedrebbero i pugni. Carla invece ce l'ha: un colpo la estrae.
-            screen.ClassButtons[_main.Simulation!.Content.Classes.All.ToList().FindIndex(definition => definition.ShowsWeapon == (name == Carla))].ButtonPressed = true;
+            // Una classe che colpisce in mischia (SNZ-20: il tiro lo provano ShotCheck e test-membri); senza l'arma in mano (SNZ-5) se c'è, così
+            // si vedono i pugni. Carla invece ce l'ha: un colpo la estrae.
+            var classes = _main.Simulation!.Content.Classes.All.ToList();
+            screen.ClassButtons[classes.IndexOf(name == Carla ? WithWeapon : BareHanded)].ButtonPressed = true;
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
@@ -1010,6 +1014,16 @@ public partial class CombatProbe : Node
     }
 
     // ---------------------------------------------------------------- le pedine degli altri
+
+    // La classe di Aldo e Bruna: di mischia, senza l'arma in mano se c'è; e quella di Carla, con l'arma in mano.
+    private ClassDef BareHanded => Melee.OrderBy(definition => definition.ShowsWeapon).First();
+
+    private ClassDef WithWeapon => Melee.OrderByDescending(definition => definition.ShowsWeapon).First();
+
+    private IEnumerable<ClassDef> Melee => _main.Simulation!.Content.Classes.All.Where(definition => CombatCheck.IsMelee(_main.Simulation.Content, definition));
+
+    // Il gesto di un colpo di Aldo senza arma indossata: un pugno, o il colpo con l'arma della classe se ne porta una (SNZ-5).
+    private bool IsBareHit(string? hit, string jab) => BareHanded.ShowsWeapon ? hit?.StartsWith(CharacterMotion.Attack, StringComparison.Ordinal) == true : hit == jab;
 
     /// <summary>Da ora segna i colpi che la pedina di <paramref name="name"/> mostra qui, col nome dell'animazione.</summary>
     private List<string> Gestures(string name)

@@ -1,6 +1,6 @@
 {
   "entries": [
     { "id": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike" },
-    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "basic_strike" }
+    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot" }
   ]
 }

@@ -408,11 +408,16 @@ public partial class MembersProbe : Node
         }, 25);
         Input.ActionRelease("run");
         Input.ActionRelease("move_up");
-        play.Camera.SetLook(0f, 0f);
+        // La sua classe tira (SNZ-20): tiene premuto l'attacco, tende la corda e rilascia; il colpo lo decide l'ospite.
+        play.Camera.SetLook(0f, -0.25f);
         await Delay(0.6);
-        play.PlayerCombat.Attack();
+        Input.ActionPress("attack");
+        await Delay(2.6);
+        var aiming = play.PlayerCombat.IsAiming;
+        Input.ActionRelease("attack");
         var hit = await WaitUntil(() => dummy.Hits == 2, 10);
-        Check(there && hit && dummy.LastSide == HitSide.Right, $"cammina fino al manichino e lo colpisce: è in {At(play.Player.GlobalPosition)}, {dummy.Hits} colpi, da {dummy.LastSide}");
+        Check(there && aiming && hit && dummy.LastSide == HitSide.Right,
+            $"cammina fino al manichino e lo colpisce con una freccia: è in {At(play.Player.GlobalPosition)}, mirava {aiming}, tiro riuscito {play.PlayerCombat.LastShot?.IsSuccess}, {dummy.Hits} colpi, da {dummy.LastSide}");
         var after = _main!.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId);
         Check(dummy.Combatant is { Health.IsDead: false } && after == progress, $"il manichino non muore e non dà esperienza: {after}");
     }

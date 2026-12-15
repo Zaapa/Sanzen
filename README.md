@@ -153,7 +153,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo
-   combattendo e si ripongono dopo 8 s; con la spada, continuando a colpire i colpi sono tre, diversi, in fila. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
+   combattendo e si ripongono dopo 8 s; con la spada, continuando a colpire i colpi sono tre, diversi, in fila. L'arciere tira (SNZ-20): tenendo premuto l'attacco mira, con la camera accanto al busto, e tende la corda; rilasciandolo la freccia parte verso il mirino, cade per il suo peso e si pianta dove arriva, e se tocca un nemico gli toglie vita. In basso a sinistra l'HUD mostra la vita e le pozioni. Con
    l'inventario aperto non si attacca e non si beve. Solo dall'editor (build di debug), o col parametro
    `--debug-commands` dopo `--`, ci sono i comandi di prova: il **nemico di prova** (un manichino verde
    che muore e sparisce, e dà esperienza), **F9** (un nemico ucciso sul posto) e **F10** (il nemico di prova
@@ -161,7 +161,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    secondo, chiamate di disegno e primitive, e il giorno e l'ora). **F5** fa passare **un'ora di gioco** (SNZ-23), per guardare
    la notte: una partita nuova comincia alle 7, quindi la si vede premendolo 14 volte, e altre 10 riportano al mattino. Vale solo
    per chi decide il tempo, cioè da soli o da ospite, e chi è collegato lo vede subito; su un client non fa niente; lo spostamento resta nella partita salvata. Nel gioco normale l'ora e il giorno non si leggono mai: il tempo si capisce dalla luce, che cambia solo all'aperto (nel dungeon no) coi
-   valori di `gioco/dati/luce.json`. **F4** accende e spegne la prima persona dentro gli edifici (SNZ-161), che di suo è spenta. **F1** accende e spegne il tiro con l'arco (SNZ-163), spento di suo finché la freccia non fa danno: con l'arciere si tiene premuto l'attacco per mirare e tendere, e si rilascia per tirare. **F2** fa fare al personaggio l'espressione dopo, e ricomincia dalla prima, e **F3** lo fa parlare
+   valori di `gioco/dati/luce.json`. **F4** accende e spegne la prima persona dentro gli edifici (SNZ-161), che di suo è spenta. **F2** fa fare al personaggio l'espressione dopo, e ricomincia dalla prima, e **F3** lo fa parlare
    per tre secondi guardando a sinistra, poi a destra, poi avanti (SNZ-147): per guardarlo in faccia da vicino si tiene premuto **V**; in rete lo vedono tutti; finché non si torna con **F2** all'espressione neutra, quella scelta copre le facce delle azioni (SNZ-152). **B** fa comparire davanti al personaggio il **Re dei Lumi** (SNZ-5), che fa da solo il giro delle sue mosse, col nome in alto a sinistra, e premuto di nuovo lo toglie: non combatte, e lo vede solo chi preme. **F8** accende per due secondi il segno «sta per colpire» del nemico di
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare

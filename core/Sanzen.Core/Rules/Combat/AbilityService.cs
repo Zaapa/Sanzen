@@ -13,7 +13,8 @@ namespace Sanzen.Core.Rules.Combat;
 /// questo servizio applica gli effetti della definizione, nel loro ordine, coi gestori registrati in
 /// <c>SimulationBuilder</c>, e fa partire la ricarica. Con la forma <c>self</c> il bersaglio è chi la usa;
 /// con le altre i bersagli dati, senza chi la usa e senza i morti. Il codice non conosce le abilità: tutto
-/// ciò che le distingue sta in <c>abilita.json</c>.
+/// ciò che le distingue sta in <c>abilita.json</c>. Con la forma <c>projectile</c> (SNZ-20) l'uso fa partire la ricarica e basta: gli effetti
+/// li porta il proiettile, quando arriva (<see cref="Land"/>).
 /// </summary>
 /// <param name="abilities">Il registro delle abilità.</param>
 /// <param name="handlers">Il gestore di un tipo di effetto, dal suo nome; <c>null</c> se non c'è.</param>
@@ -48,9 +49,12 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         }
 
         var steps = ability.Effects.Select(effect => (Effect: effect, Handler: HandlerOf(effect))).ToList();
-        IReadOnlyList<Combatant> affected = ability.Targeting.Shape == TargetShape.Self
-            ? [caster]
-            : [.. targets.Where(target => target != caster && !target.Health.IsDead).Distinct()];
+        IReadOnlyList<Combatant> affected = ability.Targeting.Shape switch
+        {
+            TargetShape.Self => [caster],
+            TargetShape.Projectile => [], // il bersaglio arriva col proiettile: Land
+            _ => [.. targets.Where(target => target != caster && !target.Health.IsDead).Distinct()],
+        };
 
         caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds + caster.Abilities.RemainingCooldown(abilityId));
         foreach (var (effect, handler) in steps)
@@ -62,6 +66,29 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         }
 
         return Result<AbilityUse>.Success(new AbilityUse(abilityId, [.. affected.Select(target => target.Id)]));
+    }
+
+    /// <summary>
+    /// Il proiettile di un'abilità già usata (<see cref="Use"/>) ha toccato <paramref name="target"/>: gli effetti dell'abilità, su di lui solo.
+    /// Chi lo chiama lo fa una volta per proiettile. Su chi l'ha tirato e su un morto non fa niente (l'esito dice nessun bersaglio); che chi l'ha
+    /// tirato sia morto nel frattempo no: la freccia era già partita.
+    /// </summary>
+    public Result<AbilityUse> Land(Combatant caster, AbilityId abilityId, Combatant target)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(target);
+        var ability = _abilities.Get(abilityId);
+        if (target == caster || target.Health.IsDead)
+        {
+            return Result<AbilityUse>.Success(new AbilityUse(abilityId, []));
+        }
+
+        foreach (var effect in ability.Effects)
+        {
+            HandlerOf(effect).Apply(effect, new EffectContext(caster, target, _publish));
+        }
+
+        return Result<AbilityUse>.Success(new AbilityUse(abilityId, [target.Id]));
     }
 
     /// <summary>

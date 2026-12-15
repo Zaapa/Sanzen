@@ -582,7 +582,13 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Tempi di ricarica e sblocco come in T-019.
   - La classe è una voce di `classi.json` con modificatori, `tags` (almeno `ranged`) e l'elenco delle abilità col livello di sblocco; le abilità stanno in `abilita.json` con effetti registrati (T-018); un effetto nuovo (es. `dash`) ha record, gestore registrato e test di livello 1; la forma `projectile` del bersaglio sta in `gioco/src/Gameplay/Targeting`, con un test di livello 2.
   - Come in T-019, nessun ramo del codice dipende dall'ID della classe o delle abilità (E-1).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-068 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-068 · **Stato**: in parte fatta
+- **Fatto il tiro (SNZ-20, 15/12/2026)**: l'attacco base dell'arciere è `arrow_shot`, con la forma `projectile`: si tiene premuto per mirare e tendere,
+  si rilascia per tirare; la freccia cade per il suo peso (scelta della persona: non vola dritta), si pianta dove arriva e toglie vita al primo
+  nemico che tocca, una volta. I proiettili sono dati, `gioco/dati/proiettili.json` (`docs/ARCHITETTURA.md` §7.6 «I proiettili», §11.6): un kunai
+  o uno shuriken sono una voce e un aspetto. Il colpo lo decide l'ospite, che fa partire la freccia dalla pedina e la vede. **Restano**: la
+  carica di un client e la mira nell'annuncio, perché gli altri client vedano la freccia e la posa (Developer rete); il mirino che cambia
+  forma dietro un muro; le 2 abilità; la prova da tutte e due le spalle a 3, 10 e 25 m.
 
 ### T-021 Il Goblin: comportamento e bottino
 - **Descrizione**: il nemico della MVP, nella regione e nel dungeon.

@@ -181,6 +181,9 @@ public class GameParametersTests
     [InlineData("\"hitStopSeconds\": 0.04", "\"hitStopSeconds\": 0.5", "combat.hitStopSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"heavyHitStopSeconds\": 0.06", "\"heavyHitStopSeconds\": -1", "combat.heavyHitStopSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"hitCameraDegrees\": 1.0", "\"hitCameraDegrees\": 20", "combat.hitCameraDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"aimingPace\": 0.5", "\"aimingPace\": 0", "combat.aimingPace", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"chargeSeconds\": 1.0", "\"chargeSeconds\": 9", "combat.chargeSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"leastCharge\": 0.25", "\"leastCharge\": 1", "combat.leastCharge", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)

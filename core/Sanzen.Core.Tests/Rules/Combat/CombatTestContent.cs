@@ -19,6 +19,7 @@ internal static class CombatTestContent
 {
     public static readonly AbilityId Strike = new("test_strike");
     public static readonly AbilityId Rage = new("test_rage");
+    public static readonly AbilityId Shot = new("test_shot");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Ore = new("test_ore");
     public static readonly ItemId Sword = new("test_sword");
@@ -29,7 +30,17 @@ internal static class CombatTestContent
           { "id": "test_strike", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 1,
             "effects": [ { "type": "damage" } ] },
           { "id": "test_rage", "targeting": { "shape": "self" }, "cooldownSeconds": 5,
-            "effects": [ { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.5, "durationSeconds": 3 } ] }
+            "effects": [ { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.5, "durationSeconds": 3 } ] },
+          { "id": "test_shot", "targeting": { "shape": "projectile", "projectile": "test_arrow", "launchHeight": 1.5 }, "cooldownSeconds": 0.5,
+            "effects": [ { "type": "damage" } ] }
+        ] }
+        """;
+
+    public const string Projectiles = """
+        { "entries": [
+          { "id": "test_arrow", "visual": "test_arrow", "minSpeed": 10, "maxSpeed": 50, "gravity": 10, "length": 1, "impact": "stick", "flightSeconds": 8, "stuckSeconds": 10 },
+          { "id": "test_star", "visual": "test_star", "minSpeed": 20, "maxSpeed": 20, "gravity": 0, "length": 0.2, "radius": 0.15, "impact": "bounce", "bounciness": 0.5,
+            "flightSeconds": 3, "spinDegreesPerSecond": 720, "spinAxis": "up" }
         ] }
         """;
 
@@ -80,6 +91,7 @@ internal static class CombatTestContent
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
             .Write("abilita.json", Abilities)
+            .Write("proiettili.json", Projectiles)
             .Write("oggetti.json", Items)
             .Write("classi.json", Classes);
         var result = ContentLoader.Load(data.Source);

@@ -15,7 +15,8 @@ namespace Sanzen.Gameplay.Targeting;
 /// prende le <see cref="Hurtbox"/> entro la portata (una sfera) e tiene quelle nell'arco della mira
 /// (<see cref="MeleeArc"/>), di cui conta solo l'imbardata, e che un muro non copre del tutto (SNZ-101), sullo stesso piano
 /// (<see cref="SameFloor"/>, SNZ-110). Una forma nuova è un valore di <see cref="TargetShape"/> e un ramo qui, con la
-/// sua prova di livello 2.
+/// sua prova di livello 2. Per <c>projectile</c> (SNZ-20) qui non c'è nessuno: il bersaglio lo trova il proiettile in volo
+/// (<see cref="ProjectileShot"/>), quando arriva.
 /// </summary>
 public static class TargetFinder
 {

@@ -60,6 +60,8 @@ public sealed class ContentDb
 
     public Registry<AbilityId, AbilityDef> Abilities => Registry<AbilityId, AbilityDef>();
 
+    public Registry<ProjectileId, ProjectileDef> Projectiles => Registry<ProjectileId, ProjectileDef>();
+
     public Registry<BiomeId, BiomeDef> Biomes => Registry<BiomeId, BiomeDef>();
 
     public Registry<WearableId, WearableDef> Wearables => Registry<WearableId, WearableDef>();

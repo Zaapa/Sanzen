@@ -31,6 +31,7 @@ public sealed class ContentCatalog
         new ContentFile<SpeciesId, SpeciesDef>("specie.json"),
         new ContentFile<PieceId, PieceDef>("pezzi.json"),
         new ContentFile<AbilityId, AbilityDef>("abilita.json"),
+        new ContentFile<ProjectileId, ProjectileDef>("proiettili.json"),
         new ContentFile<BiomeId, BiomeDef>("biomi.json"),
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
         new ContentFile<DyeId, DyeDef>("tinte.json"),

@@ -63,9 +63,6 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «un'altra espressione» (SNZ-147): le scorre tutte, nell'ordine dei dati.</summary>
     public const Key ExpressionKey = Key.F2;
 
-    /// <summary>Il tasto del comando di prova «tiro con l'arco» (SNZ-163), acceso e spento.</summary>
-    public const Key BowShotKey = Key.F1;
-
     /// <summary>Il tasto del comando di prova «prima persona dentro gli edifici» (SNZ-161), accesa e spenta.</summary>
     public const Key FirstPersonKey = Key.F4;
 
@@ -247,12 +244,6 @@ public partial class TestPlay : Node3D
         {
             Marks.Show(MarkKind.Threat, dummy, ThreatSeconds);
             PlayerCombat.Targeted();
-            GetViewport().SetInputAsHandled();
-        }
-        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: BowShotKey })
-        {
-            PlayerCombat.BowShot = !PlayerCombat.BowShot;
-            GD.Print($"[Sanzen] comando di prova: tiro con l'arco {(PlayerCombat.BowShot ? "acceso" : "spento")}");
             GetViewport().SetInputAsHandled();
         }
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: FirstPersonKey })

@@ -91,6 +91,22 @@ internal static class ParametersReader
             RequireWithin(parameters.Combat.HitStopSeconds, CombatParameters.MostHitStopSeconds, nameof(CombatParameters.HitStopSeconds));
             RequireWithin(parameters.Combat.HeavyHitStopSeconds, CombatParameters.MostHitStopSeconds, nameof(CombatParameters.HeavyHitStopSeconds));
             RequireWithin(parameters.Combat.HitCameraDegrees, CombatParameters.MostHitCameraDegrees, nameof(CombatParameters.HitCameraDegrees));
+            if (!(parameters.Combat.AimingPace is > 0 and <= 1))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.AimingPace)), ContentErrorCodes.OutOfRange, $"{parameters.Combat.AimingPace.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
+            }
+
+            if (!(parameters.Combat.ChargeSeconds is > 0 and <= CombatParameters.MostChargeSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.ChargeSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.ChargeSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostChargeSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+
+            if (!(parameters.Combat.LeastCharge is >= 0 and < 1))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LeastCharge)), ContentErrorCodes.OutOfRange, $"{parameters.Combat.LeastCharge.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1)");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))

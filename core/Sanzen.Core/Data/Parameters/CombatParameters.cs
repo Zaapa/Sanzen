@@ -12,9 +12,16 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="HitStopSeconds">Per quanto un colpo d'arma andato a segno ferma la posa di chi colpisce e di chi è colpito: al più <see cref="MostHitStopSeconds"/>. Si vede e basta.</param>
 /// <param name="HeavyHitStopSeconds">E il terzo della fila, il più pesante.</param>
 /// <param name="HitCameraDegrees">Di quanto si inclina la camera di chi ha colpito, in gradi; 0 la lascia ferma.</param>
+/// <param name="AimingPace">A che parte dell'andatura si cammina mirando con un'arma da tiro (SNZ-20), in (0, 1].</param>
+/// <param name="ChargeSeconds">In quanti secondi si carica del tutto un tiro (<see cref="Rules.Combat.ShotCharge"/>): in (0, <see cref="MostChargeSeconds"/>].</param>
+/// <param name="LeastCharge">Sotto questa carica, rilasciando, il tiro non parte: in [0, 1).</param>
 public sealed record CombatParameters(
-    double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees)
+    double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
+    double AimingPace, double ChargeSeconds, double LeastCharge)
 {
+    /// <summary>Oltre, il tiro si farebbe aspettare troppo.</summary>
+    public const double MostChargeSeconds = 5;
+
     /// <summary>Oltre, il gesto si farebbe aspettare.</summary>
     public const double MostDrawSeconds = 0.8;
 

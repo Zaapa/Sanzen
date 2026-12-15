@@ -47,6 +47,9 @@ public sealed class CameraCheck
     private readonly Main _main;
     private readonly TestPlay _play;
     private readonly PlayerController _player;
+
+    // Se la classe colpisce con l'arma che porta anche senza averne una indossata (SNZ-5): allora niente pugni.
+    private bool StrikesWithWeapon => _player.GetNode("Body") is ModularRig { Outfit.Draw.StrikesWithWeapon: true };
     private readonly ThirdPersonCamera _camera;
     private readonly PointerControl _pointer;
 
@@ -128,7 +131,8 @@ public sealed class CameraCheck
     private static void OpenHostedGame(Main main, int port)
     {
         var content = main.Simulation!.Content;
-        var fighter = content.Classes.All.First(definition => definition.BasicAttack is not null && !definition.ShowsWeapon); // senza un'arma in mano si vedono anche i pugni
+        // Una classe che colpisce in mischia, senza un'arma in mano se c'è: così si vedono anche i pugni.
+        var fighter = content.Classes.All.Where(definition => CombatCheck.IsMelee(content, definition)).OrderBy(definition => definition.ShowsWeapon).First();
         var store = new CampaignStore(SaveLocation.OpenStorage(), content);
         var campaign = CharacterCreation.Add(
             store.Create(Guid.NewGuid(), "Prova T-067", "test", DateTimeOffset.Now).Value,
@@ -973,7 +977,7 @@ public sealed class CameraCheck
                 _player.Animator.IsArmed = armed;
                 Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
                 var hit = _player.Animator.Motion!.Hit;
-                Expect(Enemy.Health.Current < health == ahead && (armed ? hit?.StartsWith("attack", StringComparison.Ordinal) == true : hit is "jab_right" or "jab_left") && !_camera.Crosshair.Visible,
+                Expect(Enemy.Health.Current < health == ahead && (armed || StrikesWithWeapon ? hit?.StartsWith("attack", StringComparison.Ordinal) == true : hit is "jab_right" or "jab_left") && !_camera.Crosshair.Visible,
                     $"vista frontale {when}, nemico {(ahead ? "davanti" : "dietro")}: vita {health} → {Enemy.Health.Current}, animazione «{hit}», mirino {_camera.Crosshair.Visible}");
                 Expect(Same(_player.Rotation.Y, turn), $"vista frontale {when}: col colpo il corpo gira da {turn / Degree:0}° a {_player.Rotation.Y / Degree:0}°");
                 Enemy.Health.Restore(Enemy.Health.Max);

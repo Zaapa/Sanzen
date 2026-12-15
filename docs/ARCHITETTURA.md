@@ -123,6 +123,10 @@
 > **Versione 1.30** (14/12/2026, card SNZ-134): il manichino d'allenamento si colpisce (§7.5), e la parte `Objects` di chi combatte. Nessun messaggio nuovo.
 >
 > **Versione 1.31** (14/12/2026, card SNZ-161): la prima persona dentro gli edifici (§7.3), dietro un flag spento. Nessun messaggio nuovo.
+>
+> **Versione 1.32** (15/12/2026, card SNZ-20): i proiettili come dati, `proiettili.json` (§7.6 «I proiettili», §8.1, §11.6); il tiro dell'arciere
+> è la forma `projectile`, con la carica e la gravità; i numeri del tiro in `parametri.json` (`combat.aimingPace`, `chargeSeconds`, `leastCharge`).
+> Nessun messaggio nuovo: la carica di un client e la mira per gli altri client restano da portare in rete (§7.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1765,9 +1769,32 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
   client parte dall'ultima posizione buona, come la portata. Ogni `Hurtbox` è una capsula in piedi nel figlio `Collision`.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
-  (sull'asse del corpo, a `height` metri dai piedi) al punto di mira. Vola dritto, senza gravità, e si ferma al primo
-  muro, pavimento o nemico, o alla sua portata; attraversa i compagni (D-37). `height`, `speed`, `radius` e
-  `range` stanno nel `targeting` dell'abilità.
+  (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
+  proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa
+  i compagni (D-37). Com'è fatto e come vola sta in «I proiettili», qui sotto.
+
+**I proiettili** (SNZ-20). Un tipo di proiettile è una voce di `gioco/dati/proiettili.json` (§11.2): `visual` (la scena
+`scenes/visual/<visual>.tscn`, con l'origine in coda e la punta verso −Z), `minSpeed` e `maxSpeed` (m/s, dalla carica più bassa
+alla piena), `gravity` (m/s²; 0 vola dritto), `length` (il tratto che tocca le cose), `radius` (facoltativo: 0 è una linea, di più
+una sfera che scorre), `impact` (`stick` si pianta e segue il nemico, `bounce` rimbalza con `bounciness`, `vanish` sparisce),
+`flightSeconds` (poi sparisce), `stuckSeconds` (quanto resta piantato o fermo), `spinDegreesPerSecond` e `spinAxis` (`forward`,
+`up`, `side`: una freccia non gira, uno shuriken gira in piano). L'abilità lo nomina nel `targeting`: `{ "shape": "projectile",
+"projectile": "arrow", "launchHeight": 1.5 }`; il danno è quello dei suoi effetti, coi numeri della classe e dell'arma come in mischia.
+
+- **Le regole** stanno in `Core/Rules/Combat`: `ProjectileFlight` (dalla carica la velocità, dalla mira la direzione, il passo con la
+  gravità, che cosa fa all'impatto) e `ShotCharge` (la carica sale in `combat.chargeSeconds`; sotto `combat.leastCharge` il rilascio
+  non tira). `AbilityService.Use` con la forma `projectile` fa partire la ricarica e basta; gli effetti li porta il proiettile,
+  `AbilityService.Land`, una volta sola, sul primo che tocca.
+- **Il volo** è `Gameplay/Targeting/ProjectileShot`: a ogni passo di fisica percorre il tratto dalla punta di prima a quella di adesso e
+  chiede alla fisica che cosa c'è: lo fermano le cose dello strato `camera` (muri e pavimenti, non i pezzi con `blocksCamera: false`, come
+  per la mischia) e la `Hurtbox` di chi è di un'altra squadra, anche dal suo corpo; il proprio corpo e i compagni no. Lo fa partire `AbilityCaster.Cast`
+  di chi decide, come le altre forme; sul client che tira, lo stesso proiettile parte solo per farsi vedere (`AbilityCaster.Show`).
+- **Il tiro** del personaggio di questo PC è di `PlayerCombat`: se l'attacco base ha un proiettile, tenendo l'attacco si mira (si cammina a
+  `combat.aimingPace`) e si tende, rilasciando si tira. Come si vede (la posa, la corda, la camera) è `BowAim`, che non decide niente.
+- **In rete** il colpo lo decide l'ospite: la richiesta è quella di ogni abilità (§6.1), e l'ospite fa partire il proiettile dalla pedina,
+  con la direzione della richiesta, e lo vede volare e piantarsi. **Resta da portare in rete** (Developer rete): la carica di un client
+  (oggi l'ospite tira i suoi colpi a carica piena) e la mira nell'annuncio `AbilityUsed`, perché gli altri client vedano la freccia e
+  la posa da arciere; oggi vedono solo il gesto.
 - Se il punto è a meno di 0,3 m dal personaggio, in orizzontale, si usa la direzione della camera. Più in là vale il
   punto: il raggio parte di lato, sopra la spalla, e un nemico addosso sta a 0,3-1 m, anche a 90° dalla vista. Con 1 m
   (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la
@@ -1902,7 +1929,8 @@ Come sono fatti (SNZ-96):
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile anche `height`, `speed`, `radius`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
+| `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
@@ -2382,6 +2410,11 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
    `Marker3D` col suo nome dove sta riposta e `DrawGesture` (§7.4, «Le armi riposte»). Se un pezzo sporge dove cadono i capelli, la sua forma in
    `HairSupports`, e in `HairSupports/Stowed` quella di un'arma riposta (§7.4, «I capelli e i pezzi della classe»).
 3. Testi `class.<id>.name` e `class.<id>.desc`, IT ed EN. Codice: nessuno.
+
+**Un proiettile nuovo** (SNZ-20: un kunai, uno shuriken, un'altra freccia)
+1. `gioco/dati/proiettili.json`: la voce, con i numeri di §7.6 «I proiettili».
+2. L'aspetto: `gioco/scenes/visual/<visual>.tscn` (l'origine in coda, la punta verso −Z; con un modello, `.bbmodel` e `ELENCO.md`).
+3. L'abilità che lo tira, in `abilita.json` (`targeting.projectile`), e la classe che la usa (§«Un'abilità nuova»). Codice: nessuno.
 
 Allo stesso modo una **razza** nuova è una voce di `razze.json` (modificatori, abilità), aspetto e testi; un **bioma** nuovo è una voce
 di `biomi.json`, un `.livello` di regione, un gruppo di stanze e il portale che lo raggiunge.

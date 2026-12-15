@@ -27,7 +27,6 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
     // DEMO (SNZ-20): quanto del passo resta a chi mira con l'arco.
-    private const float AimingPace = 0.6f;
 
     private static readonly StringName Run = "run";
     private static readonly StringName Crouch = "crouch";
@@ -92,6 +91,9 @@ public partial class PlayerController : CharacterBody3D
         _slide = new Slide(_posture, _impulse);
         _dash = new Dash(_posture, _impulse, _slide);
     }
+
+    /// <summary>A che parte dell'andatura si cammina mirando con un'arma da tiro (<c>combat.aimingPace</c>, SNZ-20): lo dice chi combatte.</summary>
+    public float AimingPace { get; set; } = 1f;
 
     /// <summary>I parametri del movimento; se mancano si leggono dal file provvisorio (<see cref="ProvisionalParameters"/>).</summary>
     public MovementParameters? Parameters { get; set; }
@@ -547,11 +549,12 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>
     /// Si colpisce ora: il corpo si gira subito verso la mira, ma non nella vista frontale. Restituisce la direzione, o
-    /// <c>null</c> se adesso non si colpisce: anche scivolando (SNZ-119) e scattando (SNZ-113), che sono movimenti di tutto il corpo.
+    /// <c>null</c> se adesso non si colpisce: anche scivolando (SNZ-119) e scattando (SNZ-113), che sono movimenti di tutto il corpo. Con
+    /// <paramref name="height"/> la direzione parte da quell'altezza sopra i piedi: quella da cui parte un proiettile (SNZ-20).
     /// </summary>
-    public AimDirection? FaceAim()
+    public AimDirection? FaceAim(float height = 0f)
     {
-        if (_impulse.Kind != ImpulseKind.None || GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition) is not { } aim)
+        if (_impulse.Kind != ImpulseKind.None || GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition + (Vector3.Up * height)) is not { } aim)
         {
             return null;
         }

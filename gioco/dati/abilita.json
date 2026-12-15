@@ -1,6 +1,8 @@
 {
   "entries": [
     { "id": "basic_strike", "targeting": { "shape": "melee_arc", "range": 1.8, "arcDegrees": 100 }, "cooldownSeconds": 0.5,
+      "effects": [ { "type": "damage" } ] },
+    { "id": "arrow_shot", "targeting": { "shape": "projectile", "projectile": "arrow", "launchHeight": 1.5 }, "cooldownSeconds": 0.3,
       "effects": [ { "type": "damage" } ] }
   ]
 }

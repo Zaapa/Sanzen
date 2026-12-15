@@ -246,13 +246,22 @@ public sealed class ClassOutfitCheck
         Expect(AreStowed(PlayerBody), $"{definition.Id}: il tasto non ripone le armi");
 
         // Un colpo vero: la spada è fuori quando la lama arriva, e lo scudo subito dopo. Chi non colpisce ancora con la sua arma la lascia lì.
+        // Chi tira (SNZ-20) premendo non colpisce: il tiro parte rilasciando, e lo prova ShotCheck.
         var animator = Play.Player.Animator.Motion!;
-        Expect(combat.Attack() is { IsSuccess: true }, $"{definition.Id}: il colpo non parte ad arma riposta");
-        var contact = animator.SecondsToContact ?? 0f;
-        Pass(contact);
-        Expect(definition.ShowsWeapon ? PlayerBody.Outfit!.Weapons[0].IsOnHand : AreStowed(PlayerBody), $"{definition.Id}: colpendo, l'arma non è {(definition.ShowsWeapon ? "in mano quando arriva" : "riposta")}");
-        Pass(1.2);
-        Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: dopo il colpo l'arma si ripone subito");
+        if (definition.BasicAttack is { } attack && Content.Abilities.Get(attack).Targeting.Projectile is not null)
+        {
+            Expect(combat.Attack() is null && AreStowed(PlayerBody), $"{definition.Id}: premendo l'attacco il tiro parte subito, o l'arma esce");
+        }
+        else
+        {
+            Expect(combat.Attack() is { IsSuccess: true }, $"{definition.Id}: il colpo non parte ad arma riposta");
+            var contact = animator.SecondsToContact ?? 0f;
+            Pass(contact);
+            Expect(definition.ShowsWeapon ? PlayerBody.Outfit!.Weapons[0].IsOnHand : AreStowed(PlayerBody), $"{definition.Id}: colpendo, l'arma non è {(definition.ShowsWeapon ? "in mano quando arriva" : "riposta")}");
+            Pass(1.2);
+            Expect(AreInHand(PlayerBody) == definition.ShowsWeapon, $"{definition.Id}: dopo il colpo l'arma si ripone subito");
+        }
+
         Pass(parameters.SheatheAfterSeconds + 0.1);
         Expect(AreStowed(PlayerBody), $"{definition.Id}: {parameters.SheatheAfterSeconds} s dopo il colpo l'arma non è riposta");
         combat.Targeted();

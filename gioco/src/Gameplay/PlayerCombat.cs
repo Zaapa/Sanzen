@@ -10,6 +10,7 @@ using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay.Targeting;
 
 namespace Sanzen.Gameplay;
 
@@ -22,22 +23,22 @@ namespace Sanzen.Gameplay;
 /// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Col
 /// <c>draw_weapon</c> estrae e ripone le armi, che da sole escono combattendo (<see cref="WeaponDraw"/>). Col
 /// puntatore lasciato o da morti non si colpisce; nella vista frontale sì, davanti al personaggio (SNZ-88).
+/// <para>Se l'attacco base ha un proiettile (la forma <c>projectile</c>, SNZ-20) si tira: tenendo l'attacco si mira e la carica sale
+/// (<see cref="ShotCharge"/>, coi tempi di <c>combat</c> in <c>parametri.json</c>), rilasciandolo parte il tiro, che chiede a chi decide come
+/// gli altri attacchi; come si vede lo fa <see cref="BowAim"/>.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
     private static readonly StringName AttackAction = "attack";
     private static readonly StringName PotionAction = "use_potion";
     private static readonly StringName DrawAction = "draw_weapon";
-    private bool _isRanged;
 
-    /// <summary>
-    /// Il tiro con l'arco (SNZ-20, SNZ-163): acceso, chi ha la classe a distanza mira tenendo l'attacco e tira rilasciandolo. Spento finché la freccia
-    /// non fa danno né passa in rete; intanto l'arciere usa il suo attacco base. Si accende col comando di prova di <see cref="World.TestPlay"/>.
-    /// </summary>
-    public static bool BowShot { get; set; }
-
-    private bool Shoots => _isRanged && BowShot;
     private BowAim? _bow;
+    private ShotCharge? _charge;
+    private bool _wasAiming;
+
+    /// <summary>Se l'attacco base della classe è un tiro: lo dice la sua forma, nei dati.</summary>
+    private bool Shoots => _class?.BasicAttack is { } basicAttack && Caster.TargetingOf(basicAttack)?.Projectile is not null;
 
     private ClassDef? _class;
     private Potions? _potions;
@@ -74,7 +75,6 @@ public partial class PlayerCombat : Node
     {
         Combatant = combatant;
         _class = characterClass;
-        _isRanged = characterClass?.Tags.Any(tag => tag == "ranged") ?? false;
         _potions = potions;
         _inventory = inventory;
         _authority = authority;
@@ -90,6 +90,8 @@ public partial class PlayerCombat : Node
         ArgumentNullException.ThrowIfNull(events);
         _ExitTree();
         _weapon = new WeaponDraw(parameters, _class?.ShowsWeapon ?? false);
+        _charge = new ShotCharge(parameters);
+        GetParent<PlayerController>().AimingPace = (float)parameters.AimingPace;
         _events = events;
         _events.CombatantDamaged += OnDamaged;
         _events.CombatantDodged += OnDodged;
@@ -122,14 +124,28 @@ public partial class PlayerCombat : Node
             return;
         }
 
-        IsAiming = !IsDead && !UiHasFocus && Shoots && Input.IsActionPressed(AttackAction) && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
-        if (_isRanged && _bow is null)
+        var shoots = Shoots;
+        var holds = Input.IsActionPressed(AttackAction);
+        IsAiming = !IsDead && !UiHasFocus && shoots && holds && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
+        if (shoots && _bow is null)
         {
-            _bow = new BowAim();
+            _bow = new BowAim { Nocked = NockedLook() };
             GetParent().AddChild(_bow);
         }
 
+        if (_wasAiming && !IsAiming && !holds && !IsDead && !UiHasFocus)
+        {
+            Loose();
+        }
+        else if (!IsAiming)
+        {
+            _charge?.Cancel();
+        }
+
+        _wasAiming = IsAiming;
         _bow?.IsHeld = IsAiming;
+        _charge?.Step(_bow is { IsDrawing: true }, delta);
+        _bow?.Charge = (float)(_charge?.Value ?? 0);
         if (IsAiming && !_weapon.IsDrawn)
         {
             _weapon.Toggle();
@@ -208,12 +224,12 @@ public partial class PlayerCombat : Node
         }
     }
 
-    /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
+    /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha, se è un tiro (parte rilasciando) o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()
     {
         if (Shoots)
         {
-            return null; // Chi tira carica e rilascia: vedi BowAim
+            return null; // Si tira rilasciando: Loose
         }
 
         var player = GetParent<PlayerController>();
@@ -227,6 +243,43 @@ public partial class PlayerCombat : Node
 
         return use;
     }
+
+    /// <summary>L'ultimo tiro rilasciato, com'è andato: <c>null</c> se la carica era poca o non si poteva mirare.</summary>
+    public Result<AbilityUse>? LastShot { get; private set; }
+
+    // Rilasciando: con abbastanza carica il tiro parte verso il punto sotto il mirino, dall'altezza da cui parte il proiettile. Chi decide lo fa partire
+    // davvero (AbilityCaster.Cast); se decide l'ospite, qui si vede partire lo stesso.
+    private void Loose()
+    {
+        var charge = _charge?.Release();
+        var player = GetParent<PlayerController>();
+        if (charge is not { } draw || _bow is not { IsDrawing: true } || _class?.BasicAttack is not { } basicAttack
+            || Caster.TargetingOf(basicAttack) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
+        {
+            LastShot = null;
+            return;
+        }
+
+        var launched = Caster.Launched;
+        Caster.Draw = (float)draw;
+        LastShot = _authority?.Use(Caster, basicAttack, aim);
+        Caster.Draw = 1f;
+        if (LastShot is { IsSuccess: true })
+        {
+            if (Caster.Launched == launched)
+            {
+                Caster.Show(basicAttack, aim, (float)draw);
+            }
+
+            _weapon?.Strike();
+            _bow.Loose((float)draw);
+        }
+    }
+
+    // La freccia in cocca ha l'aspetto del proiettile dell'attacco base.
+    private PackedScene? NockedLook() =>
+        _class?.BasicAttack is { } basicAttack && Caster.TargetingOf(basicAttack)?.Projectile is { } projectile && Caster.ProjectileOf(projectile) is { } definition
+        && ResourceLoader.Exists(ProjectileShot.VisualPath(definition.Visual)) ? GD.Load<PackedScene>(ProjectileShot.VisualPath(definition.Visual)) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld ? null : _authority?.Drink(Combatant);
