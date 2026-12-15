@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bk1jkaww8f2ti"
-path="res://.godot/imported/prova_specie_sterratore.png-62a72088936a9a8f21ea60b7ce0ad3db.ctex"
+uid="uid://co40hd0acpkbh"
+path="res://.godot/imported/lantern_spider.png-f743e6970127b6a10a650f2ba7ac38d2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/prova_specie_sterratore.png"
-dest_files=["res://.godot/imported/prova_specie_sterratore.png-62a72088936a9a8f21ea60b7ce0ad3db.ctex"]
+source_file="res://asset/modelli/lantern_spider.png"
+dest_files=["res://.godot/imported/lantern_spider.png-f743e6970127b6a10a650f2ba7ac38d2.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2se8kut2pl37"
-path="res://.godot/imported/prova_specie_ragno.png-90be79bb4f505b44c71e9dfb44744068.ctex"
+uid="uid://dobpsa6gd7kwy"
+path="res://.godot/imported/pit_grub.png-dc9381905b56e27c12387548bae4ba9a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/prova_specie_ragno.png"
-dest_files=["res://.godot/imported/prova_specie_ragno.png-90be79bb4f505b44c71e9dfb44744068.ctex"]
+source_file="res://asset/modelli/pit_grub.png"
+dest_files=["res://.godot/imported/pit_grub.png-dc9381905b56e27c12387548bae4ba9a.ctex"]
 
 [params]
 

@@ -78,22 +78,17 @@ taglio. Con l'osso se ne vanno i suoi figli: con `head` le orecchie, col braccio
 
 Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre deve restare nella posa di riposo, coi suoi cubi nascosti.
 
-### Le specie di prova dei piani 1-4 (SNZ-167)
+### Le specie dei piani 1-4 (SNZ-167)
 
-Modelli di prova delle proposte di SNZ-166 (il secondo giro: il primo, quattro specie, la persona l'ha scartato il 16/12/2026), perché la persona scelga anche guardandole: solo forma e colori, in posa ferma, **senza animazioni e senza
-scena `visual`**, quindi non entrano in gioco. Li scrive `prova/genera_prova_specie.py` (poi `strumenti/verifica_modelli --correggi`); con `--misure` stampa
-ingombri, triangoli, la luce media dei texel e il contrasto col dungeon e col Goblin. Lo scheletro è quello comune (le zampe davanti sono le braccia, quelle
-dietro le gambe), con le ossa in più figlie di quelle comuni. Misure a scala 0,75, come il Goblin. Accanto a ogni `.bbmodel` il suo PNG e, se qualcosa fa luce, `_emissivo.png`.
-Una specie scelta si rifà con le animazioni; quelle scartate si tolgono, coi loro PNG.
+Scelte dalla persona il 16/12/2026 fra le proposte di SNZ-166 (i modelli di prova dei due giri sono stati tolti). Li disegna `prova/genera_bestie.py`
+(poi `strumenti/verifica_modelli --correggi`); con `--misure` ne controlla ingombri, pieghe, pavimento, cicli e l'istante del colpo senza scrivere.
+Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; nessuna scena
+`visual` ancora (è del Developer). La luce delle uova che si spegne nella morte, e che pulsa, va fatta nella scena, come la lanterna del Re.
 
 | File | Triangoli | Uso |
 |---|---|---|
-| `prova_specie_melma` | 168 | La Melma di Cera: una goccia di cera di candela a gradoni, alta 0,61 m (0,89 m con la fiamma) e larga 0,84; colature ai fianchi, sotto la cera un chiodo, una moneta e uno stoppino; in cima lo stoppino con la fiamma accesa. Senza braccia, gambe né testa: `pelvis`, `torso` e in più `wick`. |
-| `prova_specie_scheletro` | 372 | Lo Scheletro Murato: alto 1,57 m, ossa ingrigite (cera e tela), la gabbia delle costole, malta e mattoni del dungeon sulla spalla sinistra, sulla schiena e sull'avambraccio destro; occhi bianco-azzurri accesi («regione, minerale»), un martello da muratore di ferro con la ghiera di rame. Ossa in più: `jaw`, `weapon`. |
-| `prova_specie_ragno` | 492 | Il Ragno di Lume: otto zampe a segmenti netti, di ferro e pelliccia, in una gabbia larga 1,5 m e alta 0,73; l'addome di legno scuro coi gruppi di uova accese color fiamma, le zanne color cera. Le zampe 1 e 4 sono le ossa comuni, la 2 e la 3 `leg_2_a`…`leg_3_c` (`_l`/`_r`); in più `abdomen`, `fang_l`/`_r`. |
-| `prova_specie_sterratore` | 300 | Lo Sterratore: un avventuriero morto, alto 1,68 m, coi pivot del corpo base; busto, braccia e testa piegati in avanti di 15° (la testa anche di lato), la spalla sinistra più bassa; pelle grigio-verde (colori nuovi), brache e tunica di tela con la muffa, giubba di cuoio, stivali; la lanterna al collo col vetro verde acceso e la piccozza piantata nella schiena. Ossa in più: `lantern`, `pick`. |
-| `prova_specie_pipistrello` | 288 | Un pipistrello dello Stormo, ad ali aperte: il corpo di 0,25 m in pelliccia, le ali a brandelli viola scuro aperte di 1,03 m, le orecchie lunghe come quelle del Goblin, gli occhi verdi accesi (la pelle del Goblin). Le ali sono le braccia (tre segmenti); in più `ear_l`/`_r`. |
-| `prova_specie_larva` | 204 | La Larva di Pozzo, distesa: cinque segmenti color cera che calano dalla testa alla coda, con la cresta e le apofisi come vertebre, lunga 1,05 m e alta 0,35; davanti la bocca rotonda rosso scuro con la corona di denti. Niente luce sua. Ossa: `head`, `torso`, `pelvis` e in più `tail_1`, `tail_2`, `jaw`. |
+| `lantern_spider` | 492 | Il Ragno di Lume: otto zampe a segmenti netti di ferro e pelliccia, in una gabbia larga 1,5 m e alta 0,73; addome di legno scuro coi gruppi di uova accese color fiamma, zanne color cera. Scheletro comune: le zampe 1 sono le braccia (`upper_arm`, `forearm`, `hand`), le 4 le gambe (`thigh`, `shin`, `foot`); in più `leg_2_a/b/c_l`/`_r` (dal busto), `leg_3_a/b/c_l`/`_r` (dal bacino), `abdomen`, `fang_l`/`_r`. `idle` (1,8 s, ciclo: le zampe si spostano a turno, l'addome respira), `walk` (0,5 s, ciclo di 0,77 m, quattro zampe per volta), `attack` (0,9 s, una volta: si alza sulle zampe di dietro fino a 0,47 s con le zanne aperte, **morde a 0,5 s** a 0,68 m davanti al centro, torna in posa a 0,9 s), `hit` (0,3 s), `death` (1,2 s: raccoglie le zampe, si rovescia sul fianco e resta sul dorso con le zampe chiuse). |
+| `pit_grub` | 336 | La Larva di Pozzo: un verme color cera di cinque segmenti tondi che si restringono verso la coda, coi solchi scuri fra l'uno e l'altro, le pieghe sul dorso, una cresta per segmento come una vertebra e la punta della coda; davanti la bocca tonda rosso scuro con la corona di denti. Lunga 1,17 m, alta 0,45 m distesa e 0,78 alzata. Senza braccia né gambe: il bacino è il segmento di mezzo, e in più `seg_2`, `seg_1` (la testa), `jaw`, `seg_4`, `seg_5`. `idle` (2 s, ciclo), `walk` (0,8 s, ciclo: la gobba che passa dalla coda alla testa; senza piedi, la strada di un ciclo non si misura e la velocità la dà il gioco), `attack` (1,13 s, una volta: alza metà corpo fino a 0,6 s con la bocca aperta, **morde a 0,667 s** a 0,66 m davanti al centro, torna in posa a 1,13 s), `hit` (0,3 s), `death` (1 s: si gira sul fianco e si arrotola a C). |
 
 ### Il Re dei Lumi (SNZ-5)
 

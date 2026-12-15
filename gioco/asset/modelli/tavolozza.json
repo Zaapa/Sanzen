@@ -293,9 +293,6 @@
     { "color": "#b4dfd2", "name": "grotta, acqua calda 4" },
     { "color": "#dfe6e4", "name": "grotta, vapore 1" },
     { "color": "#ebf0ee", "name": "grotta, vapore 2" },
-    { "color": "#f5f8f6", "name": "grotta, vapore 3" },
-    { "color": "#6f7a6a", "name": "specie di prova, pelle dello sterratore 1" },
-    { "color": "#5a6457", "name": "specie di prova, pelle dello sterratore 2" },
-    { "color": "#475044", "name": "specie di prova, pelle dello sterratore 3" }
+    { "color": "#f5f8f6", "name": "grotta, vapore 3" }
   ]
 }

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dtjw3ybxarpju"
+path="res://.godot/imported/lantern_spider.bbmodel-5b9f712ebfcce7e6e7242ef424ea7bf7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/lantern_spider.bbmodel"
+dest_files=["res://.godot/imported/lantern_spider.bbmodel-5b9f712ebfcce7e6e7242ef424ea7bf7.scn"]
+
+[params]
+
