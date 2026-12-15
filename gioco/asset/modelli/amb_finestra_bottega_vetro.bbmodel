@@ -1,0 +1,149 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						28,
+						14
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						28,
+						14
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				-14,
+				2,
+				-0.5
+			],
+			"locked": false,
+			"name": "vetro",
+			"origin": [
+				0.0,
+				9.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				14,
+				16,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "fa7f4026-b869-511d-87a9-9a568723ac2a"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "8d3c9216-8e7a-52bf-b998-a853d29acda2",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_finestra_bottega_vetro",
+	"outliner": [
+		{
+			"children": [
+				"fa7f4026-b869-511d-87a9-9a568723ac2a"
+			],
+			"uuid": "8d3c9216-8e7a-52bf-b998-a853d29acda2"
+		}
+	],
+	"resolution": {
+		"height": 16,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 16,
+			"id": "0",
+			"internal": true,
+			"name": "amb_finestra_bottega_vetro.png",
+			"relative_path": "amb_finestra_bottega_vetro.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "d45251b5-9cc9-5532-912c-aadec257b634",
+			"uv_height": 16,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

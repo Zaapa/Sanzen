@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qk1g664w5ctl"
+path="res://.godot/imported/amb_bottega_grande.bbmodel-9b4a7728aace7f8e4f123e5dd958ea30.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bottega_grande.bbmodel"
+dest_files=["res://.godot/imported/amb_bottega_grande.bbmodel-9b4a7728aace7f8e4f123e5dd958ea30.scn"]
+
+[params]
+

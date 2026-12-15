@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ha7vkqmtsrq"
+path="res://.godot/imported/amb_finestra_bottega_vetro.bbmodel-c8b0122226c13d4edc9dd70cd57b0be3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_finestra_bottega_vetro.bbmodel"
+dest_files=["res://.godot/imported/amb_finestra_bottega_vetro.bbmodel-c8b0122226c13d4edc9dd70cd57b0be3.scn"]
+
+[params]
+

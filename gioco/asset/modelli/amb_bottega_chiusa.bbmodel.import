@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://lhuxup6u816d"
+path="res://.godot/imported/amb_bottega_chiusa.bbmodel-2c8d4691ddb704b012d1d5c4326c759a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bottega_chiusa.bbmodel"
+dest_files=["res://.godot/imported/amb_bottega_chiusa.bbmodel-2c8d4691ddb704b012d1d5c4326c759a.scn"]
+
+[params]
+

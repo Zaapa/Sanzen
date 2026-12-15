@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://f6bn4452i3nu"
+path="res://.godot/imported/amb_bancone_bottega.bbmodel-f344f469f1256405415ca5fdf0685800.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bancone_bottega.bbmodel"
+dest_files=["res://.godot/imported/amb_bancone_bottega.bbmodel-f344f469f1256405415ca5fdf0685800.scn"]
+
+[params]
+

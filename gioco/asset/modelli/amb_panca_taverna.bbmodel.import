@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://e3io8twhjy4r"
+path="res://.godot/imported/amb_panca_taverna.bbmodel-51b6d5d36e00447b7736cb66332499a9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_panca_taverna.bbmodel"
+dest_files=["res://.godot/imported/amb_panca_taverna.bbmodel-51b6d5d36e00447b7736cb66332499a9.scn"]
+
+[params]
+

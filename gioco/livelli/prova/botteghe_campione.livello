@@ -1,0 +1,157 @@
+sanzen-livello 1
+// Le botteghe dei mestieri nello stile della città grande (SNZ-158), nei lotti della pianta di SNZ-141 (§11-§13), coi fronti a sud:
+// fabbro, alchimista, erborista, la bottega generica e la chiusa (piccole, 14 × 15 m con lo sporto), la taverna (grande, 21 × 15).
+// Ogni lotto è un blocco: le sue celle e le sue copie si ricopiano spostandole; i mercanti li mette chi fa la città (qui sotto, in
+// commento, i loro posti). La scrive prova/genera_botteghe.py.
+nome botteghe_campione
+tipo edificio
+dimensioni 91 10 15
+
+legenda
+p pavimento_bottega
+l lastrico
+
+strato 0
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp
+lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+
+copie
+bottega_piccola 7 0 14 0
+insegna_bottega_fabbro 7 0 14 0
+finestra_bottega 3 1 13.5 0
+finestra_bottega_vetro 3 1 13.5 0
+vetrina_fabbro 3 1 13.5 0
+finestra_bottega 11 1 13.5 0
+finestra_bottega_vetro 11 1 13.5 0
+vetrina_fabbro 11 1 13.5 0
+bancone_bottega 4.75 0 5.5 180
+bancone_bottega 6.25 0 5.5 180
+bancone_bottega 7.75 0 5.5 180
+bancone_bottega 9.25 0 5.5 180
+lampada_soffitto 7 2.5 5.5 20
+luce_lampada 7 3.5 5.5 0
+rastrelliera 3 0 1.5 180
+scaffale_lingotti 12 0 1.5 180
+incudine 2 0 9.5 90
+manichino 12 0 9.5 270
+bottega_piccola 21 0 14 0
+insegna_bottega_alchimista 21 0 14 0
+finestra_bottega 17 1 13.5 0
+finestra_bottega_vetro 17 1 13.5 0
+vetrina_alchimista 17 1 13.5 0
+finestra_bottega 25 1 13.5 0
+finestra_bottega_vetro 25 1 13.5 0
+vetrina_alchimista 25 1 13.5 0
+bancone_bottega 18.75 0 5.5 180
+bancone_bottega 20.25 0 5.5 180
+bancone_bottega 21.75 0 5.5 180
+bancone_bottega 23.25 0 5.5 180
+lampada_soffitto 21 2.5 5.5 20
+luce_lampada 21 3.5 5.5 0
+scaffale_pozioni 17 0 1.5 180
+libreria 26 0 1.5 180
+alambicco 15.5 0 9.5 270
+calderone 26 0 9.5 0
+bottega_piccola 35 0 14 0
+insegna_bottega_erborista 35 0 14 0
+finestra_bottega 31 1 13.5 0
+finestra_bottega_vetro 31 1 13.5 0
+vetrina_erborista 31 1 13.5 0
+finestra_bottega 39 1 13.5 0
+finestra_bottega_vetro 39 1 13.5 0
+vetrina_erborista 39 1 13.5 0
+bancone_bottega 32.75 0 5.5 180
+bancone_bottega 34.25 0 5.5 180
+bancone_bottega 35.75 0 5.5 180
+bancone_bottega 37.25 0 5.5 180
+lampada_soffitto 35 2.5 5.5 20
+luce_lampada 35 3.5 5.5 0
+speziale 31 0 1.5 180
+scaffale_pozioni 40 0 1.5 180
+pianta_alta 30 0 9.5 0
+semenzaio 40.5 0 10 90
+bottega_piccola 49 0 14 0
+insegna_bottega_bottega 49 0 14 0
+finestra_bottega 45 1 13.5 0
+finestra_bottega_vetro 45 1 13.5 0
+vetrina_bottega 45 1 13.5 0
+finestra_bottega 53 1 13.5 0
+finestra_bottega_vetro 53 1 13.5 0
+vetrina_bottega 53 1 13.5 0
+bancone_bottega 46.75 0 5.5 180
+bancone_bottega 48.25 0 5.5 180
+bancone_bottega 49.75 0 5.5 180
+bancone_bottega 51.25 0 5.5 180
+lampada_soffitto 49 2.5 5.5 20
+luce_lampada 49 3.5 5.5 0
+scaffale 45 0 1.5 180
+credenza 54 0 1.5 180
+sacchi 44 0 9.5 20
+cassa 54 0 9.5 15
+bottega_chiusa 63 0 14 0
+insegna_bottega_vuota 63 0 14 0
+bottega_grande 80.5 0 14 0
+insegna_bottega_taverna 80.5 0 14 0
+finestra_bottega 73 1 13.5 0
+finestra_bottega_vetro 73 1 13.5 0
+vetrina_taverna 73 1 13.5 0
+finestra_bottega 76 1 13.5 0
+finestra_bottega_vetro 76 1 13.5 0
+vetrina_taverna 76 1 13.5 0
+finestra_bottega 85 1 13.5 0
+finestra_bottega_vetro 85 1 13.5 0
+vetrina_taverna 85 1 13.5 0
+finestra_bottega 88 1 13.5 0
+finestra_bottega_vetro 88 1 13.5 0
+vetrina_taverna 88 1 13.5 0
+bancone_bottega 76.75 0 5.5 180
+bancone_bottega 78.25 0 5.5 180
+bancone_bottega 79.75 0 5.5 180
+bancone_bottega 81.25 0 5.5 180
+bancone_bottega 82.75 0 5.5 180
+bancone_bottega 84.25 0 5.5 180
+lampada_soffitto 78 2.5 5.5 20
+luce_lampada 78 3.5 5.5 0
+lampada_soffitto 83 2.5 5.5 20
+luce_lampada 83 3.5 5.5 0
+tavolo_taverna 73 0 7.5 0
+panca_taverna 73 0 6.65 0
+panca_taverna 73 0 8.35 180
+tavolo_taverna 73 0 11.6 0
+panca_taverna 73 0 10.75 0
+panca_taverna 73 0 12.45 180
+tavolo_taverna 88 0 7.5 0
+panca_taverna 88 0 6.65 0
+panca_taverna 88 0 8.35 180
+tavolo_taverna 88 0 11.6 0
+panca_taverna 88 0 10.75 0
+panca_taverna 88 0 12.45 180
+camino 71.5 0 1.5 270
+barile 86.5 0 1.6 10
+barile 87.4 0 1.55 55
+barile 88.3 0 1.6 30
+scaffale 78 0 1.5 180
+
+marcatori
+uscita sud 5 1 13 larga 4
+uscita sud 19 1 13 larga 4
+uscita sud 33 1 13 larga 4
+uscita sud 47 1 13 larga 4
+uscita sud 78 1 13 larga 5
+// mercante 7 1 4 blacksmith   (nel lotto, quando chi fa la città ce lo mette)
+// mercante 21 1 4 alchemist   (nel lotto, quando chi fa la città ce lo mette)
+// mercante 35 1 4 herbalist   (nel lotto, quando chi fa la città ce lo mette)
+// mercante 80 1 4 innkeeper   (nel lotto, quando chi fa la città ce lo mette)

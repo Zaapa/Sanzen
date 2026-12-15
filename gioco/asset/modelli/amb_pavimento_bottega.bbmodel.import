@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cmy242sdp4dd"
+path="res://.godot/imported/amb_pavimento_bottega.bbmodel-ab6266856bd8154f3b407fd1e0d52f5f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pavimento_bottega.bbmodel"
+dest_files=["res://.godot/imported/amb_pavimento_bottega.bbmodel-ab6266856bd8154f3b407fd1e0d52f5f.scn"]
+
+[params]
+

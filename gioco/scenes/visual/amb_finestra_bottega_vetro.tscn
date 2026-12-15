@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_finestra_bottega_vetro.bbmodel" id="1_model"]
+[ext_resource type="Material" path="res://asset/materiali/vetro.tres" id="2_glass"]
+
+[node name="Pane" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+material_override = ExtResource("2_glass")
