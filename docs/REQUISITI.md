@@ -126,7 +126,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-68 | Punti di riposo | Nel dungeon ci sono **punti di riposo** (che cosa danno: PA-25) | la stessa frase di D-67 |
 | D-69 | Che cosa genera il seme (chiude PA-16) | Stanze, corridoi e zone speciali sono **disegnati a mano**; il seme li **assembla con un senso**: un percorso principale dall'ingresso al passaggio (o al boss) con deviazioni, regole di adiacenza fra i pezzi e un ritmo fra combattimento, puzzle, platform e riposo (le regole sono in T-039). La forma dei pezzi non si genera | la persona, 15/12/2026: «Si, pensavo che possiamo disegnare un tot di stanze corridoi e zone particolari e assemblarle proceduralmente con un "senso"» |
 | D-70 | Quanti piani (chiude in parte PA-17) | Un dungeon ha **da 20 a 50 piani**; il numero sta nella definizione di ogni dungeon | la persona, 15/12/2026: «Un dungeon puo avere dai 20 ai 50 piani» |
-| D-71 | Rientro ogni 5 piani | Chi è uscito rientra nel piano che aveva lasciato **arrotondato per difetto al multiplo di 5**: 43 → 40, 46 → 45. Per i piani 1-4 si riparte dal piano 1 (proposta); per giocatore o per gruppo è PA-26 | la persona, 15/12/2026: «i player una volta usciti possono rientrare nel piano che avevano lasciato a multiplo di 5 per difetto, quindi 43 = 40 , 46 = 45» |
+| D-71 | Rientro al piano lasciato (rettificata il 15/12/2026) | Chi è uscito **rientra nel piano che aveva lasciato**, senza arrotondamenti. Di chi è il piano di rientro, dove si arriva, che cosa succede alla morte e al reset: PA-26. *Versione di prima, **superata il 15/12/2026**: si rientrava nel piano lasciato arrotondato per difetto al multiplo di 5 (43 → 40, 46 → 45), dalla frase «i player una volta usciti possono rientrare nel piano che avevano lasciato a multiplo di 5 per difetto, quindi 43 = 40 , 46 = 45».* | la persona, 15/12/2026: «rettifico, si torna semplicemente dove si era lasciato nessun multiplo di 5 in difetto» |
 
 ## 4. Glossario
 
@@ -242,7 +242,7 @@ Dove una regola dipende da un punto aperto, vale la proposta dell'analista finch
 - RF-110 Nel dungeon la camera è sempre in terza persona, anche dove stanze e corridoi hanno tetto e muri tutt'intorno e anche se la prima persona degli edifici è accesa (D-57).
 - RF-111 Un dungeon ha **da 20 a 50 piani**, quanti ne dice la sua definizione nei dati (D-70). Ogni piano, tranne l'ultimo, ha un **passaggio al piano dopo**; l'ultimo finisce con la stanza del boss. Dall'ingresso di ogni piano si esce nella regione (proposta, PA-17).
 - RF-112 Ogni piano si compone dal **seme della settimana** e dal suo numero, assemblando con un senso stanze, corridoi e zone speciali disegnati a mano (D-58, D-69): con lo stesso seme il dungeon è identico per tutti e a ogni rientro; con un seme diverso cambiano i pezzi scelti, il loro ordine e ciò che contengono.
-- RF-123 Chi è uscito dal dungeon rientra nel piano che aveva lasciato arrotondato per difetto al multiplo di 5 (43 → 40, 46 → 45; dai piani 1-4 si riparte dall'1) (D-71, PA-26). Al reset si riparte dal piano 1.
+- RF-123 Chi è uscito dal dungeon rientra nel piano che aveva lasciato (D-71), all'ingresso di quel piano (proposta, PA-26). Al reset si riparte dal piano 1. *(Fino alla rettifica del 15/12/2026: arrotondato per difetto al multiplo di 5, superato.)*
 - RF-113 Il dungeon si resetta una volta per **settimana di gioco** (D-59, PA-18). Fra un reset e l'altro si rientra quante volte si vuole e il dungeon resta com'è stato lasciato (PA-19). All'ingresso un cartello dice quanto manca al reset, il livello di difficoltà e se il dungeon è già completato.
 - RF-114 Al reset: seme nuovo, quindi piani nuovi; nemici ordinari, bottino, trappole, segreti, boss e mappa da capo. Restano la scoperta dell'ingresso, la **memoria evolutiva** (§5.10), i nemici portatori di oggetti (RF-83) e il livello di difficoltà (PA-19).
 - RF-115 Vinto il boss dell'ultimo piano il dungeon è **completato** e dà la sua ricompensa, una volta per settimana (D-61, PA-22).
@@ -273,13 +273,13 @@ dal campo base, vanno in città, attraversano il portale, esplorano la regione r
 dungeon; lo affrontano, rischiano di perdere tutto e recuperano i compagni caduti; tornano, lavorano
 le risorse alla fucina e al laboratorio, vendono in città e costruiscono. Al ritorno nel dungeon
 ritrovano i goblin evoluti e quelli che portano il loro equipaggiamento. Il dungeon scende per 20
-piani (chi esce rientra ogni 5), è lo stesso per tutta la settimana di gioco (si rientra e si riprova) e, completato, ripaga bene.
+piani (chi esce rientra nel piano che aveva lasciato), è lo stesso per tutta la settimana di gioco (si rientra e si riprova) e, completato, ripaga bene.
 
 Dentro la MVP: partita condivisa e cooperativa online 1-4; creazione del personaggio (1 razza,
 2 classi, 2 job); combattimento con cooldown; calendario e giorno/notte; città con 2 mercanti,
 monete e reputazione; campo base con fucina, laboratorio, baule e letto; 1 regione con portale,
 risorse e scoperta del dungeon; 1 dungeon generato dal seme della settimana, di 20 piani tutti del primo tema
-(proposta, PA-17), col rientro ogni 5 piani, con stanze e corridoi grandi e il boss in fondo, la ricompensa del completamento e il reset
+(proposta, PA-17), col rientro al piano lasciato, con stanze e corridoi grandi e il boss in fondo, la ricompensa del completamento e il reset
 settimanale (dal 15/12/2026, al posto delle stanze ricomposte e del timer di reset); morte,
 corpo, recupero, blocco del morto, oggetti al nemico; goblin a 2 stadi con memoria della specie;
 italiano e inglese; tastiera e controller; camera in terza persona con mirino, menu in partita e
@@ -318,5 +318,5 @@ PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 
 | PA-22 | Completamento e ricompense (D-61) | «Completato» = vinto il boss dell'ultimo piano. Si apre la **stanza del tesoro**: un forziere **per ogni giocatore** che era nel dungeon in quel momento, col bottino proprio, più ricco col livello di difficoltà; **una volta per settimana**. Fino al reset il dungeon resta «Completato»: si rientra, ma il boss non torna e il premio non si ridà |
 | PA-23 | Le magie delle zone segrete (D-62) | Non legarle alla classe, che è fissa (D-35): sono **pergamene** che chiunque usa, per ora due, **fuoco** (brucia rovi e ragnatele) e **luce** (mostra muri falsi e rune); si trovano nel dungeon e si comprano dall'erborista. Dopo la MVP |
 | PA-24 | Quanto grandi (D-67) | Nel dungeon: corridoi **almeno 8 m**, stanze **almeno 16 m** di lato (consigliato 20-24), stanza del boss **almeno 32 m**, soffitto **almeno 6 m** (boss 10), passaggi 4 × 4 m. L'architetto conferma che reggono i 60 fotogrammi (RNF-09) e aggiorna A-34 |
-| PA-25 | Che cosa fa un punto di riposo (D-68) | Una stanza **sicura**: i nemici non entrano e non ci si combatte; vita e abilità si ricaricano piano; da lì si **esce** dal dungeon. Uno ogni 2 piani (parametro). Il rientro lo decide D-71 (ogni 5 piani), non il punto di riposo. Dopo la MVP |
-| PA-26 | Il rientro ogni 5 piani: di chi e quando (D-71) | **Per giocatore**: ognuno ha il suo piano di rientro, il più profondo multiplo di 5 che ha lasciato; all'ingresso sceglie fra il piano 1 e i multipli di 5 fino al suo, così un gruppo può ripartire insieme dal più basso. Dai piani 1-4 si riparte dall'1. Chi **muore** conserva il piano di rientro del piano in cui è morto (quando potrà rientrare, PA-20). **Al reset** tutti ripartono dal piano 1 |
+| PA-25 | Che cosa fa un punto di riposo (D-68) | Una stanza **sicura**: i nemici non entrano e non ci si combatte; vita e abilità si ricaricano piano; da lì si **esce** dal dungeon. Uno ogni 2 piani (parametro). Il rientro lo decide D-71 (il piano lasciato), non il punto di riposo. Dopo la MVP |
+| PA-26 | Il rientro al piano lasciato: di chi, alla morte e al reset (D-71) | **Per giocatore**: ognuno ha il suo piano di rientro, l'ultimo piano da cui è uscito, e arriva **all'ingresso** di quel piano; all'ingresso del dungeon sceglie fra quel piano e il piano 1, così chi è rimasto indietro può ripartire con un compagno nuovo. Chi **muore** ha come piano di rientro quello in cui è morto (quando potrà rientrare, PA-20). **Al reset** tutti ripartono dal piano 1, perché i piani sono nuovi |

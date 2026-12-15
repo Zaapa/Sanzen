@@ -155,7 +155,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | DG-16 | I pezzi del secondo tema | Asset | No | Media | — |
 | DG-17 | Le stanze del secondo tema | Mondo | No | Media | DG-01, DG-16 |
 | DG-18 | Le stanze di riposo del primo tema | Mondo | No | Bassa | DG-01, DG-13 |
-| DG-19 | Il rientro ogni 5 piani | Gameplay | Sì | Alta | DG-02, T-041 |
+| DG-19 | Il rientro al piano lasciato | Gameplay | Sì | Alta | DG-02, T-041 |
 
 **MVP**: T-001 … T-047, T-059 … T-072 e, dal 15/12/2026, DG-01 … DG-03 e DG-19 (65 task).
 
@@ -987,7 +987,7 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
   - I nemici non vi entrano e dentro non si colpisce.
   - Dentro, vita e tempi di ricarica si recuperano alla velocità del parametro.
   - Da lì si esce nella regione.
-  - Il punto di riposo non cambia il piano di rientro, che segue DG-19 (ogni 5 piani).
+  - Il punto di riposo non cambia il piano di rientro, che segue DG-19 (il piano lasciato).
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: DG-02 · **Stato**: Da fare
 
 ### DG-14 Nel dungeon sempre la terza persona
@@ -1030,15 +1030,15 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
   - Rispettano le misure del dungeon (DG-01) e il controllo dei `.livello` passa.
 - **Area**: Mondo · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: DG-01, DG-13 · **Stato**: Da fare
 
-### DG-19 Il rientro ogni 5 piani
-- **Descrizione**: chi esce rientra nel piano lasciato arrotondato per difetto al multiplo di 5 (D-71, RF-123). Per giocatore o per gruppo è PA-26: i criteri seguono la proposta (per giocatore).
+### DG-19 Il rientro al piano lasciato
+- **Descrizione**: chi esce rientra nel piano che aveva lasciato (D-71, RF-123; rettifica della persona del 15/12/2026, che toglie l'arrotondamento al multiplo di 5). Per giocatore o per gruppo, morte e reset sono PA-26: i criteri seguono la proposta (per giocatore).
 - **Criteri di accettazione**:
-  - Ogni giocatore ha il suo piano di rientro: uscendo dal piano 43 è 40, dal 46 è 45, dai piani 1-4 è 1; non scende mai sotto quello che aveva già (uscire dal 12 dopo aver lasciato il 43 lo lascia a 40).
-  - All'ingresso del dungeon il giocatore sceglie fra il piano 1 e i multipli di 5 fino al suo piano di rientro, e arriva all'ingresso del piano scelto; così un gruppo può ripartire insieme dal più basso.
-  - Chi muore conserva il piano di rientro del piano in cui è morto, e lo usa quando potrà rientrare (T-044).
+  - Ogni giocatore ha il suo piano di rientro: l'ultimo piano da cui è uscito (uscendo dal 43 è 43, dal 12 è 12, anche se prima era più in basso).
+  - All'ingresso del dungeon il giocatore sceglie fra il suo piano di rientro e il piano 1, e arriva all'ingresso del piano scelto.
+  - Chi muore ha come piano di rientro quello in cui è morto, e lo usa quando potrà rientrare (T-044).
   - Al reset il piano di rientro di tutti torna 1.
   - Il piano di rientro resta dopo il salvataggio e quando il giocatore esce e rientra in partita.
-  - Una prova di livello 1 verifica 1→1, 4→1, 5→5, 43→40, 46→45 e il ritorno a 1 col reset.
+  - Una prova di livello 1 verifica 43→43, 46→46, 12 dopo 43→12, la morte al 30→30 e il ritorno a 1 col reset.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-02, T-041 · **Stato**: Da fare
 
 ## Morte e recupero
