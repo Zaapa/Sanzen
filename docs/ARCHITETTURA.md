@@ -133,6 +133,10 @@
 >
 > **Versione 1.34** (15/12/2026, card SNZ-20, review): sull'ospite la carica di un client non supera il tempo dal suo tiro di prima diviso
 > `combat.chargeSeconds` (`ShotCharge.Bound`, `AbilitySlots.SinceUse`); `restSpeed` e `bite` nei proiettili (§7.6). Nessun messaggio nuovo.
+>
+> **Versione 1.35** (15/12/2026, card SNZ-165): le rifiniture della prima persona negli edifici (§7.3): il corpo sfuma col passaggio, l'ombra ha
+> la testa, i tipi di luogo in cui vale sono un dato (`FirstPersonPlaces`); nei dungeon si resta in terza persona (la persona, 15/12/2026). Nessun
+> messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -821,10 +825,17 @@ bilanciamento, quindi non vanno in `parametri.json`.
   via all'altezza di chi è accovacciato: i muri, e tutto per chi sta in piedi, fermano la camera subito. Uscendo, la testa
   risale solo quando l'architrave non le coprirebbe più la camera: chi si ferma appena fuori la tiene bassa.
 - **In prima persona dentro gli edifici** (SNZ-161): il flag `FirstPersonIndoors` di `third_person_camera.tscn`, **acceso** dal 15/12/2026: la
-  persona l'ha approvata e la vuole «abilitata a prescindere». Acceso, nei luoghi con edifici la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
+  persona l'ha approvata e la vuole «abilitata a prescindere». Vale nei tipi di luogo di `FirstPersonPlaces`, con le parole della riga `tipo` dei
+  `.livello` (`campo_base`, `citta`, `edificio`; SNZ-165): nelle stanze dei dungeon, dove si combatte, si resta in terza persona anche sotto un soffitto
+  (la persona, 15/12/2026). Lo dicono, entrando in un luogo, `GamePlaces` e i luoghi di prova (`LevelTrial`). Lì la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
   testa e un muro in almeno il 70% di 16 raggi attorno (per uscire, sotto il 60%). Dentro scivola in 0,45 s negli occhi, che vanno con la testa del modello:
-  il proprio corpo si vede, la testa no (neanche nell'ombra, da sistemare prima di accenderla), e scattando il corpo resta indietro quanto la camera. La
-  vista frontale e chi è morto restano in terza persona. Solo presentazione: la mira parte dagli occhi. La controlla `test-citta` (`FirstPersonCheck`).
+  il proprio corpo si vede, la testa no, e scattando il corpo resta indietro quanto la camera. **Il passaggio** (SNZ-165): nel primo terzo il corpo sfuma,
+  a metà, quando non si vede, la testa si chiude nel collo e il corpo va dove lo vuole la prima persona, nell'ultimo terzo ricompare; uscendo, lo stesso
+  all'indietro. **L'ombra** resta intera: uno scheletro gemello (`HeadShadow`) copia la posa del corpo con la testa e porta copie delle sue mesh che fanno
+  solo ombra, mentre le vere non ne fanno; i moduli sui socket (faccia, armi) restano come sono. **Mirando con l'arco** dentro si resta negli occhi, col
+  campo visivo della prima persona: la camera da mira sopra la spalla serve a vedere oltre il corpo, e dagli occhi non serve. La vista frontale e chi è
+  morto restano in terza persona. Solo presentazione, solo sul PC di chi gioca: agli altri arriva la pedina di sempre (la rete porta solo posizione,
+  verso e stato del corpo), e i mercanti non si toccano. La mira parte dagli occhi. La controlla `test-citta` (`FirstPersonCheck`).
 - **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
   di 180° attorno al personaggio. Ci arriva ruotando, dalla parte della spalla, e torna per la stessa strada; perno,
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
