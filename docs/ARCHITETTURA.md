@@ -133,6 +133,10 @@
 >
 > **Versione 1.34** (15/12/2026, card SNZ-20, review): sull'ospite la carica di un client non supera il tempo dal suo tiro di prima diviso
 > `combat.chargeSeconds` (`ShotCharge.Bound`, `AbilitySlots.SinceUse`); `restSpeed` e `bite` nei proiettili (§7.6). Nessun messaggio nuovo.
+>
+> **Versione 1.35** (15/12/2026, card SNZ-143): gli edifici a quote diverse nei luoghi, con `quota` nella riga di `edifici` (§7.5); i terrapieni
+> a cui porta una scala restano liberi dalle scatole del salto, e il controllo guarda il bordo e le porte anche in quota (§7.5); la prova
+> `test-quote` (§9.6). Nessun messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1526,10 +1530,26 @@ Le regole della sintassi:
   cella. Vuole `seme`.
 - **Il tetto**: un luogo ha al più 524 288 pezzi, con le celle, le copie, gli edifici e ciò che è sparso. Un numero fuori dai
   limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
-- **`edifici`**: `<nome> <x> <z> <gradi>` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
+- **`edifici`**: `<nome> <x> <z> <gradi> [quota <metri>]` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
   quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
   pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. Gli esempi sono
   `edifici/casa`, `bottega_fabbro` (soppalco e scala) e `bottega_erborista` (serra). Due edifici non stanno nelle stesse celle.
+- **La quota di un edificio** (SNZ-143) è facoltativa: un numero intero da 0 a 31, in metri, cioè in strati. Con `quota 3` il suo strato 0
+  diventa lo strato 3 del luogo, e tutto sale di 3 m: celle, copie, luci, scatole e marcatori (un `uscita … 1 …` dell'edificio diventa
+  `… 4 …`), senza cambiare altro, nemmeno i giri a caso. Senza quota, o con `quota 0`, l'edificio sta a terra come sempre, e il piano del luogo è
+  identico al bit. Prende il posto solo delle celle del luogo in cui ha una cella sua: quelle sotto restano, quindi **su che cosa poggia lo
+  mette il luogo**, di solito un terrapieno di celle (`contenimento` e, in cima, `contenimento_cima`) il cui strato più alto è quello
+  della quota; dove l'edificio non ha pavimento (la gronda) si cammina sul terrapieno. Un edificio in quota sta tutto negli strati del
+  luogo (quota + i suoi strati ≤ gli strati del luogo); due edifici si possono sovrapporre in pianta se non hanno celle nello stesso strato.
+  Ciò che è sparso (`semina`) cade solo sui pavimenti a terra. Per esempio, nella riga dell'edificio:
+  ```text
+  edifici
+  casa 33 12 180 quota 3          // sul terrapieno a +3
+  casa 14 1 180 quota 6           // sul terrapieno a +6
+  ```
+  A un terrapieno si sale con una scala o con le rampe di strada (`rampa_strada`, 1 m ogni 6, dopo l'una l'altra); dove si cadrebbe, un
+  parapetto. Il luogo di prova è `prova/quote_campione.livello` (lo scrive `prova/genera_quote.py`): tre rampe da terra a +3, una
+  casa a +3, una scalinata larga a +6 e un'altra casa lassù; `strumenti/test-quote` ci cammina e ci corre.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
@@ -1611,8 +1631,9 @@ legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Car
 
 **Il controllo** (`Levels/LevelCheck`, provato a livello 1 su ogni file di `gioco/livelli/`) lavora su ciò che ferma davvero,
 edifici compresi: al chiuso un soffitto alto abbastanza, nessun buco nei muri, corridoi, stanze e porte con le misure qui
-sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m; dappertutto, scale, parapetti e marcatori in cui si
-arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`) e con quello del fabbro; far
+sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m, contati da terra e (SNZ-143) da ogni metro intero a cui si
+cammina sotto il cielo, perché da un terrapieno a +6 il bordo deve arrivare a 10; dappertutto, scale, parapetti e marcatori in cui si
+arriva a piedi, anche dalle scale, e le porte degli edifici del luogo libere per 3 m sopra il pavimento, a ogni quota. I soppalchi sono provati con un edificio di prova (`StairsSample`) e con quello del fabbro; far
 salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests`, su ogni `tipo edificio`: un cerchio largo 2 m
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
@@ -1726,11 +1747,13 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
   una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
-  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una.
+  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto ci sono quote diverse coi terrapieni e gli
+  edifici in quota (SNZ-143): valgono le stesse regole, e il bordo del luogo si conta anche da lassù (qui sotto, «Il controllo»).
 - **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili), contato dal pavimento o dal soppalco su cui sta. Sopra tutto
   ciò che è più alto, e sopra ringhiere, parapetti e bordi chiusi di ogni altezza, `LevelGuards` mette una scatola che non si vede, sullo
   strato `salto`, dal pavimento che copre fino a 4 m oltre la cosa più alta del luogo: niente tetti, mura o vuoto oltre la mappa. Dal varco
-  di un soppalco si salta giù. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
+  di un soppalco si salta giù. Restano liberi anche i terrapieni (SNZ-143): il pieno su cui si arriva dalla cima di una scala o di una
+  rampa, e ciò che gli sta accanto alla stessa quota. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
   e pretende che nessun posto fuori sia raggiungibile. Una scena fatta a mano le mette da sé (`Guards`, in `test_area.tscn` e `test_loft.tscn`).
 - Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
   nicchia profonda al più 3 m **da cui non si passa**: l'angolo accanto a un camino o a una scala. Un passaggio fra due parti, anche
@@ -2118,7 +2141,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

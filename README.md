@@ -390,6 +390,18 @@ corta; **la prova lunga del criterio «4 giocatori per 30 minuti» è `-DurataSe
 `-Cartella` (default `build/prove-sync`, si svuota), `-TimeoutSec` (default durata + 150),
 `-SenzaImport`. Log in `build/log/test-sync-*.log`, esito dell'ospite in `<Cartella>/esito.txt`.
 
+### Gli edifici a quote diverse (`test-quote`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-quote.ps1
+```
+
+oppure `./strumenti/test-quote.sh`. Senza finestre e senza rete apre il luogo di prova `prova/quote_campione`
+(`gioco/test/QuoteCheck.cs`): il personaggio, con l'input simulato, al passo e poi di corsa, sale tre rampe di strada fino al
+terrapieno a +3 ed entra nella casa che ci sta, sale la scalinata fino a +6 ed entra nell'altra casa, poi torna a terra. Un ospite
+finto guarda ogni stato e non ne deve rifiutare nessuno. Parametri: `-Cartella` (default `build/prove-quote`, si svuota),
+`-TimeoutSec` (default 600), `-SenzaImport`. Log in `build/log/test-quote.log`.
+
 La compilazione e i test della libreria delle regole non richiedono l'eseguibile di Godot:
 
 ```powershell

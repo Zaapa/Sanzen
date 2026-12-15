@@ -93,6 +93,7 @@ public sealed class LevelCheck
         }
 
         Exits(building);
+        BuildingDoors();
         if (building || _plan.Level.Indoor)
         {
             var (inside, climbed) = Reached(seeds, (_, _, _) => true, false);
@@ -104,7 +105,13 @@ public sealed class LevelCheck
         Stairs(walked, stairs);
         if (!building && !_plan.Level.Indoor)
         {
-            Outdoors([.. walked.Select(cell => (cell.X, cell.Z))]);
+            Outdoors([.. walked.Select(cell => (cell.X, cell.Z))], 0);
+
+            // Chi sta più in alto, sotto il cielo, vede più lontano (SNZ-143): da ogni metro intero in su, il bordo si conta da lì.
+            foreach (var quota in walked.Where(cell => cell.Y >= Unit && IsOpenAbove(cell)).GroupBy(cell => cell.Y / Unit).OrderBy(group => group.Key))
+            {
+                Outdoors([.. quota.Select(cell => (cell.X, cell.Z))], quota.Key);
+            }
         }
 
         Markers(walked);
@@ -521,19 +528,40 @@ public sealed class LevelCheck
             };
 
             // La porta di un edificio può stare sotto una gronda, dentro la pianta.
-            var free = exit.Cells.All(cell => FloorIn(cell.X, exit.Layer, cell.Z) is var y && HasFloor(cell.X, y, cell.Z)
-                && !Filling(cell.X, cell.Z).Any(box => box.Y1 > Height(y) + Tolerance && box.Y0 < Height(y) + _measures.DoorHeight - Tolerance));
-            if ((!onItsSide && !building) || exit.Width < _measures.DoorWidth || !free)
+            if ((!onItsSide && !building) || exit.Width < _measures.DoorWidth || !IsOpenDoor(exit))
             {
                 Report(LevelRuleCodes.Door, exit.Cells.Select(cell => (cell.X, FloorIn(cell.X, exit.Layer, cell.Z), cell.Z)));
             }
         }
     }
 
+    /// <summary>
+    /// Le porte degli edifici che il luogo contiene, a ogni quota (SNZ-143): ciò che il luogo mette attorno a un edificio non le chiude.
+    /// Le misure le guarda il controllo dell'edificio, da solo.
+    /// </summary>
+    private void BuildingDoors()
+    {
+        foreach (var exit in _plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Exit).Except(_plan.Level.Markers))
+        {
+            if (!IsOpenDoor(exit))
+            {
+                Report(LevelRuleCodes.Door, exit.Cells.Select(cell => (cell.X, FloorIn(cell.X, exit.Layer, cell.Z), cell.Z)));
+            }
+        }
+    }
+
+    /// <summary>Se nelle celle di un'uscita c'è il pavimento, e sopra resta libera l'altezza di una porta.</summary>
+    private bool IsOpenDoor(LevelMarker exit) =>
+        exit.Cells.All(cell => FloorIn(cell.X, exit.Layer, cell.Z) is var y && HasFloor(cell.X, y, cell.Z)
+            && !Filling(cell.X, cell.Z).Any(box => box.Y1 > Height(y) + Tolerance && box.Y0 < Height(y) + _measures.DoorHeight - Tolerance));
+
     // ---------------------------------------------------------------- all'aperto
 
-    /// <summary>Il bordo nasconde ciò che c'è oltre: da dove si arriva, fra le cose alte abbastanza, non c'è un passaggio fino al bordo.</summary>
-    private void Outdoors(HashSet<(int X, int Z)> walked)
+    /// <summary>
+    /// Il bordo nasconde ciò che c'è oltre: da dove si arriva, fra le cose alte abbastanza, non c'è un passaggio fino al bordo. Alte
+    /// abbastanza vuol dire dal metro <paramref name="from"/> in su: da terra, o da un terrapieno sotto il cielo.
+    /// </summary>
+    private void Outdoors(HashSet<(int X, int Z)> walked, int from)
     {
         var crowns = _plan.Pieces.Where(placed => placed.Piece.Hides > 0).ToList();
         var seen = new HashSet<(int X, int Z)>(walked);
@@ -557,9 +585,14 @@ public sealed class LevelCheck
 
         Report(LevelRuleCodes.LowEdge, open);
 
-        bool IsHigh(float x, float z) => Enumerable.Range(0, _measures.EdgeHeight).All(y => Hidden(x, y + 0.5f, z))
+        bool IsHigh(float x, float z) => Enumerable.Range(from, _measures.EdgeHeight).All(y => Hidden(x, y + 0.5f, z))
             || crowns.Any(crown => ((crown.X - x) * (crown.X - x)) + ((crown.Z - z) * (crown.Z - z)) <= crown.Piece.Hides * crown.Piece.Hides * crown.Scale * crown.Scale);
     }
+
+    /// <summary>Se sopra quella cella, dalla sua quota in su, non c'è niente che la copra: è sotto il cielo.</summary>
+    private bool IsOpenAbove((int X, int Y, int Z) cell) =>
+        !At(cell.X, cell.Z).Any(box => box.Camera && box.Y0 >= Height(cell.Y) - Tolerance
+            && cell.X + 0.5f > box.X0 && cell.X + 0.5f < box.X1 && cell.Z + 0.5f > box.Z0 && cell.Z + 0.5f < box.Z1);
 
     // ---------------------------------------------------------------- marcatori
 
