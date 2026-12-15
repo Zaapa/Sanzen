@@ -20,6 +20,8 @@
 #     senza aspettare, l'ospite lo rifiuta (SNZ-113);
 #   - uno salta da fermo, camminando e di corsa: nessun rifiuto, e gli altri vedono stacco, volo, atterraggio e polvere;
 #     piu' in alto della regola, sospeso per aria o due volte di fila in aria, l'ospite lo rifiuta (SNZ-118);
+#   - un muro che c'e' solo sull'ospite, sulla strada di c1: chi lo attraversa accovacciato, scivolando, scattando o saltando e'
+#     rifiutato, e la sua pedina non lo oltrepassa (SNZ-127);
 #   - oggetti di prova contesi da piu' giocatori insieme: uno solo li prende, spariscono per tutti;
 #   - per -DurataSec secondi bot a caso, entita' di prova che nascono, si muovono, "muoiono" e si
 #     raccolgono; ogni 5 s lo stato di ogni client e' confrontato con quello dell'ospite;

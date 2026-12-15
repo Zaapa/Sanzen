@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.World;
@@ -236,32 +237,55 @@ public sealed class JambCheck
         Expect(sliding > 150 && worst <= MostInside && rejected == 0 && stopped.Count == 0, $"scivolando nella porta in {middle}, di {tries} volte ({sliding} scivolate) il corpo entra fino a {worst * 100f:0.0} cm, l'ospite ne respinge {rejected}{where}, e {stopped.Count} non passano: {string.Join(" | ", stopped.Take(4))}");
     }
 
-    // In piedi dentro un muro pieno, o sotto una lastra più bassa della testa di chi è accovacciato.
+    // Dentro un muro pieno, o sotto una lastra più bassa della testa di chi è accovacciato: in piedi, e dicendosi accovacciati, in
+    // scivolata, in dash o in salto (SNZ-127). Chi bara va alla velocità che la sua posa ammette, senza fermarsi davanti a niente.
     private void WhoCheatsIsNotInAWall()
     {
+        var movement = _player.Parameters!;
         var place = new Vector3(100f, 0f, 100f);
         TestFloor.Add(_play, place);
-        foreach (var (name, at, size) in new[] { ("un muro pieno", new Vector3(0f, 1.5f, 0f), new Vector3(2f, 3f, 1f)), ("una lastra a 1,3 m", new Vector3(0f, 1.8f, 0f), new Vector3(2f, 1f, 1f)) })
+        var slide = movement.Slide;
+        var dash = movement.Dash;
+        var up = movement.Jump.SecondsUp(movement.Gravity);
+        var cheats = new (string Name, bool IsLow, ImpulseKind Impulse, Func<float, (float Z, float Y)> At)[]
+        {
+            ("in piedi a 5 m/s", false, ImpulseKind.None, time => (-5f * time, 0f)),
+            ("in piedi a 8 m/s", false, ImpulseKind.None, time => (-8f * time, 0f)),
+            ("accovacciato", true, ImpulseKind.None, time => (-movement.CrouchSpeed * time, 0f)),
+            ("in scivolata", true, ImpulseKind.Slide, time => (-slide.Distance(0f, time) * movement.RunSpeed, 0f)),
+            ("in dash", false, ImpulseKind.Dash, time => (-dash.Distance(0f, time) * movement.RunSpeed, 0f)),
+            ("in dash, dicendosi bassi", true, ImpulseKind.Dash, time => (-dash.Distance(0f, time) * movement.RunSpeed, 0f)),
+            ("in salto", false, ImpulseKind.None, time => (-movement.RunSpeed * time, Arc(movement, up, time))),
+            ("in salto, dicendosi bassi", true, ImpulseKind.None, time => (-movement.RunSpeed * time, Arc(movement, up, time))),
+        };
+        foreach (var (name, at, size) in new[] { ("un muro pieno", new Vector3(0f, 1.5f, 0f), new Vector3(2f, 3f, 1f)), ("una lastra a 1,3 m", new Vector3(0f, 1.8f, 0f), new Vector3(2f, 1f, 1f)), ("un'anta sottile", new Vector3(0f, 1.5f, 0f), new Vector3(2f, 3f, 0.05f)) })
         {
             var body = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = place };
             body.AddChild(new CollisionShape3D { Position = at, Shape = new BoxShape3D { Size = size } });
             _play.AddChild(body);
-            foreach (var speed in new[] { 5f, 8f })
+            foreach (var (how, isLow, impulse, where) in cheats)
             {
-                var host = new LoftCheck.HostView(_play, _player.Parameters!, place + new Vector3(0f, 0f, 1.5f));
-                var last = 1.5f;
-                for (var step = 1; step <= 60; step++)
+                var isJump = how.Contains("salto", StringComparison.Ordinal);
+                var host = new LoftCheck.HostView(_play, movement, place + new Vector3(0f, 0f, 1.5f));
+                for (var step = 1; step <= 120; step++)
                 {
-                    last = 1.5f - (speed * step / 60f);
-                    host.See(place + new Vector3(0f, 0f, last), step);
+                    var (z, y) = where(step * (float)Frame);
+                    host.See(place + new Vector3(0f, y, 1.5f + z), step, 0f, isLow, impulse, isJump && y > 0f, isJump ? (byte)1 : (byte)0);
                 }
 
-                Expect(host.Rejected > 0 && host.Good.Z - place.Z > 0f, $"chi bara attraversa {name} a {speed} m/s: {host.Rejected} rifiuti, l'ultimo posto buono è a {host.Good.Z - place.Z:0.00} m dal mezzo");
+                Expect(host.Rejected > 0 && host.Good.Z - place.Z > 0f, $"chi bara {how} attraversa {name}: {host.Rejected} rifiuti, l'ultimo posto buono è a {host.Good.Z - place.Z:0.00} m dal mezzo{(host.Rejected == 0 ? "; " + host.Last : string.Empty)}");
             }
 
             _play.RemoveChild(body);
             body.Free();
         }
+    }
+
+    // La quota di chi salta: sale per quanto dice la forma e ricade.
+    private static float Arc(MovementParameters movement, float up, float time)
+    {
+        var from = (time - up) / up;
+        return Mathf.Max(0f, movement.Jump.Height * (1f - (from * from)));
     }
 
     // Di quanto la capsula, vista dall'alto all'altezza del petto, è dentro una scatola.

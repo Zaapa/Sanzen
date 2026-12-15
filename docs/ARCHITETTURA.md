@@ -133,6 +133,9 @@
 >
 > **Versione 1.34** (15/12/2026, card SNZ-20, review): sull'ospite la carica di un client non supera il tempo dal suo tiro di prima diviso
 > `combat.chargeSeconds` (`ShotCharge.Bound`, `AbilitySlots.SinceUse`); `restSpeed` e `bite` nei proiettili (§7.6). Nessun messaggio nuovo.
+>
+> **Versione 1.35** (15/12/2026, card SNZ-127): l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra in qualunque posa che dica
+> (accovacciato, scivolata, salto, dash), non solo in piedi (§6.1, `Footing.FitsBody`). Il protocollo non cambia.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -341,6 +344,15 @@ abbassato, che cala a `gaitAcceleration` come sul client; nel passaggio da uno s
 Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`) torna indietro, com'era: lo decide `Headroom.IsClear`, la stessa
 domanda che il client si fa dopo ogni passo, prima di mandare lo stato. La linea che cerca un solaio
 in mezzo passa a metà del corpo, alto o basso.
+
+**Il corpo dentro un muro** (SNZ-127). Chi si dice accovacciato, in scivolata, in salto o in dash non era mai guardato nello spazio: bastava dirlo
+per attraversare un muro pieno o una lastra. Ora per ogni stato, in ogni posa, `GroundProbe` chiede (`Footing.FitsBody`) se il corpo, alto come
+dice la posa, ci sta nel punto detto: la stessa sfera che sale dai piedi alla testa con cui il client si chiede `BodySpace.Fits` (raggio 0,378,
+`BodySpace.Spare`), contro ciò che ferma i corpi e la camera (non i limiti dei luoghi, come `Headroom`). Se i due stati distano tanto che in
+mezzo ci sta un muro che il corpo passerebbe senza toccare (più di 0,74 m), si guarda anche a metà strada, ogni 35 cm al più (12 punti), ma con
+una tolleranza ben diversa: una sfera di 20 cm, dal ginocchio fin sotto la testa, perché coi messaggi persi un corpo onesto può aver girato
+uno spigolo, un bordo o il soffitto che sfiora saltando, e il segmento diritto gli taglia l'angolo. Un muro o un'anta in mezzo si vedono lo stesso.
+Chi non passa torna all'ultima posizione buona, com'è per ogni altra regola; chi è morto non si sposta. Nessun messaggio nuovo: `protocolVersion` resta com'è.
 
 **Gli slanci** (SNZ-119, `protocolVersion` 10). Anche lo slancio in corso viaggia con la posizione: `BodyState.Impulse`
 (`ImpulseKind`, il settimo valore di `NetState`; oggi `Slide`), quindi chi entra a metà di una scivolata la vede. L'ospite ha la
