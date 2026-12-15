@@ -783,7 +783,7 @@ public partial class ThirdPersonCamera : Camera3D
             return;
         }
 
-        var near = new Arm(Mathf.Clamp(_arm.Side, -WeaponShoulder, WeaponShoulder), Mathf.Min(_arm.Back, WeaponDistance), 0f);
+        var near = new Arm(_arm.Side < 0f ? -WeaponShoulder : WeaponShoulder, WeaponDistance, 0f);
         var offset = _arm.Offset(view).Lerp(near.Offset(view) + (Vector3.Down * WeaponDrop), share);
         offset *= FreeFraction(Head, offset, _sweep, WallRadius);
         GlobalPosition = Head + offset;
