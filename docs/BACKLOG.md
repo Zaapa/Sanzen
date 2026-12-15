@@ -191,6 +191,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Come è stata fatta (SNZ-5)**: Goblin e Goblin Veterano, le classi Guerriero e Arciere da montare sul corpo comune, il fabbro e l'erborista, e il boss. Il boss è il **Re dei Lumi**, scelto dalla persona fra due proposte (13/12/2026); l'altra, il Campanaro, resta in `prova/genera_boss.py` per un altro dungeon. Animazioni, istanti dei colpi, colori della lanterna e parti che si staccano sono in `gioco/asset/ELENCO.md`. Il comportamento del boss (danni, anello, buio, goblin in aiuto, l'avanzata nella Giravolta, far partire i colori insieme agli attacchi) è di T-040. Gli attacchi sono quelli scelti dalla persona lo stesso giorno («Tutte e quattro»): la Giravolta al posto della Falciata, il Salto del lampione al posto del fuoco a terra, il buio con la riaccensione, e l'inciampo dopo la Giravolta; il richiamo dei goblin resta com'era. Visto in gioco, la persona ha chiesto un Salto più potente ed effetti alle luci, alle mosse e ai movimenti (14/12/2026): il bacino sale a 4 m, il punto più alto a 6,53 (la stanza del boss vuole un soffitto di almeno 7 m), e ogni mossa ha i suoi cubetti. Le due classi si vedono addosso al personaggio in gioco, in rete e nell'anteprima della creazione (14/12/2026): i pezzi vengono da `classi.json`; il guerriero tiene la spada, l'arciere non ha ancora l'arco in mano perché il suo attacco è un colpo da vicino. Aspetta il collaudo della persona.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065, T-067 · **Stato**: In collaudo
 
+### SNZ-150 Le facce di mercanti e goblin
+- **Descrizione**: fabbro, erborista, goblin e goblin veterano avevano la faccia dipinta, ferma. Ricevono quella che si muove, con lo stesso sistema del
+  personaggio (SNZ-146 i modelli, SNZ-147 il gioco) e coi tratti già approvati dalla persona (`docs/ARCHITETTURA.md` §7.4, «Mercanti e goblin»).
+- **Criteri di accettazione**:
+  - Fabbro, erborista, goblin e goblin veterano fanno le espressioni, battono le ciglia e muovono la bocca col sistema di SNZ-147, senza codice a parte.
+  - A riposo si riconoscono uguali a quelli approvati: barba, naso, sopracciglia, occhi che brillano dei goblin.
+  - Le sopracciglia e i baffi di chi li ha seguono l'espressione.
+  - Verifica dei modelli verde ed elenco degli asset aggiornato. La persona guarda e approva.
+- **Come è stata fatta (SNZ-150)**: un modulo per ciascuno, `mod_faccia_fabbro`, `_erborista`, `_goblin` e `_veterano`, scritto da `prova/genera_facce.py`
+  con le stesse pose degli altri; sopracciglia e baffi sono quelli dei modelli, diventati ossa del modulo. Il veterano non ha sopracciglia. Nel gioco
+  `CharacterFace.WearOwn` accende la faccia montata dalla scena: i mercanti in `MerchantInteraction.Create`, i goblin quando entreranno in gioco come
+  nemici (risposta del coordinatore, 15/12/2026). Lo sguardo non muove i loro occhi. La prova è in `FaceCheck` (`strumenti/test-game`).
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: SNZ-146, SNZ-147, SNZ-5 · **Stato**: In review
+
 ### T-006 Segnaposto degli ambienti
 - **Descrizione**: i pezzi (`amb_*.bbmodel` in `gioco/asset/modelli/`, `docs/ARCHITETTURA.md` §7.4) con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
 - **Criteri di accettazione**:
@@ -501,7 +515,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   intrecciata, a due punte, pizzetto, baffi folti e all'insù. Quelle lunghe cadono e si appoggiano al petto (`docs/ARCHITETTURA.md` §7.4 «Barbe e baffi»).
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
   si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
-  (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.
+  (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin hanno la loro (SNZ-150).
 - **La faccia cambia con le azioni (SNZ-152)**: colpo, scatto, salto di corsa, caduta alta, pozione, raccolta e poca vita, da `azioni_faccia.json`; in gruppo
   si vede uguale senza messaggi in più. Comprare, bauli, dormire e gli oggetti rari si aggiungono con le loro card.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare

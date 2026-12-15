@@ -50,12 +50,13 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 Li disegna `prova/genera_goblin.py`, con gli attrezzi di `prova/creature.py`; con `--misure` ne controlla ingombri, pieghe, passi e istanti senza
 scrivere. Hanno le 15 ossa comuni coi pivot loro (gambe corte, braccia lunghe, testa in avanti) e tre in più: `ear_l`, `ear_r` e `weapon`, figlia
 di `hand_r`. Le animazioni sono nel loro file: con quelle di `base_animazioni.bbmodel` i piedi affonderebbero, perché la gamba è lunga 9 o 11 unità
-e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG, e `_emissivo.png` per gli occhi. Guardano −Z. Misure a scala 0,75.
+e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG. Occhi, bocca e sopracciglia sono del modulo della faccia (sotto, «Facce»), sul
+`socket_bocca` della testa: il muso ha solo i fianchi della bocca. Guardano −Z. Misure a scala 0,75.
 
 | File | Scena (`visual`) | Triangoli | Uso |
 |---|---|---|---|
-| `goblin` | `goblin.tscn` (`goblin`) | 1176 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
-| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 1128 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
+| `goblin` | `goblin.tscn` (`goblin`) | 984 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
+| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 972 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
 | `goblin_king` | `goblin_king.tscn` (`goblin_king`) | 1470 | Il Re dei Lumi, il boss (`prova/genera_re.py`): vedi «Il Re dei Lumi» sotto. |
 
 **Gli arti che si possono staccare.** Il modello intero non ha niente di rosso: ogni punto di taglio ha due socket, e il taglio è un tappo che ci si
@@ -150,13 +151,13 @@ e i suoi attacchi descritti in testa al file. È pronto da completare per un alt
 
 Li disegna `prova/genera_mercanti.py`, con gli stessi attrezzi dei nemici; `--misure` controlla senza scrivere. Corpi interi, coi vestiti nel modello: i
 vestiti e le tinte di `Wardrobe` non ci vanno sopra. Hanno le 15 ossa comuni coi pivot loro e in più `weapon`, figlia di `hand_r`. Le animazioni sono nel
-loro file, non in `base_animazioni.bbmodel`; la scena fa partire `idle` da sé. Il `visual` è l'ID del mercante in `mercanti.json`. Guardano −Z. Misure a
-scala 0,75.
+loro file, non in `base_animazioni.bbmodel`; la scena fa partire `idle` da sé. Il `visual` è l'ID del mercante in `mercanti.json`. Occhi, bocca,
+sopracciglia e baffi sono del modulo della faccia (sotto, «Facce»), sul `socket_bocca` della testa. Guardano −Z. Misure a scala 0,75.
 
 | File | Scena (`visual`) | Triangoli | Uso |
 |---|---|---|---|
-| `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 1100 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
-| `herbalist` | `herbalist.tscn` (`herbalist`) | 1062 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
+| `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 908 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
+| `herbalist` | `herbalist.tscn` (`herbalist`) | 894 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
 
 ### Equipaggiamento delle classi (SNZ-5)
 
@@ -219,6 +220,16 @@ Un modulo per forma degli occhi, sul `socket_bocca` del corpo; ognuno ha tutte l
 | `mod_faccia_tondi` | 82 | Occhi tondi e alti, la palpebra ad arco. |
 | `mod_faccia_mandorla` | 82 | Occhi bassi e allungati, la punta in su verso la tempia. |
 | `mod_faccia_bottone` | 82 | Occhi scuri e piccoli, senza bianco; il colore è una riga sotto la pupilla. |
+
+Mercanti e goblin (SNZ-150) hanno ognuno il suo, con le stesse pose e le misure della loro testa; la scena `visual` lo monta da sé
+(`ModularRig.Modules`). I goblin hanno anche `_emissivo.png`, per gli occhi accesi.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `mod_faccia_fabbro` | 100 | Gli occhi piccoli sotto gli occhialoni, le sopracciglia e i baffi rossi del fabbro, la bocca sulla barba sotto i baffi. |
+| `mod_faccia_erborista` | 80 | Gli occhi fra le borse, le sopracciglia bianche, la bocca sottile color terracotta fra le gote. |
+| `mod_faccia_goblin` | 96 | Gli occhi gialli accesi, le arcate di pelle, la fessura coi denti storti sul muso. |
+| `mod_faccia_veterano` | 48 | L'occhio acceso che gli resta (l'altro è una cicatrice del modello), la fessura coi denti; niente sopracciglia, sotto l'elmo. |
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
@@ -426,6 +437,7 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 
 `base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75, con `ModularRig` alla radice (T-065) e nessun modulo. Non è ancora il `visual` di una
 definizione. `goblin.tscn` e `goblin_veteran.tscn` (SNZ-5) sono i due stadi del Goblin, montati allo stesso modo; quelli della 0.1 restano in archivio.
+Le scene dei goblin e dei mercanti hanno il nodo `Face` e il loro modulo della faccia in `Modules` (SNZ-150, «Facce»).
 `goblin_king.tscn` (SNZ-5) è il boss: in più ha la luce della lanterna e il nodo `Lantern`, che ne cambia il colore (sopra, «Il Re dei Lumi»).
 
 Le `amb_*.tscn` sono pezzi che si muovono, o col loro vetro (sopra). Fucina e Laboratorio non sono modelli: sono gli edifici `fucina.livello`
