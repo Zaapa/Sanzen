@@ -22,7 +22,7 @@
     "jumpEarlySeconds": 0.12,
     "jumpLateSeconds": 0.1,
     "airAcceleration": 6.0,
-    "gravity": 15.0,
+    "gravity": 20.0,
     "maxFallSpeed": 20.0,
     "maxSlopeDegrees": 45.0
   }

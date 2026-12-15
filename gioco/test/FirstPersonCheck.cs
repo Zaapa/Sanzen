@@ -55,9 +55,9 @@ public static class FirstPersonCheck
                 }
             }
 
-            if (camera.FirstPersonIndoors)
+            if (!camera.FirstPersonIndoors)
             {
-                failures.Add("prima persona: il flag non nasce spento");
+                failures.Add("prima persona: il flag non nasce acceso");
             }
 
             camera.FirstPersonIndoors = false;

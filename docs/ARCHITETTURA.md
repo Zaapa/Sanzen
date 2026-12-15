@@ -820,8 +820,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   compromesso: per 3-4 fotogrammi a 60 al secondo (8 guardando a -60°) taglia la pietra. Vale solo per ciò che sta in alto e lascia libera la
   via all'altezza di chi è accovacciato: i muri, e tutto per chi sta in piedi, fermano la camera subito. Uscendo, la testa
   risale solo quando l'architrave non le coprirebbe più la camera: chi si ferma appena fuori la tiene bassa.
-- **In prima persona dentro gli edifici** (SNZ-161): il flag `FirstPersonIndoors` di `third_person_camera.tscn`, **spento** finché non decide la
-  persona, che l'ha provata e la vuole tenere da parte. Acceso, nei luoghi con edifici la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
+- **In prima persona dentro gli edifici** (SNZ-161): il flag `FirstPersonIndoors` di `third_person_camera.tscn`, **acceso** dal 15/12/2026: la
+  persona l'ha approvata e la vuole «abilitata a prescindere». Acceso, nei luoghi con edifici la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
   testa e un muro in almeno il 70% di 16 raggi attorno (per uscire, sotto il 60%). Dentro scivola in 0,45 s negli occhi, che vanno con la testa del modello:
   il proprio corpo si vede, la testa no (neanche nell'ombra, da sistemare prima di accenderla), e scattando il corpo resta indietro quanto la camera. La
   vista frontale e chi è morto restano in terza persona. Solo presentazione: la mira parte dagli occhi. La controlla `test-citta` (`FirstPersonCheck`).
