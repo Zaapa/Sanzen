@@ -41,7 +41,7 @@ public sealed class ModelAnimationTests
         var animations = ReadAnimations().Animations;
 
         Assert.Equal(
-            [("attack", 0.8f, ModelLoop.Once), ("attack_2", 0.8f, ModelLoop.Once), ("attack_3", 28f / 30f, ModelLoop.Once), ("attack_draw", 0.8f, ModelLoop.Once), ("crouch_idle", 2.4f, ModelLoop.Loop), ("crouch_walk", 0.8f, ModelLoop.Loop), ("dash", 0.4f, ModelLoop.Hold), ("dash_back", 0.4f, ModelLoop.Hold), ("death", 1.2f, ModelLoop.Hold), ("draw_back", 20f / 30f, ModelLoop.Hold), ("draw_hip_back", 20f / 30f, ModelLoop.Hold), ("guard", 1.2f, ModelLoop.Loop), ("idle", 2.4f, ModelLoop.Loop),
+            [("attack", 0.8f, ModelLoop.Once), ("attack_2", 0.8f, ModelLoop.Once), ("attack_3", 28f / 30f, ModelLoop.Once), ("attack_draw", 0.8f, ModelLoop.Once), ("bow_draw", 0.8f, ModelLoop.Hold), ("bow_hold", 2.4f, ModelLoop.Loop), ("bow_ready", 0.8f, ModelLoop.Hold), ("bow_release", 0.7f, ModelLoop.Hold), ("crouch_idle", 2.4f, ModelLoop.Loop), ("crouch_walk", 0.8f, ModelLoop.Loop), ("dash", 0.4f, ModelLoop.Hold), ("dash_back", 0.4f, ModelLoop.Hold), ("death", 1.2f, ModelLoop.Hold), ("draw_back", 20f / 30f, ModelLoop.Hold), ("draw_hip_back", 20f / 30f, ModelLoop.Hold), ("guard", 1.2f, ModelLoop.Loop), ("idle", 2.4f, ModelLoop.Loop),
                 ("jab_left", 13f / 30f, ModelLoop.Once), ("jab_right", 13f / 30f, ModelLoop.Once), ("jump", 0.8f, ModelLoop.Hold), ("land", 0.4f, ModelLoop.Hold), ("leap", 0.8f, ModelLoop.Hold), ("run", 0.8f, ModelLoop.Loop), ("slide", 0.8f, ModelLoop.Hold), ("walk", 0.8f, ModelLoop.Loop), ("walk_left", 0.8f, ModelLoop.Loop), ("walk_right", 0.8f, ModelLoop.Loop)],
             animations.Select(animation => (animation.Name, MathF.Round(animation.Length * 30f) / 30f, animation.Loop)).OrderBy(animation => animation.Name, StringComparer.Ordinal));
         Assert.Empty(BlockModelReaderTests.ReadBase().Animations);
@@ -121,7 +121,7 @@ public sealed class ModelAnimationTests
                 foreach (var (bone, rotations) in model.Bones.Zip(clip.Rotations).Where(pair => pair.First.Parent >= 0 && pair.Second is not null))
                 {
                     Assert.All(rotations!, rotation => Assert.True(
-                        BendLimits.Angle(rotation) <= BendLimits.Of(bone.Name) + 0.01f,
+                        BendLimits.Angle(rotation) <= BendLimits.Of(bone.Name, clip.Name) + 0.01f,
                         $"{Path.GetFileName(path)}: {clip.Name}, {bone.Name}: {BendLimits.Angle(rotation)}°"));
                     checkedSamples += rotations!.Length;
                 }
@@ -130,6 +130,12 @@ public sealed class ModelAnimationTests
 
         Assert.True(checkedSamples > 1000, $"guardati solo {checkedSamples} campioni");
         Assert.Equal((90f, 60f, 60f, 30f, 15f), (BendLimits.Of("shin_l"), BendLimits.Of("hand_l"), BendLimits.Of("hand_r"), BendLimits.Of("head"), BendLimits.Of("torso")));
+    }
+
+    [Fact]
+    public void Of_ABowClip_AllowsTheArmsTheHeadAndTheTorsoMore()
+    {
+        Assert.Equal((150f, 90f, 150f, 60f, 30f, 60f), (BendLimits.Of("forearm_l", "bow_hold"), BendLimits.Of("forearm_l", "walk"), BendLimits.Of("upper_arm_r", "bow_ready"), BendLimits.Of("head", "bow_ready"), BendLimits.Of("torso", "bow_ready"), BendLimits.Of("hand_l", "bow_ready")));
     }
 
     internal static BlockModel ReadAnimations()

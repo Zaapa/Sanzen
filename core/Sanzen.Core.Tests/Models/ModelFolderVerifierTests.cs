@@ -50,6 +50,8 @@ public sealed class ModelFolderVerifierTests
         },
         { "giunto in un osso senza padre", s => s.Cube("giunto_prova", [-1, -1, -1], [1, 1, 1], Body(s)), "giunto_prova", "padre" },
         { "giuntura oltre i 90°", s => Bend(s, "forearm_l", 91), "prova, forearm_l", "90°" },
+        { "gomito a 140° in una clip che non è bow_", s => Bend(s, "forearm_l", 140, "tira"), "tira, forearm_l", "90°" },
+        { "gomito oltre i 150° in una clip bow_", s => Bend(s, "forearm_l", 151, "bow_draw"), "bow_draw, forearm_l", "150°" },
         { "polso oltre i 60°", s => Bend(s, "hand_r", 61), "prova, hand_r", "60°" },
         { "testa oltre i 30°", s => Bend(s, "head", 31), "prova, head", "30°" },
         { "busto oltre i 15°", s => Bend(s, "torso", 16), "prova, torso", "15°" },
@@ -73,6 +75,7 @@ public sealed class ModelFolderVerifierTests
         { "testa a 30°", s => Bend(s, "head", 30) },
         { "busto a 15°", s => Bend(s, "torso", 15) },
         { "la radice può girare quanto vuole", s => { s.Group("coda", parent: Body(s)); s.Animation("caduta", 0, [170, 0, 0]); } },
+        { "gomito a 140° in una clip bow_", s => Bend(s, "forearm_l", 140, "bow_draw") },
         { "mezze unità", s => s.Cube("mezzo", [4.5f, 0.5f, 0], [5.5f, 1.5f, 1], Body(s), origin: [4.5f, 0, 0]) },
     };
 

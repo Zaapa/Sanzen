@@ -3,12 +3,14 @@
     python prova/genera_arco.py            riscrive `bow_ready`, `bow_draw`, `bow_hold` e `bow_release`, e lascia il resto del file com'è
     python prova/genera_arco.py --misure   stampa le pieghe, le distanze e quanto un pezzo entra in un altro, senza scrivere
 
-`bow_ready` porta la mano sopra la spalla, verso la faretra (più in là il gomito non si piega), e si mette di fianco con l'arco su; `bow_draw` tende la corda dalla guancia a dietro
-l'orecchio, e il gioco la ferma al punto della carica; `bow_hold` la tiene tesa col respiro; `bow_release` scocca e torna alla posa da
-cui comincia `bow_ready`. Bacino e gambe girano col busto, e i piedi restano larghi e fermi da quando si è in posa.
+`bow_ready` porta la mano sopra la spalla, verso la faretra, e si mette di fianco col braccio dell'arco teso; `bow_draw` tende la corda fin
+sotto il mento, accanto all'angolo della mascella, e il gioco la ferma al punto della carica; `bow_hold` la tiene tesa col respiro;
+`bow_release` scocca e torna alla posa da cui comincia `bow_ready`. Bacino e gambe girano col busto, e i piedi restano larghi e fermi da
+quando si è in posa. La posa è quella di un arciere vero (SNZ-163, seconda passata): spalle in linea col tiro, braccio dell'arco quasi
+dritto all'altezza della spalla, freccia sotto il mento, gomito che tira alto e indietro.
 
-Le misure vengono dalla demo di SNZ-20 (`BowAim`), ristrette a quanto le ossa si piegano (BendLimits, ARCHITETTURA §7.4): il gomito e la
-spalla 90°, il polso 60°, il busto 15° e la testa 30°. Si danno i punti in cui va il pugno, e spalla, gomito e polso si ricavano: il
+L'arco sta come nella demo di SNZ-20 (`BowAim`), e le ossa si piegano quanto ammettono i limiti delle clip `bow_` (BendLimits,
+ARCHITETTURA §7.4): il gomito e la spalla 150°, il polso 60°, il busto 30° e la testa 60°. Si danno i punti in cui va il pugno, e spalla, gomito e polso si ricavano: il
 gomito è un cardine, l'avambraccio non gira su di sé, e fra i modi di metterlo si sceglie quello che si piega meno, che non entra nel
 corpo e che resta vicino al campione prima. L'arco non si disegna qui: nella mano lo mette dritto il gioco, come nella demo, e
 `--misure` lo controlla così. Solo libreria standard. Chi le ritocca in Blockbench non usi più questo script: la sua versione vince.
@@ -30,17 +32,19 @@ from genera_spada import animazione
 # ---- la posa del tiro, in unità del modello (avanti è −Z) ----------------------------------------------------------
 
 BACINO = -64.0       # gradi attorno a Y: bacino e gambe di fianco, verso destra
-BUSTO = -12.0        # il busto gira ancora: in tutto −76°, perché la mano che tira arrivi alla guancia senza piegarsi oltre i 90°
-TESTA = 29.0         # la testa torna verso il bersaglio fin dove può: resta a −47° dalla mira
+BUSTO = -26.0        # il busto gira ancora: in tutto −90°, le spalle in linea col tiro
+TESTA = 50.0         # la testa torna verso il bersaglio: resta a −40° dalla mira, e il bordo del cuoio sulla spalla dell'arco non ci entra
 ABBASSA = 0.5        # di quanto scende il bacino: le ginocchia appena piegate
 LARGO = 3.6          # mezza distanza fra le caviglie, lungo il fianco (a riposo 2,5)
-LINEA = (6.5, 30.0)  # la freccia: a destra del centro e all'altezza della guancia
-IMPUGNA = 9.5        # quanto davanti sta il pugno dell'arco
-TESA_DA, TESA_A = 3.6, 8.0   # dove sta la mano che tira, in z: dalla guancia a dietro l'orecchio
+LINEA = (7.25, 26.5)  # la freccia: sotto il mento (la testa comincia a 27,5, col bacino abbassato), fuori dalla sciarpa
+IMPUGNA = 15.3       # quanto davanti sta il pugno dell'arco: il braccio quasi teso, all'altezza della spalla
+TESA_DA, TESA_A = 2.0, 3.25  # dove sta la mano che tira, in z: più avanti l'avambraccio entra nella sciarpa; poi accanto alla mascella
+GOMITO_R = (3.0, 26.5, 8.5)  # dove si vuole il gomito che tira: alto e indietro, in linea con la freccia
+SCOSTA = 40.0        # di quanto si scosta il braccio che tira, a metà della discesa, dopo il tiro
 RICCIO = 58.0        # il polso della mano che tira, piegato attorno alla corda
 
 SPALLA, AVAMBRACCIO, POLSO, PUGNO = 3.5, 5.0, 2.5, 2.5   # dalla spalla al gomito, dal gomito al polso, dal polso al centro del pugno
-PIEGA = 88.0         # quanto si piegano al più spalla e gomito: un filo sotto i 90°
+PIEGA = 145.0        # quanto si piegano al più spalla e gomito: un filo sotto i 150° delle clip bow_
 
 ARCIERE = arciere()
 CUBI = [(o, {'rotation': [0, 0, 0], **c}) for o, c in pezzi(BASE)] + [(o, c) for o, c in ARCIERE.cubi if o != 'fodero']
@@ -137,8 +141,9 @@ def con_braccio(posa, lato, spalla, piega, riccio):
     return {**posa, f'upper_arm_{lato}': {'rotation': spalla}, f'forearm_{lato}': {'rotation': (piega, 0.0, 0.0)}, f'hand_{lato}': {'rotation': (riccio, 0.0, 0.0)}}
 
 
-def metti(posa, lato, fine, riccio, gomito_prima=None):
-    """Il braccio col pugno in `fine`: fra i giri del gomito ammessi, quello che entra meno nel corpo, si piega meno e sta vicino a prima."""
+def metti(posa, lato, fine, riccio, gomito_prima=None, verso=None):
+    """Il braccio col pugno in `fine`: fra i giri del gomito ammessi, quello che entra meno nel corpo, si piega meno, sta vicino a prima e,
+    se c'è, vicino a `verso`."""
     modi = []
     m = mondo(posa)
     for giro in range(-180, 180, 5):
@@ -147,7 +152,7 @@ def metti(posa, lato, fine, riccio, gomito_prima=None):
             return None
         spalla, piega, gomito = fatto
         if angolo(spalla) <= PIEGA and 0.0 <= piega <= PIEGA:
-            modi.append((0.02 * angolo(spalla) + (0.6 * math.dist(gomito, gomito_prima) if gomito_prima else 0.0), spalla, piega, gomito))
+            modi.append((0.02 * angolo(spalla) + (0.6 * math.dist(gomito, gomito_prima) if gomito_prima else 0.0) + (5.0 * math.dist(gomito, verso) if verso else 0.0), spalla, piega, gomito))
     scelto = None
     for costo, spalla, piega, gomito in sorted(modi, key=lambda m: m[0])[:12]:
         una = con_braccio(posa, lato, spalla, piega, riccio)
@@ -233,8 +238,8 @@ def curva(punti, t):
 
 LINEA_DA = (LINEA[0], LINEA[1], TESA_DA)
 LINEA_A = (LINEA[0], LINEA[1], TESA_A)
-PRESA = (LINEA[0], LINEA[1], -IMPUGNA)
-# Verso la faretra, nel busto: col gomito a 90° la mano non arriva alle penne, dietro la spalla; arriva al più sopra la spalla, a 5,5 unità
+PRESA = (6.5, LINEA[1] - 1.0, -IMPUGNA)   # la freccia passa sopra il pugno, accanto all'arco
+# Verso la faretra, nel busto (i punti della prima passata, col gomito a 90°): la mano non arriva alle penne, dietro la spalla; arriva al più sopra la spalla, a 5,5 unità
 # dalla freccia più vicina, e di lì sfila salendo lungo la faretra.
 FARETRA = (11.0, 30.5, -2.0)
 SFILA = (11.9, 31.7, -2.0)
@@ -266,9 +271,9 @@ def piu_vicino(posa, lato, dove, riccio):
     raise ValueError(f'il pugno {lato} non arriva entro 6 unità da {dove}')
 
 
-def film(campioni, corpo_a, pugni, ricci, ciclo=False):
+def film(campioni, corpo_a, pugni, ricci, ciclo=False, verso=None):
     """Una posa per campione. `pugni[lato](t, posa, pose)` dice dove va il pugno, o dà i gradi di spalla, gomito e mano (un dizionario per
-    osso); `pose` sono quelle dei campioni prima. `ricci[lato](t)` è il polso."""
+    osso); `pose` sono quelle dei campioni prima. `ricci[lato](t)` è il polso; `verso(t)`, se c'è, dove si vuole il gomito che tira."""
     pose, gomiti = [], {'l': None, 'r': None}
     for i in range(campioni + 1):
         t = i / campioni
@@ -279,10 +284,11 @@ def film(campioni, corpo_a, pugni, ricci, ciclo=False):
                 posa = {**posa, **{osso: {'rotation': g} for osso, g in dove.items()}}
                 gomiti[lato] = None
                 continue
-            fatto, scarto = metti(posa, lato, dove, ricci[lato](t), gomiti[lato]), 0.0
+            vuole = verso(t) if verso and lato == 'r' else None
+            fatto, scarto = metti(posa, lato, dove, ricci[lato](t), gomiti[lato], vuole), 0.0
             if fatto is None:     # dove il braccio non ci arriva senza piegarsi troppo, il pugno va nel punto più vicino a cui arriva
                 scarto, vicino = piu_vicino(posa, lato, dove, ricci[lato](t))
-                fatto = metti(posa, lato, vicino, ricci[lato](t), gomiti[lato])
+                fatto = metti(posa, lato, vicino, ricci[lato](t), gomiti[lato], vuole)
             if fatto is None:
                 raise ValueError(f'campione {i}: il pugno {lato} non arriva vicino a {tuple(round(v, 2) for v in dove)}')
             SCARTI.append((scarto, i, lato))
@@ -324,6 +330,8 @@ def passi(t, primo, secondo, durata, alto=(1.3, 0.3)):
 
 
 TIRO_L = braccio_di(metti(corpo(1.0), 'l', PRESA, 0.0)[0], 'l')     # il braccio dell'arco, teso verso la presa
+TESO_L = {o: v['rotation'] for o, v in TIRO_L.items()}               # tendendo e tenendo non si piega più: va col busto
+PRESA_TESA = pugno({**corpo(1.0, (0.0, -1.0, 0.0)), **TIRO_L}, 'l')  # dove sta il pugno dell'arco, col busto girato di un grado in più
 
 
 def pronti():
@@ -346,7 +354,7 @@ def pronti():
         return verso(braccio_di(PARTENZA, 'l'), TIRO_L, liscia((t - 0.05) / 0.75))
 
     ricci = {'l': lambda t: 0.0, 'r': lambda t: 50.0 * liscia((t - 0.08) / 0.22) + (RICCIO - 50.0) * liscia((t - 0.5) / 0.4)}
-    pose = film(n, il_corpo, {'l': sinistro, 'r': destro}, ricci)
+    pose = film(n, il_corpo, {'l': sinistro, 'r': destro}, ricci, verso=lambda t: GOMITO_R if t > 0.6 else None)
     for k in range(1, 4):     # il braccio destro parte dalla posa di partenza
         pose[k] = {**pose[k], **{o: {'rotation': g} for o, g in verso(braccio_di(PARTENZA, 'r'), braccio_di(pose[k], 'r'), liscia(k / 4)).items()}}
     pose[0] = {**pose[0], **braccio_di(PARTENZA, 'r')}
@@ -356,8 +364,8 @@ def pronti():
 def tendi():
     """`bow_draw`, 0,8 s: la corda dalla guancia a dietro l'orecchio, a passo costante: il gioco la ferma al punto della carica."""
     n = 24
-    return film(n, lambda t: corpo(1.0, (0.0, -1.0 * t, 0.0)), {'l': lambda t, p, q: PRESA, 'r': lambda t, p, q: piu(LINEA_DA, (0.0, 0.0, (TESA_A - TESA_DA) * t))},
-                {'l': lambda t: 0.0, 'r': lambda t: RICCIO}), 'hold'
+    return film(n, lambda t: corpo(1.0, (0.0, -1.0 * t, 0.0)), {'l': lambda t, p, q: TESO_L, 'r': lambda t, p, q: piu(LINEA_DA, (0.0, 0.0, (TESA_A - TESA_DA) * t))},
+                {'l': lambda t: 0.0, 'r': lambda t: RICCIO}, verso=lambda t: GOMITO_R), 'hold'
 
 
 def tieni():
@@ -370,7 +378,7 @@ def tieni():
     def destro(t, posa, pose):
         return piu(LINEA_A, (0.0, 0.1 * math.sin(4 * math.pi * t), 0.12 * math.sin(2 * math.pi * t + 1.0)))
 
-    return film(n, il_corpo, {'l': lambda t, p, q: PRESA, 'r': destro}, {'l': lambda t: 0.0, 'r': lambda t: RICCIO}, ciclo=True), 'loop'
+    return film(n, il_corpo, {'l': lambda t, p, q: TESO_L, 'r': destro}, {'l': lambda t: 0.0, 'r': lambda t: RICCIO}, ciclo=True, verso=lambda t: GOMITO_R), 'loop'
 
 
 def scocca():
@@ -385,17 +393,19 @@ def scocca():
         return corpo(giro, (0.0, -1.0 * giro, 0.0), passi=(1.0 - fatti[1], 1.0 - fatti[0]), alza=(su[1], su[0]))
 
     def destro(t, posa, pose):
-        if len(pose) > lascia:
-            return verso(braccio_di(pose[lascia], 'r'), braccio_di(PARTENZA, 'r'), liscia((t - lascia / n) / 0.62))
+        if len(pose) > lascia:     # tornando giù il gomito si scosta dal petto, che intanto gira verso di lui
+            s = liscia((t - lascia / n) / 0.62)
+            giu = verso(braccio_di(pose[lascia], 'r'), braccio_di(PARTENZA, 'r'), s)
+            return {**giu, 'upper_arm_r': gradi(per(matrice(giu['upper_arm_r']), matrice((0.0, 0.0, SCOSTA * math.sin(math.pi * s)))))}
         return curva([(0.0, LINEA_A), (0.1, piu(LINEA_A, (1.6, 0.3, 1.2))), (lascia / n, piu(LINEA_A, (1.6, -1.0, 0.6)))], t)
 
     def sinistro(t, posa, pose):
         if len(pose) > lascia:
             return verso(braccio_di(pose[lascia], 'l'), braccio_di(PARTENZA, 'l'), liscia((t - lascia / n) / 0.62))
-        return curva([(0.0, PRESA), (0.1, piu(PRESA, (0.0, -0.5, -0.5))), (lascia / n, piu(PRESA, (-0.5, -2.0, 0.0)))], t)
+        return curva([(0.0, PRESA_TESA), (0.1, piu(PRESA_TESA, (0.0, -0.5, -0.5))), (lascia / n, piu(PRESA_TESA, (-0.5, -2.0, 0.0)))], t)
 
     ricci = {'l': lambda t: 0.0, 'r': lambda t: RICCIO * (1.0 - 0.6 * liscia(t / 0.12))}
-    return film(n, il_corpo, {'l': sinistro, 'r': destro}, ricci), 'hold'
+    return film(n, il_corpo, {'l': sinistro, 'r': destro}, ricci, verso=lambda t: GOMITO_R), 'hold'
 
 
 NOMI = (('bow_ready', pronti), ('bow_draw', tendi), ('bow_hold', tieni), ('bow_release', scocca))
@@ -403,12 +413,12 @@ NOMI = (('bow_ready', pronti), ('bow_draw', tendi), ('bow_hold', tieni), ('bow_r
 
 # ---- le misure --------------------------------------------------------------------------------------------------------
 
-LIMITI = {'torso': 15, 'head': 30, 'hand_l': 60, 'hand_r': 60}
+LIMITI = {'torso': 30, 'head': 60, 'hand_l': 60, 'hand_r': 60}   # le clip bow_: braccia e avambracci 150°
 
 
 def misure(nome, pose):
     pieghe = {o: max(angolo(p[o]['rotation']) for p in pose) for o in ('torso', 'head', 'upper_arm_l', 'forearm_l', 'hand_l', 'upper_arm_r', 'forearm_r', 'hand_r', 'thigh_l', 'shin_l', 'foot_l', 'thigh_r', 'shin_r', 'foot_r')}
-    oltre = [o for o, v in pieghe.items() if v > LIMITI.get(o, 90)]
+    oltre = [o for o, v in pieghe.items() if v > LIMITI.get(o, 150 if o.startswith(('upper_arm', 'forearm')) else 90)]
     print(f'{nome}: {(len(pose) - 1) / FPS:.2f} s, pieghe ' + ', '.join(f'{o} {v:.0f}°' for o, v in pieghe.items()) + (f'  OLTRE: {oltre}' if oltre else ''))
     peggio = {}
     for i, posa in enumerate(pose):

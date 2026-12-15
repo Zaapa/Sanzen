@@ -198,7 +198,7 @@ internal sealed partial class ModelRules
                     continue;
                 }
 
-                var limit = BendLimits.Of(bone.Name);
+                var limit = BendLimits.Of(bone.Name, animation.Name);
                 var (angle, frame) = rotations.Select((rotation, index) => (BendLimits.Angle(rotation), index)).Max();
                 if (angle > limit + BendTolerance)
                 {
