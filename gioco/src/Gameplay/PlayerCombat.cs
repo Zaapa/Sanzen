@@ -29,6 +29,14 @@ public partial class PlayerCombat : Node
     private static readonly StringName PotionAction = "use_potion";
     private static readonly StringName DrawAction = "draw_weapon";
     private bool _isRanged;
+
+    /// <summary>
+    /// Il tiro con l'arco (SNZ-20, SNZ-163): acceso, chi ha la classe a distanza mira tenendo l'attacco e tira rilasciandolo. Spento finché la freccia
+    /// non fa danno né passa in rete; intanto l'arciere usa il suo attacco base. Si accende col comando di prova di <see cref="World.TestPlay"/>.
+    /// </summary>
+    public static bool BowShot { get; set; }
+
+    private bool Shoots => _isRanged && BowShot;
     private BowAim? _bow;
 
     private ClassDef? _class;
@@ -114,7 +122,7 @@ public partial class PlayerCombat : Node
             return;
         }
 
-        IsAiming = !IsDead && !UiHasFocus && _isRanged && Input.IsActionPressed(AttackAction) && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
+        IsAiming = !IsDead && !UiHasFocus && Shoots && Input.IsActionPressed(AttackAction) && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
         if (_isRanged && _bow is null)
         {
             _bow = new BowAim();
@@ -203,9 +211,9 @@ public partial class PlayerCombat : Node
     /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()
     {
-        if (_isRanged)
+        if (Shoots)
         {
-            return null; // DEMO (SNZ-20): chi tira carica e rilascia, vedi BowAim
+            return null; // Chi tira carica e rilascia: vedi BowAim
         }
 
         var player = GetParent<PlayerController>();
