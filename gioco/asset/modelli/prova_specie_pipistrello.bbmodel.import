@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c7l8grhpbb4ye"
+path="res://.godot/imported/prova_specie_pipistrello.bbmodel-394cd8cf5eddd192f2732f6c703381bb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/prova_specie_pipistrello.bbmodel"
+dest_files=["res://.godot/imported/prova_specie_pipistrello.bbmodel-394cd8cf5eddd192f2732f6c703381bb.scn"]
+
+[params]
+

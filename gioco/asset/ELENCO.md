@@ -80,18 +80,20 @@ Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre
 
 ### Le specie di prova dei piani 1-4 (SNZ-167)
 
-Modelli di prova delle proposte di SNZ-166, perché la persona scelga anche guardandole: solo forma e colori, in posa ferma, **senza animazioni e senza
+Modelli di prova delle proposte di SNZ-166 (il secondo giro: il primo, quattro specie, la persona l'ha scartato il 16/12/2026), perché la persona scelga anche guardandole: solo forma e colori, in posa ferma, **senza animazioni e senza
 scena `visual`**, quindi non entrano in gioco. Li scrive `prova/genera_prova_specie.py` (poi `strumenti/verifica_modelli --correggi`); con `--misure` stampa
 ingombri, triangoli, la luce media dei texel e il contrasto col dungeon e col Goblin. Lo scheletro è quello comune (le zampe davanti sono le braccia, quelle
-dietro le gambe), con le ossa in più figlie di quelle comuni. Misure a scala 0,75, come il Goblin. Accanto a ogni `.bbmodel` il suo PNG e `_emissivo.png`.
+dietro le gambe), con le ossa in più figlie di quelle comuni. Misure a scala 0,75, come il Goblin. Accanto a ogni `.bbmodel` il suo PNG e, se qualcosa fa luce, `_emissivo.png`.
 Una specie scelta si rifà con le animazioni; quelle scartate si tolgono, coi loro PNG.
 
 | File | Triangoli | Uso |
 |---|---|---|
-| `prova_specie_rosicchiatore` | 252 | Il Rosicchiatore: ratto di galleria senza pelo, grigio-violaceo, lungo 0,61 m senza la coda (1,1 m con) e alto 0,3 m al garrese (0,4 m con le orecchie); ventre chiaro, incisivi color cera, coda e zampe rosate, occhi verde pallido accesi (#b8e6a0, colore nuovo). Ossa in più: `jaw`, `tail_1`, `tail_2`. |
-| `prova_specie_scarabeo` | 420 | Lo Scarabeo di Volta: cupola di pietra scura a tre strati coi licheni, lungo 1,58 m, largo 1,17, alto 0,89; sei zampe di ferro scuro, corno con la punta d'osso, due mandibole, crepe color brace accese sulla cupola. Ossa in più: `shell`, `horn`, `mandible_l`/`_r`, `leg_mid_l`/`_r`, `leg_mid_low_l`/`_r`. |
-| `prova_specie_soffiaspore` | 396 | Il Soffiaspore: fungo alto 1,38 m col cappello di legno scuro largo 1,27 m, le lamelle di tela sotto, il gambo di tela scurita su due radici; macchie e sacca verde-azzurre accese. Senza braccia; ossa in più: `sac`, col `socket_bocca` da cui partirà il proiettile. |
-| `prova_specie_sassobocca` · `prova_specie_sassobocca_aperto` | 300 | Il Sassobocca chiuso (alto 0,79 m, largo 1,32, profondo 1,01: un mucchio di pietre coi colori del pavimento e dei muri del dungeon, due fessure viola appena accese) e aperto (il coperchio, osso `head`, girato di 70° sulla cerniera dietro: alto 1,36 m, la gola rosso scuro, la lingua, i denti di pietra, le fessure viola piene). Ossa in più: `tongue`, `eye_l`/`_r`. |
+| `prova_specie_melma` | 168 | La Melma di Cera: una goccia di cera di candela a gradoni, alta 0,61 m (0,89 m con la fiamma) e larga 0,84; colature ai fianchi, sotto la cera un chiodo, una moneta e uno stoppino; in cima lo stoppino con la fiamma accesa. Senza braccia, gambe né testa: `pelvis`, `torso` e in più `wick`. |
+| `prova_specie_scheletro` | 372 | Lo Scheletro Murato: alto 1,57 m, ossa ingrigite (cera e tela), la gabbia delle costole, malta e mattoni del dungeon sulla spalla sinistra, sulla schiena e sull'avambraccio destro; occhi bianco-azzurri accesi («regione, minerale»), un martello da muratore di ferro con la ghiera di rame. Ossa in più: `jaw`, `weapon`. |
+| `prova_specie_ragno` | 492 | Il Ragno di Lume: otto zampe a segmenti netti, di ferro e pelliccia, in una gabbia larga 1,5 m e alta 0,73; l'addome di legno scuro coi gruppi di uova accese color fiamma, le zanne color cera. Le zampe 1 e 4 sono le ossa comuni, la 2 e la 3 `leg_2_a`…`leg_3_c` (`_l`/`_r`); in più `abdomen`, `fang_l`/`_r`. |
+| `prova_specie_sterratore` | 300 | Lo Sterratore: un avventuriero morto, alto 1,68 m, coi pivot del corpo base; busto, braccia e testa piegati in avanti di 15° (la testa anche di lato), la spalla sinistra più bassa; pelle grigio-verde (colori nuovi), brache e tunica di tela con la muffa, giubba di cuoio, stivali; la lanterna al collo col vetro verde acceso e la piccozza piantata nella schiena. Ossa in più: `lantern`, `pick`. |
+| `prova_specie_pipistrello` | 288 | Un pipistrello dello Stormo, ad ali aperte: il corpo di 0,25 m in pelliccia, le ali a brandelli viola scuro aperte di 1,03 m, le orecchie lunghe come quelle del Goblin, gli occhi verdi accesi (la pelle del Goblin). Le ali sono le braccia (tre segmenti); in più `ear_l`/`_r`. |
+| `prova_specie_larva` | 204 | La Larva di Pozzo, distesa: cinque segmenti color cera che calano dalla testa alla coda, con la cresta e le apofisi come vertebre, lunga 1,05 m e alta 0,35; davanti la bocca rotonda rosso scuro con la corona di denti. Niente luce sua. Ossa: `head`, `torso`, `pelvis` e in più `tail_1`, `tail_2`, `jaw`. |
 
 ### Il Re dei Lumi (SNZ-5)
 

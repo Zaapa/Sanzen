@@ -5,7 +5,7 @@ gioco/asset/modelli/prova_specie_<nome>.bbmodel col suo PNG (e `_emissivo.png` p
 creature.py e genera_goblin.py. Una specie scelta si rifà poi per bene, con le animazioni, in un generatore suo.
 
     python prova/genera_prova_specie.py               scrive tutti i modelli di prova, poi strumenti/verifica_modelli --correggi
-    python prova/genera_prova_specie.py ratto talpa   solo quelli nominati
+    python prova/genera_prova_specie.py melma larva   solo quelli nominati
     python prova/genera_prova_specie.py --misure      non scrive: ingombri, triangoli, colori e contrasto col dungeon e col Goblin
 
 Lo scheletro: le 15 ossa di base.bbmodel, coi pivot ricavati dalle taglie (`bipede`, `quadrupede`); ossa in più figlie di
@@ -22,7 +22,7 @@ import sys
 from creature import PADRI, Creatura
 from genera_ambienti import CARTELLA, T
 from creature import corda, metallo, pelle
-from genera_goblin import a_naso, arti, bocca, dita, goblin, orbite, rgb, segno, sfilacciato, tavolozza, unghie
+from genera_goblin import a_naso, arti, bocca, dita, goblin, interno, orbite, rgb, segno, sfilacciato, tavolozza, unghie
 from genera_vestiti import cuoio, fasce, insieme, orlo, stoffa
 
 SCALA = 0.75
@@ -201,149 +201,257 @@ def bordo(colore, lati=('north', 'south', 'east', 'west')):
     return decora
 
 
-# 1. Il Rosicchiatore: un ratto di galleria senza pelo, grosso come un gatto; lungo 0,61 m senza la coda, alto 0,30 m.
+# Secondo giro (la persona ha scartato il primo il 16/12/2026). Misure a scala 0,75: 1 m = 21,3 unità.
+
+CERA = [T['cera'][1], T['cera'][0], T['tela'][2], T['tela'][1]]
+
+
+def oggetti_dentro(lato, t, c):
+    """Ciò che la melma ha inghiottito, scuro sotto la cera: un chiodo, una moneta, uno stoppino."""
+    ferro, oro = T['ferro'], T['oro']
+    if lato == 'north' and t.w > 8:
+        t.rett(3, 1, 4, 1, ferro[2])
+        t.punto(2, 0, ferro[1])
+        t.rett(t.w - 6, 2, 2, 2, oro[0])
+    elif lato == 'east' and t.w > 8:
+        t.rett(4, 1, 1, 3, ferro[1])
+        t.rett(t.w - 5, 2, 3, 1, T['legno scuro'][0])
+    elif lato == 'south' and t.w > 8:
+        t.rett(6, 2, 2, 2, oro[0])
+
+
+# 1. La Melma di Cera: una goccia di cera di candela, alta 0,61 m e larga 0,8 m, con lo stoppino acceso in cima.
 @specie
-def rosicchiatore():
-    m = creatura('rosicchiatore', {
-        'pelvis': (0, 4, 2), 'torso': (0, 4, 0), 'head': (0, 5, -3.5), 'upper_arm': (-2.5, 3.5, -2), 'forearm': (-2.5, 2, -2), 'hand': (-2.5, 1, -2),
-        'thigh': (-3.5, 4, 2.5), 'shin': (-3.5, 2.5, 2.5), 'foot': (-3.5, 1, 2.5), 'jaw': (0, 3, -6), 'tail_1': (0, 4.5, 4), 'tail_2': (0, 3, 8.5)},
-        {'jaw': 'head', 'tail_1': 'pelvis', 'tail_2': 'tail_1'}, lato=64)
-    p = toni('stipite', 3, 2, 1, 0)
-    ventre = toni('stipite', 4, 4, 3, 3)
-    rosa = [T['terracotta'][3], T['terracotta'][2], T['terracotta'][1], T['terracotta'][0]]
-    occhi_ = nuovi('occhi del rosicchiatore', '#b8e6a0') * 3
-    pancia = insieme(tinta_sotto(ventre), macchie(p[2:], 8, 'ratto'))
-    m.cubo('torso', 'spalle', (-3, 2.5, -4.5), (3, 6.5, 0.5), pelle, p, decora=pancia)
-    m.cubo('pelvis', 'groppa', (-3.5, 2, -0.5), (3.5, 7, 4.5), pelle, p, decora=pancia)
-    m.cubo('head', 'testa', (-2, 3, -7.5), (2, 7, -3.5), pelle, p, decora=tinta_sotto(ventre))
-    m.cubo('head', 'muso', (-1, 2.5, -9), (1, 4.5, -7), pelle, p, decora=insieme(tinta_sotto(ventre), segno((0, 0), (1, 0), colore=rosa[2])))
-    m.cubo('head', 'naso', (-0.5, 4, -9.5), (0.5, 5, -8.5), pelle, rosa)
-    m.due('head', 'orecchio', (-3, 6.5, -5), (-1, 8.5, -4), pelle, rosa, decora=bordo(p[1], ('south',)))
-    m.cubo('jaw', 'incisivo_l', (-1, 0.5, -9), (0, 2.5, -8), stoffa, OSSO)
-    m.cubo('jaw', 'incisivo_r', (0, 0.5, -9), (1, 2.5, -8), stoffa, OSSO)
-    for lato, x in (('l', -2.5), ('r', 1.5)):
-        m.acceso('head', f'occhio_{lato}', (x, 5, -8), (x + 1, 6, -7), occhi_)
-    m.due('upper_arm', 'zampa_davanti', (-3.5, 1, -3), (-1.5, 3, -1), pelle, p)
-    m.due('hand', 'piede_davanti', (-3.5, 0, -4.5), (-1.5, 1, -1.5), pelle, rosa, decora=dita)
-    m.due('thigh', 'zampa_dietro', (-4.5, 1, 1), (-2.5, 5, 4), pelle, p)
-    m.due('foot', 'piede_dietro', (-4.5, 0, 0), (-2.5, 1, 4), pelle, rosa, decora=dita)
-    m.cubo('tail_1', 'coda_1', (-0.5, 4, 4), (0.5, 5, 9), pelle, rosa, gira=(20, 0, 0), perno=(0, 4.5, 4))
-    m.cubo('tail_2', 'coda_2', (-0.5, 2.5, 8.5), (0.5, 3.5, 14.5), pelle, rosa, gira=(30, 0, 0), perno=(0, 3, 8.5))
+def melma():
+    m = creatura('melma', {'pelvis': (0, 2, 0), 'torso': (0, 4, 0), 'wick': (0, 13, 0)}, {'wick': 'torso'}, lato=128,
+                 senza=('head', 'upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot'))
+    fiamma = toni('fiamma', 3, 2, 1)
+    m.cubo('pelvis', 'cera_base', (-8.5, 0, -8.5), (8.5, 4, 8.5), pelle, CERA, decora=oggetti_dentro)
+    m.cubo('torso', 'cera_1', (-7.5, 3.5, -7.5), (7.5, 7.5, 7.5), pelle, CERA, decora=oggetti_dentro)
+    m.cubo('torso', 'cera_2', (-6, 7, -6), (6, 10, 6), pelle, CERA)
+    m.cubo('torso', 'cera_3', (-4, 9.5, -4), (4, 11.5, 4), pelle, CERA)
+    m.cubo('torso', 'cera_cima', (-2, 11, -2), (2, 13, 2), pelle, CERA)
+    for i, (da, a) in enumerate((((-9, 0.5, -3), (-8, 3.5, -1)), ((8, 0.5, 2), (9, 2.5, 4)), ((-2, 0.5, -9), (1, 2.5, -8)), ((3, 0.5, 8), (5, 3.5, 9)),
+                                 ((-6.5, 3, -8), (-4.5, 6, -7)), ((7, 3, -3), (8, 6, -1)))):
+        m.cubo('torso' if da[1] >= 3 else 'pelvis', f'colatura_{i + 1}', da, a, pelle, CERA)
+    m.cubo('wick', 'stoppino', (-0.5, 12, -0.5), (0.5, 15, 0.5), stoffa, toni('legno scuro', 2, 1, 0, 0))
+    m.acceso('wick', 'fiamma', (-1, 15, -1), (1, 18, 1), fiamma)
+    m.acceso('wick', 'fiamma_punta', (-0.5, 18, -0.5), (0.5, 19, 0.5), fiamma)
     return m
 
 
-# 2. Lo Scarabeo di Volta: una cupola di pietra scura coi licheni, sei zampe, il corno; lungo 1,6 m, largo 1,2, alto 0,84.
+# 2. Lo Scheletro Murato: alto 1,59 m, ossa ingrigite prese nella malta, un blocco di mattoni sulla spalla sinistra, un martello da muratore.
 @specie
-def scarabeo():
-    m = creatura('scarabeo', {
-        'pelvis': (0, 8, 6), 'torso': (0, 8, -2), 'head': (0, 8, -9), 'upper_arm': (-9, 6, -6), 'forearm': (-11, 6, -6), 'hand': (-11, 1, -6),
-        'thigh': (-9, 6, 9), 'shin': (-11, 6, 9), 'foot': (-11, 1, 9), 'shell': (0, 12, 2), 'horn': (0, 10, -14), 'mandible': (-3, 6, -15),
-        'leg_mid': (-9, 6, 1.5), 'leg_mid_low': (-11, 6, 1.5)},
-        {'shell': 'torso', 'horn': 'head', 'mandible_l': 'head', 'mandible_r': 'head', 'leg_mid_l': 'torso', 'leg_mid_r': 'torso',
-         'leg_mid_low_l': 'leg_mid_l', 'leg_mid_low_r': 'leg_mid_r'})
-    m.lato_acceso = 64
-    pietra = toni('muro', 4, 3, 2, 1)
-    licheni = macchie([*T['muschio'], T['fiori bianchi'][0]], 14, 'licheni', lati=('up', 'north', 'south', 'east', 'west'))
+def scheletro():
+    m = creatura('scheletro', {
+        'pelvis': (0, 16, 0), 'torso': (0, 18, 0), 'head': (0, 27, 0), 'upper_arm': (-6, 24.5, 0), 'forearm': (-6, 20.5, 0), 'hand': (-6, 15.5, 0),
+        'thigh': (-2.5, 16, 0), 'shin': (-2.5, 9, 0), 'foot': (-2.5, 2, 0), 'jaw': (0, 27.5, -1), 'weapon': (6, 14, 0)},
+        {'jaw': 'head', 'weapon': 'hand_r'})
+    ossa = [T['cera'][0], T['tela'][2], T['tela'][1], T['tela'][0]]
+    malta = toni('muro', 5, 4, 3, 2)
+    occhi_ = toni('minerale', 3, 2, 1)
+
+    def mattoni(lato, t, c):
+        """File di mattoni sfalsate, con la malta in mezzo."""
+        for y in range(0, t.h, 2):
+            t.rett(0, y, t.w, 1, c[3])
+            for x in range((y // 2) % 2 * 2, t.w, 4):
+                t.punto(x, y + 1, c[3])
+
+    def orbite_(lato, t, c):
+        if lato == 'north':
+            t.rett(0, 2, 2, 2, NERO)
+            t.rett(t.w - 2, 2, 2, 2, NERO)
+            t.punto(t.w // 2 - 1, 4, NERO)
+            t.punto(t.w // 2, 4, NERO)
+
+    m.cubo('pelvis', 'bacino', (-4, 15, -2), (4, 18, 2), pelle, ossa, decora=macchie(malta[2:], 10, 'bacino'))
+    m.cubo('torso', 'spina', (-1, 18, 1), (1, 25, 3), pelle, ossa)
+    for i, y in enumerate((19.5, 21.5, 23.5)):
+        m.cubo('torso', f'costole_{i + 1}', (-4, y - 0.5, -2.5), (4, y + 0.5, 2.5), pelle, ossa)
+    m.cubo('torso', 'sterno', (-0.5, 18.5, -3), (0.5, 24.5, -2), pelle, ossa)
+    m.cubo('torso', 'clavicole', (-5, 24, -1), (5, 25, 1), pelle, ossa)
+    m.cubo('torso', 'malta_schiena', (-4, 19, 2), (2, 23, 4), pelle, malta, decora=mattoni, gira=(0, 0, 8))
+    m.cubo('head', 'collo', (-1.5, 24.5, -0.5), (1.5, 27.5, 1.5), pelle, ossa)
+    m.cubo('head', 'cranio', (-3, 27.5, -3.5), (3, 33.5, 2.5), pelle, ossa, decora=insieme(orbite_, macchie(malta[2:], 6, 'cranio', lati=('up', 'east'))))
+    m.cubo('jaw', 'mandibola', (-2.5, 26, -3), (2.5, 28, 1), pelle, ossa, decora=bocca((0, 2, 4)))
+    for lato, x in (('l', -2.5), ('r', 0.5)):
+        m.acceso('head', f'occhio_{lato}', (x, 30, -4), (x + 2, 31, -3), occhi_)
+    m.due('upper_arm', 'omero', (-7, 21, -1), (-5, 25, 1), pelle, ossa)
+    m.due('forearm', 'radio', (-7, 16.5, -1), (-5, 20.5, 1), pelle, ossa)
+    m.due('hand', 'mano', (-7.5, 12.5, -1.5), (-4.5, 16.5, 1.5), pelle, ossa, decora=dita)
+    # La malta sulla spalla sinistra, e il braccio destro, quello del martello, più grosso: ci è rimasta attaccata la parete.
+    m.cubo('upper_arm_l', 'malta_spalla', (-9.5, 21.5, -3), (-3.5, 27.5, 3), pelle, malta, decora=mattoni, gira=(0, 0, 10), perno=(-6, 24.5, 0))
+    m.cubo('upper_arm_l', 'mattone', (-10.5, 26.5, -2), (-5.5, 28.5, 1), pelle, malta, gira=(0, 15, -14), perno=(-8, 27.5, -0.5))
+    m.cubo('forearm_r', 'malta_braccio', (4, 16, -2), (8, 20, 2), pelle, malta, decora=mattoni)
+    m.due('thigh', 'femore', (-3.5, 9, -1), (-1.5, 16, 1), pelle, ossa)
+    m.due('shin', 'tibia', (-3.5, 2, -1), (-1.5, 9, 1), pelle, ossa)
+    m.due('foot', 'piede', (-4, 0, -4), (-1, 2, 2), pelle, ossa, decora=dita)
+    m.cubo('weapon', 'manico', (5.5, 13.5, -7.5), (6.5, 14.5, 2.5), pelle, toni('legno scuro', 2, 1, 0, 0))
+    m.cubo('weapon', 'testa_martello', (5, 12, -10), (7, 16, -7), metallo, [T['ferro'][2], T['ferro'][1], T['ferro'][1], T['ferro'][0]])
+    m.cubo('weapon', 'ghiera', (5, 13, -7), (7, 15, -6), metallo, toni('rame', 1, 0, 0, 0))
+    return m
+
+
+# 3. Il Ragno di Lume: una gabbia di otto zampe larga 1,4 m e alta 0,7, l'addome come una lanterna con le uova accese.
+@specie
+def ragno():
+    zampe_ = {'upper_arm': ('forearm', 'hand', -4.5), 'leg_2_a': ('leg_2_b', 'leg_2_c', -1.5), 'leg_3_a': ('leg_3_b', 'leg_3_c', 1.5),
+              'thigh': ('shin', 'foot', 4.5)}
+    perni = {'pelvis': (0, 7, 1), 'torso': (0, 7, -2), 'head': (0, 7, -6), 'abdomen': (0, 8, 2), 'fang': (-1.5, 5, -9.5)}
+    ginocchio, punta = (-10.5, 14.5), (-15, 1)
+    for a, (b, c, z) in zampe_.items():
+        perni[a], perni[b], perni[c] = (-4, 8, z), (*ginocchio, z), (*punta, z)
+    m = creatura('ragno', perni, {'abdomen': 'pelvis', 'fang_l': 'head', 'fang_r': 'head', 'leg_2_a_l': 'torso', 'leg_2_a_r': 'torso',
+                                  'leg_2_b_l': 'leg_2_a_l', 'leg_2_b_r': 'leg_2_a_r', 'leg_2_c_l': 'leg_2_b_l', 'leg_2_c_r': 'leg_2_b_r',
+                                  'leg_3_a_l': 'pelvis', 'leg_3_a_r': 'pelvis', 'leg_3_b_l': 'leg_3_a_l', 'leg_3_b_r': 'leg_3_a_r',
+                                  'leg_3_c_l': 'leg_3_b_l', 'leg_3_c_r': 'leg_3_b_r'})
+    m.lato_acceso = 32
+    pelo = [T['pelliccia'][1], T['ferro'][2], T['ferro'][1], T['ferro'][0]]
+    addome = toni('legno scuro', 2, 2, 1, 1)
+    uova = toni('fiamma', 2, 1, 0)
+
+    def segmenti(lato, t, c):
+        """Le zampe a segmenti netti, come ferro battuto: un anello più scuro ogni tre texel."""
+        if lato in ('north', 'south', 'up', 'down'):
+            for x in range(2, t.w, 3):
+                t.rett(x, 0, 1, t.h, c[3])
+        else:
+            for y in range(2, t.h, 3):
+                t.rett(0, y, t.w, 1, c[3])
+
+    m.cubo('torso', 'corpo', (-4, 5, -6), (4, 10, 1), pelle, pelo)
+    m.cubo('head', 'testa', (-3, 5, -10), (3, 9, -6), pelle, pelo, decora=segno((1, 1), (4, 1), (2, 0), (3, 0), colore=OSSO[0]))
+    m.cubo('fang_l', 'zanna_l', (-2, 2.5, -10.5), (-1, 5.5, -9.5), stoffa, OSSO)
+    m.cubo('fang_r', 'zanna_r', (1, 2.5, -10.5), (2, 5.5, -9.5), stoffa, OSSO)
+    m.cubo('abdomen', 'addome', (-6, 4, 1), (6, 14, 13), pelle, addome, decora=bordo(T['legno scuro'][0], ('east', 'west')))
+    m.cubo('abdomen', 'addome_coda', (-4, 6, 12.5), (4, 12, 14.5), pelle, addome)
+    for i, (x, y, z) in enumerate(((-3, 13.5, 4), (1, 13.5, 7), (-1.5, 13.5, 10), (2.5, 13.5, 2.5), (-5, 9, 14), (1, 8, 14.5), (-2, 11, 14.5),
+                                   (-6.5, 8, 5), (-6.5, 10, 9), (4.5, 7, 6), (4.5, 10, 10))):
+        m.acceso('abdomen', f'uovo_{i + 1}', (x, y, z), (x + 2, y + 2, z + 2), uova)
+    for a, (b, c, z) in zampe_.items():
+        nome = {'upper_arm': '1', 'leg_2_a': '2', 'leg_3_a': '3', 'thigh': '4'}[a]
+        m.due(a, f'zampa_{nome}_alta', (-13, 7, z - 1), (-4, 9, z + 1), pelle, pelo, decora=segmenti, gira=(0, 0, -45), perno=(-4, 8, z))
+        m.due(b, f'zampa_{nome}_bassa', (-11.5, -0.5, z - 1), (-9.5, 14.5, z + 1), pelle, pelo, decora=segmenti, gira=(0, 0, -17), perno=(*ginocchio, z))
+        m.due(c, f'zampa_{nome}_punta', (-16, 0, z - 1), (-14, 1, z + 1), pelle, pelo)
+    return m
+
+
+# 4. Lo Sterratore: un avventuriero morto nelle gallerie, alto 1,6 m e piegato in avanti, la lanterna verde al collo e la piccozza nella schiena.
+@specie
+def sterratore():
+    m = creatura('sterratore', {
+        'pelvis': (0, 17, 0), 'torso': (0, 19, 0), 'head': (0, 28, 0), 'upper_arm': (-6.5, 25.5, 0), 'forearm': (-6.5, 22, 0), 'hand': (-6.5, 17, 0),
+        'thigh': (-2.5, 17, 0), 'shin': (-2.5, 10, 0), 'foot': (-2.5, 2, 0), 'lantern': (0, 25, -4.5), 'pick': (0, 21, 3)},
+        {'lantern': 'torso', 'pick': 'torso'})
+    pelle_ = nuovi('pelle dello sterratore', '#6f7a6a', '#5a6457', '#475044') + rgb('#475044')
+    tela = toni('tela', 1, 0, 0, 0)
+    cuoio_ = toni('cuoio', 2, 1, 0, 0)
+    legno = toni('legno scuro', 2, 1, 0, 0)
     ferro = [T['ferro'][2], T['ferro'][2], T['ferro'][1], T['ferro'][0]]
-    brace = rgb('#f58a2c', '#d4551c', '#8f2f14')
-    m.cubo('torso', 'ventre', (-8, 4, -9), (8, 7, 12), pelle, ferro)
-    m.cubo('shell', 'guscio_1', (-10, 6.5, -10), (10, 12.5, 14), pelle, pietra, decora=licheni)
-    m.cubo('shell', 'guscio_2', (-8, 12, -8), (8, 16, 12), pelle, pietra, decora=licheni)
-    m.cubo('shell', 'guscio_3', (-5, 15.5, -5), (5, 18.5, 9), pelle, pietra, decora=licheni)
-    # Le crepe color brace fra le placche: fanno luce da sé (nel gioco si accenderanno nella carica; qui sono sempre accese).
-    m.acceso('shell', 'crepa_dorso', (-0.5, 18, -5.5), (0.5, 19, 9.5), brace)
-    m.acceso('shell', 'crepa_dietro', (-0.5, 7, 13.5), (0.5, 15, 14.5), brace)
-    for lato, s in (('l', -1), ('r', 1)):
-        x0 = -10.5 if s < 0 else 9.5
-        m.acceso('shell', f'crepa_fianco_{lato}', (x0, 9, -8), (x0 + 1, 10, 12), brace)
-        m.acceso('shell', f'crepa_spalla_{lato}', (s * 4 - 0.5, 12.5, -8.5), (s * 4 + 0.5, 16.5, -7.5), brace)
-        m.acceso('shell', f'crepa_mezzo_{lato}', (s * 8.5 - 0.5, 12.5, 1), (s * 8.5 + 0.5, 13.5, 6), brace)
-    m.cubo('head', 'testa', (-5, 5, -16), (5, 11, -9), pelle, ferro, decora=macchie([T['ferro'][0]], 10, 'testa'))
-    m.cubo('horn', 'corno', (-1.5, 10.5, -15), (1.5, 14.5, -12), pelle, pietra, gira=(-20, 0, 0), perno=(0, 10.5, -13.5))
-    m.cubo('horn', 'corno_punta', (-1, 14, -16), (1, 17, -14), pelle, OSSO, gira=(-20, 0, 0), perno=(0, 10.5, -13.5))
-    m.due('mandible', 'mandibola', (-4, 5.5, -19), (-2, 7.5, -15), pelle, ferro, gira=(0, -12, 0), perno=(-3, 6.5, -15))
-    for osso, sotto, z in (('upper_arm', 'forearm', -6), ('leg_mid', 'leg_mid_low', 1.5), ('thigh', 'shin', 9)):
-        nome = {'upper_arm': 'davanti', 'leg_mid': 'mezzo', 'thigh': 'dietro'}[osso]
-        m.due(osso, f'femore_{nome}', (-11.5, 5, z - 1.5), (-8.5, 7, z + 1.5), pelle, ferro)
-        m.due(sotto, f'tibia_{nome}', (-12, 1, z - 1), (-10, 6, z + 1), pelle, ferro)
-    m.due('hand', 'artiglio_davanti', (-12.5, 0, -8), (-10.5, 1, -5), pelle, ferro, decora=unghie)
-    m.due('foot', 'artiglio_dietro', (-12.5, 0, 8), (-10.5, 1, 11), pelle, ferro, decora=unghie)
-    m.due('leg_mid_low', 'artiglio_mezzo', (-12.5, 0, 0), (-10.5, 1, 3), pelle, ferro, decora=unghie)
+    vetro = [T['pozione verde'][1], T['pozione verde'][0], T['pozione verde'][0]]
+    muffa = macchie([T['muschio'][0], T['soffitto'][2]], 12, 'muffa')
+    # Tutto ciò che sta sopra il bacino è piegato in avanti di 15° attorno al pivot del busto; la testa pende anche di lato.
+    curvo = {'gira': (-15, 0, 0), 'perno': (0, 19, 0)}
+
+    def faccia(lato, t, c):
+        if lato == 'north':
+            t.rett(1, 2, 2, 1, T['cera'][0])
+            t.rett(t.w - 3, 2, 2, 1, T['cera'][0])
+            t.rett(2, 5, t.w - 4, 2, NERO)
+
+    m.cubo('pelvis', 'brache', (-5, 15, -2.5), (5, 19, 2.5), stoffa, tela, decora=muffa)
+    m.cubo('pelvis', 'cintura', (-5.5, 17.5, -3), (5.5, 18.5, 3), cuoio, cuoio_)
+    m.due('thigh', 'coscia', (-4.5, 10, -2), (-0.5, 17, 2), stoffa, tela, decora=insieme(orlo, muffa))
+    m.due('shin', 'stinco', (-4.5, 3, -2), (-0.5, 10, 2), pelle, pelle_)
+    m.due('foot', 'stivale', (-5, 0, -4.5), (0, 5, 2.5), cuoio, cuoio_, decora=orlo)
+    m.cubo('torso', 'tunica', (-4.5, 18.5, -2.5), (4.5, 26.5, 2.5), stoffa, tela, decora=insieme(muffa, segno((2, 3), (3, 3), (6, 5), colore=pelle_[2])), **curvo)
+    m.cubo('torso', 'giubba', (-5, 21, -3), (5, 26, 3), cuoio, cuoio_, decora=sfilacciato, **curvo)
+    m.cubo('head', 'testa', (-3.5, 28, -3.5), (3.5, 35, 3.5), pelle, pelle_, decora=faccia, gira=(-15, 0, 10), perno=(0, 19, 0))
+    m.cubo('head', 'mascella', (-2.5, 26.5, -4), (2.5, 28.5, -1), pelle, pelle_, gira=(-5, 0, 10), perno=(0, 19, 0))
+    m.cubo('head', 'capelli', (-4, 33, -4), (4, 35, 4), stoffa, toni('pelliccia', 1, 0, 0, 0), decora=sfilacciato, gira=(-15, 0, 10), perno=(0, 19, 0))
+    for lato, s, giu in (('l', -1, 1), ('r', 1, 0)):
+        x = -8 if s < 0 else 5
+        m.cubo(f'upper_arm_{lato}', f'manica_{lato}', (x, 21.5 - giu, -1.5), (x + 3, 26.5 - giu, 1.5), cuoio, cuoio_, decora=sfilacciato, **curvo)
+        m.cubo(f'forearm_{lato}', f'avambraccio_{lato}', (x, 16.5 - giu, -1.5), (x + 3, 21.5 - giu, 1.5), pelle, pelle_, **curvo)
+        m.cubo(f'hand_{lato}', f'mano_{lato}', (x, 12.5 - giu, -1.5), (x + 3, 16.5 - giu, 1.5), pelle, pelle_, decora=dita, **curvo)
+    m.cubo('lantern', 'cinghia', (-0.5, 22, -6), (0.5, 26, -5), cuoio, cuoio_, **curvo)
+    m.cubo('lantern', 'lanterna_tetto', (-2, 21.5, -8.5), (2, 22.5, -4.5), metallo, ferro, **curvo)
+    m.cubo('lantern', 'lanterna_fondo', (-2, 17.5, -8.5), (2, 18.5, -4.5), metallo, ferro, **curvo)
+    m.acceso('lantern', 'vetro', (-1.5, 18.5, -8), (1.5, 21.5, -5), vetro, **curvo)
+    m.cubo('pick', 'piccozza_manico', (-0.5, 21, 2.5), (0.5, 33, 3.5), pelle, legno, gira=(-30, 0, 0), perno=(0, 21, 3))
+    m.cubo('pick', 'piccozza_ferro', (-3.5, 20.5, 2), (3.5, 21.5, 3), metallo, ferro, gira=(-30, 0, 0), perno=(0, 21, 3))
     return m
 
 
-# 3. Il Soffiaspore: un fungo che cammina su due radici, alto 1,31 m, col cappello largo 1,22 m e le macchie verde-azzurre accese.
+# 5. Lo Stormo di Pipistrelli: un esemplare, il corpo di 0,25 m e le ali a brandelli aperte di 0,94 m; orecchie lunghe come quelle dei goblin.
 @specie
-def soffiaspore():
-    m = creatura('soffiaspore', {
-        'pelvis': (0, 6, 0), 'torso': (0, 8, 0), 'head': (0, 21, 0), 'thigh': (-3, 6, 0), 'shin': (-3.5, 3.5, 0), 'foot': (-4, 1.5, 0), 'sac': (0, 20, -4.5)},
-        {'sac': 'head'}, senza=('upper_arm', 'forearm', 'hand'))
-    m.lato_acceso = 64
-    gambo = [T['tela'][1], T['tela'][0], T['pelliccia'][2], T['pelliccia'][1]]
-    cappello = toni('legno scuro', 2, 1, 0, 0)
-    luce = rgb('#b4dfd2', '#7bbcb0', '#57a098')
-    terra = [T['terra'][1], T['terra'][1], T['terra'][0], T['terra'][0]]
-    m.cubo('pelvis', 'base_gambo', (-5, 5, -5), (5, 9, 5), pelle, gambo, decora=macchie(terra[2:], 10, 'base'))
-    m.cubo('torso', 'gambo', (-4.5, 8.5, -4.5), (4.5, 21.5, 4.5), pelle, gambo)
-    m.cubo('head', 'lamelle', (-12, 21, -12), (12, 22, 12), fasce, toni('tela', 1, 0, 0, 0))
-    m.cubo('head', 'cappello', (-13, 22, -13), (13, 26, 13), pelle, cappello, decora=bordo(cappello[3]))
-    m.cubo('head', 'cappello_cima', (-10, 26, -10), (10, 29, 10), pelle, cappello)
-    macchie_ = [(-12, 26, -2, 3), (9, 26, -12, 3), (10, 26, 6, 2), (-8, 26, 10, 2), (-12, 26, -11, 2), (1, 26, 10.5, 2), (-1, 26, -12.5, 2), (10.5, 26, -3, 2),
-                (-6, 29, -6, 3), (3, 29, -8, 2), (4, 29, 2, 3), (-5, 29, 4, 2), (-1, 29, -1, 2)]
-    for i, (x, y, z, w) in enumerate(macchie_):
-        m.acceso('head', f'macchia_{i + 1}', (x, y - 0.5, z), (x + w, y + 0.5, z + w), luce)
-    for i, (x, z, lungo) in enumerate(((-6, -13.5, 3), (4, -13.5, 2), (-13.5, 3, 3), (12.5, -7, 2), (12.5, 5, 3), (-2, 12.5, 3))):
-        dx, dz = (lungo, 1) if z in (-13.5, 12.5) else (1, lungo)
-        m.acceso('head', f'macchia_orlo_{i + 1}', (x, 23, z), (x + dx, 25, z + dz), luce)
-    m.acceso('sac', 'sacca', (-3, 15, -7), (3, 20, -4), luce)
-    m.socket('socket_bocca', 'sac', (0, 17.5, -7))
-    m.due('thigh', 'radice', (-5.5, 3, -2), (-1.5, 7, 2), pelle, terra)
-    m.due('shin', 'radice_bassa', (-6, 1, -2.5), (-2, 4, 1.5), pelle, terra)
-    m.due('foot', 'radice_piede', (-7, 0, -3), (-2, 1, 2), pelle, terra)
-    m.due('foot', 'radichetta', (-8.5, 0, -5), (-6.5, 1, -3), pelle, terra)
+def pipistrello():
+    m = creatura('pipistrello', {
+        'pelvis': (0, 4, 0), 'torso': (0, 5, 0), 'head': (0, 6, -1), 'upper_arm': (-2, 5.5, 0), 'forearm': (-6, 5.5, -0.5), 'hand': (-10, 5.5, -0.5),
+        'thigh': (-1, 2.5, 1.5), 'shin': (-1, 1.5, 1.5), 'foot': (-1, 1, 1.5), 'ear': (-1, 9, -1.5)},
+        {'ear_l': 'head', 'ear_r': 'head'}, lato=64)
+    pelo = toni('pelliccia', 1, 1, 0, 0)
+    ala = toni('tegole viola', 1, 1, 0, 0)
+    occhi_ = rgb('#91ac62') * 3
+
+    def strappi(lato, t, c):
+        """Buchi e orli strappati nella membrana, scuri come il soffitto."""
+        if lato in ('up', 'down'):
+            r = random.Random(f'ala/{t.w}x{t.h}')
+            for _ in range(max(1, t.w * t.h // 12)):
+                t.punto(r.randrange(t.w), r.randrange(t.h), NERO)
+
+    m.cubo('pelvis', 'corpo', (-2, 2, -2), (2, 6, 2), pelle, pelo)
+    m.cubo('head', 'testa', (-1.5, 6, -3), (1.5, 9, 0), pelle, pelo, decora=segno((1, 0), colore=OSSO[0]))
+    for lato, x in (('l', -2), ('r', 1)):
+        m.acceso('head', f'occhio_{lato}', (x, 7, -3.5), (x + 1, 8, -2.5), occhi_)
+    m.due('ear', 'orecchio', (-6, 8.5, -2), (-1, 9.5, -1), pelle, pelo, decora=interno, gira=(0, 0, -25), perno=(-1, 9, -1.5))
+    m.due('upper_arm', 'membrana_1', (-6, 4, -1), (-2, 5, 5), pelle, ala, decora=strappi)
+    m.due('upper_arm', 'osso_ala_1', (-6, 5, -1), (-2, 6, 0), pelle, pelo)
+    m.due('forearm', 'membrana_2', (-10, 4, -1), (-6, 5, 3), pelle, ala, decora=strappi)
+    m.due('forearm', 'brandello_2', (-9, 4, 3), (-8, 5, 5), pelle, ala)
+    m.due('forearm', 'osso_ala_2', (-10, 5, -1), (-6, 6, 0), pelle, pelo)
+    m.due('hand', 'punta_ala', (-11, 4, -1), (-10, 5, 2), pelle, ala)
+    m.due('hand', 'dito_ala', (-11, 5, -1.5), (-10, 6, -0.5), pelle, OSSO)
+    m.due('thigh', 'zampa', (-1.5, 1, 0.5), (-0.5, 3, 1.5), pelle, pelo)
+    m.due('foot', 'artiglio', (-1.5, 0, 0.5), (-0.5, 1, 2.5), pelle, OSSO)
     return m
 
 
-# 4. Il Sassobocca: un mucchio di pietre che è una bocca. Chiuso è largo 1,22 m, profondo 1 m, alto 0,7 m; aperto il coperchio sale.
-def sassobocca(aperto):
-    m = creatura('sassobocca' + ('_aperto' if aperto else ''), {
-        'pelvis': (0, 5, 4), 'torso': (0, 5, 0), 'head': (0, 8, 10), 'upper_arm': (-8, 3, -5), 'forearm': (-8, 2, -5), 'hand': (-8, 1, -5),
-        'thigh': (-8, 3, 5), 'shin': (-8, 2, 5), 'foot': (-8, 1, 5), 'tongue': (0, 8, 4), 'eye': (-4.5, 10.5, -10.5)},
-        {'tongue': 'torso', 'eye_l': 'head', 'eye_r': 'head'})
-    guscio = toni('pavimento', 4, 3, 2, 1)
-    sasso = toni('muro', 3, 2, 2, 1)
-    gola = toni('tappeto', 2, 1, 0, 0)
-    denti = toni('stipite', 4, 4, 3, 2)
-    viola = rgb('#c9a4f2', '#c9a4f2', '#9a6bd6') if aperto else rgb('#9a6bd6', '#6f43a8', '#6f43a8')
-    polvere = macchie(sasso[2:], 10, 'polvere')
-    # Il coperchio gira attorno alla cerniera dietro (la testa): aperto, di 70°; le pietre sopra, ferme o appena storte da chiuso.
-    su = {'gira': (70, 0, 0), 'perno': (0, 8, 10)} if aperto else {}
+# 6. La Larva di Pozzo: un vermone bianco lungo 1,03 m e alto 0,33 m, a segmenti rigidi come vertebre, la bocca rotonda coi denti.
+@specie
+def larva():
+    m = creatura('larva', {'pelvis': (0, 3, 1.5), 'torso': (0, 3, -3.5), 'head': (0, 3.5, -6), 'jaw': (0, 3.5, -11), 'tail_1': (0, 2.5, 4),
+                           'tail_2': (0, 2, 8)}, {'jaw': 'head', 'tail_1': 'pelvis', 'tail_2': 'tail_1'}, lato=64,
+                 senza=('upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot'))
+    cera = [T['cera'][1], T['cera'][0], T['cera'][0], T['tela'][2]]
+    gola = toni('tappeto', 1, 1, 0, 0)
 
-    def storta(g):
-        return su or {'gira': g, 'perno': None}
-    m.cubo('torso', 'mascella', (-12, 2, -10), (12, 8, 10), pelle, guscio, decora=insieme(polvere, tinta_sotto(gola, 'up')))
-    m.cubo('torso', 'pietra_bassa_1', (-13, 2, -6), (-11, 6, 3), pelle, sasso, gira=(0, 8, 6))
-    m.cubo('torso', 'pietra_bassa_2', (10.5, 2, -3), (13.5, 5, 6), pelle, guscio, gira=(0, -10, -5))
-    m.cubo('tongue', 'lingua', (-3, 7.5, -6), (3, 8.5, 4), pelle, gola)
-    m.cubo('head', 'guscio', (-13, 8, -10.5), (13, 13, 10.5), pelle, guscio, decora=insieme(polvere, tinta_sotto(gola)), **su)
-    m.cubo('head', 'guscio_cima', (-9, 12.5, -7), (8, 15.5, 6), pelle, sasso, decora=polvere, **storta((0, 6, 3)))
-    m.cubo('head', 'pietra_1', (3, 13, -9), (10, 16, -2), pelle, guscio, decora=polvere, **storta((8, -12, -6)))
-    m.cubo('head', 'pietra_2', (-12, 12.5, 1), (-6, 15.5, 8), pelle, sasso, **storta((-6, 10, 9)))
-    m.cubo('head', 'pietra_3', (5, 12.5, 4), (11, 14.5, 9), pelle, guscio, **storta((5, -20, 4)))
-    for i, x in enumerate((-10, -6, -2, 2.5, 7)):
-        m.cubo('head', f'dente_su_{i + 1}', (x, 6.5, -9.5), (x + 1, 8.5, -8.5), pelle, denti, **su)
-    for i, x in enumerate((-8, -4, 0.5, 5, 9)):
-        m.cubo('torso', f'dente_giu_{i + 1}', (x, 7.5, -9.5), (x + 1, 9.5, -8.5), pelle, denti)
-    for lato, s in (('l', -1), ('r', 1)):
-        x = -6 if s < 0 else 3
-        m.acceso(f'eye_{lato}', f'fessura_{lato}', (x, 10, -11), (x + 3, 11, -10), viola, **su)
-    for osso, z in (('upper_arm', -5), ('thigh', 5)):
-        m.due(osso, f'zampa_{"davanti" if z < 0 else "dietro"}', (-9.5, 0.5, z - 1.5), (-6.5, 3.5, z + 1.5), pelle, sasso)
+    def bocca_tonda(lato, t, c):
+        if lato == 'north':
+            t.rett(1, 1, t.w - 2, t.h - 2, gola[1])
+            t.rett(2, 2, t.w - 4, t.h - 4, gola[2])
+            for x in range(1, t.w - 1, 2):
+                t.punto(x, 1, OSSO[0])
+                t.punto(x + 1, t.h - 2, OSSO[0])
+
+    def anelli(lato, t, c):
+        """L'orlo di ogni segmento in ombra, come una vertebra."""
+        if lato in ('east', 'west'):
+            t.rett(0, 0, 1, t.h, c[3])
+        elif lato == 'up':
+            t.rett(0, 0, t.w, 1, c[3])
+    pezzi = (('head', 'segmento_1', 3.5, 7, -11, -6), ('torso', 'segmento_2', 3, 6, -6, -1), ('pelvis', 'segmento_3', 2.5, 5, -1, 4),
+             ('tail_1', 'segmento_4', 2, 4, 4, 8), ('tail_2', 'segmento_5', 1.5, 3, 8, 11))
+    for osso, nome, mezza, alta, z0, z1 in pezzi:
+        m.cubo(osso, nome, (-mezza, 0, z0), (mezza, alta, z1), pelle, cera, decora=anelli)
+        m.cubo(osso, nome.replace('segmento', 'cresta'), (-0.5, alta - 0.5, z0 + 1), (0.5, alta + 0.5, z1 - 1), pelle, cera)
+        if alta > 4:
+            m.due(osso, nome.replace('segmento', 'apofisi'), (-mezza - 1, 1.5, z0 + 1.5), (-mezza + 1, 2.5, z1 - 1.5), pelle, cera)
+    m.cubo('jaw', 'bocca', (-2.5, 1, -11.5), (2.5, 6, -10.5), pelle, cera, decora=bocca_tonda)
     return m
 
-
-SPECIE['sassobocca'] = lambda: sassobocca(False)
-SPECIE['sassobocca_aperto'] = lambda: sassobocca(True)
 
 
 # ---- le misure: ciò che serve alla persona per giudicare, e al voxel artist per non sbagliare ---------------------------

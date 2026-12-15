@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://78rj0fg4rhwv"
+path="res://.godot/imported/prova_specie_melma.bbmodel-304e5aea9c23be3a0ea7df5b20a9303a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/prova_specie_melma.bbmodel"
+dest_files=["res://.godot/imported/prova_specie_melma.bbmodel-304e5aea9c23be3a0ea7df5b20a9303a.scn"]
+
+[params]
+
