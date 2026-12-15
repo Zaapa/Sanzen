@@ -375,6 +375,44 @@ public static class ShopWalkCheck
             }
         }
 
+        // Saltando proprio sotto la porta (la tavola dell'insegna sta sopra): si entra lo stesso e la testa non entra nel muro.
+        foreach (var dx in new[] { 0f, -aside, aside })
+        {
+            watch.Label = $"{lot.Name}, correndo e saltando sotto la porta da x {lot.Cx + dx}";
+            await PutPlayer(host, play, corner + new Vector3(lot.Cx + dx, 0f, lot.Street));
+            var (min, max, end) = await Walk(host, play, corner, watch, new Vector2(0f, -1f), true, 2.5f, at => at.Z < lot.FrontOuter + 1.2f);
+            GD.Print($"[botteghe] {watch.Label}: più in alto a +{max.Y:0.000}, si finisce in {end}");
+            if (min.Z > lot.FrontInner - 2f)
+            {
+                failures.Add($"{watch.Label}: saltando sotto la porta non si entra (z più a nord {min.Z:0.00}, si finisce in {end})");
+            }
+        }
+
+        // Lungo il fronte, rasente le ante aperte stese sul muro e un po' più in là: si passa davanti a tutta la bottega.
+        var span = lot.WallEast - lot.WallWest + 0.8f;
+        foreach (var off in new[] { 0.45f, 0.75f })
+        {
+            foreach (var way in new[] { 1f, -1f })
+            {
+                var from = way > 0f ? lot.WallWest - 0.4f : lot.WallEast + 0.4f;
+                watch.Label = $"{lot.Name}, lungo il fronte a {off} m dal muro, verso {(way > 0f ? "est" : "ovest")}";
+                await PutPlayer(host, play, corner + new Vector3(from, 0f, lot.FrontOuter + off));
+                var (min, max, end) = await Walk(host, play, corner, watch, new Vector2(way, 0f), false, (span / 5f) + 0.1f);
+                var passed = way > 0f ? max.X - from : from - min.X;
+                GD.Print($"[botteghe] {watch.Label}: si va avanti di {passed:0.00} m su {span:0.00}, z fra {min.Z:0.000} e {max.Z:0.000}, si finisce in {end}");
+                if (end.Y < -0.5f || (off > 0.6f && passed < span - 1.5f))
+                {
+                    failures.Add($"{watch.Label}: ci si ferma dopo {passed:0.00} m, davanti alla bottega (si finisce in {end})");
+                }
+
+                var (gone, endOut) = await Route(host, play, corner, watch, false, 6f, new Vector2(end.X, lot.Street), new Vector2(lot.Cx, lot.Street));
+                if (!gone)
+                {
+                    failures.Add($"{watch.Label}: poi non ci si stacca dal fronte (si resta in {endOut})");
+                }
+            }
+        }
+
         return failures;
     }
 
