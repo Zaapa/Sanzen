@@ -126,7 +126,6 @@ public partial class ThirdPersonCamera : Camera3D
 
     // Mirando con l'arma (SNZ-20): a che punto è l'avvicinamento, da 0 a 1, e il campo visivo di sempre.
     private float _close;
-    private float _usualFov;
     private Vector3 _aimForward;
     private Arm _aimArm;
 

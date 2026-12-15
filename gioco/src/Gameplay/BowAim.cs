@@ -12,11 +12,11 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public partial class BowAim : Node
 {
-    private const float PoseSeconds = 0.18f;
+    private const float PoseSeconds = 0.8f; // quanto dura bow_ready
     private const float ChargeSeconds = 0.8f;
     private const float LeastCharge = 0.2f;
     private const float FollowSeconds = 0.25f;
-    private const float TorsoTurn = -60f;
+    private const float TorsoTurn = -64f; // il bacino di bow_hold (SNZ-163)
     private const float MostBend = 0.6f;
 
     // La linea della freccia, dalla vita: a destra del viso, all'altezza della guancia. Più vicina o più bassa, il braccio che tira entra nel petto.
@@ -45,6 +45,9 @@ public partial class BowAim : Node
     private MeshInstance3D _lowString = null!;
     private MeshInstance3D _highString = null!;
     private float _pose;
+    private readonly Dictionary<string, Animation> _clips = [];
+    private double _released = 99;
+    private double _breath;
     private float _follow;
     private bool _wasHeld;
 
@@ -67,6 +70,23 @@ public partial class BowAim : Node
         _skeleton = _player.GetNode<Skeleton3D>("Body/Model/Skeleton3D");
         _arrow = MakeArrow();
         (_lowString, _highString) = (Stick(0.012f, new Color("d8ccb0")), Stick(0.012f, new Color("d8ccb0")));
+        // Le animazioni disegnate del tiro (SNZ-163), lette dalla stessa scena da cui le prende l'animatore.
+        if (_player.Animator.Animations?.Instantiate<Node3D>() is { } source)
+        {
+            if (source.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
+            {
+                foreach (var name in new[] { "bow_ready", "bow_draw", "bow_hold", "bow_release" })
+                {
+                    if (player.HasAnimation(name))
+                    {
+                        _clips[name] = (Animation)player.GetAnimation(name).Duplicate();
+                    }
+                }
+            }
+
+            source.Free();
+        }
+
         foreach (var node in new[] { _arrow, _lowString, _highString })
         {
             node.TopLevel = true;
@@ -78,6 +98,7 @@ public partial class BowAim : Node
     public override void _Process(double delta)
     {
         Fly(delta);
+        (_released, _breath) = (_released + delta, _breath + delta);
         var seconds = (float)delta;
         var outfit = (_player.GetNode("Body") as ModularRig)?.Outfit;
         var bow = outfit is { IsDrawn: true, IsTravelling: false, Weapons.Count: > 0 } ? outfit.Weapons[0].Piece : null;
@@ -117,35 +138,58 @@ public partial class BowAim : Node
 
     private void Stand(Node3D bow)
     {
-        var share = Mathf.SmoothStep(0f, 1f, _pose);
+        var share = Mathf.Clamp(_pose * 4f, 0f, 1f);
         var pitch = GetViewport().GetCamera3D() is ThirdPersonCamera camera ? camera.LookPitch : 0f;
         var aim = new Basis(Vector3.Right, pitch);
 
-        // Mirando in alto o in basso si piega tutto il busto dalla vita, così le braccia restano alla stessa distanza dal petto.
+        // La clip del momento: mettersi in posa, tendere secondo la carica, tenere, e dopo il tiro scoccare.
+        var (clip, time) = _released < 0.7 ? ("bow_release", _released)
+            : _pose < 1f ? ("bow_ready", _pose * PoseSeconds)
+            : Charge < 1f ? ("bow_draw", Charge * 0.8)
+            : ("bow_hold", _breath % 2.4);
+        if (_clips.TryGetValue(clip, out var animation))
+        {
+            Play(animation, time, share);
+        }
+
+        // Mirando in alto o in basso si piega il busto dalla vita.
         var upper = new Basis(Vector3.Right, Mathf.Clamp(pitch, -MostBend, MostBend));
-        var pivot = At("torso") + (upper * new Vector3(LineSide, LineHeight, 0f));
-        var grip = pivot + (aim * new Vector3(0f, 0f, -GripAhead));
-        var rest = pivot + (aim * new Vector3(0f, 0f, -HandAhead));
-        var full = pivot + (aim * new Vector3(0f, 0f, HandBack));
-        var ease = _follow > 0f ? 1f : 1f - ((1f - Charge) * (1f - Charge));
-        var fingers = rest.Lerp(full, ease);
+        var torso = _skeleton.FindBone("torso");
+        var parent = _skeleton.GetBoneGlobalPose(_skeleton.GetBoneParent(torso)).Basis.GetRotationQuaternion();
+        var now = _skeleton.GetBoneGlobalPose(torso).Basis.GetRotationQuaternion();
+        _skeleton.SetBonePoseRotation(torso, parent.Inverse() * (upper.GetRotationQuaternion() * now));
 
-        Turn("torso", (upper * new Basis(Vector3.Up, Mathf.DegToRad(TorsoTurn))).GetRotationQuaternion(), share);
-        Turn("head", upper.GetRotationQuaternion(), share);
-        Reach("l", grip, upper * new Vector3(0.2f, -1f, 0f), share);
-        Reach("r", fingers, upper * new Vector3(0.5f, 0.3f, 1f), share);
-
-        // L'arco in piedi nella mano, coi flettenti in su e in giù e la corda verso chi tira.
+        // L'arco in piedi nella mano sinistra, la cocca nella mano destra.
         var space = _skeleton.GlobalTransform;
         var hand = _skeleton.GetBoneGlobalPose(_skeleton.FindBone("hand_l"));
         var upright = new Transform3D(aim * new Basis(Vector3.Right, Vector3.Back, Vector3.Down), hand * new Vector3(0f, -GripLength, 0f));
         bow.GlobalTransform = bow.GlobalTransform.InterpolateWith(space * upright, share);
-
+        var fingers = _skeleton.GetBoneGlobalPose(_skeleton.FindBone("hand_r")) * new Vector3(0f, -GripLength, 0f);
         var held = IsHeld ? space * fingers : bow.GlobalTransform * ((LowTip + HighTip) / 2f);
         Stretch(_lowString, bow.GlobalTransform * LowTip, held);
         Stretch(_highString, bow.GlobalTransform * HighTip, held);
         var way = (bow.GlobalPosition - held).Normalized();
         _arrow.GlobalTransform = new Transform3D(Basis.LookingAt(way, Vector3.Up), held);
+    }
+
+    // Dalla vita in su la posa della clip; bacino e gambe li gira il passo (Stance), che cammina.
+    private void Play(Animation animation, double time, float share)
+    {
+        for (var track = 0; track < animation.GetTrackCount(); track++)
+        {
+            var name = animation.TrackGetPath(track).GetConcatenatedSubNames();
+            var bone = _skeleton.FindBone(name);
+            if (bone < 0 || name.StartsWith("thigh", System.StringComparison.Ordinal) || name.StartsWith("shin", System.StringComparison.Ordinal) || name.StartsWith("foot", System.StringComparison.Ordinal) || name == "pelvis")
+            {
+                continue;
+            }
+
+            if (animation.TrackGetType(track) == Animation.TrackType.Rotation3D)
+            {
+                var now = _skeleton.GetBonePoseRotation(bone);
+                _skeleton.SetBonePoseRotation(bone, now.Normalized().Slerp(animation.RotationTrackInterpolate(track, time).Normalized(), share));
+            }
+        }
     }
 
     private void Shoot()
@@ -163,7 +207,7 @@ public partial class BowAim : Node
 
         _flying.Add(new Flight(arrow, -arrow.GlobalBasis.Z * Mathf.Lerp(SlowArrow, FastArrow, Charge)));
         camera?.Kick(0.5f + (0.7f * Charge));
-        (Charge, _follow) = (0f, FollowSeconds);
+        (Charge, _follow, _released) = (0f, FollowSeconds, 0);
         Shots++;
     }
 
