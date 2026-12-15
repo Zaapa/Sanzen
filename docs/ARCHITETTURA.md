@@ -1360,7 +1360,7 @@ l'`AnimationPlayer`.
   `Sanzen.Core/Models` (`PoseClips`) e non nel motore.
 - **Limiti di piega** (`BendLimits`), misurati come angolo intero della rotazione dal riposo: 90° ogni giuntura, 60° il
   polso, 30° `head`, 15° `torso`. La radice (`pelvis`) non ne ha. Li controllano `verifica_modelli` sui file, a ogni
-  campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì.
+  campione, e un test sulla miscela in gioco; e in gioco ciò che gira le ossa si ferma lì. Eccezione (SNZ-163): nelle clip il cui nome comincia con `bow_` `upper_arm_*` e `forearm_*` arrivano a 150°, `head` a 60°, `torso` a 30° (`BendLimits.Of(osso, clip)`, usato da `verifica_modelli` e dalle prove); in gioco la posa la applica `BowAim` sopra l'animatore e `CharacterMotion` non cambia.
 - **Le camminate** devono portare dove dice il nome: se in `walk`, `run`, `crouch_walk`, `walk_left` o `walk_right` nessun punto delle suole resta entro
   0,25 unità dal pavimento e scorre dalla parte opposta, il passo sarebbe lungo zero. È un errore che nomina l'animazione, sia di
   `verifica_modelli` sia del gioco. Un'animazione dura al più 60 s.

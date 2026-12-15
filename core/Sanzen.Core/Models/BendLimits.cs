@@ -18,8 +18,27 @@ public static class BendLimits
         ["hand_r"] = 60f,
     };
 
+    public const string BowPrefix = "bow_";
+
+    private static readonly Dictionary<string, float> Bow = new(StringComparer.Ordinal)
+    {
+        ["upper_arm_l"] = 150f,
+        ["upper_arm_r"] = 150f,
+        ["forearm_l"] = 150f,
+        ["forearm_r"] = 150f,
+        ["head"] = 60f,
+        ["torso"] = 30f,
+    };
+
     /// <summary>Il limite dell'osso <paramref name="name"/>. Non vale per una radice, che non si piega su niente.</summary>
     public static float Of(string name) => Tighter.GetValueOrDefault(name, Joint);
+
+    /// <summary>
+    /// Il limite dell'osso <paramref name="name"/> in un'animazione: le clip che cominciano con <c>bow_</c> (il tiro con
+    /// l'arco, SNZ-163) hanno gomito e spalla a 150°, testa a 60° e busto a 30°; le altre, quello di <see cref="Of(string)"/>.
+    /// </summary>
+    public static float Of(string name, string clip) =>
+        clip.StartsWith(BowPrefix, StringComparison.Ordinal) ? Bow.GetValueOrDefault(name, Of(name)) : Of(name);
 
     /// <summary>L'angolo di una rotazione, da 0 a 180 gradi.</summary>
     public static float Angle(Quaternion rotation) =>
