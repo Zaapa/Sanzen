@@ -121,6 +121,8 @@
 > escono scorrendo dal loro posto (§7.4 «Le armi riposte»). Nessun messaggio nuovo: `protocolVersion` resta 18.
 >
 > **Versione 1.30** (14/12/2026, card SNZ-134): il manichino d'allenamento si colpisce (§7.5), e la parte `Objects` di chi combatte. Nessun messaggio nuovo.
+>
+> **Versione 1.31** (14/12/2026, card SNZ-161): la prima persona dentro gli edifici (§7.3), dietro un flag spento. Nessun messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -807,6 +809,11 @@ bilanciamento, quindi non vanno in `parametri.json`.
   compromesso: per 3-4 fotogrammi a 60 al secondo (8 guardando a -60°) taglia la pietra. Vale solo per ciò che sta in alto e lascia libera la
   via all'altezza di chi è accovacciato: i muri, e tutto per chi sta in piedi, fermano la camera subito. Uscendo, la testa
   risale solo quando l'architrave non le coprirebbe più la camera: chi si ferma appena fuori la tiene bassa.
+- **In prima persona dentro gli edifici** (SNZ-161): il flag `FirstPersonIndoors` di `third_person_camera.tscn`, **spento** finché non decide la
+  persona, che l'ha provata e la vuole tenere da parte. Acceso, nei luoghi con edifici la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
+  testa e un muro in almeno il 70% di 16 raggi attorno (per uscire, sotto il 60%). Dentro scivola in 0,45 s negli occhi, che vanno con la testa del modello:
+  il proprio corpo si vede, la testa no (neanche nell'ombra, da sistemare prima di accenderla), e scattando il corpo resta indietro quanto la camera. La
+  vista frontale e chi è morto restano in terza persona. Solo presentazione: la mira parte dagli occhi. La controlla `test-citta` (`FirstPersonCheck`).
 - **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
   di 180° attorno al personaggio. Ci arriva ruotando, dalla parte della spalla, e torna per la stessa strada; perno,
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
@@ -1343,7 +1350,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `bow_ready`, `bow_draw`, `bow_hold` e `bow_release` (il tiro con l'arco, SNZ-163), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -1425,6 +1432,7 @@ pausa si ferma col gioco.
 - **Quando la lama arriva** lo misura `SwordCut` dall'animazione (`CharacterMotion.SecondsToContact`): cambiare un'animazione non chiede numeri. `World/BlowShow` tiene fino ad allora i segni sul colpito (`GameEvents.BlowLanded`, da cui parte `HitFlash`), e
   poi fa partire le schegge, la fermata della posa (`combat.hitStopSeconds`, `heavyHitStopSeconds`) di chi colpisce e di chi è colpito, e un colpo di camera solo per chi attacca (`hitCameraDegrees`; 0 lo spegne; la mira non si sposta). Un colpo che non è di spada
   si vede subito, come prima. La scia è in `strike_effects.tscn` (`StrikeEffects`): cubetti nell'arco vero della lama fra un fotogramma e l'altro, anche a vuoto. Tutto questo è di ogni PC, senza messaggi.
+- **Il tiro con l'arco** (SNZ-163): `bow_ready` (prende la freccia e si mette di fianco), `bow_draw` (tende, a passo costante: la carica dice fin dove), `bow_hold` (tesa, col respiro) e `bow_release` (scocca e torna alla posa da cui comincia `bow_ready`). Tutto il corpo: bacino e gambe a −64°, il busto a −76°, la testa a −47° dalla mira; la freccia sta a 6,5 unità a destra del centro e a 30 di altezza, il pugno dell'arco 9,5 davanti, la mano che tira va da z 3,6 a 8. Sono le misure della demo ristrette ai limiti di piega: col gomito a 90° la mano non arriva più vicino di così alla guancia, né alle penne della faretra. L'arco, la corda e la freccia li mette il gioco, dritti nel pugno sinistro come nella demo. Le scrive `prova/genera_arco.py`, che con `--misure` dice quanto un pezzo entra in un altro.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
   per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
   comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo

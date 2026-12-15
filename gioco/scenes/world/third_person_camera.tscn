@@ -45,6 +45,7 @@ WeaponDrop = 0.06
 WeaponFov = 58.0
 WeaponSeconds = 0.22
 WeaponSensitivity = 0.75
+FirstPersonIndoors = false
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 
