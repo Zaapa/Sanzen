@@ -30,6 +30,23 @@ public class LevelReaderTests
         Assert.Equal([(4, 9), (5, 9)], exit.Cells);
     }
 
+    // SNZ-165: i luoghi in cui si passa in prima persona sono scritti, nella scena della camera, con le parole della riga «tipo».
+    [Theory]
+    [InlineData("citta", LevelKind.Town)]
+    [InlineData("campo_base", LevelKind.BaseCamp)]
+    [InlineData("stanza_boss", LevelKind.BossRoom)]
+    public void AKindWord_IsTheKindOfTheTipoLine(string word, LevelKind kind)
+    {
+        Assert.True(LevelReader.TryKind(word, out var read));
+        Assert.Equal(kind, read);
+    }
+
+    [Theory]
+    [InlineData("dungeon")]
+    [InlineData("Citta")]
+    [InlineData("")]
+    public void AnUnknownKindWord_IsNotAKind(string word) => Assert.False(LevelReader.TryKind(word, out _));
+
     // SNZ-30: il mercante dice chi è, con l'id di mercanti.json; gli altri marcatori col solo posto non hanno id.
     [Fact]
     public void AMerchant_SaysWhoItIs()
