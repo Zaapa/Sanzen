@@ -1,9 +1,12 @@
 # Backlog — Sanzen
 
+> **Versione 1.9** (16/12/2026) — le risposte della persona (`docs/REQUISITI.md` 0.12, D-72 … D-81): 10 piani, specie nuove
+> nei piani 1-4 (DG-20 … DG-22), tipologie di stanze da provare (DG-01, DG-24), stanza di riposo e d'estrazione in ogni piano
+> (DG-13, DG-18 entrano nella MVP), avviso al reset (T-041), blocco fino al mattino (T-044), ordalia (DG-23).
 > **Versione 1.8** (15/12/2026) — la persona descrive i dungeon (`docs/REQUISITI.md` 0.11, D-57 … D-71, §5.12):
 > cambiano T-038 … T-042, T-044, T-045 e T-050; nuove le schede **DG-01 … DG-19** (sezione «Il dungeon a piani»).
 > **DG-nn è un numero provvisorio**: la board dà a ogni card il suo SNZ-nn, che lo sostituisce qui. Dove un criterio
-> dipende da un punto aperto (PA-16 … PA-25) vale la proposta dell'analista finché la persona non risponde.
+> dipende da un punto aperto (ora PA-27 … PA-29) vale la proposta dell'analista finché la persona non risponde.
 >
 > Versione 1.7 — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.9 (i rimandi D-nn,
 > RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
@@ -137,7 +140,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-070 | Indicatori di ciò che è fuori schermo | UI | Sì | Alta | T-067, T-068 |
 | T-071 | Giunture a filo nel modello base | Asset | Sì | Alta | T-062, T-063 |
 | T-072 | Impostazioni di grafica | UI | Sì | Alta | T-007, T-067 |
-| DG-01 | Le misure grandi del dungeon nel controllo dei `.livello` | Strumenti | Sì | Alta | — |
+| DG-01 | Le tipologie di stanze del dungeon nel controllo dei `.livello` | Strumenti | Sì | Alta | — |
 | DG-02 | I piani del dungeon e il passaggio al piano dopo | Gameplay | Sì | Alta | T-039 |
 | DG-03 | Il completamento e la stanza del tesoro | Gameplay | Sì | Alta | T-040, T-041, DG-02 |
 | DG-04 | La difficoltà che cresce senza completamento | Gameplay | No | Alta | T-041, DG-03 |
@@ -149,15 +152,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | DG-10 | Le stanze speciali del primo tema | Mondo | No | Media | DG-01, DG-06, DG-07, DG-08, DG-09 |
 | DG-11 | Le magie delle zone segrete | Gameplay | No | Media | DG-09 |
 | DG-12 | La furtività | Gameplay | No | Media | T-021 |
-| DG-13 | I punti di riposo | Gameplay | No | Media | DG-02 |
+| DG-13 | La stanza di riposo e l'estrazione | Gameplay | Sì | Alta | DG-02 |
 | DG-14 | Nel dungeon sempre la terza persona | Gameplay | No | Media | T-039 |
 | DG-15 | I temi ogni 5 piani, col passaggio graduale | Gameplay | No | Media | DG-02 |
 | DG-16 | I pezzi del secondo tema | Asset | No | Media | — |
 | DG-17 | Le stanze del secondo tema | Mondo | No | Media | DG-01, DG-16 |
-| DG-18 | Le stanze di riposo del primo tema | Mondo | No | Bassa | DG-01, DG-13 |
-| DG-19 | Il rientro al piano lasciato | Gameplay | Sì | Alta | DG-02, T-041 |
+| DG-18 | Le stanze di riposo del primo tema | Mondo | Sì | Alta | DG-01, DG-24 |
+| DG-19 | Il rientro dove si era lasciato | Gameplay | Sì | Alta | DG-13, T-041 |
+| DG-20 | Le specie dei piani 1-4 (Esegue: `game-designer`) | — | Sì | Alta | — |
+| DG-21 | I modelli delle specie dei piani 1-4 | Asset | Sì | Alta | DG-20 |
+| DG-22 | Le specie dei piani 1-4 in gioco | Gameplay | Sì | Alta | DG-20, DG-21, DG-02 |
+| DG-23 | L'ordalia | Gameplay | No | Media | DG-04 |
+| DG-24 | Le tipologie di stanze da provare in gioco | Mondo | Sì | Alta | DG-01 |
 
-**MVP**: T-001 … T-047, T-059 … T-072 e, dal 15/12/2026, DG-01 … DG-03 e DG-19 (65 task).
+**MVP**: T-001 … T-047, T-059 … T-072 e, dal 15-16/12/2026, DG-01 … DG-03, DG-13, DG-18 … DG-22 e DG-24 (71 task).
 
 ---
 
@@ -809,9 +817,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Esistono una stanza d'ingresso del piano, una stanza col **passaggio al piano dopo**, una stanza del boss e almeno 8 stanze normali, ciascuna con le uscite segnate (nord, sud, est, ovest).
   - Ogni stanza normale ha i punti dove il seme può mettere nemici, bottino e oggetti distruttibili, e almeno una variante di arredo che il seme sceglie.
   - Le stanze usano i pezzi scuri del dungeon (T-006).
-  - Le misure sono quelle del dungeon (DG-01, PA-24: corridoi almeno 8 m, stanze almeno 16 m, boss almeno 32 m, soffitto almeno 6 m, boss 10, passaggi 4 × 4 m); il controllo sui `.livello` passa. *(Fino alla 1.7: le misure minime di A-34, superate per il dungeon.)*
+  - Ogni stanza dichiara la sua tipologia (piccola, media, grande, arena del boss) e ne rispetta le misure, quelle scelte dalla persona con DG-24 (D-78); ci sono stanze normali di almeno due tipologie; il controllo sui `.livello` passa. *(Fino alla 1.7: le misure minime di A-34; nella 1.8: misure fisse, superate il 16/12/2026.)*
   - Ogni stanza è al chiuso e ha i marcatori `luce`, entro i limiti di §7.6. Nelle stanze più scure un nemico fermo a 10 m si distingue dal fondo; nella stanza più grande, con 4 giocatori e 20 nemici, la persona legge 60 fotogrammi al secondo col livello Alta (RNF-09); qui si confermano o si correggono i limiti di §7.6 per il chiuso.
-- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060, T-067, DG-01 · **Stato**: Da fare
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-006, T-060, T-067, DG-01, DG-24 · **Stato**: Da fare
 
 ### T-039 Composizione del dungeon dalle stanze
 - **Descrizione**: un piano del dungeon si compone dalle stanze col seme della settimana (RF-112, D-58). **Cambiata il 15/12/2026**: il seme lo riceve (dal reset settimanale, T-041) insieme al numero del piano; i piani li mette insieme DG-02. Titolo proposto: «Composizione di un piano del dungeon dal seme».
@@ -827,7 +835,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Nei punti delle stanze compaiono goblin, bottino e oggetti distruttibili secondo i parametri.
   - Fra un reset e l'altro la composizione resta la stessa, anche dopo il salvataggio.
   - Il compositore è `room_graph`, un `IDungeonComposer.Compose(seed, biome, rooms)` in Core, `Rules/Dungeon`, registrato in `SimulationBuilder` e scelto dal campo `composer` del bioma (`biomi.json`); un test di livello 1 verifica che con lo stesso seme la composizione sia identica e che il boss sia raggiungibile.
-  - Le stanze sono quelle del gruppo che il bioma nomina, in `gioco/livelli/stanze/<gruppo>/`; i nemici che compaiono sono le specie del bioma secondo i loro pesi. Nessun elenco di stanze o di specie è scritto nel codice.
+  - Le stanze sono quelle del gruppo che il bioma nomina, in `gioco/livelli/stanze/<gruppo>/`; i nemici che compaiono sono le specie del bioma secondo i loro pesi **e i piani in cui ognuna compare** (16/12/2026, D-72: nel primo dungeon i goblin dal piano 5 al 10, le specie di DG-20 nei piani 1-4). Nessun elenco di stanze o di specie è scritto nel codice; una prova di livello 1 verifica che al piano 3 non compaiono goblin e al piano 7 sì.
   - Un'uscita che la composizione non usa è chiusa da muri pieni fino al soffitto; fra due stanze collegate non si vede il vuoto (`docs/ARCHITETTURA.md` §7.5).
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-038, T-036 · **Stato**: Da fare
 
@@ -836,7 +844,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Criteri di accettazione**:
   - Nella stanza del boss **dell'ultimo piano** c'è un boss con almeno 2 attacchi diversi e più vita dei goblin (parametri); negli altri piani non c'è.
   - Ucciso il boss, lascia il suo bottino, il dungeon è completato (DG-03) e si apre un'uscita che porta alla regione, accanto all'ingresso.
-  - Dall'ingresso di ogni piano si può sempre uscire nella regione, anche senza aver ucciso il boss (proposta, PA-17).
+  - Si può sempre uscire nella regione, anche senza aver ucciso il boss: dall'ingresso del piano 1 e dalla stanza di riposo di ogni piano (DG-13, D-80).
   - Ciò che un giocatore ha addosso quando esce dal dungeon è suo e salvo.
   - La figura è `goblin_king` (SNZ-5): durate, istanti dei colpi, ossa e colori sono in `gioco/asset/ELENCO.md`, «Il Re dei Lumi». Ogni attacco fa partire insieme l'animazione del modello e quella di `Lantern`. Coi comandi di prova **B** lo fa vedere in gioco, senza combattere (`World/BossPreview`): quando c'è il boss vero si toglie.
   - Ogni attacco del boss si prepara con un gesto visibile, e da fuori schermo accende il segno di T-070. Anche a ridosso del boss la camera resta dietro il personaggio: il suo corpo non la sposta.
@@ -848,35 +856,37 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Alla prima volta che serve, l'ospite dà al dungeon un **seme**; resta lo stesso, anche dopo il salvataggio, fino al reset.
   - Il reset cade all'alba (ora del parametro) dei giorni 8, 15, 22… della partita, cioè ogni `resetDays` giorni (parametro, 7), in tempo di gioco; a gioco chiuso il tempo non passa (D-17). Una prova di livello 1 porta il calendario dal giorno 7 all'alba del giorno 8 e vede il reset.
   - Fra due reset si rientra quante volte si vuole: nemici uccisi, bottino raccolto, porte aperte e corpi sono come lasciati.
-  - Se all'ora del reset qualcuno è nel dungeon, il reset aspetta che esca l'ultimo; intanto il cartello dice «Reset in sospeso». Nessuno viene espulso.
+  - Se all'ora del reset qualcuno è nel dungeon, riceve a schermo l'avviso «Esci al più presto o il dungeon ti divorerà» (italiano e inglese) con un conto alla rovescia del parametro (proposta: 5 minuti reali, PA-27). Chi esce in tempo tiene ciò che ha addosso. Chi è ancora dentro allo scadere è «divorato»: perde per sempre ciò che ha addosso, senza corpo e senza che passi al nemico, e rinasce al letto del campo base con livello e abilità; poi il dungeon si resetta (D-73). *(Nella 1.8: il reset aspettava che il dungeon si svuotasse, superato il 16/12/2026.)*
   - Al reset: seme nuovo, diverso dal precedente; i piani si ricompongono (T-039, DG-02); nemici ordinari, bottino e boss rigenerati; la scoperta dell'ingresso, la memoria evolutiva (T-045, T-047) e il livello di difficoltà (DG-04) restano.
   - *(Fino alla 1.7, superati: il timer che parte all'uscita dell'ultimo, si ferma rientrando e riparte da capo.)*
   - Chi esce dal gioco dentro il dungeon e rientra in partita compare nell'ultimo punto in cui era, senza subire danni per i secondi del parametro (D-42): la regola c'è già (T-011), questa card dice al gioco quali luoghi sono dungeon (`WorldPlaces.IsDungeon`).
-  - All'ingresso del dungeon un cartello mostra quanti giorni mancano al reset (o «Reset in sospeso») e, quando ci saranno, il livello di difficoltà (DG-04) e «Completato» (DG-03).
+  - All'ingresso del dungeon un cartello mostra quanti giorni mancano al reset e, quando ci saranno, il livello di difficoltà (DG-04) e «Completato» (DG-03).
   - L'ingresso di un giocatore nel dungeon pubblica `DungeonEntered`, il reset pubblica `DungeonReset` (T-061): la memoria evolutiva (T-045, T-047) reagisce all'evento, il reset non la chiama.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039, T-023 · **Stato**: Da fare
 
 ## Il dungeon a piani (15/12/2026)
 
-Dalla descrizione della persona del 15/12/2026 (D-57 … D-68, RF-110 … RF-122). DG-nn è un numero provvisorio: lo
-sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG-19; le altre vengono dopo.
+Dalla descrizione della persona del 15/12/2026 e dalle sue risposte del 16/12/2026 (D-57 … D-81, RF-110 … RF-125). DG-nn
+è un numero provvisorio: lo sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03, DG-13, DG-18 … DG-22
+e DG-24; le altre vengono dopo.
 
-### DG-01 Le misure grandi del dungeon nel controllo dei `.livello`
-- **Descrizione**: stanze e corridoi del dungeon molto grandi, per i combattimenti (D-67, RF-121). Prima l'architetto fissa le misure in `docs/ARCHITETTURA.md` §7.5 (A-34) e ne verifica il costo (RNF-09); poi il controllo dei `.livello` le fa rispettare. Va prima di T-038.
+### DG-01 Le tipologie di stanze del dungeon nel controllo dei `.livello`
+- **Descrizione**: le stanze del dungeon sono di più tipologie, grandi per i combattimenti, e le misure non sono fisse: valori provvisori nei dati che la persona sceglie provandoli (D-67, D-78, RF-121). L'architetto scrive in `docs/ARCHITETTURA.md` §7.5 (A-34) come una stanza dichiara la tipologia; il controllo dei `.livello` la fa rispettare. Va prima di DG-24 e di T-038. *(Nella 1.8: misure fisse, superate il 16/12/2026.)*
 - **Criteri di accettazione**:
-  - Le misure minime del dungeon (larghezza del corridoio, lato della stanza, lato della stanza del boss, soffitto, soffitto del boss, passaggio) stanno in un posto solo, coi valori di PA-24 (8 m, 16 m, 32 m, 6 m, 10 m, 4 × 4 m) finché la persona non li cambia.
-  - Valgono solo per le stanze dei dungeon: città, campo base, regione ed edifici restano con le misure di A-34, e i loro `.livello` passano il controllo come prima.
-  - Il controllo rifiuta una stanza di dungeon con un corridoio più stretto del minimo e dice file, punto e misura trovata; una prova automatica lo vede fallire con una stanza di prova a 6 m e passare con una a 8 m.
-  - `docs/ARCHITETTURA.md` §7.5 e A-34 portano le misure nuove.
+  - Esistono le tipologie piccola, media, grande e arena del boss, e per ognuna lato minimo e massimo, larghezza dei corridoi che vi arrivano, soffitto e passaggi stanno nei dati, in un posto solo; i valori di partenza sono provvisori (proposta: piccola 12-16 m, media 16-24, grande 24-32, arena 32-40; corridoi 6-8 m; soffitto 6 m, arena 10). Una tipologia in più si aggiunge coi dati.
+  - Ogni stanza di dungeon dichiara la sua tipologia; il controllo rifiuta una stanza senza tipologia o fuori dalle sue misure, e dice file, tipologia, misura trovata e misura attesa. Una prova automatica lo vede fallire con una stanza «media» di 10 m e passare con una di 18 m.
+  - Cambiare i valori nei dati non chiede di toccare il codice: la prova lo fa con un file di dati di prova.
+  - Città, campo base, regione ed edifici restano con le misure di A-34, e i loro `.livello` passano il controllo come prima.
+  - `docs/ARCHITETTURA.md` §7.5 e A-34 dicono come si dichiara la tipologia.
 - **Area**: Strumenti · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
 
 ### DG-02 I piani del dungeon e il passaggio al piano dopo
 - **Descrizione**: il dungeon ha più piani, e ogni piano porta al successivo (D-65, RF-111, RF-112).
 - **Criteri di accettazione**:
-  - Il numero di piani sta nella definizione del dungeon, nei dati, da 20 a 50 (D-70): un valore fuori da questi limiti è un errore all'avvio. Il dungeon della MVP ne ha 20, tutti del primo tema (PA-17). Nessun numero di piani è scritto nel codice.
+  - Il numero di piani sta nella definizione del dungeon, nei dati: il primo dungeon ne ha **10**, tutti del primo tema (D-72); i dungeon che verranno da 20 a 50 (D-70). Nessun numero di piani è scritto nel codice.
   - Ogni piano si compone con T-039 dal seme della settimana e dal suo numero: due piani della stessa settimana sono diversi, e lo stesso piano è identico a ogni rientro della settimana. Una prova di livello 1 lo verifica.
   - Ogni piano tranne l'ultimo ha il passaggio al piano dopo, raggiungibile dall'ingresso del piano; l'ultimo ha la stanza del boss e nessun passaggio.
-  - Usando il passaggio si arriva all'ingresso del piano dopo, con la schermata di caricamento «Piano 2» (italiano e inglese); dall'ingresso di ogni piano si esce nella regione (proposta, PA-17). Il rientro lo fa DG-19.
+  - Usando il passaggio si arriva all'ingresso del piano dopo, con la schermata di caricamento «Piano 2» (italiano e inglese); dall'ingresso del piano 1 si esce nella regione. L'estrazione dagli altri piani la fa DG-13, il rientro DG-19.
   - Ogni giocatore scende e sale per conto suo (D-40): due giocatori su piani diversi vedono ciascuno solo i compagni del proprio piano. I piani si caricano e si scaricano come gli altri luoghi, col posto assegnato dall'ospite (T-035).
   - Chi esce dal gioco su un piano e rientra in partita ricompare su quel piano, nell'ultimo punto in cui era (D-42).
   - Lo stato di ogni piano (nemici uccisi, bottino preso, corpi) resta dopo il salvataggio e fino al reset.
@@ -887,18 +897,18 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
 - **Criteri di accettazione**:
   - Vinto il boss dell'ultimo piano il dungeon è «Completato»: tutti i giocatori nel dungeon vedono «Dungeon completato».
   - Si apre la stanza del tesoro, con un forziere per ogni giocatore che era nel dungeon in quel momento; ognuno apre solo il suo e ci trova il bottino della tabella del completamento (nei dati), più ricco del bottino del boss.
-  - Il bottino cresce col livello di difficoltà del dungeon (parametro; al livello 0 vale la tabella di base).
+  - Il bottino cresce col livello di difficoltà del dungeon (parametro; al livello 1 vale la tabella di base).
   - Fino al reset il premio non si ridà: chi rientra trova il dungeon «Completato», niente boss e il proprio forziere vuoto se l'ha già aperto; chi non era presente alla vittoria non ha un forziere.
   - Al reset il dungeon torna «Non completato». Il completamento resta dopo il salvataggio.
   - Il completamento pubblica l'evento `DungeonCompleted`, a cui reagiscono la difficoltà (DG-04) e il cartello dell'ingresso (T-041); una prova di livello 1 lo verifica.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-040, T-041, DG-02 · **Stato**: Da fare
 
 ### DG-04 La difficoltà che cresce senza completamento
-- **Descrizione**: se non è completato entro il reset il dungeon diventa più difficile (D-60, RF-116, PA-21).
+- **Descrizione**: se non è completato entro il reset il dungeon diventa più difficile (D-60, D-76, RF-116). Il livello 6, l'ordalia, è DG-23.
 - **Criteri di accettazione**:
-  - Ogni dungeon ha un livello di difficoltà, 0 alla prima settimana; il cartello dell'ingresso lo mostra.
-  - A un reset senza completamento il livello sale di 1, fino al tetto del parametro (5); a un reset dopo il completamento scende di 1, non sotto 0.
-  - A ogni livello vita, danno e numero dei nemici crescono delle percentuali dei parametri, insieme alla difficoltà per numero di giocatori (T-022); una prova di livello 1 confronta i nemici generati al livello 0 e al livello 3 con lo stesso seme.
+  - Ogni dungeon ha un livello di difficoltà, 1 alla prima settimana; il cartello dell'ingresso lo mostra.
+  - A un reset senza completamento il livello sale di 1 fino a 5, la difficoltà massima; al livello 5 un altro reset senza completamento porta al 6 e pubblica `OrdealStarted` (DG-23). A un reset dopo il completamento scende di 1, non sotto 1.
+  - A ogni livello vita, danno e numero dei nemici crescono delle percentuali dei parametri, insieme alla difficoltà per numero di giocatori (T-022); una prova di livello 1 confronta i nemici generati al livello 1 e al livello 4 con lo stesso seme.
   - Il livello resta dopo il salvataggio, ed è un conto a parte dalla memoria della specie (T-047): una prova verifica che il reset senza completamento non cambia il conteggio dei Veterani.
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Alta · **Dipendenze**: T-041, DG-03 · **Stato**: Da fare
 
@@ -959,7 +969,7 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
 - **Area**: Mondo · **MVP**: No · **Priorità**: Media · **Dipendenze**: DG-01, DG-06, DG-07, DG-08, DG-09 · **Stato**: Da fare
 
 ### DG-11 Le magie delle zone segrete
-- **Descrizione**: zone segrete che si aprono solo con una magia specifica (D-62, PA-23). Va fatta dopo la risposta a PA-23; i criteri seguono la proposta.
+- **Descrizione**: zone segrete che si aprono solo con una magia specifica (D-62). Decisa il 16/12/2026 (D-79): la magia, per ora, è un oggetto.
 - **Criteri di accettazione**:
   - Esistono 2 magie, come pergamene che chiunque usa e che si consumano: **fuoco** brucia rovi e ragnatele che chiudono un passaggio, **luce** mostra un muro falso o una runa per qualche secondo.
   - Una zona chiusa dal fuoco non si apre in nessun altro modo: gli attacchi non la scalfiscono.
@@ -980,15 +990,16 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
   - Vista e udito di ogni specie stanno nei dati; in gruppo decide l'ospite.
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: T-021 · **Stato**: Da fare
 
-### DG-13 I punti di riposo
-- **Descrizione**: luoghi sicuri dentro il dungeon (D-68, RF-122). I criteri seguono la proposta di PA-25.
+### DG-13 La stanza di riposo e l'estrazione
+- **Descrizione**: in ogni piano una stanza speciale, sicura, da cui si fa l'estrazione o ci si prepara a proseguire (D-68, D-80, RF-122). Entra nella MVP perché con 10 piani è l'unico modo di uscire senza risalire. *(Nella 1.8: «I punti di riposo», uno ogni 2 piani, dopo la MVP; cambiata il 16/12/2026.)*
 - **Criteri di accettazione**:
-  - Il seme mette una stanza di riposo ogni quanti piani dice il parametro (2).
-  - I nemici non vi entrano e dentro non si colpisce.
+  - In ogni piano c'è esattamente una stanza di riposo, messa dal seme fuori dal percorso principale ma raggiungibile dall'ingresso del piano.
+  - I nemici non vi entrano (si fermano alla soglia) e dentro non si colpisce né si subiscono colpi.
   - Dentro, vita e tempi di ricarica si recuperano alla velocità del parametro.
-  - Da lì si esce nella regione.
-  - Il punto di riposo non cambia il piano di rientro, che segue DG-19 (il piano lasciato).
-- **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: DG-02 · **Stato**: Da fare
+  - Da lì si fa l'**estrazione**: usando il punto d'estrazione, con conferma, si esce nella regione con tutto ciò che si ha addosso, salvo; ognuno si estrae per conto suo.
+  - L'estrazione aggiorna il punto di rientro del giocatore (DG-19).
+  - In gruppo decide l'ospite; la stanza e il suo stato restano dopo il salvataggio.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-02 · **Stato**: Da fare
 
 ### DG-14 Nel dungeon sempre la terza persona
 - **Descrizione**: la prima persona degli edifici (SNZ-161, dietro un flag spento) non vale nel dungeon (D-57, RF-110): stanze e corridoi hanno tetto e muri, e la accenderebbero. Va fatta prima di accendere il flag.
@@ -1016,7 +1027,7 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
 - **Area**: Asset · **MVP**: No · **Priorità**: Media · **Dipendenze**: — · **Stato**: Da fare
 
 ### DG-17 Le stanze del secondo tema
-- **Descrizione**: le stanze dei piani 6-10 del primo dungeon (D-66).
+- **Descrizione**: le stanze del secondo tema (D-66), per i piani 6-10 quando il dungeon avrà più temi: la prima versione ne ha uno solo (D-72).
 - **Criteri di accettazione**:
   - Esistono una stanza d'ingresso del piano, una del passaggio, una del boss e almeno 8 normali del secondo tema, coi pezzi di DG-16.
   - Rispettano le misure del dungeon (DG-01) e il controllo dei `.livello` passa.
@@ -1024,22 +1035,69 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
 - **Area**: Mondo · **MVP**: No · **Priorità**: Media · **Dipendenze**: DG-01, DG-16 · **Stato**: Da fare
 
 ### DG-18 Le stanze di riposo del primo tema
-- **Descrizione**: le stanze in cui stanno i punti di riposo (DG-13).
+- **Descrizione**: le stanze in cui stanno la stanza di riposo e il punto d'estrazione di ogni piano (DG-13, D-80). Entra nella MVP.
 - **Criteri di accettazione**:
-  - Esistono almeno 2 stanze di riposo del primo tema, riconoscibili a colpo d'occhio (una luce calda, un fuoco), con l'uscita verso la regione.
-  - Rispettano le misure del dungeon (DG-01) e il controllo dei `.livello` passa.
-- **Area**: Mondo · **MVP**: No · **Priorità**: Bassa · **Dipendenze**: DG-01, DG-13 · **Stato**: Da fare
+  - Esistono almeno 3 stanze di riposo del primo tema, riconoscibili a colpo d'occhio (una luce calda, un fuoco), ciascuna col punto d'estrazione e la soglia che i nemici non passano segnati nel `.livello`.
+  - Hanno la tipologia scelta dalla persona con DG-24 e il controllo dei `.livello` passa.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-01, DG-24 · **Stato**: Da fare
 
-### DG-19 Il rientro al piano lasciato
-- **Descrizione**: chi esce rientra nel piano che aveva lasciato (D-71, RF-123; rettifica della persona del 15/12/2026, che toglie l'arrotondamento al multiplo di 5). Per giocatore o per gruppo, morte e reset sono PA-26: i criteri seguono la proposta (per giocatore).
+### DG-19 Il rientro dove si era lasciato
+- **Descrizione**: chi esce rientra dove aveva lasciato (D-71, D-81, RF-123): nella stanza di riposo del piano da cui ha fatto l'estrazione. Per giocatore (D-81, «Esci e rientri»). Morte e ripartenza dal piano 1 seguono la proposta di PA-29. *(Rettifiche: 15/12/2026, niente arrotondamento al multiplo di 5; 16/12/2026, si arriva nella stanza di riposo, non all'ingresso del piano.)*
 - **Criteri di accettazione**:
-  - Ogni giocatore ha il suo piano di rientro: l'ultimo piano da cui è uscito (uscendo dal 43 è 43, dal 12 è 12, anche se prima era più in basso).
-  - All'ingresso del dungeon il giocatore sceglie fra il suo piano di rientro e il piano 1, e arriva all'ingresso del piano scelto.
-  - Chi muore ha come piano di rientro quello in cui è morto, e lo usa quando potrà rientrare (T-044).
-  - Al reset il piano di rientro di tutti torna 1.
-  - Il piano di rientro resta dopo il salvataggio e quando il giocatore esce e rientra in partita.
-  - Una prova di livello 1 verifica 43→43, 46→46, 12 dopo 43→12, la morte al 30→30 e il ritorno a 1 col reset.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-02, T-041 · **Stato**: Da fare
+  - Ogni giocatore ha il suo punto di rientro: la stanza di riposo dell'ultimo piano da cui ha fatto l'estrazione (dal 7 è il 7, poi dal 3 è il 3); chi è uscito dall'ingresso del piano 1 rientra lì.
+  - Entrando nel dungeon il giocatore arriva al suo punto di rientro; può scegliere invece di ripartire dal piano 1 (PA-29), e il suo punto di rientro resta finché non fa un'altra estrazione.
+  - Chi muore rientra, finito il blocco (T-044), nella stanza di riposo del piano in cui è morto (PA-29).
+  - Al reset il punto di rientro di tutti torna l'ingresso del piano 1.
+  - Il punto di rientro resta dopo il salvataggio e quando il giocatore esce e rientra in partita.
+  - Una prova di livello 1 verifica: estrazione dal 7 → rientro al 7; poi dal 3 → 3; morte al 9 → 9; scelta del piano 1 che non cancella il 3; reset → ingresso del piano 1.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-13, T-041 · **Stato**: Da fare
+
+### DG-20 Le specie dei piani 1-4
+- **Esegue**: `game-designer`
+- **Descrizione**: nel primo dungeon i goblin stanno nei piani 5-10; per i piani 1-4 servono 1-2 specie nuove (D-72, RF-125). Il game designer le propone alla persona e, scelte, le scrive nei dati.
+- **Criteri di accettazione**:
+  - Alla persona arrivano almeno 3 proposte di specie, ognuna con una scheda: nome (italiano e inglese), aspetto in poche righe, comportamento in combattimento, 1-2 attacchi, come si distingue dal goblin, e se evolve (stadi).
+  - Ogni proposta dice quali cervelli e quali effetti già esistenti usa; se ne serve uno nuovo lo dice, ed è il lavoro di DG-22.
+  - La persona sceglie 1 o 2 specie; le scelte sono in `specie.json` coi loro numeri, nel bioma coi pesi e coi piani in cui compaiono (1-4), e la validazione all'avvio non trova errori.
+  - I testi delle specie sono in `testi.csv`, in italiano e in inglese.
+- **Area**: — (lavoro del Game designer) · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: Da fare
+
+### DG-21 I modelli delle specie dei piani 1-4
+- **Descrizione**: i modelli voxel e le animazioni delle specie scelte in DG-20.
+- **Criteri di accettazione**:
+  - Per ogni specie scelta c'è un modello `.bbmodel` con le animazioni di fermo, cammino, attacco (una per attacco della scheda), colpo subito e morte, e gli istanti dei colpi sono in `gioco/asset/ELENCO.md`.
+  - Ogni modello passa `strumenti/verifica_modelli`.
+  - La persona vede i render (nello scratchpad o in `mockups/proposte/`) e li approva prima che entrino in gioco.
+  - Una specie si distingue dal goblin a 10 m nelle stanze più scure del dungeon.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20 · **Stato**: Da fare
+
+### DG-22 Le specie dei piani 1-4 in gioco
+- **Descrizione**: le specie di DG-20 combattono nei piani 1-4 (D-72). Se DG-20 usa solo cervelli ed effetti già esistenti, il codice non cambia e la card si chiude con le prove qui sotto.
+- **Criteri di accettazione**:
+  - Nei piani 1-4 compaiono solo le specie di DG-20, nei piani 5-10 i goblin (T-039).
+  - Ogni specie fa i suoi attacchi con l'animazione e gli istanti di DG-21, e ogni attacco si prepara con un gesto visibile e accende il segno di T-070 da fuori schermo.
+  - Un cervello nuovo, se serve, è una strategia scelta per nome dai dati (D-48), con una prova di livello 1; nessun ramo del codice dipende dall'identificativo della specie.
+  - In gruppo decide l'ospite; la persona gioca i piani 1-4 e approva.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: Da fare
+
+### DG-23 L'ordalia
+- **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine seguono la proposta di PA-28.
+- **Criteri di accettazione**:
+  - All'evento `OrdealStarted` (DG-04) tutti i giocatori della partita vedono l'avviso «Ordalia: i mostri escono dal dungeon» (italiano e inglese), e il cartello dell'ingresso dice «Ordalia».
+  - Nella regione del dungeon compaiono gruppi di mostri del dungeon, nel numero del parametro, che girano e attaccano chi passa; i nodi di risorse entro la distanza del parametro dall'ingresso non si raccolgono.
+  - Compare nella regione il capo dell'invasione (una specie o uno stadio nei dati); vinto lui, l'ordalia finisce, i mostri rimasti spariscono e il livello torna a 5. Anche il completamento del dungeon la fa finire.
+  - Durante l'ordalia il dungeon si affronta al livello massimo.
+  - L'ordalia resta dopo il salvataggio; in gruppo decide l'ospite.
+- **Area**: Gameplay · **MVP**: No · **Priorità**: Media · **Dipendenze**: DG-04 · **Stato**: Da fare
+
+### DG-24 Le tipologie di stanze da provare in gioco
+- **Descrizione**: la persona sceglie le misure delle stanze provandole (D-78). Va prima di T-038 e DG-18.
+- **Criteri di accettazione**:
+  - C'è un luogo di prova, raggiungibile coi comandi di prova, con per ogni tipologia (piccola, media, grande, arena del boss) almeno 2 varianti di misura diverse, ognuna con un cartello che dice tipologia e misure, e con alcuni goblin fermi o in combattimento.
+  - La persona le prova da sola (e, se vuole, in due) e sceglie una misura per tipologia; le scelte vanno nei valori dei dati di DG-01 e sono scritte nella card.
+  - Nella variante più grande, con 4 giocatori e 20 nemici, la persona legge i fotogrammi al secondo col livello Alta, e il numero è scritto nella card.
+  - Il luogo di prova non è raggiungibile giocando normalmente.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-01 · **Stato**: Da fare
 
 ## Morte e recupero
 
@@ -1066,7 +1124,8 @@ sostituisce il numero SNZ-nn della board. Nella MVP entrano DG-01 … DG-03 e DG
 ### T-044 Blocco del morto
 - **Descrizione**: chi muore nel dungeon non rientra fino al reset (D-11, RF-74).
 - **Criteri di accettazione**:
-  - Un giocatore morto in un dungeon, provando a rientrarvi prima del reset, resta fuori e vede "Non puoi rientrare finché il dungeon non si resetta" con i giorni che mancano al reset settimanale. *(15/12/2026: col reset settimanale il blocco può durare fino a 7 giorni; se la persona accetta PA-20 il blocco dura fino al mattino dopo e il messaggio dice «Potrai rientrare domattina»: la card aspetta la risposta.)*
+  - Un giocatore morto in un dungeon, provando a rientrarvi prima del mattino dopo (parametro, in giorni), resta fuori e vede «Potrai rientrare domattina». **Cambiato il 16/12/2026 (D-75)**: prima il blocco durava fino al reset, col messaggio «Non puoi rientrare finché il dungeon non si resetta».
+  - Al mattino dopo il blocco sparisce, e il giocatore rientra secondo DG-19.
   - Gli altri giocatori, non morti, entrano normalmente.
   - Dopo il reset il blocco sparisce per tutti.
   - Il blocco resta dopo il salvataggio e anche se il giocatore esce e rientra in partita.
