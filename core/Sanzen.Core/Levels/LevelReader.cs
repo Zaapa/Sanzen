@@ -99,6 +99,9 @@ public sealed class LevelReader
         _errors = errors;
     }
 
+    /// <summary>Il tipo di luogo che la parola <paramref name="word"/> dà alla riga <c>tipo</c> (<c>citta</c>, <c>stanza</c>…): falso se non è una di quelle.</summary>
+    public static bool TryKind(string word, out LevelKind kind) => Kinds.TryGetValue(word, out kind);
+
     /// <summary>Il luogo, o <c>null</c> con almeno un errore in più in <paramref name="errors"/>.</summary>
     /// <param name="file">Il file, da <c>gioco/livelli/</c>.</param>
     /// <param name="text">Il suo testo.</param>
