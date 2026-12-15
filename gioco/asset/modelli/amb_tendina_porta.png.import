@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ocmq36wnmtfd"
-path="res://.godot/imported/amb_bottega_piccola.png-55808bd520f7802a5898d9730b5ce7a1.ctex"
+uid="uid://l0il23l2q366"
+path="res://.godot/imported/amb_tendina_porta.png-76c3be0076920b72e1d38944d3bec463.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/amb_bottega_piccola.png"
-dest_files=["res://.godot/imported/amb_bottega_piccola.png-55808bd520f7802a5898d9730b5ce7a1.ctex"]
+source_file="res://asset/modelli/amb_tendina_porta.png"
+dest_files=["res://.godot/imported/amb_tendina_porta.png-76c3be0076920b72e1d38944d3bec463.ctex"]
 
 [params]
 

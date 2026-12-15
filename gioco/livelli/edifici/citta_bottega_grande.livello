@@ -1,0 +1,308 @@
+sanzen-livello 1
+// La bottega grande della città grande (SNZ-158), per la taverna: 21 × 14 m, l'interno di 19 × 12, la porta di 5 m senza
+// gradino, quattro finestre e il banco di 9 m a 7 m dalla porta. Vetrina, insegna e arredi li mette il lotto.
+// Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).
+nome citta_bottega_grande
+tipo edificio
+dimensioni 21 10 16
+
+legenda
+f finestra
+i muro_intonaco
+l muro_legno
+c muro_pietra_chiara
+v sentiero
+s solaio_legno
+t tetto_bruno
+T tetto_bruno 180
+
+strato 0
+vvvvvvvvvvvvvvvvvvvvv
+ccccccccssssscccccccc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+csssssssssssssssssssc
+ccccccccccccccccccccc
+.....................
+
+strato 1
+.....................
+cccccccc.....cccccccc
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+ccccccccccccccccccccc
+.....................
+
+strato 2
+.....................
+ccf.cf.c.....cf.cf.cc
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+c...................c
+ccccccccccccccccccccc
+.....................
+
+strato 3
+.....................
+ci..i..l.....l..i..ic
+i...................i
+i...................i
+i...................i
+i...................i
+l...................l
+i...................i
+i...................i
+l...................l
+i...................i
+i...................i
+i...................i
+i...................i
+ciiiiiiliiiiiliiiiiic
+.....................
+
+strato 4
+.....................
+liiiiiil.....liiiiiil
+i...................i
+i...................i
+i...................i
+i...................i
+l...................l
+i...................i
+i...................i
+l...................l
+i...................i
+i...................i
+i...................i
+i...................i
+liiiiiiliiiiiliiiiiil
+.....................
+
+strato 5
+.....................
+lllllllllllllllllllll
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+lllllllllllllllllllll
+.....................
+
+strato 6
+ttttttttttttttttttttt
+.....................
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+.....................
+TTTTTTTTTTTTTTTTTTTTT
+
+strato 7
+.....................
+.....................
+ttttttttttttttttttttt
+.....................
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+l...................l
+.....................
+TTTTTTTTTTTTTTTTTTTTT
+.....................
+.....................
+
+strato 8
+.....................
+.....................
+.....................
+.....................
+ttttttttttttttttttttt
+.....................
+l...................l
+l...................l
+l...................l
+l...................l
+.....................
+TTTTTTTTTTTTTTTTTTTTT
+.....................
+.....................
+.....................
+.....................
+
+strato 9
+.....................
+.....................
+.....................
+.....................
+.....................
+.....................
+ttttttttttttttttttttt
+.....................
+.....................
+TTTTTTTTTTTTTTTTTTTTT
+.....................
+.....................
+.....................
+.....................
+.....................
+.....................
+
+copie
+finestra_vetro 2.5 1 1.5 0
+finestra_vetro 5.5 1 1.5 0
+finestra_vetro 14.5 1 1.5 0
+finestra_vetro 17.5 1 1.5 0
+timpano_legno 0.5 5 0.5 0
+timpano_legno 0.5 5 15.5 180
+timpano_legno 0.5 6 2.5 0
+timpano_legno 0.5 6 13.5 180
+timpano_legno 0.5 7 4.5 0
+timpano_legno 0.5 7 11.5 180
+timpano_legno 0.5 8 6.5 0
+timpano_legno 0.5 8 9.5 180
+tetto_bruno_colmo 0.5 9 8 0
+timpano_legno 1.5 5 0.5 0
+timpano_legno 1.5 5 15.5 180
+tetto_bruno_colmo 1.5 9 8 0
+timpano_legno 2.5 5 0.5 0
+timpano_legno 2.5 5 15.5 180
+tetto_bruno_colmo 2.5 9 8 0
+timpano_legno 3.5 5 0.5 0
+timpano_legno 3.5 5 15.5 180
+tetto_bruno_colmo 3.5 9 8 0
+timpano_legno 4.5 5 0.5 0
+timpano_legno 4.5 5 15.5 180
+tetto_bruno_colmo 4.5 9 8 0
+timpano_legno 5.5 5 0.5 0
+timpano_legno 5.5 5 15.5 180
+tetto_bruno_colmo 5.5 9 8 0
+timpano_legno 6.5 5 0.5 0
+timpano_legno 6.5 5 15.5 180
+tetto_bruno_colmo 6.5 9 8 0
+timpano_legno 7.5 5 0.5 0
+timpano_legno 7.5 5 15.5 180
+tetto_bruno_colmo 7.5 9 8 0
+timpano_legno 8.5 5 0.5 0
+timpano_legno 8.5 5 15.5 180
+tetto_bruno_colmo 8.5 9 8 0
+timpano_legno 9.5 5 0.5 0
+timpano_legno 9.5 5 15.5 180
+tetto_bruno_colmo 9.5 9 8 0
+timpano_legno 10.5 5 0.5 0
+timpano_legno 10.5 5 15.5 180
+tetto_bruno_colmo 10.5 9 8 0
+timpano_legno 11.5 5 0.5 0
+timpano_legno 11.5 5 15.5 180
+tetto_bruno_colmo 11.5 9 8 0
+timpano_legno 12.5 5 0.5 0
+timpano_legno 12.5 5 15.5 180
+tetto_bruno_colmo 12.5 9 8 0
+timpano_legno 13.5 5 0.5 0
+timpano_legno 13.5 5 15.5 180
+tetto_bruno_colmo 13.5 9 8 0
+timpano_legno 14.5 5 0.5 0
+timpano_legno 14.5 5 15.5 180
+tetto_bruno_colmo 14.5 9 8 0
+timpano_legno 15.5 5 0.5 0
+timpano_legno 15.5 5 15.5 180
+tetto_bruno_colmo 15.5 9 8 0
+timpano_legno 16.5 5 0.5 0
+timpano_legno 16.5 5 15.5 180
+tetto_bruno_colmo 16.5 9 8 0
+timpano_legno 17.5 5 0.5 0
+timpano_legno 17.5 5 15.5 180
+tetto_bruno_colmo 17.5 9 8 0
+timpano_legno 18.5 5 0.5 0
+timpano_legno 18.5 5 15.5 180
+tetto_bruno_colmo 18.5 9 8 0
+timpano_legno 19.5 5 0.5 0
+timpano_legno 19.5 5 15.5 180
+tetto_bruno_colmo 19.5 9 8 0
+timpano_legno 20.5 5 0.5 0
+timpano_legno 20.5 5 15.5 180
+timpano_legno 20.5 6 2.5 0
+timpano_legno 20.5 6 13.5 180
+timpano_legno 20.5 7 4.5 0
+timpano_legno 20.5 7 11.5 180
+timpano_legno 20.5 8 6.5 0
+timpano_legno 20.5 8 9.5 180
+tetto_bruno_colmo 20.5 9 8 0
+capriata 3.5 5 8 90
+capriata 7 5 8 90
+capriata 10.5 5 8 90
+capriata 14 5 8 90
+capriata 17.5 5 8 90
+porta_anta 8 0 0.875 180
+porta_anta 13 0 0.875 0
+tendina_porta 8.5 0 1.5 0
+tendina_porta 9.5 0 1.5 0
+tendina_porta 10.5 0 1.5 0
+tendina_porta 11.5 0 1.5 0
+tendina_porta 12.5 0 1.5 0
+bancone 6.5 0 9.4 0
+bancone 7.5 0 9.4 0
+bancone 8.5 0 9.4 0
+bancone 9.5 0 9.4 0
+bancone 10.5 0 9.4 0
+bancone 11.5 0 9.4 0
+bancone 12.5 0 9.4 0
+bancone 13.5 0 9.4 0
+bancone 14.5 0 9.4 0
+lampada_soffitto 7 3.6 7 175
+catena 7 5.5 7 0
+luce_lampada 7 3.6 7 0 luce 1.5 14
+lampada_soffitto 14 3.6 7 350
+catena 14 5.5 7 0
+luce_lampada 14 3.6 7 0 luce 1.5 14
+
+marcatori
+uscita nord 8 1 1 larga 5
