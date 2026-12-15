@@ -94,6 +94,7 @@ class Classe(Creatura):
         self.fili = {}                         # file -> (osso, dove dal pugno, gradi attorno a x, quanto è spesso)
         self.esterne = {}                      # cubo -> le facce da cui niente deve spuntare
         self.riposte = {}                      # file -> (osso, matrice): dove sta riposto, nelle unità del corpo
+        self.parti = {}                        # file -> [(gruppo, padre, perno, cubi)]: le parti che il gioco muove, sotto `pezzo`
 
     def modulo(self, file, osso, socket):
         punto = self.perni[osso] if socket is None else next(e['position'] for e in BASE['elements'] if e['name'] == socket)
@@ -141,13 +142,23 @@ class Classe(Creatura):
             def qui(v):
                 return [round(a - b, 3) + 0.0 for a, b in zip(v, punto)]
             gruppo, immagine = self.uuid('gruppo ' + file), self.nome + '.png'
+            gruppi, nodi = [('pezzo', gruppo, [0, 0, 0])], {'pezzo': {'children': [], 'uuid': gruppo}}
+            parte_di = {c: nome for nome, _, _, suoi in self.parti.get(file, []) for c in suoi}
+            for nome, padre, perno, _ in self.parti.get(file, []):
+                uuid = self.uuid(f'gruppo {file} {nome}')
+                gruppi.append((nome, uuid, qui(perno)))
+                nodi[nome] = {'children': [], 'uuid': uuid}
+            for c in cubi:
+                nodi[parte_di.get(c['name'], 'pezzo')]['children'].append(c['uuid'])
+            for nome, padre, _, _ in self.parti.get(file, []):    # dopo i cubi: ogni gruppo coi suoi, poi i figli
+                nodi[padre]['children'].append(nodi[nome])
             modello = {
                 'ai_agents': 'claude-code', 'ai_used': True, 'animations': [],
                 'elements': [{**c, 'from': qui(c['from']), 'to': qui(c['to']), 'origin': qui(c['origin'])} for c in cubi],
-                'groups': [{'autouv': 0, 'color': 0, 'export': True, 'locked': False, 'name': 'pezzo', 'origin': [0, 0, 0], 'rotation': [0, 0, 0],
-                            'uuid': gruppo, 'visibility': True}],
+                'groups': [{'autouv': 0, 'color': 0, 'export': True, 'locked': False, 'name': nome, 'origin': origine, 'rotation': [0, 0, 0],
+                            'uuid': uuid, 'visibility': True} for nome, uuid, origine in gruppi],
                 'meta': {'box_uv': False, 'format_version': '5.0', 'model_format': 'free'}, 'name': file,
-                'outliner': [{'children': [c['uuid'] for c in cubi], 'uuid': gruppo}], 'resolution': {'height': self.lato, 'width': self.lato},
+                'outliner': [nodi['pezzo']], 'resolution': {'height': self.lato, 'width': self.lato},
                 'textures': [{'folder': '', 'height': self.lato, 'id': '0', 'internal': True, 'name': immagine, 'relative_path': immagine,
                               'render_mode': 'default', 'saved': True, 'uuid': self.uuid(immagine), 'uv_height': self.lato, 'uv_width': self.lato,
                               'visible': True, 'width': self.lato, 'wrap_mode': 'limited'}]}
@@ -311,9 +322,14 @@ def arciere():
     a, b, _ = PUGNO_L
     m.cubo('arma_l', 'impugnatura', (a - 0.5, b - 0.5, -2), (a + 0.5, b + 0.5, 2), cuoio, PELLAME, capi_di_cuoio, senza=('north', 'south'))
     (ya, za), (yb, zb) = flettenti(m, a, b)
+    m.parti['mod_arco_corto'] = [(nome, padre, (a, b + y, z), cubi) for nome, padre, y, z, cubi in PARTI_ARCO]
     m.riponi('mod_arco_corto', 'torso', (-2, 19.5, 3.5), (-1, 1, 0), (1, 1, 0))
     guai = spazi_arco(m.moduli['mod_arco_corto'][3]) + toni_diversi(m.moduli['mod_arco_corto'][3], m.toppe)
     assert not guai, 'l’arco ha degli spazi fra un tratto e l’altro:\n' + '\n'.join(guai)
+    for primo, secondo in ((PIEGA_ARCO, 0), (0, PIEGA_ARCO), (PIEGA_ARCO, PIEGA_ARCO)):
+        piegato = piega_arco(m.moduli['mod_arco_corto'][3], m.parti['mod_arco_corto'], primo, secondo)
+        guai = spazi_arco(piegato, TOLLERANZA_PIEGA) + toni_diversi(piegato, m.toppe)
+        assert not guai, f'l’arco piegato di {primo}° e {secondo}° si apre alle giunte:\n' + '\n'.join(guai)
     m.modulo('mod_corda_arco', 'arma_l', None)
     m.filo('arma_l', 'corda', (a, (ya + yb) / 2, (za + zb) / 2), round(math.hypot(ya - yb, za - zb)), math.degrees(math.atan2(ya - yb, zb - za)), 0.25, liscio, CORDA)
     return m
@@ -327,6 +343,15 @@ def arciere():
 # `spazi_arco` ricontrolla la tabella a ogni scrittura.
 TRATTI_ARCO = {'alto': ((9.4, 9.0, 1.5, -9.5, -2.5), (38.6, 5.0, 0.0, 1.5, 7.5), (-0.3, 15.5, 4.5, -5.0, -2.0)),
                'basso': ((12.0, 16.5, 3.5, -17.0, -12.0), (39.2, 1.0, -2.0, 4.5, 9.5), (0.7, 21.0, 4.0, -13.0, -11.0))}
+# Le parti che il gioco piega quando si carica la freccia (SNZ-163): l'impugnatura sta ferma in `pezzo`, e ogni flettente è due gruppi, il
+# secondo figlio del primo, così la curva cresce verso la punta. Il perno di ognuno (su, avanti dal pugno, sulla griglia di mezza unità) è
+# sul dorso della giunta, il lato verso il bersaglio (−Y): piegando verso chi tira (+Y) lì la giunta resta chiusa, e dal lato della corda i
+# tratti entrano l'uno nell'altro. A riposo i gruppi non girano, e l'arco è quello di prima vertice per vertice. Piegati di `PIEGA_ARCO`
+# gradi ciascuno (`piega_arco`), `spazi_arco` ricontrolla le giunte con `TOLLERANZA_PIEGA`.
+PARTI_ARCO = (('flesso_alto_1', 'pezzo', -0.5, -2, ('flettente_alto_1',)),
+              ('flesso_alto_2', 'flesso_alto_1', 0.5, -8.5, ('flettente_alto_2', 'flettente_alto_3')),
+              ('flesso_basso_1', 'pezzo', -0.5, 2, ('flettente_basso_1',)),
+              ('flesso_basso_2', 'flesso_basso_1', 0.5, 7, ('flettente_basso_2', 'flettente_basso_3')))
 VENE = (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 1, 2, 1)     # i toni del legno lungo il flettente: ogni texel ha il suo, dall'impugnatura in fuori
 
 
@@ -372,6 +397,28 @@ def flettenti(m, a, b):
 
 
 TOLLERANZA_ARCO = 0.0625    # quanto un angolo di un tratto può stare fuori dal tratto accanto: un sedicesimo di unità, tre millimetri
+PIEGA_ARCO = 15             # i gradi di ogni parte a corda tutta tesa, al più: il gioco non va oltre
+TOLLERANZA_PIEGA = 0.125    # piegato così, quanto un angolo può stare fuori dal tratto accanto: due sedicesimi, otto millimetri
+
+
+def piega_arco(cubi, parti, primo, secondo):
+    """I cubi dell'arco con le parti piegate verso chi tira: le `_1` di `primo` gradi, le `_2` di `secondo` in più. Sopra si gira attorno a +X,
+    sotto attorno a −X. Tutto gira attorno a x, e un cubo girato due volte resta un cubo girato una volta attorno a un altro punto."""
+    padre_di = {nome: (padre, perno) for nome, padre, perno, _ in parti}
+    parte_di = {c: nome for nome, _, _, suoi in parti for c in suoi}
+    fuori = []
+    for c in cubi:
+        (y, z), giro, nome = c['origin'][1:], c['rotation'][0], parte_di.get(c['name'], 'pezzo')
+        while nome != 'pezzo':
+            gradi = (primo if nome.endswith('_1') else secondo) * (1 if '_alto_' in nome else -1)
+            padre, (_, py, pz) = padre_di[nome]
+            r = math.radians(gradi)
+            y, z = py + (y - py) * math.cos(r) - (z - pz) * math.sin(r), pz + (y - py) * math.sin(r) + (z - pz) * math.cos(r)
+            giro, nome = giro + gradi, padre
+        dy, dz = y - c['origin'][1], z - c['origin'][2]
+        fuori.append({**c, 'from': [c['from'][0], c['from'][1] + dy, c['from'][2] + dz], 'to': [c['to'][0], c['to'][1] + dy, c['to'][2] + dz],
+                      'origin': [c['origin'][0], y, z], 'rotation': [giro, 0, 0]})
+    return fuori
 
 
 def _fuori(c, p):
@@ -425,9 +472,9 @@ def toni_diversi(cubi, toppe):
     return guai
 
 
-def spazi_arco(cubi):
+def spazi_arco(cubi, tolleranza=TOLLERANZA_ARCO):
     """Fra due tratti vicini dell'arco (l'impugnatura e i flettenti, in fila) niente spazi né gradini: le due facce che si guardano, angoli e
-    mezzo, stanno dentro il tratto accanto, o fuori di non più di `TOLLERANZA_ARCO`. Dà le righe dei guai."""
+    mezzo, stanno dentro il tratto accanto, o fuori di non più di `tolleranza`. Dà le righe dei guai."""
     per_nome = {c['name']: c for c in cubi}
     guai = []
     for lato in ('alto', 'basso'):
@@ -440,7 +487,7 @@ def spazi_arco(cubi):
                 faccia = min((t for t in teste), key=lambda t: min(math.dist(t[1], q) for q in mezzo))
                 for punto, dove in zip(faccia, ('sotto', 'in mezzo', 'sopra')):
                     fuori = _fuori(altro, punto)
-                    if fuori > TOLLERANZA_ARCO:
+                    if fuori > tolleranza:
                         guai.append(f'{uno["name"]} -> {altro["name"]}: la faccia {dove} sta a {fuori:.2f} unità dal tratto accanto')
     return guai
 
