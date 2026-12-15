@@ -726,6 +726,10 @@ bilanciamento, quindi non vanno in `parametri.json`.
   spalla ne resta 4 cm più lontana); `CastMotion` a certi angoli un muro non lo vede e lo attraversa, perciò la corsa si
   controlla anche col raggio del centro e con la sfera ferma all'arrivo; e il raggio dice il piano della faccia, non dove la
   faccia finisce, perciò vale solo se lì la sfera la tocca. `CorridorCheck` ci cammina, a 2 e a 4 m, e conta gli scatti.
+  Il taglio d'un muro è **dolce** (SNZ-116): quando la sfera trova il braccio già dentro un muro (girando lo sguardo accanto a una parete,
+  la camera ci entra di un dito), non si accorcia il braccio di metri in un fotogramma; fra i posti liberi (scostandosi verso l'altra
+  spalla, 24 passi) vale quello che la sposta meno. `CorridorCheck` ci prova anche fermi, e premendo avanti contro il muro in fondo
+  al corridoio di 4 m, con lo sguardo che oscilla di 20°, a 60 e a 180 fotogrammi al secondo (fermi: al più 2 cm a fotogramma).
   La sfera guarda solo lo strato di collisione
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).

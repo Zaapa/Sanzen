@@ -49,6 +49,9 @@ public partial class ThirdPersonCamera : Camera3D
     private const int SideSteps = 4;
     private const float SpareMeters = 0.3f;
 
+    // In quanti posti, da dov'era all'altra spalla, si cerca il più vicino quando un muro la ferma (SNZ-116).
+    private const int NearestSteps = 24;
+
     // Al più di quanto resta indietro chi salta o cade, in metri.
     private const float MostBehind = 0.5f;
 
@@ -961,6 +964,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         var stopped = room > arm.Back * clear ? new Arm(arm.Side, room, ReturnDelaySeconds) : new Arm(arm.Side * clear, arm.Back * clear, ReturnDelaySeconds);
+        stopped = Nearest(view, arm, stopped, shoulder);
         // Un'architrave o un solaio si sono messi in mezzo d'un tratto: si passa sotto in fretta, arrivando piano, invece di saltare.
         var under = was with { Side = SideWhenLow(view, was) };
         var gap = under.Offset(view).Length() - stopped.Offset(view).Length();
@@ -971,6 +975,38 @@ public partial class ThirdPersonCamera : Camera3D
 
         var share = Mathf.Min(1f - Mathf.Exp(-UnderEase * delta), UnderSpeed * delta / gap);
         return new Arm(Mathf.Lerp(under.Side, stopped.Side, share), Mathf.Lerp(under.Back, stopped.Back, share), ReturnDelaySeconds) { IsPassing = true };
+    }
+
+    // Fermata da un muro, la camera non salta dove il muro la lascia ma sta dove si sposta meno: accanto a un muro lungo la linea di vista, girando
+    // di un grado il posto scelto entra nel muro di un dito, e tagliare il braccio in fondo lo accorcerebbe di metri in un fotogramma. Basta scostarsi
+    // di un dito verso l'altra spalla (SNZ-116). Fra i posti liberi vale quello più vicino a dov'era: nei muri non si entra mai, e il braccio non salta.
+    private Arm Nearest(Basis view, Arm was, Arm stopped, float shoulder)
+    {
+        var cost = Mathf.Sqrt(Mathf.Pow(was.Side - stopped.Side, 2f) + Mathf.Pow(was.Back - stopped.Back, 2f));
+        var to = -shoulder * FreeFraction(Head, view.X * -shoulder, _sweepAside, WallRadius + SideGap);
+        for (var step = 1; step <= NearestSteps; step++)
+        {
+            var side = Mathf.Lerp(was.Side, to, step / (float)NearestSteps);
+            var moved = Mathf.Abs(side - was.Side);
+            if (moved >= cost)
+            {
+                break;
+            }
+
+            if (FreeFraction(Head, view.X * side, _sweep, WallRadius) < 1f)
+            {
+                continue;
+            }
+
+            var back = Mathf.Min(was.Back, RoomBehind(view, Head, side));
+            var away = Mathf.Sqrt((moved * moved) + Mathf.Pow(was.Back - back, 2f));
+            if (away < cost)
+            {
+                (cost, stopped) = (away, new Arm(side, back, ReturnDelaySeconds));
+            }
+        }
+
+        return stopped;
     }
 
     // Di lato i muri fermano la camera sempre subito: quanto della spalla resta, all'altezza di chi è accovacciato,
