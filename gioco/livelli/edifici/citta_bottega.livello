@@ -1,8 +1,8 @@
 sanzen-livello 1
-// La bottega piccola della città grande (SNZ-158): 14 × 14 m, l'interno di 12 × 12, la porta di 4 m senza gradino, due finestre
-// e il banco di 6 m a 7 m dalla porta. Vetrina, insegna e arredi sono del mestiere, e li mette il lotto.
+// La bottega generica, per i negozi ancora da fare della città grande (SNZ-158): 14 × 14 m, l'interno di 12 × 12, la porta di 4 m senza gradino, il banco di 6 m a 7 m dalla porta.
+// Si cambia la bottega di un lotto cambiando il nome nella sua riga di edifici.
 // Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).
-nome citta_bottega_piccola
+nome citta_bottega
 tipo edificio
 dimensioni 14 10 16
 
@@ -271,6 +271,15 @@ bancone 9.5 0 9.4 0
 lampada_soffitto 7 3.6 7 175
 catena 7 5.5 7 0
 luce_lampada 7 3.6 7 0 luce 1.5 14
+insegna_porta_bottega 7 4 1 0
+insegna_bottega_bottega 9.5 2.75 0.5 0
+vetrina_bottega 2.5 1 1.5 0
+vetrina_bottega 10.5 1 1.5 0
+scaffale 2.5 0 13.5 0
+credenza 10.5 0 13.5 0
+sacchi 2 0 5.5 160
+cassa 12 0 5.5 165
 
 marcatori
 uscita nord 5 1 1 larga 4
+// mercante 7 1 10 general   (quando mercanti.json lo conosce, diventa un marcatore)

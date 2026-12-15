@@ -1,8 +1,8 @@
 sanzen-livello 1
-// La bottega grande della città grande (SNZ-158), per la taverna: 21 × 14 m, l'interno di 19 × 12, la porta di 5 m senza
-// gradino, quattro finestre e il banco di 9 m a 7 m dalla porta. Vetrina, insegna e arredi li mette il lotto.
+// La bottega della taverna della città grande (SNZ-158): 21 × 14 m, l'interno di 19 × 12, la porta di 5 m senza gradino, il banco di 9 m a 7 m dalla porta.
+// Si cambia la bottega di un lotto cambiando il nome nella sua riga di edifici.
 // Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).
-nome citta_bottega_grande
+nome citta_taverna
 tipo edificio
 dimensioni 21 10 16
 
@@ -303,6 +303,28 @@ luce_lampada 7 3.6 7 0 luce 1.5 14
 lampada_soffitto 14 3.6 7 350
 catena 14 5.5 7 0
 luce_lampada 14 3.6 7 0 luce 1.5 14
+insegna_porta_taverna 10.5 4 1 0
+insegna_bottega_taverna 13.5 2.75 0.5 0
+vetrina_taverna 2.5 1 1.5 0
+vetrina_taverna 5.5 1 1.5 0
+vetrina_taverna 14.5 1 1.5 0
+vetrina_taverna 17.5 1 1.5 0
+tavolo 2.5 0 7.5 0
+panca 2.5 0 6.65 0
+panca 3.5 0 8.35 180
+tavolo 2.5 0 3.4 0
+panca 3.5 0 4.25 180
+tavolo 17.5 0 7.5 0
+panca 17.5 0 6.65 0
+panca 18.5 0 8.35 180
+tavolo 17.5 0 3.4 0
+panca 18.5 0 4.25 180
+camino 1.65 0 11.5 270
+scaffale 7.5 0 13.5 0
+barile 16.5 0 13.4 10
+barile 17.4 0 13.45 55
+barile 18.3 0 13.4 30
 
 marcatori
 uscita nord 8 1 1 larga 5
+// mercante 10 1 10 innkeeper   (quando mercanti.json lo conosce, diventa un marcatore)

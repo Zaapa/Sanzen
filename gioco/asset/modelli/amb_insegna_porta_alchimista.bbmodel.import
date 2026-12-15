@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://pl2slpjkikeh"
+path="res://.godot/imported/amb_insegna_porta_alchimista.bbmodel-1dcb075d8bbec7e57e25660f458ca1c7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_porta_alchimista.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_porta_alchimista.bbmodel-1dcb075d8bbec7e57e25660f458ca1c7.scn"]
+
+[params]
+

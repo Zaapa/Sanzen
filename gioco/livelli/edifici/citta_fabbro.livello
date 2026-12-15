@@ -1,0 +1,285 @@
+sanzen-livello 1
+// La bottega del fabbro della città grande (SNZ-158): 14 × 14 m, l'interno di 12 × 12, la porta di 4 m senza gradino, il banco di 6 m a 7 m dalla porta.
+// Si cambia la bottega di un lotto cambiando il nome nella sua riga di edifici.
+// Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).
+nome citta_fabbro
+tipo edificio
+dimensioni 14 10 16
+
+legenda
+f finestra
+i muro_intonaco
+l muro_legno
+c muro_pietra_chiara
+v sentiero
+s solaio_legno
+t tetto_ardesia
+T tetto_ardesia 180
+
+strato 0
+vvvvvvvvvvvvvv
+cccccssssccccc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cssssssssssssc
+cccccccccccccc
+..............
+
+strato 1
+..............
+ccccc....ccccc
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+cccccccccccccc
+..............
+
+strato 2
+..............
+ccf.c....cf.cc
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+c............c
+cccccccccccccc
+..............
+
+strato 3
+..............
+ci..l....l..ic
+i............i
+i............i
+i............i
+i............i
+l............l
+i............i
+i............i
+l............l
+i............i
+i............i
+i............i
+i............i
+ciiiliiiiliiic
+..............
+
+strato 4
+..............
+liiil....liiil
+i............i
+i............i
+i............i
+i............i
+l............l
+i............i
+i............i
+l............l
+i............i
+i............i
+i............i
+i............i
+liiiliiiiliiil
+..............
+
+strato 5
+..............
+llllllllllllll
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+llllllllllllll
+..............
+
+strato 6
+tttttttttttttt
+..............
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+..............
+TTTTTTTTTTTTTT
+
+strato 7
+..............
+..............
+tttttttttttttt
+..............
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+l............l
+..............
+TTTTTTTTTTTTTT
+..............
+..............
+
+strato 8
+..............
+..............
+..............
+..............
+tttttttttttttt
+..............
+l............l
+l............l
+l............l
+l............l
+..............
+TTTTTTTTTTTTTT
+..............
+..............
+..............
+..............
+
+strato 9
+..............
+..............
+..............
+..............
+..............
+..............
+tttttttttttttt
+..............
+..............
+TTTTTTTTTTTTTT
+..............
+..............
+..............
+..............
+..............
+..............
+
+copie
+finestra_vetro 2.5 1 1.5 0
+finestra_vetro 10.5 1 1.5 0
+timpano_legno 0.5 5 0.5 0
+timpano_legno 0.5 5 15.5 180
+timpano_legno 0.5 6 2.5 0
+timpano_legno 0.5 6 13.5 180
+timpano_legno 0.5 7 4.5 0
+timpano_legno 0.5 7 11.5 180
+timpano_legno 0.5 8 6.5 0
+timpano_legno 0.5 8 9.5 180
+tetto_ardesia_colmo 0.5 9 8 0
+timpano_legno 1.5 5 0.5 0
+timpano_legno 1.5 5 15.5 180
+tetto_ardesia_colmo 1.5 9 8 0
+timpano_legno 2.5 5 0.5 0
+timpano_legno 2.5 5 15.5 180
+tetto_ardesia_colmo 2.5 9 8 0
+timpano_legno 3.5 5 0.5 0
+timpano_legno 3.5 5 15.5 180
+tetto_ardesia_colmo 3.5 9 8 0
+timpano_legno 4.5 5 0.5 0
+timpano_legno 4.5 5 15.5 180
+tetto_ardesia_colmo 4.5 9 8 0
+timpano_legno 5.5 5 0.5 0
+timpano_legno 5.5 5 15.5 180
+tetto_ardesia_colmo 5.5 9 8 0
+timpano_legno 6.5 5 0.5 0
+timpano_legno 6.5 5 15.5 180
+tetto_ardesia_colmo 6.5 9 8 0
+timpano_legno 7.5 5 0.5 0
+timpano_legno 7.5 5 15.5 180
+tetto_ardesia_colmo 7.5 9 8 0
+timpano_legno 8.5 5 0.5 0
+timpano_legno 8.5 5 15.5 180
+tetto_ardesia_colmo 8.5 9 8 0
+timpano_legno 9.5 5 0.5 0
+timpano_legno 9.5 5 15.5 180
+tetto_ardesia_colmo 9.5 9 8 0
+timpano_legno 10.5 5 0.5 0
+timpano_legno 10.5 5 15.5 180
+tetto_ardesia_colmo 10.5 9 8 0
+timpano_legno 11.5 5 0.5 0
+timpano_legno 11.5 5 15.5 180
+tetto_ardesia_colmo 11.5 9 8 0
+timpano_legno 12.5 5 0.5 0
+timpano_legno 12.5 5 15.5 180
+tetto_ardesia_colmo 12.5 9 8 0
+timpano_legno 13.5 5 0.5 0
+timpano_legno 13.5 5 15.5 180
+timpano_legno 13.5 6 2.5 0
+timpano_legno 13.5 6 13.5 180
+timpano_legno 13.5 7 4.5 0
+timpano_legno 13.5 7 11.5 180
+timpano_legno 13.5 8 6.5 0
+timpano_legno 13.5 8 9.5 180
+tetto_ardesia_colmo 13.5 9 8 0
+capriata 3.5 5 8 90
+capriata 7 5 8 90
+capriata 10.5 5 8 90
+porta_anta 5 0 0.875 180
+porta_anta 9 0 0.875 0
+tendina_porta 5.5 0 1.5 0
+tendina_porta 6.5 0 1.5 0
+tendina_porta 7.5 0 1.5 0
+tendina_porta 8.5 0 1.5 0
+bancone 4.5 0 9.4 0
+bancone 5.5 0 9.4 0
+bancone 6.5 0 9.4 0
+bancone 7.5 0 9.4 0
+bancone 8.5 0 9.4 0
+bancone 9.5 0 9.4 0
+lampada_soffitto 7 3.6 7 175
+catena 7 5.5 7 0
+luce_lampada 7 3.6 7 0 luce 1.5 14
+insegna_porta_fabbro 7 4 1 0
+insegna_bottega_fabbro 9.5 2.75 0.5 0
+vetrina_fabbro 2.5 1 1.5 0
+vetrina_fabbro 10.5 1 1.5 0
+rastrelliera 2.5 0 13.5 0
+scaffale_lingotti 10.5 0 13.5 0
+incudine 2 0 5.5 90
+manichino 12 0 5.5 270
+
+marcatori
+uscita nord 5 1 1 larga 4
+mercante 7 1 10 blacksmith

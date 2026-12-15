@@ -1,6 +1,6 @@
 sanzen-livello 1
-// La bottega chiusa dei lotti liberi della città grande (SNZ-158): la piccola sfitta, col banco ma senza merce, senza
-// tendina e senza luci; l'insegna vuota la mette il lotto.
+// La bottega chiusa dei lotti liberi: sfitta, col banco ma senza merce, senza tendina e senza luci della città grande (SNZ-158): 14 × 14 m, l'interno di 12 × 12, la porta di 4 m senza gradino, il banco di 6 m a 7 m dalla porta.
+// Si cambia la bottega di un lotto cambiando il nome nella sua riga di edifici.
 // Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).
 nome citta_bottega_chiusa
 tipo edificio
@@ -264,6 +264,8 @@ bancone 6.5 0 9.4 0
 bancone 7.5 0 9.4 0
 bancone 8.5 0 9.4 0
 bancone 9.5 0 9.4 0
+insegna_porta_vuota 7 4 1 0
+insegna_bottega_vuota 9.5 2.75 0.5 0
 
 marcatori
 uscita nord 5 1 1 larga 4

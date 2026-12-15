@@ -22,7 +22,7 @@ import os
 import genera_citta
 from genera_citta import vuote
 from genera_ambienti import CARTELLA, T
-from genera_edifici import PIETRA, SCURO, mattoni, tegole, tronchi
+from genera_edifici import LEGNO, PIETRA, SCURO, mattoni, tegole, tronchi
 from genera_arredi import Arredo, ferro, legno, stoffa, tavola_insegna
 from genera_campioni import GIOCO, Livello, n
 
@@ -35,11 +35,11 @@ ALTO = 5             # i muri: 5 celle, la gronda a 5 m (la pianta dice 5,5: le 
 PORTA_ALTA = 4       # la pianta dice 3,5: una porta larga 4 sta in un quadrato di 4 × 4 con la stanza, e LevelCheck vuole 4 m
 BANCO_Z = 8.4        # il mezzo del banco (amb_bancone va da −0,4 a 0,45): la faccia a 8, a 7 m dalla porta; dietro 4,15 m
 
-PICCOLA = {'nome': 'citta_bottega_piccola', 'largo': 14, 'porta': 4, 'finestre': (2, 10), 'pali': (4, 9), 'banco': 6,
+PICCOLA = {'largo': 14, 'porta': 4, 'finestre': (2, 10), 'pali': (4, 9), 'banco': 6,
            'tetto': 'tetto_ardesia', 'colmo': 'tetto_ardesia_colmo', 'lampade': (7,), 'aperta': True}
-GRANDE = {'nome': 'citta_bottega_grande', 'largo': 21, 'porta': 5, 'finestre': (2, 5, 14, 17), 'pali': (7, 13), 'banco': 9,
+GRANDE = {'largo': 21, 'porta': 5, 'finestre': (2, 5, 14, 17), 'pali': (7, 13), 'banco': 9,
           'tetto': 'tetto_bruno', 'colmo': 'tetto_bruno_colmo', 'lampade': (7, 14), 'aperta': True}
-CHIUSA = dict(PICCOLA, nome='citta_bottega_chiusa', lampade=(), aperta=False)   # sfitta: il banco c'è, la tendina e le luci no
+CHIUSA = dict(PICCOLA, lampade=(), aperta=False)   # sfitta: il banco c'è, la tendina e le luci no
 
 
 def a_terra(m):
@@ -156,6 +156,55 @@ def insegna(mestiere, seme):
     return m
 
 
+def insegna_porta(mestiere, seme):
+    """La tavola dell'insegna sopra la porta (§12): 3 × 0,8 m, col muro a +Z, da posare nel mezzo della porta a 4 m, sul giro di
+    legno sotto il tetto. Cornice di legno scuro, fondo chiaro, due staffe di ferro e il segno del mestiere di 9 × 9 verso la strada,
+    lo stesso della tavola appesa; senza scritte."""
+    segno = SEGNI[mestiere]
+    chiavi = sorted({c for riga in segno for c in riga if c != '.'})
+    m = Arredo(f'amb_insegna_porta_{mestiere}', {'scuro': legno(64, 32, seme, SCURO), 'chiaro': legno(48, 16, seme + 1, LEGNO[1:]),
+                                                   'ferro': ferro(16, 16, seme + 2), **tinte(*chiavi, seme=seme + 3)})
+    m.sc('cornice', -24, 0, -2, 48, 13, 2, 'scuro')
+    m.sc('fondo', -22.5, 1.5, -3, 45, 10, 1, 'chiaro')
+    for i, x in enumerate((-20, 18)):
+        m.sc(f'staffa_{i + 1}', x, 13, -3, 2, 2, 3, 'ferro')
+    for j, riga in enumerate(segno):
+        i = 0
+        while i < len(riga):
+            c, k = riga[i], i
+            while k < len(riga) and riga[k] == c:
+                k += 1
+            if c != '.':
+                # Da −Z la destra è −X: la prima colonna del disegno sta a +X.
+                m.sc(f'segno_{j + 1}_{i + 1}', 4.5 - k, 10.5 - j, -4, k - i, 1, 1, f'tinta_{c}')
+            i = k
+    return m
+
+
+def insegna_porta_fabbro():
+    return insegna_porta('fabbro', 1811)
+
+
+def insegna_porta_erborista():
+    return insegna_porta('erborista', 1821)
+
+
+def insegna_porta_alchimista():
+    return insegna_porta('alchimista', 1831)
+
+
+def insegna_porta_taverna():
+    return insegna_porta('taverna', 1841)
+
+
+def insegna_porta_bottega():
+    return insegna_porta('bottega', 1851)
+
+
+def insegna_porta_vuota():
+    return insegna_porta('vuota', 1861)
+
+
 def insegna_bottega_fabbro():
     return insegna('fabbro', 1681)
 
@@ -244,7 +293,8 @@ def arco_androne():
 
 PEZZI = (vetrina_fabbro, vetrina_erborista, vetrina_alchimista, vetrina_taverna, vetrina_bottega,
          insegna_bottega_fabbro, insegna_bottega_erborista, insegna_bottega_alchimista, insegna_bottega_taverna, insegna_bottega_bottega,
-         insegna_bottega_vuota, tendina_porta, tettoia_dehors, arco_androne)
+         insegna_bottega_vuota, insegna_porta_fabbro, insegna_porta_erborista, insegna_porta_alchimista, insegna_porta_taverna,
+         insegna_porta_bottega, insegna_porta_vuota, tendina_porta, tettoia_dehors, arco_androne)
 # I pezzi della prima revisione, che ora fanno i pezzi di SNZ-109: le loro righe si tolgono da pezzi.json.
 TOLTI = ('bottega_piccola', 'bottega_grande', 'bottega_chiusa', 'finestra_bottega', 'finestra_bottega_vetro', 'bancone_bottega',
          'tavolo_taverna', 'panca_taverna', 'pavimento_bottega', 'lastrico')
@@ -255,7 +305,7 @@ TOLTI = ('bottega_piccola', 'bottega_grande', 'bottega_chiusa', 'finestra_botteg
 SOLO_VISTA = '"blocksWalk": false, "blocksCamera": false'
 RIGHE = {'amb_tendina_porta': f'{SOLO_VISTA}, "castsShadow": false', 'amb_tettoia_dehors': '', 'amb_arco_androne': ''}
 for _m in SEGNI:
-    RIGHE[f'amb_insegna_bottega_{_m}'] = SOLO_VISTA
+    RIGHE[f'amb_insegna_bottega_{_m}'] = RIGHE[f'amb_insegna_porta_{_m}'] = SOLO_VISTA
 for _m in ('fabbro', 'erborista', 'alchimista', 'taverna', 'bottega'):
     RIGHE[f'amb_vetrina_{_m}'] = f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30'
 
@@ -346,11 +396,61 @@ def bottega(liv, mis, ox=0):
     return p0, banco
 
 
-def edificio(mis, nota):
-    e = Livello('edifici', mis['nome'], 'edificio', (0, -1, mis['largo'], FONDO + 1),
-                [*nota, 'Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).'])
-    bottega(e, mis)
+# ---- i mestieri: un edificio per bottega -------------------------------------------------------------------------
+
+# Gli arredi di ogni mestiere nella piccola, nelle coordinate della bottega: due contro il muro di fondo, dietro il banco, e uno per
+# fianco dalla parte di chi compra, fuori dallo spazio davanti al banco.
+ARREDI = {
+    'fabbro': [('rastrelliera', 2.5, 12.5, 0), ('scaffale_lingotti', 10.5, 12.5, 0), ('incudine', 2, 4.5, 90), ('manichino', 12, 4.5, 270)],
+    'alchimista': [('scaffale_pozioni', 2.5, 12.5, 0), ('libreria', 10.5, 12.5, 0), ('alambicco', 1.5, 4.5, 270), ('calderone', 12, 4.5, 180)],
+    'erborista': [('speziale', 2.5, 12.5, 0), ('scaffale_pozioni', 10.5, 12.5, 0), ('pianta_alta', 2, 4.5, 180), ('semenzaio', 12.5, 4, 90)],
+    'bottega': [('scaffale', 2.5, 12.5, 0), ('credenza', 10.5, 12.5, 0), ('sacchi', 2, 4.5, 160), ('cassa', 12, 4.5, 165)],
+    'taverna': [('tavolo', 2.5, 6.5, 0), ('panca', 2.5, 5.65, 0), ('panca', 3.5, 7.35, 180), ('tavolo', 2.5, 2.4, 0), ('panca', 3.5, 3.25, 180),
+                ('tavolo', 17.5, 6.5, 0), ('panca', 17.5, 5.65, 0), ('panca', 18.5, 7.35, 180), ('tavolo', 17.5, 2.4, 0), ('panca', 18.5, 3.25, 180),
+                ('camino', 1.65, 10.5, 270), ('scaffale', 7.5, 12.5, 0), ('barile', 16.5, 12.4, 10), ('barile', 17.4, 12.45, 55), ('barile', 18.3, 12.4, 30)],
+    'chiusa': [],
+}
+# I mestieri, nell'ordine del campione: l'edificio, il mestiere delle sue copie, la misura, il mercante e se mercanti.json lo conosce
+# già (gli altri restano in commento finché non c'è: un id che manca è un errore del luogo).
+MESTIERI = (('citta_fabbro', 'fabbro', PICCOLA, 'blacksmith', True), ('citta_alchimista', 'alchimista', PICCOLA, 'alchemist', False),
+            ('citta_erborista', 'erborista', PICCOLA, 'herbalist', True), ('citta_bottega', 'bottega', PICCOLA, 'general', False),
+            ('citta_bottega_chiusa', 'chiusa', CHIUSA, None, False), ('citta_taverna', 'taverna', GRANDE, 'innkeeper', False))
+MERCANTE_Z = 9       # la cella dietro il banco, sull'asse della porta
+INSEGNA_Y = 3 - 4 / 16   # la tavola appesa comincia 4 voxel sopra l'origine: il bordo basso a 3 m
+
+
+def mestiere(liv, nome, mis, chi, conosciuto):
+    """Una bottega col suo mestiere: il guscio, le due insegne (la tavola sopra la porta e quella appesa al pilastro a est), le
+    vetrine nelle finestre, gli arredi e il mercante. Restituisce ciò che serve per le prove delle misure."""
+    p0, banco = bottega(liv, mis)
+    segno = 'vuota' if nome == 'chiusa' else nome
+    W, porta = mis['largo'], mis['porta']
+    liv.copia(f'insegna_porta_{segno}', (p0 + porta / 2, PORTA_ALTA, 0, 0))
+    liv.copia(f'insegna_bottega_{segno}', (p0 + porta + 0.5, INSEGNA_Y, -0.5, 0))
+    if nome != 'chiusa':
+        liv.copia(f'vetrina_{nome}', *((primo + 0.5, 1, 0.5, 0) for primo in mis['finestre']))
+    for p, x, z, g in ARREDI[nome]:
+        liv.copia(p, (x, 0, z, g))
+    mercante = (W // 2, MERCANTE_Z)
+    if chi and conosciuto:
+        liv.marca('mercante', mercante[0], 0, mercante[1], f' {chi}')
+    elif chi:
+        liv.marcatori.append(f'// mercante {mercante[0]} 1 {mercante[1] - liv.lati[1]} {chi}   (quando mercanti.json lo conosce, diventa un marcatore)')
+    return ARREDI[nome], banco, mercante, (1, W - 1), mis
+
+
+def edificio(nome, segno, mis, chi, conosciuto):
+    righe = {'fabbro': 'del fabbro', 'alchimista': "dell'alchimista", 'erborista': "dell'erborista", 'bottega': 'generica, per i negozi ancora da fare',
+             'taverna': 'della taverna', 'chiusa': 'chiusa dei lotti liberi: sfitta, col banco ma senza merce, senza tendina e senza luci'}
+    misura = (f'{mis["largo"]} × {FONDO} m, l\'interno di {mis["largo"] - 2} × {FONDO - 2}, la porta di {mis["porta"]} m senza gradino, '
+              f'il banco di {mis["banco"]} m a 7 m dalla porta.')
+    e = Livello('edifici', nome, 'edificio', (0, -1, mis['largo'], FONDO + 1),
+                [f'La bottega {righe[segno]} della città grande (SNZ-158): {misura}',
+                 'Si cambia la bottega di un lotto cambiando il nome nella sua riga di edifici.',
+                 'Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).'])
+    posato = mestiere(e, segno, mis, chi, conosciuto)
     e.scrivi()
+    return posato
 
 
 # ---- il luogo di prova: le botteghe nei loro lotti ------------------------------------------------------------
@@ -365,66 +465,40 @@ def nel_luogo(box, x, z, gradi):
     return (x + min(a[0], b[0]), z + min(a[1], b[1]), x + max(a[0], b[0]), z + max(a[1], b[1]))
 
 
-# Gli arredi di ogni mestiere nella piccola, nelle coordinate della bottega: due contro il muro di fondo, dietro il banco, e uno per
-# fianco dalla parte di chi compra, fuori dallo spazio davanti al banco.
-ARREDI = {
-    'fabbro': [('rastrelliera', 2.5, 12.5, 0), ('scaffale_lingotti', 10.5, 12.5, 0), ('incudine', 2, 4.5, 90), ('manichino', 12, 4.5, 270)],
-    'alchimista': [('scaffale_pozioni', 2.5, 12.5, 0), ('libreria', 10.5, 12.5, 0), ('alambicco', 1.5, 4.5, 270), ('calderone', 12, 4.5, 180)],
-    'erborista': [('speziale', 2.5, 12.5, 0), ('scaffale_pozioni', 10.5, 12.5, 0), ('pianta_alta', 2, 4.5, 180), ('semenzaio', 12.5, 4, 90)],
-    'bottega': [('scaffale', 2.5, 12.5, 0), ('credenza', 10.5, 12.5, 0), ('sacchi', 2, 4.5, 160), ('cassa', 12, 4.5, 165)],
-}
-TAVERNA = [('tavolo', 2.5, 6.5, 0), ('panca', 2.5, 5.65, 0), ('panca', 3.5, 7.35, 180), ('tavolo', 2.5, 2.4, 0), ('panca', 3.5, 3.25, 180),
-           ('tavolo', 17.5, 6.5, 0), ('panca', 17.5, 5.65, 0), ('panca', 18.5, 7.35, 180), ('tavolo', 17.5, 2.4, 0), ('panca', 18.5, 3.25, 180),
-           ('camino', 1.65, 10.5, 270), ('scaffale', 7.5, 12.5, 0), ('barile', 16.5, 12.4, 10), ('barile', 17.4, 12.45, 55), ('barile', 18.3, 12.4, 30)]
-LOTTI = (('fabbro', PICCOLA, 'blacksmith'), ('alchimista', PICCOLA, 'alchemist'), ('erborista', PICCOLA, 'herbalist'),
-         ('bottega', PICCOLA, 'general'), ('chiusa', CHIUSA, None), ('taverna', GRANDE, 'innkeeper'))
-
-
-def girato(t, s, largo):
-    """Copia in `s` il luogo `t` girato di 180 gradi: i fronti, che in `t` guardano a nord come negli edifici, guardano a sud,
-    come vuole la prova che ci cammina (strumenti/test-botteghe). Nel campione solo i pavimenti stanno
-    nelle celle e tutto il resto è copia, perché la prova allunga lo strato 0 con la strada."""
-    z0, z1 = t.lati[1], t.lati[3]
-    for (i, y, k), (pezzo, giro) in t.celle.items():
-        i, k, giro = largo - 1 - i, z0 + z1 - 1 - k, None if giro is None else (giro + 180) % 360
-        if y < 0:
-            s.celle[i, y, k] = (pezzo, giro)
-        else:
-            s.copie.append((pezzo, i + 0.5, y, k + 0.5, giro or 0, ''))
-    s.strati = ALTO + 6
-    s.copie += [(pezzo, largo - x, y, z0 + z1 - z, (g + 180) % 360, coda) for pezzo, x, y, z, g, coda in t.copie]
-
-
 def campione():
-    largo = sum(mis['largo'] for _, mis, _ in LOTTI)
-    t = Livello('prova', 'botteghe_campione', 'edificio', (0, -1, largo, FONDO + 1), [])
+    """Le sei botteghe in fila coi fronti a sud, come vuole la prova che ci cammina (strumenti/test-botteghe): ognuna è il suo edificio
+    di gioco/livelli/edifici/, girato di 180 gradi e ricopiato cella per cella e copia per copia. Non sono righe di edifici perché il
+    campione è un edificio, e un edificio non ne contiene altri (ARCHITETTURA §7.5): da edificio, il campione si controlla dalle porte
+    in dentro, e la prova lo allunga con la strada davanti allo sporto. Solo i pavimenti stanno nelle celle, e tutto il resto è
+    copia, perché la prova allunga lo strato 0. I mercanti sono in commento, anche quelli che negli edifici sono marcatori: la prova va
+    al loro posto, e un mercante vero ce la spingerebbe via."""
+    largo = sum(mis['largo'] for _, _, mis, _, _ in MESTIERI)
     s = Livello('prova', 'botteghe_campione', 'edificio', (0, -1, largo, FONDO + 1), [
         'Le botteghe dei mestieri (SNZ-158) nello stile degli edifici di SNZ-109, in fila nei lotti della pianta di SNZ-141 (§11-§13), coi',
-        'fronti a sud (gli edifici, girati di 180 gradi): fabbro, alchimista, erborista, la bottega generica e la chiusa (citta_bottega_piccola e _chiusa, 14 × 16 m col',
-        'tetto), la taverna (citta_bottega_grande, 21 × 16). In città ogni lotto è il suo edificio, con le copie del mestiere qui sotto: la',
-        'vetrina nelle finestre, l\'insegna sul pilastro a est della porta e gli arredi. I mercanti li mette chi fa la città: qui, in',
-        'commento, i loro posti. Lo scrive prova/genera_botteghe.py.'])
-    ox, posati = 0, {}
-    for nome, mis, chi in LOTTI:
-        W = mis['largo']
-        p0, banco = bottega(t, mis, ox)
-        t.copia(f'insegna_bottega_{"vuota" if nome == "chiusa" else nome}', (ox + p0 + mis['porta'] + 0.5, 2.6, -0.5, 0))
-        arredi = []
-        if nome != 'chiusa':
-            t.copia(f'vetrina_{nome}', *((ox + primo + 0.5, 1, 0.5, 0) for primo in mis['finestre']))
-            arredi = [(p, ox + x, z, g) for p, x, z, g in (TAVERNA if nome == 'taverna' else ARREDI[nome])]
-            for p, x, z, g in arredi:
-                t.copia(p, (x, 0, z, g))
-        mercante = (ox + W // 2, 9)
-        # Nel luogo girato: la porta e il mercante dall'altra parte.
-        s.marca('uscita sud', largo - ox - p0 - mis['porta'], 0, FONDO - 1, f' larga {mis["porta"]}')
+        'fronti a sud: da ovest la taverna, la chiusa, la bottega generica, l\'erborista, l\'alchimista e il fabbro. Ogni lotto è il suo',
+        'edificio (gioco/livelli/edifici/citta_*), girato e ricopiato qui: un edificio non ne contiene altri. In città è una riga di',
+        'edifici, e per cambiare la bottega si cambia il nome. Lo scrive prova/genera_botteghe.py.'])
+    s.strati = ALTO + 6
+    ultima = FONDO - 1           # z0 + z1 − 1, per girare una cella
+    ox = 0
+    for nome, segno, mis, chi, conosciuto in reversed(MESTIERI):
+        W, porta = mis['largo'], mis['porta']
+        t = Livello('edifici', nome, 'edificio', (0, -1, W, FONDO + 1), [])
+        mestiere(t, segno, mis, chi, conosciuto)
+        for (i, y, k), (pezzo, giro) in t.celle.items():
+            i, k, giro = ox + W - 1 - i, ultima - k, None if giro is None else (giro + 180) % 360
+            if y < 0:
+                s.celle[i, y, k] = (pezzo, giro)
+            else:
+                s.copie.append((pezzo, i + 0.5, y, k + 0.5, giro or 0, ''))
+        s.copie += [(pezzo, ox + W - x, y, ultima + 1 - z, (g + 180) % 360, coda) for pezzo, x, y, z, g, coda in t.copie]
+        p0 = (W - porta) // 2
+        s.marca('uscita sud', ox + W - p0 - porta, 0, ultima, f' larga {porta}')
+        mx, mz = ox + W - 1 - W // 2, ultima - MERCANTE_Z
         if chi:
-            s.marcatori.append(f'// mercante {largo - 1 - mercante[0]} 1 {FONDO - 1 - mercante[1] + 1} {chi}   (dietro il banco, quando chi fa la città ce lo mette)')
-        posati[nome] = (arredi, banco, mercante, (ox + 1, ox + W - 1), mis)
+            s.marcatori.append(f'// mercante {mx} 1 {mz + 1} {chi}   (dietro il banco)')
         ox += W
-    girato(t, s, largo)
     s.scrivi()
-    return posati
 
 
 def controlla_lotti(posati, librerie):
@@ -457,8 +531,12 @@ def controlla(m):
     def vicino(a, b, cosa, quanto=0.0):
         assert abs(a - b) <= quanto + 1e-9, f'{nome}: {cosa} {a:g} invece di {b:g}'
         righe.append(f'{cosa} {a:g} m')
-    if nome.startswith('insegna_bottega_'):
-        vicino((2.6 * 16 + 4) / 16, 2.85, 'tavola da')
+    if nome.startswith('insegna_porta_'):
+        vicino(48 / 16, 3, 'tavola')
+        vicino(13 / 16, 0.8, 'alta', 0.02)
+        vicino(PORTA_ALTA, 4, 'bordo basso')
+    elif nome.startswith('insegna_bottega_'):
+        vicino(INSEGNA_Y + 4 / 16, 3, 'tavola da')
         vicino(9 / 16, 0.5625, 'segno')
     elif nome == 'tendina_porta':
         vicino(39 / 16, 2.4375, 'da')
@@ -513,13 +591,8 @@ if __name__ == '__main__':
               '; '.join(misure))
     scrivi_pezzi(modelli)
     importazioni(modelli)
-    edificio(PICCOLA, ['La bottega piccola della città grande (SNZ-158): 14 × 14 m, l\'interno di 12 × 12, la porta di 4 m senza gradino, due finestre',
-                       'e il banco di 6 m a 7 m dalla porta. Vetrina, insegna e arredi sono del mestiere, e li mette il lotto.'])
-    edificio(GRANDE, ['La bottega grande della città grande (SNZ-158), per la taverna: 21 × 14 m, l\'interno di 19 × 12, la porta di 5 m senza',
-                      'gradino, quattro finestre e il banco di 9 m a 7 m dalla porta. Vetrina, insegna e arredi li mette il lotto.'])
-    edificio(CHIUSA, ['La bottega chiusa dei lotti liberi della città grande (SNZ-158): la piccola sfitta, col banco ma senza merce, senza',
-                      'tendina e senza luci; l\'insegna vuota la mette il lotto.'])
-    posati = campione()
+    posati = {segno: edificio(nome, segno, mis, chi, conosciuto) for nome, segno, mis, chi, conosciuto in MESTIERI}
+    campione()
     with open(os.path.join(GIOCO, 'dati', 'pezzi.json'), encoding='utf-8') as f:
         voci = json.load(f)['entries']
     librerie = {v['id']: (v.get('boxes') or [[-0.5, 0, -0.5, 0.5, 1, 0.5]]) for v in voci if v.get('blocksWalk', True)}
