@@ -268,6 +268,10 @@ def denti_su(lato, t, c):
             t.punto(x, 0, OSSO[0])
 
 
+# Di quanto sale il bacino nel balzo, in unità: la bocca arriva ad altezza della testa di un personaggio (1,5-1,7 m).
+SALTO_SU = 23.0
+
+
 def animazioni_larva(m):
     def fermo(t):
         s = math.sin(math.tau * t)
@@ -282,10 +286,17 @@ def animazioni_larva(m):
                 'seg_5': r(-8 * gobba(-0.8), 6 * math.sin(math.tau * t - 0.6), 0), 'seg_2': r(10 * gobba(2.2), 0, 0), 'seg_1': r(8 * gobba(3.0), 0, 0),
                 'jaw': r(3 * gobba(3.0), 0, 0)}
 
-    # Il morso in alto: metà corpo si alza fino a 0,6 s con la bocca aperta, morde a 0,65 s calando in avanti, torna giù.
-    alzata = {'pelvis': rp((12, 0, 0), (0, 0, 1.5)), 'seg_4': r(-10, 0, 0), 'seg_2': r(62, 0, 0), 'seg_1': r(26, 0, 0), 'jaw': r(40, 0, 0)}
-    morso = {'pelvis': rp((2, 0, 0), (0, 0, -3)), 'seg_2': r(32, 0, 0), 'seg_1': r(-14, 0, 0), 'jaw': r(-4, 0, 0)}
-    attacco = appoggia(m, film(m, [(0, {}), (15, alzata), (18, alzata), (20, morso), (23, morso), (34, {})]))
+    # Il morso è un balzo (la persona, 16/12/2026). Si acquatta e raccoglie la coda fino a 0,3 s; scatta in alto, la bocca aperta, e morde a 0,467 s
+    # ad altezza della testa di un personaggio; ricade a 0,8 s e torna in posa a 1 s. La radice resta a z = 0: in avanti la porta il gioco (SNZ-175),
+    # coi tempi e la strada scritti in ELENCO.md. In su la porta la clip.
+    acquattata = {'pelvis': rp((-4, 0, 0), ZERO), 'seg_2': r(-2, 0, 0), 'seg_1': r(-4, 0, 0), 'seg_4': r(0, 30, 0), 'seg_5': r(0, 50, 0), 'jaw': r(6, 0, 0)}
+    stacco = {'pelvis': rp((38, 0, 0), (0, SALTO_SU * 0.45, 0)), 'seg_2': r(12, 0, 0), 'seg_1': r(-6, 0, 0), 'seg_4': r(-20, 10, 0), 'seg_5': r(-20, 15, 0),
+              'jaw': r(45, 0, 0)}
+    in_alto = {'pelvis': rp((30, 0, 0), (0, SALTO_SU, 0)), 'seg_2': r(14, 0, 0), 'seg_1': r(-26, 0, 0), 'seg_4': r(-24, 0, 0), 'seg_5': r(-28, 0, 0),
+               'jaw': r(45, 0, 0)}
+    morso = {**in_alto, 'pelvis': rp((26, 0, 0), (0, SALTO_SU, 0)), 'seg_1': r(-20, 0, 0), 'jaw': r(-4, 0, 0)}
+    giu = {'pelvis': rp((-12, 0, 0), (0, 2, 0)), 'seg_2': r(-6, 0, 0), 'seg_1': r(10, 0, 0), 'seg_4': r(14, 0, 0), 'seg_5': r(10, 0, 0)}
+    attacco = appoggia(m, film(m, [(0, {}), (9, acquattata), (11, stacco), (13, in_alto), (14, morso), (16, morso), (24, giu), (30, {})]))
 
     colpito = appoggia(m, film(m, [(0, {}), (3, {'seg_2': r(14, 0, 0), 'seg_1': r(10, 0, 0), 'seg_4': r(-12, 0, 0), 'seg_5': r(-10, 0, 0), 'jaw': r(20, 0, 0)}), (9, {})]))
 
@@ -335,7 +346,7 @@ def misure(m, colpo, chi):
     return guai
 
 
-BESTIE = {'lantern_spider': (ragno, 15, ('zanna_l', 'zanna_r')), 'pit_grub': (larva, 20, ('corona', 'labbro'))}
+BESTIE = {'lantern_spider': (ragno, 15, ('zanna_l', 'zanna_r')), 'pit_grub': (larva, 14, ('corona', 'labbro'))}
 
 if __name__ == '__main__':
     leggi = argparse.ArgumentParser(description='Disegna il Ragno di Lume e la Larva di Pozzo.')
