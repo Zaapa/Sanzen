@@ -21,7 +21,7 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 | File | Triangoli | Uso |
 |---|---|---|
 | `abito_capelli_corti` | 130 | Corti e spettinati (`hair_short`): una calotta e sei ciuffi girati ognuno per conto suo. |
-| `abito_capelli_lunghi` | 118 | Lunghi e sciolti (`hair_long`). Fino alle spalle seguono `head`; quelli sulla schiena cadono (`hair_back_1` … `_3`). |
+| `abito_capelli_lunghi` | 166 | Lunghi e sciolti (`hair_long`). Dalla nuca scendono continui sulla schiena fino alla vita, si stringono e finiscono sfrangiati (`hair_back_1` … `_3`). |
 | `abito_capelli_treccia` | 142 | Tirati indietro, con la treccia e il nastro rosso (`hair_braid`); la treccia cade (`hair_back_1` … `_4`). Un'altra scelta, `hair_none`, non ha modello. |
 | `abito_capelli_caschetto` | 72 | Dritti e tagliati pari sopra le spalle, con la frangia piena (`hair_bob`, SNZ-145 come i sei che seguono). |
 | `abito_capelli_ricci` | 180 | Una nuvola di ricci larga quasi quanto le spalle (`hair_curls`): non le tocca. |

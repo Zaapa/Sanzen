@@ -606,7 +606,8 @@ def punta(p, gradi, perno):
 
 
 def capelli_lunghi():
-    """Sciolti. Fino alle spalle seguono la testa; quelli sulla schiena cadono, appoggiati."""
+    """Sciolti. Dalla nuca scendono continui sulla schiena fino alla vita, senza stacchi: la chioma si stringe a ogni tratto e finisce
+    sfrangiata. Quelli sulla schiena cadono, appoggiati (SNZ-162)."""
     v = Vestito('abito_capelli_lunghi')
     v.catena('back', (0, 28.5, 4.5), (0, 21.5, 4.5), (0, 19.5, 4.5))
     v.cubo('head', 'calotta', (-4.5, 32.5, -4.5), (4.5, 36.5, 4.5), ciocche)
@@ -614,8 +615,13 @@ def capelli_lunghi():
     v.due('head', 'frangia', (-5, 33.5, -5.5), (0, 36.5, -3.5), ciocche, gira=(0, 0, 14))
     v.due('head', 'ciocca', (-5.5, 28, -5), (-3.5, 35, 0), ciocche, decora=orlo)
     v.cubo('head', 'chioma', (-5, 27, 0), (5, 34, 5), ciocche, decora=orlo)
-    v.cubo('hair_back_1', 'capelli_sulla_schiena', (-4.5, 21.5, 3.5), (4.5, 28.5, 5.5), ciocche)
-    v.cubo('hair_back_2', 'punte', (-3, 19.5, 3.5), (2, 21.5, 5.5), ciocche, decora=orlo)
+    # Parte dentro la chioma e sporge appena: dalla nuca in giù non c'è un punto dove comincia.
+    v.cubo('hair_back_1', 'nuca_lunga', (-4.5, 24.5, 3.5), (4.5, 28.5, 5.5), ciocche)
+    v.cubo('hair_back_1', 'schiena_alta', (-4, 21.5, 3.5), (4, 24.5, 5.5), ciocche)
+    v.cubo('hair_back_2', 'schiena_bassa', (-3.5, 19.5, 4.5), (3.5, 21.5, 5.5), ciocche)
+    v.cubo('hair_back_2', 'punta_1', (-3.5, 18.5, 4.5), (-1.5, 19.5, 5.5), ciocche, decora=orlo)
+    v.cubo('hair_back_2', 'punta_2', (-1.5, 17.5, 4.5), (0.5, 19.5, 5.5), ciocche, decora=orlo)
+    v.cubo('hair_back_2', 'punta_3', (0.5, 18.5, 4.5), (3.5, 19.5, 5.5), ciocche, decora=orlo)
     v.accorcia('calotta', dietro='calotta_dietro')
     v.accorcia('frangia_l', 'frangia_r')
     return v
