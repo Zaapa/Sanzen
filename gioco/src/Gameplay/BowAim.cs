@@ -6,9 +6,9 @@ using Sanzen.World;
 namespace Sanzen.Gameplay;
 
 /// <summary>
-/// DEMO del tiro con l'arco (SNZ-20), solo su questo PC e senza danno. Tenendo l'attacco l'arciere si mette di fianco, col braccio dell'arco teso verso la
-/// mira e l'altro che tira la corda; rilasciando, la freccia parte. La posa si fa qui coi conti, sopra quella dell'animatore: le animazioni vere
-/// sono ancora da fare. Le misure sono in unità del modello diviso 16, nello spazio dello scheletro: avanti è -Z.
+/// Il tiro con l'arco, prima parte (SNZ-20, SNZ-163): solo su questo PC e senza danno. Tenendo l'attacco l'arciere si mette di fianco e tende la corda;
+/// rilasciando, la freccia parte, cade per gravità e si pianta dove colpisce. Dalla vita in su la posa viene dalle clip bow_, applicate qui sopra
+/// quella dell'animatore; bacino e gambe li gira il passo (Stance). Le misure sono in metri, nello spazio dello scheletro: avanti è -Z.
 /// </summary>
 public partial class BowAim : Node
 {
@@ -19,12 +19,6 @@ public partial class BowAim : Node
     private const float TorsoTurn = -64f; // il bacino di bow_hold (SNZ-163)
     private const float MostBend = 0.6f;
 
-    // La linea della freccia, dalla vita: a destra del viso, all'altezza della guancia. Più vicina o più bassa, il braccio che tira entra nel petto.
-    private const float LineHeight = 10.5f / 16f;
-    private const float LineSide = 5.75f / 16f;
-    private const float GripAhead = 10.4f / 16f;
-    private const float HandAhead = 2.5f / 16f;
-    private const float HandBack = 6f / 16f;
     private const float GripLength = 2.5f / 16f;
     private const float SlowArrow = 18f;
     private const float FastArrow = 55f;
@@ -60,9 +54,6 @@ public partial class BowAim : Node
 
     /// <summary>Quanto è tesa la corda, da 0 a 1.</summary>
     public float Charge { get; private set; }
-
-    /// <summary>Quante frecce sono partite.</summary>
-    public int Shots { get; private set; }
 
     /// <summary>Vero mentre si tiene l'attacco.</summary>
     public bool IsHeld { get; set; }
@@ -240,7 +231,6 @@ public partial class BowAim : Node
         _flying.Add(new Flight(arrow, -arrow.GlobalBasis.Z * Mathf.Lerp(SlowArrow, FastArrow, Charge)));
         camera?.Kick(0.5f + (0.7f * Charge));
         (Charge, _follow, _released) = (0f, FollowSeconds, 0);
-        Shots++;
     }
 
     // Parte verso il punto sotto il mirino e cade per gravità, con la punta lungo la traiettoria. Si pianta in ciò che trova la punta, e segue il
@@ -326,34 +316,6 @@ public partial class BowAim : Node
 
             crossed.Add(hit["rid"].AsRid());
         }
-    }
-
-    private Vector3 At(string bone) => _skeleton.GetBoneGlobalPose(_skeleton.FindBone(bone)).Origin;
-
-    private void Turn(string name, Quaternion to, float share)
-    {
-        var bone = _skeleton.FindBone(name);
-        var now = _skeleton.GetBoneGlobalPose(bone).Basis.GetRotationQuaternion();
-        var parent = _skeleton.GetBoneGlobalPose(_skeleton.GetBoneParent(bone)).Basis.GetRotationQuaternion();
-        _skeleton.SetBonePoseRotation(bone, parent.Inverse() * now.Slerp(to, share));
-    }
-
-    // Il braccio dalla spalla a un punto, col gomito dalla parte di `pole`. Mano e avambraccio restano dritti.
-    private void Reach(string side, Vector3 to, Vector3 pole, float share)
-    {
-        const float upper = 3.5f / 16f;
-        const float lower = 7.5f / 16f;
-        var shoulder = At($"upper_arm_{side}");
-        var way = to - shoulder;
-        var length = Mathf.Clamp(way.Length(), lower - upper + 0.001f, lower + upper - 0.001f);
-        way = way.Normalized();
-        var bend = (pole - (way * pole.Dot(way))).Normalized();
-        var along = ((upper * upper) - (lower * lower) + (length * length)) / (2f * length);
-        var elbow = shoulder + (way * along) + (bend * Mathf.Sqrt(Mathf.Max(0f, (upper * upper) - (along * along))));
-        Turn($"upper_arm_{side}", new Quaternion(Vector3.Down, (elbow - shoulder).Normalized()), share);
-        var fore = new Quaternion(Vector3.Down, (shoulder + (way * length) - elbow).Normalized());
-        Turn($"forearm_{side}", fore, share);
-        Turn($"hand_{side}", fore, share);
     }
 
     private static void Stretch(MeshInstance3D stick, Vector3 from, Vector3 to)
