@@ -6,7 +6,7 @@
 > **Versione 1.8** (15/12/2026) — la persona descrive i dungeon (`docs/REQUISITI.md` 0.11, D-57 … D-71, §5.12):
 > cambiano T-038 … T-042, T-044, T-045 e T-050; nuove le schede **DG-01 … DG-19** (sezione «Il dungeon a piani»).
 > **DG-nn è un numero provvisorio**: la board dà a ogni card il suo SNZ-nn, che lo sostituisce qui. Dove un criterio
-> dipende da un punto aperto (ora PA-27 … PA-29) vale la proposta dell'analista finché la persona non risponde.
+> dipendeva da un punto aperto, dal 16/12/2026 è deciso: PA-27 … PA-29 sono diventati D-82 … D-84.
 >
 > Versione 1.7 — progetto BroTeam **SNZ**. Requisiti: `docs/REQUISITI.md` 0.9 (i rimandi D-nn,
 > RF-nn, RNF-nn, PA-nn sono lì). Dalla 1.1 le proposte già PA-01 … PA-06 e PA-10 … PA-12 sono
@@ -856,7 +856,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Alla prima volta che serve, l'ospite dà al dungeon un **seme**; resta lo stesso, anche dopo il salvataggio, fino al reset.
   - Il reset cade all'alba (ora del parametro) dei giorni 8, 15, 22… della partita, cioè ogni `resetDays` giorni (parametro, 7), in tempo di gioco; a gioco chiuso il tempo non passa (D-17). Una prova di livello 1 porta il calendario dal giorno 7 all'alba del giorno 8 e vede il reset.
   - Fra due reset si rientra quante volte si vuole: nemici uccisi, bottino raccolto, porte aperte e corpi sono come lasciati.
-  - Se all'ora del reset qualcuno è nel dungeon, riceve a schermo l'avviso «Esci al più presto o il dungeon ti divorerà» (italiano e inglese) con un conto alla rovescia del parametro (proposta: 5 minuti reali, PA-27). Chi esce in tempo tiene ciò che ha addosso. Chi è ancora dentro allo scadere è «divorato»: perde per sempre ciò che ha addosso, senza corpo e senza che passi al nemico, e rinasce al letto del campo base con livello e abilità; poi il dungeon si resetta (D-73). *(Nella 1.8: il reset aspettava che il dungeon si svuotasse, superato il 16/12/2026.)*
+  - Se all'ora del reset qualcuno è nel dungeon, riceve a schermo l'avviso «Esci al più presto o il dungeon ti divorerà» (italiano e inglese) con un conto alla rovescia del parametro (5 minuti reali, D-82). Chi esce in tempo tiene ciò che ha addosso. Chi è ancora dentro allo scadere è «divorato»: perde per sempre ciò che ha addosso, senza corpo e senza che passi al nemico, e rinasce al letto del campo base con livello e abilità; poi il dungeon si resetta (D-73). *(Nella 1.8: il reset aspettava che il dungeon si svuotasse, superato il 16/12/2026.)*
   - Al reset: seme nuovo, diverso dal precedente; i piani si ricompongono (T-039, DG-02); nemici ordinari, bottino e boss rigenerati; la scoperta dell'ingresso, la memoria evolutiva (T-045, T-047) e il livello di difficoltà (DG-04) restano.
   - *(Fino alla 1.7, superati: il timer che parte all'uscita dell'ultimo, si ferma rientrando e riparte da capo.)*
   - Chi esce dal gioco dentro il dungeon e rientra in partita compare nell'ultimo punto in cui era, senza subire danni per i secondi del parametro (D-42): la regola c'è già (T-011), questa card dice al gioco quali luoghi sono dungeon (`WorldPlaces.IsDungeon`).
@@ -1042,11 +1042,11 @@ e DG-24; le altre vengono dopo.
 - **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-01, DG-24 · **Stato**: Da fare
 
 ### DG-19 Il rientro dove si era lasciato
-- **Descrizione**: chi esce rientra dove aveva lasciato (D-71, D-81, RF-123): nella stanza di riposo del piano da cui ha fatto l'estrazione. Per giocatore (D-81, «Esci e rientri»). Morte e ripartenza dal piano 1 seguono la proposta di PA-29. *(Rettifiche: 15/12/2026, niente arrotondamento al multiplo di 5; 16/12/2026, si arriva nella stanza di riposo, non all'ingresso del piano.)*
+- **Descrizione**: chi esce rientra dove aveva lasciato (D-71, D-81, RF-123): nella stanza di riposo del piano da cui ha fatto l'estrazione. Per giocatore (D-81, «Esci e rientri»). Morte e ripartenza dal piano 1: D-84. *(Rettifiche: 15/12/2026, niente arrotondamento al multiplo di 5; 16/12/2026, si arriva nella stanza di riposo, non all'ingresso del piano.)*
 - **Criteri di accettazione**:
   - Ogni giocatore ha il suo punto di rientro: la stanza di riposo dell'ultimo piano da cui ha fatto l'estrazione (dal 7 è il 7, poi dal 3 è il 3); chi è uscito dall'ingresso del piano 1 rientra lì.
-  - Entrando nel dungeon il giocatore arriva al suo punto di rientro; può scegliere invece di ripartire dal piano 1 (PA-29), e il suo punto di rientro resta finché non fa un'altra estrazione.
-  - Chi muore rientra, finito il blocco (T-044), nella stanza di riposo del piano in cui è morto (PA-29).
+  - Entrando nel dungeon il giocatore arriva al suo punto di rientro; può scegliere invece di ripartire dal piano 1 (D-84), e il suo punto di rientro resta finché non fa un'altra estrazione.
+  - Chi muore rientra, finito il blocco (T-044), nella stanza di riposo del piano in cui è morto (D-84).
   - Al reset il punto di rientro di tutti torna l'ingresso del piano 1.
   - Il punto di rientro resta dopo il salvataggio e quando il giocatore esce e rientra in partita.
   - Una prova di livello 1 verifica: estrazione dal 7 → rientro al 7; poi dal 3 → 3; morte al 9 → 9; scelta del piano 1 che non cancella il 3; reset → ingresso del piano 1.
@@ -1081,7 +1081,7 @@ e DG-24; le altre vengono dopo.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: Da fare
 
 ### DG-23 L'ordalia
-- **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine seguono la proposta di PA-28.
+- **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine: D-83.
 - **Criteri di accettazione**:
   - All'evento `OrdealStarted` (DG-04) tutti i giocatori della partita vedono l'avviso «Ordalia: i mostri escono dal dungeon» (italiano e inglese), e il cartello dell'ingresso dice «Ordalia».
   - Nella regione del dungeon compaiono gruppi di mostri del dungeon, nel numero del parametro, che girano e attaccano chi passa; i nodi di risorse entro la distanza del parametro dall'ingresso non si raccolgono.
