@@ -23,6 +23,9 @@ public sealed class JumpCheck
     private const double Frame = 1.0 / 60;
     private const float Height = 1.1f;
 
+    // Passi da 1/60 s in aria per un salto da fermi, dalla gravità dei parametri: le prove seguono il parametro (SNZ-118).
+    private int Air => Mathf.RoundToInt(2f * Mathf.Sqrt(2f * Height / _player.Parameters!.Gravity) * 60f);
+
     private static readonly Vector3 Meadow = new(140f, 0f, 100f);
     private static readonly Vector3 Passage = new(140f, 0f, 160f);
     private static readonly string[] Keys = ["run", "move_up", "move_down", "move_left", "move_right", "crouch", "jump"];
@@ -157,7 +160,7 @@ public sealed class JumpCheck
             var way = _player.GlobalPosition.DistanceTo(from);
             StepAndSee(host, ref step, 20);
             ways.Add(way);
-            Expect(Near(top, Height, 0.04f) && steps is > 44 and < 49 && Mathf.Abs(_player.GlobalPosition.Y) < 0.01f, $"saltando con «{keys}» si sale di {top:0.00} m in {steps} passi, e si finisce in {_player.GlobalPosition - Meadow}");
+            Expect(Near(top, Height, 0.04f) && steps >= Air - 1 && steps <= Air + 2 && Mathf.Abs(_player.GlobalPosition.Y) < 0.01f, $"saltando con «{keys}» si sale di {top:0.00} m in {steps} passi, e si finisce in {_player.GlobalPosition - Meadow}");
             Expect(Near(way, speed * steps / 60f, 0.15f) && (keys.Length == 0 || Near(Speed(), speed, 0.1f)), $"saltando con «{keys}» a {speed:0.0} m/s si fanno {way:0.00} m, e poi si va a {Speed():0.0}");
             Accepted(host, $"saltando con «{keys}»");
             Release();
@@ -169,7 +172,7 @@ public sealed class JumpCheck
 
     private void JustBeforeTheGroundAndJustAfterTheEdge()
     {
-        foreach (var (after, expected) in new[] { (42, 2), (34, 1) })
+        foreach (var (after, expected) in new[] { (Air - 4, 2), (Air - 12, 1) })
         {
             Place(Meadow);
             var jumps = _player.Jumps;
@@ -831,7 +834,7 @@ public sealed class JumpCheck
     {
         Measure();
         var (allocated, flown) = Measure();
-        Expect(allocated == 0 && flown > 40, $"{flown} passi di salto allocano {allocated} byte");
+        Expect(allocated == 0 && flown > Air - 6, $"{flown} passi di salto allocano {allocated} byte");
 
         (long Bytes, int Flown) Measure()
         {

@@ -225,6 +225,9 @@ public sealed class LoftCheck
         Expect(backward < (speed <= 8f ? 0.02f : 0.1f) && above < (speed <= 8f ? 0.25f : 0.35f), $"a {speed} m/s un passo va a ritroso di {backward:0.000} m, o i piedi stanno {above:0.00} m sopra la rampa");
     }
 
+    // Le finestre in passi erano misurate con la gravità 15: si scalano con la radice, come il tempo di caduta (SNZ-118).
+    private float Fall => Mathf.Sqrt(15f / _parameters.Gravity);
+
     private void TheEdgeIsAFall(float speed)
     {
         _player.Parameters = AtOneSpeed(speed);
@@ -244,7 +247,7 @@ public sealed class LoftCheck
             }
 
             Step();
-            Expect(_player.GlobalPosition is { Y: < 0.01f and > -0.01f, X: > DeckEast } && !back && airborne is > 40 and < 60,
+            Expect(_player.GlobalPosition is { Y: < 0.01f and > -0.01f, X: > DeckEast } && !back && airborne > 40f * Fall && airborne < 60f * Fall,
                 $"a {speed} m/s dal bordo verso {heading}° si finisce in {_player.GlobalPosition} in {airborne} passi (risalito: {back})");
             Expect(host.Rejected == 0, $"a {speed} m/s dal bordo l'ospite rifiuta {host.Rejected} stati su {host.Seen}: {host.Last}");
         }
