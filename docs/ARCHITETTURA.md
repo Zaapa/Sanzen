@@ -130,6 +130,9 @@
 >
 > **Versione 1.33** (15/12/2026, card SNZ-20, rete): la carica nella richiesta `AbilityRequest` e la mira e la carica nell'annuncio `AbilityUsed`
 > (§6.1, §7.6 «I proiettili»): gli altri client vedono la freccia. `protocolVersion` 19.
+>
+> **Versione 1.34** (15/12/2026, card SNZ-20, review): sull'ospite la carica di un client non supera il tempo dal suo tiro di prima diviso
+> `combat.chargeSeconds` (`ShotCharge.Bound`, `AbilitySlots.SinceUse`); `restSpeed` e `bite` nei proiettili (§7.6). Nessun messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -283,7 +286,7 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 - **Un codice solo**: chi decide (da soli questo PC, in rete l'ospite) usa `AbilityCaster.Cast` per il suo personaggio
   e per la pedina di ogni client; sull'ospite la pedina ha il combattente di Sanzen.Core, la `Hurtbox` e l'`AbilityCaster`.
 - **Andata**: `AbilityRequest` (9: numero progressivo da 1 a ogni ingresso, abilità, imbardata, inclinazione e, dalla SNZ-20 con
-  `protocolVersion` 19, la carica del tiro: l'ospite la tiene fra 0 e 1, `ShotCharge.Bound`, e fuori da un proiettile non conta) e la RPC
+  `protocolVersion` 19, la carica del tiro: l'ospite la tiene fra 0 e 1 e sotto il tempo dal tiro di prima, `ShotCharge.Bound`, e fuori da un proiettile non conta) e la RPC
   `DrinkPotion`, senza corpo. Appena prima della richiesta parte la posizione di adesso, se l'ospite non l'ha ancora:
   così mira e posizione sono dello stesso passo, e un nemico addosso visto di lato (fino a 90°) si colpisce come da
   soli, senza scrivere la posizione nella richiesta.
@@ -1780,7 +1783,8 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
 **I proiettili** (SNZ-20). Un tipo di proiettile è una voce di `gioco/dati/proiettili.json` (§11.2): `visual` (la scena
 `scenes/visual/<visual>.tscn`, con l'origine in coda e la punta verso −Z), `minSpeed` e `maxSpeed` (m/s, dalla carica più bassa
 alla piena), `gravity` (m/s²; 0 vola dritto), `length` (il tratto che tocca le cose), `radius` (facoltativo: 0 è una linea, di più
-una sfera che scorre), `impact` (`stick` si pianta e segue il nemico, `bounce` rimbalza con `bounciness`, `vanish` sparisce),
+una sfera che scorre), `impact` (`stick` si pianta e segue il nemico, con la parte `bite` della lunghezza dentro; `bounce` rimbalza con `bounciness` e
+si ferma sotto `restSpeed` m/s; `vanish` sparisce),
 `flightSeconds` (poi sparisce), `stuckSeconds` (quanto resta piantato o fermo), `spinDegreesPerSecond` e `spinAxis` (`forward`,
 `up`, `side`: una freccia non gira, uno shuriken gira in piano). L'abilità lo nomina nel `targeting`: `{ "shape": "projectile",
 "projectile": "arrow", "launchHeight": 1.5 }`; il danno è quello dei suoi effetti, coi numeri della classe e dell'arma come in mischia.
@@ -1796,7 +1800,8 @@ una sfera che scorre), `impact` (`stick` si pianta e segue il nemico, `bounce` r
 - **Il tiro** del personaggio di questo PC è di `PlayerCombat`: se l'attacco base ha un proiettile, tenendo l'attacco si mira (si cammina a
   `combat.aimingPace`) e si tende, rilasciando si tira. Come si vede (la posa, la corda, la camera) è `BowAim`, che non decide niente.
 - **In rete** il colpo lo decide l'ospite: la richiesta è quella di ogni abilità (§6.1), con la carica (`AbilityRequest.Draw`, tenuta fra 0
-  e 1: scritta a mano non tira più forte di un tiro carico del tutto), e l'ospite fa partire il proiettile dalla pedina, con la direzione e la
+  e 1 e non oltre il tempo dal tiro di prima, `AbilitySlots.SinceUse`, col margine della ricarica, diviso `combat.chargeSeconds`: scritta a
+  mano non tira più forte di un tiro carico del tutto, né carico del tutto a ogni ricarica), e l'ospite fa partire il proiettile dalla pedina, con la direzione e la
   carica della richiesta, e lo vede volare e piantarsi. L'annuncio `AbilityUsed` porta agli altri client la mira e la carica: la pedina di chi
   tira fa partire lo stesso proiettile, solo per farlo vedere (`AbilityCaster.Watch` e `Show`). **Resta** la posa da arciere degli altri
   (lo stato del corpo dovrebbe dire che mira, quanto è tesa la corda e l'inclinazione, e `BowAim` girare sulla pedina): oggi vedono il gesto e

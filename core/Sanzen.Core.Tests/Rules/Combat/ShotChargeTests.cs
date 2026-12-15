@@ -61,4 +61,18 @@ public class ShotChargeTests
     {
         Assert.Equal(kept, ShotCharge.Bound(claimed));
     }
+
+    // Sull'ospite la carica di un client non supera il tempo dal suo tiro di prima diviso chargeSeconds: chi la scrive a mano non tira carico del
+    // tutto a ogni ricarica.
+    [Theory]
+    [InlineData(1, 0.3, 0.8, 0.375)]
+    [InlineData(0.2, 0.3, 0.8, 0.2)]
+    [InlineData(1, 2, 0.8, 1)]
+    [InlineData(1, double.PositiveInfinity, 0.8, 1)]
+    [InlineData(7.5, 0.4, 0.8, 0.5)]
+    [InlineData(-3, 0.4, 0.8, 0)]
+    public void Bound_KeepsAClientDrawWithinTheTimeSinceTheLastShot(double claimed, double sinceLastUse, double chargeSeconds, double kept)
+    {
+        Assert.Equal(kept, ShotCharge.Bound(claimed, sinceLastUse, chargeSeconds), 6);
+    }
 }

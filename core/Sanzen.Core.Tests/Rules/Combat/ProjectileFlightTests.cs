@@ -79,6 +79,19 @@ public class ProjectileFlightTests
         AssertNear(new Vector3(0f, 0f, 10f), inside.Velocity);
     }
 
+    // Un rimbalzo che riparte più lento di restSpeed (dai dati) non riparte: si ferma lì.
+    [Fact]
+    public void Impact_ABounceSlowerThanTheRestSpeedStops()
+    {
+        var resting = Star with { RestSpeed = 12 };
+
+        var stopped = ProjectileFlight.Impact(resting, new Vector3(0f, 0f, -20f), Vector3.UnitZ);
+        var going = ProjectileFlight.Impact(resting, new Vector3(0f, 0f, -30f), Vector3.UnitZ);
+
+        Assert.Equal(new ProjectileLanding(ProjectileImpact.Bounce, Vector3.Zero), stopped);
+        AssertNear(new Vector3(0f, 0f, 15f), going.Velocity);
+    }
+
     [Fact]
     public void Impact_AVanishingProjectileStops()
     {

@@ -32,6 +32,18 @@ public sealed record ProjectileDef(ProjectileId Id, string Visual, double MinSpe
     /// <summary>La parte della velocità che tiene rimbalzando, fra 0 e 1: solo con <see cref="ProjectileImpact.Bounce"/>.</summary>
     public double Bounciness { get; init; }
 
+    /// <summary>
+    /// Sotto quale velocità, in m/s, un rimbalzo non riparte e il proiettile si ferma lì: solo con <see cref="ProjectileImpact.Bounce"/>, fra 0
+    /// (rimbalza finché vola) e <see cref="MostSpeed"/>.
+    /// </summary>
+    public double RestSpeed { get; init; }
+
+    /// <summary>
+    /// Quanta parte della lunghezza entra in ciò che tocca piantandosi, fra 0 (resta appoggiato con la punta) e meno di 1: solo con
+    /// <see cref="ProjectileImpact.Stick"/>.
+    /// </summary>
+    public double Bite { get; init; }
+
     /// <summary>Quanto gira in volo, in gradi al secondo; 0 non gira.</summary>
     public double SpinDegreesPerSecond { get; init; }
 
@@ -54,6 +66,8 @@ public sealed record ProjectileDef(ProjectileId Id, string Visual, double MinSpe
         Require(scope, "flightSeconds", FlightSeconds, FlightSeconds is > 0 and < double.PositiveInfinity, "(0, ∞)");
         Require(scope, "stuckSeconds", StuckSeconds, Impact == ProjectileImpact.Vanish ? StuckSeconds == 0 : StuckSeconds is >= 0 and < double.PositiveInfinity, Impact == ProjectileImpact.Vanish ? "0 con vanish" : "[0, ∞)");
         Require(scope, "bounciness", Bounciness, Impact == ProjectileImpact.Bounce ? Bounciness is >= 0 and <= 1 : Bounciness == 0, Impact == ProjectileImpact.Bounce ? "[0, 1]" : "0 senza bounce");
+        Require(scope, "restSpeed", RestSpeed, Impact == ProjectileImpact.Bounce ? RestSpeed is >= 0 and <= MostSpeed : RestSpeed == 0, Impact == ProjectileImpact.Bounce ? $"[0, {Format(MostSpeed)}]" : "0 senza bounce");
+        Require(scope, "bite", Bite, Impact == ProjectileImpact.Stick ? Bite is >= 0 and < 1 : Bite == 0, Impact == ProjectileImpact.Stick ? "[0, 1)" : "0 senza stick");
         Require(scope, "spinDegreesPerSecond", SpinDegreesPerSecond, double.IsFinite(SpinDegreesPerSecond), "un numero");
     }
 

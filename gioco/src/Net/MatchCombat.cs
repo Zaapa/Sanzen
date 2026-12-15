@@ -227,8 +227,10 @@ public sealed class MatchCombat(
 
         var tolerance = simulation.Content.Parameters.Combat.RemoteReachTolerance;
         var (member, abilityId, aim) = (_members[peer], new AbilityId(request!.AbilityId), new AimDirection(request.Yaw, request.Pitch));
-        // La carica la dice il client (SNZ-20): fra 0 e 1, così scritta a mano non vale più di un tiro carico del tutto.
-        var draw = (float)ShotCharge.Bound(request.Draw);
+        // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
+        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica.
+        var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
+        var draw = (float)ShotCharge.Bound(request.Draw, since, simulation.Content.Parameters.Combat.ChargeSeconds);
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {

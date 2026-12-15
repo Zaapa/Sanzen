@@ -235,4 +235,25 @@ public class AbilityServiceTests
         Assert.Empty(onDead.Value.Targets);
         Assert.Equal(player.Health.Max, player.Health.Current);
     }
+
+    // SNZ-20: quanto è passato dall'ultimo uso, perché l'ospite misuri la carica che un client dice d'aver tirato (ShotCharge.Bound).
+    [Fact]
+    public void Use_CountsTheSecondsSinceTheLastUse()
+    {
+        var simulation = NewSimulation();
+        var player = Player(Id(1), armed: true);
+        simulation.State.Combat.Add(player);
+
+        var never = player.Abilities.SinceUse(Shot);
+        simulation.Abilities.Use(player, Shot, []);
+        var right = player.Abilities.SinceUse(Shot);
+        simulation.Tick(new SimTick(1, 0.6));
+        var later = player.Abilities.SinceUse(Shot);
+        simulation.Abilities.Use(player, Shot, []);
+
+        Assert.Equal(double.PositiveInfinity, never);
+        Assert.Equal(0, right);
+        Assert.Equal(0.6, later, 6);
+        Assert.Equal(0, player.Abilities.SinceUse(Shot));
+    }
 }

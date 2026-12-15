@@ -41,4 +41,12 @@ public sealed class ShotCharge(CombatParameters parameters)
     /// tiro carico del tutto. Che sia un numero finito lo guarda chi legge il messaggio.
     /// </summary>
     public static double Bound(double claimed) => Math.Clamp(claimed, 0, 1);
+
+    /// <summary>
+    /// La carica che un client dice d'aver tirato, come la accetta l'ospite (SNZ-20): fra 0 e 1, e non più di quanta se ne carica nel tempo passato
+    /// dal suo tiro di prima (<paramref name="sinceLastUse"/>, in secondi, diviso <paramref name="chargeSeconds"/>). Così chi la scrive a mano non
+    /// tira più forte di un tiro carico del tutto, né carico del tutto a ogni ricarica.
+    /// </summary>
+    public static double Bound(double claimed, double sinceLastUse, double chargeSeconds) =>
+        Math.Min(Bound(claimed), chargeSeconds > 0 ? sinceLastUse / chargeSeconds : 1);
 }

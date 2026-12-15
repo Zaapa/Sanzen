@@ -132,15 +132,15 @@ public partial class ProjectileShot : Node3D
                 _motion = new ProjectileMotion(ToCore(touch.Point - (way * Length)), landing.Velocity);
                 GlobalPosition = touch.Point - (way * Length);
                 _hasMoved = false;
-                if (landing.Velocity.Length() < 1f)
+                if (landing.Velocity == CoreVector3.Zero) // più lento della sua restSpeed
                 {
                     Stop();
                 }
 
                 break;
             default:
-                // La punta entra un poco in ciò che tocca, e nel nemico ci resta mentre si muove.
-                GlobalPosition = touch.Point - (way * (Length * 0.9f));
+                // La punta entra in ciò che tocca per la parte bite della lunghezza, e nel nemico ci resta mentre si muove.
+                GlobalPosition = touch.Point - (way * (Length * (1f - (float)_projectile.Bite)));
                 Face(way);
                 Stop();
                 if (touch.Target is { } hurtbox && hurtbox.GetParent() is Node3D body)

@@ -11,6 +11,7 @@ public sealed class AbilitySlots
 {
     private readonly List<AbilityId> _abilities = [];
     private readonly Dictionary<AbilityId, double> _cooldowns = [];
+    private readonly Dictionary<AbilityId, double> _sinceUse = [];
 
     public AbilitySlots(IEnumerable<AbilityId>? abilities = null)
     {
@@ -47,6 +48,15 @@ public sealed class AbilitySlots
     }
 
     /// <summary>
+    /// I secondi passati dall'ultimo uso di <paramref name="ability"/> (SNZ-20: quanto un tiro ha potuto caricarsi);
+    /// <see cref="double.PositiveInfinity"/> se non l'ha mai usata.
+    /// </summary>
+    public double SinceUse(AbilityId ability) => _sinceUse.GetValueOrDefault(ability, double.PositiveInfinity);
+
+    /// <summary>Da adesso si contano i secondi dall'ultimo uso di <paramref name="ability"/>.</summary>
+    public void MarkUsed(AbilityId ability) => _sinceUse[ability] = 0;
+
+    /// <summary>
     /// La ricarica di <paramref name="ability"/> non c'è più: sul client, quando l'ospite non accetta la richiesta che
     /// l'aveva fatta partire.
     /// </summary>
@@ -56,6 +66,10 @@ public sealed class AbilitySlots
     public void Tick(double deltaSeconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(deltaSeconds);
+        foreach (var (ability, seconds) in _sinceUse)
+        {
+            _sinceUse[ability] = seconds + deltaSeconds;
+        }
 
         // Un valore cambiato o tolto mentre si scorre va bene, per Dictionary; uno aggiunto no.
         foreach (var (ability, seconds) in _cooldowns)

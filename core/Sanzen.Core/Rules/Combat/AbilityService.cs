@@ -57,6 +57,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         };
 
         caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds + caster.Abilities.RemainingCooldown(abilityId));
+        caster.Abilities.MarkUsed(abilityId);
         foreach (var (effect, handler) in steps)
         {
             foreach (var target in affected)

@@ -40,7 +40,8 @@ public static class ProjectileFlight
 
     /// <summary>
     /// Che cosa fa quando tocca qualcosa che va, lì, verso <paramref name="normal"/> (zero se non si sa, come quando parte già dentro un
-    /// muro): si pianta o sparisce fermo; rimbalza a specchio, con la parte di velocità che tiene.
+    /// muro): si pianta o sparisce fermo; rimbalza a specchio, con la parte di velocità che tiene, e se così va più piano della sua
+    /// <see cref="ProjectileDef.RestSpeed"/> si ferma lì (la velocità è zero).
     /// </summary>
     public static ProjectileLanding Impact(ProjectileDef projectile, Vector3 velocity, Vector3 normal)
     {
@@ -50,8 +51,8 @@ public static class ProjectileFlight
             return new ProjectileLanding(projectile.Impact, Vector3.Zero);
         }
 
-        var mirrored = normal == Vector3.Zero ? -velocity : Vector3.Reflect(velocity, Vector3.Normalize(normal));
-        return new ProjectileLanding(ProjectileImpact.Bounce, mirrored * (float)projectile.Bounciness);
+        var mirrored = (normal == Vector3.Zero ? -velocity : Vector3.Reflect(velocity, Vector3.Normalize(normal))) * (float)projectile.Bounciness;
+        return new ProjectileLanding(ProjectileImpact.Bounce, mirrored.Length() < projectile.RestSpeed ? Vector3.Zero : mirrored);
     }
 }
 

@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
@@ -16,13 +18,15 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 della forma <c>projectile</c> (SNZ-20), dalla scena principale coi dati veri e la cartella di prova: con la classe il cui attacco
 /// base è un tiro, premendo l'attacco e rilasciandolo subito non parte niente; tenendolo la corda si tende, e rilasciandolo parte una freccia
-/// sola che vola verso il mirino, toglie vita al nemico di prova una volta e ci resta piantata; voltati dall'altra parte la freccia non lo tocca.
+/// sola che vola verso il mirino, toglie vita al nemico di prova una volta e ci resta piantata; voltati dall'altra parte la freccia non lo tocca;
+/// un muro fra chi tira e il nemico la ferma senza colpo, e un compagno sulla traiettoria non la ferma.
 /// La classe si sceglie dai registri: nessun ID scritto qui.
 /// </summary>
 public static class ShotCheck
 {
     private const string CampaignName = "Prova SNZ-20";
     private const string AttackAction = "attack";
+    private const string AvatarScene = "res://scenes/gameplay/player_avatar.tscn";
 
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
@@ -131,6 +135,67 @@ public static class ShotCheck
         {
             failures.Add($"tiro: voltati dall'altra parte il tiro (riuscito {combat.LastShot?.IsSuccess}) porta la vita da {away} a {enemy.Health.Current}, con {Shots(main).Count(shot => !shot.HasHit)} frecce a vuoto");
         }
+
+        // 4. Un muro fra chi tira e il nemico (un pezzo che ferma la camera, come i muri del livello): la freccia si ferma sul muro, senza colpo.
+        var wall = new StaticBody3D { Name = "ShotWall", CollisionLayer = ThirdPersonCamera.CameraLayer, CollisionMask = 0 };
+        wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(4f, 4f, 0.3f) } });
+        main.World.AddChild(wall);
+        wall.GlobalPosition = dummy.GlobalPosition + new Vector3(0f, 1.5f, 4f);
+        try
+        {
+            var walled = await ShootAgain(host, main, testPlay, dummy);
+            if (combat.LastShot is not { IsSuccess: true } || enemy.Health.Current != walled.Health || walled.Shot is not { HasHit: false, IsStopped: true } shot || dummy.IsAncestorOf(shot)
+                || shot.GlobalPosition.Z < wall.GlobalPosition.Z - 0.5f)
+            {
+                failures.Add($"tiro: col muro in mezzo il tiro (riuscito {combat.LastShot?.IsSuccess}) porta la vita da {walled.Health} a {enemy.Health.Current}; la freccia ha colpito {walled.Shot?.HasHit}, è ferma {walled.Shot?.IsStopped} a z {walled.Shot?.GlobalPosition.Z:0.00} (il muro è a z {wall.GlobalPosition.Z:0.00}): attese la vita di prima e la freccia ferma sul muro");
+            }
+        }
+        finally
+        {
+            main.World.RemoveChild(wall);
+            wall.Free();
+        }
+
+        // 5. Un compagno sulla traiettoria: la freccia lo attraversa e colpisce il nemico dietro di lui.
+        var companion = GameScenes.Instantiate<PlayerAvatar>(AvatarScene);
+        main.World.AddChild(companion);
+        companion.Animator.SetSpeeds(ProvisionalParameters.LoadMovement().Value);
+        var friend = new Combatant(Guid.NewGuid(), CombatTeam.Players, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 100 }));
+        companion.GetNode<Hurtbox>("Hurtbox").Combatant = friend;
+        companion.GlobalPosition = dummy.GlobalPosition + new Vector3(0f, 0f, 4f);
+        try
+        {
+            var crossed = await ShootAgain(host, main, testPlay, dummy);
+            if (combat.LastShot is not { IsSuccess: true } || enemy.Health.Current >= crossed.Health || friend.Health.Current != friend.Health.Max || crossed.Shot is not { HasHit: true } shot || !dummy.IsAncestorOf(shot))
+            {
+                failures.Add($"tiro: col compagno in mezzo il tiro (riuscito {combat.LastShot?.IsSuccess}) porta la vita del nemico da {crossed.Health} a {enemy.Health.Current} e quella del compagno a {friend.Health.Current}/{friend.Health.Max}; la freccia ha colpito {crossed.Shot?.HasHit}, piantata nel nemico {crossed.Shot is { } arrow && dummy.IsAncestorOf(arrow)}: attese la freccia nel nemico e il compagno intatto");
+            }
+        }
+        finally
+        {
+            main.World.RemoveChild(companion);
+            companion.Free();
+        }
+    }
+
+    /// <summary>
+    /// Passata la ricarica, mira al nemico, tende fino alla corda tesa e rilascia: la vita del nemico prima del tiro e la freccia nuova, quando ha
+    /// finito di volare (o null se non ne è partita una sola).
+    /// </summary>
+    private static async Task<(int Health, ProjectileShot? Shot)> ShootAgain(Node host, Main main, TestPlay testPlay, Node3D dummy)
+    {
+        main.Simulation!.Tick(new SimTick(0, 60));
+        var enemy = testPlay.Dummy!.Combatant!;
+        var known = Shots(main).ToHashSet();
+        await Aim(host, testPlay, dummy, 0f);
+        var health = enemy.Health.Current;
+        Input.ActionPress(AttackAction);
+        await Physics(host, 120);
+        Input.ActionRelease(AttackAction);
+        await Until(host, () => Shots(main).Where(shot => !known.Contains(shot)).ToList() is [{ IsStopped: true }], 120);
+        await Physics(host, 10);
+        var fresh = Shots(main).Where(shot => !known.Contains(shot)).ToList();
+        return (health, fresh.Count == 1 ? fresh[0] : null);
     }
 
     /// <summary>Gira la vista verso <paramref name="yaw"/>, inclinata verso il centro del nemico, e aspetta che la camera ci arrivi.</summary>
