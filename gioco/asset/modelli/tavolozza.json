@@ -293,6 +293,7 @@
     { "color": "#b4dfd2", "name": "grotta, acqua calda 4" },
     { "color": "#dfe6e4", "name": "grotta, vapore 1" },
     { "color": "#ebf0ee", "name": "grotta, vapore 2" },
-    { "color": "#f5f8f6", "name": "grotta, vapore 3" }
+    { "color": "#f5f8f6", "name": "grotta, vapore 3" },
+    { "color": "#b8e6a0", "name": "specie di prova, occhi del rosicchiatore 1" }
   ]
 }

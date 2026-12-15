@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://i6fhgbmj4icw"
+path="res://.godot/imported/prova_specie_sassobocca.bbmodel-f56d90016444215900f946294ff85a70.scn"
+
+[deps]
+
+source_file="res://asset/modelli/prova_specie_sassobocca.bbmodel"
+dest_files=["res://.godot/imported/prova_specie_sassobocca.bbmodel-f56d90016444215900f946294ff85a70.scn"]
+
+[params]
+

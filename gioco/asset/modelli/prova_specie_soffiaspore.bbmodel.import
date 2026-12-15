@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c6j1cijmoymda"
+path="res://.godot/imported/prova_specie_soffiaspore.bbmodel-4f7492613f92761f9c4ae7218cf294a6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/prova_specie_soffiaspore.bbmodel"
+dest_files=["res://.godot/imported/prova_specie_soffiaspore.bbmodel-4f7492613f92761f9c4ae7218cf294a6.scn"]
+
+[params]
+
