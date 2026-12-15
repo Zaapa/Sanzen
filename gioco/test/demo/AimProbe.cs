@@ -93,6 +93,11 @@ public partial class AimProbe : Node
 
                 Quaternion Of(string bone) => skeleton.GetBoneGlobalPose(skeleton.FindBone(bone)).Basis.GetRotationQuaternion();
                 GD.Print($"[demo] {name} passo {step}: velocità {player.Velocity.Length():0.0}, nel corpo {deepest:0.00} unità {where}, bacino {Mathf.RadToDeg(Of("pelvis").GetEuler().Y):0}, busto {Mathf.RadToDeg(Of("torso").GetEuler().Y):0}, coscia {Mathf.RadToDeg(Of("thigh_l").GetEuler().Y):0}, piede {Mathf.RadToDeg(Of("foot_l").GetEuler().Y):0}");
+                if (body.Outfit.Weapons.Count > 0 && body.Outfit.Weapons[0].Piece.FindChild("Skeleton3D", true, false) is Skeleton3D wood && wood.FindBone("flesso_alto_1") is var limb and >= 0)
+                {
+                    GD.Print($"[demo] {name} passo {step}: flettente {Mathf.RadToDeg(wood.GetBonePoseRotation(limb).GetAngle()):0.0} gradi");
+                }
+
                 GD.Print($"[demo] {name} passo {step}: tensione {bow.Charge:0.00}, estratto {body.Outfit.IsDrawn}, inclinazione {camera.LookPitch:0.00}, campo {camera.Fov:0}, {On("testa", Bone("head"))}, {On("busto", Bone("torso"))}, {On("spalla l", Bone("upper_arm_l"))}, {On("mano l", Tip("l"))}, {On("mano r", Tip("r"))}, {On("cima", piece.GlobalTransform * new Vector3(0f, 0.28f, -0.906f))}, {On("fondo", piece.GlobalTransform * new Vector3(0f, 0.24f, 0.688f))}, mano-arco {Tip("l").DistanceTo(piece.GlobalPosition):0.000}, mano-cocca {Tip("r").DistanceTo(arrow.GlobalPosition):0.000}, freccia su mira {Mathf.RadToDeg((-arrow.GlobalBasis.Z).AngleTo(-camera.GlobalBasis.Z)):0.0} gradi, spalle {Mathf.RadToDeg((Bone("upper_arm_l") - Bone("upper_arm_r")).AngleTo(-camera.GlobalBasis.Z)):0} gradi dalla vista");
             }
 

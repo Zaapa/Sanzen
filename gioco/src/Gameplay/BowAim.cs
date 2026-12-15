@@ -38,6 +38,13 @@ public partial class BowAim : Node
     private static readonly Vector3 LowTip = new(0f, 0.2408f, 0.688f);
     private static readonly Vector3 HighTip = new(0f, 0.2822f, -0.906f);
 
+    // I flettenti dell'arco (SNZ-163): le ossa, e la punta dove si aggancia la corda, nel secondo segmento di ogni lato.
+    private const float MostFlex = 15f;
+    private const float FlexBackSeconds = 0.09f;
+    private static readonly Vector3 HighTipInLimb = new(0f, 0.25098f, -0.375f);
+    private static readonly Vector3 LowTipInLimb = new(0f, 0.20959f, 0.25006f);
+    private float _flex;
+
     private readonly List<Flight> _flying = [];
     private PlayerController _player = null!;
     private Skeleton3D _skeleton = null!;
@@ -165,11 +172,36 @@ public partial class BowAim : Node
         var upright = new Transform3D(aim * new Basis(Vector3.Right, Vector3.Back, Vector3.Down), hand * new Vector3(0f, -GripLength, 0f));
         bow.GlobalTransform = bow.GlobalTransform.InterpolateWith(space * upright, share);
         var fingers = _skeleton.GetBoneGlobalPose(_skeleton.FindBone("hand_r")) * new Vector3(0f, -GripLength, 0f);
-        var held = IsHeld ? space * fingers : bow.GlobalTransform * ((LowTip + HighTip) / 2f);
-        Stretch(_lowString, bow.GlobalTransform * LowTip, held);
-        Stretch(_highString, bow.GlobalTransform * HighTip, held);
+        var (low, high) = Flex(bow);
+        var held = IsHeld ? space * fingers : (low + high) / 2f;
+        Stretch(_lowString, low, held);
+        Stretch(_highString, high, held);
         var way = (bow.GlobalPosition - held).Normalized();
         _arrow.GlobalTransform = new Transform3D(Basis.LookingAt(way, Vector3.Up), held);
+    }
+
+    // Più la corda è tesa, più i flettenti si piegano verso chi tira; al rilascio tornano dritti di colpo.
+    private (Vector3 Low, Vector3 High) Flex(Node3D bow)
+    {
+        var drawn = IsHeld ? 1f - ((1f - Charge) * (1f - Charge)) : 0f;
+        _flex = drawn >= _flex ? drawn : Mathf.MoveToward(_flex, drawn, (float)GetProcessDeltaTime() / FlexBackSeconds);
+        if (bow.FindChild("Skeleton3D", true, false) is not Skeleton3D wood)
+        {
+            return (bow.GlobalTransform * LowTip, bow.GlobalTransform * HighTip);
+        }
+
+        var angle = Mathf.DegToRad(MostFlex * _flex);
+        foreach (var (name, sign) in new[] { ("flesso_alto_1", 1f), ("flesso_alto_2", 1f), ("flesso_basso_1", -1f), ("flesso_basso_2", -1f) })
+        {
+            if (wood.FindBone(name) is var bone and >= 0)
+            {
+                wood.SetBonePoseRotation(bone, new Quaternion(Vector3.Right, sign * angle));
+            }
+        }
+
+        Vector3 Tip(string name, Vector3 local, Vector3 rest) =>
+            wood.FindBone(name) is var bone and >= 0 ? wood.GlobalTransform * wood.GetBoneGlobalPose(bone) * local : bow.GlobalTransform * rest;
+        return (Tip("flesso_basso_2", LowTipInLimb, LowTip), Tip("flesso_alto_2", HighTipInLimb, HighTip));
     }
 
     // Dalla vita in su la posa della clip; bacino e gambe li gira il passo (Stance), che cammina.
