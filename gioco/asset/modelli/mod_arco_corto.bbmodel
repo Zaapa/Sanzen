@@ -625,6 +625,82 @@
 			],
 			"uuid": "803ac2d4-f70f-576f-8f70-51776558939f",
 			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "flesso_alto_1",
+			"origin": [
+				0.0,
+				-0.5,
+				-2.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "bd275862-9231-5299-9ba0-2ffac2890b35",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "flesso_alto_2",
+			"origin": [
+				0.0,
+				0.5,
+				-8.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "1be69700-8ee8-597f-b80b-775cc1b2471c",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "flesso_basso_1",
+			"origin": [
+				0.0,
+				-0.5,
+				2.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "fa2296af-e50c-5b85-b56e-18f8657500c8",
+			"visibility": true
+		},
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "flesso_basso_2",
+			"origin": [
+				0.0,
+				0.5,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "371ee6d6-7586-5e0a-8e36-bc6fd6899792",
+			"visibility": true
 		}
 	],
 	"meta": {
@@ -637,12 +713,32 @@
 		{
 			"children": [
 				"6b32d2f9-38cc-5a66-a68f-09509eb08925",
-				"63a4ab68-5258-5989-a801-21966d0e1b96",
-				"ca3a4e37-e9e3-5a9b-99d1-1304444b3dd0",
-				"7978bd6f-31bd-5096-86ab-fb8cefef578c",
-				"78922450-9a7c-52d1-a9e1-179013bfece8",
-				"4f5772db-e4ea-512f-b9ed-0d4e90aaaf7f",
-				"15abbc8d-d2c6-50ba-826e-4876bf45e4b7"
+				{
+					"children": [
+						"63a4ab68-5258-5989-a801-21966d0e1b96",
+						{
+							"children": [
+								"ca3a4e37-e9e3-5a9b-99d1-1304444b3dd0",
+								"7978bd6f-31bd-5096-86ab-fb8cefef578c"
+							],
+							"uuid": "1be69700-8ee8-597f-b80b-775cc1b2471c"
+						}
+					],
+					"uuid": "bd275862-9231-5299-9ba0-2ffac2890b35"
+				},
+				{
+					"children": [
+						"78922450-9a7c-52d1-a9e1-179013bfece8",
+						{
+							"children": [
+								"4f5772db-e4ea-512f-b9ed-0d4e90aaaf7f",
+								"15abbc8d-d2c6-50ba-826e-4876bf45e4b7"
+							],
+							"uuid": "371ee6d6-7586-5e0a-8e36-bc6fd6899792"
+						}
+					],
+					"uuid": "fa2296af-e50c-5b85-b56e-18f8657500c8"
+				}
 			],
 			"uuid": "803ac2d4-f70f-576f-8f70-51776558939f"
 		}
