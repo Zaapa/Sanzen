@@ -1,0 +1,806 @@
+sanzen-livello 1
+// Gli edifici a quote diverse (SNZ-143): una casa a +3 e una a +6, collegate da una scalinata; da terra si sale con tre rampe di strada.
+// Lo scrive prova/genera_quote.py.
+nome quote_campione
+tipo regione
+ambiente aperto autunno
+seme 143
+dimensioni 50 18 60
+
+legenda
+e terreno_erba
+B contenimento
+C contenimento
+K contenimento_cima
+
+strato 0
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+
+strato 1
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+B....C.....C.....................................B
+B....C.....C.....................................B
+B....C.....C.....................................B
+B....C.....C.....................................B
+B....C.....C.....................................B
+B....C.....C.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 2
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCB
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B....K.....K.....................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 3
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKB
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 4
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 5
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+BCCCCCCCCCCCCCCCCCCCCCCCCCCCCC...................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 6
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+BKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 7
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 8
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 9
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+strato 10
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+B................................................B
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+
+copie
+// Tre rampe di strada da terra a +3, coi muri d'ala.
+rampa_strada 6.5 0 44.5 0
+muro_ala_rampa 5.5 0 44.5 0
+muro_ala_rampa 11.5 0 44.5 0
+rampa_strada 6.5 1 38.5 0
+muro_ala_rampa 5.5 1 38.5 0
+muro_ala_rampa 11.5 1 38.5 0
+rampa_strada 6.5 2 32.5 0
+muro_ala_rampa 5.5 2 32.5 0
+muro_ala_rampa 11.5 2 32.5 0
+// La scalinata larga da +3 a +6, coi muri d'ala.
+scalinata_larga 6.5 3 20.5 0
+muro_ala 5.5 3 20.5 0
+muro_ala 11.5 3 20.5 0
+// I parapetti sui bordi dei terrapieni.
+parapetto 1.5 6 20 0
+parapetto 1.5 3 32 0
+parapetto 2.5 6 20 0
+parapetto 2.5 3 32 0
+parapetto 3.5 6 20 0
+parapetto 3.5 3 32 0
+parapetto 4.5 6 20 0
+parapetto 4.5 3 32 0
+parapetto 5.5 6 20 0
+parapetto 5.5 3 32 0
+parapetto 11.5 6 20 0
+parapetto 11.5 3 32 0
+parapetto 12.5 6 20 0
+parapetto 12.5 3 32 0
+parapetto 13.5 6 20 0
+parapetto 13.5 3 32 0
+parapetto 14.5 6 20 0
+parapetto 14.5 3 32 0
+parapetto 15.5 6 20 0
+parapetto 15.5 3 32 0
+parapetto 16.5 6 20 0
+parapetto 16.5 3 32 0
+parapetto 17.5 6 20 0
+parapetto 17.5 3 32 0
+parapetto 18.5 6 20 0
+parapetto 18.5 3 32 0
+parapetto 19.5 6 20 0
+parapetto 19.5 3 32 0
+parapetto 20.5 6 20 0
+parapetto 20.5 3 32 0
+parapetto 21.5 6 20 0
+parapetto 21.5 3 32 0
+parapetto 22.5 6 20 0
+parapetto 22.5 3 32 0
+parapetto 23.5 6 20 0
+parapetto 23.5 3 32 0
+parapetto 24.5 6 20 0
+parapetto 24.5 3 32 0
+parapetto 25.5 6 20 0
+parapetto 25.5 3 32 0
+parapetto 26.5 6 20 0
+parapetto 26.5 3 32 0
+parapetto 27.5 6 20 0
+parapetto 27.5 3 32 0
+parapetto 28.5 6 20 0
+parapetto 28.5 3 32 0
+parapetto 30 6 1.5 90
+parapetto 30 6 2.5 90
+parapetto 30 6 3.5 90
+parapetto 30 6 4.5 90
+parapetto 30 6 5.5 90
+parapetto 30 6 6.5 90
+parapetto 30 6 7.5 90
+parapetto 30 6 8.5 90
+parapetto 30 6 9.5 90
+parapetto 30 6 10.5 90
+parapetto 30 6 11.5 90
+parapetto 30 6 12.5 90
+parapetto 30 6 13.5 90
+parapetto 30 6 14.5 90
+parapetto 30 6 15.5 90
+parapetto 30 6 16.5 90
+parapetto 30 6 17.5 90
+parapetto 30 6 18.5 90
+parapetto 29.5 6 20 0
+parapetto 30 6 19.5 90
+parapetto 29.5 3 32 0
+parapetto 30.5 3 32 0
+parapetto 31.5 3 32 0
+parapetto 32.5 3 32 0
+parapetto 33.5 3 32 0
+parapetto 34.5 3 32 0
+parapetto 35.5 3 32 0
+parapetto 36.5 3 32 0
+parapetto 37.5 3 32 0
+parapetto 38.5 3 32 0
+parapetto 39.5 3 32 0
+parapetto 40.5 3 32 0
+parapetto 41.5 3 32 0
+parapetto 42.5 3 32 0
+parapetto 43.5 3 32 0
+parapetto 44.5 3 32 0
+parapetto 45.5 3 32 0
+parapetto 46.5 3 32 0
+parapetto 47.5 3 32 0
+parapetto 48.5 3 32 0
+
+edifici
+casa 33 12 180 quota 3
+casa 14 1 180 quota 6
+
+marcatori
+inizio 8 1 55

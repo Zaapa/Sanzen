@@ -285,12 +285,26 @@ public static class CityPiecesCheck
             }
         }
 
-        // Una copia che è una scena sua (il modello ha la presa della luce) non prende visibleTo: lo si scrive, è un difetto del
-        // motore che vale anche per crogiolo, calderone e le lampade, non di questa card.
-        foreach (var scene in level.GetChildren().OfType<Node3D>().Where(node => node.SceneFilePath == "res://asset/modelli/amb_lanterna_strada.bbmodel"))
+        // Una copia che è una scena sua (il modello ha la presa della luce) smette di disegnarsi a visibleTo, come un blocco, su ogni mesh.
+        var scenes = level.GetChildren().OfType<Node3D>().Where(node => node.SceneFilePath == "res://asset/modelli/amb_lanterna_strada.bbmodel").ToList();
+        if (scenes.Count == 0)
         {
-            var end = scene.GetNodeOrNull<GeometryInstance3D>("Mesh")?.VisibilityRangeEnd;
-            GD.Print($"[pezzi-città] NOTA lanterna_strada: è una scena per copia, e la sua mesh smette di disegnarsi a {end} m (0 = mai), non a 18");
+            failures.Add("lanterna_strada: nessuna copia come scena, il controllo di visibleTo non ha niente da guardare");
+        }
+
+        foreach (var scene in scenes)
+        {
+            var meshes = scene.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().ToList();
+            foreach (var mesh in meshes)
+            {
+                var half = mesh.GetAabb().Size.Length() / 2f;
+                if (mesh.VisibilityRangeEnd < 18f || mesh.VisibilityRangeEnd > 18f + half + 0.01f)
+                {
+                    failures.Add($"lanterna_strada: la mesh {mesh.Name} di una copia smette di disegnarsi a {mesh.VisibilityRangeEnd} m, non a 18 (più mezzo pezzo)");
+                }
+            }
+
+            GD.Print($"[pezzi-città] lanterna_strada: copia come scena, {meshes.Count} mesh, non si disegnano oltre {string.Join(", ", meshes.Select(mesh => mesh.VisibilityRangeEnd))} m (18 più mezzo pezzo)");
         }
 
         foreach (var block in level.Blocks().Where(block => block.Piece.Id.Value == "lanterna_strada"))

@@ -10,10 +10,12 @@ using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.World;
 
@@ -22,7 +24,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 delle facce (SNZ-147), coi dati e i modelli veri: ogni espressione mette sulle ossa le pose del suo modello, per ogni
 /// forma degli occhi; lo sguardo va dalla parte giusta; i colori sono quelli scelti; un <c>AnimationPlayer</c> le comanda; chi non ha
-/// la faccia non dà errori. In partita: le azioni (SNZ-152), il colpo, la morte, i tasti di prova, quanto costano quattro facce e che da lontano si fermano.
+/// la faccia non dà errori; mercanti e goblin hanno la loro (SNZ-150). In partita: le azioni (SNZ-152), il colpo, la morte, i tasti di prova, quanto costano quattro facce e che da lontano si fermano.
 /// </summary>
 public sealed class FaceCheck
 {
@@ -61,6 +63,7 @@ public sealed class FaceCheck
             check.EveryExpression_PosesTheBones_OfEveryModel();
             check.TheColors_AreTheChosenOnes();
             check.WithoutAFace_NothingHappens();
+            check.MerchantsAndGoblins_MoveTheirFace();
             await check.AnAnimation_SaysWhatToShow();
             await check.InTheGame();
         }
@@ -156,7 +159,7 @@ public sealed class FaceCheck
         Remove(two);
     }
 
-    // I mercanti e i goblin di oggi: un corpo col nodo ma senza socket, uno senza il nodo, e un nemico che non ha un corpo così.
+    // Un corpo col nodo ma senza socket, uno senza il nodo, e un nemico che non ha un corpo così.
     private void WithoutAFace_NothingHappens()
     {
         var nobody = new ModularRig();
@@ -178,6 +181,72 @@ public sealed class FaceCheck
         Wardrobe.GiveFace(noNode, Appearances.Starting(Content));
         Expect(CharacterFace.Of(noNode) is null && noNode.Mounted(Wardrobe.FaceSocket) is null, "senza il nodo c'è una faccia");
         Remove(noNode);
+    }
+
+    // SNZ-150: i mercanti, fatti come in città, e i goblin, dalla loro scena, muovono il loro modulo come il personaggio: ogni espressione
+    // mette sulle ossa le pose del modulo, comprese sopracciglia e baffi, che cambiano con l'espressione. In partita i goblin non ci sono
+    // ancora: la loro faccia la accende qui WearOwn, come farà chi li mette in gioco.
+    private void MerchantsAndGoblins_MoveTheirFace()
+    {
+        var merchants = new MerchantInteraction(Content);
+        var marker = new LevelMarker(LevelMarkerKind.Merchant, 0, 0, 0, null, 1, null, 0);
+        List<Node3D> figures = [
+            .. Content.Merchants.All.Select(merchant => merchants.Create(marker with { Id = merchant.Id.Value })),
+            .. new[] { "goblin", "goblin_veteran" }.Select(visual => GameScenes.Instantiate<Node3D>($"res://scenes/visual/{visual}.tscn")),
+        ];
+        foreach (var figure in figures)
+        {
+            _host.AddChild(figure);
+            figure.AddChild(new Camera3D { Position = new Vector3(0f, 1.2f, -2f), Current = true });
+            var rig = figure as ModularRig ?? figure.GetNode($"Merchant/{MerchantInteraction.BodyNode}").GetChild<ModularRig>(0);
+            var who = rig.SceneFilePath.GetFile();
+            if (figure == rig)
+            {
+                CharacterFace.Of(rig)?.WearOwn(Content);
+            }
+
+            if (CharacterFace.Of(rig) is not { Motion: not null } face || rig.Mounted(Wardrobe.FaceSocket) is not { } module)
+            {
+                _failures.Add($"facce: {who} non muove una faccia");
+                Remove(figure);
+                continue;
+            }
+
+            Expect(!FacePoses.Read(GD.Load<PackedScene>(module.SceneFilePath))!.Missing(Content).Any(), $"{who}: al modulo mancano pose");
+            var skeleton = module.GetNode<Skeleton3D>("Skeleton3D");
+            var reference = GameScenes.Instantiate<Node3D>(module.SceneFilePath);
+            _host.AddChild(reference);
+            var (player, expected) = (reference.GetNode<AnimationPlayer>("AnimationPlayer"), reference.GetNode<Skeleton3D>("Skeleton3D"));
+            var moved = new Dictionary<string, HashSet<string>>();
+            foreach (var expression in Content.Expressions.All)
+            {
+                face.ShowExpression(expression.Id.Value, 0, FaceLook.Ahead);
+                face._Process(0.001);
+                face._Process(Content.Parameters.Face.BrowSeconds);
+                foreach (var pose in new[] { $"brows_{expression.Brows}", $"eyes_{face.Motion.Eyes}", $"mouth_{expression.Mouth}" })
+                {
+                    player.Play(pose);
+                    player.Seek(0, update: true);
+                }
+
+                var wrong = Enumerable.Range(0, skeleton.GetBoneCount()).Where(bone =>
+                    skeleton.GetBonePosePosition(bone).DistanceTo(expected.GetBonePosePosition(bone)) > 0.0005f
+                    || Mathf.Abs(skeleton.GetBonePoseRotation(bone).Dot(expected.GetBonePoseRotation(bone))) < 0.9999f).Select(skeleton.GetBoneName).ToList();
+                Expect(wrong.Count == 0, $"{who}, {expression.Id}: fuori posto {string.Join(", ", wrong.Take(5))}");
+                foreach (var bone in new[] { "brow_l", "mustache_l" }.Where(bone => skeleton.FindBone(bone) >= 0))
+                {
+                    var index = skeleton.FindBone(bone);
+                    moved.TryAdd(bone, []);
+                    moved[bone].Add($"{skeleton.GetBonePosePosition(index)} {skeleton.GetBonePoseRotation(index)}");
+                }
+            }
+
+            // Il veterano non ha sopracciglia, e i baffi li ha solo il fabbro.
+            var bones = who switch { "blacksmith.tscn" => 2, "goblin_veteran.tscn" => 0, _ => 1 };
+            Expect(moved.Count == bones && moved.Values.All(places => places.Count >= 4), $"{who}: sopracciglia e baffi non seguono l'espressione ({string.Join(", ", moved.Select(bone => $"{bone.Key} {bone.Value.Count}"))})");
+            Remove(reference);
+            Remove(figure);
+        }
     }
 
     private async Task AnAnimation_SaysWhatToShow()

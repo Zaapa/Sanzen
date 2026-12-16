@@ -22,7 +22,7 @@ import uuid
 import zlib
 
 from foglio_vestiti import DATI, applica, attorno, leggi_json, leggi_png
-from genera_ambienti import CARTELLA, LATI, Toppa
+from genera_ambienti import CARTELLA, LATI, T, Toppa
 
 PELLE = -4
 DENTRO = -3          # il piano davanti di un pezzo nascosto: un'unità sotto la pelle
@@ -60,14 +60,17 @@ class Pezzo:
     destro è a specchio. `lati`: il colore degli altri lati, None se non si disegnano (una piastra). `alzato`: di quanto sta più
     su a riposo un pezzo nascosto, perché dentro la testa due piastre non stiano mai sullo stesso piano."""
 
-    def __init__(self, osso, x, y, righe, lati=None, spesso=1, piano=None, densita=1, alzato=0):
+    def __init__(self, osso, x, y, righe, lati=None, spesso=1, piano=None, densita=1, alzato=0, nascosto=None, acceso=False):
+        """`righe`: lettere di `Stile.colori`, o colori (None è trasparente). `nascosto`: (piano, alzato) dove sta quando la posa della sua
+        parte non lo nomina; se manca, dove sta a riposo, ma almeno a DENTRO. `acceso`: le sue facce stanno nella texture _emissivo."""
         largo, alto = len(righe[0]) / densita, len(righe) / densita
         assert largo == int(largo) and alto == int(alto) and len({len(r) for r in righe}) == 1, osso
-        self.osso, self.righe, self.lati, self.densita, self.alzato = osso, righe, lati, densita, alzato
+        self.osso, self.righe, self.lati, self.densita, self.alzato, self.acceso = osso, righe, lati, densita, alzato, acceso
         # A riposo il piano davanti sta sulla mezza unità (ARCHITETTURA 7.4): gli ottavi li danno le pose.
         self.davanti = piano if piano is not None else -4.5 if lati is None else -5
         self.da, self.a = [x, y + alzato, self.davanti], [x + int(largo), y + alzato + int(alto), self.davanti + spesso]
         self.perno = [(p + q) / 2 for p, q in zip(self.da, self.a)]
+        self.nascosto = nascosto or (max(self.davanti, DENTRO), alzato)
 
     def specchio(self):
         s = Pezzo.__new__(Pezzo)
@@ -85,17 +88,19 @@ def due(*dati, **altro):
 
 class Stile:
     """`pose`: parte -> nome -> {osso senza lato: (piano davanti, dx, dy, gradi)}; dx e gradi sono della sinistra, a destra a
-    specchio. `sempre`: i pezzi fermi."""
+    specchio. `sempre`: i pezzi fermi. `socket`: dov'è il socket_bocca, nello spazio della testa; `colori`: le lettere delle righe."""
 
-    def __init__(self, nome, pezzi, sopracciglia, occhi, bocche, sempre):
-        self.nome, self.pezzi, self.sempre = nome, {p.osso: p for p in pezzi}, sempre
+    def __init__(self, nome, pezzi, sopracciglia, occhi, bocche, sempre, socket=(0, 28, PELLE), colori=None):
+        self.nome, self.pezzi, self.sempre, self.socket = nome, {p.osso: p for p in pezzi}, sempre, socket
         self.pose = {'brows': sopracciglia, 'eyes': occhi, 'mouth': bocche}
+        self.colori = colori or COLORI
 
     def posa(self, parte, nome, guarda=0):
         """Osso -> (piano, dx, dy, gradi) dei pezzi che si vedono. `guarda`: -1 verso x < 0, 1 verso x > 0, di un texel."""
         fuori = {}
         for osso, (piano, dx, dy, gradi) in self.pose[parte][nome].items():
-            for intero, segno in [(osso, 1)] if osso in self.pezzi else [(osso + '_l', 1), (osso + '_r', -1)]:
+            # Un pezzo senza lato, o i due lati che ci sono: il goblin veterano ha un occhio solo.
+            for intero, segno in [(osso, 1)] if osso in self.pezzi else [(o, k) for o, k in ((osso + '_l', 1), (osso + '_r', -1)) if o in self.pezzi]:
                 fuori[intero] = (piano, dx * segno + (guarda / 2 if intero.startswith('pupil') else 0), dy - self.pezzi[intero].alzato, gradi * segno)
         return fuori
 
@@ -181,10 +186,25 @@ def faccia(forma):
 
 # ---- la texture di una faccia, e i cubi di una posa ------------------------------------------------------------------
 
+def colore(stile, c):
+    return c if c is None or isinstance(c, tuple) else stile.colori[c]
+
+
 def stendi(stile):
     """La texture 64 × 64 della faccia, e per ogni osso le facce del suo cubo (`uv` e `texture`)."""
-    tela, x, y, alta, facce = Toppa(64, 64, None), 0, 0, 0, {}
+    tele, facce = stendi_tutte(stile)
+    return tele[0], facce
+
+
+def stendi_tutte(stile):
+    """Le texture 64 × 64 della faccia: la prima, e quella _emissivo se un pezzo è acceso (gli occhi dei goblin, SNZ-150)."""
+    tele, posti, facce = [Toppa(64, 64, None)], [[0, 0, 0]], {}
+    if any(p.acceso for p in stile.pezzi.values()):
+        tele.append(Toppa(64, 64, None))
+        posti.append([0, 0, 0])
     for p in sorted(stile.pezzi.values(), key=lambda v: (-len(v.righe), -len(v.righe[0]))):
+        k = int(p.acceso)
+        tela, (x, y, alta) = tele[k], posti[k]
         dx, dy, dz = (int(b - a) * p.densita for a, b in zip(p.da, p.a))
         misure = {'north': (dx, dy), 'south': (dx, dy), 'east': (dz, dy), 'west': (dz, dy), 'up': (dx, dz), 'down': (dx, dz)}
         facce[p.osso] = {}
@@ -199,10 +219,11 @@ def stendi(stile):
             assert y + h <= 64, f'{stile.nome}: la texture è piena'
             for j in range(h):
                 for i in range(w):
-                    tela.punto(x + i, y + j, COLORI[p.righe[j][i] if lato == 'north' else p.lati])
-            facce[p.osso][lato] = {'texture': 0, 'uv': [x, y, x + w, y + h]}
+                    tela.punto(x + i, y + j, colore(stile, p.righe[j][i] if lato == 'north' else p.lati))
+            facce[p.osso][lato] = {'texture': k, 'uv': [x, y, x + w, y + h]}
             x, alta = x + w, max(alta, h)
-    return tela, facce
+        posti[k] = [x, y, alta]
+    return tele, facce
 
 
 def cubi_di(stile, facce, posa):
@@ -421,10 +442,10 @@ def serie(chi='chiara'):
 def modulo(stile, cartella):
     """mod_faccia_<forma>: un osso per pezzo, l'origine sul socket_bocca della testa (0, 28, -4), e ogni posa è un'animazione
     (brows_angry, mouth_smile…) che muove solo le ossa della sua parte. Gli occhi e la bocca scattano, le sopracciglia si possono sfumare."""
-    nome, (tela, facce) = 'mod_faccia_' + stile.nome, stendi(stile)
+    nome, (tele, facce) = 'mod_faccia_' + stile.nome, stendi_tutte(stile)
 
     def qui(v):
-        return [v[0], v[1] - 28, v[2] - PELLE]
+        return [a - b for a, b in zip(v, stile.socket)]
     ossa = [{'name': 'face', 'origin': [0, 0, 0], 'rotation': [0, 0, 0], 'uuid': id_di(nome, 'osso', 'face')}]
     elementi, rami, animazioni = [], [], []
     for p in stile.pezzi.values():
@@ -439,20 +460,23 @@ def modulo(stile, cartella):
             for osso in sorted(della_parte):
                 p = stile.pezzi[osso]
                 # Chi non è in questa posa rientra; a riposo quasi tutti sono già dentro.
-                piano, dx, dy, gradi = fuori.get(osso, (max(p.davanti, DENTRO), 0, 0, 0))
+                piano, dx, dy, gradi = fuori.get(osso, (p.nascosto[0], 0, (p.nascosto[1] - p.alzato) or 0, 0))
                 tracce[id_di(nome, 'osso', osso)] = {'name': osso, 'type': 'bone', 'keyframes': [
                     {'channel': canale, 'color': -1, 'data_points': [dict(zip('xyz', map(str, valori)))], 'time': 0,
                      'interpolation': 'linear' if parte == 'brows' else 'step', 'uuid': id_di(nome, parte, n, osso, canale)}
                     for canale, valori in (('position', (dx, dy, piano - p.davanti)), ('rotation', (0, 0, gradi)))]}
             animazioni.append({'animators': tracce, 'length': 0.1, 'loop': 'hold', 'name': f'{parte}_{n}', 'override': False, 'snapping': 24,
                                'uuid': id_di(nome, 'animazione', parte, n)})
-    scrivi_rgba(os.path.join(cartella, nome + '.png'), tela)
+    nomi = [nome, nome + '_emissivo'][:len(tele)]
+    for n, tela in zip(nomi, tele):
+        scrivi_rgba(os.path.join(cartella, n + '.png'), tela)
     scrivi_json(os.path.join(cartella, nome + '.bbmodel'), {
         'ai_agents': 'claude-code', 'ai_used': True, 'animations': animazioni, 'elements': elementi, 'groups': ossa,
         'meta': {'box_uv': False, 'format_version': '5.0', 'model_format': 'free'}, 'name': nome,
-        'outliner': [{'children': rami, 'uuid': ossa[0]['uuid']}], 'resolution': {'height': 64, 'width': 64}, 'textures': [voce_texture(nome, 64)]})
+        'outliner': [{'children': rami, 'uuid': ossa[0]['uuid']}], 'resolution': {'height': 64, 'width': 64},
+        'textures': [voce_texture(n, 64, **({'id': str(k), 'render_mode': 'emissive'} if k else {})) for k, n in enumerate(nomi)]})
     triangoli = 2 * sum(f['texture'] is not None for e in elementi for f in e['faces'].values())
-    return f'{triangoli} triangoli, 1 texture, {len(ossa)} ossa, {len(animazioni)} pose'
+    return f'{triangoli} triangoli, {len(tele)} texture, {len(ossa)} ossa, {len(animazioni)} pose'
 
 
 # ---- i controlli -----------------------------------------------------------------------------------------------------
@@ -461,9 +485,11 @@ FITTO = 8    # raggi per unità: a 5,5 m un texel copre circa 8 pixel (ARCHITETT
 X0, X1, Y0, Y1 = -6, 6, 26, 38
 
 
-def di_fronte(cubi):
-    """Per ogni raggio lungo z il pezzo che si vede: (z, nome, colore); il colore manca se il raggio prende un fianco."""
-    w, h = (X1 - X0) * FITTO, (Y1 - Y0) * FITTO
+def di_fronte(cubi, finestra=(X0, X1, Y0, Y1)):
+    """Per ogni raggio lungo z il pezzo che si vede: (z, nome, colore); il colore manca se il raggio prende un fianco. `finestra`: x e y
+    da guardare, nello spazio della testa."""
+    x0, x1, y0, y1 = finestra
+    w, h = (x1 - x0) * FITTO, (y1 - y0) * FITTO
     visti = [[(9e9, None, None)] * w for _ in range(h)]
     for c, righe in cubi:
         r, da, a = attorno(c['rotation'], c['origin']), c['from'], c['to']
@@ -473,9 +499,9 @@ def di_fronte(cubi):
         def estremi(asse, primo, quanti):
             v = [p[asse] for p in angoli]
             return range(max(0, math.floor((min(v) - primo) * FITTO)), min(quanti, math.ceil((max(v) - primo) * FITTO)))
-        for j in estremi(1, Y0, h):
-            for i in estremi(0, X0, w):
-                p = X0 + (i + 0.5) / FITTO - r[0][3], Y0 + (j + 0.5) / FITTO - r[1][3], -100 - r[2][3]
+        for j in estremi(1, y0, h):
+            for i in estremi(0, x0, w):
+                p = x0 + (i + 0.5) / FITTO - r[0][3], y0 + (j + 0.5) / FITTO - r[1][3], -100 - r[2][3]
                 base = [sum(r[n][k] * p[n] for n in range(3)) for k in range(3)]    # il raggio nello spazio del cubo
                 entra, esce, asse = -9e9, 9e9, 2
                 for k in range(3):
@@ -703,6 +729,273 @@ def ricetta(percorso, cartella):
         f.write('\n'.join(righe) + '\n')
 
 
+# ---- mercanti e goblin (SNZ-150) -------------------------------------------------------------------------------------
+#
+# Le stesse pose dei personaggi, con pezzi loro e le misure delle loro teste. Le sopracciglia (e i baffi del fabbro) sono quelle dei
+# modelli approvati: i generatori dei modelli le fanno e le tolgono (`Creatura.togli`), e qui diventano ossa che seguono l'espressione.
+# Occhi e bocca stanno dove il modello li dipingeva, che ora lì ha solo la pelle (e le borse, le orbite, i fianchi della bocca).
+# Prima si scrivono i modelli, con genera_mercanti.py e genera_goblin.py: questo legge le loro teste per i controlli.
+# Gli occhi non hanno pupille che si spostano: lo sguardo non li muove.
+
+OCCHI_POSE = ('open', 'angry', 'sad', 'half', 'wide', 'scared', 'happy', 'closed', 'hurt', 'fainted')
+CIGLIA_POSE = ('neutral', 'happy', 'sad', 'angry', 'scared', 'surprised', 'suspicious', 'disgusted')
+
+# Gli occhi dei mercanti, 4 × 6 texel dal naso verso l'orecchio: due righe di borsa sopra (sotto il sopracciglio), l'occhio, due di
+# borsa sotto. Il trasparente lascia vedere la pelle del modello, con le sue borse dipinte.
+OCCHI_MERCANTI = {
+    'open': ['....', '....', 'PPWW', 'PPWW', '....', '....'], 'angry': ['....', '....', 'aaaW', 'PPWW', '....', '....'],
+    'sad': ['....', '....', 'Paaa', 'PPWW', '....', '....'], 'half': ['....', '....', 'aaaa', 'PPWW', '....', '....'],
+    'wide': ['....', 'WWWW', 'WPPW', 'WPPW', 'WWWW', '....'], 'scared': ['....', 'WWWW', 'WWWW', 'WPWW', 'WWWW', '....'],
+    'happy': ['....', '....', '.PP.', 'P..P', '....', '....'], 'closed': ['....', '....', '....', 'PPPP', '....', '....'],
+    'hurt': ['....', '....', '..PP', 'PP..', '..PP', '....'], 'fainted': ['....', 'P..P', '.PP.', '.PP.', 'P..P', '....']}
+# Gli occhi accesi dei goblin, 6 × 6 attorno a quello di 4 × 4 del modello: H il tono chiaro, Y il pieno, y quello in basso, K il nero.
+OCCHI_GOBLIN = {
+    'angry': ['......', '....Y.', '..HYY.', '.HYYY.', '.yyyy.', '......'], 'sad': ['......', '.H....', '.HHY..', '.YYYY.', '.yyyy.', '......'],
+    'half': ['......', '......', '......', '.HHYY.', '.yyyy.', '......'], 'wide': ['..HY..', '.HHYY.', 'HHYYYY', 'HYYYYY', '.yyyy.', '......'],
+    'scared': ['..HY..', '.HHYY.', 'HHKKYY', 'HYKKYY', '.yyyy.', '......'], 'happy': ['......', '......', '..YY..', '.Y..Y.', '.Y..Y.', '......'],
+    'closed': ['......', '......', '......', '......', '.KKKK.', '......'], 'hurt': ['......', '...YY.', '.YY...', '.YY...', '...YY.', '......'],
+    'fainted': ['......', '.Y..Y.', '..YY..', '..YY..', '.Y..Y.', '......']}
+
+
+def doppia(t):
+    """I colori di una toppa a due texel per unità."""
+    return [[c for c in riga for _ in (0, 1)] for riga in t.p for _ in (0, 1)]
+
+
+def bocche_goblin(n, denti):
+    """Le bocche dei goblin, n × 6 texel: la fessura del modello sta sulla terza e la quarta riga, coi suoi denti."""
+    def riga(fondo, bordo='', centro=None, di_lato=0):
+        r = bordo + fondo * (n - 2 * len(bordo)) + bordo[::-1]
+        da = (n - len(centro or '')) // 2 + di_lato
+        return r if centro is None else r[:da] + centro + r[da + len(centro):]
+    vuota, piena, dentata = '.' * n, 'K' * n, ''.join('O' if i // 2 in denti else 'K' for i in range(n))
+    return {
+        'neutral': [vuota, vuota, dentata, dentata, vuota, vuota], 'ajar': [vuota, vuota, dentata, riga('R', 'K'), riga('K', '.'), vuota],
+        'open': [vuota, vuota, dentata, riga('R', 'K'), riga('R', 'K'), riga('K', '.')],
+        'smile': [vuota, riga('.', 'KK'), dentata, riga('K', '.'), vuota, vuota], 'sad': [vuota, vuota, riga('K', '...'), riga('.', '.KK'), riga('.', 'K'), vuota],
+        'angry': [vuota, piena, 'O' * n, 'O' * n, piena, vuota], 'scared': [vuota, vuota, ('.K' * n)[:n], ('K.' * n)[:n], vuota, vuota],
+        # Lo stupore storto, da una parte: nel mezzo c'è il naso.
+        'surprised': [vuota, vuota, riga('.', centro='KKKK', di_lato=4), riga('.', centro='KRRRRK', di_lato=4), riga('.', centro='KRRRRK', di_lato=4),
+                      riga('.', centro='KKKK', di_lato=4)],
+        'hurt': [vuota, vuota, piena, 'O' * n, piena, vuota],
+        'disgusted': [vuota, vuota, dentata[:n - 4] + '....', '.' * (n - 6) + 'KKKK..', '.' * (n - 5) + 'RR...', vuota]}
+
+
+class Volto(Stile):
+    """La faccia di un mercante o di un goblin. `modello`: il suo .bbmodel; `pelli`: per parte, il piano della pelle sotto i pezzi;
+    `dentro`: i cubi della testa dove stanno i pezzi nascosti; `bordi`: come in controlla_pezzi; `passo`: lo spazio di una testa in fila."""
+
+    def __init__(self, nome, modello, socket, colori, pezzi, pose, pelli, dentro, bordi, passo):
+        super().__init__(nome, pezzi, *pose, {}, socket=socket, colori=colori)
+        self.modello, self.pelli, self.dentro, self.bordi, self.passo = modello, pelli, dentro, bordi, passo
+
+
+def tolto(m, nome):
+    """Un pezzo tolto dal modello: dove stava e il suo davanti, a due texel per unità."""
+    cubo, toppe = m.tolti[nome]
+    return cubo, doppia(toppe['north'])
+
+
+def in_fila(nome, righe, x, y, riposo, piano, nascosti, alzato=0, lati=None, acceso=False, specchio=True, dati=None):
+    """I pezzi `<nome>_<posa>` (con `_l` e `_r` se `specchio`) e le loro pose. La prima riga sta fuori a riposo, sul piano `riposo`;
+    le altre dentro la testa, ognuna su un piano suo da `nascosti` in giù (verso la nuca), e `alzato` più su. `dati`: posa -> pezzi
+    già fatti, che prendono il posto di quelli scritti."""
+    pezzi, pose = [], {}
+    for k, (posa, r) in enumerate(righe.items()):
+        dentro = (nascosti + k / 2, alzato)
+        if dati and posa in dati:
+            fatti = dati[posa]
+            for p in fatti:
+                p.nascosto = (dentro[0], dentro[1])
+        else:
+            osso = f'{nome}_{posa}' + ('_l' if specchio else '')
+            primo = Pezzo(osso, x, y, r, lati, piano=riposo if k == 0 else dentro[0], densita=2, alzato=0 if k == 0 else alzato,
+                          nascosto=dentro, acceso=acceso)
+            fatti = [primo, primo.specchio()] if specchio else [primo]
+        pezzi += fatti
+        pose[posa] = {f'{nome}_{posa}': (piano, 0, 0, 0)}
+    return pezzi, pose
+
+
+def sopracciglia_di(m, nome, piano, spesso, lati, pose):
+    """Le sopracciglia `nome_l`/`nome_r` del modello, come ossa `brow_l`/`brow_r`. `pose`: nome -> (su, gradi) per tutte e due, a
+    specchio, o {'l': (su, gradi), 'r': (su, gradi)} coi gradi di ciascuno."""
+    pezzi = []
+    for lato in 'lr':
+        cubo, righe = tolto(m, f'{nome}_{lato}')
+        pezzi.append(Pezzo(f'brow_{lato}', cubo['from'][0], cubo['from'][1], righe, lati, spesso=spesso, piano=cubo['from'][2], densita=2))
+    fatte = {}
+    for posa, v in pose.items():
+        fatte[posa] = {'brow': (piano, 0, *v)} if isinstance(v, tuple) else {f'brow_{k}': (piano, 0, *v[k]) for k in 'lr'}
+    return pezzi, fatte
+
+
+def fabbro_e_erborista():
+    import genera_mercanti as gm
+    volti = []
+    neutre = {'happy': (0.25, 6), 'sad': (0.125, 22), 'angry': (-0.25, -12), 'scared': (0.375, 20), 'suspicious': {'l': (-0.125, -4), 'r': (0.375, -10)},
+              'disgusted': (-0.125, -6)}
+
+    # Il fabbro: occhi sotto gli occhialoni, la bocca sulla barba sotto i baffi, che la seguono.
+    m, p = gm.fabbro(), gm.COTTA
+    colori = {'.': None, 'W': gm.OCCHI, 'P': gm.PUPILLA, 'a': p[1], 'D': rgb('#4a1522'), 'R': rgb('#832839'), 'T': rgb('#ece2c2')}
+    sopra, ciglio = sopracciglia_di(m, 'sopracciglio', -5.125, 2, gm.BARBA[2], {'neutral': (0, 8), **neutre, 'surprised': (0.375, 4)})
+    occhi, pose_occhi = in_fila('eye', OCCHI_MERCANTI, -3, 30, -4.5, -4.125, -3.5)
+    bocche = {
+        'neutral': ['........', '........', '...DD...', '........'], 'ajar': ['........', '........', '..DDDD..', '...DD...'],
+        'open': ['........', '..DDDD..', '.DRRRRD.', '..DDDD..'], 'smile': ['........', '........', '.D....D.', '..DDDD..'],
+        'sad': ['........', '........', '..DDDD..', '.D....D.'], 'angry': ['........', '........', '.DDDDDD.', '.TTTTTT.'],
+        'scared': ['........', '........', '.D.DD.D.', '..D..D..'], 'surprised': ['........', '...DD...', '..DRRD..', '...DD...'],
+        'hurt': ['........', '........', '.DD..DD.', '.TTTTTT.'], 'disgusted': ['........', '........', '...DDDD.', '..D.....']}
+    # Le bocche nascoste salgono di mezza unità: sotto i 28 c'è solo la barba, davanti.
+    bocca, pose_bocca = in_fila('mouth', bocche, -2, 27.5, -5.5, -5.625, -3.5, alzato=0.5, specchio=False)
+    baffi = []
+    for lato in 'lr':
+        cubo, righe = tolto(m, f'baffo_{lato}')
+        baffi.append(Pezzo(f'mustache_{lato}', cubo['from'][0], cubo['from'][1], righe, gm.BARBA[2], piano=cubo['from'][2], densita=2))
+    for posa, v in {'neutral': (0, 10), 'ajar': (0.125, 10), 'open': (0.375, 8), 'smile': (0.125, 2), 'sad': (-0.125, 18), 'angry': (-0.125, 14),
+                    'scared': (0.125, 16), 'surprised': (0.375, 6), 'hurt': (0, 4), 'disgusted': {'l': (0.25, 2), 'r': (0, -14)}}.items():
+        # I due baffi si toccano nel mezzo: stanno su due piani, e il destro è a specchio.
+        v = {'l': v, 'r': (v[0], -v[1])} if isinstance(v, tuple) else v
+        pose_bocca[posa].update({f'mustache_{k}': (piano, 0, *v[k]) for k, piano in (('l', -6.125), ('r', -6.25))})
+    volti.append(Volto('fabbro', 'blacksmith', gm.FACCIA['blacksmith'], colori, sopra + occhi + bocca + baffi, (ciglio, pose_occhi, pose_bocca),
+                       {'brows': -4, 'eyes': -4, 'mouth': -5.5}, ('cranio',), (4.5, 26, 37), 16))
+
+    # L'erborista: la bocca è la riga del modello, sotto il naso e fra le gote.
+    m, p = gm.erborista(), gm.ANZIANA
+    colori = {**colori, 'a': p[1], 'm': T['terracotta'][1]}
+    sopra, ciglio = sopracciglia_di(m, 'sopracciglio', -7, 2, gm.CANUTA[2], {'neutral': (0, 10), **neutre, 'surprised': (0.5, 6)})
+    occhi, pose_occhi = in_fila('eye', OCCHI_MERCANTI, -2.5, 25.5, -6.5, -6.125, -5.5)
+    bocche = {
+        'neutral': ['.mmmmmm.', '.mmmmmm.', '........', '........'], 'ajar': ['.mmmmmm.', '.mDDDDm.', '..mmmm..', '........'],
+        'open': ['.mmmmmm.', 'mDDDDDDm', 'mDRRRRDm', '.mmmmmm.'], 'smile': ['........', 'm......m', '.mmmmmm.', '........'],
+        'sad': ['..mmmm..', '.mmmmmm.', 'm......m', '........'], 'angry': ['mmmmmmmm', 'mTTTTTTm', 'mmmmmmmm', '........'],
+        'scared': ['..m..m..', '.m.mm.m.', '........', '........'], 'surprised': ['...mm...', '..mDDm..', '..mDDm..', '...mm...'],
+        'hurt': ['mm....mm', '.TTTTTT.', 'mmmmmmmm', '........'], 'disgusted': ['....mmmm', '.mmmm...', '........', '........']}
+    bocca, pose_bocca = in_fila('mouth', bocche, -2, 23.5, -6.5, -6.125, -5.5, specchio=False)
+    volti.append(Volto('erborista', 'herbalist', gm.FACCIA['herbalist'], colori, sopra + occhi + bocca, (ciglio, pose_occhi, pose_bocca),
+                       {'brows': -6, 'eyes': -6, 'mouth': -6}, ('cranio',), (4, 23, 31), 18))
+    return volti
+
+
+def goblin_e_veterano():
+    """Prima dei mercanti: genera_mercanti, importato, cambia le suole di `creature`."""
+    import genera_goblin as gg
+    volti = []
+    for fai, nome, occhio, muso in ((gg.goblin, 'goblin', (-4.5, 22.5, -10.625, -10), (-4, 19.5, -12.125, -11.5)),
+                                    (gg.veterano, 'veterano', (-4.5, 24.5, -9.625, -6), (-4.5, 22, -11.125, -10.5))):
+        m = fai()
+        lati = 'lr' if nome == 'goblin' else 'l'
+        # I toni del suo occhio acceso, dal modello: chiaro in alto a sinistra, pieno, in basso.
+        cubo, righe = tolto(m, 'occhio_l')
+        colori = {'.': None, 'H': righe[0][0], 'Y': righe[0][2], 'y': righe[2][0], 'K': gg.NERO, 'O': gg.OSSO[0], 'R': rgb('#832839')}
+        # Aperto è l'occhio del modello, il cubo che sporge di mezza unità; le altre pose sono piastre a filo dell'orbita.
+        aperti = []
+        for lato in lati:
+            cubo, righe = tolto(m, f'occhio_{lato}')
+            aperti.append(Pezzo(f'eye_open_{lato}', cubo['from'][0], cubo['from'][1], righe, 'Y', piano=cubo['from'][2], densita=2, acceso=True))
+        # Nascosti, gli occhi stanno su piani diversi da quelli delle bocche dove le toccano (il veterano).
+        x, y, piano, nascosti = occhio
+        occhi, pose_occhi = in_fila('eye', {'open': None, **OCCHI_GOBLIN}, x, y, None, piano, nascosti, acceso=True, specchio=True, dati={'open': aperti})
+        occhi = [p for p in occhi if p.osso[-1] in lati]
+        pose_occhi['open'] = {'eye_open': (aperti[0].davanti, 0, 0, 0)}
+        x, y, piano, nascosti = muso
+        n = int(-2 * x * 2)
+        bocca, pose_bocca = in_fila('mouth', bocche_goblin(n, gg.DENTI[m.nome]), x, y, piano - 0.375, piano, nascosti, specchio=False)
+        if nome == 'goblin':
+            sopra, ciglio = sopracciglia_di(m, 'ciglio', -12, 2, tolto_lato(m, 'ciglio_l'), {
+                'neutral': (0, -14), 'happy': (0.25, -4), 'sad': (0.25, 10), 'angry': (-0.25, -24), 'scared': (0.5, 12), 'surprised': (0.5, -6),
+                'suspicious': {'l': (-0.125, -22), 'r': (0.375, 4)}, 'disgusted': (-0.125, -18)})
+            pelli, dentro, bordi = {'brows': -10.5, 'eyes': -10.5, 'mouth': -12}, ('cranio', 'muso'), (5.5, 19, 28)
+        else:
+            # Il veterano non ha sopracciglia: la tesa dell'elmo gli scende sugli occhi. Le pose ci sono, e non muovono niente.
+            sopra, ciglio = [], {posa: {} for posa in CIGLIA_POSE}
+            pelli, dentro, bordi = {'brows': -9.5, 'eyes': -9.5, 'mouth': -11}, ('cranio', 'muso'), (5.5, 21.5, 30)
+        volti.append(Volto(nome, m.nome, gg.FACCIA[m.nome], colori, sopra + occhi + bocca, (ciglio, pose_occhi, pose_bocca), pelli, dentro, bordi, 34))
+    return volti
+
+
+def tolto_lato(m, nome):
+    """Il colore del fianco di un pezzo tolto."""
+    return m.tolti[nome][1]['east'].p[0][0]
+
+
+def volti():
+    return goblin_e_veterano() + fabbro_e_erborista()
+
+
+def dentro_a(c, scatole):
+    return any(all(s['from'][k] - 0.001 <= c['from'][k] and c['to'][k] <= s['to'][k] + 0.001 for k in range(3)) for s in scatole)
+
+
+def controlla_volto(v):
+    """Ogni posa davanti alla sua pelle, dentro i bordi, mai sullo stesso piano dei cubi della testa né delle altre parti; i pezzi che
+    la posa non nomina chiusi in un cubo della testa. Poi quanto i cubi della testa coprono ogni pezzo, e le espressioni più vicine."""
+    problemi = []
+    testa, t_testa = cubi_del_modello(CARTELLA, v.modello, ('head',))
+    scatole = [c for c in testa if c['name'] in v.dentro and not any(c['rotation'])]
+    tele, facce = stendi_tutte(v)
+    visibili = {}
+    for parte, pose in v.pose.items():
+        della_parte = {o for n in pose for o in v.posa(parte, n)}
+        visibili[parte] = []
+        for n in pose:
+            posa = v.posa(parte, n)
+            cubi = cubi_di(v, facce, posa)
+            visibili[parte].append((f'{parte} {n}', cubi))
+            problemi += controlla_pezzi(f'{v.nome}, {parte} {n}', cubi, testa, v.pelli[parte], v.bordi)
+            for o in sorted(della_parte - set(posa)):
+                p = v.pezzi[o]
+                c, = cubi_di(v, facce, {o: (p.nascosto[0], 0, p.nascosto[1] - p.alzato, 0)})
+                if not dentro_a(c, scatole):
+                    problemi.append(f'{v.nome}, {parte} {n}: {o} nascosto esce dalla testa, {c["from"]} {c["to"]}')
+    parti = list(visibili.values())
+    for k, parte in enumerate(parti):
+        for nome, cubi in parte:
+            for altra in parti[k + 1:]:
+                for altro_nome, altri in altra:
+                    problemi += controlla_pezzi(f'{v.nome}, {nome} con {altro_nome}', cubi, altri, 99, (99, -99, 99))
+    x0, y0 = -math.ceil(v.bordi[0]), math.floor(v.bordi[1])
+    finestra = (x0, -x0, y0, y0 + 12)
+    peggio, colori = {}, {}
+    for e in leggi_json(DATI, 'espressioni.json')['entries']:
+        for bocca in (e['mouth'], *PARLA):
+            cubi = cubi_di(v, facce, v.espressione(e['brows'], e['eyes'], bocca))
+            dove = [(c, tele[c['faces']['north']['texture']].p) for c in cubi]
+            soli, visti = di_fronte(dove, finestra), di_fronte(dove + [(c, t_testa) for c in testa], finestra)
+            for osso, quanto in coperti(visti, soli, [c['name'] for c in cubi]).items():
+                peggio[osso] = max(peggio.get(osso, 0), quanto)
+            if bocca == e['mouth']:
+                colori[e['id']] = [[q[2] for q in riga] for riga in visti]
+
+    def distanza(a, b):
+        return sum(p != q for x, y in zip(a, b) for p, q in zip(x, y)) / FITTO ** 2
+    nomi = list(colori)
+    coppie = sorted((distanza(colori[a], colori[b]), a, b) for i, a in enumerate(nomi) for b in nomi[i + 1:])
+    print(f'  {v.nome}: coperti dalla testa (%, al peggio) ' + ', '.join(f'{o} {q}' for o, q in sorted(peggio.items()) if q >= 10)
+          + '; espressioni più vicine: ' + '; '.join(f'{a}-{b} {d:.1f}' for d, a, b in coppie[:4]))
+    for osso, quanto in peggio.items():
+        if quanto > 60:
+            problemi.append(f'{v.nome}: la testa copre il {quanto} % di {osso}')
+    return problemi
+
+
+def serie_volto(v):
+    """Le espressioni di `espressioni.json` sulla testa del modello, 7 per riga; poi il battito e la bocca che parla."""
+    m, (tele, facce) = Montaggio('facce_' + v.nome), stendi_tutte(v)
+    testa, t_testa = cubi_del_modello(CARTELLA, v.modello, ('head',))
+    voci = [(e['id'], (e['brows'], e['eyes'], e['mouth'])) for e in leggi_json(DATI, 'espressioni.json')['entries']]
+    voci += [('blink', ('neutral', 'closed', 'neutral'))] + [(f'talk_{b}', ('neutral', 'open', b)) for b in PARLA]
+    voci += [(f'talk_angry_{b}', ('angry', 'angry', b)) for b in PARLA[1:]]
+    posti = [m.texture(f'faccia {k}', t.p, {}) for k, t in enumerate(tele)]
+    testa_posto = m.texture('testa', t_testa, {})
+    for i, (nome, quali) in enumerate(voci):
+        x, y = i % 7, i // 7
+        cubi = [(c, testa_posto) for c in testa] + [(c, posti[c['faces']['north']['texture']]) for c in cubi_di(v, facce, v.espressione(*quali))]
+        m.gruppo(nome, cubi, ((3 - x) * v.passo, (1 - y) * 16, 0))
+    return m
+
+
 def main():
     radice = os.path.join(CARTELLA, '..', '..', '..')
     a = argparse.ArgumentParser()
@@ -719,6 +1012,10 @@ def main():
     serie().scrivi(os.path.join(radice, 'build', 'da-guardare'))
     contrasti()
     problemi = controlla(o.mostra)
+    for v in volti():
+        print(f'mod_faccia_{v.nome}: {modulo(v, CARTELLA)}')
+        serie_volto(v).scrivi(os.path.join(radice, 'build', 'da-guardare'))
+        problemi += controlla_volto(v)
     print('\n'.join(problemi) or 'Nessun problema.')
     return bool(problemi)
 
