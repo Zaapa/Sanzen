@@ -21755,92 +21755,6 @@
 			"export": true,
 			"faces": {
 				"down": {
-					"texture": 1,
-					"uv": [
-						8,
-						0,
-						10,
-						1
-					]
-				},
-				"east": {
-					"texture": 1,
-					"uv": [
-						4,
-						0,
-						5,
-						2
-					]
-				},
-				"north": {
-					"texture": 1,
-					"uv": [
-						0,
-						0,
-						2,
-						2
-					]
-				},
-				"south": {
-					"texture": 1,
-					"uv": [
-						2,
-						0,
-						4,
-						2
-					]
-				},
-				"up": {
-					"texture": 1,
-					"uv": [
-						6,
-						0,
-						8,
-						1
-					]
-				},
-				"west": {
-					"texture": 1,
-					"uv": [
-						5,
-						0,
-						6,
-						2
-					]
-				}
-			},
-			"from": [
-				-4,
-				25,
-				-10
-			],
-			"locked": false,
-			"name": "occhio_l",
-			"origin": [
-				-3.0,
-				26.0,
-				-9.5
-			],
-			"rotation": [
-				0,
-				0,
-				0
-			],
-			"to": [
-				-2,
-				27,
-				-9
-			],
-			"type": "cube",
-			"uuid": "2d42c62d-fcc9-594b-bf90-319236aada63"
-		},
-		{
-			"autouv": 0,
-			"box_uv": false,
-			"color": 0,
-			"export": true,
-			"faces": {
-				"down": {
 					"texture": 0,
 					"uv": [
 						121,
@@ -25879,6 +25793,24 @@
 		{
 			"ignore_inherited_scale": false,
 			"locked": false,
+			"name": "socket_bocca",
+			"position": [
+				0,
+				22,
+				-11
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "3b0832ff-1e30-52a2-be51-3a9cce7fcc76",
+			"visibility": true
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
 			"name": "socket_taglio_testa",
 			"position": [
 				0,
@@ -26519,7 +26451,7 @@
 								"b7413bc4-352d-5053-8593-a144a0a739fe",
 								"f838b300-b1b4-5cc6-8517-52516f2b7198",
 								"0c41e376-b32c-581d-a632-64a85e9b7505",
-								"2d42c62d-fcc9-594b-bf90-319236aada63",
+								"3b0832ff-1e30-52a2-be51-3a9cce7fcc76",
 								"e07b43ec-99c2-5a5a-ac0f-847e6478f40d"
 							],
 							"uuid": "400f0be4-265c-50ef-81d0-5807d879ab01"
@@ -26686,22 +26618,6 @@
 			"uv_width": 128,
 			"visible": true,
 			"width": 128,
-			"wrap_mode": "limited"
-		},
-		{
-			"folder": "",
-			"height": 16,
-			"id": "1",
-			"internal": true,
-			"name": "goblin_veteran_emissivo.png",
-			"relative_path": "goblin_veteran_emissivo.png",
-			"render_mode": "emissive",
-			"saved": true,
-			"uuid": "2ffbcb3c-efca-5d8d-99bc-1171d2b11e1e",
-			"uv_height": 16,
-			"uv_width": 16,
-			"visible": true,
-			"width": 16,
 			"wrap_mode": "limited"
 		}
 	]

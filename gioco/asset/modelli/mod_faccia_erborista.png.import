@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbsfsw3j1414l"
-path="res://.godot/imported/goblin_emissivo.png-6a98a3322ca86f95b2d2d10f5941c71e.ctex"
+uid="uid://c51ihog7vps5e"
+path="res://.godot/imported/mod_faccia_erborista.png-4fcb2495b1704f236bcc4772b5515ab4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/goblin_emissivo.png"
-dest_files=["res://.godot/imported/goblin_emissivo.png-6a98a3322ca86f95b2d2d10f5941c71e.ctex"]
+source_file="res://asset/modelli/mod_faccia_erborista.png"
+dest_files=["res://.godot/imported/mod_faccia_erborista.png-4fcb2495b1704f236bcc4772b5515ab4.ctex"]
 
 [params]
 

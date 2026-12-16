@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdmt74fli0424"
-path="res://.godot/imported/goblin_veteran_emissivo.png-7dfb8b6e1d0b9fc7d4f0b53b9d10ddff.ctex"
+uid="uid://cjgcuxxw0sjcl"
+path="res://.godot/imported/mod_faccia_veterano.png-26e42e7bcee6aa6262c226959d2d6158.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://asset/modelli/goblin_veteran_emissivo.png"
-dest_files=["res://.godot/imported/goblin_veteran_emissivo.png-7dfb8b6e1d0b9fc7d4f0b53b9d10ddff.ctex"]
+source_file="res://asset/modelli/mod_faccia_veterano.png"
+dest_files=["res://.godot/imported/mod_faccia_veterano.png-26e42e7bcee6aa6262c226959d2d6158.ctex"]
 
 [params]
 
