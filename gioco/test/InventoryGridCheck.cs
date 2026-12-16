@@ -69,7 +69,11 @@ public static class InventoryGridCheck
 
         // L'armatura contro il bordo: rosso, «Lì non entra», resta presa; B la rimette giù e la schermata resta aperta.
         grid.Cells[4].GrabFocus();
+        await Frames(host, 1);
+        var whole = new Vector2(2 * grid.Cells[0].Size.X, 2 * grid.Cells[0].Size.Y);
+        failures.AddRange(OnlyWholeMarks(grid, whole, "il cursore sull'armatura", grid.CursorFrame));
         await Send(host, Button(JoyButton.A));
+        failures.AddRange(OnlyWholeMarks(grid, whole, "presa l'armatura", grid.Aim));
         for (var i = 0; i < 3; i++)
         {
             await Send(host, Button(JoyButton.DpadRight));
@@ -123,6 +127,26 @@ public static class InventoryGridCheck
         if (carried.Equipment.Armor?.ItemId != armor.Id || (wornBefore is null && inventory.Slots[armorAt] is not null) || screen.ArmorButton.Icon is null)
         {
             failures.Add($"griglia dell'inventario: trascinata sullo slot del busto l'armatura non si indossa ({carried.Equipment.Armor?.ItemId.Value}, «{screen.MessageLabel.Text}»)");
+        }
+
+        return failures;
+    }
+
+    // SNZ-81: l'evidenza copre tutte le celle dell'oggetto (2 × 2 per l'armatura), e la cella col focus da sola non si accende: il suo
+    // focus nel tema non disegna niente.
+    private static List<string> OnlyWholeMarks(InventoryGrid grid, Vector2 whole, string when, Control mark)
+    {
+        var failures = new List<string>();
+        var inset = grid.GetThemeConstant("tile_inset", "InventoryGrid");
+        if (!mark.Visible || mark.Size.X < whole.X - (2 * inset) - 0.5f || mark.Size.Y < whole.Y - (2 * inset) - 0.5f
+            || (mark == grid.Aim) == grid.CursorFrame.Visible)
+        {
+            failures.Add($"griglia dell'inventario: {when} l'evidenza non copre tutte le celle ({mark.Name} {mark.Visible} {mark.Size}, attese {whole}; cursore {grid.CursorFrame.Visible}, mira {grid.Aim.Visible})");
+        }
+
+        if (grid.Cells[0].GetThemeStylebox("focus") is StyleBoxFlat { } focus && (focus.BorderWidthTop > 0 || focus.DrawCenter))
+        {
+            failures.Add($"griglia dell'inventario: {when} la cella col focus si accende da sola");
         }
 
         return failures;

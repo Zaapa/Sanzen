@@ -534,7 +534,10 @@ public static class ForgeThemeCheck
             return [$"forgia: in {what} la croce in giù del controller non sposta il focus ({viewport.GuiGetFocusOwner()?.Name})"];
         }
 
-        var style = focus.GetThemeStylebox("focus") as StyleBoxFlat;
+        // Una cella della griglia (SNZ-81) non disegna il focus da sola: lo disegna il riquadro del cursore, alla misura della pila sotto.
+        var style = (focus.GetParent()?.GetParent() is InventoryGrid grid
+            ? grid.CursorFrame.Visible ? grid.CursorFrame.GetThemeStylebox("panel") : null
+            : focus.GetThemeStylebox("focus")) as StyleBoxFlat;
         var width = style is null ? 0 : Math.Max(Math.Max(style.BorderWidthLeft, style.BorderWidthRight), Math.Max(style.BorderWidthTop, style.BorderWidthBottom));
         return style is not null && width >= 2 && Near(style.BorderColor, Ember)
             ? []

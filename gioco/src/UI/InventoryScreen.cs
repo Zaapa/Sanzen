@@ -35,12 +35,14 @@ namespace Sanzen.UI;
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
 /// <see cref="ItemRules"/> e <see cref="Progression"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
 /// </summary>
-public partial class InventoryScreen : Control
+public partial class InventoryScreen : Control, IWalkableScreen
 {
     private const string ErrorKeyPrefix = "error.";
     private static readonly StringName ToggleAction = "inventory_toggle";
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName MenuAction = "menu_toggle";
+    private static readonly StringName JumpAction = "jump";
+    private static readonly StringName[] MoveActions = ["move_left", "move_right", "move_up", "move_down"];
 
     private ItemRules? _rules;
     private CarriedItems? _carried;
@@ -149,6 +151,12 @@ public partial class InventoryScreen : Control
     /// <summary>La pozione che si beve per prima, o <c>null</c>; la mette <c>Main</c> col combattente.</summary>
     public Func<ItemId?>? NextPotion { get; set; }
 
+    /// <summary>
+    /// Il personaggio che cammina con l'inventario aperto (<see cref="IWalkableScreen"/>): riceve i tasti che qui sceglierebbero (Spazio
+    /// salta); lo mette <c>Main</c> col personaggio. Vero se l'ha usato.
+    /// </summary>
+    public Func<InputEvent, bool>? WalkInput { get; set; }
+
     /// <summary>Veste l'avatar come il personaggio (aspetto e classe); lo mette <c>Main</c> col guardaroba.</summary>
     public Action<ModularRig>? DressAvatar { get; set; }
 
@@ -236,6 +244,29 @@ public partial class InventoryScreen : Control
         KeepFocus();
     }
 
+    /// <summary>
+    /// Aperta, la levetta sinistra muove il personaggio e non il cursore (la croce resta al cursore), e Spazio salta invece di premere la
+    /// cella: prima che l'interfaccia li usi.
+    /// </summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        if (@event is InputEventJoypadMotion && IsMove(@event))
+        {
+            // Lo stato dell'asse il motore lo tiene già: PlayerController lo legge da lì.
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event is InputEventKey && @event.IsAction(JumpAction) && WalkInput is { } walk)
+        {
+            walk(@event);
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event.IsActionPressed(ToggleAction) && (Visible || GetViewport().GuiGetFocusOwner()?.IsVisibleInTree() != true))
@@ -254,6 +285,19 @@ public partial class InventoryScreen : Control
             GetViewport().SetInputAsHandled();
             Toggle();
         }
+    }
+
+    private static bool IsMove(InputEvent @event)
+    {
+        foreach (var action in MoveActions)
+        {
+            if (@event.IsAction(action))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Apre o chiude la schermata; aperta, il focus va sul primo posto, chiusa lo lascia.</summary>

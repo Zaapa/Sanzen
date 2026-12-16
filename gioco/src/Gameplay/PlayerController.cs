@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Rules.Characters;
@@ -189,6 +190,26 @@ public partial class PlayerController : CharacterBody3D
     // fanno saltare.
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (TakeMoveInput(@event))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>
+    /// Accovacciarsi, saltare e scattare da <paramref name="event"/>; vero se l'ha usato. Lo chiama anche una schermata che lascia camminare
+    /// (<see cref="IWalkableScreen"/>) per un tasto che lì sceglierebbe (Spazio salta, non preme la cella).
+    /// </summary>
+    public bool TakeMoveInput(InputEvent @event)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+
+        // Con l'inventario aperto i pulsanti del controller sono dell'interfaccia (A prende, B annulla): non saltano né scattano.
+        if (@event is InputEventJoypadButton && GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree())
+        {
+            return false;
+        }
+
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
             if (!_jump.IsJumping && !_dash.IsDashing)
@@ -196,18 +217,22 @@ public partial class PlayerController : CharacterBody3D
                 _slide.Press(IsRunning);
             }
 
-            GetViewport().SetInputAsHandled();
+            return true;
         }
-        else if (Parameters is not null && @event.IsActionPressed(JumpAction) && !IsStill)
+
+        if (Parameters is not null && @event.IsActionPressed(JumpAction) && !IsStill)
         {
             _jump.Press(Parameters);
-            GetViewport().SetInputAsHandled();
+            return true;
         }
-        else if (@event.IsActionPressed(DashAction) && !IsStill)
+
+        if (@event.IsActionPressed(DashAction) && !IsStill)
         {
             AskDash();
-            GetViewport().SetInputAsHandled();
+            return true;
         }
+
+        return false;
     }
 
     /// <summary>Vero mentre scatta (SNZ-113).</summary>
@@ -227,10 +252,24 @@ public partial class PlayerController : CharacterBody3D
     // Di corsa davvero, coi piedi a terra: un colpo partito in questo stesso passo l'ha già tolto.
     private bool IsRunning => _pace.IsRunning && _isOnGround && !_jump.IsJumping;
 
-    // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
-    // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
+    // Una schermata col focus tiene i comandi: il personaggio sta fermo, ma il gioco continua (nessuna pausa), e il personaggio resta nel
+    // mondo per gli altri. L'inventario no (SNZ-81, IWalkableScreen): con lui aperto si cammina.
     // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti.
-    private bool IsStill => IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
+    private bool IsStill => IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree() && !LetsWalk(focus));
+
+    // Senza allocazioni: si sale fra i genitori del controllo col focus.
+    private static bool LetsWalk(Node focus)
+    {
+        for (Node? node = focus; node is not null; node = node.GetParent())
+        {
+            if (node is IWalkableScreen)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public override void _PhysicsProcess(double delta)
     {

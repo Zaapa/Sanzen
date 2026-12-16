@@ -30,6 +30,7 @@ public partial class InventoryGrid : Control
     private readonly Control _items = new() { Name = "Items", MouseFilter = MouseFilterEnum.Ignore };
     private readonly Control _buttons = new() { Name = "Cells", MouseFilter = MouseFilterEnum.Ignore };
     private readonly Panel _aim = new() { Name = "Aim", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+    private readonly Panel _cursor = new() { Name = "Cursor", ThemeTypeVariation = "GridCursor", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private readonly TextureRect _aimIcon = Icon();
     private ItemRules? _rules;
     private CharacterInventory? _inventory;
@@ -89,6 +90,7 @@ public partial class InventoryGrid : Control
         AddChild(_slots);
         AddChild(_items);
         AddChild(_buttons);
+        AddChild(_cursor);
         AddChild(_aim);
         _aim.AddChild(_aimIcon);
     }
@@ -123,6 +125,7 @@ public partial class InventoryGrid : Control
             };
             button.Pressed += () => Choose(number);
             button.FocusEntered += () => Point(number);
+            button.FocusExited += ShowAim;
             _buttons.AddChild(button);
             _cells.Add(button);
         }
@@ -307,12 +310,36 @@ public partial class InventoryGrid : Control
         Pointed?.Invoke(cell);
     }
 
-    /// <summary>Il riquadro di dove andrebbe la pila presa, alla sua misura, verde se entra e rosso se no.</summary>
+    /// <summary>Il riquadro di selezione del cursore, alla misura della pila sotto (SNZ-81).</summary>
+    public Panel CursorFrame => _cursor;
+
+    /// <summary>
+    /// Il riquadro di dove andrebbe la pila presa, alla sua misura, verde se entra e rosso se no. Senza niente in mano, il riquadro del
+    /// cursore copre tutta la pila sotto, o la cella vuota: la cella col focus da sola non si accende mai (il suo focus è vuoto nel tema).
+    /// </summary>
     private void ShowAim()
     {
-        if (_inventory is null || _rules is null || Held is not { } held || Cursor is not { } cursor || _inventory.Slots[held] is not { } pile)
+        _cursor.Visible = false;
+        if (_inventory is null || _rules is null || Cursor is not { } cursor)
         {
             _aim.Visible = false;
+            return;
+        }
+
+        if (Held is not { } held || _inventory.Slots[held] is not { } pile)
+        {
+            _aim.Visible = false;
+            if (_cells.Exists(cell => cell.HasFocus()))
+            {
+                var covered = _inventory.CoveredBy(cursor);
+                var frame = covered is { } anchor && _inventory.Slots[anchor] is { } under
+                    ? CellRect(_inventory.PositionOf(anchor), _inventory.SizeOf(under.ItemId))
+                    : CellRect(_inventory.PositionOf(cursor), new CellSize(1, 1));
+                _cursor.Position = frame.Position;
+                _cursor.Size = frame.Size;
+                _cursor.Visible = true;
+            }
+
             return;
         }
 

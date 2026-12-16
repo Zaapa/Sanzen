@@ -76,7 +76,7 @@ public static class InventoryScreenCheck
         }
 
         failures.AddRange(await OpensAndClosesWithRealEvents(host, screen));
-        failures.AddRange(await TheGameGoesOnAndThePlayerStaysStill(host, screen, play, content));
+        failures.AddRange(await TheGameGoesOnAndThePlayerWalks(host, screen, play, content));
         if (!screen.Visible)
         {
             await Send(host, KeyPress(Godot.Key.I));
@@ -136,7 +136,7 @@ public static class InventoryScreenCheck
         return failures;
     }
 
-    private static async Task<List<string>> TheGameGoesOnAndThePlayerStaysStill(Node host, InventoryScreen screen, TestPlay play, ContentDb content)
+    private static async Task<List<string>> TheGameGoesOnAndThePlayerWalks(Node host, InventoryScreen screen, TestPlay play, ContentDb content)
     {
         var failures = new List<string>();
         var player = play.Player;
@@ -183,24 +183,53 @@ public static class InventoryScreenCheck
 
         failures.AddRange(ShownStatsAreTheCombatants(screen, stats, $"a livello {progress.Level}"));
 
-        // Il personaggio non risponde al movimento finché la schermata ha il focus: né dalla tastiera, né dalla levetta.
+        // SNZ-81: con l'inventario aperto il personaggio cammina, dalla tastiera e dalla levetta, e salta con Spazio; il focus resta
+        // sulla stessa cella (la levetta non muove il cursore, Spazio non preme la cella), il puntatore resta libero.
+        var focusBefore = Focus(screen);
         var start = player.GlobalPosition;
         Input.ParseInputEvent(KeyPress(Godot.Key.D));
         await PhysicsFrames(host, SettleFrames);
         Input.ParseInputEvent(KeyPress(Godot.Key.D, pressed: false));
+        await PhysicsFrames(host, 2);
+        if (Flat(player.GlobalPosition - start).Length() < 0.1f)
+        {
+            failures.Add("schermata dell'inventario: aperta, il personaggio non cammina con la tastiera");
+        }
+
+        start = player.GlobalPosition;
         Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = 1f });
         await PhysicsFrames(host, SettleFrames);
         Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = 0f });
         await PhysicsFrames(host, 2);
-        if (Flat(player.GlobalPosition - start).Length() > 0.01f)
+        if (Flat(player.GlobalPosition - start).Length() < 0.1f)
         {
-            failures.Add($"schermata dell'inventario: aperta, il personaggio si muove ({Flat(player.GlobalPosition - start).Length():0.00} m)");
+            failures.Add("schermata dell'inventario: aperta, il personaggio non cammina con la levetta");
         }
 
-        if (Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        var height = player.GlobalPosition.Y;
+        var highest = height;
+        Input.ParseInputEvent(KeyPress(Godot.Key.Space));
+        Input.ParseInputEvent(KeyPress(Godot.Key.Space, pressed: false));
+        for (var frame = 0; frame < SettleFrames; frame++)
         {
-            failures.Add("schermata dell'inventario: dopo la levetta il focus non è più sulla schermata");
+            await PhysicsFrames(host, 1);
+            highest = Math.Max(highest, player.GlobalPosition.Y);
         }
+
+        if (highest - height < 0.1f)
+        {
+            failures.Add("schermata dell'inventario: aperta, Spazio non fa saltare");
+        }
+
+        if (Focus(screen) is not { } owner || owner != focusBefore || host.GetTree().Root.FindChild("PointerControl", true, false) is PointerControl { Captured: true })
+        {
+            failures.Add($"schermata dell'inventario: camminando il focus passa da «{focusBefore?.Name}» a «{Focus(screen)?.Name}», o il puntatore è preso");
+        }
+
+        // Di nuovo al centro del pavimento: camminando ancora a schermata chiusa non se ne esce, e non si cade.
+        player.GlobalPosition = new Vector3(60f, 0f, 60f);
+        player.Velocity = Vector3.Zero;
+        await PhysicsFrames(host, SettleFrames);
 
         await Send(host, KeyPress(Godot.Key.I));
         start = player.GlobalPosition;

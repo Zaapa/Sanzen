@@ -323,8 +323,9 @@ def forgia():
     # I pannelli.
     t.tipo('MenuFrame', base='Panel', stili={'panel': scatola('#160f0d', 0.9, bordo=(4, 3, 4, 7), colore_bordo='#4b3b33', raggio=6, margini=(0, 0),
                                                               ombra=('#ff5a14', 0.18, 40, (0, 10)))}, costanti={'margin': 40})
-    t.tipo('InventoryPanel', base='PanelContainer', stili={'panel': scatola('#1b1411', 0.97, bordo=(4, 3, 4, 7), colore_bordo=FERRO_CHIARO, raggio=5,
-                                                                              margini=(30, 24), ombra=('#000000', 0.65, 18, (0, 10)))})
+    # L'inventario si apre giocando (SNZ-81: ci si muove con lui aperto): il fondo lascia vedere il gioco dietro, il ferro del bordo resta pieno.
+    t.tipo('InventoryPanel', base='PanelContainer', stili={'panel': scatola('#1b1411', 0.7, bordo=(4, 3, 4, 7), colore_bordo=FERRO_CHIARO, raggio=5,
+                                                                              margini=(30, 24), ombra=('#000000', 0.3, 18, (0, 10)))})
     t.tipo('HudFrame', base='PanelContainer', stili={'panel': scatola('#17110e', 0.88, bordo=(3, 2, 3, 5), colore_bordo='#5a473d', raggio=4,
                                                                         margini=(18, 14), ombra=('#000000', 0.5, 10, (0, 4)))})
     t.tipo('ForgeBand', base='Panel', stili={'panel': scatola('#211714', bordo=(0, 3, 0, 5), colore_bordo='#4d3b33', margini=(0, 0))})
@@ -358,10 +359,12 @@ def forgia():
     t.tipo('GridCell', base='Button', stili=tasti(
         normale=scatola(None, margini=(0, 0)),
         sopra=scatola('#ffd9a0', 0.07, raggio=2, margini=(0, 0)),
-        fuoco=fuoco(),
+        # Il focus della cella da sola non si vede: lo disegna GridCursor, alla misura della pila sotto il cursore.
+        fuoco=scatola(None, margini=(0, 0)),
         premuto=scatola('#ffd9a0', 0.12, raggio=2, margini=(0, 0)),
         spento=scatola(None, margini=(0, 0))))
-    t.tipo('GridSlot', base='Panel', stili={'panel': scatola('#100b09', 0.9, bordo=(2, 3, 2, 1), colore_bordo='#2b211c', raggio=2, margini=(0, 0))})
+    t.tipo('GridCursor', base='Panel', stili={'panel': fuoco()})
+    t.tipo('GridSlot', base='Panel', stili={'panel': scatola('#100b09', 0.75, bordo=(2, 3, 2, 1), colore_bordo='#2b211c', raggio=2, margini=(0, 0))})
     t.tipo('ItemTile', base='Panel', stili={'panel': scatola('#30241d', 0.96, bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=4, margini=(0, 0),
                                                             ombra=('#000000', 0.45, 4, (0, 2)))})
     t.tipo('ItemTileHeld', base='Panel', stili={'panel': scatola('#30241d', 0.35, bordo=2, colore_bordo='#b8612a', alfa_bordo=0.7, raggio=4, margini=(0, 0))})

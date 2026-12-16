@@ -396,6 +396,7 @@ public partial class Main : Node3D
         screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
         screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
         screen.DressAvatar = dressAvatar;
+        screen.WalkInput = testPlay.Player.TakeMoveInput;
         if (_match?.Items is { } items)
         {
             screen.Exchange = items;
