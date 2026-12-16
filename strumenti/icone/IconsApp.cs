@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Models;
 
 namespace Sanzen.Icone;
@@ -31,16 +33,31 @@ public static class IconsApp
         {
             return Write(Path.GetFullPath(gameFolder), Path.GetFullPath(sheetFolder), output);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException)
         {
             output.WriteLine($"icone: {exception.Message}");
             return BadUsage;
         }
     }
 
+    /// <summary>
+    /// Gli oggetti dei dati del gioco, letti come li legge il gioco (<see cref="ContentLoader"/>), con modello e misura
+    /// (<c>width</c> × <c>height</c>, SNZ-198) dalla loro definizione. Dati che non si leggono sono un <see cref="FormatException"/>.
+    /// </summary>
+    public static IReadOnlyList<ItemIconSource> ReadItems(string dataFolder)
+    {
+        var content = ContentLoader.Load(new FolderSource(dataFolder));
+        if (!content.IsSuccess)
+        {
+            throw new FormatException($"i dati di {dataFolder} non si leggono: {string.Join("; ", content.Errors)}");
+        }
+
+        return [.. content.Value.Items.All.Select(item => new ItemIconSource(item.Id.Value, item.Model, item.Width, item.Height))];
+    }
+
     private static int Write(string gameFolder, string sheetFolder, TextWriter output)
     {
-        var items = ItemIcons.ReadItems(File.ReadAllText(Path.Combine(gameFolder, "dati", "oggetti.json")));
+        var items = ReadItems(Path.Combine(gameFolder, "dati"));
         var modelsFolder = Path.Combine(gameFolder, "asset", "modelli");
         var iconsFolder = Path.Combine(gameFolder, ItemIcons.Folder);
         Directory.CreateDirectory(iconsFolder);
@@ -141,6 +158,16 @@ public static class IconsApp
                     sheet.Pixels[at + channel] = (byte)(((pixel[channel] * pixel[3]) + (sheet.Pixels[at + channel] * (255 - pixel[3]))) / 255);
                 }
             }
+        }
+    }
+
+    private sealed class FolderSource(string folder) : IContentSource
+    {
+        public bool TryReadText(string fileName, [NotNullWhen(true)] out string? text)
+        {
+            var path = Path.Combine(folder, fileName);
+            text = File.Exists(path) ? File.ReadAllText(path) : null;
+            return text is not null;
         }
     }
 }

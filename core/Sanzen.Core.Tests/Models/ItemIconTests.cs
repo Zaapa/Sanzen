@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Models;
 using Sanzen.Core.Tests.Support;
 
@@ -92,29 +93,15 @@ public class ItemIconTests
     }
 
     [Fact]
-    public void ReadItems_ReadsModelAndSize_WithOneCellWhenTheSizeIsMissing()
+    public void TheIconsOfTheGame_TakeModelAndSizeFromTheItemDefinitions()
     {
-        var items = ItemIcons.ReadItems("""
-            { "entries": [
-              { "id": "iron_sword", "kind": "weapon", "model": "mod_spada_ferro", "size": [1, 3] },
-              { "id": "coin", "kind": "resource" }
-            ] }
-            """);
+        // SNZ-198: la misura dell'icona è quella dell'oggetto nella griglia, width × height della sua definizione.
+        var items = GameItems().ToDictionary(item => item.Id);
 
-        Assert.Equal(
-            [new ItemIconSource("iron_sword", "mod_spada_ferro", 1, 3), new ItemIconSource("coin", null, 1, 1)],
-            items);
-    }
-
-    [Theory]
-    [InlineData("[0, 1]")]
-    [InlineData("[2]")]
-    [InlineData("\"2x1\"")]
-    public void ReadItems_WrongSize_NamesTheItem(string size)
-    {
-        var error = Assert.Throws<FormatException>(() => ItemIcons.ReadItems($$"""{ "entries": [ { "id": "x_item", "size": {{size}} } ] }"""));
-
-        Assert.Contains("x_item", error.Message, StringComparison.Ordinal);
+        Assert.Equal(new ItemIconSource("iron_sword", "mod_spada_ferro", 1, 2), items["iron_sword"]);
+        Assert.Equal(new ItemIconSource("short_bow", "mod_arco_corto", 2, 1), items["short_bow"]);
+        Assert.Equal(new ItemIconSource("leather_armor", null, 2, 2), items["leather_armor"]);
+        Assert.Equal(new ItemIconSource("coin", null, 1, 1), items["coin"]);
     }
 
     [Fact]
@@ -129,7 +116,7 @@ public class ItemIconTests
     [Fact]
     public void RealData_EveryItemHasItsIconOfTheRightSize_AsTheCommandWouldWriteItNow()
     {
-        var items = ItemIcons.ReadItems(File.ReadAllText(Path.Combine(RepositoryPaths.GameData, "oggetti.json")));
+        var items = GameItems();
         var icons = Path.Combine(RepositoryPaths.Root, "gioco", ItemIcons.Folder);
 
         Assert.NotEmpty(items);
@@ -142,6 +129,14 @@ public class ItemIconTests
             Assert.Equal((item.Id, item.CellsWide * 64, item.CellsHigh * 64), (item.Id, icon.Width, icon.Height));
             Assert.True(icon.SamePixels(Render(item)), $"{item.Id}: l'icona non è quella che scrive strumenti/icone adesso");
         });
+    }
+
+    // Gli oggetti del gioco come li legge strumenti/icone: dalle definizioni, coi registri.
+    private static IReadOnlyList<ItemIconSource> GameItems()
+    {
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(content.IsSuccess, string.Join("\n", content.Errors));
+        return [.. content.Value.Items.All.Select(item => new ItemIconSource(item.Id.Value, item.Model, item.Width, item.Height))];
     }
 
     private static RgbaImage Render(ItemIconSource item)

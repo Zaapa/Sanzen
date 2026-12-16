@@ -28,8 +28,8 @@ public static class Corpses
             return campaign;
         }
 
-        var items = dead.Inventory.OfType<ItemStack>().Concat(new[] { dead.Equipment.Weapon, dead.Equipment.Armor }.OfType<ItemStack>()).ToList();
-        var stripped = dead with { Inventory = [.. dead.Inventory.Select(_ => (ItemStack?)null)], Equipment = CampaignEquipment.Empty };
+        var items = dead.Inventory.Select(placed => placed.Item).Concat(new[] { dead.Equipment.Weapon, dead.Equipment.Armor }.OfType<ItemStack>()).ToList();
+        var stripped = dead with { Inventory = [], Equipment = CampaignEquipment.Empty };
         return campaign with
         {
             Characters = [.. campaign.Characters.Select(character => character.CharacterId == characterId ? stripped : character)],

@@ -146,7 +146,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    pavimento, torna accanto al suo letto del campo base (SNZ-114), con inventario, vita ed esperienza com'erano.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
    controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
-   gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
+   gli oggetti lasciati a terra. L'inventario è una griglia di 8 × 5 celle (SNZ-198), qui ancora mostrata come una lista di celle in ordine
+   di lettura: un oggetto più grande di una cella (la spada 1×2, l'arco 2×1, l'armatura 2×2) sta nella sua prima cella, e le altre che copre
+   dicono «… (continua)». Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
    o l'armatura per toglierla e una pila a terra per raccoglierla. **«Riempi (prova)»** è un comando di
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio

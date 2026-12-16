@@ -632,6 +632,7 @@ public partial class Main : Node3D
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
                 var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place));
                 match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, campaign => CommitHosted(campaign, true)), spots);
+                match.Leftovers = new MatchLeftovers(match, () => Campaign, campaign => CommitHosted(campaign, true), () => PointOf(Places.BaseCamp));
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
             }
 
@@ -876,7 +877,7 @@ public partial class Main : Node3D
         var onlyMine = new Campaign(CampaignSchema.CurrentVersion, Guid.Empty, string.Empty, 0, DateTimeOffset.Now, GameVersion.Current, CampaignTime.Start, [member], [character]);
         _remoteCharacter = true;
         OpenOrReturn(() => BindLocal(onlyMine, character.CharacterId, offer.ProtectionSeconds));
-        GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count(stack => stack is not null)} pile nell'inventario");
+        GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count} pile nell'inventario");
     }
 
     /// <summary>«Esci dalla partita» dalla creazione del personaggio: si lascia la partita e si torna al menu.</summary>

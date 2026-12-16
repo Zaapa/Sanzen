@@ -1,6 +1,5 @@
 using System.Numerics;
 using System.Text;
-using System.Text.Json;
 using Sanzen.Core.Common;
 
 namespace Sanzen.Core.Models;
@@ -8,7 +7,8 @@ namespace Sanzen.Core.Models;
 /// <summary>
 /// Le icone degli oggetti (SNZ-199, ARCHITETTURA §7.4, «Le icone degli oggetti»): per ogni voce di
 /// <c>oggetti.json</c> l'immagine del suo modello (<c>model</c>), della misura delle sue celle, in
-/// <c>gioco/asset/icone/&lt;id&gt;.png</c>. Un oggetto senza modello ha l'icona di ripiego, una cassa grigia.
+/// <c>gioco/asset/icone/&lt;id&gt;.png</c>. Un oggetto senza modello ha l'icona di ripiego, una cassa grigia. Il modello e la
+/// misura (<c>width</c> × <c>height</c>, SNZ-198) li dà chi chiama, da <c>ItemDef</c>: qui (<c>Models</c>) i dati non si usano.
 /// Le scrive <c>strumenti/icone</c>; le controlla la prova di livello 1.
 /// </summary>
 public static class ItemIcons
@@ -16,42 +16,10 @@ public static class ItemIcons
     /// <summary>La cartella delle icone, da <c>gioco/</c> (in Godot <c>res://asset/icone/</c>).</summary>
     public const string Folder = "asset/icone";
 
-    /// <summary>
-    /// Il campo di una voce di <c>oggetti.json</c> con la misura in celle, <c>[larghezza, altezza]</c>; senza, 1 × 1.
-    /// Lo porta la misura degli oggetti nell'inventario (SNZ-198).
-    /// </summary>
-    public const string SizeField = "size";
-
     private const string ModelExtension = ".bbmodel";
 
     /// <summary>Il nome del file dell'icona di un oggetto.</summary>
     public static string FileName(string itemId) => itemId + ".png";
-
-    /// <summary>Gli oggetti di <c>oggetti.json</c>, con modello e misura, nell'ordine del file.</summary>
-    public static IReadOnlyList<ItemIconSource> ReadItems(string itemsJson)
-    {
-        ArgumentNullException.ThrowIfNull(itemsJson);
-        using var document = JsonDocument.Parse(itemsJson);
-        var items = new List<ItemIconSource>();
-        foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())
-        {
-            var id = entry.GetProperty("id").GetString() ?? throw new FormatException("oggetti.json: una voce senza id");
-            var model = entry.TryGetProperty("model", out var named) ? named.GetString() : null;
-            var (wide, high) = (1, 1);
-            if (entry.TryGetProperty(SizeField, out var size))
-            {
-                if (size.ValueKind != JsonValueKind.Array || size.GetArrayLength() != 2
-                    || !size[0].TryGetInt32(out wide) || !size[1].TryGetInt32(out high) || wide < 1 || high < 1)
-                {
-                    throw new FormatException($"oggetti.json · {id} · {SizeField}: serve [larghezza, altezza], interi ≥ 1");
-                }
-            }
-
-            items.Add(new ItemIconSource(id, model, wide, high));
-        }
-
-        return items;
-    }
 
     /// <summary>
     /// L'icona di un oggetto. <paramref name="modelFile"/> dà i byte di un file della cartella dei modelli dal suo nome

@@ -8,7 +8,7 @@ namespace Sanzen.Core.Tests.Rules.Combat;
 // scritta nell'oggetto (heal), e ne consuma una; senza pozioni non succede niente.
 public class PotionsTests
 {
-    private readonly CharacterInventory _inventory = new(4);
+    private readonly CharacterInventory _inventory = new(4, 1, _ => Sanzen.Core.Common.CellSize.One);
     private readonly ItemRules _rules;
     private readonly Potions _potions;
     private readonly Combatant _player = Player(Id(1));

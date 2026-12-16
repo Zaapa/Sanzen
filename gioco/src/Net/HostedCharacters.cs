@@ -126,7 +126,11 @@ public sealed class HostedCharacters(
             return SaveErrorCodes.CharacterNotYours;
         }
 
-        if (report.Character.Inventory.Any(item => item is not null && CharacterWire.ToPile(item) is null))
+        // SNZ-198: ogni pila dentro la griglia e nessuna sopra un'altra, se no il rapporto non si tiene.
+        var parameters = content.Parameters.Inventory;
+        var placed = report.Character.Inventory.Select(CharacterWire.ToPlaced).ToList();
+        if (placed.Any(entry => entry is null || !content.Items.TryGet(entry.Pile.ItemId, out _))
+            || CharacterInventory.Read(parameters.Width, parameters.Height, SizeOf, placed) is not { } reportedInventory)
         {
             return SaveErrorCodes.SaveUnreadable;
         }
@@ -139,7 +143,7 @@ public sealed class HostedCharacters(
         // Il rapporto può essere partito prima che il client sapesse di ciò che l'ospite gli ha tolto o dato.
         var reported = CharacterWire.FromNet(report.Character, MemberCharacters.Of(campaign, seat.MemberId)?.Location ?? places.BaseCamp);
         var reading = ledger.Read(
-            new CharacterInventory(content.Parameters.Inventory.Slots, report.Character.Inventory.Select(CharacterWire.ToPile)),
+            reportedInventory,
             report.Applied,
             [.. report.Spilled.Select(fallen => new InventorySpill(fallen.Number, fallen.Quantity))]);
         if (!reading.IsSuccess)
@@ -147,7 +151,7 @@ public sealed class HostedCharacters(
             return string.Join("; ", reading.Errors);
         }
 
-        reported = reported with { Inventory = [.. reading.Value.Inventory.Slots.Select(CarriedItems.ToStack)] };
+        reported = reported with { Inventory = CarriedItems.ToStacks(reading.Value.Inventory) };
         var updated = MemberCharacters.Report(campaign, content, seat.MemberId, reported);
         if (!updated.IsSuccess)
         {
@@ -170,7 +174,7 @@ public sealed class HostedCharacters(
     {
         ArgumentNullException.ThrowIfNull(seat);
         return _ledgers.TryGetValue(seat.MemberId, out var ledger) && CharacterOf(seat.MemberId) is { } character
-            ? new MemberInventory(seat, new CharacterInventory(content.Parameters.Inventory.Slots, character.Inventory.Select(CarriedItems.ToPile)), ledger)
+            ? new MemberInventory(seat, CarriedItems.InventoryOf(character, content), ledger)
             : null;
     }
 
@@ -184,7 +188,7 @@ public sealed class HostedCharacters(
 
         foreach (var member in changed)
         {
-            campaign = MemberCharacters.Carry(campaign, member.Seat.MemberId, [.. member.Inventory.Slots.Select(CarriedItems.ToStack)]);
+            campaign = MemberCharacters.Carry(campaign, member.Seat.MemberId, CarriedItems.ToStacks(member.Inventory));
         }
 
         var saved = commit(campaign, true);
@@ -231,6 +235,8 @@ public sealed class HostedCharacters(
         var saved = commit(campaign, true);
         GD.Print($"{Tag} partita chiusa dall'ospite: {(saved.IsSuccess ? $"salvata (revisione {saved.Value.Revision})" : $"NON salvata ({saved.Errors[0]})")}, coi personaggi di {present.Count} membri ancora dentro");
     }
+
+    private CellSize SizeOf(ItemId itemId) => content.Items.Get(itemId).Size;
 
     private CharacterOffer Offer(CampaignCharacter character) => CharacterOffer.Of(
         CharacterWire.ToNet(character),

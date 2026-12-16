@@ -251,7 +251,7 @@ public sealed class InventoryLedgerTests
     }
 
     private static CharacterInventory Holding(params (ItemId Item, int Quantity)[] piles) =>
-        new(InventoryTestContent.Parameters.Slots, piles.Select(pile => new ItemPile(Guid.NewGuid(), pile.Item, pile.Quantity)));
+        InventoryTestContent.WithCells(piles.Select(pile => new ItemPile(Guid.NewGuid(), pile.Item, pile.Quantity)));
 
     private static int Count(IItemContainer container, ItemId item) =>
         container.Slots.Where(pile => pile?.ItemId == item).Sum(pile => pile!.Quantity);
@@ -267,9 +267,9 @@ public sealed class InventoryLedgerTests
         private List<ItemPile> _aside = [];
         private bool _asking;
 
-        public CharacterInventory Client { get; } = new(start.Slots.Count, start.Slots);
+        public CharacterInventory Client { get; } = start.Copy();
 
-        public CharacterInventory Host { get; private set; } = new(start.Slots.Count, start.Slots);
+        public CharacterInventory Host { get; private set; } = start.Copy();
 
         public IReadOnlyList<ItemPile> HostAside { get; private set; } = [];
 
@@ -349,6 +349,6 @@ public sealed class InventoryLedgerTests
             Tell();
         }
 
-        private void Tell() => ToHost.Enqueue(new Report(new CharacterInventory(Client.Slots.Count, Client.Slots), _aside, _inbox.Applied, [.. _inbox.Spilled]));
+        private void Tell() => ToHost.Enqueue(new Report(Client.Copy(), _aside, _inbox.Applied, [.. _inbox.Spilled]));
     }
 }

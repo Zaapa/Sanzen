@@ -1,3 +1,5 @@
+using Sanzen.Core.Data.Ids;
+
 namespace Sanzen.Core.Rules.Inventory;
 
 /// <summary>
@@ -13,4 +15,11 @@ public interface IItemContainer
 
     /// <summary>Mette <paramref name="pile"/> nel posto <paramref name="slot"/> (o lo vuota, con <c>null</c>).</summary>
     void Set(int slot, ItemPile? pile);
+
+    /// <summary>
+    /// Vero se una pila di <paramref name="itemId"/> può stare nel posto <paramref name="slot"/>, senza contare quella del posto
+    /// <paramref name="except"/> (la pila che si sposta). Di solito basta un posto vuoto; l'inventario a griglia guarda anche le celle
+    /// che l'oggetto copre (SNZ-198).
+    /// </summary>
+    bool Fits(int slot, ItemId itemId, int? except = null) => slot >= 0 && slot < Slots.Count && (Slots[slot] is null || slot == except);
 }

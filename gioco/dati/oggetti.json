@@ -1,10 +1,10 @@
 {
   "entries": [
-    { "id": "iron_ore", "kind": "resource", "stackable": true, "model": "amb_minerale_ferro" },
-    { "id": "healing_potion", "kind": "potion", "stackable": true, "heal": 30, "model": "amb_pozione_cura" },
-    { "id": "iron_sword", "kind": "weapon", "damage": 6, "classTags": ["melee"], "model": "mod_spada_ferro" },
-    { "id": "short_bow", "kind": "weapon", "damage": 5, "classTags": ["ranged"], "model": "mod_arco_corto" },
-    { "id": "leather_armor", "kind": "armor", "damageReduction": 2, "model": "amb_armatura_cuoio" },
-    { "id": "coin", "kind": "resource", "stackable": true, "model": "amb_moneta" }
+    { "id": "iron_ore", "kind": "resource", "maxStack": 20, "model": "amb_minerale_ferro" },
+    { "id": "healing_potion", "kind": "potion", "maxStack": 10, "heal": 30, "model": "amb_pozione_cura" },
+    { "id": "iron_sword", "kind": "weapon", "width": 1, "height": 2, "damage": 6, "classTags": ["melee"], "model": "mod_spada_ferro" },
+    { "id": "short_bow", "kind": "weapon", "width": 2, "height": 1, "damage": 5, "classTags": ["ranged"], "model": "mod_arco_corto" },
+    { "id": "leather_armor", "kind": "armor", "width": 2, "height": 2, "damageReduction": 2, "model": "amb_armatura_cuoio" },
+    { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta" }
   ]
 }

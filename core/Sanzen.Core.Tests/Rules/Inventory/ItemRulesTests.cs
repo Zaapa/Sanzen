@@ -13,22 +13,21 @@ public class ItemRulesTests
     [Fact]
     public void TheInventoryHasTheSlotsOfTheParameter()
     {
-        Assert.Equal(Parameters.Slots, NewInventory().Slots.Count);
+        Assert.Equal(Slots, NewInventory().Slots.Count);
         Assert.All(NewInventory().Slots, Assert.Null);
     }
 
     [Fact]
-    public void AnInventorySavedWithMoreSlotsKeepsThemAll()
+    public void AnInventoryWithMoreCellsThanTheGridIsADefect()
     {
-        var saved = new ItemPile?[] { null, null, null, null, null, new(Id(9), Ore, 3) };
+        // SNZ-198: una pila salvata fuori dalla griglia la rimette a posto la lettura del salvataggio; qui non arriva mai.
+        var saved = new ItemPile?[] { null, null, null, null, new(Id(9), Ore, 3) };
 
-        var inventory = new CharacterInventory(Parameters.Slots, saved);
-
-        Assert.Equal(["-", "-", "-", "-", "-", "test_ore×3"], Describe(inventory));
+        Assert.Throws<ArgumentException>(() => WithCells(saved));
     }
 
     [Fact]
-    public void EqualStackableItemsShareASlotUpToTheMaximumOfTheParameter()
+    public void EqualStackableItemsShareASlotUpToTheMaximumOfTheObject()
     {
         var inventory = NewInventory();
 
@@ -59,7 +58,7 @@ public class ItemRulesTests
         NewRules().Add(inventory, Sword, 2);
 
         Assert.Equal(["test_sword×1", "test_sword×1", "-", "-"], Describe(inventory));
-        Assert.Equal((Parameters.MaxStack, 1), (NewRules().MaxStackOf(Ore), NewRules().MaxStackOf(Sword)));
+        Assert.Equal((10, 1), (NewRules().MaxStackOf(Ore), NewRules().MaxStackOf(Sword)));
     }
 
     [Fact]
@@ -67,7 +66,7 @@ public class ItemRulesTests
     {
         var rules = NewRules();
         var inventory = NewInventory();
-        rules.Add(inventory, Sword, Parameters.Slots);
+        rules.Add(inventory, Sword, Slots);
         var ground = new LooseItems();
         rules.Add(ground, Ore, 3);
 
@@ -137,7 +136,7 @@ public class ItemRulesTests
         var source = new LooseItems();
         rules.Add(source, Ore, 25);
         rules.Add(source, Sword, 2);
-        IItemContainer target = destination == "inventario" ? NewInventory() : new TestChest(Parameters.Slots);
+        IItemContainer target = destination == "inventario" ? NewInventory() : new TestChest(Slots);
 
         var results = Enumerable.Range(0, source.Slots.Count - 1)
             .Select(slot => source.Slots[slot] is { } pile ? rules.Move(source, slot, pile.Quantity, target) : null)
@@ -173,7 +172,7 @@ public class ItemRulesTests
     public void AWholePileKeepsItsIdentityAndASplitOneGetsANewIdentity()
     {
         var rules = NewRules();
-        var inventory = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(100), Ore, 6)]);
+        var inventory = WithCells([new ItemPile(Id(100), Ore, 6)]);
         var ground = new LooseItems();
 
         rules.Drop(inventory, 0, 2, ground);
@@ -184,7 +183,7 @@ public class ItemRulesTests
         rules.Drop(inventory, 0, 4, new LooseItems());
         Assert.Null(inventory.Slots[0]);
 
-        var whole = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(200), Ore, 4)]);
+        var whole = WithCells([new ItemPile(Id(200), Ore, 4)]);
         var other = new LooseItems();
         rules.Drop(whole, 0, 4, other);
         Assert.Equal(Id(200), Assert.Single(other.Piles).ItemInstanceId);
@@ -194,7 +193,7 @@ public class ItemRulesTests
     public void RemoveTakesAPartOrTheWholePile()
     {
         var rules = NewRules();
-        var inventory = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(100), Potion, 5)]);
+        var inventory = WithCells([new ItemPile(Id(100), Potion, 5)]);
 
         var part = rules.Remove(inventory, 0, 2);
         var rest = rules.Remove(inventory, 0, 3);
@@ -211,7 +210,7 @@ public class ItemRulesTests
     public void AnEmptySlotOrAWrongQuantityIsRefusedAndNothingChanges(int slot, int quantity, string code)
     {
         var rules = NewRules();
-        var inventory = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(100), Potion, 5)]);
+        var inventory = WithCells([new ItemPile(Id(100), Potion, 5)]);
         var ground = new LooseItems();
 
         Assert.Equal(code, rules.Remove(inventory, slot, quantity).Errors[0].Code);

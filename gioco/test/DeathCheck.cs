@@ -84,7 +84,7 @@ public static class DeathCheck
                 new CharacterLocation("test_play", 0f, 0f, 3f))).Value;
         var carried = created.Characters[0] with
         {
-            Inventory = [new ItemStack(Guid.NewGuid(), Potion, 2), null, new ItemStack(Guid.NewGuid(), Coin, 15), .. Enumerable.Repeat<ItemStack?>(null, content.Parameters.Inventory.Slots - 3)],
+            Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2)), new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), Coin, 15))],
             Equipment = new CampaignEquipment(new ItemStack(Guid.NewGuid(), weapon.Id, 1), null),
             Level = 2,
             Experience = 130,
@@ -138,9 +138,9 @@ public static class DeathCheck
 
         var dead = saved.Value.Characters.Single();
         var corpse = Sanzen.Core.Save.Corpses.Of(saved.Value).SingleOrDefault();
-        Expect(dead.Inventory.All(stack => stack is null) && dead.Equipment == CampaignEquipment.Empty && (dead.Level, dead.Experience) == (2, 130),
-            $"salvato da morto: inventario {dead.Inventory.Count(stack => stack is not null)} pile, arma {dead.Equipment.Weapon?.ItemId}, livello {dead.Level}, esperienza {dead.Experience}");
-        Expect(corpse is not null && corpse.Items.Select(stack => stack.ItemInstanceId).Order().SequenceEqual(carried.Inventory.OfType<ItemStack>().Append(carried.Equipment.Weapon!).Select(stack => stack.ItemInstanceId).Order()),
+        Expect(dead.Inventory.Count == 0 && dead.Equipment == CampaignEquipment.Empty && (dead.Level, dead.Experience) == (2, 130),
+            $"salvato da morto: inventario {dead.Inventory.Count} pile, arma {dead.Equipment.Weapon?.ItemId}, livello {dead.Level}, esperienza {dead.Experience}");
+        Expect(corpse is not null && corpse.Items.Select(stack => stack.ItemInstanceId).Order().SequenceEqual(carried.Inventory.Select(placed => placed.Item).Append(carried.Equipment.Weapon!).Select(stack => stack.ItemInstanceId).Order()),
             $"il corpo salvato non porta pozioni, monete e arma: {string.Join(", ", corpse?.Items.Select(stack => $"{stack.ItemId}×{stack.Quantity}") ?? [])}");
         Expect(dead.Location == bed, $"chi esce da morto non rientra al letto: salvato in {dead.Location}");
 

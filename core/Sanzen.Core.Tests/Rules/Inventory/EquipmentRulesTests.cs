@@ -89,7 +89,7 @@ public class EquipmentRulesTests
     public void WearingAWeaponPutsTheOldOneInItsPlace()
     {
         var rules = NewRules();
-        var inventory = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(100), Sword, 1), new ItemPile(Id(200), Sword, 1)]);
+        var inventory = WithCells([new ItemPile(Id(100), Sword, 1), new ItemPile(Id(200), Sword, 1)]);
         var equipment = new CharacterEquipment();
         rules.Equip(inventory, 0, equipment, Warrior);
 
@@ -121,7 +121,7 @@ public class EquipmentRulesTests
     {
         var rules = NewRules();
         var inventory = NewInventory();
-        rules.Add(inventory, Sword, Parameters.Slots);
+        rules.Add(inventory, Sword, Slots);
         var equipment = new CharacterEquipment(armor: new ItemPile(Id(200), Armor, 1));
 
         var off = rules.Unequip(equipment, EquipmentSlot.Armor, inventory);
@@ -143,7 +143,7 @@ public class EquipmentRulesTests
     public void APileOfSeveralWeaponsIsNotWornAndNothingIsLost()
     {
         var rules = NewRules();
-        var inventory = new CharacterInventory(Parameters.Slots, [new ItemPile(Id(100), Sword, 3)]);
+        var inventory = WithCells([new ItemPile(Id(100), Sword, 3)]);
         var equipment = new CharacterEquipment(weapon: new ItemPile(Id(200), Sword, 1));
 
         Assert.Throws<ArgumentException>(() => rules.Equip(inventory, 0, equipment, Warrior));

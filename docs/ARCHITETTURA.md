@@ -191,6 +191,12 @@
 > **Versione 1.48** (16/12/2026, card SNZ-75): il tema «Forgia» è il tema di tutto il gioco (§7.3 «Il tema "Forgia"»): schermo di
 > base 1920 × 1080 (`canvas_items`, `expand`), nessun testo sotto 24 px, le scene scelgono i tipi del tema invece di ritoccare
 > colori e caratteri. Le direzioni B e C e il tasto T di SNZ-194 si tolgono; `test-interfaccia` prova il tema.
+>
+> **Versione 1.49** (16/12/2026, card SNZ-198): l'inventario a griglia (§6.5 «La griglia», §8.1, §8.2). `inventory.width` × `inventory.height` in
+> `parametri.json` al posto di `inventory.slots`; in `oggetti.json` ogni oggetto ha `width`, `height` (a forma fissa, non si ruota) e `maxStack`, al
+> posto di `stackable` e del parametro globale `inventory.maxStack`. In `Core`: `Common/CellGrid` e `CellSize` (la geometria, che usano le regole e la
+> lettura del salvataggio), `CharacterInventory` a griglia con `Fits`, `CoveredBy`, `Read`, e `ItemRules.Arrange`. Salvataggio alla versione 8 con la
+> migrazione dalla 7; in rete `ItemArrange` (18), `NetPlacedItem` e `InventoryUpdate.PutAt`, `protocolVersion` 22.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -706,6 +712,21 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
      torna e uno ricevuto non sparisce. Un rapporto che non torna coi cambi si scarta.
   6. Se intanto il client si è riempito da solo e il dono **non gli entra più**, lo dice nel rapporto
      (`spilled`) e l'ospite lo mette a terra accanto a lui; se cade prima di dirlo, ce lo mette l'ospite.
+
+  **La griglia** (SNZ-198, `protocolVersion` 22). L'inventario è una griglia di `inventory.width` × `inventory.height` celle; ogni oggetto
+  occupa le celle della sua misura (`width` × `height` in `oggetti.json`), sempre con la stessa forma, e la sua pila sta nella cella in alto a
+  sinistra: i posti di `IItemContainer` sono le celle in ordine di lettura, e una cella coperta da una pila che comincia altrove è un posto
+  vuoto ma non libero (`IItemContainer.Fits`, che per gli altri contenitori vuol dire solo «posto vuoto»). Raccogliere, comprare, prendere da
+  un corpo, ricevere e togliersi l'equipaggiamento mettono l'oggetto, dopo aver riempito le pile uguali fino al `maxStack` dell'oggetto, nella
+  **prima cella, in ordine di lettura, da cui tutte le sue celle sono libere**; se non entra da nessuna parte non si prende («Inventario
+  pieno»). Indossare rimette ciò che era indossato nelle celle lasciate libere, se ci entra, se no nella prima posizione dove entra, se no
+  non si indossa. Spostare una pila nella griglia (`ItemRules.Arrange`) segue l'ordine di sopra: il client chiede (`ItemArrange`, 18: posto,
+  oggetto, quantità, posto di arrivo) e sta fermo; l'ospite sposta solo su celle libere (senza contare quelle che la pila lascia) o sopra
+  una pila dello stesso oggetto fino al suo massimo, lasciando il resto dov'era, e se no risponde `item_does_not_fit` («Lì non entra»);
+  lo salva, lo segna nel registro del membro (`InventoryLedger.Moved`) e lo dice (`InventoryUpdate` con `takenFrom` e `putAt`). Un rapporto
+  del client con una pila fuori dalla griglia o sopra un'altra non si tiene (`CharacterInventory.Read`). L'inventario viaggia con le pile
+  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata disegna ancora una lista di celle (una coperta dice «… (continua)»):
+  la griglia a schermo e il trascinare sono di SNZ-81.
 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
@@ -1641,8 +1662,8 @@ proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fian
 fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
 texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
 fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
-`#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (il campo `size`,
-`[larghezza, altezza]`, della misura degli oggetti; senza, 1 × 1) ha un'icona di 128 × 64. Gli stessi modelli danno
+`#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (`width` × `height` della sua
+definizione in `oggetti.json`, SNZ-198, che il comando legge come il gioco, da `ItemDef`) ha un'icona di 128 × 64. Gli stessi modelli danno
 gli stessi pixel: il comando riscrive un PNG solo se i pixel cambiano, toglie le icone degli oggetti che non ci sono
 più e lascia il foglio con tutte le icone, su un fondo scuro e su uno medio, in `build/da-guardare/icone/foglio.png`.
 `test-core` (`ItemIconTests`) vuole per ogni oggetto la sua icona, della sua misura e uguale a quella che il comando
@@ -2213,7 +2234,7 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4) |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height` |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
@@ -2258,9 +2279,10 @@ Campaign
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
-                  inventory: [ItemStack|null] (posti fissi), equipment: { weapon, armor },
+                  inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198), equipment: { weapon, armor },
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
+  baseCampGround: [ItemStack]                                                (SNZ-198)
   baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
@@ -2320,6 +2342,14 @@ l'ha o ne ha una che non c'è, senza toccare il resto.
 **La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
 dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
+**La versione 8 (SNZ-198)** porta l'inventario a griglia: `characters[].inventory` è la lista delle pile coi loro posti, `{ x, y, item }`, dove
+`x` e `y` sono la colonna e la riga della cella in alto a sinistra della pila; e la partita ha `baseCampGround`, le pile che aspettano a terra al
+campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ordine, pile senza posto (`x` e `y` `null`); la lettura
+(`CampaignCodec.Read`, che conosce la griglia e le misure degli oggetti) le mette nel primo posto libero dove entrano, e quelle che non entrano in
+`baseCampGround`. Lo stesso vale per una pila salvata fuori dalla griglia o sopra un'altra (per esempio se la griglia dei parametri si stringe): non
+costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
+(`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
+oggetto (un massimo ribassato) si legge com'è, e non cresce più.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

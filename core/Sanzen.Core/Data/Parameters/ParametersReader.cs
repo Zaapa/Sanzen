@@ -116,8 +116,8 @@ internal static class ParametersReader
             }
 
             CheckProgression(parameters.Progression, Report);
-            RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
-            RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
+            RequirePositive(parameters.Inventory.Width, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Width)), Report);
+            RequirePositive(parameters.Inventory.Height, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Height)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
             RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);

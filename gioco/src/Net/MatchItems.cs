@@ -15,7 +15,7 @@ namespace Sanzen.Net;
 
 /// <summary>
 /// Gli oggetti che passano di mano nella partita (RF-13, ARCHITETTURA §6.5): lasciare a terra, raccogliere, dare
-/// a un compagno. Decide l'ospite, con le regole di <see cref="ItemRules"/> sull'inventario che lui tiene di
+/// a un compagno, e spostare una pila nella griglia del proprio inventario (SNZ-198). Decide l'ospite, con le regole di <see cref="ItemRules"/> sull'inventario che lui tiene di
 /// ogni membro; da soli decide questo PC, con lo stesso codice. Una decisione è tutta in un colpo: toglie di
 /// qua, mette di là, salva una volta sola, e solo dopo lo dice ai client; un salvataggio, un'uscita o una
 /// caduta cadono prima o dopo, mai nel mezzo.
@@ -91,6 +91,27 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         }
     }
 
+    /// <summary>
+    /// Chiede di spostare la pila del posto <paramref name="slot"/> al posto <paramref name="to"/> della griglia (SNZ-198), per intero
+    /// o <paramref name="quantity"/> oggetti; decide l'ospite, e dove non entra la risposta è un no.
+    /// </summary>
+    public void Arrange(int slot, int to, int? quantity = null)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        if (slot < 0 || slot >= own.Inventory.Slots.Count || own.Inventory.Slots[slot] is not { } pile)
+        {
+            Answered?.Invoke(InventoryErrorCodes.SlotEmpty);
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestArrange(new ItemArrange(slot, pile.ItemId.Value, quantity ?? pile.Quantity, to));
+    }
+
     private void Offer(int slot, Guid? to)
     {
         if (ReadyToAsk() is not { } own)
@@ -154,6 +175,40 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         {
             Drop(from, at.Value, offer, pile);
         }
+    }
+
+    /// <summary>
+    /// Il peer sposta una pila nella griglia del suo inventario (SNZ-198), con <see cref="ItemRules.Arrange"/>: dove non entra, o su
+    /// celle occupate, la risposta è un no e niente cambia. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideArrange(int peer, ItemArrange? arrange)
+    {
+        if (match.IsDead(peer))
+        {
+            Answer(peer, null);
+            return;
+        }
+
+        var from = PartyOf(peer);
+        if (arrange is null || from is null || arrange.Slot < 0 || arrange.Slot >= from.Inventory.Slots.Count
+            || from.Inventory.Slots[arrange.Slot] is not { } pile || pile.ItemId.Value != arrange.ItemId)
+        {
+            Answer(peer, InventoryErrorCodes.SlotEmpty);
+            return;
+        }
+
+        var moved = rules.Arrange(from.Inventory, arrange.Slot, arrange.Quantity, arrange.To);
+        if (!moved.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non sposta {arrange.ItemId} dal posto {arrange.Slot} al {arrange.To} ({moved.Errors[0]})");
+            Answer(peer, moved.Errors[0].Code);
+            return;
+        }
+
+        GD.Print($"{Tag} il peer {peer} sposta {pile.ItemId.Value} ×{moved.Value} dal posto {arrange.Slot} al {arrange.To}");
+        var change = from.Member?.Ledger.Moved(arrange.Slot, arrange.To, pile with { Quantity = moved.Value });
+        var notSaved = from.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
+        Tell(peer, change, true, OwnError(from, notSaved));
     }
 
     private void Drop(Party from, Vector3 at, ItemOffer offer, ItemPile pile)
@@ -298,7 +353,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     {
         if (peer != match.OwnPeer)
         {
-            match.SendUpdate(peer, new InventoryUpdate(change?.Number ?? 0, change?.TakenFrom, change is null ? null : CharacterWire.ToNet(change.Pile), answer, code));
+            match.SendUpdate(peer, new InventoryUpdate(change?.Number ?? 0, change?.TakenFrom, change is null ? null : CharacterWire.ToNet(change.Pile), answer, code, change?.PutAt));
             return;
         }
 
@@ -339,7 +394,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         if (update.Item is not null)
         {
             var applied = CharacterWire.ToPile(update.Item) is { } pile
-                ? _inbox.Apply(new InventoryChange(update.Number, update.TakenFrom, pile), own.Inventory)
+                ? _inbox.Apply(new InventoryChange(update.Number, update.TakenFrom, pile, update.PutAt), own.Inventory)
                 : Result<int>.Failure([new CoreError(InventoryErrorCodes.ReportMismatch, $"cambio {update.Number} senza pila")]);
             if (!applied.IsSuccess)
             {
