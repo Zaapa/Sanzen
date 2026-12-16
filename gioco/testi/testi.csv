@@ -212,11 +212,17 @@ wearable.hair_none.name,Nessuno,None
 wearable.shirt.name,Camicia,Shirt
 wearable.tunic.name,Tunica,Tunic
 wearable.vest.name,Gilet di cuoio,Leather vest
+wearable.doublet.name,Farsetto,Padded doublet
+wearable.wrap_coat.name,Casacca,Wrap coat
 wearable.trousers.name,Pantaloni,Trousers
 wearable.shorts.name,Brache e fasce,Breeches and wraps
 wearable.kilt.name,Gonnellino,Kilt
+wearable.apron.name,Grembiule,Leather apron
+wearable.puffed_breeches.name,Calzoni a sbuffo,Puffed breeches
 wearable.low_shoes.name,Scarpe basse,Low shoes
 wearable.boots.name,Stivali alti,High boots
+wearable.sandals.name,Sandali e calze,Sandals and socks
+wearable.ankle_boots.name,Scarponcini,Ankle boots
 wearable.beard_none.name,Nessuna,None
 wearable.beard_short.name,Corta,Short
 wearable.beard_full.name,Piena,Full
