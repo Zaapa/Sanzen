@@ -17,6 +17,7 @@ using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
 using Sanzen.Net;
 using Sanzen.UI;
+using Sanzen.UI.Directions;
 using Sanzen.World;
 using CoreError = Sanzen.Core.Common.Error;
 using GameVersion = Sanzen.Core.Common.GameVersion;
@@ -136,6 +137,9 @@ public partial class Main : Node3D
     /// <summary>Il menu principale, finché è a schermo.</summary>
     public MainMenu? Menu { get; private set; }
 
+    /// <summary>La prova delle direzioni dell'interfaccia (SNZ-194): c'è solo coi comandi di prova.</summary>
+    public UiDirectionLooks? Looks { get; private set; }
+
     /// <summary>La sessione di rete: ospitare una partita o entrare in quella di un altro.</summary>
     public Session Session => GetNode<Session>("Session");
 
@@ -185,6 +189,11 @@ public partial class Main : Node3D
 
         // La X della finestra la segue _Notification.
         GetTree().AutoAcceptQuit = false;
+        if (DebugCommandsOverride ?? TestPlay.HasDebugCommands)
+        {
+            AddChild(Looks = new UiDirectionLooks { Name = UiDirectionLooks.NodeName });
+        }
+
         EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
         EntityKinds.RegisterStill(Corpse.Kind, detail => Corpse.Create(detail, Wardrobe, IsLying));
         var source = ContentSource ?? new GodotContentSource(DataDirectory);
@@ -404,6 +413,7 @@ public partial class Main : Node3D
             }
         };
         testPlay.AddChild(screen);
+        Looks?.FollowInventory(screen);
         GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
     }
 
@@ -639,6 +649,7 @@ public partial class Main : Node3D
         }
 
         World.AddChild(testPlay);
+        Looks?.FollowPlay(testPlay);
         if (Simulation is not null)
         {
             // Già da qui, e non dal personaggio: chi si unisce e lo sta creando vede la luce dell'ora (SNZ-23).
@@ -682,6 +693,7 @@ public partial class Main : Node3D
         menu.PlayRequested += EnterHostedGame;
         GetNode("UiRoot").AddChild(menu);
         Menu = menu;
+        Looks?.FollowMenu(menu);
         GD.Print("[Sanzen] menu principale pronto");
     }
 

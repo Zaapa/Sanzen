@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UiDirection" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/UI/Directions/UiDirection.cs" id="1_direction"]
+[ext_resource type="Theme" path="res://scenes/ui/direzioni/runa/tema.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/direzioni/runa/sfondo.tscn" id="3_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/direzioni/runa/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/direzioni/runa/mirino.tscn" id="5_crosshair"]
+
+[resource]
+script = ExtResource("1_direction")
+Letter = "B"
+NameKey = "ui.direction.rune.name"
+IntentKey = "ui.direction.rune.intent"
+Theme = ExtResource("2_theme")
+MenuBackdrop = ExtResource("3_backdrop")
+MenuArea = Vector4(0.04,0,0.46,1)
+Hud = ExtResource("4_hud")
+Crosshair = ExtResource("5_crosshair")
+EnterSeconds = 0.35
+EnterOffset = Vector2(-70,0)
+EnterTransition = 5
+FocusScale = 1.04
+FocusSeconds = 0.2
+FocusTransition = 7

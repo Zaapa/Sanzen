@@ -598,6 +598,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Di un compagno in un altro luogo si legge quale luogo.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018, T-067 · **Stato**: Da fare
 
+### SNZ-194 Tre direzioni per l'interfaccia, viste nel gioco
+- **Descrizione**: la persona ha scartato la guida «Lanterna» (16/12/2026, «Ripartiamo da zero»): tre direzioni diverse dell'interfaccia,
+  da guardare nel gioco prima di sceglierne una. Le card SNZ-75…83 aspettano la scelta.
+- **Criteri di accettazione**:
+  - Tre direzioni distinte, ognuna con un nome e due righe di intento: «Forgia» (ferro battuto e brace, Cinzel e Alegreya Sans),
+    «Runa» (ossidiana inclinata e luce fredda, JetBrains Mono e Alegreya Sans), «Blocco» (blocchi della tavolozza voxel, Pixelify Sans).
+  - Ognuna sulle stesse schermate campione: menu principale, HUD in partita (vita, resistenza, abilità, mirino, segni dei compagni) e
+    inventario con la sezione finta di un corpo.
+  - Coi comandi di prova il tasto T passa dall'interfaccia di oggi ad A, B, C e di nuovo a quella di oggi, senza riavviare.
+  - Col solo controller e a 1280×720, 1920×1080 e 2560×1440 senza tagli (`strumenti/test-interfaccia`).
+  - Nessun dato né regola del gioco toccati; spenta, le schermate sono quelle di prima.
+  - Le catture delle tre direzioni in `build/da-guardare/interfaccia/` (`test-interfaccia -Catture`); la persona sceglie.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: In review
+
 ## Combattimento
 
 ### T-018 Combattimento di base e pozioni

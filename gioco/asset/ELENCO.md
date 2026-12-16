@@ -444,6 +444,18 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 | `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
 
+## Caratteri (`gioco/asset/font/`, SNZ-194)
+
+Da Google Fonts, licenza SIL OFL 1.1 (il testo accanto a ogni carattere, `OFL.txt`), scaricati col permesso della persona del
+16/12/2026. Li usano i temi delle direzioni dell'interfaccia (`gioco/scenes/ui/direzioni/*/tema.tres`).
+
+| File | Uso |
+|---|---|
+| `cinzel/Cinzel.ttf` (variabile, peso) | titoli di «Forgia» |
+| `alegreya_sans/AlegreyaSans-Regular.ttf`, `AlegreyaSans-Bold.ttf` | testo di «Forgia» e «Runa», tasti |
+| `jetbrains_mono/JetBrainsMono.ttf` (variabile, peso) | titolo e numeri di «Runa» |
+| `pixelify_sans/PixelifySans.ttf` (variabile, peso) | tutto «Blocco» |
+
 ## Archivio voxel (`gioco/asset/voxel/`)
 
 I `.voxt` sono ritirati (§7.4): nessun codice li legge. Le sezioni sul modello base, sui moduli e sui modelli

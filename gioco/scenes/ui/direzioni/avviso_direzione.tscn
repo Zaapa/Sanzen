@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/Directions/DirectionToast.cs" id="1_toast"]
+
+[node name="DirectionToast" type="CanvasLayer"]
+layer = 120
+script = ExtResource("1_toast")
+Seconds = 4.0
+FadeSeconds = 0.6
+
+[node name="Box" type="PanelContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -340.0
+offset_top = 20.0
+offset_right = 340.0
+offset_bottom = 60.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"ToastPanel"
+
+[node name="Lines" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Box/Lines"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderLabel"
+horizontal_alignment = 1
+
+[node name="Intent" type="Label" parent="Box/Lines"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+auto_translate_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3

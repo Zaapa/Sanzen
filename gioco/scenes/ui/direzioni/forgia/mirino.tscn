@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[node name="ForgeCrosshair" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="TopEdge" type="ColorRect" parent="."]
+offset_left = -2.0
+offset_top = -14.0
+offset_right = 2.0
+offset_bottom = -4.0
+mouse_filter = 2
+color = Color(0.08, 0.05, 0.04, 0.6)
+
+[node name="BottomEdge" type="ColorRect" parent="."]
+offset_left = -2.0
+offset_top = 4.0
+offset_right = 2.0
+offset_bottom = 14.0
+mouse_filter = 2
+color = Color(0.08, 0.05, 0.04, 0.6)
+
+[node name="LeftEdge" type="ColorRect" parent="."]
+offset_left = -14.0
+offset_top = -2.0
+offset_right = -4.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.08, 0.05, 0.04, 0.6)
+
+[node name="RightEdge" type="ColorRect" parent="."]
+offset_left = 4.0
+offset_top = -2.0
+offset_right = 14.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.08, 0.05, 0.04, 0.6)
+
+[node name="DotEdge" type="ColorRect" parent="."]
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 2.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.08, 0.05, 0.04, 0.6)
+
+[node name="Top" type="ColorRect" parent="."]
+offset_left = -1.0
+offset_top = -13.0
+offset_right = 1.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(0.98, 0.62, 0.3, 0.95)
+
+[node name="Bottom" type="ColorRect" parent="."]
+offset_left = -1.0
+offset_top = 5.0
+offset_right = 1.0
+offset_bottom = 13.0
+mouse_filter = 2
+color = Color(0.98, 0.62, 0.3, 0.95)
+
+[node name="Left" type="ColorRect" parent="."]
+offset_left = -13.0
+offset_top = -1.0
+offset_right = -5.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.98, 0.62, 0.3, 0.95)
+
+[node name="Right" type="ColorRect" parent="."]
+offset_left = 5.0
+offset_top = -1.0
+offset_right = 13.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.98, 0.62, 0.3, 0.95)
+
+[node name="Dot" type="ColorRect" parent="."]
+offset_left = -1.0
+offset_top = -1.0
+offset_right = 1.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 0.93, 0.8, 1)

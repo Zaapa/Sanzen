@@ -31,6 +31,15 @@ public partial class CombatHud : CanvasLayer
 
     public Button PotionButton => GetNode<Button>("Box/Potion");
 
+    /// <summary>Chi mostra, per l'HUD delle direzioni dell'interfaccia (SNZ-194); <c>null</c> finché non è legato.</summary>
+    public Combatant? Combatant => _combatant;
+
+    /// <summary>Quante pozioni ha, come le mostra il tasto.</summary>
+    public int Potions => _potionCount?.Invoke() ?? 0;
+
+    /// <summary>Se la pozione si può bere adesso.</summary>
+    public bool CanDrink => _canDrink?.Invoke() ?? false;
+
     public override void _Ready()
     {
         Visible = false;

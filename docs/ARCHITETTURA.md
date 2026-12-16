@@ -183,6 +183,10 @@
 > **Versione 1.46** (16/12/2026, card SNZ-114): chi cade nel vuoto torna al campo base (§6.1 «Il vuoto»): `death.voidDepth` in `parametri.json`
 > (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
 > `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
+>
+> **Versione 1.47** (16/12/2026, card SNZ-194): tre direzioni dell'interfaccia da provare nel gioco (§7.3 «Le direzioni dell'interfaccia»):
+> solo coi comandi di prova, il tasto T le alterna su menu, HUD e inventario; spenta, l'interfaccia è quella di prima. I caratteri OFL in
+> `gioco/asset/font/` (§4, regola 1); il comando `test-interfaccia` (§9.6). Niente dati né regole del gioco toccati.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1014,6 +1018,17 @@ Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio,
 `Rules/World/InteractionChoice`, l'invito (`InteractionInvite`) è solo del personaggio di questo PC e non c'è con una
 schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
 partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
+
+#### Le direzioni dell'interfaccia (SNZ-194, prova)
+
+Una direzione è un `UiDirection` (`gioco/src/UI/Directions/`), in `gioco/scenes/ui/direzioni/<nome>/<nome>.tres`: il suo `Theme`
+(`tema.tres`, scritto da `prova/genera_temi_ui.py`), lo sfondo del menu, l'HUD (`DirectionHud`), il mirino e i tempi dei movimenti.
+I tipi del tema sono gli stessi nelle tre (`TitleLabel`, `HudFrame`, `HealthBar`, `AbilitySlot`, `SlotButton`, `MarkPainter`…).
+`UiDirectionLooks`, figlio di `Main` solo coi comandi di prova, segue le schermate campione quando nascono (menu, HUD coi segni e
+il mirino, inventario) e le veste; ciò che cambia lo ricorda un `LookStash`, che spenta la prova rimette tutto com'era. L'HUD
+della direzione legge lo stesso combattente dell'HUD di oggi (vita, resistenza dello scudo, attesa delle abilità) e beve col suo
+tasto. Nessuna regola, nessun dato. Scelta la direzione, le card dell'interfaccia (SNZ-75…83) la portano nelle schermate vere e
+la prova si toglie.
 
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
@@ -2360,7 +2375,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-194: le direzioni dell'interfaccia e, con `-Catture`, le loro catture in `build/da-guardare/interfaccia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

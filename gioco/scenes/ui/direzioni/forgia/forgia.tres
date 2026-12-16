@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UiDirection" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/UI/Directions/UiDirection.cs" id="1_direction"]
+[ext_resource type="Theme" path="res://scenes/ui/direzioni/forgia/tema.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/direzioni/forgia/sfondo.tscn" id="3_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/direzioni/forgia/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/direzioni/forgia/mirino.tscn" id="5_crosshair"]
+
+[resource]
+script = ExtResource("1_direction")
+Letter = "A"
+NameKey = "ui.direction.forge.name"
+IntentKey = "ui.direction.forge.intent"
+Theme = ExtResource("2_theme")
+MenuBackdrop = ExtResource("3_backdrop")
+MenuArea = Vector4(0,0,1,1)
+Hud = ExtResource("4_hud")
+Crosshair = ExtResource("5_crosshair")
+EnterSeconds = 0.45
+EnterOffset = Vector2(0,28)
+EnterTransition = 4
+FocusScale = 1.06
+FocusSeconds = 0.25
+FocusTransition = 1
