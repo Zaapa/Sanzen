@@ -5,6 +5,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Events;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Save;
@@ -21,6 +22,9 @@ namespace Sanzen.Net;
 /// <c>death.respawnSeconds</c> (<see cref="RespawnDue"/>) il personaggio torna a vita piena accanto a un letto del campo base: quello di
 /// questo PC lo sposta la scena, quello di un client l'ospite, con una correzione (<see cref="MatchSync.Respawn"/>). Il livello e
 /// l'esperienza non cambiano. A ogni giorno nuovo i corpi vecchi fuori dal dungeon spariscono (<see cref="Corpses.Expire"/>).
+/// <para>Un corpo si svuota (SNZ-43) con <see cref="MatchItems"/>, che decide con <see cref="CorpseLoot"/>: qui si trova il corpo di
+/// un'entità (<see cref="Find"/>) e, presa una parte, lo si tiene cambiato nella partita (<see cref="Loot"/>), senza salvare: salva chi
+/// decide, una volta sola, con l'inventario di chi ha preso. Il corpo rinasce per tutti col testo nuovo e un numero nuovo, e vuoto sparisce.</para>
 /// <para>Sul client il personaggio di questo PC si vuota da sé quando l'ospite dice che è morto, con la stessa regola
 /// (<see cref="Belongings.Strip"/>), e lo dice nel rapporto: l'ospite l'ha già vuotato, e finché aspetta di rinascere non tiene i suoi
 /// rapporti (<see cref="HostedCharacters"/>). Il resto lo sa dai messaggi che ci sono già: la vita, la posizione, le entità.</para>
@@ -36,8 +40,8 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
 {
     private const string Tag = "[Sanzen] morte:";
 
-    // Il numero dell'entità di ogni corpo nato qui.
-    private readonly Dictionary<Guid, int> _entities = [];
+    // Il numero dell'entità di ogni corpo nato qui, e com'è girato.
+    private readonly Dictionary<Guid, (int Id, float Yaw)> _entities = [];
     private bool _isOpen;
     private bool _corpsesShown;
     private bool _stripped;
@@ -45,14 +49,21 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
     /// <summary>Il personaggio di questo PC: chi è, il nodo che si muove e ciò che ha addosso.</summary>
     public sealed record Own(Guid CharacterId, PlayerController Player, CarriedItems Carried);
 
-    /// <summary>La partita di chi decide: com'è adesso, e come tenerla cambiata e salvarla.</summary>
-    public sealed record Keeper(Func<Campaign?> Current, Func<Campaign, Result<Campaign>> Commit);
+    /// <summary>La partita di chi decide: com'è adesso, e come tenerla cambiata e, se chiesto, salvarla.</summary>
+    public sealed record Keeper(Func<Campaign?> Current, Func<Campaign, bool, Result<Campaign>> Commit);
 
-    /// <summary>Il punto accanto al letto in cui rinasce un personaggio, il punto del mondo di un posto salvato, il contrario, e quali luoghi sono dungeon.</summary>
-    public sealed record Places(Func<Guid, CharacterLocation> BedOf, Func<CharacterLocation, Vector3> PointOf, Func<Vector3, CharacterLocation> LocationOf, Func<string, bool> IsDungeon);
+    /// <summary>
+    /// Il punto accanto al letto in cui rinasce un personaggio, il punto del mondo di un posto salvato, il contrario, quali luoghi sono
+    /// dungeon e se il luogo del proprio corpo è chiuso a un personaggio (il blocco del morto, SNZ-44: finché non c'è, mai).
+    /// </summary>
+    public sealed record Places(Func<Guid, CharacterLocation> BedOf, Func<CharacterLocation, Vector3> PointOf, Func<Vector3, CharacterLocation> LocationOf, Func<string, bool> IsDungeon,
+        Func<Guid, CharacterLocation, bool> IsBarred);
+
+    /// <summary>Un corpo della partita col numero della sua entità e il punto in cui sta.</summary>
+    public sealed record Found(CampaignCorpse Corpse, Vector3 Position);
 
     /// <summary>I corpi nati per tutti da qui: di ognuno, il numero della sua entità.</summary>
-    public IReadOnlyDictionary<Guid, int> Shown => _entities;
+    public IReadOnlyDictionary<Guid, int> Shown => _entities.ToDictionary(entity => entity.Key, entity => entity.Value.Id);
 
     /// <summary>La scena è pronta: chi decide segue le morti, le rinascite e i giorni.</summary>
     public void Open()
@@ -132,7 +143,7 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
             Belongings.Strip(own.Carried.Inventory, own.Carried.Equipment);
         }
 
-        var saved = campaign.Commit(dead);
+        var saved = campaign.Commit(dead, true);
         var corpse = Corpses.Of(dead).FirstOrDefault(corpse => corpse.CorpseId == corpseId);
         GD.Print($"{Tag} il personaggio {kill.CharacterId:D} è morto in {places.LocationOf(at).LocationId}: il corpo porta {corpse?.Items.Count ?? 0} pile; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}");
         if (corpse is not null)
@@ -181,25 +192,84 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
 
         foreach (var corpse in gone)
         {
-            if (_entities.Remove(corpse.CorpseId, out var id))
+            if (_entities.Remove(corpse.CorpseId, out var shown))
             {
-                match.RemoveEntity(id);
+                match.RemoveEntity(shown.Id);
             }
         }
 
-        var saved = campaign.Commit(after);
+        var saved = campaign.Commit(after, true);
         GD.Print($"{Tag} giorno {started.GameDay}: {gone.Count} corpi spariscono; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}");
+    }
+
+    // ---------------------------------------------------------------- svuotare un corpo (SNZ-43)
+
+    /// <summary>Su chi decide: il corpo che è l'entità <paramref name="entityId"/>, e dove sta; <c>null</c> se non c'è più (preso, sparito, rinato con un altro numero).</summary>
+    public Found? Find(int entityId)
+    {
+        var corpseId = _entities.Where(entity => entity.Value.Id == entityId).Select(entity => (Guid?)entity.Key).FirstOrDefault();
+        if (corpseId is null || campaign.Current() is not { } current)
+        {
+            return null;
+        }
+
+        return Corpses.Of(current).FirstOrDefault(corpse => corpse.CorpseId == corpseId) is { } corpse && match.Entities.TryGetValue(entityId, out var node)
+            ? new Found(corpse, node.GlobalPosition)
+            : null;
+    }
+
+    /// <summary>Su chi decide: il personaggio del peer, se ce l'ha.</summary>
+    public Guid? CharacterOf(int peer) => peer == match.OwnPeer
+        ? local()?.CharacterId
+        : match.Present.FirstOrDefault(present => present.Peer == peer)?.CharacterId;
+
+    /// <summary>Su chi decide: se il luogo del corpo è chiuso al personaggio <paramref name="characterId"/> (SNZ-44).</summary>
+    public bool IsBarred(Guid characterId, CampaignCorpse corpse)
+    {
+        ArgumentNullException.ThrowIfNull(corpse);
+        return places.IsBarred(characterId, corpse.Location);
+    }
+
+    /// <summary>
+    /// Su chi decide: al corpo resta <paramref name="left"/>. La partita lo tiene senza salvare (salva chi ha deciso, con l'inventario di chi
+    /// ha preso); il corpo rinasce per tutti col testo nuovo, girato com'era, e se non gli resta niente sparisce.
+    /// </summary>
+    public void Loot(CampaignCorpse corpse, IReadOnlyList<ItemStack> left)
+    {
+        ArgumentNullException.ThrowIfNull(corpse);
+        ArgumentNullException.ThrowIfNull(left);
+        if (campaign.Current() is not { } current)
+        {
+            return;
+        }
+
+        var after = Corpses.Loot(current, corpse.CorpseId, left);
+        campaign.Commit(after, false);
+        var yaw = 0f;
+        if (_entities.Remove(corpse.CorpseId, out var shown))
+        {
+            yaw = shown.Yaw;
+            match.RemoveEntity(shown.Id);
+        }
+
+        if (Corpses.Of(after).FirstOrDefault(each => each.CorpseId == corpse.CorpseId) is { } still)
+        {
+            Show(after, still, yaw);
+        }
+
+        GD.Print($"{Tag} dal corpo {corpse.CorpseId:D} restano {left.Count} pile{(left.Count == 0 ? ": sparisce" : string.Empty)}");
     }
 
     private void Show(Campaign current, CampaignCorpse corpse, float yaw)
     {
         var character = current.Characters.FirstOrDefault(character => character.CharacterId == corpse.CharacterId);
-        var look = new CorpseLook(corpse.CorpseId, corpse.CharacterId, character?.CharacterClass.Value ?? string.Empty, character?.Appearance);
+        var look = new CorpseLook(corpse.CorpseId, corpse.CharacterId, character?.CharacterClass.Value ?? string.Empty, character?.Appearance, character?.Name ?? string.Empty,
+            [.. corpse.Items.Select(stack => new NetItem(stack.ItemInstanceId, stack.ItemId.Value, stack.Quantity))]);
         var at = match.FloorUnder(places.PointOf(corpse.Location));
         var id = match.SpawnEntity(Corpse.Kind, at, yaw, false, Corpse.TextOf(look));
         if (id > 0)
         {
-            _entities[corpse.CorpseId] = id;
+            _entities[corpse.CorpseId] = (id, yaw);
         }
     }
 
@@ -216,7 +286,7 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
 
     private void Save()
     {
-        if (campaign.Current() is { } current && campaign.Commit(current) is { IsSuccess: false } saved)
+        if (campaign.Current() is { } current && campaign.Commit(current, true) is { IsSuccess: false } saved)
         {
             GD.PrintErr($"{Tag} partita non salvata: {saved.Errors[0]}");
         }

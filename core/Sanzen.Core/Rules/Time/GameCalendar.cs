@@ -87,6 +87,21 @@ public sealed class GameCalendar : IGameClock
         }
     }
 
+    /// <summary>
+    /// Il comando di prova «ora» o «giorno» (SNZ-213): il calendario va al giorno <paramref name="day"/>, al minuto <paramref name="minuteOfDay"/>,
+    /// subito e senza gli eventi del giorno nuovo. Il tempo trascorso cambia della stessa differenza, e non va sotto zero. Solo chi decide.
+    /// </summary>
+    public void MoveTo(int day, int minuteOfDay)
+    {
+        if (!IsDeciding)
+        {
+            throw new InvalidOperationException("Il calendario lo sposta solo chi decide il tempo della partita.");
+        }
+
+        var total = TotalGameMinutes + ((day - (long)Day) * MinutesPerDay) + minuteOfDay - MinuteOfDay;
+        Set(day, minuteOfDay, Math.Max(0, total), 0, true);
+    }
+
     /// <summary>La partita si chiude: il tempo si ferma, e non si sa più che ora è.</summary>
     public void Stop() => IsRunning = IsDeciding = false;
 

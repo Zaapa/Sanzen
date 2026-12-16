@@ -153,7 +153,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    o l'armatura per toglierla e una pila a terra per raccoglierla. **«Riempi (prova)»** è un comando di
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
-   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
+   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano. Vicino al corpo di
+   chi è morto (SNZ-43), l'invito dice «Fruga il corpo di …» ed E apre l'inventario sulla sua lista: si preme
+   una pila per prenderla o «Prendi tutto», nei limiti dei posti; svuotato, il corpo sparisce. Accanto a una pila
+   a terra l'invito dice «Raccogli …» ed E la raccoglie.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo
@@ -192,6 +195,27 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    *Impostazioni del progetto → Editor → Run → Main Run Args* (`editor/run/main_run_args`): `-- --luogo=casa`. Un nome che non c'è
    scrive nel registro quali ci sono, e si resta dov'era il personaggio. Vale solo per chi gioca da solo, e senza i
    comandi di prova non fa niente; chi esce da lì e riprende senza il parametro ricomincia dal punto d'inizio.
+   **La console dei comandi di prova** (SNZ-213): coi comandi di prova, il tasto sotto **Esc** (a sinistra dell'1: sulla tastiera
+   italiana è **\\**, su quella spagnola **º**, su quella americana il backtick), o **\\** dove sta altrove, apre in basso una riga in cui si
+   scrive un comando; **Invio** lo esegue, **Esc** (o di nuovo il tasto) chiude, **freccia su** e **giù** richiamano i comandi di prima e
+   **Tab** completa il nome (del comando, del luogo, della specie o dell'oggetto; se le scelte sono più d'una le elenca). Mentre è aperta
+   il personaggio sta fermo. Un errore si legge lì («Luogo sconosciuto: …»), in italiano o in inglese. I comandi:
+
+   | Comando | Che cosa fa |
+   |---|---|
+   | `vai ‹luogo›` | porta nel luogo, nella stanza o nell'edificio con quel nome: uno qualsiasi dei `.livello` di `gioco/livelli/` e delle sue cartelle, letti all'avvio (anche quelli aggiunti dopo); come `--luogo=` qui sotto, ma anche in gruppo |
+   | `nemico ‹specie› [quanti]` | fa nascere davanti al personaggio, girati verso di lui, i nemici di una specie di `gioco/dati/specie.json` (il primo stadio); `quanti` da 1 a 99, di base 1 |
+   | `dai ‹oggetto› [quanti]` | mette nell'inventario gli oggetti di `gioco/dati/oggetti.json` (con l'identificatore, come `healing_potion`); ciò che non entra non c'è |
+   | `ora ‹hh:mm›` | porta l'orologio della partita a quell'ora del giorno in corso |
+   | `giorno ‹n›` | porta la partita al giorno `n`, alla stessa ora |
+   | `vita piena` | rende tutta la vita (non a chi è KO o morto: lì valgono la rianimazione e la rinascita) |
+   | `aiuto` | elenca i comandi, con una riga di spiegazione |
+
+   **In gruppo** i comandi li esegue chi ospita, come gli altri gesti, e li vedono tutti: `vai` porta tutti nel luogo, ognuno al suo
+   posto; `ora` e `giorno` cambiano il tempo per tutti; `nemico`, `dai` e `vita piena` valgono per chi li ha scritti. Un client li può
+   chiedere solo se è entrato coi comandi di prova, e se li ha anche chi ospita: se no l'ospite risponde «L'ospite non esegue i comandi
+   di prova di chi non li ha accesi». I comandi stanno in una tabella sola, in `gioco/src/World/DebugCommands.cs`: aggiungerne uno vuol
+   dire una riga e una funzione. Sostituiranno a poco a poco i tasti F di prova qui sopra.
    **I segni** (SNZ-94): sopra un compagno inquadrato ci sono il nome e la barra della vita, anche dietro un muro; se è
    fuori dallo schermo, sul bordo dalla sua parte c'è un cerchio con la punta, col nome e i metri. Un colpo subito mostra
    per un secondo un arco attorno al mirino dalla parte da cui arriva: alle spalle sono due archi larghi. Un triangolo con
@@ -210,7 +234,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 20): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 26): se no, «Versione diversa». **La Fucina** (SNZ-27): chi ha il job Fabbro
+   lavora le ricette all'incudine (tasto E, «Lavora: Fucina»), da soli con `--luogo=fucina` e in gruppo con F7, nella piazza campione;
+   decide l'ospite, anche per chi si è unito.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -260,6 +286,7 @@ da Git Bash).
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 | `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-gruppo` | test di livello 3 di SNZ-130: un ospite e due client headless su `127.0.0.1`; F7 e F6 dell'ospite portano tutti nel campo e nel dungeon campione (sotto) |
+| `test-console` | test di livello 3 di SNZ-213: un ospite e due client headless su `127.0.0.1`; i comandi della console passano dall'ospite, e chi non ha i comandi di prova è rifiutato (sotto) |
 | `test-interfaccia` | test di livello 2 di SNZ-75: il tema «Forgia» è quello del progetto, lo schermo di base è 1920×1080, le scene non ritoccano colori né caratteri, e su ogni schermata di oggi i testi sono da 24 px in su, niente esce dallo schermo a 1280×720, 1920×1080 e 2560×1440 e il focus del controller è color brace. Con `-Catture` salva le catture in `build/da-guardare/forgia/` |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
@@ -364,6 +391,7 @@ comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo qu
 farli pensare dal client non cambia niente. In un'altra partita, il KO e la morte (SNZ-203, SNZ-42): un client va KO, chi si
 dichiara rianimato da solo è respinto, e un compagno che tiene premuto il tasto d'interazione lo rialza; poi un nemico lo rimette KO, il
 tempo finisce e muore: il corpo con le sue cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
+Poi un altro client svuota il corpo (SNZ-43): da lontano no, accanto una pila e poi tutto, e il corpo sparisce per tutti.
 Parametri: `-Porta` (default 52240, usa le diciannove seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
@@ -396,6 +424,19 @@ passano dalla porta della stanza; il secondo esce e rientra, e arriva nel dungeo
 suo e gli altri in vista; nessuno è riportato indietro. Dura circa due minuti. Parametri: `-Porta` (default 58300, usa le tre
 seguenti), `-Cartella` (default `build/prove-gruppo`, si svuota a ogni corsa), `-TimeoutSec` (default 240), `-SenzaImport`. Log in
 `build/log/test-gruppo-*.log`.
+
+### La prova della console in rete (`test-console`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-console.ps1
+```
+
+oppure `./strumenti/test-console.sh`. Senza finestre e solo sul loopback (`gioco/test/rete/console_probe.tscn`, con la scena principale
+vera): l'ospite e il client `prova` hanno i comandi di prova, il client `senza` no. `prova` scrive nella sua console `dai`, `ora` e `vai`
+con un luogo di una sottocartella di `gioco/livelli/`: l'oggetto entra nel suo inventario, l'ora cambia anche per lui e l'ospite va nel
+luogo e ci porta tutti, anche `senza`. `senza` non ha la console; manda lo stesso una richiesta, e l'ospite la rifiuta e glielo dice.
+Parametri: `-Porta` (default 58340, usa le due seguenti), `-Cartella` (default `build/prove-console`, si svuota a ogni corsa),
+`-TimeoutSec` (default 240), `-SenzaImport`. Log in `build/log/test-console-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

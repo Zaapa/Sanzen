@@ -288,25 +288,46 @@ item.short_bow.name,Arco corto,Short bow
 item.short_bow.desc,Un arco leggero per chi colpisce da lontano.,A light bow for those who strike from afar.
 item.leather_armor.name,Armatura di cuoio,Leather armour
 item.leather_armor.desc,Cuoio spesso che attutisce i colpi; la indossa chiunque.,Thick leather that softens blows; anyone can wear it.
+item.forged_sword.name,Spada forgiata,Forged sword
+item.forged_sword.desc,"Battuta alla Fucina del campo: più pesante e più tagliente di quella della città.","Hammered at the camp Forge: heavier and sharper than the one from town."
+item.reinforced_bow.name,Arco rinforzato,Reinforced bow
+item.reinforced_bow.desc,"Un arco con le guance di ferro, fatto alla Fucina: tira più forte di quello della città.","A bow with iron-clad limbs, made at the Forge: it shoots harder than the one from town."
+item.iron_breastplate.name,Corazza di ferro,Iron breastplate
+item.iron_breastplate.desc,"Piastre di ferro battuto sul petto e sulla schiena; la indossa chiunque.","Hammered iron plates on chest and back; anyone can wear it."
+item.iron_helmet.name,Elmo di ferro,Iron helmet
+item.iron_helmet.desc,"Un elmo forgiato al campo: ferma più colpi del cuoio; lo indossa chiunque.","A helmet forged at the camp: it stops more blows than leather; anyone can wear it."
+structure.forge.name,Fucina,Forge
+recipe.forged_sword.name,Spada forgiata,Forged sword
+recipe.reinforced_bow.name,Arco rinforzato,Reinforced bow
+recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
+recipe.iron_helmet.name,Elmo di ferro,Iron helmet
+crafting.needs_job,Serve il job {job},Requires the {job} job
+crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
+crafting.craft,Lavora,Craft
+crafting.close,Chiudi,Close
+crafting.crafted,Pronto: {item},Done: {item}
+crafting.crafted_ground,"Pronto: {item}. Non ti entrava, è a terra accanto a te","Done: {item}. It did not fit, it is on the ground next to you"
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · Esc or B: close"
 inventory.title,Inventario,Inventory
-inventory.weapon,Arma: {item},Weapon: {item}
-inventory.armor,Armatura: {item},Armour: {item}
-inventory.nothing_worn,niente,nothing
+inventory.slot.head,Testa,Head
+inventory.slot.neck,Collana,Neck
+inventory.slot.chest,Busto,Chest
+inventory.slot.legs,Gambe,Legs
+inventory.slot.hands,Guanti,Hands
+inventory.slot.feet,Stivali,Feet
+inventory.slot.weapon,Arma,Weapon
+inventory.slot.offhand,Secondaria,Off-hand
 inventory.slot_empty,—,—
-inventory.slot_covered,{item} (continua),{item} (cont.)
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
-inventory.stats,Statistiche,Statistics
-inventory.level,Livello {level},Level {level}
-inventory.experience,Esperienza {experience} / {next},Experience {experience} / {next}
-inventory.experience_max,Esperienza {experience} (livello massimo),Experience {experience} (top level)
-inventory.max_health,Vita massima {value},Max health {value}
-inventory.damage,Danno: {value},Damage: {value}
-inventory.defense,Difesa: {value} (danno subito ridotto),Defence: {value} (damage taken reduced)
-inventory.details,Oggetto,Item
-inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
+inventory.level,Liv. {level},Lv. {level}
+inventory.experience,Esp. {experience}/{next},XP {experience}/{next}
+inventory.experience_max,Esp. {experience} (max),XP {experience} (max)
+inventory.max_health,Vita {value},Health {value}
+inventory.damage,Danno {value},Damage {value}
+inventory.defense,Difesa {value},Defence {value}
 inventory.kind.weapon,Arma,Weapon
 inventory.kind.armor,Armatura,Armour
 inventory.kind.potion,Pozione,Potion
@@ -317,15 +338,18 @@ inventory.value.defense,Difesa {value},Defence {value}
 inventory.value.heal,Cura {value},Heals {value}
 inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
-inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
-inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
-inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
+inventory.ground,A terra qui vicino,On the ground nearby
+inventory.hint,"Trascina o A: sposta · sull'omino: indossa · clic destro o B: annulla · I: chiudi","Drag or A: move · onto the figure: equip · right click or B: cancel · I: close"
+inventory.corpse,Il corpo di {name},The body of {name}
+inventory.corpse_take_all,Prendi tutto,Take everything
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
+error.corpse_changed,Qualcuno l'ha già preso,Someone has already taken it
+error.corpse_unreachable,Non puoi raggiungere il tuo corpo,You cannot reach your body
 error.companion_full,"Il compagno ha l'inventario pieno: ciò che non gli entra resta a te","Your companion's inventory is full: what does not fit stays with you"
 error.companion_gone,Il compagno non è più in partita,Your companion is no longer in the game
 error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items while dead
@@ -334,6 +358,12 @@ error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","
 error.slot_empty,Il posto è vuoto,The slot is empty
 error.item_does_not_fit,Lì non entra,It does not fit there
 error.invalid_quantity,Quantità non valida,Invalid quantity
+error.crafting_unknown_recipe,Questa ricetta non esiste,This recipe does not exist
+error.crafting_wrong_job,Questa ricetta è di un altro job,This recipe belongs to another job
+error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
+error.crafting_done,Pronto,Done
+error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
+error.crafting_left_on_ground,"Non ti entrava: è a terra accanto a te","It did not fit: it is on the ground next to you"
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
@@ -364,6 +394,7 @@ hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
 hud.knockout.nobody,Nessuno può rianimarti,Nobody can revive you
+hud.knockout.reviving,Ti rianima {name},{name} is reviving you
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
@@ -424,6 +455,9 @@ hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
+interaction.work,Lavora: {name},Work: {name}
+interaction.pick_up,Raccogli {name},Pick up {name}
+interaction.corpse,Fruga il corpo di {name},Search the body of {name}
 interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)
 interaction.rescue.progress,Rianimi {name}… {percent}%,Reviving {name}… {percent}%
 interaction.travel.citta,Vai in città,Go to town
@@ -434,3 +468,41 @@ place.free_plot,Lotto libero,Free plot
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
+debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"
+debug.console.help,Comandi:{commands},Commands:{commands}
+debug.console.help_line,{usage} — {help},{usage} — {help}
+debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
+debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
+debug.console.about.give,mette oggetti nel tuo inventario,puts items in your inventory
+debug.console.about.clock,porta l'ora del giorno,sets the time of day
+debug.console.about.day,porta il giorno della partita,sets the day of the game
+debug.console.about.heal,ti rende tutta la vita,restores all your health
+debug.console.about.help,elenca i comandi,lists the commands
+debug.console.arg.place,luogo,place
+debug.console.arg.species,specie,species
+debug.console.arg.item,oggetto,item
+debug.console.arg.count,quanti,how many
+debug.console.arg.clock,hh:mm,hh:mm
+debug.console.arg.day,n,n
+debug.console.done.go,Si va in {place},Going to {place}
+debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
+debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
+debug.console.done.clock,Ora: {time},Time: {time}
+debug.console.done.day,Giorno: {day},Day: {day}
+debug.console.done.heal,Vita piena: {health},Full health: {health}
+debug.console.refused,L'ospite non esegue i comandi di prova di chi non li ha accesi,The host does not run test commands for those who have not turned them on
+debug.console.no_host,Non c'è l'ospite a cui chiedere il comando,There is no host to ask for the command
+debug.console.cannot,Adesso non si può: {value},Not possible now: {value}
+debug.console.heal_down,"Da KO o da morto la vita la rendono la rianimazione e la rinascita","When knocked out or dead, health comes back by rescue or rebirth"
+error.console.empty,Scrivi un comando: «aiuto» li elenca,Type a command: «aiuto» lists them
+error.console.unknown_command,Comando sconosciuto: {value} («aiuto» li elenca),Unknown command: {value} («aiuto» lists them)
+error.console.missing_argument,Manca qualcosa: si scrive {value},Something is missing: write {value}
+error.console.too_many_arguments,Di troppo: {value},Too much: {value}
+error.console.too_long,Riga troppo lunga,Line too long
+error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
+error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
+error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
+error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
+error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"
+error.console.no_character,Nessun personaggio a cui dare,No character to give to

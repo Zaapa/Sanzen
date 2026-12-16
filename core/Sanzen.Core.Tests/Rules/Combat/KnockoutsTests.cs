@@ -81,10 +81,55 @@ public class KnockoutsTests
         Assert.True(_simulation.State.Deaths.IsWaiting(_hero.Id));
     }
 
+    // SNZ-210: due goblin colpiscono insieme chi è dall'altra parte della rete, o ne colpisce uno e il secondo colpo è già partito: il primo mette
+    // KO, il secondo arriva a KO fatto. Di base i nemici lasciano stare chi è KO: il colpo non fa niente, e non muore.
     [Fact]
-    public void AnotherBlowOnTheDowned_KillsAtOnce()
+    public void ABlowAlreadyOnItsWay_WhenTheHeroGoesDown_DoesNotKillHim_ByDefault()
+    {
+        _hero.BlowDelaySeconds = 0.2;
+        var second = Enemy(Id(4));
+        Damage.Deal(_enemy, _hero, 1000, _simulation.Events.Publish);
+        Damage.Deal(second, _hero, 4, _simulation.Events.Publish);
+
+        Tick(0.5);
+
+        Assert.True(_hero.Health.IsDown && !_hero.Health.IsDead && Knockouts.IsDown(_hero.Id));
+        Assert.Empty(_published.OfType<PlayerKilled>());
+        Assert.False(_simulation.State.Deaths.IsWaiting(_hero.Id));
+    }
+
+    [Fact]
+    public void ANewBlowFromAnEnemy_OnTheDowned_DoesNothing_ByDefault()
     {
         Damage.Deal(_enemy, _hero, 1000, _simulation.Events.Publish);
+        Tick(1);
+
+        Assert.Equal(0, Damage.Deal(_enemy, _hero, 4, _simulation.Events.Publish));
+
+        Assert.True(_hero.Health.IsDown && Knockouts.IsDown(_hero.Id));
+        Assert.Empty(_published.OfType<PlayerKilled>());
+    }
+
+    [Theory]
+    [InlineData("ignore", false)]
+    [InlineData("engaged", true)]
+    [InlineData("always", true)]
+    public void TheEnemiesBlows_OnTheDowned_KillOnlyWhenTheParameterSaysSo(string enemies, bool kills)
+    {
+        Damage.Deal(_enemy, _hero, 1000, _simulation.Events.Publish);
+        Knockouts.Allow(_simulation.State.Combat, Parameters with { Enemies = enemies });
+
+        Damage.Deal(_enemy, _hero, 1, _simulation.Events.Publish);
+
+        Assert.Equal(kills, _hero.Health.IsDead);
+        Assert.Equal(!kills, _hero.Health.IsDown);
+    }
+
+    [Fact]
+    public void AnotherBlowOnTheDowned_KillsAtOnce_WhenTheEnemiesFinishThem()
+    {
+        Damage.Deal(_enemy, _hero, 1000, _simulation.Events.Publish);
+        Knockouts.Allow(_simulation.State.Combat, Parameters with { Enemies = KnockoutParameters.EnemiesAlways });
         _hero.Dodge(1); // da KO non si schiva
 
         Damage.Deal(_enemy, _hero, 1, _simulation.Events.Publish);

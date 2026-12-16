@@ -23,11 +23,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsTwentyTwo_AndAClientOfTwentyOneIsRefused()
+    public void TheProtocolVersion_IsTwentySix_AndAClientOfTwentyFiveIsRefused()
     {
-        Assert.Equal(23, NetProtocol.Version);
+        Assert.Equal(26, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 21, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 25, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -74,6 +74,20 @@ public sealed class CharacterMessagesTests
                 ItemOffer.TypeId, InventoryUpdate.TypeId, PresentCharacters.TypeId,
                 AbilityRequest.TypeId, AbilityRefusal.TypeId, HealthUpdate.TypeId, ProgressUpdate.TypeId, AbilityUsed.TypeId, TimeUpdate.TypeId],
             new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 });
+    }
+
+    [Fact]
+    public void TheRequestToTakeFromACorpse_GoesAndComesBack_AndAnotherMessageIsNotIt()
+    {
+        var one = new CorpseTake(42, 1, "coin", 15, false);
+        var all = new CorpseTake(43, 0, string.Empty, 0, true);
+
+        Assert.Equal(one, CorpseTake.FromBytes(one.ToBytes()));
+        Assert.Equal(all, CorpseTake.FromBytes(all.ToBytes()));
+        Assert.Equal(17, CorpseTake.TypeId);
+        Assert.Equal(CorpseTake.TypeId, one.ToBytes()[0]);
+        Assert.Null(CorpseTake.FromBytes(new ItemOffer(1, "coin", 15, null).ToBytes()));
+        Assert.Null(ItemOffer.FromBytes(one.ToBytes()));
     }
 
     [Fact]
@@ -125,6 +139,19 @@ public sealed class CharacterMessagesTests
         Assert.Equal(rescue, RescueRequest.FromBytes(rescue.ToBytes()));
         Assert.Equal(19, RescueRequest.TypeId);
         Assert.Null(RescueRequest.FromBytes(down.ToBytes()));
+    }
+
+    // SNZ-27: la richiesta di lavorare una ricetta va e torna, col suo numero di tipo; senza ricetta non si legge.
+    [Fact]
+    public void TheCraftRequestGoesAndComesBack()
+    {
+        var craft = new CraftRequest("iron_helmet");
+
+        Assert.Equal(craft, CraftRequest.FromBytes(craft.ToBytes()));
+        Assert.Equal(21, CraftRequest.TypeId);
+        Assert.Null(CraftRequest.FromBytes(new RescueRequest(Character.CharacterId, true).ToBytes()));
+        Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":\"\"}")]));
+        Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":null}")]));
     }
 
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.

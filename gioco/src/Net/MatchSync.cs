@@ -139,6 +139,9 @@ public partial class MatchSync : Node
     /// <summary>Le entità presenti qui, per numero.</summary>
     public IReadOnlyDictionary<int, Node3D> Entities => _entities;
 
+    /// <summary>Le stesse entità, per chi le scorre a ogni fotogramma: il dizionario si scorre senza allocare.</summary>
+    internal Dictionary<int, Node3D> EntityTable => _entities;
+
     /// <summary>I personaggi presenti, per peer: l'elenco lo fa l'ospite; da soli è vuoto.</summary>
     public IReadOnlyList<PresentCharacter> Present
     {
@@ -202,6 +205,9 @@ public partial class MatchSync : Node
 
     /// <summary>Da chi decide: se il personaggio del peer è morto (<see cref="MatchCombat.IsDead"/>).</summary>
     public bool IsDead(int peer) => Combat?.IsDead(peer) ?? false;
+
+    /// <summary>Sull'ospite (o da soli): se il personaggio del peer è KO (SNZ-203).</summary>
+    public bool IsDown(int peer) => Combat?.IsDown(peer) ?? false;
 
     /// <summary>Sull'ospite: un rifiuto nel registro, al più una riga al secondo per client (<see cref="RefusalLog"/>).</summary>
     public void LogRefusal(int peer, string message)
@@ -305,7 +311,7 @@ public partial class MatchSync : Node
         Faces?.Step(delta);
         Deaths?.Step();
         Falls?.Step();
-        Knockouts?.Step();
+        Knockouts?.Step(delta);
         Leftovers?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
@@ -469,7 +475,8 @@ public partial class MatchSync : Node
 
     private void ResolvePickup(int id, int peer)
     {
-        if (IsDead(peer))
+        // Da morti e da KO (SNZ-203) non si raccoglie.
+        if (IsDead(peer) || IsDown(peer))
         {
             Items?.Answer(peer, null);
             return;
@@ -579,6 +586,34 @@ public partial class MatchSync : Node
         else if (IsClient && _hostInWorld)
         {
             RpcId(HostPeer, MethodName.ArrangeItem, arrange.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC chiede di lavorare una ricetta (SNZ-27); decide l'ospite.</summary>
+    public void RequestCraft(CraftRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideCraft(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.CraftRecipe, request.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC chiede di prendere da un corpo (SNZ-43); decide l'ospite.</summary>
+    public void RequestCorpseTake(CorpseTake take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        if (_decides)
+        {
+            Items?.DecideCorpseTake(HostPeer, take);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.LootCorpse, take.ToBytes());
         }
     }
 
@@ -711,6 +746,35 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(shown);
         Send(peer, MethodName.ShowFace, shown.ToBytes());
+    }
+
+    /// <summary>
+    /// Sull'ospite (SNZ-213): un client chiede un comando della console di prova. Lo mette chi esegue i comandi, che controlla se il
+    /// client li può chiedere; senza, nessun comando passa. Una richiesta illeggibile arriva come <c>null</c>.
+    /// </summary>
+    public Action<int, DebugCommandRequest?>? DebugCommandAsked { get; set; }
+
+    /// <summary>Sul client (SNZ-213): l'esito di un comando della console di prova chiesto all'ospite.</summary>
+    public event Action<DebugCommandOutcome>? DebugCommandAnswered;
+
+    /// <summary>Sul client: un comando della console di prova, che esegue l'ospite (SNZ-213). Falso se non c'è a chi chiederlo.</summary>
+    public bool RequestDebugCommand(DebugCommandRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsClient || !_hostInWorld)
+        {
+            return false;
+        }
+
+        RpcId(HostPeer, MethodName.AskDebugCommand, request.ToBytes());
+        return true;
+    }
+
+    /// <summary>Sull'ospite: l'esito di un comando della console di prova, al client <paramref name="peer"/> che l'ha chiesto (SNZ-213).</summary>
+    public void SendDebugOutcome(int peer, DebugCommandOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        Send(peer, MethodName.TellDebugOutcome, outcome.ToBytes());
     }
 
     private void Send(int peer, StringName method, byte[] message)
@@ -1063,6 +1127,26 @@ public partial class MatchSync : Node
         }
     }
 
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void CraftRecipe(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideCraft(peer, CraftRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void LootCorpse(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideCorpseTake(peer, CorpseTake.FromBytes(data));
+        }
+    }
+
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void UpdateInventory(byte[] data)
     {
@@ -1177,6 +1261,25 @@ public partial class MatchSync : Node
             }
 
             Present = present.Characters;
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskDebugCommand(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            DebugCommandAsked?.Invoke(peer, DebugCommandRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void TellDebugOutcome(byte[] data)
+    {
+        if (IsClient && DebugCommandOutcome.FromBytes(data) is { } outcome)
+        {
+            DebugCommandAnswered?.Invoke(outcome);
         }
     }
 }

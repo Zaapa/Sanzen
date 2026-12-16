@@ -1,0 +1,216 @@
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Crafting;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Tests.Rules.Inventory;
+using Sanzen.Core.Tests.Support;
+
+namespace Sanzen.Core.Tests.Rules.Crafting;
+
+// SNZ-27 (T-027), ARCHITETTURA §11.3: la lavorazione di una ricetta lavora su IItemContainer, non sul personaggio. Il job
+// richiesto è quello scritto nella ricetta (E-1): nessun ramo sul job.
+public class CraftingTests
+{
+    private static readonly ItemId Ore = new("test_ore");
+    private static readonly ItemId Coal = new("test_coal");
+    private static readonly ItemId Blade = new("test_blade");
+    private static readonly ItemId Nail = new("test_nail");
+    private static readonly RecipeId BladeRecipe = new("test_blade");
+    private static readonly RecipeId NailRecipe = new("test_nails");
+    private static readonly StructureId Forge = new("test_forge");
+    private static readonly StructureId Lab = new("test_lab");
+    private static readonly JobId Smith = new("test_smith");
+    private static readonly JobId Brewer = new("test_brewer");
+
+    private static readonly ContentDb Content = Load();
+
+    [Fact]
+    public void ARecipeCraftedFromAChestConsumesTheMaterialsAndDeliversTheProductToTheChest()
+    {
+        // Il contenitore non è un inventario: il baule di prova, con posti suoi.
+        var chest = new TestChest(6);
+        var rules = NewRules();
+        rules.Add(chest, Ore, 7);
+        rules.Add(chest, Coal, 2);
+        var published = new List<IDomainEvent>();
+        var crafting = new CraftingRules(Content.Recipes, rules, NewIds(100), published.Add);
+
+        var crafted = crafting.Craft(BladeRecipe, Smith, chest, chest);
+
+        Assert.True(crafted.IsSuccess, string.Join("; ", crafted.Errors));
+        Assert.Equal(["test_ore×2", "test_coal×1", "test_blade×1", "-", "-", "-"], Describe(chest));
+        Assert.Equal(1, crafted.Value.Delivered!.Quantity);
+        Assert.Null(crafted.Value.Left);
+        var made = Assert.IsType<ItemCrafted>(Assert.Single(published));
+        Assert.Equal(new ItemCrafted(BladeRecipe, Forge, Blade, 1), made);
+    }
+
+    [Fact]
+    public void TheMaterialsAreTakenInReadingOrderAndTheTakenPilesAreTold()
+    {
+        var chest = new TestChest(4);
+        chest.Set(0, new ItemPile(InventoryTestContent.Id(1), Ore, 3));
+        chest.Set(1, new ItemPile(InventoryTestContent.Id(2), Coal, 1));
+        chest.Set(2, new ItemPile(InventoryTestContent.Id(3), Ore, 4));
+        var crafting = NewCrafting(out _);
+
+        var crafted = crafting.Craft(BladeRecipe, Smith, chest, chest);
+
+        Assert.Equal([(0, "test_ore×3"), (2, "test_ore×2"), (1, "test_coal×1")], [.. crafted.Value.Taken.Select(taken => (taken.Slot, Text(taken.Pile)))]);
+        Assert.Equal(["test_blade×1", "-", "test_ore×2", "-"], Describe(chest));
+    }
+
+    [Fact]
+    public void WithoutEnoughMaterialsNothingChangesAndNothingIsPublished()
+    {
+        var chest = new TestChest(4);
+        var rules = NewRules();
+        rules.Add(chest, Ore, 4);
+        var crafting = NewCrafting(out var published);
+
+        var crafted = crafting.Craft(BladeRecipe, Smith, chest, chest);
+
+        Assert.Equal(CraftingErrorCodes.MissingMaterials, Assert.Single(crafted.Errors).Code);
+        Assert.Equal(["test_ore×4", "-", "-", "-"], Describe(chest));
+        Assert.Empty(published);
+    }
+
+    [Fact]
+    public void TheJobComesFromTheRecipe()
+    {
+        var chest = new TestChest(4);
+        NewRules().Add(chest, Ore, 9);
+        NewRules().Add(chest, Coal, 1);
+        var crafting = NewCrafting(out var published);
+
+        var crafted = crafting.Craft(BladeRecipe, Brewer, chest, chest);
+
+        Assert.Equal(CraftingErrorCodes.WrongJob, Assert.Single(crafted.Errors).Code);
+        Assert.Equal(["test_ore×9", "test_coal×1", "-", "-"], Describe(chest));
+        Assert.Empty(published);
+        Assert.Equal([Smith], crafting.JobsAt(Forge));
+        Assert.True(crafting.CanUse(Forge, Smith));
+        Assert.False(crafting.CanUse(Forge, Brewer));
+        Assert.True(crafting.CanUse(Lab, Brewer));
+    }
+
+    [Fact]
+    public void WhatDoesNotFitIsLeftForTheGround()
+    {
+        // Due posti: il minerale libera il primo, i chiodi ne riempiono uno e mezzo, il resto non entra.
+        var chest = new TestChest(2);
+        chest.Set(0, new ItemPile(InventoryTestContent.Id(1), Ore, 1));
+        chest.Set(1, new ItemPile(InventoryTestContent.Id(2), Blade, 1));
+        var crafting = NewCrafting(out var published);
+
+        var crafted = crafting.Craft(NailRecipe, Smith, chest, chest);
+
+        Assert.True(crafted.IsSuccess, string.Join("; ", crafted.Errors));
+        Assert.Equal(["test_nail×10", "test_blade×1"], Describe(chest));
+        Assert.Equal(10, crafted.Value.Delivered!.Quantity);
+        Assert.Equal(Nail, crafted.Value.Left!.ItemId);
+        Assert.Equal(2, crafted.Value.Left.Quantity);
+        Assert.NotEqual(crafted.Value.Delivered.ItemInstanceId, crafted.Value.Left.ItemInstanceId);
+        Assert.Equal(new ItemCrafted(NailRecipe, Forge, Nail, 12), Assert.Single(published));
+    }
+
+    [Fact]
+    public void AFullContainerStillGetsTheProductOnTheGround()
+    {
+        var chest = new TestChest(1);
+        chest.Set(0, new ItemPile(InventoryTestContent.Id(1), Blade, 1));
+        var inventory = new TestChest(2);
+        NewRules().Add(inventory, Ore, 1);
+        var crafting = NewCrafting(out _);
+
+        var crafted = crafting.Craft(NailRecipe, Smith, inventory, chest);
+
+        Assert.True(crafted.IsSuccess);
+        Assert.Null(crafted.Value.Delivered);
+        Assert.Equal(12, crafted.Value.Left!.Quantity);
+        Assert.Equal(["-", "-"], Describe(inventory));
+    }
+
+    [Fact]
+    public void TheRecipesOfAStructureAreInTheOrderOfTheFile()
+    {
+        var crafting = NewCrafting(out _);
+
+        Assert.Equal([BladeRecipe, NailRecipe], [.. crafting.RecipesAt(Forge).Select(recipe => recipe.Id)]);
+        Assert.Empty(crafting.RecipesAt(new StructureId("test_none")));
+    }
+
+    [Fact]
+    public void TheMaterialsInAContainerAreCountedAcrossPiles()
+    {
+        var chest = new TestChest(4);
+        NewRules().Add(chest, Ore, 13);
+        var crafting = NewCrafting(out _);
+
+        Assert.Equal(13, crafting.Count(chest, Ore));
+        Assert.True(crafting.HasMaterials(Content.Recipes.Get(NailRecipe), chest));
+        Assert.False(crafting.HasMaterials(Content.Recipes.Get(BladeRecipe), chest));
+    }
+
+    [Fact]
+    public void AnUnknownRecipeIsRefused()
+    {
+        var crafted = NewCrafting(out _).Craft(new RecipeId("test_missing"), Smith, new TestChest(1), new TestChest(1));
+
+        Assert.Equal(CraftingErrorCodes.UnknownRecipe, Assert.Single(crafted.Errors).Code);
+    }
+
+    private static CraftingRules NewCrafting(out List<IDomainEvent> published)
+    {
+        var events = new List<IDomainEvent>();
+        published = events;
+        return new CraftingRules(Content.Recipes, NewRules(), NewIds(100), events.Add);
+    }
+
+    private static ItemRules NewRules() => new(Content.Items, InventoryTestContent.Parameters, NewIds(50));
+
+    private static Func<Guid> NewIds(int from)
+    {
+        var next = from;
+        return () => InventoryTestContent.Id(++next);
+    }
+
+    private static string Text(ItemPile pile) => $"{pile.ItemId.Value}×{pile.Quantity}";
+
+    private static List<string> Describe(IItemContainer container) => [.. container.Slots.Select(pile => pile is null ? "-" : Text(pile))];
+
+    private static ContentDb Load()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """
+                { "entries": [
+                  { "id": "test_ore", "kind": "resource", "maxStack": 10 },
+                  { "id": "test_coal", "kind": "resource", "maxStack": 10 },
+                  { "id": "test_blade", "kind": "weapon", "damage": 6 },
+                  { "id": "test_nail", "kind": "product", "maxStack": 10 },
+                  { "id": "test_tonic", "kind": "potion", "maxStack": 10, "heal": 5 }
+                ] }
+                """)
+            .Write("job.json", """{ "entries": [ { "id": "test_smith" }, { "id": "test_brewer" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "test_forge" }, { "id": "test_lab" } ] }""")
+            .Write("ricette.json", """
+                { "entries": [
+                  { "id": "test_blade", "structureId": "test_forge", "job": "test_smith",
+                    "ingredients": [ { "itemId": "test_ore", "quantity": 5 }, { "itemId": "test_coal", "quantity": 1 } ],
+                    "product": { "itemId": "test_blade", "quantity": 1 } },
+                  { "id": "test_tonic", "structureId": "test_lab", "job": "test_brewer",
+                    "ingredients": [ { "itemId": "test_ore", "quantity": 1 } ],
+                    "product": { "itemId": "test_tonic", "quantity": 1 } },
+                  { "id": "test_nails", "structureId": "test_forge", "job": "test_smith",
+                    "ingredients": [ { "itemId": "test_ore", "quantity": 1 } ],
+                    "product": { "itemId": "test_nail", "quantity": 12 } }
+                ] }
+                """);
+        var result = ContentLoader.Load(data.Source);
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        return result.Value;
+    }
+}

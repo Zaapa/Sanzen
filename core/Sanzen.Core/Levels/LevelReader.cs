@@ -66,6 +66,7 @@ public sealed class LevelReader
         ["baule"] = LevelMarkerKind.Chest,
         ["mercante"] = LevelMarkerKind.Merchant,
         ["luce"] = LevelMarkerKind.Light,
+        ["struttura"] = LevelMarkerKind.Structure,
     };
 
     private static readonly string[] HeaderWords = ["nome", "tipo", "ambiente", "dimensioni", "seme"];
@@ -415,6 +416,7 @@ public sealed class LevelReader
                 LevelMarkerKind.Exit => " nord|sud|est|ovest <x> <strato> <z> [larga <celle>]",
                 LevelMarkerKind.Light => " <x> <strato> <z> <forza> <portata> [ombra]",
                 LevelMarkerKind.Merchant => " <x> <strato> <z> <mercante>",
+                LevelMarkerKind.Structure => " <x> <strato> <z> <struttura>",
                 _ => " <x> <strato> <z>",
             });
         }
@@ -453,8 +455,8 @@ public sealed class LevelReader
             return Light(rest) is { } light ? new LevelMarker(kind, x, layer, z, null, 1, light, _line) : null;
         }
 
-        // Il mercante dice chi è (SNZ-30): se c'è in mercanti.json lo dice LevelLibrary.
-        if (kind == LevelMarkerKind.Merchant)
+        // Il mercante dice chi è (SNZ-30), la struttura quale (SNZ-27): se c'è in mercanti.json o in strutture.json lo dice LevelLibrary.
+        if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure)
         {
             return rest.Length == 1 && ContentIdFormat.IsValid(rest[0]) ? new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = rest[0] } : null;
         }
