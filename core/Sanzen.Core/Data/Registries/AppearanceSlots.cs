@@ -81,6 +81,25 @@ public static class AppearanceSlots
         };
     }
 
+    /// <summary>
+    /// L'aspetto con cui si mostra la voce <paramref name="id"/> di <paramref name="slot"/> in un'anteprima della schermata (SNZ-195):
+    /// i pezzi di partenza, i colori di <paramref name="chosen"/> e la voce al suo posto. Cambia solo quando cambia un colore scelto.
+    /// </summary>
+    public static CharacterAppearance Preview(ContentDb content, CharacterAppearance chosen, AppearanceSlot slot, string id)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var colored = Appearances.Starting(content) with
+        {
+            Skin = chosen.Skin,
+            HairDye = chosen.HairDye,
+            EyesDye = chosen.EyesDye,
+            TopDye = chosen.TopDye,
+            BottomDye = chosen.BottomDye,
+            ShoesDye = chosen.ShoesDye,
+        };
+        return With(colored, slot, id);
+    }
+
     /// <summary>L'aspetto con la voce dopo (<paramref name="by"/> 1) o prima (−1): dopo l'ultima torna la prima.</summary>
     public static CharacterAppearance Step(ContentDb content, CharacterAppearance look, AppearanceSlot slot, int by)
     {

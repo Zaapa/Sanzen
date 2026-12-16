@@ -186,7 +186,8 @@
 >
 > **Versione 1.47** (16/12/2026, card SNZ-195): «Nuova partita» in due passi (§7.3 «Nuova partita»): il salvataggio (`NewGameScreen`, nome
 > proposto da `NewGame.ProposedName`) e poi la schermata del personaggio a tutto schermo, con le schede di `CreationTabs` (`Core/Data/Registries`),
-> i riquadri di razze, classi e job (`ChoiceCard`) e i campioni delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
+> i riquadri di razze, classi e job (`ChoiceCard`, a misura fissa), le anteprime dei pezzi (`PieceCard`, `AppearanceSlots.Preview`) e i campioni
+> delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
 > (LB e RB, Q ed E). Le razze hanno la descrizione (`race.<id>.desc`). Nessun messaggio nuovo: `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
@@ -805,9 +806,15 @@ codice della cooperativa: T-009, «anche da soli»); «Ospita» la apre agli alt
 un nome proposto già scritto e selezionato (`NewGame.ProposedName`: il modello tradotto `menu.new_game.proposed_name` col primo numero
 che nessuna partita di questo PC porta). «Avanti» apre la schermata del personaggio, `CharacterCreationScreen`, a tutto schermo: il nome
 del personaggio sopra le schede di `CreationTabs` (razza e classe, corpo e viso, capelli, vestiti) e accanto il personaggio grande
-(`AppearancePicker`). Razze, classi e job sono riquadri (`ChoiceCard`) col nome e la descrizione dei registri; le tinte sono campioni
-della tavolozza (`ColorSwatch`, il tono principale di ogni tinta di `tinte.json`), il resto pulsanti col nome; la voce scelta resta
-premuta. LB e RB (azioni `menu_tab_previous` e `menu_tab_next`; Q ed E sulla tastiera, che nel campo del nome si scrivono) cambiano
+(`AppearancePicker`). Razze, classi e job sono riquadri (`ChoiceCard`) col nome e la descrizione dei registri, tutti della misura fissa
+della scena in un `HFlowContainer`: la descrizione va a capo dentro e ciò che non ci sta finisce coi puntini (un `Button` non è un
+contenitore, e la misura dei testi che porta dentro non la vede). Le tinte sono campioni della tavolozza (`ColorSwatch`, il tono principale
+di ogni tinta di `tinte.json`); capigliature, barbe, facce e vestiti sono riquadri con l'anteprima 3D (`PieceCard`): un `SubViewport` col
+corpo base vestito di `AppearanceSlots.Preview` (i pezzi di partenza, i colori scelti e quella voce), fermo (la faccia e i capelli non
+lavorano a ogni fotogramma) e disegnato una volta (`UpdateMode.Once`), di nuovo solo quando cambia un colore. Le anteprime di una scelta
+hanno la stessa camera ortogonale, sullo spazio di tutti i suoi pezzi (`PreviewDegrees`, `PreviewMargin`, `PreviewMinExtent` nella scena
+di `AppearancePicker`). La voce scelta resta premuta. `CreationLayoutCheck` (livello 2) guarda che a 1280×720, 1920×1080 e 2560×1440
+nessun riquadro, etichetta o anteprima delle schede si sovrapponga a un altro, e le anteprime. LB e RB (azioni `menu_tab_previous` e `menu_tab_next`; Q ed E sulla tastiera, che nel campo del nome si scrivono) cambiano
 scheda, col focus sulla prima voce. «Indietro» dal personaggio torna al salvataggio, col nome scritto e il personaggio com'era; la
 partita si scrive solo con «Crea», quindi annullare non lascia partite a metà. Chi si unisce la prima volta usa la stessa schermata a
 tutto schermo (`ForJoinedGame`), senza il passo del salvataggio.

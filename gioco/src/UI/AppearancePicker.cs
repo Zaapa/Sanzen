@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Gameplay;
@@ -13,17 +14,21 @@ namespace Sanzen.UI;
 /// L'aspetto nella schermata del personaggio (SNZ-121, SNZ-195): il personaggio grande, vestito, che cambia subito, e «A caso»;
 /// il personaggio si gira tenendo premuti i due pulsanti, trascinando col mouse o con la levetta destra. Le scelte stanno nelle
 /// schede della schermata (<see cref="CreationTabs"/>): per ogni scelta il titolo con la voce scelta, poi le voci. Una tinta è un
-/// campione della tavolozza (<see cref="ColorSwatch"/>, i colori di <c>tinte.json</c>), un vestito o una forma un pulsante col
-/// nome; la voce scelta resta premuta. Nodo sottile: le voci e il loro ordine sono di <see cref="AppearanceSlots"/>, e chi veste è
-/// lo stesso <see cref="Wardrobe"/> della partita.
+/// campione della tavolozza (<see cref="ColorSwatch"/>, i colori di <c>tinte.json</c>); un vestito, una capigliatura, una barba o
+/// una faccia è un riquadro con la sua anteprima 3D (<see cref="PieceCard"/>, SNZ-195), coi colori scelti; la voce scelta resta
+/// premuta. Le anteprime si fanno una volta e si ridisegnano solo quando cambia un colore (<see cref="AppearanceSlots.Preview"/>).
+/// Nodo sottile: le voci e il loro ordine sono di <see cref="AppearanceSlots"/>, e chi veste è lo stesso <see cref="Wardrobe"/>
+/// della partita.
 /// </summary>
 public partial class AppearancePicker : VBoxContainer
 {
     private const string SwatchScene = "res://scenes/ui/color_swatch.tscn";
+    private const string PieceScene = "res://scenes/ui/piece_card.tscn";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
 
     private readonly Dictionary<AppearanceSlot, Row> _rows = [];
+    private readonly List<(AppearanceSlot Slot, PieceCard Card)> _pieces = [];
     private Wardrobe? _wardrobe;
 
     // Presi una volta: cercarli a ogni fotogramma lascerebbe un percorso al GC.
@@ -54,6 +59,18 @@ public partial class AppearancePicker : VBoxContainer
     [Export]
     public int OptionSeparation { get; set; }
 
+    /// <summary>Di quanto è girato il corpo nelle anteprime dei pezzi, per vederli un po' di lato.</summary>
+    [Export]
+    public float PreviewDegrees { get; set; }
+
+    /// <summary>Quanto spazio c'è nell'anteprima attorno ai pezzi di una scelta, in proporzione.</summary>
+    [Export]
+    public float PreviewMargin { get; set; }
+
+    /// <summary>Quanti metri vede almeno l'anteprima, anche di un pezzo piccolo come una barba.</summary>
+    [Export]
+    public float PreviewMinExtent { get; set; }
+
     /// <summary>L'aspetto scelto; <c>null</c> se la schermata non ha chi veste.</summary>
     public CharacterAppearance? Chosen { get; private set; }
 
@@ -66,6 +83,9 @@ public partial class AppearancePicker : VBoxContainer
     public Button TurnRightButton => GetNode<Button>("Turn/Right");
 
     public Button RandomButton => GetNode<Button>("Random");
+
+    /// <summary>I riquadri con l'anteprima, di tutte le scelte che non sono tinte.</summary>
+    public IReadOnlyList<PieceCard> Pieces => [.. _pieces.Select(piece => piece.Card)];
 
     public override void _Ready()
     {
@@ -106,7 +126,8 @@ public partial class AppearancePicker : VBoxContainer
         ArgumentNullException.ThrowIfNull(listOf);
         _wardrobe = wardrobe;
         Visible = wardrobe is not null;
-        if (_rows.Count == 0 && wardrobe is not null)
+        var first = _rows.Count == 0;
+        if (first && wardrobe is not null)
         {
             foreach (var tab in CreationTabs.All)
             {
@@ -119,6 +140,10 @@ public partial class AppearancePicker : VBoxContainer
         }
 
         Restart();
+        if (first && wardrobe is not null)
+        {
+            FramePieces();
+        }
     }
 
     /// <summary>Si ricomincia dall'aspetto di partenza, visto da dove si apre la schermata.</summary>
@@ -165,6 +190,67 @@ public partial class AppearancePicker : VBoxContainer
         Enable(AppearanceSlot.BottomDye, IsWorn(look.Bottom));
         Enable(AppearanceSlot.ShoesDye, IsWorn(look.Shoes));
         _wardrobe.Dress(Body, look);
+        foreach (var (slot, card) in _pieces)
+        {
+            card.Wear(_wardrobe, AppearanceSlots.Preview(_wardrobe.Content, look, slot, card.PieceId));
+        }
+    }
+
+    // Le anteprime di una scelta hanno tutte la stessa inquadratura: lo spazio che occupano tutti i suoi pezzi, visti da davanti.
+    private void FramePieces()
+    {
+        foreach (var group in _pieces.GroupBy(piece => piece.Slot))
+        {
+            Aabb? box = null;
+            foreach (var (slot, card) in group)
+            {
+                if (Shown(card.Body, slot) is { } mesh)
+                {
+                    var placed = Relative(mesh, card.Body) * mesh.GetAabb();
+                    box = box is { } before ? before.Merge(placed) : placed;
+                }
+            }
+
+            if (box is not { } found)
+            {
+                continue;
+            }
+
+            // Girato, il pezzo è largo quanto le sue due facce viste di sbieco.
+            var turn = Mathf.DegToRad(PreviewDegrees);
+            var width = (found.Size.X * Mathf.Abs(Mathf.Cos(turn))) + (found.Size.Z * Mathf.Abs(Mathf.Sin(turn)));
+            var extent = Mathf.Max(PreviewMinExtent, Mathf.Max(found.Size.Y, width) * PreviewMargin);
+            foreach (var (_, card) in group)
+            {
+                card.Frame(found.GetCenter(), extent, PreviewDegrees);
+            }
+        }
+    }
+
+    // La mesh che il pezzo della scelta mette addosso, o nessuna (senza barba, senza capelli).
+    private static MeshInstance3D? Shown(ModularRig body, AppearanceSlot slot) => slot switch
+    {
+        AppearanceSlot.Eyes => body.Mounted(Wardrobe.FaceSocket)?.GetNodeOrNull<MeshInstance3D>("Skeleton3D/Mesh"),
+        AppearanceSlot.Hair => Wardrobe.Worn(body, WearablePart.Hair),
+        AppearanceSlot.Beard => Wardrobe.Worn(body, WearablePart.Beard),
+        AppearanceSlot.Top => Wardrobe.Worn(body, WearablePart.Top),
+        AppearanceSlot.Bottom => Wardrobe.Worn(body, WearablePart.Bottom),
+        _ => Wardrobe.Worn(body, WearablePart.Shoes),
+    };
+
+    // Dove sta un nodo rispetto al corpo, anche fuori dall'albero.
+    private static Transform3D Relative(Node3D node, Node3D root)
+    {
+        var transform = Transform3D.Identity;
+        for (Node? at = node; at is not null && at != root; at = at.GetParent())
+        {
+            if (at is Node3D spatial)
+            {
+                transform = spatial.Transform * transform;
+            }
+        }
+
+        return transform;
     }
 
     private bool IsWorn(WearableId id) => _wardrobe!.Content.Wearables.TryGet(id, out var wearable) && wearable.Model is not null;
@@ -195,7 +281,7 @@ public partial class AppearancePicker : VBoxContainer
         var options = new List<(string Id, Button Button)>();
         foreach (var id in AppearanceSlots.Choices(wardrobe.Content, slot))
         {
-            var button = AppearanceSlots.IsDye(slot) ? Swatch(wardrobe, slot, id) : new Button { Text = AppearanceSlots.NameKey(slot, id), ToggleMode = true };
+            var button = AppearanceSlots.IsDye(slot) ? (Button)Swatch(wardrobe, slot, id) : Piece(slot, id);
             button.Pressed += () => Pick(slot, id);
             flow.AddChild(button);
             options.Add((id, button));
@@ -203,6 +289,14 @@ public partial class AppearancePicker : VBoxContainer
 
         list.AddChild(row);
         return new Row(name, options);
+    }
+
+    private PieceCard Piece(AppearanceSlot slot, string id)
+    {
+        var card = GameScenes.Instantiate<PieceCard>(PieceScene);
+        card.SetPiece(id, AppearanceSlots.NameKey(slot, id));
+        _pieces.Add((slot, card));
+        return card;
     }
 
     private static ColorSwatch Swatch(Wardrobe wardrobe, AppearanceSlot slot, string id)

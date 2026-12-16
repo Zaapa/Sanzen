@@ -19,6 +19,9 @@ TurnDegreesPerPixel = 0.6
 StartDegrees = 20.0
 RowSeparation = 6
 OptionSeparation = 10
+PreviewDegrees = 20.0
+PreviewMargin = 1.2
+PreviewMinExtent = 0.6
 
 [node name="View" type="SubViewportContainer" parent="."]
 custom_minimum_size = Vector2(300, 350)
