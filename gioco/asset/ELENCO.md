@@ -198,7 +198,7 @@ scene (`ClassOutfits`).
 |---|---|---|---|
 | `mod_corazza_guerriero` | 30 | `socket_busto` | Le due piastre, e la gorgiera solo dietro, bassa per i capelli: davanti l'acciaio sta sotto il mento, per le barbe (SNZ-153). |
 | `mod_spallaccio_guerriero_l` · `_r` | 24 | `socket_braccio_l` · `_r` | Gli spallacci, tutti fuori dal busto: cominciano a 7,5 unità dal mezzo. |
-| `mod_scudo_guerriero` | 54 | in `forearm_l`, riposto su `torso` | Lo scudo grande (SNZ-191): 15 unità lungo l'avambraccio per 17 (70 per 80 cm), spostato avanti di 6 e con la cima dove l'aveva quello piccolo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. Riposto, capovolto in mezzo alla schiena e appoggiato alla corazza: così la sua origine, sull'avambraccio, sta a sinistra. |
+| `mod_scudo_guerriero` | 54 | in `forearm_l`, riposto su `torso` | Lo scudo grande (SNZ-191): 14 unità lungo l'avambraccio per 17 (66 per 80 cm), spostato avanti di 6 e con la cima dove l'aveva quello piccolo, girato di 25° verso dietro perché se ne veda la faccia anche di spalle. Riposto, capovolto in mezzo alla schiena e appoggiato alla corazza: così la sua origine, sull'avambraccio, sta a sinistra. |
 | `mod_bracciale_guerriero` | 12 | `socket_avambraccio_r` | Il bracciale destro. |
 | `mod_schiniere_guerriero` | 24 | `socket_stinco_l` e `_r` | Schiniere e ginocchiera: lo stesso file sulle due gambe. |
 | `mod_spada_ferro` | 52 | in `hand_r`, riposta su `pelvis` | La spada di ferro (`iron_sword`): origine nel pugno, punta verso −Z. |
