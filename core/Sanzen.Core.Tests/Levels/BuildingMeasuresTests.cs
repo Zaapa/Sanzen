@@ -72,16 +72,30 @@ public class BuildingMeasuresTests
         Assert.Contains(Problems(text.Replace("\ncopie\n", $"\ncopie\n{copies}\n"), name), one => one.Contains(problem, StringComparison.Ordinal));
     }
 
-    // Ogni finestra e ogni vetrata ha il suo vetro: toltone uno qualsiasi, la prova lo dice.
+    // Ogni finestra e ogni vetrata ha il suo vetro: toltone uno qualsiasi, la prova lo dice. Un edificio senza finestre (SNZ-197),
+    // come la bottega chiusa che fa da sfondo, non ha vetri da togliere né telai senza vetro: passa.
     [Theory]
     [MemberData(nameof(Buildings))]
-    public void AMissingPane_IsStopped(string name)
+    public void AMissingPane_IsStopped(string name) => EachPaneIsMissed(Text(name), name);
+
+    // Il corpo pieno senza finestre né uscita (SNZ-197): niente vetri, e la prova non lo segnala.
+    [Fact]
+    public void ABuilding_WithoutWindowsOrExits_HasNoMissingPane() => Assert.Equal(0, EachPaneIsMissed(TextOf(12, 12, []), "finto"));
+
+    // Una finestra col suo vetro, nell'edificio finto: tolto il vetro, la prova lo dice ancora.
+    [Fact]
+    public void AWindowWithoutItsPane_IsStillStopped() =>
+        Assert.Equal(1, EachPaneIsMissed(TextOf(12, 12, ["nord 6"], copies: "finestra 6.5 1 3.5 0\nfinestra_vetro 6.5 1 3.5 0"), "finto"));
+
+    // Con tutti i vetri al loro posto non manca niente; toltone uno, manca proprio quello. Dice quanti vetri ha provato a togliere.
+    private static int EachPaneIsMissed(string text, string name)
     {
-        var lines = Text(name).Split('\n');
+        var lines = text.Split('\n');
         var panes = Enumerable.Range(0, lines.Length).Where(at => lines[at].Split(' ')[0].EndsWith(Glass, StringComparison.Ordinal)).ToList();
 
-        Assert.NotEmpty(panes);
+        Assert.Empty(MissingPanes(LevelSample.Load(($"{name}.livello", text)).Value.PlanOf(name)));
         Assert.All(panes, pane => Assert.Single(MissingPanes(LevelSample.Load(($"{name}.livello", string.Join('\n', lines.Where((_, at) => at != pane)))).Value.PlanOf(name))));
+        return panes.Count;
     }
 
     // Più uscite (SNZ-140): l'interno resta nella pianta e si ferma alle uscite, in qualunque ordine e su qualunque lato.
