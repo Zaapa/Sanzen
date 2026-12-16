@@ -178,6 +178,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: la partita comincia lì; con `--luogo=campo_base`, come qui sotto, si guarda da solo, senza lotti né viaggi.
    **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
    **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
+   **Le tipologie delle stanze** (SNZ-169), `--luogo=tipologie_campione`: per ogni tipologia di `gioco/dati/tipologie_stanze.json` la stanza più piccola e la più grande, col corridoio, la porta e il cartello sul pavimento (tipologia, lato, corridoio, soffitto); i nemici li porta **G**. La scrive `prova/genera_tipologie.py` dai dati: dopo una scelta delle misure si rilancia.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca
