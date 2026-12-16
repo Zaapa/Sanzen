@@ -1,7 +1,10 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Combat.Effects;
+using Sanzen.Core.Rules.Dungeon;
 
 namespace Sanzen.Core.Sim;
 
@@ -41,6 +44,18 @@ public sealed class Simulation
         Content.Abilities,
         name => Strategies.TryGet<IEffectHandler>(name, out var handler) ? handler : null,
         Events.Publish);
+
+    /// <summary>
+    /// Un piano del dungeon del bioma (SNZ-39), col compositore che il bioma sceglie nel campo <c>composer</c> fra quelli registrati.
+    /// Un nome che nessuno ha registrato è un errore, non un'eccezione.
+    /// </summary>
+    public Result<FloorLayout> ComposeFloor(FloorSeed seed, BiomeDef biome, RoomGroup rooms)
+    {
+        ArgumentNullException.ThrowIfNull(biome);
+        return Strategies.TryGet<IDungeonComposer>(biome.Composer, out var composer)
+            ? composer.Compose(seed, biome, rooms)
+            : Result<FloorLayout>.Failure([new Error(DungeonErrorCodes.UnknownComposer, $"{biome.Id.Value}: composer {biome.Composer}")]);
+    }
 
     /// <summary>Un passo: ogni sistema riceve <c>Tick</c>, nell'ordine dell'elenco.</summary>
     public void Tick(SimTick tick)
