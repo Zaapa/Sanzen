@@ -4,13 +4,15 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Loading;
+using Sanzen.UI;
 
 namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 (ARCHITETTURA §11.2, «Aspetto»): ogni <c>visual</c> citato nelle definizioni ha la sua
 /// scena <c>res://scenes/visual/&lt;visual&gt;.tscn</c>, e ogni <c>vfx</c> la sua in
-/// <c>res://scenes/vfx/</c>. Un errore nomina la definizione e la scena mancante.
+/// <c>res://scenes/vfx/</c>. Un errore nomina la definizione e la scena mancante. Ogni oggetto ha la sua icona e il
+/// modello che nomina (SNZ-199); un oggetto senza modello è un avviso.
 /// </summary>
 public static class ContentVisualsCheck
 {
@@ -29,6 +31,20 @@ public static class ContentVisualsCheck
             from piece in content.Value.Pieces.All
             where piece.Model is not null && !ResourceLoader.Exists($"res://asset/modelli/{piece.Model}.bbmodel")
             select $"pezzi.json · {piece.Id.Value}: manca il modello {piece.Model}.bbmodel");
+
+        // SNZ-199: il modello di un oggetto c'è, e ogni oggetto ha la sua icona; senza modello l'icona è quella di ripiego.
+        failures.AddRange(
+            from item in content.Value.Items.All
+            where item.Model is not null && !ResourceLoader.Exists($"res://asset/modelli/{item.Model}.bbmodel")
+            select $"oggetti.json · {item.Id.Value}: manca il modello {item.Model}.bbmodel");
+        failures.AddRange(
+            from item in content.Value.Items.All
+            where !ResourceLoader.Exists(ItemIcon.PathOf(item.Id))
+            select $"oggetti.json · {item.Id.Value}: manca l'icona {ItemIcon.PathOf(item.Id)} (strumenti/icone)");
+        foreach (var item in content.Value.Items.All.Where(item => item.Model is null))
+        {
+            GD.Print($"[test-game] avviso: oggetti.json · {item.Id.Value}: senza modello, ha l'icona di ripiego");
+        }
 
         // Il controllo stesso: una scena che non c'è va trovata, con la definizione che la cita.
         var probe = MissingScenes([new VisualReference("specie.json", "prova_mancante", VisualKind.Vfx, "scena_inesistente")]);

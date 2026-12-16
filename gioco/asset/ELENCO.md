@@ -447,6 +447,23 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 | `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
 
+## Icone degli oggetti (`gioco/asset/icone/`)
+
+Generate, non si ritoccano a mano: le scrive `strumenti/icone` (SNZ-199, `docs/ARCHITETTURA.md` §7.4, «Le icone degli oggetti») dal
+modello che ogni voce di `gioco/dati/oggetti.json` nomina in `model`, di tre quarti, con la stessa luce, fondo trasparente e contorno
+scuro, 64 px per cella. Si rilancia dopo un modello o un oggetto cambiato, poi `strumenti/import` (le `.import` si versionano);
+`test-core` dice quale icona non è più quella del suo modello. Le mostra la schermata dell'inventario. Il foglio con tutte, per
+guardarle, va in `build/da-guardare/icone/foglio.png`.
+
+| File | Oggetto | Da |
+|---|---|---|
+| `iron_ore.png` | Minerale di ferro, 1 × 1 | ripiego (manca il modello) |
+| `healing_potion.png` | Pozione di cura, 1 × 1 | ripiego (manca il modello) |
+| `iron_sword.png` | Spada di ferro, 1 × 1 | `mod_spada_ferro.bbmodel` |
+| `short_bow.png` | Arco corto, 1 × 1 | `mod_arco_corto.bbmodel` (il legno, senza la corda) |
+| `leather_armor.png` | Armatura di cuoio, 1 × 1 | ripiego (manca il modello) |
+| `coin.png` | Moneta, 1 × 1 | ripiego (manca il modello) |
+
 ## Archivio voxel (`gioco/asset/voxel/`)
 
 I `.voxt` sono ritirati (§7.4): nessun codice li legge. Le sezioni sul modello base, sui moduli e sui modelli
