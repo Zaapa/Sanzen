@@ -86,6 +86,7 @@
   "death": {
     "respawnSeconds": 10.0,
     "corpseDays": 3,
-    "bedClearance": 0.4
+    "bedClearance": 0.4,
+    "voidDepth": 30.0
   }
 }

@@ -6,11 +6,13 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Gameplay;
 using Sanzen.Net;
+using Sanzen.World;
 using Foe = Sanzen.Gameplay.Enemies.Enemy;
 using SavedCorpses = Sanzen.Core.Save.Corpses;
 
@@ -25,7 +27,10 @@ namespace Sanzen.Tests.Net;
 /// <para>Poi Fulvia svuota il corpo (SNZ-43). Da lontano non lo ha a portata e l'ospite le dice di no; accanto, ne prende le pozioni, e
 /// l'ospite fa rinascere il corpo con un numero nuovo: la stessa richiesta rimandata, o una che chiede più monete di quante ce ne siano, ha
 /// «già preso» e niente cambia. Poi prende tutto: il corpo sparisce per tutti e dalla partita dell'ospite, e ciò che portava è di Fulvia,
-/// nella partita salvata; Elio resta vuoto.</para>
+/// nella partita salvata; Elio resta vuoto. Poi (SNZ-114) Elio torna a portare pozioni e monete e il pavimento del campo base sparisce
+/// sotto i suoi piedi, su tutti e due i PC: cade, e quando passa la soglia di <c>death.voidDepth</c> l'ospite lo riporta accanto al suo letto, con
+/// un'epoca nuova che il suo PC non respinge. Elio si ritrova lì, in piedi, con ciò che portava, a vita piena e col livello di prima; Fulvia lo
+/// vede arrivare.</para>
 /// </summary>
 public partial class CombatProbe
 {
@@ -83,6 +88,25 @@ public partial class CombatProbe
             $"svuotato da Fulvia, il corpo non c'è più, né nel mondo né nella partita ({SavedCorpses.Of(_main.Campaign!).Count}); Elio resta vuoto");
         Check(carried.All(id => fulvia.Any(stack => stack.ItemInstanceId == id)) && fulvia.Count == carried.Count,
             $"ciò che Elio portava è di Fulvia, nella partita dell'ospite ({string.Join(", ", fulvia.Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}"))})");
+
+        // Il pavimento del campo base sparisce sotto Elio: cade, e oltre la soglia l'ospite lo riporta al letto.
+        Step("m-vuoto-via");
+        await WaitStep("m-vuoto-carico");
+        Check(await WaitUntil(() => Character(Elio)?.Inventory.Any(stack => stack?.ItemId == Coin) == true, StepTimeoutSec), "il rapporto di Elio, con le monete, è arrivato di nuovo");
+        var carriedAgain = Character(Elio)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().ToList();
+        MuteCamp(true);
+        Step("m-buco");
+        var fell = await WaitUntil(() => Where(Elio).Y < -10f, 20);
+        MuteCamp(false);
+        Check(fell, $"Elio cade nel vuoto ({Where(Elio)})");
+        Check(await WaitUntil(() => Where(Elio).DistanceTo(bed) < 1.5f, 20), $"oltre la soglia l'ospite riporta Elio al letto ({Where(Elio)}, letto {bed})");
+        await Delay(1.5);
+        Check(Where(Elio).DistanceTo(bed) < 1.5f && !elio.Health.IsDead && elio.Health.Current == elio.Health.Max, $"e ci resta, a vita piena ({Where(Elio)}, {elio.Health.Current}/{elio.Health.Max})");
+        Check(Character(Elio)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().SequenceEqual(carriedAgain)
+            && (Character(Elio)!.Level, Character(Elio)!.Experience) == level, "l'ospite tiene l'inventario, il livello e l'esperienza di Elio com'erano");
+        Step("m-vuoto-fine", FormatPosition(bed));
+        await WaitStep("m-vuoto-fine-elio");
+        await WaitStep("m-vuoto-fine-fulvia");
         _main.Session.Leave();
         await Delay(0.5);
     }
@@ -113,7 +137,50 @@ public partial class CombatProbe
         await WaitStep("m-svuotato");
         Check(await WaitUntil(() => Corpses().Count == 0, 5) && Mine.Slots.All(pile => pile is null), $"svuotato da Fulvia, il corpo sparisce anche per Elio ({Corpses().Count}), che resta vuoto");
         Step("m-fine-elio");
+
+        // Vuoto sotto i piedi: cade, e quando l'ospite lo dice è di nuovo accanto al letto, con ciò che portava.
+        await WaitStep("m-vuoto-via");
+        Carry((Potion, 2), (Coin, 15));
+        var piles = Mine.Slots.Where(pile => pile is not null).Select(pile => $"{pile!.ItemId.Value}×{pile.Quantity}").Order().ToList();
+        Step("m-vuoto-carico");
+        await WaitStep("m-buco");
+        MuteCamp(true);
+        var fell = await WaitUntil(() => Play!.Player.GlobalPosition.Y < -10f, 20);
+        MuteCamp(false);
+        Check(fell, $"Elio cade nel vuoto ({Play!.Player.GlobalPosition})");
+        Check(await WaitUntil(() => Play.Player.GlobalPosition.DistanceTo(bed) < 1.5f && Play.Player.GlobalPosition.Y > -1f, 20), $"l'ospite lo riporta accanto al letto ({Play.Player.GlobalPosition}, letto {bed})");
+        await Delay(1.5);
+        Check(Play.Player.GlobalPosition.DistanceTo(bed) < 1.5f && Own.Health.Current == Own.Health.Max && !Play.Player.IsDead, $"e ci resta, a vita piena ({Play.Player.GlobalPosition}, {Own.Health.Current}/{Own.Health.Max})");
+        Check(Mine.Slots.Where(pile => pile is not null).Select(pile => $"{pile!.ItemId.Value}×{pile.Quantity}").Order().SequenceEqual(piles) && Progress(Elio) == level, $"con le sue pozioni, le sue monete e il livello di prima ({Progress(Elio)})");
+        await WaitStep("m-vuoto-fine");
+        Step("m-vuoto-fine-elio");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 30);
+    }
+
+    // Il pavimento del campo base come lo vede questo PC: spento o com'era. Il campo base lo costruiscono tutti, l'ospite compreso.
+    private readonly List<(CollisionObject3D Body, uint Layer)> _muted = [];
+
+    private void MuteCamp(bool on)
+    {
+        if (!on)
+        {
+            foreach (var (body, layer) in _muted)
+            {
+                body.CollisionLayer = layer;
+            }
+
+            _muted.Clear();
+            return;
+        }
+
+        foreach (var place in Play!.Places!.GetChildren().OfType<LevelPlace>().Where(place => place.Plan.Level.Kind == LevelKind.BaseCamp))
+        {
+            foreach (var body in place.FindChildren("*", nameof(CollisionObject3D), true, false).OfType<CollisionObject3D>())
+            {
+                _muted.Add((body, body.CollisionLayer));
+                body.CollisionLayer = 0;
+            }
+        }
     }
 
     private async Task RunFulvia()
@@ -130,6 +197,9 @@ public partial class CombatProbe
         await LootElio(fallen);
         Step("m-svuotato");
         Step("m-fine-fulvia");
+        var home = ParsePosition(await WaitStep("m-vuoto-fine"));
+        Check(await WaitUntil(() => !Pawn(Elio).IsDead && Pawn(Elio).GlobalPosition.DistanceTo(home) < 1.5f, 10), $"Fulvia vede Elio tornare dal vuoto accanto al letto ({Pawn(Elio).GlobalPosition}, letto {home})");
+        Step("m-vuoto-fine-fulvia");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 30);
     }
 

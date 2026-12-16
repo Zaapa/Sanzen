@@ -127,6 +127,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Death.RespawnSeconds, Path(nameof(GameParameters.Death), nameof(DeathParameters.RespawnSeconds)), Report);
             RequirePositive(parameters.Death.CorpseDays, Path(nameof(GameParameters.Death), nameof(DeathParameters.CorpseDays)), Report);
             RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
+            RequirePositive(parameters.Death.VoidDepth, Path(nameof(GameParameters.Death), nameof(DeathParameters.VoidDepth)), Report);
             return errors.Count > before ? null : parameters;
         }
     }

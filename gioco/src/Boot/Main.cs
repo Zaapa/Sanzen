@@ -164,6 +164,7 @@ public partial class Main : Node3D
     // SNZ-42: lo stesso, per la morte e la rinascita; e i punti accanto ai letti del campo base, trovati la prima volta che servono.
     private MatchDeaths.Own? _own;
     private List<CharacterLocation>? _beds;
+    private readonly Dictionary<string, LevelPlan> _floorPlans = [];
 
     // T-011: il personaggio di questo PC vive nella partita dell'ospite (questo PC è un client).
     private bool _remoteCharacter;
@@ -265,7 +266,24 @@ public partial class Main : Node3D
     // da provare c'è solo col suo parametro, che ci riporta da sé (SNZ-131).
     private bool IsARealPlace(CharacterLocation at) => at.LocationId == TestPlayLocationId
         ? (DebugCommandsOverride ?? TestPlay.HasDebugCommands) && at != NeverSavedPoint && !LevelTrial.Covers(at.X) && _map?.At(at.X) is null
-        : _map?.Contains(at.LocationId, new(at.X, at.Y, at.Z)) == true;
+        : _map?.Contains(at.LocationId, new(at.X, at.Y, at.Z)) == true && HasFloor(at);
+
+    // SNZ-114: un punto salvato dove il pavimento non c'è più (un aggiornamento ha cambiato il luogo) non è un posto da cui ricominciare:
+    // si cadrebbe senza fine. Senza i livelli letti vale com'era.
+    private bool HasFloor(CharacterLocation at)
+    {
+        if (Levels is null)
+        {
+            return true;
+        }
+
+        if (!_floorPlans.TryGetValue(at.LocationId, out var plan))
+        {
+            _floorPlans[at.LocationId] = plan = Levels.PlanOf(at.LocationId);
+        }
+
+        return LevelFloors.HasUnder(plan, new(at.X, at.Y, at.Z));
+    }
 
     /// <summary>Il punto del mondo di un posto salvato.</summary>
     public Vector3 PointOf(CharacterLocation at) =>
@@ -613,8 +631,9 @@ public partial class Main : Node3D
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
                 // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).
-                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, CommitHosted),
-                    new(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false));
+                var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false);
+                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
+                match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
             }
 
             _match = match;

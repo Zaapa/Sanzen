@@ -262,6 +262,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Le porte (SNZ-126)**: le ante aperte fermano chi cammina. Prima fermavano solo la camera: il corpo ci passava dentro e l'ospite lo riportava indietro. Nel vano restano 1,37 m (`docs/ARCHITETTURA.md` §7.5). Il corpo non entra più neanche per un passo negli spigoli dei muri (§7.3).
 - **Muri e lastre, in ogni posa (SNZ-127)**: l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra anche dicendosi accovacciato, in scivolata, in salto o in dash, che prima non guardava (`docs/ARCHITETTURA.md` §6.1). Chi gioca onesto non è toccato.
 - **In gruppo nei luoghi campione (SNZ-130)**: F7 e F6 li ha chi ospita, e portano tutti nel campo e nel dungeon campione, ognuno al suo posto accanto all'inizio; chi entra dopo o rientra arriva dove sta il gruppo, e chi si è unito e li preme legge che decide chi ospita (`docs/ARCHITETTURA.md` §6.4, la prova `test-gruppo`).
+- **Il vuoto (SNZ-114)**: chi cade più in basso di `death.voidDepth` (30 m) sotto il luogo torna accanto al suo letto del campo base, con inventario, vita ed
+  esperienza com'erano; da soli, per chi ospita e per chi si collega (decide l'ospite, che non respinge il ritorno; gli altri lo vedono arrivare). Una
+  partita salvata in un punto senza pavimento riparte dal punto sicuro del campo base, e una pila a terra senza pavimento rinasce nel campo base
+  (`docs/ARCHITETTURA.md` §6.1 «Il vuoto»). Non è DG-07, il vuoto delle stanze platform, che costa vita e riporta all'ultimo punto fermo.
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
 

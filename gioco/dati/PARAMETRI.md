@@ -68,6 +68,7 @@ percorso (`sezione.campo`).
 | `death.respawnSeconds` | Quanto si resta morti, con la camera sul corpo, prima di rinascere al letto del campo base | secondi | numero > 0 | 10.0 | SNZ-42 (morte, corpo e rinascita) |
 | `death.corpseDays` | Per quanti giorni di gioco resta il corpo fuori dal dungeon, se nessuno lo svuota; poi sparisce con ciò che porta | giorni di gioco | intero > 0 | 3 | SNZ-42 |
 | `death.bedClearance` | Lo spazio libero attorno al punto in cui si rinasce, accanto al letto: dal centro a ogni lato | metri | numero > 0 | 0.4 | SNZ-42 |
+| `death.voidDepth` | Quanto sotto il fondo di un luogo si è caduti nel vuoto: chi è più in basso torna in un punto sicuro del campo base, con inventario, vita ed esperienza com'erano | metri | numero > 0 | 30.0 | SNZ-114 (il ritorno dal vuoto) |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
