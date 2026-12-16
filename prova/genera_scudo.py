@@ -36,13 +36,13 @@ SCUDO = [(o, c) for o, c in CORPO.cubi if o == 'forearm_l' and c['name'].startsw
 DENTRO_LA_SPALLA = ('spalla_l', 'spalla_r')    # il cubo della spalla sta già nel petto a riposo
 
 # ---- le pose, coi numeri della ricerca (SNZ-191) ------------------------------------------------------------------------
-# La guardia, con lo scudo grande (SNZ-191): il busto gira a destra di 13° e si china di 3°, la spalla sinistra viene avanti di 1,7 unità, la
+# La guardia, con lo scudo grande (SNZ-191): il busto gira a destra di 13° e si china di 3°, la spalla sinistra viene avanti di 1,5 unità, la
 # testa si abbassa di 3° dietro lo scudo e resta verso il bersaglio. Lo scudo copre la testa e il petto, visti da davanti; più su, entro 90° di
 # spalla e di gomito, l'avambraccio entra nella corazza (vedi --misure).
 
-BUSTO, TESTA = (-3.4, -13.46, -0.07), (2.79, 11.09, -0.33)
-SPALLA_L = (-0.12, 0.2, -1.67)
-GUARDIA_L = (27.25, -69.45, -55.96, 77.84, -24.09, -51.68, 18.66, -6.94)     # spalla, piega e giro del gomito, mano
+BUSTO, TESTA = (-2.94, -12.76, 1.09), (2.72, 10.8, -0.59)
+SPALLA_L = (-0.17, 0.2, -1.5)
+GUARDIA_L = (30.54, -71.73, -52.63, 79.51, -24.15, -52.34, 17.81, -4.26)     # spalla, piega e giro del gomito, mano
 # A metà dell'alzata: il gomito fuori e avanti, lo scudo di lato al petto e già girato in avanti.
 MEZZO_BUSTO, MEZZO_TESTA, MEZZO_SPALLA = (-2.0, -6.0, 0.0), (-1.0, 6.0, 0.0), (0.0, 0.1, -0.8)
 MEZZO_L = (8.8, -20.0, -1.0, 21.1, -56.7, -19.9, 16.0, 9.6)
