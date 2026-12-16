@@ -789,6 +789,19 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
   arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
 
+  **La lavorazione** (SNZ-27, `protocolVersion` 25, dopo il 24 dei corpi di SNZ-43) segue lo stesso ordine. Il client chiede
+  (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha
+  nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
+  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta, mette a terra accanto
+  ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta e uno per il prodotto, e per ultima
+  la risposta, sempre con un codice: `crafting_done`, o `crafting_left_on_ground` se una parte è a terra, per una riuscita (solo
+  allora la schermata dice «Pronto»); `crafting_wrong_job`, `crafting_missing_materials`, `items_dead` o `crafting_unavailable` (personaggio,
+  posto o job che l'ospite non ha) per un rifiuto. Da soli decide
+  questo PC, con lo stesso codice. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` apre
+  con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
+  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione; quando le strutture si costruiranno (SNZ-26) sarà la struttura
+  costruita ad aprirla. Quella completa è di SNZ-29.
+
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
   viaggia solo alla nascita (`BodyMode.Still`). Chi c'è, col nome del personaggio per «Dai a …», lo dice
@@ -1725,7 +1738,7 @@ pausa si ferma col gioco.
   poi fa partire le schegge, la fermata della posa (`combat.hitStopSeconds`, `heavyHitStopSeconds`) di chi colpisce e di chi è colpito, e un colpo di camera solo per chi attacca (`hitCameraDegrees`; 0 lo spegne; la mira non si sposta). Un colpo che non è di spada
   si vede subito, come prima. La scia è in `strike_effects.tscn` (`StrikeEffects`): cubetti nell'arco vero della lama fra un fotogramma e l'altro, anche a vuoto. Tutto questo è di ogni PC, senza messaggi.
 - **Il tiro con l'arco** (SNZ-163): `bow_ready` (prende la freccia e si mette di fianco), `bow_draw` (tende, a passo costante: la carica dice fin dove), `bow_hold` (tesa, col respiro) e `bow_release` (scocca e torna alla posa da cui comincia `bow_ready`). Tutto il corpo, nella posa di un arciere vero: bacino e gambe a −64°, il busto a −90° (le spalle in linea col tiro), la testa a −40° dalla mira; la freccia sta a 7,25 unità a destra del centro e a 26,5 di altezza, sotto il mento (la testa comincia a 27,5, col bacino abbassato di 0,5); il pugno dell'arco a 25,5, all'altezza della spalla, 15,3 davanti, col braccio quasi teso; la mano che tira va da z 2 a 3,25, accanto all'angolo della mascella, col gomito alto e indietro. Più avanti di z 2 l'avambraccio entrerebbe nella sciarpa. Le clip `bow_` hanno limiti di piega propri: braccio e avambraccio 150°, testa 60°, busto 30°. L'arco, la corda e la freccia li mette il gioco, dritti nel pugno sinistro come nella demo. Le scrive `prova/genera_arco.py`, che con `--misure` dice quanto un pezzo entra in un altro.
-- **La parata con lo scudo** (SNZ-191): `shield_raise` (0,133 s: lo scudo è pronto all'ultimo campione), `shield_hold` (1,2 s, ciclo), `shield_block` (0,4 s: il colpo parato, cede fino a 0,067 s e torna), `shield_parry` (0,3 s: la parata perfetta, la spinta ha il culmine a 0,1 s) e `shield_lower` (0,267 s, fino alla posa di `idle`). Solo busto, testa e braccia, come i gesti delle armi: le gambe restano del passo. La guardia: busto girato a destra di 12° e chino di 4°, spalla sinistra avanti di 1,5 unità, lo scudo davanti al petto inclinato indietro di 26°; la spada nella destra avanti e alta, la punta che sale. Entro i limiti di piega comuni (90°) lo scudo copre poco più di metà del petto visto da davanti e quasi niente della testa: più su l'avambraccio entra nella corazza. Le scrive `prova/genera_scudo.py`, che con `--misure` dice pieghe, compenetrazioni, dove sta lo scudo e quanto copre.
+- **La parata con lo scudo** (SNZ-191): `shield_raise` (0,133 s: lo scudo è pronto all'ultimo campione), `shield_hold` (1,2 s, ciclo), `shield_block` (0,4 s: il colpo parato, cede fino a 0,067 s e torna), `shield_parry` (0,3 s: la parata perfetta, la spinta ha il culmine a 0,1 s) e `shield_lower` (0,267 s, fino alla posa di `idle`). Solo busto, testa e braccia, come i gesti delle armi: le gambe restano del passo. La guardia: lo scudo dritto, con la faccia al bersaglio (entro 10°) e l'avambraccio quasi orizzontale (24°) davanti alla spalla sinistra; busto girato a destra di 12° e piegato di 5° a destra, spalla sinistra avanti di 1,4 unità, la testa verso il bersaglio; la spada nella destra avanti e alta, la punta che sale. Più dritto di così l'avambraccio entra nella corazza: dalla spalla al gomito il braccio è lungo 3,5 unità. Lo scudo è grande (66 per 80 cm, `SCUDO_*` in `prova/genera_classi.py`) e l'avambraccio gli passa in mezzo; a riposo sta dritto e parallelo al fianco. Visto da davanti in guardia copre il 95% del petto e metà della testa sotto gli occhi, che restano sopra il bordo (coperti all'1%). Nella scivolata, con la mano a terra, la sua metà di dietro va sotto il pavimento. Riposto sulla schiena (capovolto e appoggiato alla corazza), alto fra le scapole con la cima sotto la nuca, largo quasi il doppio del busto, lo attraversano per un attimo le mani camminando e i gomiti nello scatto (fino a 1,4 unità, 7 cm), e da accovacciati i capelli dietro la testa (fino a 1,2): nessun posto della schiena ne è libero. Le scrive `prova/genera_scudo.py`, che con `--misure` dice pieghe, compenetrazioni, dove sta lo scudo e quanto copre.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
   per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
   comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo
@@ -1857,8 +1870,10 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
-  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30). Per ora si leggono e si
-  controllano soltanto, salvo il mercante e quelli della raccolta (SNZ-34, qui sotto): li fanno agire le loro card, con un `IInteraction` (§11.3).
+  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
+  quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
+  leggono e si controllano soltanto, salvo il mercante, la struttura e quelli della raccolta (SNZ-34, qui sotto): li fanno agire le loro card,
+  con un `IInteraction` (§11.3).
 - **La raccolta** (SNZ-34): su `nodo_minerale`, `nodo_erba` e `distruttibile` sta la voce di `raccolta.json` del suo tipo
   (`Gameplay/Gathering/GatheringInteraction`, una per marcatore), al centro della cella, senza giro. L'aspetto (`GatheringLook`) è il pezzo
   intero o quello consumato; ferma chi cammina con le scatole del pezzo, ma non la camera né i colpi. Intero vuol dire che c'è il suo

@@ -256,8 +256,10 @@ public partial class GroupProbe : Node
         }
 
         await WalkTo(herb.GlobalPosition, 1.8f);
-        var invite = Samples.Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite));
-        invite?.Refresh();
+        // Il luogo campione ha più inviti (la piazza ha quello della Fucina, SNZ-27): sceglie quello che ha un posto da offrire.
+        var invites = Samples.Shown?.GetChildren().OfType<InteractionInvite>().ToList() ?? [];
+        invites.ForEach(each => each.Refresh());
+        var invite = invites.FirstOrDefault(each => each.Chosen is not null);
         Check(invite?.Chosen == herb.GetParent(), $"davanti al ciuffo l'invito è «{invite?.Label.Text}» per {invite?.Chosen?.Name}");
         invite?.Chosen?.Use();
         var gathered = await WaitUntil(() => !herb.IsWhole && Herbs() > 0, 5);

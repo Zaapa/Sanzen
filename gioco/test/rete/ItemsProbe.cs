@@ -47,6 +47,12 @@ public partial class ItemsProbe : Node
     private static readonly ItemId Sword = new("iron_sword");
     private static readonly ItemId Armor = new("leather_armor");
 
+    // SNZ-27: la Fucina, e una sua ricetta da tre minerali.
+    private static readonly StructureId Forge = new("forge");
+    private static readonly RecipeId HelmetRecipe = new("iron_helmet");
+    private static readonly ItemId Helmet = new("iron_helmet");
+    private static readonly JobId Alchemist = new("alchemist");
+
     // Un oggetto da una cella che riempie la griglia: le monete non le conta nessun passo.
     private static readonly ItemId Filler = new("coin");
 
@@ -145,6 +151,31 @@ public partial class ItemsProbe : Node
         menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
         await NextFrame();
         Step("aperta");
+
+        // 0. SNZ-27: l'ospite, Fabbro, lavora alla Fucina coi suoi minerali: decide lui, il minerale si consuma, l'elmo entra e si salva.
+        var before = Mine.Slots.ToList();
+        Carry((Ore, 5));
+        var crafted = await CraftAtForge(HelmetRecipe);
+        var saved = Load(campaignId);
+        Check(Count(Ore) == 2 && Count(Helmet) == 1 && OnDisk(saved, HostName, Ore) == 2 && OnDisk(saved, HostName, Helmet) == 1 && crafted.StartsWith("Pronto", StringComparison.Ordinal),
+            $"alla Fucina: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, su disco {OnDisk(saved, HostName, Ore)} e {OnDisk(saved, HostName, Helmet)} («{crafted}»)");
+        // Una risposta senza codice (un rifiuto senza parole) non è una riuscita: la schermata non dice «Pronto».
+        Carry((Ore, 5));
+        var forge = _main.Crafting!;
+        var real = forge.Work;
+        forge.Work = new FakeRecipeWork();
+        var silent = await CraftAtForge(HelmetRecipe, waitForMessage: false);
+        forge.Work = new FakeRecipeWork { Code = "items_dead" };
+        var dead = await CraftAtForge(HelmetRecipe);
+        forge.Work = real;
+        Check(!silent.StartsWith("Pronto", StringComparison.Ordinal) && dead == "Da morto non puoi toccare gli oggetti",
+            $"alla Fucina una risposta senza codice o un rifiuto non dicono «Pronto»: «{silent}», «{dead}»");
+        for (var slot = 0; slot < before.Count; slot++)
+        {
+            Mine.Set(slot, before[slot]);
+        }
+
+        _main.SaveCampaign();
         Screen.Toggle();
 
         // 1. Aldo lascia a terra: il segnaposto compare anche qui, dove stava lui.
@@ -240,6 +271,12 @@ public partial class ItemsProbe : Node
     private async Task RunAldo()
     {
         await Enter(Aldo);
+        Carry((Ore, 7));
+
+        // 0. SNZ-27: Aldo, Fabbro, lavora alla Fucina da client: chiede, l'ospite consuma e consegna, e i cambi arrivano a lui.
+        var crafted = await CraftAtForge(HelmetRecipe);
+        Check(Count(Ore) == 4 && Count(Helmet) == 1 && !Play!.Play!.Carried!.Settling && crafted == "Pronto: Elmo di ferro",
+            $"alla Fucina da client: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{crafted}»)");
         Carry((Ore, 7));
 
         // 1. Lascia a terra, dopo aver fatto due passi.
@@ -343,7 +380,29 @@ public partial class ItemsProbe : Node
 
     private async Task RunBruna()
     {
-        await Enter(Bruna);
+        await Enter(Bruna, job: Alchemist);
+
+        // 0. SNZ-27: Bruna, Alchimista, vede «Serve il job Fabbro» e la ricetta spenta; chiedendolo lo stesso all'ospite, lui rifiuta e niente cambia.
+        var before = Mine.Slots.ToList();
+        Carry((Ore, 5));
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(Forge);
+        await NextFrame();
+        Check(forge.JobLabel.Text == "Serve il job Fabbro" && forge.CraftButtonOf(HelmetRecipe) is { Disabled: true },
+            $"alla Fucina senza il job: «{forge.JobLabel.Text}», ricetta spenta {forge.CraftButtonOf(HelmetRecipe)?.Disabled}");
+        // La schermata non la chiede: la risposta la scrive l'inventario, che ascolta le stesse risposte.
+        Screen.ShowMessage(null);
+        Match.Items!.Craft(HelmetRecipe);
+        await WaitUntil(() => Screen.MessageLabel.Text.Length > 0, 5);
+        Check(Count(Ore) == 5 && Count(Helmet) == 0 && !Play!.Play!.Carried!.Settling && Screen.MessageLabel.Text == "Questa ricetta è di un altro job",
+            $"l'ospite rifiuta la ricetta a chi non ha il job: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{Screen.MessageLabel.Text}»)");
+        forge.Close();
+        for (var slot = 0; slot < before.Count; slot++)
+        {
+            Mine.Set(slot, before[slot]);
+        }
+
+        _main.SaveCampaign();
 
         // 2. Chi entra dopo vede ciò che è già a terra.
         var seen = await WaitUntil(() => Ground.Count == 1, 5);
@@ -482,7 +541,7 @@ public partial class ItemsProbe : Node
     // ---------------------------------------------------------------- gesti
 
     /// <summary>Entra da «Unisciti», crea il personaggio se serve, aspetta l'ospite e apre l'inventario.</summary>
-    private async Task Enter(string name, bool create = true)
+    private async Task Enter(string name, bool create = true, JobId? job = null)
     {
         var menu = _main.Menu!;
         menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
@@ -494,13 +553,42 @@ public partial class ItemsProbe : Node
             var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
             screen.CharacterNameEdit.Text = name;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
+            if (job is { } chosen)
+            {
+                var index = screen.Choices.Jobs.ToList().FindIndex(choice => choice.Id == chosen.Value);
+                screen.JobButtons[index].ButtonPressed = true;
+            }
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
         await WaitUntil(() => Play?.Play is not null && Match.HostInWorld, StepTimeoutSec);
-        Check(Play?.Play is not null, $"{name} è in partita");
+        Check(Play?.Play is not null && (job is null || Play.Play.Carried!.Job == job), $"{name} è in partita");
         Screen.Toggle();
         await NextFrame();
+    }
+
+    /// <summary>Apre la Fucina, lavora la ricetta <paramref name="recipe"/> e aspetta la risposta; poi la chiude e dice il messaggio a schermo.</summary>
+    private async Task<string> CraftAtForge(RecipeId recipe, bool waitForMessage = true)
+    {
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(Forge);
+        await NextFrame();
+        var button = forge.CraftButtonOf(recipe) ?? throw new InvalidOperationException($"la Fucina non ha la ricetta {recipe.Value}");
+        Check(!button.Disabled, $"alla Fucina «{button.Text}» si preme ({forge.JobLabel.Text})");
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+        if (waitForMessage)
+        {
+            await WaitUntil(() => forge.MessageLabel.Text.Length > 0, 5);
+        }
+        else
+        {
+            await NextFrame();
+        }
+
+        var message = forge.MessageLabel.Text;
+        forge.Close();
+        await NextFrame();
+        return message;
     }
 
     /// <summary>Addosso solo queste pile (il comando della prova), e il rapporto all'ospite.</summary>

@@ -1,4 +1,6 @@
+using System;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
@@ -53,10 +55,13 @@ public static class GameComposition
     /// Le interazioni dei luoghi (ARCHITETTURA §11.3, SNZ-30), una per tipo di marcatore: qui, e solo qui, se ne aggiunge una.
     /// </summary>
     /// <param name="content">I dati del gioco.</param>
+    /// <param name="openStructure">Apre la schermata della lavorazione su una struttura (SNZ-27); senza, la struttura invita e non apre niente.</param>
     /// <param name="gathering">I nodi di risorse e i distruttibili di questo PC (SNZ-34); senza, un elenco suo, che nessuno decide.</param>
-    public static InteractionCatalog Interactions(ContentDb content, GatheringBoard? gathering = null)
+    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, GatheringBoard? gathering = null)
     {
-        var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content));
+        var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach)
+            .Register(new MerchantInteraction(content))
+            .Register(new StructureInteraction(content, openStructure ?? (_ => { })));
         foreach (var interaction in GatheringInteraction.All(content, gathering ?? new GatheringBoard()))
         {
             catalog.Register(interaction);

@@ -6,6 +6,10 @@
     { "id": "iron_sword", "kind": "weapon", "width": 1, "height": 2, "damage": 6, "classTags": ["melee"], "model": "mod_spada_ferro" },
     { "id": "short_bow", "kind": "weapon", "width": 2, "height": 1, "damage": 5, "classTags": ["ranged"], "model": "mod_arco_corto" },
     { "id": "leather_armor", "kind": "armor", "width": 2, "height": 2, "damageReduction": 2, "model": "amb_armatura_cuoio" },
+    { "id": "forged_sword", "kind": "weapon", "width": 1, "height": 2, "damage": 9, "classTags": ["melee"], "model": "amb_spada" },
+    { "id": "reinforced_bow", "kind": "weapon", "width": 2, "height": 1, "damage": 8, "classTags": ["ranged"], "model": "mod_arco_corto" },
+    { "id": "iron_breastplate", "kind": "armor", "width": 2, "height": 2, "damageReduction": 4, "model": "mod_corazza_guerriero" },
+    { "id": "iron_helmet", "kind": "armor", "damageReduction": 3, "model": "amb_elmo" },
     { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta" }
   ]
 }

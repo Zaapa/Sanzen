@@ -23,9 +23,9 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsTwentyFour_AndAClientOfTwentyThreeIsRefused()
+    public void TheProtocolVersion_IsTwentyFive_AndAClientOfTwentyThreeIsRefused()
     {
-        Assert.Equal(24, NetProtocol.Version);
+        Assert.Equal(25, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
         var before = new JoinRequest("0.1.0", 23, "impronta", Character.MemberId, "Aiko");
 
@@ -139,6 +139,19 @@ public sealed class CharacterMessagesTests
         Assert.Equal(rescue, RescueRequest.FromBytes(rescue.ToBytes()));
         Assert.Equal(19, RescueRequest.TypeId);
         Assert.Null(RescueRequest.FromBytes(down.ToBytes()));
+    }
+
+    // SNZ-27: la richiesta di lavorare una ricetta va e torna, col suo numero di tipo; senza ricetta non si legge.
+    [Fact]
+    public void TheCraftRequestGoesAndComesBack()
+    {
+        var craft = new CraftRequest("iron_helmet");
+
+        Assert.Equal(craft, CraftRequest.FromBytes(craft.ToBytes()));
+        Assert.Equal(21, CraftRequest.TypeId);
+        Assert.Null(CraftRequest.FromBytes(new RescueRequest(Character.CharacterId, true).ToBytes()));
+        Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":\"\"}")]));
+        Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":null}")]));
     }
 
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.
