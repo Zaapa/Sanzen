@@ -8,7 +8,7 @@ camminando. `shield_raise` porta lo scudo davanti al petto in 4 campioni (0,133 
 `shield_block` è il colpo parato: lo scudo cede indietro col busto e torna; `shield_parry` è la parata perfetta: una spinta breve in avanti, col
 busto che entra; `shield_lower` torna alla posa di `idle`. La spada resta nella destra, avanti e alta, pronta al contrattacco.
 
-Lo scudo (`mod_scudo_guerriero`) sta fuori dall'avambraccio sinistro, a 4,5 unità dall'asse e girato di 25°: il suo centro e la sua faccia si
+Lo scudo (`mod_scudo_guerriero`) sta fuori dall'avambraccio sinistro, a 4,5 unità dall'asse, col centro sull'avambraccio, e girato di 15°: il suo centro e la sua faccia si
 contano da lì. Il braccio sinistro si dà coi suoi otto numeri (spalla, piega e giro del gomito, mano) e, dove la posa cambia, si ricava dal punto
 in cui deve andare lo scudo; il destro lo mette `genera_spada.film` dal pugno e dal verso della lama. Tutto entro BendLimits (90° le giunture, 60° il
 polso, 15° il busto, 30° la testa). Solo libreria standard. Chi le ritocca in Blockbench non usi più questo script: la sua versione vince.
@@ -22,27 +22,29 @@ import math
 
 from creature import FPS, ZERO, angolo, gira, inversa, matrice, meno, mischia, per, piu
 from foglio_vestiti import Animazioni
-from genera_classi import BASE, SPADA, pezzi
+from genera_classi import BASE, SCUDO_GIRO, SPADA, pezzi
 from genera_corsa import FILE
 from genera_spada import CORPO, IMPUGNA, PUGNI, animazione, braccio, film, gesto, gomito, posa, punto, risolto, unitario
 
 # ---- lo scudo, nell'avambraccio sinistro --------------------------------------------------------------------------------
 
 CENTRO_SCUDO = (-11.0, 19.0, 0.0)                                  # il perno dei cubi dello scudo, sulla faccia davanti all'imbracciatura
-FACCIA = gira(matrice((0, 25, 0)), (-1.0, 0.0, 0.0))               # verso dove guarda la faccia, girata di 25° come nel modello
+FACCIA = gira(matrice((0, SCUDO_GIRO, 0)), (-1.0, 0.0, 0.0))       # verso dove guarda la faccia, girata come nel modello
 CORPO_NUDO = [(o, {'rotation': [0, 0, 0], **c}) for o, c in pezzi(BASE)]
 TUTTI = CORPO_NUDO + [(o, c) for o, c in CORPO.cubi if o != 'fodero']
 SCUDO = [(o, c) for o, c in CORPO.cubi if o == 'forearm_l' and c['name'].startswith(('scudo', 'umbone'))]
 DENTRO_LA_SPALLA = ('spalla_l', 'spalla_r')    # il cubo della spalla sta già nel petto a riposo
+# Il centro del cubo della testa, e da dove a dove stanno gli occhi, in altezza (genera_facce: la riga più bassa a 30,5, quelli tondi a 30).
+TESTA_CENTRO, OCCHI = (0.0, 32.0), (30.0, 33.5)
 
 # ---- le pose, coi numeri della ricerca (SNZ-191) ------------------------------------------------------------------------
-# La guardia, con lo scudo grande (SNZ-191): il busto gira a destra di 13° e si china di 3°, la spalla sinistra viene avanti di 1,5 unità, la
-# testa si abbassa di 3° dietro lo scudo e resta verso il bersaglio. Lo scudo copre la testa e il petto, visti da davanti; più su, entro 90° di
-# spalla e di gomito, l'avambraccio entra nella corazza (vedi --misure).
+# La guardia, con lo scudo grande imbracciato al centro (SNZ-191): il busto gira a destra di 12° e si china di 5°, la spalla sinistra viene
+# avanti di 1,6 unità, la testa resta dritta e verso il bersaglio. Visto da davanti lo scudo copre il petto e la testa sotto gli occhi, che
+# stanno sopra il bordo: la persona li vuole vedere (vedi --misure).
 
-BUSTO, TESTA = (-2.94, -12.76, 1.09), (2.72, 10.8, -0.59)
-SPALLA_L = (-0.17, 0.2, -1.5)
-GUARDIA_L = (30.54, -71.73, -52.63, 79.51, -24.15, -52.34, 17.81, -4.26)     # spalla, piega e giro del gomito, mano
+BUSTO, TESTA = (-5.49, -12.27, -0.29), (0.17, 12.8, -3.19)
+SPALLA_L = (-0.38, 0.2, -1.62)
+GUARDIA_L = (31.79, -68.99, -46.7, 64.07, -22.56, -36.63, 28.85, -11.76)     # spalla, piega e giro del gomito, mano
 # A metà dell'alzata: il gomito fuori e avanti, lo scudo di lato al petto e già girato in avanti.
 MEZZO_BUSTO, MEZZO_TESTA, MEZZO_SPALLA = (-2.0, -6.0, 0.0), (-1.0, 6.0, 0.0), (0.0, 0.1, -0.8)
 MEZZO_L = (8.8, -20.0, -1.0, 21.1, -56.7, -19.9, 16.0, 9.6)
@@ -123,21 +125,30 @@ def raggio(scatola, x, y):
 
 
 def copertura(p, passo=0.25):
-    """Visti da davanti, quanta parte della testa e del petto (collo compreso) sta dietro lo scudo."""
+    """Visti da davanti, quanta parte della testa e del petto (collo compreso) sta dietro lo scudo. La testa si conta anche in due: sotto gli
+    occhi (`sotto`, ciò che lo scudo deve coprire) e gli occhi (`occhi`, che stanno sopra il bordo e non si coprono, SNZ-191)."""
     m = mondo(p)
     corpo = [s for s in scatole(m, CORPO_NUDO) if s[0] in ('testa', 'collo', 'petto')]
     scudo = scatole(m, SCUDO)
-    conti = {'testa': [0, 0], 'petto': [0, 0]}
+    conti = {'testa': [0, 0], 'petto': [0, 0], 'sotto': [0, 0], 'occhi': [0, 0]}
     for i, j in itertools.product(range(round(12 / passo) + 1), range(round(20 / passo) + 1)):
         x, y = -6 + i * passo, 18 + j * passo
-        colpi = [(t, s[0]) for s in corpo for t in [raggio(s, x, y)] if t is not None]
+        colpi = [(t, s) for s in corpo for t in [raggio(s, x, y)] if t is not None]
         if not colpi:
             continue
-        t, nome = min(colpi)
-        davanti = [v for v in (raggio(s, x, y) for s in scudo) if v is not None]
-        conto = conti['testa' if nome == 'testa' else 'petto']
-        conto[0] += 1
-        conto[1] += bool(davanti) and min(davanti) < t
+        t, s = min(colpi, key=lambda v: v[0])
+        davanti = [v for v in (raggio(q, x, y) for q in scudo) if v is not None]
+        coperto = bool(davanti) and min(davanti) < t
+        chi = ['testa' if s[0] == 'testa' else 'petto']
+        if s[0] == 'testa':
+            _, r, c, _ = s
+            d = meno((x, y, -100.0 + t), c)
+            lx, ly = (TESTA_CENTRO[k] + sum(r[i][k] * d[i] for i in range(3)) for k in (0, 1))
+            chi.append('sotto' if ly < OCCHI[0] else 'occhi' if ly <= OCCHI[1] and 1 <= abs(lx) <= 3.5 else None)
+        for k in chi:
+            if k:
+                conti[k][0] += 1
+                conti[k][1] += coperto
     return {k: v[1] / max(1, v[0]) for k, v in conti.items()}
 
 
@@ -204,10 +215,11 @@ def riposo():
 # ---- le cinque animazioni -------------------------------------------------------------------------------------------------
 
 def quasi():
-    """Un campione prima della guardia: lo scudo grande ha già la faccia della guardia, 1,5 unità più avanti. Mischiando la posa di mezzo con la
-    guardia la faccia si piegava indietro, e il bordo alto passava nella testa (SNZ-191)."""
+    """Un campione prima della guardia: lo scudo grande ha già la faccia della guardia, un'unità più avanti e 1,5 più a sinistra (più vicino,
+    lo spallaccio entra nel petto). Mischiando la posa di mezzo con la guardia la faccia si piegava indietro, e il bordo alto passava nella testa
+    (SNZ-191)."""
     busto, testa = mischia(MEZZO_BUSTO, BUSTO, 0.7), mischia(MEZZO_TESTA, TESTA, 0.7)
-    sinistro = scudo_a(con_scudo(busto, testa, GUARDIA_L), GUARDIA_L, piu(CENTRO_GUARDIA, (0.0, 0.0, -1.5)), FACCIA_GUARDIA)
+    sinistro = scudo_a(con_scudo(busto, testa, GUARDIA_L), GUARDIA_L, piu(CENTRO_GUARDIA, (-1.5, 0.0, -1.0)), FACCIA_GUARDIA)
     return con_scudo(busto, testa, sinistro)
 
 
@@ -241,13 +253,14 @@ def para():
             chiave(12, 'dolce', GUARDIA, PRONTA)], 'hold'
 
 
-SPINTA_BUSTO, SPINTA_TESTA = (-8.0, -11.0, 0.0), piu(TESTA, (9.0, 0.0, -5.0))
+SPINTA_BUSTO, SPINTA_TESTA = (-8.0, -12.5, 0.0), piu(TESTA, (9.0, 0.0, -5.0))
 
 
 def spingi():
-    """`shield_parry`, 0,3 s: la parata perfetta. Lo scudo va avanti di 2,5 unità in 3 campioni (0,1 s: la spinta), col busto che si china;
-    la spada si carica indietro e in alto; poi in 6 campioni si torna in guardia, pronti al contrattacco."""
-    avanti = scudo_a(con_scudo(SPINTA_BUSTO, SPINTA_TESTA, GUARDIA_L), GUARDIA_L, piu(CENTRO_GUARDIA, (0.4, 0.0, -2.5)), FACCIA_GUARDIA)
+    """`shield_parry`, 0,3 s: la parata perfetta. Lo scudo va avanti di 2 unità in 3 campioni (0,1 s: la spinta), e 1,5 a sinistra perché lo
+    spallaccio non entri nel petto, col busto che si china; la spada si carica indietro e in alto; poi in 6 campioni si torna in guardia,
+    pronti al contrattacco."""
+    avanti = scudo_a(con_scudo(SPINTA_BUSTO, SPINTA_TESTA, GUARDIA_L), GUARDIA_L, piu(CENTRO_GUARDIA, (-1.5, 0.5, -2.0)), FACCIA_GUARDIA)
     return [chiave(0, None, GUARDIA, PRONTA),
             chiave(3, 'arriva', con_scudo(SPINTA_BUSTO, SPINTA_TESTA, avanti), CARICA),
             chiave(9, 'dolce', GUARDIA, PRONTA)], 'hold'
@@ -310,7 +323,7 @@ def misure(nome, pose):
         centro, faccia = scudo_in(mondo(p))
         quanto = copertura(p)
         print(f'    campione {i} ({i / FPS:.3f} s): scudo in ' + ' '.join(f'{v:.1f}' for v in centro) + ', faccia ' + ' '.join(f'{v:.2f}' for v in faccia)
-              + f', copre la testa al {quanto["testa"]:.0%} e il petto al {quanto["petto"]:.0%}')
+              + f', copre la testa al {quanto["testa"]:.0%} (sotto gli occhi al {quanto["sotto"]:.0%}, gli occhi al {quanto["occhi"]:.0%}) e il petto al {quanto["petto"]:.0%}')
     return oltre
 
 

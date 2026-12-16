@@ -37,13 +37,17 @@ FODERO, LAMA_GIU = (-5.25, 18.5, -2.5), (0, -0.5, 1)       # la bocca del fodero
 SPADA, ARCO = (0, -9.5, 0), (-28, 20, 60)
 # Lo scudo del guerriero nell'avambraccio sinistro (SNZ-191): da dove a dove lungo il braccio, quanto è spostato avanti, quanto è largo, e di
 # quanto sono più strette le due assi di cima e di fondo. La cima resta a 24 come quella dello scudo piccolo: più su, a riposo e camminando,
-# entra nello spallaccio; così passa oltre la mano, ma non più di 4 unità: in scivolata andrebbe sotto il pavimento.
-SCUDO_Y, SCUDO_Z, SCUDO_LARGO, SCUDO_SMUSSO = (10.0, 24.0), -6.0, 17.0, 3.0
+# entra nello spallaccio; così passa oltre la mano di 3 unità. L'avambraccio passa per il mezzo (la persona, 16/12): spostato avanti di una sola
+# unità; nella scivolata, con la mano a terra, la metà di dietro va sotto il pavimento (vedi --misure).
+SCUDO_Y, SCUDO_Z, SCUDO_LARGO, SCUDO_SMUSSO = (10.0, 24.0), -1.0, 17.0, 3.0
+# Di quanti gradi è girato verso dietro, attorno all'avambraccio: perché se ne veda la faccia anche di spalle. Più di 15, con l'avambraccio in
+# mezzo, camminando di lato la metà di dietro entra nello stivale.
+SCUDO_GIRO = 15
 # Riposto, sulla schiena: dove sta il centro della tavola, nelle unità del corpo. Largo quasi il doppio del busto, non trova un posto dove
-# braccia, gambe e capelli non lo attraversino mai (SNZ-191): sta in mezzo, appoggiato alla corazza come quello piccolo, perché più fuori i
-# capelli che ci cadono sopra si alzano troppo. È capovolto: l'avambraccio lo tiene a 5 unità dal centro, e così quel punto sta a sinistra, dalla
-# parte del braccio che lo prende, e nell'estrarlo lo scudo non passa davanti al petto.
-SCUDO_RIPOSTO = (0.0, 17.5, 3.5)
+# braccia, gambe e capelli non lo attraversino mai (SNZ-191): sta appoggiato alla corazza come quello piccolo, perché più fuori i capelli che ci
+# cadono sopra si alzano troppo. Alto fra le scapole, con la cima sotto la nuca (la persona, 16/12): più su la testa, chinandosi indietro da
+# accovacciati, ci entra. È capovolto, come prima.
+SCUDO_RIPOSTO = (0.0, 19.5, 3.5)
 ARMATE = ('idle', 'walk', 'run', 'slide', 'crouch_idle', 'crouch_walk', 'walk_left', 'walk_right', 'attack')   # guard e jab sono a mani nude
 
 
@@ -209,9 +213,9 @@ def guerriero():
                    gira=(0, 0, gradi * segno), perno=(-7.5 * segno, 27, 0), fuori=(fuori, 'north', 'south', 'up'))
 
     # Lo scudo sta fuori dall'avambraccio, girato un poco verso dietro: la faccia si vede anche da chi segue. È grande (SNZ-191): alto 14
-    # unità lungo l'avambraccio e largo 17 (66 per 80 cm), spostato avanti di 6 perché in guardia copra la testa e il petto.
+    # unità lungo l'avambraccio e largo 17 (66 per 80 cm), con l'avambraccio in mezzo.
     m.modulo('mod_scudo_guerriero', 'forearm_l', 'socket_avambraccio_l')
-    giro = {'gira': (0, 25, 0), 'perno': (-11, 19, 0)}
+    giro = {'gira': (0, SCUDO_GIRO, 0), 'perno': (-11, 19, 0)}
     (basso, alto), z, largo, smusso = SCUDO_Y, SCUDO_Z, SCUDO_LARGO, SCUDO_SMUSSO
     for nome, cima, fondo, w in (('scudo_alto', alto, alto - 2, largo - 2 * smusso), ('scudo', alto - 2, basso + 2, largo), ('scudo_basso', basso + 2, basso, largo - 2 * smusso)):
         m.cubo('forearm_l', nome, (-11.5, fondo, z - w / 2), (-10.5, cima, z + w / 2), venato, ROSSO, campo, **giro)
@@ -244,7 +248,7 @@ def guerriero():
     m.cubo('fodero', 'fodero_puntale', (-1, -1, -14), (1, 1, -13), lastra, OTTONE + OTTONE[:1], fuori=('west', 'up', 'down'))
     m.riponi('mod_fodero_guerriero', 'pelvis', FODERO, LAMA_GIU, (0, 1, 0), (0.75, 1, 1))
     m.riponi('mod_spada_ferro', 'pelvis', FODERO, LAMA_GIU, (0, 1, 0), perno=(0, 0, -3))
-    m.riponi('mod_scudo_guerriero', 'torso', SCUDO_RIPOSTO, (1, 0, 0), (0, -1, 0), perno=tavola, raddrizza=-25)
+    m.riponi('mod_scudo_guerriero', 'torso', SCUDO_RIPOSTO, (1, 0, 0), (0, -1, 0), perno=tavola, raddrizza=-SCUDO_GIRO)
     return m
 
 

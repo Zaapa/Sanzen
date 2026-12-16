@@ -60,7 +60,7 @@ LeanTo = Vector3(0.82, 0.30, -0.48)
 bone_name = "torso"
 
 [node name="Shield" type="Marker3D" parent="Model/Skeleton3D/StowShield"]
-transform = Transform3D(-0.422618, 0, -0.906308, 0, -1, 0, -0.906308, 0, 0.422618, -0.493861, -0.40625, -0.036149)
+transform = Transform3D(-0.258819, 0, -0.965926, 0, -1, 0, -0.965926, 0, 0.258819, -0.135293, -0.28125, -0.052917)
 script = ExtResource("12_posto")
 Way = Vector3(-0.375, 0, 0.15625)
 
@@ -93,13 +93,13 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.25)
 bone_name = "torso"
 
 [node name="Boss" type="SpringBoneCollisionCapsule3D" parent="HairSupports/Stowed"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, -0.09375, 0.1875)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0.03125, 0.1875)
 bone_name = "torso"
 radius = 0.125
 height = 0.4375
 
 [node name="UnderBoss" type="SpringBoneCollisionSphere3D" parent="HairSupports/Stowed"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.09375, -0.2375, 0.21875)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.09375, -0.1125, 0.21875)
 bone_name = "torso"
 radius = 0.125
 
