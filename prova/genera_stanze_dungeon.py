@@ -2,11 +2,11 @@
 coi loro gruppo.json (ARCHITETTURA §7.5, «La composizione di un piano»).
 
 Sono gallerie di caverna, non stanze squadrate (la persona, 16/12/2026): una pianta di celle, unione di rettangoli, con le anse e un lobo
-verso ogni uscita; pareti, angoli, archi e soffitto li mette `scava` di genera_gallerie.py, a file, così la roccia arriva a filo della cima
-delle lastre e fra parete e soffitto non resta nessuna fessura (`prova/controlla_soffitti.py`). Le misure sono quelle della tipologia
+verso ogni uscita; pareti, angoli, archi e soffitto li mette `scava` di genera_gallerie.py, coi pezzi alti di SNZ-187 (7 m, 11 nell'arena),
+che arrivano a filo della cima delle lastre: fra parete e soffitto non resta nessuna fessura (`prova/controlla_soffitti.py`). Le misure sono quelle della tipologia
 (gioco/dati/tipologie_stanze.json), controllate prima di scrivere.
 
-Ogni gruppo: un ingresso, un passaggio al piano dopo (il marcatore `portale` dove si scende), un vicolo col premio, nove stanze normali di
+Ogni gruppo: un ingresso, un passaggio al piano dopo (il pozzo `grotta_discesa`, col marcatore `portale` in cima ai gradini), un vicolo col premio, nove stanze normali di
 tre tipologie (una senza combattimento, per il ritmo) e un'arena del boss. Nel tema Cera l'arena è quella del Re dei Lumi; quella di Roccia
 viva serve solo perché un gruppo senza boss non si compone (RoomGroup.Problems): il primo dungeon finisce al piano 10.
 
@@ -28,6 +28,10 @@ from genera_gallerie import INTORNO, LATI, piu_grande, posto, quadrati, rettango
 
 TIPOLOGIE = {t['id']: t for t in json.load(open(os.path.join(GIOCO, 'dati', 'tipologie_stanze.json'), encoding='utf-8'))['entries']}
 RAGGIO_LUCI, LUCI_MAX = 20, 8         # ARCHITETTURA §7.6
+# Il pozzo della discesa (grotta_discesa, SNZ-187) al posto del pavimento: il controllo dei luoghi (LevelCheck) oggi lo legge come un buco
+# (open_edge, gap, narrow, small_room), perché non conosce un pavimento che scende sotto lo strato 0. Finché non lo conosce (proposta di card
+# per il Developer) resta spento, e la stanza del passaggio ha il solo marcatore `portale`, nel posto in cui andrà il pozzo.
+DISCESA = False
 VICINI = ['entrance', 'room', 'passage', 'boss', 'reward']
 
 
@@ -97,7 +101,7 @@ VANI_CORRENTI = []
 def punti(p, rng, nemici, bottino, distruttibili):
     """I punti del seme e l'inizio, nelle celle con 2 m liberi attorno, lontano dai vani."""
     VANI_CORRENTI[:] = vani(p)
-    dentro = interne(p.celle, 2)
+    dentro = interne(p.celle, 2) - getattr(p, 'vietate', set())
     n = sparsi(rng, dentro, nemici, 4, [], 4.5)
     b = sparsi(rng, dentro, bottino, 3, n, 3)
     d = sparsi(rng, dentro, distruttibili, 3, n + b, 2.5)
@@ -136,11 +140,11 @@ def arreda(s, p, tratti, tema, rng, alto, luci_max):
     usati, a_terra = set(), []
 
     def libero_a_terra(x, z, d=2.5):
-        return all(math.dist((x, z), q) >= d for q in a_terra) and lontano_vani(x, z, 3.5) and (math.floor(x), math.floor(z)) in p.celle
+        return all(math.dist((x, z), q) >= d for q in a_terra) and lontano_vani(x, z, 3.5) and (math.floor(x), math.floor(z)) in p.celle - getattr(p, 'vietate', set())
 
     # Le nicchie con le candele (Cera) sono pareti di scava: la loro luce conta.
     for pezzo, lato, linea, u, largo in tratti:
-        if pezzo == 'grotta_parete_nicchie':
+        if pezzo.startswith('grotta_parete_nicchie'):
             luci.append(davanti(lato, linea, u, 0.15)[::2][:2])
 
     # Le luci: prima quelle del tema lungo le pareti, fuori dal quarto buio, finché non bastano.
@@ -165,14 +169,14 @@ def arreda(s, p, tratti, tema, rng, alto, luci_max):
 
     # Gli arredi da parete, senza luce: muschio e radici, colate di cera.
     for pezzo, lato, linea, u, largo in da_parete:
-        if (lato, linea, u) in usati or pezzo == 'grotta_parete_nicchie' or rng.random() < 0.4:
+        if (lato, linea, u) in usati or pezzo.startswith('grotta_parete_nicchie') or rng.random() < 0.4:
             continue
         r = rng.random()
         if tema == 'roccia_viva':
             s.copia(*(('radici_pendenti', posto(lato, linea, u, alto - 4)) if r < 0.3 else ('radici_roccia', posto(lato, linea, u)) if r < 0.5
                       else ('muschio_parete', posto(lato, linea, u))))
         else:
-            s.copia('cera_colata_parete', posto(lato, linea, u))
+            s.copia('cera_colata_parete_alta', posto(lato, linea, u))
         usati.add((lato, linea, u))
 
     # A terra, contro la roccia: stalagmiti, massi e sassi, o mucchi di cera; i pezzi che fermano lasciano 2 m liberi fra loro e dai vani.
@@ -198,13 +202,13 @@ def arreda(s, p, tratti, tema, rng, alto, luci_max):
         if len(messi) >= quanti:
             break
         x, z = i + 0.5, k + 0.5
-        if any(math.dist((x, z), q) < 5 for q in messi) or not lontano_vani(x, z, 3.5):
+        if any(math.dist((x, z), q) < 5 for q in messi) or not lontano_vani(x, z, 3.5) or (i, k) in getattr(p, 'vietate', set()):
             continue
         g = 90 * rng.randrange(4)
         if tema == 'roccia_viva':
             r = rng.random()
             if r < 0.4:
-                s.copia('stalattiti', (x, alto - 4, z, g))
+                s.copia('stalattiti_lunghe', (x, alto - 4, z, g))
             elif r < 0.75:
                 s.copia('muschio_terra', (x, 0, z, g))
             else:
@@ -248,6 +252,15 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
     tratti = scava(s, p.celle, {l: m for l, m in p.uscite.items()}, alto=alto, parete4=parete4)
 
     # I punti dipendono solo dalla stanza; gli arredi anche dalla variante.
+    # La discesa (passaggio): il pozzo di 4 × 4 m al posto del pavimento, con 3 m liberi a nord, da dove si scende, e 2 attorno.
+    pozzo = None
+    if portale:
+        dentro = interne(p.celle, 2)
+        candidati = [(i, k) for i, k in sorted(p.celle) if all((i + a, k + c) in dentro for a in range(4) for c in range(-1, 4))
+                     and all(math.dist((i + 2, k + 2), v) >= 7 for v in vani(p))]
+        i, k = random.Random(seme + 1).choice(candidati)
+        pozzo = (i, k)
+        p.vietate = {(i + a, k + c) for a in range(-1, 5) for c in range(-3, 5)}
     n, b, d, inizio = punti(p, random.Random(seme), nemici, bottino, distruttibili)
     rng = random.Random(seme * 7 + (variante or 0) * 1009)
     luci_max = 7 if tipo == 'arena' else 3 if tipo == 'piccola' else 4 if tipo == 'media' else 5
@@ -261,8 +274,14 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
 
     s.marca('inizio', inizio[0], 0, inizio[1])
     if portale:
-        c = sparsi(random.Random(seme + 1), interne(p.celle, 2), 1, 8, n + b + d + [inizio], 3)[0]
-        s.marca('portale', c[0], 0, c[1])
+        i, k = pozzo
+        if DISCESA:
+            for a in range(4):
+                for c in range(4):
+                    del s.celle[i + a, -1, k + c]
+            s.copia('grotta_discesa', (i + 2, 0, k + 2, 0))
+        # Il marcatore sulla cima dei gradini, dove si comincia a scendere.
+        s.marca('portale', i + 1, 0, k)
     for voce, celle in (('nemico', n), ('bottino', b), ('distruttibile', d)):
         for i, k in celle:
             s.marca(voce, i, 0, k)
