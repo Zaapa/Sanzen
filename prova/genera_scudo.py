@@ -8,7 +8,7 @@ camminando. `shield_raise` porta lo scudo davanti al petto in 4 campioni (0,133 
 `shield_block` è il colpo parato: lo scudo cede indietro col busto e torna; `shield_parry` è la parata perfetta: una spinta breve in avanti, col
 busto che entra; `shield_lower` torna alla posa di `idle`. La spada resta nella destra, avanti e alta, pronta al contrattacco.
 
-Lo scudo (`mod_scudo_guerriero`) sta fuori dall'avambraccio sinistro, a 4,5 unità dall'asse, col centro sull'avambraccio, e girato di 15°: il suo centro e la sua faccia si
+Lo scudo (`mod_scudo_guerriero`) sta fuori dall'avambraccio sinistro, a 5,5 unità dall'asse, col centro sull'avambraccio, parallelo al fianco: il suo centro e la sua faccia si
 contano da lì. Il braccio sinistro si dà coi suoi otto numeri (spalla, piega e giro del gomito, mano) e, dove la posa cambia, si ricava dal punto
 in cui deve andare lo scudo; il destro lo mette `genera_spada.film` dal pugno e dal verso della lama. Tutto entro BendLimits (90° le giunture, 60° il
 polso, 15° il busto, 30° la testa). Solo libreria standard. Chi le ritocca in Blockbench non usi più questo script: la sua versione vince.
@@ -28,7 +28,7 @@ from genera_spada import CORPO, IMPUGNA, PUGNI, animazione, braccio, film, gesto
 
 # ---- lo scudo, nell'avambraccio sinistro --------------------------------------------------------------------------------
 
-CENTRO_SCUDO = (-11.0, 19.0, 0.0)                                  # il perno dei cubi dello scudo, sulla faccia davanti all'imbracciatura
+CENTRO_SCUDO = (-12.0, 19.0, 0.0)                                  # il perno dei cubi dello scudo, sulla faccia davanti all'imbracciatura
 FACCIA = gira(matrice((0, SCUDO_GIRO, 0)), (-1.0, 0.0, 0.0))       # verso dove guarda la faccia, girata come nel modello
 CORPO_NUDO = [(o, {'rotation': [0, 0, 0], **c}) for o, c in pezzi(BASE)]
 TUTTI = CORPO_NUDO + [(o, c) for o, c in CORPO.cubi if o != 'fodero']
@@ -38,13 +38,14 @@ DENTRO_LA_SPALLA = ('spalla_l', 'spalla_r')    # il cubo della spalla sta già n
 TESTA_CENTRO, OCCHI = (0.0, 32.0), (30.0, 33.5)
 
 # ---- le pose, coi numeri della ricerca (SNZ-191) ------------------------------------------------------------------------
-# La guardia, con lo scudo grande imbracciato al centro (SNZ-191): il busto gira a destra di 12° e si china di 5°, la spalla sinistra viene
-# avanti di 1,6 unità, la testa resta dritta e verso il bersaglio. Visto da davanti lo scudo copre il petto e la testa sotto gli occhi, che
-# stanno sopra il bordo: la persona li vuole vedere (vedi --misure).
+# La guardia, con lo scudo grande imbracciato al centro (SNZ-191): lo scudo dritto, con la faccia al bersaglio (10°), e l'avambraccio quasi in
+# orizzontale (24°) davanti alla spalla sinistra; il busto gira a destra di 12° e piega di 5° a destra, la spalla sinistra viene avanti di
+# 1,4 unità, la testa si alza di 3° e resta verso il bersaglio. Più dritto, l'avambraccio entra nella corazza: il braccio è corto (3,5 unità
+# dalla spalla al gomito). Gli occhi stanno sopra il bordo (vedi --misure).
 
-BUSTO, TESTA = (-5.49, -12.27, -0.29), (0.17, 12.8, -3.19)
-SPALLA_L = (-0.38, 0.2, -1.62)
-GUARDIA_L = (31.79, -68.99, -46.7, 64.07, -22.56, -36.63, 28.85, -11.76)     # spalla, piega e giro del gomito, mano
+BUSTO, TESTA = (0.09, -11.66, 4.88), (-2.61, 7.77, -4.99)
+SPALLA_L = (-0.88, 0.2, -1.44)
+GUARDIA_L = (29.82, -73.17, -43.14, 72.66, 9.77, -57.3, 0.59, 4.01)     # spalla, piega e giro del gomito, mano
 # A metà dell'alzata: il gomito fuori e avanti, lo scudo di lato al petto e già girato in avanti.
 MEZZO_BUSTO, MEZZO_TESTA, MEZZO_SPALLA = (-2.0, -6.0, 0.0), (-1.0, 6.0, 0.0), (0.0, 0.1, -0.8)
 MEZZO_L = (8.8, -20.0, -1.0, 21.1, -56.7, -19.9, 16.0, 9.6)

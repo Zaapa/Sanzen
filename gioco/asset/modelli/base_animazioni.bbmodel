@@ -71780,9 +71780,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -4.44,
-									"y": -10.39,
-									"z": -0.2
+									"x": -0.54,
+									"y": -9.96,
+									"z": 3.42
 								}
 							],
 							"interpolation": "linear",
@@ -71794,9 +71794,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -71856,9 +71856,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.44,
-									"y": -9.02,
-									"z": 0.94
+									"x": 44.17,
+									"y": -8.75,
+									"z": 2.88
 								}
 							],
 							"interpolation": "linear",
@@ -71870,9 +71870,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 34.42,
-									"y": -7.34,
-									"z": 0.05
+									"x": 52.17,
+									"y": -7.39,
+									"z": 1.87
 								}
 							],
 							"interpolation": "linear",
@@ -71932,9 +71932,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.53,
-									"y": 28.82,
-									"z": -11.84
+									"x": -55.9,
+									"y": 0.36,
+									"z": 3.64
 								}
 							],
 							"interpolation": "linear",
@@ -71946,9 +71946,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -72008,9 +72008,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 53.61,
-									"y": 18.55,
-									"z": 23.34
+									"x": 20.69,
+									"y": 25.31,
+									"z": 9.17
 								}
 							],
 							"interpolation": "linear",
@@ -72022,9 +72022,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 51.72,
-									"y": 19.65,
-									"z": 23.08
+									"x": 4.36,
+									"y": 26.86,
+									"z": 1.97
 								}
 							],
 							"interpolation": "linear",
@@ -72084,9 +72084,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.18,
-									"y": 10.76,
-									"z": -2.23
+									"x": -2.13,
+									"y": 7.24,
+									"z": -3.49
 								}
 							],
 							"interpolation": "linear",
@@ -72098,9 +72098,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -72160,9 +72160,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 61.14,
-									"y": -5.57,
-									"z": -9.99
+									"x": 65.03,
+									"y": 6.04,
+									"z": 12.73
 								}
 							],
 							"interpolation": "linear",
@@ -72174,9 +72174,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -72236,9 +72236,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 44.84,
-									"y": -64.96,
-									"z": -75.16
+									"x": 42.01,
+									"y": -71.63,
+									"z": -69.15
 								}
 							],
 							"interpolation": "linear",
@@ -72250,9 +72250,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -72306,9 +72306,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -72320,9 +72320,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -72382,9 +72382,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -38.93,
-									"y": -18.78,
-									"z": -24.55
+									"x": -26.63,
+									"y": -15.68,
+									"z": -22.89
 								}
 							],
 							"interpolation": "linear",
@@ -72396,9 +72396,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -38.86,
-									"y": -18.17,
-									"z": -24.42
+									"x": -21.52,
+									"y": -13.39,
+									"z": -21.0
 								}
 							],
 							"interpolation": "linear",
@@ -72430,9 +72430,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -72444,9 +72444,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -6.46,
-									"y": -12.27,
-									"z": -0.29
+									"x": -0.88,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -72458,9 +72458,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -72478,9 +72478,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 33.57,
-									"y": -1.39,
-									"z": 11.35
+									"x": 51.53,
+									"y": -1.44,
+									"z": 10.11
 								}
 							],
 							"interpolation": "linear",
@@ -72492,23 +72492,23 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 33.35,
-									"y": -1.33,
-									"z": 11.34
+									"x": 51.09,
+									"y": -1.35,
+									"z": 9.94
 								}
 							],
 							"interpolation": "linear",
-							"time": 0.8667,
-							"uuid": "591bbdb7-f573-5ca3-b235-a09b46f69db9"
+							"time": 0.7667,
+							"uuid": "4724450f-e417-5a89-b100-627b10f2cec1"
 						},
 						{
 							"channel": "rotation",
 							"color": -1,
 							"data_points": [
 								{
-									"x": 33.57,
-									"y": -1.39,
-									"z": 11.35
+									"x": 51.53,
+									"y": -1.44,
+									"z": 10.11
 								}
 							],
 							"interpolation": "linear",
@@ -72526,9 +72526,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -72546,9 +72546,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 47.82,
-									"y": 4.39,
-									"z": 4.83
+									"x": 3.92,
+									"y": 5.92,
+									"z": 0.41
 								}
 							],
 							"interpolation": "linear",
@@ -72560,23 +72560,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 47.6,
-									"y": 4.43,
-									"z": 4.84
-								}
-							],
-							"interpolation": "linear",
-							"time": 0.8667,
-							"uuid": "b2bcd5c8-aad7-5c3a-884e-fc26d64c8835"
-						},
-						{
-							"channel": "rotation",
-							"color": -1,
-							"data_points": [
-								{
-									"x": 47.82,
-									"y": 4.39,
-									"z": 4.83
+									"x": 3.92,
+									"y": 5.92,
+									"z": 0.41
 								}
 							],
 							"interpolation": "linear",
@@ -72594,9 +72580,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -72608,9 +72594,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 1.14,
-									"y": 12.8,
-									"z": -3.19
+									"x": -1.64,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -72622,9 +72608,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -72642,9 +72628,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -72662,9 +72648,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -72676,9 +72662,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -72696,9 +72682,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -44.46,
-									"y": -8.04,
-									"z": -19.09
+									"x": -25.46,
+									"y": -3.25,
+									"z": -20.14
 								}
 							],
 							"interpolation": "linear",
@@ -72710,9 +72696,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -42.82,
-									"y": -7.61,
-									"z": -18.82
+									"x": -24.13,
+									"y": -2.83,
+									"z": -19.67
 								}
 							],
 							"interpolation": "linear",
@@ -72724,9 +72710,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -44.46,
-									"y": -8.04,
-									"z": -19.09
+									"x": -25.46,
+									"y": -3.25,
+									"z": -20.14
 								}
 							],
 							"interpolation": "linear",
@@ -72758,9 +72744,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -72772,9 +72758,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.13,
-									"y": -13.57,
-									"z": -0.07
+									"x": 1.52,
+									"y": -13.41,
+									"z": 1.22
 								}
 							],
 							"interpolation": "linear",
@@ -72800,9 +72786,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.67,
-									"y": -13.73,
-									"z": -0.05
+									"x": 1.55,
+									"y": -13.63,
+									"z": 0.76
 								}
 							],
 							"interpolation": "linear",
@@ -72814,9 +72800,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.16,
-									"y": -12.54,
-									"z": -0.24
+									"x": -0.46,
+									"y": -12.03,
+									"z": 4.12
 								}
 							],
 							"interpolation": "linear",
@@ -72828,9 +72814,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -6.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": -0.91,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -72842,9 +72828,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -72862,9 +72848,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 34.11,
-									"y": 6.24,
-									"z": 25.68
+									"x": 51.86,
+									"y": 5.45,
+									"z": 19.55
 								}
 							],
 							"interpolation": "linear",
@@ -72876,9 +72862,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 17.54,
-									"y": 10.6,
-									"z": 25.53
+									"x": 21.98,
+									"y": 10.41,
+									"z": 24.0
 								}
 							],
 							"interpolation": "linear",
@@ -72904,9 +72890,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 15.25,
-									"y": 11.13,
-									"z": 25.58
+									"x": 18.22,
+									"y": 11.01,
+									"z": 24.63
 								}
 							],
 							"interpolation": "linear",
@@ -72918,9 +72904,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 29.43,
-									"y": 7.03,
-									"z": 26.05
+									"x": 45.5,
+									"y": 6.42,
+									"z": 20.9
 								}
 							],
 							"interpolation": "linear",
@@ -72932,9 +72918,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 32.65,
-									"y": 6.1,
-									"z": 26.16
+									"x": 51.7,
+									"y": 5.38,
+									"z": 20.05
 								}
 							],
 							"interpolation": "linear",
@@ -72946,9 +72932,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 34.11,
-									"y": 6.24,
-									"z": 25.68
+									"x": 51.86,
+									"y": 5.45,
+									"z": 19.55
 								}
 							],
 							"interpolation": "linear",
@@ -72966,9 +72952,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -72980,9 +72966,51 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -56.2,
+									"y": 0.41,
+									"z": 3.71
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.0333,
+							"uuid": "83c5ab17-7167-5413-9225-2d3a16fc3e4b"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -55.84,
+									"y": 0.35,
+									"z": 3.61
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.0667,
+							"uuid": "d541a131-556e-59f9-b6c2-45f9190dd9c7"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.2,
+							"uuid": "bfc3054e-9523-5ea8-a13d-c4849ed34074"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -73000,9 +73028,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 50.02,
-									"y": -14.96,
-									"z": -17.12
+									"x": 4.14,
+									"y": -19.35,
+									"z": -1.37
 								}
 							],
 							"interpolation": "linear",
@@ -73014,9 +73042,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 69.96,
-									"y": -8.65,
-									"z": -22.4
+									"x": 59.42,
+									"y": -12.26,
+									"z": -19.77
 								}
 							],
 							"interpolation": "linear",
@@ -73042,9 +73070,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 72.86,
-									"y": -7.53,
-									"z": -23.01
+									"x": 66.06,
+									"y": -10.08,
+									"z": -21.51
 								}
 							],
 							"interpolation": "linear",
@@ -73056,9 +73084,23 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 57.06,
-									"y": -13.09,
-									"z": -19.27
+									"x": 42.24,
+									"y": -16.69,
+									"z": -14.62
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.1333,
+							"uuid": "f17eae7c-0308-53e9-a2f4-1bd90de9683e"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": 17.05,
+									"y": -19.61,
+									"z": -5.88
 								}
 							],
 							"interpolation": "linear",
@@ -73070,9 +73112,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 53.36,
-									"y": -14.16,
-									"z": -18.21
+									"x": 5.42,
+									"y": -19.63,
+									"z": -1.83
 								}
 							],
 							"interpolation": "linear",
@@ -73084,37 +73126,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 52.5,
-									"y": -14.38,
-									"z": -17.93
-								}
-							],
-							"interpolation": "linear",
-							"time": 0.2667,
-							"uuid": "b0a74942-794c-56ec-995a-ac4c9f4d22a2"
-						},
-						{
-							"channel": "rotation",
-							"color": -1,
-							"data_points": [
-								{
-									"x": 50.27,
-									"y": -14.91,
-									"z": -17.2
-								}
-							],
-							"interpolation": "linear",
-							"time": 0.3667,
-							"uuid": "94b56fec-723b-5546-a599-f8d858e95513"
-						},
-						{
-							"channel": "rotation",
-							"color": -1,
-							"data_points": [
-								{
-									"x": 50.02,
-									"y": -14.96,
-									"z": -17.12
+									"x": 4.14,
+									"y": -19.35,
+									"z": -1.37
 								}
 							],
 							"interpolation": "linear",
@@ -73132,9 +73146,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73146,9 +73160,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 6.17,
-									"y": 14.3,
-									"z": -3.19
+									"x": 3.39,
+									"y": 9.27,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73160,9 +73174,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 8.17,
-									"y": 14.8,
-									"z": -3.19
+									"x": 5.39,
+									"y": 9.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73174,9 +73188,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 6.92,
-									"y": 14.49,
-									"z": -3.19
+									"x": 4.14,
+									"y": 9.46,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73188,9 +73202,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 1.42,
-									"y": 13.11,
-									"z": -3.19
+									"x": -1.36,
+									"y": 8.08,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73202,9 +73216,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73216,9 +73230,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73236,9 +73250,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -73250,9 +73264,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 58.11,
-									"y": -15.98,
-									"z": -23.38
+									"x": 55.77,
+									"y": 0.13,
+									"z": 1.63
 								}
 							],
 							"interpolation": "linear",
@@ -73264,9 +73278,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 55.55,
-									"y": -18.08,
-									"z": -24.34
+									"x": 50.06,
+									"y": -0.79,
+									"z": -0.94
 								}
 							],
 							"interpolation": "linear",
@@ -73278,9 +73292,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 57.15,
-									"y": -16.77,
-									"z": -23.74
+									"x": 53.63,
+									"y": -0.21,
+									"z": 0.66
 								}
 							],
 							"interpolation": "linear",
@@ -73292,9 +73306,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 64.21,
-									"y": -10.97,
-									"z": -21.09
+									"x": 69.33,
+									"y": 2.32,
+									"z": 7.73
 								}
 							],
 							"interpolation": "linear",
@@ -73306,9 +73320,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -73320,9 +73334,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -73340,9 +73354,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -73354,9 +73368,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 19.91,
-									"y": -67.41,
-									"z": -40.07
+									"x": 13.12,
+									"y": -74.15,
+									"z": -30.54
 								}
 							],
 							"interpolation": "linear",
@@ -73368,9 +73382,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 15.95,
-									"y": -66.88,
-									"z": -37.86
+									"x": 7.56,
+									"y": -74.47,
+									"z": -26.34
 								}
 							],
 							"interpolation": "linear",
@@ -73382,9 +73396,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 18.43,
-									"y": -67.21,
-									"z": -39.25
+									"x": 11.04,
+									"y": -74.27,
+									"z": -28.97
 								}
 							],
 							"interpolation": "linear",
@@ -73396,9 +73410,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 29.32,
-									"y": -68.66,
-									"z": -45.32
+									"x": 26.34,
+									"y": -73.37,
+									"z": -40.52
 								}
 							],
 							"interpolation": "linear",
@@ -73410,9 +73424,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -73424,9 +73438,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -73438,9 +73452,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -73458,9 +73472,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -47.66,
-									"y": 5.42,
-									"z": -13.6
+									"x": -30.11,
+									"y": 9.59,
+									"z": -20.05
 								}
 							],
 							"interpolation": "linear",
@@ -73472,9 +73486,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -50.09,
-									"y": 5.1,
-									"z": -9.61
+									"x": -45.71,
+									"y": 6.15,
+									"z": -11.22
 								}
 							],
 							"interpolation": "linear",
@@ -73500,9 +73514,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -50.51,
-									"y": 5.02,
-									"z": -9.03
+									"x": -47.67,
+									"y": 5.66,
+									"z": -10.17
 								}
 							],
 							"interpolation": "linear",
@@ -73514,9 +73528,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -48.78,
-									"y": 5.14,
-									"z": -12.34
+									"x": -33.43,
+									"y": 8.58,
+									"z": -18.46
 								}
 							],
 							"interpolation": "linear",
@@ -73528,9 +73542,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -48.38,
-									"y": 5.17,
-									"z": -13.09
+									"x": -30.19,
+									"y": 9.25,
+									"z": -20.34
 								}
 							],
 							"interpolation": "linear",
@@ -73542,9 +73556,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -47.66,
-									"y": 5.42,
-									"z": -13.6
+									"x": -30.11,
+									"y": 9.59,
+									"z": -20.05
 								}
 							],
 							"interpolation": "linear",
@@ -73576,9 +73590,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -73590,9 +73604,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -6.88,
-									"y": -12.4,
-									"z": -0.13
+									"x": -4.4,
+									"y": -12.13,
+									"z": 2.17
 								}
 							],
 							"interpolation": "linear",
@@ -73604,9 +73618,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -7.72,
-									"y": -12.47,
-									"z": -0.03
+									"x": -7.1,
+									"y": -12.41,
+									"z": 0.54
 								}
 							],
 							"interpolation": "linear",
@@ -73618,9 +73632,23 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -7.81,
-									"y": -12.48,
-									"z": -0.02
+									"x": -8.0,
+									"y": -12.5,
+									"z": 0.0
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.1,
+							"uuid": "03c52c85-957f-57fd-adb0-21f67323bf51"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -7.4,
+									"y": -12.44,
+									"z": 0.36
 								}
 							],
 							"interpolation": "linear",
@@ -73632,9 +73660,23 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.68,
-									"y": -12.29,
-									"z": -0.27
+									"x": -3.96,
+									"y": -12.08,
+									"z": 2.44
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.2,
+							"uuid": "6860c5d2-dca1-548e-8eb7-e87ea6849f97"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -0.51,
+									"y": -11.72,
+									"z": 4.52
 								}
 							],
 							"interpolation": "linear",
@@ -73646,9 +73688,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -73666,9 +73708,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 33.57,
-									"y": -1.39,
-									"z": 11.35
+									"x": 51.53,
+									"y": -1.44,
+									"z": 10.11
 								}
 							],
 							"interpolation": "linear",
@@ -73680,9 +73722,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 15.62,
-									"y": -5.84,
-									"z": 12.01
+									"x": 23.6,
+									"y": -5.86,
+									"z": 11.45
 								}
 							],
 							"interpolation": "linear",
@@ -73694,9 +73736,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 4.85,
+									"x": 6.84,
 									"y": -8.51,
-									"z": 12.4
+									"z": 12.26
 								}
 							],
 							"interpolation": "linear",
@@ -73722,9 +73764,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 3.65,
-									"y": -8.8,
-									"z": 12.44
+									"x": 4.98,
+									"y": -8.81,
+									"z": 12.35
 								}
 							],
 							"interpolation": "linear",
@@ -73736,9 +73778,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 9.63,
-									"y": -7.32,
-									"z": 12.22
+									"x": 14.29,
+									"y": -7.33,
+									"z": 11.9
 								}
 							],
 							"interpolation": "linear",
@@ -73750,9 +73792,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 25.19,
-									"y": -3.47,
-									"z": 11.66
+									"x": 38.49,
+									"y": -3.5,
+									"z": 10.73
 								}
 							],
 							"interpolation": "linear",
@@ -73764,9 +73806,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.18,
-									"y": -1.99,
-									"z": 11.44
+									"x": 47.8,
+									"y": -2.03,
+									"z": 10.29
 								}
 							],
 							"interpolation": "linear",
@@ -73778,9 +73820,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 33.57,
-									"y": -1.39,
-									"z": 11.35
+									"x": 51.53,
+									"y": -1.44,
+									"z": 10.11
 								}
 							],
 							"interpolation": "linear",
@@ -73798,9 +73840,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -73812,9 +73854,23 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.34,
-									"y": 28.94,
-									"z": -11.78
+									"x": -55.98,
+									"y": 0.5,
+									"z": 3.77
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.0667,
+							"uuid": "5dc2e1e0-f08e-56fb-8430-84cf6a6afcb2"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -56.2,
+									"y": 0.51,
+									"z": 3.81
 								}
 							],
 							"interpolation": "linear",
@@ -73826,9 +73882,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -73846,9 +73902,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 47.82,
-									"y": 4.39,
-									"z": 4.83
+									"x": 3.92,
+									"y": 5.92,
+									"z": 0.41
 								}
 							],
 							"interpolation": "linear",
@@ -73860,9 +73916,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 69.01,
-									"y": 1.22,
-									"z": 3.18
+									"x": 49.58,
+									"y": 2.04,
+									"z": 2.39
 								}
 							],
 							"interpolation": "linear",
@@ -73874,9 +73930,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 81.78,
-									"y": 0.22,
-									"z": 1.52
+									"x": 76.92,
+									"y": 0.33,
+									"z": 1.43
 								}
 							],
 							"interpolation": "linear",
@@ -73902,9 +73958,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 83.2,
-									"y": 0.16,
-									"z": 1.32
+									"x": 79.96,
+									"y": 0.22,
+									"z": 1.26
 								}
 							],
 							"interpolation": "linear",
@@ -73916,9 +73972,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 76.1,
-									"y": 0.57,
-									"z": 2.3
+									"x": 64.76,
+									"y": 0.94,
+									"z": 2.0
 								}
 							],
 							"interpolation": "linear",
@@ -73930,9 +73986,23 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 57.69,
-									"y": 2.71,
-									"z": 4.28
+									"x": 45.02,
+									"y": 2.42,
+									"z": 2.42
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.2,
+							"uuid": "4df391ce-4799-5548-9196-adba6a63c158"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": 25.27,
+									"y": 4.19,
+									"z": 1.98
 								}
 							],
 							"interpolation": "linear",
@@ -73944,9 +74014,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 50.64,
-									"y": 3.88,
-									"z": 4.72
+									"x": 10.03,
+									"y": 5.48,
+									"z": 0.97
 								}
 							],
 							"interpolation": "linear",
@@ -73958,9 +74028,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 47.82,
-									"y": 4.39,
-									"z": 4.83
+									"x": 3.92,
+									"y": 5.92,
+									"z": 0.41
 								}
 							],
 							"interpolation": "linear",
@@ -73978,9 +74048,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -73992,9 +74062,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 5.17,
-									"y": 12.8,
-									"z": -5.97
+									"x": 2.39,
+									"y": 7.77,
+									"z": -7.77
 								}
 							],
 							"interpolation": "linear",
@@ -74006,9 +74076,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 8.17,
-									"y": 12.8,
-									"z": -7.63
+									"x": 5.39,
+									"y": 7.77,
+									"z": -9.43
 								}
 							],
 							"interpolation": "linear",
@@ -74020,9 +74090,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 9.17,
-									"y": 12.8,
-									"z": -8.19
+									"x": 6.39,
+									"y": 7.77,
+									"z": -9.99
 								}
 							],
 							"interpolation": "linear",
@@ -74034,9 +74104,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 8.5,
-									"y": 12.8,
-									"z": -7.82
+									"x": 5.72,
+									"y": 7.77,
+									"z": -9.62
 								}
 							],
 							"interpolation": "linear",
@@ -74048,23 +74118,37 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 4.67,
-									"y": 12.8,
-									"z": -5.69
+									"x": 4.06,
+									"y": 7.77,
+									"z": -8.69
 								}
 							],
 							"interpolation": "linear",
-							"time": 0.2,
-							"uuid": "c33b184c-d63b-58cf-80b1-bf79d43a4e1e"
+							"time": 0.1667,
+							"uuid": "3e7a65bd-0d90-5a42-8d52-e1b7add67e87"
 						},
 						{
 							"channel": "rotation",
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.84,
-									"y": 12.8,
-									"z": -3.56
+									"x": -0.28,
+									"y": 7.77,
+									"z": -6.29
+								}
+							],
+							"interpolation": "linear",
+							"time": 0.2333,
+							"uuid": "063b3cd4-cd50-5456-b62e-2c2c20d2290b"
+						},
+						{
+							"channel": "rotation",
+							"color": -1,
+							"data_points": [
+								{
+									"x": -1.94,
+									"y": 7.77,
+									"z": -5.36
 								}
 							],
 							"interpolation": "linear",
@@ -74076,9 +74160,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -74096,9 +74180,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -74110,9 +74194,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 69.07,
-									"y": -5.44,
-									"z": -12.55
+									"x": 78.19,
+									"y": 2.86,
+									"z": 15.48
 								}
 							],
 							"interpolation": "linear",
@@ -74124,9 +74208,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 71.03,
-									"y": -2.91,
-									"z": -7.79
+									"x": 81.37,
+									"y": 2.84,
+									"z": 19.17
 								}
 							],
 							"interpolation": "linear",
@@ -74138,9 +74222,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 71.68,
-									"y": -2.06,
-									"z": -6.2
+									"x": 82.43,
+									"y": 2.83,
+									"z": 20.4
 								}
 							],
 							"interpolation": "linear",
@@ -74152,9 +74236,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 71.24,
-									"y": -2.63,
-									"z": -7.26
+									"x": 81.73,
+									"y": 2.84,
+									"z": 19.58
 								}
 							],
 							"interpolation": "linear",
@@ -74166,9 +74250,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 70.16,
-									"y": -4.03,
-									"z": -9.91
+									"x": 79.96,
+									"y": 2.85,
+									"z": 17.53
 								}
 							],
 							"interpolation": "linear",
@@ -74180,9 +74264,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 67.34,
-									"y": -7.69,
-									"z": -16.78
+									"x": 75.37,
+									"y": 2.88,
+									"z": 12.2
 								}
 							],
 							"interpolation": "linear",
@@ -74194,9 +74278,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 66.25,
-									"y": -9.1,
-									"z": -19.43
+									"x": 73.6,
+									"y": 2.89,
+									"z": 10.15
 								}
 							],
 							"interpolation": "linear",
@@ -74208,9 +74292,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -74228,9 +74312,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -74242,9 +74326,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 37.97,
-									"y": -62.62,
-									"z": -64.47
+									"x": 35.41,
+									"y": -66.62,
+									"z": -61.65
 								}
 							],
 							"interpolation": "linear",
@@ -74256,9 +74340,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 41.68,
-									"y": -58.8,
-									"z": -75.14
+									"x": 38.77,
+									"y": -62.7,
+									"z": -72.76
 								}
 							],
 							"interpolation": "linear",
@@ -74270,9 +74354,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 42.92,
-									"y": -57.53,
-									"z": -78.69
+									"x": 39.88,
+									"y": -61.39,
+									"z": -76.47
 								}
 							],
 							"interpolation": "linear",
@@ -74284,9 +74368,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 42.09,
-									"y": -58.38,
-									"z": -76.32
+									"x": 39.14,
+									"y": -62.26,
+									"z": -74.0
 								}
 							],
 							"interpolation": "linear",
@@ -74298,9 +74382,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 40.03,
-									"y": -60.5,
-									"z": -70.4
+									"x": 37.28,
+									"y": -64.44,
+									"z": -67.83
 								}
 							],
 							"interpolation": "linear",
@@ -74312,9 +74396,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 34.67,
-									"y": -66.02,
-									"z": -54.99
+									"x": 32.43,
+									"y": -70.12,
+									"z": -51.78
 								}
 							],
 							"interpolation": "linear",
@@ -74326,9 +74410,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 32.61,
-									"y": -68.14,
-									"z": -49.07
+									"x": 30.57,
+									"y": -72.3,
+									"z": -45.61
 								}
 							],
 							"interpolation": "linear",
@@ -74340,9 +74424,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -74354,9 +74438,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -74374,9 +74458,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -44.46,
-									"y": -8.04,
-									"z": -19.09
+									"x": -25.46,
+									"y": -3.25,
+									"z": -20.14
 								}
 							],
 							"interpolation": "linear",
@@ -74388,9 +74472,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.13,
-									"y": -6.92,
-									"z": -17.6
+									"x": -27.69,
+									"y": -4.79,
+									"z": -18.06
 								}
 							],
 							"interpolation": "linear",
@@ -74402,9 +74486,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -31.14,
-									"y": -6.25,
-									"z": -16.7
+									"x": -29.03,
+									"y": -5.72,
+									"z": -16.82
 								}
 							],
 							"interpolation": "linear",
@@ -74430,23 +74514,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -30.58,
-									"y": -6.17,
-									"z": -16.6
-								}
-							],
-							"interpolation": "linear",
-							"time": 0.1333,
-							"uuid": "dfd7a4c3-16ef-5319-b581-7980de2af505"
-						},
-						{
-							"channel": "rotation",
-							"color": -1,
-							"data_points": [
-								{
-									"x": -33.36,
-									"y": -6.55,
-									"z": -17.1
+									"x": -28.43,
+									"y": -5.3,
+									"z": -17.37
 								}
 							],
 							"interpolation": "linear",
@@ -74458,23 +74528,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -40.58,
-									"y": -7.52,
-									"z": -18.39
-								}
-							],
-							"interpolation": "linear",
-							"time": 0.2333,
-							"uuid": "1bf32fd6-3a25-5639-b375-ef1f7395011e"
-						},
-						{
-							"channel": "rotation",
-							"color": -1,
-							"data_points": [
-								{
-									"x": -43.35,
-									"y": -7.89,
-									"z": -18.89
+									"x": -25.75,
+									"y": -3.45,
+									"z": -19.86
 								}
 							],
 							"interpolation": "linear",
@@ -74486,9 +74542,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -44.46,
-									"y": -8.04,
-									"z": -19.09
+									"x": -25.46,
+									"y": -3.25,
+									"z": -20.14
 								}
 							],
 							"interpolation": "linear",
@@ -74520,9 +74576,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -5.49,
-									"y": -12.27,
-									"z": -0.29
+									"x": 0.09,
+									"y": -11.66,
+									"z": 4.88
 								}
 							],
 							"interpolation": "linear",
@@ -74534,9 +74590,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -4.44,
-									"y": -10.39,
-									"z": -0.2
+									"x": -0.54,
+									"y": -9.96,
+									"z": 3.42
 								}
 							],
 							"interpolation": "linear",
@@ -74610,9 +74666,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 34.42,
-									"y": -7.34,
-									"z": 0.05
+									"x": 52.17,
+									"y": -7.39,
+									"z": 1.87
 								}
 							],
 							"interpolation": "linear",
@@ -74624,9 +74680,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.44,
-									"y": -9.02,
-									"z": 0.94
+									"x": 44.17,
+									"y": -8.75,
+									"z": 2.88
 								}
 							],
 							"interpolation": "linear",
@@ -74700,9 +74756,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.63,
-									"y": 28.85,
-									"z": -11.76
+									"x": -57.3,
+									"y": 0.59,
+									"z": 4.01
 								}
 							],
 							"interpolation": "linear",
@@ -74714,9 +74770,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -36.53,
-									"y": 28.82,
-									"z": -11.84
+									"x": -55.9,
+									"y": 0.36,
+									"z": 3.64
 								}
 							],
 							"interpolation": "linear",
@@ -74818,9 +74874,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 51.72,
-									"y": 19.65,
-									"z": 23.08
+									"x": 4.36,
+									"y": 26.86,
+									"z": 1.97
 								}
 							],
 							"interpolation": "linear",
@@ -74832,9 +74888,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 53.61,
-									"y": 18.55,
-									"z": 23.34
+									"x": 20.69,
+									"y": 25.31,
+									"z": 9.17
 								}
 							],
 							"interpolation": "linear",
@@ -74950,9 +75006,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 0.17,
-									"y": 12.8,
-									"z": -3.19
+									"x": -2.61,
+									"y": 7.77,
+									"z": -4.99
 								}
 							],
 							"interpolation": "linear",
@@ -74964,9 +75020,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.18,
-									"y": 10.76,
-									"z": -2.23
+									"x": -2.13,
+									"y": 7.24,
+									"z": -3.49
 								}
 							],
 							"interpolation": "linear",
@@ -75040,9 +75096,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 65.82,
-									"y": -9.66,
-									"z": -20.49
+									"x": 72.9,
+									"y": 2.9,
+									"z": 9.33
 								}
 							],
 							"interpolation": "linear",
@@ -75054,9 +75110,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 61.14,
-									"y": -5.57,
-									"z": -9.99
+									"x": 65.03,
+									"y": 6.04,
+									"z": 12.73
 								}
 							],
 							"interpolation": "linear",
@@ -75158,9 +75214,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 31.79,
-									"y": -68.99,
-									"z": -46.7
+									"x": 29.82,
+									"y": -73.17,
+									"z": -43.14
 								}
 							],
 							"interpolation": "linear",
@@ -75172,9 +75228,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": 44.84,
-									"y": -64.96,
-									"z": -75.16
+									"x": 42.01,
+									"y": -71.63,
+									"z": -69.15
 								}
 							],
 							"interpolation": "linear",
@@ -75270,9 +75326,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -75284,9 +75340,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -0.38,
+									"x": -0.88,
 									"y": 0.2,
-									"z": -1.62
+									"z": -1.44
 								}
 							],
 							"interpolation": "linear",
@@ -75388,9 +75444,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -38.86,
-									"y": -18.17,
-									"z": -24.42
+									"x": -21.52,
+									"y": -13.39,
+									"z": -21.0
 								}
 							],
 							"interpolation": "linear",
@@ -75402,9 +75458,9 @@
 							"color": -1,
 							"data_points": [
 								{
-									"x": -38.93,
-									"y": -18.78,
-									"z": -24.55
+									"x": -26.63,
+									"y": -15.68,
+									"z": -22.89
 								}
 							],
 							"interpolation": "linear",
