@@ -10,6 +10,7 @@ using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
@@ -65,6 +66,7 @@ public partial class Main : Node3D
     private const string TestPlayScene = "res://scenes/world/test_play.tscn";
     private const string GameMenuScene = "res://scenes/ui/game_menu.tscn";
     private const string InventoryScene = "res://scenes/ui/inventory_screen.tscn";
+    private const string CraftingScene = "res://scenes/ui/crafting_screen.tscn";
     private const string CharacterCreationScene = "res://scenes/ui/character_creation.tscn";
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
@@ -147,6 +149,12 @@ public partial class Main : Node3D
 
     /// <summary>L'inventario del personaggio nella scena di prova; <c>null</c> senza personaggio (il client, per ora).</summary>
     public InventoryScreen? Inventory => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<InventoryScreen>("InventoryScreen") : null;
+
+    /// <summary>
+    /// La schermata della lavorazione del personaggio di questo PC (SNZ-27), chiusa finché qualcuno non la apre su una struttura con
+    /// <see cref="CraftingScreen.Open"/>; <c>null</c> senza personaggio.
+    /// </summary>
+    public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
 
     /// <summary>Il menu in partita (SNZ-93), da quando si è aperto la prima volta; <c>null</c> nel menu principale.</summary>
     public GameMenu? GameMenu => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<GameMenu>("GameMenu") : null;
@@ -371,6 +379,7 @@ public partial class Main : Node3D
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
         _own = new MatchDeaths.Own(local.CharacterId, testPlay.Player, _carried);
         ShowInventory(_carried, local.CharacterId);
+        ShowCrafting(_carried);
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
@@ -405,6 +414,20 @@ public partial class Main : Node3D
         };
         testPlay.AddChild(screen);
         GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
+    }
+
+    /// <summary>La schermata della lavorazione (SNZ-27), chiusa: la apre chi offre una struttura, e decide <see cref="MatchItems"/>.</summary>
+    private void ShowCrafting(CarriedItems carried)
+    {
+        if (_match?.Items is not { Crafting: { } crafting } items)
+        {
+            return;
+        }
+
+        var screen = GameScenes.Instantiate<CraftingScreen>(CraftingScene);
+        screen.Setup(crafting, Simulation!.Content, carried);
+        screen.Work = items;
+        World.GetChild<TestPlay>(0).AddChild(screen);
     }
 
     /// <summary>
@@ -627,7 +650,10 @@ public partial class Main : Node3D
                 match.ItemPickedUp += match.Faces.ShowPickUp;
                 match.Clock = new MatchClock(match, simulation, () => _carried is not null);
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
-                match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
+                match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
+                {
+                    Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
+                };
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
                 var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place));

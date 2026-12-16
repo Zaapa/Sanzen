@@ -47,6 +47,11 @@ public partial class ItemsProbe : Node
     private static readonly ItemId Sword = new("iron_sword");
     private static readonly ItemId Armor = new("leather_armor");
 
+    // SNZ-27: la Fucina, e una sua ricetta da tre minerali.
+    private static readonly StructureId Forge = new("forge");
+    private static readonly RecipeId HelmetRecipe = new("iron_helmet");
+    private static readonly ItemId Helmet = new("iron_helmet");
+
     // Un oggetto da una cella che riempie la griglia: le monete non le conta nessun passo.
     private static readonly ItemId Filler = new("coin");
 
@@ -145,6 +150,20 @@ public partial class ItemsProbe : Node
         menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
         await NextFrame();
         Step("aperta");
+
+        // 0. SNZ-27: l'ospite, Fabbro, lavora alla Fucina coi suoi minerali: decide lui, il minerale si consuma, l'elmo entra e si salva.
+        var before = Mine.Slots.ToList();
+        Carry((Ore, 5));
+        var crafted = await CraftAtForge(HelmetRecipe);
+        var saved = Load(campaignId);
+        Check(Count(Ore) == 2 && Count(Helmet) == 1 && OnDisk(saved, HostName, Ore) == 2 && OnDisk(saved, HostName, Helmet) == 1 && crafted.StartsWith("Pronto", StringComparison.Ordinal),
+            $"alla Fucina: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, su disco {OnDisk(saved, HostName, Ore)} e {OnDisk(saved, HostName, Helmet)} («{crafted}»)");
+        for (var slot = 0; slot < before.Count; slot++)
+        {
+            Mine.Set(slot, before[slot]);
+        }
+
+        _main.SaveCampaign();
         Screen.Toggle();
 
         // 1. Aldo lascia a terra: il segnaposto compare anche qui, dove stava lui.
@@ -241,6 +260,11 @@ public partial class ItemsProbe : Node
     {
         await Enter(Aldo);
         Carry((Ore, 7));
+
+        // 0. SNZ-27: un client non lavora ancora alla Fucina (la richiesta all'ospite non c'è): lo dice, e niente cambia.
+        var refused = await CraftAtForge(HelmetRecipe);
+        Check(Count(Ore) == 7 && Count(Helmet) == 0 && refused == "Per ora qui lavora solo chi ospita la partita",
+            $"alla Fucina da client: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{refused}»)");
 
         // 1. Lascia a terra, dopo aver fatto due passi.
         await Walk("move_right", 0.3);
@@ -501,6 +525,22 @@ public partial class ItemsProbe : Node
         Check(Play?.Play is not null, $"{name} è in partita");
         Screen.Toggle();
         await NextFrame();
+    }
+
+    /// <summary>Apre la Fucina, lavora la ricetta <paramref name="recipe"/> e aspetta la risposta; poi la chiude e dice il messaggio a schermo.</summary>
+    private async Task<string> CraftAtForge(RecipeId recipe)
+    {
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(Forge);
+        await NextFrame();
+        var button = forge.CraftButtonOf(recipe) ?? throw new InvalidOperationException($"la Fucina non ha la ricetta {recipe.Value}");
+        Check(!button.Disabled, $"alla Fucina «{button.Text}» si preme ({forge.JobLabel.Text})");
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(() => forge.MessageLabel.Text.Length > 0, 5);
+        var message = forge.MessageLabel.Text;
+        forge.Close();
+        await NextFrame();
+        return message;
     }
 
     /// <summary>Addosso solo queste pile (il comando della prova), e il rapporto all'ospite.</summary>

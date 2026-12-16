@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -29,7 +31,7 @@ namespace Sanzen.Net;
 /// <param name="rules">Le regole dei posti, delle pile e delle distanze.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
 /// <param name="save">Salva la partita (sul client: manda il rapporto all'ospite).</param>
-public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, ICompanionLocator
+public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IRecipeWork, ICompanionLocator
 {
     private const string Tag = "[Sanzen] oggetti:";
 
@@ -47,6 +49,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
     /// <summary>Se questo PC ha un personaggio che può ricevere.</summary>
     public bool HasCharacter => carried() is not null;
+
+    /// <summary>La lavorazione delle ricette (SNZ-27); senza, nessuna ricetta si lavora.</summary>
+    public CraftingRules? Crafting { get; set; }
 
     // ---------------------------------------------------------------- chi c'è intorno
 
@@ -110,6 +115,26 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         own.Settling = match.IsClient;
         match.RequestArrange(new ItemArrange(slot, pile.ItemId.Value, quantity ?? pile.Quantity, to));
+    }
+
+    /// <summary>
+    /// Chiede di lavorare la ricetta <paramref name="recipe"/> coi materiali dell'inventario (SNZ-27). Decide chi tiene gli inventari:
+    /// da soli e sull'ospite questo PC, subito; un client per ora ha la risposta <see cref="IRecipeWork.HostOnly"/>.
+    /// </summary>
+    public void Craft(RecipeId recipe)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        if (match.IsClient)
+        {
+            Answered?.Invoke(IRecipeWork.HostOnly);
+            return;
+        }
+
+        DecideCraft(match.OwnPeer, recipe, own.Job);
     }
 
     private void Offer(int slot, Guid? to)
@@ -307,6 +332,60 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         GD.Print($"{Tag} il peer {peer} beve {pile.ItemId.Value}: vita {drinker.Health.Current}/{drinker.Health.Max}");
         Settle(from, null, slot, pile with { Quantity = 1 }, null);
+    }
+
+    /// <summary>
+    /// Il peer, che ha il job <paramref name="job"/>, lavora la ricetta <paramref name="recipe"/> con <see cref="CraftingRules"/> sul suo
+    /// inventario (SNZ-27): i materiali si tolgono e il prodotto entra nello stesso passo, e ciò che non entra va a terra accanto a lui;
+    /// poi si salva una volta sola, e solo dopo lo sa chi ha chiesto: i cambi uno per uno, nell'ordine, e per ultima la risposta. Un
+    /// no (job, materiali) non cambia niente.
+    /// </summary>
+    public void DecideCraft(int peer, RecipeId recipe, JobId job)
+    {
+        if (Crafting is null || match.IsDead(peer))
+        {
+            Answer(peer, null);
+            return;
+        }
+
+        if (PartyOf(peer) is not { } from || match.PositionOf(peer) is not { } at)
+        {
+            Answer(peer, null);
+            return;
+        }
+
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, from.Inventory);
+        if (!crafted.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");
+            Answer(peer, crafted.Errors[0].Code);
+            return;
+        }
+
+        var made = crafted.Value;
+        if (made.Left is { } left)
+        {
+            PlaceOnGround(left, at);
+        }
+
+        var changes = new List<InventoryChange>();
+        if (from.Member is { } member)
+        {
+            changes.AddRange(made.Taken.Select(taken => member.Ledger.Took(taken.Slot, taken.Pile)));
+            if (made.Delivered is { } delivered)
+            {
+                changes.Add(member.Ledger.Added(delivered));
+            }
+        }
+
+        var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
+        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered?.Quantity ?? 0} nell'inventario, {made.Left?.Quantity ?? 0} a terra");
+        foreach (var change in changes)
+        {
+            Tell(peer, change, false, null);
+        }
+
+        Tell(peer, null, true, OwnError(from, notSaved) ?? (made.Left is null ? null : IRecipeWork.CraftedOnGround));
     }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>

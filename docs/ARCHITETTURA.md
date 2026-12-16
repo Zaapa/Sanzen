@@ -757,6 +757,14 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
   arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
 
+  **La lavorazione** (SNZ-27) segue lo stesso ordine, con `Rules/Crafting` (`CraftingRules`) sull'inventario che decide chi tiene gli
+  inventari: nello stesso passo toglie i materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto
+  come una raccolta, mette a terra accanto ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila
+  tolta e uno per il prodotto, e per ultima la risposta. Il job che serve è quello della ricetta (`ricette.json`), e chi chiama non lo guarda.
+  La richiesta di un client all'ospite non c'è ancora nel protocollo: oggi lavora chi decide (da soli e l'ospite), e un client ha la risposta
+  `crafting_host_only`. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` tiene chiusa
+  finché chi offre una struttura (SNZ-26) non la apre con `Open(structureId)`; quella completa è di SNZ-29.
+
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
   viaggia solo alla nascita (`BodyMode.Still`). Chi c'è, col nome del personaggio per «Dai a …», lo dice
