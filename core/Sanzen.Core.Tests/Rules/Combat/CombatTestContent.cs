@@ -56,7 +56,9 @@ internal static class CombatTestContent
     public const string Classes = """
         { "entries": [
           { "id": "test_warrior", "tags": ["melee"], "basicAttack": "test_strike",
-            "modifiers": [ { "stat": "damage", "kind": "add", "value": 2 }, { "stat": "max_health", "kind": "multiply", "value": 0.1 } ] },
+            "modifiers": [ { "stat": "damage", "kind": "add", "value": 2 }, { "stat": "max_health", "kind": "multiply", "value": 0.1 } ],
+            "guard": { "arcDegrees": 120, "reduction": 0.75, "stamina": 50, "staminaPerBlock": 20, "staminaPerSecond": 10, "paceShare": 0.5,
+              "parrySeconds": 0.2, "parryRearmSeconds": 0.5, "staggerSeconds": 1, "riposteSeconds": 1.5, "riposteScale": 2 } },
           { "id": "test_plain" }
         ] }
         """;
@@ -64,6 +66,9 @@ internal static class CombatTestContent
     public static ContentDb Content { get; } = Load();
 
     public static ClassDef Warrior => Content.Classes.Get(new ClassId("test_warrior"));
+
+    /// <summary>Una classe senza attacco e senza scudo.</summary>
+    public static ClassDef Plain => Content.Classes.Get(new ClassId("test_plain"));
 
     public static Simulation NewSimulation() => SimulationBuilder.CreateStandard(Content).Build();
 

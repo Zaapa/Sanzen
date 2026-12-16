@@ -271,9 +271,14 @@ public partial class EnemyPack : Node
         return _ray.IsColliding();
     }
 
-    // Un colpo si sente; e chi lo prende, se è un nemico, sa da chi viene.
+    // Un colpo si sente; e chi lo prende, se è un nemico, sa da chi viene. Un nemico la cui botta è parata alla perfezione barcolla, su ogni PC (SNZ-190).
     private void OnDamaged(CombatantDamaged damaged)
     {
+        if (damaged.Guard == GuardOutcome.Parried)
+        {
+            _enemies.Find(enemy => enemy.Combatant.Id == damaged.SourceId)?.ShowStagger();
+        }
+
         if (!IsDeciding || _simulation is null || _noise is null || !_simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
             return;

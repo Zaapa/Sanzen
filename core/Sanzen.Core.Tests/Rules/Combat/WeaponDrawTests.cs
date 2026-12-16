@@ -19,6 +19,23 @@ public class WeaponDrawTests
         }
     }
 
+    // SNZ-190: con lo scudo alzato le armi sono fuori, anche riposte col comando, e restano fuori finché è alzato.
+    [Fact]
+    public void TheRaisedShield_DrawsThem_AndKeepsThemOut()
+    {
+        var weapon = Sword();
+        weapon.Toggle();
+        weapon.Toggle();
+        Assert.False(weapon.IsDrawn);
+
+        for (var time = 0.0; time < 20; time += Step)
+        {
+            weapon.Guard();
+            weapon.Step(Step, false, isInHand: true);
+            Assert.True(weapon.IsDrawn);
+        }
+    }
+
     [Theory]
     [InlineData("strike")]
     [InlineData("hurt")]

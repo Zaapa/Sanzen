@@ -1,3 +1,4 @@
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Events;
 
@@ -34,7 +35,9 @@ public static class Damage
     /// pubblica <see cref="CombatantDamaged"/> e, se muore con questo colpo, <see cref="EnemyKilled"/> o
     /// <see cref="PlayerKilled"/>. Chi è già morto non subisce più
     /// niente, e nemmeno chi è protetto (<see cref="Combatant.ProtectedSeconds"/>, D-42). Chi sta schivando (SNZ-113,
-    /// <see cref="Combatant.DodgeSecondsLeft"/>) non perde niente, e si pubblica <see cref="CombatantDodged"/>. Il colpo su un giocatore
+    /// <see cref="Combatant.DodgeSecondsLeft"/>) non perde niente, e si pubblica <see cref="CombatantDodged"/>. Lo scudo alzato di chi è colpito
+    /// (SNZ-190, <see cref="ShieldGuard"/>) para i colpi da davanti: ne toglie una parte, o con la parata perfetta tutto, e allora chi ha colpito
+    /// barcolla e il prossimo colpo di chi ha parato è un contrattacco (<see cref="Combatant.Riposte"/>); <see cref="CombatantDamaged.Guard"/> lo dice. Il colpo su un giocatore
     /// lontano si decide quando lo vede lui (<see cref="Combatant.BlowDelaySeconds"/>). L'esito dice i punti persi adesso.
     /// </summary>
     public static int Deal(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
@@ -70,8 +73,19 @@ public static class Damage
             return 0;
         }
 
+        var guard = target.Guard?.Meet(target.Position, target.Yaw, attacker.Position) ?? GuardOutcome.None;
+        if (guard == GuardOutcome.Parried)
+        {
+            var parry = target.Guard!.Definition;
+            attacker.Stagger(parry.StaggerSeconds);
+            target.Riposte(parry.RiposteSeconds, parry.RiposteScale);
+            publish(new CombatantDamaged(target.Id, attacker.Id, 0, target.Health.Current) { Guard = guard });
+            return 0;
+        }
+
+        amount = guard == GuardOutcome.Blocked ? target.Guard!.Reduce(amount) : amount;
         var lost = target.IsUnbreakable ? 0 : target.Health.Lose(amount);
-        publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current));
+        publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current) { Guard = guard });
         if (target.Health.IsDead)
         {
             publish(DeathOf(target, attacker));

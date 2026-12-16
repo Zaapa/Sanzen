@@ -1,3 +1,4 @@
+using Sanzen.Core.Common;
 using Sanzen.Core.Net.Protocol;
 
 namespace Sanzen.Core.Tests.Net;
@@ -22,11 +23,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsNineteen_AndAClientOfEighteenIsRefused()
+    public void TheProtocolVersion_IsTwenty_AndAClientOfNineteenIsRefused()
     {
-        Assert.Equal(19, NetProtocol.Version);
+        Assert.Equal(20, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 18, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 19, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -92,6 +93,11 @@ public sealed class CharacterMessagesTests
         Assert.Equal(healed, HealthUpdate.FromBytes(healed.ToBytes()));
         var dodged = hit with { Lost = 0, Dodged = true }; // SNZ-113
         Assert.Equal(dodged, HealthUpdate.FromBytes(dodged.ToBytes()));
+        var blocked = hit with { Guard = GuardOutcome.Blocked }; // SNZ-190
+        var parried = hit with { Lost = 0, Guard = GuardOutcome.Parried };
+        Assert.Equal(blocked, HealthUpdate.FromBytes(blocked.ToBytes()));
+        Assert.Equal(parried, HealthUpdate.FromBytes(parried.ToBytes()));
+        Assert.Null(HealthUpdate.FromBytes((hit with { Guard = (GuardOutcome)7 }).ToBytes()));
         Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
         Assert.True(used.IsFinite);

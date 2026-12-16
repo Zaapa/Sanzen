@@ -16,7 +16,7 @@ namespace Sanzen.Core.Sim;
 /// </summary>
 public static class PlayerCombatants
 {
-    /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe e la vita piena.</summary>
+    /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe, il suo scudo se para (SNZ-190) e la vita piena.</summary>
     public static Combatant Create(Guid characterId, ClassDef characterClass, int level, EquipmentBonus equipment, GameParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(characterClass);
@@ -27,7 +27,11 @@ public static class PlayerCombatants
             [StatId.Damage] = parameters.Player.Damage,
         });
         stats.SetSource(ModifierSources.Class, characterClass.Modifiers.Select(modifier => StatModifier.From(modifier, ModifierSources.Class)));
-        var combatant = new Combatant(characterId, CombatTeam.Players, stats, characterClass.BasicAttack is { } attack ? [attack] : []) { Tags = characterClass.Tags };
+        var combatant = new Combatant(characterId, CombatTeam.Players, stats, characterClass.BasicAttack is { } attack ? [attack] : [])
+        {
+            Tags = characterClass.Tags,
+            Guard = characterClass.Guard is { } guard ? new ShieldGuard(guard) : null,
+        };
         Refresh(combatant, level, equipment, parameters.Progression);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;

@@ -97,6 +97,52 @@ public sealed class Combatant
         DodgeSecondsLeft = seconds;
     }
 
+    /// <summary>Lo scudo, se la sua classe para (SNZ-190, <c>guard</c> in <c>classi.json</c>); <c>null</c> se no.</summary>
+    public ShieldGuard? Guard { get; init; }
+
+    /// <summary>Dove guarda, in radianti, con la convenzione di <see cref="MeleeArc"/> (SNZ-190): lo dice il gioco, come la posizione.</summary>
+    public float Yaw { get; private set; }
+
+    /// <summary>I secondi in cui barcolla ancora (SNZ-190): una sua botta è stata parata alla perfezione, e non attacca. 0 se sta saldo.</summary>
+    public double StaggerSecondsLeft { get; private set; }
+
+    /// <summary>Vero mentre barcolla.</summary>
+    public bool IsStaggered => StaggerSecondsLeft > 0;
+
+    /// <summary>I secondi in cui il suo prossimo colpo è un contrattacco, dopo una parata perfetta (SNZ-190); 0 se non lo è.</summary>
+    public double RiposteSecondsLeft { get; private set; }
+
+    private double _riposteScale = 1;
+
+    /// <summary>Si gira verso <paramref name="yaw"/>, in radianti.</summary>
+    public void Face(float yaw) => Yaw = yaw;
+
+    /// <summary>Barcolla per <paramref name="seconds"/> secondi; un barcollare più lungo già in corso resta.</summary>
+    public void Stagger(double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        StaggerSecondsLeft = Math.Max(StaggerSecondsLeft, seconds);
+    }
+
+    /// <summary>Per <paramref name="seconds"/> secondi il suo prossimo colpo fa <paramref name="scale"/> volte il danno.</summary>
+    public void Riposte(double seconds, double scale)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        (RiposteSecondsLeft, _riposteScale) = (seconds, scale);
+    }
+
+    /// <summary>Il moltiplicatore del colpo che parte adesso: quello del contrattacco, che così finisce, o 1.</summary>
+    internal double TakeRiposte()
+    {
+        if (RiposteSecondsLeft <= 0)
+        {
+            return 1;
+        }
+
+        RiposteSecondsLeft = 0;
+        return _riposteScale;
+    }
+
     internal void Await(PendingBlow blow) => _blows.Add(blow);
 
     internal void Remember(Guid victim) => _victims.Add(victim);
@@ -108,13 +154,16 @@ public sealed class Combatant
         Position = position;
     }
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, e i colpi che aspettavano.</summary>
+    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo, barcollare e contrattacco, e i colpi che aspettavano.</summary>
     public void Tick(double deltaSeconds)
     {
         Abilities.Tick(deltaSeconds);
         Effects.Tick(deltaSeconds);
         ProtectedSeconds = Math.Max(0, ProtectedSeconds - deltaSeconds);
         DodgeSecondsLeft = Math.Max(0, DodgeSecondsLeft - deltaSeconds);
+        StaggerSecondsLeft = Math.Max(0, StaggerSecondsLeft - deltaSeconds);
+        RiposteSecondsLeft = Math.Max(0, RiposteSecondsLeft - deltaSeconds);
+        Guard?.Tick(deltaSeconds);
         for (var index = 0; index < _blows.Count; index++)
         {
             var blow = _blows[index];

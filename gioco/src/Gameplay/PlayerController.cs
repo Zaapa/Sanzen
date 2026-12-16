@@ -242,7 +242,7 @@ public partial class PlayerController : CharacterBody3D
         // Chi sta fermo ma è per aria cade lo stesso.
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon;
+        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding; // con lo scudo alzato non si corre (SNZ-190)
         var holdsCrouch = !isStill && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;
@@ -258,7 +258,7 @@ public partial class PlayerController : CharacterBody3D
         var (isJump, isHeld) = (_jump.IsJumping, _jump.IsHeld);
         var velocity = isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
             : isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
-            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow) * (camera.IsAimingWeapon ? AimingPace : 1f));
+            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow) * (camera.IsAimingWeapon ? AimingPace : 1f) * Combat.PaceShare);
         var from = Position;
         _drop = 0f;
         if (isHeld)

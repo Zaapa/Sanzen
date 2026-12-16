@@ -22,6 +22,9 @@ namespace Sanzen.Gameplay.Enemies;
 /// la direzione e porta il corpo in avanti con la strada dei dati. Gli altri PC lo vedono dove dice l'ospite, coi gesti che conta
 /// (<see cref="Gestures"/>) e la vita che manda. A vita zero fa l'animazione della morte, e dopo <c>enemies.corpseSeconds</c> chi decide
 /// lo toglie.</para>
+/// <para>Se una sua botta è parata alla perfezione da uno scudo (SNZ-190) barcolla: chi decide interrompe l'attacco e lo tiene fermo finché le regole
+/// dicono che barcolla (<see cref="Combatant.IsStaggered"/>), e su ogni PC il gesto si interrompe e il corpo ondeggia all'indietro
+/// (<see cref="ShowStagger"/>).</para>
 /// <para>L'aspetto può avere, accanto a <c>Model</c>, un secondo <see cref="AnimationPlayer"/>, <c>Glow</c>, con animazioni degli stessi
 /// nomi (le luci che pulsano, SNZ-175): parte insieme a quella del modello, se ce l'ha.</para>
 /// </summary>
@@ -43,6 +46,11 @@ public partial class Enemy : CharacterBody3D, IShownGestures
 
     // Fin dove attacca: un poco meno della portata, per arrivare davvero.
     private const double ReachShare = 0.9;
+
+    // Come si vede che barcolla (SNZ-190), solo aspetto: per quanto ondeggia, di quanti gradi all'indietro al massimo, e quante volte.
+    private const double StaggerShowSeconds = 0.6;
+    private const float StaggerDegrees = 14f;
+    private const float StaggerSways = 1.5f;
 
     private Simulation _simulation = null!;
     private GameEvents _events = null!;
@@ -66,6 +74,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     private Vector3? _home;
     private EnemyPack? _pack;
     private StringName? _clip;
+    private double _staggerShown = -1;
 
     /// <summary>Quanto in fretta si gira, in gradi al secondo.</summary>
     [Export]
@@ -128,6 +137,9 @@ public partial class Enemy : CharacterBody3D, IShownGestures
 
     /// <summary>Se l'attacco lo sta portando in avanti (<c>lunge</c>): dal distacco alla fine della strada, con la direzione fissata.</summary>
     public bool IsLunging => _attackClock >= 0 && _attack?.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds && _attackClock < lunge.EndSeconds;
+
+    /// <summary>Quante volte ha mostrato di barcollare su questo PC (SNZ-190).</summary>
+    public int StaggersShown { get; private set; }
 
     /// <summary>Le animazioni delle sue luci (<c>Glow</c>); <c>null</c> se l'aspetto non ne ha.</summary>
     public AnimationPlayer? Glow => _glow;
@@ -248,6 +260,15 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
         var seconds = (float)delta;
+        if (Combatant.IsStaggered)
+        {
+            // Barcolla (SNZ-190): l'attacco è finito, e sta dov'è.
+            (_attackClock, _attack) = (-1, null);
+            Velocity = Vector3.Zero with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
+            MoveAndSlide();
+            return;
+        }
+
         var velocity = Vector3.Zero;
         Vector3? face = intent.LookAt is { } look ? FromCore(look) : intent.Destination is { } to ? FromCore(to) : null;
         if (_attackClock >= 0 && _attack is { } attack)
@@ -356,6 +377,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
             return;
         }
 
+        Sway(delta);
         if (Gestures != _shownGestures)
         {
             _shownGestures = Gestures;
@@ -375,6 +397,35 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         {
             Play(clip);
         }
+    }
+
+    /// <summary>Su ogni PC: una sua botta è stata parata alla perfezione (SNZ-190). Il gesto dell'attacco si interrompe e il corpo ondeggia all'indietro.</summary>
+    public void ShowStagger()
+    {
+        if (IsDying)
+        {
+            return;
+        }
+
+        StaggersShown++;
+        _staggerShown = 0;
+        _animation?.Stop();
+        Play(IdleClip);
+    }
+
+    // L'ondeggiare di chi barcolla: all'indietro e di nuovo, sempre meno.
+    private void Sway(double delta)
+    {
+        if (_staggerShown < 0 || GetNodeOrNull<Node3D>("Visual") is not { } look)
+        {
+            return;
+        }
+
+        _staggerShown += delta;
+        var share = (float)Math.Min(1, _staggerShown / StaggerShowSeconds);
+        var lean = share >= 1f ? 0f : Mathf.DegToRad(StaggerDegrees) * (1f - share) * Mathf.Sin(share * StaggerSways * Mathf.Tau);
+        look.Rotation = look.Rotation with { X = Mathf.Abs(lean) };
+        _staggerShown = share >= 1f ? -1 : _staggerShown;
     }
 
     // Su ogni PC: l'animazione dell'aspetto, e quella delle sue luci, se ce l'ha.

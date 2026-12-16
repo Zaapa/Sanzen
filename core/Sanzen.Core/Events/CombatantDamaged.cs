@@ -8,4 +8,11 @@ namespace Sanzen.Core.Events;
 /// <param name="SourceId">Chi ha colpito.</param>
 /// <param name="Amount">I punti vita persi; 0 o più.</param>
 /// <param name="HealthLeft">La vita che resta al colpito; 0 se è morto.</param>
-public sealed record CombatantDamaged(Guid TargetId, Guid SourceId, int Amount, int HealthLeft) : IDomainEvent;
+public sealed record CombatantDamaged(Guid TargetId, Guid SourceId, int Amount, int HealthLeft) : IDomainEvent
+{
+    /// <summary>
+    /// Che cosa ha fatto lo scudo del colpito (SNZ-190): <see cref="Common.GuardOutcome.Blocked"/> se l'ha parato, e i punti sono quelli rimasti;
+    /// <see cref="Common.GuardOutcome.Parried"/> se è stata una parata perfetta, senza danno.
+    /// </summary>
+    public Common.GuardOutcome Guard { get; init; }
+}

@@ -151,6 +151,10 @@
 > `chaser` e senza codice per specie (§7.5 «I nemici»). Un'abilità dice l'istante del colpo di un nemico (`windupSeconds`) e lo spostamento mentre
 > attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). In rete
 > come i goblin: nessun messaggio nuovo, `protocolVersion` invariato.
+>
+> **Versione 1.39** (16/12/2026, card SNZ-190): la parata con lo scudo (§7.4 «Lo scudo»): `guard` in `classi.json` (§8.1), `ShieldGuard` in
+> `Core/Rules/Combat`, l'azione `shield` (tasto destro, grilletto sinistro, §7.3), chi barcolla non usa abilità, il contrattacco. In rete decide
+> l'ospite: `BodyState.IsGuarding`, l'undicesimo valore di `NetState`, e `HealthUpdate.Guard` (§6.1); `protocolVersion` 20.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -310,7 +314,7 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
-  colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
+  colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
   la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
 - **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
   quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
@@ -402,6 +406,13 @@ da quello prima c'è stato il tempo di salire e tornare giù. In volo l'altezza 
 senza pavimento non supera quello che serve a ricadere: respinge chi vola, resta sospeso, sale troppo o salta di nuovo a mezz'aria. Sul piano
 vale la velocità di prima dello stacco. Un giocatore onesto non è respinto fino a 300 ms di ritardo e al 20 % di messaggi persi; a metà
 persi succede a meno di uno stato su 10 000.
+
+**Lo scudo** (SNZ-190, `protocolVersion` 20). Con la posizione viaggia anche `BodyState.IsGuarding`, l'undicesimo valore di `NetState`. Dal
+client è il comando tenuto: l'ospite lo passa al suo `ShieldGuard` (`MatchCombat.Guard`, con l'imbardata dello stato) e lo scudo si alza con le
+sue regole e sul suo orologio, dall'arrivo dello stato; agli altri manda lo scudo come l'ha deciso lui. La parata perfetta conta da quando lo
+stato arriva, e un colpo su chi è collegato si decide dopo `BlowDelaySeconds`, come la schivata: chi alza lo scudo un attimo prima di vedere il
+colpo para come chi ospita. L'esito viaggia in `HealthUpdate.Guard` (`Blocked`, `Parried`): ogni PC ne fa il gesto dello scudo, il barcollare del
+nemico e, sul client che ha parato, la resistenza che scende (`ShieldGuard.Blocked`). Un client non si dichiara parato da sé.
 
 **L'arma estratta** (card «Armi riposte», `protocolVersion` 18). Con la posizione viaggia anche `BodyState.IsDrawn`, il decimo valore di `NetState`: lo decide il proprietario, l'ospite non lo
 controlla (non cambia danni né tempi) e da morti è il lato che si vede sul suo corpo. Una pedina morta da un'altra parte del gesto ci si adegua dopo mezzo secondo. Chi entra dopo vede l'arma dov'è. Il colpo di una pedina la mostra in mano da subito, anche se lo stato arriva dopo (§7.4 «Le armi riposte»).
@@ -924,7 +935,8 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
 vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale a sinistra (in giù fino alla card «Armi riposte»); estrarre e
-riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
+riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
+del mouse o grilletto sinistro, e solo per la classe che ha `guard`; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio, nello spazio), la scelta è di
@@ -1209,6 +1221,23 @@ corpo e prendono il velo della schivata. Una classe che non c'è, anche arrivata
 `"showsWeapon": true` in `classi.json` dice che la classe **colpisce con la sua arma**: allora il colpo è quello con l'arma, mai un pugno, anche senza un'arma
 indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: colpisce a mani nude, con l'arco sulla schiena. Quando avrà il suo
 tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, non quella dell'inventario.
+
+**Lo scudo** (SNZ-190). La classe che ha `guard` in `classi.json` para: il codice non conosce le classi (E-1), e chi non ce l'ha col tasto destro
+non fa niente. `PlayerCombatants` gli dà uno `ShieldGuard` (`Core/Rules/Combat`) coi numeri della voce, e le regole stanno lì e in `Damage`:
+- tenendo `shield` lo scudo è alzato: le armi escono e restano fuori (`WeaponDraw.Guard`), non si corre e si cammina a `paceShare`;
+- un colpo da davanti, entro `arcDegrees` rispetto a dove guarda chi para (`Combatant.Yaw`, che il gioco aggiorna come la posizione), perde
+  `reduction` del danno e costa `staminaPerBlock` di resistenza (`stamina` piena); a zero lo scudo si abbassa e non si rialza finché non è
+  tornata piena; a scudo giù torna di `staminaPerSecond`. Da dietro o di lato lo scudo non conta;
+- **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo si è alzato non fa niente e non costa niente; chi ha colpito
+  barcolla per `staggerSeconds` (`Combatant.Stagger`: non usa abilità, `combat_caster_staggered`, e un nemico resta fermo) e il primo colpo di chi
+  ha parato entro `riposteSeconds` vale `riposteScale` volte (`Combatant.Riposte`, nell'effetto `damage`). Si riapre solo se lo scudo è stato giù
+  per `parryRearmSeconds`: alzarlo e abbassarlo di continuo non la tiene aperta;
+- la schivata del dash viene prima dello scudo; l'esito sta in `CombatantDamaged.Guard`.
+
+Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, testa e braccia nelle pose `shield_raise`, `shield_hold`,
+`shield_lower` sopra il passo, e quando il colpo arriva a schermo (`BlowShow`) `shield_block` o `shield_parry`; durante un colpo il braccio dello
+scudo resta in guardia. La misura dello scudo non conta: para l'angolo dei dati. La parata perfetta non lampeggia (`HitFlash.Parries`); il
+nemico che barcolla interrompe il gesto e ondeggia all'indietro (`Enemy.ShowStagger`, su ogni PC). La resistenza non ha ancora una barra.
 
 **Le armi riposte** (card «Armi riposte»). Fuori dal combattimento le mani sono libere: la spada nel fodero al fianco sinistro, lo scudo sulla schiena, l'arco sulla schiena in diagonale,
 dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di traverso.
@@ -2502,7 +2531,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 3. Codice: nessuno. `strumenti/test-core` controlla il file.
 
 **Una classe nuova** (SNZ-5)
-1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`.
+1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`; se para con
+   lo scudo, `guard` (SNZ-190, §7.4 «Lo scudo»).
 2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules`, l'arma nel suo `BoneAttachment3D` in mano, un
    `Marker3D` col suo nome dove sta riposta e `DrawGesture` (§7.4, «Le armi riposte»). Se un pezzo sporge dove cadono i capelli, la sua forma in
    `HairSupports`, e in `HairSupports/Stowed` quella di un'arma riposta (§7.4, «I capelli e i pezzi della classe»).

@@ -298,6 +298,9 @@ public partial class CombatProbe : Node
         GetTree().ProcessFrame -= SeeDash;
         Check(aldoDashes && Face(Aldo).Expression == "happy", "la pedina di Aldo scatta anche con la faccia, sotto a quella che ha chiesto");
 
+        // 6c. Lo scudo di chi è lontano (SNZ-190).
+        await BlowsOnTheShield(aldo);
+
         // 7. Carla entra tardi, trova le vite com'erano, e manda ciò che non deve passare.
         Enemy!.Health.Lose(7);
         Step("vite-3", Lives());
@@ -408,7 +411,72 @@ public partial class CombatProbe : Node
         }
     }
 
+    /// <summary>
+    /// SNZ-190: Aldo, dietro la sua rete lenta, alza lo scudo verso il nemico di prova. Decide l'ospite: alzato un attimo prima di vedere il colpo
+    /// è una parata perfetta, Aldo non perde niente e chi ha colpito barcolla; tenuto alzato da prima, il colpo perde la riduzione e la resistenza
+    /// scende. Qui la pedina di Aldo ha lo scudo alzato, e fa il gesto della parata e quello del colpo parato.
+    /// </summary>
+    private async Task BlowsOnTheShield(Combatant aldo)
+    {
+        const int blow = 20;
+        Check(aldo.Guard is not null, "sull'ospite il combattente di Aldo ha lo scudo della sua classe");
+        foreach (var (round, isPerfect) in new[] { (0, true), (1, false) })
+        {
+            await WaitStep($"aldo-scudo-{round}");
+            var (health, at, shown) = (aldo.Health.Current, UnixMsec() + 500, new HashSet<string>());
+            void See() => shown.Add(IsInstanceValid(this) ? Pawn(Aldo).Animator.Motion?.Shield ?? "giù" : "giù");
+            GetTree().ProcessFrame += See;
+            Step($"scudo-colpo-{round}", at.ToString(CultureInfo.InvariantCulture));
+            await WaitUntil(() => UnixMsec() >= at, 2);
+            Damage.Deal(Enemy!, aldo, blow, _main.Simulation!.Events.Publish);
+            var isUndecided = aldo.Health.Current == health;
+            await Delay(0.8);
+            GetTree().ProcessFrame -= See;
+            var lost = health - aldo.Health.Current;
+            var stamina = aldo.Guard?.Stamina;
+            Check(isUndecided && (isPerfect ? lost == 0 && Enemy!.IsStaggered && shown.Contains("shield_parry") : lost == aldo.Guard?.Reduce(blow) && shown.Contains("shield_block") && stamina < aldo.Guard!.Definition.Stamina)
+                && shown.Contains("shield_hold"),
+                $"Aldo {(isPerfect ? "alza lo scudo un attimo prima di vedere il colpo: parata perfetta" : "tiene lo scudo alzato: il colpo perde la riduzione")}, decisa {aldo.BlowDelaySeconds * 1000:0} ms dopo (persi {lost} di {blow}, barcolla {Enemy!.IsStaggered}, resistenza {stamina}, la pedina qui fa {string.Join(", ", shown)})");
+            Step($"scudo-deciso-{round}", aldo.Health.Current.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+
     // ---------------------------------------------------------------- Aldo
+
+    // SNZ-190: verso il nemico di prova, lo scudo alzato un attimo prima di vedere il colpo, e poi tenuto da prima. Qui si vede ciò che ha deciso l'ospite.
+    private async Task ShieldUnderTheBlows()
+    {
+        const string shield = "shield";
+        var flash = Play!.PlayerHitFlash;
+        foreach (var (round, isPerfect) in new[] { (0, true), (1, false) })
+        {
+            await AimAt(DummyAt);
+            await Delay(1.0); // lo scudo giù abbastanza, perché la parata perfetta si riapra
+            var (parries, hits) = (flash.Parries, flash.Hits);
+            if (!isPerfect)
+            {
+                Input.ActionPress(shield);
+            }
+
+            Step($"aldo-scudo-{round}");
+            var at = long.Parse(await WaitStep($"scudo-colpo-{round}"), CultureInfo.InvariantCulture);
+            if (isPerfect)
+            {
+                var seen = at + _options.GetInt("delay-msec", 0) + NetTiming.InterpolationDelayMsec;
+                await WaitUntil(() => UnixMsec() >= seen - 120, 3);
+                Input.ActionPress(shield);
+            }
+
+            var raised = await WaitUntil(() => Play.PlayerCombat.IsGuarding, 0.3);
+            var told = int.Parse(await WaitStep($"scudo-deciso-{round}"), CultureInfo.InvariantCulture);
+            await WaitUntil(() => Own.Health.Current == told && flash.Parries + flash.Hits > parries + hits, 1);
+            var gesture = Play.Player.Animator.Motion?.Shield;
+            Input.ActionRelease(shield);
+            Check(raised && Own.Health.Current == told && flash.Parries - parries == (isPerfect ? 1 : 0) && flash.Hits - hits == (isPerfect ? 0 : 1)
+                && (!isPerfect || Own.Guard?.Stamina == Own.Guard?.Definition.Stamina),
+                $"{(isPerfect ? "alzando lo scudo un attimo prima di vedere il colpo" : "con lo scudo alzato da prima")}: alzato {raised}, parate {flash.Parries - parries}, lampi {flash.Hits - hits}, vita {Own.Health.Current} (detta {told}), resistenza {Own.Guard?.Stamina}, gesto {gesture}");
+        }
+    }
 
     private async Task DashUnderTheBlows()
     {
@@ -611,6 +679,7 @@ public partial class CombatProbe : Node
         await NextFrame();
         Check(hostFaces.SequenceEqual(["angry", "hurt", "angry"]), $"colpito, l'ospite qui fa {string.Join(", ", hostFaces)}");
         await DashUnderTheBlows();
+        await ShieldUnderTheBlows();
         Check(brunaFaces.IndexOf("disgusted") is > 0 and var drunk && brunaFaces.Skip(drunk).SequenceEqual(["disgusted", "happy", "neutral", "happy", "neutral"]),
             $"bevendo e raccogliendo, la pedina di Bruna qui fa {string.Join(", ", brunaFaces)}");
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);

@@ -336,6 +336,7 @@ species.pit_grub.stage.base.name,Larva di Pozzo,Pit Grub
 species.lantern_spider.name,Ragno di Lume,Lantern Spider
 species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
 controls.action.attack,Attacca,Attack
+controls.action.shield,Alza lo scudo (tieni premuto),Raise the shield (hold)
 controls.action.use_potion,Bevi una pozione,Drink a potion
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 hud.health,Vita {current}/{max},Health {current}/{max}

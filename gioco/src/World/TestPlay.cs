@@ -519,6 +519,7 @@ public partial class TestPlay : Node3D
         {
             // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).
             combatant.MoveTo(place, position);
+            combatant.Face(Player.GlobalRotation.Y); // lo scudo para ciò che ha davanti (SNZ-190)
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
 

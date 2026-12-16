@@ -1,3 +1,5 @@
+using Sanzen.Core.Common;
+
 namespace Sanzen.Core.Net.Protocol;
 
 /// <summary>
@@ -10,14 +12,15 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="HitBy">Chi l'ha colpito, se cambia per un colpo; se no <c>null</c> (una cura, chi entra).</param>
 /// <param name="Lost">I punti persi col colpo.</param>
 /// <param name="Dodged">Il colpo di <paramref name="HitBy"/> l'ha schivato (SNZ-113): la vita è quella di prima, e si vede il segno della schivata.</param>
-public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false)
+/// <param name="Guard">Che cosa ha fatto lo scudo del colpito (SNZ-190): parato, e <paramref name="Lost"/> è ciò che resta, o parato alla perfezione.</param>
+public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false, GuardOutcome Guard = GuardOutcome.None)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 11;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 
-    /// <summary>La vita letta dai byte, o <c>null</c> se non si legge o non sta in piedi (sotto zero, o senza una massima).</summary>
+    /// <summary>La vita letta dai byte, o <c>null</c> se non si legge o non sta in piedi (sotto zero, senza una massima, o uno scudo che non c'è).</summary>
     public static HealthUpdate? FromBytes(byte[]? data) =>
-        NetMessage.Read<HealthUpdate>(TypeId, data) is { Health: >= 0, Max: >= 1 } update ? update : null;
+        NetMessage.Read<HealthUpdate>(TypeId, data) is { Health: >= 0, Max: >= 1 } update && Enum.IsDefined(update.Guard) ? update : null;
 }
