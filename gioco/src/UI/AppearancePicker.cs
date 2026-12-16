@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Gameplay;
@@ -8,13 +10,16 @@ using Sanzen.Gameplay;
 namespace Sanzen.UI;
 
 /// <summary>
-/// La scelta dell'aspetto nella creazione del personaggio (SNZ-121): una riga per scelta, con «prima» e «dopo», il
-/// personaggio vestito che cambia subito, e «A caso». Il personaggio si gira tenendo premuti i due pulsanti, trascinando
-/// col mouse o con la levetta destra. Nodo sottile: le voci e il loro ordine sono di <see cref="AppearanceSlots"/>, e chi
-/// veste è lo stesso <see cref="Wardrobe"/> della partita.
+/// L'aspetto nella schermata del personaggio (SNZ-121, SNZ-195): il personaggio grande, vestito, che cambia subito, e «A caso»;
+/// il personaggio si gira tenendo premuti i due pulsanti, trascinando col mouse o con la levetta destra. Le scelte stanno nelle
+/// schede della schermata (<see cref="CreationTabs"/>): per ogni scelta il titolo con la voce scelta, poi le voci. Una tinta è un
+/// campione della tavolozza (<see cref="ColorSwatch"/>, i colori di <c>tinte.json</c>), un vestito o una forma un pulsante col
+/// nome; la voce scelta resta premuta. Nodo sottile: le voci e il loro ordine sono di <see cref="AppearanceSlots"/>, e chi veste è
+/// lo stesso <see cref="Wardrobe"/> della partita.
 /// </summary>
-public partial class AppearancePicker : HBoxContainer
+public partial class AppearancePicker : VBoxContainer
 {
+    private const string SwatchScene = "res://scenes/ui/color_swatch.tscn";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
 
@@ -41,20 +46,26 @@ public partial class AppearancePicker : HBoxContainer
     [Export]
     public float StartDegrees { get; set; }
 
+    /// <summary>Lo spazio fra una scelta e l'altra nella scheda.</summary>
+    [Export]
+    public int RowSeparation { get; set; }
+
+    /// <summary>Lo spazio fra le voci di una scelta.</summary>
+    [Export]
+    public int OptionSeparation { get; set; }
+
     /// <summary>L'aspetto scelto; <c>null</c> se la schermata non ha chi veste.</summary>
     public CharacterAppearance? Chosen { get; private set; }
 
-    public ModularRig Body => GetNode<ModularRig>("Preview/View/Viewport/Body");
+    public ModularRig Body => GetNode<ModularRig>("View/Viewport/Body");
 
-    public SubViewportContainer View => GetNode<SubViewportContainer>("Preview/View");
+    public SubViewportContainer View => GetNode<SubViewportContainer>("View");
 
-    public Button TurnLeftButton => GetNode<Button>("Preview/Turn/Left");
+    public Button TurnLeftButton => GetNode<Button>("Turn/Left");
 
-    public Button TurnRightButton => GetNode<Button>("Preview/Turn/Right");
+    public Button TurnRightButton => GetNode<Button>("Turn/Right");
 
-    public Button RandomButton => GetNode<Button>("Preview/Random");
-
-    private GridContainer Rows => GetNode<GridContainer>("Rows");
+    public Button RandomButton => GetNode<Button>("Random");
 
     public override void _Ready()
     {
@@ -86,16 +97,24 @@ public partial class AppearancePicker : HBoxContainer
         }
     }
 
-    /// <summary>Le righe e il personaggio, dai dati di <paramref name="wardrobe"/>; senza, la scelta non si vede.</summary>
-    public void Setup(Wardrobe? wardrobe)
+    /// <summary>
+    /// Le scelte e il personaggio, dai dati di <paramref name="wardrobe"/>: le scelte di ogni scheda vanno nel contenitore che dà
+    /// <paramref name="listOf"/>. Senza chi veste, l'aspetto non si vede e non si sceglie.
+    /// </summary>
+    public void Setup(Wardrobe? wardrobe, Func<CreationTab, Container> listOf)
     {
+        ArgumentNullException.ThrowIfNull(listOf);
         _wardrobe = wardrobe;
         Visible = wardrobe is not null;
-        if (_rows.Count == 0)
+        if (_rows.Count == 0 && wardrobe is not null)
         {
-            foreach (var slot in AppearanceSlots.All)
+            foreach (var tab in CreationTabs.All)
             {
-                _rows.Add(slot, AddRow(slot));
+                var list = listOf(tab);
+                foreach (var slot in CreationTabs.SlotsOf(tab))
+                {
+                    _rows.Add(slot, AddRow(list, wardrobe, slot));
+                }
             }
         }
 
@@ -112,16 +131,15 @@ public partial class AppearancePicker : HBoxContainer
     /// <summary>Il personaggio ha addosso i pezzi di questa classe (SNZ-5).</summary>
     public void ShowClass(string characterClass) => _wardrobe?.Outfits.Wear(Body, characterClass);
 
-    /// <summary>I pulsanti di una scelta: quello della voce prima e quello della voce dopo.</summary>
-    public (Button Previous, Button Next) ButtonsOf(AppearanceSlot slot) => (_rows[slot].Previous, _rows[slot].Next);
+    /// <summary>Le voci di una scelta, nell'ordine dei dati: campioni per le tinte, pulsanti col nome per il resto.</summary>
+    public IReadOnlyList<Button> OptionsOf(AppearanceSlot slot) => _rows.TryGetValue(slot, out var row) ? [.. row.Options.Select(option => option.Button)] : [];
 
-    /// <summary>Il nome che si legge nella riga di una scelta.</summary>
+    /// <summary>Il nome della voce scelta, che si legge nel titolo della scelta.</summary>
     public Label NameOf(AppearanceSlot slot) => _rows[slot].Name;
 
     private void Turn(float degrees) => Body.RotateY(Mathf.DegToRad(degrees));
 
-    private void Step(AppearanceSlot slot, int by) =>
-        Choose(_wardrobe is null || Chosen is null ? null : AppearanceSlots.Step(_wardrobe.Content, Chosen, slot, by));
+    private void Pick(AppearanceSlot slot, string id) => Choose(Chosen is null ? null : AppearanceSlots.With(Chosen, slot, id));
 
     private void Choose(CharacterAppearance? look)
     {
@@ -135,9 +153,10 @@ public partial class AppearancePicker : HBoxContainer
         {
             var id = AppearanceSlots.Chosen(look, slot);
             row.Name.Text = AppearanceSlots.NameKey(slot, id);
-            row.Swatch.Color = AppearanceSlots.IsDye(slot) && _wardrobe.Content.Dyes.TryGet(new DyeId(id), out var dye)
-                ? new Color(dye.MainTone)
-                : Colors.Transparent;
+            foreach (var (optionId, button) in row.Options)
+            {
+                button.SetPressedNoSignal(optionId == id);
+            }
         }
 
         // Il colore di ciò che non si porta non si vede: non si sceglie.
@@ -152,33 +171,46 @@ public partial class AppearancePicker : HBoxContainer
 
     private void Enable(AppearanceSlot slot, bool enabled)
     {
-        var (previous, next) = ButtonsOf(slot);
-        previous.Disabled = next.Disabled = !enabled;
-        previous.FocusMode = next.FocusMode = enabled ? FocusModeEnum.All : FocusModeEnum.None;
+        foreach (var button in OptionsOf(slot))
+        {
+            button.Disabled = !enabled;
+            button.FocusMode = enabled ? FocusModeEnum.All : FocusModeEnum.None;
+        }
     }
 
-    // Le righe sono tutte uguali: le fa il codice, coi testi come chiavi, che si traducono da sole.
-    private Row AddRow(AppearanceSlot slot)
+    // Le scelte sono tutte uguali: le fa il codice, coi testi come chiavi, che si traducono da sole.
+    private Row AddRow(Container list, Wardrobe wardrobe, AppearanceSlot slot)
     {
-        var previous = Arrow("<", slot, -1);
-        var swatch = new ColorRect { CustomMinimumSize = new Vector2(16f, 16f), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
-        var name = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(130f, 0f) };
-        var value = new HBoxContainer();
-        value.AddChild(swatch);
-        value.AddChild(name);
-        var next = Arrow(">", slot, 1);
-        Rows.AddChild(new Label { Text = TitleKey(slot) });
-        Rows.AddChild(previous);
-        Rows.AddChild(value);
-        Rows.AddChild(next);
-        return new Row(previous, swatch, name, next);
+        var row = new VBoxContainer();
+        row.AddThemeConstantOverride("separation", RowSeparation);
+        var heading = new HBoxContainer();
+        heading.AddChild(new Label { Text = TitleKey(slot) });
+        var name = new Label { ThemeTypeVariation = "HeaderSmall" };
+        heading.AddChild(name);
+        row.AddChild(heading);
+        var flow = new HFlowContainer();
+        flow.AddThemeConstantOverride("h_separation", OptionSeparation);
+        flow.AddThemeConstantOverride("v_separation", OptionSeparation);
+        row.AddChild(flow);
+        var options = new List<(string Id, Button Button)>();
+        foreach (var id in AppearanceSlots.Choices(wardrobe.Content, slot))
+        {
+            var button = AppearanceSlots.IsDye(slot) ? Swatch(wardrobe, slot, id) : new Button { Text = AppearanceSlots.NameKey(slot, id), ToggleMode = true };
+            button.Pressed += () => Pick(slot, id);
+            flow.AddChild(button);
+            options.Add((id, button));
+        }
+
+        list.AddChild(row);
+        return new Row(name, options);
     }
 
-    private Button Arrow(string text, AppearanceSlot slot, int by)
+    private static ColorSwatch Swatch(Wardrobe wardrobe, AppearanceSlot slot, string id)
     {
-        var arrow = new Button { Text = text, AutoTranslateMode = AutoTranslateModeEnum.Disabled, CustomMinimumSize = new Vector2(32f, 0f) };
-        arrow.Pressed += () => Step(slot, by);
-        return arrow;
+        var swatch = GameScenes.Instantiate<ColorSwatch>(SwatchScene);
+        swatch.TooltipText = AppearanceSlots.NameKey(slot, id);
+        swatch.Paint(id, new Color(wardrobe.Content.Dyes.Get(new DyeId(id)).MainTone));
+        return swatch;
     }
 
     private static string TitleKey(AppearanceSlot slot) => slot switch
@@ -197,5 +229,5 @@ public partial class AppearancePicker : HBoxContainer
         _ => "menu.create.shoes_dye",
     };
 
-    private sealed record Row(Button Previous, ColorRect Swatch, Label Name, Button Next);
+    private sealed record Row(Label Name, IReadOnlyList<(string Id, Button Button)> Options);
 }

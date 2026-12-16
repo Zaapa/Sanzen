@@ -132,7 +132,7 @@ public sealed class CharacterCreationTests
         Assert.Equal(["blacksmith", "alchemist"], choices.Jobs.Select(choice => choice.Id));
         Assert.Equal(new CharacterChoice("archer", "class.archer.name", "class.archer.desc"), choices.Classes[1]);
         Assert.Equal(new CharacterChoice("alchemist", "job.alchemist.name", "job.alchemist.desc"), choices.Jobs[1]);
-        Assert.Equal(new CharacterChoice("human", "race.human.name", null), choices.Races[0]);
+        Assert.Equal(new CharacterChoice("human", "race.human.name", "race.human.desc"), choices.Races[0]);
         Assert.True(choices.IsComplete);
     }
 
@@ -158,7 +158,7 @@ public sealed class CharacterCreationTests
     }
 
     [Fact]
-    public void ClassesAndJobsHaveADescriptionKeyAndRacesDoNot()
+    public void RacesClassesAndJobsHaveADescriptionKey()
     {
         using var data = CreationData();
         var keys = ContentTextKeys.For(Load(data)).Select(key => key.Key).ToList();
@@ -166,7 +166,7 @@ public sealed class CharacterCreationTests
         Assert.Contains("class.warrior.desc", keys);
         Assert.Contains("job.blacksmith.desc", keys);
         Assert.Contains("race.human.name", keys);
-        Assert.DoesNotContain("race.human.desc", keys);
+        Assert.Contains("race.human.desc", keys);
     }
 
     [Fact]

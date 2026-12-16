@@ -474,8 +474,8 @@ public partial class MembersProbe : Node
     {
         await WaitUntil(() => main.JoinCreation is not null, 30);
         var screen = main.JoinCreation;
-        Check(screen is not null && Play?.Play is null && !screen.CampaignNameEdit.Visible && screen.CreateButton.Disabled,
-            "la prima volta l'ospite chiede di creare il personaggio: la schermata è sopra la scena, senza il nome della partita");
+        Check(screen is not null && Play?.Play is null && screen.ForJoinedGame && screen.GetParent() is CanvasLayer && screen.CreateButton.Disabled,
+            "la prima volta l'ospite chiede di creare il personaggio: la schermata del personaggio è sopra la scena, a tutto schermo, senza il passo del salvataggio");
         if (screen is null)
         {
             return;
@@ -492,7 +492,10 @@ public partial class MembersProbe : Node
         {
             foreach (var slot in AppearanceSlots.All)
             {
-                screen.Look.ButtonsOf(slot).Next.EmitSignal(BaseButton.SignalName.Pressed);
+                // La voce dopo quella scelta, fra quelle della scelta (SNZ-195).
+                var options = screen.Look.OptionsOf(slot);
+                var at = options.ToList().FindIndex(option => option.ButtonPressed);
+                options[(at + 1) % options.Count].EmitSignal(BaseButton.SignalName.Pressed);
             }
         }
 

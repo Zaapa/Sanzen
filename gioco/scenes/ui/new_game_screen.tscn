@@ -1,0 +1,42 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/NewGameScreen.cs" id="1_new_game"]
+
+[node name="NewGameScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(560, 0)
+theme_override_constants/separation = 12
+script = ExtResource("1_new_game")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "menu.new_game.title"
+
+[node name="Hint" type="Label" parent="."]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+text = "menu.new_game.hint"
+autowrap_mode = 3
+
+[node name="NameTitle" type="Label" parent="."]
+layout_mode = 2
+text = "menu.create.campaign_name"
+
+[node name="Name" type="LineEdit" parent="."]
+layout_mode = 2
+auto_translate_mode = 2
+virtual_keyboard_enabled = false
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Back" type="Button" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "menu.common.back"
+
+[node name="Next" type="Button" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "menu.new_game.next"

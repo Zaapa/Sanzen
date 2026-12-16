@@ -183,6 +183,11 @@
 > **Versione 1.46** (16/12/2026, card SNZ-114): chi cade nel vuoto torna al campo base (§6.1 «Il vuoto»): `death.voidDepth` in `parametri.json`
 > (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
 > `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
+>
+> **Versione 1.47** (16/12/2026, card SNZ-195): «Nuova partita» in due passi (§7.3 «Nuova partita»): il salvataggio (`NewGameScreen`, nome
+> proposto da `NewGame.ProposedName`) e poi la schermata del personaggio a tutto schermo, con le schede di `CreationTabs` (`Core/Data/Registries`),
+> i riquadri di razze, classi e job (`ChoiceCard`) e i campioni delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
+> (LB e RB, Q ed E). Le razze hanno la descrizione (`race.<id>.desc`). Nessun messaggio nuovo: `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -795,6 +800,17 @@ dipendenze fra loro sono in §11.4 (dalla 1.1).
 (luoghi) e `UiRoot` (schermate). Il menu (T-007) non usa la rete; «Nuova partita» e «Continua»
 avviano comunque una sessione ENet da ospite **senza porte aperte** (si gioca da soli con lo stesso
 codice della cooperativa: T-009, «anche da soli»); «Ospita» la apre agli altri.
+
+**Nuova partita** (T-013, SNZ-195) è in due passi. Prima il salvataggio, `NewGameScreen` nel centro del menu: il nome della partita, con
+un nome proposto già scritto e selezionato (`NewGame.ProposedName`: il modello tradotto `menu.new_game.proposed_name` col primo numero
+che nessuna partita di questo PC porta). «Avanti» apre la schermata del personaggio, `CharacterCreationScreen`, a tutto schermo: il nome
+del personaggio sopra le schede di `CreationTabs` (razza e classe, corpo e viso, capelli, vestiti) e accanto il personaggio grande
+(`AppearancePicker`). Razze, classi e job sono riquadri (`ChoiceCard`) col nome e la descrizione dei registri; le tinte sono campioni
+della tavolozza (`ColorSwatch`, il tono principale di ogni tinta di `tinte.json`), il resto pulsanti col nome; la voce scelta resta
+premuta. LB e RB (azioni `menu_tab_previous` e `menu_tab_next`; Q ed E sulla tastiera, che nel campo del nome si scrivono) cambiano
+scheda, col focus sulla prima voce. «Indietro» dal personaggio torna al salvataggio, col nome scritto e il personaggio com'era; la
+partita si scrive solo con «Crea», quindi annullare non lascia partite a metà. Chi si unisce la prima volta usa la stessa schermata a
+tutto schermo (`ForJoinedGame`), senza il passo del salvataggio.
 
 **La camera** (D-53, A-32, T-067): una sola, `ThirdPersonCamera`, in `gioco/src/World/` e
 `gioco/scenes/world/third_person_camera.tscn`, figlia del luogo e legata al giocatore locale. Prospettica. I

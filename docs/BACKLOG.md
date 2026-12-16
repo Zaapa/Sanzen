@@ -546,6 +546,11 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   ciuffo di lato, all'indietro, mossi, mezza coda e a corona. I capelli lunghi (treccia, due trecce, coda alta, lunghi, mezza coda, dreadlock) cadono e si
   appoggiano al corpo: restano indietro correndo, saltando e scattando, senza entrare nel busto (`docs/ARCHITETTURA.md` §7.4 «I capelli lunghi cadono»).
   Coi pezzi della classe (SNZ-153) si appoggiano anche a faretra, spallacci e armatura, con le forme che la scena della classe dichiara («I capelli e i pezzi della classe»).
+- **Nuova partita in due passi (SNZ-195)**: prima il salvataggio (il nome della partita, con un nome proposto), poi la schermata del
+  personaggio a tutto schermo, col personaggio grande e le schede Razza e classe, Corpo e viso, Capelli, Vestiti. Razze, classi e job
+  sono riquadri cliccabili col nome e una riga di descrizione (anche la razza, `race.<id>.desc`); i colori sono campioni della tavolozza,
+  quello scelto premuto. LB e RB (Q ed E) cambiano scheda; «Indietro» torna al salvataggio e annullare non scrive niente. Chi si unisce
+  usa la stessa schermata, senza il salvataggio (`docs/ARCHITETTURA.md` §7.3 «Nuova partita»).
 - **Le armi si estraggono solo in combattimento** (card «Armi riposte»): la spada sta nel fodero, scudo e arco sulla schiena; escono colpendo, colpiti o presi di mira, e si ripongono dopo 8 s. X, o croce in giù, le
   estrae e le ripone. L'arciere le estrae solo col tasto, finché non ha il suo tiro (T-020). Resta a T-021 dire chi è preso di mira (`PlayerCombat.Targeted`) (`docs/ARCHITETTURA.md` §7.4 «Le armi riposte»).
 - **I colpi e l'estrazione della spada**: tre colpi diversi in fila, uno per clic, con la scia della lama; quando arriva, schegge a cubetti, una fermata breve e un piccolo colpo di camera. La spada esce ed entra nel fodero lungo la lama, e colpendo

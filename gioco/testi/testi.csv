@@ -115,6 +115,15 @@ menu.create.shoes,Scarpe,Shoes
 menu.create.shoes_dye,Colore scarpe,Shoe colour
 menu.create.random,A caso,Random
 menu.create.turn,Gira,Turn
+menu.create.tab_lineage,Razza e classe,Race and class
+menu.create.tab_body,Corpo e viso,Body and face
+menu.create.tab_hair,Capelli,Hair
+menu.create.tab_clothes,Vestiti,Clothes
+menu.create.tabs_hint,LB e RB (Q ed E) cambiano scheda,LB and RB (Q and E) switch tab
+menu.new_game.title,Nuova partita,New game
+menu.new_game.hint,"Il nome del salvataggio, come lo vedrai in «Continua». Poi si crea il personaggio.","The name of the save, as you will see it under Continue. Then you create your character."
+menu.new_game.proposed_name,Partita {n},Game {n}
+menu.new_game.next,Avanti,Next
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls
@@ -184,6 +193,7 @@ controls.gamepad.button_14,Croce direzionale destra,D-pad right
 controls.action.ui_accept,Conferma,Confirm
 controls.action.ui_cancel,Indietro,Back
 race.human.name,Umano,Human
+race.human.desc,"Versatile e tenace: si adatta a ogni mestiere e a ogni arma.","Versatile and tenacious: adapts to any trade and any weapon."
 class.warrior.name,Guerriero,Warrior
 class.warrior.desc,"Combatte da vicino con spada e scudo, e regge i colpi in prima fila.","Fights up close with sword and shield, and takes the hits on the front line."
 class.archer.name,Arciere,Archer
@@ -414,3 +424,5 @@ place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
 controls.action.interact,Interagisci (parla),Interact (talk)
+controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
+controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
