@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c5pw6tq0lygt"
+path="res://.godot/imported/amb_mensola_stoviglie.bbmodel-e2b8e4035572b17fdd8c7a9b16af112c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mensola_stoviglie.bbmodel"
+dest_files=["res://.godot/imported/amb_mensola_stoviglie.bbmodel-e2b8e4035572b17fdd8c7a9b16af112c.scn"]
+
+[params]
+

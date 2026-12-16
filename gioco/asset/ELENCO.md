@@ -253,9 +253,9 @@ Mercanti e goblin (SNZ-150) hanno ognuno il suo, con le stesse pose e le misure 
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
-Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono quattro e si lanciano in
+Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono sei e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_campioni.py` (gli edifici e la piazza campione in `gioco/livelli/`, e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_cucina.py` (i pezzi della cucina), `prova/genera_campioni.py` (gli edifici e la piazza campione in `gioco/livelli/`, e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json` (`docs/ARCHITETTURA.md` §7.5): un pezzo nuovo si scrive anche lì.
 
 | Pezzo | Triangoli | Uso |
@@ -363,7 +363,7 @@ Lo disegna `prova/genera_manichino.py`, animazioni comprese; con `--misure` ne c
 
 ### Arredi ed edifici in cui si entra (SNZ-109)
 
-Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mestieri.py`. Un edificio non è un modello: è un file di
+Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mestieri.py`; quelli della cucina `prova/genera_cucina.py`. Un edificio non è un modello: è un file di
 `gioco/livelli/edifici/`, con celle e arredi, scritto da `prova/genera_campioni.py`. Un arredo contro un muro ha il muro a +Z e il davanti a −Z.
 
 | Pezzo | Triangoli | Uso |
@@ -415,6 +415,9 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_banderuola` · `amb_carta_stelle` · `amb_tappeto_viola` | 120 · 36 · 36 | Il Laboratorio: la luna d'ottone sul colmo, la carta del cielo da appendere (due celle), il tappeto. |
 | `amb_credenza` · `amb_attaccapanni` | 228 · 132 | La casa: la credenza coi piatti (due celle); i pioli col mantello, da appendere. |
 | `amb_tavola_apparecchiata` · `amb_pentole` | 240 · 120 | Tovaglia, quattro posti e zuppiera, sopra `amb_tavolo`; la stecca con padelle e paiolo, da appendere (due celle). |
+| `amb_stufa` | 384 | La cucina (SNZ-138): stufa in muratura di cotto, due celle, profonda 7/8 m al piano e 1 m col canovaccio (il davanti a −Z). Il fuoco acceso dietro la grata nella prima cella, il forno nella seconda, la sbarra d'ottone col canovaccio; il piano di pietra a 0,94 m con la piastra di ghisa (14 × 10 voxel); la nicchia di maiolica bianca e blu fra due spalle; la mensola a 2,06 m e la cappa d'intonaco annerita sull'orlo, con la canna fino a 4 m. Ferma fino a 1 m e, contro il muro, la nicchia e la cappa fino a 4 m: nessuna scatola riempie la cella in pianta, così la cella resta aria della stanza per il controllo dei luoghi. La luce del fuoco è in `pezzi.json`, in `socket_luce`. |
+| `amb_lavello` · `amb_paiolo` | 312 · 228 | Il lavello, due celle: conca di pietra con l'orlo a 1,125 m e la pompa verde (alta 1,94 m) nella prima, la tendina a quadretti sotto; nella seconda il piano di legno a 0,94 m con lo scolapiatti, l'anta sotto. Profondo 7/8 m, ferma fino a 1,125 m. Il paiolo di rame col manico ad arco e la minestra, largo 11/16 m e alto 7/8, da posare sulla piastra della stufa (y = 1 m dalla sua base), senza collisione. |
+| `amb_mensola_stoviglie` · `amb_tagliere` | 324 · 168 | Da appendere, due celle, profonda 7/16 m: due assi fra i fianchi, i piatti in piedi sopra, scodelle, brocca e barattoli sotto, tre tazze ai ganci; dal fondo (y = 0) alla cima 1,31 m. Il tagliere col coltello, le carote, il cavolo e la cipolla, 15 × 8 voxel, alto 1/4 m, da posare sul banco. Tutti e due senza collisione. |
 | `amb_insegna_fabbro` · `amb_insegna_erborista` | 108 · 132 | Appese a un braccio, l'incudine e il mortaio con le foglie disegnati sui due lati; il muro sta a +Z. |
 | `amb_insegna_fucina` · `amb_insegna_laboratorio` · `amb_insegna_casa` | 144 · 132 · 180 | Come le altre due: il martello sul fuoco, la boccia viola, la casetta col cuore. |
 

@@ -453,6 +453,12 @@ public partial class CombatProbe : Node
     // ---------------------------------------------------------------- Aldo
 
     // SNZ-190: verso il nemico di prova, lo scudo alzato un attimo prima di vedere il colpo, e poi tenuto da prima. Qui si vede ciò che ha deciso l'ospite.
+    // Quanto prima di vedere il colpo Aldo alza lo scudo (SNZ-193). Sull'ospite lo scudo conta da quando lo stato arriva, ma la pedina lo mostra
+    // alzato solo InterpolationDelayMsec dopo, e il gesto della parata lo fa se è già alzata quando il colpo si decide: serve almeno una cosa come
+    // InterpolationDelayMsec più un margine (con 120 ms il margine era di una ventina, e a macchina carica il gesto mancava ogni tanto), e meno
+    // della parata perfetta (250 ms) meno un margine.
+    private const int RaiseBeforeSeenMsec = 170;
+
     private async Task ShieldUnderTheBlows()
     {
         const string shield = "shield";
@@ -472,7 +478,7 @@ public partial class CombatProbe : Node
             if (isPerfect)
             {
                 var seen = at + _options.GetInt("delay-msec", 0) + NetTiming.InterpolationDelayMsec;
-                await WaitUntil(() => UnixMsec() >= seen - 120, 3);
+                await WaitUntil(() => UnixMsec() >= seen - RaiseBeforeSeenMsec, 3);
                 Input.ActionPress(shield);
             }
 

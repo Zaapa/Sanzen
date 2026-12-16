@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://jgcqgag0bfct"
+path="res://.godot/imported/amb_tagliere.bbmodel-789a57b348cfe719d2d0d2db8de79acf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tagliere.bbmodel"
+dest_files=["res://.godot/imported/amb_tagliere.bbmodel-789a57b348cfe719d2d0d2db8de79acf.scn"]
+
+[params]
+
