@@ -141,6 +141,7 @@
 > **Versione 1.36** (16/12/2026, card SNZ-143): gli edifici a quote diverse nei luoghi, con `quota` nella riga di `edifici` (§7.5); i terrapieni
 > a cui porta una scala restano liberi dalle scatole del salto, e il controllo guarda il bordo e le porte anche in quota (§7.5); la prova
 > `test-quote` (§9.6). Nessun messaggio nuovo.
+> **Versione 1.37** (16/12/2026, card SNZ-122): `test-sync` stabile: le prove a più processi mettono `Engine.PhysicsJitterFix` a 0 e misurano lo scatto sui passi di fisica (§ livelli dei test, «Il passo dei fotogrammi»).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -2161,7 +2162,7 @@ livello 3; ciò che si giudica solo a occhio (aspetto, tono, leggibilità) va ne
 manuale della card, per la persona. **La vista** (dalla 1.5): senza finestra il motore non cattura il puntatore e
 non disegna, quindi i test guardano ciò che il gioco chiede (`PointerControl`) e dove sta la camera, non i pixel;
 comodità, leggibilità e fotogrammi al secondo li giudica la persona.
-**Il passo dei fotogrammi nelle prove senza finestra** (SNZ-122): su Windows, col timer di sistema a 15 ms, i fotogrammi senza finestra
+**Il passo dei fotogrammi nelle prove senza finestra** (dalla 1.37, SNZ-122): su Windows, col timer di sistema a 15 ms, i fotogrammi senza finestra
 arrivano a coppie (14 ms e 1 ms) e Godot dà a ognuno un passo lisciato (8 ms). `CharacterAnimator` ricava la velocità dalle posizioni
 sul passo e vede 16 e 1 m/s a turno: scarta il 16 come salto di posizione e il personaggio degli altri sembra fermo (la corsa, la falcata
 e lo scatto di `test-sync` cadevano a caso, a seconda di ciò che girava sulla macchina). Le prove a più processi (`SyncProbe`) mettono

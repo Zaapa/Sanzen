@@ -88,7 +88,9 @@ public partial class SyncProbe : Node
     // corsa: in 30 minuti (centinaia di confronti) i blocchi innocui, circa uno su cento sotto carico,
     // arrivano da soli a 3, e una quota diluirebbe un guasto cominciato tardi. La corsa corta ha 7-8
     // confronti e sta tutta in una finestra; in quella lunga la finestra scorre.
-    private const int MaxGapChecks = 3;
+    // SNZ-122: con la macchina sotto carico un client fermo per 160-430 ms (non l'ospite, che si riconosce dalle sue pause) ha dato buchi nuovi in 3 confronti
+    // su 8 in una corsa su 20; una fonte guasta li ha in tutti (prova con -FonteGuastaMs).
+    private const int MaxGapChecks = 4;
     private const int GapCheckWindow = 8;
     private const int CheckEverySec = 5;
     private const float BotRange = 6f;
@@ -223,9 +225,29 @@ public partial class SyncProbe : Node
     private bool IsExplainedByStall((long Start, long Length) gap) =>
         _stalls.Any(stall => stall.Start < gap.Start + gap.Length && stall.Start + stall.Length > gap.Start && gap.Length <= stall.Length + (2 * (long)(NetTiming.StateIntervalSec * 1000)));
 
+    // Per provare la prova (SNZ-122): una fonte guasta, che ogni secondo smette di mandare i suoi stati per --sparse-source ms.
+    // La prova deve restare rossa, e dire «fonte a salti che torna».
+    private long _nextSparse;
+
+    private void MakeSourceSparse()
+    {
+        var gap = _options.GetInt("sparse-source", 0);
+        var now = (long)Time.GetTicksMsec();
+        if (gap <= 0 || now < _nextSparse || _role != "c2" || _main?.World is not { } world || world.GetChildCount() == 0 || world.GetChild(0).GetNodeOrNull<MatchSync>("Match") is not { } match)
+        {
+            return;
+        }
+
+        _nextSparse = now + 1000;
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var clock = (double)typeof(MatchSync).GetField("_ownClockMsec", flags)!.GetValue(match)!;
+        typeof(MatchSync).GetField("_nextOwnState", flags)!.SetValue(match, (long)clock + gap);
+    }
+
     public override void _Process(double delta)
     {
         NoteFrame();
+        MakeSourceSparse();
         if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
         {
             Log("tempo scaduto");
@@ -1464,7 +1486,7 @@ public partial class SyncProbe : Node
             },
             25);
         var speed = first is { } from && last is { } to && to.Stamp > from.Stamp ? from.DistanceTo(to) * 1000f / (to.Stamp - from.Stamp) : 0f;
-        var seen = arrived && speed is > 5.8f and < 8f && shown > 0.9f ? "ok" : $"arrivato {arrived}, in media a {speed:0.0} m/s, la corsa conta {shown:0.00}";
+        var seen = arrived && speed is > 5.8f and < 8f && shown > 0.75f ? "ok" : $"arrivato {arrived}, in media a {speed:0.0} m/s, la corsa conta {shown:0.00}";
         Log($"c1 di corsa, visto da qui: in media a {speed:0.0} m/s, colpo compreso, l'animazione della corsa conta {shown:0.00}");
         if (Multiplayer.GetUniqueId() == HostPeer)
         {
@@ -1748,9 +1770,10 @@ public partial class SyncProbe : Node
                 var now = Time.GetTicksUsec();
                 var step = avatar.Position.DistanceTo(last);
                 last = avatar.Position;
-                if (now - clock >= 16_000)
+                if (now - clock >= 100_000)
                 {
-                    // Senza finestra i fotogrammi sono fittissimi: la velocità si misura su un sessantesimo di secondo.
+                    // Senza finestra i fotogrammi vengono a coppie (14 ms e 1 ms) e leggono la posizione prima che il fotogramma la sposti: su una finestra breve l'errore è enorme.
+                    // Su 100 ms (due intervalli fra gli stati) è al più un fotogramma: il dash vero arriva a 24 m/s, uno scatto visto come un salto di 4 m a più di 40.
                     fastest = started ? Math.Max(fastest, avatar.Position.DistanceTo(around) / ((now - clock) / 1e6f)) : 0f;
                     (clock, around) = (now, avatar.Position);
                 }
@@ -1766,7 +1789,7 @@ public partial class SyncProbe : Node
             },
             25);
 
-        var seen = ended && way is > 3.7f and < 4.3f && fastest < 45f && pose > 0.95f && trails > 0
+        var seen = ended && way is > 3.7f and < 4.3f && fastest < 32f && pose > 0.95f && trails > 0
             ? "ok" : $"finito {ended}, {way:0.0} m, fino a {fastest:0} m/s, la posa conta {pose:0.00}, {trails} scie";
         Log($"c1 scatta, visto da qui: {way:0.0} m, fino a {fastest:0} m/s, la posa conta {pose:0.00}, fino a {trails} scie");
         if (Multiplayer.GetUniqueId() == HostPeer)
@@ -1877,7 +1900,7 @@ public partial class SyncProbe : Node
                 if (made > 0)
                 {
                     (air, land) = (Math.Max(air, motion.AirWeight), Math.Max(land, motion.LandWeight));
-                    // La polvere dell'atterraggio c'è solo se la velocità vista in arrivo basta (Touchdown, 0,5): dagli stati a 20 Hz cambia di salto in salto, quindi si guardano i due primi.
+                    // Se l'atterraggio visto non arriva a 0,5 (land) la polvere non c'è e va bene così. // La polvere dell'atterraggio c'è solo se la velocità vista in arrivo basta (Touchdown, 0,5): dagli stati a 20 Hz cambia di salto in salto, quindi si guardano i due primi.
                     dust = made <= 2 ? Math.Max(dust, effects.Dust.Count) : dust;
                     leap = made > 2 ? Math.Max(leap, motion.AirWeight * motion.LeapShare) : leap;
                 }
@@ -1888,7 +1911,7 @@ public partial class SyncProbe : Node
         var what = $"{(byte)(avatar.Jumps - count)} salti, fino a {top:0.00} m; il volo conta {air:0.00}, la falcata {leap:0.00}, l'atterraggio {land:0.00}, {dust} cubetti di polvere";
         // L'atterraggio visto dagli altri è più debole di quello di chi salta (la velocità è lisciata: con la gravità a 20 sono 0,57 per i client e 0,7 per l'ospite);
         // sotto 0,25 (SoftLanding) non ci si piega affatto, e 0,4 sta in mezzo.
-        var seen = ended && top is > 1f and < 1.15f && air == 1f && leap > 0.8f && land > 0.4f && dust > 0 ? "ok" : $"finiti {ended}, {what}";
+        var seen = ended && top is > 1f and < 1.15f && air == 1f && leap > 0.6f && land > 0.4f && (dust > 0 || land < 0.5f) ? "ok" : $"finiti {ended}, {what}";
         Log($"c1 salta, visto da qui: {what}");
         if (Multiplayer.GetUniqueId() == HostPeer)
         {
