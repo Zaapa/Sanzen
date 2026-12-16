@@ -647,7 +647,8 @@ def casacca():
     addome(v, stoffa, TONI)
     spalla(v)
     v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2))
-    v.due('forearm', 'campana', (-9.5, 17.5, -3), (-4.5, 20.5, 3), decora=insieme(orlo_ricamato, buio_sotto), gira=(0, 0, -3), perno=(-4.5, 20.5, 0))
+    # Larga sei, come il bracciale del guerriero e il parabraccio dell'arciere (z ±3), sarebbe sullo stesso piano: sta dentro.
+    v.due('forearm', 'campana', (-9.5, 17, -2.5), (-4.5, 20, 2.5), decora=insieme(orlo_ricamato, buio_sotto), gira=(0, 0, -3), perno=(-4.5, 20, 0))
     v.cubo('pelvis', 'fusciacca', (-5.5, 17.5, -3), (5.5, 20.5, 3), stoffa, FUSCIACCA, insieme(testa_in_ombra, buio_sotto))
     v.cubo('pelvis', 'nodo', (-4.5, 17, -4), (-2.5, 19, -2), stoffa, FUSCIACCA, testa_in_ombra)
     v.cubo('pelvis', 'capo_fuori', (-4.5, 15.5, -4), (-2.5, 18.5, -3), stoffa, FUSCIACCA, orlo, gira=(0, 0, 8), perno=(-3.5, 18.5, -3.5))
