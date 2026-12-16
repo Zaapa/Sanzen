@@ -487,10 +487,13 @@ public partial class InventoryScreen : Control, IWalkableScreen
             {
                 Text = ItemText.Of(pile),
                 Icon = ItemIcon.Of(pile.ItemId),
+                ThemeTypeVariation = "GroundItem",
+                ExpandIcon = true,
+                TextureFilter = TextureFilterEnum.Nearest,
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
                 ClipText = true,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-                CustomMinimumSize = new Vector2(286, 0),
+                CustomMinimumSize = new Vector2(286, Grid.GetThemeConstant("cell_size", "InventoryGrid")),
             };
             button.Pressed += () =>
             {

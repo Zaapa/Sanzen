@@ -151,6 +151,10 @@ ACCENTO, TITOLO, VALORE = colore('#f0a35a'), colore('#f6c47e'), colore('#f8d9a6'
 ERRORE, AVVISO, SPENTO, SPENTO_CHIARO = colore('#ff7b5a'), colore('#ffc75a'), colore('#7a6a5f'), colore('#b8a593')
 TASTO_TESTO, TASTO_FUOCO = colore('#ead9c0'), colore('#ffe2b0')
 
+# La cella dell'inventario e il margine delle icone dentro (SNZ-81).
+CELLA = 64
+MARGINE_ICONA = 7
+
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
           'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30}
 
@@ -346,16 +350,21 @@ def forgia():
     # La griglia dell'inventario (SNZ-81): la misura di una cella, quanto si vede (in centesimi) l'icona di un oggetto preso, il fondo incassato di ogni cella, il riquadro di un oggetto alla
     # sua misura (e preso, più spento), il numero della pila e dove andrebbe l'oggetto preso, verde se entra e rosso se no. Le celle
     # sono tasti trasparenti sopra gli oggetti: si vede solo il focus color brace (col controller) e la luce sotto il mouse.
-    t.tipo('InventoryGrid', costanti={'cell_size': 64, 'tile_inset': 3, 'held_icon_alpha': 45})
+    # Il margine delle icone (SNZ-81): l'icona di un oggetto sta a icon_margin px dal bordo della cella, uguale sui quattro lati e per
+    # ogni misura (al più l'80% del lato di una cella); lo stesso negli slot dell'avatar e nei pulsanti della pila a terra.
+    t.tipo('InventoryGrid', costanti={'cell_size': CELLA, 'tile_inset': 3, 'held_icon_alpha': 45, 'icon_margin': MARGINE_ICONA})
     # Gli slot dell'equipaggiamento intorno all'avatar e quelli della cintura: ferro dei posti, margini stretti per l'icona.
     slot = tasti(
-        normale=scatola('#261e1a', bordo=(2, 2, 2, 4), colore_bordo='#4e3e35', raggio=3, margini=(4, 4)),
-        sopra=scatola('#33271f', bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=3, margini=(4, 4)),
+        normale=scatola('#261e1a', bordo=(2, 2, 2, 4), colore_bordo='#4e3e35', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        sopra=scatola('#33271f', bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
         fuoco=fuoco(),
-        premuto=scatola('#3b2418', bordo=(2, 4, 2, 2), colore_bordo='#b8612a', raggio=3, margini=(4, 4)),
-        premuto_sopra=scatola('#47291b', bordo=(2, 4, 2, 2), colore_bordo=BRACE, raggio=3, margini=(4, 4)),
-        spento=scatola('#17120f', 0.85, bordo=2, colore_bordo='#2a221e', raggio=3, margini=(4, 4)))
+        premuto=scatola('#3b2418', bordo=(2, 4, 2, 2), colore_bordo='#b8612a', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        premuto_sopra=scatola('#47291b', bordo=(2, 4, 2, 2), colore_bordo=BRACE, raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        spento=scatola('#17120f', 0.85, bordo=2, colore_bordo='#2a221e', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)))
     t.tipo('EquipSlot', base='Button', stili=slot, carattere=grassetto, misura=MISURA['posto'])
+    # Una pila a terra: alta una cella, l'icona col suo margine e larga al più quanto in una cella.
+    t.tipo('GroundItem', base='Button', stili=tasto_ferro((16, MARGINE_ICONA, 16, MARGINE_ICONA)),
+           costanti={'icon_max_width': CELLA - (2 * MARGINE_ICONA)})
     t.tipo('GridCell', base='Button', stili=tasti(
         normale=scatola(None, margini=(0, 0)),
         sopra=scatola('#ffd9a0', 0.07, raggio=2, margini=(0, 0)),

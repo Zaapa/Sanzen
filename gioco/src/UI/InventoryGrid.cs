@@ -23,6 +23,7 @@ public partial class InventoryGrid : Control
     private static readonly StringName CellSizeName = "cell_size";
     private static readonly StringName TileInsetName = "tile_inset";
     private static readonly StringName HeldAlphaName = "held_icon_alpha";
+    private static readonly StringName IconMarginName = "icon_margin";
 
     private readonly List<Button> _cells = [];
     private readonly Dictionary<int, GridTile> _tiles = [];
@@ -83,6 +84,9 @@ public partial class InventoryGrid : Control
 
     private int TileInset => GetThemeConstant(TileInsetName, GridType);
 
+    /// <summary>Quanto l'icona sta dentro il bordo del suo riquadro: il margine del tema dalla cella, meno il riquadro già rientrato.</summary>
+    private int IconInset => GetThemeConstant(IconMarginName, GridType) - TileInset;
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Stop;
@@ -93,6 +97,7 @@ public partial class InventoryGrid : Control
         AddChild(_cursor);
         AddChild(_aim);
         _aim.AddChild(_aimIcon);
+        Inset(_aimIcon);
     }
 
     /// <summary>Le regole e l'inventario da mostrare: la griglia prende la sua misura e costruisce le celle una volta sola.</summary>
@@ -186,6 +191,7 @@ public partial class InventoryGrid : Control
             };
             count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             count.OffsetRight = -TileInset * 2;
+            Inset(icon);
             frame.AddChild(icon);
             frame.AddChild(count);
             _items.AddChild(frame);
@@ -367,6 +373,11 @@ public partial class InventoryGrid : Control
         new(at.X * CellPixels, at.Y * CellPixels, size.Width * CellPixels, size.Height * CellPixels);
 
     // L'icona riempie il riquadro tenendo le proporzioni, coi voxel netti.
+    private void Inset(TextureRect icon)
+    {
+        icon.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, IconInset);
+    }
+
     private static TextureRect Icon()
     {
         var icon = new TextureRect

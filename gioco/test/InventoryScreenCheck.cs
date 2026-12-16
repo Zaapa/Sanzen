@@ -295,6 +295,8 @@ public static class InventoryScreenCheck
 
     // SNZ-199, SNZ-81: ogni pila ha nella griglia un riquadro con l'icona del suo oggetto, alla misura dell'oggetto; un posto vuoto
     // nessun riquadro. L'arma indossata e la pila a terra mostrano la loro icona.
+    private static int IconMargin(InventoryScreen screen) => screen.Grid.GetThemeConstant("icon_margin", "InventoryGrid");
+
     private static List<string> IconsFollowTheItems(InventoryScreen screen, CarriedItems carried, ItemDef weapon)
     {
         var failures = new List<string>();
@@ -316,6 +318,15 @@ public static class InventoryScreenCheck
                 {
                     failures.Add($"schermata dell'inventario: il riquadro di {pile.ItemId.Value} è {tile.Frame.Size}, l'oggetto è {size.Width}×{size.Height} celle da {cell} px");
                 }
+
+                // SNZ-81: l'icona sta dentro le sue celle col margine del tema, uguale sui quattro lati e per ogni misura.
+                var cells = tile.Frame.GetGlobalRect().Grow(inset / 2f);
+                var inside = cells.Grow(-IconMargin(screen));
+                var icon = tile.Icon.GetGlobalRect();
+                if (!inside.Grow(0.5f).Encloses(icon) || icon.Size.X < inside.Size.X - 1f || icon.Size.Y < inside.Size.Y - 1f)
+                {
+                    failures.Add($"schermata dell'inventario: l'icona di {pile.ItemId.Value} è {icon}, attesa {inside} dentro le celle {cells}");
+                }
             }
         }
 
@@ -325,9 +336,33 @@ public static class InventoryScreenCheck
             failures.Add($"schermata dell'inventario: l'arma indossata mostra «{screen.WeaponButton.Icon?.ResourcePath}», attesa {ItemIcon.PathOf(weapon.Id)} larga {IconRenderer.PixelsPerCell} px");
         }
 
-        if (screen.GroundButtons.FirstOrDefault() is not { Icon: not null })
+        if (screen.GroundButtons.FirstOrDefault() is not { Icon: not null } ground)
         {
             failures.Add("schermata dell'inventario: la pila a terra non mostra l'icona del suo oggetto");
+        }
+        else
+        {
+            // Anche a terra e negli slot dell'avatar l'icona tiene il margine: al più l'80% del lato di una cella.
+            var margin = IconMargin(screen);
+            var largest = cell - (2 * margin);
+            var style = ground.GetThemeStylebox("normal");
+            if (!ground.ExpandIcon || ground.GetThemeConstant("icon_max_width") > largest || style.GetMargin(Side.Top) < margin || style.GetMargin(Side.Bottom) < margin
+                || ground.Size.Y - style.GetMargin(Side.Top) - style.GetMargin(Side.Bottom) > largest + 0.5f)
+            {
+                failures.Add($"schermata dell'inventario: l'icona della pila a terra non tiene il margine di {margin} px (larga al più {ground.GetThemeConstant("icon_max_width")}, alto {ground.Size.Y})");
+            }
+        }
+
+        var slotStyle = screen.WeaponButton.GetThemeStylebox("normal");
+        var slotMargin = Enum.GetValues<Side>().Min(side => slotStyle.GetMargin(side));
+        if (!screen.WeaponButton.ExpandIcon || slotMargin < IconMargin(screen))
+        {
+            failures.Add($"schermata dell'inventario: negli slot dell'avatar l'icona sta a {slotMargin} px dal bordo, attesi {IconMargin(screen)}");
+        }
+
+        if (IconMargin(screen) * 10 < cell)
+        {
+            failures.Add($"schermata dell'inventario: il margine delle icone ({IconMargin(screen)} px) le lascia più grandi dell'80% della cella di {cell} px");
         }
 
         return failures;
