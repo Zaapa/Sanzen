@@ -1,0 +1,215 @@
+sanzen-livello 1
+// SNZ-38: l'ingresso del piano, tema «Roccia viva», tipologia piccola. La scrive prova/genera_stanze_dungeon.py.
+// Si apre coi comandi di prova: --luogo=rv_ingresso.
+nome rv_ingresso
+tipo stanza_ingresso piccola
+ambiente chiuso roccia_viva
+seme 3800
+dimensioni 22 8 22
+
+legenda
+g grotta_pavimento
+
+strato 0
+..........gg..........
+.......ggggggg........
+.......ggggggg........
+.......ggggggg........
+.....gggggggggggg.....
+....gggggggggggggg....
+....gggggggggggggg....
+....ggggggggggggggggg.
+....ggggggggggggggggg.
+....ggggggggggggggggg.
+....gggggggggggggggggg
+....gggggggggggggggggg
+....ggggggggggggggggg.
+....ggggggggggggggggg.
+....gggggggggggggg....
+....gggggggggggggg....
+....gggggggggggggg....
+.....gggggggggggg.....
+......gggggg..........
+......gggggg..........
+......................
+......................
+
+copie
+grotta_parete_media 12 0 19 90
+grotta_parete_media 12 2 19 90
+grotta_parete_media 14 0 2 90
+grotta_parete_media 14 2 2 90
+grotta_parete_corta 14 0 3.5 90
+grotta_parete_corta 14 2 3.5 90
+grotta_parete_corta 17 0 4.5 90
+grotta_parete_corta 17 2 4.5 90
+grotta_parete_corta 17 0 17.5 90
+grotta_parete_corta 17 2 17.5 90
+grotta_parete_media 18 0 6 90
+grotta_parete_media 18 2 6 90
+grotta_parete_media 18 0 15 90
+grotta_parete_media 18 2 15 90
+grotta_parete_corta 18 0 16.5 90
+grotta_parete_corta 18 2 16.5 90
+grotta_parete_media 21 0 8 90
+grotta_parete_media 21 2 8 90
+grotta_arco 21 0 11 90
+grotta_parete_a 21 3 11 90
+grotta_parete_corta 21 0 13.5 90
+grotta_parete_corta 21 2 13.5 90
+grotta_parete_media 8 0 1 180
+grotta_parete_media 8 2 1 180
+grotta_arco 11 0 1 180
+grotta_parete_a 11 3 1 180
+grotta_parete_corta 13.5 0 1 180
+grotta_parete_corta 13.5 2 1 180
+grotta_parete_media 6 0 4 180
+grotta_parete_media 6 2 4 180
+grotta_parete_media 15 0 4 180
+grotta_parete_media 15 2 4 180
+grotta_parete_corta 16.5 0 4 180
+grotta_parete_corta 16.5 2 4 180
+grotta_parete_corta 4.5 0 5 180
+grotta_parete_corta 4.5 2 5 180
+grotta_parete_corta 17.5 0 5 180
+grotta_parete_corta 17.5 2 5 180
+grotta_parete_media 19 0 7 180
+grotta_parete_media 19 2 7 180
+grotta_parete_corta 20.5 0 7 180
+grotta_parete_corta 20.5 2 7 180
+grotta_parete_a 4 0 7 270
+grotta_parete_a 4 2 7 270
+grotta_parete_b 4 0 11 270
+grotta_parete_b 4 2 11 270
+grotta_parete_a 4 0 15 270
+grotta_parete_a 4 2 15 270
+grotta_parete_corta 5 0 4.5 270
+grotta_parete_corta 5 2 4.5 270
+grotta_parete_corta 5 0 17.5 270
+grotta_parete_corta 5 2 17.5 270
+grotta_parete_media 6 0 19 270
+grotta_parete_media 6 2 19 270
+grotta_parete_media 7 0 2 270
+grotta_parete_media 7 2 2 270
+grotta_parete_corta 7 0 3.5 270
+grotta_parete_corta 7 2 3.5 270
+grotta_parete_media 19 0 14 0
+grotta_parete_media 19 2 14 0
+grotta_parete_corta 20.5 0 14 0
+grotta_parete_corta 20.5 2 14 0
+grotta_parete_corta 4.5 0 17 0
+grotta_parete_corta 4.5 2 17 0
+grotta_parete_corta 17.5 0 17 0
+grotta_parete_corta 17.5 2 17 0
+grotta_parete_corta 5.5 0 18 0
+grotta_parete_corta 5.5 2 18 0
+grotta_parete_b 14 0 18 0
+grotta_parete_b 14 2 18 0
+grotta_parete_corta 16.5 0 18 0
+grotta_parete_corta 16.5 2 18 0
+grotta_parete_b 8 0 20 0
+grotta_parete_b 8 2 20 0
+grotta_parete_media 11 0 20 0
+grotta_parete_media 11 2 20 0
+grotta_angolo_dentro 4 0 5 180
+grotta_angolo_dentro 4 2 5 180
+grotta_angolo_dentro 4 0 17 270
+grotta_angolo_dentro 4 2 17 270
+grotta_angolo_dentro 5 0 4 180
+grotta_angolo_dentro 5 2 4 180
+grotta_angolo_fuori 5 0 5 180
+grotta_angolo_fuori 5 2 5 180
+grotta_angolo_fuori 5 0 17 270
+grotta_angolo_fuori 5 2 17 270
+grotta_angolo_dentro 5 0 18 270
+grotta_angolo_dentro 5 2 18 270
+grotta_angolo_fuori 6 0 18 270
+grotta_angolo_fuori 6 2 18 270
+grotta_angolo_dentro 6 0 20 270
+grotta_angolo_dentro 6 2 20 270
+grotta_angolo_dentro 7 0 1 180
+grotta_angolo_dentro 7 2 1 180
+grotta_angolo_fuori 7 0 4 180
+grotta_angolo_fuori 7 2 4 180
+grotta_angolo_fuori 12 0 18 0
+grotta_angolo_fuori 12 2 18 0
+grotta_angolo_dentro 12 0 20 0
+grotta_angolo_dentro 12 2 20 0
+grotta_angolo_dentro 14 0 1 90
+grotta_angolo_dentro 14 2 1 90
+grotta_angolo_fuori 14 0 4 90
+grotta_angolo_fuori 14 2 4 90
+grotta_angolo_dentro 17 0 4 90
+grotta_angolo_dentro 17 2 4 90
+grotta_angolo_fuori 17 0 5 90
+grotta_angolo_fuori 17 2 5 90
+grotta_angolo_fuori 17 0 17 0
+grotta_angolo_fuori 17 2 17 0
+grotta_angolo_dentro 17 0 18 0
+grotta_angolo_dentro 17 2 18 0
+grotta_angolo_dentro 18 0 5 90
+grotta_angolo_dentro 18 2 5 90
+grotta_angolo_fuori 18 0 7 90
+grotta_angolo_fuori 18 2 7 90
+grotta_angolo_fuori 18 0 14 0
+grotta_angolo_fuori 18 2 14 0
+grotta_angolo_dentro 18 0 17 0
+grotta_angolo_dentro 18 2 17 0
+grotta_angolo_dentro 21 0 7 90
+grotta_angolo_dentro 21 2 7 90
+grotta_angolo_dentro 21 0 14 0
+grotta_angolo_dentro 21 2 14 0
+grotta_soffitto 6 2 3 90
+grotta_soffitto 6 2 7 270
+grotta_soffitto 6 2 11 90
+grotta_soffitto 6 2 15 270
+grotta_soffitto 6 2 19 90
+grotta_soffitto 10 2 3 180
+grotta_soffitto 10 2 7 0
+grotta_soffitto 10 2 11 180
+grotta_soffitto 10 2 15 0
+grotta_soffitto 10 2 19 180
+grotta_soffitto 14 2 3 270
+grotta_soffitto 14 2 7 90
+grotta_soffitto 14 2 11 270
+grotta_soffitto 14 2 15 90
+grotta_soffitto 14 2 19 270
+grotta_soffitto 18 2 3 0
+grotta_soffitto 18 2 7 180
+grotta_soffitto 18 2 11 0
+grotta_soffitto 18 2 15 180
+grotta_soffitto 18 2 19 0
+grotta_soffitto 22 2 7 270
+grotta_soffitto 22 2 11 90
+grotta_soffitto 22 2 15 270
+funghi_grappolo 4.9 0 11 270
+funghi_grappolo 11.1 0 19 90
+funghi_grappolo 15 0 4.9 180
+muschio_parete 19 0 14 0
+muschio_parete 14 0 2 90
+radici_pendenti 21 2 8 90
+muschio_parete 11 0 20 0
+muschio_parete 8 0 1 180
+muschio_parete 8 0 20 0
+radici_roccia 19 0 7 180
+muschio_parete 18 0 15 90
+muschio_parete 4 0 7 270
+funghi_piccoli 13.5 0 17.3 0
+grotta_sassi 7.5 0 19.3 0
+massi 4.7 0 14.5 270
+grotta_sassi 17.3 0 15 90
+stalagmiti 4.7 0 7.5 180
+stalattiti 14.5 2 7.5 180
+stalattiti 9.5 2 12.5 180
+
+marcatori
+uscita nord 10 1 0
+uscita est 21 1 10
+luce 10 1 3 0.4 8
+inizio 10 1 5
+nemico 12 1 7
+nemico 9 1 17
+bottino 8 1 7
+distruttibile 9 1 11
+distruttibile 6 1 14
+distruttibile 13 1 13

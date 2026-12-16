@@ -3,7 +3,7 @@
 
 Non sono stanze squadrate ma gallerie: una pianta di celle, unione di rettangoli, con le rientranze, le anse e un lobo verso ogni
 uscita; le pareti, gli angoli e gli archi li mette lo script lungo il bordo. La tipologia `media` vuole 6 m di soffitto, e le pareti
-della grotta sono alte 5: ogni parete ha sopra una seconda fila a 1 m, sopra ogni arco una parete a 3 m, e le lastre del soffitto stanno
+della grotta sono alte 5: ogni parete e ogni angolo hanno sopra una seconda fila a 2 m, sopra ogni arco una parete a 3 m, e le lastre del soffitto stanno
 a 2 m (6 m liberi sotto). È un ripiego finché il catalogo non ha le pareti alte (pezzi mancanti, nel rapporto di SNZ-38).
 
 Ciò che i pezzi di oggi non hanno (muschio, radici, funghi luminosi, pozze, stalattiti; colate, candele grandi, candelabri, pareti
@@ -11,6 +11,8 @@ incrostate) lo fa per ora qualcosa che c'è: le luci verdi stanno dove andranno 
 
     python prova/genera_gallerie.py
 """
+import math
+
 from genera_campioni import Livello
 import genera_grotta_luogo  # noqa: F401  (il simbolo di grotta_pavimento)
 
@@ -57,8 +59,19 @@ def posto(lato, linea, u, y=0):
     return (u, y, linea, LATI[lato]) if lato in ('sud', 'nord') else (linea, y, u, LATI[lato])
 
 
-def scava(s, celle, porte):
-    """Pavimento, pareti (due file), angoli, archi e soffitto attorno a una pianta. `porte`: lato -> il mezzo del vano, sulla linea del bordo."""
+def file_di_roccia(alto):
+    """Le quote delle file di pareti (alte 5 m) perché la roccia arrivi a filo della cima delle lastre, a `alto` + 1: [0, 2] per 6 m, [0, 3, 6] per 10."""
+    k = math.ceil((alto - 4) / 4.5)
+    return [round(i * (alto - 4) / k) for i in range(k + 1)]
+
+
+def scava(s, celle, porte, alto=ALTO, parete4=None):
+    """Pavimento, pareti (a file), angoli, archi e soffitto attorno a una pianta. `porte`: lato -> il mezzo del vano, sulla linea del bordo.
+    `parete4(n)` sceglie il pezzo dei tratti di 4 m (di base le due pareti della grotta, a turno). Restituisce i tratti di parete a terra,
+    (pezzo, lato, linea, mezzo, largo), dove si posano gli arredi da parete."""
+    file = file_di_roccia(alto)
+    sopra_archi = [3] + [f for f in file if f > 3]
+    tratti_posati = []
     for i, k in celle:
         s.cella('grotta_pavimento', i, -1, k)
 
@@ -92,13 +105,17 @@ def scava(s, celle, porte):
             for vano in [*vani, None]:
                 fine = a if vano is None else vano
                 while u < fine:
-                    largo, pezzo = next((m, p) for m, p in ((4, 'grotta_parete_a' if (pezzi + linea) % 2 else 'grotta_parete_b'), (2, 'grotta_parete_media'),
-                                                            (1, 'grotta_parete_corta')) if u + m <= fine)
-                    s.copia(pezzo, posto(lato, linea, u + largo / 2), posto(lato, linea, u + largo / 2, 1))
+                    quattro = parete4(pezzi + linea) if parete4 else ('grotta_parete_a' if (pezzi + linea) % 2 else 'grotta_parete_b')
+                    largo, pezzo = next((m, p) for m, p in ((4, quattro), (2, 'grotta_parete_media'), (1, 'grotta_parete_corta')) if u + m <= fine)
+                    # Le nicchie solo a terra: nelle file di sopra, una parete liscia.
+                    sopra = 'grotta_parete_b' if pezzo == 'grotta_parete_nicchie' else pezzo
+                    s.copia(pezzo, posto(lato, linea, u + largo / 2))
+                    s.copia(sopra, *(posto(lato, linea, u + largo / 2, f) for f in file[1:]))
+                    tratti_posati.append((pezzo, lato, linea, u + largo / 2, largo))
                     u, pezzi = u + largo, pezzi + 1
                 if vano is not None:
                     s.copia('grotta_arco', posto(lato, linea, vano + 2))
-                    s.copia('grotta_parete_a', posto(lato, linea, vano + 2, 3))
+                    s.copia('grotta_parete_a', *(posto(lato, linea, vano + 2, f) for f in sopra_archi))
                     u = vano + 4
 
     # Il pavimento nei vani e le uscite.
@@ -117,16 +134,19 @@ def scava(s, celle, porte):
             q = {'no': (x - 1, z - 1) in celle, 'ne': (x, z - 1) in celle, 'so': (x - 1, z) in celle, 'se': (x, z) in celle}
             pieni = [c for c, v in q.items() if v]
             if len(pieni) == 1 and (x, z) not in vicino_arco:
-                s.copia('grotta_angolo_dentro', (x, 0, z, {'no': 0, 'so': 90, 'se': 180, 'ne': 270}[pieni[0]]))
+                g = {'no': 0, 'so': 90, 'se': 180, 'ne': 270}[pieni[0]]
+                s.copia('grotta_angolo_dentro', *((x, f, z, g) for f in file))
             elif len(pieni) == 3:
                 roccia = next(c for c, v in q.items() if not v)
-                s.copia('grotta_angolo_fuori', (x, 0, z, {'se': 0, 'ne': 90, 'no': 180, 'so': 270}[roccia]))
+                g = {'se': 0, 'ne': 90, 'no': 180, 'so': 270}[roccia]
+                s.copia('grotta_angolo_fuori', *((x, f, z, g) for f in file))
 
     # Il soffitto, a lastre di 4 m dove c'è pianta sotto, a 2 m: 6 m liberi.
     for x in range(min(xs), max(xs) + 1, 4):
         for z in range(min(zs), max(zs) + 1, 4):
             if any((x + a, z + b) in celle for a in range(4) for b in range(4)):
-                s.copia('grotta_soffitto', (x + 2, ALTO - 4, z + 2, 90 * ((x // 4 + 2 * (z // 4)) % 4)))
+                s.copia('grotta_soffitto', (x + 2, alto - 4, z + 2, 90 * ((x // 4 + 2 * (z // 4)) % 4)))
+    return tratti_posati
 
 
 def torcia(s, lato, linea, u):
