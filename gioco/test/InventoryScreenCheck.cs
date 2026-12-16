@@ -78,7 +78,7 @@ public static class InventoryScreenCheck
         }
 
         failures.AddRange(await OpensAndClosesWithRealEvents(host, screen));
-        failures.AddRange(await TheGameGoesOnAndThePlayerStaysStill(host, screen, play, content));
+        failures.AddRange(await TheGameGoesOnAndThePlayerWalks(host, screen, play, content));
         if (!screen.Visible)
         {
             await Send(host, KeyPress(Godot.Key.I));
@@ -95,6 +95,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
         failures.AddRange(await TakeFromANearbyCorpse(host, screen, potion, weapon));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
+        failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
 
         await Send(host, KeyPress(Godot.Key.Escape, physical: false));
         if (screen.Visible)
@@ -138,7 +139,7 @@ public static class InventoryScreenCheck
         return failures;
     }
 
-    private static async Task<List<string>> TheGameGoesOnAndThePlayerStaysStill(Node host, InventoryScreen screen, TestPlay play, ContentDb content)
+    private static async Task<List<string>> TheGameGoesOnAndThePlayerWalks(Node host, InventoryScreen screen, TestPlay play, ContentDb content)
     {
         var failures = new List<string>();
         var player = play.Player;
@@ -185,24 +186,53 @@ public static class InventoryScreenCheck
 
         failures.AddRange(ShownStatsAreTheCombatants(screen, stats, $"a livello {progress.Level}"));
 
-        // Il personaggio non risponde al movimento finché la schermata ha il focus: né dalla tastiera, né dalla levetta.
+        // SNZ-81: con l'inventario aperto il personaggio cammina, dalla tastiera e dalla levetta, e salta con Spazio; il focus resta
+        // sulla stessa cella (la levetta non muove il cursore, Spazio non preme la cella), il puntatore resta libero.
+        var focusBefore = Focus(screen);
         var start = player.GlobalPosition;
         Input.ParseInputEvent(KeyPress(Godot.Key.D));
         await PhysicsFrames(host, SettleFrames);
         Input.ParseInputEvent(KeyPress(Godot.Key.D, pressed: false));
+        await PhysicsFrames(host, 2);
+        if (Flat(player.GlobalPosition - start).Length() < 0.1f)
+        {
+            failures.Add("schermata dell'inventario: aperta, il personaggio non cammina con la tastiera");
+        }
+
+        start = player.GlobalPosition;
         Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = 1f });
         await PhysicsFrames(host, SettleFrames);
         Input.ParseInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.LeftX, AxisValue = 0f });
         await PhysicsFrames(host, 2);
-        if (Flat(player.GlobalPosition - start).Length() > 0.01f)
+        if (Flat(player.GlobalPosition - start).Length() < 0.1f)
         {
-            failures.Add($"schermata dell'inventario: aperta, il personaggio si muove ({Flat(player.GlobalPosition - start).Length():0.00} m)");
+            failures.Add("schermata dell'inventario: aperta, il personaggio non cammina con la levetta");
         }
 
-        if (Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        var height = player.GlobalPosition.Y;
+        var highest = height;
+        Input.ParseInputEvent(KeyPress(Godot.Key.Space));
+        Input.ParseInputEvent(KeyPress(Godot.Key.Space, pressed: false));
+        for (var frame = 0; frame < SettleFrames; frame++)
         {
-            failures.Add("schermata dell'inventario: dopo la levetta il focus non è più sulla schermata");
+            await PhysicsFrames(host, 1);
+            highest = Math.Max(highest, player.GlobalPosition.Y);
         }
+
+        if (highest - height < 0.1f)
+        {
+            failures.Add("schermata dell'inventario: aperta, Spazio non fa saltare");
+        }
+
+        if (Focus(screen) is not { } owner || owner != focusBefore || host.GetTree().Root.FindChild("PointerControl", true, false) is PointerControl { Captured: true })
+        {
+            failures.Add($"schermata dell'inventario: camminando il focus passa da «{focusBefore?.Name}» a «{Focus(screen)?.Name}», o il puntatore è preso");
+        }
+
+        // Di nuovo al centro del pavimento: camminando ancora a schermata chiusa non se ne esce, e non si cade.
+        player.GlobalPosition = new Vector3(60f, 0f, 60f);
+        player.Velocity = Vector3.Zero;
+        await PhysicsFrames(host, SettleFrames);
 
         await Send(host, KeyPress(Godot.Key.I));
         start = player.GlobalPosition;
@@ -225,7 +255,8 @@ public static class InventoryScreenCheck
         // Col controller: dal primo posto la croce a destra porta al secondo, e i dettagli lo seguono.
         screen.SlotButtons[0].GrabFocus();
         await Send(host, Button(JoyButton.DpadRight));
-        if (Focus(screen) != screen.SlotButtons[1] || screen.Details.Item?.Id != carried.Inventory.Slots[1]?.ItemId)
+        var second = carried.Inventory.CoveredBy(1) is { } anchor ? carried.Inventory.Slots[anchor] : null;
+        if (Focus(screen) != screen.SlotButtons[1] || screen.Details.Item?.Id != second?.ItemId)
         {
             failures.Add($"schermata dell'inventario: con la croce a destra il focus è su «{Focus(screen)?.Name}» e i dettagli su «{screen.Details.Item?.Id.Value}», attesi il secondo posto e il suo oggetto");
         }
@@ -265,17 +296,40 @@ public static class InventoryScreenCheck
         return failures;
     }
 
-    // SNZ-199: ogni posto pieno, l'arma indossata e la pila a terra mostrano l'icona del loro oggetto; un posto vuoto nessuna.
+    // SNZ-199, SNZ-81: ogni pila ha nella griglia un riquadro con l'icona del suo oggetto, alla misura dell'oggetto; un posto vuoto
+    // nessun riquadro. L'arma indossata e la pila a terra mostrano la loro icona.
+    private static int IconMargin(InventoryScreen screen) => screen.Grid.GetThemeConstant("icon_margin", "InventoryGrid");
+
     private static List<string> IconsFollowTheItems(InventoryScreen screen, CarriedItems carried, ItemDef weapon)
     {
         var failures = new List<string>();
+        var cell = screen.SlotButtons[0].Size.X;
         for (var slot = 0; slot < screen.SlotButtons.Count; slot++)
         {
             var pile = carried.Inventory.Slots[slot];
             var expected = pile is null ? null : ItemIcon.Of(pile.ItemId);
-            if (screen.SlotButtons[slot].Icon != expected || (pile is not null && expected is null))
+            var tile = screen.Grid.Tiles.GetValueOrDefault(slot);
+            if (tile?.Icon.Texture != expected || (pile is not null && expected is null))
             {
-                failures.Add($"schermata dell'inventario: il posto {slot} ({pile?.ItemId.Value ?? "vuoto"}) mostra l'icona «{screen.SlotButtons[slot].Icon?.ResourcePath}», attesa «{expected?.ResourcePath}»");
+                failures.Add($"schermata dell'inventario: il posto {slot} ({pile?.ItemId.Value ?? "vuoto"}) mostra l'icona «{tile?.Icon.Texture?.ResourcePath}», attesa «{expected?.ResourcePath}»");
+            }
+            else if (pile is not null && tile is not null)
+            {
+                var size = carried.Inventory.SizeOf(pile.ItemId);
+                var inset = 2f * screen.Grid.GetThemeConstant("tile_inset", "InventoryGrid");
+                if (Mathf.RoundToInt((tile.Frame.Size.X + inset) / cell) != size.Width || Mathf.RoundToInt((tile.Frame.Size.Y + inset) / cell) != size.Height)
+                {
+                    failures.Add($"schermata dell'inventario: il riquadro di {pile.ItemId.Value} è {tile.Frame.Size}, l'oggetto è {size.Width}×{size.Height} celle da {cell} px");
+                }
+
+                // SNZ-81: l'icona sta dentro le sue celle col margine del tema, uguale sui quattro lati e per ogni misura.
+                var cells = tile.Frame.GetGlobalRect().Grow(inset / 2f);
+                var inside = cells.Grow(-IconMargin(screen));
+                var icon = tile.Icon.GetGlobalRect();
+                if (!inside.Grow(0.5f).Encloses(icon) || icon.Size.X < inside.Size.X - 1f || icon.Size.Y < inside.Size.Y - 1f)
+                {
+                    failures.Add($"schermata dell'inventario: l'icona di {pile.ItemId.Value} è {icon}, attesa {inside} dentro le celle {cells}");
+                }
             }
         }
 
@@ -285,9 +339,33 @@ public static class InventoryScreenCheck
             failures.Add($"schermata dell'inventario: l'arma indossata mostra «{screen.WeaponButton.Icon?.ResourcePath}», attesa {ItemIcon.PathOf(weapon.Id)} larga {IconRenderer.PixelsPerCell} px");
         }
 
-        if (screen.GroundButtons.FirstOrDefault() is not { Icon: not null })
+        if (screen.GroundButtons.FirstOrDefault() is not { Icon: not null } ground)
         {
             failures.Add("schermata dell'inventario: la pila a terra non mostra l'icona del suo oggetto");
+        }
+        else
+        {
+            // Anche a terra e negli slot dell'avatar l'icona tiene il margine: al più l'80% del lato di una cella.
+            var margin = IconMargin(screen);
+            var largest = cell - (2 * margin);
+            var style = ground.GetThemeStylebox("normal");
+            if (!ground.ExpandIcon || ground.GetThemeConstant("icon_max_width") > largest || style.GetMargin(Side.Top) < margin || style.GetMargin(Side.Bottom) < margin
+                || ground.Size.Y - style.GetMargin(Side.Top) - style.GetMargin(Side.Bottom) > largest + 0.5f)
+            {
+                failures.Add($"schermata dell'inventario: l'icona della pila a terra non tiene il margine di {margin} px (larga al più {ground.GetThemeConstant("icon_max_width")}, alto {ground.Size.Y})");
+            }
+        }
+
+        var slotStyle = screen.WeaponButton.GetThemeStylebox("normal");
+        var slotMargin = Enum.GetValues<Side>().Min(side => slotStyle.GetMargin(side));
+        if (!screen.WeaponButton.ExpandIcon || slotMargin < IconMargin(screen))
+        {
+            failures.Add($"schermata dell'inventario: negli slot dell'avatar l'icona sta a {slotMargin} px dal bordo, attesi {IconMargin(screen)}");
+        }
+
+        if (IconMargin(screen) * 10 < cell)
+        {
+            failures.Add($"schermata dell'inventario: il margine delle icone ({IconMargin(screen)} px) le lascia più grandi dell'80% della cella di {cell} px");
         }
 
         return failures;
@@ -307,7 +385,7 @@ public static class InventoryScreenCheck
         await StatsSettle(host);
         if (carried.Equipment.Weapon?.ItemId != weapon.Id || stats.Rounded(StatId.Damage) != unarmed + weapon.Damage)
         {
-            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
         }
 
         failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "con l'arma indossata"));
@@ -352,7 +430,7 @@ public static class InventoryScreenCheck
         await Send(host, KeyPress(Godot.Key.Enter, physical: false));
         if (carried.Equipment.Weapon is not null || !carried.Inventory.Slots.Any(pile => pile?.ItemId == weapon.Id) || screen.Details.Item is not null)
         {
-            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
         }
 
         await StatsSettle(host);
@@ -561,9 +639,9 @@ public static class InventoryScreenCheck
     {
         var expected = new (Label Label, string Text)[]
         {
-            (screen.MaxHealthLabel, $"Vita massima {Number(stats.Rounded(StatId.MaxHealth))}"),
-            (screen.DamageLabel, $"Danno: {Number(stats.Rounded(StatId.Damage))}"),
-            (screen.DefenseLabel, $"Difesa: {Number(stats.Rounded(StatId.DamageReduction))} (danno subito ridotto)"),
+            (screen.MaxHealthLabel, $"Vita {Number(stats.Rounded(StatId.MaxHealth))}"),
+            (screen.DamageLabel, $"Danno {Number(stats.Rounded(StatId.Damage))}"),
+            (screen.DefenseLabel, $"Difesa {Number(stats.Rounded(StatId.DamageReduction))}"),
         };
         return expected
             .Where(pair => pair.Label.Text != pair.Text)

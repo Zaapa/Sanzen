@@ -5,19 +5,51 @@ namespace Sanzen.Core.Rules.Dungeon;
 
 /// <summary>
 /// Il senso dell'assemblaggio (D-69, SNZ-39), controllato su un piano già composto: il compositore non consegna un piano che le viola,
-/// e le prove le guardano su ogni piano che compongono. Ogni regola violata è una riga.
+/// e le prove le guardano su ogni piano che compongono. Ogni regola violata è una riga. <c>groups</c> sono i gruppi di stanze fra cui
+/// si trovano quelli dei temi del piano (SNZ-186).
 /// </summary>
 public static class FloorRules
 {
-    public static IReadOnlyList<string> Check(FloorLayout layout, RoomGroup group, DungeonFloorParameters parameters, BiomeDef biome)
+    public static IReadOnlyList<string> Check(FloorLayout layout, IReadOnlyList<RoomGroup> groups, DungeonFloorParameters parameters, BiomeDef biome)
     {
         ArgumentNullException.ThrowIfNull(layout);
-        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(groups);
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(biome);
         var problems = new List<string>();
         var rooms = layout.Rooms;
-        var pieces = rooms.Select(room => group.Get(room.Piece)).ToList();
+
+        // I temi: ogni pezzo dal gruppo del tema del piano o, dove il piano si mescola, da quello del tema dopo, con le sue stanze contate.
+        var mix = ThemeMix.On(biome, layout.Seed.Floor, parameters);
+        if (mix is null)
+        {
+            return [$"il piano {layout.Seed.Floor} non ha un tema nel bioma {biome.Id.Value}"];
+        }
+
+        var allowed = new[] { mix.Theme.RoomGroup, mix.Next?.RoomGroup }.OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var known = groups.Where(group => allowed.Contains(group.Name)).GroupBy(group => group.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        foreach (var room in rooms.Where(room => !known.TryGetValue(room.Group, out var group) || !group.Pieces.Any(piece => piece.Name == room.Piece)))
+        {
+            problems.Add($"pezzo {room.Index}: {room.Group}/{room.Piece} non è un pezzo dei temi del piano ({string.Join(", ", allowed)})");
+        }
+
+        if (problems.Count > 0)
+        {
+            return problems;
+        }
+
+        var pieces = rooms.Select(room => known[room.Group].Get(room.Piece)).ToList();
+        var nextRooms = mix.Next is null ? 0 : rooms.Count(room => room.Role == RoomRole.Room && room.Group == mix.Next.RoomGroup && room.Group != mix.Theme.RoomGroup);
+        if (mix.Next is not null && mix.Next.RoomGroup != mix.Theme.RoomGroup && nextRooms != mix.NextRooms)
+        {
+            problems.Add($"{nextRooms} stanze del tema {mix.Next.Id}, attese {mix.NextRooms}");
+        }
+
+        foreach (var room in rooms.Where(room => room.Role is not (RoomRole.Room or RoomRole.Corridor) && room.Group != mix.Theme.RoomGroup))
+        {
+            problems.Add($"pezzo {room.Index} ({room.Role}): del gruppo {room.Group}, non del tema del piano {mix.Theme.Id}");
+        }
+
         var goal = layout.Seed.Floor == biome.Floors ? RoomRole.Boss : RoomRole.Passage;
         var notGoal = goal == RoomRole.Boss ? RoomRole.Passage : RoomRole.Boss;
 

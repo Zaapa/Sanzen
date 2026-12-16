@@ -27,14 +27,15 @@ public class RoomGraphComposerTests
 
     private static void AThousandFloors(RoomGroup group)
     {
+        var biome = SampleRooms.Biome with { Themes = [SampleRooms.Theme("tema", 1, SampleRooms.Biome.Floors, group.Name)] };
         for (var seed = 1; seed <= 1000; seed++)
         {
             var floor = 1 + (seed % SampleRooms.Biome.Floors);
-            var result = Composer.Compose(new FloorSeed(seed * 7919L, floor), SampleRooms.Biome, group);
+            var result = Composer.Compose(new FloorSeed(seed * 7919L, floor), biome, [group]);
 
             Assert.True(result.IsSuccess, $"seme {seed}, piano {floor}: {string.Join("\n", result.Errors)}");
             var layout = result.Value;
-            Assert.Empty(FloorRules.Check(layout, group, SampleRooms.Parameters, SampleRooms.Biome));
+            Assert.Empty(FloorRules.Check(layout, [group], SampleRooms.Parameters, biome));
 
             // Le parti, contate qui senza le regole del compositore.
             var rooms = layout.Rooms;
@@ -60,8 +61,8 @@ public class RoomGraphComposerTests
     {
         var seed = new FloorSeed(20261216, 4);
 
-        var first = Composer.Compose(seed, SampleRooms.Biome, SampleRooms.Group).Value;
-        var again = new RoomGraphComposer(SampleRooms.Parameters).Compose(seed, SampleRooms.Biome, SampleRooms.Group).Value;
+        var first = Composer.Compose(seed, SampleRooms.Biome, [SampleRooms.Group]).Value;
+        var again = new RoomGraphComposer(SampleRooms.Parameters).Compose(seed, SampleRooms.Biome, [SampleRooms.Group]).Value;
 
         Assert.Equal(first.Describe(), again.Describe());
     }
@@ -115,7 +116,7 @@ public class RoomGraphComposerTests
         percorso 0 2 1 4 3 6 5 8 7 10 9 12 11
         """;
 
-        var layout = Composer.Compose(new FloorSeed(20261216, 10), SampleRooms.Biome, SampleRooms.Group).Value;
+        var layout = Composer.Compose(new FloorSeed(20261216, 10), SampleRooms.Biome, [SampleRooms.Group]).Value;
 
         Assert.Equal(Expected.Split('\n').Select(line => line.TrimEnd()), layout.Describe().TrimEnd('\n').Split('\n').Select(line => line.TrimEnd()));
     }
@@ -125,8 +126,8 @@ public class RoomGraphComposerTests
     {
         for (var week = 1L; week <= 200; week++)
         {
-            var one = Composer.Compose(new FloorSeed(week, 3), SampleRooms.Biome, SampleRooms.Group).Value;
-            var other = Composer.Compose(new FloorSeed(week + 1, 3), SampleRooms.Biome, SampleRooms.Group).Value;
+            var one = Composer.Compose(new FloorSeed(week, 3), SampleRooms.Biome, [SampleRooms.Group]).Value;
+            var other = Composer.Compose(new FloorSeed(week + 1, 3), SampleRooms.Biome, [SampleRooms.Group]).Value;
 
             Assert.NotEqual(Shape(one), Shape(other));
         }
@@ -140,7 +141,7 @@ public class RoomGraphComposerTests
         var group = SampleRooms.Group;
         for (var week = 1L; week <= 200; week++)
         {
-            var layout = Composer.Compose(new FloorSeed(week, SampleRooms.Biome.Floors), SampleRooms.Biome, group).Value;
+            var layout = Composer.Compose(new FloorSeed(week, SampleRooms.Biome.Floors), SampleRooms.Biome, [group]).Value;
 
             var path = layout.MainPath.Where(index => layout.Rooms[index].Role != RoomRole.Corridor).ToList();
             Assert.Equal(RoomRole.Boss, layout.Rooms[path[^1]].Role);
@@ -158,7 +159,7 @@ public class RoomGraphComposerTests
         var composer = new RoomGraphComposer(parameters);
         for (var week = 1L; week <= 200; week++)
         {
-            var layout = composer.Compose(new FloorSeed(week, 2), SampleRooms.Biome, group).Value;
+            var layout = composer.Compose(new FloorSeed(week, 2), SampleRooms.Biome, [group]).Value;
 
             var fights = layout.MainPath.Where(index => layout.Rooms[index].Role != RoomRole.Corridor).Select(index => group.Get(layout.Rooms[index].Piece).Fight).ToList();
             Assert.DoesNotContain(fights.Zip(fights.Skip(1)), pair => pair.First && pair.Second);
@@ -169,7 +170,7 @@ public class RoomGraphComposerTests
     public void ThePassage_IsNeverNextToTheEntrance_EvenWithOneRoomOnThePath()
     {
         var parameters = SampleRooms.Parameters with { Rooms = 1, MainPathMin = 1, MainPathMax = 1, DeviationsMin = 0, DeviationsMax = 0 };
-        var layout = new RoomGraphComposer(parameters).Compose(new FloorSeed(5, 1), SampleRooms.Biome, SampleRooms.Group).Value;
+        var layout = new RoomGraphComposer(parameters).Compose(new FloorSeed(5, 1), SampleRooms.Biome, [SampleRooms.Group]).Value;
 
         Assert.Equal(
             [RoomRole.Entrance, RoomRole.Corridor, RoomRole.Room, RoomRole.Corridor, RoomRole.Passage],
@@ -180,7 +181,7 @@ public class RoomGraphComposerTests
     public void TheChecker_SeesABrokenRule()
     {
         var group = SampleRooms.Group;
-        var layout = Composer.Compose(new FloorSeed(42, 2), SampleRooms.Biome, group).Value;
+        var layout = Composer.Compose(new FloorSeed(42, 2), SampleRooms.Biome, [group]).Value;
         var corridor = layout.MainPath[1];
         var room = layout.MainPath[2];
 
@@ -195,8 +196,8 @@ public class RoomGraphComposerTests
             Rooms = layout.Rooms.Select(placed => placed == calm ? placed with { Enemies = [new SpeciesId("larva")] } : placed).ToList(),
         };
 
-        Assert.NotEmpty(FloorRules.Check(skipped, group, SampleRooms.Parameters, SampleRooms.Biome));
-        Assert.Contains(FloorRules.Check(enemyAtTheEntrance, group, SampleRooms.Parameters, SampleRooms.Biome), problem => problem.Contains("punti", StringComparison.Ordinal) || problem.Contains("nemici", StringComparison.Ordinal));
+        Assert.NotEmpty(FloorRules.Check(skipped, [group], SampleRooms.Parameters, SampleRooms.Biome));
+        Assert.Contains(FloorRules.Check(enemyAtTheEntrance, [group], SampleRooms.Parameters, SampleRooms.Biome), problem => problem.Contains("punti", StringComparison.Ordinal) || problem.Contains("nemici", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -207,7 +208,7 @@ public class RoomGraphComposerTests
         var all = new RoomGraphComposer(SampleRooms.Parameters with { EnemyChance = 1, LootChance = 1, BreakableChance = 1 });
         for (var week = 1L; week <= 100; week++)
         {
-            foreach (var room in none.Compose(new FloorSeed(week, 2), SampleRooms.Biome, group).Value.Rooms)
+            foreach (var room in none.Compose(new FloorSeed(week, 2), SampleRooms.Biome, [group]).Value.Rooms)
             {
                 var piece = group.Get(room.Piece);
                 Assert.Equal(piece.Fight ? 1 : 0, room.Enemies.Count(species => species is not null));
@@ -216,7 +217,7 @@ public class RoomGraphComposerTests
                 Assert.InRange(room.Variant, 0, piece.Variants - 1);
             }
 
-            foreach (var room in all.Compose(new FloorSeed(week, 2), SampleRooms.Biome, group).Value.Rooms)
+            foreach (var room in all.Compose(new FloorSeed(week, 2), SampleRooms.Biome, [group]).Value.Rooms)
             {
                 var piece = group.Get(room.Piece);
                 Assert.Equal(piece.Fight ? piece.Shape.EnemyPoints : 0, room.Enemies.Count(species => species is not null));
@@ -233,7 +234,7 @@ public class RoomGraphComposerTests
         var secrets = 0;
         for (var week = 1L; week <= 200; week++)
         {
-            var layout = Composer.Compose(new FloorSeed(week, 6), SampleRooms.Biome, group).Value;
+            var layout = Composer.Compose(new FloorSeed(week, 6), SampleRooms.Biome, [group]).Value;
             var degree = layout.Rooms.Select(room => layout.Links.Count(link => link.From == room.Index || link.To == room.Index)).ToList();
 
             foreach (var room in layout.Rooms.Where(room => degree[room.Index] == 1 && room.Role is not (RoomRole.Entrance or RoomRole.Passage)))
@@ -259,8 +260,8 @@ public class RoomGraphComposerTests
         var seventh = new HashSet<SpeciesId>();
         for (var week = 1L; week <= 100; week++)
         {
-            third.UnionWith(Species(composer.Compose(new FloorSeed(week, 3), biome, SampleRooms.Group).Value));
-            seventh.UnionWith(Species(composer.Compose(new FloorSeed(week, 7), biome, SampleRooms.Group).Value));
+            third.UnionWith(Species(composer.Compose(new FloorSeed(week, 3), biome, RealGroups(biome)).Value));
+            seventh.UnionWith(Species(composer.Compose(new FloorSeed(week, 7), biome, RealGroups(biome)).Value));
         }
 
         Assert.DoesNotContain(goblin, third);
@@ -278,7 +279,7 @@ public class RoomGraphComposerTests
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         for (var week = 1L; week <= 300; week++)
         {
-            foreach (var species in composer.Compose(new FloorSeed(week, 1), SampleRooms.Biome, SampleRooms.Group).Value.Rooms.SelectMany(room => room.Enemies))
+            foreach (var species in composer.Compose(new FloorSeed(week, 1), SampleRooms.Biome, [SampleRooms.Group]).Value.Rooms.SelectMany(room => room.Enemies))
             {
                 counts[species!.Value.Value] = counts.GetValueOrDefault(species.Value.Value) + 1;
             }
@@ -297,18 +298,21 @@ public class RoomGraphComposerTests
         Assert.NotEmpty(Real.Value.Biomes.All);
         foreach (var biome in Real.Value.Biomes.All)
         {
-            var result = simulation.ComposeFloor(new FloorSeed(7, 1), biome, SampleRooms.Group);
+            var result = simulation.ComposeFloor(new FloorSeed(7, 1), biome, RealGroups(biome));
             Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
         }
 
-        var unknown = simulation.ComposeFloor(new FloorSeed(7, 1), SampleRooms.Biome with { Composer = "ignoto" }, SampleRooms.Group);
+        var unknown = simulation.ComposeFloor(new FloorSeed(7, 1), SampleRooms.Biome with { Composer = "ignoto" }, [SampleRooms.Group]);
         Assert.Equal(DungeonErrorCodes.UnknownComposer, Assert.Single(unknown.Errors).Code);
     }
+
+    /// <summary>I gruppi dei temi del bioma vero, fatti con le stanze di prova finché le stanze vere non arrivano (SNZ-38).</summary>
+    internal static IReadOnlyList<RoomGroup> RealGroups(BiomeDef biome) => biome.Themes.Select(theme => SampleRooms.GroupNamed(theme.RoomGroup)).ToList();
 
     [Fact]
     public void AFloorOutsideTheBiome_IsAnError()
     {
-        var result = Composer.Compose(new FloorSeed(1, SampleRooms.Biome.Floors + 1), SampleRooms.Biome, SampleRooms.Group);
+        var result = Composer.Compose(new FloorSeed(1, SampleRooms.Biome.Floors + 1), SampleRooms.Biome, [SampleRooms.Group]);
 
         Assert.Equal(DungeonErrorCodes.FloorOutOfRange, Assert.Single(result.Errors).Code);
     }

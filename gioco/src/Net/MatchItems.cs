@@ -71,14 +71,17 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         return new CompanionsAround(ToCore(own), companions);
     }
 
-    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true }
+    /// <summary>Se il personaggio di questo PC è KO (SNZ-203): da KO non si vede niente da raccogliere né da frugare. Senza, mai.</summary>
+    public Func<bool>? OwnIsDown { get; set; }
+
+    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true } || OwnIsDown?.Invoke() == true
         ? []
         : [.. match.Entities
             .Where(entity => entity.Value is GroundItem { Pile: not null } item && rules.CanPickUp(ToCore(own), ToCore(item.Position)))
             .OrderBy(entity => entity.Key)
             .Select(entity => new GroundPile(entity.Key, ((GroundItem)entity.Value).Pile!))];
 
-    public IReadOnlyList<CorpseInReach> CorpsesInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true }
+    public IReadOnlyList<CorpseInReach> CorpsesInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true } || OwnIsDown?.Invoke() == true
         ? []
         : [.. match.Entities
             .Where(entity => entity.Value is Corpse corpse && corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)))
@@ -95,7 +98,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     {
         ArgumentNullException.ThrowIfNull(into);
         into.Clear();
-        if (match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true })
+        if (match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true } || OwnIsDown?.Invoke() == true)
         {
             return;
         }

@@ -10,7 +10,8 @@ namespace Sanzen.Core.Rules.Dungeon;
 /// mano del gruppo, li mette in un albero (il percorso principale dall'ingresso alla fine, le deviazioni coi loro vicoli), li collega coi
 /// corridoi dove due pezzi non possono confinare da soli, li gira, sceglie l'arredo e riempie i punti. Le regole vengono dai dati del
 /// gruppo, i numeri da <c>dungeon.floor</c>. Un piano che viola una regola (<see cref="FloorRules"/>) non esce mai: si riprova col
-/// caso del tentativo dopo, e dopo l'ultimo è un errore.
+/// caso del tentativo dopo, e dopo l'ultimo è un errore. Il gruppo è quello del tema del piano; nei piani che precedono il cambio di tema
+/// alcune stanze normali vengono dal gruppo del tema dopo, quante ne dice <see cref="ThemeMix"/>, scelte dal seme (SNZ-186).
 /// </summary>
 public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDungeonComposer
 {
@@ -20,33 +21,54 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
     /// <summary>Quanti tentativi, ognuno col suo caso, prima di arrendersi: non è un numero del gioco, è il tetto di un ciclo.</summary>
     internal const int Attempts = 32;
 
-    public Result<FloorLayout> Compose(FloorSeed seed, BiomeDef biome, RoomGroup rooms)
+    public Result<FloorLayout> Compose(FloorSeed seed, BiomeDef biome, IReadOnlyList<RoomGroup> groups)
     {
         ArgumentNullException.ThrowIfNull(biome);
-        ArgumentNullException.ThrowIfNull(rooms);
-        if (seed.Floor < 1 || seed.Floor > biome.Floors)
+        ArgumentNullException.ThrowIfNull(groups);
+        var mix = seed.Floor < 1 || seed.Floor > biome.Floors ? null : ThemeMix.On(biome, seed.Floor, parameters);
+        if (mix is null)
         {
-            return Result<FloorLayout>.Failure([new Error(DungeonErrorCodes.FloorOutOfRange, $"piano {seed.Floor}, il bioma {biome.Id.Value} ne ha {biome.Floors}")]);
+            return Result<FloorLayout>.Failure([new Error(DungeonErrorCodes.FloorOutOfRange, $"piano {seed.Floor}, il bioma {biome.Id.Value} ne ha {biome.Floors}, coi temi {string.Join(", ", biome.Themes.Select(theme => $"{theme.Id} {theme.From}-{theme.To}"))}")]);
         }
 
-        var problems = rooms.Problems(parameters);
+        var rooms = groups.FirstOrDefault(group => group.Name == mix.Theme.RoomGroup);
+        var next = mix.Next is null ? null : groups.FirstOrDefault(group => group.Name == mix.Next.RoomGroup);
+        var missing = new List<string>();
+        if (rooms is null)
+        {
+            missing.Add(mix.Theme.RoomGroup);
+        }
+
+        if (mix.Next is not null && next is null)
+        {
+            missing.Add(mix.Next.RoomGroup);
+        }
+
+        if (rooms is null || missing.Count > 0)
+        {
+            return Result<FloorLayout>.Failure(missing.Select(name => new Error(DungeonErrorCodes.MissingGroup, $"{biome.Id.Value}, piano {seed.Floor}: {name}")).ToList());
+        }
+
+        var problems = rooms.Problems(parameters).Concat(next?.Problems(parameters) ?? []).ToList();
         if (problems.Count > 0)
         {
             return Result<FloorLayout>.Failure(problems);
         }
 
+        IReadOnlyList<RoomGroup> used = next is null ? [rooms] : [rooms, next];
+
         var last = "nessun tentativo";
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             var random = new DungeonRandom(seed.Week, seed.Floor, attempt);
-            var layout = new Attempt(parameters, biome, rooms, seed, random).Build(out var reason);
+            var layout = new Attempt(parameters, biome, rooms, next, mix.NextRooms, seed, random).Build(out var reason);
             if (layout is null)
             {
                 last = reason;
                 continue;
             }
 
-            var broken = FloorRules.Check(layout, rooms, parameters, biome);
+            var broken = FloorRules.Check(layout, used, parameters, biome);
             if (broken.Count == 0)
             {
                 return Result<FloorLayout>.Success(layout);
@@ -58,10 +80,14 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
         return Result<FloorLayout>.Failure([new Error(DungeonErrorCodes.NoLayout, $"{rooms.Name}, piano {seed.Floor}: {last}")]);
     }
 
-    /// <summary>Un tentativo: un caso, i pezzi scelti e i loro confini.</summary>
-    private sealed class Attempt(DungeonFloorParameters parameters, BiomeDef biome, RoomGroup group, FloorSeed seed, DungeonRandom random)
+    /// <summary>
+    /// Un tentativo: un caso, i pezzi scelti e i loro confini. <paramref name="next"/> è il gruppo del tema dopo, da cui vengono
+    /// <paramref name="nextRooms"/> stanze normali.
+    /// </summary>
+    private sealed class Attempt(DungeonFloorParameters parameters, BiomeDef biome, RoomGroup group, RoomGroup? next, int nextRooms, FloorSeed seed, DungeonRandom random)
     {
         private readonly List<RoomPiece> _nodes = [];
+        private readonly List<RoomGroup> _groups = [];
         private readonly List<bool> _onPath = [];
         private readonly List<(int From, int To)> _links = [];
         private readonly HashSet<string> _used = new(StringComparer.Ordinal);
@@ -88,6 +114,11 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
                 lengths[_random.Below(deviations)]++;
             }
 
+            // Quali stanze normali vengono dal tema dopo: si contano nell'ordine in cui si mettono, prima il percorso e poi le deviazioni.
+            // Un piano tutto di un tema non tira nessun numero in più, e resta quello di prima.
+            var fromNext = Slots();
+            var slot = 0;
+
             // Il percorso principale: l'ingresso, le stanze col ritmo, la fine.
             var entrance = Add(RoomRole.Entrance, exits: 1, onPath: true, fight: null);
             if (entrance < 0)
@@ -103,7 +134,7 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
             {
                 var hosted = hosts.Count(host => host == step);
                 var mayFight = streak < parameters.FightStreak && !(goal == RoomRole.Boss && step == mainCount - 1);
-                var room = Add(RoomRole.Room, exits: 2 + hosted, onPath: true, fight: mayFight ? null : false);
+                var room = Add(RoomRole.Room, exits: 2 + hosted, onPath: true, fight: mayFight ? null : false, fromNext.Contains(slot++) ? next : null);
                 if (room < 0)
                 {
                     reason = $"nessuna stanza con {2 + hosted} uscite per il percorso";
@@ -134,7 +165,7 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
                 var at = mainRooms[hosts[deviation]];
                 for (var step = 0; step < lengths[deviation]; step++)
                 {
-                    var room = Add(RoomRole.Room, exits: 2, onPath: false, fight: null);
+                    var room = Add(RoomRole.Room, exits: 2, onPath: false, fight: null, fromNext.Contains(slot++) ? next : null);
                     if (room < 0 || !Join(at, room, onPath: false))
                     {
                         reason = "nessuna stanza per una deviazione";
@@ -156,24 +187,52 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
             return Place();
         }
 
-        /// <summary>Un pezzo della parte, con almeno quelle uscite: prima uno non ancora usato. <c>-1</c> se non c'è.</summary>
-        private int Add(RoomRole role, int exits, bool onPath, bool? fight)
+        /// <summary>I posti, da 0 a <c>rooms</c> escluso, delle stanze normali che vengono dal tema dopo: <c>nextRooms</c>, diversi.</summary>
+        private HashSet<int> Slots()
         {
-            var fitting = group.Of(role).Where(piece => piece.Shape.Exits.Count >= exits && (fight is null || piece.Fight == fight)).ToList();
+            var slots = new HashSet<int>();
+            if (next is null || nextRooms == 0)
+            {
+                return slots;
+            }
+
+            var all = Enumerable.Range(0, parameters.Rooms).ToList();
+            for (var picked = 0; picked < nextRooms; picked++)
+            {
+                var at = _random.Below(all.Count);
+                slots.Add(all[at]);
+                all.RemoveAt(at);
+            }
+
+            return slots;
+        }
+
+        /// <summary>
+        /// Un pezzo della parte, con almeno quelle uscite, dal gruppo <paramref name="from"/> o, se manca, da quello del tema del piano:
+        /// prima uno non ancora usato. <c>-1</c> se non c'è.
+        /// </summary>
+        private int Add(RoomRole role, int exits, bool onPath, bool? fight, RoomGroup? from = null)
+        {
+            var source = from ?? group;
+            var fitting = source.Of(role).Where(piece => piece.Shape.Exits.Count >= exits && (fight is null || piece.Fight == fight)).ToList();
             if (fitting.Count == 0)
             {
                 return -1;
             }
 
-            var fresh = fitting.Where(piece => !_used.Contains(piece.Name)).ToList();
+            var fresh = fitting.Where(piece => !_used.Contains($"{source.Name}/{piece.Name}")).ToList();
             var piece = _random.Pick(fresh.Count > 0 ? fresh : fitting);
-            _used.Add(piece.Name);
+            _used.Add($"{source.Name}/{piece.Name}");
             _nodes.Add(piece);
+            _groups.Add(source);
             _onPath.Add(onPath);
             return _nodes.Count - 1;
         }
 
-        /// <summary>Due pezzi uniti: da soli se possono confinare, se no con un corridoio che confini con tutti e due.</summary>
+        /// <summary>
+        /// Due pezzi uniti: da soli se possono confinare, se no con un corridoio che confini con tutti e due, del tema del pezzo che arriva
+        /// o, se quel tema non ne ha uno adatto, di quello da cui parte.
+        /// </summary>
         private bool Join(int from, int to, bool onPath)
         {
             if (_nodes[from].CanBorder(_nodes[to]))
@@ -182,15 +241,18 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
                 return true;
             }
 
-            var corridors = group.Of(RoomRole.Corridor)
+            List<RoomPiece> Corridors(RoomGroup source) => source.Of(RoomRole.Corridor)
                 .Where(corridor => corridor.Shape.Exits.Count >= 2 && corridor.CanBorder(_nodes[from]) && corridor.CanBorder(_nodes[to]))
                 .ToList();
+            var source = Corridors(_groups[to]).Count > 0 ? _groups[to] : _groups[from];
+            var corridors = Corridors(source);
             if (corridors.Count == 0)
             {
                 return false;
             }
 
             _nodes.Add(_random.Pick(corridors));
+            _groups.Add(source);
             _onPath.Add(onPath);
             var middle = _nodes.Count - 1;
             _links.Add((from, middle));
@@ -226,7 +288,7 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
                 var prize = piece.Role is RoomRole.Reward or RoomRole.Secret;
                 var loot = Enumerable.Range(0, piece.Shape.LootPoints).Select(_ => prize || _random.Chance(parameters.LootChance)).ToList();
                 var breakables = Enumerable.Range(0, piece.Shape.BreakablePoints).Select(_ => _random.Chance(parameters.BreakableChance)).ToList();
-                rooms.Add(new PlacedRoom(index, piece.Name, piece.Role, turns[index], variant, _onPath[index], enemies, loot, breakables));
+                rooms.Add(new PlacedRoom(index, piece.Name, piece.Role, turns[index], variant, _onPath[index], enemies, loot, breakables, _groups[index].Name));
             }
 
             var path = new List<int>();

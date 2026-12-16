@@ -244,6 +244,8 @@ public static class DeathCheck
         await Physics(host, 3);
         (invite, shown) = Invite(play);
         Expect(hero.Health.IsDown && !hero.Health.IsDead && invite is null, $"da KO (KO {hero.Health.IsDown}) accanto al corpo e alla pila c'è l'invito: {shown}");
+        Expect(items.GroundInReach().Count == 0 && items.CorpsesInReach().Count == 0,
+            $"da KO la pila e il corpo sono fra quelli a portata ({items.GroundInReach().Count} pile, {items.CorpsesInReach().Count} corpi)");
         answers.Clear();
         items.Answered += answers.Add;
         items.PickUp(nearby[0].Id);
@@ -254,7 +256,8 @@ public static class DeathCheck
         await Physics(host, 2);
         items.Answered -= answers.Add;
         Expect(answers.Count == 3 && answers.All(answer => answer is null) && inMemory.Inventory.Slots.All(pile => pile?.ItemId != Potion)
-            && items.GroundInReach().Count == 1 && items.CorpsesInReach() is [var still] && still.Id == body[0].Id && still.Items.Count == body[0].Items.Count,
+            && play.GetNode<Sanzen.Net.MatchSync>("Match").Entities.ContainsKey(nearby[0].Id)
+            && play.GetNode<Sanzen.Net.MatchSync>("Match").Entities.GetValueOrDefault(body[0].Id) is Corpse still && still.Items.Count == body[0].Items.Count,
             $"da KO raccoglie o fruga (risposte {string.Join(", ", answers.Select(answer => answer ?? "-"))}, {items.GroundInReach().Count} pile a terra, addosso {string.Join(", ", inMemory.Inventory.Slots.OfType<object>())})");
 
         // Il compagno delle regole lo rianima, e se ne va.
@@ -263,7 +266,8 @@ public static class DeathCheck
         main.Simulation.State.Knockouts.Step(knockout.RescueSeconds + 0.5, main.Simulation.State.Combat, knockout, main.Simulation.Events.Publish);
         main.Simulation.State.Combat.Remove(friend.Id);
         await Physics(host, 3);
-        Expect(!hero.Health.IsDown && !hero.Health.IsDead && !play.Player.IsDown, $"rianimato non si rialza (KO {hero.Health.IsDown}, morto {hero.Health.IsDead})");
+        Expect(!hero.Health.IsDown && !hero.Health.IsDead && !play.Player.IsDown && items.GroundInReach().Count == 1 && items.CorpsesInReach().Count == 1,
+            $"rianimato non si rialza o non vede più la pila e il corpo (KO {hero.Health.IsDown}, morto {hero.Health.IsDead}, {items.GroundInReach().Count} pile, {items.CorpsesInReach().Count} corpi)");
 
         // Dopo i giorni del parametro, il corpo sparisce, anche dalla partita salvata.
         var calendar = main.Simulation.State.Calendar;

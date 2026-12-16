@@ -48,21 +48,40 @@ internal static class SampleRooms
 
     public static readonly DungeonFloorParameters Parameters = new(
         Rooms: 8, MainPathMin: 4, MainPathMax: 6, DeviationsMin: 1, DeviationsMax: 3, SecretZones: 1, FightStreak: 2,
-        EnemyChance: 0.6, LootChance: 0.3, BreakableChance: 0.5);
+        EnemyChance: 0.6, LootChance: 0.3, BreakableChance: 0.5, ThemeBlend: [20, 40, 60, 80]);
 
-    /// <summary>Un bioma di prova di 10 piani, con le specie divise per piani come nel primo dungeon.</summary>
+    /// <summary>Un bioma di prova di 10 piani, con le specie divise per piani come nel primo dungeon e un tema solo.</summary>
     public static readonly BiomeDef Biome = new(
         new BiomeId("bioma_prova"),
         RoomGraphComposer.Name,
-        "gruppo_prova",
         10,
         [
             new BiomeSpeciesDef(new SpeciesId("larva"), 3, [1, 4]),
             new BiomeSpeciesDef(new SpeciesId("ragno"), 2, [1, 4]),
             new BiomeSpeciesDef(new SpeciesId("goblin"), 1, [5, 10]),
-        ]);
+        ],
+        [Theme("tema_prova", 1, 10, "gruppo_prova")]);
 
-    public static RoomGroup Group => RoomGroup.Read("gruppo_prova", GroupJson, name => Shapes.GetValueOrDefault(name), Parameters).Value;
+    public static RoomGroup Group => GroupNamed("gruppo_prova");
+
+    /// <summary>Lo stesso gruppo di prova con un altro nome: le stanze di prova di un altro tema (SNZ-186).</summary>
+    public static RoomGroup GroupNamed(string name) => RoomGroup.Read(name, GroupJson, piece => Shapes.GetValueOrDefault(piece), Parameters).Value;
+
+    /// <summary>Un tema di prova, coi pezzi del dungeon di oggi.</summary>
+    public static BiomeThemeDef Theme(string id, int from, int to, string group) => new(
+        id,
+        [from, to],
+        group,
+        id,
+        new BiomeThemePiecesDef(new PieceId("muro_pietra_scura"), new PieceId("pavimento_pietra_scura"), new PieceId("soffitto_pietra_scura")));
+
+    /// <summary>Il bioma di prova con un tema ogni 5 piani: i gruppi si chiamano come i temi.</summary>
+    public static BiomeDef Themed(params string[] themes) => Biome with
+    {
+        Floors = 5 * themes.Length,
+        Species = [new BiomeSpeciesDef(new SpeciesId("larva"), 1, [1, 5 * themes.Length])],
+        Themes = themes.Select((theme, index) => Theme(theme, (5 * index) + 1, 5 * (index + 1), theme)).ToList(),
+    };
 
     /// <summary>
     /// Il gruppo più stretto che compone ancora: un pezzo per parte, un corridoio, una stanza di combattimento e una senza, a 3 uscite,

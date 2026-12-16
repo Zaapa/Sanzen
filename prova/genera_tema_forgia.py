@@ -151,6 +151,10 @@ ACCENTO, TITOLO, VALORE = colore('#f0a35a'), colore('#f6c47e'), colore('#f8d9a6'
 ERRORE, AVVISO, SPENTO, SPENTO_CHIARO = colore('#ff7b5a'), colore('#ffc75a'), colore('#7a6a5f'), colore('#b8a593')
 TASTO_TESTO, TASTO_FUOCO = colore('#ead9c0'), colore('#ffe2b0')
 
+# La cella dell'inventario e il margine delle icone dentro (SNZ-81).
+CELLA = 64
+MARGINE_ICONA = 7
+
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
           'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30}
 
@@ -323,8 +327,9 @@ def forgia():
     # I pannelli.
     t.tipo('MenuFrame', base='Panel', stili={'panel': scatola('#160f0d', 0.9, bordo=(4, 3, 4, 7), colore_bordo='#4b3b33', raggio=6, margini=(0, 0),
                                                               ombra=('#ff5a14', 0.18, 40, (0, 10)))}, costanti={'margin': 40})
-    t.tipo('InventoryPanel', base='PanelContainer', stili={'panel': scatola('#1b1411', 0.97, bordo=(4, 3, 4, 7), colore_bordo=FERRO_CHIARO, raggio=5,
-                                                                              margini=(30, 24), ombra=('#000000', 0.65, 18, (0, 10)))})
+    # L'inventario si apre giocando (SNZ-81: ci si muove con lui aperto): il fondo lascia vedere il gioco dietro, il ferro del bordo resta pieno.
+    t.tipo('InventoryPanel', base='PanelContainer', stili={'panel': scatola('#1b1411', 0.7, bordo=(4, 3, 4, 7), colore_bordo=FERRO_CHIARO, raggio=5,
+                                                                              margini=(30, 24), ombra=('#000000', 0.3, 18, (0, 10)))})
     t.tipo('HudFrame', base='PanelContainer', stili={'panel': scatola('#17110e', 0.88, bordo=(3, 2, 3, 5), colore_bordo='#5a473d', raggio=4,
                                                                         margini=(18, 14), ombra=('#000000', 0.5, 10, (0, 4)))})
     t.tipo('ForgeBand', base='Panel', stili={'panel': scatola('#211714', bordo=(0, 3, 0, 5), colore_bordo='#4d3b33', margini=(0, 0))})
@@ -341,6 +346,41 @@ def forgia():
         spento=scatola('#1a1512', bordo=2, colore_bordo='#2a221e', raggio=3, margini=(16, 8, 16, 10)))
     t.tipo('SlotButton', base='Button', stili=posto, carattere=grassetto, misura=MISURA['posto'])
     t.tipo('PotionSlot', base='Button', stili=posto, carattere=grassetto, misura=MISURA['hud'])
+
+    # La griglia dell'inventario (SNZ-81): la misura di una cella, quanto si vede (in centesimi) l'icona di un oggetto preso, il fondo incassato di ogni cella, il riquadro di un oggetto alla
+    # sua misura (e preso, più spento), il numero della pila e dove andrebbe l'oggetto preso, verde se entra e rosso se no. Le celle
+    # sono tasti trasparenti sopra gli oggetti: si vede solo il focus color brace (col controller) e la luce sotto il mouse.
+    # Il margine delle icone (SNZ-81): l'icona di un oggetto sta a icon_margin px dal bordo della cella, uguale sui quattro lati e per
+    # ogni misura (al più l'80% del lato di una cella); lo stesso negli slot dell'avatar e nei pulsanti della pila a terra.
+    t.tipo('InventoryGrid', costanti={'cell_size': CELLA, 'tile_inset': 3, 'held_icon_alpha': 45, 'icon_margin': MARGINE_ICONA})
+    # Gli slot dell'equipaggiamento intorno all'avatar e quelli della cintura: ferro dei posti, margini stretti per l'icona.
+    slot = tasti(
+        normale=scatola('#261e1a', bordo=(2, 2, 2, 4), colore_bordo='#4e3e35', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        sopra=scatola('#33271f', bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        fuoco=fuoco(),
+        premuto=scatola('#3b2418', bordo=(2, 4, 2, 2), colore_bordo='#b8612a', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        premuto_sopra=scatola('#47291b', bordo=(2, 4, 2, 2), colore_bordo=BRACE, raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),
+        spento=scatola('#17120f', 0.85, bordo=2, colore_bordo='#2a221e', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)))
+    t.tipo('EquipSlot', base='Button', stili=slot, carattere=grassetto, misura=MISURA['posto'])
+    # Una pila a terra: alta una cella, l'icona col suo margine e larga al più quanto in una cella.
+    t.tipo('GroundItem', base='Button', stili=tasto_ferro((16, MARGINE_ICONA, 16, MARGINE_ICONA)),
+           costanti={'icon_max_width': CELLA - (2 * MARGINE_ICONA)})
+    t.tipo('GridCell', base='Button', stili=tasti(
+        normale=scatola(None, margini=(0, 0)),
+        sopra=scatola('#ffd9a0', 0.07, raggio=2, margini=(0, 0)),
+        # Il focus della cella da sola non si vede: lo disegna GridCursor, alla misura della pila sotto il cursore.
+        fuoco=scatola(None, margini=(0, 0)),
+        premuto=scatola('#ffd9a0', 0.12, raggio=2, margini=(0, 0)),
+        spento=scatola(None, margini=(0, 0))))
+    t.tipo('GridCursor', base='Panel', stili={'panel': fuoco()})
+    t.tipo('GridSlot', base='Panel', stili={'panel': scatola('#100b09', 0.75, bordo=(2, 3, 2, 1), colore_bordo='#2b211c', raggio=2, margini=(0, 0))})
+    t.tipo('ItemTile', base='Panel', stili={'panel': scatola('#30241d', 0.96, bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=4, margini=(0, 0),
+                                                            ombra=('#000000', 0.45, 4, (0, 2)))})
+    t.tipo('ItemTileHeld', base='Panel', stili={'panel': scatola('#30241d', 0.35, bordo=2, colore_bordo='#b8612a', alfa_bordo=0.7, raggio=4, margini=(0, 0))})
+    t.tipo('DropFits', base='Panel', stili={'panel': scatola('#3e8a36', 0.32, bordo=3, colore_bordo='#86d86e', raggio=4, margini=(0, 0))})
+    t.tipo('DropBlocked', base='Panel', stili={'panel': scatola('#a3302a', 0.32, bordo=3, colore_bordo='#ff6d4f', raggio=4, margini=(0, 0))})
+    t.tipo('StackLabel', base='Label', carattere=grassetto, misura=MISURA['posto'],
+           colori={'font_color': VALORE, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 6})
 
     # I segni dei compagni (MarkPainter li legge da qui).
     assert MISURA['segno'] >= MINIMO

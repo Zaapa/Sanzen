@@ -289,24 +289,25 @@ item.short_bow.desc,Un arco leggero per chi colpisce da lontano.,A light bow for
 item.leather_armor.name,Armatura di cuoio,Leather armour
 item.leather_armor.desc,Cuoio spesso che attutisce i colpi; la indossa chiunque.,Thick leather that softens blows; anyone can wear it.
 inventory.title,Inventario,Inventory
-inventory.weapon,Arma: {item},Weapon: {item}
-inventory.armor,Armatura: {item},Armour: {item}
-inventory.nothing_worn,niente,nothing
+inventory.slot.head,Testa,Head
+inventory.slot.neck,Collana,Neck
+inventory.slot.chest,Busto,Chest
+inventory.slot.legs,Gambe,Legs
+inventory.slot.hands,Guanti,Hands
+inventory.slot.feet,Stivali,Feet
+inventory.slot.weapon,Arma,Weapon
+inventory.slot.offhand,Secondaria,Off-hand
 inventory.slot_empty,—,—
-inventory.slot_covered,{item} (continua),{item} (cont.)
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
-inventory.stats,Statistiche,Statistics
-inventory.level,Livello {level},Level {level}
-inventory.experience,Esperienza {experience} / {next},Experience {experience} / {next}
-inventory.experience_max,Esperienza {experience} (livello massimo),Experience {experience} (top level)
-inventory.max_health,Vita massima {value},Max health {value}
-inventory.damage,Danno: {value},Damage: {value}
-inventory.defense,Difesa: {value} (danno subito ridotto),Defence: {value} (damage taken reduced)
-inventory.details,Oggetto,Item
-inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
+inventory.level,Liv. {level},Lv. {level}
+inventory.experience,Esp. {experience}/{next},XP {experience}/{next}
+inventory.experience_max,Esp. {experience} (max),XP {experience} (max)
+inventory.max_health,Vita {value},Health {value}
+inventory.damage,Danno {value},Damage {value}
+inventory.defense,Difesa {value},Defence {value}
 inventory.kind.weapon,Arma,Weapon
 inventory.kind.armor,Armatura,Armour
 inventory.kind.potion,Pozione,Potion
@@ -317,11 +318,10 @@ inventory.value.defense,Difesa {value},Defence {value}
 inventory.value.heal,Cura {value},Heals {value}
 inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
-inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
-inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
-inventory.corpse,Il corpo di {name} (premi per prendere),The body of {name} (press to take)
+inventory.ground,A terra qui vicino,On the ground nearby
+inventory.hint,"Trascina o A: sposta · sull'omino: indossa · clic destro o B: annulla · I: chiudi","Drag or A: move · onto the figure: equip · right click or B: cancel · I: close"
+inventory.corpse,Il corpo di {name},The body of {name}
 inventory.corpse_take_all,Prendi tutto,Take everything
-inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo · premi un oggetto di un corpo per prenderlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up · press an item on a body to take it"
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn

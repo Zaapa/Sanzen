@@ -302,8 +302,8 @@ public partial class CombatProbe
         var pile = int.Parse(await WaitStep("m-fulvia-ko"), CultureInfo.InvariantCulture);
         Check(await WaitUntil(() => Own.Health.IsDown && Match.Entities.ContainsKey(pile), 5), "Fulvia è KO, con una pila a terra accanto");
         invite!.Refresh();
-        Check(invite.Chosen is null && !invite.Label.Visible && items.GroundInReach().Count == 1,
-            $"da KO l'invito di E per la pila e il corpo non c'è («{invite.Chosen?.Invitation()}», {items.GroundInReach().Count} pile a portata)");
+        Check(invite.Chosen is null && !invite.Label.Visible && items.GroundInReach().Count == 0 && items.CorpsesInReach().Count == 0,
+            $"da KO l'invito di E per la pila e il corpo non c'è, né sono a portata («{invite.Chosen?.Invitation()}», {items.GroundInReach().Count} pile, {items.CorpsesInReach().Count} corpi)");
         answers.Clear();
         items.PickUp(pile);
         await WaitUntil(() => answers.Count == 1, 5);

@@ -14,6 +14,11 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="EnemyChance">La probabilità che un punto <c>nemico</c> di una stanza di combattimento abbia un nemico, fra 0 e 1.</param>
 /// <param name="LootChance">La probabilità che un punto <c>bottino</c> abbia il bottino, fra 0 e 1 (nel vicolo col premio c'è sempre).</param>
 /// <param name="BreakableChance">La probabilità che un punto <c>distruttibile</c> abbia l'oggetto, fra 0 e 1.</param>
+/// <param name="ThemeBlend">
+/// Il passaggio graduale fra due temi (SNZ-186): nei piani che precedono il primo piano di un tema, la percentuale di stanze normali che
+/// vengono già da lui, da 0 a 100; l'ultimo valore è del piano subito prima del cambio, il penultimo di quello prima, e così via. Il primo
+/// piano di un tema è sempre tutto suo. Le stanze del tema dopo sono <c>rooms × percentuale / 100</c>, arrotondato.
+/// </param>
 public sealed record DungeonFloorParameters(
     int Rooms,
     int MainPathMin,
@@ -24,4 +29,5 @@ public sealed record DungeonFloorParameters(
     int FightStreak,
     double EnemyChance,
     double LootChance,
-    double BreakableChance);
+    double BreakableChance,
+    IReadOnlyList<int> ThemeBlend);
