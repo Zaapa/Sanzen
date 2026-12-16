@@ -1,6 +1,7 @@
 using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Combat.Effects;
 
 namespace Sanzen.Core.Sim;
@@ -37,11 +38,25 @@ public sealed class SimulationBuilder(ContentDb content)
         builder.AddStrategy<IEffectHandler>(HealEffectDef.Name, new HealEffectHandler());
         builder.AddStrategy<IEffectHandler>(ModifierEffectDef.Name, new ModifierEffectHandler());
 
+        // SNZ-21: i cervelli dei nemici, ognuno col nome che lo stadio di specie.json scrive in brain. Senza parametri non ci sono nemici.
+        if (content.HasParameters)
+        {
+            builder.AddStrategy<IEnemyBrain>(ChaserBrain.Name, new ChaserBrain(content.Parameters.Enemies, content.Parameters.Noise));
+        }
+
         // SNZ-23: il tempo, prima di tutto il resto. Ciò che è giornaliero si sottoscrive qui sopra, a DayStarted.
         builder.AddSystem(new TimeSystem(state.Calendar, content, events.Publish));
 
         // T-018: le ricariche e gli effetti a tempo di chi combatte.
         builder.AddSystem(new CombatSystem(state.Combat));
+
+        // SNZ-42: chi muore aspetta il tempo del parametro, poi rinasce. Solo chi decide vede le morti.
+        if (content.HasParameters)
+        {
+            builder.Subscribe<PlayerKilled>(kill => state.Deaths.Die(kill.CharacterId, content.Parameters.Death.RespawnSeconds));
+        }
+
+        builder.AddSystem(new DeathSystem(state.Deaths, events.Publish));
         return builder;
     }
 

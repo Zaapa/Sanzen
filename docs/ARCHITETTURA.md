@@ -149,6 +149,22 @@
 > dungeon. Una stanza dice la sua dopo il tipo (`tipo stanza media`, §7.5); lato, corridoi, soffitto e passaggi di ognuna stanno in
 > `tipologie_stanze.json` (§8.1), e il controllo dei `.livello` li pretende (A-34). Città, campo base, regione ed edifici come prima.
 > Nessun messaggio nuovo.
+>
+> **Versione 1.39** (16/12/2026, card SNZ-21): i nemici (§7.5 «I nemici»): `specie.json` con stadi, sensi e bottino (§8.1, §11.2), il cervello
+> `chaser` con la vista e l'udito in `Core/Rules/Ai` (§11.3), i rumori dei giocatori (`noise` in `parametri.json`), `enemies` in `parametri.json`,
+> `PlayerKilled` con specie, stadio e tags della vittima. In rete il nemico è un'entità dell'ospite che si muove (`ReplicatedKinds.RegisterMoving`), e i
+> suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato. L'avviso
+> fuori schermo all'attacco, `enemies.attackReach`, `senses.grudgeSeconds`; la partita dei nemici in `test-combattimento` (§9.6).
+>
+> **Versione 1.40** (16/12/2026, card SNZ-130, rete): in gruppo F7 e F6, i luoghi campione dei comandi di prova, li ha chi ospita e portano
+> tutti (§6.4, «I luoghi di prova in gruppo»): ognuno al suo posto libero accanto all'inizio (`GroupSeats`), con la RPC `GatherAt`;
+> chi entra dopo o rientra arriva lì. `protocolVersion` 20. La prova `test-gruppo` (§9.6).
+>
+> **Versione 1.41** (16/12/2026, card SNZ-42): la morte, il corpo e la rinascita (§6.1 «Da morti», §7.3 «Da morti»): `Core/Rules/Death` (`Deaths`,
+> `Belongings`) e `DeathSystem`, l'evento `RespawnDue`, i corpi nella partita (`Core/Save/Corpses`, salvataggio alla **versione 7**, §8.2), i punti
+> accanto ai letti (`Core/Levels/BedSpots`), `death` in `parametri.json` (§8.1). In rete il corpo è un'entità ferma dell'ospite (`corpse`), e la
+> rinascita di un client è una nuova epoca del suo corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`: nessun messaggio nuovo,
+> `protocolVersion` invariato. La partita della morte in `test-combattimento` (§9.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -319,7 +335,14 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   colpisce più spesso.
 - **Da morti** (vita 0) l'ospite non accetta niente: né colpi né pozioni, e nemmeno posizione, direzione, raccolta,
   lascio e dono. Chi si sposta torna dov'è caduto (`MoveAuthority`, `canMove`); la direzione non conta; le richieste sugli
-  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, fino alla card della rinascita (SNZ-42).
+  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, e ciò che si riceve da morti resta dopo la rinascita (SNZ-42).
+- **La morte** (SNZ-42) la decide l'ospite: a `PlayerKilled` toglie al personaggio inventario, arma e armatura e li mette in un corpo nuovo
+  della partita (`Corpses.Die`), che salva, e fa nascere per tutti l'entità ferma `corpse` dov'è caduto (dettaglio: corpo, personaggio,
+  classe e aspetto). Il client si vuota da sé quando l'ospite gli dice vita 0, e finché aspetta l'ospite non tiene i suoi rapporti. Dopo
+  `death.respawnSeconds` (`Deaths`, `DeathSystem`, `RespawnDue`) l'ospite gli rende la vita piena e lo porta accanto a un letto del campo
+  base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
+  corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
+  dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
@@ -540,6 +563,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **I luoghi di prova in gruppo** (SNZ-130, `protocolVersion` 20). I luoghi campione (F7 il campo con la piazza, F6 il dungeon) sono un
+  comando di prova, e in gruppo li ha solo chi ospita, perché è lui che controlla dove sta ognuno: un client che li preme legge un avviso
+  («In gruppo i luoghi di prova li sceglie chi ospita»), e non va da nessuna parte. L'ospite va all'inizio del luogo e ci porta tutti
+  (`MatchSync.Gather`): a ognuno sceglie un posto libero accanto all'inizio, il primo di un quadrato di posti a 1,2 m che ha spazio per il
+  corpo (lo guarda il `GroundProbe` dell'ospite, che ha costruito il luogo) ed è a 1,2 m da quelli già presi (`Core/Net/Protocol/GroupSeats`).
+  Glielo dice la RPC affidabile `GatherAt` (il nome del luogo, l'epoca, il posto): il client costruisce il luogo sotto «Caricamento…», ci
+  mette il personaggio e lo dice con la sua posizione, che l'ospite accetta senza guardare il cammino perché è il posto che gli ha dato
+  (entro 0,5 m). Da lì valgono le regole di sempre (§6.1). Chi entra dopo, o rientra, riceve `GatherAt` al posto di `PlaceOwnState`, con un
+  posto libero fra quelli in cui stanno gli altri in quel momento; e sul client il punto salvato del personaggio non conta più, una volta che
+  l'ospite ha detto dove comincia. Senza il gruppo in un luogo di prova, chi era rimasto in uno comincia dal punto della scena, non nel vuoto.
+  Senza comandi di prova, sull'ospite, niente cambia.
 - **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
   client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
   minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
@@ -877,7 +911,9 @@ bilanciamento, quindi non vanno in `parametri.json`.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
   si gira, quindi agli altri va la direzione in cui è caduto; niente mirino né vista frontale, niente colpi, pozioni né oggetti da
   raccogliere, lasciare o indossare. Lo dice la vita del combattente (`PlayerCombat.IsDead`), mai l'animazione, e se torna sopra zero
-  tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
+  tutto riprende. La rinascita (SNZ-42, §6.1 «La morte») porta il personaggio accanto a un letto del campo base (`BedSpots`: la cella
+  libera vicina al marcatore `letto`, uno per personaggio nell'ordine della partita); il corpo (`Corpse`, `scenes/gameplay/corpse.tscn`)
+  è vestito come lui e sdraiato, e non si vede finché il personaggio è ancora lì a terra. Arrivando in un luogo parte
   alle spalle del personaggio.
 
 **I segni di ciò che è fuori schermo** (RF-104, SNZ-94): un componente solo, `OffscreenMarks` (`gioco/src/UI/`), nella
@@ -1654,6 +1690,35 @@ in che punto)`, quando il colpo si vede arrivare (`GameEvents.BlowLanded`, §7.4
 sfuma un'animazione in sé stessa. A riposo
 dondola (`idle`) solo se è sullo schermo (`VisibleOnScreenNotifier3D`) ed entro `SwayDistance` dalla camera, 20 m: se no non gira niente. `CubeSwarm` senza cubetti si spegne.
 
+**I nemici** (SNZ-21). Un nemico è uno stadio di una specie di `specie.json`: la scena `scenes/gameplay/enemy.tscn` (`Gameplay/Enemies/Enemy`, un
+`CharacterBody3D` sul livello dei corpi, che la camera non sente) monta l'aspetto `visual` dello stadio, con le animazioni `idle`, `walk`, `attack` e `death`, e il
+combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello stadio; la specie e lo stadio vanno negli eventi). Il codice non conosce le specie.
+- **Chi decide.** È un'entità dell'ospite che si muove, col testo `specie/stadio/identità`: nasce su ogni PC con lo stesso combattente, e la vita la manda l'ospite
+  come quella di tutti (`HealthUpdate`). Pensa e si muove solo su chi decide; sui client si vede dove dice l'ospite, e il suo combattente sta lì (da lì viene il segno
+  di un suo colpo). I suoi attacchi li conta (`Gestures`) e il numero viaggia nel posto dei salti dello stato del corpo (`IShownGestures`): chi guarda fa partire
+  `attack` quando cambia. La prova a più processi è la partita dei nemici di `strumenti/test-combattimento` (`CombatProbe.Enemies.cs`).
+- **Il cervello** (`Core/Rules/Ai`, §11.3) è scelto da `brain` fra quelli registrati in `SimulationBuilder`; oggi `chaser`. Riceve `AiPerception` (i giocatori vivi, con
+  «c'è un muro in mezzo?», i rumori di questo passo, l'avviso di un vicino, chi l'ha appena colpito) e `EnemySelf` (dove sta e guarda, il suo posto, la pattuglia, i sensi,
+  la portata del suo attacco, ciò che ricordava), e restituisce `AiIntent`: ciò che ricorderà (`AiMemory`), dove va e con che passo, dove guarda, chi attacca, se avvisa i vicini.
+  Gli stati: fermo o di pattuglia → in allerta, girato verso il rumore (`enemies.alertSeconds`) → va a vedere → cerca intorno (`enemies.searchSeconds`) → torna; chi vede
+  davanti a sé (entro `senses.sightDistance` e `senses.sightDegrees`, senza muri) lo insegue, e lo segue anche alle spalle fino a `senses.giveUpDistance`; perso di vista,
+  cerca dove l'ha visto l'ultima volta; oltre la rinuncia torna al suo posto. Chi lo colpisce lo fa inseguire, anche oltre la rinuncia per `senses.grudgeSeconds` dal
+  colpo, così un arciere lontano non colpisce senza risposta. Lo sguardo (`Rules/Ai/Sight`) lo usa anche `EnemyPack`: chi non insegue cerca il muro in mezzo con un raggio
+  solo per chi ha nello sguardo e per chi l'ha colpito. Chi si mette in allerta, o comincia a inseguire, avvisa i
+  vicini entro `senses.alertRadius`, che si mettono in allerta senza avvisare a loro volta.
+- **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
+  i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
+  `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
+- **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata della prima abilità dello stadio; se l'abilità è pronta il nemico si ferma e prepara il
+  colpo per `enemies.windupSeconds`, girato verso il bersaglio, poi colpisce con la sua abilità come i giocatori (`AbilityCaster`, `TargetFinder`). Quando il gesto
+  comincia, su ogni PC (`EnemyPack.AttackBegun`), chi sta entro la portata ha il segno «sta per colpire» (`OffscreenMarks.Show(MarkKind.Threat, il nemico, windupSeconds)`,
+  che si vede solo da fuori schermo) e `PlayerCombat.Targeted()`.
+- **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
+  (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
+  (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
+- **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio; i marcatori `nemico` dei
+  luoghi e i biomi li useranno le loro card. Si muovono in linea retta, senza navigazione.
+
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
 edificio si spegne oltre i 14 m, un fuoco oltre i 16. Niente codice a ogni fotogramma, salvo il tremolio delle luci. I conti, dalle
@@ -2034,7 +2099,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
+| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
@@ -2129,6 +2194,9 @@ lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può por
 quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
 **La versione 6 (SNZ-151)** aggiunge ad `appearance` `beard` (ID di `vestiti.json`); la migrazione dalla 5 lo mette a `null`, e la lettura dà nessuna barba a chi non
 l'ha o ne ha una che non c'è, senza toccare il resto.
+**La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
+di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -2215,7 +2283,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
@@ -2343,16 +2411,16 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 ```json
 { "entries": [
   { "id": "goblin", "stages": [
-    { "id": "base",    "evolveAt": null, "visual": "goblin",         "brain": "chaser",
-      "baseStats": { "maxHealth": 30, "damage": 4, "moveSpeed": 3.5 }, "abilities": [],
-      "loot": [ { "coins": [1, 4], "chance": 1.0 }, { "itemId": "goblin_ear", "chance": 0.3 } ] },
-    { "id": "veteran", "evolveAt": 100,  "visual": "goblin_veteran", "brain": "chaser",
-      "baseStats": { "maxHealth": 60, "damage": 7, "moveSpeed": 3.5 }, "abilities": ["war_cry"],
-      "loot": [ { "coins": [5, 10], "chance": 1.0 } ] } ],
-    "evolutionPoints": { "onKillPlayer": 100 } } ] }
+    { "id": "base", "visual": "goblin", "brain": "chaser",
+      "baseStats": { "maxHealth": 30, "damage": 6, "moveSpeed": 4.2 },
+      "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10, "grudgeSeconds": 8 },
+      "abilities": ["goblin_slash"],
+      "loot": [ { "itemId": "coin", "count": [1, 4], "chance": 1.0 }, { "itemId": "healing_potion", "count": [1], "chance": 0.25 } ] },
+    { "id": "veteran", "evolveAt": 100, "visual": "goblin_veteran", "brain": "chaser", … } ] } ] }
 ```
 
-(I valori sono d'esempio; li fissa il Game designer, PA-09.)
+(È la forma consegnata con SNZ-21; i valori li fissa il Game designer, PA-09. Le monete sono un oggetto, `coin`; i punti evolutivi,
+`evolutionPoints`, li aggiunge T-045.)
 
 - **ID**: `^[a-z][a-z0-9_]{1,39}$`, unici dentro il proprio tipo. Un ID entrato in `develop` **non si
   rinomina e non si riusa**: rinominarlo o toglierlo è una migrazione del salvataggio (§11.5).

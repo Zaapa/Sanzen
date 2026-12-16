@@ -16,4 +16,7 @@ public sealed record GameParameters(
     InventoryParameters Inventory,
     InteractionParameters Interaction,
     RelayParameters Relay,
-    FaceParameters Face);
+    FaceParameters Face,
+    EnemyParameters Enemies,
+    NoiseParameters Noise,
+    DeathParameters Death);

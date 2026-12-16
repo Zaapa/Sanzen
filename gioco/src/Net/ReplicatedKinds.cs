@@ -17,6 +17,9 @@ public sealed class ReplicatedKinds
 
     public void Register(string kind, Func<Node3D> create) => _kinds[kind] = (_ => create(), false);
 
+    /// <summary>Un tipo che si muove, costruito dal suo testo (<c>null</c> se il testo non si legge): un nemico (SNZ-21).</summary>
+    public void RegisterMoving(string kind, Func<string, Node3D?> create) => _kinds[kind] = (create, false);
+
     /// <summary>Un tipo che sta fermo dov'è nato, costruito dal suo testo (<c>null</c> se il testo non si legge).</summary>
     public void RegisterStill(string kind, Func<string, Node3D?> create) => _kinds[kind] = (create, true);
 

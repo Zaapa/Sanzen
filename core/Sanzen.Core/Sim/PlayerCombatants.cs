@@ -27,7 +27,7 @@ public static class PlayerCombatants
             [StatId.Damage] = parameters.Player.Damage,
         });
         stats.SetSource(ModifierSources.Class, characterClass.Modifiers.Select(modifier => StatModifier.From(modifier, ModifierSources.Class)));
-        var combatant = new Combatant(characterId, CombatTeam.Players, stats, characterClass.BasicAttack is { } attack ? [attack] : []);
+        var combatant = new Combatant(characterId, CombatTeam.Players, stats, characterClass.BasicAttack is { } attack ? [attack] : []) { Tags = characterClass.Tags };
         Refresh(combatant, level, equipment, parameters.Progression);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;

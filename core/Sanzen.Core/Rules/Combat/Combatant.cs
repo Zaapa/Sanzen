@@ -14,6 +14,7 @@ public sealed class Combatant
 {
     // I colpi che aspettano, dal primo arrivato.
     private readonly List<PendingBlow> _blows = [];
+    private readonly List<Guid> _victims = [];
 
     /// <param name="id">Per un personaggio il suo <c>characterId</c>; per un nemico un'identità nuova.</param>
     /// <param name="team">La parte: i colpi non feriscono chi è della stessa.</param>
@@ -48,6 +49,18 @@ public sealed class Combatant
     /// gioco per il nemico di prova e domani la definizione della specie (T-021).
     /// </summary>
     public int ExperienceReward { get; init; }
+
+    /// <summary>Di un nemico, la sua specie (SNZ-21); <c>null</c> per chi non è un nemico.</summary>
+    public SpeciesId? Species { get; init; }
+
+    /// <summary>Di un nemico, il suo stadio; <c>null</c> per chi non è un nemico.</summary>
+    public StageId? Stage { get; init; }
+
+    /// <summary>Di un personaggio, i tags della sua classe (SNZ-21): li porta <c>PlayerKilled</c>.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>I personaggi che ha ucciso, dal primo (SNZ-21): l'evoluzione (T-045) e la memoria della specie (T-046) li leggono.</summary>
+    public IReadOnlyList<Guid> Victims => _victims;
 
     /// <summary>Se i colpi arrivano ma non tolgono vita: non muore mai (il manichino d'allenamento, SNZ-134).</summary>
     public bool IsUnbreakable { get; init; }
@@ -85,6 +98,8 @@ public sealed class Combatant
     }
 
     internal void Await(PendingBlow blow) => _blows.Add(blow);
+
+    internal void Remember(Guid victim) => _victims.Add(victim);
 
     public void MoveTo(string locationId, Vector3 position)
     {

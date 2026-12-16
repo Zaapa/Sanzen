@@ -268,6 +268,8 @@ hud.level_up,Livello {level},Level {level}
 controls.action.inventory_toggle,Apri e chiudi l'inventario,Open and close the inventory
 item.iron_ore.name,Minerale di ferro,Iron ore
 item.iron_ore.desc,Un pezzo di roccia col ferro dentro: alla Fucina diventa metallo.,A lump of rock with iron inside: at the Forge it becomes metal.
+item.coin.name,Moneta,Coin
+item.coin.desc,Una moneta di rame consumata: in città la prendono tutti.,A worn copper coin: everyone in town takes it.
 item.healing_potion.name,Pozione di cura,Healing potion
 item.healing_potion.desc,Una boccetta rossa che rimette in sesto le ferite.,A small red bottle that patches up wounds.
 item.iron_sword.name,Spada di ferro,Iron sword
@@ -324,6 +326,13 @@ ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
 ability.arrow_shot.desc,"L'attacco base a distanza: tieni premuto per tendere la corda, rilascia per tirare la freccia verso il mirino.","The basic ranged attack: hold to draw the string, release to shoot the arrow towards the crosshair."
+ability.goblin_slash.name,Fendente del goblin,Goblin slash
+ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
+ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave
+ability.goblin_cleave.desc,"Un colpo largo e pesante, preparato con calma.","A wide, heavy blow, prepared without haste."
+species.goblin.name,Goblin,Goblin
+species.goblin.stage.base.name,Goblin,Goblin
+species.goblin.stage.veteran.name,Goblin veterano,Goblin veteran
 controls.action.attack,Attacca,Attack
 controls.action.use_potion,Bevi una pozione,Drink a potion
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
@@ -333,6 +342,7 @@ hud.companion_away,{name} · {distance} m,{name} · {distance} m
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
+debug.samples.host_decides,In gruppo i luoghi di prova li sceglie chi ospita,In a group the host chooses the test places
 debug.time, · giorno {day} · {time}, · day {day} · {time}
 debug.boss.idle,Re dei Lumi · in guardia,King of Lights · on guard
 debug.boss.walk,Re dei Lumi · cammina,King of Lights · walking

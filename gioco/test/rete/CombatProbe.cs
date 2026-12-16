@@ -34,6 +34,8 @@ namespace Sanzen.Tests.Net;
 /// più lontano solo della tolleranza; l'ultimo colpo dato in due uccide una volta; nessuno ferisce un compagno; la
 /// pozione non si raddoppia né si perde, nemmeno cadendo con la risposta in viaggio; chi rientra in un dungeon è
 /// protetto. Un terzo client entra tardi, trova le vite com'erano, e manda richieste e rapporti che non devono passare.
+/// In una partita a parte, un ospite e Dario provano i nemici in rete (SNZ-21, <c>CombatProbe.Enemies.cs</c>); in un'altra, un ospite, Elio e
+/// Fulvia provano la morte, il corpo e la rinascita (SNZ-42, <c>CombatProbe.Deaths.cs</c>).
 /// I processi si aspettano coi file dei passi nella cartella comune. Tutto sul loopback, con le porte date da
 /// strumenti/test-combattimento, l'unico che la lancia.
 /// </summary>
@@ -102,7 +104,7 @@ public partial class CombatProbe : Node
             _role = _options.Require("name");
             _steps = _options.Require("steps-dir");
             Localization.SetLanguage("it", persist: false);
-            if (_role == "ospite")
+            if (_role is "ospite" or "ospite-nemici" or "ospite-morte")
             {
                 CreateCampaign();
             }
@@ -122,6 +124,11 @@ public partial class CombatProbe : Node
                 "bruna" => RunBruna(),
                 "bruna-2" => RunBrunaAgain(),
                 "carla" => RunCarla(),
+                "ospite-nemici" => RunEnemyHost(),
+                "dario" => RunDario(),
+                "ospite-morte" => RunDeathHost(),
+                "elio" => RunElio(),
+                "fulvia" => RunFulvia(),
                 _ => throw new ArgumentException("--name sconosciuto"),
             });
             Finish(_failures == 0 ? 0 : 1);
@@ -330,10 +337,12 @@ public partial class CombatProbe : Node
         await WaitStep("aldo-vista-carla");
         Check(Lies(Carla) && !Lies(Aldo), "la pedina di Carla è a terra sull'ospite, quella di Aldo no");
         CheckStowed(Carla);
-        Check(carla.Health.IsDead && Enemy.Health.Current == Enemy.Health.Max - 7 && Potions(_main.Campaign, Carla) == 1, "da morta Carla non colpisce e non beve");
+        Check(carla.Health.IsDead && Enemy.Health.Current == Enemy.Health.Max - 7 && Potions(_main.Campaign, Carla) == 0
+            && Sanzen.Core.Save.Corpses.Of(_main.Campaign!).Any(corpse => corpse.CharacterId == carla.Id && corpse.Items.Any(stack => stack.ItemId == Potion)),
+            "da morta Carla non colpisce e non beve, e la sua pozione è passata al corpo (SNZ-42)");
 
-        // Nessuno fa rinascere ancora (SNZ-42): qui la vita la rimette la prova.
-        carla.Health.Show(50);
+        // Rinasce dopo il tempo del parametro (SNZ-42).
+        Check(await WaitUntil(() => !carla.Health.IsDead, _main.Simulation.Content.Parameters.Death.RespawnSeconds + 5), "dopo il tempo del parametro Carla rinasce");
         Step("carla-viva");
         await WaitStep("aldo-carla-viva");
         Check(!Lies(Carla), "tornata la vita, la pedina di Carla si rialza sull'ospite");
@@ -895,7 +904,7 @@ public partial class CombatProbe : Node
         Match.RequestPotion();
         await WaitUntil(() => refused.Count > 0, 3);
         await Delay(0.2);
-        Check(refused.SequenceEqual([$"8 {CombatErrorCodes.CasterDead}"]) && PotionCount == 1, $"e l'ospite dice di no ({string.Join(", ", refused)})");
+        Check(refused.SequenceEqual([$"8 {CombatErrorCodes.CasterDead}"]) && PotionCount == 0, $"e l'ospite dice di no ({string.Join(", ", refused)}); la pozione è già del corpo");
 
         // Un client che non si ferma da sé: cammina, si gira, raccoglie, lascia e dà. L'ospite dice di no a tutto.
         var (answers, corrections, at) = (0, 0, Play.Player.GlobalPosition);
@@ -912,11 +921,12 @@ public partial class CombatProbe : Node
         }
 
         await Delay(0.4);
-        Check(answers == 3 && PotionCount == 1, $"da morta: ogni richiesta sugli oggetti ha la sua risposta ({answers}) e niente cambia");
+        Check(answers == 3 && PotionCount == 0, $"da morta: ogni richiesta sugli oggetti ha la sua risposta ({answers}) e niente cambia; la pozione è già del corpo ({PotionCount})");
         Check(corrections > 0 && Play.Player.GlobalPosition.DistanceTo(at) < 0.01f, $"da morta: l'ospite la riporta dov'è caduta ({corrections} volte)");
         Step("carla-da-morta");
         await WaitStep("carla-vista");
-        Check(await WaitUntil(() => !Play.Player.IsDead && Own.Health.Current == 50, 3), "tornata la vita, Carla può di nuovo giocare");
+        // La vita piena è quella dell'ospite: la massima di qui è del livello 9 che Carla si è data da sé.
+        Check(await WaitUntil(() => !Play.Player.IsDead && Own.Health.Current > 50, 5), $"rinata, Carla può di nuovo giocare (morta {Play.Player.IsDead}, vita {Own.Health.Current})");
     }
 
     private void Send(byte[] request) => Match.RpcId(1, "UseAbility", request);
