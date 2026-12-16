@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 8,
+  "campaignId": "3d0f5b8e-7c4a-4e21-9b6d-5a1f2e3c4d70",
+  "name": "Campione della versione 8",
+  "revision": 12,
+  "savedAt": "2026-12-11T09:30:00+01:00",
+  "gameVersion": "0.1.0",
+  "time": {
+    "gameDay": 3,
+    "minuteOfDay": 615,
+    "totalGameMinutes": 3495
+  },
+  "members": [
+    {
+      "memberId": "6f1c2a4e-0b8d-4c3e-9a51-2d7e8f90ab12",
+      "displayName": "Aiko"
+    }
+  ],
+  "characters": [
+    {
+      "characterId": "0c9a7b3e-5d21-4f68-8e4a-1b2c3d4e5f60",
+      "memberId": "6f1c2a4e-0b8d-4c3e-9a51-2d7e8f90ab12",
+      "name": "Aiko",
+      "race": "human",
+      "characterClass": "warrior",
+      "job": "blacksmith",
+      "inventory": [
+        {
+          "x": 0,
+          "y": 0,
+          "item": {
+            "itemInstanceId": "a1b2c3d4-e5f6-4789-8abc-def012345678",
+            "itemId": "iron_sword",
+            "quantity": 1
+          }
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "item": {
+            "itemInstanceId": "b2c3d4e5-f6a7-4890-9bcd-ef0123456789",
+            "itemId": "healing_herb",
+            "quantity": 7
+          }
+        }
+      ],
+      "equipment": {
+        "weapon": {
+          "itemInstanceId": "c3d4e5f6-a7b8-4901-8cde-f01234567890",
+          "itemId": "iron_sword",
+          "quantity": 1
+        },
+        "armor": {
+          "itemInstanceId": "d4e5f6a7-b8c9-4012-9def-012345678901",
+          "itemId": "leather_armor",
+          "quantity": 1
+        }
+      },
+      "location": {
+        "locationId": "base_camp",
+        "x": 12.25,
+        "y": 0.5,
+        "z": -3.75
+      },
+      "level": 3,
+      "experience": 260,
+      "appearance": {
+        "skin": "skin_dark",
+        "hair": "hair_long",
+        "hairDye": "hair_black",
+        "top": "tunic",
+        "topDye": "cloth_red",
+        "bottom": "shorts",
+        "bottomDye": "cloth_linen",
+        "shoes": "low_shoes",
+        "shoesDye": "cloth_blue",
+        "eyes": "eyes_button",
+        "eyesDye": "eyes_blue",
+        "beard": "beard_full"
+      }
+    }
+  ],
+  "corpses": [
+    {
+      "corpseId": "e5f6a7b8-c9d0-4123-8ef0-123456789012",
+      "characterId": "0c9a7b3e-5d21-4f68-8e4a-1b2c3d4e5f60",
+      "location": {
+        "locationId": "base_camp",
+        "x": 20.5,
+        "y": 0,
+        "z": 4.25
+      },
+      "gameDay": 2,
+      "items": [
+        {
+          "itemInstanceId": "f6a7b8c9-d0e1-4234-9f01-234567890123",
+          "itemId": "healing_herb",
+          "quantity": 3
+        }
+      ]
+    }
+  ],
+  "baseCampGround": [
+    {
+      "itemInstanceId": "07a8b9c0-d1e2-4345-8a12-345678901234",
+      "itemId": "leather_armor",
+      "quantity": 1
+    }
+  ]
+}

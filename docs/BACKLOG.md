@@ -579,6 +579,22 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - L'inventario del personaggio implementa `IItemContainer` (`docs/ARCHITETTURA.md` §11.3), in `Core/Rules/Inventory`; aggiungere, togliere, dare e lasciare a terra lavorano su `IItemContainer`, non sul personaggio. Un test di livello 1 sposta oggetti fra due contenitori diversi (inventario e un contenitore di prova) con la stessa regola dei posti e delle pile.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-013, T-061 · **Stato**: Da fare
 
+### SNZ-198 L'inventario a griglia, con oggetti di più misure
+- **Descrizione**: la persona, 16/12/2026: «l'inventario deve essere una griglia dove posso organizzare gli spazi, alcuni oggetti 2x1 altri 1x1 altri
+  2x2». Gli oggetti hanno forma fissa e non si ruotano; gli oggetti uguali si impilano in un riquadro fino a un massimo per oggetto. La schermata
+  nello stile Forgia è SNZ-81.
+- **Criteri di accettazione**:
+  - L'inventario è una griglia di larghezza × altezza dai parametri; ogni oggetto ha nei dati (`oggetti.json`) la sua misura in celle e il massimo della pila.
+  - Un oggetto occupa sempre le sue celle a forma fissa; si mette e si sposta solo dove le celle sono libere; una pila dello stesso oggetto accoglie fino al massimo, il resto va in un'altra cella libera o resta dov'era.
+  - Raccogliere, comprare, prendere da un corpo, ricevere da un compagno mettono l'oggetto nella prima posizione libera dove entra; se non entra da nessuna parte non si prende.
+  - Equipaggiamento, cintura delle pozioni e scambi restano come oggi, con la nuova griglia.
+  - In partita decide l'ospite: un client che chiede di mettere un oggetto dove non entra o su celle occupate viene respinto.
+  - Il salvataggio passa a una versione nuova con la migrazione dalla v7; quelli che non entrano restano in una pila a terra al campo base.
+- **Come è fatta (SNZ-198)**: griglia 8 × 5 (`inventory.width`, `inventory.height`); spada 1×2, arco 2×1, armatura di cuoio 2×2, minerale 1×1 fino
+  a 20, pozione 1×1 fino a 10, monete 1×1 fino a 999 (`oggetti.json`: `width`, `height`, `maxStack`). Regole in `Core/Rules/Inventory`
+  (`CharacterInventory` a griglia, `ItemRules.Arrange`) e `Common/CellGrid`; salvataggio 8 e protocollo 22 (`docs/ARCHITETTURA.md` §6.5 «La griglia», §8.2).
+- **Area**: Gameplay · **Priorità**: Alta · **Stato**: In revisione
+
 ### T-016 Schermata di inventario ed equipaggiamento
 - **Descrizione**: la schermata dove il giocatore vede e sistema i suoi oggetti.
 - **Criteri di accettazione**:

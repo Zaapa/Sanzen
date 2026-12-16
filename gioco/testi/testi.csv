@@ -283,6 +283,7 @@ inventory.weapon,Arma: {item},Weapon: {item}
 inventory.armor,Armatura: {item},Armour: {item}
 inventory.nothing_worn,niente,nothing
 inventory.slot_empty,—,—
+inventory.slot_covered,{item} (continua),{item} (cont.)
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
@@ -321,6 +322,7 @@ error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items wh
 error.items_busy,"Un momento: l'ospite sta ancora rispondendo","One moment: the host is still answering"
 error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","The host has not entered the game yet: wait for them"
 error.slot_empty,Il posto è vuoto,The slot is empty
+error.item_does_not_fit,Lì non entra,It does not fit there
 error.invalid_quantity,Quantità non valida,Invalid quantity
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.

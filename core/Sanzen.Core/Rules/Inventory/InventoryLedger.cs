@@ -29,6 +29,9 @@ public sealed class InventoryLedger(ItemRules rules)
     /// <summary>L'ospite ha tolto <paramref name="pile"/> dal posto <paramref name="slot"/> del membro.</summary>
     public InventoryChange Took(int slot, ItemPile pile) => Record(new InventoryChange(_last + 1, slot, pile));
 
+    /// <summary>L'ospite ha spostato <paramref name="pile"/> dal posto <paramref name="slot"/> al posto <paramref name="to"/> della griglia del membro (SNZ-198).</summary>
+    public InventoryChange Moved(int slot, int to, ItemPile pile) => Record(new InventoryChange(_last + 1, slot, pile, to));
+
     /// <summary>L'ospite ha aggiunto <paramref name="pile"/> all'inventario del membro.</summary>
     public InventoryChange Added(ItemPile pile) => Record(new InventoryChange(_last + 1, null, pile));
 
@@ -60,7 +63,7 @@ public sealed class InventoryLedger(ItemRules rules)
             fallen.Add(change.Pile with { Quantity = (int)quantity });
         }
 
-        var inventory = new CharacterInventory(reported.Slots.Count, reported.Slots);
+        var inventory = reported.Copy();
         var unplaced = new List<ItemPile>();
         foreach (var change in _pending.Where(change => change.Number > applied))
         {

@@ -313,7 +313,7 @@ public static class CombatCheck
         }
 
         var saved = new CampaignStore(SaveLocation.OpenStorage(), content).Load(main.Campaign!.CampaignId);
-        var savedPotions = saved.IsSuccess ? saved.Value.Characters[0].Inventory.Where(stack => stack?.ItemId == potion.Id).Sum(stack => stack!.Quantity) : -1;
+        var savedPotions = saved.IsSuccess ? saved.Value.Characters[0].Inventory.Where(stack => stack.Item.ItemId == potion.Id).Sum(stack => stack.Item.Quantity) : -1;
         if (savedPotions != 1)
         {
             failures.Add($"combattimento: dopo la pozione il salvataggio ne ha {savedPotions}, non 1");

@@ -1,18 +1,31 @@
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
 namespace Sanzen.Core.Data.Definitions;
 
 /// <summary>
-/// Definizione di un oggetto, da <c>gioco/dati/oggetti.json</c> (ARCHITETTURA §8.1, T-015): il tipo, se si
-/// impila e i valori che porta. I numeri di un oggetto stanno qui e non in <c>parametri.json</c> (E-3);
-/// quanti oggetti stanno in una pila lo dice invece il parametro globale <c>inventory.maxStack</c>.
+/// Definizione di un oggetto, da <c>gioco/dati/oggetti.json</c> (ARCHITETTURA §8.1, T-015): il tipo, la misura nella
+/// griglia dell'inventario, quanti ne stanno in una pila (SNZ-198) e i valori che porta. I numeri di un oggetto stanno qui
+/// e non in <c>parametri.json</c> (E-3).
 /// </summary>
 /// <param name="Kind">Il tipo: arma, armatura, pozione, risorsa o prodotto.</param>
 public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
 {
-    /// <summary>Vero se oggetti uguali stanno in un posto solo, fino a <c>inventory.maxStack</c>; armi e armature no.</summary>
-    public bool Stackable { get; init; }
+    /// <summary>Quanti oggetti uguali stanno in una pila (SNZ-198), almeno 1; armi e armature uno solo.</summary>
+    public int MaxStack { get; init; } = 1;
+
+    /// <summary>Quante colonne della griglia dell'inventario occupa (SNZ-198), almeno 1.</summary>
+    public int Width { get; init; } = 1;
+
+    /// <summary>Quante righe della griglia dell'inventario occupa (SNZ-198), almeno 1.</summary>
+    public int Height { get; init; } = 1;
+
+    /// <summary>Vero se oggetti uguali stanno in una pila sola: il massimo della pila è più di uno. Non è un campo dei dati.</summary>
+    public bool Stackable => MaxStack > 1;
+
+    /// <summary>La misura nella griglia, a forma fissa: l'oggetto non si ruota. Non è un campo dei dati.</summary>
+    public CellSize Size => new(Width, Height);
 
     /// <summary>Di un'arma: quanto danno aggiunge a quello del personaggio (≥ 0).</summary>
     public int Damage { get; init; }
@@ -62,9 +75,29 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
             scope.Report("heal", ContentErrorCodes.InvalidValue, "solo una pozione (kind potion) cura");
         }
 
-        if (Stackable && IsEquipment)
+        if (MaxStack < 1)
         {
-            scope.Report("stackable", ContentErrorCodes.InvalidValue, "armi e armature non si impilano");
+            scope.Report("maxStack", ContentErrorCodes.OutOfRange, $"{MaxStack} ∉ [1, ∞)");
+        }
+        else if (Stackable && IsEquipment)
+        {
+            scope.Report("maxStack", ContentErrorCodes.InvalidValue, "armi e armature non si impilano");
+        }
+
+        if (Width < 1)
+        {
+            scope.Report("width", ContentErrorCodes.OutOfRange, $"{Width} ∉ [1, ∞)");
+        }
+
+        if (Height < 1)
+        {
+            scope.Report("height", ContentErrorCodes.OutOfRange, $"{Height} ∉ [1, ∞)");
+        }
+
+        // Un oggetto più grande della griglia non entrerebbe mai nell'inventario.
+        if (scope.InventoryGrid is { } grid && (Width > grid.Width || Height > grid.Height))
+        {
+            scope.Report(Width > grid.Width ? "width" : "height", ContentErrorCodes.OutOfRange, $"{Width}×{Height} non entra nella griglia {grid.Width}×{grid.Height} (inventory.width × inventory.height)");
         }
 
         if (ClassTags.Count > 0 && !IsEquipment)

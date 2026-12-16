@@ -32,8 +32,8 @@
     "damagePerLevel": 2
   },
   "inventory": {
-    "slots": 12,
-    "maxStack": 20,
+    "width": 8,
+    "height": 5,
     "giveDistance": 3.0,
     "pickUpDistance": 2.5
   },

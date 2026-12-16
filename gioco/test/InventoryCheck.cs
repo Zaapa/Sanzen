@@ -66,21 +66,22 @@ public static class InventoryCheck
         }
 
         failures.AddRange(await OpensAndClosesWithKeyAndController(host, screen));
-        if (screen.SlotButtons.Count != content.Parameters.Inventory.Slots)
+        var cells = content.Parameters.Inventory.Width * content.Parameters.Inventory.Height;
+        if (screen.SlotButtons.Count != cells)
         {
-            failures.Add($"inventario: {screen.SlotButtons.Count} posti a schermo, il parametro inventory.slots ne dice {content.Parameters.Inventory.Slots}");
+            failures.Add($"inventario: {screen.SlotButtons.Count} celle a schermo, la griglia inventory.width × inventory.height ne ha {cells}");
         }
 
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
-        if (!screen.FillButton.Visible || carried.Inventory.Slots.Any(slot => slot is null)
+        if (!screen.FillButton.Visible || Enumerable.Range(0, cells).Any(cell => carried.Inventory.CoveredBy(cell) is null)
             || screen.SlotButtons.Any(button => button.Text.Contains("item.", StringComparison.Ordinal) || button.Text.Length == 0))
         {
             failures.Add($"inventario: il comando di prova non riempie i posti coi nomi degli oggetti: {string.Join(" | ", screen.SlotButtons.Select(button => button.Text))}");
         }
 
-        if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Parameters.Inventory.MaxStack))
+        if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Items.Get(pile.ItemId).MaxStack))
         {
-            failures.Add("inventario: una pila supera inventory.maxStack");
+            failures.Add("inventario: una pila supera il maxStack del suo oggetto");
         }
 
         failures.AddRange(WearingFollowsTheClassTags(screen, carried, fitting, unfit, armor));

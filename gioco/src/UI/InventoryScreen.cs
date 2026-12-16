@@ -323,7 +323,7 @@ public partial class InventoryScreen : PanelContainer
 
         for (var index = 0; index < _slotButtons.Count; index++)
         {
-            _slotButtons[index].Text = PileText(_carried.Inventory.Slots[index]) ?? Tr("inventory.slot_empty");
+            _slotButtons[index].Text = PileText(_carried.Inventory.Slots[index]) ?? CoveredText(index) ?? Tr("inventory.slot_empty");
         }
 
         WeaponButton.Text = Fill("inventory.weapon", ("item", PileText(_carried.Equipment.Weapon) ?? Tr("inventory.nothing_worn")));
@@ -335,6 +335,15 @@ public partial class InventoryScreen : PanelContainer
         RefreshDetails();
         RefreshMessage();
     }
+
+    /// <summary>
+    /// Una cella coperta da un oggetto che comincia in un'altra (SNZ-198): ne dice il nome, perché non sembri libera. La griglia vera la
+    /// disegna la schermata nuova (SNZ-81); qui le celle restano una lista.
+    /// </summary>
+    private string? CoveredText(int cell) =>
+        _carried!.Inventory.CoveredBy(cell) is { } anchor && _carried.Inventory.Slots[anchor] is { } pile
+            ? Fill("inventory.slot_covered", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value))))
+            : null;
 
     /// <summary>Le pile a terra a portata adesso: se non sono più quelle a schermo, le voci cambiano.</summary>
     private void RefreshGround()
