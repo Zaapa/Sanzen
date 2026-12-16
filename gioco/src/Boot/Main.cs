@@ -14,6 +14,7 @@ using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Enemies;
 using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
@@ -218,6 +219,7 @@ public partial class Main : Node3D
         GD.Print($"[livelli] {Levels.All.Count} file letti");
         var simulation = Simulation = composed.Value;
         EntityKinds.RegisterStill(TestDummy.Kind, detail => TestDummy.Create(detail, simulation, GameEvents, TestPlayLocationId, gone => _match?.RemoveEntity(gone)));
+        EntityKinds.RegisterMoving(Enemy.Kind, detail => Enemy.Create(detail, simulation, GameEvents, _match is not { IsClient: true }, gone => _match?.RemoveEntity(gone)));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Levels.ContentHash, graphics.Value);

@@ -635,7 +635,14 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Quando un goblin uccide un giocatore si pubblica `PlayerKilled` con il nemico uccisore, la specie, lo stadio e il personaggio ucciso con i `tags` della sua classe; un test di livello 1 lo verifica.
   - Decide l'ospite, e tutti vedono lo stesso goblin. Prima di colpire prepara l'attacco con un gesto visibile lungo i secondi del parametro; se è fuori dallo schermo del giocatore che sta per colpire, compare il segno d'avviso di T-070 (`OffscreenMarks.Show`, §7.3).
   - Il suo corpo non sposta la camera (`docs/ARCHITETTURA.md` §7.3).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: in parte fatta
+- **Fatto (SNZ-21, 16/12/2026)**: il Goblin e il Goblin veterano sono due stadi di `specie.json` (vita, danno, velocità, sensi, abilità, bottino); il cervello
+  `chaser` in `Core/Rules/Ai`, con la vista e, su richiesta della persona del 16/12/2026 («I nemici devono anche poter sentire se faccio qualche rumore»),
+  l'udito: allerta, indagine, inseguimento, ricerca, rinuncia e ritorno, e l'avviso ai vicini (`docs/ARCHITETTURA.md` §7.5 «I nemici»). Preparano il colpo e
+  colpiscono con le abilità di `abilita.json`; prendono i colpi di spada e le frecce; muoiono con l'animazione e lasciano monete (l'oggetto `coin`) e materiali.
+  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite. Si fanno comparire col comando di prova
+  **G**. **Restano**: il segno d'avviso fuori schermo mentre prepara il colpo (T-070); dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
+  la navigazione attorno agli ostacoli; la furtività vera (SNZ-185) sopra il gancio `noise.crouchShare`.
 
 ### T-022 Difficoltà secondo il numero di giocatori
 - **Descrizione**: i nemici si adattano a quanti giocano, così che si possa giocare da soli (RF-07).

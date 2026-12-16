@@ -25,7 +25,9 @@ public static class TestParameters
           "inventory": { "slots": 4, "maxStack": 10, "giveDistance": 2.5, "pickUpDistance": 1.5 },
           "interaction": { "reach": 2.0 },
           "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 },
-          "face": { "blinkMinSeconds": 2.0, "blinkMaxSeconds": 4.0, "blinkSeconds": 0.2, "browSeconds": 0.1, "talkMouthSeconds": 0.1, "talkMouths": ["neutral", "ajar", "open"], "hurtSeconds": 0.5, "visibleDistance": 20.0, "maxSeconds": 30.0, "requestSeconds": 0.2, "actionLeastSeconds": 0.3, "highFallMeters": 2.0, "lowHealthShare": 0.25 }
+          "face": { "blinkMinSeconds": 2.0, "blinkMaxSeconds": 4.0, "blinkSeconds": 0.2, "browSeconds": 0.1, "talkMouthSeconds": 0.1, "talkMouths": ["neutral", "ajar", "open"], "hurtSeconds": 0.5, "visibleDistance": 20.0, "maxSeconds": 30.0, "requestSeconds": 0.2, "actionLeastSeconds": 0.3, "highFallMeters": 2.0, "lowHealthShare": 0.25 },
+          "enemies": { "walkShare": 0.5, "arriveDistance": 0.5, "alertSeconds": 1.0, "searchSeconds": 4.0, "windupSeconds": 0.5, "corpseSeconds": 2.0, "lootSpread": 1.0 },
+          "noise": { "step": 4.0, "run": 10.0, "dash": 9.0, "landing": 8.0, "blow": 14.0, "impact": 9.0, "crouchShare": 0.25, "wallShare": 0.5 }
         }
 
         """;

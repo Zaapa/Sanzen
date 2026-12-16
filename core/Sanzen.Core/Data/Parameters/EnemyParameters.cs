@@ -1,0 +1,14 @@
+namespace Sanzen.Core.Data.Parameters;
+
+/// <summary>
+/// Come si muovono e combattono i nemici, uguale per tutte le specie (<c>enemies</c> in <c>parametri.json</c>, SNZ-21). Ciò che distingue
+/// una specie (vita, danno, velocità, sensi, bottino) sta nel suo stadio di <c>specie.json</c> (E-3).
+/// </summary>
+/// <param name="WalkShare">La parte della velocità di corsa con cui cammina (pattuglia, indagine, ritorno); fra 0 e 1.</param>
+/// <param name="ArriveDistance">Entro quanti metri da un punto ci è arrivato; maggiore di 0.</param>
+/// <param name="AlertSeconds">Quanto resta girato verso un rumore prima di andare a vedere; maggiore di 0.</param>
+/// <param name="SearchSeconds">Quanto cerca intorno al punto dove ha perso o sentito qualcuno, prima di tornare; maggiore di 0.</param>
+/// <param name="WindupSeconds">Quanto dura il gesto che prepara un attacco, prima del colpo; maggiore di 0.</param>
+/// <param name="CorpseSeconds">Quanto resta a terra da morto, con l'animazione della morte, prima di sparire; maggiore di 0.</param>
+/// <param name="LootSpread">Fin dove cade il bottino, in metri dal corpo; 0 o più.</param>
+public sealed record EnemyParameters(double WalkShare, double ArriveDistance, double AlertSeconds, double SearchSeconds, double WindupSeconds, double CorpseSeconds, double LootSpread);

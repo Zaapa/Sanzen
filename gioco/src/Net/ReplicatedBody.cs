@@ -93,7 +93,7 @@ public partial class ReplicatedBody : Node
     {
         var root = Root;
         var avatar = root as PlayerAvatar;
-        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? 0, avatar?.IsWeaponDrawn ?? false));
+        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? (root as IShownGestures)?.Gestures ?? 0, avatar?.IsWeaponDrawn ?? false));
     }
 
     /// <summary>Sull'ospite, in <see cref="BodyMode.Fed"/>: uno stato accettato, che diventa quello di tutti.</summary>
@@ -179,6 +179,11 @@ public partial class ReplicatedBody : Node
             avatar.IsLow = state.IsLow;
             avatar.Impulse = state.Impulse;
             (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn) = (state.IsAirborne, state.Jumps, state.IsDrawn);
+        }
+        else if (root is IShownGestures shown)
+        {
+            // Un nemico (SNZ-21): il posto dei salti porta i suoi gesti.
+            shown.Gestures = state.Jumps;
         }
     }
 }

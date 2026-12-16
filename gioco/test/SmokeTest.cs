@@ -73,6 +73,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await DayCheck.Run(this, scene));
         failures.AddRange(await PlacesCheck.Run(this, scene));
         failures.AddRange(await TrainingDummyCheck.Run(this, scene));
+        failures.AddRange(await EnemyCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await CrouchCheck.RunAll(this, scene));
@@ -113,7 +114,7 @@ public partial class SmokeTest : Node
         [
             "res://scenes/ui/main_menu.tscn", "res://scenes/ui/game_menu.tscn", "res://scenes/ui/options_screen.tscn",
             "res://scenes/ui/inventory_screen.tscn", "res://scenes/ui/character_creation.tscn", TestPlayScene,
-            "res://scenes/world/test_dummy.tscn", "res://scenes/gameplay/ground_item.tscn", "res://scenes/gameplay/player_avatar.tscn",
+            "res://scenes/world/test_dummy.tscn", "res://scenes/gameplay/enemy.tscn", "res://scenes/gameplay/ground_item.tscn", "res://scenes/gameplay/player_avatar.tscn",
         ];
         var known = paths.Select(Watched).ToList();
         GC.Collect();

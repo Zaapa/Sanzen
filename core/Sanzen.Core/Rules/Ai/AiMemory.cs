@@ -1,0 +1,17 @@
+using System.Numerics;
+
+namespace Sanzen.Core.Rules.Ai;
+
+/// <summary>
+/// Ciò che un nemico ricorda fra un passo e l'altro (SNZ-21): lo tiene chi lo muove e lo ridà al cervello, che ne restituisce uno nuovo.
+/// </summary>
+/// <param name="Mode">Che cosa sta facendo.</param>
+/// <param name="Point">Il punto che conta: dove ha sentito, dove ha visto per l'ultima volta chi inseguiva.</param>
+/// <param name="Target">Chi insegue.</param>
+/// <param name="Seconds">Quanto gli resta in allerta o a cercare.</param>
+/// <param name="PatrolIndex">Verso quale punto di pattuglia va.</param>
+public sealed record AiMemory(AiMode Mode, Vector3 Point = default, Guid Target = default, double Seconds = 0, int PatrolIndex = 0)
+{
+    /// <summary>Appena comparso: fermo al suo posto.</summary>
+    public static AiMemory Start { get; } = new(AiMode.Idle);
+}

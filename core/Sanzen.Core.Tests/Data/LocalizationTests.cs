@@ -75,7 +75,11 @@ public class LocalizationTests
     public void ContentTextKeys_AreDerivedFromTypeAndId()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);
-        data.Write("specie.json", """{ "entries": [ { "id": "goblin" } ] }""");
+        data.Write("specie.json", """
+            { "entries": [ { "id": "goblin", "stages": [ { "id": "veteran", "visual": "goblin", "brain": "chaser", "abilities": ["war_cry"],
+              "baseStats": { "maxHealth": 1, "damage": 1, "moveSpeed": 1 },
+              "senses": { "sightDistance": 1, "sightDegrees": 90, "hearing": 1, "giveUpDistance": 2, "alertRadius": 0 } } ] } ] }
+            """);
         data.Write("abilita.json", """{ "entries": [ { "id": "war_cry", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [ { "type": "heal", "amount": 1 } ] } ] }""");
         data.Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource" } ] }""");
         var db = ContentLoader.Load(data.Source).Value;
@@ -90,22 +94,25 @@ public class LocalizationTests
         Assert.Contains("ability.war_cry.name", keys);
         Assert.Contains("ability.war_cry.desc", keys);
         Assert.DoesNotContain("species.goblin.desc", keys);
+
+        // SNZ-21: ogni stadio ha il suo nome.
+        Assert.Contains("species.goblin.stage.veteran.name", keys);
     }
 
     [Fact]
     public void MissingContentTexts_NamesTypeIdAndLanguage()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);
-        data.Write("specie.json", """{ "entries": [ { "id": "goblin" } ] }""");
+        data.Write("mercanti.json", """{ "entries": [ { "id": "goblin" } ] }""");
         var db = ContentLoader.Load(data.Source).Value;
 
-        var complete = TranslationTable.Parse("keys,it,en\nspecies.goblin.name,Goblin,Goblin\n").Value;
-        var withoutEnglish = TranslationTable.Parse("keys,it,en\nspecies.goblin.name,Goblin,\n").Value;
+        var complete = TranslationTable.Parse("keys,it,en\nmerchant.goblin.name,Goblin,Goblin\n").Value;
+        var withoutEnglish = TranslationTable.Parse("keys,it,en\nmerchant.goblin.name,Goblin,\n").Value;
         var withoutKey = TranslationTable.Parse("keys,it,en\nother.key,a,b\n").Value;
 
         Assert.Empty(TranslationCheck.MissingContentTexts(complete, db));
         var english = Assert.Single(TranslationCheck.MissingContentTexts(withoutEnglish, db));
-        Assert.Contains("species", english);
+        Assert.Contains("merchant", english);
         Assert.Contains("goblin", english);
         Assert.Contains("en", english);
         Assert.Equal(2, TranslationCheck.MissingContentTexts(withoutKey, db).Count);
