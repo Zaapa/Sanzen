@@ -162,7 +162,11 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    la notte: una partita nuova comincia alle 7, quindi la si vede premendolo 14 volte, e altre 10 riportano al mattino. Vale solo
    per chi decide il tempo, cioè da soli o da ospite, e chi è collegato lo vede subito; su un client non fa niente; lo spostamento resta nella partita salvata. Nel gioco normale l'ora e il giorno non si leggono mai: il tempo si capisce dalla luce, che cambia solo all'aperto (nel dungeon no) coi
    valori di `gioco/dati/luce.json`. **F4** accende e spegne la prima persona dentro gli edifici (SNZ-161), che di suo è accesa (la persona, 15/12/2026). **F2** fa fare al personaggio l'espressione dopo, e ricomincia dalla prima, e **F3** lo fa parlare
-   per tre secondi guardando a sinistra, poi a destra, poi avanti (SNZ-147): per guardarlo in faccia da vicino si tiene premuto **V**; in rete lo vedono tutti; finché non si torna con **F2** all'espressione neutra, quella scelta copre le facce delle azioni (SNZ-152). **B** fa comparire davanti al personaggio il **Re dei Lumi** (SNZ-5), che fa da solo il giro delle sue mosse, col nome in alto a sinistra, e premuto di nuovo lo toglie: non combatte, e lo vede solo chi preme. **F8** accende per due secondi il segno «sta per colpire» del nemico di
+   per tre secondi guardando a sinistra, poi a destra, poi avanti (SNZ-147): per guardarlo in faccia da vicino si tiene premuto **V**; in rete lo vedono tutti; finché non si torna con **F2** all'espressione neutra, quella scelta copre le facce delle azioni (SNZ-152). **G** fa comparire **i nemici** (SNZ-21): un goblin e un goblin veterano, 9 m davanti al personaggio e girati dall'altra parte; il primo fa la
+   pattuglia. Non vedono alle spalle: ci si avvicina camminando, o meglio accovacciati, senza farsi sentire; correndo, scattando, atterrando da un salto o
+   colpendo qualcosa si fanno sentire (meno dietro un muro), si girano, vanno a vedere e, se vedono il personaggio, lo inseguono e avvisano l'altro. Da vicino
+   alzano l'arma e colpiscono; con la spada o con l'arco si uccidono, e lasciano a terra monete e a volte una pozione o del minerale. Allontanandosi molto
+   rinunciano e tornano al loro posto. In rete li fa comparire chi ospita, e li vedono tutti. **B** fa comparire davanti al personaggio il **Re dei Lumi** (SNZ-5), che fa da solo il giro delle sue mosse, col nome in alto a sinistra, e premuto di nuovo lo toglie: non combatte, e lo vede solo chi preme. **F8** accende per due secondi il segno «sta per colpire» del nemico di
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
@@ -348,8 +352,10 @@ ogni pacchetto 75 ms per verso. Controlla che il nemico sia uno solo con la stes
 subito e la vita scenda dopo; i colpi da fermo, addosso e di lato fino a 90°, camminando, e la tolleranza della
 portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozione, anche cadendo con la risposta in
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
-sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare.
-Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
+sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare. Poi, in una partita a parte, i nemici (SNZ-21): il client li vede
+comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarli o
+farli pensare dal client non cambia niente.
+Parametri: `-Porta` (default 52240, usa le quattordici seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
 

@@ -8,11 +8,16 @@
 #   bruna    con la rete lenta: l'ultimo colpo con Aldo, la pozione, cade con la risposta in viaggio
 #   carla    entra tardi, e manda richieste e un rapporto che non devono passare
 #   bruna-2  la stessa cartella di bruna: rientra protetta, con le pozioni che ha l'ospite
+# Poi, in una partita a parte su porte proprie (SNZ-21), i nemici in rete:
+#   ospite-nemici  fa nascere un nemico, che insegue e colpisce Dario; poi lo uccide: bottino, e sparisce
+#   dario          con la rete lenta: lo vede comparire, muoversi, attaccare (con l'avviso alle spalle), perdere vita solo
+#                  quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarlo o farlo pensare da qui non serve
 # La rete lenta e' un passacarte UDP dentro il processo del client. I processi si aspettano coi file di
 # <Cartella>/passi. Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #
 # Parametri:
-#   -Porta       porta UDP dell'ospite (default 52240; mai la 27450 del gioco). Usa le porte fino a Porta+10.
+#   -Porta       porta UDP dell'ospite (default 52240; mai la 27450 del gioco). Usa le porte fino a Porta+14: da Porta+11
+#                quelle della partita dei nemici.
 #   -Ritardo     millisecondi di ritardo di ogni verso, per aldo, bruna e bruna-2 (default 75).
 #   -Cartella    dove vanno salvataggi e passi (default build/prove-combattimento; si svuota a ogni corsa).
 #   -TimeoutSec  tetto di tempo della prova (default 200); allo scadere chiude i processi per PID.
@@ -28,7 +33,7 @@ param(
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
 
-if ($Porta -le 27450 -and $Porta + 10 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
+if ($Porta -le 27450 -and $Porta + 14 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
 if ($Porta -lt 1024 -or $Porta -gt 65520) { throw "Porta fuori intervallo: $Porta" }
 if ($Ritardo -lt 1) { throw "Ritardo non ammesso: $Ritardo" }
 if ($Cartella -eq '') { $Cartella = Join-Path $script:Build 'prove-combattimento' }
@@ -44,8 +49,8 @@ if (-not $SenzaImport) {
 [void](Get-GodotPath)
 
 # -Locale e' la porta del processo; con la rete lenta le due seguenti sono del passacarte.
-function Start-Copia([string]$Nome, [string]$Cartellina, [int]$Locale, [int]$Lentezza) {
-    $argomenti = @("--name=$Nome", "--port=$Porta", "--local-port=$Locale", "--timeout=$TimeoutSec", "--steps-dir=$passi",
+function Start-Copia([string]$Nome, [string]$Cartellina, [int]$Locale, [int]$Lentezza, [int]$Ospite = $Porta) {
+    $argomenti = @("--name=$Nome", "--port=$Ospite", "--local-port=$Locale", "--timeout=$TimeoutSec", "--steps-dir=$passi",
         ('--saves-dir=' + (Join-Path $Cartella "$Cartellina/salvataggi")))
     if ($Lentezza -gt 0) { $argomenti += @("--delay-msec=$Lentezza", "--delay-port=$($Locale + 1)") }
     return Start-ProcessoProva 'test-combattimento' $Nome 'res://test/rete/combat_probe.tscn' $argomenti
@@ -79,6 +84,19 @@ try {
         $restano = [int][Math]::Max(0, ($limite - (Get-Date)).TotalMilliseconds)
         [void]$voce.Processo.WaitForExit($restano)
     }
+
+    # I nemici in rete (SNZ-21): un'altra partita, sulle porte da Porta+11.
+    $nemici = @()
+    $nemici += Start-Copia 'ospite-nemici' 'ospite-nemici' 0 0 ($Porta + 11)
+    $processi += $nemici
+    Wait-Passo 'n-aperta' 60 $nemici
+    $nemici += Start-Copia 'dario' 'dario' ($Porta + 12) $Ritardo ($Porta + 11)
+    $processi += $nemici[1]
+    $limite = (Get-Date).AddSeconds($TimeoutSec + 15)
+    foreach ($voce in $nemici) {
+        $restano = [int][Math]::Max(0, ($limite - (Get-Date)).TotalMilliseconds)
+        [void]$voce.Processo.WaitForExit($restano)
+    }
 }
 catch {
     Write-Host "FALLITO: $_"
@@ -98,7 +116,7 @@ foreach ($voce in $processi) {
     Write-Host "$($voce.Nome): codice $uscita, $($errori.Count) righe d'errore del motore"
     if ($uscita -ne 0 -or $errori.Count -gt 0) { $codice = 1 }
 }
-if ($processi.Count -lt 5) { $codice = 1 }
+if ($processi.Count -lt 7) { $codice = 1 }
 
 Write-Host "test-combattimento: codice $codice"
 exit $codice

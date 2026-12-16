@@ -121,6 +121,12 @@ public partial class ProjectileShot : Node3D
             _hit?.Invoke(target);
         }
 
+        if (_hit is not null && GetTree().GetFirstNodeInGroup(Enemies.EnemyPack.Group) is Enemies.EnemyPack pack)
+        {
+            // Chi decide: i nemici sentono dove si pianta (SNZ-21).
+            pack.HearImpact(touch.Point);
+        }
+
         var landing = ProjectileFlight.Impact(_projectile, _motion.Velocity, ToCore(touch.Normal));
         switch (landing.Kind)
         {

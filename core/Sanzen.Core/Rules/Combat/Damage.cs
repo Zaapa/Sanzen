@@ -80,9 +80,15 @@ public static class Damage
         return lost;
     }
 
-    private static IDomainEvent DeathOf(Combatant dead, Combatant killer) => dead.Team switch
+    // Chi uccide un personaggio se lo ricorda (SNZ-21).
+    private static IDomainEvent DeathOf(Combatant dead, Combatant killer)
     {
-        CombatTeam.Players => new PlayerKilled(dead.Id, killer.Id, dead.LocationId, dead.Position),
-        _ => new EnemyKilled(dead.LocationId, dead.Position, dead.ExperienceReward) { EnemyId = dead.Id, KillerId = killer.Id },
-    };
+        if (dead.Team != CombatTeam.Players)
+        {
+            return new EnemyKilled(dead.LocationId, dead.Position, dead.ExperienceReward) { EnemyId = dead.Id, KillerId = killer.Id };
+        }
+
+        killer.Remember(dead.Id);
+        return new PlayerKilled(dead.Id, killer.Id, dead.LocationId, dead.Position) { KillerSpecies = killer.Species, KillerStage = killer.Stage, VictimTags = dead.Tags };
+    }
 }

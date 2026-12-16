@@ -4,6 +4,7 @@
     { "id": "healing_potion", "kind": "potion", "stackable": true, "heal": 30 },
     { "id": "iron_sword", "kind": "weapon", "damage": 6, "classTags": ["melee"] },
     { "id": "short_bow", "kind": "weapon", "damage": 5, "classTags": ["ranged"] },
-    { "id": "leather_armor", "kind": "armor", "damageReduction": 2 }
+    { "id": "leather_armor", "kind": "armor", "damageReduction": 2 },
+    { "id": "coin", "kind": "resource", "stackable": true }
   ]
 }

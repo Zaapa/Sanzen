@@ -1,3 +1,16 @@
 {
-  "entries": []
+  "entries": [
+    { "id": "goblin", "stages": [
+      { "id": "base", "visual": "goblin", "brain": "chaser",
+        "baseStats": { "maxHealth": 30, "damage": 6, "moveSpeed": 4.2 },
+        "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10, "grudgeSeconds": 8 },
+        "abilities": ["goblin_slash"],
+        "loot": [ { "itemId": "coin", "count": [1, 4], "chance": 1.0 }, { "itemId": "healing_potion", "count": [1], "chance": 0.25 } ] },
+      { "id": "veteran", "evolveAt": 100, "visual": "goblin_veteran", "brain": "chaser",
+        "baseStats": { "maxHealth": 60, "damage": 10, "damageReduction": 2, "moveSpeed": 4.0 },
+        "senses": { "sightDistance": 16, "sightDegrees": 120, "hearing": 1.2, "giveUpDistance": 30, "alertRadius": 14, "grudgeSeconds": 10 },
+        "abilities": ["goblin_cleave"],
+        "loot": [ { "itemId": "coin", "count": [5, 10], "chance": 1.0 }, { "itemId": "iron_ore", "count": [1, 2], "chance": 0.5 }, { "itemId": "healing_potion", "count": [1], "chance": 0.4 } ] }
+    ] }
+  ]
 }
