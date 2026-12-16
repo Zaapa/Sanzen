@@ -26,6 +26,9 @@ public partial class InteractionInvite : CanvasLayer
     // Il nome dell'azione una volta sola: un testo al suo posto diventerebbe uno StringName a ogni fotogramma (ARCHITETTURA §9.2).
     private static readonly StringName ActionName = Action;
 
+    // Il punto di un posto che adesso non invita (SNZ-34).
+    private static readonly CoreVector3 NoPoint = new(float.NaN, float.NaN, float.NaN);
+
     private Label? _label;
     private InteractionSpot? _held;
 
@@ -121,7 +124,8 @@ public partial class InteractionInvite : CanvasLayer
 
         for (var index = 0; index < _spots.Count; index++)
         {
-            _centers[index] = ToCore(_spots[index].Center);
+            // Un posto che adesso non invita (SNZ-34) non ha un punto: la distanza non è un numero, e la scelta lo salta.
+            _centers[index] = _spots[index].Offered?.Invoke() == false ? NoPoint : ToCore(_spots[index].Center);
         }
 
         var body = player.GlobalPosition + (Vector3.Up * InteractionSpot.CenterHeight);

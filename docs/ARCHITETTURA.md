@@ -1815,7 +1815,20 @@ Le regole della sintassi:
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
   `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30). Per ora si leggono e si
-  controllano soltanto, salvo il mercante: li fanno agire le loro card, con un `IInteraction` (§11.3).
+  controllano soltanto, salvo il mercante e quelli della raccolta (SNZ-34, qui sotto): li fanno agire le loro card, con un `IInteraction` (§11.3).
+- **La raccolta** (SNZ-34): su `nodo_minerale`, `nodo_erba` e `distruttibile` sta la voce di `raccolta.json` del suo tipo
+  (`Gameplay/Gathering/GatheringInteraction`, una per marcatore), al centro della cella, senza giro. L'aspetto (`GatheringLook`) è il pezzo
+  intero o quello consumato; ferma chi cammina con le scatole del pezzo, ma non la camera né i colpi. Intero vuol dire che c'è il suo
+  **segno**, un'entità ferma dell'ospite (`GatheringMark`, tipo `gathering`) che lui fa nascere per ogni posto intero dei luoghi costruiti e
+  toglie quando si consuma: così ogni PC, anche chi entra dopo, vede lo stato dell'ospite, senza RPC né messaggi nuovi (il protocollo resta
+  quello di prima). Un nodo intero invita («Raccogli» e il nome della risorsa, `interaction.gather`); usarlo è chiedere il segno come un
+  oggetto a terra (`RequestPickup`): l'ospite (`Net/MatchGathering`) guarda la portata (`interaction.reach`, più la tolleranza di rete per un
+  client), lo dà al primo e mette la risorsa nello zaino (`MatchItems.DecideGift`); ciò che non entra resta a terra, come le altre pile. Un
+  distruttibile non invita: il suo segno porta la `Hurtbox` (`scenes/gameplay/interactions/gathering_hurtbox.tscn`) e un combattente della
+  parte degli oggetti con la vita della voce, la stessa identità su ogni PC (`GatheringSpots.CombatantIdOf`); quando la vita finisce Sanzen.Core
+  lo dice come un nemico ucciso, senza esperienza, e l'ospite toglie il segno e fa cadere il bottino (`enemies.lootSpread`). Dal primo passo del
+  giorno di gioco scritto in `spentSpots` (§8.2) il segno rinasce. Ci sono nel campo base e in `prova/campo_campione`; la regione (T-033) li avrà
+  con gli stessi marcatori, senza codice nuovo. In città non ci sono (`PlaceUse`).
 - **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
   edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
   `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
@@ -2372,6 +2385,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
+| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
@@ -2407,6 +2421,7 @@ Campaign
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
+  spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
@@ -2474,6 +2489,11 @@ campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ord
 costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
 (`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
 oggetto (un massimo ribassato) si legge com'è, e non cresce più.
+**La versione 9 (SNZ-34)** aggiunge `spentSpots`: i nodi di risorse consumati e i distruttibili rotti, con la chiave del marcatore
+(`<luogo>/<tipo>/<x>/<strato>/<z>`, `Levels/GatheringMarkers`) e il giorno di gioco (`readyDay`) in cui tornano interi; la migrazione dalla 8
+la mette vuota. Prende il posto di `nodes` e `breakables` di `regions` qui sopra, che contavano in minuti: la card chiede giorni di gioco, e una
+lista sola vale per ogni luogo, campo base e regione. Lo stato delle regole è in `Rules/World` (`GatheringSpots`, `SpentSpot`), e il passaggio
+fra `SpentSpot` e `CampaignSpentSpot` sta in Godot (`Net/MatchGathering`), come per le pile.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

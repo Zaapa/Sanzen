@@ -4,6 +4,7 @@ using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Gathering;
 using Sanzen.Gameplay.Interactions;
 
 namespace Sanzen.Boot;
@@ -52,6 +53,15 @@ public static class GameComposition
     /// Le interazioni dei luoghi (ARCHITETTURA §11.3, SNZ-30), una per tipo di marcatore: qui, e solo qui, se ne aggiunge una.
     /// </summary>
     /// <param name="content">I dati del gioco.</param>
-    public static InteractionCatalog Interactions(ContentDb content) =>
-        new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content));
+    /// <param name="gathering">I nodi di risorse e i distruttibili di questo PC (SNZ-34); senza, un elenco suo, che nessuno decide.</param>
+    public static InteractionCatalog Interactions(ContentDb content, GatheringBoard? gathering = null)
+    {
+        var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content));
+        foreach (var interaction in GatheringInteraction.All(content, gathering ?? new GatheringBoard()))
+        {
+            catalog.Register(interaction);
+        }
+
+        return catalog;
+    }
 }

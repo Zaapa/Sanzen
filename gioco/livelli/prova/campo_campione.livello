@@ -2066,3 +2066,11 @@ marcatori
 inizio 15 1 21
 uscita sud 0 1 29 larga 30  // tutto il lato: la piazza comincia lì
 letto 9 1 9
+// la raccolta (SNZ-34): due nodi di minerale, due d'erba e tre distruttibili attorno all'inizio
+nodo_minerale 9 1 12
+nodo_minerale 12 1 14
+nodo_erba 16 1 11
+nodo_erba 18 1 14
+distruttibile 10 1 18
+distruttibile 13 1 19
+distruttibile 19 1 19

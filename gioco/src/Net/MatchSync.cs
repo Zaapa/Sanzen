@@ -30,6 +30,8 @@ namespace Sanzen.Net;
 /// <para>Oggetti (RF-13): le pile a terra sono entità (<see cref="GroundItem"/>); lasciarle, raccoglierle e dare
 /// a un compagno lo decide <see cref="Items"/>, e qui ci sono le RPC che portano le richieste e le risposte, e
 /// l'elenco dei personaggi presenti (<see cref="Present"/>).</para>
+/// <para>Nodi di risorse e distruttibili (SNZ-34): i loro segni sono entità, e usare un nodo è chiederne la raccolta; decide
+/// <see cref="Gathering"/>.</para>
 /// <para>Combattimento (SNZ-92): lo decide <see cref="Combat"/>, e qui ci sono le RPC delle richieste (l'abilità, la
 /// pozione), dei no, dei gesti, della vita di tutti e del livello di ognuno.</para>
 /// <para>Luoghi di prova in gruppo (SNZ-130): coi comandi di prova l'ospite porta tutti in un luogo di prova (<see cref="Gather"/>), ognuno
@@ -104,6 +106,9 @@ public partial class MatchSync : Node
 
     /// <summary>Le pile che aspettano a terra al campo base (SNZ-198); <c>null</c> se la scena non le segue.</summary>
     public MatchLeftovers? Leftovers { get; set; }
+
+    /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
+    public MatchGathering? Gathering { get; set; }
 
     /// <summary>
     /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
@@ -250,6 +255,7 @@ public partial class MatchSync : Node
         Combat?.Open();
         Deaths?.Open();
         Knockouts?.Open();
+        Gathering?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -288,6 +294,7 @@ public partial class MatchSync : Node
         Combat?.Close();
         Deaths?.Close();
         Knockouts?.Close();
+        Gathering?.Close();
         if (_listening)
         {
             _listening = false;
@@ -307,6 +314,7 @@ public partial class MatchSync : Node
         Falls?.Step();
         Knockouts?.Step();
         Leftovers?.Step();
+        Gathering?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -478,6 +486,12 @@ public partial class MatchSync : Node
         if (Items is { } items && _entities.TryGetValue(id, out var entity) && entity is GroundItem item)
         {
             items.DecidePickUp(peer, id, item);
+            return;
+        }
+
+        if (Gathering is { } gathering && _entities.TryGetValue(id, out var spot) && spot is Gameplay.Gathering.GatheringMark mark)
+        {
+            gathering.Decide(peer, id, mark);
             return;
         }
 
