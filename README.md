@@ -181,6 +181,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: la partita comincia lì; con `--luogo=campo_base`, come qui sotto, si guarda da solo, senza lotti né viaggi.
    **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
    **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
+   **Le gallerie dei temi del dungeon** (SNZ-38, proposta), `--luogo=galleria_roccia_campione` e `--luogo=galleria_cera_campione`: una stanza media di «Roccia viva» e una di «Cera», coi pezzi della grotta. Le scrive `prova/genera_gallerie.py`.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca
