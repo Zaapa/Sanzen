@@ -4,7 +4,7 @@ namespace Sanzen.Core.Levels;
 /// Dove saltando non si sale (SNZ-118, ARCHITETTURA §7.5): sopra ogni cosa che ferma chi cammina ed è più alta di
 /// <see cref="LevelMeasures.Climb"/> c'è una scatola che non si vede, e ferma solo il personaggio. Se no da una cassa si arriverebbe su un
 /// muro, e da lì sui tetti e fuori dal luogo. Anche sopra ciò che ferma solo chi cammina, a ogni altezza: le ringhiere, i parapetti e i bordi.
-/// Restano libere le cose basse (casse, tavoli, letti), le scale e i soppalchi a cui portano.
+/// Restano libere le cose basse (casse, tavoli, letti), le scale e i soppalchi e i terrapieni a cui portano.
 /// </summary>
 public static class LevelGuards
 {
@@ -15,6 +15,9 @@ public static class LevelGuards
 
     // Sotto un soppalco ci si cammina: è più in alto di così dal pavimento.
     private const float Clearance = 2f;
+
+    // Un passo oltre la cima di una scala.
+    private const float Step = 0.25f;
 
     public static IReadOnlyList<LevelBox> Of(IReadOnlyList<LevelBox> boxes, IReadOnlyList<LevelRamp> ramps, LevelMeasures measures)
     {
@@ -57,8 +60,34 @@ public static class LevelGuards
             }
         }
 
+        // I terrapieni (SNZ-143): il pieno su cui si arriva dalla cima di una scala, e ciò che gli sta accanto alla stessa quota. Sono
+        // fatti di celle, quindi di scatole di basi diverse: conta solo la cima.
+        var terraces = new Queue<LevelBox>(boxes.Where(box => box.Walk && box.Camera && !decks.Contains(box) && ramps.Any(ramp =>
+            MathF.Abs(box.Y1 - ramp.Y1) < Tolerance && Beyond(ramp) is var (x, z) && x > box.X0 && x < box.X1 && z > box.Z0 && z < box.Z1)));
+        while (terraces.TryDequeue(out var terrace))
+        {
+            if (!decks.Add(terrace))
+            {
+                continue;
+            }
+
+            foreach (var other in near.Of(terrace).Where(other => other.Walk && other.Camera && MathF.Abs(other.Y1 - terrace.Y1) < Tolerance && Touch(other, terrace.X0, terrace.Z0, terrace.X1, terrace.Z1)))
+            {
+                terraces.Enqueue(other);
+            }
+        }
+
         return decks;
     }
+
+    // Dove si mette il piede uscendo in cima da una scala: un passo oltre il suo lato alto, nel mezzo.
+    private static (float X, float Z) Beyond(LevelRamp ramp) => ramp.Up switch
+    {
+        LevelSide.North => ((ramp.X0 + ramp.X1) / 2f, ramp.Z0 - Step),
+        LevelSide.South => ((ramp.X0 + ramp.X1) / 2f, ramp.Z1 + Step),
+        LevelSide.West => (ramp.X0 - Step, (ramp.Z0 + ramp.Z1) / 2f),
+        _ => (ramp.X1 + Step, (ramp.Z0 + ramp.Z1) / 2f),
+    };
 
     private static bool Touch(LevelBox box, float x0, float z0, float x1, float z1) =>
         box.X0 < x1 + Tolerance && box.X1 > x0 - Tolerance && box.Z0 < z1 + Tolerance && box.Z1 > z0 - Tolerance;

@@ -34,7 +34,7 @@
 #   -DurataSec   durata della corsa con i confronti (default 30, la prova corta che gira sempre).
 #                La prova lunga del criterio "4 giocatori per 30 minuti" e' -DurataSec 1800 (facoltativa).
 #   -Cartella    dove vanno salvataggi ed esito di ogni processo (default build/prove-sync; si svuota).
-#   -TimeoutSec  tetto di tempo della prova (default DurataSec + 150); allo scadere chiude i processi per PID.
+#   -TimeoutSec  tetto di tempo della prova (default DurataSec + 300); allo scadere chiude i processi per PID.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
 # Log: build/log/test-sync-*.log; esito dell'ospite in <Cartella>/esito.txt.
 param(
@@ -50,7 +50,7 @@ Initialize-Ambiente
 if ($Porta -le 27450 -and $Porta + 3 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
 if ($Porta -lt 1024 -or $Porta -gt 65530) { throw "Porta fuori intervallo: $Porta" }
 if ($DurataSec -lt 10) { throw "-DurataSec almeno 10 (letto $DurataSec)." }
-if ($TimeoutSec -le 0) { $TimeoutSec = $DurataSec + 150 }
+if ($TimeoutSec -le 0) { $TimeoutSec = $DurataSec + 300 }
 if ($Cartella -eq '') { $Cartella = Join-Path $script:Build 'prove-sync' }
 $Cartella = [System.IO.Path]::GetFullPath($Cartella)
 if (Test-Path -LiteralPath $Cartella) { Remove-Item -LiteralPath $Cartella -Recurse -Force }

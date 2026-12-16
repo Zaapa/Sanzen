@@ -99,6 +99,9 @@ public sealed class LevelReader
         _errors = errors;
     }
 
+    /// <summary>Il tipo di luogo che la parola <paramref name="word"/> dà alla riga <c>tipo</c> (<c>citta</c>, <c>stanza</c>…): falso se non è una di quelle.</summary>
+    public static bool TryKind(string word, out LevelKind kind) => Kinds.TryGetValue(word, out kind);
+
     /// <summary>Il luogo, o <c>null</c> con almeno un errore in più in <paramref name="errors"/>.</summary>
     /// <param name="file">Il file, da <c>gioco/livelli/</c>.</param>
     /// <param name="text">Il suo testo.</param>
@@ -378,13 +381,20 @@ public sealed class LevelReader
 
     private void ReadBuilding(string[] words)
     {
-        if (words.Length == 4 && Whole(words[1], 0, MaxSide) is { } x && Whole(words[2], 0, MaxSide) is { } z && Quarter(words[3]) is { } quarter)
+        // La quota (SNZ-143) è facoltativa: senza, l'edificio sta sul terreno come prima.
+        var lift = words.Length switch
         {
-            _buildings.Add(new LevelBuilding(words[0], x, z, quarter, _line));
+            4 => 0,
+            6 when words[4] == "quota" => Whole(words[5], 0, MaxLayers - 1),
+            _ => null,
+        };
+        if (lift is { } quota && Whole(words[1], 0, MaxSide) is { } x && Whole(words[2], 0, MaxSide) is { } z && Quarter(words[3]) is { } quarter)
+        {
+            _buildings.Add(new LevelBuilding(words[0], x, z, quarter, _line) { Quota = quota });
             return;
         }
 
-        Report(_line, "edifici", LevelErrorCodes.Line, "<edificio> <x> <z> 0|90|180|270");
+        Report(_line, "edifici", LevelErrorCodes.Line, $"<edificio> <x> <z> 0|90|180|270 [quota <0-{MaxLayers - 1}>]");
     }
 
     private void ReadMarker(string[] words)
