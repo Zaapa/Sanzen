@@ -114,11 +114,16 @@ public static class KnockoutCheck
         // KO: a terra, non morto, il segno col tempo; non colpisce, non beve, ripone l'arma.
         Damage.Deal(foe, hero, hero.Health.Max * 10, simulation.Events.Publish);
         await Physics(host, 3);
-        var banner = play.GetNode<MatchSync>("Match").Knockouts!.Banner!;
+        var rings = play.GetNode<MatchSync>("Match").Knockouts!.Rings!;
         Expect(hero.Health.IsDown && !hero.Health.IsDead && play.Player.IsDown && !play.Player.IsDead && play.Player.Animator.IsDown && Corpses(play).Count == 0,
             $"a vita zero, con un compagno, non va KO (KO {hero.Health.IsDown}, morto {hero.Health.IsDead}, {Corpses(play).Count} corpi)");
-        Expect(banner.Label.Visible && banner.Label.Text.Contains(Math.Ceiling(parameters.Seconds).ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal),
-            $"il segno del KO non dice il tempo ({banner.Label.Visible}: {banner.Label.Text})");
+        Expect(rings.Own is { Icon: KnockoutIcon.Cross, Fill: > 0.9 } && rings.Caption.Visible
+            && rings.Caption.Text.Contains(Math.Ceiling(parameters.Seconds).ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal),
+            $"l'anello del KO non c'è o non dice il tempo ({rings.Own}: {rings.Caption.Text})");
+        Expect(rings.Caption.Size.Y < 130f && rings.Caption.GetThemeFontSize("font_size") < 40, "niente scritte grandi: la riga del KO è piccola");
+        Damage.Deal(foe, hero, 5, simulation.Events.Publish); // SNZ-210: un altro colpo a KO fatto, i nemici lasciano stare chi è a terra
+        await Physics(host, 3);
+        Expect(hero.Health.IsDown && !hero.Health.IsDead && Corpses(play).Count == 0, "un colpo di un nemico a KO fatto uccide chi è a terra");
         Expect(play.PlayerCombat.Attack() is not { IsSuccess: true } && !play.PlayerCombat.CanDrinkPotion && play.PlayerCombat.DrinkPotion() is not { IsSuccess: true },
             "da KO colpisce o beve");
         await Seconds(host, 1);
@@ -146,7 +151,7 @@ public static class KnockoutCheck
         await Seconds(host, parameters.RescueSeconds + 0.5);
         var health = (int)Math.Round(hero.Health.Max * parameters.RescueHealthShare, MidpointRounding.AwayFromZero);
         await Physics(host, 2);
-        Expect(!hero.Health.IsDown && !hero.Health.IsDead && hero.Health.Current == health && !play.Player.IsDown && !banner.Label.Visible,
+        Expect(!hero.Health.IsDown && !hero.Health.IsDead && hero.Health.Current == health && !play.Player.IsDown && rings.Own is null && !rings.Caption.Visible,
             $"rianimato non si rialza con la vita del parametro ({hero.Health.Current}, attesa {health}; KO {hero.Health.IsDown})");
 
         // Di nuovo KO, e nessuno lo rianima: finito il tempo muore come da soli.

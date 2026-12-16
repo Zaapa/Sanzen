@@ -29,7 +29,7 @@ public static class TestParameters
           "enemies": { "walkShare": 0.5, "arriveDistance": 0.5, "alertSeconds": 1.0, "searchSeconds": 4.0, "windupSeconds": 0.5, "corpseSeconds": 2.0, "lootSpread": 1.0, "attackReach": 0.9 },
           "noise": { "step": 4.0, "run": 10.0, "dash": 9.0, "landing": 8.0, "blow": 14.0, "impact": 9.0, "crouchShare": 0.25, "wallShare": 0.5 },
           "death": { "respawnSeconds": 5.0, "corpseDays": 2, "bedClearance": 0.4, "voidDepth": 25.0 },
-          "knockout": { "seconds": 20.0, "rescueSeconds": 2.0, "rescueReach": 1.5, "rescueHealthShare": 0.25, "crawlShare": 0.3, "enemies": "engaged" }
+          "knockout": { "seconds": 20.0, "rescueSeconds": 2.0, "rescueReach": 1.5, "rescueHealthShare": 0.25, "crawlShare": 0.3, "enemies": "ignore" }
         }
 
         """;

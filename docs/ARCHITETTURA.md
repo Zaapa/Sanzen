@@ -210,6 +210,14 @@
 > (`RescueRequest` è il 19). Le clip di SNZ-205 in `CharacterMotion` (`ko_fall`, `ko_idle`, `ko_crawl` al suo passo, `ko_rise`, `revive`). Nel gioco
 > `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
 > nella partita della morte di `test-combattimento`.
+>
+> **Versione 1.52** (16/12/2026, card SNZ-210): il KO non muore subito, e il segno è un anello (§6.1 «Il KO»). Causa: i colpi già partiti
+> (sul client l'ospite li decide con un ritardo, `BlowDelaySeconds`) o di un altro goblin arrivavano a KO fatto, e «un colpo da KO uccide». Ora di base
+> `knockout.enemies` è `ignore`: i colpi dei nemici su chi è KO non fanno niente (`Combatant.SparedWhenDown`, che `Knockouts.Allow` tiene aggiornato);
+> con `engaged` o `always` uccidono come prima. Al posto della scritta, `KnockoutRings` (era `KnockoutBanner`) e `KnockoutPainter`: un anello piccolo
+> del tema «Forgia» (tipo `KnockoutPainter`, `prova/genera_tema_forgia.py`) che si svuota col tempo del KO, con la croce; mentre un compagno rianima si
+> riempie e l'icona è un cuore (`KnockoutGauge` in `Core/Rules/Combat`). Sta nell'HUD di chi è a terra, con una riga piccola, e sopra chi è a terra,
+> per tutti. Nessun messaggio nuovo: `protocolVersion` 23.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -395,8 +403,8 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   `knockout.rescueHealthShare` della vita (`PlayerRescued`); il client lo chiede con `RescueRequest`, e l'ospite conta il tempo e rifiuta chi
   rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
   finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
-  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base lo finisce solo chi lo inseguiva e l'aveva a
-  portata). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
+  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base `ignore`: non lo cercano e i loro colpi, anche già partiti, non fanno niente; con
+  `engaged` lo finisce chi lo inseguiva, con `always` chiunque; SNZ-210). Il segno è un anello che si svuota col tempo e si riempie rianimando (`KnockoutRings`). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
   `knockout.crawlShare` del passo, cioè al passo di `ko_crawl`, e rialzati ci si alza con `ko_rise`. Chi rianima va da sé a inginocchiarsi
   di fronte al busto del compagno (`PlayerController.KneelAt`) con `revive`, e tutti lo vedono: l'ospite dice chi rianima in
   `HealthUpdate.RescuedBy`.

@@ -346,6 +346,11 @@ def forgia():
     assert MISURA['segno'] >= MINIMO
     t.tipo('MarkPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09'), 'danger': colore('#e2503a'), 'warning': colore('#f2a640')},
            costanti={'font_size': MISURA['segno'], 'outline_size': 6})
+
+    # L'anello del KO (SNZ-210, KnockoutPainter): si svuota col tempo (danger) e si riempie rianimando (rescue); l'icona è chiara su fondo scuro.
+    t.tipo('KnockoutPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.78), 'danger': colore('#e2503a'), 'rescue': colore('#f2a640'),
+                                       'track': colore('#3a2118')},
+           costanti={'ring_size': 76, 'ring_width': 9})
     t.scrivi(USCITA)
 
 
