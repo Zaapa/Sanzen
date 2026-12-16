@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b0sih1nvmw2xu"
+path="res://.godot/imported/amb_radici_pendenti.bbmodel-61574e4ccf055ddcca804a5901d7f68e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_radici_pendenti.bbmodel"
+dest_files=["res://.godot/imported/amb_radici_pendenti.bbmodel-61574e4ccf055ddcca804a5901d7f68e.scn"]
+
+[params]
+
