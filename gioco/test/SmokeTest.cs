@@ -14,7 +14,7 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 dei test (ARCHITETTURA §9.5), runner nostro: carica la scena principale del progetto
 /// coi dati veri, poi con dati sbagliati, con un parametro cambiato e con uno mancante (T-002), controlla le scene d'aspetto citate dai dati, i modelli e il corpo base (T-060), i moduli e la tinta (T-065), le animazioni (SNZ-88),
-/// il mercante senza modello (SNZ-30), il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la grafica (SNZ-96), la creazione del personaggio (T-013), il suo aspetto (SNZ-121) coi capelli che cadono (SNZ-145), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), la camera, la mira e il puntatore (T-067), i segni di ciò che è fuori schermo (SNZ-94), la camera nei corridoi (SNZ-107), il rientro nell'ultimo punto (T-011), la scala e il soppalco (SNZ-110), il menu in partita (SNZ-93), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), e chiude il
+/// il mercante senza modello (SNZ-30), il movimento nella scena di prova (T-004), i salvataggi (T-008), i testi (T-003), il menu e le opzioni (T-007), la grafica (SNZ-96), la creazione del personaggio (T-013), il suo aspetto (SNZ-121) coi capelli che cadono (SNZ-145), l'inventario (T-015), la schermata dell'inventario (T-016), il combattimento e le pozioni (T-018), la camera, la mira e il puntatore (T-067), i segni di ciò che è fuori schermo (SNZ-94), la camera nei corridoi (SNZ-107), il rientro nell'ultimo punto (T-011), la scala e il soppalco (SNZ-110), il menu in partita (SNZ-93), Ospita e Unisciti (T-009), la sincronizzazione dell'ospite (T-010), esperienza e livello (T-014), la morte, il corpo e la rinascita (SNZ-42), e chiude il
 /// motore col codice d'uscita dell'esito (0 riuscito, 1 fallito). Si lancia solo con
 /// strumenti/test-game, che forza --headless.
 /// </summary>
@@ -73,6 +73,10 @@ public partial class SmokeTest : Node
         failures.AddRange(await DayCheck.Run(this, scene));
         failures.AddRange(await PlacesCheck.Run(this, scene));
         failures.AddRange(await TrainingDummyCheck.Run(this, scene));
+        failures.AddRange(await EnemyCheck.Run(this, scene));
+        failures.AddRange(await DeathCheck.Run(this, scene));
+        failures.AddRange(await FallCheck.Run(this, scene));
+        failures.AddRange(await ShieldCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await CrouchCheck.RunAll(this, scene));
@@ -98,7 +102,7 @@ public partial class SmokeTest : Node
         }
 
         GD.Print(failures.Count == 0
-            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove e si anima, il menu, le opzioni, la grafica, la creazione del personaggio, il suo aspetto, l'inventario e la sua schermata, il combattimento e le pozioni, la camera, la mira, il puntatore, i segni di ciò che è fuori schermo e il menu in partita funzionano, il livello sale e si salva, la scala si sale e dal soppalco si cade, si corre, i luoghi si costruiscono dai .livello, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
+            ? "[test-game] RIUSCITO: la scena principale si carica, i dati sbagliati la fermano, i parametri arrivano al gioco, le scene d'aspetto ci sono, il corpo base sta al posto della capsula, i moduli si montano e si tingono, i testi si traducono, il personaggio si muove e si anima, il menu, le opzioni, la grafica, la creazione del personaggio, il suo aspetto, l'inventario e la sua schermata, il combattimento e le pozioni, lo scudo, la camera, la mira, il puntatore, i segni di ciò che è fuori schermo e il menu in partita funzionano, il livello sale e si salva, la scala si sale e dal soppalco si cade, si corre, i luoghi si costruiscono dai .livello, Ospita e Unisciti funzionano sul loopback, l'ospite sincronizza pedine, entità e raccolte"
             : $"[test-game] {failures.Count} controlli falliti");
         GameExit.Quit(GetTree(), failures.Count == 0 ? 0 : 1);
     }
@@ -113,7 +117,8 @@ public partial class SmokeTest : Node
         [
             "res://scenes/ui/main_menu.tscn", "res://scenes/ui/game_menu.tscn", "res://scenes/ui/options_screen.tscn",
             "res://scenes/ui/inventory_screen.tscn", "res://scenes/ui/character_creation.tscn", TestPlayScene,
-            "res://scenes/world/test_dummy.tscn", "res://scenes/gameplay/ground_item.tscn", "res://scenes/gameplay/player_avatar.tscn",
+            "res://scenes/world/test_dummy.tscn", "res://scenes/gameplay/enemy.tscn", "res://scenes/gameplay/ground_item.tscn", "res://scenes/gameplay/player_avatar.tscn",
+            "res://scenes/gameplay/corpse.tscn",
         ];
         var known = paths.Select(Watched).ToList();
         GC.Collect();

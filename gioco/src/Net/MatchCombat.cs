@@ -146,7 +146,7 @@ public sealed class MatchCombat(
 
     /// <summary>
     /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
-    /// ricevere sì (la rinascita è di SNZ-42).
+    /// ricevere sì, e ciò che si riceve resta dopo la rinascita (SNZ-42).
     /// </summary>
     public bool IsDead(int peer) =>
         (peer == match.OwnPeer ? simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players && _members.Values.All(member => member.Combatant != combatant))
@@ -250,6 +250,23 @@ public sealed class MatchCombat(
         {
             member.Combatant.Dodge(seconds);
         }
+    }
+
+    /// <summary>
+    /// È arrivato uno stato buono del client <paramref name="peer"/> (SNZ-190): se tiene il comando dello scudo e dove guarda. Lo scudo lo alzano le
+    /// regole di qui, col tempo di qui: la parata perfetta conta da quando lo stato arriva, e i colpi su di lui si decidono quando li ha visti
+    /// (<see cref="Combatant.BlowDelaySeconds"/>). Restituisce se lo scudo è alzato, come lo vedranno tutti.
+    /// </summary>
+    public bool Guard(int peer, bool isHeld, float yaw)
+    {
+        if (!_members.TryGetValue(peer, out var member))
+        {
+            return false;
+        }
+
+        member.Combatant.Face(yaw);
+        member.Combatant.Guard?.Hold(isHeld && !member.Combatant.Health.IsDead);
+        return member.Combatant.Guard is { IsRaised: true };
     }
 
     // Un colpo su chi è collegato si decide quando l'ha visto e ciò che ha fatto è tornato qui: l'andata, il ritorno, e il ritardo con cui
@@ -399,15 +416,20 @@ public sealed class MatchCombat(
         _members.Remove(member.Peer);
         simulation.State.Combat.Remove(member.Combatant.Id);
         simulation.State.Progression.Leave(member.Combatant.Id);
+        simulation.State.Deaths.Forget(member.Combatant.Id); // chi esce da morto rientra già rinato (SNZ-42)
         _told.Remove(member.Combatant.Id);
     }
 
     private void OnDamaged(CombatantDamaged damaged)
     {
-        PawnOf(damaged.TargetId)?.ShowHurt();
+        if (damaged.Guard != GuardOutcome.Parried)
+        {
+            PawnOf(damaged.TargetId)?.ShowHurt();
+        }
+
         if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
-            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount));
+            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard));
         }
     }
 
@@ -542,8 +564,18 @@ public sealed class MatchCombat(
         }
         else if (update.HitBy is { } source)
         {
-            PawnOf(update.CombatantId)?.ShowHurt();
-            events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health));
+            if (update.Guard != GuardOutcome.Parried)
+            {
+                PawnOf(update.CombatantId)?.ShowHurt();
+            }
+
+            // Lo scudo del personaggio di qui ha parato: la sua resistenza scende come sull'ospite (SNZ-190).
+            if (update.Guard == GuardOutcome.Blocked && simulation.State.Combat.TryGet(update.CombatantId, out var guarded))
+            {
+                guarded.Guard?.Blocked();
+            }
+
+            events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health) { Guard = update.Guard });
         }
     }
 

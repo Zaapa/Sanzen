@@ -149,6 +149,40 @@
 > dungeon. Una stanza dice la sua dopo il tipo (`tipo stanza media`, §7.5); lato, corridoi, soffitto e passaggi di ognuna stanno in
 > `tipologie_stanze.json` (§8.1), e il controllo dei `.livello` li pretende (A-34). Città, campo base, regione ed edifici come prima.
 > Nessun messaggio nuovo.
+>
+> **Versione 1.39** (16/12/2026, card SNZ-21): i nemici (§7.5 «I nemici»): `specie.json` con stadi, sensi e bottino (§8.1, §11.2), il cervello
+> `chaser` con la vista e l'udito in `Core/Rules/Ai` (§11.3), i rumori dei giocatori (`noise` in `parametri.json`), `enemies` in `parametri.json`,
+> `PlayerKilled` con specie, stadio e tags della vittima. In rete il nemico è un'entità dell'ospite che si muove (`ReplicatedKinds.RegisterMoving`), e i
+> suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato. L'avviso
+> fuori schermo all'attacco, `enemies.attackReach`, `senses.grudgeSeconds`; la partita dei nemici in `test-combattimento` (§9.6).
+>
+> **Versione 1.40** (16/12/2026, card SNZ-130, rete): in gruppo F7 e F6, i luoghi campione dei comandi di prova, li ha chi ospita e portano
+> tutti (§6.4, «I luoghi di prova in gruppo»): ognuno al suo posto libero accanto all'inizio (`GroupSeats`), con la RPC `GatherAt`;
+> chi entra dopo o rientra arriva lì. `protocolVersion` 20. La prova `test-gruppo` (§9.6).
+>
+> **Versione 1.41** (16/12/2026, card SNZ-42): la morte, il corpo e la rinascita (§6.1 «Da morti», §7.3 «Da morti»): `Core/Rules/Death` (`Deaths`,
+> `Belongings`) e `DeathSystem`, l'evento `RespawnDue`, i corpi nella partita (`Core/Save/Corpses`, salvataggio alla **versione 7**, §8.2), i punti
+> accanto ai letti (`Core/Levels/BedSpots`), `death` in `parametri.json` (§8.1). In rete il corpo è un'entità ferma dell'ospite (`corpse`), e la
+> rinascita di un client è una nuova epoca del suo corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`: nessun messaggio nuovo,
+> `protocolVersion` invariato. La partita della morte in `test-combattimento` (§9.6).
+>
+> **Versione 1.42** (16/12/2026, card SNZ-175): le specie dei piani 1-4, Ragno di Lume (`lantern_spider`) e Larva di Pozzo (`pit_grub`), col cervello
+> `chaser` e senza codice per specie (§7.5 «I nemici»). Un'abilità dice l'istante del colpo di un nemico (`windupSeconds`) e lo spostamento mentre
+> attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). L'avviso fuori
+> schermo e `enemies.attackReach` contano l'istante del colpo e il balzo. In rete come i goblin: nessun messaggio nuovo, `protocolVersion` invariato.
+>
+> **Versione 1.44** (16/12/2026, card SNZ-122): `test-sync` stabile: le prove a più processi mettono `Engine.PhysicsJitterFix` a 0 e misurano lo scatto sui passi di fisica (§ livelli dei test, «Il passo dei fotogrammi»).
+>
+> attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). In rete
+> come i goblin: nessun messaggio nuovo, `protocolVersion` invariato.
+>
+> **Versione 1.45** (16/12/2026, card SNZ-190): la parata con lo scudo (§7.4 «Lo scudo»): `guard` in `classi.json` (§8.1), `ShieldGuard` in
+> `Core/Rules/Combat`, l'azione `shield` (tasto destro, grilletto sinistro, §7.3), chi barcolla non usa abilità, il contrattacco. In rete decide
+> l'ospite: `BodyState.IsGuarding`, l'undicesimo valore di `NetState`, e `HealthUpdate.Guard` (§6.1); `protocolVersion` 20.
+>
+> **Versione 1.46** (16/12/2026, card SNZ-114): chi cade nel vuoto torna al campo base (§6.1 «Il vuoto»): `death.voidDepth` in `parametri.json`
+> (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
+> `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -308,7 +342,7 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
-  colpo), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
+  colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
   la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
 - **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
   quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
@@ -319,7 +353,14 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   colpisce più spesso.
 - **Da morti** (vita 0) l'ospite non accetta niente: né colpi né pozioni, e nemmeno posizione, direzione, raccolta,
   lascio e dono. Chi si sposta torna dov'è caduto (`MoveAuthority`, `canMove`); la direzione non conta; le richieste sugli
-  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, fino alla card della rinascita (SNZ-42).
+  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, e ciò che si riceve da morti resta dopo la rinascita (SNZ-42).
+- **La morte** (SNZ-42) la decide l'ospite: a `PlayerKilled` toglie al personaggio inventario, arma e armatura e li mette in un corpo nuovo
+  della partita (`Corpses.Die`), che salva, e fa nascere per tutti l'entità ferma `corpse` dov'è caduto (dettaglio: corpo, personaggio,
+  classe e aspetto). Il client si vuota da sé quando l'ospite gli dice vita 0, e finché aspetta l'ospite non tiene i suoi rapporti. Dopo
+  `death.respawnSeconds` (`Deaths`, `DeathSystem`, `RespawnDue`) l'ospite gli rende la vita piena e lo porta accanto a un letto del campo
+  base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
+  corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
+  dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
@@ -341,6 +382,20 @@ sposta, ma se è per aria cade. La velocità e la pendenza vengono dai
 parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda le legge da lì.
 I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
 saranno in luoghi diversi, deve averli tutti e due.
+
+**Il vuoto** (SNZ-114). Chi cade più in basso di `death.voidDepth` metri sotto il fondo del luogo (`Voids.IsLost`: la quota 0 è il pavimento
+del luogo, la soglia è dei parametri, 30 m) non ha più un pavimento dove atterrare, e torna accanto al **suo letto del campo base**, lo stesso punto
+della rinascita (`BedSpots`, `Main.BedOf`), fermo e con tutto ciò che aveva: inventario, vita ed esperienza non cambiano (a differenza della
+morte, §6.1 «La morte», che lascia il corpo). Decide l'ospite, a ogni passo di fisica (`MatchFalls.Step`): il personaggio di questo PC lo sposta la
+scena (`PlayerController.PutBack`, il luogo e la partita si salvano); quello di un client lo riporta `MatchSync.Respawn`, la stessa strada
+della rinascita: l'arbitro del movimento (`MoveAuthority.Respawn`) lo mette lì con un'epoca nuova, così gli stati partiti da giù non valgono
+più, e il client lo sa con `CorrectOwnState`. L'ospite non respinge il ritorno, e gli altri vedono la pedina arrivare dal letto. Chi aspetta di
+rinascere non c'entra. Nessun messaggio nuovo, quindi nemmeno `protocolVersion`. **Una partita salvata** in un punto senza pavimento non si
+riapre lì: `LevelFloors.HasUnder` guarda i pavimenti del luogo (`LevelPlan.Boxes`, quelli di oggi, non quelli di quando si è salvato) e un
+punto che non ne ha non è un posto valido (`MemberCharacters.StartFrom`): si ricomincia dal punto sicuro del campo base (D-42), per chi gioca da
+solo, per l'ospite e per chi si collega. Se il punto ha un pavimento ma è per aria, si cade fin lì. **Una pila a terra** senza niente sotto
+(`GroundProbe.HasFloorUnder`) non si perde: l'ospite guarda ogni secondo, e se per due volte di fila sotto non c'è un pavimento la pila, la
+stessa, rinasce nel campo base. Il vuoto delle stanze platform, che costa vita e riporta all'ultimo punto fermo, è un'altra card (DG-07).
 
 **Di corsa** (SNZ-111). Il client non dice se corre: i messaggi e `protocolVersion` (7) non cambiano, e gli altri vedono la corsa
 dalla velocità della pedina. La velocità massima è `player.runSpeed`, col margine di sempre (25 %); vale invece
@@ -409,6 +464,13 @@ da quello prima c'è stato il tempo di salire e tornare giù. In volo l'altezza 
 senza pavimento non supera quello che serve a ricadere: respinge chi vola, resta sospeso, sale troppo o salta di nuovo a mezz'aria. Sul piano
 vale la velocità di prima dello stacco. Un giocatore onesto non è respinto fino a 300 ms di ritardo e al 20 % di messaggi persi; a metà
 persi succede a meno di uno stato su 10 000.
+
+**Lo scudo** (SNZ-190, `protocolVersion` 21). Con la posizione viaggia anche `BodyState.IsGuarding`, l'undicesimo valore di `NetState`. Dal
+client è il comando tenuto: l'ospite lo passa al suo `ShieldGuard` (`MatchCombat.Guard`, con l'imbardata dello stato) e lo scudo si alza con le
+sue regole e sul suo orologio, dall'arrivo dello stato; agli altri manda lo scudo come l'ha deciso lui. La parata perfetta conta da quando lo
+stato arriva, e un colpo su chi è collegato si decide dopo `BlowDelaySeconds`, come la schivata: chi alza lo scudo un attimo prima di vedere il
+colpo para come chi ospita. L'esito viaggia in `HealthUpdate.Guard` (`Blocked`, `Parried`): ogni PC ne fa il gesto dello scudo, il barcollare del
+nemico e, sul client che ha parato, la resistenza che scende (`ShieldGuard.Blocked`). Un client non si dichiara parato da sé.
 
 **L'arma estratta** (card «Armi riposte», `protocolVersion` 18). Con la posizione viaggia anche `BodyState.IsDrawn`, il decimo valore di `NetState`: lo decide il proprietario, l'ospite non lo
 controlla (non cambia danni né tempi) e da morti è il lato che si vede sul suo corpo. Una pedina morta da un'altra parte del gesto ci si adegua dopo mezzo secondo. Chi entra dopo vede l'arma dov'è. Il colpo di una pedina la mostra in mano da subito, anche se lo stato arriva dopo (§7.4 «Le armi riposte»).
@@ -540,6 +602,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **I luoghi di prova in gruppo** (SNZ-130, `protocolVersion` 20). I luoghi campione (F7 il campo con la piazza, F6 il dungeon) sono un
+  comando di prova, e in gruppo li ha solo chi ospita, perché è lui che controlla dove sta ognuno: un client che li preme legge un avviso
+  («In gruppo i luoghi di prova li sceglie chi ospita»), e non va da nessuna parte. L'ospite va all'inizio del luogo e ci porta tutti
+  (`MatchSync.Gather`): a ognuno sceglie un posto libero accanto all'inizio, il primo di un quadrato di posti a 1,2 m che ha spazio per il
+  corpo (lo guarda il `GroundProbe` dell'ospite, che ha costruito il luogo) ed è a 1,2 m da quelli già presi (`Core/Net/Protocol/GroupSeats`).
+  Glielo dice la RPC affidabile `GatherAt` (il nome del luogo, l'epoca, il posto): il client costruisce il luogo sotto «Caricamento…», ci
+  mette il personaggio e lo dice con la sua posizione, che l'ospite accetta senza guardare il cammino perché è il posto che gli ha dato
+  (entro 0,5 m). Da lì valgono le regole di sempre (§6.1). Chi entra dopo, o rientra, riceve `GatherAt` al posto di `PlaceOwnState`, con un
+  posto libero fra quelli in cui stanno gli altri in quel momento; e sul client il punto salvato del personaggio non conta più, una volta che
+  l'ospite ha detto dove comincia. Senza il gruppo in un luogo di prova, chi era rimasto in uno comincia dal punto della scena, non nel vuoto.
+  Senza comandi di prova, sull'ospite, niente cambia.
 - **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
   client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
   minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
@@ -877,7 +950,9 @@ bilanciamento, quindi non vanno in `parametri.json`.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
   si gira, quindi agli altri va la direzione in cui è caduto; niente mirino né vista frontale, niente colpi, pozioni né oggetti da
   raccogliere, lasciare o indossare. Lo dice la vita del combattente (`PlayerCombat.IsDead`), mai l'animazione, e se torna sopra zero
-  tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
+  tutto riprende. La rinascita (SNZ-42, §6.1 «La morte») porta il personaggio accanto a un letto del campo base (`BedSpots`: la cella
+  libera vicina al marcatore `letto`, uno per personaggio nell'ordine della partita); il corpo (`Corpse`, `scenes/gameplay/corpse.tscn`)
+  è vestito come lui e sdraiato, e non si vede finché il personaggio è ancora lì a terra. Arrivando in un luogo parte
   alle spalle del personaggio.
 
 **I segni di ciò che è fuori schermo** (RF-104, SNZ-94): un componente solo, `OffscreenMarks` (`gioco/src/UI/`), nella
@@ -931,7 +1006,8 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
 vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale a sinistra (in giù fino alla card «Armi riposte»); estrarre e
-riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
+riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
+del mouse o grilletto sinistro, e solo per la classe che ha `guard`; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
 Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio, nello spazio), la scelta è di
@@ -1139,7 +1215,7 @@ Toglierne, aggiungerne o cambiarne una è la riga, il suo testo e il modello: le
   partendo di lato e colpendo, la coscia in scivolata. Ciò che è fermo sulla testa è com'è disegnato: 0,5 nel colletto (1 il pizzetto nel fazzoletto del gilet, 1,3 nella sciarpa), e
   fino a 1,5 muovendosi. Nell'eseguibile lo guarda `World/HairSample`: ogni barba lunga, avanti e indietro, senza classe, col guerriero e con l'arciere.
 
-*Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
+*Guida per chi modella un vestito.* I primi (SNZ-120) e gli altri (SNZ-164: farsetto, casacca, grembiule, calzoni a sbuffo, sandali, scarponcini) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe, trapunta)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
 se no lo riscrive.
 
@@ -1205,7 +1281,7 @@ se no lo riscrive.
    animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
    su; senza `--controlla` ne fa il foglio di immagini. Insieme, o da solo con `--profilo`, misura ogni abbinamento sopra × sotto in 25 istanti
    di ogni animazione, contro il corpo nudo nella stessa posa: quanto il bacino sporge, dietro e ai fianchi, oltre il busto e oltre le cosce, quanto
-   la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+   la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. `python prova/guarda_vestiti.py` monta i vestiti di SNZ-164 addosso, senza classe, col guerriero e con l'arciere, davanti e di dietro, in `build/da-guardare/vestiti_nuovi.bbmodel`, da guardare in Blockbench. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
 **Le classi addosso** (SNZ-5). Una classe non cambia il corpo né i vestiti: ci mette sopra dei pezzi. Quali sono lo dice la scena del suo
 `visual` (`warrior.tscn`, `archer.tscn`): i `Modules` della radice `ModularRig`, e le scene istanziate nei `BoneAttachment3D` sotto
@@ -1216,6 +1292,23 @@ corpo e prendono il velo della schivata. Una classe che non c'è, anche arrivata
 `"showsWeapon": true` in `classi.json` dice che la classe **colpisce con la sua arma**: allora il colpo è quello con l'arma, mai un pugno, anche senza un'arma
 indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: colpisce a mani nude, con l'arco sulla schiena. Quando avrà il suo
 tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, non quella dell'inventario.
+
+**Lo scudo** (SNZ-190). La classe che ha `guard` in `classi.json` para: il codice non conosce le classi (E-1), e chi non ce l'ha col tasto destro
+non fa niente. `PlayerCombatants` gli dà uno `ShieldGuard` (`Core/Rules/Combat`) coi numeri della voce, e le regole stanno lì e in `Damage`:
+- tenendo `shield` lo scudo è alzato: le armi escono e restano fuori (`WeaponDraw.Guard`), non si corre e si cammina a `paceShare`;
+- un colpo da davanti, entro `arcDegrees` rispetto a dove guarda chi para (`Combatant.Yaw`, che il gioco aggiorna come la posizione), perde
+  `reduction` del danno e costa `staminaPerBlock` di resistenza (`stamina` piena); a zero lo scudo si abbassa e non si rialza finché non è
+  tornata piena; a scudo giù torna di `staminaPerSecond`. Da dietro o di lato lo scudo non conta;
+- **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo si è alzato non fa niente e non costa niente; chi ha colpito
+  barcolla per `staggerSeconds` (`Combatant.Stagger`: non usa abilità, `combat_caster_staggered`, e un nemico resta fermo) e il primo colpo di chi
+  ha parato entro `riposteSeconds` vale `riposteScale` volte (`Combatant.Riposte`, nell'effetto `damage`). Si riapre solo se lo scudo è stato giù
+  per `parryRearmSeconds`: alzarlo e abbassarlo di continuo non la tiene aperta;
+- la schivata del dash viene prima dello scudo; l'esito sta in `CombatantDamaged.Guard`.
+
+Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, testa e braccia nelle pose `shield_raise`, `shield_hold`,
+`shield_lower` sopra il passo, e quando il colpo arriva a schermo (`BlowShow`) `shield_block` o `shield_parry`; durante un colpo il braccio dello
+scudo resta in guardia. La misura dello scudo non conta: para l'angolo dei dati. La parata perfetta non lampeggia (`HitFlash.Parries`); il
+nemico che barcolla interrompe il gesto e ondeggia all'indietro (`Enemy.ShowStagger`, su ogni PC). La resistenza non ha ancora una barra.
 
 **Le armi riposte** (card «Armi riposte»). Fuori dal combattimento le mani sono libere: la spada nel fodero al fianco sinistro, lo scudo sulla schiena, l'arco sulla schiena in diagonale,
 dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di traverso.
@@ -1408,7 +1501,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `bow_ready`, `bow_draw`, `bow_hold` e `bow_release` (il tiro con l'arco, SNZ-163), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `bow_ready`, `bow_draw`, `bow_hold` e `bow_release` (il tiro con l'arco, SNZ-163), `shield_raise`, `shield_hold`, `shield_block`, `shield_parry` e `shield_lower` (la parata con lo scudo, SNZ-191), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -1491,6 +1584,7 @@ pausa si ferma col gioco.
   poi fa partire le schegge, la fermata della posa (`combat.hitStopSeconds`, `heavyHitStopSeconds`) di chi colpisce e di chi è colpito, e un colpo di camera solo per chi attacca (`hitCameraDegrees`; 0 lo spegne; la mira non si sposta). Un colpo che non è di spada
   si vede subito, come prima. La scia è in `strike_effects.tscn` (`StrikeEffects`): cubetti nell'arco vero della lama fra un fotogramma e l'altro, anche a vuoto. Tutto questo è di ogni PC, senza messaggi.
 - **Il tiro con l'arco** (SNZ-163): `bow_ready` (prende la freccia e si mette di fianco), `bow_draw` (tende, a passo costante: la carica dice fin dove), `bow_hold` (tesa, col respiro) e `bow_release` (scocca e torna alla posa da cui comincia `bow_ready`). Tutto il corpo, nella posa di un arciere vero: bacino e gambe a −64°, il busto a −90° (le spalle in linea col tiro), la testa a −40° dalla mira; la freccia sta a 7,25 unità a destra del centro e a 26,5 di altezza, sotto il mento (la testa comincia a 27,5, col bacino abbassato di 0,5); il pugno dell'arco a 25,5, all'altezza della spalla, 15,3 davanti, col braccio quasi teso; la mano che tira va da z 2 a 3,25, accanto all'angolo della mascella, col gomito alto e indietro. Più avanti di z 2 l'avambraccio entrerebbe nella sciarpa. Le clip `bow_` hanno limiti di piega propri: braccio e avambraccio 150°, testa 60°, busto 30°. L'arco, la corda e la freccia li mette il gioco, dritti nel pugno sinistro come nella demo. Le scrive `prova/genera_arco.py`, che con `--misure` dice quanto un pezzo entra in un altro.
+- **La parata con lo scudo** (SNZ-191): `shield_raise` (0,133 s: lo scudo è pronto all'ultimo campione), `shield_hold` (1,2 s, ciclo), `shield_block` (0,4 s: il colpo parato, cede fino a 0,067 s e torna), `shield_parry` (0,3 s: la parata perfetta, la spinta ha il culmine a 0,1 s) e `shield_lower` (0,267 s, fino alla posa di `idle`). Solo busto, testa e braccia, come i gesti delle armi: le gambe restano del passo. La guardia: busto girato a destra di 12° e chino di 4°, spalla sinistra avanti di 1,5 unità, lo scudo davanti al petto inclinato indietro di 26°; la spada nella destra avanti e alta, la punta che sale. Entro i limiti di piega comuni (90°) lo scudo copre poco più di metà del petto visto da davanti e quasi niente della testa: più su l'avambraccio entra nella corazza. Le scrive `prova/genera_scudo.py`, che con `--misure` dice pieghe, compenetrazioni, dove sta lo scudo e quanto copre.
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
   per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
   comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo
@@ -1653,6 +1747,47 @@ sulla diagonale due PC possono scegliere due parti vicine. `blocksCamera` è `fa
 in che punto)`, quando il colpo si vede arrivare (`GameEvents.BlowLanded`, §7.4 «Il colpo con l'arma»). Le animazioni sono in due librerie, usate a turno, perché `AnimationPlayer` non ricomincia né
 sfuma un'animazione in sé stessa. A riposo
 dondola (`idle`) solo se è sullo schermo (`VisibleOnScreenNotifier3D`) ed entro `SwayDistance` dalla camera, 20 m: se no non gira niente. `CubeSwarm` senza cubetti si spegne.
+
+**I nemici** (SNZ-21). Un nemico è uno stadio di una specie di `specie.json`: la scena `scenes/gameplay/enemy.tscn` (`Gameplay/Enemies/Enemy`, un
+`CharacterBody3D` sul livello dei corpi, che la camera non sente) monta l'aspetto `visual` dello stadio, con le animazioni `idle`, `walk`, `attack` e `death`, e il
+combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello stadio; la specie e lo stadio vanno negli eventi). Il codice non conosce le specie.
+- **Chi decide.** È un'entità dell'ospite che si muove, col testo `specie/stadio/identità`: nasce su ogni PC con lo stesso combattente, e la vita la manda l'ospite
+  come quella di tutti (`HealthUpdate`). Pensa e si muove solo su chi decide; sui client si vede dove dice l'ospite, e il suo combattente sta lì (da lì viene il segno
+  di un suo colpo). I suoi attacchi li conta (`Gestures`) e il numero viaggia nel posto dei salti dello stato del corpo (`IShownGestures`): chi guarda fa partire
+  `attack` quando cambia. La prova a più processi è la partita dei nemici di `strumenti/test-combattimento` (`CombatProbe.Enemies.cs`).
+- **Il cervello** (`Core/Rules/Ai`, §11.3) è scelto da `brain` fra quelli registrati in `SimulationBuilder`; oggi `chaser`. Riceve `AiPerception` (i giocatori vivi, con
+  «c'è un muro in mezzo?», i rumori di questo passo, l'avviso di un vicino, chi l'ha appena colpito) e `EnemySelf` (dove sta e guarda, il suo posto, la pattuglia, i sensi,
+  la portata del suo attacco, ciò che ricordava), e restituisce `AiIntent`: ciò che ricorderà (`AiMemory`), dove va e con che passo, dove guarda, chi attacca, se avvisa i vicini.
+  Gli stati: fermo o di pattuglia → in allerta, girato verso il rumore (`enemies.alertSeconds`) → va a vedere → cerca intorno (`enemies.searchSeconds`) → torna; chi vede
+  davanti a sé (entro `senses.sightDistance` e `senses.sightDegrees`, senza muri) lo insegue, e lo segue anche alle spalle fino a `senses.giveUpDistance`; perso di vista,
+  cerca dove l'ha visto l'ultima volta; oltre la rinuncia torna al suo posto. Chi lo colpisce lo fa inseguire, anche oltre la rinuncia per `senses.grudgeSeconds` dal
+  colpo, così un arciere lontano non colpisce senza risposta. Lo sguardo (`Rules/Ai/Sight`) lo usa anche `EnemyPack`: chi non insegue cerca il muro in mezzo con un raggio
+  solo per chi ha nello sguardo e per chi l'ha colpito. Chi si mette in allerta, o comincia a inseguire, avvisa i
+  vicini entro `senses.alertRadius`, che si mettono in allerta senza avvisare a loro volta.
+- **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
+  i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
+  `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
+- **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
+  se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
+  del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
+  `TargetFinder`). Quando il gesto comincia, su ogni PC (`EnemyPack.AttackBegun`), chi sta entro la portata ha il segno «sta per colpire»
+  (`OffscreenMarks.Show(MarkKind.Threat, il nemico, l'istante del colpo)`, che si vede solo da fuori schermo) e `PlayerCombat.Targeted()`.
+- **Lo spostamento mentre attacca** (SNZ-175, `lunge` nell'abilità; i conti in `Core/Rules/Ai/EnemyAttack`): tratti `{ fromSeconds, toSeconds, metres }` dall'inizio
+  del gesto, a velocità costante, la strada che la clip presuppone (§7.4 «Chi si sposta mentre attacca»). Al distacco (l'inizio del primo tratto) il nemico fissa la
+  direzione verso il bersaglio e la parte di strada che farà: tutta se basta, meno se il bersaglio è più vicino, così il colpo cade `stopShort` metri prima di lui.
+  Il colpo va dritto dove balza: chi si sposta di lato al distacco, o scatta (SNZ-113), lo schiva. La portata che il cervello usa conta la strada fino al colpo
+  (`EnemyAttack.Reach`), e il nemico non fa altro finché lo spostamento non finisce. Lo usa la Larva di Pozzo: balza di 2,5 m in 0,17 s e morde all'altezza della
+  testa, che è l'altezza della clip (la persona, 16/12/2026); il colpo è quello di `melee_arc`, che conta solo l'orizzontale.
+- **Il corpo** (SNZ-175, `body` nello stadio: `radius`, `height`, `eyeHeight`): la capsula che urta, quella da colpire (più larga dello stesso tanto che nella
+  scena) e l'altezza degli occhi. Senza, vale la scena, fatta per il goblin.
+- **Le luci** (SNZ-175): l'aspetto può avere accanto a `Model` un secondo `AnimationPlayer`, `Glow`, con animazioni degli stessi nomi; parte insieme a quella del
+  modello, su ogni PC, se ce l'ha. Nel Ragno di Lume fa pulsare le uova e la luce dell'addome, e le spegne alla morte.
+- **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
+  (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
+  (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
+- **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio (dalla 1.40 anche il
+  ragno e la larva); i marcatori `nemico` dei
+  luoghi e i biomi li useranno le loro card. Si muovono in linea retta, senza navigazione.
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
 non si disegna; una scena con altro oltre alla mesh (le scintille di una torcia) resta una scena per copia. Una luce di un
@@ -2034,9 +2169,11 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie, stadi, soglie evolutive, regola della memoria della specie |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42); poi la regola della memoria della specie (T-046) |
+>
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
@@ -2129,6 +2266,9 @@ lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può por
 quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
 **La versione 6 (SNZ-151)** aggiunge ad `appearance` `beard` (ID di `vestiti.json`); la migrazione dalla 5 lo mette a `null`, e la lettura dà nessuna barba a chi non
 l'ha o ne ha una che non c'è, senza toccare il resto.
+**La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
+di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -2209,13 +2349,18 @@ livello 3; ciò che si giudica solo a occhio (aspetto, tono, leggibilità) va ne
 manuale della card, per la persona. **La vista** (dalla 1.5): senza finestra il motore non cattura il puntatore e
 non disegna, quindi i test guardano ciò che il gioco chiede (`PointerControl`) e dove sta la camera, non i pixel;
 comodità, leggibilità e fotogrammi al secondo li giudica la persona.
+**Il passo dei fotogrammi nelle prove senza finestra** (dalla 1.44, SNZ-122): su Windows, col timer di sistema a 15 ms, i fotogrammi senza finestra
+arrivano a coppie (14 ms e 1 ms) e Godot dà a ognuno un passo lisciato (8 ms). `CharacterAnimator` ricava la velocità dalle posizioni
+sul passo e vede 16 e 1 m/s a turno: scarta il 16 come salto di posizione e il personaggio degli altri sembra fermo (la corsa, la falcata
+e lo scatto di `test-sync` cadevano a caso, a seconda di ciò che girava sulla macchina). Le prove a più processi (`SyncProbe`) mettono
+`Engine.PhysicsJitterFix` a 0, così il passo è il tempo vero; il gioco con la finestra non ne ha bisogno (sincronia verticale).
 Le prove del relay non usano le porte del gioco né si aprono alla
 rete (come `NetworkSettings.Loopback`); il comportamento coi router veri non esiste sul loopback e si
 giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
@@ -2343,16 +2488,16 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 ```json
 { "entries": [
   { "id": "goblin", "stages": [
-    { "id": "base",    "evolveAt": null, "visual": "goblin",         "brain": "chaser",
-      "baseStats": { "maxHealth": 30, "damage": 4, "moveSpeed": 3.5 }, "abilities": [],
-      "loot": [ { "coins": [1, 4], "chance": 1.0 }, { "itemId": "goblin_ear", "chance": 0.3 } ] },
-    { "id": "veteran", "evolveAt": 100,  "visual": "goblin_veteran", "brain": "chaser",
-      "baseStats": { "maxHealth": 60, "damage": 7, "moveSpeed": 3.5 }, "abilities": ["war_cry"],
-      "loot": [ { "coins": [5, 10], "chance": 1.0 } ] } ],
-    "evolutionPoints": { "onKillPlayer": 100 } } ] }
+    { "id": "base", "visual": "goblin", "brain": "chaser",
+      "baseStats": { "maxHealth": 30, "damage": 6, "moveSpeed": 4.2 },
+      "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10, "grudgeSeconds": 8 },
+      "abilities": ["goblin_slash"],
+      "loot": [ { "itemId": "coin", "count": [1, 4], "chance": 1.0 }, { "itemId": "healing_potion", "count": [1], "chance": 0.25 } ] },
+    { "id": "veteran", "evolveAt": 100, "visual": "goblin_veteran", "brain": "chaser", … } ] } ] }
 ```
 
-(I valori sono d'esempio; li fissa il Game designer, PA-09.)
+(È la forma consegnata con SNZ-21; i valori li fissa il Game designer, PA-09. Le monete sono un oggetto, `coin`; i punti evolutivi,
+`evolutionPoints`, li aggiunge T-045.)
 
 - **ID**: `^[a-z][a-z0-9_]{1,39}$`, unici dentro il proprio tipo. Un ID entrato in `develop` **non si
   rinomina e non si riusa**: rinominarlo o toglierlo è una migrazione del salvataggio (§11.5).
@@ -2469,8 +2614,9 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una specie nuova (o uno stadio nuovo)**
 1. `gioco/dati/specie.json`: la definizione, con stadi (`evolveAt`, `visual`, `brain`, `baseStats`,
-   `abilities`, `loot`) ed `evolutionPoints`.
-2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti.
+   `senses`, `body` se non è un umanoide, `abilities`, `loot`) ed `evolutionPoints`.
+2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti, e per l'attacco `windupSeconds` (l'istante
+   del colpo della clip) e, se si sposta, `lunge`.
 3. `gioco/dati/biomi.json`: la specie nell'elenco di uno o più biomi, col suo peso.
 4. `gioco/asset/modelli/`: il modello `.bbmodel` e i suoi PNG (§7.4); `gioco/scenes/visual/<visual>.tscn`; `asset/ELENCO.md`.
 5. `gioco/testi/testi.csv`: `species.<id>.name` e `species.<id>.stage.<stadio>.name`, IT ed EN.
@@ -2513,7 +2659,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 3. Codice: nessuno. `strumenti/test-core` controlla il file.
 
 **Una classe nuova** (SNZ-5)
-1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`.
+1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`; se para con
+   lo scudo, `guard` (SNZ-190, §7.4 «Lo scudo»).
 2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules`, l'arma nel suo `BoneAttachment3D` in mano, un
    `Marker3D` col suo nome dove sta riposta e `DrawGesture` (§7.4, «Le armi riposte»). Se un pezzo sporge dove cadono i capelli, la sua forma in
    `HairSupports`, e in `HairSupports/Stowed` quella di un'arma riposta (§7.4, «I capelli e i pezzi della classe»).

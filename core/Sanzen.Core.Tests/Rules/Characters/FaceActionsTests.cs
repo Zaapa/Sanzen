@@ -253,8 +253,10 @@ public sealed class FaceActionsTests
         var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
         Assert.Equal(FaceActionDef.Actions.Select(action => action.Value).Order(), real.FaceActions.All.Select(action => action.Id.Value).Order());
 
-        // Un colpo dietro l'altro non deve far tornare la faccia di prima.
-        Assert.True(real.FaceActions.Get(FaceActionDef.Attack).Faces.Sum(face => face.Seconds) > real.Abilities.All.Max(ability => ability.CooldownSeconds));
+        // Un colpo dietro l'altro non deve far tornare la faccia di prima. Le facce sono dei personaggi: contano le loro abilità, non quelle dei
+        // nemici (SNZ-21).
+        var slowest = real.Classes.All.Where(each => each.BasicAttack is not null).Max(each => real.Abilities.Get(each.BasicAttack!.Value).CooldownSeconds);
+        Assert.True(real.FaceActions.Get(FaceActionDef.Attack).Faces.Sum(face => face.Seconds) > slowest);
     }
 
     [Fact]

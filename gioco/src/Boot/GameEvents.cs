@@ -33,6 +33,21 @@ public sealed class GameEvents
 
     internal void Raise(EnemyKilled kill) => EnemyKilled?.Invoke(kill);
 
+    /// <summary>Un personaggio di un giocatore è morto (SNZ-42): lo vede solo chi decide, che lascia il corpo.</summary>
+    public event Action<PlayerKilled>? PlayerKilled;
+
+    internal void Raise(PlayerKilled kill) => PlayerKilled?.Invoke(kill);
+
+    /// <summary>È passato il tempo della morte (SNZ-42): chi decide fa rinascere il personaggio al letto del campo base.</summary>
+    public event Action<RespawnDue>? RespawnDue;
+
+    internal void Raise(RespawnDue due) => RespawnDue?.Invoke(due);
+
+    /// <summary>È cominciato un giorno nuovo (SNZ-42: i corpi vecchi spariscono).</summary>
+    public event Action<DayStarted>? DayStarted;
+
+    internal void Raise(DayStarted started) => DayStarted?.Invoke(started);
+
     internal void Raise(CharacterLeveledUp leveledUp) => CharacterLeveledUp?.Invoke(leveledUp);
 
     /// <summary>Il colpo è arrivato, a schermo.</summary>

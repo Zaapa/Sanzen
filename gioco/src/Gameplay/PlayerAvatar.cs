@@ -107,6 +107,13 @@ public partial class PlayerAvatar : Node3D
         set => Animator.IsWeaponDrawn = value;
     }
 
+    /// <summary>Se tiene lo scudo alzato (SNZ-190), come l'ha deciso l'ospite: viaggia con la posizione.</summary>
+    public bool IsGuarding
+    {
+        get => Animator.IsGuarding;
+        set => Animator.IsGuarding = value;
+    }
+
     /// <summary>
     /// L'ospite dice se è vivo o morto: morendo il corpo cade e resta a terra. Se è già morto la prima volta che se ne sa
     /// qualcosa, è a terra da subito: chi entra dopo non lo vede cadere.
@@ -125,7 +132,7 @@ public partial class PlayerAvatar : Node3D
         _isLifeKnown = true;
     }
 
-    /// <summary>È stato colpito: la faccia di dolore (SNZ-147).</summary>
+    /// <summary>È stato colpito: la faccia di dolore (SNZ-147). Una parata perfetta non fa male (SNZ-190).</summary>
     public void ShowHurt() => CharacterFace.Of(this)?.Hurt();
 
     /// <summary>Parte il gesto dell'abilità; oggi sono tutte colpi, e il gesto è uno.</summary>

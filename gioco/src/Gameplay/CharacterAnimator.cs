@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Characters;
 using CoreQuaternion = System.Numerics.Quaternion;
@@ -42,6 +43,7 @@ public partial class CharacterAnimator : Node
     private bool _isDead;
     private bool _isArmed;
     private bool _isWeaponDrawn;
+    private bool _isGuarding;
     private WornOutfit? _outfit;
     private bool _isLow;
     private float _walkSpeed;
@@ -209,6 +211,36 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se tiene lo scudo alzato (SNZ-190): busto e braccia in guardia, sopra il passo.</summary>
+    public bool IsGuarding
+    {
+        get => _isGuarding;
+        set
+        {
+            _isGuarding = value;
+            if (Motion is not null)
+            {
+                Motion.IsGuarding = value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Lo scudo ha parato un colpo (SNZ-190): cede e torna in guardia, o con la parata perfetta spinge avanti. Lo dice il colpo arrivato a schermo,
+    /// su ogni PC (<see cref="World.BlowShow"/>).
+    /// </summary>
+    public void ShowGuard(GuardOutcome outcome)
+    {
+        if (outcome == GuardOutcome.Parried)
+        {
+            Motion?.PlayParry();
+        }
+        else if (outcome == GuardOutcome.Blocked)
+        {
+            Motion?.PlayBlock();
+        }
+    }
+
     /// <summary>Vero se il corpo è basso, accovacciato (SNZ-112).</summary>
     public bool IsLow
     {
@@ -294,6 +326,7 @@ public partial class CharacterAnimator : Node
             Motion.IsDead = _isDead;
             Motion.IsArmed = _isArmed;
             Motion.IsWeaponDrawn = _isWeaponDrawn;
+            Motion.IsGuarding = _isGuarding;
             Motion.IsLow = _isLow;
             Motion.IsSliding = _isSliding;
             Motion.IsDashing = _isDashing;

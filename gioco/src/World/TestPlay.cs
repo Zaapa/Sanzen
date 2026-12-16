@@ -14,6 +14,7 @@ using Sanzen.Core.Rules.Time;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Enemies;
 using Sanzen.Net;
 using Sanzen.UI;
 using CoreVector3 = System.Numerics.Vector3;
@@ -72,10 +73,17 @@ public partial class TestPlay : Node3D
     /// <summary>Il tasto del comando di prova «il Re dei Lumi» (SNZ-5): compare e fa le sue mosse, e premuto di nuovo se ne va.</summary>
     public const Key BossKey = Key.B;
 
+    /// <summary>Il tasto del comando di prova «nemici» (SNZ-21): uno per ogni stadio di ogni specie, davanti, girati dall'altra parte.</summary>
+    public const Key EnemiesKey = Key.G;
+
+    // Dove compaiono i nemici del comando di prova: a quanti metri davanti, e a quanti l'uno dall'altro.
+    private const float EnemiesAhead = 9f;
+    private const float EnemiesApart = 3f;
+
     // Quanto parla chi parla per prova.
     private const double TalkSeconds = 3;
 
-    // Quanto dura il segno del comando di prova; il nemico vero dirà per quanto prepara l'attacco (T-021).
+    // Quanto dura il segno del comando di prova; quello di un nemico vero dura quanto prepara l'attacco (SNZ-21).
     private const double ThreatSeconds = 2;
 
     private PlayerController? _player;
@@ -133,6 +141,9 @@ public partial class TestPlay : Node3D
     /// <summary>Il nemico di prova, finché non sparisce: in rete è lo stesso per tutti (SNZ-92).</summary>
     public TestDummy? Dummy => Match?.Entities.Values.OfType<TestDummy>().FirstOrDefault();
 
+    /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
+    public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
+
     /// <summary>Il Re dei Lumi da guardare, se c'è (SNZ-5).</summary>
     public BossPreview? Boss => GetNodeOrNull<BossPreview>(BossPreview.NodeName);
 
@@ -151,6 +162,7 @@ public partial class TestPlay : Node3D
     {
         _places = Places;
         DebugCommandsEnabled = DebugCommandsOverride ?? HasDebugCommands;
+        AddChild(new EnemyPack { Name = EnemyPack.NodeName });
 
         // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
         // esperienza senza limite che finisce nel salvataggio vero.
@@ -205,13 +217,15 @@ public partial class TestPlay : Node3D
         };
         AddChild(blows);
         blows.Bind(play.Events);
+        BindEnemies(play);
         LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
-        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi" : string.Empty)}");
+        GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi, {EnemiesKey}: nemici" : string.Empty)}");
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        Enemies.IsDeciding = !IsClient;
         ReportPlace();
         Play?.Simulation.Tick(new SimTick(++_tick, delta));
     }
@@ -265,6 +279,11 @@ public partial class TestPlay : Node3D
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: TalkKey })
         {
             TalkForAWhile();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: EnemiesKey })
+        {
+            SpawnEnemies();
             GetViewport().SetInputAsHandled();
         }
         else if (DebugCommandsEnabled && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: BossKey })
@@ -341,6 +360,17 @@ public partial class TestPlay : Node3D
 
         _look = _look switch { FaceLook.Ahead => FaceLook.Left, FaceLook.Left => FaceLook.Right, _ => FaceLook.Ahead };
         faces.Request(play.Simulation.Content.Expressions.All[_expression].Id, TalkSeconds, _look, TalkSeconds);
+    }
+
+    /// <summary>
+    /// Il comando di prova (SNZ-21): un nemico per ogni stadio di ogni specie di <c>specie.json</c>, davanti al personaggio e girati
+    /// dall'altra parte, per avvicinarsi piano o farsi sentire; il primo fa la pattuglia. Li fa nascere chi decide, per tutti. Quanti.
+    /// </summary>
+    public int SpawnEnemies()
+    {
+        var born = IsClient ? 0 : Enemies.SpawnEveryStage(Player.GlobalPosition, Camera.LookYaw, EnemiesAhead, EnemiesApart);
+        GD.Print($"[Sanzen] comando di prova: {born} nemici");
+        return born;
     }
 
     /// <summary>Il comando di prova: il Re dei Lumi compare dove guarda la camera, solo su questo PC, o se ne va (SNZ-5).</summary>
@@ -425,6 +455,55 @@ public partial class TestPlay : Node3D
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
     }
 
+    // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il loro bottino.
+    private void BindEnemies(LocalPlay play)
+    {
+        var pack = Enemies;
+        pack.Bind(play.Simulation, play.Events);
+        pack.WalkSpeed = Player.Parameters?.MoveSpeed ?? 0;
+        pack.PlaceAt = at => _places?.NameAt(at) ?? play.LocationId;
+        pack.FillPlayers = FillFighters;
+        pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
+            && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
+        pack.Drop = (pile, at) => Match?.SpawnEntity(GroundItem.Kind, Match.FloorUnder(at), 0f, true, CharacterWire.PileToText(pile));
+        pack.AttackBegun = WarnOfAttack;
+    }
+
+    // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.
+    private void WarnOfAttack(Enemy enemy)
+    {
+        if (PlayerCombat.Combatant is { Health.IsDead: false } && enemy.GlobalPosition.DistanceTo(Player.GlobalPosition) <= enemy.Reach)
+        {
+            Marks.Show(MarkKind.Threat, enemy, enemy.WindupSeconds);
+            PlayerCombat.Targeted();
+        }
+    }
+
+    // Il personaggio di questo PC e le pedine degli altri, coi loro combattenti.
+    private void FillFighters(System.Collections.Generic.List<FighterBody> fighters)
+    {
+        var own = PlayerCombat.Combatant;
+        if (own is not null)
+        {
+            fighters.Add(new FighterBody(own, Player, Player.IsLow, Player.Impulse, Player.IsAirborne));
+        }
+
+        if (Match is not { } match || Play is not { } play)
+        {
+            return;
+        }
+
+        var present = match.Present;
+        for (var index = 0; index < present.Count; index++)
+        {
+            if (match.Avatars.TryGetValue(present[index].Peer, out var pawn) && pawn is PlayerAvatar avatar
+                && play.Simulation.State.Combat.TryGet(present[index].CharacterId, out var fighter) && fighter != own)
+            {
+                fighters.Add(new FighterBody(fighter, avatar, avatar.IsLow, avatar.Impulse, avatar.IsAirborne));
+            }
+        }
+    }
+
     /// <summary>Dove si vede, su questo PC, chi combatte: il suo personaggio o la pedina di un altro; <c>null</c> se non c'è.</summary>
     public Vector3? PlaceOfFighter(Guid combatantId)
     {
@@ -451,6 +530,7 @@ public partial class TestPlay : Node3D
         {
             // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).
             combatant.MoveTo(place, position);
+            combatant.Face(Player.GlobalRotation.Y); // lo scudo para ciò che ha davanti (SNZ-190)
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
 

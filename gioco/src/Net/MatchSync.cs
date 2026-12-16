@@ -32,6 +32,8 @@ namespace Sanzen.Net;
 /// l'elenco dei personaggi presenti (<see cref="Present"/>).</para>
 /// <para>Combattimento (SNZ-92): lo decide <see cref="Combat"/>, e qui ci sono le RPC delle richieste (l'abilità, la
 /// pozione), dei no, dei gesti, della vita di tutti e del livello di ognuno.</para>
+/// <para>Luoghi di prova in gruppo (SNZ-130): coi comandi di prova l'ospite porta tutti in un luogo di prova (<see cref="Gather"/>), ognuno
+/// al suo posto libero, e chi entra dopo arriva lì; il client lo costruisce e poi ci va (<see cref="GatherAt"/>, <see cref="GatherHandler"/>).</para>
 /// <para>Un client riceve qualcosa solo da quando ha detto all'ospite di avere la scena pronta
 /// (<see cref="Session.EnterWorld"/>). Senza sessione (si gioca da soli dal menu) non ci sono
 /// pedine né messaggi, ma le entità ci sono lo stesso e le decide questo PC, con lo stesso codice dell'ospite.
@@ -48,6 +50,7 @@ public partial class MatchSync : Node
     private readonly Dictionary<int, Node3D> _entities = [];
     private readonly Dictionary<int, MoveAuthority> _moves = [];
     private readonly Dictionary<int, Vector3> _lastPositions = [];
+    private readonly Dictionary<int, Vector3> _summons = [];
     private readonly EntityLedger _ledger = new();
     private readonly RefusalLog _refusals = new();
     private Node3D _playerRoot = null!;
@@ -66,6 +69,8 @@ public partial class MatchSync : Node
     private bool _placed;
     private bool _listening;
     private bool _decides;
+    private string? _gathering;
+    private Vector3 _gatherStart;
 
     /// <summary>La sessione di questo PC; la mette <c>Main</c> aprendo la scena. Senza, non c'è nessun altro.</summary>
     public Session? Session { get; set; }
@@ -87,6 +92,27 @@ public partial class MatchSync : Node
 
     /// <summary>Le espressioni (SNZ-147); le mette <c>Main</c> aprendo la scena. Senza, nessuno ne chiede.</summary>
     public MatchFaces? Faces { get; set; }
+
+    /// <summary>La morte e la rinascita (SNZ-42); le mette <c>Main</c> aprendo la scena. Senza, chi muore resta a terra.</summary>
+    public MatchDeaths? Deaths { get; set; }
+
+    /// <summary>Chi cade nel vuoto torna al campo base (SNZ-114); la mette <c>Main</c> aprendo la scena. Senza, si cade senza fine.</summary>
+    public MatchFalls? Falls { get; set; }
+
+    /// <summary>
+    /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
+    /// poi chiama l'azione, che mette lì il personaggio di questo PC; senza, ci si va e basta. La mette chi tiene i luoghi di prova.
+    /// </summary>
+    public Action<string, Action>? GatherHandler { get; set; }
+
+    /// <summary>
+    /// Sull'ospite: se un punto è di un luogo di prova (SNZ-130). Chi ci era rimasto, quando il gruppo non c'è, comincia dal punto della
+    /// scena e non nel vuoto. La mette chi tiene i luoghi di prova; senza, ogni punto vale.
+    /// </summary>
+    public Func<Vector3, bool>? GatherArea { get; set; }
+
+    /// <summary>Sul client: l'ospite ha detto dove comincia il personaggio di questo PC, che da allora sta dove lo mette lui.</summary>
+    public bool IsPlaced => _placed;
 
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
@@ -216,6 +242,7 @@ public partial class MatchSync : Node
         }
 
         Combat?.Open();
+        Deaths?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -252,6 +279,7 @@ public partial class MatchSync : Node
     public override void _ExitTree()
     {
         Combat?.Close();
+        Deaths?.Close();
         if (_listening)
         {
             _listening = false;
@@ -267,6 +295,8 @@ public partial class MatchSync : Node
         Combat?.Step(delta);
         Clock?.Step(delta);
         Faces?.Step(delta);
+        Deaths?.Step();
+        Falls?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -308,7 +338,7 @@ public partial class MatchSync : Node
         _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
-        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps, _localPlayer.Animator.IsWeaponDrawn);
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps, _localPlayer.Animator.IsWeaponDrawn, _localPlayer.Combat.IsGuarding);
     }
 
     // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
@@ -337,6 +367,67 @@ public partial class MatchSync : Node
 
     /// <summary>Sull'ospite, o da soli: dove si posa ciò che si lascia in <paramref name="at"/> (SNZ-110).</summary>
     public Vector3 FloorUnder(Vector3 at) => _ground?.Under(at) ?? at;
+
+    /// <summary>Se sotto <paramref name="at"/> c'è un pavimento su cui posare qualcosa, lì o più in basso (SNZ-114). Senza la sonda del terreno, sì.</summary>
+    public bool HasFloorUnder(Vector3 at) => _ground?.HasFloorUnder(at) ?? true;
+
+    /// <summary>
+    /// Sull'ospite, coi comandi di prova (SNZ-130): il suo personaggio è in <paramref name="start"/>, l'inizio del luogo di prova
+    /// <paramref name="place"/>, e ci porta tutti quelli che sono in partita, ognuno al suo posto libero (<see cref="GroupSeats"/>). Il client
+    /// costruisce il luogo, ci mette il suo personaggio e lo dice con la sua posizione, che l'ospite accetta perché è il posto che gli ha dato.
+    /// Chi entra dopo, o rientra, arriva lì. Da soli e su un client non fa niente.
+    /// </summary>
+    public void Gather(string place, Vector3 start)
+    {
+        if (!IsHost)
+        {
+            return;
+        }
+
+        (_gathering, _gatherStart) = (place, start);
+        _summons.Clear();
+        var taken = new List<Vector3> { start };
+        foreach (var peer in Session!.PeersInWorld)
+        {
+            if (peer != HostPeer && _moves.TryGetValue(peer, out var authority))
+            {
+                var seat = SeatAmong(taken);
+                taken.Add(seat);
+                _summons[peer] = seat;
+                RpcId(peer, MethodName.GatherAt, place, authority.Epoch, seat.X, seat.Y, seat.Z);
+            }
+        }
+
+        GD.Print($"{Tag} l'ospite porta il gruppo in {place}: {_summons.Count} collegati");
+    }
+
+    // Il primo posto libero all'inizio del luogo di prova del gruppo, lontano da quelli presi: lo spazio lo guarda l'ospite, che ha il luogo.
+    private Vector3 SeatAmong(List<Vector3> taken) =>
+        ToGodot(GroupSeats.Pick(ToCore(_gatherStart), [.. taken.Select(ToCore)], seat => _ground?.HasRoom(ToGodot(seat)) ?? true));
+
+    // Dove stanno, o stanno arrivando, tutti gli altri presenti.
+    private List<Vector3> OthersThan(int peer)
+    {
+        var taken = new List<Vector3>();
+        if (_localPlayer is not null)
+        {
+            taken.Add(_localPlayer.GlobalPosition);
+        }
+
+        foreach (var (other, at) in _lastPositions)
+        {
+            if (other != peer && _avatars.ContainsKey(other))
+            {
+                taken.Add(_summons.TryGetValue(other, out var seat) ? seat : at);
+            }
+        }
+
+        return taken;
+    }
+
+    private static System.Numerics.Vector3 ToCore(Vector3 at) => new(at.X, at.Y, at.Z);
+
+    private static Vector3 ToGodot(System.Numerics.Vector3 at) => new(at.X, at.Y, at.Z);
 
     /// <summary>Sull'ospite, o da soli: toglie l'entità per tutti (un nemico ucciso, un oggetto che sparisce).</summary>
     public bool RemoveEntity(int id)
@@ -613,6 +704,7 @@ public partial class MatchSync : Node
         }
 
         _moves.Remove((int)id);
+        _summons.Remove((int)id);
         Faces?.Forget((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
@@ -640,20 +732,42 @@ public partial class MatchSync : Node
         BodyOf(root).PublishCurrent();
     }
 
-    // Senza personaggi (la partita non si è letta) si comincia dal punto della scena.
+    // Senza personaggi (la partita non si è letta) si comincia dal punto della scena. Col gruppo in un luogo di prova si arriva lì, al
+    // proprio posto; senza, chi era rimasto in un luogo di prova comincia dal punto della scena (SNZ-130).
     private Vector3 StartOf(int peer)
     {
+        if (peer != HostPeer && _gathering is not null)
+        {
+            return SeatAmong(OthersThan(peer));
+        }
+
         var member = peer == HostPeer ? Session!.MemberId : Session!.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer)?.MemberId;
-        return member is { } memberId && Session.Characters?.StartOf(memberId) is { } start ? Places?.PointOf(start) ?? new Vector3(start.X, start.Y, start.Z) : _spawnPoint;
+        var saved = member is { } memberId && Session.Characters?.StartOf(memberId) is { } start ? Places?.PointOf(start) ?? new Vector3(start.X, start.Y, start.Z) : _spawnPoint;
+        return peer != HostPeer && GatherArea?.Invoke(saved) == true ? _spawnPoint : saved;
     }
 
-    /// <summary>Sull'ospite: dice al client, che ha la scena pronta, da dove comincia.</summary>
+    /// <summary>
+    /// Sull'ospite: dice al client, che ha la scena pronta, da dove comincia. Col gruppo in un luogo di prova (SNZ-130) il posto si sceglie
+    /// adesso, fra quelli liberi in quel momento, e il client prima costruisce il luogo.
+    /// </summary>
     private void SendStart(int peer)
     {
         if (IsHost && _moves.TryGetValue(peer, out var authority))
         {
-            var start = authority.LastGood;
-            RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
+            if (_gathering is { } place && _avatars.TryGetValue(peer, out var avatar))
+            {
+                // Il client non ha ancora mandato niente: il suo movimento comincia da qui.
+                var seat = SeatAmong(OthersThan(peer));
+                _moves[peer] = authority = new MoveAuthority(new BodyState(0, seat.X, seat.Y, seat.Z, 0f), LimitsOf(_movement));
+                Put(peer, avatar, authority.LastGood);
+                RpcId(peer, MethodName.GatherAt, place, authority.Epoch, seat.X, seat.Y, seat.Z);
+            }
+            else
+            {
+                var start = authority.LastGood;
+                RpcId(peer, MethodName.PlaceOwnState, authority.Epoch, start.X, start.Y, start.Z);
+            }
+
             Combat?.Welcome(peer);
             Clock?.Welcome(peer);
             Faces?.Welcome(peer);
@@ -726,7 +840,7 @@ public partial class MatchSync : Node
     // ---------------------------------------------------------------- RPC
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps, bool isDrawn)
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps, bool isDrawn, bool isGuarding)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
@@ -737,6 +851,16 @@ public partial class MatchSync : Node
         // Il terreno lo si guarda sulla scena dell'ospite, che ha costruito i luoghi di tutti.
         var last = authority.LastGood;
         var reported = new BodyState(stamp, x, y, z, yaw, isLow, IsDrawn: isDrawn);
+        if (_summons.TryGetValue(peer, out var seat) && reported.IsFinite && new Vector3(x, y, z).DistanceTo(seat) <= MoveAuthority.DistanceSlack)
+        {
+            // È arrivato dove l'ospite ha portato il gruppo (SNZ-130).
+            _summons.Remove(peer);
+            authority.Arrive(reported, ReplicatedBody.Now);
+            Put(peer, avatar, authority.LastGood);
+            GD.Print($"{Tag} il peer {peer} è arrivato col gruppo in {_gathering}");
+            return;
+        }
+
         if (Places is { } places && !IsDead(peer) && IsTravel(places, last, reported))
         {
             places.Prepare(new Vector3(x, y, z));
@@ -747,10 +871,12 @@ public partial class MatchSync : Node
         }
 
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps, isDrawn), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps, isDrawn, isGuarding), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
+                // Lo scudo lo alza il comando del client, con le regole di qui (SNZ-190): gli altri lo vedono come l'ha deciso l'ospite.
                 var now = authority.LastGood;
+                now = now with { IsGuarding = Combat?.Guard(peer, now.IsGuarding, now.Yaw) ?? false };
                 Put(peer, avatar, now);
                 if (authority.Started is { DodgeSeconds: > 0f } started)
                 {
@@ -766,6 +892,26 @@ public partial class MatchSync : Node
                 RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, good.X, good.Y, good.Z);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Sull'ospite: il personaggio del client <paramref name="peer"/> rinasce in <paramref name="at"/> (SNZ-42). L'arbitro del movimento lo mette
+    /// lì con un'epoca nuova, così ciò che il client ha detto da dov'era morto non conta, e il client lo sa con una correzione, come quando
+    /// l'ospite lo riporta indietro. Nessun messaggio nuovo. Falso se il peer non c'è.
+    /// </summary>
+    public bool Respawn(int peer, Vector3 at)
+    {
+        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar))
+        {
+            return false;
+        }
+
+        Places?.Prepare(at);
+        authority.Respawn(new BodyState(0, at.X, at.Y, at.Z, avatar.GlobalRotation.Y), ReplicatedBody.Now);
+        Put(peer, avatar, authority.LastGood);
+        RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, at.X, at.Y, at.Z);
+        GD.Print($"{Tag} il peer {peer} rinasce in ({at.X:0.00}, {at.Y:0.00}, {at.Z:0.00})");
+        return true;
     }
 
     // Un numero che non è di nessuno slancio resta tale anche stretto in un byte, e l'ospite lo respinge.
@@ -795,6 +941,32 @@ public partial class MatchSync : Node
         _epoch = epoch;
         _placed = true;
         _localPlayer.PutBack(new Vector3(x, y, z));
+    }
+
+    /// <summary>
+    /// Sul client (SNZ-130): l'ospite porta il gruppo nel luogo di prova <paramref name="place"/>, e questo personaggio nel suo posto. Il luogo
+    /// lo costruisce <see cref="GatherHandler"/>, che poi ce lo mette; un posto che non è un numero non si prende.
+    /// </summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void GatherAt(string place, int epoch, float x, float y, float z)
+    {
+        if (!IsClient || _localPlayer is null || !float.IsFinite(x) || !float.IsFinite(y) || !float.IsFinite(z))
+        {
+            return;
+        }
+
+        GD.Print($"{Tag} l'ospite porta il gruppo in {place}, a ({x:0.00}, {y:0.00}, {z:0.00})");
+
+        // Una correzione arrivata intanto ha un'epoca più nuova, e vale quella.
+        void Arrive() => PlaceOwnState(Math.Max(_epoch, epoch), x, y, z);
+        if (GatherHandler is { } handler)
+        {
+            handler(place, Arrive);
+        }
+        else
+        {
+            Arrive();
+        }
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]

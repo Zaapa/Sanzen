@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bntb7yy5xfv6h"
+path="res://.godot/imported/abito_sopra_casacca.bbmodel-855dfa57ce4769a4afb546d15046e196.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sopra_casacca.bbmodel"
+dest_files=["res://.godot/imported/abito_sopra_casacca.bbmodel-855dfa57ce4769a4afb546d15046e196.scn"]
+
+[params]
+

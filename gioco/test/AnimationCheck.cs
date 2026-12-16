@@ -41,7 +41,7 @@ public static class AnimationCheck
         var model = GD.Load<PackedScene>(AnimatedModel).Instantiate<Node3D>();
         var player = model.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
         var names = player?.GetAnimationList().Order(StringComparer.Ordinal).ToArray() ?? [];
-        if (!names.SequenceEqual(["attack", "attack_2", "attack_3", "attack_draw", "bow_draw", "bow_hold", "bow_ready", "bow_release", "crouch_idle", "crouch_walk", "dash", "dash_back", "death", "draw_back", "draw_hip_back", "guard", "idle", "jab_left", "jab_right", "jump", "land", "leap", "run", "slide", "walk", "walk_left", "walk_right"]))
+        if (!names.SequenceEqual(["attack", "attack_2", "attack_3", "attack_draw", "bow_draw", "bow_hold", "bow_ready", "bow_release", "crouch_idle", "crouch_walk", "dash", "dash_back", "death", "draw_back", "draw_hip_back", "guard", "idle", "jab_left", "jab_right", "jump", "land", "leap", "run", "shield_block", "shield_hold", "shield_lower", "shield_parry", "shield_raise", "slide", "walk", "walk_left", "walk_right"]))
         {
             failures.Add($"animazioni: da {AnimatedModel} vengono «{string.Join(", ", names)}»");
         }

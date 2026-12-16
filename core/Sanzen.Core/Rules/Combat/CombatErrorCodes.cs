@@ -6,6 +6,9 @@ public static class CombatErrorCodes
     /// <summary>Chi vuole usare l'abilità è morto.</summary>
     public const string CasterDead = "combat_caster_dead";
 
+    /// <summary>Chi vuole usare l'abilità barcolla: una sua botta è stata parata alla perfezione (SNZ-190).</summary>
+    public const string Staggered = "combat_caster_staggered";
+
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 

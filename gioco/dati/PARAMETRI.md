@@ -49,6 +49,26 @@ percorso (`sezione.campo`).
 | `relay.directAttemptSeconds` | Tentativo diretto in rete locale prima del relay, con un codice di formato 2 | secondi | numero > 0 | 2.0 | R-3 (Unisciti) |
 | `relay.openTimeoutSeconds` | Entro quanto il relay apre la partita, se no «Ospita» mostra il codice di formato 1 | secondi | numero > 0 | 5.0 | R-3 (Ospita) |
 | `relay.pollSeconds` | Ogni quanto chi ospita chiede al relay i client in arrivo | secondi | numero > 0 | 1.0 | R-3 (Ospita) |
+| `enemies.walkShare` | La parte della velocità di corsa (`moveSpeed` dello stadio, `specie.json`) con cui un nemico cammina: pattuglia, va a vedere un rumore, cerca, torna | parte | > 0, al più 1 | 0.45 | SNZ-21 (il Goblin) |
+| `enemies.arriveDistance` | Entro quanto da un punto un nemico ci è arrivato | metri | numero > 0 | 0.6 | SNZ-21 |
+| `enemies.alertSeconds` | Quanto un nemico resta girato verso un rumore, in allerta, prima di andare a vedere | secondi | numero > 0 | 1.2 | SNZ-21 |
+| `enemies.searchSeconds` | Quanto cerca intorno al punto in cui ha perso di vista qualcuno, o ha sentito il rumore, prima di rinunciare e tornare | secondi | numero > 0 | 5.0 | SNZ-21 |
+| `enemies.windupSeconds` | Quanto dura il gesto che prepara un attacco: il colpo arriva alla fine | secondi | numero > 0 | 0.45 | SNZ-21 |
+| `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire | secondi | numero > 0 | 2.5 | SNZ-21 |
+| `enemies.lootSpread` | Fin dove cade il bottino attorno al corpo | metri | da 0 a 200 | 0.8 | SNZ-21 |
+| `enemies.attackReach` | La parte della portata della prima abilità dello stadio (`abilita.json`) da cui un nemico attacca: un poco meno, per arrivare davvero | parte | > 0, al più 1 | 0.9 | SNZ-21 |
+| `noise.step` | Fin dove si sente chi cammina, da un nemico con l'udito 1 (`senses.hearing` dello stadio) | metri | da 0 a 200 | 4.0 | SNZ-21 |
+| `noise.run` | Chi corre | metri | da 0 a 200 | 10.0 | SNZ-21 |
+| `noise.dash` | Lo scatto | metri | da 0 a 200 | 9.0 | SNZ-21 |
+| `noise.landing` | L'atterraggio di un salto | metri | da 0 a 200 | 8.0 | SNZ-21 |
+| `noise.blow` | Un colpo che arriva su qualcuno | metri | da 0 a 200 | 14.0 | SNZ-21 |
+| `noise.impact` | Una freccia che si pianta o rimbalza | metri | da 0 a 200 | 9.0 | SNZ-21 |
+| `noise.crouchShare` | La parte del rumore dei passi che fa chi è accovacciato (la furtività vera è SNZ-185) | parte | da 0 a 1 | 0.25 | SNZ-21 |
+| `noise.wallShare` | La parte di un rumore che passa un muro fra chi lo fa e chi ascolta | parte | da 0 a 1 | 0.4 | SNZ-21 |
+| `death.respawnSeconds` | Quanto si resta morti, con la camera sul corpo, prima di rinascere al letto del campo base | secondi | numero > 0 | 10.0 | SNZ-42 (morte, corpo e rinascita) |
+| `death.corpseDays` | Per quanti giorni di gioco resta il corpo fuori dal dungeon, se nessuno lo svuota; poi sparisce con ciò che porta | giorni di gioco | intero > 0 | 3 | SNZ-42 |
+| `death.bedClearance` | Lo spazio libero attorno al punto in cui si rinasce, accanto al letto: dal centro a ogni lato | metri | numero > 0 | 0.4 | SNZ-42 |
+| `death.voidDepth` | Quanto sotto il fondo di un luogo si è caduti nel vuoto: chi è più in basso torna in un punto sicuro del campo base, con inventario, vita ed esperienza com'erano | metri | numero > 0 | 30.0 | SNZ-114 (il ritorno dal vuoto) |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

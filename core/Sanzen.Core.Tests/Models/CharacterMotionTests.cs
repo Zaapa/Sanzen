@@ -1410,6 +1410,37 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     // Cammina per due secondi e guarda i quattro dopo. Il piede a terra ruota sul punto che appoggia, e il punto
     // cambia quando si alza il tallone: di ogni fotogramma conta quello che tocca terra e si sposta di meno. Dà la
     // somma più grande in un appoggio solo, tolto il ventesimo di secondo in cui il piede arriva o parte.
+    // SNZ-190: lo scudo alzato mette busto e braccia in guardia e le gambe continuano a camminare; il colpo parato e la parata perfetta tornano
+    // in guardia; giù, la posa è quella di prima, e a scudo giù parare non fa niente.
+    [Fact]
+    public void IsGuarding_RaisesTheShieldOverTheStep_AndBlockAndParryGoBackToTheGuard()
+    {
+        var (motion, plain) = (Create(), Create());
+        var (arm, thigh) = (Rig.Find("upper_arm_l"), Rig.Find("thigh_l"));
+        motion.IsGuarding = true;
+        Run(motion, 0.5f, 0f, 2f, () => { });
+        Run(plain, 0.5f, 0f, 2f, () => { });
+
+        Assert.Equal((1f, "shield_hold"), (motion.ShieldWeight, motion.Shield));
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) > 10f, "il braccio dello scudo non è in guardia");
+        Assert.True(Between(motion.Rotations[thigh], plain.Rotations[thigh]) < 0.5f, "le gambe non camminano come prima");
+
+        motion.PlayParry();
+        Assert.Equal("shield_parry", motion.Shield);
+        Run(motion, 0.35f, 0f, 0f, () => { });
+        Assert.Equal("shield_hold", motion.Shield);
+        motion.PlayBlock();
+        Assert.Equal("shield_block", motion.Shield);
+
+        motion.IsGuarding = false;
+        Run(motion, 0.3f, 0f, 0f, () => { });
+        Assert.Equal((0f, (string?)null), (motion.ShieldWeight, motion.Shield));
+        motion.PlayParry();
+        Assert.Null(motion.Shield);
+    }
+
+    private static float Between(Quaternion a, Quaternion b) => BendLimits.Angle(Quaternion.Conjugate(a) * b);
+
     private static float Slide(float degrees, float speed, out float lowest, out float pace, bool isLow = false)
     {
         var motion = Create();

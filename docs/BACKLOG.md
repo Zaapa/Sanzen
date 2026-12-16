@@ -261,6 +261,11 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Niente cerchio sotto i personaggi** (la persona, 14/12/2026): il disco blu ai piedi del proprio e quello arancione dei compagni, segnaposto dei primi giorni, non ci sono più.
 - **Le porte (SNZ-126)**: le ante aperte fermano chi cammina. Prima fermavano solo la camera: il corpo ci passava dentro e l'ospite lo riportava indietro. Nel vano restano 1,37 m (`docs/ARCHITETTURA.md` §7.5). Il corpo non entra più neanche per un passo negli spigoli dei muri (§7.3).
 - **Muri e lastre, in ogni posa (SNZ-127)**: l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra anche dicendosi accovacciato, in scivolata, in salto o in dash, che prima non guardava (`docs/ARCHITETTURA.md` §6.1). Chi gioca onesto non è toccato.
+- **In gruppo nei luoghi campione (SNZ-130)**: F7 e F6 li ha chi ospita, e portano tutti nel campo e nel dungeon campione, ognuno al suo posto accanto all'inizio; chi entra dopo o rientra arriva dove sta il gruppo, e chi si è unito e li preme legge che decide chi ospita (`docs/ARCHITETTURA.md` §6.4, la prova `test-gruppo`).
+- **Il vuoto (SNZ-114)**: chi cade più in basso di `death.voidDepth` (30 m) sotto il luogo torna accanto al suo letto del campo base, con inventario, vita ed
+  esperienza com'erano; da soli, per chi ospita e per chi si collega (decide l'ospite, che non respinge il ritorno; gli altri lo vedono arrivare). Una
+  partita salvata in un punto senza pavimento riparte dal punto sicuro del campo base, e una pila a terra senza pavimento rinasce nel campo base
+  (`docs/ARCHITETTURA.md` §6.1 «Il vuoto»). Non è DG-07, il vuoto delle stanze platform, che costa vita e riporta all'ultimo punto fermo.
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
 
@@ -651,7 +656,16 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Quando un goblin uccide un giocatore si pubblica `PlayerKilled` con il nemico uccisore, la specie, lo stadio e il personaggio ucciso con i `tags` della sua classe; un test di livello 1 lo verifica.
   - Decide l'ospite, e tutti vedono lo stesso goblin. Prima di colpire prepara l'attacco con un gesto visibile lungo i secondi del parametro; se è fuori dallo schermo del giocatore che sta per colpire, compare il segno d'avviso di T-070 (`OffscreenMarks.Show`, §7.3).
   - Il suo corpo non sposta la camera (`docs/ARCHITETTURA.md` §7.3).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: in parte fatta
+- **Fatto (SNZ-21, 16/12/2026)**: il Goblin e il Goblin veterano sono due stadi di `specie.json` (vita, danno, velocità, sensi, abilità, bottino); il cervello
+  `chaser` in `Core/Rules/Ai`, con la vista e, su richiesta della persona del 16/12/2026 («I nemici devono anche poter sentire se faccio qualche rumore»),
+  l'udito: allerta, indagine, inseguimento, ricerca, rinuncia e ritorno, e l'avviso ai vicini (`docs/ARCHITETTURA.md` §7.5 «I nemici»). Preparano il colpo e
+  colpiscono con le abilità di `abilita.json`; prendono i colpi di spada e le frecce; muoiono con l'animazione e lasciano monete (l'oggetto `coin`) e materiali.
+  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite, e la prova a più processi è nella partita dei
+  nemici di `strumenti/test-combattimento`. Mentre prepara il colpo, chi sta entro la sua portata ha il segno d'avviso fuori schermo (T-070). Chi lo colpisce lo
+  fa inseguire anche oltre la rinuncia per `senses.grudgeSeconds` (decisione del coordinatore sulla review, 16/12/2026). Si fanno comparire col comando di prova
+  **G**. **Restano**: dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
+  la navigazione attorno agli ostacoli; la furtività vera (SNZ-185) sopra il gancio `noise.crouchShare`.
 
 ### T-022 Difficoltà secondo il numero di giocatori
 - **Descrizione**: i nemici si adattano a quanti giocano, così che si possa giocare da soli (RF-07).
@@ -1094,7 +1108,14 @@ e DG-24; le altre vengono dopo.
   - Ogni specie fa i suoi attacchi con l'animazione e gli istanti di DG-21, e ogni attacco si prepara con un gesto visibile e accende il segno di T-070 da fuori schermo.
   - Un cervello nuovo, se serve, è una strategia scelta per nome dai dati (D-48), con una prova di livello 1; nessun ramo del codice dipende dall'identificativo della specie.
   - In gruppo decide l'ospite; la persona gioca i piani 1-4 e approva.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: in parte fatta
+- **Fatto (SNZ-175, 16/12/2026)**: il Ragno di Lume e la Larva di Pozzo sono specie di `specie.json`, col cervello `chaser` (vista, udito, allerta) e i numeri
+  della scheda di DG-20; le loro scene `visual` (le uova del ragno pulsano e si spengono alla morte, nel nodo `Glow`). Il colpo arriva all'istante della clip
+  (`windupSeconds` dell'abilità); la larva, su richiesta della persona del 16/12/2026 («vorrei che facesse un salto molto velocemente verso il suo target
+  attaccando ad altezza testa»), balza in avanti con la strada della clip (`lunge`, `Core/Rules/Ai/EnemyAttack`) e morde dove punta al distacco, e chi si
+  sposta di lato la schiva; ogni stadio può dire la misura del suo corpo (`body`). Nessun ramo per specie. Compaiono col comando di prova **G**; in rete come
+  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); la prova della persona. Il segno fuori schermo
+  (T-070) c'è anche per loro dall'unione con SNZ-21.
 
 ### DG-23 L'ordalia
 - **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine: D-83.
@@ -1126,7 +1147,17 @@ e DG-24; le altre vengono dopo.
   - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
   - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è fino al reset settimanale (T-041). *(Cambiato il 15/12/2026: prima «col suo timer».)*
   - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti. *(Già fatto nella SNZ-88: da morti non ci si muove, non ci si gira, non si colpisce, non si beve e non si toccano gli oggetti; qui resta da tenerlo fino alla rinascita.)*
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: In review
+- **Fatto (SNZ-42, 16/12/2026)**: a `PlayerKilled` l'ospite mette inventario, arma, armatura e monete (l'oggetto `coin`) in un corpo della partita
+  (salvataggio alla versione 7, `corpses`) e lo fa vedere a tutti, vestito e sdraiato, dov'è caduto; il personaggio resta vuoto, con livello ed
+  esperienza. Dopo `death.respawnSeconds` rinasce a vita piena accanto a un letto della casa comune del campo base (uno per personaggio). Il baule
+  condiviso non c'è ancora (SNZ-25): la morte non tocca `baseCamp`. Nella regione e nel dungeon vale la stessa regola; i corpi fuori dal dungeon
+  spariscono dopo `death.corpseDays` giorni, quelli nel dungeon restano (provato solo nel livello 1, `CorpsesTests`: un dungeon vero non c'è ancora).
+  Decisioni della card: un compagno può ancora dare un oggetto a chi è morto, e lo tiene dopo la rinascita; chi esce da morto si salva al letto e rientra
+  rinato. Prove: `DeathCheck` in `test-game` (morte nella stanza del dungeon di prova F6, che sta nella scena di prova e per la morte è regione: la stanza e
+  il suo nemico restano, il corpo scade dopo i giorni) e la partita della morte in `test-combattimento`.
+  **Resta**: il dungeon a più piani e il suo reset, con lo svuotamento dei corpi rimasti (SNZ-41: oggi `Corpses.Expire` li lascia per sempre quando
+  il luogo è un dungeon); svuotare un corpo e farlo sparire (SNZ-43); il blocco del morto (SNZ-44).
 
 ### T-043 Recupero dal corpo
 - **Descrizione**: i compagni prendono gli oggetti del caduto e li portano fuori (D-10, RF-81).

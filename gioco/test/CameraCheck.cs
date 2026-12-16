@@ -1209,8 +1209,6 @@ public sealed class CameraCheck
         double SentYaw() => MatchSync.BodyOf(match.Avatars[1]).NetState[4];
         var items = new ItemRules(_main.Simulation!.Content.Items, _main.Simulation.Content.Parameters.Inventory, Guid.NewGuid);
         var carried = _main.Inventory!.Carried!;
-        items.Add(carried.Inventory, _main.Simulation.Content.Items.All[0].Id, 1);
-        var slot = Enumerable.Range(0, carried.Inventory.Slots.Count).First(index => carried.Inventory.Slots[index] is not null);
 
         Push(FrontKey(true));
         var player = _play.PlayerCombat.Combatant!;
@@ -1223,11 +1221,15 @@ public sealed class CameraCheck
         var view = _camera.GlobalPosition;
         Expect(!_camera.FrontView, "da morti resta la vista frontale");
 
-        // Movimento ancora giù, mouse di lato, V, clic: si muove solo la camera.
+        // Ciò che aveva addosso è passato al corpo (SNZ-42); un oggetto ricevuto da morti si tiene, ma non si lascia a terra.
+        items.Add(carried.Inventory, _main.Simulation.Content.Items.All[0].Id, 1);
+        var slot = Enumerable.Range(0, carried.Inventory.Slots.Count).First(index => carried.Inventory.Slots[index] is not null);
+
+        // Movimento ancora giù, mouse di lato, V, clic: si muove solo la camera. Le ricariche passano, la rinascita (SNZ-42) non ancora.
         Push(FrontKey(false));
         Push(FrontKey(true));
         await Mouse(new Vector2(400f, 0f));
-        SkipCooldowns();
+        _main.Simulation.Tick(new SimTick(0, _main.Simulation.Content.Parameters.Death.RespawnSeconds / 2));
         var use = _play.PlayerCombat.Attack();
         Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
         await Physics(_host, 30);
@@ -1240,9 +1242,11 @@ public sealed class CameraCheck
         _main.Inventory.Exchange!.Drop(slot);
         await Frames(_host, 2);
         Expect(carried.Inventory.Slots[slot] is not null && _main.Inventory.Exchange.GroundInReach().Count == 0, "da morti si lascia a terra un oggetto");
+        Expect(_main.Simulation.State.Deaths.IsWaiting(player.Id), "il personaggio è già rinato mentre la prova lo guarda da morto");
 
-        // Di nuovo in vita tutto riprende, col tasto del movimento ancora giù.
+        // Di nuovo in vita, qui, tutto riprende col tasto del movimento ancora giù (la rinascita al letto è di DeathCheck).
         Push(FrontKey(false));
+        _main.Simulation.State.Deaths.Forget(player.Id);
         _main.Simulation.State.Combat.Remove(player.Id);
         _play.Bind(_play.Play!);
         await Physics(_host, 30);

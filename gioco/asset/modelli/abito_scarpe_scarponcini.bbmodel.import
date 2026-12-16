@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dgn4b1i1peoqo"
+path="res://.godot/imported/abito_scarpe_scarponcini.bbmodel-011f4420bc90192d28bffd1ebf90c411.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_scarpe_scarponcini.bbmodel"
+dest_files=["res://.godot/imported/abito_scarpe_scarponcini.bbmodel-011f4420bc90192d28bffd1ebf90c411.scn"]
+
+[params]
+

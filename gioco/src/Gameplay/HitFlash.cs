@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Events;
 
 namespace Sanzen.Gameplay;
@@ -9,7 +10,8 @@ namespace Sanzen.Gameplay;
 /// Il segnale di un colpo subito (T-018): per un attimo il corpo si copre del materiale del lampo. Lo fa
 /// partire <see cref="GameEvents.BlowLanded"/> del suo combattente, che arriva da <see cref="GameEvents"/>; il
 /// materiale e la durata li dà la scena. Chi invece il colpo l'ha schivato col dash (SNZ-113, <see cref="CombatantDodged"/>) ha per un
-/// attimo un velo chiaro, vestiti compresi: discreto, e mai rosso. Solo presentazione.
+/// attimo un velo chiaro, vestiti compresi: discreto, e mai rosso. Una parata perfetta dello scudo (SNZ-190) non fa male e non lampeggia: la
+/// mostrano lo scudo e chi barcolla. Solo presentazione.
 /// </summary>
 public partial class HitFlash : Node
 {
@@ -43,6 +45,9 @@ public partial class HitFlash : Node
     /// <summary>Quante schivate ha mostrato da quando è legato al combattente.</summary>
     public int Dodges { get; private set; }
 
+    /// <summary>Quante parate perfette ha visto arrivare da quando è legato al combattente (SNZ-190).</summary>
+    public int Parries { get; private set; }
+
     /// <summary>Vero mentre il lampo è a schermo.</summary>
     public bool IsFlashing => Mesh?.MaterialOverlay is not null && Mesh.MaterialOverlay == FlashMaterial;
 
@@ -60,7 +65,7 @@ public partial class HitFlash : Node
         Unbind();
         _events = events;
         _combatantId = combatantId;
-        (Hits, Dodges) = (0, 0);
+        (Hits, Dodges, Parries) = (0, 0, 0);
         events.BlowLanded += OnBlowLanded;
         events.CombatantDodged += OnCombatantDodged;
     }
@@ -129,7 +134,11 @@ public partial class HitFlash : Node
 
     private void OnBlowLanded(CombatantDamaged damaged)
     {
-        if (damaged.TargetId == _combatantId)
+        if (damaged.TargetId == _combatantId && damaged.Guard == GuardOutcome.Parried)
+        {
+            Parries++;
+        }
+        else if (damaged.TargetId == _combatantId)
         {
             Flash();
             CharacterFace.Of(GetParent())?.Hurt();

@@ -10,8 +10,8 @@ public sealed record ContentTextKey(string Type, string Id, string Key);
 /// <summary>
 /// Le chiavi dei testi dei contenuti si ricavano dal tipo e dall'ID, non si scrivono nelle definizioni
 /// (ARCHITETTURA §11.2): <c>&lt;tipo&gt;.&lt;id&gt;.name</c> e, dove c'è, <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.
-/// Un tipo nuovo è una riga in <see cref="For"/>; quando una definizione avrà stadi, le loro chiavi
-/// (<c>species.goblin.stage.veteran.name</c>) si aggiungono qui. Classi e job hanno la descrizione che
+/// Un tipo nuovo è una riga in <see cref="For"/>; gli stadi delle specie hanno il loro nome
+/// (<c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>, SNZ-21). Classi e job hanno la descrizione che
 /// mostra la creazione del personaggio (T-013), gli oggetti quella dell'inventario (T-015, T-016).
 /// </summary>
 public static class ContentTextKeys
@@ -31,6 +31,9 @@ public static class ContentTextKeys
     /// <summary>La chiave della descrizione di un contenuto: <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.</summary>
     public static string DescriptionKey(string type, string id) => $"{type}.{id}.desc";
 
+    /// <summary>La chiave del nome di uno stadio di una specie: <c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>.</summary>
+    public static string StageNameKey(string species, string stage) => $"species.{species}.stage.{stage}.name";
+
     public static IReadOnlyList<ContentTextKey> For(ContentDb db)
     {
         var keys = new List<ContentTextKey>();
@@ -47,6 +50,14 @@ public static class ContentTextKeys
         Add(WearableType, db.Wearables, hasDescription: false);
         Add(DyeType, db.Dyes, hasDescription: false);
         Add(EyesType, db.Eyes, hasDescription: false);
+        foreach (var species in db.Species.All)
+        {
+            foreach (var stage in species.Stages)
+            {
+                keys.Add(new ContentTextKey("species", species.Id.Value, StageNameKey(species.Id.Value, stage.Id.Value)));
+            }
+        }
+
         return keys;
 
         void Add<TId, TDef>(string type, Registry<TId, TDef> registry, bool hasDescription)

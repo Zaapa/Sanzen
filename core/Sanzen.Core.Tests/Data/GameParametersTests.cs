@@ -186,6 +186,16 @@ public class GameParametersTests
     [InlineData("\"leastCharge\": 0.25", "\"leastCharge\": 1", "combat.leastCharge", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
+    [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"windupSeconds\": 0.5", "\"windupSeconds\": 0", "enemies.windupSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"lootSpread\": 1.0", "\"lootSpread\": -1", "enemies.lootSpread", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"attackReach\": 0.9", "\"attackReach\": 1.2", "enemies.attackReach", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"run\": 10.0", "\"run\": -2", "noise.run", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"wallShare\": 0.5", "\"wallShare\": 1.5", "noise.wallShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"respawnSeconds\": 5.0", "\"respawnSeconds\": 0", "death.respawnSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"corpseDays\": 2", "\"corpseDays\": 0", "death.corpseDays", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"bedClearance\": 0.4", "\"bedClearance\": -0.1", "death.bedClearance", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"voidDepth\": 25.0", "\"voidDepth\": 0", "death.voidDepth", ContentErrorCodes.OutOfRange)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)
     {
         var text = TestParameters.Valid.Replace(before, after, StringComparison.Ordinal);
@@ -194,6 +204,15 @@ public class GameParametersTests
         var error = Assert.Single(LoadErrors(text));
 
         Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-42: quanto si resta morti, quanti giorni resta il corpo, quanto spazio serve accanto al letto; SNZ-114: quanto sotto il luogo è il vuoto.
+    [Fact]
+    public void Load_ReadsTheDeathParameters()
+    {
+        var death = LoadParameters(TestParameters.Valid).Death;
+
+        Assert.Equal((5.0, 2, 0.4f, 25f), (death.RespawnSeconds, death.CorpseDays, death.BedClearance, death.VoidDepth));
     }
 
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.

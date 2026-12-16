@@ -27,7 +27,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// <paramref name="caster"/> usa <paramref name="abilityId"/> su <paramref name="targets"/>. Non si usa da
-    /// morti (<see cref="CombatErrorCodes.CasterDead"/>) né durante la ricarica
+    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190) né durante la ricarica
     /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità che il registro non ha è un difetto.
     /// L'esito dice su chi si sono applicati gli effetti (anche nessuno: un colpo a vuoto ricarica lo stesso).
     /// </summary>
@@ -121,6 +121,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     private static string? WhyNotNow(Combatant caster, AbilityId abilityId, double earlySeconds) =>
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
+        : caster.IsStaggered ? CombatErrorCodes.Staggered
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : null;
 

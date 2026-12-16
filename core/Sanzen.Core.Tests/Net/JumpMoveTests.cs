@@ -247,6 +247,21 @@ public sealed class JumpMoveTests(ITestOutputHelper output)
         Assert.Equal((false, true), (buffer.Sample(150)!.Value.IsDrawn, buffer.Sample(250)!.Value.IsDrawn));
     }
 
+    // SNZ-190: anche lo scudo alzato viaggia con la posizione, e lo vedono le pedine.
+    [Fact]
+    public void IsGuarding_TravelsWithThePosition()
+    {
+        var host = Standing();
+        Assert.Equal(MoveVerdict.Accepted, host.Submit(0, new BodyState(1033, 0, 0, 0, 0, IsGuarding: true), 1033, true));
+        Assert.True(host.LastGood.IsGuarding);
+
+        var buffer = new InterpolationBuffer();
+        buffer.Add(new BodyState(100, 0, 0, 0, 0));
+        buffer.Add(new BodyState(200, 0, 0, 0, 0, IsGuarding: true));
+        buffer.Add(new BodyState(300, 0, 0, 0, 0, IsGuarding: true));
+        Assert.Equal((false, true), (buffer.Sample(150)!.Value.IsGuarding, buffer.Sample(250)!.Value.IsGuarding));
+    }
+
     [Fact]
     public void Sample_TellsWhoIsInTheAir_FromTheStateBefore()
     {

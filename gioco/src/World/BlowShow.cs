@@ -13,7 +13,8 @@ namespace Sanzen.World;
 /// Quando un colpo si vede arrivare (ARCHITETTURA §7.4 «Il colpo con l'arma»). Chi decide l'ha già deciso al clic, e la vita è già quella: qui aspetta
 /// solo ciò che si vede, finché la lama di chi ha colpito non arriva (<see cref="Core.Models.CharacterMotion.SecondsToContact"/>). Allora partono i segni
 /// sul colpito (<see cref="GameEvents.BlowLanded"/>), le schegge, la fermata della posa di chi colpisce e di chi è colpito, e per il giocatore di questo
-/// PC un piccolo colpo di camera. Un colpo che non è di spada si vede subito. È solo aspetto: ogni PC fa il suo, senza messaggi.
+/// PC un piccolo colpo di camera. Un colpo che non è di spada si vede subito. Un colpo parato dallo scudo (SNZ-190) fa, quando arriva, il gesto dello
+/// scudo di chi l'ha parato. È solo aspetto: ogni PC fa il suo, senza messaggi.
 /// </summary>
 public partial class BlowShow : Node
 {
@@ -55,6 +56,7 @@ public partial class BlowShow : Node
         ArgumentNullException.ThrowIfNull(events);
         _events = events;
         (events.HoldBlow, events.IsBlowComing) = (Hold, IsComing);
+        events.BlowLanded += OnLanded;
         ProcessPriority = AfterTheAnimation;
     }
 
@@ -63,6 +65,7 @@ public partial class BlowShow : Node
         if (_events is not null)
         {
             (_events.HoldBlow, _events.IsBlowComing) = (null, null);
+            _events.BlowLanded -= OnLanded;
         }
 
         _coming.Clear();
@@ -103,6 +106,8 @@ public partial class BlowShow : Node
         _coming.Add(new Coming { Damaged = damaged });
         return true;
     }
+
+    private void OnLanded(CombatantDamaged damaged) => BodyOf(damaged.TargetId)?.ShowGuard(damaged.Guard);
 
     private bool IsComing(Guid target)
     {

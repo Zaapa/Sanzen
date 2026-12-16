@@ -646,8 +646,10 @@ def foglio(percorso, uscita):
     for titolo, parte, h, scala, centro in (
             ('capelli', 'hair', 210, 9, 29.5), ('sopra', 'top', 230, 9, 20.5), ('sotto', 'bottom', 200, 9, 11), ('scarpe', 'shoes', 170, 10, 6)):
         celle = [(NOMI[i], [lavoro({'pelle': 'skin_clay', parte: i}, giro=g, w=150 if parte != 'top' else 200, h=h, scala=scala, centro=centro) for g in (30, 100, 210)]) for i in di(parte)]
-        for k in range(0, len(celle), 4):
-            sezioni.append((titolo if k == 0 else None, h, celle[k:k + 4]))
+        # Le celle della parte sopra sono larghe 600: ne stanno tre in una fila (SNZ-164: con la quarta la fila usciva dal foglio).
+        quante = 3 if parte == 'top' else 4
+        for k in range(0, len(celle), quante):
+            sezioni.append((titolo if k == 0 else None, h, celle[k:k + quante]))
     sezioni.append(('abbinamenti, davanti e dietro', 290, [(n, [lavoro(s, giro=g) for g in (25, 205)]) for n, s in ABBINAMENTI]))
     corsa = 'run' if 'run' in animazioni else 'walk'
     for titolo, (nome, quando), giro in (

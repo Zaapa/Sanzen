@@ -44,6 +44,9 @@ public sealed class WeaponDraw(CombatParameters parameters, bool strikesWithIt)
         }
     }
 
+    /// <summary>Tiene lo scudo alzato (SNZ-190): le armi escono e restano fuori, anche se le aveva riposte col comando. Si dice a ogni passo.</summary>
+    public void Guard() => Blow();
+
     /// <summary>Un nemico l'ha preso di mira: si può dire una volta o a ogni passo. Chi l'arma l'ha appena riposta da sé non la riestrae.</summary>
     public void Targeted()
     {

@@ -35,13 +35,19 @@ namespace Sanzen.Net;
 /// <param name="places">I luoghi del gioco: il campo base, dove comincia chi crea il personaggio, e quali sono dungeon.</param>
 /// <param name="lastSeen">L'ultimo punto in cui l'ospite ha visto il personaggio del peer, o <c>null</c>.</param>
 /// <param name="spill">Mette a terra accanto al personaggio del peer una pila che non gli è entrata.</param>
+/// <param name="respawnAt">
+/// Di un personaggio morto che aspetta di rinascere (SNZ-42), il letto in cui rinasce; <c>null</c> per chi è vivo. Finché aspetta, l'ospite
+/// non tiene i suoi rapporti (gli ha già tolto tutto, e uno partito prima della morte lo riempirebbe di nuovo), e se esce si salva lì: rientra
+/// già rinato.
+/// </param>
 public sealed class HostedCharacters(
     Func<Campaign?> current,
     Func<Campaign, bool, Result<Campaign>> commit,
     ContentDb content,
     WorldPlaces places,
     Func<int, CharacterLocation?> lastSeen,
-    Action<int, ItemPile> spill) : IMemberCharacters
+    Action<int, ItemPile> spill,
+    Func<Guid, CharacterLocation?>? respawnAt = null) : IMemberCharacters
 {
     private const string Tag = "[Sanzen] personaggi:";
 
@@ -125,6 +131,11 @@ public sealed class HostedCharacters(
             return SaveErrorCodes.SaveUnreadable;
         }
 
+        if (respawnAt?.Invoke(report.Character.CharacterId) is not null)
+        {
+            return null; // morto: l'ospite gli ha già tolto tutto, e ciò che riceve lo tiene lui (SNZ-42)
+        }
+
         // Il rapporto può essere partito prima che il client sapesse di ciò che l'ospite gli ha tolto o dato.
         var reported = CharacterWire.FromNet(report.Character, MemberCharacters.Of(campaign, seat.MemberId)?.Location ?? places.BaseCamp);
         var reading = ledger.Read(
@@ -197,7 +208,7 @@ public sealed class HostedCharacters(
             }
         }
 
-        var left = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId));
+        var left = MemberCharacters.Leave(campaign, seat.MemberId, respawnAt?.Invoke(before.CharacterId) ?? lastSeen(seat.PeerId));
         var saved = commit(left, true);
         var where = MemberCharacters.Of(left, seat.MemberId)!.Location;
         GD.Print($"{Tag} il membro {seat.MemberId:D} è uscito: personaggio {before.CharacterId:D} salvato in {Describe(where)}, livello {before.Level}, esperienza {before.Experience}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
@@ -213,7 +224,8 @@ public sealed class HostedCharacters(
 
         foreach (var seat in present)
         {
-            campaign = MemberCharacters.Leave(campaign, seat.MemberId, lastSeen(seat.PeerId));
+            var bed = MemberCharacters.Of(campaign, seat.MemberId) is { } character ? respawnAt?.Invoke(character.CharacterId) : null;
+            campaign = MemberCharacters.Leave(campaign, seat.MemberId, bed ?? lastSeen(seat.PeerId));
         }
 
         var saved = commit(campaign, true);

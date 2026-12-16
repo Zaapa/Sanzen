@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … } }");
                 return null;
             }
 
@@ -123,6 +123,11 @@ internal static class ParametersReader
             RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
             CheckRelay(parameters.Relay, Report);
             CheckFace(parameters.Face, Report);
+            CheckEnemies(parameters.Enemies, parameters.Noise, Report);
+            RequirePositive(parameters.Death.RespawnSeconds, Path(nameof(GameParameters.Death), nameof(DeathParameters.RespawnSeconds)), Report);
+            RequirePositive(parameters.Death.CorpseDays, Path(nameof(GameParameters.Death), nameof(DeathParameters.CorpseDays)), Report);
+            RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
+            RequirePositive(parameters.Death.VoidDepth, Path(nameof(GameParameters.Death), nameof(DeathParameters.VoidDepth)), Report);
             return errors.Count > before ? null : parameters;
         }
     }
@@ -197,6 +202,46 @@ internal static class ParametersReader
     }
 
     /// <summary>SNZ-147: tempi e distanza maggiori di 0, il battito più lungo non prima del più corto, almeno due bocche diverse per parlare.</summary>
+    /// <summary>SNZ-21: i nemici e i rumori. Le parti fra 0 e 1, i tempi e le distanze maggiori di 0, i raggi dei rumori 0 o più.</summary>
+    private static void CheckEnemies(EnemyParameters enemies, NoiseParameters noise, Action<string, string, string> report)
+    {
+        string Enemy(string name) => Path(nameof(GameParameters.Enemies), name);
+        string Sound(string name) => Path(nameof(GameParameters.Noise), name);
+
+        Share(enemies.WalkShare, Enemy(nameof(EnemyParameters.WalkShare)), least: false);
+        RequirePositive(enemies.ArriveDistance, Enemy(nameof(EnemyParameters.ArriveDistance)), report);
+        RequirePositive(enemies.AlertSeconds, Enemy(nameof(EnemyParameters.AlertSeconds)), report);
+        RequirePositive(enemies.SearchSeconds, Enemy(nameof(EnemyParameters.SearchSeconds)), report);
+        RequirePositive(enemies.WindupSeconds, Enemy(nameof(EnemyParameters.WindupSeconds)), report);
+        RequirePositive(enemies.CorpseSeconds, Enemy(nameof(EnemyParameters.CorpseSeconds)), report);
+        Radius(enemies.LootSpread, Enemy(nameof(EnemyParameters.LootSpread)));
+        Share(enemies.AttackReach, Enemy(nameof(EnemyParameters.AttackReach)), least: false);
+        Radius(noise.Step, Sound(nameof(NoiseParameters.Step)));
+        Radius(noise.Run, Sound(nameof(NoiseParameters.Run)));
+        Radius(noise.Dash, Sound(nameof(NoiseParameters.Dash)));
+        Radius(noise.Landing, Sound(nameof(NoiseParameters.Landing)));
+        Radius(noise.Blow, Sound(nameof(NoiseParameters.Blow)));
+        Radius(noise.Impact, Sound(nameof(NoiseParameters.Impact)));
+        Share(noise.CrouchShare, Sound(nameof(NoiseParameters.CrouchShare)), least: true);
+        Share(noise.WallShare, Sound(nameof(NoiseParameters.WallShare)), least: true);
+
+        void Share(double value, string field, bool least)
+        {
+            if (!(value <= 1 && (least ? value >= 0 : value > 0)))
+            {
+                report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ {(least ? "[0, 1]" : "(0, 1]")}");
+            }
+        }
+
+        void Radius(double value, string field)
+        {
+            if (!(value is >= 0 and <= 200))
+            {
+                report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, 200]");
+            }
+        }
+    }
+
     private static void CheckFace(FaceParameters face, Action<string, string, string> report)
     {
         string Field(string name) => Path(nameof(GameParameters.Face), name);

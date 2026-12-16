@@ -79,7 +79,8 @@ public sealed class InterpolationBuffer
             b.Impulse == ImpulseKind.Dash ? b.Impulse : a.Impulse,
             a.IsAirborne,
             a.Jumps,
-            a.IsDrawn);
+            a.IsDrawn,
+            a.IsGuarding);
     }
 
     /// <summary>L'ultimo stato ricevuto con istante non dopo <paramref name="stamp"/>.</summary>

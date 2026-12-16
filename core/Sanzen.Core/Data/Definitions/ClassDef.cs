@@ -33,6 +33,9 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// <summary>I modificatori della classe sulle statistiche del personaggio; vuoto se non ne ha.</summary>
     public IReadOnlyList<StatModifierDef> Modifiers { get; init; } = [];
 
+    /// <summary>La parata con lo scudo (SNZ-190): la classe che ce l'ha alza lo scudo col comando <c>shield</c>; <c>null</c> se non para.</summary>
+    public GuardDef? Guard { get; init; }
+
     public static bool IsValidTag(string? tag) => ContentIdFormat.IsValid(tag);
 
     public void Validate(ValidationScope scope)
@@ -55,5 +58,7 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
         {
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
+
+        Guard?.Validate(scope, "guard");
     }
 }

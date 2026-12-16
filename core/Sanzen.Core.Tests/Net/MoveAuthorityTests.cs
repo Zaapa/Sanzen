@@ -44,6 +44,21 @@ public sealed class MoveAuthorityTests
         }
     }
 
+    // SNZ-42: rinato al letto, il personaggio è lì per l'ospite; gli stati partiti da dov'era morto non contano, quelli dal letto sì.
+    [Fact]
+    public void ARespawn_IsANewEpochAtTheBed_AndTheStatesFromTheCorpseAreStale()
+    {
+        var authority = new MoveAuthority(Spawn, TestMovement.At(Speed));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(0, new BodyState(1000, 0, 0, 3, 0), 1000 + HostClock));
+
+        authority.Respawn(new BodyState(0, 2040.5f, 1f, 30.5f, 0), 1100 + HostClock);
+
+        Assert.Equal((1, 2040.5f), (authority.Epoch, authority.LastGood.X));
+        Assert.Equal(MoveVerdict.Stale, authority.Submit(0, new BodyState(1133, 0, 0, 3, 0), 1133 + HostClock));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(1200, 2040.5f, 1f, 30.5f, 0), 1300 + HostClock));
+        Assert.Equal(MoveVerdict.Accepted, authority.Submit(1, new BodyState(1233, 2040.6f, 1f, 30.5f, 0), 1333 + HostClock));
+    }
+
     // SNZ-24: un viaggio che l'ospite ha controllato sposta l'ultima posizione buona, ma non regala strada da lì in poi.
     [Fact]
     public void ATravel_IsTheNewGoodPosition_AndGivesNoCredit()

@@ -26,12 +26,16 @@ namespace Sanzen.Gameplay;
 /// <para>Se l'attacco base ha un proiettile (la forma <c>projectile</c>, SNZ-20) si tira: tenendo l'attacco si mira e la carica sale
 /// (<see cref="ShotCharge"/>, coi tempi di <c>combat</c> in <c>parametri.json</c>), rilasciandolo parte il tiro, che chiede a chi decide come
 /// gli altri attacchi; come si vede lo fa <see cref="BowAim"/>.</para>
+/// <para>Chi ha lo scudo nei dati della sua classe (SNZ-190, <see cref="ShieldGuard"/>) lo alza tenendo <c>shield</c> (tasto destro, grilletto
+/// sinistro): le armi escono, si va più piano e i colpi da davanti si parano. Le regole sono del combattente; qui solo il comando tenuto. Su un client
+/// decide l'ospite, che lo sa dallo stato del corpo; le altre classi col tasto destro non fanno niente.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
     private static readonly StringName AttackAction = "attack";
     private static readonly StringName PotionAction = "use_potion";
     private static readonly StringName DrawAction = "draw_weapon";
+    private static readonly StringName ShieldAction = "shield";
 
     private BowAim? _bow;
     private ShotCharge? _charge;
@@ -100,6 +104,12 @@ public partial class PlayerCombat : Node
     /// <summary>Vero finché chi combatte da lontano tiene premuto l'attacco (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
     public bool IsAiming { get; private set; }
 
+    /// <summary>Vero mentre lo scudo è alzato (SNZ-190), come lo dicono le regole: tenendo il comando, finché la resistenza non finisce.</summary>
+    public bool IsGuarding => Combatant?.Guard is { IsRaised: true };
+
+    /// <summary>A che parte dell'andatura si cammina adesso: con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
+    public float PaceShare => Combatant?.Guard?.PaceShare ?? 1f;
+
     /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
     public double Charge => _charge?.Value ?? 0;
 
@@ -159,7 +169,19 @@ public partial class PlayerCombat : Node
             camera.IsAimingWeapon = _bow is { IsClose: true };
         }
 
+        // Lo scudo (SNZ-190): tenuto il comando si alza, e le armi escono e restano fuori finché è alzato.
         var animator = GetParent<PlayerController>().Animator;
+        if (Combatant?.Guard is { } guard)
+        {
+            guard.Hold(!IsDead && !UiHasFocus && Input.IsActionPressed(ShieldAction));
+            if (guard.IsRaised)
+            {
+                _weapon.Guard();
+            }
+
+            animator.IsGuarding = guard.IsRaised;
+        }
+
         _weapon.Step(delta, IsDead, animator.Motion?.IsWeaponInHand ?? false);
         animator.IsWeaponDrawn = _weapon.IsDrawn;
     }
