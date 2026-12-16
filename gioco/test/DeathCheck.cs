@@ -238,7 +238,7 @@ public static class DeathCheck
         var knockout = content.Parameters.Knockout;
         var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, Sanzen.Core.Rules.Inventory.EquipmentBonus.None, content.Parameters);
         main.Simulation.State.Combat.Add(friend);
-        Knockouts.Allow(main.Simulation.State.Combat);
+        Knockouts.Allow(main.Simulation.State.Combat, knockout);
         var striker = new Combatant(Guid.NewGuid(), CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 1 }));
         Damage.Deal(striker, hero, hero.Health.Max * 10, main.Simulation.Events.Publish);
         await Physics(host, 3);
