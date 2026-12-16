@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cxba2djidiphh"
+path="res://.godot/imported/amb_pozione_cura.bbmodel-d613872a997f7ddb6e4ddaad08660f3c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pozione_cura.bbmodel"
+dest_files=["res://.godot/imported/amb_pozione_cura.bbmodel-d613872a997f7ddb6e4ddaad08660f3c.scn"]
+
+[params]
+

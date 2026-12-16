@@ -1,10 +1,10 @@
 {
   "entries": [
-    { "id": "iron_ore", "kind": "resource", "stackable": true },
-    { "id": "healing_potion", "kind": "potion", "stackable": true, "heal": 30 },
+    { "id": "iron_ore", "kind": "resource", "stackable": true, "model": "amb_minerale_ferro" },
+    { "id": "healing_potion", "kind": "potion", "stackable": true, "heal": 30, "model": "amb_pozione_cura" },
     { "id": "iron_sword", "kind": "weapon", "damage": 6, "classTags": ["melee"], "model": "mod_spada_ferro" },
     { "id": "short_bow", "kind": "weapon", "damage": 5, "classTags": ["ranged"], "model": "mod_arco_corto" },
-    { "id": "leather_armor", "kind": "armor", "damageReduction": 2 },
-    { "id": "coin", "kind": "resource", "stackable": true }
+    { "id": "leather_armor", "kind": "armor", "damageReduction": 2, "model": "amb_armatura_cuoio" },
+    { "id": "coin", "kind": "resource", "stackable": true, "model": "amb_moneta" }
   ]
 }
