@@ -1135,14 +1135,15 @@ e DG-24; le altre vengono dopo.
   - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
   - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è fino al reset settimanale (T-041). *(Cambiato il 15/12/2026: prima «col suo timer».)*
   - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti. *(Già fatto nella SNZ-88: da morti non ci si muove, non ci si gira, non si colpisce, non si beve e non si toccano gli oggetti; qui resta da tenerlo fino alla rinascita.)*
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: In review
 - **Fatto (SNZ-42, 16/12/2026)**: a `PlayerKilled` l'ospite mette inventario, arma, armatura e monete (l'oggetto `coin`) in un corpo della partita
   (salvataggio alla versione 7, `corpses`) e lo fa vedere a tutti, vestito e sdraiato, dov'è caduto; il personaggio resta vuoto, con livello ed
   esperienza. Dopo `death.respawnSeconds` rinasce a vita piena accanto a un letto della casa comune del campo base (uno per personaggio). Il baule
   condiviso non c'è ancora (SNZ-25): la morte non tocca `baseCamp`. Nella regione e nel dungeon vale la stessa regola; i corpi fuori dal dungeon
-  spariscono dopo `death.corpseDays` giorni, quelli nel dungeon restano. Decisioni della card: un compagno può ancora dare un oggetto a chi è morto, e
-  lo tiene dopo la rinascita; chi esce da morto si salva al letto e rientra rinato. Prove: `DeathCheck` in `test-game` (morte nel dungeon di prova F6,
-  il dungeon e il suo nemico restano com'erano) e la partita della morte in `test-combattimento`.
+  spariscono dopo `death.corpseDays` giorni, quelli nel dungeon restano (provato solo nel livello 1, `CorpsesTests`: un dungeon vero non c'è ancora).
+  Decisioni della card: un compagno può ancora dare un oggetto a chi è morto, e lo tiene dopo la rinascita; chi esce da morto si salva al letto e rientra
+  rinato. Prove: `DeathCheck` in `test-game` (morte nella stanza del dungeon di prova F6, che sta nella scena di prova e per la morte è regione: la stanza e
+  il suo nemico restano, il corpo scade dopo i giorni) e la partita della morte in `test-combattimento`.
   **Resta**: il dungeon a più piani e il suo reset, con lo svuotamento dei corpi rimasti (SNZ-41: oggi `Corpses.Expire` li lascia per sempre quando
   il luogo è un dungeon); svuotare un corpo e farlo sparire (SNZ-43); il blocco del morto (SNZ-44).
 

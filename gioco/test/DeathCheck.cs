@@ -20,11 +20,12 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 della morte (SNZ-42), dalla scena principale coi dati veri e i comandi di prova, da soli: il personaggio, con pozioni, monete e
-/// un'arma indosso, va nel dungeon di prova (F6) e un nemico lo uccide. Resta il corpo, dov'è caduto, con tutto ciò che aveva; la partita
-/// salvata lo dice, col personaggio vuoto, livello ed esperienza com'erano, e già al letto (chi esce da morto rientra rinato). Prima del tempo
-/// del parametro resta morto; dopo rinasce a vita piena accanto a un letto del campo base, vuoto, e ci resta in piedi. Il dungeon resta com'è:
-/// la stanza, il nemico vivo e il corpo. Il corpo non si vede finché il personaggio è lì a terra, poi sì; dopo i giorni del parametro sparisce,
-/// anche dalla partita salvata.
+/// un'arma indosso, va nella stanza del dungeon di prova (F6) e un nemico lo uccide. La stanza sta nella scena di prova (luogo <c>test_play</c>, che
+/// non è un dungeon): per le regole della morte è la regione. Resta il corpo, dov'è caduto, con tutto ciò che aveva; la partita salvata lo dice,
+/// col personaggio vuoto, livello ed esperienza com'erano, e già al letto (chi esce da morto rientra rinato). Prima del tempo del parametro resta
+/// morto; dopo rinasce a vita piena accanto a un letto del campo base, vuoto, e ci resta in piedi. La stanza resta com'è, col nemico vivo e il
+/// corpo. Il corpo non si vede finché il personaggio è lì a terra, poi sì; dopo i giorni del parametro sparisce, anche dalla partita salvata,
+/// come fuori dal dungeon. Che nel dungeon il corpo resti lo prova il livello 1 (<c>CorpsesTests</c>): un dungeon vero non c'è ancora (SNZ-41).
 /// </summary>
 public static class DeathCheck
 {
@@ -98,7 +99,7 @@ public static class DeathCheck
             return;
         }
 
-        // Nel dungeon di prova, con un nemico che lo uccide.
+        // Nella stanza del dungeon di prova (per la morte, regione), con un nemico che lo uccide.
         var samples = play.GetNode<StyleSamples>("StyleSamples");
         samples.Go(dungeon: true);
         await Physics(host, 5);
@@ -158,7 +159,7 @@ public static class DeathCheck
         var progress = main.Simulation.State.Progression.ProgressOf(characterId);
         Expect((progress.Level, progress.Experience) == (2, 130), $"rinato, livello {progress.Level} ed esperienza {progress.Experience} cambiati");
 
-        // Il dungeon resta com'è: la stanza, il nemico vivo, e il corpo, che adesso si vede.
+        // La stanza resta com'è, col nemico vivo e il corpo, che adesso si vede.
         corpses = Corpses(play);
         Expect(GodotObject.IsInstanceValid(room) && room!.IsInsideTree() && samples.Shown == room, "il dungeon di prova non c'è più");
         Expect(GodotObject.IsInstanceValid(foe) && foe.IsInsideTree() && !foe.Combatant.Health.IsDead, "il nemico del dungeon non c'è più");
