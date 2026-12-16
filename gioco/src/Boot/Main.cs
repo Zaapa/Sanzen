@@ -398,7 +398,8 @@ public partial class Main : Node3D
         invite.Nearby = new ItemsInReach(items.InReach, items.PickUp, screen.OpenCorpse).Spots;
         (invite.Player, invite.Camera, invite.Reach) = (testPlay.Player, testPlay.Camera, interactions.Reach);
         PointerControl? pointer = null;
-        invite.CanAct = () => !screen.Visible && !testPlay.PlayerCombat.IsDead
+        // Da KO non si fruga né si raccoglie (SNZ-203).
+        invite.CanAct = () => !screen.Visible && !testPlay.PlayerCombat.IsDead && !testPlay.PlayerCombat.IsDown
             && (GodotObject.IsInstanceValid(pointer) ? pointer : pointer = testPlay.GetNodeOrNull<PointerControl>(PointerPath)) is not { IsScreenOpen: true };
         testPlay.AddChild(invite);
     }
@@ -663,6 +664,10 @@ public partial class Main : Node3D
                 match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
                 match.Leftovers = new MatchLeftovers(match, () => Campaign, campaign => CommitHosted(campaign, true), () => PointOf(Places.BaseCamp));
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
+                var pointer = testPlay.GetNodeOrNull<PointerControl>("PointerControl");
+                var view = new MatchKnockouts.View(testPlay.Player, testPlay.Camera, () => pointer is not { IsScreenOpen: true });
+                match.Knockouts = new MatchKnockouts(match, simulation, GameEvents, () => _own, view);
+                testPlay.OffersRescue = () => match.Knockouts.Offers;
             }
 
             _match = match;

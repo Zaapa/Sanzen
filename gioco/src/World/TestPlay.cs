@@ -155,6 +155,9 @@ public partial class TestPlay : Node3D
 
     private MatchSync? Match => GetNodeOrNull<MatchSync>("Match");
 
+    /// <summary>Se adesso c'è l'invito a rianimare un compagno KO (SNZ-203): gli altri inviti tacciono. Lo mette chi apre la scena; senza, mai.</summary>
+    public Func<bool>? OffersRescue { get; set; }
+
     /// <summary>La riga di misura; coi comandi di prova spenti non c'è.</summary>
     public PerformanceLine? Performance => GetNodeOrNull<PerformanceLine>("PerformanceLine");
 
@@ -452,6 +455,7 @@ public partial class TestPlay : Node3D
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
         PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
+        PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
         Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
     }
 
@@ -533,6 +537,7 @@ public partial class TestPlay : Node3D
             combatant.Face(Player.GlobalRotation.Y); // lo scudo para ciò che ha davanti (SNZ-190)
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
+            Player.Animator.IsDown = combatant.Health.IsDown;
 
             // In gruppo, vita e massima come le dice l'ospite, insieme: qui la massima cambia prima, e sembrerebbe una cura.
             var (health, most) = Match?.Combat?.ToldLife(combatant.Id) ?? (combatant.Health.Current, combatant.Health.Max);

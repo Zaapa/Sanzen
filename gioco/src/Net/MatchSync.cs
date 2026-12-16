@@ -99,6 +99,9 @@ public partial class MatchSync : Node
     /// <summary>Chi cade nel vuoto torna al campo base (SNZ-114); la mette <c>Main</c> aprendo la scena. Senza, si cade senza fine.</summary>
     public MatchFalls? Falls { get; set; }
 
+    /// <summary>Il KO e la rianimazione (SNZ-203); li mette <c>Main</c> aprendo la scena. Senza, nessuno invita a rianimare.</summary>
+    public MatchKnockouts? Knockouts { get; set; }
+
     /// <summary>Le pile che aspettano a terra al campo base (SNZ-198); <c>null</c> se la scena non le segue.</summary>
     public MatchLeftovers? Leftovers { get; set; }
 
@@ -203,6 +206,9 @@ public partial class MatchSync : Node
     /// <summary>Da chi decide: se il personaggio del peer è morto (<see cref="MatchCombat.IsDead"/>).</summary>
     public bool IsDead(int peer) => Combat?.IsDead(peer) ?? false;
 
+    /// <summary>Sull'ospite (o da soli): se il personaggio del peer è KO (SNZ-203).</summary>
+    public bool IsDown(int peer) => Combat?.IsDown(peer) ?? false;
+
     /// <summary>Sull'ospite: un rifiuto nel registro, al più una riga al secondo per client (<see cref="RefusalLog"/>).</summary>
     public void LogRefusal(int peer, string message)
     {
@@ -249,6 +255,7 @@ public partial class MatchSync : Node
 
         Combat?.Open();
         Deaths?.Open();
+        Knockouts?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -286,6 +293,7 @@ public partial class MatchSync : Node
     {
         Combat?.Close();
         Deaths?.Close();
+        Knockouts?.Close();
         if (_listening)
         {
             _listening = false;
@@ -303,6 +311,7 @@ public partial class MatchSync : Node
         Faces?.Step(delta);
         Deaths?.Step();
         Falls?.Step();
+        Knockouts?.Step();
         Leftovers?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
@@ -466,7 +475,8 @@ public partial class MatchSync : Node
 
     private void ResolvePickup(int id, int peer)
     {
-        if (IsDead(peer))
+        // Da morti e da KO (SNZ-203) non si raccoglie.
+        if (IsDead(peer) || IsDown(peer))
         {
             Items?.Answer(peer, null);
             return;
@@ -655,6 +665,17 @@ public partial class MatchSync : Node
         if (IsClient && _hostInWorld)
         {
             RpcId(HostPeer, MethodName.DrinkPotion);
+        }
+    }
+
+    /// <summary>Sul client: il personaggio comincia a rianimare un compagno KO, o si stacca (SNZ-203); conta e decide l'ospite.</summary>
+    public void RequestRescue(RescueRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (IsClient && _hostInWorld)
+        {
+            SendOwnState();
+            RpcId(HostPeer, MethodName.HoldRescue, request.ToBytes());
         }
     }
 
@@ -1089,6 +1110,16 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Combat?.DecideAbility(peer, AbilityRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void HoldRescue(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Knockouts?.Decide(peer, RescueRequest.FromBytes(data));
         }
     }
 

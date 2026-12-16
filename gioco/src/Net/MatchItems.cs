@@ -349,10 +349,10 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     /// </summary>
     public void DecideCorpseTake(int peer, CorpseTake? take)
     {
-        if (match.IsDead(peer) || PartyOf(peer) is not { } to || match.PositionOf(peer) is not { } at || match.Deaths is not { } deaths
+        if (match.IsDead(peer) || match.IsDown(peer) || PartyOf(peer) is not { } to || match.PositionOf(peer) is not { } at || match.Deaths is not { } deaths
             || deaths.CharacterOf(peer) is not { } looterId)
         {
-            // Da morti, o senza personaggio, non si prende niente, senza parole: sul client la schermata è già ferma.
+            // Da morti, da KO (SNZ-203) o senza personaggio, non si prende niente, senza parole: sul client la schermata è già ferma.
             Answer(peer, null);
             return;
         }

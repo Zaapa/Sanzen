@@ -39,6 +39,14 @@ public sealed class CharacterMotion
     public const string Dash = "dash";
     public const string DashBack = "dash_back";
 
+    // Il KO (SNZ-203, le clip di SNZ-205): la caduta, a terra fermo, lo strisciare, il rialzarsi; e chi rianima. Chi non le ha cade come
+    // da morto, e resta in quella posa.
+    public const string KoFall = "ko_fall";
+    public const string KoIdle = "ko_idle";
+    public const string KoCrawl = "ko_crawl";
+    public const string KoRise = "ko_rise";
+    public const string Revive = "revive";
+
     // Il posto della corsa e del passo da accovacciati in _steps, dopo le tre camminate.
     private const int RunStep = 3;
     private const int CrouchStep = 4;
@@ -54,6 +62,11 @@ public sealed class CharacterMotion
     // Quanto può pendere, in radianti, il terreno a cui ci si adagia scivolando.
     private const float MostIncline = 0.8f;
 
+    // Un ciclo di ko_crawl porta avanti la mano a terra di tante unità del modello (gioco/asset/ELENCO.md, SNZ-205): sedici fanno un metro
+    // del modello. Strisciando la clip va a questo passo, perché la mano non scivoli.
+    private const float CrawlCycleUnits = 6.9f;
+    private const float UnitsPerMeter = 16f;
+
     private readonly PoseRig _rig;
     private readonly MotionSettings _settings;
     private readonly PoseClip _idle;
@@ -62,6 +75,12 @@ public sealed class CharacterMotion
     private readonly PoseClip[] _steps;
     private readonly Vector2[] _strides;
     private readonly PoseClip _death;
+    private readonly PoseClip? _koFall;
+    private readonly PoseClip? _koIdle;
+    private readonly PoseClip? _koCrawl;
+    private readonly PoseClip? _koRise;
+    private readonly PoseClip? _revive;
+    private readonly float _crawlStride;
     private readonly HitMotion _hits;
     private readonly AirMotion _air;
     private readonly DashMotion _dash;
@@ -95,6 +114,12 @@ public sealed class CharacterMotion
     private float _slideLinear;
     private float _deathTime;
     private float _dying;
+    private float _crawlTime;
+    private float _crawling;
+    private float _riseTime = -1f;
+    private bool _wasDown;
+    private float _reviveTime;
+    private float _reviving;
 
     private CharacterMotion(PoseRig rig, IReadOnlyDictionary<string, PoseClip> clips, Soles soles, float scale, MotionSettings settings)
     {
@@ -111,6 +136,9 @@ public sealed class CharacterMotion
         // Chi non ha la sua corsa corre coi passi della camminata, più in fretta; e così chi non sa accovacciarsi.
         _steps = [clips[Walk], clips[WalkLeft], clips[WalkRight], clips.GetValueOrDefault(Run) ?? clips[Walk], clips.GetValueOrDefault(CrouchWalk) ?? clips[Walk]];
         _death = clips[Death];
+        (_koFall, _koIdle, _koCrawl) = (clips.GetValueOrDefault(KoFall), clips.GetValueOrDefault(KoIdle), clips.GetValueOrDefault(KoCrawl));
+        (_koRise, _revive) = (clips.GetValueOrDefault(KoRise), clips.GetValueOrDefault(Revive));
+        _crawlStride = CrawlCycleUnits / UnitsPerMeter * scale;
         _pelvis = rig.Find("pelvis");
         _torso = rig.Find("torso");
         _head = rig.Find("head");
@@ -136,6 +164,18 @@ public sealed class CharacterMotion
 
     /// <summary>Vero se il personaggio è morto: cade e resta a terra; tornato falso si rialza.</summary>
     public bool IsDead { get; set; }
+
+    /// <summary>
+    /// Vero se il personaggio è KO (SNZ-203): cade (<c>ko_fall</c>) e resta a terra (<c>ko_idle</c>); se si muove striscia (<c>ko_crawl</c>, al
+    /// passo della clip). Tornato falso, e non morto, si rialza (<c>ko_rise</c>). Senza quelle clip cade come da morto e ne tiene la posa.
+    /// </summary>
+    public bool IsDown { get; set; }
+
+    /// <summary>Vero mentre rianima un compagno KO (SNZ-203): in ginocchio, le mani sulla sua schiena (<c>revive</c>).</summary>
+    public bool IsReviving { get; set; }
+
+    /// <summary>La velocità, in metri al secondo, a cui <c>ko_crawl</c> striscia senza che le mani scivolino; 0 se non c'è.</summary>
+    public float CrawlSpeed => _koCrawl is null ? 0f : _crawlStride / _koCrawl.Length;
 
     /// <summary>Vero se ha un'arma in mano: il colpo è quello con l'arma, se no un pugno.</summary>
     public bool IsArmed { get; set; }
@@ -335,19 +375,34 @@ public sealed class CharacterMotion
     public void PlayJump() => _air.Jump();
 
     /// <summary>È già morto quando compare: al prossimo passo è a terra, nella posa in cui la caduta finisce, senza cadere.</summary>
-    public void LieDown()
+    public void LieDown() => LieDown(isDown: false);
+
+    /// <summary>Come <see cref="LieDown()"/>, KO (SNZ-203) se <paramref name="isDown"/>, se no morto.</summary>
+    public void LieDown(bool isDown)
     {
-        IsDead = true;
-        (_deathTime, _dying) = (_death.Length, 1f);
+        (IsDead, IsDown, _wasDown) = (!isDown, isDown, isDown);
+        (_deathTime, _dying, _riseTime) = (Math.Max(_death.Length, _koFall?.Length ?? 0f), 1f, -1f);
     }
 
     /// <summary>Un passo di tempo: <paramref name="forward"/> e <paramref name="left"/> sono la velocità rispetto a dove guarda il corpo.</summary>
     public void Step(float seconds, float forward, float left)
     {
         var velocity = IsDead ? Vector2.Zero : new Vector2(forward, left);
+
+        // Rialzato da KO si alza con la sua clip, e fino alla fine conta come a terra; una nuova caduta comincia dall'inizio.
+        if (_wasDown != IsDown)
+        {
+            _riseTime = !IsDown && !IsDead && _koRise is not null ? 0f : -1f;
+            _deathTime = IsDown ? 0f : _deathTime;
+        }
+
+        _wasDown = IsDown;
+        _riseTime = _riseTime < 0f || IsDown || IsDead || _riseTime + seconds >= _koRise!.Length ? -1f : _riseTime + seconds;
+        var isRising = _riseTime >= 0f;
+        var lies = IsDead || IsDown || isRising;
         var low = IsLow ? 1f : 0f;
         _lowTime = _started ? Math.Clamp(_lowTime + ((IsLow ? seconds : -seconds) / _settings.CrouchSeconds), 0f, 1f) : low;
-        var isSliding = IsSliding && !IsDead;
+        var isSliding = IsSliding && !lies;
         _slideTime = isSliding ? (_slideLinear > 0f && _wasSliding ? _slideTime + seconds : 0f) : _slideTime;
         _slideLinear = _started ? Math.Clamp(_slideLinear + (isSliding ? seconds / _settings.SlideInSeconds : -seconds / _settings.SlideOutSeconds), 0f, 1f) : isSliding ? 1f : 0f;
         _wasSliding = isSliding;
@@ -355,21 +410,28 @@ public sealed class CharacterMotion
         // Prima delle gambe: ciò che conta è com'erano le cosce allo stacco.
         var ahead = _reversed || RunSpeed <= 0f ? 0f : Math.Clamp(velocity.Length() / RunSpeed, 0f, 1f);
         var isRightAhead = _rotations[_thighs[1]].X > _rotations[_thighs[0]].X;
-        _air.Step(seconds, IsAirborne && !IsDead, VerticalSpeed, TakeOffSpeed, FlightSeconds, ahead, isRightAhead, SlideWeight, !_started);
+        _air.Step(seconds, IsAirborne && !lies, VerticalSpeed, TakeOffSpeed, FlightSeconds, ahead, isRightAhead, SlideWeight, !_started);
         StepLegs(seconds, velocity);
-        _dash.Step(seconds, IsDashing && !IsDead, _backward, isRightAhead, SlideWeight, !_started);
+        _dash.Step(seconds, IsDashing && !lies, _backward, isRightAhead, SlideWeight, !_started);
         _started = true;
         _idleTime = (_idleTime + seconds) % _idle.Length;
         _crouchTime = (_crouchTime + seconds) % _crouchIdle.Length;
         _hits.Step(seconds);
         _draw.Step(seconds, IsWeaponDrawn, IsAttacking, _hits.Drawing, isSliding || IsDashing, IsDead);
-        _shield.Step(seconds, IsGuarding && !IsDead);
-        _deathTime = IsDead ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
-        _dying = Math.Clamp(_dying + ((IsDead ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
+        _shield.Step(seconds, IsGuarding && !lies);
+        _deathTime = lies ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
+        _dying = Math.Clamp(_dying + ((lies ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
+        var crawls = IsDown && _koCrawl is not null && velocity.Length() >= StillSpeed / 4f;
+        _crawling = Math.Clamp(_crawling + ((crawls ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
+        _crawlTime = IsDown && _koCrawl is not null ? (_crawlTime + (velocity.Length() * seconds / _crawlStride * _koCrawl.Length)) % _koCrawl.Length : 0f;
+        var revives = IsReviving && !lies && _revive is not null;
+        _reviving = Math.Clamp(_reviving + ((revives ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
+        _reviveTime = _reviving > 0f ? (_reviveTime + seconds) % _revive!.Length : 0f;
 
         BlendClips();
         TurnTowardsTheWay();
-        Fall();
+        Fall(isRising);
+        Kneel();
         StandOnTheSoles();
         LieOnTheSlope(seconds);
         _draw.Place(_rotations, _positions, _posed, (1f - SlideWeight) * (1f - DashWeight) * (1f - _dying));
@@ -543,18 +605,58 @@ public sealed class CharacterMotion
         }
     }
 
-    private void Fall()
+    // A terra: la morte, o il KO con le sue clip (la caduta, poi fermo o strisciando, e il rialzarsi).
+    private void Fall(bool isRising)
     {
         if (_dying <= 0f)
         {
             return;
         }
 
-        var time = Math.Min(_deathTime, _death.Length);
+        var ko = (IsDown || isRising) && _koFall is not null && _koIdle is not null;
         for (var bone = 0; bone < _rotations.Length; bone++)
         {
-            _rotations[bone] = Quaternion.Slerp(_rotations[bone], _death.Rotation(bone, time) ?? Quaternion.Identity, _dying);
-            _positions[bone] = Vector3.Lerp(_positions[bone], _death.Position(bone, time) ?? Vector3.Zero, _dying);
+            var (rotation, position) = ko ? DownPose(bone, isRising) : (_death.Rotation(bone, Math.Min(_deathTime, _death.Length)), _death.Position(bone, Math.Min(_deathTime, _death.Length)));
+            _rotations[bone] = Quaternion.Slerp(_rotations[bone], rotation ?? Quaternion.Identity, _dying);
+            _positions[bone] = Vector3.Lerp(_positions[bone], position ?? Vector3.Zero, _dying);
+        }
+    }
+
+    private (Quaternion?, Vector3?) DownPose(int bone, bool isRising)
+    {
+        if (isRising)
+        {
+            return (_koRise!.Rotation(bone, _riseTime), _koRise.Position(bone, _riseTime));
+        }
+
+        if (_deathTime < _koFall!.Length)
+        {
+            return (_koFall.Rotation(bone, _deathTime), _koFall.Position(bone, _deathTime));
+        }
+
+        var idleTime = (_deathTime - _koFall.Length) % _koIdle!.Length;
+        var (rotation, position) = (_koIdle.Rotation(bone, idleTime) ?? Quaternion.Identity, _koIdle.Position(bone, idleTime) ?? Vector3.Zero);
+        if (_crawling > 0f && _koCrawl is not null)
+        {
+            rotation = Quaternion.Slerp(rotation, _koCrawl.Rotation(bone, _crawlTime) ?? Quaternion.Identity, _crawling);
+            position = Vector3.Lerp(position, _koCrawl.Position(bone, _crawlTime) ?? Vector3.Zero, _crawling);
+        }
+
+        return (rotation, position);
+    }
+
+    // Chi rianima s'inginocchia sul compagno (revive), sopra il resto.
+    private void Kneel()
+    {
+        if (_reviving <= 0f)
+        {
+            return;
+        }
+
+        for (var bone = 0; bone < _rotations.Length; bone++)
+        {
+            _rotations[bone] = Quaternion.Slerp(_rotations[bone], _revive!.Rotation(bone, _reviveTime) ?? Quaternion.Identity, _reviving);
+            _positions[bone] = Vector3.Lerp(_positions[bone], _revive.Position(bone, _reviveTime) ?? Vector3.Zero, _reviving);
         }
     }
 

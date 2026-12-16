@@ -204,11 +204,19 @@
 > delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
 > (LB e RB, Q ed E). Le razze hanno la descrizione (`race.<id>.desc`). Nessun messaggio nuovo: `protocolVersion` invariato.
 >
+> **Versione 1.51** (16/12/2026, card SNZ-203, rete): il KO prima della morte e i compagni che rianimano (§6.1 «Il KO»): `Knockouts` e
+> `KnockoutSystem` in `Core/Rules/Combat` e `Core/Sim`, `Health.IsDown`, gli eventi `PlayerDowned` e `PlayerRescued`, `knockout` in
+> `parametri.json` (§8.1). In rete `HealthUpdate.Down` e `HealthUpdate.RescuedBy`, e la richiesta `RescueRequest` (RPC `HoldRescue`): `protocolVersion` 23
+> (`RescueRequest` è il 19). Le clip di SNZ-205 in `CharacterMotion` (`ko_fall`, `ko_idle`, `ko_crawl` al suo passo, `ko_rise`, `revive`). Nel gioco
+> `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
+> nella partita della morte di `test-combattimento`.
+>
 > **Versione 1.52** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
 > limiti della griglia, ognuna nel primo posto libero dove entra, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
 > nella schermata dell'inventario i corpi a portata, che E (`interact`) apre accanto a un corpo, ed E su una pila a terra la raccoglie, con un
 > invito che sceglie insieme a quelli dei luoghi (§7.3, `ItemsInReach`). In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
-> il corpo porta nel testo della sua entità; `protocolVersion` 24 (il 23 è di SNZ-203). Il salvataggio resta alla versione 7.
+> il corpo porta nel testo della sua entità; `protocolVersion` 24, sopra il 23 del KO. Con SNZ-203 l'invito di E sceglie insieme a quello
+> di «Rianima», ogni posto alla portata del suo invito, e da KO non si fruga né si raccoglie. Il salvataggio resta alla versione 8.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -391,12 +399,23 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 - **Svuotare un corpo** (SNZ-43) lo decide l'ospite. Il testo dell'entità `corpse` porta anche il nome del morto e ciò che il corpo porta,
   e ogni client mostra nella schermata dell'inventario i corpi a portata (`inventory.pickUpDistance`), con una voce per pila e «Prendi
   tutto»; accanto a un corpo, `interact` apre la schermata su di lui (§7.3). La richiesta (`CorpseTake`, con la RPC `LootCorpse`) dice il numero dell'entità e la pila come la si vede (posto, oggetto,
-  quantità), o tutto. L'ospite trova il corpo dell'entità (`MatchDeaths.Find`) e decide con `CorpseLoot`: da morti nessuna risposta a
+  quantità), o tutto. L'ospite trova il corpo dell'entità (`MatchDeaths.Find`) e decide con `CorpseLoot`: da morti o da KO nessuna risposta a
   parole; lontano `pickup_too_far`; una pila che il corpo non porta più così `corpse_changed`; il proprio corpo in un luogo chiuso
   `corpse_unreachable` (il blocco del morto, SNZ-44: oggi nessun luogo è chiuso, il gancio è `MatchDeaths.Places.IsBarred`); ciò che non
   entra resta al corpo. Poi toglie dal corpo (`Corpses.Loot`, senza salvare), mette nell'inventario che tiene del membro e salva una volta
   sola; il client riceve un `InventoryUpdate` per pila, la risposta sull'ultimo. Il corpo cambiato rinasce per tutti con un numero nuovo
   (girato com'era), così una richiesta partita prima trova il corpo che non c'è più; vuoto, sparisce. Ciò che si prende è di chi lo prende.
+- **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
+  rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
+  e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
+  `knockout.rescueHealthShare` della vita (`PlayerRescued`); il client lo chiede con `RescueRequest`, e l'ospite conta il tempo e rifiuta chi
+  rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
+  finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
+  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base lo finisce solo chi lo inseguiva e l'aveva a
+  portata). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
+  `knockout.crawlShare` del passo, cioè al passo di `ko_crawl`, e rialzati ci si alza con `ko_rise`. Chi rianima va da sé a inginocchiarsi
+  di fronte al busto del compagno (`PlayerController.KneelAt`) con `revive`, e tutti lo vedono: l'ospite dice chi rianima in
+  `HealthUpdate.RescuedBy`.
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
@@ -1091,7 +1110,9 @@ Dalla SNZ-43 sono posti dell'invito anche le **pile a terra** e i **corpi** a po
 `MatchItems.InReach`): `ItemsInReach` mette su ogni entità il suo posto, che `InteractionInvite.Nearby` offre insieme a quelli del luogo.
 Su una pila `interact` la raccoglie con la stessa richiesta della schermata (`IItemExchange.PickUp`, decide l'ospite); su un corpo apre la
 schermata dell'inventario sulla sua lista (`InventoryScreen.OpenCorpse`). Gli inviti nell'albero che possono agire scelgono insieme, fra
-tutti i loro posti, con la stessa regola: uno solo invita, e `interact` usa solo quello.
+tutti i loro posti, con la stessa regola, ognuno alla portata del suo invito (`InteractionChoice.Pick` con una portata per posto: si
+raccoglie a `interaction.reach`, si rianima a `knockout.rescueReach`): uno solo invita, e `interact` usa solo quello. Da KO l'invito
+delle pile e dei corpi tace, e l'ospite non fa né raccogliere né frugare (SNZ-203).
 
 #### Il tema «Forgia» (SNZ-75)
 

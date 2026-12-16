@@ -38,7 +38,8 @@ public static class Damage
     /// <see cref="Combatant.DodgeSecondsLeft"/>) non perde niente, e si pubblica <see cref="CombatantDodged"/>. Lo scudo alzato di chi è colpito
     /// (SNZ-190, <see cref="ShieldGuard"/>) para i colpi da davanti: ne toglie una parte, o con la parata perfetta tutto, e allora chi ha colpito
     /// barcolla e il prossimo colpo di chi ha parato è un contrattacco (<see cref="Combatant.Riposte"/>); <see cref="CombatantDamaged.Guard"/> lo dice. Il colpo su un giocatore
-    /// lontano si decide quando lo vede lui (<see cref="Combatant.BlowDelaySeconds"/>). L'esito dice i punti persi adesso.
+    /// lontano si decide quando lo vede lui (<see cref="Combatant.BlowDelaySeconds"/>). Un personaggio che può andare KO (SNZ-203, <see cref="Combatant.CanGoDown"/>)
+    /// a vita zero non muore: va KO, e si pubblica <see cref="PlayerDowned"/>; se è già KO, il colpo lo uccide. L'esito dice i punti persi adesso.
     /// </summary>
     public static int Deal(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
     {
@@ -67,6 +68,15 @@ public static class Damage
             return 0;
         }
 
+        // Chi è KO e viene colpito ancora muore (SNZ-203): non schiva e non para.
+        if (target.Health.IsDown)
+        {
+            target.Health.Finish();
+            publish(new CombatantDamaged(target.Id, attacker.Id, 0, 0));
+            publish(DeathOf(target, attacker));
+            return 0;
+        }
+
         if (target.DodgeSecondsLeft > 0)
         {
             publish(new CombatantDodged(target.Id, attacker.Id));
@@ -85,8 +95,18 @@ public static class Damage
 
         amount = guard == GuardOutcome.Blocked ? target.Guard!.Reduce(amount) : amount;
         var lost = target.IsUnbreakable ? 0 : target.Health.Lose(amount);
+        var goesDown = target.Health.Current <= 0 && target.Team == CombatTeam.Players && target.CanGoDown;
+        if (goesDown)
+        {
+            target.Health.Down(); // prima del colpo: chi lo sente sa già che è KO, non morto
+        }
+
         publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current) { Guard = guard });
-        if (target.Health.IsDead)
+        if (goesDown)
+        {
+            publish(new PlayerDowned(target.Id, attacker.Id, target.LocationId, target.Position));
+        }
+        else if (target.Health.IsDead)
         {
             publish(DeathOf(target, attacker));
         }
@@ -95,7 +115,7 @@ public static class Damage
     }
 
     // Chi uccide un personaggio se lo ricorda (SNZ-21).
-    private static IDomainEvent DeathOf(Combatant dead, Combatant killer)
+    internal static IDomainEvent DeathOf(Combatant dead, Combatant killer)
     {
         if (dead.Team != CombatTeam.Players)
         {

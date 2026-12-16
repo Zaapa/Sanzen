@@ -212,6 +212,12 @@ public class GameParametersTests
     [InlineData("\"corpseDays\": 2", "\"corpseDays\": 0", "death.corpseDays", ContentErrorCodes.OutOfRange)]
     [InlineData("\"bedClearance\": 0.4", "\"bedClearance\": -0.1", "death.bedClearance", ContentErrorCodes.OutOfRange)]
     [InlineData("\"voidDepth\": 25.0", "\"voidDepth\": 0", "death.voidDepth", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"seconds\": 20.0", "\"seconds\": 0", "knockout.seconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"rescueSeconds\": 2.0", "\"rescueSeconds\": -1", "knockout.rescueSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"rescueReach\": 1.5", "\"rescueReach\": 0", "knockout.rescueReach", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"rescueHealthShare\": 0.25", "\"rescueHealthShare\": 1.5", "knockout.rescueHealthShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"crawlShare\": 0.3", "\"crawlShare\": 0", "knockout.crawlShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"enemies\": \"engaged\"", "\"enemies\": \"sometimes\"", "knockout.enemies", ContentErrorCodes.OutOfRange)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)
     {
         var text = TestParameters.Valid.Replace(before, after, StringComparison.Ordinal);
@@ -229,6 +235,15 @@ public class GameParametersTests
         var death = LoadParameters(TestParameters.Valid).Death;
 
         Assert.Equal((5.0, 2, 0.4f, 25f), (death.RespawnSeconds, death.CorpseDays, death.BedClearance, death.VoidDepth));
+    }
+
+    // SNZ-203: quanto si resta KO, quanto si tiene premuto per rianimare, da che distanza, con quanta vita ci si rialza, come si striscia e i nemici.
+    [Fact]
+    public void Load_ReadsTheKnockoutParameters()
+    {
+        var knockout = LoadParameters(TestParameters.Valid).Knockout;
+
+        Assert.Equal((20.0, 2.0, 1.5f, 0.25, 0.3f, "engaged"), (knockout.Seconds, knockout.RescueSeconds, knockout.RescueReach, knockout.RescueHealthShare, knockout.CrawlShare, knockout.Enemies));
     }
 
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
