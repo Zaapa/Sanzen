@@ -19,7 +19,14 @@ public class RoomGraphComposerTests
     [Fact]
     public void AThousandFloors_FromDifferentSeeds_KeepEveryRule()
     {
-        var group = SampleRooms.Group;
+        foreach (var group in (RoomGroup[])[SampleRooms.Group, SampleRooms.Narrow])
+        {
+            AThousandFloors(group);
+        }
+    }
+
+    private static void AThousandFloors(RoomGroup group)
+    {
         for (var seed = 1; seed <= 1000; seed++)
         {
             var floor = 1 + (seed % SampleRooms.Biome.Floors);
@@ -57,6 +64,60 @@ public class RoomGraphComposerTests
         var again = new RoomGraphComposer(SampleRooms.Parameters).Compose(seed, SampleRooms.Biome, SampleRooms.Group).Value;
 
         Assert.Equal(first.Describe(), again.Describe());
+    }
+
+    [Fact]
+    public void AFixedSeed_GivesAlwaysThisFloor_OnEveryPcAndVersion()
+    {
+        // Il riferimento del determinismo: se cambia, cambiano i piani di chi ha già un seme (SNZ-41).
+        const string Expected = """
+        0 ingresso Entrance giri 0 variante 0 principale nemici  bottino 0 distruttibili 1,1
+        1 sala_media Room giri 1 variante 0 principale nemici goblin,- bottino 1 distruttibili 1,0,1
+        2 corridoio_curva Corridor giri 2 variante 0 principale nemici  bottino 0 distruttibili
+        3 sala_stretta Room giri 1 variante 0 principale nemici -,goblin,-,- bottino 0 distruttibili 1
+        4 corridoio_curva Corridor giri 2 variante 0 principale nemici  bottino 1 distruttibili
+        5 salto Room giri 2 variante 0 principale nemici  bottino 0 distruttibili
+        6 corridoio_curva Corridor giri 0 variante 1 principale nemici  bottino 0 distruttibili
+        7 enigma Room giri 1 variante 0 principale nemici  bottino 0 distruttibili 1
+        8 corridoio_curva Corridor giri 3 variante 0 principale nemici  bottino 0 distruttibili
+        9 salto Room giri 1 variante 0 principale nemici  bottino 1 distruttibili
+        10 corridoio_curva Corridor giri 3 variante 0 principale nemici  bottino 0 distruttibili
+        11 trono Boss giri 3 variante 0 principale nemici goblin bottino 0,1 distruttibili
+        12 corridoio_dritto Corridor giri 3 variante 0 principale nemici  bottino  distruttibili 0
+        13 sala_grande Room giri 3 variante 1 nemici -,goblin,- bottino 0,0 distruttibili 0,1
+        14 corridoio_dritto Corridor giri 3 variante 0 nemici  bottino  distruttibili 0
+        15 sala_media Room giri 0 variante 1 nemici goblin,goblin bottino 0 distruttibili 0,0,0
+        16 corridoio_curva Corridor giri 0 variante 0 nemici  bottino 1 distruttibili
+        17 sala_grande Room giri 2 variante 1 nemici -,goblin,goblin bottino 0,0 distruttibili 0,0
+        18 corridoio_dritto Corridor giri 1 variante 0 nemici  bottino  distruttibili 1
+        19 cripta_nascosta Secret giri 0 variante 0 nemici  bottino 1 distruttibili
+        20 corridoio_dritto Corridor giri 3 variante 0 nemici  bottino  distruttibili 1
+        0 North - 2 South
+        2 West - 1 East
+        1 West - 4 South
+        4 West - 3 East
+        3 West - 6 East
+        6 North - 5 South
+        5 East - 8 South
+        8 East - 7 South
+        7 West - 10 South
+        10 East - 9 West
+        9 South - 12 West
+        12 East - 11 West
+        5 North - 14 West
+        14 East - 13 East
+        13 South - 16 East
+        16 North - 15 East
+        15 South - 18 West
+        18 East - 17 South
+        17 West - 20 East
+        20 West - 19 West
+        percorso 0 2 1 4 3 6 5 8 7 10 9 12 11
+        """;
+
+        var layout = Composer.Compose(new FloorSeed(20261216, 10), SampleRooms.Biome, SampleRooms.Group).Value;
+
+        Assert.Equal(Expected.Split('\n').Select(line => line.TrimEnd()), layout.Describe().TrimEnd('\n').Split('\n').Select(line => line.TrimEnd()));
     }
 
     [Fact]

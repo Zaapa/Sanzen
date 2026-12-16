@@ -1975,6 +1975,9 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   Un gruppo con cui non si compone un piano lo dice `RoomGroup.Problems()`: manca un ingresso, una stanza, un passaggio, un boss o un
   premio; nessuna stanza senza combattimento (serve al ritmo e alla stanza prima del boss); una stanza o un corridoio con meno di 2 uscite,
   gli altri con meno di 1; una stanza di combattimento senza punti `nemico`; un premio senza punti `bottino`; un pezzo senza il suo `.livello`.
+  Con i numeri di `dungeon.floor` (`Problems(parameters)`, prima di comporre): le deviazioni che i parametri rendono obbligate (`deviationsMin`,
+  o `rooms` oltre `mainPathMax`) senza stanze con una terza uscita per ospitarle; due parti che il compositore deve unire (ingresso e stanza,
+  stanza e stanza, stanza e passaggio, boss, premio, zona segreta) senza un confine diretto né un corridoio che confini con tutte e due.
 - **I numeri** stanno in `parametri.json`, `dungeon.floor`: `rooms` (le stanze normali del piano), `mainPathMin`-`mainPathMax` (quante sul
   percorso principale), `deviationsMin`-`deviationsMax`, `secretZones` (quante deviazioni finiscono nella zona segreta, se il gruppo ne ha),
   `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto).

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Parameters;
 
 namespace Sanzen.Core.Rules.Dungeon;
 
@@ -35,9 +36,10 @@ public sealed class RoomGroup
     /// Il gruppo dal testo di <c>gruppo.json</c> e dai <c>.livello</c> della sua cartella: <paramref name="shapeOf"/> dà la forma del
     /// <c>.livello</c> che ha quel nome, o <c>null</c> se nella cartella non c'è.
     /// </summary>
-    public static Result<RoomGroup> Read(string name, string json, Func<string, RoomShape?> shapeOf)
+    public static Result<RoomGroup> Read(string name, string json, Func<string, RoomShape?> shapeOf, DungeonFloorParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(json);
+        ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(shapeOf);
         RoomGroupFile? file;
         try
@@ -69,7 +71,7 @@ public sealed class RoomGroup
         }
 
         var group = new RoomGroup(name, pieces);
-        errors.AddRange(group.Problems());
+        errors.AddRange(group.Problems(parameters));
         return errors.Count > 0 ? Result<RoomGroup>.Failure(errors) : Result<RoomGroup>.Success(group);
     }
 
@@ -77,8 +79,9 @@ public sealed class RoomGroup
     /// Ciò che impedisce di comporre un piano con questi pezzi, qualunque seme: un nome ripetuto, una parte che manca, un pezzo con
     /// troppo poche uscite o senza i punti che la sua parte vuole. Vuoto se il gruppo va.
     /// </summary>
-    public IReadOnlyList<Error> Problems()
+    public IReadOnlyList<Error> Problems(DungeonFloorParameters parameters)
     {
+        ArgumentNullException.ThrowIfNull(parameters);
         var errors = new List<Error>();
         void Report(string detail) => errors.Add(new Error(DungeonErrorCodes.InvalidPiece, $"{Name}: {detail}"));
 
@@ -134,6 +137,45 @@ public sealed class RoomGroup
             }
         }
 
+        // Le deviazioni che i parametri rendono obbligate: le stanze del percorso che le ospitano vogliono una terza uscita.
+        var mustDeviate = parameters.DeviationsMin > 0 || parameters.Rooms > parameters.MainPathMax;
+        var mostExits = Of(RoomRole.Room).Select(piece => piece.Shape.Exits.Count).DefaultIfEmpty(0).Max();
+        var deviations = Math.Max(parameters.DeviationsMin, mustDeviate ? 1 : 0);
+        if (mustDeviate && parameters.MainPathMax * Math.Max(0, mostExits - 2) < deviations)
+        {
+            Report($"{deviations} deviazioni obbligate dai parametri, e nessuna stanza ha le uscite per ospitarle (al più {mostExits})");
+        }
+
+        // Le parti che il compositore unisce: da sole, o con un corridoio che confini con tutte e due.
+        var joins = new List<(RoomRole From, RoomRole To)> { (RoomRole.Entrance, RoomRole.Room), (RoomRole.Room, RoomRole.Passage), (RoomRole.Room, RoomRole.Boss) };
+        if (parameters.MainPathMin >= 2 || parameters.Rooms > parameters.MainPathMax)
+        {
+            joins.Add((RoomRole.Room, RoomRole.Room));
+        }
+
+        if (mustDeviate || parameters.DeviationsMax > 0)
+        {
+            joins.Add((RoomRole.Room, RoomRole.Reward));
+        }
+
+        if (parameters.SecretZones > 0 && Of(RoomRole.Secret).Count > 0)
+        {
+            joins.Add((RoomRole.Room, RoomRole.Secret));
+        }
+
+        foreach (var (from, to) in joins.Where(join => Of(join.From).Count > 0 && Of(join.To).Count > 0 && !CanJoin(join.From, join.To)))
+        {
+            Report($"nessun {from} si unisce a un {to}: né confine diretto né un corridoio che confini con tutti e due");
+        }
+
         return errors;
+    }
+
+    /// <summary>Se almeno un pezzo di una parte si unisce a uno dell'altra, come fa il compositore.</summary>
+    private bool CanJoin(RoomRole from, RoomRole to)
+    {
+        var corridors = Of(RoomRole.Corridor).Where(corridor => corridor.Shape.Exits.Count >= 2).ToList();
+        return Of(from).Any(one => Of(to).Any(other =>
+            one.CanBorder(other) || corridors.Any(corridor => corridor.CanBorder(one) && corridor.CanBorder(other))));
     }
 }

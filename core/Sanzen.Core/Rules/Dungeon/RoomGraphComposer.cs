@@ -29,7 +29,7 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
             return Result<FloorLayout>.Failure([new Error(DungeonErrorCodes.FloorOutOfRange, $"piano {seed.Floor}, il bioma {biome.Id.Value} ne ha {biome.Floors}")]);
         }
 
-        var problems = rooms.Problems();
+        var problems = rooms.Problems(parameters);
         if (problems.Count > 0)
         {
             return Result<FloorLayout>.Failure(problems);

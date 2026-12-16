@@ -62,5 +62,20 @@ internal static class SampleRooms
             new BiomeSpeciesDef(new SpeciesId("goblin"), 1, [5, 10]),
         ]);
 
-    public static RoomGroup Group => RoomGroup.Read("gruppo_prova", GroupJson, name => Shapes.GetValueOrDefault(name)).Value;
+    public static RoomGroup Group => RoomGroup.Read("gruppo_prova", GroupJson, name => Shapes.GetValueOrDefault(name), Parameters).Value;
+
+    /// <summary>
+    /// Il gruppo più stretto che compone ancora: un pezzo per parte, un corridoio, una stanza di combattimento e una senza, a 3 uscite,
+    /// quante ne vuole la deviazione che i parametri rendono obbligata. Niente zone segrete.
+    /// </summary>
+    public static RoomGroup Narrow => new("gruppo_stretto",
+    [
+        new RoomPiece("ingresso", RoomRole.Entrance, false, [RoomRole.Corridor], [], 1, new([RoomSide.North], 0, 0, 0)),
+        new RoomPiece("passaggio", RoomRole.Passage, false, [RoomRole.Corridor], [RoomRole.Entrance], 1, new([RoomSide.South], 0, 0, 0)),
+        new RoomPiece("trono", RoomRole.Boss, true, [RoomRole.Corridor], [], 1, new([RoomSide.South], 1, 1, 0)),
+        new RoomPiece("corridoio", RoomRole.Corridor, false, [RoomRole.Entrance, RoomRole.Room, RoomRole.Passage, RoomRole.Boss, RoomRole.Reward], [], 1, new([RoomSide.North, RoomSide.South], 0, 0, 0)),
+        new RoomPiece("sala", RoomRole.Room, true, [RoomRole.Corridor], [], 1, new([RoomSide.North, RoomSide.South, RoomSide.East], 1, 0, 0)),
+        new RoomPiece("enigma", RoomRole.Room, false, [RoomRole.Corridor], [], 1, new([RoomSide.North, RoomSide.South, RoomSide.West], 0, 0, 0)),
+        new RoomPiece("tesoro", RoomRole.Reward, false, [RoomRole.Corridor], [], 1, new([RoomSide.South], 0, 1, 0)),
+    ]);
 }
