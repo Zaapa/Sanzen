@@ -471,3 +471,41 @@ place.free_plot,Lotto libero,Free plot
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
+debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"
+debug.console.help,Comandi:{commands},Commands:{commands}
+debug.console.help_line,{usage} — {help},{usage} — {help}
+debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
+debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
+debug.console.about.give,mette oggetti nel tuo inventario,puts items in your inventory
+debug.console.about.clock,porta l'ora del giorno,sets the time of day
+debug.console.about.day,porta il giorno della partita,sets the day of the game
+debug.console.about.heal,ti rende tutta la vita,restores all your health
+debug.console.about.help,elenca i comandi,lists the commands
+debug.console.arg.place,luogo,place
+debug.console.arg.species,specie,species
+debug.console.arg.item,oggetto,item
+debug.console.arg.count,quanti,how many
+debug.console.arg.clock,hh:mm,hh:mm
+debug.console.arg.day,n,n
+debug.console.done.go,Si va in {place},Going to {place}
+debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
+debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
+debug.console.done.clock,Ora: {time},Time: {time}
+debug.console.done.day,Giorno: {day},Day: {day}
+debug.console.done.heal,Vita piena: {health},Full health: {health}
+debug.console.refused,L'ospite non esegue i comandi di prova di chi non li ha accesi,The host does not run test commands for those who have not turned them on
+debug.console.no_host,Non c'è l'ospite a cui chiedere il comando,There is no host to ask for the command
+debug.console.cannot,Adesso non si può: {value},Not possible now: {value}
+debug.console.heal_down,"Da KO o da morto la vita la rendono la rianimazione e la rinascita","When knocked out or dead, health comes back by rescue or rebirth"
+error.console.empty,Scrivi un comando: «aiuto» li elenca,Type a command: «aiuto» lists them
+error.console.unknown_command,Comando sconosciuto: {value} («aiuto» li elenca),Unknown command: {value} («aiuto» lists them)
+error.console.missing_argument,Manca qualcosa: si scrive {value},Something is missing: write {value}
+error.console.too_many_arguments,Di troppo: {value},Too much: {value}
+error.console.too_long,Riga troppo lunga,Line too long
+error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
+error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
+error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
+error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
+error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"
+error.console.no_character,Nessun personaggio a cui dare,No character to give to

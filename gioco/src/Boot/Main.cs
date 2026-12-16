@@ -765,6 +765,7 @@ public partial class Main : Node3D
     {
         var session = Session;
         session.Identity = new HostIdentity(GameVersion.Current, NetProtocol.Version, contentHash);
+        session.DebugCommands = DebugCommandsOverride ?? TestPlay.HasDebugCommands;
         var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
         if (settings.IsSuccess)
         {

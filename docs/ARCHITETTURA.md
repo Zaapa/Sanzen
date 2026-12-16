@@ -225,6 +225,10 @@
 > invito che sceglie insieme a quelli dei luoghi (§7.3, `ItemsInReach`). In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
 > il corpo porta nel testo della sua entità; `protocolVersion` 24, sopra il 23 del KO. Con SNZ-203 l'invito di E sceglie insieme a quello
 > di «Rianima», ogni posto alla portata del suo invito, e da KO non si fruga né si raccoglie. Il salvataggio resta alla versione 8.
+>
+> **Versione 1.54** (17/12/2026, card SNZ-213, rete): la console dei comandi di prova (§6.1 «La console di prova»): `Core/Common/Commands`,
+> `World/DebugCommands`, `UI/DebugConsole`; in rete `DebugCommandRequest` (22), `DebugCommandOutcome` (23) e `JoinRequest.DebugCommands`,
+> `protocolVersion` 26. La prova `test-console` (§9.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -801,6 +805,15 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
   `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione; quando le strutture si costruiranno (SNZ-26) sarà la struttura
   costruita ad aprirla. Quella completa è di SNZ-29.
+
+  **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
+  riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
+  `Core/Common/Commands` (`CommandLine`, il completamento e `CommandHistory`), sui nomi che ci sono: i `.livello` letti all'avvio, le specie
+  e gli oggetti dei dati. Come gli altri gesti li esegue chi decide: il client chiede (`DebugCommandRequest`, 22: la riga; RPC
+  `AskDebugCommand`) e l'ospite, se il client è entrato coi comandi di prova (`JoinRequest.DebugCommands`, che il posto ricorda in
+  `SessionSeat.DebugCommands`) e li ha anche lui (`DebugCommandPolicy`), la esegue per lui e risponde (`DebugCommandOutcome`, 23: la chiave
+  del testo e i valori; RPC `TellDebugOutcome`); se no, risponde di no. «vai» apre il luogo con `LevelTrial` e porta tutti (`Gather`; il
+  client lo costruisce con `LevelTrial.Follow`), «dai» passa da `MatchItems.DecideGift`, «ora» e «giorno» da `GameCalendar.MoveTo`.
 
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
@@ -2642,7 +2655,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

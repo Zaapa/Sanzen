@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using CoreError = Sanzen.Core.Common.Error;
+using Sanzen.Core.Common.Commands;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Net;
+
+namespace Sanzen.World;
+
+/// <summary>
+/// I comandi della console di prova (SNZ-213): la tabella, in questo posto solo, e chi li esegue. Una riga della tabella è il comando
+/// (nome, testo dell'aiuto, argomenti) con la sua funzione: aggiungerne uno vuol dire una riga e una funzione. La riga la legge
+/// <see cref="CommandLine"/> di Sanzen.Core, sui nomi che ci sono adesso (i <c>.livello</c> letti all'avvio, le specie e gli oggetti dei
+/// dati); le regole restano di Sanzen.Core e dei gesti di sempre (<see cref="LevelTrial"/>, <see cref="MatchItems"/>, il calendario).
+/// <para>Come gli altri gesti, li esegue chi decide: da soli questo PC, in gruppo l'ospite, che porta tutti e lo fa vedere a tutti. Un
+/// client li chiede all'ospite (<see cref="MatchSync.RequestDebugCommand"/>), che li esegue solo se il client è entrato coi comandi di
+/// prova e li ha anche lui (<see cref="DebugCommandPolicy"/>); l'esito torna a chi l'ha chiesto. «aiuto» resta su questo PC.</para>
+/// </summary>
+public partial class DebugCommands : Node
+{
+    public const string NodeName = "DebugCommands";
+
+    /// <summary>L'aiuto, con <c>{commands}</c>: una riga per comando.</summary>
+    public const string HelpKey = "debug.console.help";
+
+    /// <summary>Come si scrive un comando nell'aiuto, con <c>{usage}</c> e <c>{help}</c>.</summary>
+    public const string HelpLineKey = "debug.console.help_line";
+
+    /// <summary>L'ospite non esegue i comandi di chi non li ha accesi, o non li ha lui.</summary>
+    public const string RefusedKey = "debug.console.refused";
+
+    /// <summary>Non c'è l'ospite a cui chiedere.</summary>
+    public const string NoHostKey = "debug.console.no_host";
+
+    /// <summary>Il comando non si può eseguire adesso, con <c>{value}</c>.</summary>
+    public const string CannotKey = "debug.console.cannot";
+
+    /// <summary>«vita piena» da KO o da morto: lì decidono la rianimazione e la rinascita.</summary>
+    public const string HealDownKey = "debug.console.heal_down";
+
+    public const string GoKey = "debug.console.done.go";
+    public const string EnemyKey = "debug.console.done.enemy";
+    public const string GiveKey = "debug.console.done.give";
+    public const string ClockKey = "debug.console.done.clock";
+    public const string DayKey = "debug.console.done.day";
+    public const string HealKey = "debug.console.done.heal";
+
+    private const string Tag = "[Sanzen] console:";
+
+    // Dove nascono i nemici del comando: a quanti metri davanti a chi l'ha chiesto, e a quanti l'uno dall'altro.
+    private const float EnemiesAhead = 6f;
+    private const float EnemiesApart = 1.5f;
+
+    /// <summary>La tabella dei comandi, nell'ordine dell'aiuto: un comando, una riga.</summary>
+    private static readonly Command[] Table =
+    [
+        new(new("vai", "debug.console.about.go", [new("debug.console.arg.place", CommandArgumentKind.Place)]), (commands, peer, line) => commands.Go(line)),
+        new(new("nemico", "debug.console.about.enemy", [new("debug.console.arg.species", CommandArgumentKind.Species), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Enemy(peer, line)),
+        new(new("dai", "debug.console.about.give", [new("debug.console.arg.item", CommandArgumentKind.Item), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Give(peer, line)),
+        new(new("ora", "debug.console.about.clock", [new("debug.console.arg.clock", CommandArgumentKind.Clock)]), (commands, peer, line) => commands.Clock(line)),
+        new(new("giorno", "debug.console.about.day", [new("debug.console.arg.day", CommandArgumentKind.Day)]), (commands, peer, line) => commands.Day(line)),
+        new(new("vita piena", "debug.console.about.heal", []), (commands, peer, line) => commands.Heal(peer)),
+        new(new("aiuto", "debug.console.about.help", []), (commands, peer, line) => commands.Help(), Here: true),
+    ];
+
+    private static readonly CommandSpec[] Specs = [.. Table.Select(command => command.Spec)];
+
+    private TestPlay Place => GetParent<TestPlay>();
+
+    private MatchSync? Match => Place.GetNodeOrNull<MatchSync>("Match");
+
+    private bool IsClient => Match is { IsClient: true };
+
+    /// <summary>I comandi, per l'aiuto e per il completamento.</summary>
+    public static IReadOnlyList<CommandSpec> Commands => Specs;
+
+    /// <summary>Se questo PC ha i comandi di prova: senza, non ne esegue e non ne chiede, e da ospite li rifiuta a tutti.</summary>
+    public bool Enabled => Place.DebugCommandsEnabled;
+
+    /// <summary>Sul client: l'esito di un comando chiesto all'ospite.</summary>
+    public event Action<DebugCommandOutcome>? Answered;
+
+    public override void _Ready()
+    {
+        if (Match is { } match)
+        {
+            match.DebugCommandAsked = Decide;
+            match.DebugCommandAnswered += OnAnswered;
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (Match is { } match)
+        {
+            match.DebugCommandAnswered -= OnAnswered;
+        }
+    }
+
+    /// <summary>I nomi che un argomento può avere adesso: i luoghi dei <c>.livello</c>, le specie e gli oggetti dei dati.</summary>
+    public IReadOnlyCollection<string> Names(CommandArgumentKind kind)
+    {
+        var content = Place.Play?.Simulation.Content;
+        return kind switch
+        {
+            CommandArgumentKind.Place => Place.GetNodeOrNull<LevelTrial>("LevelTrial")?.Names ?? [],
+            CommandArgumentKind.Species => content is null ? [] : [.. content.Species.All.Select(species => species.Id.Value)],
+            CommandArgumentKind.Item => content is null ? [] : [.. content.Items.All.Select(item => item.Id.Value)],
+            _ => [],
+        };
+    }
+
+    /// <summary>Il completamento col Tab della riga che si scrive.</summary>
+    public CommandCompletion Complete(string line) => CommandLine.Complete(line, Specs, Names);
+
+    /// <summary>
+    /// Una riga scritta nella console di questo PC: da soli e sull'ospite la si esegue e l'esito è il valore restituito; su un client la si
+    /// chiede all'ospite, e il valore è <c>null</c>: l'esito arriva con <see cref="Answered"/>. Una riga che non si legge non parte.
+    /// </summary>
+    public DebugCommandOutcome? Submit(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (!Enabled)
+        {
+            return Failed(RefusedKey);
+        }
+
+        var parsed = CommandLine.Parse(line, Specs, Names);
+        if (!parsed.IsSuccess)
+        {
+            return Failed(parsed.Errors[0]);
+        }
+
+        var command = Table.First(command => command.Spec == parsed.Value.Spec);
+        if (command.Here || !IsClient)
+        {
+            return Run(Match?.OwnPeer ?? MatchSync.HostPeer, command, parsed.Value, line);
+        }
+
+        GD.Print($"{Tag} «{line}» chiesto all'ospite");
+        return Match!.RequestDebugCommand(new DebugCommandRequest(line)) ? null : Failed(NoHostKey);
+    }
+
+    /// <summary>
+    /// Da chi decide: una riga per il peer <paramref name="peer"/> (sé stesso, o un client), letta ed eseguita. L'esito dice com'è andata,
+    /// e una riga che non si legge ha il suo errore.
+    /// </summary>
+    public DebugCommandOutcome Run(int peer, string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var parsed = CommandLine.Parse(line, Specs, Names);
+        return parsed.IsSuccess ? Run(peer, Table.First(command => command.Spec == parsed.Value.Spec), parsed.Value, line) : Failed(parsed.Errors[0]);
+    }
+
+    /// <summary>Come si scrive un comando, con gli argomenti nella lingua di questo PC: <c>nemico ‹specie› [quanti]</c>.</summary>
+    public static string Usage(CommandSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return string.Join(' ', spec.Arguments.Select(argument =>
+        {
+            var label = TranslationServer.Translate(argument.Label).ToString();
+            return argument.Optional ? $"[{label}]" : $"‹{label}›";
+        }).Prepend(spec.Name));
+    }
+
+    // Sull'ospite: un client chiede un comando; lo esegue solo se il client e l'ospite hanno i comandi di prova.
+    private void Decide(int peer, DebugCommandRequest? request)
+    {
+        var match = Match!;
+        var seat = match.Session?.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer);
+        if (request is null || !DebugCommandPolicy.Allows(Enabled, seat))
+        {
+            match.LogRefusal(peer, $"{Tag} comando del peer {peer} rifiutato ({(request is null ? "illeggibile" : Enabled ? "il client non ha i comandi di prova" : "l'ospite non ha i comandi di prova")})");
+            match.SendDebugOutcome(peer, Failed(RefusedKey));
+            return;
+        }
+
+        match.SendDebugOutcome(peer, Run(peer, request.Line));
+    }
+
+    private void OnAnswered(DebugCommandOutcome outcome)
+    {
+        GD.Print($"{Tag} l'ospite risponde {outcome.Key}");
+        Answered?.Invoke(outcome);
+    }
+
+    private DebugCommandOutcome Run(int peer, Command command, ParsedCommand parsed, string line)
+    {
+        var outcome = command.Run(this, peer, parsed);
+        GD.Print($"{Tag} peer {peer}: «{line.Trim()}» → {outcome.Key}");
+        return outcome;
+    }
+
+    // ---------------------------------------------------------------- i comandi
+
+    private DebugCommandOutcome Go(ParsedCommand line)
+    {
+        var place = line.Text(0);
+        var trial = Place.GetNodeOrNull<LevelTrial>("LevelTrial");
+        return trial is not null && trial.Go(place) is null ? Done(GoKey, ("place", place)) : Failed(CannotKey, ("value", place));
+    }
+
+    private DebugCommandOutcome Enemy(int peer, ParsedCommand line)
+    {
+        if (Where(peer) is not { } where)
+        {
+            return Failed(CannotKey, ("value", line.Spec.Name));
+        }
+
+        var species = line.Text(0);
+        var born = Place.Enemies.SpawnSpecies(new SpeciesId(species), line.Number(1, otherwise: 1), where.At, where.Yaw, EnemiesAhead, EnemiesApart);
+        return born > 0 ? Done(EnemyKey, ("count", Number(born)), ("species", species)) : Failed(CannotKey, ("value", species));
+    }
+
+    private DebugCommandOutcome Give(int peer, ParsedCommand line)
+    {
+        var item = line.Text(0);
+        if (Match?.Items is not { } items)
+        {
+            return Failed(CannotKey, ("value", item));
+        }
+
+        var given = items.DecideGift(peer, new ItemId(item), line.Number(1, otherwise: 1));
+        return given.IsSuccess ? Done(GiveKey, ("count", Number(given.Value)), ("item", item)) : Failed(given.Errors[0]);
+    }
+
+    private DebugCommandOutcome Clock(ParsedCommand line)
+    {
+        if (Place.Play?.Simulation.State.Calendar is not { IsDeciding: true } calendar)
+        {
+            return Failed(CannotKey, ("value", line.Spec.Name));
+        }
+
+        calendar.MoveTo(calendar.Day, line.Number(0));
+        Match?.Clock?.TellAll(!GetTree().Paused);
+        return Done(ClockKey, ("time", line.Text(0)));
+    }
+
+    private DebugCommandOutcome Day(ParsedCommand line)
+    {
+        if (Place.Play?.Simulation.State.Calendar is not { IsDeciding: true } calendar)
+        {
+            return Failed(CannotKey, ("value", line.Spec.Name));
+        }
+
+        calendar.MoveTo(line.Number(0), calendar.MinuteOfDay);
+        Match?.Clock?.TellAll(!GetTree().Paused);
+        return Done(DayKey, ("day", Number(calendar.Day)));
+    }
+
+    private DebugCommandOutcome Heal(int peer)
+    {
+        if (FighterOf(peer) is not { } fighter)
+        {
+            return Failed(CannotKey, ("value", "vita piena"));
+        }
+
+        if (fighter.Health.IsDead || fighter.Health.IsDown)
+        {
+            return Failed(HealDownKey);
+        }
+
+        fighter.Health.Restore(fighter.Health.Max);
+        return Done(HealKey, ("health", Number(fighter.Health.Current)));
+    }
+
+    private DebugCommandOutcome Help()
+    {
+        var lines = Specs.Select(spec => TextTemplate(HelpLineKey, ("usage", Usage(spec)), ("help", TranslationServer.Translate(spec.HelpKey).ToString())));
+        return Done(HelpKey, ("commands", string.Concat(lines.Select(line => "\n" + line))));
+    }
+
+    // ---------------------------------------------------------------- chi l'ha chiesto
+
+    // Dove sta il personaggio del peer, e verso dove guarda: il proprio dalla camera, gli altri dalla loro pedina.
+    private (Vector3 At, float Yaw)? Where(int peer)
+    {
+        if (Place.Play is null)
+        {
+            return null;
+        }
+
+        if (peer == (Match?.OwnPeer ?? MatchSync.HostPeer))
+        {
+            return (Place.Player.GlobalPosition, Place.Camera.LookYaw);
+        }
+
+        return Match is { } match && match.Avatars.TryGetValue(peer, out var pawn) && match.PositionOf(peer) is { } at ? (at, pawn.GlobalRotation.Y) : null;
+    }
+
+    // Il combattente del personaggio del peer.
+    private Combatant? FighterOf(int peer)
+    {
+        if (Place.Play is not { } play)
+        {
+            return null;
+        }
+
+        if (peer == (Match?.OwnPeer ?? MatchSync.HostPeer))
+        {
+            return Place.PlayerCombat.Combatant;
+        }
+
+        return Match?.Present.FirstOrDefault(present => present.Peer == peer) is { } present && play.Simulation.State.Combat.TryGet(present.CharacterId, out var fighter)
+            ? fighter
+            : null;
+    }
+
+    // ---------------------------------------------------------------- gli esiti
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string TextTemplate(string key, params (string Name, string Value)[] values) =>
+        Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate(key).ToString(), values.ToDictionary(value => value.Name, value => value.Value));
+
+    private static DebugCommandOutcome Done(string key, params (string Name, string Value)[] values) =>
+        new(true, key, values.ToDictionary(value => value.Name, value => value.Value));
+
+    private static DebugCommandOutcome Failed(string key, params (string Name, string Value)[] values) =>
+        new(false, key, values.ToDictionary(value => value.Name, value => value.Value));
+
+    // Un errore di Sanzen.Core: la chiave è error.<codice>; un argomento che manca dice come si scrive il comando.
+    private static DebugCommandOutcome Failed(CoreError error) =>
+        Failed($"error.{error.Code}", ("value", error.Code == CommandErrorCodes.MissingArgument && Specs.FirstOrDefault(spec => spec.Name == error.Detail) is { } spec ? Usage(spec) : error.Detail));
+
+    /// <summary>Un comando della tabella: com'è fatto, che cosa fa (per il peer che l'ha chiesto) e se resta su questo PC.</summary>
+    private sealed record Command(CommandSpec Spec, Func<DebugCommands, int, ParsedCommand, DebugCommandOutcome> Run, bool Here = false);
+}

@@ -762,6 +762,35 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowFace, shown.ToBytes());
     }
 
+    /// <summary>
+    /// Sull'ospite (SNZ-213): un client chiede un comando della console di prova. Lo mette chi esegue i comandi, che controlla se il
+    /// client li può chiedere; senza, nessun comando passa. Una richiesta illeggibile arriva come <c>null</c>.
+    /// </summary>
+    public Action<int, DebugCommandRequest?>? DebugCommandAsked { get; set; }
+
+    /// <summary>Sul client (SNZ-213): l'esito di un comando della console di prova chiesto all'ospite.</summary>
+    public event Action<DebugCommandOutcome>? DebugCommandAnswered;
+
+    /// <summary>Sul client: un comando della console di prova, che esegue l'ospite (SNZ-213). Falso se non c'è a chi chiederlo.</summary>
+    public bool RequestDebugCommand(DebugCommandRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsClient || !_hostInWorld)
+        {
+            return false;
+        }
+
+        RpcId(HostPeer, MethodName.AskDebugCommand, request.ToBytes());
+        return true;
+    }
+
+    /// <summary>Sull'ospite: l'esito di un comando della console di prova, al client <paramref name="peer"/> che l'ha chiesto (SNZ-213).</summary>
+    public void SendDebugOutcome(int peer, DebugCommandOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        Send(peer, MethodName.TellDebugOutcome, outcome.ToBytes());
+    }
+
     private void Send(int peer, StringName method, byte[] message)
     {
         if (IsHost && IsInWorld(peer))
@@ -1246,6 +1275,25 @@ public partial class MatchSync : Node
             }
 
             Present = present.Characters;
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskDebugCommand(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            DebugCommandAsked?.Invoke(peer, DebugCommandRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void TellDebugOutcome(byte[] data)
+    {
+        if (IsClient && DebugCommandOutcome.FromBytes(data) is { } outcome)
+        {
+            DebugCommandAnswered?.Invoke(outcome);
         }
     }
 }

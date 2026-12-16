@@ -144,6 +144,12 @@ public partial class TestPlay : Node3D
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
     public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
 
+    /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
+    public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
+
+    /// <summary>La console dei comandi di prova (SNZ-213); coi comandi di prova spenti non c'è.</summary>
+    public DebugConsole? CommandConsole => GetNodeOrNull<DebugConsole>("DebugConsole");
+
     /// <summary>Il Re dei Lumi da guardare, se c'è (SNZ-5).</summary>
     public BossPreview? Boss => GetNodeOrNull<BossPreview>(BossPreview.NodeName);
 
@@ -166,6 +172,17 @@ public partial class TestPlay : Node3D
         _places = Places;
         DebugCommandsEnabled = DebugCommandsOverride ?? HasDebugCommands;
         AddChild(new EnemyPack { Name = EnemyPack.NodeName });
+
+        // Chi esegue i comandi della console c'è sempre: da ospite risponde di no anche a chi li chiede senza averli (SNZ-213).
+        var commands = new DebugCommands { Name = DebugCommands.NodeName };
+        AddChild(commands);
+        if (DebugCommandsEnabled)
+        {
+            var console = GameScenes.Instantiate<DebugConsole>(DebugConsole.Scene);
+            (console.Submit, console.Complete) = (commands.Submit, commands.Complete);
+            commands.Answered += console.Show;
+            AddChild(console);
+        }
 
         // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
         // esperienza senza limite che finisce nel salvataggio vero.

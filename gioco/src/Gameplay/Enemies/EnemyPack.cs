@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
@@ -157,6 +158,33 @@ public partial class EnemyPack : Node
 
                     born++;
                 }
+            }
+        }
+
+        return born;
+    }
+
+    /// <summary>
+    /// Il comando di prova «nemico» (SNZ-213): <paramref name="count"/> nemici della specie, al primo stadio dei dati, in fila a
+    /// <paramref name="distance"/> metri davanti a <paramref name="from"/> verso <paramref name="yaw"/>, girati verso di lui. Quanti ne sono nati.
+    /// </summary>
+    public int SpawnSpecies(SpeciesId species, int count, Vector3 from, float yaw, float distance, float spacing)
+    {
+        if (_simulation is null || Spawn is null || !IsDeciding || !_simulation.Content.Species.TryGet(species, out var definition) || definition.Stages.Count == 0)
+        {
+            return 0;
+        }
+
+        var ahead = new Vector3(-Mathf.Sin(yaw), 0f, -Mathf.Cos(yaw));
+        var side = ahead.Cross(Vector3.Up);
+        var born = 0;
+        for (var index = 0; index < count; index++)
+        {
+            var at = from + (ahead * distance) + (side * (spacing * (index - ((count - 1) / 2f))));
+            if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid()), at, yaw + Mathf.Pi) is { } enemy)
+            {
+                enemy.Home = at;
+                born++;
             }
         }
 
