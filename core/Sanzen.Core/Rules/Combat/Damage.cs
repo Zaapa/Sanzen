@@ -68,9 +68,14 @@ public static class Damage
             return 0;
         }
 
-        // Chi è KO e viene colpito ancora muore (SNZ-203): non schiva e non para.
+        // Chi è KO e viene colpito ancora muore (SNZ-203), salvo i colpi dei nemici se li lasciano stare: non schiva e non para.
         if (target.Health.IsDown)
         {
+            if (target.SparedWhenDown && attacker.Team == CombatTeam.Enemies)
+            {
+                return 0; // knockout.enemies = ignore (SNZ-210): i nemici lasciano stare chi è KO, anche col colpo già partito
+            }
+
             target.Health.Finish();
             publish(new CombatantDamaged(target.Id, attacker.Id, 0, 0));
             publish(DeathOf(target, attacker));

@@ -305,7 +305,7 @@ public partial class MatchSync : Node
         Faces?.Step(delta);
         Deaths?.Step();
         Falls?.Step();
-        Knockouts?.Step();
+        Knockouts?.Step(delta);
         Leftovers?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)

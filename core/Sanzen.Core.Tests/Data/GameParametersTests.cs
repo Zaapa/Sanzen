@@ -46,6 +46,7 @@ public class GameParametersTests
         Assert.True(parameters.Dungeon.ResetGameMinutes > 0);
         Assert.Equal(3, parameters.Dungeon.ReturnProtectionSeconds);
         Assert.True(parameters.Player.MaxHealth > 0);
+        Assert.Equal(KnockoutParameters.EnemiesIgnore, parameters.Knockout.Enemies); // SNZ-210: di base i nemici lasciano stare chi è KO
     }
 
     [Fact]
@@ -227,7 +228,7 @@ public class GameParametersTests
     [InlineData("\"rescueReach\": 1.5", "\"rescueReach\": 0", "knockout.rescueReach", ContentErrorCodes.OutOfRange)]
     [InlineData("\"rescueHealthShare\": 0.25", "\"rescueHealthShare\": 1.5", "knockout.rescueHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"crawlShare\": 0.3", "\"crawlShare\": 0", "knockout.crawlShare", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"enemies\": \"engaged\"", "\"enemies\": \"sometimes\"", "knockout.enemies", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"enemies\": \"ignore\"", "\"enemies\": \"sometimes\"", "knockout.enemies", ContentErrorCodes.OutOfRange)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)
     {
         var text = TestParameters.Valid.Replace(before, after, StringComparison.Ordinal);
@@ -253,7 +254,7 @@ public class GameParametersTests
     {
         var knockout = LoadParameters(TestParameters.Valid).Knockout;
 
-        Assert.Equal((20.0, 2.0, 1.5f, 0.25, 0.3f, "engaged"), (knockout.Seconds, knockout.RescueSeconds, knockout.RescueReach, knockout.RescueHealthShare, knockout.CrawlShare, knockout.Enemies));
+        Assert.Equal((20.0, 2.0, 1.5f, 0.25, 0.3f, "ignore"), (knockout.Seconds, knockout.RescueSeconds, knockout.RescueReach, knockout.RescueHealthShare, knockout.CrawlShare, knockout.Enemies));
     }
 
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.

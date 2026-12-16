@@ -329,7 +329,10 @@ public partial class CombatProbe : Node
         Step("carla-stanca");
         await WaitStep("carla-vista-stanca");
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
-        Damage.Deal(Enemy, carla, 1, _main.Simulation.Events.Publish); // coi compagni in partita il primo la mette KO, il secondo la finisce (SNZ-203)
+        // Coi compagni in partita il colpo la mette KO, e i nemici la lasciano stare (SNZ-210): muore quando il tempo del KO finisce (SNZ-203).
+        var knockout = _main.Simulation.Content.Parameters.Knockout;
+        Check(await WaitUntil(() => carla.Health.IsDown, BlowSeconds + 3), "il colpo mortale mette Carla KO, coi compagni in partita");
+        _main.Simulation.State.Knockouts.Step(knockout.Seconds + 1, Fighters, knockout, _main.Simulation.Events.Publish);
         await Delay(BlowSeconds);
         Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
         await WaitStep("carla-da-morta");
@@ -370,7 +373,9 @@ public partial class CombatProbe : Node
         Damage.Deal(Enemy, aldo, 20, _main.Simulation.Events.Publish);
         await WaitStep("aldo-colpito");
         Damage.Deal(Enemy, aldo, 1000, _main.Simulation.Events.Publish);
-        Damage.Deal(Enemy, aldo, 1, _main.Simulation.Events.Publish); // il primo lo mette KO, il secondo lo finisce (SNZ-203)
+        knockout = _main.Simulation.Content.Parameters.Knockout; // il colpo lo mette KO, e muore finito il tempo del KO (SNZ-203, SNZ-210)
+        Check(await WaitUntil(() => aldo.Health.IsDown, BlowSeconds + 3), "il colpo mortale mette Aldo KO, coi compagni in partita");
+        _main.Simulation.State.Knockouts.Step(knockout.Seconds + 1, Fighters, knockout, _main.Simulation.Events.Publish);
         await WaitStep("aldo-morto");
         _dungeon = true;
         Step("bruna-caduta");
