@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bgym8m5hkpmq4"
+path="res://.godot/imported/mod_faccia_erborista.bbmodel-6a160d88c551e04175287cb0158e8a5a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_erborista.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_erborista.bbmodel-6a160d88c551e04175287cb0158e8a5a.scn"]
+
+[params]
+

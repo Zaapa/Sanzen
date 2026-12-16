@@ -142,6 +142,33 @@ public partial class CharacterFace : Node
         Pose(0f);
     }
 
+    /// <summary>
+    /// Muove il modulo della faccia che la scena del corpo porta con sé su <c>socket_bocca</c> (<see cref="ModularRig.Modules"/>): i mercanti e i
+    /// goblin (SNZ-150), che non si vestono. Lo monta, se non c'è ancora. Falso se il corpo non ne ha uno, o se il modulo non ha le pose.
+    /// </summary>
+    public bool WearOwn(ContentDb content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (GetParent() is not ModularRig body || !body.Modules.TryGetValue(Wardrobe.FaceSocket, out var scene) || scene is null)
+        {
+            return false;
+        }
+
+        if (body.Mounted(Wardrobe.FaceSocket) is null && body.Mount(Wardrobe.FaceSocket, scene) is { } error)
+        {
+            GD.PushError($"[facce] {error}");
+            return false;
+        }
+
+        if (body.Mounted(Wardrobe.FaceSocket) is not { } module || FacePoses.Read(scene) is not { } poses)
+        {
+            return false;
+        }
+
+        Wear(module, poses, content);
+        return true;
+    }
+
     public override void _Process(double delta)
     {
         if (Motion is null)
