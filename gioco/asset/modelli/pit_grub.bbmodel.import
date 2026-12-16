@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dslv85syvy0ay"
+path="res://.godot/imported/pit_grub.bbmodel-ac1fca90a8ee1309c336db4f764b787d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/pit_grub.bbmodel"
+dest_files=["res://.godot/imported/pit_grub.bbmodel-ac1fca90a8ee1309c336db4f764b787d.scn"]
+
+[params]
+

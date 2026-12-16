@@ -50,12 +50,13 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 Li disegna `prova/genera_goblin.py`, con gli attrezzi di `prova/creature.py`; con `--misure` ne controlla ingombri, pieghe, passi e istanti senza
 scrivere. Hanno le 15 ossa comuni coi pivot loro (gambe corte, braccia lunghe, testa in avanti) e tre in più: `ear_l`, `ear_r` e `weapon`, figlia
 di `hand_r`. Le animazioni sono nel loro file: con quelle di `base_animazioni.bbmodel` i piedi affonderebbero, perché la gamba è lunga 9 o 11 unità
-e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG, e `_emissivo.png` per gli occhi. Guardano −Z. Misure a scala 0,75.
+e non 15, e il corpo starebbe dritto. Accanto a ogni `.bbmodel` il suo PNG. Occhi, bocca e sopracciglia sono del modulo della faccia (sotto, «Facce»), sul
+`socket_bocca` della testa: il muso ha solo i fianchi della bocca. Guardano −Z. Misure a scala 0,75.
 
 | File | Scena (`visual`) | Triangoli | Uso |
 |---|---|---|---|
-| `goblin` | `goblin.tscn` (`goblin`) | 1176 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
-| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 1128 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
+| `goblin` | `goblin.tscn` (`goblin`) | 984 | Il Goblin: alto 1,29 m nella posa di guardia, gobbo, orecchie lunghe (1,3 m da punta a punta), occhi gialli accesi, sciarpa rossa, fagotto e una lama di sega legata a un manico. `idle` (1,6 s, ciclo), `walk` (0,6 s, ciclo di 1,27 m, saltellante), `attack` (1 s, una volta: alza la lama fino a 0,27 s, la tiene alta, **colpisce a 0,567 s** a 1,5 m davanti a sé, torna in guardia), `death` (1,2 s: cade di schiena e si affloscia, ogni arto a terra; la lama gli cade di mano). |
+| `goblin_veteran` | `goblin_veteran.tscn` (`goblin_veteran`) | 972 | Il Goblin Veterano: alto 1,57 m col pennacchio, più largo e dritto, la pelle spenta e le cicatrici, un occhio solo e acceso, l'orecchio destro mozzo; elmo col pennacchio rosso, spallaccio a sinistra, piastra, gambale, mantello a brandelli e un'ascia da guerra tenuta in alto. `idle` (2 s, ciclo, di tre quarti), `walk` (0,8 s, ciclo di 1,13 m, pesante), `attack` (1,5 s, una volta: alza l'ascia fino a 0,53 s, la tiene, **colpisce a 0,833 s** a 1,7 m davanti a sé, l'ascia resta piantata a terra fino a 1,07 s), `death` (1,6 s: cede sulle ginocchia e crolla in avanti, lungo disteso; l'ascia gli cade accanto). |
 | `goblin_king` | `goblin_king.tscn` (`goblin_king`) | 1470 | Il Re dei Lumi, il boss (`prova/genera_re.py`): vedi «Il Re dei Lumi» sotto. |
 
 **Gli arti che si possono staccare.** Il modello intero non ha niente di rosso: ogni punto di taglio ha due socket, e il taglio è un tappo che ci si
@@ -77,6 +78,18 @@ taglio. Con l'osso se ne vanno i suoi figli: con `head` le orecchie, col braccio
 | `mod_taglio_orecchio` | 10 | 3 × 1 × 2. |
 
 Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre deve restare nella posa di riposo, coi suoi cubi nascosti.
+
+### Le specie dei piani 1-4 (SNZ-167)
+
+Scelte dalla persona il 16/12/2026 fra le proposte di SNZ-166 (i modelli di prova dei due giri sono stati tolti). Li disegna `prova/genera_bestie.py`
+(poi `strumenti/verifica_modelli --correggi`); con `--misure` ne controlla ingombri, pieghe, pavimento, cicli e l'istante del colpo senza scrivere.
+Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; nessuna scena
+`visual` ancora (è del Developer). La luce delle uova che si spegne nella morte, e che pulsa, va fatta nella scena, come la lanterna del Re.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `lantern_spider` | 492 | Il Ragno di Lume: otto zampe a segmenti netti di ferro e pelliccia, in una gabbia larga 1,5 m e alta 0,73; addome di legno scuro coi gruppi di uova accese color fiamma, zanne color cera. Scheletro comune: le zampe 1 sono le braccia (`upper_arm`, `forearm`, `hand`), le 4 le gambe (`thigh`, `shin`, `foot`); in più `leg_2_a/b/c_l`/`_r` (dal busto), `leg_3_a/b/c_l`/`_r` (dal bacino), `abdomen`, `fang_l`/`_r`. `idle` (1,8 s, ciclo: le zampe si spostano a turno, l'addome respira), `walk` (0,5 s, ciclo di 0,77 m, quattro zampe per volta), `attack` (0,9 s, una volta: si alza sulle zampe di dietro fino a 0,47 s con le zanne aperte, **morde a 0,5 s** a 0,68 m davanti al centro, torna in posa a 0,9 s), `hit` (0,3 s), `death` (1,2 s: raccoglie le zampe, si rovescia sul fianco e resta sul dorso con le zampe chiuse). |
+| `pit_grub` | 336 | La Larva di Pozzo: un verme color cera di cinque segmenti tondi che si restringono verso la coda, coi solchi scuri fra l'uno e l'altro, le pieghe sul dorso, una cresta per segmento come una vertebra e la punta della coda; davanti la bocca tonda rosso scuro con la corona di denti. Lunga 1,17 m e alta 0,45 m distesa. Senza braccia né gambe: il bacino è il segmento di mezzo, e in più `seg_2`, `seg_1` (la testa), `jaw`, `seg_4`, `seg_5`. `idle` (2 s, ciclo), `walk` (0,8 s, ciclo: la gobba che passa dalla coda alla testa; senza piedi, la strada di un ciclo non si misura e la velocità la dà il gioco), `attack` (1 s, una volta, il balzo: si acquatta e raccoglie la coda fino a 0,3 s, scatta in alto con la bocca aperta fino a 0,43 s, **morde a 0,467 s** con la bocca fra 1,38 e 1,72 m d'altezza (la testa di un personaggio), 0,5 m davanti alla radice, resta in alto fino a 0,53 s, ricade a terra a 0,8 s e torna in posa a 1 s. In su la porta la clip, che arriva a 1,77 m; **in avanti no**: la radice resta a z = 0 e la sposta il gioco (SNZ-175). La clip presuppone 3 m in tutto: 2,5 m da 0,3 a 0,467 s (15 m/s) e 0,5 m da 0,467 a 0,8 s, poi fermo; così il morso cade su un bersaglio a circa 3 m), `hit` (0,3 s), `death` (1 s: si gira sul fianco e si arrotola a C). |
 
 ### Il Re dei Lumi (SNZ-5)
 
@@ -150,13 +163,13 @@ e i suoi attacchi descritti in testa al file. È pronto da completare per un alt
 
 Li disegna `prova/genera_mercanti.py`, con gli stessi attrezzi dei nemici; `--misure` controlla senza scrivere. Corpi interi, coi vestiti nel modello: i
 vestiti e le tinte di `Wardrobe` non ci vanno sopra. Hanno le 15 ossa comuni coi pivot loro e in più `weapon`, figlia di `hand_r`. Le animazioni sono nel
-loro file, non in `base_animazioni.bbmodel`; la scena fa partire `idle` da sé. Il `visual` è l'ID del mercante in `mercanti.json`. Guardano −Z. Misure a
-scala 0,75.
+loro file, non in `base_animazioni.bbmodel`; la scena fa partire `idle` da sé. Il `visual` è l'ID del mercante in `mercanti.json`. Occhi, bocca,
+sopracciglia e baffi sono del modulo della faccia (sotto, «Facce»), sul `socket_bocca` della testa. Guardano −Z. Misure a scala 0,75.
 
 | File | Scena (`visual`) | Triangoli | Uso |
 |---|---|---|---|
-| `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 1100 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
-| `herbalist` | `herbalist.tscn` (`herbalist`) | 1062 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
+| `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 908 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
+| `herbalist` | `herbalist.tscn` (`herbalist`) | 894 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
 
 ### Equipaggiamento delle classi (SNZ-5)
 
@@ -219,6 +232,16 @@ Un modulo per forma degli occhi, sul `socket_bocca` del corpo; ognuno ha tutte l
 | `mod_faccia_tondi` | 82 | Occhi tondi e alti, la palpebra ad arco. |
 | `mod_faccia_mandorla` | 82 | Occhi bassi e allungati, la punta in su verso la tempia. |
 | `mod_faccia_bottone` | 82 | Occhi scuri e piccoli, senza bianco; il colore è una riga sotto la pupilla. |
+
+Mercanti e goblin (SNZ-150) hanno ognuno il suo, con le stesse pose e le misure della loro testa; la scena `visual` lo monta da sé
+(`ModularRig.Modules`). I goblin hanno anche `_emissivo.png`, per gli occhi accesi.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `mod_faccia_fabbro` | 100 | Gli occhi piccoli sotto gli occhialoni, le sopracciglia e i baffi rossi del fabbro, la bocca sulla barba sotto i baffi. |
+| `mod_faccia_erborista` | 80 | Gli occhi fra le borse, le sopracciglia bianche, la bocca sottile color terracotta fra le gote. |
+| `mod_faccia_goblin` | 96 | Gli occhi gialli accesi, le arcate di pelle, la fessura coi denti storti sul muso. |
+| `mod_faccia_veterano` | 48 | L'occhio acceso che gli resta (l'altro è una cicatrice del modello), la fessura coi denti; niente sopracciglia, sotto l'elmo. |
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
@@ -426,6 +449,7 @@ i moduli (`mod_*.voxt`) sono nodi figli dell'osso che li porta, montati sul sock
 
 `base_body.tscn` (T-060): il corpo base, `base.bbmodel` a scala 0,75, con `ModularRig` alla radice (T-065) e nessun modulo. Non è ancora il `visual` di una
 definizione. `goblin.tscn` e `goblin_veteran.tscn` (SNZ-5) sono i due stadi del Goblin, montati allo stesso modo; quelli della 0.1 restano in archivio.
+Le scene dei goblin e dei mercanti hanno il nodo `Face` e il loro modulo della faccia in `Modules` (SNZ-150, «Facce»).
 `goblin_king.tscn` (SNZ-5) è il boss: in più ha la luce della lanterna e il nodo `Lantern`, che ne cambia il colore (sopra, «Il Re dei Lumi»).
 
 Le `amb_*.tscn` sono pezzi che si muovono, o col loro vetro (sopra). Fucina e Laboratorio non sono modelli: sono gli edifici `fucina.livello`

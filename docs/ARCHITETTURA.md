@@ -133,6 +133,14 @@
 >
 > **Versione 1.34** (15/12/2026, card SNZ-20, review): sull'ospite la carica di un client non supera il tempo dal suo tiro di prima diviso
 > `combat.chargeSeconds` (`ShotCharge.Bound`, `AbilitySlots.SinceUse`); `restSpeed` e `bite` nei proiettili (§7.6). Nessun messaggio nuovo.
+>
+> **Versione 1.35** (15/12/2026, card SNZ-165): le rifiniture della prima persona negli edifici (§7.3): il corpo sfuma col passaggio, l'ombra ha
+> la testa, i tipi di luogo in cui vale sono un dato (`FirstPersonPlaces`); nei dungeon si resta in terza persona (la persona, 15/12/2026). Nessun
+> messaggio nuovo.
+>
+> **Versione 1.36** (16/12/2026, card SNZ-143): gli edifici a quote diverse nei luoghi, con `quota` nella riga di `edifici` (§7.5); i terrapieni
+> a cui porta una scala restano liberi dalle scatole del salto, e il controllo guarda il bordo e le porte anche in quota (§7.5); la prova
+> `test-quote` (§9.6). Nessun messaggio nuovo.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -722,6 +730,10 @@ bilanciamento, quindi non vanno in `parametri.json`.
   spalla ne resta 4 cm più lontana); `CastMotion` a certi angoli un muro non lo vede e lo attraversa, perciò la corsa si
   controlla anche col raggio del centro e con la sfera ferma all'arrivo; e il raggio dice il piano della faccia, non dove la
   faccia finisce, perciò vale solo se lì la sfera la tocca. `CorridorCheck` ci cammina, a 2 e a 4 m, e conta gli scatti.
+  Il taglio d'un muro è **dolce** (SNZ-116): quando la sfera trova il braccio già dentro un muro (girando lo sguardo accanto a una parete,
+  la camera ci entra di un dito), non si accorcia il braccio di metri in un fotogramma; fra i posti liberi (scostandosi verso l'altra
+  spalla, 24 passi) vale quello che la sposta meno. `CorridorCheck` ci prova anche fermi, e premendo avanti contro il muro in fondo
+  al corridoio di 4 m, con lo sguardo che oscilla di 20°, a 60 e a 180 fotogrammi al secondo (fermi: al più 2 cm a fotogramma).
   La sfera guarda solo lo strato di collisione
   `camera`: ci stanno pavimenti, muri, soffitti e pezzi d'ambiente grandi; **non** ci stanno giocatori, nemici,
   oggetti a terra, distruttibili e pezzi con `blocksCamera: false` (§8.1).
@@ -821,10 +833,17 @@ bilanciamento, quindi non vanno in `parametri.json`.
   via all'altezza di chi è accovacciato: i muri, e tutto per chi sta in piedi, fermano la camera subito. Uscendo, la testa
   risale solo quando l'architrave non le coprirebbe più la camera: chi si ferma appena fuori la tiene bassa.
 - **In prima persona dentro gli edifici** (SNZ-161): il flag `FirstPersonIndoors` di `third_person_camera.tscn`, **acceso** dal 15/12/2026: la
-  persona l'ha approvata e la vuole «abilitata a prescindere». Acceso, nei luoghi con edifici la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
+  persona l'ha approvata e la vuole «abilitata a prescindere». Vale nei tipi di luogo di `FirstPersonPlaces`, con le parole della riga `tipo` dei
+  `.livello` (`campo_base`, `citta`, `edificio`; SNZ-165): nelle stanze dei dungeon, dove si combatte, si resta in terza persona anche sotto un soffitto
+  (la persona, 15/12/2026). Lo dicono, entrando in un luogo, `GamePlaces` e i luoghi di prova (`LevelTrial`). Lì la camera guarda ogni decimo di secondo se è dentro: un tetto sopra la
   testa e un muro in almeno il 70% di 16 raggi attorno (per uscire, sotto il 60%). Dentro scivola in 0,45 s negli occhi, che vanno con la testa del modello:
-  il proprio corpo si vede, la testa no (neanche nell'ombra, da sistemare prima di accenderla), e scattando il corpo resta indietro quanto la camera. La
-  vista frontale e chi è morto restano in terza persona. Solo presentazione: la mira parte dagli occhi. La controlla `test-citta` (`FirstPersonCheck`).
+  il proprio corpo si vede, la testa no, e scattando il corpo resta indietro quanto la camera. **Il passaggio** (SNZ-165): nel primo terzo il corpo sfuma,
+  a metà, quando non si vede, la testa si chiude nel collo e il corpo va dove lo vuole la prima persona, nell'ultimo terzo ricompare; uscendo, lo stesso
+  all'indietro. **L'ombra** resta intera: uno scheletro gemello (`HeadShadow`) copia la posa del corpo con la testa e porta copie delle sue mesh che fanno
+  solo ombra, mentre le vere non ne fanno; i moduli sui socket (faccia, armi) restano come sono. **Mirando con l'arco** dentro si resta negli occhi, col
+  campo visivo della prima persona: la camera da mira sopra la spalla serve a vedere oltre il corpo, e dagli occhi non serve. La vista frontale e chi è
+  morto restano in terza persona. Solo presentazione, solo sul PC di chi gioca: agli altri arriva la pedina di sempre (la rete porta solo posizione,
+  verso e stato del corpo), e i mercanti non si toccano. La mira parte dagli occhi. La controlla `test-citta` (`FirstPersonCheck`).
 - **La vista frontale** (D-54, RF-106, SNZ-91): finché si tiene `camera_front_view` la camera è quella di sempre girata
   di 180° attorno al personaggio. Ci arriva ruotando, dalla parte della spalla, e torna per la stessa strada; perno,
   distanza, inclinazione e spalla non cambiano mai, solo un muro la avvicina, anche a metà giro. Lasciando o
@@ -1233,7 +1252,7 @@ morte, il battito, il parlato. `CharacterFace`, il nodo `Face` di `base_body.tsc
 della forma scelta coi colori di `FaceTints` (un passaggio solo), quindi giocatore, pedine, anteprima della creazione e scena di preparazione ce l'hanno tutti.
 
 - **Da codice**: `CharacterFace.Of(personaggio)?.ShowExpression("happy", 2, FaceLook.Left)` la mostra per 2 secondi e torna quella di prima; con 0 secondi
-  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo (mercanti, goblin) accetta e non fa niente.
+  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo accetta e non fa niente.
 - **Da un `AnimationPlayer`**: una traccia di metodo su `Body/Face` con `ShowExpression` (i tre argomenti; lo sguardo è 0 avanti, 1 sinistra, 2 destra) o
   `Talk`; o una traccia di proprietà, a scatti, su `Body/Face:Expression` e `Body/Face:Look`, che cambia l'espressione di fondo.
 - **In rete**: quelle chiamate valgono su un PC solo, e bastano a una scena che gira su tutti i PC. Ciò che decide uno solo passa da `MatchFaces` (§6.1):
@@ -1259,13 +1278,24 @@ non cambia più niente. `FaceActions` (Core) le riconosce e `FaceMotion` sceglie
 - **Quando ci saranno**: comprare, il baule o una sorpresa, dormire, un oggetto *raro* (oggi gli oggetti non hanno rarità, e vale ogni raccolta). Ognuna è una
   riga nei dati, un ID in `FaceActionDef.Actions` e la chiamata dove accade.
 
-*Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
+*Mercanti e goblin* (SNZ-150). Fabbro, erborista, goblin e goblin veterano hanno ognuno il suo modulo, `mod_faccia_fabbro`, `_erborista`, `_goblin` e
+`_veterano`, con le stesse pose degli altri: il codice è lo stesso, e le espressioni, il battito e la bocca che parla vengono da `espressioni.json`.
 
-1. A ognuno un modulo suo, `mod_faccia_<nome>`, con le stesse pose: così il codice è uno. Una chiamata di disegno in più a testa.
-2. Nei loro modelli un `socket_bocca` in `head`, e via dal cranio gli occhi e la bocca dipinti, se no restano sotto i pezzi nuovi.
-3. Fabbro ed erborista tengono naso, barba e sopracciglia loro: sopracciglia e baffi vogliono un osso per parlare, e il modulo porta solo occhi e bocca.
-4. Goblin: gli occhi sono emissivi, quindi il modulo ha una seconda texture; i `ciglio_*` fanno le sopracciglia; bocca e denti stanno sul `muso`, più avanti.
-5. Poi nel generatore una faccia per ciascuno, con gli stessi controlli, e la persona li guarda.
+1. **Il modello** ha un `socket_bocca` in `head`, dove il generatore del modello lo dice (`FACCIA` in `genera_mercanti.py` e `genera_goblin.py`), e sul
+   cranio non ha più occhi e bocca dipinti: restano la pelle, le borse, le orbite e i fianchi della bocca dei goblin. Naso, barba, zanne restano nel modello.
+2. **Sopracciglia e baffi** del modello approvato diventano ossa del modulo, con le loro texture a due texel: `brow_l/r`, mosse dalle pose `brows_*`, e
+   `mustache_l/r` del fabbro, mosse dalle pose `mouth_*`, quindi anche dalla bocca che parla. Il generatore del modello li fa e li toglie (`Creatura.togli`),
+   così le texture del resto non cambiano. Il veterano non ha sopracciglia (la tesa dell'elmo): le sue pose `brows_*` non muovono niente.
+3. **Le misure** sono quelle della testa di ciascuno: occhi e bocca stanno dove il modello li dipingeva, a filo della pelle; nascosti, stanno in un cubo
+   della testa (il cranio, il muso), ognuno su un piano suo. Gli occhi non hanno pupille che si spostano: lo sguardo non li muove.
+4. **I goblin**: gli occhi sono accesi, nella seconda texture del modulo, `_emissivo`; aperto è il cubo del modello che sporge, le altre pose sono piastre
+   a filo dell'orbita. Bocca e denti stanno sul muso, dove c'era la fessura.
+5. **Il gioco**: la scena `visual` ha il nodo `Face` e il modulo in `ModularRig.Modules["socket_bocca"]`; `CharacterFace.WearOwn(content)` lo monta, se
+   non c'è già, e comincia a muoverlo. I mercanti lo fanno in `MerchantInteraction.Create`; i goblin, che in partita non ci sono ancora, lo faranno da
+   chi li mette in gioco. Senza `WearOwn` il modulo sta nella posa di riposo, coi pezzi un poco staccati dalla pelle.
+6. **I controlli** sono in `prova/genera_facce.py`, come per il personaggio: ogni posa davanti alla sua pelle, mai sullo stesso piano della testa o
+   delle altre parti, i pezzi nascosti chiusi nella testa, quanto la testa copre di ogni pezzo e quali espressioni si somigliano. Scrive anche
+   `build/da-guardare/facce_<nome>.bbmodel`, le espressioni sulla testa, da guardare. Prima si scrivono i modelli, poi le facce.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
@@ -1526,10 +1556,26 @@ Le regole della sintassi:
   cella. Vuole `seme`.
 - **Il tetto**: un luogo ha al più 524 288 pezzi, con le celle, le copie, gli edifici e ciò che è sparso. Un numero fuori dai
   limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
-- **`edifici`**: `<nome> <x> <z> <gradi>` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
+- **`edifici`**: `<nome> <x> <z> <gradi> [quota <metri>]` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
   quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
   pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. Gli esempi sono
   `edifici/casa`, `bottega_fabbro` (soppalco e scala) e `bottega_erborista` (serra). Due edifici non stanno nelle stesse celle.
+- **La quota di un edificio** (SNZ-143) è facoltativa: un numero intero da 0 a 31, in metri, cioè in strati. Con `quota 3` il suo strato 0
+  diventa lo strato 3 del luogo, e tutto sale di 3 m: celle, copie, luci, scatole e marcatori (un `uscita … 1 …` dell'edificio diventa
+  `… 4 …`), senza cambiare altro, nemmeno i giri a caso. Senza quota, o con `quota 0`, l'edificio sta a terra come sempre, e il piano del luogo è
+  identico al bit. Prende il posto solo delle celle del luogo in cui ha una cella sua: quelle sotto restano, quindi **su che cosa poggia lo
+  mette il luogo**, di solito un terrapieno di celle (`contenimento` e, in cima, `contenimento_cima`) il cui strato più alto è quello
+  della quota; dove l'edificio non ha pavimento (la gronda) si cammina sul terrapieno. Un edificio in quota sta tutto negli strati del
+  luogo (quota + i suoi strati ≤ gli strati del luogo); due edifici si possono sovrapporre in pianta se non hanno celle nello stesso strato.
+  Ciò che è sparso (`semina`) cade solo sui pavimenti a terra. Per esempio, nella riga dell'edificio:
+  ```text
+  edifici
+  casa 33 12 180 quota 3          // sul terrapieno a +3
+  casa 14 1 180 quota 6           // sul terrapieno a +6
+  ```
+  A un terrapieno si sale con una scala o con le rampe di strada (`rampa_strada`, 1 m ogni 6, dopo l'una l'altra); dove si cadrebbe, un
+  parapetto. Il luogo di prova è `prova/quote_campione.livello` (lo scrive `prova/genera_quote.py`): tre rampe da terra a +3, una
+  casa a +3, una scalinata larga a +6 e un'altra casa lassù; `strumenti/test-quote` ci cammina e ci corre.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
@@ -1611,8 +1657,9 @@ legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Car
 
 **Il controllo** (`Levels/LevelCheck`, provato a livello 1 su ogni file di `gioco/livelli/`) lavora su ciò che ferma davvero,
 edifici compresi: al chiuso un soffitto alto abbastanza, nessun buco nei muri, corridoi, stanze e porte con le misure qui
-sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m; dappertutto, scale, parapetti e marcatori in cui si
-arriva a piedi, anche dalle scale. I soppalchi sono provati con un edificio di prova (`StairsSample`) e con quello del fabbro; far
+sotto, a ogni quota; all'aperto un bordo che non si passa e alto 4 m, contati da terra e (SNZ-143) da ogni metro intero a cui si
+cammina sotto il cielo, perché da un terrapieno a +6 il bordo deve arrivare a 10; dappertutto, scale, parapetti e marcatori in cui si
+arriva a piedi, anche dalle scale, e le porte degli edifici del luogo libere per 3 m sopra il pavimento, a ogni quota. I soppalchi sono provati con un edificio di prova (`StairsSample`) e con quello del fabbro; far
 salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests`, su ogni `tipo edificio`: un cerchio largo 2 m
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
@@ -1726,11 +1773,13 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 - **Più quote negli edifici** (deciso dalla persona il 12/12/2026, cambia PA-14 per gli interni): un soppalco si raggiunge con
   una scala. Ogni quota ha le stesse misure, e il soffitto si conta dal suo pavimento: 4 m sotto un soppalco, 3 m sopra. Una scala
   è larga almeno 2 m, sale al più di 40°, ha 3 m liberi sopra e 2 m piani a tutti e due i capi; dove si cadrebbe
-  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto la quota resta una.
+  di più di 1 m c'è un parapetto. Sono misure di partenza, in `LevelMeasures`. All'aperto ci sono quote diverse coi terrapieni e gli
+  edifici in quota (SNZ-143): valgono le stesse regole, e il bordo del luogo si conta anche da lassù (qui sotto, «Il controllo»).
 - **Dove non si sale saltando** (SNZ-118): si sale su ciò che è alto al più 1,05 m (`LevelMeasures.Climb`: casse, tavoli, letti, barili), contato dal pavimento o dal soppalco su cui sta. Sopra tutto
   ciò che è più alto, e sopra ringhiere, parapetti e bordi chiusi di ogni altezza, `LevelGuards` mette una scatola che non si vede, sullo
   strato `salto`, dal pavimento che copre fino a 4 m oltre la cosa più alta del luogo: niente tetti, mura o vuoto oltre la mappa. Dal varco
-  di un soppalco si salta giù. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
+  di un soppalco si salta giù. Restano liberi anche i terrapieni (SNZ-143): il pieno su cui si arriva dalla cima di una scala o di una
+  rampa, e ciò che gli sta accanto alla stessa quota. Le calcola `LevelPlanner` da sé, per ogni `.livello`; una prova cammina e salta per tutti i luoghi veri
   e pretende che nessun posto fuori sia raggiungibile. Una scena fatta a mano le mette da sé (`Guards`, in `test_area.tscn` e `test_loft.tscn`).
 - Al chiuso ogni cella calpestabile sta in un quadrato libero di 4 × 4 celle, nel vano di una porta o, in un edificio, in una
   nicchia profonda al più 3 m **da cui non si passa**: l'angolo accanto a un camino o a una scala. Un passaggio fra due parti, anche
@@ -2123,7 +2172,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
