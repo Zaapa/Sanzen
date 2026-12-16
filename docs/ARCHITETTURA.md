@@ -1831,8 +1831,8 @@ porta guarda il fuoco (casa e Laboratorio, profondi 17, nei lotti a ovest parton
 lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
 
 - **La casa comune**: davanti, di legno, 22 × 14 m, una sala aperta fino al tetto e quattro camere; dietro, scavate nella montagna, la cucina con la dispensa, la sala delle armi e dei
-  trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. In cucina il focolare è fatto di pezzi che c'erano, e fa
-  da acquaio una `vasca`: li cambieranno i pezzi della cucina (SNZ-138).
+  trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. La cucina ha i suoi pezzi (SNZ-138): la stufa con piano e cappa, il paiolo,
+  il lavello, la mensola con le stoviglie e il tagliere.
 - **Le luci**: coi quattro lotti costruiti, in ogni ordine di Fucina, Laboratorio e case, da ogni punto se ne contano al più 8, di cui 2 con le ombre (contate a 1,5 e 6 m da terra; quelle che non sfumano
   a 20 m, le altre dove si spengono). Per starci, nelle stanze piccole di casa, Laboratorio e casa comune c'è `luce_camera`, che si spegne a 9 m. Chi aggiunge una luce qui le riconta.
 - **Sott'acqua**, dove la riva finisce nel largo, il fondo scende di 6 cm e il modello non ha quella faccia: la coprono copie di `terreno_terra` in scala 0,625 a y = −1.
