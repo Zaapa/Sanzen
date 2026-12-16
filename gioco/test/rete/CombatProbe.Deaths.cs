@@ -52,11 +52,11 @@ public partial class CombatProbe
         Step("m-aperta");
         await WaitStep("m-elio-pronto");
         await WaitStep("m-fulvia-pronta");
-        Check(await WaitUntil(() => Character(Elio)?.Inventory.Any(stack => stack?.ItemId == Coin) == true && IdOf(Elio) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec),
+        Check(await WaitUntil(() => Character(Elio)?.Inventory.Any(stack => stack.Item.ItemId == Coin) == true && IdOf(Elio) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec),
             "Elio combatte e il suo rapporto, con le monete, è arrivato");
         var elio = Fighter(Elio);
         var level = (Character(Elio)!.Level, Character(Elio)!.Experience);
-        var carried = Character(Elio)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().Select(stack => stack.ItemInstanceId).Order().ToList();
+        var carried = Character(Elio)!.Inventory.Select(placed => placed.Item).Select(stack => stack.ItemInstanceId).Order().ToList();
 
         // Un nemico dell'ospite lo uccide; poi se ne va, perché non tocchi Fulvia.
         var (species, stage) = _main.Simulation!.Content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First();
@@ -83,7 +83,7 @@ public partial class CombatProbe
         Step("m-rinato", FormatPosition(bed));
         await WaitStep("m-fine-elio");
         await WaitStep("m-fine-fulvia");
-        var fulvia = Character(Fulvia)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().ToList();
+        var fulvia = Character(Fulvia)!.Inventory.Select(placed => placed.Item).ToList();
         Check(Character(Elio)!.Inventory.All(stack => stack is null) && SavedCorpses.Of(_main.Campaign!).Count == 0 && Match.Entities.Values.OfType<Corpse>().Count() == 0,
             $"svuotato da Fulvia, il corpo non c'è più, né nel mondo né nella partita ({SavedCorpses.Of(_main.Campaign!).Count}); Elio resta vuoto");
         Check(carried.All(id => fulvia.Any(stack => stack.ItemInstanceId == id)) && fulvia.Count == carried.Count,
@@ -92,8 +92,8 @@ public partial class CombatProbe
         // Il pavimento del campo base sparisce sotto Elio: cade, e oltre la soglia l'ospite lo riporta al letto.
         Step("m-vuoto-via");
         await WaitStep("m-vuoto-carico");
-        Check(await WaitUntil(() => Character(Elio)?.Inventory.Any(stack => stack?.ItemId == Coin) == true, StepTimeoutSec), "il rapporto di Elio, con le monete, è arrivato di nuovo");
-        var carriedAgain = Character(Elio)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().ToList();
+        Check(await WaitUntil(() => Character(Elio)?.Inventory.Any(stack => stack.Item.ItemId == Coin) == true, StepTimeoutSec), "il rapporto di Elio, con le monete, è arrivato di nuovo");
+        var carriedAgain = Character(Elio)!.Inventory.Select(placed => placed.Item).Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().ToList();
         MuteCamp(true);
         Step("m-buco");
         var fell = await WaitUntil(() => Where(Elio).Y < -10f, 20);
@@ -102,7 +102,7 @@ public partial class CombatProbe
         Check(await WaitUntil(() => Where(Elio).DistanceTo(bed) < 1.5f, 20), $"oltre la soglia l'ospite riporta Elio al letto ({Where(Elio)}, letto {bed})");
         await Delay(1.5);
         Check(Where(Elio).DistanceTo(bed) < 1.5f && !elio.Health.IsDead && elio.Health.Current == elio.Health.Max, $"e ci resta, a vita piena ({Where(Elio)}, {elio.Health.Current}/{elio.Health.Max})");
-        Check(Character(Elio)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().SequenceEqual(carriedAgain)
+        Check(Character(Elio)!.Inventory.Select(placed => placed.Item).Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().SequenceEqual(carriedAgain)
             && (Character(Elio)!.Level, Character(Elio)!.Experience) == level, "l'ospite tiene l'inventario, il livello e l'esperienza di Elio com'erano");
         Step("m-vuoto-fine", FormatPosition(bed));
         await WaitStep("m-vuoto-fine-elio");

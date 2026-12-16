@@ -46,8 +46,8 @@ internal static class CombatTestContent
 
     public const string Items = """
         { "entries": [
-          { "id": "test_ore", "kind": "resource", "stackable": true },
-          { "id": "test_potion", "kind": "potion", "stackable": true, "heal": 30 },
+          { "id": "test_ore", "kind": "resource", "maxStack": 10 },
+          { "id": "test_potion", "kind": "potion", "maxStack": 10, "heal": 30 },
           { "id": "test_sword", "kind": "weapon", "damage": 6 },
           { "id": "test_armor", "kind": "armor", "damageReduction": 2 }
         ] }

@@ -22,7 +22,7 @@ public sealed record CharacterChoices(
     {
         ArgumentNullException.ThrowIfNull(content);
         return new CharacterChoices(
-            Of(content.Races, ContentTextKeys.RaceType, hasDescription: false),
+            Of(content.Races, ContentTextKeys.RaceType, hasDescription: true),
             Of(content.Classes, ContentTextKeys.ClassType, hasDescription: true),
             Of(content.Jobs, ContentTextKeys.JobType, hasDescription: true));
     }

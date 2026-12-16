@@ -661,6 +661,7 @@ public partial class Main : Node3D
                 // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).
                 var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false);
                 match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
+                match.Leftovers = new MatchLeftovers(match, () => Campaign, campaign => CommitHosted(campaign, true), () => PointOf(Places.BaseCamp));
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
             }
 
@@ -871,13 +872,11 @@ public partial class Main : Node3D
         }
 
         GameMenu?.Close();
+        // La stessa schermata a tutto schermo di «Nuova partita» (SNZ-195), senza il passo del salvataggio.
         var layer = new CanvasLayer { Name = "JoinCreation" };
-        var center = new CenterContainer();
-        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var screen = GameScenes.Instantiate<CharacterCreationScreen>(CharacterCreationScene);
         screen.ForJoinedGame = true;
-        center.AddChild(screen);
-        layer.AddChild(center);
+        layer.AddChild(screen);
         World.GetChild(0).AddChild(layer);
         screen.ShowChoices(CharacterChoices.From(Simulation!.Content), Wardrobe);
         screen.FocusFirst();
@@ -894,7 +893,7 @@ public partial class Main : Node3D
     {
         if (JoinCreation is { } screen && IsInstanceValid(screen))
         {
-            var layer = screen.GetParent().GetParent();
+            var layer = screen.GetParent();
             layer.GetParent().RemoveChild(layer);
             layer.QueueFree();
         }
@@ -905,7 +904,7 @@ public partial class Main : Node3D
         var onlyMine = new Campaign(CampaignSchema.CurrentVersion, Guid.Empty, string.Empty, 0, DateTimeOffset.Now, GameVersion.Current, CampaignTime.Start, [member], [character]);
         _remoteCharacter = true;
         OpenOrReturn(() => BindLocal(onlyMine, character.CharacterId, offer.ProtectionSeconds));
-        GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count(stack => stack is not null)} pile nell'inventario");
+        GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count} pile nell'inventario");
     }
 
     /// <summary>«Esci dalla partita» dalla creazione del personaggio: si lascia la partita e si torna al menu.</summary>

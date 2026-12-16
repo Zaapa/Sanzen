@@ -14,7 +14,7 @@ public class BelongingsTests
         var ore = new ItemPile(Guid.NewGuid(), Ore, 7);
         var sword = new ItemPile(Guid.NewGuid(), Sword, 1);
         var armor = new ItemPile(Guid.NewGuid(), Armor, 1);
-        var inventory = new CharacterInventory(4, [null, potions, null, ore]);
+        var inventory = new CharacterInventory(4, 1, _ => Sanzen.Core.Common.CellSize.One, [null, potions, null, ore]);
         var equipment = new CharacterEquipment(sword, armor);
 
         var taken = Belongings.Strip(inventory, equipment);

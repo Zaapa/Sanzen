@@ -45,6 +45,9 @@ public static class InventoryErrorCodes
     /// <summary>Il posto scelto è vuoto (per esempio l'ha appena svuotato un altro).</summary>
     public const string SlotEmpty = "slot_empty";
 
+    /// <summary>«Lì non entra»: le celle sono occupate, l'oggetto esce dalla griglia, o la pila di arrivo è piena (SNZ-198).</summary>
+    public const string DoesNotFit = "item_does_not_fit";
+
     /// <summary>La quantità non è fra 1 e quella della pila.</summary>
     public const string InvalidQuantity = "invalid_quantity";
 }

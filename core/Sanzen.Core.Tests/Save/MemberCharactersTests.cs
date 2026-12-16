@@ -61,7 +61,7 @@ public sealed class MemberCharactersTests
     [Fact]
     public void OnlyWhoStartsInADungeon_IsProtected_ForTheSecondsOfTheParameter()
     {
-        var parameters = new DungeonParameters(600, 4);
+        var parameters = new DungeonParameters(600, 4, new DungeonFloorParameters(8, 4, 6, 1, 3, 1, 2, 0.6, 0.3, 0.5));
 
         Assert.Equal(4, MemberCharacters.ProtectionSeconds(InDungeon, Places, parameters));
         Assert.Equal(0, MemberCharacters.ProtectionSeconds(BaseCamp, Places, parameters));
@@ -72,12 +72,12 @@ public sealed class MemberCharactersTests
     {
         var campaign = TwoMembers();
         var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
-        var sword = own.Inventory[0]!;
+        var sword = own.Inventory[0].Item;
         var reported = own with
         {
             Level = 4,
             Experience = 410,
-            Inventory = [null, null, own.Inventory[2]],
+            Inventory = [own.Inventory[1]],
             Equipment = new CampaignEquipment(sword, null),
             Location = new CharacterLocation("altrove", 99f, 0f, 99f),
         };
@@ -151,7 +151,7 @@ public sealed class MemberCharactersTests
         var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
 
         var result = MemberCharacters.Report(campaign, SaveTestContent.Load(), SampleCampaigns.MemberId,
-            own with { Inventory = [new ItemStack(Guid.NewGuid(), new ItemId("spada_che_non_esiste"), 1)] });
+            own with { Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), new ItemId("spada_che_non_esiste"), 1))] });
 
         Assert.False(result.IsSuccess);
         Assert.Equal(SaveErrorCodes.SaveUnreadable, result.Errors[0].Code);

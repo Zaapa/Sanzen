@@ -35,6 +35,9 @@ namespace Sanzen.UI;
 /// </summary>
 public partial class InventoryScreen : PanelContainer
 {
+    // Il tipo del tema «Forgia» per i posti (SNZ-75).
+    private const string SlotVariation = "SlotButton";
+
     private const string ErrorKeyPrefix = "error.";
     private static readonly StringName ToggleAction = "inventory_toggle";
     private static readonly StringName CancelAction = "ui_cancel";
@@ -268,7 +271,8 @@ public partial class InventoryScreen : PanelContainer
             {
                 ToggleMode = true,
                 ButtonGroup = group,
-                CustomMinimumSize = new Vector2(150, 0),
+                CustomMinimumSize = new Vector2(220, 0),
+                ThemeTypeVariation = SlotVariation,
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
             };
             button.Pressed += () => _selected = slot;
@@ -350,11 +354,14 @@ public partial class InventoryScreen : PanelContainer
 
         for (var index = 0; index < _slotButtons.Count; index++)
         {
-            _slotButtons[index].Text = PileText(_carried.Inventory.Slots[index]) ?? Tr("inventory.slot_empty");
+            _slotButtons[index].Text = PileText(_carried.Inventory.Slots[index]) ?? CoveredText(index) ?? Tr("inventory.slot_empty");
+            _slotButtons[index].Icon = IconOf(_carried.Inventory.Slots[index]);
         }
 
         WeaponButton.Text = Fill("inventory.weapon", ("item", PileText(_carried.Equipment.Weapon) ?? Tr("inventory.nothing_worn")));
         ArmorButton.Text = Fill("inventory.armor", ("item", PileText(_carried.Equipment.Armor) ?? Tr("inventory.nothing_worn")));
+        WeaponButton.Icon = IconOf(_carried.Equipment.Weapon);
+        ArmorButton.Icon = IconOf(_carried.Equipment.Armor);
 
         RebuildGround(_exchange?.GroundInReach() ?? []);
         RebuildCorpses(_exchange?.CorpsesInReach() ?? []);
@@ -363,6 +370,15 @@ public partial class InventoryScreen : PanelContainer
         RefreshDetails();
         RefreshMessage();
     }
+
+    /// <summary>
+    /// Una cella coperta da un oggetto che comincia in un'altra (SNZ-198): ne dice il nome, perché non sembri libera. La griglia vera la
+    /// disegna la schermata nuova (SNZ-81); qui le celle restano una lista.
+    /// </summary>
+    private string? CoveredText(int cell) =>
+        _carried!.Inventory.CoveredBy(cell) is { } anchor && _carried.Inventory.Slots[anchor] is { } pile
+            ? Fill("inventory.slot_covered", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value))))
+            : null;
 
     /// <summary>Le pile a terra a portata adesso: se non sono più quelle a schermo, le voci cambiano.</summary>
     private void RefreshGround()
@@ -380,7 +396,7 @@ public partial class InventoryScreen : PanelContainer
         var controls = new List<Control>();
         foreach (var (id, pile) in ground)
         {
-            var button = new Button { Text = ItemText.Of(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+            var button = new Button { Text = ItemText.Of(pile), Icon = IconOf(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
             button.Pressed += () => _exchange?.PickUp(id);
             button.FocusEntered += () => ShowDetails(() => pile);
             controls.Add(button);
@@ -559,6 +575,8 @@ public partial class InventoryScreen : PanelContainer
     }
 
     private static string? PileText(ItemPile? pile) => pile is null ? null : ItemText.Of(pile);
+
+    private static Texture2D? IconOf(ItemPile? pile) => pile is null ? null : ItemIcon.Of(pile.ItemId);
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 

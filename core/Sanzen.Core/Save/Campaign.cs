@@ -8,6 +8,11 @@ namespace Sanzen.Core.Save;
 /// <param name="SchemaVersion">La versione dello schema con cui il file è scritto.</param>
 /// <param name="Revision">Il numero del salvataggio: cresce di uno a ogni scrittura (§6.5).</param>
 /// <param name="SavedAt">L'istante dell'ultimo salvataggio, dato da chi salva (Core non legge l'orologio).</param>
+/// <param name="BaseCampGround">
+/// Le pile che aspettano a terra al campo base (SNZ-198, dalla versione 8): quelle che leggendo il salvataggio non sono entrate nella
+/// griglia di un personaggio. Le fa nascere a terra chi decide, appena la scena è pronta, e da lì sono oggetti a terra come gli altri.
+/// <c>null</c> equivale a nessuna.
+/// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
     int SchemaVersion,
@@ -19,4 +24,5 @@ public sealed record Campaign(
     CampaignTime Time,
     IReadOnlyList<CampaignMember> Members,
     IReadOnlyList<CampaignCharacter> Characters,
-    IReadOnlyList<CampaignCorpse>? Corpses = null);
+    IReadOnlyList<CampaignCorpse>? Corpses = null,
+    IReadOnlyList<ItemStack>? BaseCampGround = null);

@@ -37,7 +37,7 @@ public sealed class EquipmentSaveTests
         var character = Assert.Single(read.Value.Characters);
         Assert.Equal(CampaignEquipment.Empty, character.Equipment);
         Assert.Equal(
-            [new ItemStack(SampleCampaigns.SwordInstance, new ItemId("iron_sword"), 1), null, new ItemStack(SampleCampaigns.HerbInstance, new ItemId("healing_herb"), 7)],
+            [new PlacedStack(0, 0, new ItemStack(SampleCampaigns.SwordInstance, new ItemId("iron_sword"), 1)), new PlacedStack(1, 0, new ItemStack(SampleCampaigns.HerbInstance, new ItemId("healing_herb"), 7))],
             character.Inventory);
     }
 
@@ -51,7 +51,7 @@ public sealed class EquipmentSaveTests
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
         var character = Assert.Single(read.Value.Characters);
         Assert.Equal((CampaignEquipment.Empty, 3, 260), (character.Equipment, character.Level, character.Experience));
-        Assert.Equal(3, character.Inventory.Count);
+        Assert.Equal(2, character.Inventory.Count);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class EquipmentSaveTests
             new ItemStack(ArmorInstance, new ItemId("leather_armor"), 1));
         var character = campaign.Characters[0] with
         {
-            Inventory = [null, new ItemStack(SampleCampaigns.HerbInstance, new ItemId("healing_herb"), 7), null],
+            Inventory = [new PlacedStack(1, 0, new ItemStack(SampleCampaigns.HerbInstance, new ItemId("healing_herb"), 7))],
             Equipment = worn,
         };
 
@@ -89,7 +89,7 @@ public sealed class EquipmentSaveTests
         Assert.False(read.IsSuccess);
         var error = Assert.Single(read.Errors);
         Assert.Equal(SaveErrorCodes.SaveUnreadable, error.Code);
-        Assert.Contains("characters[0].inventory[2].quantity", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("characters[0].inventory[1].item.quantity", error.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,6 +149,6 @@ public sealed class EquipmentSaveTests
         var read = CampaignCodec.Read(text, SaveTestContent.Load());
 
         var error = Assert.Single(read.Errors);
-        Assert.Contains("characters[0].inventory[0].quantity", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("characters[0].inventory[0].item.quantity", error.Detail, StringComparison.Ordinal);
     }
 }

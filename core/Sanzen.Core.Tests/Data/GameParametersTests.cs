@@ -152,6 +152,22 @@ public class GameParametersTests
         Assert.Equal((Parameters, "dungeon.returnProtectionSeconds", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-39: i numeri della composizione di un piano, coerenti fra loro.
+    [Theory]
+    [InlineData("\"mainPathMax\": 6", "\"mainPathMax\": 9", "dungeon.floor.mainPathMax")]
+    [InlineData("\"mainPathMin\": 4", "\"mainPathMin\": 0", "dungeon.floor.mainPathMin")]
+    [InlineData("\"fightStreak\": 2", "\"fightStreak\": 0", "dungeon.floor.fightStreak")]
+    [InlineData("\"lootChance\": 0.3", "\"lootChance\": 1.5", "dungeon.floor.lootChance")]
+    public void Load_AFloorNumberOutOfRange_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        Assert.Equal(8, LoadParameters(TestParameters.Valid).Dungeon.Floor.Rooms);
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-30: la portata dell'invito di un'interazione (un mercante, poi il baule, il letto, il portale).
     [Fact]
     public void Load_ReadsTheInteractionReach() => Assert.Equal(2.0, LoadParameters(TestParameters.Valid).Interaction.Reach);
@@ -221,12 +237,12 @@ public class GameParametersTests
     {
         var inventory = LoadParameters(TestParameters.Valid).Inventory;
 
-        Assert.Equal((4, 10, 2.5, 1.5), (inventory.Slots, inventory.MaxStack, inventory.GiveDistance, inventory.PickUpDistance));
+        Assert.Equal((4, 3, 2.5, 1.5), (inventory.Width, inventory.Height, inventory.GiveDistance, inventory.PickUpDistance));
     }
 
     [Theory]
-    [InlineData("\"slots\": 4", "\"slots\": 0", "inventory.slots")]
-    [InlineData("\"maxStack\": 10", "\"maxStack\": -1", "inventory.maxStack")]
+    [InlineData("\"width\": 4", "\"width\": 0", "inventory.width")]
+    [InlineData("\"height\": 3", "\"height\": -1", "inventory.height")]
     [InlineData("\"giveDistance\": 2.5", "\"giveDistance\": 0", "inventory.giveDistance")]
     [InlineData("\"pickUpDistance\": 1.5", "\"pickUpDistance\": 0", "inventory.pickUpDistance")]
     public void Load_InventoryParameterNotPositive_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)

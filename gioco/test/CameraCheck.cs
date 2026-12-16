@@ -305,9 +305,10 @@ public sealed class CameraCheck
         creation.Closed += layer.QueueFree;
         await IsFree("creazione del personaggio aperta");
 
-        // Senza finestra lo schermo è di 64 pixel: il pulsante si porta lì.
+        // Senza finestra lo schermo è di 64 pixel: il pulsante si porta lì. L'interfaccia è disegnata per 1920 × 1080 e scalata
+        // (SNZ-75): il punto della finestra, nell'interfaccia, è dove lo porta la trasformazione dello schermo.
         var visible = new Vector2(32f, 32f);
-        layer.Offset = visible - creation.BackButton.GetGlobalRect().GetCenter();
+        layer.Offset = (_host.GetViewport().GetFinalTransform().AffineInverse() * visible) - creation.BackButton.GetGlobalRect().GetCenter();
         await Frames(_host, 2);
         await Click(visible);
         Expect(!GodotObject.IsInstanceValid(layer), "il clic su «Indietro» non chiude la creazione del personaggio");

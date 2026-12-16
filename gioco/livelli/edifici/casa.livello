@@ -377,7 +377,7 @@ torcia 7 1.5 10.375 0
 lampada_soffitto 11.5 2.4 5.2 262.5
 luce_lampada 11.5 2.4 5.2 0 luce 1.5 6.5
 lampada_soffitto 10 2.4 13 225
-luce_camera 10 2.4 13 0 luce 1.2 5.5
+luce_camera 8.7 2.4 14.55 0 luce 1.2 5.5
 lampada_soffitto 4 2.4 12 75
 luce_camera 4 2.4 12 0 luce 1.1 5.5
 

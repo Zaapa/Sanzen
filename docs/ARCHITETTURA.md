@@ -184,11 +184,31 @@
 > (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
 > `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
 >
-> **Versione 1.47** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
-> limiti dell'inventario, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
+> **Versione 1.47** (16/12/2026, card SNZ-194): tre direzioni dell'interfaccia da provare nel gioco (§7.3 «Le direzioni dell'interfaccia»):
+> solo coi comandi di prova, il tasto T le alterna su menu, HUD e inventario; spenta, l'interfaccia è quella di prima. I caratteri OFL in
+> `gioco/asset/font/` (§4, regola 1); il comando `test-interfaccia` (§9.6). Niente dati né regole del gioco toccati.
+>
+> **Versione 1.48** (16/12/2026, card SNZ-75): il tema «Forgia» è il tema di tutto il gioco (§7.3 «Il tema "Forgia"»): schermo di
+> base 1920 × 1080 (`canvas_items`, `expand`), nessun testo sotto 24 px, le scene scelgono i tipi del tema invece di ritoccare
+> colori e caratteri. Le direzioni B e C e il tasto T di SNZ-194 si tolgono; `test-interfaccia` prova il tema.
+>
+> **Versione 1.49** (16/12/2026, card SNZ-198): l'inventario a griglia (§6.5 «La griglia», §8.1, §8.2). `inventory.width` × `inventory.height` in
+> `parametri.json` al posto di `inventory.slots`; in `oggetti.json` ogni oggetto ha `width`, `height` (a forma fissa, non si ruota) e `maxStack`, al
+> posto di `stackable` e del parametro globale `inventory.maxStack`. In `Core`: `Common/CellGrid` e `CellSize` (la geometria, che usano le regole e la
+> lettura del salvataggio), `CharacterInventory` a griglia con `Fits`, `CoveredBy`, `Read`, e `ItemRules.Arrange`. Salvataggio alla versione 8 con la
+> migrazione dalla 7; in rete `ItemArrange` (18), `NetPlacedItem` e `InventoryUpdate.PutAt`, `protocolVersion` 22.
+>
+> **Versione 1.50** (16/12/2026, card SNZ-195): «Nuova partita» in due passi (§7.3 «Nuova partita»): il salvataggio (`NewGameScreen`, nome
+> proposto da `NewGame.ProposedName`) e poi la schermata del personaggio a tutto schermo, con le schede di `CreationTabs` (`Core/Data/Registries`),
+> i riquadri di razze, classi e job (`ChoiceCard`, a misura fissa), le anteprime dei pezzi (`PieceCard`, `AppearanceSlots.Preview`) e i campioni
+> delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
+> (LB e RB, Q ed E). Le razze hanno la descrizione (`race.<id>.desc`). Nessun messaggio nuovo: `protocolVersion` invariato.
+>
+> **Versione 1.52** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
+> limiti della griglia, ognuna nel primo posto libero dove entra, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
 > nella schermata dell'inventario i corpi a portata, che E (`interact`) apre accanto a un corpo, ed E su una pila a terra la raccoglie, con un
 > invito che sceglie insieme a quelli dei luoghi (§7.3, `ItemsInReach`). In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
-> il corpo porta nel testo della sua entità; `protocolVersion` 22. Il salvataggio resta alla versione 7.
+> il corpo porta nel testo della sua entità; `protocolVersion` 24 (il 23 è di SNZ-203). Il salvataggio resta alla versione 7.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -270,7 +290,8 @@ Le legge ogni agente all'inizio di ogni card.
    salvata dall'editor. Le uniche eccezioni binarie ammesse sono audio e font, in `gioco/asset/audio/` e
    `gioco/asset/font/`, e le **texture PNG dei modelli**, in `gioco/asset/modelli/`, accanto al
    `.bbmodel` che le cita per nome (dalla 1.4): al più **256 × 256 px** e **32 KB** per file, colori pieni
-   della tavolozza comune, nessun PNG non citato (§7.4). Il `.bbmodel` non porta texture incorporate
+   della tavolozza comune, nessun PNG non citato (§7.4); e le **icone degli oggetti**, in `gioco/asset/icone/`
+   (SNZ-199), che non si disegnano a mano: le scrive `strumenti/icone` dai modelli (§7.4, «Le icone degli oggetti»). Il `.bbmodel` non porta texture incorporate
    (`source`) né percorsi assoluti (`path`). Lo controlla `strumenti/verifica_modelli` (T-063). I modelli campione
    dei test di livello 2 stanno in `gioco/test/modelli/` (dalla T-065), con le stesse regole e gli stessi limiti.
 2. **Niente finestre**: il motore si lancia sempre con `--headless`; i test e le build solo dagli
@@ -713,6 +734,21 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   6. Se intanto il client si è riempito da solo e il dono **non gli entra più**, lo dice nel rapporto
      (`spilled`) e l'ospite lo mette a terra accanto a lui; se cade prima di dirlo, ce lo mette l'ospite.
 
+  **La griglia** (SNZ-198, `protocolVersion` 22). L'inventario è una griglia di `inventory.width` × `inventory.height` celle; ogni oggetto
+  occupa le celle della sua misura (`width` × `height` in `oggetti.json`), sempre con la stessa forma, e la sua pila sta nella cella in alto a
+  sinistra: i posti di `IItemContainer` sono le celle in ordine di lettura, e una cella coperta da una pila che comincia altrove è un posto
+  vuoto ma non libero (`IItemContainer.Fits`, che per gli altri contenitori vuol dire solo «posto vuoto»). Raccogliere, comprare, prendere da
+  un corpo, ricevere e togliersi l'equipaggiamento mettono l'oggetto, dopo aver riempito le pile uguali fino al `maxStack` dell'oggetto, nella
+  **prima cella, in ordine di lettura, da cui tutte le sue celle sono libere**; se non entra da nessuna parte non si prende («Inventario
+  pieno»). Indossare rimette ciò che era indossato nelle celle lasciate libere, se ci entra, se no nella prima posizione dove entra, se no
+  non si indossa. Spostare una pila nella griglia (`ItemRules.Arrange`) segue l'ordine di sopra: il client chiede (`ItemArrange`, 18: posto,
+  oggetto, quantità, posto di arrivo) e sta fermo; l'ospite sposta solo su celle libere (senza contare quelle che la pila lascia) o sopra
+  una pila dello stesso oggetto fino al suo massimo, lasciando il resto dov'era, e se no risponde `item_does_not_fit` («Lì non entra»);
+  lo salva, lo segna nel registro del membro (`InventoryLedger.Moved`) e lo dice (`InventoryUpdate` con `takenFrom` e `putAt`). Un rapporto
+  del client con una pila fuori dalla griglia o sopra un'altra non si tiene (`CharacterInventory.Read`). L'inventario viaggia con le pile
+  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata disegna ancora una lista di celle (una coperta dice «… (continua)»):
+  la griglia a schermo e il trascinare sono di SNZ-81.
+
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
@@ -810,6 +846,28 @@ dipendenze fra loro sono in §11.4 (dalla 1.1).
 (luoghi) e `UiRoot` (schermate). Il menu (T-007) non usa la rete; «Nuova partita» e «Continua»
 avviano comunque una sessione ENet da ospite **senza porte aperte** (si gioca da soli con lo stesso
 codice della cooperativa: T-009, «anche da soli»); «Ospita» la apre agli altri.
+
+**Nuova partita** (T-013, SNZ-195) è in due passi. Prima il salvataggio, `NewGameScreen` nel centro del menu: il nome della partita, con
+un nome proposto già scritto e selezionato (`NewGame.ProposedName`: il modello tradotto `menu.new_game.proposed_name` col primo numero
+che nessuna partita di questo PC porta). «Avanti» apre la schermata del personaggio, `CharacterCreationScreen`, a tutto schermo: il nome
+del personaggio sopra le schede di `CreationTabs` (razza e classe, corpo e viso, capelli, vestiti) e accanto il personaggio grande
+(`AppearancePicker`). Razze, classi e job sono riquadri (`ChoiceCard`) col nome e la descrizione dei registri, tutti della misura fissa
+della scena in un `HFlowContainer`: la descrizione va a capo dentro e ciò che non ci sta finisce coi puntini (un `Button` non è un
+contenitore, e la misura dei testi che porta dentro non la vede). Le tinte sono campioni della tavolozza (`ColorSwatch`, il tono principale
+di ogni tinta di `tinte.json`); capigliature, barbe, facce e vestiti sono riquadri con l'anteprima 3D (`PieceCard`): un `SubViewport` col
+corpo base vestito di `AppearanceSlots.Preview` (i pezzi di partenza, i colori scelti e quella voce), fermo (la faccia e i capelli non
+lavorano a ogni fotogramma) e disegnato una volta (`UpdateMode.Once`), di nuovo solo quando cambia un colore. Le anteprime pesano (un
+mondo e un corpo per voce): ci sono solo mentre la schermata del personaggio si vede, e si liberano quando si nasconde, così il menu,
+«Continua» e ogni `Main` delle prove non le costruiscono. Sotto le schede una riga (`Detail`) dice la descrizione intera del riquadro
+col focus o sotto il mouse, che nel riquadro può finire coi puntini. Le scene che un oggetto della partita carica e conserva (i pezzi
+delle classi in `ClassOutfits`, le pose delle facce in `Wardrobe`) passano da `GameScenes.Load`, che le tiene come le scene riaperte
+(«Uscire», SNZ-92): con la partita se ne andrebbero, e ricaricate dalla partita dopo darebbero «Handle is not initialized». Le anteprime di una scelta
+hanno la stessa camera ortogonale, sullo spazio di tutti i suoi pezzi (`PreviewDegrees`, `PreviewMargin`, `PreviewMinExtent` nella scena
+di `AppearancePicker`). La voce scelta resta premuta. `CreationLayoutCheck` (livello 2) guarda che a 1280×720, 1920×1080 e 2560×1440
+nessun riquadro, etichetta o anteprima delle schede si sovrapponga a un altro, e le anteprime. LB e RB (azioni `menu_tab_previous` e `menu_tab_next`; Q ed E sulla tastiera, che nel campo del nome si scrivono) cambiano
+scheda, col focus sulla prima voce. «Indietro» dal personaggio torna al salvataggio, col nome scritto e il personaggio com'era; la
+partita si scrive solo con «Crea», quindi annullare non lascia partite a metà. Chi si unisce la prima volta usa la stessa schermata a
+tutto schermo (`ForJoinedGame`), senza il passo del salvataggio.
 
 **La camera** (D-53, A-32, T-067): una sola, `ThirdPersonCamera`, in `gioco/src/World/` e
 `gioco/scenes/world/third_person_camera.tscn`, figlia del luogo e legata al giocatore locale. Prospettica. I
@@ -1034,6 +1092,31 @@ Dalla SNZ-43 sono posti dell'invito anche le **pile a terra** e i **corpi** a po
 Su una pila `interact` la raccoglie con la stessa richiesta della schermata (`IItemExchange.PickUp`, decide l'ospite); su un corpo apre la
 schermata dell'inventario sulla sua lista (`InventoryScreen.OpenCorpse`). Gli inviti nell'albero che possono agire scelgono insieme, fra
 tutti i loro posti, con la stessa regola: uno solo invita, e `interact` usa solo quello.
+
+#### Il tema «Forgia» (SNZ-75)
+
+L'interfaccia di tutto il gioco veste un tema solo, «Forgia» (la direzione A di SNZ-194, scelta dalla persona il 16/12/2026):
+ferro battuto con bordi smussati e luce di brace, titoli in Cinzel, testo in Alegreya Sans, il codice d'invito in JetBrains Mono.
+È `gioco/scenes/ui/forgia/tema.tres`, il tema del progetto (`project.godot`, `gui/theme/custom`), scritto da
+`prova/genera_tema_forgia.py`: chi lo ritocca a mano riporta il ritocco nel generatore. Accanto, lo sfondo del menu, del
+caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.tscn`, nella camera).
+
+- **Lo schermo di base** è 1920 × 1080, `canvas_items`, `expand`: a 1280 × 720 e a 2560 × 1440 l'interfaccia scala tutta insieme.
+  Le misure nelle scene sono in pixel di quello schermo; **nessun testo sotto 24 px** (il generatore lo rifiuta).
+- **Le scene non ritoccano colori né misure dei caratteri** (`theme_override_colors`, `theme_override_font_sizes`): scelgono un
+  tipo del tema con `theme_type_variation`. Testi: `TitleLabel`, `HeaderLabel`, `SubheaderLabel`, `ValueLabel`, `ErrorLabel`,
+  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel`, `LoadingLabel`; pannelli: `MenuFrame` (la
+  cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
+  `SlotButton`, `PotionSlot`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
+  impaginazione (`separation`, margini) restano nelle scene.
+- **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
+  tendina (`PopupMenu`), `CheckBox` e `CheckButton` (icone `GradientTexture2D` a fasce nette, di testo), schede (`TabContainer`,
+  `TabBar`), campi di testo, cursori e barre di scorrimento. Il focus è un bordo color brace che si vede col controller.
+- Le scene della creazione del salvataggio e del personaggio (SNZ-195) vestono il tema come le altre: titolo `HeaderLabel`, nome dei
+  riquadri `SubheaderLabel`, voce scelta `ValueLabel`, suggerimento `SmallLabel`, errore `WarningLabel`.
+
+Lo prova `strumenti/test-interfaccia` (livello 2, `ForgeThemeCheck`); con `-Catture` ridipinge ogni schermata di oggi e il
+campionario dei controlli in `build/da-guardare/forgia/` (`UiPicture`, senza finestra).
 
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
@@ -1618,6 +1701,24 @@ pausa si ferma col gioco.
   sono presentazione, non bilanciamento. Con `TurnFromSpeed` e `TurnFullSpeed` oltre i 5 m/s le gambe non si girano più e di lato
   si vedono sempre i passi di lato.
 
+**Le icone degli oggetti** (SNZ-199). Ogni voce di `oggetti.json` ha un'icona, `gioco/asset/icone/<id>.png`, che è
+l'immagine del suo modello: il campo `model` nomina `asset/modelli/<model>.bbmodel`, e un oggetto senza modello ha
+l'icona di ripiego, una cassa grigia (`test-game` lo dice con un avviso). Godot senza finestra non disegna, quindi le
+icone non le fa il motore: le scrive `strumenti/icone`, un programma C# senza pacchetti (`strumenti/icone/`) che usa
+`IconRenderer` e `ItemIcons` di `Sanzen.Core/Models`. Prende i triangoli del modello a riposo (`ModelMeshBuilder`) e li
+proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fianco destro del modello (+X) e alzata di
+30°, che guarda il davanti (−Z), per cui il davanti sta a destra dell'icona e il fianco destro a sinistra. Una luce
+fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
+texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
+fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
+`#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (`width` × `height` della sua
+definizione in `oggetti.json`, SNZ-198, che il comando legge come il gioco, da `ItemDef`) ha un'icona di 128 × 64. Gli stessi modelli danno
+gli stessi pixel: il comando riscrive un PNG solo se i pixel cambiano, toglie le icone degli oggetti che non ci sono
+più e lascia il foglio con tutte le icone, su un fondo scuro e su uno medio, in `build/da-guardare/icone/foglio.png`.
+`test-core` (`ItemIconTests`) vuole per ogni oggetto la sua icona, della sua misura e uguale a quella che il comando
+scriverebbe adesso: un modello cambiato senza rilanciare `strumenti/icone` è una prova rossa. Le mostra
+`InventoryScreen` (`ItemIcon`, in `gioco/src/UI/`) nei posti, nell'equipaggiamento e nelle pile a terra.
+
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
 delle chiavi: prima di ogni commit si passa `strumenti/verifica_modelli --correggi` (T-063), che lo riporta
@@ -1944,6 +2045,56 @@ partenza provvisori (la persona, 16/12/2026: «prevediamo magari diverse tipolog
 - I **passaggi** non hanno ancora un valore della persona: sono le porte di sempre, 2 × 3 m. Le misure di città, campo base, regione ed
   edifici restano quelle della tabella qui sopra, in `LevelMeasures`.
 
+**La composizione di un piano** (SNZ-39, D-69; *proposta del developer, da rivedere dall'architetto*). Un piano si compone con
+`IDungeonComposer.Compose(seed, biome, rooms)` (`Core/Rules/Dungeon`, §11.3): `seed` è un `FloorSeed`, il seme della settimana (lo dà il
+reset, SNZ-41) e il numero del piano da 1; `biome` dice il compositore (`composer`), il gruppo (`roomGroup`), i piani (`floors`) e le specie;
+`rooms` è il `RoomGroup` della cartella `gioco/livelli/stanze/<gruppo>/`. Lo stesso seme e lo stesso piano danno lo stesso piano su ogni PC
+(SplitMix64, solo interi): il piano non si salva, si ricompone; si salva il seme. `Simulation.ComposeFloor` sceglie il compositore registrato
+col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
+
+- **Il gruppo** è una cartella con un `.livello` per pezzo (stanze, corridoi, zone speciali, tutti disegnati a mano) e un `gruppo.json`, con
+  la forma di §11.2: una voce per pezzo, e l'`id` è il `nome` del suo `.livello`. Il `.livello` dice ciò che ha già: le uscite (i marcatori
+  `uscita`, un lato al più una volta) e i punti `nemico`, `bottino` e `distruttibile`; chi carica il gruppo ne fa un `RoomShape` per pezzo
+  (`RoomGroup.Read(nome, testo, forma)`), perché `Rules` non legge i `.livello` (§11.4). `gruppo.json` dice il resto:
+
+  | Campo | Che cosa dice | Se manca |
+  |---|---|---|
+  | `role` | La parte: `entrance` (l'ingresso), `room` (una stanza normale), `corridor`, `passage` (il passaggio al piano dopo), `boss`, `reward` (il vicolo col premio), `secret` (la zona segreta) | obbligatorio |
+  | `neighbors` | Con quali parti confina senza niente in mezzo. Un confine vale se lo permettono **tutti e due** i pezzi; dove non vale, il compositore mette un corridoio che confini con tutti e due. Le stanze che scrivono solo `["corridor"]` sono sempre unite da un corridoio | obbligatorio |
+  | `fight` | Se è una stanza di combattimento: solo lì compaiono nemici, e il ritmo le conta | `false` |
+  | `apart` | Le parti che non gli stanno mai accanto, né confinanti né al di là di un solo corridoio (il passaggio: `["entrance"]`) | `[]` |
+  | `variants` | Quante varianti di arredo ha; il seme ne sceglie una, da 0 | `1` |
+
+  ```json
+  { "entries": [
+    { "id": "ingresso_volta", "role": "entrance", "neighbors": ["corridor"], "variants": 2 },
+    { "id": "passaggio_scala", "role": "passage", "neighbors": ["corridor"], "apart": ["entrance"] },
+    { "id": "corridoio_dritto", "role": "corridor", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"] },
+    { "id": "sala_pilastri", "role": "room", "neighbors": ["corridor"], "fight": true, "variants": 3 },
+    { "id": "sala_leve", "role": "room", "neighbors": ["corridor"] }
+  ] }
+  ```
+  Un gruppo con cui non si compone un piano lo dice `RoomGroup.Problems()`: manca un ingresso, una stanza, un passaggio, un boss o un
+  premio; nessuna stanza senza combattimento (serve al ritmo e alla stanza prima del boss); una stanza o un corridoio con meno di 2 uscite,
+  gli altri con meno di 1; una stanza di combattimento senza punti `nemico`; un premio senza punti `bottino`; un pezzo senza il suo `.livello`.
+  Con i numeri di `dungeon.floor` (`Problems(parameters)`, prima di comporre): le deviazioni che i parametri rendono obbligate (`deviationsMin`,
+  o `rooms` oltre `mainPathMax`) senza stanze con una terza uscita per ospitarle; due parti che il compositore deve unire (ingresso e stanza,
+  stanza e stanza, stanza e passaggio, boss, premio, zona segreta) senza un confine diretto né un corridoio che confini con tutte e due.
+- **I numeri** stanno in `parametri.json`, `dungeon.floor`: `rooms` (le stanze normali del piano), `mainPathMin`-`mainPathMax` (quante sul
+  percorso principale), `deviationsMin`-`deviationsMax`, `secretZones` (quante deviazioni finiscono nella zona segreta, se il gruppo ne ha),
+  `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto).
+- **Il piano** (`FloorLayout`) è un albero: i pezzi (`PlacedRoom`: quale, giri da 0 a 3 come i `giri` dei `.livello`, variante, se è sul
+  percorso, e per ogni punto, nell'ordine del `.livello`, la specie o niente, il bottino sì o no, l'oggetto sì o no), i confini (`RoomLink`,
+  con l'uscita già girata di ognuno dei due) e il percorso principale. L'ingresso è il primo pezzo; la fine è il boss all'ultimo piano del
+  bioma, il passaggio negli altri. Le deviazioni nascono dalle stanze del percorso e finiscono nel vicolo col premio (tutti i suoi punti
+  `bottino` pieni) o nella zona segreta, mai sul percorso. Sul percorso, dopo al più `fightStreak` stanze di combattimento viene una stanza
+  senza; la stanza prima del boss è senza combattimento. I nemici solo nelle stanze di combattimento, almeno uno, e solo delle specie del
+  bioma per quel piano (`floors` di ogni specie), scelte coi pesi.
+- **Le regole** le controlla `FloorRules.Check` su ogni piano composto: il compositore non consegna un piano che ne viola una, riprova col
+  caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
+  mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
+  chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
+
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
 - **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di
@@ -2182,7 +2333,7 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height` |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
@@ -2196,7 +2347,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `roomGroup`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`), §7.5 «La composizione di un piano» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
@@ -2227,9 +2378,10 @@ Campaign
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
-                  inventory: [ItemStack|null] (posti fissi), equipment: { weapon, armor },
+                  inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198), equipment: { weapon, armor },
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
+  baseCampGround: [ItemStack]                                                (SNZ-198)
   baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
@@ -2290,6 +2442,14 @@ l'ha o ne ha una che non c'è, senza toccare il resto.
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
 dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-041. Un corpo svuotato del tutto
 (SNZ-43, `Corpses.Loot`) esce da `corpses`; uno svuotato in parte vi resta con ciò che gli rimane, senza cambiare versione.
+**La versione 8 (SNZ-198)** porta l'inventario a griglia: `characters[].inventory` è la lista delle pile coi loro posti, `{ x, y, item }`, dove
+`x` e `y` sono la colonna e la riga della cella in alto a sinistra della pila; e la partita ha `baseCampGround`, le pile che aspettano a terra al
+campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ordine, pile senza posto (`x` e `y` `null`); la lettura
+(`CampaignCodec.Read`, che conosce la griglia e le misure degli oggetti) le mette nel primo posto libero dove entrano, e quelle che non entrano in
+`baseCampGround`. Lo stesso vale per una pila salvata fuori dalla griglia o sopra un'altra (per esempio se la griglia dei parametri si stringe): non
+costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
+(`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
+oggetto (un massimo ribassato) si legge com'è, e non cresce più.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -2381,8 +2541,8 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
-`verifica_modelli` (dalla T-063; non usa Godot).
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
 
@@ -2647,8 +2807,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 1. `gioco/dati/job.json`: id e struttura del job.
 2. `gioco/dati/strutture.json`: la struttura (costo, `job` richiesto, `visual`).
 3. `gioco/dati/ricette.json`: le ricette (`structureId`, ingredienti, prodotto, `job`).
-4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi; `mercanti.json`: la versione di base dei
-   prodotti in vendita in città (D-36).
+4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi, col loro `model`; `mercanti.json`: la versione di base dei
+   prodotti in vendita in città (D-36). Poi `strumenti/icone` e `strumenti/import`: le icone (§7.4, SNZ-199).
 5. Aspetto (`.bbmodel` e PNG, `scenes/visual/`, `ELENCO.md`) e testi (`job.`, `structure.`, `item.`).
 6. Codice: nessuno. Lotti, costruzione, lavorazione e la sua schermata leggono i registri.
 

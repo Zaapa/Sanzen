@@ -41,7 +41,7 @@ public sealed class CampaignCodecTests
 
         Assert.Contains(read.Errors, error => error.Detail.Contains("dragonkin", StringComparison.Ordinal));
         Assert.Contains(read.Errors, error => error.Detail.Contains("moon_blade", StringComparison.Ordinal)
-            && error.Detail.Contains("characters[0].inventory[0].itemId", StringComparison.Ordinal));
+            && error.Detail.Contains("characters[0].inventory[0].item.itemId", StringComparison.Ordinal));
     }
 
     [Fact]

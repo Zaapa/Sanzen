@@ -163,7 +163,7 @@ public sealed class GameMenuCheck
         }
 
         // B da solo non lo apre; il clic su «Riprendi» non è un colpo, quello dopo sì. Senza finestra lo schermo è
-        // di 64 pixel: il pulsante si porta lì.
+        // di 64 pixel: il pulsante si porta lì, dove lo porta la scala dell'interfaccia disegnata per 1920 × 1080 (SNZ-75).
         Tap(JoyButton.B);
         Expect(!IsOpen, "B apre il menu");
 
@@ -174,7 +174,7 @@ public sealed class GameMenuCheck
         Tap(Key.Escape);
         await Frames(_host, 2);
         var at = new Vector2(32f, 32f);
-        Menu.Offset = at - Menu.ResumeButton.GetGlobalRect().GetCenter();
+        Menu.Offset = (_host.GetViewport().GetFinalTransform().AffineInverse() * at) - Menu.ResumeButton.GetGlobalRect().GetCenter();
         await Frames(_host, 2);
         Click(at);
         await Frames(_host, 2);
@@ -220,7 +220,7 @@ public sealed class GameMenuCheck
         await Frames(_host, 2);
         var size = Menu.Panel.GetCombinedMinimumSize();
         Expect(Menu.OptionsScreen?.IsVisibleInTree() == true && !Menu.Home.Visible && Focus is not null && Menu.OptionsScreen.IsAncestorOf(Focus), "«Opzioni» non apre le Opzioni");
-        Expect(size.X <= 1152f && size.Y <= 648f, $"le Opzioni chiedono {size} pixel, la finestra ne ha 1152 × 648");
+        Expect(size.X <= 1920f && size.Y <= 1080f, $"le Opzioni chiedono {size} pixel, lo schermo ne ha 1920 × 1080");
         Tap(JoyButton.B);
         Expect(IsOpen && Menu.Home.Visible && Focus == Menu.OptionsButton, "da «Opzioni» con B non si torna al menu in partita");
         Tap(JoyButton.A);

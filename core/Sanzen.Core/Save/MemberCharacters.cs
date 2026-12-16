@@ -89,7 +89,7 @@ public static class MemberCharacters
     }
 
     /// <summary>Il membro ha addosso <paramref name="inventory"/>, per ciò che l'ospite gli ha tolto o dato; tutto il resto com'era.</summary>
-    public static Campaign Carry(Campaign campaign, Guid memberId, IReadOnlyList<ItemStack?> inventory)
+    public static Campaign Carry(Campaign campaign, Guid memberId, IReadOnlyList<PlacedStack> inventory)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         return Replace(campaign, memberId, character => character with { Inventory = inventory });

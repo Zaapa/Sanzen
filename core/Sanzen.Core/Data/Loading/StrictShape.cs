@@ -88,7 +88,9 @@ internal static class StrictShape
 
             present.Add(property.Name);
             var field = Join(path, property.Name);
-            var match = info.Properties.FirstOrDefault(candidate => candidate.Name == property.Name);
+            // Una proprietà calcolata (senza set e senza parametro del costruttore) non è un campo dei dati: il serializzatore la
+            // salterebbe in silenzio, come un campo tolto (SNZ-198: `stackable` è diventato `maxStack`).
+            var match = info.Properties.FirstOrDefault(candidate => candidate.Name == property.Name && (candidate.Set is not null || candidate.AssociatedParameter is not null));
             if (match is null)
             {
                 report(field, ContentErrorCodes.UnknownField, $"{property.Name} ∉ {info.Type.Name}");

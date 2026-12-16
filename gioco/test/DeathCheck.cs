@@ -90,7 +90,7 @@ public static class DeathCheck
                 new CharacterLocation("test_play", 0f, 0f, 3f))).Value;
         var carried = created.Characters[0] with
         {
-            Inventory = [new ItemStack(Guid.NewGuid(), Potion, 2), null, new ItemStack(Guid.NewGuid(), Coin, 15), .. Enumerable.Repeat<ItemStack?>(null, content.Parameters.Inventory.Slots - 3)],
+            Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2)), new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), Coin, 15))],
             Equipment = new CampaignEquipment(new ItemStack(Guid.NewGuid(), weapon.Id, 1), null),
             Level = 2,
             Experience = 130,
@@ -144,9 +144,9 @@ public static class DeathCheck
 
         var dead = saved.Value.Characters.Single();
         var corpse = Sanzen.Core.Save.Corpses.Of(saved.Value).SingleOrDefault();
-        Expect(dead.Inventory.All(stack => stack is null) && dead.Equipment == CampaignEquipment.Empty && (dead.Level, dead.Experience) == (2, 130),
-            $"salvato da morto: inventario {dead.Inventory.Count(stack => stack is not null)} pile, arma {dead.Equipment.Weapon?.ItemId}, livello {dead.Level}, esperienza {dead.Experience}");
-        Expect(corpse is not null && corpse.Items.Select(stack => stack.ItemInstanceId).Order().SequenceEqual(carried.Inventory.OfType<ItemStack>().Append(carried.Equipment.Weapon!).Select(stack => stack.ItemInstanceId).Order()),
+        Expect(dead.Inventory.Count == 0 && dead.Equipment == CampaignEquipment.Empty && (dead.Level, dead.Experience) == (2, 130),
+            $"salvato da morto: inventario {dead.Inventory.Count} pile, arma {dead.Equipment.Weapon?.ItemId}, livello {dead.Level}, esperienza {dead.Experience}");
+        Expect(corpse is not null && corpse.Items.Select(stack => stack.ItemInstanceId).Order().SequenceEqual(carried.Inventory.Select(placed => placed.Item).Append(carried.Equipment.Weapon!).Select(stack => stack.ItemInstanceId).Order()),
             $"il corpo salvato non porta pozioni, monete e arma: {string.Join(", ", corpse?.Items.Select(stack => $"{stack.ItemId}×{stack.Quantity}") ?? [])}");
         Expect(dead.Location == bed, $"chi esce da morto non rientra al letto: salvato in {dead.Location}");
 
@@ -200,7 +200,7 @@ public static class DeathCheck
         var looted = store.Load(campaign.CampaignId);
         var left = looted.IsSuccess ? Sanzen.Core.Save.Corpses.Of(looted.Value).SingleOrDefault() : null;
         Expect(answers.SequenceEqual([null]) && inMemory.Inventory.Slots.Any(pile => pile?.ItemId == Potion && pile.Quantity == 2)
-            && left?.Items.Count == 2 && left.Items.All(stack => stack.ItemId != Potion) && looted.Value.Characters.Single().Inventory.Any(stack => stack?.ItemId == Potion),
+            && left?.Items.Count == 2 && left.Items.All(stack => stack.ItemId != Potion) && looted.Value.Characters.Single().Inventory.Any(placed => placed.Item.ItemId == Potion),
             $"prese le pozioni: risposte {string.Join(", ", answers)}, addosso {string.Join(", ", inMemory.Inventory.Slots.OfType<object>())}, al corpo salvato {left?.Items.Count} pile");
         var after = items.CorpsesInReach();
         Expect(Corpses(play).Count == 1 && after.Count == 1 && after[0].Id != first && after[0].Items.Count == 2, $"il corpo non rinasce col numero nuovo e due pile ({string.Join("; ", after.Select(corpse => $"{corpse.Id} {corpse.Items.Count}"))})");

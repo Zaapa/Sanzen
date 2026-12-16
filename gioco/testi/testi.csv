@@ -115,6 +115,15 @@ menu.create.shoes,Scarpe,Shoes
 menu.create.shoes_dye,Colore scarpe,Shoe colour
 menu.create.random,A caso,Random
 menu.create.turn,Gira,Turn
+menu.create.tab_lineage,Razza e classe,Race and class
+menu.create.tab_body,Corpo e viso,Body and face
+menu.create.tab_hair,Capelli,Hair
+menu.create.tab_clothes,Vestiti,Clothes
+menu.create.tabs_hint,LB e RB (Q ed E) cambiano scheda,LB and RB (Q and E) switch tab
+menu.new_game.title,Nuova partita,New game
+menu.new_game.hint,"Il nome del salvataggio, come lo vedrai in «Continua». Poi si crea il personaggio.","The name of the save, as you will see it under Continue. Then you create your character."
+menu.new_game.proposed_name,Partita {n},Game {n}
+menu.new_game.next,Avanti,Next
 menu.options.title,Opzioni,Options
 menu.options.language,Lingua,Language
 menu.options.controls,Comandi,Controls
@@ -184,6 +193,7 @@ controls.gamepad.button_14,Croce direzionale destra,D-pad right
 controls.action.ui_accept,Conferma,Confirm
 controls.action.ui_cancel,Indietro,Back
 race.human.name,Umano,Human
+race.human.desc,"Versatile e tenace: si adatta a ogni mestiere e a ogni arma.","Versatile and tenacious: adapts to any trade and any weapon."
 class.warrior.name,Guerriero,Warrior
 class.warrior.desc,"Combatte da vicino con spada e scudo, e regge i colpi in prima fila.","Fights up close with sword and shield, and takes the hits on the front line."
 class.archer.name,Arciere,Archer
@@ -283,6 +293,7 @@ inventory.weapon,Arma: {item},Weapon: {item}
 inventory.armor,Armatura: {item},Armour: {item}
 inventory.nothing_worn,niente,nothing
 inventory.slot_empty,—,—
+inventory.slot_covered,{item} (continua),{item} (cont.)
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
@@ -325,6 +336,7 @@ error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items wh
 error.items_busy,"Un momento: l'ospite sta ancora rispondendo","One moment: the host is still answering"
 error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","The host has not entered the game yet: wait for them"
 error.slot_empty,Il posto è vuoto,The slot is empty
+error.item_does_not_fit,Lì non entra,It does not fit there
 error.invalid_quantity,Quantità non valida,Invalid quantity
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
@@ -345,6 +357,7 @@ species.pit_grub.name,Larva di Pozzo,Pit Grub
 species.pit_grub.stage.base.name,Larva di Pozzo,Pit Grub
 species.lantern_spider.name,Ragno di Lume,Lantern Spider
 species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
+biome.primo_dungeon.name,Il primo dungeon,The first dungeon
 controls.action.attack,Attacca,Attack
 controls.action.shield,Alza lo scudo (tieni premuto),Raise the shield (hold)
 controls.action.use_potion,Bevi una pozione,Drink a potion
@@ -420,3 +433,5 @@ place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
 controls.action.interact,Interagisci (parla),Interact (talk)
+controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
+controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)

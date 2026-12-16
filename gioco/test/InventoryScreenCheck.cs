@@ -8,6 +8,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Rules.Stats;
@@ -264,6 +265,34 @@ public static class InventoryScreenCheck
         return failures;
     }
 
+    // SNZ-199: ogni posto pieno, l'arma indossata e la pila a terra mostrano l'icona del loro oggetto; un posto vuoto nessuna.
+    private static List<string> IconsFollowTheItems(InventoryScreen screen, CarriedItems carried, ItemDef weapon)
+    {
+        var failures = new List<string>();
+        for (var slot = 0; slot < screen.SlotButtons.Count; slot++)
+        {
+            var pile = carried.Inventory.Slots[slot];
+            var expected = pile is null ? null : ItemIcon.Of(pile.ItemId);
+            if (screen.SlotButtons[slot].Icon != expected || (pile is not null && expected is null))
+            {
+                failures.Add($"schermata dell'inventario: il posto {slot} ({pile?.ItemId.Value ?? "vuoto"}) mostra l'icona «{screen.SlotButtons[slot].Icon?.ResourcePath}», attesa «{expected?.ResourcePath}»");
+            }
+        }
+
+        var worn = ItemIcon.Of(weapon.Id);
+        if (worn is null || screen.WeaponButton.Icon != worn || worn.GetWidth() != IconRenderer.PixelsPerCell)
+        {
+            failures.Add($"schermata dell'inventario: l'arma indossata mostra «{screen.WeaponButton.Icon?.ResourcePath}», attesa {ItemIcon.PathOf(weapon.Id)} larga {IconRenderer.PixelsPerCell} px");
+        }
+
+        if (screen.GroundButtons.FirstOrDefault() is not { Icon: not null })
+        {
+            failures.Add("schermata dell'inventario: la pila a terra non mostra l'icona del suo oggetto");
+        }
+
+        return failures;
+    }
+
     private static async Task<List<string>> WearTakeOffDropAndPickUp(Node host, InventoryScreen screen, CarriedItems carried, ItemDef weapon, Stats stats)
     {
         var failures = new List<string>();
@@ -293,6 +322,8 @@ public static class InventoryScreenCheck
         {
             failures.Add($"schermata dell'inventario: con la tastiera «Lascia a terra» non porta la pila a terra ({screen.GroundButtons.Count} pile a terra, «{screen.MessageLabel.Text}»)");
         }
+
+        failures.AddRange(IconsFollowTheItems(screen, carried, weapon));
 
         var match = screen.GetParent().GetNode<MatchSync>("Match");
         var player = screen.GetParent<TestPlay>().Player;

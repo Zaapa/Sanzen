@@ -3,6 +3,7 @@ using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Combat.Effects;
+using Sanzen.Core.Rules.Dungeon;
 
 namespace Sanzen.Core.Sim;
 
@@ -42,6 +43,9 @@ public sealed class SimulationBuilder(ContentDb content)
         if (content.HasParameters)
         {
             builder.AddStrategy<IEnemyBrain>(ChaserBrain.Name, new ChaserBrain(content.Parameters.Enemies, content.Parameters.Noise));
+
+            // SNZ-39: i compositori dei piani del dungeon, ognuno col nome che il bioma scrive in composer.
+            builder.AddStrategy<IDungeonComposer>(RoomGraphComposer.Name, new RoomGraphComposer(content.Parameters.Dungeon.Floor));
         }
 
         // SNZ-23: il tempo, prima di tutto il resto. Ciò che è giornaliero si sottoscrive qui sopra, a DayStarted.
