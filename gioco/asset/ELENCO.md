@@ -89,8 +89,10 @@ Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre
 
 Scelte dalla persona il 16/12/2026 fra le proposte di SNZ-166 (i modelli di prova dei due giri sono stati tolti). Li disegna `prova/genera_bestie.py`
 (poi `strumenti/verifica_modelli --correggi`); con `--misure` ne controlla ingombri, pieghe, pavimento, cicli e l'istante del colpo senza scrivere.
-Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; nessuna scena
-`visual` ancora (è del Developer). La luce delle uova che si spegne nella morte, e che pulsa, va fatta nella scena, come la lanterna del Re.
+Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; le scene
+`visual` sono `lantern_spider.tscn` e `pit_grub.tscn` (SNZ-175). Nel ragno il nodo `Glow`, un `AnimationPlayer` con `idle`, `walk`, `attack` e `death` come
+il modello, fa pulsare le uova (un materiale della scena al posto di quello importato, come la lanterna del Re) e la luce `Light` sull'addome, le fa
+divampare al morso e le spegne in tre battiti nella morte. Il balzo della larva in avanti lo fa il gioco, coi tratti di `lunge` in `abilita.json`.
 
 | File | Triangoli | Uso |
 |---|---|---|

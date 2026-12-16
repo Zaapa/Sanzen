@@ -11,6 +11,22 @@
         "senses": { "sightDistance": 16, "sightDegrees": 120, "hearing": 1.2, "giveUpDistance": 30, "alertRadius": 14, "grudgeSeconds": 10 },
         "abilities": ["goblin_cleave"],
         "loot": [ { "itemId": "coin", "count": [5, 10], "chance": 1.0 }, { "itemId": "iron_ore", "count": [1, 2], "chance": 0.5 }, { "itemId": "healing_potion", "count": [1], "chance": 0.4 } ] }
+    ] },
+    { "id": "pit_grub", "stages": [
+      { "id": "base", "visual": "pit_grub", "brain": "chaser",
+        "baseStats": { "maxHealth": 12, "damage": 3, "moveSpeed": 2.0 },
+        "senses": { "sightDistance": 10, "sightDegrees": 120, "hearing": 1.5, "giveUpDistance": 18, "alertRadius": 6, "grudgeSeconds": 6 },
+        "body": { "radius": 0.25, "height": 0.5, "eyeHeight": 0.35 },
+        "abilities": ["pit_grub_bite"],
+        "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.6 } ] }
+    ] },
+    { "id": "lantern_spider", "stages": [
+      { "id": "base", "visual": "lantern_spider", "brain": "chaser",
+        "baseStats": { "maxHealth": 18, "damage": 3, "moveSpeed": 4.2 },
+        "senses": { "sightDistance": 12, "sightDegrees": 160, "hearing": 1.3, "giveUpDistance": 24, "alertRadius": 8, "grudgeSeconds": 8 },
+        "body": { "radius": 0.4, "height": 0.8, "eyeHeight": 0.5 },
+        "abilities": ["lantern_spider_bite"],
+        "loot": [ { "itemId": "coin", "count": [1, 3], "chance": 1.0 } ] }
     ] }
   ]
 }

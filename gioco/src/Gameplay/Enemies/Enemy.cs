@@ -17,9 +17,13 @@ namespace Sanzen.Gameplay.Enemies;
 /// Un nemico in partita (SNZ-21): uno stadio di una specie di <c>specie.json</c>, col suo aspetto, il suo combattente di Sanzen.Core e il
 /// suo cervello (<see cref="IEnemyBrain"/>). Il codice non conosce le specie: tutto viene dallo stadio (E-1).
 /// <para>È un'entità dell'ospite (ARCHITETTURA §6.1): chi decide (l'ospite, o da soli questo PC) lo fa pensare con ciò che raccoglie
-/// <see cref="EnemyPack"/>, lo muove, prepara l'attacco per <c>enemies.windupSeconds</c> e colpisce con la sua abilità come i
-/// giocatori (<see cref="AbilityCaster"/>). Gli altri PC lo vedono dove dice l'ospite, coi gesti che conta (<see cref="Gestures"/>) e
-/// la vita che manda. A vita zero fa l'animazione della morte, e dopo <c>enemies.corpseSeconds</c> chi decide lo toglie.</para>
+/// <see cref="EnemyPack"/>, lo muove, prepara l'attacco fino all'istante del colpo della sua abilità (<see cref="EnemyAttack"/>) e
+/// colpisce come i giocatori (<see cref="AbilityCaster"/>); se l'attacco ha lo spostamento (<c>lunge</c>, SNZ-175), al distacco fissa
+/// la direzione e porta il corpo in avanti con la strada dei dati. Gli altri PC lo vedono dove dice l'ospite, coi gesti che conta
+/// (<see cref="Gestures"/>) e la vita che manda. A vita zero fa l'animazione della morte, e dopo <c>enemies.corpseSeconds</c> chi decide
+/// lo toglie.</para>
+/// <para>L'aspetto può avere, accanto a <c>Model</c>, un secondo <see cref="AnimationPlayer"/>, <c>Glow</c>, con animazioni degli stessi
+/// nomi (le luci che pulsano, SNZ-175): parte insieme a quella del modello, se ce l'ha.</para>
 /// </summary>
 public partial class Enemy : CharacterBody3D, IShownGestures
 {
@@ -42,12 +46,17 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     private EnemyParameters _parameters = null!;
     private Action<Enemy>? _gone;
     private AnimationPlayer? _animation;
+    private AnimationPlayer? _glow;
     private Hurtbox _hurtbox = null!;
     private AbilityCaster _caster = null!;
     private CollisionShape3D _collision = null!;
     private Vector3 _lastPlace;
     private byte _shownGestures;
-    private double _windup;
+    private double _attackClock = -1;
+    private AbilityDef? _attack;
+    private bool _struck;
+    private double _lungeShare;
+    private Vector3 _lungeWay;
     private Guid _target;
     private Vector3 _targetAt;
     private double _corpse;
@@ -111,8 +120,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     /// <summary>Vero dalla morte, mentre sta a terra.</summary>
     public bool IsDying { get; private set; }
 
-    /// <summary>Se sta preparando un attacco.</summary>
-    public bool IsWindingUp => _windup > 0;
+    /// <summary>Se sta preparando un attacco: dal gesto al colpo.</summary>
+    public bool IsWindingUp => _attackClock >= 0 && !_struck;
+
+    /// <summary>Se l'attacco lo sta portando in avanti (<c>lunge</c>): dal distacco alla fine della strada, con la direzione fissata.</summary>
+    public bool IsLunging => _attackClock >= 0 && _attack?.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds && _attackClock < lunge.EndSeconds;
+
+    /// <summary>Le animazioni delle sue luci (<c>Glow</c>); <c>null</c> se l'aspetto non ne ha.</summary>
+    public AnimationPlayer? Glow => _glow;
 
     /// <summary>L'ultima animazione fatta partire: <c>idle</c>, <c>walk</c>, <c>attack</c> o <c>death</c>.</summary>
     public string? Clip => _clip;
@@ -154,7 +169,26 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
         look.Name = "Visual";
         enemy.AddChild(look);
+        if (stage.Body is { } body)
+        {
+            enemy.Fit(body);
+        }
+
         return enemy;
+    }
+
+    // La capsula dello stadio al posto di quella della scena; quella da colpire resta più larga dello stesso tanto.
+    private void Fit(EnemyBody body)
+    {
+        var collision = GetNode<CollisionShape3D>("Collision");
+        var hurtbox = GetNode<CollisionShape3D>("Hurtbox/Collision");
+        var margin = ((CapsuleShape3D)hurtbox.Shape).Radius - ((CapsuleShape3D)collision.Shape).Radius;
+        var (radius, height) = ((float)body.Radius, (float)body.Height);
+        collision.Shape = new CapsuleShape3D { Radius = radius, Height = height };
+        collision.Position = Vector3.Up * (height / 2f);
+        hurtbox.Shape = new CapsuleShape3D { Radius = radius + margin, Height = height + (2f * margin) };
+        hurtbox.Position = Vector3.Up * (height / 2f);
+        EyeHeight = (float)body.EyeHeight;
     }
 
     public override void _Ready()
@@ -163,6 +197,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         _caster = GetNode<AbilityCaster>("AbilityCaster");
         _collision = GetNode<CollisionShape3D>("Collision");
         _animation = GetNodeOrNull<AnimationPlayer>("Visual/Model/AnimationPlayer");
+        _glow = GetNodeOrNull<AnimationPlayer>("Visual/Glow");
         _simulation.State.Combat.Add(Combatant);
         _hurtbox.Combatant = Combatant;
         HitFlash.Bind(_events, Combatant.Id);
@@ -201,11 +236,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         return intent;
     }
 
-    /// <summary>Fin dove arriva il suo attacco, in metri: la portata della prima abilità dello stadio.</summary>
-    public double Reach => _simulation.Content.Abilities.Get(Stage.Abilities[0]).Targeting.Range;
+    // L'attacco: la prima abilità dello stadio.
+    private AbilityDef Attack => _simulation.Content.Abilities.Get(Stage.Abilities[0]);
 
-    /// <summary>Quanto dura il gesto che prepara un attacco, in secondi (<c>enemies.windupSeconds</c>).</summary>
-    public double WindupSeconds => _parameters.WindupSeconds;
+    /// <summary>Fin dove arriva il suo attacco, in metri: la portata della prima abilità dello stadio e la strada che fa prima del colpo.</summary>
+    public double Reach => EnemyAttack.Reach(Attack, _parameters);
+
+    /// <summary>Quanto dura il gesto che prepara un attacco, in secondi: l'istante del colpo dell'abilità, o <c>enemies.windupSeconds</c>.</summary>
+    public double WindupSeconds => EnemyAttack.StrikeSeconds(Attack, _parameters);
 
     // Da dove attacca: la portata, un poco meno per arrivare davvero (enemies.attackReach).
     private double AttackRange => Reach * _parameters.AttackReach;
@@ -215,20 +253,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         var seconds = (float)delta;
         var velocity = Vector3.Zero;
         Vector3? face = intent.LookAt is { } look ? FromCore(look) : intent.Destination is { } to ? FromCore(to) : null;
-        if (_windup > 0)
+        if (_attackClock >= 0 && _attack is { } attack)
         {
-            // Mentre prepara il colpo resta fermo, girato verso chi colpirà.
-            _windup -= delta;
-            _targetAt = PlaceOf(perception, _target) ?? _targetAt;
-            face = _targetAt;
-            if (_windup <= 0)
-            {
-                Strike();
-            }
+            velocity = Attacking(attack, perception, delta);
+            face = attack.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds ? GlobalPosition + _lungeWay : _targetAt;
         }
         else if (intent.Attack is { } target && Combatant.Abilities.IsReady(Stage.Abilities[0]))
         {
-            (_windup, _target, _targetAt) = (_parameters.WindupSeconds, target, PlaceOf(perception, target) ?? GlobalPosition);
+            (_attackClock, _attack, _struck, _target, _targetAt) = (0, Attack, false, target, PlaceOf(perception, target) ?? GlobalPosition);
             Gestures++;
         }
         else if (intent.Destination is { } destination && intent.Pace != AiPace.Stand)
@@ -250,11 +282,57 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         MoveAndSlide();
     }
 
-    // Il colpo, alla fine del gesto: con l'abilità, come i giocatori.
-    private void Strike()
+    // Un passo dell'attacco: fino al distacco resta fermo, girato verso chi colpirà; dal distacco va dritto con la strada dei dati,
+    // accorciata se il bersaglio è più vicino, e chi si sposta di lato lo schiva. Il colpo all'istante dell'abilità. Restituisce la velocità.
+    private Vector3 Attacking(AbilityDef attack, AiPerception perception, double delta)
     {
-        var way = _targetAt - GlobalPosition;
-        _caster.Cast(Stage.Abilities[0], new AimDirection(Mathf.Atan2(-way.X, -way.Z), 0f));
+        var (before, strike) = (_attackClock, EnemyAttack.StrikeSeconds(attack, _parameters));
+        _attackClock += delta;
+        var velocity = Vector3.Zero;
+        if (attack.Lunge is { } lunge)
+        {
+            if (before < lunge.TakeoffSeconds)
+            {
+                _targetAt = PlaceOf(perception, _target) ?? _targetAt;
+            }
+
+            if (before < lunge.TakeoffSeconds && _attackClock >= lunge.TakeoffSeconds)
+            {
+                var way = (_targetAt - GlobalPosition) with { Y = 0f };
+                _lungeWay = way.LengthSquared() > 1e-6f ? way.Normalized() : -GlobalBasis.Z;
+                _lungeShare = EnemyAttack.LungeShare(lunge, strike, way.Length());
+            }
+
+            if (_attackClock > lunge.TakeoffSeconds)
+            {
+                var metres = EnemyAttack.LungeMetres(lunge, _lungeShare, Math.Max(before, lunge.TakeoffSeconds), _attackClock);
+                velocity = _lungeWay * (float)(metres / Math.Max(delta, 1e-3));
+            }
+        }
+        else if (!_struck)
+        {
+            _targetAt = PlaceOf(perception, _target) ?? _targetAt;
+        }
+
+        if (!_struck && _attackClock >= strike)
+        {
+            _struck = true;
+            Strike(attack);
+        }
+
+        if (_attackClock >= EnemyAttack.BusySeconds(attack, _parameters))
+        {
+            (_attackClock, _attack) = (-1, null);
+        }
+
+        return velocity;
+    }
+
+    // Il colpo, all'istante dell'abilità: come i giocatori, verso chi colpisce o, se balza, dritto dove balza.
+    private void Strike(AbilityDef attack)
+    {
+        var way = attack.Lunge is not null ? _lungeWay : _targetAt - GlobalPosition;
+        _caster.Cast(attack.Id, new AimDirection(Mathf.Atan2(-way.X, -way.Z), 0f));
     }
 
     public override void _PhysicsProcess(double delta)
@@ -309,17 +387,21 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         }
     }
 
-    // Su ogni PC: l'animazione dell'aspetto, se ce l'ha.
+    // Su ogni PC: l'animazione dell'aspetto, e quella delle sue luci, se ce l'ha.
     private void Play(StringName clip)
     {
         _clip = clip;
         _animation?.Play(clip, BlendSeconds);
+        if (_glow?.HasAnimation(clip) == true)
+        {
+            _glow.Play(clip, BlendSeconds);
+        }
     }
 
     private void Die()
     {
         IsDying = true;
-        _windup = 0;
+        (_attackClock, _attack) = (-1, null);
         _corpse = _parameters.CorpseSeconds;
         _hurtbox.Combatant = null;
         _collision.SetDeferred(CollisionShape3D.PropertyName.Disabled, true);

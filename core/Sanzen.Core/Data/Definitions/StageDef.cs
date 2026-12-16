@@ -21,6 +21,9 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
     /// <summary>Il bottino: ogni voce cade per conto suo, con la sua probabilità.</summary>
     public IReadOnlyList<LootDef> Loot { get; init; } = [];
 
+    /// <summary>La misura del corpo (SNZ-175); <c>null</c> vale quella della scena del nemico.</summary>
+    public EnemyBody? Body { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
         if (string.IsNullOrEmpty(Visual))
@@ -45,6 +48,7 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
 
         BaseStats.Validate(scope, $"{field}.baseStats");
         Senses.Validate(scope, $"{field}.senses");
+        Body?.Validate(scope, $"{field}.body");
         for (var index = 0; index < Loot.Count; index++)
         {
             Loot[index].Validate(scope, $"{field}.loot[{index.ToString(CultureInfo.InvariantCulture)}]");

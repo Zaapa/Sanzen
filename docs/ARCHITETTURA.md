@@ -165,6 +165,11 @@
 > accanto ai letti (`Core/Levels/BedSpots`), `death` in `parametri.json` (§8.1). In rete il corpo è un'entità ferma dell'ospite (`corpse`), e la
 > rinascita di un client è una nuova epoca del suo corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`: nessun messaggio nuovo,
 > `protocolVersion` invariato. La partita della morte in `test-combattimento` (§9.6).
+>
+> **Versione 1.42** (16/12/2026, card SNZ-175): le specie dei piani 1-4, Ragno di Lume (`lantern_spider`) e Larva di Pozzo (`pit_grub`), col cervello
+> `chaser` e senza codice per specie (§7.5 «I nemici»). Un'abilità dice l'istante del colpo di un nemico (`windupSeconds`) e lo spostamento mentre
+> attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). L'avviso fuori
+> schermo e `enemies.attackReach` contano l'istante del colpo e il balzo. In rete come i goblin: nessun messaggio nuovo, `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1709,14 +1714,26 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
-- **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata della prima abilità dello stadio; se l'abilità è pronta il nemico si ferma e prepara il
-  colpo per `enemies.windupSeconds`, girato verso il bersaglio, poi colpisce con la sua abilità come i giocatori (`AbilityCaster`, `TargetFinder`). Quando il gesto
-  comincia, su ogni PC (`EnemyPack.AttackBegun`), chi sta entro la portata ha il segno «sta per colpire» (`OffscreenMarks.Show(MarkKind.Threat, il nemico, windupSeconds)`,
-  che si vede solo da fuori schermo) e `PlayerCombat.Targeted()`.
+- **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
+  se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
+  del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
+  `TargetFinder`). Quando il gesto comincia, su ogni PC (`EnemyPack.AttackBegun`), chi sta entro la portata ha il segno «sta per colpire»
+  (`OffscreenMarks.Show(MarkKind.Threat, il nemico, l'istante del colpo)`, che si vede solo da fuori schermo) e `PlayerCombat.Targeted()`.
+- **Lo spostamento mentre attacca** (SNZ-175, `lunge` nell'abilità; i conti in `Core/Rules/Ai/EnemyAttack`): tratti `{ fromSeconds, toSeconds, metres }` dall'inizio
+  del gesto, a velocità costante, la strada che la clip presuppone (§7.4 «Chi si sposta mentre attacca»). Al distacco (l'inizio del primo tratto) il nemico fissa la
+  direzione verso il bersaglio e la parte di strada che farà: tutta se basta, meno se il bersaglio è più vicino, così il colpo cade `stopShort` metri prima di lui.
+  Il colpo va dritto dove balza: chi si sposta di lato al distacco, o scatta (SNZ-113), lo schiva. La portata che il cervello usa conta la strada fino al colpo
+  (`EnemyAttack.Reach`), e il nemico non fa altro finché lo spostamento non finisce. Lo usa la Larva di Pozzo: balza di 2,5 m in 0,17 s e morde all'altezza della
+  testa, che è l'altezza della clip (la persona, 16/12/2026); il colpo è quello di `melee_arc`, che conta solo l'orizzontale.
+- **Il corpo** (SNZ-175, `body` nello stadio: `radius`, `height`, `eyeHeight`): la capsula che urta, quella da colpire (più larga dello stesso tanto che nella
+  scena) e l'altezza degli occhi. Senza, vale la scena, fatta per il goblin.
+- **Le luci** (SNZ-175): l'aspetto può avere accanto a `Model` un secondo `AnimationPlayer`, `Glow`, con animazioni degli stessi nomi; parte insieme a quella del
+  modello, su ogni PC, se ce l'ha. Nel Ragno di Lume fa pulsare le uova e la luce dell'addome, e le spegne alla morte.
 - **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
   (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
   (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
-- **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio; i marcatori `nemico` dei
+- **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio (dalla 1.40 anche il
+  ragno e la larva); i marcatori `nemico` dei
   luoghi e i biomi li useranno le loro card. Si muovono in linea retta, senza navigazione.
 
 **Come si disegna.** Ogni pezzo è un `MultiMesh` per blocco di **16 × 16 celle** (`PieceBlock`), così ciò che è fuori vista
@@ -2099,9 +2116,9 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42); poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
@@ -2537,8 +2554,9 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una specie nuova (o uno stadio nuovo)**
 1. `gioco/dati/specie.json`: la definizione, con stadi (`evolveAt`, `visual`, `brain`, `baseStats`,
-   `abilities`, `loot`) ed `evolutionPoints`.
-2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti.
+   `senses`, `body` se non è un umanoide, `abilities`, `loot`) ed `evolutionPoints`.
+2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti, e per l'attacco `windupSeconds` (l'istante
+   del colpo della clip) e, se si sposta, `lunge`.
 3. `gioco/dati/biomi.json`: la specie nell'elenco di uno o più biomi, col suo peso.
 4. `gioco/asset/modelli/`: il modello `.bbmodel` e i suoi PNG (§7.4); `gioco/scenes/visual/<visual>.tscn`; `asset/ELENCO.md`.
 5. `gioco/testi/testi.csv`: `species.<id>.name` e `species.<id>.stage.<stadio>.name`, IT ed EN.

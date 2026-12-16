@@ -15,10 +15,34 @@ namespace Sanzen.Core.Data.Definitions;
 /// <param name="Effects">Gli effetti, almeno uno.</param>
 public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double CooldownSeconds, IReadOnlyList<EffectDef> Effects) : IContentDef<AbilityId>
 {
+    private const double MostWindupSeconds = 10;
+
+    /// <summary>
+    /// Per l'attacco di un nemico (SNZ-175): quanti secondi dopo l'inizio del gesto arriva il colpo, l'istante dell'animazione
+    /// <c>attack</c> del suo aspetto (<c>asset/ELENCO.md</c>); <c>null</c> vale <c>enemies.windupSeconds</c>. Maggiore di 0.
+    /// </summary>
+    public double? WindupSeconds { get; init; }
+
+    /// <summary>Per l'attacco di un nemico (SNZ-175): lo spostamento in avanti mentre attacca; <c>null</c> se resta dov'è. Vuole <see cref="WindupSeconds"/>.</summary>
+    public LungeDef? Lunge { get; init; }
+
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
         Targeting.Validate(scope, "targeting");
+        if (WindupSeconds is { } windup && !(windup is > 0 and <= MostWindupSeconds))
+        {
+            scope.Report("windupSeconds", ContentErrorCodes.OutOfRange, $"{windup.ToString(CultureInfo.InvariantCulture)} ∉ (0, {MostWindupSeconds.ToString(CultureInfo.InvariantCulture)}]");
+        }
+
+        if (Lunge is { } lunge)
+        {
+            lunge.Validate(scope, "lunge");
+            if (WindupSeconds is null)
+            {
+                scope.Report("windupSeconds", ContentErrorCodes.MissingField, "lunge vuole l'istante del colpo");
+            }
+        }
         if (!(double.IsFinite(CooldownSeconds) && CooldownSeconds >= 0))
         {
             scope.Report("cooldownSeconds", ContentErrorCodes.OutOfRange, $"{CooldownSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)");

@@ -1104,7 +1104,14 @@ e DG-24; le altre vengono dopo.
   - Ogni specie fa i suoi attacchi con l'animazione e gli istanti di DG-21, e ogni attacco si prepara con un gesto visibile e accende il segno di T-070 da fuori schermo.
   - Un cervello nuovo, se serve, è una strategia scelta per nome dai dati (D-48), con una prova di livello 1; nessun ramo del codice dipende dall'identificativo della specie.
   - In gruppo decide l'ospite; la persona gioca i piani 1-4 e approva.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: in parte fatta
+- **Fatto (SNZ-175, 16/12/2026)**: il Ragno di Lume e la Larva di Pozzo sono specie di `specie.json`, col cervello `chaser` (vista, udito, allerta) e i numeri
+  della scheda di DG-20; le loro scene `visual` (le uova del ragno pulsano e si spengono alla morte, nel nodo `Glow`). Il colpo arriva all'istante della clip
+  (`windupSeconds` dell'abilità); la larva, su richiesta della persona del 16/12/2026 («vorrei che facesse un salto molto velocemente verso il suo target
+  attaccando ad altezza testa»), balza in avanti con la strada della clip (`lunge`, `Core/Rules/Ai/EnemyAttack`) e morde dove punta al distacco, e chi si
+  sposta di lato la schiva; ogni stadio può dire la misura del suo corpo (`body`). Nessun ramo per specie. Compaiono col comando di prova **G**; in rete come
+  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); la prova della persona. Il segno fuori schermo
+  (T-070) c'è anche per loro dall'unione con SNZ-21.
 
 ### DG-23 L'ordalia
 - **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine: D-83.
