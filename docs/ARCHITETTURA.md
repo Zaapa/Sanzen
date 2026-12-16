@@ -2086,7 +2086,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
@@ -2261,7 +2261,7 @@ livello 3; ciò che si giudica solo a occhio (aspetto, tono, leggibilità) va ne
 manuale della card, per la persona. **La vista** (dalla 1.5): senza finestra il motore non cattura il puntatore e
 non disegna, quindi i test guardano ciò che il gioco chiede (`PointerControl`) e dove sta la camera, non i pixel;
 comodità, leggibilità e fotogrammi al secondo li giudica la persona.
-**Il passo dei fotogrammi nelle prove senza finestra** (dalla 1.37, SNZ-122): su Windows, col timer di sistema a 15 ms, i fotogrammi senza finestra
+**Il passo dei fotogrammi nelle prove senza finestra** (dalla 1.41, SNZ-122): su Windows, col timer di sistema a 15 ms, i fotogrammi senza finestra
 arrivano a coppie (14 ms e 1 ms) e Godot dà a ognuno un passo lisciato (8 ms). `CharacterAnimator` ricava la velocità dalle posizioni
 sul passo e vede 16 e 1 m/s a turno: scarta il 16 come salto di posizione e il personaggio degli altri sembra fermo (la corsa, la falcata
 e lo scatto di `test-sync` cadevano a caso, a seconda di ciò che girava sulla macchina). Le prove a più processi (`SyncProbe`) mettono
