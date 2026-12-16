@@ -162,6 +162,13 @@ public partial class GroundProbe : Node3D
         return !_body.IsColliding() && _body.GetClosestCollisionSafeFraction() >= 1f;
     }
 
+    /// <summary>Se in <paramref name="feet"/> un corpo in piedi sta a terra, senza toccare niente (SNZ-130: il posto di chi arriva col gruppo).</summary>
+    public bool HasRoom(Vector3 feet)
+    {
+        _body.Shape = _whole;
+        return feet.IsFinite() && IsSupported(feet) && (_parameters is null || Fits(feet, false));
+    }
+
     /// <summary>Dove si posa ciò che si lascia in <paramref name="at"/>: lì, o sul pavimento sotto se si è per aria.</summary>
     public Vector3 Under(Vector3 at)
     {
