@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/UI/MainMenu.cs" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/continue_screen.tscn" id="2_continue"]
@@ -7,18 +7,14 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/options_screen.tscn" id="4_options"]
 [ext_resource type="PackedScene" path="res://scenes/ui/character_creation.tscn" id="5_creation"]
 [ext_resource type="PackedScene" path="res://scenes/ui/new_game_screen.tscn" id="6_new_game"]
+[ext_resource type="PackedScene" path="res://scenes/ui/forgia/sfondo.tscn" id="6_backdrop"]
+[ext_resource type="Script" path="res://src/UI/MenuFrame.cs" id="7_frame"]
 
 [node name="MainMenu" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.11, 0.12, 0.15, 1)
+[node name="Background" parent="." instance=ExtResource("6_backdrop")]
 
 [node name="Center" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -27,16 +23,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="Frame" type="Panel" parent="Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MenuFrame"
+script = ExtResource("7_frame")
+
 [node name="Home" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/Home"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 40
 text = "menu.main.title"
 horizontal_alignment = 1
+theme_type_variation = &"TitleLabel"
 
 [node name="NewGame" type="Button" parent="Center/Home"]
 layout_mode = 2
@@ -64,18 +66,18 @@ text = "menu.main.quit"
 
 [node name="SettingsWarning" type="Label" parent="Center/Home"]
 visible = false
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 auto_translate_mode = 2
-theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
 autowrap_mode = 3
+theme_type_variation = &"WarningLabel"
 
 [node name="Notice" type="Label" parent="Center/Home"]
 visible = false
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
 autowrap_mode = 3
+theme_type_variation = &"WarningLabel"
 
 [node name="ContinueScreen" parent="Center" instance=ExtResource("2_continue")]
 visible = false

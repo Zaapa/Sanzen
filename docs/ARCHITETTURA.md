@@ -184,7 +184,15 @@
 > (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
 > `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
 >
-> **Versione 1.47** (16/12/2026, card SNZ-195): «Nuova partita» in due passi (§7.3 «Nuova partita»): il salvataggio (`NewGameScreen`, nome
+> **Versione 1.47** (16/12/2026, card SNZ-194): tre direzioni dell'interfaccia da provare nel gioco (§7.3 «Le direzioni dell'interfaccia»):
+> solo coi comandi di prova, il tasto T le alterna su menu, HUD e inventario; spenta, l'interfaccia è quella di prima. I caratteri OFL in
+> `gioco/asset/font/` (§4, regola 1); il comando `test-interfaccia` (§9.6). Niente dati né regole del gioco toccati.
+>
+> **Versione 1.48** (16/12/2026, card SNZ-75): il tema «Forgia» è il tema di tutto il gioco (§7.3 «Il tema "Forgia"»): schermo di
+> base 1920 × 1080 (`canvas_items`, `expand`), nessun testo sotto 24 px, le scene scelgono i tipi del tema invece di ritoccare
+> colori e caratteri. Le direzioni B e C e il tasto T di SNZ-194 si tolgono; `test-interfaccia` prova il tema.
+>
+> **Versione 1.49** (16/12/2026, card SNZ-195): «Nuova partita» in due passi (§7.3 «Nuova partita»): il salvataggio (`NewGameScreen`, nome
 > proposto da `NewGame.ProposedName`) e poi la schermata del personaggio a tutto schermo, con le schede di `CreationTabs` (`Core/Data/Registries`),
 > i riquadri di razze, classi e job (`ChoiceCard`, a misura fissa), le anteprime dei pezzi (`PieceCard`, `AppearanceSlots.Preview`) e i campioni
 > delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
@@ -270,7 +278,8 @@ Le legge ogni agente all'inizio di ogni card.
    salvata dall'editor. Le uniche eccezioni binarie ammesse sono audio e font, in `gioco/asset/audio/` e
    `gioco/asset/font/`, e le **texture PNG dei modelli**, in `gioco/asset/modelli/`, accanto al
    `.bbmodel` che le cita per nome (dalla 1.4): al più **256 × 256 px** e **32 KB** per file, colori pieni
-   della tavolozza comune, nessun PNG non citato (§7.4). Il `.bbmodel` non porta texture incorporate
+   della tavolozza comune, nessun PNG non citato (§7.4); e le **icone degli oggetti**, in `gioco/asset/icone/`
+   (SNZ-199), che non si disegnano a mano: le scrive `strumenti/icone` dai modelli (§7.4, «Le icone degli oggetti»). Il `.bbmodel` non porta texture incorporate
    (`source`) né percorsi assoluti (`path`). Lo controlla `strumenti/verifica_modelli` (T-063). I modelli campione
    dei test di livello 2 stanno in `gioco/test/modelli/` (dalla T-065), con le stesse regole e gli stessi limiti.
 2. **Niente finestre**: il motore si lancia sempre con `--headless`; i test e le build solo dagli
@@ -1043,6 +1052,31 @@ Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio,
 schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
 partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
 
+#### Il tema «Forgia» (SNZ-75)
+
+L'interfaccia di tutto il gioco veste un tema solo, «Forgia» (la direzione A di SNZ-194, scelta dalla persona il 16/12/2026):
+ferro battuto con bordi smussati e luce di brace, titoli in Cinzel, testo in Alegreya Sans, il codice d'invito in JetBrains Mono.
+È `gioco/scenes/ui/forgia/tema.tres`, il tema del progetto (`project.godot`, `gui/theme/custom`), scritto da
+`prova/genera_tema_forgia.py`: chi lo ritocca a mano riporta il ritocco nel generatore. Accanto, lo sfondo del menu, del
+caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.tscn`, nella camera).
+
+- **Lo schermo di base** è 1920 × 1080, `canvas_items`, `expand`: a 1280 × 720 e a 2560 × 1440 l'interfaccia scala tutta insieme.
+  Le misure nelle scene sono in pixel di quello schermo; **nessun testo sotto 24 px** (il generatore lo rifiuta).
+- **Le scene non ritoccano colori né misure dei caratteri** (`theme_override_colors`, `theme_override_font_sizes`): scelgono un
+  tipo del tema con `theme_type_variation`. Testi: `TitleLabel`, `HeaderLabel`, `SubheaderLabel`, `ValueLabel`, `ErrorLabel`,
+  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel`, `LoadingLabel`; pannelli: `MenuFrame` (la
+  cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
+  `SlotButton`, `PotionSlot`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
+  impaginazione (`separation`, margini) restano nelle scene.
+- **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
+  tendina (`PopupMenu`), `CheckBox` e `CheckButton` (icone `GradientTexture2D` a fasce nette, di testo), schede (`TabContainer`,
+  `TabBar`), campi di testo, cursori e barre di scorrimento. Il focus è un bordo color brace che si vede col controller.
+- Le scene della creazione del salvataggio e del personaggio (SNZ-195) vestono il tema come le altre: titolo `HeaderLabel`, nome dei
+  riquadri `SubheaderLabel`, voce scelta `ValueLabel`, suggerimento `SmallLabel`, errore `WarningLabel`.
+
+Lo prova `strumenti/test-interfaccia` (livello 2, `ForgeThemeCheck`); con `-Catture` ridipinge ogni schermata di oggi e il
+campionario dei controlli in `build/da-guardare/forgia/` (`UiPicture`, senza finestra).
+
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
 Personaggi, nemici, moduli, oggetti e pezzi d'ambiente sono modelli **Blockbench** (`.bbmodel`, JSON) con
@@ -1626,6 +1660,24 @@ pausa si ferma col gioco.
   sono presentazione, non bilanciamento. Con `TurnFromSpeed` e `TurnFullSpeed` oltre i 5 m/s le gambe non si girano più e di lato
   si vedono sempre i passi di lato.
 
+**Le icone degli oggetti** (SNZ-199). Ogni voce di `oggetti.json` ha un'icona, `gioco/asset/icone/<id>.png`, che è
+l'immagine del suo modello: il campo `model` nomina `asset/modelli/<model>.bbmodel`, e un oggetto senza modello ha
+l'icona di ripiego, una cassa grigia (`test-game` lo dice con un avviso). Godot senza finestra non disegna, quindi le
+icone non le fa il motore: le scrive `strumenti/icone`, un programma C# senza pacchetti (`strumenti/icone/`) che usa
+`IconRenderer` e `ItemIcons` di `Sanzen.Core/Models`. Prende i triangoli del modello a riposo (`ModelMeshBuilder`) e li
+proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fianco destro del modello (+X) e alzata di
+30°, che guarda il davanti (−Z), per cui il davanti sta a destra dell'icona e il fianco destro a sinistra. Una luce
+fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
+texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
+fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
+`#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (il campo `size`,
+`[larghezza, altezza]`, della misura degli oggetti; senza, 1 × 1) ha un'icona di 128 × 64. Gli stessi modelli danno
+gli stessi pixel: il comando riscrive un PNG solo se i pixel cambiano, toglie le icone degli oggetti che non ci sono
+più e lascia il foglio con tutte le icone, su un fondo scuro e su uno medio, in `build/da-guardare/icone/foglio.png`.
+`test-core` (`ItemIconTests`) vuole per ogni oggetto la sua icona, della sua misura e uguale a quella che il comando
+scriverebbe adesso: un modello cambiato senza rilanciare `strumenti/icone` è una prova rossa. Le mostra
+`InventoryScreen` (`ItemIcon`, in `gioco/src/UI/`) nei posti, nell'equipaggiamento e nelle pile a terra.
+
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
 delle chiavi: prima di ogni commit si passa `strumenti/verifica_modelli --correggi` (T-063), che lo riporta
@@ -1859,8 +1911,8 @@ porta guarda il fuoco (casa e Laboratorio, profondi 17, nei lotti a ovest parton
 lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
 
 - **La casa comune**: davanti, di legno, 22 × 14 m, una sala aperta fino al tetto e quattro camere; dietro, scavate nella montagna, la cucina con la dispensa, la sala delle armi e dei
-  trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. In cucina il focolare è fatto di pezzi che c'erano, e fa
-  da acquaio una `vasca`: li cambieranno i pezzi della cucina (SNZ-138).
+  trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. La cucina ha i suoi pezzi (SNZ-138): la stufa con piano e cappa, il paiolo,
+  il lavello, la mensola con le stoviglie e il tagliere.
 - **Le luci**: coi quattro lotti costruiti, in ogni ordine di Fucina, Laboratorio e case, da ogni punto se ne contano al più 8, di cui 2 con le ombre (contate a 1,5 e 6 m da terra; quelle che non sfumano
   a 20 m, le altre dove si spengono). Per starci, nelle stanze piccole di casa, Laboratorio e casa comune c'è `luce_camera`, che si spegne a 9 m. Chi aggiunge una luce qui le riconta.
 - **Sott'acqua**, dove la riva finisce nel largo, il fondo scende di 6 cm e il modello non ha quella faccia: la coprono copie di `terreno_terra` in scala 0,625 a y = −1.
@@ -2190,7 +2242,7 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), impilabile, valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4) |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
@@ -2388,8 +2440,8 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
-`verifica_modelli` (dalla T-063; non usa Godot).
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
 
@@ -2654,8 +2706,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 1. `gioco/dati/job.json`: id e struttura del job.
 2. `gioco/dati/strutture.json`: la struttura (costo, `job` richiesto, `visual`).
 3. `gioco/dati/ricette.json`: le ricette (`structureId`, ingredienti, prodotto, `job`).
-4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi; `mercanti.json`: la versione di base dei
-   prodotti in vendita in città (D-36).
+4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi, col loro `model`; `mercanti.json`: la versione di base dei
+   prodotti in vendita in città (D-36). Poi `strumenti/icone` e `strumenti/import`: le icone (§7.4, SNZ-199).
 5. Aspetto (`.bbmodel` e PNG, `scenes/visual/`, `ELENCO.md`) e testi (`job.`, `structure.`, `item.`).
 6. Codice: nessuno. Lotti, costruzione, lavorazione e la sua schermata leggono i registri.
 

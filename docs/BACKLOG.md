@@ -604,6 +604,38 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Di un compagno in un altro luogo si legge quale luogo.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018, T-067 · **Stato**: Da fare
 
+### SNZ-194 Tre direzioni per l'interfaccia, viste nel gioco
+- **Descrizione**: la persona ha scartato la guida «Lanterna» (16/12/2026, «Ripartiamo da zero»): tre direzioni diverse dell'interfaccia,
+  da guardare nel gioco prima di sceglierne una. Le card SNZ-75…83 aspettano la scelta.
+- **Criteri di accettazione**:
+  - Tre direzioni distinte, ognuna con un nome e due righe di intento: «Forgia» (ferro battuto e brace, Cinzel e Alegreya Sans),
+    «Runa» (ossidiana inclinata e luce fredda, JetBrains Mono e Alegreya Sans), «Blocco» (blocchi della tavolozza voxel, Pixelify Sans).
+  - Ognuna sulle stesse schermate campione: menu principale, HUD in partita (vita, resistenza, abilità, mirino, segni dei compagni) e
+    inventario con la sezione finta di un corpo.
+  - Coi comandi di prova il tasto T passa dall'interfaccia di oggi ad A, B, C e di nuovo a quella di oggi, senza riavviare.
+  - Col solo controller e a 1280×720, 1920×1080 e 2560×1440 senza tagli (`strumenti/test-interfaccia`).
+  - Nessun dato né regola del gioco toccati; spenta, le schermate sono quelle di prima.
+  - Le catture delle tre direzioni in `build/da-guardare/interfaccia/` (`test-interfaccia -Catture`); la persona sceglie.
+- **Esito**: la persona ha scelto «Forgia» (16/12/2026); la portano nel gioco SNZ-75 e le schermate SNZ-76…83, B e C si tolgono.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: In review
+
+### SNZ-75 Il tema «Forgia» per tutto il gioco, caratteri e impostazioni dello schermo
+- **Descrizione**: la direzione «Forgia» di SNZ-194 smette di essere una prova col tasto T e diventa il tema del gioco, su tutte
+  le schermate di oggi. L'inventario prende solo lo stile: diventa una griglia con le icone in SNZ-81.
+- **Criteri di accettazione**:
+  - Il tema Forgia è il tema del progetto (project.godot), in un file di testo sotto gioco/; le direzioni B e C e il tasto T si tolgono.
+  - Schermo di base 1920 × 1080, canvas_items, expand; a 1280 × 720 e a 2560 × 1440 la UI scala senza tagli (`test-interfaccia`).
+  - Cinzel, Alegreya Sans, JetBrains Mono e Pixelify Sans in gioco/asset/font/, ognuno con OFL.txt; nessun testo sotto 24 px a 1080p.
+  - Pulsanti con gli stati normale, focus, premuto, disattivato, sopra; il focus color brace si vede col controller; anche
+    OptionButton, CheckBox, schede e campi di testo hanno lo stile Forgia.
+  - Nelle scene di scenes/ui e scenes/boot non restano theme_override_colors né theme_override_font_sizes (test di livello 2).
+  - La persona guarda tutte le schermate di oggi nello stile e approva.
+- **Note**: la creazione del personaggio (`character_creation.tscn`, `appearance_picker.tscn`) la rifà SNZ-195 e prende lo stile dopo.
+  Con lo schermo di base a 1920 × 1080 le prove di livello 2 che misuravano su 1152 × 648 misurano su 1920 × 1080, e quelle che
+  cliccano nella finestra headless di 64 pixel portano il punto nell'interfaccia scalata; la pagina della grafica lega le righe
+  per la croce, perché un interruttore corto non resti saltato.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: SNZ-194 · **Stato**: In review
+
 ## Combattimento
 
 ### T-018 Combattimento di base e pozioni

@@ -105,7 +105,7 @@ public static class OptionsCheck
         var failures = new List<string>();
         var window = host.GetTree().Root;
         var size = window.Size;
-        window.Size = new Vector2I(1152, 648);
+        window.Size = new Vector2I(1920, 1080);
         var main = mainScene.Instantiate<Main>();
         host.AddChild(main);
         await Frames(2);
@@ -115,7 +115,7 @@ public static class OptionsCheck
         var scroll = options.ControlsScroll;
         var rows = options.Controls.GetChildren().OfType<Control>().ToList();
         Expect(IsShown(rows[0]) && !IsShown(rows[^1]), "lo schema dei comandi non scorre: si vede già tutto");
-        Expect(scroll.GetGlobalRect().End.Y <= options.BackButton.GetGlobalRect().Position.Y && options.GetGlobalRect().End.Y <= 648f, $"lo schema dei comandi esce dal suo posto: {scroll.GetGlobalRect()}");
+        Expect(scroll.GetGlobalRect().End.Y <= options.BackButton.GetGlobalRect().Position.Y && options.GetGlobalRect().End.Y <= 1080f, $"lo schema dei comandi esce dal suo posto: {scroll.GetGlobalRect()}");
 
         foreach (var (with, up, down, right, left) in new (string, Action, Action, Action, Action)[]
         {

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/World/ThirdPersonCamera.cs" id="1_camera"]
+[ext_resource type="PackedScene" path="res://scenes/ui/forgia/mirino.tscn" id="2_crosshair"]
 
 [node name="ThirdPersonCamera" type="Camera3D"]
 process_mode = 3
@@ -59,20 +60,4 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 mouse_filter = 2
 
-[node name="Edge" type="ColorRect" parent="Overlay/Crosshair"]
-layout_mode = 0
-offset_left = -3.0
-offset_top = -3.0
-offset_right = 3.0
-offset_bottom = 3.0
-mouse_filter = 2
-color = Color(0, 0, 0, 0.45)
-
-[node name="Dot" type="ColorRect" parent="Overlay/Crosshair"]
-layout_mode = 0
-offset_left = -2.0
-offset_top = -2.0
-offset_right = 2.0
-offset_bottom = 2.0
-mouse_filter = 2
-color = Color(1, 1, 1, 0.85)
+[node name="Forge" parent="Overlay/Crosshair" instance=ExtResource("2_crosshair")]
