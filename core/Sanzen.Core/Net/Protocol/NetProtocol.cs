@@ -36,9 +36,10 @@ public static class NetProtocol
     /// <see cref="HealthUpdate.Guard"/>), 21
     /// quella dell'inventario a griglia (SNZ-198: le pile coi loro posti in <see cref="NetCharacter.Inventory"/>, <see cref="ItemArrange"/>
     /// e il posto di arrivo in <see cref="InventoryUpdate.PutAt"/>), 22
-    /// quella del KO (SNZ-203: <see cref="HealthUpdate.Down"/> e <see cref="RescueRequest"/>), 23.
+    /// quella del KO (SNZ-203: <see cref="HealthUpdate.Down"/> e <see cref="RescueRequest"/>), 23;
+    /// quella della lavorazione chiesta all'ospite (SNZ-27: <see cref="CraftRequest"/>), 26 (la 24 e la 25 sono di altri rami).
     /// </summary>
-    public const int Version = 23;
+    public const int Version = 26;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

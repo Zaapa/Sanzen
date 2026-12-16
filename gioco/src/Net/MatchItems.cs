@@ -118,8 +118,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     }
 
     /// <summary>
-    /// Chiede di lavorare la ricetta <paramref name="recipe"/> coi materiali dell'inventario (SNZ-27). Decide chi tiene gli inventari:
-    /// da soli e sull'ospite questo PC, subito; un client per ora ha la risposta <see cref="IRecipeWork.HostOnly"/>.
+    /// Chiede di lavorare la ricetta <paramref name="recipe"/> coi materiali dell'inventario (SNZ-27). Decide chi tiene gli inventari: da
+    /// soli e sull'ospite questo PC, subito; un client manda la richiesta (<see cref="CraftRequest"/>) e il suo inventario sta fermo fino
+    /// alla risposta.
     /// </summary>
     public void Craft(RecipeId recipe)
     {
@@ -128,13 +129,8 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
-        if (match.IsClient)
-        {
-            Answered?.Invoke(IRecipeWork.HostOnly);
-            return;
-        }
-
-        DecideCraft(match.OwnPeer, recipe, own.Job);
+        own.Settling = match.IsClient;
+        match.RequestCraft(new CraftRequest(recipe.Value));
     }
 
     private void Offer(int slot, Guid? to)
@@ -332,6 +328,24 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         GD.Print($"{Tag} il peer {peer} beve {pile.ItemId.Value}: vita {drinker.Health.Current}/{drinker.Health.Max}");
         Settle(from, null, slot, pile with { Quantity = 1 }, null);
+    }
+
+    /// <summary>
+    /// Il peer chiede di lavorare una ricetta (SNZ-27): il job è quello che il suo personaggio ha nella partita, letto qui e non dalla
+    /// richiesta. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideCraft(int peer, CraftRequest? request)
+    {
+        var job = peer == match.OwnPeer ? carried()?.Job
+            : match.Session?.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer) is { } seat ? match.Session.Characters?.CharacterOf(seat.MemberId)?.Job
+            : null;
+        if (request is null || job is not { } known)
+        {
+            Answer(peer, request is null ? CraftingErrorCodes.UnknownRecipe : null);
+            return;
+        }
+
+        DecideCraft(peer, new RecipeId(request.RecipeId), known);
     }
 
     /// <summary>

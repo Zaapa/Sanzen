@@ -10,12 +10,6 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public interface IRecipeWork
 {
-    /// <summary>
-    /// La risposta a una lavorazione chiesta da un client: la richiesta all'ospite non c'è ancora nel protocollo, quindi per ora lavora
-    /// solo chi decide (da soli o l'ospite).
-    /// </summary>
-    const string HostOnly = "crafting_host_only";
-
     /// <summary>La risposta a una lavorazione riuscita il cui prodotto, in tutto o in parte, non è entrato ed è a terra accanto.</summary>
     const string CraftedOnGround = "crafting_left_on_ground";
 

@@ -5,7 +5,10 @@ using System.Linq;
 using System.Text;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Levels;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
+using Sanzen.UI;
 
 namespace Sanzen.World;
 
@@ -336,6 +339,7 @@ public partial class StyleSamples : Node
                 var beside = LevelPlace.Build(square);
                 beside.Position = SquareCorner;
                 shown.AddChild(beside);
+                InviteToWork(square, beside, shown);
             }
         }
         catch
@@ -362,6 +366,22 @@ public partial class StyleSamples : Node
         }
 
         UseSurroundings(plan.Level.Surroundings);
+    }
+
+    // SNZ-27: nella piazza, finché le strutture non si costruiscono sui lotti (SNZ-26), si lavora all'incudine della Fucina. Solo le
+    // strutture: i mercanti delle botteghe restano della città.
+    private void InviteToWork(LevelPlan plan, LevelPlace level, Node3D shown)
+    {
+        if (Place.Interactions is not { } interactions)
+        {
+            return;
+        }
+
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Spots = interactions.Place(plan, level, kind => kind == LevelMarkerKind.Structure);
+        (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, interactions.Reach);
+        invite.CanAct = () => Place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
+        shown.AddChild(invite);
     }
 
     // Un luogo ha un ambiente e un sole soli: i suoi prendono il posto di quelli della scena di prova.

@@ -51,6 +51,7 @@ public partial class ItemsProbe : Node
     private static readonly StructureId Forge = new("forge");
     private static readonly RecipeId HelmetRecipe = new("iron_helmet");
     private static readonly ItemId Helmet = new("iron_helmet");
+    private static readonly JobId Alchemist = new("alchemist");
 
     // Un oggetto da una cella che riempie la griglia: le monete non le conta nessun passo.
     private static readonly ItemId Filler = new("coin");
@@ -261,10 +262,11 @@ public partial class ItemsProbe : Node
         await Enter(Aldo);
         Carry((Ore, 7));
 
-        // 0. SNZ-27: un client non lavora ancora alla Fucina (la richiesta all'ospite non c'è): lo dice, e niente cambia.
-        var refused = await CraftAtForge(HelmetRecipe);
-        Check(Count(Ore) == 7 && Count(Helmet) == 0 && refused == "Per ora qui lavora solo chi ospita la partita",
-            $"alla Fucina da client: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{refused}»)");
+        // 0. SNZ-27: Aldo, Fabbro, lavora alla Fucina da client: chiede, l'ospite consuma e consegna, e i cambi arrivano a lui.
+        var crafted = await CraftAtForge(HelmetRecipe);
+        Check(Count(Ore) == 4 && Count(Helmet) == 1 && !Play!.Play!.Carried!.Settling && crafted == "Pronto: Elmo di ferro",
+            $"alla Fucina da client: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{crafted}»)");
+        Carry((Ore, 7));
 
         // 1. Lascia a terra, dopo aver fatto due passi.
         await Walk("move_right", 0.3);
@@ -367,7 +369,29 @@ public partial class ItemsProbe : Node
 
     private async Task RunBruna()
     {
-        await Enter(Bruna);
+        await Enter(Bruna, job: Alchemist);
+
+        // 0. SNZ-27: Bruna, Alchimista, vede «Serve il job Fabbro» e la ricetta spenta; chiedendolo lo stesso all'ospite, lui rifiuta e niente cambia.
+        var before = Mine.Slots.ToList();
+        Carry((Ore, 5));
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(Forge);
+        await NextFrame();
+        Check(forge.JobLabel.Text == "Serve il job Fabbro" && forge.CraftButtonOf(HelmetRecipe) is { Disabled: true },
+            $"alla Fucina senza il job: «{forge.JobLabel.Text}», ricetta spenta {forge.CraftButtonOf(HelmetRecipe)?.Disabled}");
+        // La schermata non la chiede: la risposta la scrive l'inventario, che ascolta le stesse risposte.
+        Screen.ShowMessage(null);
+        Match.Items!.Craft(HelmetRecipe);
+        await WaitUntil(() => Screen.MessageLabel.Text.Length > 0, 5);
+        Check(Count(Ore) == 5 && Count(Helmet) == 0 && !Play!.Play!.Carried!.Settling && Screen.MessageLabel.Text == "Questa ricetta è di un altro job",
+            $"l'ospite rifiuta la ricetta a chi non ha il job: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{Screen.MessageLabel.Text}»)");
+        forge.Close();
+        for (var slot = 0; slot < before.Count; slot++)
+        {
+            Mine.Set(slot, before[slot]);
+        }
+
+        _main.SaveCampaign();
 
         // 2. Chi entra dopo vede ciò che è già a terra.
         var seen = await WaitUntil(() => Ground.Count == 1, 5);
@@ -506,7 +530,7 @@ public partial class ItemsProbe : Node
     // ---------------------------------------------------------------- gesti
 
     /// <summary>Entra da «Unisciti», crea il personaggio se serve, aspetta l'ospite e apre l'inventario.</summary>
-    private async Task Enter(string name, bool create = true)
+    private async Task Enter(string name, bool create = true, JobId? job = null)
     {
         var menu = _main.Menu!;
         menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
@@ -518,11 +542,16 @@ public partial class ItemsProbe : Node
             var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
             screen.CharacterNameEdit.Text = name;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
+            if (job is { } chosen)
+            {
+                var index = screen.Choices.Jobs.ToList().FindIndex(choice => choice.Id == chosen.Value);
+                screen.JobButtons[index].ButtonPressed = true;
+            }
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
         await WaitUntil(() => Play?.Play is not null && Match.HostInWorld, StepTimeoutSec);
-        Check(Play?.Play is not null, $"{name} è in partita");
+        Check(Play?.Play is not null && (job is null || Play.Play.Carried!.Job == job), $"{name} è in partita");
         Screen.Toggle();
         await NextFrame();
     }

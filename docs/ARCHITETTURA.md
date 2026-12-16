@@ -757,13 +757,16 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
   arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
 
-  **La lavorazione** (SNZ-27) segue lo stesso ordine, con `Rules/Crafting` (`CraftingRules`) sull'inventario che decide chi tiene gli
-  inventari: nello stesso passo toglie i materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto
-  come una raccolta, mette a terra accanto ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila
-  tolta e uno per il prodotto, e per ultima la risposta. Il job che serve è quello della ricetta (`ricette.json`), e chi chiama non lo guarda.
-  La richiesta di un client all'ospite non c'è ancora nel protocollo: oggi lavora chi decide (da soli e l'ospite), e un client ha la risposta
-  `crafting_host_only`. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` tiene chiusa
-  finché chi offre una struttura (SNZ-26) non la apre con `Open(structureId)`; quella completa è di SNZ-29.
+  **La lavorazione** (SNZ-27, `protocolVersion` 26: la 24 e la 25 sono di altri rami) segue lo stesso ordine. Il client chiede
+  (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha
+  nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
+  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta, mette a terra accanto
+  ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta e uno per il prodotto, e per ultima
+  la risposta (`crafting_wrong_job`, `crafting_missing_materials`, o `crafting_left_on_ground` se una parte è a terra). Da soli decide
+  questo PC, con lo stesso codice. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` apre
+  con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
+  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione; quando le strutture si costruiranno (SNZ-26) sarà la struttura
+  costruita ad aprirla. Quella completa è di SNZ-29.
 
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
@@ -1822,8 +1825,9 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
-  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30). Per ora si leggono e si
-  controllano soltanto, salvo il mercante: li fanno agire le loro card, con un `IInteraction` (§11.3).
+  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
+  quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
+  leggono e si controllano soltanto, salvo il mercante e la struttura: li fanno agire le loro card, con un `IInteraction` (§11.3).
 - **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
   edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
   `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o

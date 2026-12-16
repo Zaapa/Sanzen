@@ -240,7 +240,7 @@ public partial class Main : Node3D
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
         Wardrobe.Prepare();
-        Interactions = GameComposition.Interactions(simulation.Content);
+        Interactions = GameComposition.Interactions(simulation.Content, structure => Crafting?.Open(structure));
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);

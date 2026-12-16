@@ -453,6 +453,7 @@ def fucina():
     e.copia('candela', (10.9, 0.75, 12.35, 0))
     e.copia('barile', (12.5, 0, 10.5, 20), (12.5, 0, 11.4, 70))
     e.marca('baule', 3, 0, 12)
+    e.marca('struttura', 4, 0, 4, ' forge')  # SNZ-27: l'incudine davanti alla forgia apre la Fucina
     # Sotto il portico ciò che aspetta: il minerale, il carbone, la legna.
     e.copia('carrello', (2.0, 0, -1.5, 12))
     e.copia('legna', (0.6, 0, -0.5, 0), (11.4, 0, -0.5, 0), (12.4, 0, -0.5, 0))

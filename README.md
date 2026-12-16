@@ -210,7 +210,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 20): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 26): se no, «Versione diversa». **La Fucina** (SNZ-27): chi ha il job Fabbro
+   lavora le ricette all'incudine (tasto E, «Lavora: Fucina»), da soli con `--luogo=fucina` e in gruppo con F7, nella piazza campione;
+   decide l'ospite, anche per chi si è unito.
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
