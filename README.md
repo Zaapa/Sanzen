@@ -354,8 +354,9 @@ portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozion
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
 sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare. Poi, in una partita a parte, i nemici (SNZ-21): il client li vede
 comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarli o
-farli pensare dal client non cambia niente.
-Parametri: `-Porta` (default 52240, usa le quattordici seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
+farli pensare dal client non cambia niente. In un'altra partita, la morte (SNZ-42): un nemico uccide un client, il corpo con le sue
+cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
+Parametri: `-Porta` (default 52240, usa le diciannove seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
 

@@ -160,6 +160,12 @@
 > tutti (§6.4, «I luoghi di prova in gruppo»): ognuno al suo posto libero accanto all'inizio (`GroupSeats`), con la RPC `GatherAt`;
 > chi entra dopo o rientra arriva lì. `protocolVersion` 20. La prova `test-gruppo` (§9.6).
 >
+> **Versione 1.41** (16/12/2026, card SNZ-42): la morte, il corpo e la rinascita (§6.1 «Da morti», §7.3 «Da morti»): `Core/Rules/Death` (`Deaths`,
+> `Belongings`) e `DeathSystem`, l'evento `RespawnDue`, i corpi nella partita (`Core/Save/Corpses`, salvataggio alla **versione 7**, §8.2), i punti
+> accanto ai letti (`Core/Levels/BedSpots`), `death` in `parametri.json` (§8.1). In rete il corpo è un'entità ferma dell'ospite (`corpse`), e la
+> rinascita di un client è una nuova epoca del suo corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`: nessun messaggio nuovo,
+> `protocolVersion` invariato. La partita della morte in `test-combattimento` (§9.6).
+>
 > **Versione 1.42** (16/12/2026, card SNZ-175): le specie dei piani 1-4, Ragno di Lume (`lantern_spider`) e Larva di Pozzo (`pit_grub`), col cervello
 > `chaser` e senza codice per specie (§7.5 «I nemici»). Un'abilità dice l'istante del colpo di un nemico (`windupSeconds`) e lo spostamento mentre
 > attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). L'avviso fuori
@@ -334,7 +340,14 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   colpisce più spesso.
 - **Da morti** (vita 0) l'ospite non accetta niente: né colpi né pozioni, e nemmeno posizione, direzione, raccolta,
   lascio e dono. Chi si sposta torna dov'è caduto (`MoveAuthority`, `canMove`); la direzione non conta; le richieste sugli
-  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, fino alla card della rinascita (SNZ-42).
+  oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, e ciò che si riceve da morti resta dopo la rinascita (SNZ-42).
+- **La morte** (SNZ-42) la decide l'ospite: a `PlayerKilled` toglie al personaggio inventario, arma e armatura e li mette in un corpo nuovo
+  della partita (`Corpses.Die`), che salva, e fa nascere per tutti l'entità ferma `corpse` dov'è caduto (dettaglio: corpo, personaggio,
+  classe e aspetto). Il client si vuota da sé quando l'ospite gli dice vita 0, e finché aspetta l'ospite non tiene i suoi rapporti. Dopo
+  `death.respawnSeconds` (`Deaths`, `DeathSystem`, `RespawnDue`) l'ospite gli rende la vita piena e lo porta accanto a un letto del campo
+  base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
+  corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
+  dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
@@ -903,7 +916,9 @@ bilanciamento, quindi non vanno in `parametri.json`.
 - **Da morti** (SNZ-88) la camera resta sul corpo e si può girare, e nient'altro: a vita zero il personaggio non cammina e non
   si gira, quindi agli altri va la direzione in cui è caduto; niente mirino né vista frontale, niente colpi, pozioni né oggetti da
   raccogliere, lasciare o indossare. Lo dice la vita del combattente (`PlayerCombat.IsDead`), mai l'animazione, e se torna sopra zero
-  tutto riprende. La rinascita è della T-042. Arrivando in un luogo parte
+  tutto riprende. La rinascita (SNZ-42, §6.1 «La morte») porta il personaggio accanto a un letto del campo base (`BedSpots`: la cella
+  libera vicina al marcatore `letto`, uno per personaggio nell'ordine della partita); il corpo (`Corpse`, `scenes/gameplay/corpse.tscn`)
+  è vestito come lui e sdraiato, e non si vede finché il personaggio è ancora lì a terra. Arrivando in un luogo parte
   alle spalle del personaggio.
 
 **I segni di ciò che è fuori schermo** (RF-104, SNZ-94): un componente solo, `OffscreenMarks` (`gioco/src/UI/`), nella
@@ -2196,6 +2211,9 @@ lettura dà quello di partenza a chi non ce l'ha o ne ha uno che non si può por
 quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti.
 **La versione 6 (SNZ-151)** aggiunge ad `appearance` `beard` (ID di `vestiti.json`); la migrazione dalla 5 lo mette a `null`, e la lettura dà nessuna barba a chi non
 l'ha o ne ha una che non c'è, senza toccare il resto.
+**La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
+di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

@@ -34,6 +34,11 @@ public static class GameComposition
 
             // Dopo l'esperienza (sottoscritta in CreateStandard): chi salva trova già i valori nuovi.
             builder.Subscribe<EnemyKilled>(gameEvents.Raise);
+
+            // SNZ-42: dopo chi conta il tempo della morte (in CreateStandard), così chi lascia il corpo trova già chi aspetta.
+            builder.Subscribe<PlayerKilled>(gameEvents.Raise);
+            builder.Subscribe<RespawnDue>(gameEvents.Raise);
+            builder.Subscribe<DayStarted>(gameEvents.Raise);
         }
 
         return Result<Simulation>.Success(builder.Build());

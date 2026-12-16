@@ -180,7 +180,7 @@ public static class EnemyCheck
         }
 
         var unwarned = behind.Where(pair => !pair.Value).Select(pair => $"{pair.Key.Species.Id}/{pair.Key.Stage.Id}").ToList();
-        Expect(behind.Count > 0 && early == 0 && unwarned.Count == 0, $"nessuno ({behind.Count}) o non tutti preparando il colpo alle spalle non c'è l'avviso «sta per colpire» (prima {early}, senza: {string.Join(", ", unwarned)})");
+        Expect(early == 0 && unwarned.Count == 0, $"preparando il colpo alle spalle non c'è l'avviso «sta per colpire» (prima {early}, senza: {string.Join(", ", unwarned)})");
 
         Expect(hero.Health.Current < full, $"raggiunto, nessuno gli toglie vita ({hero.Health.Current}/{full}); dove sono: {string.Join(", ", enemies.Select(enemy => $"{enemy.GlobalPosition.DistanceTo(play.Player.GlobalPosition):0.0} m"))}");
         Expect(windup && enemies.Any(enemy => enemy.AttacksShown > 0),

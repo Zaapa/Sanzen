@@ -42,6 +42,15 @@ public sealed class Health
         return lost;
     }
 
+    /// <summary>Chi è morto rinasce (SNZ-42): torna a vita piena. Su chi è vivo non cambia niente.</summary>
+    public void Revive()
+    {
+        if (IsDead)
+        {
+            _current = Max;
+        }
+    }
+
     /// <summary>Rende fino a <paramref name="amount"/> punti (0 o più), senza superare la massima; l'esito dice quanti.</summary>
     public int Restore(int amount)
     {
