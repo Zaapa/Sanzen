@@ -100,8 +100,8 @@ public class ItemIconTests
 
         Assert.Equal(new ItemIconSource("iron_sword", "mod_spada_ferro", 1, 2), items["iron_sword"]);
         Assert.Equal(new ItemIconSource("short_bow", "mod_arco_corto", 2, 1), items["short_bow"]);
-        Assert.Equal(new ItemIconSource("leather_armor", null, 2, 2), items["leather_armor"]);
-        Assert.Equal(new ItemIconSource("coin", null, 1, 1), items["coin"]);
+        Assert.Equal(new ItemIconSource("leather_armor", "amb_armatura_cuoio", 2, 2), items["leather_armor"]);
+        Assert.Equal(new ItemIconSource("coin", "amb_moneta", 1, 1), items["coin"]);
     }
 
     [Fact]
