@@ -27,8 +27,17 @@ public static class LevelRuleCodes
     /// <summary>Un corridoio più stretto di 4 m, che non è una porta.</summary>
     public const string Narrow = "narrow";
 
-    /// <summary>Una stanza più piccola della misura minima.</summary>
+    /// <summary>Una stanza più piccola della misura minima, o del lato minimo della sua tipologia (SNZ-168).</summary>
     public const string SmallRoom = "small_room";
+
+    /// <summary>Una stanza del dungeon più grande del lato massimo della sua tipologia (SNZ-168).</summary>
+    public const string LargeRoom = "large_room";
+
+    /// <summary>In una stanza del dungeon, un corridoio più largo di quanto dice la sua tipologia (SNZ-168).</summary>
+    public const string WideCorridor = "wide_corridor";
+
+    /// <summary>Una stanza del dungeon che non dice la sua tipologia (SNZ-168).</summary>
+    public const string RoomType = "room_type";
 
     /// <summary>Un'uscita che non sta sul suo lato, o non è larga 2 m e alta 3.</summary>
     public const string Door = "door";

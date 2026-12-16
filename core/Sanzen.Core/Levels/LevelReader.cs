@@ -87,6 +87,7 @@ public sealed class LevelReader
     // Quante righe si sono lette: è anche il numero dell'ultima, come lo conta un editor.
     private int _line;
     private LevelKind _kind;
+    private LevelRoomType? _roomType;
     private bool _indoor;
     private string _surroundings = string.Empty;
     private (int X, int Layers, int Z) _size;
@@ -137,7 +138,7 @@ public sealed class LevelReader
         }
 
         var name = _header.GetValueOrDefault("nome")?.FirstOrDefault() ?? string.Empty;
-        return new Level(_file, name, _kind, _indoor, _surroundings, _size.X, _size.Layers, _size.Z, _seed ?? 0, _pieceLines, Cells(), _copies, _sowings, _buildings, _markers);
+        return new Level(_file, name, _kind, _indoor, _surroundings, _size.X, _size.Layers, _size.Z, _seed ?? 0, _pieceLines, Cells(), _copies, _sowings, _buildings, _markers) { RoomType = _roomType };
     }
 
     // ---------------------------------------------------------------- intestazione
@@ -185,7 +186,9 @@ public sealed class LevelReader
         {
             case "nome" when words.Length == 2:
                 break;
-            case "tipo" when words.Length == 2 && Kinds.TryGetValue(words[1], out _kind):
+            // La tipologia, dopo il tipo, solo per una stanza del dungeon (SNZ-168): le sue misure sono in tipologie_stanze.json.
+            case "tipo" when words.Length is 2 or 3 && Kinds.TryGetValue(words[1], out _kind) && (words.Length == 2 || _kind.IsDungeonRoom()):
+                _roomType = words.Length == 3 ? new LevelRoomType(words[2], _line) : null;
                 break;
             case "ambiente" when words.Length == 3 && words[1] is "aperto" or "chiuso":
                 (_indoor, _surroundings) = (words[1] == "chiuso", words[2]);
@@ -200,7 +203,7 @@ public sealed class LevelReader
                 Report(_line, words[0], LevelErrorCodes.Line, words[0] switch
                 {
                     "nome" => "nome <nome del file>",
-                    "tipo" => $"tipo {string.Join(" | ", Kinds.Keys)}",
+                    "tipo" => $"tipo {string.Join(" | ", Kinds.Keys)}, e dopo stanza_ingresso | stanza | stanza_boss la tipologia",
                     "ambiente" => "ambiente aperto|chiuso <nome>",
                     "dimensioni" => $"dimensioni <x 1-{MaxSide}> <strati 1-{MaxLayers}> <z 1-{MaxSide}>",
                     _ => "seme <numero>",
