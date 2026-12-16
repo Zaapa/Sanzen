@@ -1350,6 +1350,34 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(Posed(motion)[Rig.Find("head")].Position.Y * Scale > 1.2f);
     }
 
+    // SNZ-203: da KO cade come da morto e resta a terra; muovendosi striscia, con le braccia che vanno avanti e indietro; rialzato, è in piedi.
+    [Fact]
+    public void IsDown_LiesLikeTheDead_CrawlsWithTheArms_AndStandsUpWhenRescued()
+    {
+        var (dead, down) = (Create(), Create());
+        dead.IsDead = true;
+        down.IsDown = true;
+        Run(dead, 3f, 0f, 0f, () => { });
+        Run(down, 3f, 0f, 0f, () => { });
+        var head = Rig.Find("head");
+        Assert.True(Posed(down)[head].Position.Y * Scale < 0.5f, $"da KO la testa è a {Posed(down)[head].Position.Y * Scale} m");
+        Assert.True(Vector3.Distance(Posed(dead)[head].Position, Posed(down)[head].Position) < 0.001f, "da KO fermo non sta come da morto");
+
+        var arm = Rig.Find("upper_arm_l");
+        var (most, least) = (float.MinValue, float.MaxValue);
+        Run(down, 2f, 0f, 1f, () =>
+        {
+            var angle = down.Rotations[arm].X;
+            (most, least) = (Math.Max(most, angle), Math.Min(least, angle));
+        });
+        Assert.True(most - least > 0.2f, $"strisciando il braccio non si muove ({least}…{most})");
+        Assert.True(Posed(down)[head].Position.Y * Scale < 0.5f, "strisciando si alza");
+
+        down.IsDown = false;
+        Run(down, 1f, 0f, 0f, () => { });
+        Assert.True(Posed(down)[head].Position.Y * Scale > 1.2f);
+    }
+
     // SNZ-92: chi entra in una partita non vede cadere chi era già morto.
     [Fact]
     public void LieDown_IsOnTheGroundAtTheFirstStep_AsAfterTheFall()

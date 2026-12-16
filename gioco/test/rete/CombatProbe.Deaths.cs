@@ -16,8 +16,9 @@ using SavedCorpses = Sanzen.Core.Save.Corpses;
 namespace Sanzen.Tests.Net;
 
 /// <summary>
-/// La morte in rete (SNZ-42), in una partita a parte: un ospite, Elio dietro la rete lenta e Fulvia. Elio porta pozioni e monete; un nemico
-/// dell'ospite lo uccide. L'ospite toglie tutto a Elio e lo mette nel corpo, che nasce per tutti dov'è caduto: Fulvia vede Elio a terra e,
+/// La morte in rete (SNZ-42), in una partita a parte: un ospite, Elio dietro la rete lenta e Fulvia. Prima il KO (SNZ-203,
+/// <c>CombatProbe.Knockouts.cs</c>): Elio va KO e Fulvia lo rianima. Elio porta pozioni e monete; un nemico dell'ospite lo mette KO, e
+/// nessuno lo rianima: finito il tempo del KO muore. L'ospite toglie tutto a Elio e lo mette nel corpo, che nasce per tutti dov'è caduto: Fulvia vede Elio a terra e,
 /// finché c'è lui, non vede il corpo, che c'è. Elio si vuota da sé quando l'ospite dice che è morto. Dopo il tempo del parametro l'ospite lo
 /// fa rinascere accanto a un letto del campo base, a vita piena: Elio ci si ritrova, vuoto e col livello di prima, Fulvia lo vede lontano, e
 /// tutti e due vedono il corpo rimasto dov'era. Poi (SNZ-114) Elio torna a portare pozioni e monete e il pavimento del campo base sparisce
@@ -51,12 +52,16 @@ public partial class CombatProbe
         var level = (Character(Elio)!.Level, Character(Elio)!.Experience);
         var carried = Character(Elio)!.Inventory.OfType<Sanzen.Core.Save.ItemStack>().Select(stack => stack.ItemInstanceId).Order().ToList();
 
-        // Un nemico dell'ospite lo uccide; poi se ne va, perché non tocchi Fulvia.
+        // SNZ-203: KO e rianimazione, prima della morte.
+        await KnockOutAndRescue(elio);
+
+        // Un nemico dell'ospite lo mette KO; poi se ne va, perché non tocchi Fulvia. Nessuno lo rianima: finito il tempo del KO (SNZ-203) muore.
         var (species, stage) = _main.Simulation!.Content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First();
         var foe = Play!.Enemies.Spawn!(Foe.DetailOf(species.Id, stage.Id, Guid.NewGuid()), ElioAt + new Vector3(0f, 0f, -4f), 0f);
         var fallen = Where(Elio);
         Damage.Deal(foe!.Combatant, elio, elio.Health.Max * 10, _main.Simulation.Events.Publish);
         Damage.Deal(Own, foe.Combatant, foe.Combatant.Health.Max * 10, _main.Simulation.Events.Publish);
+        await RunOutTheKnockout(elio);
         await WaitUntil(() => elio.Health.IsDead && Match.Entities.Values.OfType<Corpse>().Any(), BlowSeconds + 3);
         var corpse = Match.Entities.Values.OfType<Corpse>().SingleOrDefault();
         var saved = SavedCorpses.Of(_main.Campaign!).SingleOrDefault();
@@ -107,6 +112,7 @@ public partial class CombatProbe
         await WalkTo(ElioAt);
         var level = Progress(Elio);
         Step("m-elio-pronto");
+        await KnockedOutAndRescued();
         var fallen = ParsePosition(await WaitStep("m-morto"));
 
         // Muore quando lo dice l'ospite, e si vuota da sé; il suo corpo c'è, ma finché lui è lì non si vede.
@@ -175,6 +181,7 @@ public partial class CombatProbe
         await Enter(Fulvia);
         await WalkTo(FulviaAt);
         Step("m-fulvia-pronta");
+        await RescueElio();
         var fallen = ParsePosition(await WaitStep("m-morto"));
         Check(await WaitUntil(() => Lies(Elio), 5), "Fulvia vede Elio a terra");
         Check(await WaitUntil(() => Corpses().Any(corpse => corpse.GlobalPosition.DistanceTo(fallen) < 1f && !corpse.Visible), 5), "il corpo c'è, e finché Elio è lì non si vede");

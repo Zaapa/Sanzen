@@ -183,6 +183,12 @@
 > **Versione 1.46** (16/12/2026, card SNZ-114): chi cade nel vuoto torna al campo base (§6.1 «Il vuoto»): `death.voidDepth` in `parametri.json`
 > (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
 > `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
+>
+> **Versione 1.47** (16/12/2026, card SNZ-203, rete): il KO prima della morte e i compagni che rianimano (§6.1 «Il KO»): `Knockouts` e
+> `KnockoutSystem` in `Core/Rules/Combat` e `Core/Sim`, `Health.IsDown`, gli eventi `PlayerDowned` e `PlayerRescued`, `knockout` in
+> `parametri.json` (§8.1). In rete `HealthUpdate.Down` e la richiesta `RescueRequest` (RPC `HoldRescue`): `protocolVersion` 22. Nel gioco
+> `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
+> nella partita della morte di `test-combattimento`.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -362,6 +368,14 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
   corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
   dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
+- **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
+  rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
+  e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
+  `knockout.rescueHealthShare` della vita (`PlayerRescued`); il client lo chiede con `RescueRequest`, e l'ospite conta il tempo e rifiuta chi
+  rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
+  finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
+  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base lo finisce solo chi lo inseguiva e l'aveva a
+  portata). Chi esce da KO non è più KO.
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li

@@ -633,6 +633,10 @@ public partial class Main : Node3D
                 var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place));
                 match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, campaign => CommitHosted(campaign, true)), spots);
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
+                var pointer = testPlay.GetNodeOrNull<PointerControl>("PointerControl");
+                var view = new MatchKnockouts.View(testPlay.Player, testPlay.Camera, () => pointer is not { IsScreenOpen: true });
+                match.Knockouts = new MatchKnockouts(match, simulation, GameEvents, () => _own, view);
+                testPlay.OffersRescue = () => match.Knockouts.Offers;
             }
 
             _match = match;

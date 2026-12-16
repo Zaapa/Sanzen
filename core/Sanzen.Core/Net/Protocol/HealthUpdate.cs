@@ -13,14 +13,24 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="Lost">I punti persi col colpo.</param>
 /// <param name="Dodged">Il colpo di <paramref name="HitBy"/> l'ha schivato (SNZ-113): la vita è quella di prima, e si vede il segno della schivata.</param>
 /// <param name="Guard">Che cosa ha fatto lo scudo del colpito (SNZ-190): parato, e <paramref name="Lost"/> è ciò che resta, o parato alla perfezione.</param>
-public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false, GuardOutcome Guard = GuardOutcome.None)
+/// <param name="Down">
+/// Se è KO (SNZ-203), i secondi che gli restano prima di morire, più di 0 e solo a vita zero; 0 se non è KO. A vita zero e 0 qui, è morto.
+/// </param>
+public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false, GuardOutcome Guard = GuardOutcome.None, double Down = 0)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 11;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 
-    /// <summary>La vita letta dai byte, o <c>null</c> se non si legge o non sta in piedi (sotto zero, senza una massima, o uno scudo che non c'è).</summary>
+    /// <summary>
+    /// La vita letta dai byte, o <c>null</c> se non si legge o non sta in piedi (sotto zero, senza una massima, uno scudo che non c'è, o un KO
+    /// con della vita, o che non è un numero di secondi).
+    /// </summary>
     public static HealthUpdate? FromBytes(byte[]? data) =>
-        NetMessage.Read<HealthUpdate>(TypeId, data) is { Health: >= 0, Max: >= 1 } update && Enum.IsDefined(update.Guard) ? update : null;
+        NetMessage.Read<HealthUpdate>(TypeId, data) is { Health: >= 0, Max: >= 1 } update && Enum.IsDefined(update.Guard)
+            && double.IsFinite(update.Down) && update.Down >= 0 && (update.Down == 0 || update.Health == 0) ? update : null;
+
+    /// <summary>Se è KO (SNZ-203).</summary>
+    public bool IsDown => Down > 0;
 }

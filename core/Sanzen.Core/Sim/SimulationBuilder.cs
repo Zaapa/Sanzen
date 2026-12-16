@@ -50,6 +50,16 @@ public sealed class SimulationBuilder(ContentDb content)
         // T-018: le ricariche e gli effetti a tempo di chi combatte.
         builder.AddSystem(new CombatSystem(state.Combat));
 
+        // SNZ-203: chi va KO aspetta un compagno per il tempo del parametro; chi muore non è più KO, e chi è colpito smette di rianimare.
+        // Prima della morte: chi muore allo scadere del KO, in questo stesso passo comincia ad aspettare di rinascere.
+        if (content.HasParameters)
+        {
+            builder.Subscribe<PlayerDowned>(down => state.Knockouts.Down(down.CharacterId, down.KillerId, content.Parameters.Knockout.Seconds));
+            builder.Subscribe<PlayerKilled>(kill => state.Knockouts.Forget(kill.CharacterId));
+            builder.Subscribe<CombatantDamaged>(damaged => state.Knockouts.Interrupt(damaged.TargetId));
+            builder.AddSystem(new KnockoutSystem(state.Knockouts, state.Combat, content.Parameters.Knockout, events.Publish));
+        }
+
         // SNZ-42: chi muore aspetta il tempo del parametro, poi rinasce. Solo chi decide vede le morti.
         if (content.HasParameters)
         {

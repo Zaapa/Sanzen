@@ -329,6 +329,7 @@ public partial class CombatProbe : Node
         Step("carla-stanca");
         await WaitStep("carla-vista-stanca");
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
+        Damage.Deal(Enemy, carla, 1, _main.Simulation.Events.Publish); // coi compagni in partita il primo la mette KO, il secondo la finisce (SNZ-203)
         await Delay(BlowSeconds);
         Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
         await WaitStep("carla-da-morta");
@@ -369,6 +370,7 @@ public partial class CombatProbe : Node
         Damage.Deal(Enemy, aldo, 20, _main.Simulation.Events.Publish);
         await WaitStep("aldo-colpito");
         Damage.Deal(Enemy, aldo, 1000, _main.Simulation.Events.Publish);
+        Damage.Deal(Enemy, aldo, 1, _main.Simulation.Events.Publish); // il primo lo mette KO, il secondo lo finisce (SNZ-203)
         await WaitStep("aldo-morto");
         _dungeon = true;
         Step("bruna-caduta");

@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
+using SavedCorpses = Sanzen.Core.Save.Corpses;
+
+namespace Sanzen.Tests.Net;
+
+/// <summary>
+/// Il KO in rete (SNZ-203), nella partita della morte, prima che Elio muoia: con Fulvia in partita, un colpo mortale lo mette KO, e l'ospite lo
+/// dice a tutti. Elio è a terra, non colpisce e non beve, e il suo segno dice il tempo e che Fulvia può rianimarlo; se si dichiara rianimato da
+/// solo l'ospite non gli crede. Fulvia lo vede a terra; da lontano non ha l'invito, vicina sì: tenendo premuto il tasto d'interazione per metà
+/// del tempo e lasciandolo non succede niente, tenendolo per tutto il tempo lo rialza, con la vita del parametro, per tutti. Il tempo che
+/// scade lo prova la morte che segue (<c>CombatProbe.Deaths.cs</c>, <see cref="RunOutTheKnockout"/>).
+/// </summary>
+public partial class CombatProbe
+{
+    private async Task KnockOutAndRescue(Combatant elio)
+    {
+        var simulation = _main.Simulation!;
+        var parameters = simulation.Content.Parameters.Knockout;
+        var knockouts = simulation.State.Knockouts;
+        var corpses = SavedCorpses.Of(_main.Campaign!).Count;
+        Damage.Deal(Striker(), elio, elio.Health.Max * 10, simulation.Events.Publish);
+        Check(await WaitUntil(() => elio.Health.IsDown, BlowSeconds + 3) && !elio.Health.IsDead && knockouts.IsDown(elio.Id),
+            $"a vita zero, con Fulvia in partita, Elio va KO (vita {elio.Health.Current}, KO {elio.Health.IsDown})");
+        Check(!simulation.State.Deaths.IsWaiting(elio.Id) && SavedCorpses.Of(_main.Campaign!).Count == corpses && !Match.Entities.Values.OfType<Corpse>().Any(),
+            "da KO Elio non è morto: nessun corpo");
+        Step("m-ko", FormatPosition(Where(Elio)));
+        await WaitStep("m-ko-elio");
+        Check(elio.Health.IsDown && knockouts.Rescuing(elio.Id) is null, "Elio che si dichiara rianimato da solo è respinto");
+        Step("m-ko-rianima");
+        var health = (int)Math.Round(elio.Health.Max * parameters.RescueHealthShare, MidpointRounding.AwayFromZero);
+        Check(await WaitUntil(() => !elio.Health.IsDown, parameters.RescueSeconds + 20), "Fulvia rianima Elio");
+        Check(!elio.Health.IsDead && elio.Health.Current == health && !knockouts.IsDown(elio.Id) && !Match.Entities.Values.OfType<Corpse>().Any(),
+            $"Elio si rialza con la vita del parametro ({elio.Health.Current}, attesa {health})");
+        Step("m-ko-rialzato", health.ToString(CultureInfo.InvariantCulture));
+        await WaitStep("m-ko-visto-elio");
+        await WaitStep("m-ko-visto-fulvia");
+    }
+
+    // Il colpo è già partito: Elio va KO, e nessuno lo rianima. Il tempo del KO si fa passare qui, sull'orologio delle regole di chi decide.
+    private async Task RunOutTheKnockout(Combatant elio)
+    {
+        var simulation = _main.Simulation!;
+        var parameters = simulation.Content.Parameters.Knockout;
+        Check(await WaitUntil(() => elio.Health.IsDown, BlowSeconds + 3), "il nemico mette Elio KO");
+        simulation.State.Knockouts.Step(parameters.Seconds - 0.5, Fighters, parameters, simulation.Events.Publish);
+        await Delay(0.3);
+        Check(elio.Health.IsDown && !Match.Entities.Values.OfType<Corpse>().Any(), "prima della fine del tempo del KO Elio non muore");
+        simulation.State.Knockouts.Step(1, Fighters, parameters, simulation.Events.Publish);
+    }
+
+    private async Task KnockedOutAndRescued()
+    {
+        var parameters = _main.Simulation!.Content.Parameters.Knockout;
+        await WaitStep("m-ko");
+        Check(await WaitUntil(() => Own.Health.IsDown && Play!.Player.IsDown && Play.Player.Animator.IsDown && !Play.Player.IsDead, 5),
+            "l'ospite dice che Elio è KO: è a terra, e non è morto");
+        Check(Play!.PlayerCombat.Attack() is not { IsSuccess: true } && !Play.PlayerCombat.CanDrinkPotion && Mine.Slots.Any(pile => pile?.ItemId == Potion),
+            "da KO Elio non colpisce e non beve, e ha ancora le sue pozioni");
+        var banner = Match.Knockouts!.Banner!;
+        Check(await WaitUntil(() => banner.Label.Visible && banner.Label.Text.Contains(Fulvia, StringComparison.Ordinal), 3),
+            $"il segno del KO dice il tempo e chi può rianimarlo ({banner.Label.Text})");
+        Match.RequestRescue(new RescueRequest(Own.Id, true));
+        await Delay(parameters.RescueSeconds + 1);
+        Check(Own.Health.IsDown, "rianimarsi da solo non vale");
+        Step("m-ko-elio");
+        var health = int.Parse(await WaitStep("m-ko-rialzato"), CultureInfo.InvariantCulture);
+        Check(await WaitUntil(() => !Own.Health.IsDown && !Play.Player.IsDown && Own.Health.Current == health && !banner.Label.Visible, 5),
+            $"rianimato, Elio è in piedi con {Own.Health.Current} di vita (attesa {health}), e il segno sparisce");
+        Step("m-ko-visto-elio");
+    }
+
+    private async Task RescueElio()
+    {
+        var parameters = _main.Simulation!.Content.Parameters.Knockout;
+        await WaitStep("m-ko");
+        Check(await WaitUntil(() => Pawn(Elio).IsDown && !Pawn(Elio).IsDead && Pawn(Elio).Animator.Motion is { IsDown: true }, 5), "Fulvia vede Elio KO, a terra");
+        var knockouts = Match.Knockouts!;
+        var invite = knockouts.Invite!;
+        Check(invite.Chosen is null, "da lontano l'invito a rianimare non c'è");
+        await WaitStep("m-ko-rianima");
+        var elioAt = Pawn(Elio).GlobalPosition;
+        await WalkTo(elioAt + ((FulviaAt - elioAt).Normalized() * 1.2f));
+        Check(await WaitUntil(() => invite.Chosen is not null && invite.Label.Visible && invite.Label.Text.Contains(Elio, StringComparison.Ordinal), 3),
+            $"vicina, Fulvia vede l'invito a rianimare Elio ({invite.Label.Text})");
+
+        // Lasciato a metà, non succede niente; tenuto per tutto il tempo, Elio si rialza.
+        Input.ActionPress(InteractionInvite.Action);
+        await Delay(parameters.RescueSeconds / 2);
+        Input.ActionRelease(InteractionInvite.Action);
+        await Delay(parameters.RescueSeconds * 0.75);
+        Check(Pawn(Elio).IsDown && knockouts.Rescuing is null, "lasciato il tasto, la rianimazione si interrompe");
+        var seen = 0.0;
+        Input.ActionPress(InteractionInvite.Action);
+        var raised = await WaitUntil(() =>
+        {
+            seen = Math.Max(seen, knockouts.Progress);
+            return !Pawn(Elio).IsDown;
+        }, parameters.RescueSeconds + 5);
+        Input.ActionRelease(InteractionInvite.Action);
+        Check(raised && !Pawn(Elio).IsDead && seen > 0.5, $"tenendo premuto Fulvia rialza Elio (si vedeva al {seen.ToString("P0", CultureInfo.InvariantCulture)})");
+        await WaitStep("m-ko-rialzato");
+        Check(await WaitUntil(() => invite.Chosen is null, 2), "rialzato Elio, l'invito sparisce");
+        await WalkTo(FulviaAt);
+        Step("m-ko-visto-fulvia");
+    }
+
+    // Chi colpisce: un nemico che non c'è nella scena, e non fa niente da sé.
+    private static Combatant Striker() =>
+        new(Guid.NewGuid(), CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 1, [StatId.Damage] = 1 }));
+}

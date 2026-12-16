@@ -6,6 +6,9 @@ public static class CombatErrorCodes
     /// <summary>Chi vuole usare l'abilità è morto.</summary>
     public const string CasterDead = "combat_caster_dead";
 
+    /// <summary>Chi vuole usare l'abilità o bere è KO (SNZ-203): da KO non si attacca e non si usano oggetti.</summary>
+    public const string CasterDown = "combat_caster_down";
+
     /// <summary>Chi vuole usare l'abilità barcolla: una sua botta è stata parata alla perfezione (SNZ-190).</summary>
     public const string Staggered = "combat_caster_staggered";
 

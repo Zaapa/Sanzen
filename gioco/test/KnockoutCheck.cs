@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Save;
+using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
+using Sanzen.Net;
+using Sanzen.World;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 del KO (SNZ-203), dalla scena principale coi dati veri: un compagno in piedi, fatto solo nelle regole (in rete lo prova
+/// <c>test-combattimento</c>), e un colpo mortale. Il personaggio va KO e non muore: è a terra, il segno dice il tempo e che nessuno qui lo
+/// può rianimare (il compagno non è fra i presenti), non colpisce, non beve, non estrae l'arma, e col comando del movimento striscia, più piano
+/// di quanto camminerebbe. Il compagno, vicino, lo rianima: in piedi, con la vita del parametro. Di nuovo KO, finito il tempo muore come da
+/// soli (SNZ-42): il corpo, e la rinascita che aspetta. Uscito il compagno, il colpo mortale uccide subito.
+/// </summary>
+public static class KnockoutCheck
+{
+    private static readonly ItemId Potion = new("healing_potion");
+    private static readonly StringName MoveUp = "move_up";
+    private static readonly StringName DrawAction = "draw_weapon";
+
+    public static async Task<List<string>> Run(Node host, PackedScene mainScene)
+    {
+        var failures = new List<string>();
+        var root = SaveLocation.FromCommandLine();
+        if (root is null)
+        {
+            failures.Add("KO: la prova non ha la cartella di prova");
+            return failures;
+        }
+
+        var campaigns = Path.Combine(root, CampaignStore.CampaignsDirectory);
+        DeleteDirectory(campaigns);
+        var main = mainScene.Instantiate<Main>();
+        main.DebugCommandsOverride = true;
+        host.AddChild(main);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        try
+        {
+            await KnockOut(host, main, failures);
+        }
+        finally
+        {
+            Input.ActionRelease(MoveUp);
+            host.RemoveChild(main);
+            main.Free();
+            DeleteDirectory(campaigns);
+        }
+
+        return failures;
+    }
+
+    private static async Task KnockOut(Node host, Main main, List<string> failures)
+    {
+        void Expect(bool condition, string failure)
+        {
+            if (!condition)
+            {
+                failures.Add($"KO: {failure}");
+            }
+        }
+
+        var simulation = main.Simulation!;
+        var content = simulation.Content;
+        var parameters = content.Parameters.Knockout;
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var characterId = Guid.NewGuid();
+        var created = CharacterCreation.Add(
+            store.Create(Guid.NewGuid(), "Prova SNZ-203", "test", DateTimeOffset.Now).Value,
+            content,
+            new NewCharacter(characterId, new CampaignMember(main.Session.MemberId, "Prova"), "Prova", content.Races.All[0].Id, content.Classes.All[0].Id, content.Jobs.All[0].Id,
+                new CharacterLocation("test_play", 0f, 0f, 3f))).Value;
+        var campaign = created with
+        {
+            Characters = [created.Characters[0] with { Inventory = [new ItemStack(Guid.NewGuid(), Potion, 2), .. Enumerable.Repeat<ItemStack?>(null, content.Parameters.Inventory.Slots - 1)] }],
+        };
+        store.Save(campaign, DateTimeOffset.Now);
+        main.ContinueCampaign(campaign.CampaignId);
+        await Physics(host, 2);
+        if (main.World.GetChildCount() != 1 || main.World.GetChild(0) is not TestPlay play || play.PlayerCombat.Combatant is not { } hero)
+        {
+            Expect(false, "con «Continua» la scena di prova non ha il personaggio che combatte");
+            return;
+        }
+
+        // Un compagno in piedi accanto, solo nelle regole.
+        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, EquipmentBonus.None, content.Parameters);
+        simulation.State.Combat.Add(friend);
+        var foe = new Combatant(Guid.NewGuid(), CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<Sanzen.Core.Data.Definitions.StatId, double> { [Sanzen.Core.Data.Definitions.StatId.MaxHealth] = 1 }));
+        await Physics(host, 3);
+        Expect(hero.CanGoDown, "con un compagno in piedi il personaggio non può andare KO");
+
+        // KO: a terra, non morto, il segno col tempo; non colpisce, non beve, non estrae l'arma.
+        Damage.Deal(foe, hero, hero.Health.Max * 10, simulation.Events.Publish);
+        await Physics(host, 3);
+        var banner = play.GetNode<MatchSync>("Match").Knockouts!.Banner!;
+        Expect(hero.Health.IsDown && !hero.Health.IsDead && play.Player.IsDown && !play.Player.IsDead && play.Player.Animator.IsDown && Corpses(play).Count == 0,
+            $"a vita zero, con un compagno, non va KO (KO {hero.Health.IsDown}, morto {hero.Health.IsDead}, {Corpses(play).Count} corpi)");
+        Expect(banner.Label.Visible && banner.Label.Text.Contains(Math.Ceiling(parameters.Seconds).ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal),
+            $"il segno del KO non dice il tempo ({banner.Label.Visible}: {banner.Label.Text})");
+        Expect(play.PlayerCombat.Attack() is not { IsSuccess: true } && !play.PlayerCombat.CanDrinkPotion && play.PlayerCombat.DrinkPotion() is not { IsSuccess: true },
+            "da KO colpisce o beve");
+        var drawn = play.PlayerCombat.IsWeaponDrawn;
+        play.PlayerCombat._UnhandledInput(new InputEventAction { Action = DrawAction, Pressed = true });
+        await Physics(host, 2);
+        Expect(play.PlayerCombat.IsWeaponDrawn == drawn, "da KO estrae o ripone l'arma");
+
+        // Striscia: si muove, più piano del passo.
+        var from = play.Player.GlobalPosition;
+        const int Frames = 60;
+        Input.ActionPress(MoveUp);
+        await Physics(host, Frames);
+        Input.ActionRelease(MoveUp);
+        var crawled = (play.Player.GlobalPosition - from) with { Y = 0f };
+        var most = play.Player.Parameters!.MoveSpeed * parameters.CrawlShare * Frames / Engine.PhysicsTicksPerSecond;
+        Expect(crawled.Length() > 0.05f && crawled.Length() <= (most * 1.25f) + 0.05f, $"da KO non striscia piano: {crawled.Length():0.00} m in un secondo, al più {most:0.00}");
+
+        // Il compagno vicino lo rianima.
+        friend.MoveTo(hero.LocationId, hero.Position);
+        Expect(simulation.State.Knockouts.Hold(friend, hero, parameters) is null, "il compagno vicino non può rianimare");
+        await Seconds(host, parameters.RescueSeconds + 0.5);
+        var health = (int)Math.Round(hero.Health.Max * parameters.RescueHealthShare, MidpointRounding.AwayFromZero);
+        await Physics(host, 2);
+        Expect(!hero.Health.IsDown && !hero.Health.IsDead && hero.Health.Current == health && !play.Player.IsDown && !banner.Label.Visible,
+            $"rianimato non si rialza con la vita del parametro ({hero.Health.Current}, attesa {health}; KO {hero.Health.IsDown})");
+
+        // Di nuovo KO, e nessuno lo rianima: finito il tempo muore come da soli.
+        Damage.Deal(foe, hero, hero.Health.Max * 10, simulation.Events.Publish);
+        await Physics(host, 2);
+        Expect(hero.Health.IsDown, "colpito di nuovo a morte non va KO");
+        simulation.State.Knockouts.Step(parameters.Seconds - 0.5, simulation.State.Combat, parameters, simulation.Events.Publish);
+        await Physics(host, 2);
+        Expect(hero.Health.IsDown && Corpses(play).Count == 0, "muore prima della fine del tempo del KO");
+        simulation.State.Knockouts.Step(1, simulation.State.Combat, parameters, simulation.Events.Publish);
+        await Physics(host, 3);
+        Expect(hero.Health.IsDead && play.Player.IsDead && !play.Player.IsDown && Corpses(play).Count == 1 && simulation.State.Deaths.IsWaiting(characterId),
+            $"finito il tempo non muore come da soli (morto {hero.Health.IsDead}, {Corpses(play).Count} corpi, aspetta {simulation.State.Deaths.IsWaiting(characterId)})");
+
+        // Rinato e senza compagni, il colpo mortale uccide subito.
+        simulation.State.Combat.Remove(friend.Id);
+        simulation.Tick(new SimTick(0, content.Parameters.Death.RespawnSeconds + 0.5));
+        await Physics(host, 5);
+        Expect(!hero.Health.IsDead && !hero.CanGoDown, $"rinato e da solo può ancora andare KO (morto {hero.Health.IsDead})");
+        Damage.Deal(foe, hero, hero.Health.Max * 10, simulation.Events.Publish);
+        await Physics(host, 2);
+        Expect(hero.Health.IsDead && !hero.Health.IsDown, "da solo il colpo mortale non uccide subito");
+    }
+
+    private static List<Corpse> Corpses(TestPlay play) => [.. play.GetNode<Node>("Match").FindChildren("*", nameof(Node3D), true, false).OfType<Corpse>()];
+
+    private static async Task Seconds(Node host, double seconds)
+    {
+        var until = Time.GetTicksMsec() + (ulong)(seconds * 1000);
+        while (Time.GetTicksMsec() < until)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+
+    private static async Task Physics(Node host, int count)
+    {
+        for (var step = 0; step < count; step++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+
+    private static void DeleteDirectory(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
+        }
+    }
+}

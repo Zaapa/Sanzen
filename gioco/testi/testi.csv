@@ -348,6 +348,9 @@ controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 hud.health,Vita {current}/{max},Health {current}/{max}
 hud.potion,Pozione ×{count},Potion ×{count}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
+hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
+hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
+hud.knockout.nobody,Nessuno può rianimarti,Nobody can revive you
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
@@ -408,6 +411,8 @@ hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
+interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)
+interaction.rescue.progress,Rianimi {name}… {percent}%,Reviving {name}… {percent}%
 interaction.travel.citta,Vai in città,Go to town
 interaction.travel.campo_base,Torna al campo base,Back to base camp
 place.campo_base.name,Campo base,Base camp
