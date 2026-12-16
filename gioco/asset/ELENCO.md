@@ -79,6 +79,18 @@ taglio. Con l'osso se ne vanno i suoi figli: con `head` le orecchie, col braccio
 
 Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre deve restare nella posa di riposo, coi suoi cubi nascosti.
 
+### Le specie dei piani 1-4 (SNZ-167)
+
+Scelte dalla persona il 16/12/2026 fra le proposte di SNZ-166 (i modelli di prova dei due giri sono stati tolti). Li disegna `prova/genera_bestie.py`
+(poi `strumenti/verifica_modelli --correggi`); con `--misure` ne controlla ingombri, pieghe, pavimento, cicli e l'istante del colpo senza scrivere.
+Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; nessuna scena
+`visual` ancora (è del Developer). La luce delle uova che si spegne nella morte, e che pulsa, va fatta nella scena, come la lanterna del Re.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `lantern_spider` | 492 | Il Ragno di Lume: otto zampe a segmenti netti di ferro e pelliccia, in una gabbia larga 1,5 m e alta 0,73; addome di legno scuro coi gruppi di uova accese color fiamma, zanne color cera. Scheletro comune: le zampe 1 sono le braccia (`upper_arm`, `forearm`, `hand`), le 4 le gambe (`thigh`, `shin`, `foot`); in più `leg_2_a/b/c_l`/`_r` (dal busto), `leg_3_a/b/c_l`/`_r` (dal bacino), `abdomen`, `fang_l`/`_r`. `idle` (1,8 s, ciclo: le zampe si spostano a turno, l'addome respira), `walk` (0,5 s, ciclo di 0,77 m, quattro zampe per volta), `attack` (0,9 s, una volta: si alza sulle zampe di dietro fino a 0,47 s con le zanne aperte, **morde a 0,5 s** a 0,68 m davanti al centro, torna in posa a 0,9 s), `hit` (0,3 s), `death` (1,2 s: raccoglie le zampe, si rovescia sul fianco e resta sul dorso con le zampe chiuse). |
+| `pit_grub` | 336 | La Larva di Pozzo: un verme color cera di cinque segmenti tondi che si restringono verso la coda, coi solchi scuri fra l'uno e l'altro, le pieghe sul dorso, una cresta per segmento come una vertebra e la punta della coda; davanti la bocca tonda rosso scuro con la corona di denti. Lunga 1,17 m e alta 0,45 m distesa. Senza braccia né gambe: il bacino è il segmento di mezzo, e in più `seg_2`, `seg_1` (la testa), `jaw`, `seg_4`, `seg_5`. `idle` (2 s, ciclo), `walk` (0,8 s, ciclo: la gobba che passa dalla coda alla testa; senza piedi, la strada di un ciclo non si misura e la velocità la dà il gioco), `attack` (1 s, una volta, il balzo: si acquatta e raccoglie la coda fino a 0,3 s, scatta in alto con la bocca aperta fino a 0,43 s, **morde a 0,467 s** con la bocca fra 1,38 e 1,72 m d'altezza (la testa di un personaggio), 0,5 m davanti alla radice, resta in alto fino a 0,53 s, ricade a terra a 0,8 s e torna in posa a 1 s. In su la porta la clip, che arriva a 1,77 m; **in avanti no**: la radice resta a z = 0 e la sposta il gioco (SNZ-175). La clip presuppone 3 m in tutto: 2,5 m da 0,3 a 0,467 s (15 m/s) e 0,5 m da 0,467 a 0,8 s, poi fermo; così il morso cade su un bersaglio a circa 3 m), `hit` (0,3 s), `death` (1 s: si gira sul fianco e si arrotola a C). |
+
 ### Il Re dei Lumi (SNZ-5)
 
 Il boss del primo dungeon, `goblin_king`: alto 2,6 m nella posa di guardia, lungo e curvo, la corona di candele accese, il mantello di tende e un

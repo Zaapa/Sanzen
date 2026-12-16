@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.10** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.12** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -19,6 +19,10 @@
 > Dalla 0.10 (12/12/2026, card T-067): la persona chiude PA-15 e chiede la vista frontale (D-54, RF-106); dalla SNZ-88 lì si
 > colpisce davanti al personaggio.
 > Dal 13/12/2026 (card SNZ-23): la persona non vuole ora e giorno a schermo: D-56 e RF-30.
+> Dalla 0.11 (15/12/2026): la persona descrive i dungeon: D-57 … D-71 (D-69 chiude PA-16); superate D-15, D-16 e, per i
+> dungeon, D-28; superati RF-70, RF-72, RF-73; nuovo §5.12 (RF-110 … RF-123); nuovi punti aperti PA-17 … PA-26; ritocchi in §4, §7, §8.
+> Dalla 0.12 (16/12/2026): le risposte della persona chiudono PA-17 … PA-25 (D-72 … D-81; D-75 cambia D-11); nuovi RF-124,
+> RF-125 e i punti aperti PA-27 … PA-29, chiusi lo stesso giorno da D-82 … D-84; la MVP ha 10 piani e la stanza di riposo in ogni piano.
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -64,12 +68,12 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-08 | Economia | Si vende agli NPC della città: si guadagnano **monete** e **reputazione con quel singolo NPC** | [chat §8] |
 | D-09 | Regioni | Biomi fantasy raggiunti tramite **portale**; ogni bioma contiene un dungeon che va **prima scovato**, poi il gruppo decide quando affrontarlo | [chat §8] |
 | D-10 | Oggetti persi | I compagni possono recuperarli dal corpo e scappare; i nemici che hanno ucciso possono appropriarsene | [chat §8] |
-| D-11 | Blocco del morto | Un giocatore morto non rientra nello stesso dungeon finché il dungeon non viene resettato | [chat §8] |
+| D-11 | Blocco del morto (**durata superata il 16/12/2026 da D-75**: fino al mattino dopo, non fino al reset) | Un giocatore morto non rientra nello stesso dungeon finché il dungeon non viene resettato | [chat §8] |
 | D-12 | Campo base | Condiviso da tutti i membri | [chat §10] |
 | D-13 | Regioni persistenti | Una regione non si rigenera a ogni ingresso | [chat §10] |
 | D-14 | Persistenza del dungeon | Si conserva la scoperta; si rigenera ciò che serve a una nuova spedizione | [chat §10] |
-| D-15 | Reset | **A tempo**: il dungeon resta com'è stato lasciato per un periodo, poi si resetta | [chat §12] |
-| D-16 | Avvio del timer | Quando **tutti** i giocatori sono usciti dal dungeon | [chat §14] |
+| D-15 | Reset (**superata il 15/12/2026 da D-59**) | **A tempo**: il dungeon resta com'è stato lasciato per un periodo, poi si resetta | [chat §12] |
+| D-16 | Avvio del timer (**superata il 15/12/2026 da D-59**: il reset non parte più all'uscita dell'ultimo) | Quando **tutti** i giocatori sono usciti dal dungeon | [chat §14] |
 | D-17 | A gioco chiuso | Il dungeon resta **completamente congelato** | [chat §14] |
 | D-18 | Cause dell'evoluzione | Morti dei giocatori, vittorie dei nemici, tempo trascorso | [chat §14] |
 | D-19 | Livelli dell'evoluzione | Il singolo nemico, la sua specie (i tratti passano ai nuovi esemplari dopo il reset) e il dungeon (memoria che orienta le spedizioni future) | [chat §16] |
@@ -81,7 +85,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-25 | Proprietà | **Inventario, livelli e abilità individuali** per personaggio; base e strutture condivise | [Q4] |
 | D-26 | Piattaforma | PC Windows; tastiera e mouse e controller; cooperativa solo online | [Q5] |
 | D-27 | Job esclusivi | Ogni personaggio ha **un job**, e **solo chi ha quel job** usa le strutture di quel job | [Q6] |
-| D-28 | Costruzione del mondo | Regioni **disegnate a mano**; dungeon **ricomposti a ogni reset** da stanze disegnate a mano | [Q7] |
+| D-28 | Costruzione del mondo (**per i dungeon superata il 15/12/2026 da D-58**; per le regioni vale ancora) | Regioni **disegnate a mano**; dungeon **ricomposti a ogni reset** da stanze disegnate a mano | [Q7] |
 | D-29 | Il voxel | Stile grafico **con interazioni mirate**: nodi di risorse da raccogliere, alcuni oggetti distruttibili, costruzione a lotti al campo base. Il mondo non è modificabile a blocchi | [Q8] |
 | D-30 | MVP | "Un giro completo" (§7) | [Q9] |
 | D-31 | Evoluzione visibile | **Ibrida**: gli stadi evolutivi cambiano l'aspetto; le mutazioni minori possono restare nascoste | [Q10] |
@@ -110,6 +114,34 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-54 | Dove guarda il corpo, e vista frontale | Il corpo guarda **sempre verso il mirino**, cioè dove guarda la camera (già PA-15). Un tasto **tenuto premuto** porta la camera davanti al personaggio, per vederlo in viso, girando senza avvicinarsi né cambiare altezza (SNZ-91); al rilascio torna dietro la spalla. Intanto si colpisce comunque davanti al personaggio (SNZ-88) | decisione della persona del 12/12/2026: «Per quanto riguarda la telecamera prevediamo semplicemente un tasto che ci gira la telecamera verso il fronte del player, per il resto l'omino guarda e si muove verso puntatore»; dopo averla provata: «Il movimento che fa la telecamera quando teniamo premuto V non mi piace molto, inoltre zoomma sul character chiudendo appunto la visione. consiglio di tenere la telecamente alla stessa alezza di sempre semplicemente è rivolta verso dietro»; dopo il cambio immediato: «mi andava bene l'animazione che ruotava, semplicemente non andava bene l'altezza e lo zoom. ora come ora il cambio camera è troppo istantaneo»; sui colpi (SNZ-88): «quando siamo in telecamera diversa cliccando V dobbiamo comunque poter attaccare verso avanti» |
 | D-55 | Il portale sta in città | Ai dungeon si va dalla città: il portale della città porta nella regione, dove il dungeon va scovato (D-09). Dal campo base si va solo in città | decisione dell'utente del 13/12/2026: «Il portale, nel campo base non esiste, noi accediamo ai dungeon dalla città» |
 | D-56 | Ora e giorno mai a schermo | In gioco né l'ora né il giorno sono scritti a schermo: il tempo che passa si capisce dalla **luce**. Li dice solo un **orologio**, un oggetto nel mondo da consultare (una card a parte, dopo SNZ-23). La schermata «Continua» mostra ancora il giorno della partita salvata | decisione della persona del 13/12/2026: «non voglio che sia scritto e a vista l'orario ne il calendario, se si consulta un orologio a livello di oggetto in mappa possiamo saperlo» |
+| D-57 | Vista nel dungeon | Nel dungeon la camera è **sempre in terza persona** (D-53). La prima persona dentro gli edifici (SNZ-161, dietro un flag spento) non vale nel dungeon | la persona, 15/12/2026: «Si per il dungeon è giusto che sia in terza persona» |
+| D-58 | Dungeon dal seme | Le stanze del dungeon sono **generate proceduralmente da un seme**. Supera D-28 per i dungeon (le regioni restano disegnate a mano). Che cosa il seme genera lo dice D-69 | la persona, 15/12/2026: «per i dungeon pensavo a stanze generate proceduralmente con un seed» |
+| D-59 | Reset settimanale | Il dungeon si resetta **ogni settimana di gioco**. Fino al reset si può **rientrare** e provare a completarlo. Supera D-15 e D-16. Che cos'è la settimana, chi è dentro al reset e che cosa resta: PA-18, PA-19 | la persona, 15/12/2026: «( è possibile rientrare nel dungeon e provare a completarlo prima che si resetti ) i reset avvengono ogni settimana di game» |
+| D-60 | Difficoltà che cresce | Se **non è completato** entro il reset, il dungeon **aumenta di difficoltà** (quanto e come: PA-21) | la persona, 15/12/2026: «Se non completato entro reset il dungeon aumenta di difficoltà» |
+| D-61 | Ricompense del completamento | Completare il dungeon dà **laute ricompense** (che cosa vuol dire «completare» e che cosa si riceve: PA-22) | la persona, 15/12/2026: «Al completamento fornisce laute ricompense» |
+| D-62 | Stanze di tipi diversi | Il dungeon mescola stanze **platform**, **puzzle**, **zone segrete** a cui si accede con **magie specifiche** (PA-23), **trappole** e **loot nascosti** | la persona, 15/12/2026: «Ci saranno misti di stanze platformer, puzzle, magie specifiche per accedere a zone segrete, trappole, loot nascosti» |
+| D-63 | Mappa del dungeon | Nel dungeon i giocatori hanno una **mappa che si scrive man mano** che il dungeon viene esplorato | la persona, 15/12/2026: «I giocatori all'interno del dungeon avranno una mappa che verrà scritta man mano che il dungeon viene esplorato» |
+| D-64 | Furtività | Alcune zone si possono affrontare **di nascosto**, se i nemici non si accorgono dei giocatori | la persona, 15/12/2026: «Alcune zone possono essere affrontate in modo stealth se i nemici non si accorgono della presenza dei player» |
+| D-65 | Piani | Ogni dungeon ha **più piani**, e ogni piano ha il modo di **raggiungere il piano successivo** (quanti: PA-17) | la persona, 15/12/2026: «Ogni dungeon ha x piani, ogni piano ha il modo di raggiungere il piano successivo» |
+| D-66 | Temi | **Ogni 5 piani** il dungeon **cambia tema**; nei piani intermedi il cambiamento è **graduale** (come: PA-17) | la persona, 15/12/2026: «Ogni 5 piani il dungeon cambia di tema, nei piani intermedi il cambiamento avviene gradualmente» |
+| D-67 | Misure grandi | Corridoi e stanze **molto grandi**, per ospitare i combattimenti (quanto: PA-24) | la persona, 15/12/2026: «I corridoi e le stanze devono essere molto grandi per ospitare eventuali fight, punti di riposo» |
+| D-68 | Punti di riposo | Nel dungeon ci sono **punti di riposo** (che cosa danno: PA-25) | la stessa frase di D-67 |
+| D-69 | Che cosa genera il seme (chiude PA-16) | Stanze, corridoi e zone speciali sono **disegnati a mano**; il seme li **assembla con un senso**: un percorso principale dall'ingresso al passaggio (o al boss) con deviazioni, regole di adiacenza fra i pezzi e un ritmo fra combattimento, puzzle, platform e riposo (le regole sono in T-039). La forma dei pezzi non si genera | la persona, 15/12/2026: «Si, pensavo che possiamo disegnare un tot di stanze corridoi e zone particolari e assemblarle proceduralmente con un "senso"» |
+| D-70 | Quanti piani (chiude in parte PA-17) | Un dungeon ha **da 20 a 50 piani**; il numero sta nella definizione di ogni dungeon | la persona, 15/12/2026: «Un dungeon puo avere dai 20 ai 50 piani» |
+| D-71 | Rientro al piano lasciato (rettificata il 15/12/2026) | Chi è uscito **rientra nel piano che aveva lasciato**, senza arrotondamenti. Di chi è il piano di rientro, dove si arriva, che cosa succede alla morte e al reset: PA-26. *Versione di prima, **superata il 15/12/2026**: si rientrava nel piano lasciato arrotondato per difetto al multiplo di 5 (43 → 40, 46 → 45), dalla frase «i player una volta usciti possono rientrare nel piano che avevano lasciato a multiplo di 5 per difetto, quindi 43 = 40 , 46 = 45».* | la persona, 15/12/2026: «rettifico, si torna semplicemente dove si era lasciato nessun multiplo di 5 in difetto» |
+| D-72 | La prima versione del dungeon (chiude PA-17) | Il primo dungeon ha **10 piani**, tutti dello **stesso tema**, con **nemici diversi** secondo il piano: i **goblin dal piano 5 al 10**, e per i primi piani servono **specie nuove**. D-70 (da 20 a 50 piani) resta per i dungeon che verranno; i temi di D-66 vengono dopo | la persona, 16/12/2026: «facciamo 10 piani essendo una prima versione, con lo stesso tema ma nemici differenti. i goblin li mostriamo dal 5 al 10, dobbiamo trovare dei nemici per i primi 5 piani» |
+| D-73 | Chi è dentro al reset (chiude PA-18) | Settimana e ora del reset come la proposta di PA-18. Se all'ora del reset qualcuno è nel dungeon, riceve a schermo l'avviso di **uscire al più presto o il dungeon lo divora**; se non esce in tempo **perde tutto** ciò che ha addosso. Il reset **non aspetta** più che il dungeon si svuoti. Quanto tempo ha e che cosa vuol dire «perde tutto»: D-82 | la persona, 16/12/2026: «riceve a schermo una notifica che dice di dover uscire al più presto altrimenti verrà divorato dal dungeon e perde tutto» |
+| D-74 | Che cosa resta (chiude PA-19) | Come la proposta di PA-19: nella settimana il dungeon resta come lasciato; al reset si rifà tutto dal seme nuovo e restano scoperta, memoria della specie, Veterani, portatori di oggetti e livello di difficoltà | la persona, 16/12/2026: «Si esatto» |
+| D-75 | Blocco del morto fino al mattino (chiude PA-20) | Chi muore nel dungeon non vi rientra **fino al mattino dopo** (parametro, in giorni), non più fino al reset. Cambia D-11 | la persona, 16/12/2026: «Si va bene» |
+| D-76 | Difficoltà e ordalia (chiude PA-21) | Il livello di difficoltà va **da 1 a 5**, come la proposta di PA-21 (+1 a ogni reset senza completamento, −1 col completamento); **il 5 è la difficoltà massima**. Un reset senza completamento al livello 5 porta al **6**, l'**ordalia**: i mostri **escono dal dungeon e invadono una zona**. Quale zona e come finisce: D-83 | la persona, 16/12/2026: «Fino a 6, 5 è la massima difficoltà 6 entra in una fase chiamata "ordalia" i mostri escono dal dungeon e invadono zona x» |
+| D-77 | Completamento e ricompense (chiude PA-22) | Come la proposta di PA-22: vinto il boss dell'ultimo piano, un forziere per ogni giocatore presente, una volta a settimana | la persona, 16/12/2026: «si» |
+| D-78 | Misure da provare (chiude PA-24) | Niente misure fisse ora: **più tipologie di stanze** (piccola, media, grande, arena del boss), con valori **provvisori** nei dati, e **proposte da provare in gioco**: la persona sceglie provando | la persona, 16/12/2026: «non so dirti esattamente per le misure, prevediamo magari diverse tipologie di stanze e proposte da vedere stesso in game» |
+| D-79 | La magia è un oggetto (chiude PA-23) | Le magie delle zone segrete sono, per ora, **oggetti** (le pergamene della proposta di PA-23), che chiunque usa | la persona, 16/12/2026: «Si, al momento va bene un item» |
+| D-80 | La stanza di riposo (chiude PA-25) | In **ogni piano** c'è una **stanza speciale** di riposo, come la proposta di PA-25: sicura, ci si recupera e ci si prepara a proseguire, e da lì si fa l'**estrazione** (si esce dal dungeon) | la persona, 16/12/2026: «Il punto di riposo mi piace la tua proposta quindi si, prevediamo una stanza speciale in ogni piano dalla quale puoi fare l'estrazione o prepararti per proseguire» |
+| D-81 | Rientro (risponde in parte a PA-26) | Chi esce rientra **dove aveva lasciato**: per giocatore, nella stanza di riposo del piano da cui ha fatto l'estrazione. Morte e gioco insieme a chi è più indietro: D-84 | la persona, 16/12/2026: «Esci e rientri dove avevi lasciato» |
+| D-82 | Il reset con qualcuno dentro (chiude PA-27) | Dall'avviso ci sono **5 minuti reali** (parametro) per uscire, con un conto alla rovescia a schermo. Chi resta dentro è «divorato»: ciò che ha addosso **si perde per sempre**, senza corpo da recuperare e senza passare al nemico (D-39 qui non vale); rinasce al letto del campo base con livello e abilità (D-22), senza blocco del morto perché il dungeon è nuovo | la persona, 16/12/2026, alle proposte di PA-27, PA-28 e PA-29: «Sì, tutte e tre» |
+| D-83 | L'ordalia (chiude PA-28) | La zona invasa è la **regione del dungeon**: i mostri vi girano e attaccano chi passa, e i nodi di risorse vicini all'ingresso non si raccolgono. L'ordalia finisce quando il gruppo vince il **capo dell'invasione**, che compare nella regione, o completa il dungeon; allora il livello torna a 5. Durante l'ordalia il dungeon si affronta al livello massimo | la stessa risposta di D-82 |
+| D-84 | Il rientro alla morte e dal piano 1 (chiude PA-29) | Chi **muore** rientra, finito il blocco, nella stanza di riposo del piano in cui è morto. All'ingresso si può sempre scegliere di **ripartire dal piano 1**, per giocare con chi è più indietro; il proprio punto di rientro resta finché non si fa un'altra estrazione | la stessa risposta di D-82 |
 
 ## 4. Glossario
 
@@ -119,7 +151,17 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - **Sessione**: il tempo in cui la partita è aperta da un ospite.
 - **Addosso**: l'equipaggiamento indossato più l'inventario del personaggio.
 - **Spedizione**: il tempo fra il primo ingresso nel dungeon e l'uscita di tutti i giocatori.
-- **Reset**: la ricomposizione del dungeon allo scadere del timer.
+- **Reset**: dal 15/12/2026, la ricomposizione del dungeon da un **seme nuovo**, una volta per **settimana di gioco** (D-59). *Fino alla 0.10: la ricomposizione allo scadere del timer, superata.*
+- **Settimana di gioco**: 7 giorni del calendario; il reset cade all'alba dei giorni 8, 15, 22… (D-73).
+- **Seme**: il numero da cui si ricava, sempre uguale, la composizione dei piani di una settimana (D-58, PA-16).
+- **Piano**: un livello del dungeon, composto di stanze e corridoi; si scende al piano dopo da un passaggio (D-65).
+- **Tema**: l'aspetto e i pezzi di un gruppo di 5 piani (D-66).
+- **Completamento**: il dungeon è completato quando il gruppo vince il boss dell'ultimo piano (D-77).
+- **Livello di difficoltà**: un numero del dungeon, da 1 a 5, che sale a ogni reset senza completamento (D-60, D-76).
+- **Ordalia**: il livello 6, in cui i mostri escono dal dungeon e invadono una zona (D-76).
+- **Stanza di riposo** (o punto di riposo): la stanza sicura di ogni piano, da cui si fa l'estrazione (D-68, D-80).
+- **Estrazione**: l'uscita dal dungeon dalla stanza di riposo di un piano; si rientra lì (D-80, D-81).
+- **Tipologia di stanza**: piccola, media, grande o arena del boss, con misure provvisorie nei dati (D-78).
 - **Memoria evolutiva**: ciò che il dungeon conserva dopo il reset (stadi, nemici portatori di oggetti, mutazioni).
 
 ## 5. Requisiti funzionali
@@ -180,11 +222,11 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 ### 5.8 Dungeon
 
-- RF-70 Il dungeon è composto da stanze disegnate a mano, scelte e collegate a ogni reset; termina con la stanza del boss.
-- RF-71 Si esce dal dungeon dall'ingresso o, dopo il boss, da un'uscita che si apre; ciò che si ha addosso all'uscita è salvo.
-- RF-72 Quando l'ultimo giocatore esce, parte il **timer di reset** (in tempo di gioco). Durante il timer il dungeon resta com'è stato lasciato: rientrando si ritrovano i nemici uccisi assenti e i corpi dove erano.
-- RF-73 Allo scadere: nuova composizione delle stanze, nemici ordinari, loot e boss rigenerati; la **memoria evolutiva** resta (§5.10).
-- RF-74 Un giocatore morto non può rientrare nel dungeon fino al reset: all'ingresso compare il messaggio con il tempo che manca.
+- RF-70 *(Superato il 15/12/2026 da RF-111 e RF-112.)* Il dungeon è composto da stanze disegnate a mano, scelte e collegate a ogni reset; termina con la stanza del boss.
+- RF-71 Si esce dal dungeon dall'ingresso o, dopo il boss, da un'uscita che si apre; ciò che si ha addosso all'uscita è salvo. Dal 15/12/2026: il boss è quello dell'ultimo piano (RF-111); si esce dall'ingresso del piano 1 e dalla stanza di riposo di ogni piano (D-80, RF-122).
+- RF-72 *(Superato il 15/12/2026 da RF-113.)* Quando l'ultimo giocatore esce, parte il **timer di reset** (in tempo di gioco). Durante il timer il dungeon resta com'è stato lasciato: rientrando si ritrovano i nemici uccisi assenti e i corpi dove erano.
+- RF-73 *(Superato il 15/12/2026 da RF-114.)* Allo scadere: nuova composizione delle stanze, nemici ordinari, loot e boss rigenerati; la **memoria evolutiva** resta (§5.10).
+- RF-74 Un giocatore morto non può rientrare nel dungeon fino al reset: all'ingresso compare il messaggio con il tempo che manca. Dal 16/12/2026 (D-75) il blocco dura fino al mattino dopo (parametro, in giorni), non fino al reset, e il messaggio dice quando si potrà rientrare.
 
 ### 5.9 Morte e recupero
 
@@ -196,7 +238,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 
 ### 5.10 Evoluzione dei nemici
 
-- RF-90 MVP: **1 specie**, il Goblin, con **2 stadi**: Goblin e Goblin Veterano. Lo stadio si vede dall'aspetto.
+- RF-90 MVP: **1 specie che evolve**, il Goblin, con **2 stadi**: Goblin e Goblin Veterano. Lo stadio si vede dall'aspetto. Dal 16/12/2026 nel dungeon il goblin sta nei piani 5-10, e nei piani 1-4 ci sono 1-2 specie nuove (D-72, RF-125).
 - RF-91 Un goblin che uccide un giocatore guadagna esperienza evolutiva; oltre una soglia diventa Veterano (statistiche più alte, un'abilità in più).
 - RF-92 Il dungeon conserva una **memoria della specie**: dopo il reset, il numero di Veterani generati cresce con i Veterani della spedizione precedente **(regola da bilanciare)**, entro un tetto.
 - RF-93 Dopo la MVP: mutazioni scelte dalla storia del dungeon (visibili o nascoste), terzo stadio (Capo), evoluzione per vittorie e per tempo trascorso, evoluzione del boss.
@@ -210,6 +252,27 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 - RF-104 Ciò che la camera non inquadra si segnala a schermo: i compagni dello stesso luogo fuori dalla vista (direzione e distanza), la direzione da cui arriva un colpo subito, e un nemico che sta per colpire da fuori schermo.
 - RF-105 Nelle opzioni si regola la grafica: tre livelli pronti (Bassa, Media, Alta) e le singole voci. Al primo avvio il gioco sceglie da sé il livello di partenza; le scelte valgono subito, restano alla riapertura e sono di ciascun PC, anche in cooperativa (persona, 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire»).
 - RF-106 Tenendo premuto un tasto, o un comando del controller, la camera di sempre guarda all'indietro: fa con dolcezza mezzo giro attorno al personaggio, sempre alla stessa distanza, altezza e inclinazione, e lo mostra in viso con ciò che ha alle spalle (D-54); al rilascio torna allo stesso modo com'era. Intanto il personaggio non si gira e cammina come prima; il mirino non c'è, ma si colpisce comunque davanti al personaggio, dove si colpirebbe senza il tasto, e gli altri giocatori non vedono cambiamenti.
+
+### 5.12 Il dungeon a piani (dal 15/12/2026, D-57 … D-81)
+
+Dal 16/12/2026 tutti i punti aperti del dungeon sono decisi (D-57 … D-84).
+
+- RF-110 Nel dungeon la camera è sempre in terza persona, anche dove stanze e corridoi hanno tetto e muri tutt'intorno e anche se la prima persona degli edifici è accesa (D-57).
+- RF-111 Un dungeon ha i piani che dice la sua definizione nei dati: **il primo ne ha 10**, tutti dello stesso tema (D-72); quelli che verranno da 20 a 50 (D-70). Ogni piano, tranne l'ultimo, ha un **passaggio al piano dopo**; l'ultimo finisce con la stanza del boss. Si esce dall'ingresso del piano 1, dalla stanza di riposo di ogni piano (RF-122) e, vinto il boss, dall'uscita che si apre.
+- RF-112 Ogni piano si compone dal **seme della settimana** e dal suo numero, assemblando con un senso stanze, corridoi e zone speciali disegnati a mano (D-58, D-69): con lo stesso seme il dungeon è identico per tutti e a ogni rientro; con un seme diverso cambiano i pezzi scelti, il loro ordine e ciò che contengono.
+- RF-113 Il dungeon si resetta all'alba di ogni settimana di gioco (giorni 8, 15, 22…) (D-59, D-73). Fra un reset e l'altro si rientra quante volte si vuole e il dungeon resta com'è stato lasciato (D-74). All'ingresso un cartello dice quanto manca al reset, il livello di difficoltà e se il dungeon è già completato. Chi è dentro all'ora del reset riceve l'avviso «Esci al più presto o il dungeon ti divorerà» e ha 5 minuti reali (parametro) per uscire; chi resta dentro **perde tutto** ciò che ha addosso, per sempre e senza corpo, e rinasce al campo base (D-82), poi il dungeon si resetta.
+- RF-114 Al reset: seme nuovo, quindi piani nuovi; nemici ordinari, bottino, trappole, segreti, boss e mappa da capo. Restano la scoperta dell'ingresso, la **memoria evolutiva** (§5.10), i nemici portatori di oggetti (RF-83) e il livello di difficoltà (D-74).
+- RF-115 Vinto il boss dell'ultimo piano il dungeon è **completato**: un forziere per ogni giocatore presente, una volta per settimana (D-61, D-77).
+- RF-116 Il **livello di difficoltà** va da 1 a 5: sale di 1 a ogni reset senza completamento e scende di 1 a ogni reset dopo il completamento; rende più forti i nemici e più ricche le ricompense (D-60, D-76).
+- RF-117 Dopo la prima versione: ogni 5 piani cambia il **tema**; nei piani di mezzo i pezzi del tema dopo compaiono in misura crescente (D-66).
+- RF-118 I piani mescolano stanze di combattimento, **platform**, **puzzle**, **trappole**, **loot nascosto** e **zone segrete** che si aprono con una **magia**, che per ora è un oggetto (D-62, D-79).
+- RF-119 Nel dungeon si apre una **mappa** del piano in cui si è, che mostra solo ciò che il gruppo ha già visto (D-63).
+- RF-120 Un nemico che non si è accorto dei giocatori non attacca; si accorge di loro vedendoli o sentendoli, e chi lo coglie alle spalle gli fa più danno (D-64).
+- RF-121 Le stanze del dungeon sono di più **tipologie** (piccola, media, grande, arena del boss), grandi per i combattimenti; le misure di ogni tipologia sono provvisorie nei dati e le sceglie la persona provandole in gioco (D-67, D-78).
+- RF-122 In **ogni piano** c'è una **stanza di riposo**: i nemici non entrano, vita e abilità si ricaricano, e da lì si fa l'**estrazione**, cioè si esce nella regione (D-68, D-80).
+- RF-123 Chi ha fatto l'estrazione rientra **dove aveva lasciato**: nella stanza di riposo di quel piano; il piano di rientro è di ogni giocatore (D-71, D-81). Al reset si riparte dal piano 1. Chi muore rientra nella stanza di riposo del piano in cui è morto, e all'ingresso si può sempre ripartire dal piano 1 (D-84). *(Fino alla rettifica del 15/12/2026: arrotondato per difetto al multiplo di 5, superato.)*
+- RF-124 Un reset senza completamento al livello 5 apre l'**ordalia** (livello 6): i mostri del dungeon escono e invadono la regione del dungeon finché il gruppo non vince il capo dell'invasione o completa il dungeon; poi il livello torna a 5 (D-76, D-83).
+- RF-125 Le specie dei nemici dipendono dal piano: nel primo dungeon i goblin dal piano 5 al 10, una o due specie nuove nei piani 1-4 (D-72).
 
 ## 6. Requisiti trasversali
 
@@ -229,13 +292,19 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 dal campo base, vanno in città, attraversano il portale, esplorano la regione raccogliendo risorse e scovano il
 dungeon; lo affrontano, rischiano di perdere tutto e recuperano i compagni caduti; tornano, lavorano
 le risorse alla fucina e al laboratorio, vendono in città e costruiscono. Al ritorno nel dungeon
-ritrovano i goblin evoluti e quelli che portano il loro equipaggiamento.
+ritrovano i goblin evoluti e quelli che portano il loro equipaggiamento. Il dungeon scende per 10
+piani, con nemici nuovi nei primi e i goblin dal quinto; da ogni piano ci si estrae dalla stanza di riposo e si rientra
+lì; è lo stesso per tutta la settimana di gioco (si rientra e si riprova) e, completato, ripaga bene.
 
 Dentro la MVP: partita condivisa e cooperativa online 1-4; creazione del personaggio (1 razza,
 2 classi, 2 job); combattimento con cooldown; calendario e giorno/notte; città con 2 mercanti,
 monete e reputazione; campo base con fucina, laboratorio, baule e letto; 1 regione con portale,
-risorse e scoperta del dungeon; 1 dungeon a stanze ricomposte con boss; timer di reset; morte,
-corpo, recupero, blocco del morto, oggetti al nemico; goblin a 2 stadi con memoria della specie;
+risorse e scoperta del dungeon; 1 dungeon generato dal seme della settimana, di 10 piani di un tema solo
+(D-72), con una stanza di riposo e d'estrazione in ogni piano e il rientro dove si era lasciato, con tipologie di stanze
+grandi scelte provandole, il boss in fondo, la ricompensa del completamento e il reset settimanale con l'avviso a
+chi è dentro (dal 15-16/12/2026, al posto delle stanze ricomposte e del timer di reset); morte,
+corpo, recupero, blocco del morto fino al mattino dopo, oggetti al nemico; goblin a 2 stadi con memoria della specie,
+dal piano 5, e 1-2 specie nuove per i piani 1-4;
 italiano e inglese; tastiera e controller; camera in terza persona con mirino, menu in partita e
 indicatori di ciò che è fuori schermo (§5.11); grafica segnaposto; contenuti nei dati, salvataggi con
 versione e controllo di versione e dati all'ingresso (RNF-06 … RNF-08).
@@ -245,7 +314,9 @@ versione e controllo di versione e dati all'ingresso (RNF-06 … RNF-08).
 Sottoclassi, altre razze, classi e job; NPC assoldabili (lavoratori e mercenari) — anche come
 risposta per chi gioca da solo con i job esclusivi; automazione della base; gilda e spedizioni
 automatiche; relazioni profonde con gli NPC (dialoghi, regali, routine); agricoltura e allevamento;
-stagioni; altri biomi e dungeon; mutazioni ed evoluzione per vittorie e tempo; evoluzione del boss;
+stagioni; altri biomi e dungeon; nel dungeon (15-16/12/2026): il cambio di tema ogni 5 piani e i dungeon da 20 a 50 piani, la difficoltà che
+cresce e l'ordalia, le stanze platform, puzzle, con trappole, loot nascosto e zone segrete con le magie, la mappa del dungeon,
+la furtività e la terza persona garantita col flag della prima persona acceso; mutazioni ed evoluzione per vittorie e tempo; evoluzione del boss;
 audio; grafica definitiva; pubblicazione. Mod e contenuti da cartelle esterne restano esclusi
 finché l'utente non decide altrimenti (D-52).
 
@@ -261,3 +332,17 @@ PA-08 (ruoli del team per il videogioco) è chiuso dalla scelta dell'utente del 
 | PA-09 | Valori di bilanciamento | Durata del giorno, timer di reset (proposta ChatGPT: 15/30/60/120 minuti per tipo di dungeon), soglie di reputazione e di evoluzione: li fissa il **Game designer** (D-46) |
 | PA-13 | PC di riferimento per le prestazioni (RNF-09) | **Deciso** il 12/12/2026: «prevediamo settings di grafica per sistemare le prestazioni, non so dirti quale computer è meno potente ne da quale base partire». Riferimento: il PC della persona (Ryzen 7 5800X, Radeon RX 6600), col livello Alta. Il PC meno potente non si conosce: lo coprono le impostazioni di grafica (RF-105, T-072) |
 | PA-14 | Salto e dislivelli | **Niente** nella MVP: il personaggio cammina su un solo piano, come oggi, e rilievi e gradini sono solo scenario. Salto, scale e pendenze sarebbero una card a parte dopo la MVP. **Cambiato dalla persona il 12/12/2026**: negli edifici ci sono soppalchi con scale, e da un bordo si cade senza danni (SNZ-108 il formato e il controllo, SNZ-110 il movimento, SNZ-109 gli edifici). **E il 13/12/2026**: si salta (SNZ-118), con Spazio o il pulsante in basso del controller: circa 1,1 m, più lontano correndo, senza danni e senza consumare niente; muri, tetti, ringhiere e bordi dei luoghi restano chiusi |
+| PA-16 | Che cosa genera il seme (D-58) | **Deciso il 15/12/2026: D-69**, come la proposta. *Proposta di allora:* Le stanze restano **disegnate a mano** (come moduli); il seme sceglie quali usare, le gira, le collega e decide che cosa c'è dentro (nemici, bottino, trappole, segreti, varianti degli arredi). La forma di stanze e corridoi **non** si genera dal nulla: costa molto di più e si controlla male (misure, prestazioni, camera) |
+| PA-17 | Il dungeon della MVP, l'uscita e come cambia il tema (D-65, D-66, D-70) | **Deciso il 16/12/2026: D-72** (10 piani, un tema; l'uscita: D-80). *Proposta di allora:* Il numero dei piani è deciso (D-70: da 20 a 50). Il primo dungeon ne ha **20**; **nella MVP tutti del primo tema** (i temi dopo vengono dopo la MVP), col boss solo al piano 20. Si esce dall'**ingresso di ogni piano**, che è anche il punto d'arrivo del rientro (D-71). Il tema: il piano 1 è tutto del tema A, il piano 6 tutto del tema B, e nei piani 2-5 i pezzi del tema B sono il 20, 40, 60, 80% (parametro). I due temi li sceglie la persona fra le proposte del designer |
+| PA-18 | Settimana di gioco e momento del reset (D-59, SNZ-23) | **Deciso il 16/12/2026: D-73** (chi è dentro riceve l'avviso e deve uscire; il reset non aspetta). *Proposta di allora:* Una settimana sono **7 giorni del calendario**, contati dal giorno 1 della partita; il reset cade all'**alba** (ora del parametro) dei giorni 8, 15, 22…, uguale per tutti i dungeon. Se in quel momento qualcuno è dentro, il reset **aspetta** che il dungeon si svuoti (cartello «Reset in sospeso»): nessuno viene espulso |
+| PA-19 | Che cosa resta fra un ingresso e l'altro e dopo il reset (D-14, D-19, D-22) | **Deciso il 16/12/2026: D-74**, come la proposta. *Proposta:* **Nella stessa settimana** il dungeon resta come lasciato: nemici uccisi assenti, bottino preso, porte, puzzle e segreti aperti, mappa e corpi. **Al reset** tutto si rifà dal seme nuovo; restano la scoperta dell'ingresso, la memoria della specie, i Veterani vivi e i portatori di oggetti (che ricompaiono allo stesso numero di piano) e il livello di difficoltà |
+| PA-20 | Blocco del morto (D-11) con il reset settimanale | **Deciso il 16/12/2026: D-75**, fino al mattino dopo. *Proposta di allora:* Oggi un morto resta fuori fino al reset: fino a 7 giorni di gioco, e da soli non si potrebbe più «provare a completarlo». Proposta: il blocco dura **fino al mattino dopo** (parametro, in giorni), e cambia D-11. In alternativa resta fino al reset |
+| PA-21 | Quanto cresce la difficoltà (D-60) | **Deciso il 16/12/2026: D-76** (livelli 1-5, il 6 è l'ordalia). *Proposta di allora:* **+1 livello** per ogni reset senza completamento, fino a un tetto (parametro, proposta 5); il completamento lo riporta **giù di uno**. Ogni livello alza vita e danno dei nemici e il loro numero (parametri) e anche le ricompense. Non tocca la memoria della specie, che resta un conto a parte |
+| PA-22 | Completamento e ricompense (D-61) | **Deciso il 16/12/2026: D-77**, come la proposta. *Proposta:* «Completato» = vinto il boss dell'ultimo piano. Si apre la **stanza del tesoro**: un forziere **per ogni giocatore** che era nel dungeon in quel momento, col bottino proprio, più ricco col livello di difficoltà; **una volta per settimana**. Fino al reset il dungeon resta «Completato»: si rientra, ma il boss non torna e il premio non si ridà |
+| PA-23 | Le magie delle zone segrete (D-62) | **Deciso il 16/12/2026: D-79**, un oggetto. *Proposta:* Non legarle alla classe, che è fissa (D-35): sono **pergamene** che chiunque usa, per ora due, **fuoco** (brucia rovi e ragnatele) e **luce** (mostra muri falsi e rune); si trovano nel dungeon e si comprano dall'erborista. Dopo la MVP |
+| PA-24 | Quanto grandi (D-67) | **Deciso il 16/12/2026: D-78**: tipologie di stanze con valori provvisori, scelte dalla persona provandole; i numeri qui sotto diventano i valori provvisori di partenza. *Proposta di allora:* Nel dungeon: corridoi **almeno 8 m**, stanze **almeno 16 m** di lato (consigliato 20-24), stanza del boss **almeno 32 m**, soffitto **almeno 6 m** (boss 10), passaggi 4 × 4 m. L'architetto conferma che reggono i 60 fotogrammi (RNF-09) e aggiorna A-34 |
+| PA-25 | Che cosa fa un punto di riposo (D-68) | **Deciso il 16/12/2026: D-80**, come la proposta ma **una in ogni piano**, ed entra nella MVP perché è l'estrazione. *Proposta di allora:* Una stanza **sicura**: i nemici non entrano e non ci si combatte; vita e abilità si ricaricano piano; da lì si **esce** dal dungeon. Uno ogni 2 piani (parametro). Il rientro lo decide D-71 (il piano lasciato), non il punto di riposo. Dopo la MVP |
+| PA-26 | Il rientro al piano lasciato: di chi, alla morte e al reset (D-71) | **Per giocatore**: ognuno ha il suo piano di rientro, l'ultimo piano da cui è uscito, e arriva **all'ingresso** di quel piano; all'ingresso del dungeon sceglie fra quel piano e il piano 1, così chi è rimasto indietro può ripartire con un compagno nuovo. Chi **muore** ha come piano di rientro quello in cui è morto (quando potrà rientrare, PA-20). **Al reset** tutti ripartono dal piano 1, perché i piani sono nuovi. **Risposta del 16/12/2026: D-81** («Esci e rientri dove avevi lasciato»); ciò che resta passa a PA-29 |
+| PA-27 | Il reset con qualcuno dentro: quanto tempo e che cosa si perde (D-73) | **Deciso il 16/12/2026: D-82**, come la proposta. *Proposta:* Dall'avviso ha **5 minuti reali** (parametro) per uscire, con un conto alla rovescia a schermo. Chi resta dentro è «divorato»: tutto ciò che ha addosso **si perde per sempre**, senza corpo da recuperare e senza passare al nemico (D-39 non vale); rinasce al letto del campo base con livello e abilità (D-22), e non ha il blocco del morto perché il dungeon è nuovo |
+| PA-28 | L'ordalia: quale zona e come finisce (D-76) | **Deciso il 16/12/2026: D-83**, come la proposta. *Proposta:* La zona è la **regione del dungeon**: i mostri del dungeon vi girano e attaccano chi passa, e i nodi di risorse vicini all'ingresso non si raccolgono. Finisce quando il gruppo vince il **capo dell'invasione**, che compare nella regione; allora il livello torna a 5. Durante l'ordalia il dungeon si può affrontare al livello massimo, e completarlo la fa finire anche lui |
+| PA-29 | Il rientro: alla morte e con chi è più indietro (D-81) | **Deciso il 16/12/2026: D-84**, come la proposta. *Proposta:* Chi **muore** rientra, dopo il blocco, nella stanza di riposo del piano in cui è morto. Per giocare con un compagno che è più indietro, all'ingresso si può sempre scegliere di **ripartire dal piano 1**; il proprio piano di rientro non si perde finché non se ne fa un'estrazione da un altro piano |

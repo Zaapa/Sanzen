@@ -26,11 +26,12 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
 
     public LevelPlan Plan()
     {
-        Add(level, 0, 0, 0, false);
+        Add(level, 0, 0, 0, 0, false);
         foreach (var building in level.Buildings)
         {
-            // Dove un edificio ha una cella, quella del luogo sparisce: il suo pavimento prende il posto del prato.
-            Add(levels[building.Name], building.X, building.Z, building.Quarter, true);
+            // Dove un edificio ha una cella, quella del luogo sparisce: il suo pavimento prende il posto del prato. In quota (SNZ-143)
+            // sale tutto, e il prato sotto resta.
+            Add(levels[building.Name], building.X, building.Z, building.Quota, building.Quarter, true);
         }
 
         foreach (var ((x, layer, z), cell) in _cells.OrderBy(pair => pair.Key.Layer).ThenBy(pair => pair.Key.Z).ThenBy(pair => pair.Key.X))
@@ -54,19 +55,24 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
 
     private PieceDef Piece(string id) => pieces.Get(new PieceId(id));
 
-    private void Add(Level part, int atX, int atZ, int quarter, bool building)
+    /// <summary>
+    /// Mette le celle, le copie e i marcatori di un file con la cella più a nord-ovest in (<paramref name="atX"/>, <paramref name="atZ"/>),
+    /// <paramref name="lift"/> strati più su e girato di <paramref name="quarter"/> quarti. Il caso dei giri non guarda la quota: un
+    /// edificio è uguale a ogni altezza.
+    /// </summary>
+    private void Add(Level part, int atX, int atZ, int lift, int quarter, bool building)
     {
         foreach (var cell in part.Cells)
         {
             var (x, z) = QuarterTurn.CellInPlan(cell.X, cell.Z, part.Width, part.Depth, quarter);
             var turn = cell.Quarter ?? (Piece(cell.Piece).Turns ? new LevelRandom(level.Seed, -1, atX + x, cell.Layer, atZ + z).Below(4) : 0);
-            _cells[(atX + x, cell.Layer, atZ + z)] = (cell.Piece, 90f * ((turn + quarter) % 4), building);
+            _cells[(atX + x, cell.Layer + lift, atZ + z)] = (cell.Piece, 90f * ((turn + quarter) % 4), building);
         }
 
         foreach (var copy in part.Copies)
         {
             var (x, z) = QuarterTurn.InPlan(copy.X, copy.Z, part.Width, part.Depth, quarter);
-            Place(Piece(copy.Piece), atX + x, copy.Y, atZ + z, copy.Degrees + (90f * quarter), copy.Scale, copy.Light, building);
+            Place(Piece(copy.Piece), atX + x, copy.Y + lift, atZ + z, copy.Degrees + (90f * quarter), copy.Scale, copy.Light, building);
         }
 
         foreach (var marker in part.Markers)
@@ -75,13 +81,14 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
             var turned = marker with
             {
                 X = atX + cells.Min(cell => cell.X),
+                Layer = marker.Layer + lift,
                 Z = atZ + cells.Min(cell => cell.Z),
                 Side = marker.Side is { } side ? QuarterTurn.Side(side, quarter) : null,
             };
             _markers.Add(turned);
             if (marker.Light is { } light)
             {
-                _lights.Add(new PlacedLight(turned.X + 0.5f, marker.Layer - 0.5f, turned.Z + 0.5f, light, building));
+                _lights.Add(new PlacedLight(turned.X + 0.5f, turned.Layer - 0.5f, turned.Z + 0.5f, light, building));
             }
         }
     }

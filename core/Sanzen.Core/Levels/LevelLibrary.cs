@@ -130,9 +130,15 @@ public sealed class LevelLibrary
                 Report(building.Line, "edifici", LevelErrorCodes.Outside, $"{building.Name}: {building.X} + {width}, {building.Z} + {depth} ∉ {level.Width} × {level.Depth}");
             }
 
+            // Un edificio in quota sta tutto negli strati del luogo (SNZ-143): chi ci sta dentro è ancora nel luogo (PlaceMap).
+            if (building.Quota > 0 && building.Quota + plan.Layers > level.Layers)
+            {
+                Report(building.Line, "edifici", LevelErrorCodes.Outside, $"{building.Name}: quota {building.Quota} + {plan.Layers} ∉ {level.Layers}");
+            }
+
             var other = plan.Cells
                 .Select(cell => (Turned: QuarterTurn.CellInPlan(cell.X, cell.Z, plan.Width, plan.Depth, building.Quarter), cell.Layer))
-                .Select(cell => (building.X + cell.Turned.X, cell.Layer, building.Z + cell.Turned.Z))
+                .Select(cell => (building.X + cell.Turned.X, cell.Layer + building.Quota, building.Z + cell.Turned.Z))
                 .Where(cell => !taken.TryAdd(cell, building.Name))
                 .Select(cell => taken[cell])
                 .FirstOrDefault();
@@ -172,8 +178,8 @@ public sealed class LevelLibrary
     /// <summary>Il tetto ai pezzi: l'errore è uno, sulla prima riga che lo passa.</summary>
     private static void CheckCount(Level level, Dictionary<string, Level> levels, List<ContentError> errors)
     {
-        // Ciò che è sparso cade anche sui pavimenti degli edifici.
-        var grounds = level.Buildings.SelectMany(building => levels.TryGetValue(building.Name, out var plan) ? plan.Cells : []).Concat(level.Cells).Where(cell => cell.Layer == 0).GroupBy(cell => cell.Piece, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        // Ciò che è sparso cade anche sui pavimenti degli edifici, se stanno a terra.
+        var grounds = level.Buildings.SelectMany(building => levels.TryGetValue(building.Name, out var plan) ? plan.Cells.Where(cell => cell.Layer + building.Quota == 0) : []).Concat(level.Cells).Where(cell => cell.Layer == 0).GroupBy(cell => cell.Piece, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var parts = level.Copies.Select(copy => (copy.Line, Part: "copie", Count: 1.0))
             .Concat(level.Sowings.Select(sowing => (sowing.Line, Part: "semina", Count: Math.Ceiling(sowing.PerCell) * sowing.On.Distinct(StringComparer.Ordinal).Sum(piece => grounds.GetValueOrDefault(piece)))))
             .Concat(level.Buildings.Select(building => (building.Line, Part: "edifici", Count: levels.TryGetValue(building.Name, out var plan) ? (double)plan.Cells.Count + plan.Copies.Count : 0.0)));

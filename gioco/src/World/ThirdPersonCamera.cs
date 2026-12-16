@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Save;
@@ -46,6 +48,9 @@ public partial class ThirdPersonCamera : Camera3D
     // il posto migliore in assoluto, girando di un grado accanto a un muro la camera salterebbe di lato, e la mira con lei.
     private const int SideSteps = 4;
     private const float SpareMeters = 0.3f;
+
+    // In quanti posti, da dov'era all'altra spalla, si cerca il più vicino quando un muro la ferma (SNZ-116).
+    private const int NearestSteps = 24;
 
     // Al più di quanto resta indietro chi salta o cade, in metri.
     private const float MostBehind = 0.5f;
@@ -353,6 +358,11 @@ public partial class ThirdPersonCamera : Camera3D
     private const float EyeSeconds = 0.05f;
     private const float WallGap = 0.12f;
 
+    // Il passaggio (SNZ-165): nel primo terzo il corpo sfuma, a metà, quando non si vede, la testa si chiude (o si riapre) e il corpo va dove lo
+    // mostra la prima persona, nell'ultimo terzo ricompare. Uscendo, lo stesso all'indietro.
+    private const float PassingEdge = 1f / 3f;
+    private const float HalfWay = 0.5f;
+
     private Skeleton3D? _skeleton;
     private int _headBone = -1;
     private Vector2 _eye;
@@ -361,6 +371,7 @@ public partial class ThirdPersonCamera : Camera3D
     private float _indoor;
     private int _indoorTick;
     private bool _headHidden;
+    private HeadShadow? _headShadow;
 
     /// <summary>
     /// Il flag di SNZ-161: entrando in un edificio si passa in prima persona, col proprio corpo. Spento finché non lo decide la persona; spento non
@@ -369,14 +380,25 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public bool FirstPersonIndoors { get; set; }
 
-    /// <summary>Se in questo luogo ci sono edifici in cui entrare: nei dungeon si resta in terza persona.</summary>
-    public bool HasBuildings { get; set; }
+    /// <summary>
+    /// I tipi di luogo, con le parole della riga <c>tipo</c> dei <c>.livello</c>, in cui dentro un edificio si passa in prima persona (SNZ-165). Negli
+    /// altri, come le stanze dei dungeon, si resta in terza persona anche sotto un soffitto: lì si combatte.
+    /// </summary>
+    [Export]
+    public string[] FirstPersonPlaces { get; set; } = [];
+
+    /// <summary>Se nel luogo in cui si è entrati si passa in prima persona: lo dice <see cref="EnterPlace"/>.</summary>
+    public bool FirstPersonHere { get; private set; }
 
     /// <summary>Se il personaggio è dentro un edificio; col flag spento non si guarda, ed è falso.</summary>
     public bool IsIndoors { get; private set; }
 
     /// <summary>Vero quando la vista è del tutto in prima persona.</summary>
     public bool IsFirstPerson => _indoor >= 1f;
+
+    /// <summary>Si entra in <paramref name="level"/>, o in nessun luogo: lo dicono i luoghi del gioco e quelli di prova.</summary>
+    public void EnterPlace(Level? level) =>
+        FirstPersonHere = level is not null && FirstPersonPlaces.Any(word => LevelReader.TryKind(word, out var kind) && kind == level.Kind);
 
     // Quanta parte dei raggi attorno trova un muro, o 0 senza un tetto sopra.
     private float Enclosed(Vector3 head)
@@ -410,7 +432,7 @@ public partial class ThirdPersonCamera : Camera3D
         _indoor = Mathf.MoveToward(_indoor, IsIndoors && !FrontView && !IsDead ? 1f : 0f, delta / IndoorSeconds);
         var share = Mathf.SmoothStep(0f, 1f, _indoor);
         _aimFrom = _aimFrom.Lerp(eye, share);
-        Fov = Mathf.Lerp(_usualFov, IndoorFov, share);
+        Fov = Mathf.Lerp(Fov, IndoorFov, share); // da quello che c'è: mirando con l'arco è quello della mira
         GlobalPosition = GlobalPosition.Lerp(eye, share);
     }
 
@@ -430,7 +452,7 @@ public partial class ThirdPersonCamera : Camera3D
         return from + (forward * ahead);
     }
 
-    // Capelli, barba e faccia in prima persona non si disegnano, e la testa si chiude nel collo (anche la sua ombra).
+    // In prima persona la testa si chiude nel collo, coi capelli, la barba e la faccia; l'ombra resta intera (HeadShadow).
     private void HideHead(bool hidden)
     {
         if (hidden == _headHidden)
@@ -440,11 +462,8 @@ public partial class ThirdPersonCamera : Camera3D
 
         _headHidden = hidden;
         _skeleton!.SetBonePoseScale(_headBone, hidden ? Vector3.One * 0.001f : Vector3.One);
-        var shadow = hidden ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : GeometryInstance3D.ShadowCastingSetting.On;
-        foreach (var mesh in new[] { Wardrobe.Worn(_body!, WearablePart.Hair), Wardrobe.Worn(_body!, WearablePart.Beard), (_body as ModularRig)?.Mounted(Wardrobe.FaceSocket)?.GetNodeOrNull<MeshInstance3D>("Skeleton3D/Mesh") })
-        {
-            mesh?.CastShadow = shadow;
-        }
+        _headShadow?.Stop();
+        _headShadow = hidden ? HeadShadow.Cast(_skeleton, _headBone) : null;
     }
 
     private Vector3 Head => ShownPosition + _lag + (Vector3.Up * (HeadHeight + _behind));
@@ -493,6 +512,11 @@ public partial class ThirdPersonCamera : Camera3D
     {
         TopLevel = true;
         _usualFov = Fov;
+        foreach (var word in FirstPersonPlaces.Where(word => !LevelReader.TryKind(word, out _)))
+        {
+            GD.PushError($"[camera] FirstPersonPlaces: «{word}» non è un tipo di luogo dei .livello");
+        }
+
         _pointer = GetNodeOrNull<PointerControl>(PointerPath);
         _player = GetNodeOrNull<PlayerController>(PlayerPath);
         if (_player is not null)
@@ -574,7 +598,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
         else if (_indoorTick++ % IndoorTicks == 0)
         {
-            IsIndoors = HasBuildings && Enclosed(_now.Position + (Vector3.Up * Height)) >= (IsIndoors ? LeaveShare : EnterShare);
+            IsIndoors = FirstPersonHere && Enclosed(_now.Position + (Vector3.Up * Height)) >= (IsIndoors ? LeaveShare : EnterShare);
         }
     }
 
@@ -940,6 +964,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         var stopped = room > arm.Back * clear ? new Arm(arm.Side, room, ReturnDelaySeconds) : new Arm(arm.Side * clear, arm.Back * clear, ReturnDelaySeconds);
+        stopped = Nearest(view, arm, stopped, shoulder);
         // Un'architrave o un solaio si sono messi in mezzo d'un tratto: si passa sotto in fretta, arrivando piano, invece di saltare.
         var under = was with { Side = SideWhenLow(view, was) };
         var gap = under.Offset(view).Length() - stopped.Offset(view).Length();
@@ -950,6 +975,38 @@ public partial class ThirdPersonCamera : Camera3D
 
         var share = Mathf.Min(1f - Mathf.Exp(-UnderEase * delta), UnderSpeed * delta / gap);
         return new Arm(Mathf.Lerp(under.Side, stopped.Side, share), Mathf.Lerp(under.Back, stopped.Back, share), ReturnDelaySeconds) { IsPassing = true };
+    }
+
+    // Fermata da un muro, la camera non salta dove il muro la lascia ma sta dove si sposta meno: accanto a un muro lungo la linea di vista, girando
+    // di un grado il posto scelto entra nel muro di un dito, e tagliare il braccio in fondo lo accorcerebbe di metri in un fotogramma. Basta scostarsi
+    // di un dito verso l'altra spalla (SNZ-116). Fra i posti liberi vale quello più vicino a dov'era: nei muri non si entra mai, e il braccio non salta.
+    private Arm Nearest(Basis view, Arm was, Arm stopped, float shoulder)
+    {
+        var cost = Mathf.Sqrt(Mathf.Pow(was.Side - stopped.Side, 2f) + Mathf.Pow(was.Back - stopped.Back, 2f));
+        var to = -shoulder * FreeFraction(Head, view.X * -shoulder, _sweepAside, WallRadius + SideGap);
+        for (var step = 1; step <= NearestSteps; step++)
+        {
+            var side = Mathf.Lerp(was.Side, to, step / (float)NearestSteps);
+            var moved = Mathf.Abs(side - was.Side);
+            if (moved >= cost)
+            {
+                break;
+            }
+
+            if (FreeFraction(Head, view.X * side, _sweep, WallRadius) < 1f)
+            {
+                continue;
+            }
+
+            var back = Mathf.Min(was.Back, RoomBehind(view, Head, side));
+            var away = Mathf.Sqrt((moved * moved) + Mathf.Pow(was.Back - back, 2f));
+            if (away < cost)
+            {
+                (cost, stopped) = (away, new Arm(side, back, ReturnDelaySeconds));
+            }
+        }
+
+        return stopped;
     }
 
     // Di lato i muri fermano la camera sempre subito: quanto della spalla resta, all'altezza di chi è accovacciato,
@@ -1028,16 +1085,20 @@ public partial class ThirdPersonCamera : Camera3D
     private void ShowPlayer()
     {
         // In prima persona il corpo resta indietro quanto la camera: scattando non le passa davanti.
+        var away = _indoor >= HalfWay;
         var yaw = Mathf.LerpAngle(_before.Yaw, _now.Yaw, (float)Engine.GetPhysicsInterpolationFraction());
-        var shown = _player!.GlobalTransform.AffineInverse() * new Transform3D(new Basis(Vector3.Up, yaw), IsFirstPerson ? ShownPosition + _lag + (Vector3.Up * _behind) : ShownPosition);
+        var shown = _player!.GlobalTransform.AffineInverse() * new Transform3D(new Basis(Vector3.Up, yaw), away ? ShownPosition + _lag + (Vector3.Up * _behind) : ShownPosition);
         foreach (var (node, rest) in _shownParts)
         {
             node.Transform = shown * rest;
         }
 
         // Anche a trasparenza ferma, finché c'è: un modulo montato in quel momento sfuma col resto.
-        HideHead(IsFirstPerson);
-        var transparency = IsFirstPerson ? 0f : Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f) * (1f - WeaponShare);
+        // Entrando e uscendo il corpo sfuma col passaggio, e la testa cambia solo quando lui non si vede (SNZ-165).
+        HideHead(away);
+        var passing = Mathf.Clamp(Mathf.Min(_indoor, 1f - _indoor) / PassingEdge, 0f, 1f);
+        var near = Mathf.Clamp(Mathf.InverseLerp(FadeStart, FadeEnd, DistanceFromHead), 0f, 1f) * (1f - WeaponShare);
+        var transparency = away ? passing : Mathf.Max(near, passing);
         if (transparency > 0f || _transparency > 0f)
         {
             BodyFade.Show(_body!, transparency);
