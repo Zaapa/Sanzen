@@ -218,6 +218,13 @@
 > del tema «Forgia» (tipo `KnockoutPainter`, `prova/genera_tema_forgia.py`) che si svuota col tempo del KO, con la croce; mentre un compagno rianima si
 > riempie e l'icona è un cuore (`KnockoutGauge` in `Core/Rules/Combat`). Sta nell'HUD di chi è a terra, con una riga piccola, e sopra chi è a terra,
 > per tutti. Nessun messaggio nuovo: `protocolVersion` 23.
+>
+> **Versione 1.53** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
+> limiti della griglia, ognuna nel primo posto libero dove entra, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
+> nella schermata dell'inventario i corpi a portata, che E (`interact`) apre accanto a un corpo, ed E su una pila a terra la raccoglie, con un
+> invito che sceglie insieme a quelli dei luoghi (§7.3, `ItemsInReach`). In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
+> il corpo porta nel testo della sua entità; `protocolVersion` 24, sopra il 23 del KO. Con SNZ-203 l'invito di E sceglie insieme a quello
+> di «Rianima», ogni posto alla portata del suo invito, e da KO non si fruga né si raccoglie. Il salvataggio resta alla versione 8.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -397,6 +404,15 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
   corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
   dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
+- **Svuotare un corpo** (SNZ-43) lo decide l'ospite. Il testo dell'entità `corpse` porta anche il nome del morto e ciò che il corpo porta,
+  e ogni client mostra nella schermata dell'inventario i corpi a portata (`inventory.pickUpDistance`), nel pannello di sinistra sotto ciò
+  che sta a terra (SNZ-81), con una voce per pila e «Prendi tutto»; accanto a un corpo, `interact` apre la schermata su di lui (§7.3). La richiesta (`CorpseTake`, con la RPC `LootCorpse`) dice il numero dell'entità e la pila come la si vede (posto, oggetto,
+  quantità), o tutto. L'ospite trova il corpo dell'entità (`MatchDeaths.Find`) e decide con `CorpseLoot`: da morti o da KO nessuna risposta a
+  parole; lontano `pickup_too_far`; una pila che il corpo non porta più così `corpse_changed`; il proprio corpo in un luogo chiuso
+  `corpse_unreachable` (il blocco del morto, SNZ-44: oggi nessun luogo è chiuso, il gancio è `MatchDeaths.Places.IsBarred`); ciò che non
+  entra resta al corpo. Poi toglie dal corpo (`Corpses.Loot`, senza salvare), mette nell'inventario che tiene del membro e salva una volta
+  sola; il client riceve un `InventoryUpdate` per pila, la risposta sull'ultimo. Il corpo cambiato rinasce per tutti con un numero nuovo
+  (girato com'era), così una richiesta partita prima trova il corpo che non c'è più; vuoto, sparisce. Ciò che si prende è di chi lo prende.
 - **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
   rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
   e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
@@ -1106,6 +1122,14 @@ Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio,
 `Rules/World/InteractionChoice`, l'invito (`InteractionInvite`) è solo del personaggio di questo PC e non c'è con una
 schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
 partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
+Dalla SNZ-43 sono posti dell'invito anche le **pile a terra** e i **corpi** a portata di raccolta (`inventory.pickUpDistance`, come li dice
+`MatchItems.InReach`): `ItemsInReach` mette su ogni entità il suo posto, che `InteractionInvite.Nearby` offre insieme a quelli del luogo.
+Su una pila `interact` la raccoglie con la stessa richiesta della schermata (`IItemExchange.PickUp`, decide l'ospite); su un corpo apre la
+schermata dell'inventario sulla sua lista (`InventoryScreen.OpenCorpse`). Gli inviti nell'albero che possono agire scelgono insieme, fra
+tutti i loro posti, con la stessa regola, ognuno alla portata del suo invito (`InteractionChoice.Pick` con una portata per posto: si
+raccoglie a `interaction.reach`, si rianima a `knockout.rescueReach`): uno solo invita, e `interact` usa solo quello. Da KO l'invito
+delle pile e dei corpi tace, la schermata dell'inventario non li elenca (`MatchItems.OwnIsDown`) e l'ospite non fa né raccogliere
+né frugare (SNZ-203).
 
 #### Il tema «Forgia» (SNZ-75)
 
@@ -2484,7 +2508,8 @@ quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti
 l'ha o ne ha una che non c'è, senza toccare il resto.
 **La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
-dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-041. Un corpo svuotato del tutto
+(SNZ-43, `Corpses.Loot`) esce da `corpses`; uno svuotato in parte vi resta con ciò che gli rimane, senza cambiare versione.
 **La versione 8 (SNZ-198)** porta l'inventario a griglia: `characters[].inventory` è la lista delle pile coi loro posti, `{ x, y, item }`, dove
 `x` e `y` sono la colonna e la riga della cella in alto a sinistra della pila; e la partita ha `baseCampGround`, le pile che aspettano a terra al
 campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ordine, pile senza posto (`x` e `y` `null`); la lettura

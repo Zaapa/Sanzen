@@ -31,7 +31,9 @@ namespace Sanzen.Tests;
 /// (nome, descrizione, valori di oggetti.json), indossare col controller, togliere e lasciare a terra con la
 /// tastiera, raccogliere col controller (il focus torna al primo posto quando a terra non resta niente),
 /// «Dai» disattivato senza compagni e attivo con un compagno finto entro <c>inventory.giveDistance</c>, il
-/// cambio di lingua con la schermata aperta senza perdere il focus, e «Riempi (prova)» solo in debug.
+/// cambio di lingua con la schermata aperta senza perdere il focus, e «Riempi (prova)» solo in debug. Dalla SNZ-43, i corpi a portata
+/// di uno scambio finto: il nome del morto, una voce per pila e «Prendi tutto», che chiedono la pila o tutto; un corpo cambiato (un
+/// numero nuovo) rifà la lista, uno lontano la toglie, e la risposta «già preso» si legge.
 /// </summary>
 public static class InventoryScreenCheck
 {
@@ -91,6 +93,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await DetailsShowNameDescriptionAndValues(host, screen, carried, [weapon, armor, potion]));
         failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon, play.PlayerCombat.Combatant!.Stats));
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
+        failures.AddRange(await TakeFromANearbyCorpse(host, screen, potion, weapon));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
 
@@ -537,6 +540,67 @@ public static class InventoryScreenCheck
         }
 
         screen.Companions = realCompanions;
+        screen.Exchange = realExchange;
+        return failures;
+    }
+
+    private static async Task<List<string>> TakeFromANearbyCorpse(Node host, InventoryScreen screen, ItemDef potion, ItemDef weapon)
+    {
+        var failures = new List<string>();
+        var exchange = new FakeExchange();
+        var realExchange = screen.Exchange;
+        screen.Exchange = exchange;
+        await Frames(host, 1);
+        if (screen.CorpseList.GetChildCount() != 0)
+        {
+            failures.Add($"schermata dell'inventario: senza corpi vicini la lista dei corpi ha {screen.CorpseList.GetChildCount()} voci");
+        }
+
+        var potions = new ItemPile(Guid.NewGuid(), potion.Id, 2);
+        var blade = new ItemPile(Guid.NewGuid(), weapon.Id, 1);
+        exchange.Corpses.Add(new CorpseInReach(41, "Ettore", [potions, blade]));
+        await Frames(host, 1);
+        var title = screen.CorpseList.GetChildren().OfType<Label>().FirstOrDefault()?.Text ?? string.Empty;
+        var buttons = screen.CorpseButtons;
+        if (!title.Contains("Ettore", StringComparison.Ordinal) || title.StartsWith("inventory.", StringComparison.Ordinal) || buttons.Count != 3
+            || buttons[0].Text != ItemText.Of(potions) || buttons[2].Text != Translate("inventory.corpse_take_all"))
+        {
+            failures.Add($"schermata dell'inventario: il corpo vicino non mostra nome, pile e «Prendi tutto» («{title}», {string.Join(", ", buttons.Select(button => button.Text))})");
+            screen.Exchange = realExchange;
+            return failures;
+        }
+
+        // Col controller: A sulla seconda pila, poi su «Prendi tutto».
+        buttons[1].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        buttons[2].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        if (!exchange.Taken.SequenceEqual([(41, (int?)1), (41, null)]) || screen.Details.Item?.Id != weapon.Id)
+        {
+            failures.Add($"schermata dell'inventario: le voci del corpo non chiedono la pila e tutto ({string.Join(", ", exchange.Taken)}), o i dettagli non seguono la pila col focus");
+        }
+
+        exchange.Answer(Sanzen.Core.Rules.Death.CorpseErrorCodes.Changed);
+        if (screen.MessageLabel.Text != Translate("error.corpse_changed") || screen.MessageLabel.Text.StartsWith("error.", StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: la risposta «già preso» non si legge («{screen.MessageLabel.Text}»)");
+        }
+
+        // Il corpo cambia (un numero nuovo): la lista si rifà, col focus nella schermata; lontano, sparisce.
+        exchange.Corpses[0] = new CorpseInReach(42, "Ettore", [potions]);
+        await Frames(host, 1);
+        if (screen.CorpseButtons.Count != 2 || Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        {
+            failures.Add($"schermata dell'inventario: il corpo cambiato non rifà la lista ({screen.CorpseButtons.Count} voci) o il focus esce dalla schermata");
+        }
+
+        exchange.Corpses.Clear();
+        await Frames(host, 1);
+        if (screen.CorpseList.GetChildCount() != 0)
+        {
+            failures.Add($"schermata dell'inventario: il corpo lontano resta nella lista ({screen.CorpseList.GetChildCount()} voci)");
+        }
+
         screen.Exchange = realExchange;
         return failures;
     }

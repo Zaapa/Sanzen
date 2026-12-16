@@ -191,3 +191,7 @@ theme_type_variation = &"SubheaderLabel"
 [node name="Ground" type="VBoxContainer" parent="Nearby/Box"]
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="Corpses" type="VBoxContainer" parent="Nearby/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
