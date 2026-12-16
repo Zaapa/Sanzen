@@ -142,7 +142,7 @@ internal sealed class PngImage
         return null;
     }
 
-    private static uint Crc(ReadOnlySpan<byte> bytes)
+    internal static uint Crc(ReadOnlySpan<byte> bytes)
     {
         const uint polynomial = 0xedb88320;
         var crc = uint.MaxValue;

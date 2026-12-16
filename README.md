@@ -9,13 +9,13 @@ architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
 
 | Cartella | Contenuto |
 |---|---|
-| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay e `verifica_modelli` |
+| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay, `verifica_modelli` e `icone` |
 | `core/Sanzen.Core/` | regole di gioco pure, senza riferimenti a Godot |
 | `core/Sanzen.Core.Tests/` | test di livello 1 (xUnit, senza motore) |
 | `gioco/` | progetto Godot: `project.godot`, `Sanzen.csproj`, `export_presets.cfg`, `scenes/`, `src/` |
 | `gioco/test/` | test di livello 2, eseguiti dal motore headless (non entrano nella build esportata) |
 | `relay/` | il servizio `sanzen-relay` (A-27), i suoi test, il Dockerfile e il runbook (`relay/README.md`) |
-| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` il programma C# dello script omonimo |
+| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` e `icone/` i programmi C# degli script omonimi |
 | `build/` | uscita delle build e log (`build/log/`), non versionata |
 
 ## Ambiente
@@ -250,6 +250,7 @@ da Git Bash).
 | `test-incastri` | test di livello 2, lungo (una mezz'ora): nei luoghi campione il personaggio cammina, salta e scatta contro gli arredi, nei posti in cui si era incastrato e a caso coi semi dati, e non deve restare incastrato né essere respinto dall'ospite. Una parte breve sta in `test-game` |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
+| `icone` | le icone degli oggetti dai loro modelli (SNZ-199, `docs/ARCHITETTURA.md` §7.4): `gioco/asset/icone/<id>.png`, 64 px per cella, e il foglio con tutte in `build/da-guardare/icone/foglio.png`. Va rilanciato dopo un modello o un oggetto cambiato, poi `import`; un oggetto senza `model` in `oggetti.json` ha l'icona di ripiego. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |

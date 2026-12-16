@@ -42,6 +42,12 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     /// </summary>
     public IReadOnlyList<string> ClassTags { get; init; } = [];
 
+    /// <summary>
+    /// Il modello da cui nasce l'icona, <c>asset/modelli/&lt;model&gt;.bbmodel</c> (SNZ-199); senza, l'icona è quella di
+    /// ripiego e la prova dei dati lo dice con un avviso.
+    /// </summary>
+    public string? Model { get; init; }
+
     /// <summary>Vero per armi e armature, gli oggetti che si indossano.</summary>
     public bool IsEquipment => Kind is ItemKind.Weapon or ItemKind.Armor;
 
@@ -73,6 +79,11 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
         else if (Heal > 0 && Kind != ItemKind.Potion)
         {
             scope.Report("heal", ContentErrorCodes.InvalidValue, "solo una pozione (kind potion) cura");
+        }
+
+        if (Model is { Length: 0 })
+        {
+            scope.Report("model", ContentErrorCodes.InvalidValue, "\"\"");
         }
 
         if (MaxStack < 1)

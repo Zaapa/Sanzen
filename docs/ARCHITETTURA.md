@@ -270,7 +270,8 @@ Le legge ogni agente all'inizio di ogni card.
    salvata dall'editor. Le uniche eccezioni binarie ammesse sono audio e font, in `gioco/asset/audio/` e
    `gioco/asset/font/`, e le **texture PNG dei modelli**, in `gioco/asset/modelli/`, accanto al
    `.bbmodel` che le cita per nome (dalla 1.4): al più **256 × 256 px** e **32 KB** per file, colori pieni
-   della tavolozza comune, nessun PNG non citato (§7.4). Il `.bbmodel` non porta texture incorporate
+   della tavolozza comune, nessun PNG non citato (§7.4); e le **icone degli oggetti**, in `gioco/asset/icone/`
+   (SNZ-199), che non si disegnano a mano: le scrive `strumenti/icone` dai modelli (§7.4, «Le icone degli oggetti»). Il `.bbmodel` non porta texture incorporate
    (`source`) né percorsi assoluti (`path`). Lo controlla `strumenti/verifica_modelli` (T-063). I modelli campione
    dei test di livello 2 stanno in `gioco/test/modelli/` (dalla T-065), con le stesse regole e gli stessi limiti.
 2. **Niente finestre**: il motore si lancia sempre con `--headless`; i test e le build solo dagli
@@ -1619,6 +1620,24 @@ pausa si ferma col gioco.
   sono presentazione, non bilanciamento. Con `TurnFromSpeed` e `TurnFullSpeed` oltre i 5 m/s le gambe non si girano più e di lato
   si vedono sempre i passi di lato.
 
+**Le icone degli oggetti** (SNZ-199). Ogni voce di `oggetti.json` ha un'icona, `gioco/asset/icone/<id>.png`, che è
+l'immagine del suo modello: il campo `model` nomina `asset/modelli/<model>.bbmodel`, e un oggetto senza modello ha
+l'icona di ripiego, una cassa grigia (`test-game` lo dice con un avviso). Godot senza finestra non disegna, quindi le
+icone non le fa il motore: le scrive `strumenti/icone`, un programma C# senza pacchetti (`strumenti/icone/`) che usa
+`IconRenderer` e `ItemIcons` di `Sanzen.Core/Models`. Prende i triangoli del modello a riposo (`ModelMeshBuilder`) e li
+proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fianco destro del modello (+X) e alzata di
+30°, che guarda il davanti (−Z), per cui il davanti sta a destra dell'icona e il fianco destro a sinistra. Una luce
+fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
+texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
+fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
+`#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (`width` × `height` della sua
+definizione in `oggetti.json`, SNZ-198, che il comando legge come il gioco, da `ItemDef`) ha un'icona di 128 × 64. Gli stessi modelli danno
+gli stessi pixel: il comando riscrive un PNG solo se i pixel cambiano, toglie le icone degli oggetti che non ci sono
+più e lascia il foglio con tutte le icone, su un fondo scuro e su uno medio, in `build/da-guardare/icone/foglio.png`.
+`test-core` (`ItemIconTests`) vuole per ogni oggetto la sua icona, della sua misura e uguale a quella che il comando
+scriverebbe adesso: un modello cambiato senza rilanciare `strumenti/icone` è una prova rossa. Le mostra
+`InventoryScreen` (`ItemIcon`, in `gioco/src/UI/`) nei posti, nell'equipaggiamento e nelle pile a terra.
+
 **Mani diverse sullo stesso file.** Un `.bbmodel` aperto dalla persona in Blockbench non si tocca finché
 lei non l'ha salvato e chiuso. Blockbench desktop riscrive il file su una riga sola, con un altro ordine
 delle chiavi: prima di ogni commit si passa `strumenti/verifica_modelli --correggi` (T-063), che lo riporta
@@ -2183,7 +2202,7 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height` |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
@@ -2391,7 +2410,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
 `build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
-`verifica_modelli` (dalla T-063; non usa Godot).
+`verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
 
@@ -2656,8 +2675,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 1. `gioco/dati/job.json`: id e struttura del job.
 2. `gioco/dati/strutture.json`: la struttura (costo, `job` richiesto, `visual`).
 3. `gioco/dati/ricette.json`: le ricette (`structureId`, ingredienti, prodotto, `job`).
-4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi; `mercanti.json`: la versione di base dei
-   prodotti in vendita in città (D-36).
+4. `gioco/dati/oggetti.json`: i prodotti e i materiali nuovi, col loro `model`; `mercanti.json`: la versione di base dei
+   prodotti in vendita in città (D-36). Poi `strumenti/icone` e `strumenti/import`: le icone (§7.4, SNZ-199).
 5. Aspetto (`.bbmodel` e PNG, `scenes/visual/`, `ELENCO.md`) e testi (`job.`, `structure.`, `item.`).
 6. Codice: nessuno. Lotti, costruzione, lavorazione e la sua schermata leggono i registri.
 
