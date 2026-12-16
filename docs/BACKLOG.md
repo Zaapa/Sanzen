@@ -1104,7 +1104,14 @@ e DG-24; le altre vengono dopo.
   - Ogni specie fa i suoi attacchi con l'animazione e gli istanti di DG-21, e ogni attacco si prepara con un gesto visibile e accende il segno di T-070 da fuori schermo.
   - Un cervello nuovo, se serve, è una strategia scelta per nome dai dati (D-48), con una prova di livello 1; nessun ramo del codice dipende dall'identificativo della specie.
   - In gruppo decide l'ospite; la persona gioca i piani 1-4 e approva.
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: DG-20, DG-21, DG-02 · **Stato**: in parte fatta
+- **Fatto (SNZ-175, 16/12/2026)**: il Ragno di Lume e la Larva di Pozzo sono specie di `specie.json`, col cervello `chaser` (vista, udito, allerta) e i numeri
+  della scheda di DG-20; le loro scene `visual` (le uova del ragno pulsano e si spengono alla morte, nel nodo `Glow`). Il colpo arriva all'istante della clip
+  (`windupSeconds` dell'abilità); la larva, su richiesta della persona del 16/12/2026 («vorrei che facesse un salto molto velocemente verso il suo target
+  attaccando ad altezza testa»), balza in avanti con la strada della clip (`lunge`, `Core/Rules/Ai/EnemyAttack`) e morde dove punta al distacco, e chi si
+  sposta di lato la schiva; ogni stadio può dire la misura del suo corpo (`body`). Nessun ramo per specie. Compaiono col comando di prova **G**; in rete come
+  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); la prova della persona. Il segno fuori schermo
+  (T-070) c'è anche per loro dall'unione con SNZ-21.
 
 ### DG-23 L'ordalia
 - **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine: D-83.
@@ -1136,7 +1143,17 @@ e DG-24; le altre vengono dopo.
   - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
   - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è fino al reset settimanale (T-041). *(Cambiato il 15/12/2026: prima «col suo timer».)*
   - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti. *(Già fatto nella SNZ-88: da morti non ci si muove, non ci si gira, non si colpisce, non si beve e non si toccano gli oggetti; qui resta da tenerlo fino alla rinascita.)*
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: In review
+- **Fatto (SNZ-42, 16/12/2026)**: a `PlayerKilled` l'ospite mette inventario, arma, armatura e monete (l'oggetto `coin`) in un corpo della partita
+  (salvataggio alla versione 7, `corpses`) e lo fa vedere a tutti, vestito e sdraiato, dov'è caduto; il personaggio resta vuoto, con livello ed
+  esperienza. Dopo `death.respawnSeconds` rinasce a vita piena accanto a un letto della casa comune del campo base (uno per personaggio). Il baule
+  condiviso non c'è ancora (SNZ-25): la morte non tocca `baseCamp`. Nella regione e nel dungeon vale la stessa regola; i corpi fuori dal dungeon
+  spariscono dopo `death.corpseDays` giorni, quelli nel dungeon restano (provato solo nel livello 1, `CorpsesTests`: un dungeon vero non c'è ancora).
+  Decisioni della card: un compagno può ancora dare un oggetto a chi è morto, e lo tiene dopo la rinascita; chi esce da morto si salva al letto e rientra
+  rinato. Prove: `DeathCheck` in `test-game` (morte nella stanza del dungeon di prova F6, che sta nella scena di prova e per la morte è regione: la stanza e
+  il suo nemico restano, il corpo scade dopo i giorni) e la partita della morte in `test-combattimento`.
+  **Resta**: il dungeon a più piani e il suo reset, con lo svuotamento dei corpi rimasti (SNZ-41: oggi `Corpses.Expire` li lascia per sempre quando
+  il luogo è un dungeon); svuotare un corpo e farlo sparire (SNZ-43); il blocco del morto (SNZ-44).
 
 ### T-043 Recupero dal corpo
 - **Descrizione**: i compagni prendono gli oggetti del caduto e li portano fuori (D-10, RF-81).

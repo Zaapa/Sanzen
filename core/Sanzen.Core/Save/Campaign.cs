@@ -8,6 +8,7 @@ namespace Sanzen.Core.Save;
 /// <param name="SchemaVersion">La versione dello schema con cui il file è scritto.</param>
 /// <param name="Revision">Il numero del salvataggio: cresce di uno a ogni scrittura (§6.5).</param>
 /// <param name="SavedAt">L'istante dell'ultimo salvataggio, dato da chi salva (Core non legge l'orologio).</param>
+/// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
     int SchemaVersion,
     Guid CampaignId,
@@ -17,4 +18,5 @@ public sealed record Campaign(
     string GameVersion,
     CampaignTime Time,
     IReadOnlyList<CampaignMember> Members,
-    IReadOnlyList<CampaignCharacter> Characters);
+    IReadOnlyList<CampaignCharacter> Characters,
+    IReadOnlyList<CampaignCorpse>? Corpses = null);

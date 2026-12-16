@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … } }");
                 return null;
             }
 
@@ -124,6 +124,9 @@ internal static class ParametersReader
             CheckRelay(parameters.Relay, Report);
             CheckFace(parameters.Face, Report);
             CheckEnemies(parameters.Enemies, parameters.Noise, Report);
+            RequirePositive(parameters.Death.RespawnSeconds, Path(nameof(GameParameters.Death), nameof(DeathParameters.RespawnSeconds)), Report);
+            RequirePositive(parameters.Death.CorpseDays, Path(nameof(GameParameters.Death), nameof(DeathParameters.CorpseDays)), Report);
+            RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
             return errors.Count > before ? null : parameters;
         }
     }

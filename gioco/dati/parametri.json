@@ -82,5 +82,10 @@
     "impact": 9.0,
     "crouchShare": 0.25,
     "wallShare": 0.4
+  },
+  "death": {
+    "respawnSeconds": 10.0,
+    "corpseDays": 3,
+    "bedClearance": 0.4
   }
 }

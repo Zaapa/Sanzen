@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dcdbgght7o8q0"
+path="res://.godot/imported/abito_scarpe_sandali.bbmodel-da3b4b9ac933ebeda86527088a2fc5ca.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_scarpe_sandali.bbmodel"
+dest_files=["res://.godot/imported/abito_scarpe_sandali.bbmodel-da3b4b9ac933ebeda86527088a2fc5ca.scn"]
+
+[params]
+

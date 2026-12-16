@@ -39,11 +39,17 @@ al corpo e cerca la pelle che spunta. Accanto a ogni `.bbmodel` il suo PNG. Li m
 | `abito_sopra_camicia` | 272 | Camicia da contadino (`shirt`): colletto aperto, lacci, maniche gonfie al polso, infilata nella cintura. |
 | `abito_sopra_tunica` | 294 | Tunica (`tunic`) a maniche corte sul lino, cintura, scarsella davanti, orli ricamati. La falda in vita è ferma, i teli seguono le cosce. |
 | `abito_sopra_gilet` | 200 | Gilet di cuoio (`vest`) aperto sulla camicia di lino con le maniche rimboccate, bracciali. Il gomito resta nudo apposta. |
+| `abito_sopra_farsetto` | 236 | Farsetto imbottito a rombi (`doublet`, SNZ-164), abbottonato davanti, maniche lunghe coi polsi rivoltati e una falda corta ferma sul bacino. |
+| `abito_sopra_casacca` | 248 | Casacca incrociata davanti (`wrap_coat`, SNZ-164), maniche a campana fin sotto il gomito, fusciacca annodata coi due capi sul davanti. |
 | `abito_sotto_pantaloni` | 180 | Pantaloni lunghi (`trousers`), con una toppa di cuoio sul ginocchio. |
 | `abito_sotto_corti` | 204 | Brache corte e gonfie, e le gambe fasciate di lino (`shorts`). |
 | `abito_sotto_gonnellino` | 216 | Gonnellino a pieghe sulle calzebraghe di lana (`kilt`): ogni coscia porta la sua metà. |
+| `abito_sotto_grembiule` | 216 | Pantaloni lisci e grembiule di cuoio da bottega (`apron`, SNZ-164): la pettorina ferma sul bacino, i due teli con la tasca seguono le cosce. |
+| `abito_sotto_sbuffi` | 204 | Calzoni a sbuffo fin sopra il ginocchio, a strisce aperte sul lino, e le calze tinte più scure (`puffed_breeches`, SNZ-164). |
 | `abito_scarpe_basse` | 68 | Scarpe basse a punta, con la fibbia e il calzino (`low_shoes`). |
 | `abito_scarpe_stivali` | 144 | Stivali fin sotto il ginocchio, col risvolto (`boots`). |
+| `abito_scarpe_sandali` | 156 | Sandali di cuoio, due cinghie sul piede e due lacci attorno allo stinco, sulle calze di lana tinte (`sandals`, SNZ-164). |
+| `abito_scarpe_scarponcini` | 168 | Scarponcini alla caviglia, punta rinforzata, lacci di lino e collo imbottito (`ankle_boots`, SNZ-164). |
 
 ### Nemici (SNZ-5)
 
@@ -83,8 +89,10 @@ Sull'arto staccato la cima del giunto resta pesata sull'osso padre: lì il padre
 
 Scelte dalla persona il 16/12/2026 fra le proposte di SNZ-166 (i modelli di prova dei due giri sono stati tolti). Li disegna `prova/genera_bestie.py`
 (poi `strumenti/verifica_modelli --correggi`); con `--misure` ne controlla ingombri, pieghe, pavimento, cicli e l'istante del colpo senza scrivere.
-Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; nessuna scena
-`visual` ancora (è del Developer). La luce delle uova che si spegne nella morte, e che pulsa, va fatta nella scena, come la lanterna del Re.
+Accanto a ogni `.bbmodel` il suo PNG, e per il ragno `_emissivo.png` con le uova. Guardano −Z. Misure a scala 0,75, come il Goblin; le scene
+`visual` sono `lantern_spider.tscn` e `pit_grub.tscn` (SNZ-175). Nel ragno il nodo `Glow`, un `AnimationPlayer` con `idle`, `walk`, `attack` e `death` come
+il modello, fa pulsare le uova (un materiale della scena al posto di quello importato, come la lanterna del Re) e la luce `Light` sull'addome, le fa
+divampare al morso e le spegne in tre battiti nella morte. Il balzo della larva in avanti lo fa il gioco, coi tratti di `lunge` in `abilita.json`.
 
 | File | Triangoli | Uso |
 |---|---|---|

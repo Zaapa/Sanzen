@@ -18,7 +18,7 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion });
+        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign) });
     }
 
     /// <summary>
@@ -43,6 +43,12 @@ public static class CampaignCodec
         var missing = new List<Error>();
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
+        RequireNoNull(Corpses.Of(read.Value), "corpses", missing);
+        foreach (var (corpse, index) in Corpses.Of(read.Value).Select((corpse, index) => (corpse, index)).Where(pair => pair.corpse is not null))
+        {
+            RequireNoNull(corpse.Items, $"corpses[{index}].items", missing);
+        }
+
         if (missing.Count > 0)
         {
             return Result<Campaign>.Failure(missing);
@@ -79,11 +85,22 @@ public static class CampaignCodec
             CheckWorn(content, character.Equipment.Armor, ItemKind.Armor, $"{field}.equipment.armor", unknown);
         }
 
+        // SNZ-42: ciò che porta un corpo si rilegge come ciò che porta un personaggio.
+        var corpses = Corpses.Of(read.Value);
+        for (var index = 0; index < corpses.Count; index++)
+        {
+            for (var item = 0; item < corpses[index].Items.Count; item++)
+            {
+                CheckStack(content, corpses[index].Items[item], $"corpses[{index}].items[{item}]", unknown);
+            }
+        }
+
         // SNZ-121: un aspetto che manca, rovinato o di un vestito che non c'è più non costa la partita.
         return unknown.Count == 0
             ? Result<Campaign>.Success(read.Value with
             {
                 Time = MorningIfNeverRun(read.Value.Time, content),
+                Corpses = corpses,
                 Characters = [.. characters.Select(character => character with { Appearance = Appearances.OrStarting(content, character.Appearance) })],
             })
             : Result<Campaign>.Failure(unknown);

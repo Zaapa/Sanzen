@@ -1,5 +1,6 @@
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Time;
 
 namespace Sanzen.Core.Sim;
@@ -19,4 +20,7 @@ public sealed class GameState
 
     /// <summary>Chi combatte in partita, personaggi e nemici (T-018).</summary>
     public CombatState Combat { get; } = new();
+
+    /// <summary>Chi è morto e aspetta di rinascere (SNZ-42).</summary>
+    public Deaths Deaths { get; } = new();
 }
