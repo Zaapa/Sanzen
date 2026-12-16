@@ -96,6 +96,9 @@ public partial class MatchSync : Node
     /// <summary>La morte e la rinascita (SNZ-42); le mette <c>Main</c> aprendo la scena. Senza, chi muore resta a terra.</summary>
     public MatchDeaths? Deaths { get; set; }
 
+    /// <summary>Chi cade nel vuoto torna al campo base (SNZ-114); la mette <c>Main</c> aprendo la scena. Senza, si cade senza fine.</summary>
+    public MatchFalls? Falls { get; set; }
+
     /// <summary>
     /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
     /// poi chiama l'azione, che mette lì il personaggio di questo PC; senza, ci si va e basta. La mette chi tiene i luoghi di prova.
@@ -293,6 +296,7 @@ public partial class MatchSync : Node
         Clock?.Step(delta);
         Faces?.Step(delta);
         Deaths?.Step();
+        Falls?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -363,6 +367,9 @@ public partial class MatchSync : Node
 
     /// <summary>Sull'ospite, o da soli: dove si posa ciò che si lascia in <paramref name="at"/> (SNZ-110).</summary>
     public Vector3 FloorUnder(Vector3 at) => _ground?.Under(at) ?? at;
+
+    /// <summary>Se sotto <paramref name="at"/> c'è un pavimento su cui posare qualcosa, lì o più in basso (SNZ-114). Senza la sonda del terreno, sì.</summary>
+    public bool HasFloorUnder(Vector3 at) => _ground?.HasFloorUnder(at) ?? true;
 
     /// <summary>
     /// Sull'ospite, coi comandi di prova (SNZ-130): il suo personaggio è in <paramref name="start"/>, l'inizio del luogo di prova

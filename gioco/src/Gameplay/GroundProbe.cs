@@ -181,6 +181,23 @@ public partial class GroundProbe : Node3D
         return _line.IsColliding() ? _line.GetCollisionPoint() : at;
     }
 
+    /// <summary>Se sotto <paramref name="at"/> c'è un pavimento: lì, o più in basso fin dove si posa ciò che si lascia (SNZ-114).</summary>
+    public bool HasFloorUnder(Vector3 at)
+    {
+        if (!at.IsFinite())
+        {
+            return false;
+        }
+
+        if (IsSupported(at))
+        {
+            return true;
+        }
+
+        Cast(at + Middle(isLow: true), at + (Vector3.Down * MaxDrop));
+        return _line.IsColliding();
+    }
+
     // A che quota poserebbe i piedi cadendo da lì; null se sotto non c'è niente.
     private float? FloorUnder(Vector3 at)
     {

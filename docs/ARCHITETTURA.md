@@ -179,6 +179,10 @@
 > **Versione 1.45** (16/12/2026, card SNZ-190): la parata con lo scudo (§7.4 «Lo scudo»): `guard` in `classi.json` (§8.1), `ShieldGuard` in
 > `Core/Rules/Combat`, l'azione `shield` (tasto destro, grilletto sinistro, §7.3), chi barcolla non usa abilità, il contrattacco. In rete decide
 > l'ospite: `BodyState.IsGuarding`, l'undicesimo valore di `NetState`, e `HealthUpdate.Guard` (§6.1); `protocolVersion` 20.
+>
+> **Versione 1.46** (16/12/2026, card SNZ-114): chi cade nel vuoto torna al campo base (§6.1 «Il vuoto»): `death.voidDepth` in `parametri.json`
+> (§8.1), `Voids` in `Core/Rules/Death`, `LevelFloors` in `Core/Levels` (un punto salvato senza pavimento non è un posto da cui ricominciare,
+> `Main.IsARealPlace`), `MatchFalls` e `MatchSync.HasFloorUnder` nel gioco. Nessun messaggio nuovo: `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -378,6 +382,20 @@ sposta, ma se è per aria cade. La velocità e la pendenza vengono dai
 parametri: la regola non contiene la velocità né l'altezza del corpo, la sonda le legge da lì.
 I messaggi non cambiano, quindi nemmeno `protocolVersion`. L'ospite guarda il **suo** terreno: il giorno in cui due giocatori
 saranno in luoghi diversi, deve averli tutti e due.
+
+**Il vuoto** (SNZ-114). Chi cade più in basso di `death.voidDepth` metri sotto il fondo del luogo (`Voids.IsLost`: la quota 0 è il pavimento
+del luogo, la soglia è dei parametri, 30 m) non ha più un pavimento dove atterrare, e torna accanto al **suo letto del campo base**, lo stesso punto
+della rinascita (`BedSpots`, `Main.BedOf`), fermo e con tutto ciò che aveva: inventario, vita ed esperienza non cambiano (a differenza della
+morte, §6.1 «La morte», che lascia il corpo). Decide l'ospite, a ogni passo di fisica (`MatchFalls.Step`): il personaggio di questo PC lo sposta la
+scena (`PlayerController.PutBack`, il luogo e la partita si salvano); quello di un client lo riporta `MatchSync.Respawn`, la stessa strada
+della rinascita: l'arbitro del movimento (`MoveAuthority.Respawn`) lo mette lì con un'epoca nuova, così gli stati partiti da giù non valgono
+più, e il client lo sa con `CorrectOwnState`. L'ospite non respinge il ritorno, e gli altri vedono la pedina arrivare dal letto. Chi aspetta di
+rinascere non c'entra. Nessun messaggio nuovo, quindi nemmeno `protocolVersion`. **Una partita salvata** in un punto senza pavimento non si
+riapre lì: `LevelFloors.HasUnder` guarda i pavimenti del luogo (`LevelPlan.Boxes`, quelli di oggi, non quelli di quando si è salvato) e un
+punto che non ne ha non è un posto valido (`MemberCharacters.StartFrom`): si ricomincia dal punto sicuro del campo base (D-42), per chi gioca da
+solo, per l'ospite e per chi si collega. Se il punto ha un pavimento ma è per aria, si cade fin lì. **Una pila a terra** senza niente sotto
+(`GroundProbe.HasFloorUnder`) non si perde: l'ospite guarda ogni secondo, e se per due volte di fila sotto non c'è un pavimento la pila, la
+stessa, rinasce nel campo base. Il vuoto delle stanze platform, che costa vita e riporta all'ultimo punto fermo, è un'altra card (DG-07).
 
 **Di corsa** (SNZ-111). Il client non dice se corre: i messaggi e `protocolVersion` (7) non cambiano, e gli altri vedono la corsa
 dalla velocità della pedina. La velocità massima è `player.runSpeed`, col margine di sempre (25 %); vale invece
