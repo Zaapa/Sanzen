@@ -361,7 +361,7 @@ public static class MenuCheck
         // Il motore headless ha una finestra di 64×64: per il clic serve la misura di una finestra vera.
         var window = host.GetTree().Root;
         var size = window.Size;
-        window.Size = new Vector2I(1152, 648);
+        window.Size = new Vector2I(1920, 1080);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         var center = control.GetGlobalRect().GetCenter();
         var viewport = control.GetViewport();

@@ -385,12 +385,14 @@ public static class AppearanceCheck
 
         // Il mouse: col tasto premuto lo trascina, senza no.
         picker.Body.Rotation = Vector3.Zero;
-        var at = picker.View.GetGlobalRect().GetCenter();
+        // L'evento parla in pixel della finestra; l'interfaccia è scalata da 1920 × 1080 (SNZ-75): 20 pixel dell'interfaccia.
         var viewport = menu.GetViewport();
-        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = new Vector2(20f, 0f) });
+        var at = viewport.GetFinalTransform() * picker.View.GetGlobalRect().GetCenter();
+        var drag = viewport.GetFinalTransform().BasisXform(new Vector2(20f, 0f));
+        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = drag });
         var moved = picker.Body.Rotation.Y;
         viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, ButtonMask = MouseButtonMask.Left, Pressed = true });
-        viewport.PushInput(new InputEventMouseMotion { Position = at + new Vector2(20f, 0f), GlobalPosition = at + new Vector2(20f, 0f), Relative = new Vector2(20f, 0f), ButtonMask = MouseButtonMask.Left });
+        viewport.PushInput(new InputEventMouseMotion { Position = at + drag, GlobalPosition = at + drag, Relative = drag, ButtonMask = MouseButtonMask.Left });
         var dragged = picker.Body.Rotation.Y;
         viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = false });
         if (!Mathf.IsZeroApprox(moved) || dragged <= 0f)

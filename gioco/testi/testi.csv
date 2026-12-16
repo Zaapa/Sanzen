@@ -414,15 +414,3 @@ place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
 controls.action.interact,Interagisci (parla),Interact (talk)
-ui.direction.title,Interfaccia {letter} · {name},Interface {letter} · {name}
-ui.direction.off,Interfaccia di oggi (prova spenta),Today's interface (test off)
-ui.direction.forge.name,Forgia,Forge
-ui.direction.forge.intent,"Ferro battuto e luce di brace: l'interfaccia è un attrezzo da fabbro, pesante e caldo, che si accende quando lo tocchi. Cornici a bisello, titoli in Cinzel, testo in Alegreya Sans.","Wrought iron and ember light: the interface is a smith's tool, heavy and warm, that glows when you touch it. Bevelled frames, titles in Cinzel, text in Alegreya Sans."
-ui.direction.rune.name,Runa,Rune
-ui.direction.rune.intent,"Lastre di ossidiana inclinate, incise di luce fredda: un'interfaccia magica e tagliente, leggera sopra il mondo, che scivola dentro di lato. Numeri in JetBrains Mono, testo in Alegreya Sans spaziato.","Slanted obsidian plates etched with cold light: a sharp, magical interface, light over the world, that slides in from the side. Numbers in JetBrains Mono, text in spaced Alegreya Sans."
-ui.direction.block.name,Blocco,Block
-ui.direction.block.intent,"Blocchi pieni della tavolozza voxel, bordi a gradino e ombre dure: un'interfaccia giocosa da arcade, leggibile da lontano, della stessa materia dei personaggi. Tutto in Pixelify Sans; le voci scattano al focus.","Solid blocks from the voxel palette, stepped edges and hard shadows: a playful arcade interface, readable from afar, made of the same stuff as the characters. All in Pixelify Sans; items snap when focused."
-hud.sample.stamina,Resistenza,Stamina
-inventory.sample.corpse,Corpo di Brunilde (prova),Brunilde's body (sample)
-inventory.sample.corpse_note,"Sezione finta, solo per vedere come starebbe: non prende niente.","Fake section, only to see how it would look: it takes nothing."
-inventory.sample.take_all,Prendi tutto,Take all

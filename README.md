@@ -168,7 +168,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    colpendo qualcosa si fanno sentire (meno dietro un muro), si girano, vanno a vedere e, se vedono il personaggio, lo inseguono e avvisano l'altro. Da vicino
    alzano l'arma e colpiscono; con la spada o con l'arco si uccidono, e lasciano a terra monete e a volte una pozione o del minerale. Allontanandosi molto
    rinunciano e tornano al loro posto. In rete li fa comparire chi ospita, e li vedono tutti. **B** fa comparire davanti al personaggio il **Re dei Lumi** (SNZ-5), che fa da solo il giro delle sue mosse, col nome in alto a sinistra, e premuto di nuovo lo toglie: non combatte, e lo vede solo chi preme. **F8** accende per due secondi il segno «sta per colpire» del nemico di
-   prova, che si vede solo se lui è fuori dallo schermo. **T** (SNZ-194) passa fra le direzioni dell'interfaccia da scegliere: «Forgia», «Runa», «Blocco» e di nuovo quella di oggi, sul menu principale, sull'HUD (vita, resistenza, abilità, mirino, segni dei compagni) e sull'inventario, che mostra anche la sezione finta di un corpo; in alto un avviso dice nome e intento. Nel gioco esportato non ci sono.
+   prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
    le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi; in fondo alla piazza, a sinistra della casa, c'è un passaggio di pietra alto 1,6 m, per
@@ -255,7 +255,7 @@ da Git Bash).
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 | `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-gruppo` | test di livello 3 di SNZ-130: un ospite e due client headless su `127.0.0.1`; F7 e F6 dell'ospite portano tutti nel campo e nel dungeon campione (sotto) |
-| `test-interfaccia` | test di livello 2 di SNZ-194: il tasto T alterna le direzioni dell'interfaccia su menu, HUD e inventario, che spente tornano com'erano; col controller si arriva a tutto, e a 1280×720, 1920×1080 e 2560×1440 niente esce dallo schermo. Con `-Catture` salva le catture in `build/da-guardare/interfaccia/` |
+| `test-interfaccia` | test di livello 2 di SNZ-75: il tema «Forgia» è quello del progetto, lo schermo di base è 1920×1080, le scene non ritoccano colori né caratteri, e su ogni schermata di oggi i testi sono da 24 px in su, niente esce dallo schermo a 1280×720, 1920×1080 e 2560×1440 e il focus del controller è color brace. Con `-Catture` salva le catture in `build/da-guardare/forgia/` |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)

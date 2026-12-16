@@ -8,11 +8,11 @@ using Sanzen.Boot;
 namespace Sanzen.Tests;
 
 /// <summary>
-/// La corsa di strumenti/test-interfaccia (SNZ-194): la prova delle direzioni dell'interfaccia (<see cref="UiDirectionsCheck"/>) e,
-/// con <c>--catture=&lt;cartella&gt;</c> dopo <c>--</c>, le catture di menu, HUD e inventario a 1920×1080 per ogni direzione e per
-/// quella di oggi, in PNG (<see cref="UiPicture"/>). Chiude il motore col codice dell'esito.
+/// La corsa di strumenti/test-interfaccia (SNZ-75): il tema «Forgia» su tutte le schermate di oggi (<see cref="ForgeThemeCheck"/>) e,
+/// con <c>--catture=&lt;cartella&gt;</c> dopo <c>--</c>, le loro catture a 1920×1080 in PNG (<see cref="UiPicture"/>). Chiude il motore
+/// col codice dell'esito.
 /// </summary>
-public partial class UiDirectionsProbe : Node
+public partial class InterfaceProbe : Node
 {
     public const string CapturesArgument = "--catture=";
 
@@ -23,7 +23,7 @@ public partial class UiDirectionsProbe : Node
         {
             var scene = GD.Load<PackedScene>(ProjectSettings.GetSetting("application/run/main_scene").AsString());
             var captures = OS.GetCmdlineUserArgs().FirstOrDefault(argument => argument.StartsWith(CapturesArgument, StringComparison.Ordinal))?[CapturesArgument.Length..];
-            var failures = await UiDirectionsCheck.Run(this, scene, captures is null ? null : Path.GetFullPath(captures));
+            var failures = await ForgeThemeCheck.Run(this, scene, captures is null ? null : Path.GetFullPath(captures));
             foreach (var failure in failures)
             {
                 GD.PrintErr($"[test-interfaccia] FALLITO: {failure}");

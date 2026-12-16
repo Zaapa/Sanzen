@@ -2,15 +2,14 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Sanzen.UI;
-using Sanzen.UI.Directions;
 
 namespace Sanzen.Tests;
 
 /// <summary>
-/// Le catture delle direzioni dell'interfaccia (SNZ-194) senza finestra: il motore headless non disegna, quindi qui si
+/// Le catture dell'interfaccia (SNZ-194, SNZ-75) senza finestra: il motore headless non disegna, quindi qui si
 /// ridipinge l'albero dei Control già impaginato dal motore, coi suoi temi: StyleBoxFlat (fondo, bordi, angoli,
 /// inclinazione, ombra), testi coi glifi veri dei caratteri (dal TextServer, che lavora anche headless), ColorRect,
-/// sfumature, barre, i segni dei compagni e le colline di <see cref="BlockHills"/>. Non c'è il mondo 3D, né gli shader, né i
+/// sfumature, barre, caselle, interruttori, tendine, cursori, schede, campi di testo e i segni dei compagni. Non c'è il mondo 3D, né gli shader, né i
 /// movimenti: è una fotografia della disposizione e dei materiali, non del fotogramma.
 /// </summary>
 public sealed class UiPicture
@@ -22,10 +21,12 @@ public sealed class UiPicture
     private readonly float[] _pixels;
     private readonly TextServer _text = TextServerManager.GetPrimaryInterface();
     private readonly Dictionary<(Rid, Vector2I, long), (byte[] Data, int Width, bool Color)> _atlases = [];
+    private Rect2 _clip;
 
     public UiPicture(Vector2I size)
     {
         (_width, _height) = (size.X, size.Y);
+        _clip = new Rect2(0f, 0f, _width, _height);
         _pixels = new float[_width * _height * 4];
     }
 
@@ -45,13 +46,17 @@ public sealed class UiPicture
     /// <summary>Dipinge i Control visibili sotto <paramref name="root"/>, livello per livello come il motore.</summary>
     public void Paint(Node root)
     {
-        var items = new List<(int Layer, int Order, Control Control)>();
-        Collect(root, 0, true, items);
+        var items = new List<(int Layer, int Order, Control Control, Rect2 Clip)>();
+        var all = new Rect2(0f, 0f, _width, _height);
+        Collect(root, 0, true, all, items);
         items.Sort((a, b) => a.Layer != b.Layer ? a.Layer.CompareTo(b.Layer) : a.Order.CompareTo(b.Order));
-        foreach (var (_, _, control) in items)
+        foreach (var (_, _, control, clip) in items)
         {
+            _clip = clip;
             PaintControl(control);
         }
+
+        _clip = all;
     }
 
     public Image ToImage()
@@ -65,8 +70,14 @@ public sealed class UiPicture
         return Image.CreateFromData(_width, _height, false, Image.Format.Rgba8, bytes);
     }
 
-    private static void Collect(Node node, int layer, bool visible, List<(int, int, Control)> items)
+    private static void Collect(Node node, int layer, bool visible, Rect2 clip, List<(int, int, Control, Rect2)> items)
     {
+        // Le finestre (la tendina di un OptionButton) sono un'altra vista: qui non si dipingono.
+        if (node is Window)
+        {
+            return;
+        }
+
         if (node is CanvasLayer canvasLayer)
         {
             // Un livello spostato (come «Caricamento…» quando non copre) qui non si vede.
@@ -85,12 +96,18 @@ public sealed class UiPicture
 
         if (node is Control control)
         {
-            items.Add((layer, items.Count, control));
+            items.Add((layer, items.Count, control, clip));
+            if (control.ClipContents)
+            {
+                // Come il motore: ciò che sta dentro (le righe di uno ScrollContainer) non esce dal suo rettangolo.
+                clip = clip.Intersection(control.GetGlobalRect());
+            }
         }
 
-        for (var i = 0; i < node.GetChildCount(); i++)
+        // Anche i figli interni: le barre di scorrimento di uno ScrollContainer.
+        for (var i = 0; i < node.GetChildCount(true); i++)
         {
-            Collect(node.GetChild(i), layer, visible, items);
+            Collect(node.GetChild(i, true), layer, visible, clip, items);
         }
     }
 
@@ -123,6 +140,22 @@ public sealed class UiPicture
             case ProgressBar bar:
                 PaintBar(bar, rect, tint);
                 break;
+            case HSlider slider:
+                PaintSlider(slider, rect, tint);
+                break;
+            case ScrollBar scrollBar:
+                PaintScrollBar(scrollBar, rect, tint);
+                break;
+            case TabContainer tabs:
+                PaintTabs(tabs, rect, tint);
+                break;
+            case CheckBox or CheckButton:
+                PaintCheck((Button)control, rect, tint);
+                break;
+            case OptionButton option:
+                PaintButton(option, rect, tint);
+                PaintArrow(option, rect, tint);
+                break;
             case Button button:
                 PaintButton(button, rect, tint);
                 break;
@@ -130,17 +163,10 @@ public sealed class UiPicture
                 PaintLabel(label, rect, tint);
                 break;
             case LineEdit edit:
-                PaintStyleBox(edit.GetThemeStylebox(edit.HasFocus() ? "focus" : "normal"), rect, tint);
+                PaintEdit(edit, rect, tint);
                 break;
             case MarkPainter painter:
                 PaintMarks(painter, rect.Position, tint);
-                break;
-            case BlockHills hills:
-                foreach (var (block, color) in hills.Blocks())
-                {
-                    FillRect(new Rect2(rect.Position + block.Position, block.Size), color * tint);
-                }
-
                 break;
         }
     }
@@ -169,7 +195,7 @@ public sealed class UiPicture
     {
         var style = button.GetThemeStylebox(button.Disabled ? "disabled" : button.ButtonPressed ? "pressed" : "normal");
         PaintStyleBox(style, rect, tint);
-        var color = button.GetThemeColor(button.Disabled ? "font_disabled_color" : button.HasFocus() ? "font_focus_color" : "font_color");
+        var color = button.GetThemeColor(button.Disabled ? "font_disabled_color" : button.HasFocus() ? "font_focus_color" : button.ButtonPressed ? "font_pressed_color" : "font_color");
         var inner = new Rect2(
             rect.Position + new Vector2(style.GetMargin(Side.Left), style.GetMargin(Side.Top)),
             rect.Size - new Vector2(style.GetMargin(Side.Left) + style.GetMargin(Side.Right), style.GetMargin(Side.Top) + style.GetMargin(Side.Bottom)));
@@ -179,6 +205,116 @@ public sealed class UiPicture
         if (button.HasFocus())
         {
             PaintStyleBox(button.GetThemeStylebox("focus"), rect, tint);
+        }
+    }
+
+    // Casella e interruttore: l'icona del tema (una GradientTexture2D) e il testo accanto; l'interruttore ha l'icona a destra.
+    private void PaintCheck(Button button, Rect2 rect, Color tint)
+    {
+        var style = button.GetThemeStylebox(button.Disabled ? "disabled" : button.ButtonPressed ? "pressed" : "normal");
+        PaintStyleBox(style, rect, tint);
+        var radio = button is CheckBox && button.ButtonGroup is not null;
+        var name = (radio ? "radio_" : string.Empty) + (button.ButtonPressed ? "checked" : "unchecked") + (button.Disabled ? "_disabled" : string.Empty);
+        var icon = button.GetThemeIcon(name);
+        var size = icon?.GetSize() ?? Vector2.Zero;
+        var left = rect.Position.X + style.GetMargin(Side.Left);
+        var right = rect.End.X - style.GetMargin(Side.Right);
+        var at = button is CheckButton ? new Vector2(right - size.X, rect.GetCenter().Y - (size.Y / 2f)) : new Vector2(left, rect.GetCenter().Y - (size.Y / 2f));
+        if (icon is GradientTexture2D gradient)
+        {
+            PaintGradient(new Rect2(at, size), gradient, tint);
+        }
+
+        var gap = button.GetThemeConstant("h_separation");
+        var inner = button is CheckButton
+            ? new Rect2(left, rect.Position.Y, right - left - size.X - gap, rect.Size.Y)
+            : new Rect2(left + size.X + gap, rect.Position.Y, right - left - size.X - gap, rect.Size.Y);
+        var color = button.GetThemeColor(button.Disabled ? "font_disabled_color" : button.HasFocus() ? "font_focus_color" : button.ButtonPressed ? "font_pressed_color" : "font_color");
+        PaintText(button.Atr(button.Text), button.GetThemeFont("font"), button.GetThemeFontSize("font_size"), inner, HorizontalAlignment.Left, VerticalAlignment.Center, false,
+            color * tint, 0, default, default, Vector2.Zero, 0, 0);
+        if (button.HasFocus())
+        {
+            PaintStyleBox(button.GetThemeStylebox("focus"), rect, tint);
+        }
+    }
+
+    // La freccia della tendina: un triangolo del colore del testo, al margine destro.
+    private void PaintArrow(OptionButton option, Rect2 rect, Color tint)
+    {
+        var center = new Vector2(rect.End.X - option.GetThemeConstant("arrow_margin") - 8f, rect.GetCenter().Y);
+        var color = option.GetThemeColor(option.Disabled ? "font_disabled_color" : "font_color") * tint;
+        FillTriangle(center + new Vector2(-8f, -4f), center + new Vector2(8f, -4f), center + new Vector2(0f, 6f), color);
+    }
+
+    private void PaintEdit(LineEdit edit, Rect2 rect, Color tint)
+    {
+        var style = edit.GetThemeStylebox(!edit.Editable ? "read_only" : "normal");
+        PaintStyleBox(style, rect, tint);
+        var inner = new Rect2(
+            rect.Position + new Vector2(style.GetMargin(Side.Left), style.GetMargin(Side.Top)),
+            rect.Size - new Vector2(style.GetMargin(Side.Left) + style.GetMargin(Side.Right), style.GetMargin(Side.Top) + style.GetMargin(Side.Bottom)));
+        var empty = string.IsNullOrEmpty(edit.Text);
+        var text = empty ? edit.Atr(edit.PlaceholderText) : edit.Secret ? new string('•', edit.Text.Length) : edit.Text;
+        var color = edit.GetThemeColor(empty ? "font_placeholder_color" : !edit.Editable ? "font_uneditable_color" : "font_color");
+        PaintText(text, edit.GetThemeFont("font"), edit.GetThemeFontSize("font_size"), inner, edit.Alignment, VerticalAlignment.Center, false,
+            color * tint, 0, default, default, Vector2.Zero, 0, 0);
+        if (edit.HasFocus())
+        {
+            PaintStyleBox(edit.GetThemeStylebox("focus"), rect, tint);
+        }
+    }
+
+    private void PaintSlider(HSlider slider, Rect2 rect, Color tint)
+    {
+        var groove = slider.GetThemeStylebox("slider");
+        var height = groove.GetMinimumSize().Y;
+        var track = new Rect2(rect.Position.X, rect.GetCenter().Y - (height / 2f), rect.Size.X, height);
+        PaintStyleBox(groove, track, tint);
+        var span = slider.MaxValue - slider.MinValue;
+        var ratio = span > 0 ? (float)Math.Clamp((slider.Value - slider.MinValue) / span, 0, 1) : 0f;
+        var icon = slider.GetThemeIcon(slider.HasFocus() ? "grabber_highlight" : "grabber");
+        var size = icon?.GetSize() ?? Vector2.Zero;
+        var x = rect.Position.X + ((rect.Size.X - size.X) * ratio);
+        PaintStyleBox(slider.GetThemeStylebox(slider.HasFocus() ? "grabber_area_highlight" : "grabber_area"), new Rect2(track.Position, new Vector2(x - rect.Position.X + (size.X / 2f), height)), tint);
+        if (icon is GradientTexture2D gradient)
+        {
+            PaintGradient(new Rect2(new Vector2(x, rect.GetCenter().Y - (size.Y / 2f)), size), gradient, tint);
+        }
+    }
+
+    private void PaintScrollBar(ScrollBar bar, Rect2 rect, Color tint)
+    {
+        if (bar.MaxValue - bar.MinValue <= bar.Page)
+        {
+            return;
+        }
+
+        PaintStyleBox(bar.GetThemeStylebox("scroll"), rect, tint);
+        var span = (float)(bar.MaxValue - bar.MinValue);
+        var (from, length) = ((float)((bar.Value - bar.MinValue) / span), (float)(bar.Page / span));
+        var grabber = bar is VScrollBar
+            ? new Rect2(rect.Position.X, rect.Position.Y + (rect.Size.Y * from), rect.Size.X, rect.Size.Y * length)
+            : new Rect2(rect.Position.X + (rect.Size.X * from), rect.Position.Y, rect.Size.X * length, rect.Size.Y);
+        PaintStyleBox(bar.GetThemeStylebox("grabber"), grabber, tint);
+    }
+
+    // Le schede: il pannello sotto e una linguetta per scheda, quella scelta accesa; le pagine le dipinge Paint, come figli.
+    private void PaintTabs(TabContainer tabs, Rect2 rect, Color tint)
+    {
+        var bar = tabs.GetTabBar();
+        var barRect = bar.GetGlobalRect();
+        PaintStyleBox(tabs.GetThemeStylebox("panel"), new Rect2(rect.Position.X, barRect.End.Y, rect.Size.X, rect.End.Y - barRect.End.Y), tint);
+        for (var i = 0; i < bar.TabCount; i++)
+        {
+            var tab = bar.GetTabRect(i);
+            tab.Position += barRect.Position;
+            var selected = i == bar.CurrentTab;
+            var style = tabs.GetThemeStylebox(bar.IsTabDisabled(i) ? "tab_disabled" : selected ? "tab_selected" : "tab_unselected");
+            PaintStyleBox(style, tab, tint);
+            var inner = new Rect2(tab.Position.X + style.GetMargin(Side.Left), tab.Position.Y, tab.Size.X - style.GetMargin(Side.Left) - style.GetMargin(Side.Right), tab.Size.Y);
+            var color = tabs.GetThemeColor(bar.IsTabDisabled(i) ? "font_disabled_color" : selected ? "font_selected_color" : "font_unselected_color");
+            PaintText(tabs.Atr(bar.GetTabTitle(i)), tabs.GetThemeFont("font"), tabs.GetThemeFontSize("font_size"), inner, HorizontalAlignment.Center, VerticalAlignment.Center, false,
+                color * tint, 0, default, default, Vector2.Zero, 0, 0);
         }
     }
 
@@ -534,6 +670,11 @@ public sealed class UiPicture
 
     private void Blend(int x, int y, Color color, float coverage)
     {
+        if (x < _clip.Position.X || y < _clip.Position.Y || x >= _clip.End.X || y >= _clip.End.Y)
+        {
+            return;
+        }
+
         if (x < 0 || y < 0 || x >= _width || y >= _height)
         {
             return;

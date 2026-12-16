@@ -1,12 +1,13 @@
 using Godot;
 
-namespace Sanzen.UI.Directions;
+namespace Sanzen.UI;
 
 /// <summary>
-/// Il pannello dietro al menu di una direzione (SNZ-194): sta in un <see cref="CenterContainer"/> insieme alle schermate del
-/// menu e prende la misura di quella visibile, più il margine <c>margin</c> del tema. Il menu resta com'è: questo gli sta dietro.
+/// La cornice di ferro dietro al menu principale (SNZ-75, tema «Forgia»): sta nel <see cref="CenterContainer"/> insieme alle
+/// schermate del menu e prende la misura di quella visibile, più il margine <c>margin</c> del suo tipo nel tema
+/// (<c>MenuFrame</c>). Le schermate restano dove sono: la cornice gli sta dietro.
 /// </summary>
-public partial class DirectionBacking : Panel
+public partial class MenuFrame : Panel
 {
     private static readonly StringName MarginName = "margin";
 

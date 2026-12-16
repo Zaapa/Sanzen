@@ -444,17 +444,17 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 | `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
 
-## Caratteri (`gioco/asset/font/`, SNZ-194)
+## Caratteri (`gioco/asset/font/`, SNZ-194, SNZ-75)
 
 Da Google Fonts, licenza SIL OFL 1.1 (il testo accanto a ogni carattere, `OFL.txt`), scaricati col permesso della persona del
-16/12/2026. Li usano i temi delle direzioni dell'interfaccia (`gioco/scenes/ui/direzioni/*/tema.tres`).
+16/12/2026. Li usa il tema «Forgia» del gioco (`gioco/scenes/ui/forgia/tema.tres`, SNZ-75).
 
 | File | Uso |
 |---|---|
-| `cinzel/Cinzel.ttf` (variabile, peso) | titoli di «Forgia» |
-| `alegreya_sans/AlegreyaSans-Regular.ttf`, `AlegreyaSans-Bold.ttf` | testo di «Forgia» e «Runa», tasti |
-| `jetbrains_mono/JetBrainsMono.ttf` (variabile, peso) | titolo e numeri di «Runa» |
-| `pixelify_sans/PixelifySans.ttf` (variabile, peso) | tutto «Blocco» |
+| `cinzel/Cinzel.ttf` (variabile, peso) | titoli e intestazioni |
+| `alegreya_sans/AlegreyaSans-Regular.ttf`, `AlegreyaSans-Bold.ttf` | testo, tasti, HUD |
+| `jetbrains_mono/JetBrainsMono.ttf` (variabile, peso) | il codice d'invito |
+| `pixelify_sans/PixelifySans.ttf` (variabile, peso) | per ora nessuno (era di «Blocco», SNZ-194) |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

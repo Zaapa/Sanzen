@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=9 format=3]
 
 [sub_resource type="Gradient" id="Gradient_ember"]
 offsets = PackedFloat32Array(0, 0.45, 1)
@@ -23,12 +23,6 @@ height = 256
 fill = 1
 fill_from = Vector2(0.5, 0.45)
 fill_to = Vector2(1.15, 1.1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
-bg_color = Color(0.13, 0.09, 0.08, 1)
-border_width_top = 3
-border_width_bottom = 5
-border_color = Color(0.3, 0.23, 0.2, 1)
 
 [sub_resource type="Animation" id="Animation_glow"]
 resource_name = "glow"
@@ -56,7 +50,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0, 3.2),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector2(0, 0), Vector2(0, -90)]
+"values": [Vector2(0, 96), Vector2(0, 6)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -113,7 +107,7 @@ anchor_right = 1.0
 offset_bottom = 18.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_band")
+theme_type_variation = &"ForgeBand"
 
 [node name="BottomBand" type="Panel" parent="."]
 layout_mode = 1
@@ -125,7 +119,7 @@ offset_top = -18.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_band")
+theme_type_variation = &"ForgeBand"
 
 [node name="Sparks" type="Control" parent="."]
 layout_mode = 1
@@ -135,6 +129,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+offset_top = 96.0
 
 [node name="Spark1" type="ColorRect" parent="Sparks"]
 layout_mode = 1

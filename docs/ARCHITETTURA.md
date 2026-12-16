@@ -187,6 +187,10 @@
 > **Versione 1.47** (16/12/2026, card SNZ-194): tre direzioni dell'interfaccia da provare nel gioco (§7.3 «Le direzioni dell'interfaccia»):
 > solo coi comandi di prova, il tasto T le alterna su menu, HUD e inventario; spenta, l'interfaccia è quella di prima. I caratteri OFL in
 > `gioco/asset/font/` (§4, regola 1); il comando `test-interfaccia` (§9.6). Niente dati né regole del gioco toccati.
+>
+> **Versione 1.48** (16/12/2026, card SNZ-75): il tema «Forgia» è il tema di tutto il gioco (§7.3 «Il tema "Forgia"»): schermo di
+> base 1920 × 1080 (`canvas_items`, `expand`), nessun testo sotto 24 px, le scene scelgono i tipi del tema invece di ritoccare
+> colori e caratteri. Le direzioni B e C e il tasto T di SNZ-194 si tolgono; `test-interfaccia` prova il tema.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1019,16 +1023,29 @@ Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio,
 schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
 partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
 
-#### Le direzioni dell'interfaccia (SNZ-194, prova)
+#### Il tema «Forgia» (SNZ-75)
 
-Una direzione è un `UiDirection` (`gioco/src/UI/Directions/`), in `gioco/scenes/ui/direzioni/<nome>/<nome>.tres`: il suo `Theme`
-(`tema.tres`, scritto da `prova/genera_temi_ui.py`), lo sfondo del menu, l'HUD (`DirectionHud`), il mirino e i tempi dei movimenti.
-I tipi del tema sono gli stessi nelle tre (`TitleLabel`, `HudFrame`, `HealthBar`, `AbilitySlot`, `SlotButton`, `MarkPainter`…).
-`UiDirectionLooks`, figlio di `Main` solo coi comandi di prova, segue le schermate campione quando nascono (menu, HUD coi segni e
-il mirino, inventario) e le veste; ciò che cambia lo ricorda un `LookStash`, che spenta la prova rimette tutto com'era. L'HUD
-della direzione legge lo stesso combattente dell'HUD di oggi (vita, resistenza dello scudo, attesa delle abilità) e beve col suo
-tasto. Nessuna regola, nessun dato. Scelta la direzione, le card dell'interfaccia (SNZ-75…83) la portano nelle schermate vere e
-la prova si toglie.
+L'interfaccia di tutto il gioco veste un tema solo, «Forgia» (la direzione A di SNZ-194, scelta dalla persona il 16/12/2026):
+ferro battuto con bordi smussati e luce di brace, titoli in Cinzel, testo in Alegreya Sans, il codice d'invito in JetBrains Mono.
+È `gioco/scenes/ui/forgia/tema.tres`, il tema del progetto (`project.godot`, `gui/theme/custom`), scritto da
+`prova/genera_tema_forgia.py`: chi lo ritocca a mano riporta il ritocco nel generatore. Accanto, lo sfondo del menu, del
+caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.tscn`, nella camera).
+
+- **Lo schermo di base** è 1920 × 1080, `canvas_items`, `expand`: a 1280 × 720 e a 2560 × 1440 l'interfaccia scala tutta insieme.
+  Le misure nelle scene sono in pixel di quello schermo; **nessun testo sotto 24 px** (il generatore lo rifiuta).
+- **Le scene non ritoccano colori né misure dei caratteri** (`theme_override_colors`, `theme_override_font_sizes`): scelgono un
+  tipo del tema con `theme_type_variation`. Testi: `TitleLabel`, `HeaderLabel`, `SubheaderLabel`, `ValueLabel`, `ErrorLabel`,
+  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel`, `LoadingLabel`; pannelli: `MenuFrame` (la
+  cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
+  `SlotButton`, `PotionSlot`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
+  impaginazione (`separation`, margini) restano nelle scene.
+- **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
+  tendina (`PopupMenu`), `CheckBox` e `CheckButton` (icone `GradientTexture2D` a fasce nette, di testo), schede (`TabContainer`,
+  `TabBar`), campi di testo, cursori e barre di scorrimento. Il focus è un bordo color brace che si vede col controller.
+- Le scene della creazione del personaggio (`character_creation.tscn`, `appearance_picker.tscn`) aspettano SNZ-195, che le rifà.
+
+Lo prova `strumenti/test-interfaccia` (livello 2, `ForgeThemeCheck`); con `-Catture` ridipinge ogni schermata di oggi e il
+campionario dei controlli in `build/da-guardare/forgia/` (`UiPicture`, senza finestra).
 
 ### 7.4 I modelli: Blockbench, formato `.bbmodel` (A-28 … A-31)
 
@@ -2375,7 +2392,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-194: le direzioni dell'interfaccia e, con `-Catture`, le loro catture in `build/da-guardare/interfaccia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

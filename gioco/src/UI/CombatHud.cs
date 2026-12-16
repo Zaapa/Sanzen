@@ -9,7 +9,8 @@ using Sanzen.Core.Rules.Combat;
 namespace Sanzen.UI;
 
 /// <summary>
-/// L'HUD minimo del combattimento (T-018): la vita del personaggio di questo PC e il tasto della pozione con
+/// L'HUD minimo del combattimento (T-018): la vita del personaggio di questo PC, in numeri e in una barra (nel tema «Forgia»,
+/// SNZ-75), e il tasto della pozione con
 /// quante ne ha; il tasto è disattivato quando la pozione non si può bere (senza pozioni, a vita piena o con una schermata aperta). Premerlo è come il tasto rapido. Solo presentazione:
 /// la vita e le pozioni le dice Sanzen.Core.
 /// </summary>
@@ -27,18 +28,12 @@ public partial class CombatHud : CanvasLayer
     private Action? _drink;
     private (int Current, int Max, int Potions, bool CanDrink, string Language)? _shown;
 
-    public Label HealthLabel => GetNode<Label>("Box/Health");
+    public Label HealthLabel => GetNode<Label>("Box/Row/HealthBar/Health");
 
-    public Button PotionButton => GetNode<Button>("Box/Potion");
+    /// <summary>La barra della vita, piena quanto la vita.</summary>
+    public ProgressBar HealthBar => GetNode<ProgressBar>("Box/Row/HealthBar");
 
-    /// <summary>Chi mostra, per l'HUD delle direzioni dell'interfaccia (SNZ-194); <c>null</c> finché non è legato.</summary>
-    public Combatant? Combatant => _combatant;
-
-    /// <summary>Quante pozioni ha, come le mostra il tasto.</summary>
-    public int Potions => _potionCount?.Invoke() ?? 0;
-
-    /// <summary>Se la pozione si può bere adesso.</summary>
-    public bool CanDrink => _canDrink?.Invoke() ?? false;
+    public Button PotionButton => GetNode<Button>("Box/Row/Potion");
 
     public override void _Ready()
     {
@@ -75,6 +70,8 @@ public partial class CombatHud : CanvasLayer
         }
 
         _shown = now;
+        HealthBar.MaxValue = Math.Max(1, now.Max);
+        HealthBar.Value = now.Current;
         HealthLabel.Text = TextTemplate.Fill(Tr(HealthKey), new Dictionary<string, string>
         {
             ["current"] = now.Current.ToString(CultureInfo.InvariantCulture),

@@ -33,6 +33,9 @@ namespace Sanzen.UI;
 /// </summary>
 public partial class InventoryScreen : PanelContainer
 {
+    // Il tipo del tema «Forgia» per i posti (SNZ-75).
+    private const string SlotVariation = "SlotButton";
+
     private const string ErrorKeyPrefix = "error.";
     private static readonly StringName ToggleAction = "inventory_toggle";
     private static readonly StringName CancelAction = "ui_cancel";
@@ -241,7 +244,8 @@ public partial class InventoryScreen : PanelContainer
             {
                 ToggleMode = true,
                 ButtonGroup = group,
-                CustomMinimumSize = new Vector2(150, 0),
+                CustomMinimumSize = new Vector2(220, 0),
+                ThemeTypeVariation = SlotVariation,
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
             };
             button.Pressed += () => _selected = slot;
