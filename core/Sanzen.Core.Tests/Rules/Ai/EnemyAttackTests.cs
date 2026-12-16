@@ -82,6 +82,25 @@ public class EnemyAttackTests
         Assert.Equal(2.5, EnemyAttack.LungeMetres(Leap, 1, 0.3, 0.467), 6);
     }
 
+    // SNZ-204: il colpo di ogni attacco dei dati veri cade all'istante in cui la sua clip colpisce (gioco/asset/ELENCO.md), entro un fotogramma;
+    // prima, i goblin colpivano a 0,45 s (enemies.windupSeconds) e la preparazione della clip durava di più.
+    [Theory]
+    [InlineData("goblin", "base", 0.567)]
+    [InlineData("goblin", "veteran", 0.833)]
+    [InlineData("lantern_spider", "base", 0.5)]
+    [InlineData("pit_grub", "base", 0.467)]
+    public void RealData_TheStrikeFallsWhereTheClipStrikes(string species, string stage, double clipStrike)
+    {
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
+        var def = content.Species.Get(new SpeciesId(species)).Stages.Single(each => each.Id.Value == stage);
+
+        foreach (var ability in def.Abilities)
+        {
+            var strike = EnemyAttack.StrikeSeconds(content.Abilities.Get(ability), content.Parameters.Enemies);
+            Assert.InRange(strike, clipStrike - (1.0 / 60), clipStrike + (1.0 / 60));
+        }
+    }
+
     [Fact]
     public void Load_ReadsWindupLungeAndBody()
     {
