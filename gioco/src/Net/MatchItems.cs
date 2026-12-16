@@ -35,6 +35,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 {
     private const string Tag = "[Sanzen] oggetti:";
 
+    /// <summary>Il codice del no di <see cref="DecideGift"/> a chi non ha un personaggio che riceve.</summary>
+    public const string NoCharacterCode = "console.no_character";
+
     private readonly InventoryInbox _inbox = new(rules);
 
     public event Action<string?>? Answered;
@@ -410,6 +413,47 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         GD.Print($"{Tag} il peer {peer} beve {pile.ItemId.Value}: vita {drinker.Health.Current}/{drinker.Health.Max}");
         Settle(from, null, slot, pile with { Quantity = 1 }, null);
+    }
+
+    /// <summary>
+    /// Il comando di prova «dai» (SNZ-213): <paramref name="quantity"/> oggetti nuovi nell'inventario del peer, a pile piene, ognuna messa
+    /// con <see cref="ItemRules.Apply"/> come la metterà il client; si salva una volta, e poi il client lo sa una pila alla volta. Quanti
+    /// ne sono entrati, o il codice del no.
+    /// </summary>
+    public Result<int> DecideGift(int peer, ItemId item, int quantity)
+    {
+        if (PartyOf(peer) is not { } to)
+        {
+            return Result<int>.Failure([new CoreError(NoCharacterCode, $"peer {peer}")]);
+        }
+
+        var piles = new List<ItemPile>();
+        var most = rules.MaxStackOf(item);
+        for (var left = quantity; left > 0; left -= most)
+        {
+            var pile = new ItemPile(Guid.NewGuid(), item, Math.Min(left, most));
+            var refused = rules.Apply(new InventoryChange(0, null, pile), to.Inventory);
+            var placed = refused.IsSuccess ? pile.Quantity - refused.Value : 0;
+            if (placed > 0)
+            {
+                piles.Add(pile with { Quantity = placed });
+            }
+
+            if (placed < pile.Quantity)
+            {
+                break;
+            }
+        }
+
+        var given = piles.Sum(pile => pile.Quantity);
+        if (given == 0)
+        {
+            return Result<int>.Failure([new CoreError(InventoryErrorCodes.InventoryFull, item.Value)]);
+        }
+
+        GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given}");
+        SettleTaken(to, piles, given < quantity ? InventoryErrorCodes.InventoryFull : null);
+        return Result<int>.Success(given);
     }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>

@@ -17,6 +17,8 @@ namespace Sanzen.World;
 /// l'ambiente e la luce del luogo; un edificio, che non ne ha, tiene quelli della scena di prova. Il luogo sta lontano dalla
 /// scena di prova e dai campioni (<see cref="StyleSamples"/>), oltre ciò che la camera disegna. Un nome che non c'è scrive
 /// nel registro quali ci sono, e si resta nella scena di prova. Le regole sono di Sanzen.Core: qui si costruisce e si mostra.
+/// <para>Lo usa anche il comando «vai» della console di prova (SNZ-213, <see cref="DebugCommands"/>): in gruppo lo esegue l'ospite, che va nel
+/// luogo e ci porta tutti (<see cref="MatchSync.Gather"/>); il client lo costruisce e poi ci va (<see cref="Follow"/>).</para>
 /// </summary>
 public partial class LevelTrial : Node
 {
@@ -50,6 +52,9 @@ public partial class LevelTrial : Node
     /// </summary>
     public static bool Covers(float x) => x < CoveredBelow;
 
+    /// <summary>I nomi dei luoghi che si possono aprire: i <c>.livello</c> del gioco, letti all'avvio da tutte le cartelle di <c>gioco/livelli</c>.</summary>
+    public IReadOnlyCollection<string> Names => Place.Levels is { } levels ? [.. levels.All.Select(level => level.Name)] : [];
+
     /// <summary>Il nome chiesto dalla riga di comando, o <c>null</c>.</summary>
     public static string? Requested(IEnumerable<string> arguments) =>
         arguments.Where(argument => argument.StartsWith(Argument, StringComparison.Ordinal) && argument.Length > Argument.Length)
@@ -72,16 +77,57 @@ public partial class LevelTrial : Node
             return message;
         }
 
+        // In gruppo l'ospite ci porta anche gli altri, ognuno al suo posto accanto a lui; da soli e su un client Gather non fa niente.
+        void Open()
+        {
+            Show(levels, name);
+            Place.GetNodeOrNull<MatchSync>("Match")?.Gather(name, Arrival!.Value);
+        }
+
         if (Place.UnderLoading is { } underLoading)
         {
-            underLoading(() => Show(levels, name));
+            underLoading(Open);
         }
         else
         {
-            Show(levels, name);
+            Open();
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Sul client (SNZ-213): l'ospite porta il gruppo nel luogo <paramref name="name"/>. Lo si costruisce sotto «Caricamento…», se non c'è
+    /// già, e poi <paramref name="arrive"/> mette il personaggio al suo posto. Falso se il luogo qui non c'è.
+    /// </summary>
+    public bool Follow(string name, Action arrive)
+    {
+        ArgumentNullException.ThrowIfNull(arrive);
+        if (Place.Levels is not { } levels || !levels.All.Any(level => level.Name == name))
+        {
+            return false;
+        }
+
+        void Enter()
+        {
+            if (Level?.Plan.Level.Name != name || Shown is null)
+            {
+                Show(levels, name);
+            }
+
+            arrive();
+        }
+
+        if (Place.UnderLoading is { } underLoading)
+        {
+            underLoading(Enter);
+        }
+        else
+        {
+            Enter();
+        }
+
+        return true;
     }
 
     // Dopo che la scena principale ha messo il personaggio dov'era: lo stesso fotogramma in cui apre la scena di prova.

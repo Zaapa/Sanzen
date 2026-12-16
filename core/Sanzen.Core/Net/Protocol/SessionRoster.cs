@@ -44,7 +44,7 @@ public sealed class SessionRoster(Guid hostMemberId = default)
 
         if (rejection is null)
         {
-            _seats[peerId] = new SessionSeat(peerId, request!.MemberId, request.DisplayName, false);
+            _seats[peerId] = new SessionSeat(peerId, request!.MemberId, request.DisplayName, false, request.DebugCommands);
         }
 
         return rejection;

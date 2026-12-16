@@ -179,7 +179,7 @@ public partial class StyleSamples : Node
         if (Match is { } match)
         {
             match.GatherHandler = Follow;
-            match.GatherArea = at => Covers(at.X);
+            match.GatherArea = at => Covers(at.X) || LevelTrial.Covers(at.X);
         }
 
         Callable.From(Resume).CallDeferred();
@@ -224,6 +224,12 @@ public partial class StyleSamples : Node
     // Sul client: l'ospite porta il gruppo in un luogo campione. Lo si costruisce sotto «Caricamento…», se non c'è già, e poi ci si va.
     private void Follow(string level, Action arrive)
     {
+        // Un altro luogo da provare, dal comando «vai» della console di prova (SNZ-213): lo costruisce LevelTrial.
+        if (level is not (CampLevel or DungeonLevel) && Place.GetNodeOrNull<LevelTrial>("LevelTrial") is { } trial && trial.Follow(level, arrive))
+        {
+            return;
+        }
+
         if (level is not (CampLevel or DungeonLevel))
         {
             GD.PushWarning($"[campioni] l'ospite porta il gruppo in un luogo che non è un campione: {level}");

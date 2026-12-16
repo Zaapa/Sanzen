@@ -1,0 +1,23 @@
+namespace Sanzen.Core.Common.Commands;
+
+/// <summary>Che cosa si scrive in un argomento di un comando della console di prova (SNZ-213).</summary>
+public enum CommandArgumentKind
+{
+    /// <summary>Il nome di un luogo: un <c>.livello</c> del gioco, stanza o edificio.</summary>
+    Place,
+
+    /// <summary>Una specie di <c>specie.json</c>.</summary>
+    Species,
+
+    /// <summary>Un oggetto di <c>oggetti.json</c>.</summary>
+    Item,
+
+    /// <summary>Quanti, da 1 a <see cref="CommandLine.MaxCount"/>.</summary>
+    Count,
+
+    /// <summary>Un'ora del giorno, <c>hh:mm</c>.</summary>
+    Clock,
+
+    /// <summary>Un giorno della partita, da 1.</summary>
+    Day,
+}
