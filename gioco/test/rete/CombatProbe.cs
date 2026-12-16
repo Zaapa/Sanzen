@@ -795,6 +795,10 @@ public partial class CombatProbe : Node
         await WaitUntil(() => PotionCount == 2 && Own.Health.Current > hurt, 3);
         await Delay(0.4);
         Check(PotionCount == 2 && Own.Health.Current == Own.Health.Max, $"bevuta: vita {hurt} -> {Own.Health.Current}/{Own.Health.Max}, pozioni {PotionCount}");
+
+        // Il dolore (HurtSeconds, da quando il colpo è arrivato) copre la faccia di chi beve: la pozione si vede quando finisce.
+        // Con la macchina carica il colpo e la bevuta arrivano vicini, e la faccia della pozione tarda: si aspetta, non si conta il tempo.
+        await WaitUntil(() => ownFaces.Contains("disgusted"), 3);
         Check(ownFaces.Contains("hurt") && ownFaces.Contains("disgusted"), $"colpita e bevendo, Bruna fa {string.Join(", ", ownFaces)}");
         Step("bruna-bevuto");
         var ore = int.Parse(await WaitStep("a-terra"), CultureInfo.InvariantCulture);

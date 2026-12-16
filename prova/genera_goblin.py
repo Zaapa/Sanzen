@@ -50,6 +50,10 @@ NERO = T['soffitto'][1]
 CREPA = T['ardesia'][1]
 CICATRICE = T['terracotta'][3]
 INTORNO = ('north', 'east', 'south', 'west')
+# La faccia che si muove (SNZ-150, prova/genera_facce.py): dove si monta sulla testa, il socket_bocca, e i denti davanti del muso.
+# Sopracciglia e occhi accesi sono del modulo.
+FACCIA = {'goblin': (0, 19.5, -12), 'goblin_veteran': (0, 22, -11)}
+DENTI = {'goblin': (1, 3, 6), 'goblin_veteran': (2, 4, 7)}
 
 
 # ---- decorazioni: (lato, toppa, colori) ---------------------------------------------------------------------------
@@ -66,10 +70,11 @@ def orbite(colonne, chiusa=()):
     return decora
 
 
-def bocca(denti):
-    """Una fessura scura che gira attorno al muso, coi denti storti."""
+def bocca(denti, davanti=True):
+    """Una fessura scura che gira attorno al muso, coi denti storti. Senza `davanti` restano i fianchi: davanti c'è la bocca del modulo
+    della faccia (SNZ-150), che si muove."""
     def decora(lato, t, c):
-        if lato == 'north':
+        if lato == 'north' and davanti:
             t.rett(0, 1, t.w, 1, NERO)
             for x in denti:
                 t.punto(x, 1, OSSO[0])
@@ -257,7 +262,7 @@ def goblin():
 
     m.cubo('head', 'cranio', (-5, 21, -10.5), (5, 28, -1.5), pelle, p, decora=insieme(orbite((1, 7)), segno((4, 2), (6, 5), lati=('south', 'up'), colore=p[3])))
     m.cubo('head', 'nuca', (-4, 22, -2), (4, 27, -1), pelle, p)
-    m.cubo('head', 'muso', (-4, 19.5, -12), (4, 22.5, -4), pelle, p, decora=bocca((1, 3, 6)))
+    m.cubo('head', 'muso', (-4, 19.5, -12), (4, 22.5, -4), pelle, p, decora=bocca(DENTI[m.nome], davanti=False))
     m.cubo('head', 'naso', (-1, 21.5, -15), (1, 23.5, -10), pelle, a_naso(p), gira=(-24, 0, 0), perno=(0, 23.5, -10.5))
     m.cubo('head', 'narici', (-1.5, 21.5, -12.5), (1.5, 23.5, -10.5), pelle, p)
     m.due('head', 'ciglio', (-4.5, 25, -12), (-0.5, 26, -10), pelle, [p[1], p[2], p[2], p[3]], gira=(0, 0, -14))
@@ -267,6 +272,8 @@ def goblin():
         m.cubo('head', f'ciuffo_{i + 1}', (x, 27.5, -5), (x + 1, 30.5, -4), stoffa, BRACHE, gira=(28, 0, g), perno=(x + 0.5, 27.5, -4.5))
     for x, lato in ((-4, 'l'), (2, 'r')):
         m.acceso('head', f'occhio_{lato}', (x, 23, -11), (x + 2, 25, -10), GIALLI)
+    m.togli('ciglio_l', 'ciglio_r', 'occhio_l', 'occhio_r')
+    m.socket('socket_bocca', 'head', FACCIA[m.nome])
 
     orecchie = {'gira': (0, 22, -20), 'perno': (-5, 25.5, -5)}
     m.due('ear', 'orecchio', (-9.5, 23, -6), (-4.5, 27, -4), pelle, p, decora=interno, **orecchie)
@@ -333,7 +340,7 @@ def veterano():
     m.cubo('torso', 'mantello_collo', (-6.5, 23, 2), (5.5, 25, 6), stoffa, ROSSO, gira=(-8, 0, 5))
 
     m.cubo('head', 'cranio', (-5, 23, -9.5), (5, 30, -0.5), pelle, p, decora=insieme(orbite((7,), (1,)), segno((2, 1), (1, 2), (2, 3), (1, 5), (0, 6))))
-    m.cubo('head', 'muso', (-4.5, 22, -11), (4.5, 25, -3), pelle, p, decora=insieme(bocca((2, 4, 7)), segno((0, 0), (1, 2))))
+    m.cubo('head', 'muso', (-4.5, 22, -11), (4.5, 25, -3), pelle, p, decora=insieme(bocca(DENTI[m.nome], davanti=False), segno((0, 0), (1, 2))))
     m.cubo('head', 'naso', (-1, 23.5, -13), (1, 25.5, -9), pelle, a_naso(p), gira=(-20, 0, 0), perno=(0, 25.5, -9.5))
     m.due('head', 'guancia', (-5.5, 24, -8), (-4.5, 26, -4), pelle, p)
     m.cubo('head', 'zanna_l', (-4, 23.5, -11.5), (-3, 26.5, -10.5), stoffa, OSSO)
@@ -349,6 +356,8 @@ def veterano():
         m.cubo('head', f'pennacchio_{i + 1}', (-1, 31.5, z), (1, 31.5 + alto, z + 3), stoffa, ROSSO)
     m.cubo('head', 'pennacchio_coda', (-1, 26, 0.5), (1, 33, 2.5), stoffa, ROSSO, decora=sfilacciato, gira=(-14, 0, 0), perno=(0, 33, 0.5))
     m.acceso('head', 'occhio_l', (-4, 25, -10), (-2, 27, -9), BRACE)
+    m.togli('occhio_l')
+    m.socket('socket_bocca', 'head', FACCIA[m.nome])
 
     orecchie = {'gira': (0, 26, -8), 'perno': (-5, 27.5, -4.5)}
     m.due('ear', 'orecchio', (-9.5, 24, -5.5), (-4.5, 28, -3.5), pelle, p, decora=interno, **orecchie)

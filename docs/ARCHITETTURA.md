@@ -142,6 +142,9 @@
 > a cui porta una scala restano liberi dalle scatole del salto, e il controllo guarda il bordo e le porte anche in quota (§7.5); la prova
 > `test-quote` (§9.6). Nessun messaggio nuovo.
 >
+> **Versione 1.37** (15/12/2026, card SNZ-127): l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra in qualunque posa che dica
+> (accovacciato, scivolata, salto, dash), non solo in piedi (§6.1, `Footing.FitsBody`). Il protocollo non cambia.
+>
 > **Versione 1.38** (16/12/2026, card SNZ-168; **proposta del developer, da rivedere dall'architetto**): le tipologie delle stanze del
 > dungeon. Una stanza dice la sua dopo il tipo (`tipo stanza media`, §7.5); lato, corridoi, soffitto e passaggi di ognuna stanno in
 > `tipologie_stanze.json` (§8.1), e il controllo dei `.livello` li pretende (A-34). Città, campo base, regione ed edifici come prima.
@@ -354,6 +357,15 @@ abbassato, che cala a `gaitAcceleration` come sul client; nel passaggio da uno s
 Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`) torna indietro, com'era: lo decide `Headroom.IsClear`, la stessa
 domanda che il client si fa dopo ogni passo, prima di mandare lo stato. La linea che cerca un solaio
 in mezzo passa a metà del corpo, alto o basso.
+
+**Il corpo dentro un muro** (SNZ-127). Chi si dice accovacciato, in scivolata, in salto o in dash non era mai guardato nello spazio: bastava dirlo
+per attraversare un muro pieno o una lastra. Ora per ogni stato, in ogni posa, `GroundProbe` chiede (`Footing.FitsBody`) se il corpo, alto come
+dice la posa, ci sta nel punto detto: la stessa sfera che sale dai piedi alla testa con cui il client si chiede `BodySpace.Fits` (raggio 0,378,
+`BodySpace.Spare`), contro ciò che ferma i corpi e la camera (non i limiti dei luoghi, come `Headroom`). Se i due stati distano tanto che in
+mezzo ci sta un muro che il corpo passerebbe senza toccare (più di 0,74 m), si guarda anche a metà strada, ogni 35 cm al più (12 punti), ma con
+una tolleranza ben diversa: una sfera di 20 cm, dal ginocchio fin sotto la testa, perché coi messaggi persi un corpo onesto può aver girato
+uno spigolo, un bordo o il soffitto che sfiora saltando, e il segmento diritto gli taglia l'angolo. Un muro o un'anta in mezzo si vedono lo stesso.
+Chi non passa torna all'ultima posizione buona, com'è per ogni altra regola; chi è morto non si sposta. Nessun messaggio nuovo: `protocolVersion` resta com'è.
 
 **Gli slanci** (SNZ-119, `protocolVersion` 10). Anche lo slancio in corso viaggia con la posizione: `BodyState.Impulse`
 (`ImpulseKind`, il settimo valore di `NetState`; oggi `Slide`), quindi chi entra a metà di una scivolata la vede. L'ospite ha la
@@ -1257,7 +1269,7 @@ morte, il battito, il parlato. `CharacterFace`, il nodo `Face` di `base_body.tsc
 della forma scelta coi colori di `FaceTints` (un passaggio solo), quindi giocatore, pedine, anteprima della creazione e scena di preparazione ce l'hanno tutti.
 
 - **Da codice**: `CharacterFace.Of(personaggio)?.ShowExpression("happy", 2, FaceLook.Left)` la mostra per 2 secondi e torna quella di prima; con 0 secondi
-  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo (mercanti, goblin) accetta e non fa niente.
+  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo accetta e non fa niente.
 - **Da un `AnimationPlayer`**: una traccia di metodo su `Body/Face` con `ShowExpression` (i tre argomenti; lo sguardo è 0 avanti, 1 sinistra, 2 destra) o
   `Talk`; o una traccia di proprietà, a scatti, su `Body/Face:Expression` e `Body/Face:Look`, che cambia l'espressione di fondo.
 - **In rete**: quelle chiamate valgono su un PC solo, e bastano a una scena che gira su tutti i PC. Ciò che decide uno solo passa da `MatchFaces` (§6.1):
@@ -1283,13 +1295,24 @@ non cambia più niente. `FaceActions` (Core) le riconosce e `FaceMotion` sceglie
 - **Quando ci saranno**: comprare, il baule o una sorpresa, dormire, un oggetto *raro* (oggi gli oggetti non hanno rarità, e vale ogni raccolta). Ognuna è una
   riga nei dati, un ID in `FaceActionDef.Actions` e la chiamata dove accade.
 
-*Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
+*Mercanti e goblin* (SNZ-150). Fabbro, erborista, goblin e goblin veterano hanno ognuno il suo modulo, `mod_faccia_fabbro`, `_erborista`, `_goblin` e
+`_veterano`, con le stesse pose degli altri: il codice è lo stesso, e le espressioni, il battito e la bocca che parla vengono da `espressioni.json`.
 
-1. A ognuno un modulo suo, `mod_faccia_<nome>`, con le stesse pose: così il codice è uno. Una chiamata di disegno in più a testa.
-2. Nei loro modelli un `socket_bocca` in `head`, e via dal cranio gli occhi e la bocca dipinti, se no restano sotto i pezzi nuovi.
-3. Fabbro ed erborista tengono naso, barba e sopracciglia loro: sopracciglia e baffi vogliono un osso per parlare, e il modulo porta solo occhi e bocca.
-4. Goblin: gli occhi sono emissivi, quindi il modulo ha una seconda texture; i `ciglio_*` fanno le sopracciglia; bocca e denti stanno sul `muso`, più avanti.
-5. Poi nel generatore una faccia per ciascuno, con gli stessi controlli, e la persona li guarda.
+1. **Il modello** ha un `socket_bocca` in `head`, dove il generatore del modello lo dice (`FACCIA` in `genera_mercanti.py` e `genera_goblin.py`), e sul
+   cranio non ha più occhi e bocca dipinti: restano la pelle, le borse, le orbite e i fianchi della bocca dei goblin. Naso, barba, zanne restano nel modello.
+2. **Sopracciglia e baffi** del modello approvato diventano ossa del modulo, con le loro texture a due texel: `brow_l/r`, mosse dalle pose `brows_*`, e
+   `mustache_l/r` del fabbro, mosse dalle pose `mouth_*`, quindi anche dalla bocca che parla. Il generatore del modello li fa e li toglie (`Creatura.togli`),
+   così le texture del resto non cambiano. Il veterano non ha sopracciglia (la tesa dell'elmo): le sue pose `brows_*` non muovono niente.
+3. **Le misure** sono quelle della testa di ciascuno: occhi e bocca stanno dove il modello li dipingeva, a filo della pelle; nascosti, stanno in un cubo
+   della testa (il cranio, il muso), ognuno su un piano suo. Gli occhi non hanno pupille che si spostano: lo sguardo non li muove.
+4. **I goblin**: gli occhi sono accesi, nella seconda texture del modulo, `_emissivo`; aperto è il cubo del modello che sporge, le altre pose sono piastre
+   a filo dell'orbita. Bocca e denti stanno sul muso, dove c'era la fessura.
+5. **Il gioco**: la scena `visual` ha il nodo `Face` e il modulo in `ModularRig.Modules["socket_bocca"]`; `CharacterFace.WearOwn(content)` lo monta, se
+   non c'è già, e comincia a muoverlo. I mercanti lo fanno in `MerchantInteraction.Create`; i goblin, che in partita non ci sono ancora, lo faranno da
+   chi li mette in gioco. Senza `WearOwn` il modulo sta nella posa di riposo, coi pezzi un poco staccati dalla pelle.
+6. **I controlli** sono in `prova/genera_facce.py`, come per il personaggio: ogni posa davanti alla sua pelle, mai sullo stesso piano della testa o
+   delle altre parti, i pezzi nascosti chiusi nella testa, quanto la testa copre di ogni pezzo e quali espressioni si somigliano. Scrive anche
+   `build/da-guardare/facce_<nome>.bbmodel`, le espressioni sulla testa, da guardare. Prima si scrivono i modelli, poi le facce.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 

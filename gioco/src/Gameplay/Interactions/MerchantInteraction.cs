@@ -76,7 +76,11 @@ public sealed class MerchantInteraction : IInteraction
             () => TextTemplate.Fill(TranslationServer.Translate(TalkKey).ToString(), new Dictionary<string, string> { ["name"] = TranslationServer.Translate(nameKey).ToString() }),
             () => GD.Print($"[interazioni] si parla con il mercante {id}"));
         var figure = GameScenes.Instantiate<Node3D>(Scene);
-        figure.GetNode<Node3D>(BodyNode).AddChild(GameScenes.Instantiate<Node3D>(model));
+        var body = GameScenes.Instantiate<Node3D>(model);
+        figure.GetNode<Node3D>(BodyNode).AddChild(body);
+
+        // La sua faccia, che la scena monta da sé (SNZ-150).
+        CharacterFace.Of(body)?.WearOwn(_content);
         spot.AddChild(figure);
         return spot;
     }
