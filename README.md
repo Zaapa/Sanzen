@@ -153,7 +153,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    o l'armatura per toglierla e una pila a terra per raccoglierla. **«Riempi (prova)»** è un comando di
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
-   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
+   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano. Vicino al corpo di
+   chi è morto (SNZ-43), l'invito dice «Fruga il corpo di …» ed E apre l'inventario sulla sua lista: si preme
+   una pila per prenderla o «Prendi tutto», nei limiti dei posti; svuotato, il corpo sparisce. Accanto a una pila
+   a terra l'invito dice «Raccogli …» ed E la raccoglie.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo
@@ -210,7 +213,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 26): se no, «Versione diversa». **La Fucina** (SNZ-27): chi ha il job Fabbro
+   stessa versione (`protocolVersion` 25): se no, «Versione diversa». **La Fucina** (SNZ-27): chi ha il job Fabbro
    lavora le ricette all'incudine (tasto E, «Lavora: Fucina»), da soli con `--luogo=fucina` e in gruppo con F7, nella piazza campione;
    decide l'ospite, anche per chi si è unito.
 
@@ -366,6 +369,7 @@ comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo qu
 farli pensare dal client non cambia niente. In un'altra partita, il KO e la morte (SNZ-203, SNZ-42): un client va KO, chi si
 dichiara rianimato da solo è respinto, e un compagno che tiene premuto il tasto d'interazione lo rialza; poi un nemico lo rimette KO, il
 tempo finisce e muore: il corpo con le sue cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
+Poi un altro client svuota il corpo (SNZ-43): da lontano no, accanto una pila e poi tutto, e il corpo sparisce per tutti.
 Parametri: `-Porta` (default 52240, usa le diciannove seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.

@@ -210,6 +210,21 @@
 > (`RescueRequest` è il 19). Le clip di SNZ-205 in `CharacterMotion` (`ko_fall`, `ko_idle`, `ko_crawl` al suo passo, `ko_rise`, `revive`). Nel gioco
 > `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
 > nella partita della morte di `test-combattimento`.
+>
+> **Versione 1.52** (16/12/2026, card SNZ-210): il KO non muore subito, e il segno è un anello (§6.1 «Il KO»). Causa: i colpi già partiti
+> (sul client l'ospite li decide con un ritardo, `BlowDelaySeconds`) o di un altro goblin arrivavano a KO fatto, e «un colpo da KO uccide». Ora di base
+> `knockout.enemies` è `ignore`: i colpi dei nemici su chi è KO non fanno niente (`Combatant.SparedWhenDown`, che `Knockouts.Allow` tiene aggiornato);
+> con `engaged` o `always` uccidono come prima. Al posto della scritta, `KnockoutRings` (era `KnockoutBanner`) e `KnockoutPainter`: un anello piccolo
+> del tema «Forgia» (tipo `KnockoutPainter`, `prova/genera_tema_forgia.py`) che si svuota col tempo del KO, con la croce; mentre un compagno rianima si
+> riempie e l'icona è un cuore (`KnockoutGauge` in `Core/Rules/Combat`). Sta nell'HUD di chi è a terra, con una riga piccola, e sopra chi è a terra,
+> per tutti. Nessun messaggio nuovo: `protocolVersion` 23.
+>
+> **Versione 1.53** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
+> limiti della griglia, ognuna nel primo posto libero dove entra, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
+> nella schermata dell'inventario i corpi a portata, che E (`interact`) apre accanto a un corpo, ed E su una pila a terra la raccoglie, con un
+> invito che sceglie insieme a quelli dei luoghi (§7.3, `ItemsInReach`). In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
+> il corpo porta nel testo della sua entità; `protocolVersion` 24, sopra il 23 del KO. Con SNZ-203 l'invito di E sceglie insieme a quello
+> di «Rianima», ogni posto alla portata del suo invito, e da KO non si fruga né si raccoglie. Il salvataggio resta alla versione 8.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -389,14 +404,23 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
   corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
   dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
+- **Svuotare un corpo** (SNZ-43) lo decide l'ospite. Il testo dell'entità `corpse` porta anche il nome del morto e ciò che il corpo porta,
+  e ogni client mostra nella schermata dell'inventario i corpi a portata (`inventory.pickUpDistance`), nel pannello di sinistra sotto ciò
+  che sta a terra (SNZ-81), con una voce per pila e «Prendi tutto»; accanto a un corpo, `interact` apre la schermata su di lui (§7.3). La richiesta (`CorpseTake`, con la RPC `LootCorpse`) dice il numero dell'entità e la pila come la si vede (posto, oggetto,
+  quantità), o tutto. L'ospite trova il corpo dell'entità (`MatchDeaths.Find`) e decide con `CorpseLoot`: da morti o da KO nessuna risposta a
+  parole; lontano `pickup_too_far`; una pila che il corpo non porta più così `corpse_changed`; il proprio corpo in un luogo chiuso
+  `corpse_unreachable` (il blocco del morto, SNZ-44: oggi nessun luogo è chiuso, il gancio è `MatchDeaths.Places.IsBarred`); ciò che non
+  entra resta al corpo. Poi toglie dal corpo (`Corpses.Loot`, senza salvare), mette nell'inventario che tiene del membro e salva una volta
+  sola; il client riceve un `InventoryUpdate` per pila, la risposta sull'ultimo. Il corpo cambiato rinasce per tutti con un numero nuovo
+  (girato com'era), così una richiesta partita prima trova il corpo che non c'è più; vuoto, sparisce. Ciò che si prende è di chi lo prende.
 - **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
   rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
   e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
   `knockout.rescueHealthShare` della vita (`PlayerRescued`); il client lo chiede con `RescueRequest`, e l'ospite conta il tempo e rifiuta chi
   rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
   finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
-  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base lo finisce solo chi lo inseguiva e l'aveva a
-  portata). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
+  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base `ignore`: non lo cercano e i loro colpi, anche già partiti, non fanno niente; con
+  `engaged` lo finisce chi lo inseguiva, con `always` chiunque; SNZ-210). Il segno è un anello che si svuota col tempo e si riempie rianimando (`KnockoutRings`). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
   `knockout.crawlShare` del passo, cioè al passo di `ko_crawl`, e rialzati ci si alza con `ko_rise`. Chi rianima va da sé a inginocchiarsi
   di fronte al busto del compagno (`PlayerController.KneelAt`) con `revive`, e tutti lo vedono: l'ospite dice chi rianima in
   `HealthUpdate.RescuedBy`.
@@ -749,15 +773,23 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   una pila dello stesso oggetto fino al suo massimo, lasciando il resto dov'era, e se no risponde `item_does_not_fit` («Lì non entra»);
   lo salva, lo segna nel registro del membro (`InventoryLedger.Moved`) e lo dice (`InventoryUpdate` con `takenFrom` e `putAt`). Un rapporto
   del client con una pila fuori dalla griglia o sopra un'altra non si tiene (`CharacterInventory.Read`). L'inventario viaggia con le pile
-  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata disegna ancora una lista di celle (una coperta dice «… (continua)»):
-  la griglia a schermo e il trascinare sono di SNZ-81.
+  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata (SNZ-81) è un pannello verticale sul lato destro (metà schermo resta libera): l'avatar 3D con gli slot (`UI/InventoryFigure`;
+  vivi solo arma e busto, i due posti di `EquipmentSlot`; trascinare uno slot indossa con la stessa `ItemRules.Equip` di «Indossa»), la
+  cintura, e sotto la griglia (`UI/InventoryGrid`) con ogni pila
+  alla sua misura, l'icona e il numero; si prende una pila e la si posa col mouse (anche trascinando), col controller o con la tastiera, e
+  dove andrebbe si vede verde o rosso secondo `GridAim` (`Core/Rules/Inventory`), cioè `ItemRules.Arrange` su una copia: la schermata non ha
+  regole sue, e posando chiede `ItemArrange` all'ospite come sopra. Il riquadro verde o rosso, e senza niente in mano quello del cursore
+  (`GridCursor`), coprono tutta la pila: la cella col focus da sola non si accende. Il fondo del pannello lascia vedere il gioco, e con
+  l'inventario aperto **si cammina** (`Gameplay/IWalkableScreen`): il personaggio si muove (WASD o levetta sinistra), salta (Spazio),
+  scatta e si accovaccia, mentre il mouse resta all'interfaccia (`PointerControl` non lo prende), la camera non gira e non si colpisce né
+  si usano abilità (`PlayerCombat` vede il focus sull'interfaccia); col controller la levetta muove il personaggio e la croce il cursore.
 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
   arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
 
-  **La lavorazione** (SNZ-27, `protocolVersion` 26: la 24 e la 25 sono di altri rami) segue lo stesso ordine. Il client chiede
+  **La lavorazione** (SNZ-27, `protocolVersion` 25, dopo il 24 dei corpi di SNZ-43) segue lo stesso ordine. Il client chiede
   (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha
   nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
   materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta, mette a terra accanto
@@ -1103,6 +1135,14 @@ Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio,
 `Rules/World/InteractionChoice`, l'invito (`InteractionInvite`) è solo del personaggio di questo PC e non c'è con una
 schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
 partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
+Dalla SNZ-43 sono posti dell'invito anche le **pile a terra** e i **corpi** a portata di raccolta (`inventory.pickUpDistance`, come li dice
+`MatchItems.InReach`): `ItemsInReach` mette su ogni entità il suo posto, che `InteractionInvite.Nearby` offre insieme a quelli del luogo.
+Su una pila `interact` la raccoglie con la stessa richiesta della schermata (`IItemExchange.PickUp`, decide l'ospite); su un corpo apre la
+schermata dell'inventario sulla sua lista (`InventoryScreen.OpenCorpse`). Gli inviti nell'albero che possono agire scelgono insieme, fra
+tutti i loro posti, con la stessa regola, ognuno alla portata del suo invito (`InteractionChoice.Pick` con una portata per posto: si
+raccoglie a `interaction.reach`, si rianima a `knockout.rescueReach`): uno solo invita, e `interact` usa solo quello. Da KO l'invito
+delle pile e dei corpi tace, la schermata dell'inventario non li elenca (`MatchItems.OwnIsDown`) e l'ospite non fa né raccogliere
+né frugare (SNZ-203).
 
 #### Il tema «Forgia» (SNZ-75)
 
@@ -1717,9 +1757,12 @@ l'immagine del suo modello: il campo `model` nomina `asset/modelli/<model>.bbmod
 l'icona di ripiego, una cassa grigia (`test-game` lo dice con un avviso). Godot senza finestra non disegna, quindi le
 icone non le fa il motore: le scrive `strumenti/icone`, un programma C# senza pacchetti (`strumenti/icone/`) che usa
 `IconRenderer` e `ItemIcons` di `Sanzen.Core/Models`. Prende i triangoli del modello a riposo (`ModelMeshBuilder`) e li
-proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fianco destro del modello (+X) e alzata di
-30°, che guarda il davanti (−Z), per cui il davanti sta a destra dell'icona e il fianco destro a sinistra. Una luce
-fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
+proietta in ortogonale, **dritto, senza angolo** (SNZ-81: un'icona piatta, come un disegno 2D del modello): si guarda
+lungo l'asse più sottile del modello, così che se ne veda la figura, di fronte (da −Z, il davanti, col su in +Y), di
+fianco (da +X) o dall'alto (da +Y, col davanti in su), e a parità di fronte: l'armatura di fronte, la moneta di faccia,
+la spada di profilo. Se la figura è lunga per l'altro verso dell'icona (una spada in 1 × 2, un arco in 2 × 1) si gira di
+un quarto, e ciò che stava a destra va in su: di fianco è il davanti del modello, la punta di un'arma in pugno. Una luce
+fissa quasi dalla camera e un po' dall'alto (ambiente 0,5, diffusa 0,5) fa chiara la faccia vista; le
 texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
 fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
 `#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (`width` × `height` della sua
@@ -2479,7 +2522,8 @@ quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti
 l'ha o ne ha una che non c'è, senza toccare il resto.
 **La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
-dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-041. Un corpo svuotato del tutto
+(SNZ-43, `Corpses.Loot`) esce da `corpses`; uno svuotato in parte vi resta con ciò che gli rimane, senza cambiare versione.
 **La versione 8 (SNZ-198)** porta l'inventario a griglia: `characters[].inventory` è la lista delle pile coi loro posti, `{ x, y, item }`, dove
 `x` e `y` sono la colonna e la riga della cella in alto a sinistra della pila; e la partita ha `baseCampGround`, le pile che aspettano a terra al
 campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ordine, pile senza posto (`x` e `y` `null`); la lettura

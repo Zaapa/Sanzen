@@ -531,7 +531,7 @@ public partial class ItemsProbe : Node
         Check(Layout(Mine) == before && Screen.MessageLabel.Text == DoesNotFitMessage,
             $"un'armatura fuori dalla griglia è respinta: «{Screen.MessageLabel.Text}», griglia {Layout(Mine)}");
         var free = Enumerable.Range(0, Mine.Slots.Count).Last(cell => cell != armors[0] && Mine.Fits(cell, Armor, armors[0]));
-        await Arrange(armors[0], free);
+        await ArrangeOnScreen(armors[0], free);
         Check(Mine.Slots[free]?.ItemId == Armor && Mine.Slots[armors[0]] is null && Screen.MessageLabel.Text.Length == 0,
             $"un'armatura su celle libere passa: nella cella {free} c'è {Mine.Slots[free]?.ItemId.Value}, «{Screen.MessageLabel.Text}»");
         Step("bruna-2-dato", Layout(Mine));
@@ -621,6 +621,16 @@ public partial class ItemsProbe : Node
     {
         Screen.ShowMessage(null);
         Match.Items!.Arrange(slot, to);
+        await WaitUntil(() => !Play!.Play!.Carried!.Settling, 5);
+        await Delay(0.3);
+    }
+
+    /// <summary>Come il giocatore (SNZ-81): A sulla pila nella griglia, A sulla cella d'arrivo; la richiesta va all'ospite.</summary>
+    private async Task ArrangeOnScreen(int slot, int to)
+    {
+        Screen.ShowMessage(null);
+        Screen.Grid.Choose(slot);
+        Screen.Grid.Choose(to);
         await WaitUntil(() => !Play!.Play!.Carried!.Settling, 5);
         await Delay(0.3);
     }

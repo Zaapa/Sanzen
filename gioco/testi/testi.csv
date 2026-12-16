@@ -309,24 +309,25 @@ crafting.crafted,Pronto: {item},Done: {item}
 crafting.crafted_ground,"Pronto: {item}. Non ti entrava, è a terra accanto a te","Done: {item}. It did not fit, it is on the ground next to you"
 crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · Esc or B: close"
 inventory.title,Inventario,Inventory
-inventory.weapon,Arma: {item},Weapon: {item}
-inventory.armor,Armatura: {item},Armour: {item}
-inventory.nothing_worn,niente,nothing
+inventory.slot.head,Testa,Head
+inventory.slot.neck,Collana,Neck
+inventory.slot.chest,Busto,Chest
+inventory.slot.legs,Gambe,Legs
+inventory.slot.hands,Guanti,Hands
+inventory.slot.feet,Stivali,Feet
+inventory.slot.weapon,Arma,Weapon
+inventory.slot.offhand,Secondaria,Off-hand
 inventory.slot_empty,—,—
-inventory.slot_covered,{item} (continua),{item} (cont.)
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
-inventory.stats,Statistiche,Statistics
-inventory.level,Livello {level},Level {level}
-inventory.experience,Esperienza {experience} / {next},Experience {experience} / {next}
-inventory.experience_max,Esperienza {experience} (livello massimo),Experience {experience} (top level)
-inventory.max_health,Vita massima {value},Max health {value}
-inventory.damage,Danno: {value},Damage: {value}
-inventory.defense,Difesa: {value} (danno subito ridotto),Defence: {value} (damage taken reduced)
-inventory.details,Oggetto,Item
-inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
+inventory.level,Liv. {level},Lv. {level}
+inventory.experience,Esp. {experience}/{next},XP {experience}/{next}
+inventory.experience_max,Esp. {experience} (max),XP {experience} (max)
+inventory.max_health,Vita {value},Health {value}
+inventory.damage,Danno {value},Damage {value}
+inventory.defense,Difesa {value},Defence {value}
 inventory.kind.weapon,Arma,Weapon
 inventory.kind.armor,Armatura,Armour
 inventory.kind.potion,Pozione,Potion
@@ -337,15 +338,18 @@ inventory.value.defense,Difesa {value},Defence {value}
 inventory.value.heal,Cura {value},Heals {value}
 inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
-inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
-inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
-inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
+inventory.ground,A terra qui vicino,On the ground nearby
+inventory.hint,"Trascina o A: sposta · sull'omino: indossa · clic destro o B: annulla · I: chiudi","Drag or A: move · onto the figure: equip · right click or B: cancel · I: close"
+inventory.corpse,Il corpo di {name},The body of {name}
+inventory.corpse_take_all,Prendi tutto,Take everything
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
+error.corpse_changed,Qualcuno l'ha già preso,Someone has already taken it
+error.corpse_unreachable,Non puoi raggiungere il tuo corpo,You cannot reach your body
 error.companion_full,"Il compagno ha l'inventario pieno: ciò che non gli entra resta a te","Your companion's inventory is full: what does not fit stays with you"
 error.companion_gone,Il compagno non è più in partita,Your companion is no longer in the game
 error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items while dead
@@ -390,6 +394,7 @@ hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
 hud.knockout.nobody,Nessuno può rianimarti,Nobody can revive you
+hud.knockout.reviving,Ti rianima {name},{name} is reviving you
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
@@ -451,6 +456,8 @@ merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
 interaction.work,Lavora: {name},Work: {name}
+interaction.pick_up,Raccogli {name},Pick up {name}
+interaction.corpse,Fruga il corpo di {name},Search the body of {name}
 interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)
 interaction.rescue.progress,Rianimi {name}… {percent}%,Reviving {name}… {percent}%
 interaction.travel.citta,Vai in città,Go to town

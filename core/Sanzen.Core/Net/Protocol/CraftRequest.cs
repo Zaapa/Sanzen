@@ -8,7 +8,7 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="RecipeId">La ricetta, come in <c>ricette.json</c>.</param>
 public sealed record CraftRequest(string RecipeId)
 {
-    /// <summary>Il numero di tipo stabile del messaggio (il 20 resta agli altri rami di oggi).</summary>
+    /// <summary>Il numero di tipo stabile del messaggio (il 20 è libero).</summary>
     public const byte TypeId = 21;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
