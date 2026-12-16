@@ -31,10 +31,11 @@ public static class NetProtocol
     /// quella delle barbe (SNZ-151: <see cref="Data.Ids.CharacterAppearance.Beard"/>, nell'aspetto), 18
     /// quella delle armi riposte (<see cref="BodyState.IsDrawn"/>, negli stati del proprio personaggio e in quelli delle pedine), 19
     /// quella del tiro (SNZ-20: la carica in <see cref="AbilityRequest.Draw"/>, la mira e la carica in <see cref="AbilityUsed"/>), 20
+    /// quella del gruppo nei luoghi di prova (SNZ-130: la RPC <c>GatherAt</c>, con cui l'ospite porta tutti in un luogo di prova), 20
     /// quella dello scudo (SNZ-190: <see cref="BodyState.IsGuarding"/> negli stati del proprio personaggio e in quelli delle pedine, e
-    /// <see cref="HealthUpdate.Guard"/>).
+    /// <see cref="HealthUpdate.Guard"/>), 21.
     /// </summary>
-    public const int Version = 20;
+    public const int Version = 21;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

@@ -117,9 +117,24 @@ public partial class LevelPlace : Node3D
         var piece = GameScenes.Instantiate<Node3D>(look.Scene);
         piece.Transform = TransformOf(placed);
         AddChild(piece, true);
+        LimitSight(piece, placed.Piece);
         if (placed.Light is not null)
         {
             AddLightOf(placed, piece.GetNode<MeshInstance3D>("Mesh"));
+        }
+    }
+
+    // Come in PieceBlock: la distanza di visibleTo vale per ogni mesh della copia, misurata dal mezzo della mesh (la luce ha la sua sfumatura).
+    internal static void LimitSight(Node root, PieceDef piece)
+    {
+        if (piece.VisibleTo is not { } metres)
+        {
+            return;
+        }
+
+        foreach (var mesh in root.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>())
+        {
+            mesh.VisibilityRangeEnd = (float)metres + (mesh.GetAabb().Size.Length() / 2f);
         }
     }
 

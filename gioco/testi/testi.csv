@@ -345,6 +345,7 @@ hud.companion_away,{name} · {distance} m,{name} · {distance} m
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
+debug.samples.host_decides,In gruppo i luoghi di prova li sceglie chi ospita,In a group the host chooses the test places
 debug.time, · giorno {day} · {time}, · day {day} · {time}
 debug.boss.idle,Re dei Lumi · in guardia,King of Lights · on guard
 debug.boss.walk,Re dei Lumi · cammina,King of Lights · walking

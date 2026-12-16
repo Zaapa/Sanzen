@@ -223,6 +223,20 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Come è stata fatta (SNZ-5)**: Goblin e Goblin Veterano, le classi Guerriero e Arciere da montare sul corpo comune, il fabbro e l'erborista, e il boss. Il boss è il **Re dei Lumi**, scelto dalla persona fra due proposte (13/12/2026); l'altra, il Campanaro, resta in `prova/genera_boss.py` per un altro dungeon. Animazioni, istanti dei colpi, colori della lanterna e parti che si staccano sono in `gioco/asset/ELENCO.md`. Il comportamento del boss (danni, anello, buio, goblin in aiuto, l'avanzata nella Giravolta, far partire i colori insieme agli attacchi) è di T-040. Gli attacchi sono quelli scelti dalla persona lo stesso giorno («Tutte e quattro»): la Giravolta al posto della Falciata, il Salto del lampione al posto del fuoco a terra, il buio con la riaccensione, e l'inciampo dopo la Giravolta; il richiamo dei goblin resta com'era. Visto in gioco, la persona ha chiesto un Salto più potente ed effetti alle luci, alle mosse e ai movimenti (14/12/2026): il bacino sale a 4 m, il punto più alto a 6,53 (la stanza del boss vuole un soffitto di almeno 7 m), e ogni mossa ha i suoi cubetti. Le due classi si vedono addosso al personaggio in gioco, in rete e nell'anteprima della creazione (14/12/2026): i pezzi vengono da `classi.json`; il guerriero tiene la spada, l'arciere non ha ancora l'arco in mano perché il suo attacco è un colpo da vicino. Aspetta il collaudo della persona.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-062, T-063, T-064, T-065, T-067 · **Stato**: In collaudo
 
+### SNZ-150 Le facce di mercanti e goblin
+- **Descrizione**: fabbro, erborista, goblin e goblin veterano avevano la faccia dipinta, ferma. Ricevono quella che si muove, con lo stesso sistema del
+  personaggio (SNZ-146 i modelli, SNZ-147 il gioco) e coi tratti già approvati dalla persona (`docs/ARCHITETTURA.md` §7.4, «Mercanti e goblin»).
+- **Criteri di accettazione**:
+  - Fabbro, erborista, goblin e goblin veterano fanno le espressioni, battono le ciglia e muovono la bocca col sistema di SNZ-147, senza codice a parte.
+  - A riposo si riconoscono uguali a quelli approvati: barba, naso, sopracciglia, occhi che brillano dei goblin.
+  - Le sopracciglia e i baffi di chi li ha seguono l'espressione.
+  - Verifica dei modelli verde ed elenco degli asset aggiornato. La persona guarda e approva.
+- **Come è stata fatta (SNZ-150)**: un modulo per ciascuno, `mod_faccia_fabbro`, `_erborista`, `_goblin` e `_veterano`, scritto da `prova/genera_facce.py`
+  con le stesse pose degli altri; sopracciglia e baffi sono quelli dei modelli, diventati ossa del modulo. Il veterano non ha sopracciglia. Nel gioco
+  `CharacterFace.WearOwn` accende la faccia montata dalla scena: i mercanti in `MerchantInteraction.Create`, i goblin quando entreranno in gioco come
+  nemici (risposta del coordinatore, 15/12/2026). Lo sguardo non muove i loro occhi. La prova è in `FaceCheck` (`strumenti/test-game`).
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: SNZ-146, SNZ-147, SNZ-5 · **Stato**: In review
+
 ### T-006 Segnaposto degli ambienti
 - **Descrizione**: i pezzi (`amb_*.bbmodel` in `gioco/asset/modelli/`, `docs/ARCHITETTURA.md` §7.4) con cui si disegnano città, campo base, regione e stanze del dungeon; toni cozy per gli hub e cupi per il dungeon (RNF-04).
 - **Criteri di accettazione**:
@@ -246,6 +260,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Dash e schivata (SNZ-113)**: Q, o il pulsante a destra del controller (B, cerchio): 4 m in 0,3 s dove ci si muove, o in avanti da fermi; poi 1 s di attesa, e per mezzo secondo non si corre (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Nei primi 0,15 s i colpi non fanno danno, e chi schiva vede un velo chiaro su di sé. Da accovacciati rialza, interrompe la scivolata. In aria si può una volta per volo: la quota resta quella, poi si cade; di corsa si passano così fino a 11,5 m invece di 6,1. La pozione passa da Q a R. I numeri stanno in `parametri_provvisori.json` (`dash…`). `dash` e `dash_back` sono provvisorie, come `run`.
 - **Niente cerchio sotto i personaggi** (la persona, 14/12/2026): il disco blu ai piedi del proprio e quello arancione dei compagni, segnaposto dei primi giorni, non ci sono più.
 - **Le porte (SNZ-126)**: le ante aperte fermano chi cammina. Prima fermavano solo la camera: il corpo ci passava dentro e l'ospite lo riportava indietro. Nel vano restano 1,37 m (`docs/ARCHITETTURA.md` §7.5). Il corpo non entra più neanche per un passo negli spigoli dei muri (§7.3).
+- **Muri e lastre, in ogni posa (SNZ-127)**: l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra anche dicendosi accovacciato, in scivolata, in salto o in dash, che prima non guardava (`docs/ARCHITETTURA.md` §6.1). Chi gioca onesto non è toccato.
+- **In gruppo nei luoghi campione (SNZ-130)**: F7 e F6 li ha chi ospita, e portano tutti nel campo e nel dungeon campione, ognuno al suo posto accanto all'inizio; chi entra dopo o rientra arriva dove sta il gruppo, e chi si è unito e li preme legge che decide chi ospita (`docs/ARCHITETTURA.md` §6.4, la prova `test-gruppo`).
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
 
@@ -534,7 +550,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   intrecciata, a due punte, pizzetto, baffi folti e all'insù. Quelle lunghe cadono e si appoggiano al petto (`docs/ARCHITETTURA.md` §7.4 «Barbe e baffi»).
 - **La faccia (SNZ-147)**: si scelgono anche la forma e il colore degli occhi. Le espressioni vengono da `espressioni.json`: da codice o da un'animazione
   si dice quale, per quanto e dove guardare; il battito, il dolore e gli occhi chiusi da morti vengono da soli, e in gruppo si vedono uguali
-  (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin non hanno ancora il modulo.
+  (`docs/ARCHITETTURA.md` §7.4 «La faccia»). Mercanti e goblin hanno la loro (SNZ-150).
 - **La faccia cambia con le azioni (SNZ-152)**: colpo, scatto, salto di corsa, caduta alta, pozione, raccolta e poca vita, da `azioni_faccia.json`; in gruppo
   si vede uguale senza messaggi in più. Comprare, bauli, dormire e gli oggetti rari si aggiungono con le loro card.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
@@ -641,8 +657,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   `chaser` in `Core/Rules/Ai`, con la vista e, su richiesta della persona del 16/12/2026 («I nemici devono anche poter sentire se faccio qualche rumore»),
   l'udito: allerta, indagine, inseguimento, ricerca, rinuncia e ritorno, e l'avviso ai vicini (`docs/ARCHITETTURA.md` §7.5 «I nemici»). Preparano il colpo e
   colpiscono con le abilità di `abilita.json`; prendono i colpi di spada e le frecce; muoiono con l'animazione e lasciano monete (l'oggetto `coin`) e materiali.
-  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite. Si fanno comparire col comando di prova
-  **G**. **Restano**: il segno d'avviso fuori schermo mentre prepara il colpo (T-070); dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
+  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite, e la prova a più processi è nella partita dei
+  nemici di `strumenti/test-combattimento`. Mentre prepara il colpo, chi sta entro la sua portata ha il segno d'avviso fuori schermo (T-070). Chi lo colpisce lo
+  fa inseguire anche oltre la rinuncia per `senses.grudgeSeconds` (decisione del coordinatore sulla review, 16/12/2026). Si fanno comparire col comando di prova
+  **G**. **Restano**: dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
   la navigazione attorno agli ostacoli; la furtività vera (SNZ-185) sopra il gancio `noise.crouchShare`.
 
 ### T-022 Difficoltà secondo il numero di giocatori
@@ -1092,8 +1110,8 @@ e DG-24; le altre vengono dopo.
   (`windupSeconds` dell'abilità); la larva, su richiesta della persona del 16/12/2026 («vorrei che facesse un salto molto velocemente verso il suo target
   attaccando ad altezza testa»), balza in avanti con la strada della clip (`lunge`, `Core/Rules/Ai/EnemyAttack`) e morde dove punta al distacco, e chi si
   sposta di lato la schiva; ogni stadio può dire la misura del suo corpo (`body`). Nessun ramo per specie. Compaiono col comando di prova **G**; in rete come
-  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); il segno fuori schermo
-  (T-070); la prova della persona.
+  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); la prova della persona. Il segno fuori schermo
+  (T-070) c'è anche per loro dall'unione con SNZ-21.
 
 ### DG-23 L'ordalia
 - **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine: D-83.
@@ -1125,7 +1143,17 @@ e DG-24; le altre vengono dopo.
   - La morte fuori dal dungeon (nella regione) segue la stessa regola; il corpo resta nella regione finché qualcuno non lo svuota o finché non passano i giorni del parametro.
   - Se muoiono tutti i giocatori nel dungeon, rinascono tutti al campo base e il dungeon resta com'è fino al reset settimanale (T-041). *(Cambiato il 15/12/2026: prima «col suo timer».)*
   - Dalla morte alla rinascita la camera resta sul corpo e si può girare; mirino, movimento e attacchi sono spenti. *(Già fatto nella SNZ-88: da morti non ci si muove, non ci si gira, non si colpisce, non si beve e non si toccano gli oggetti; qui resta da tenerlo fino alla rinascita.)*
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-024 · **Stato**: In review
+- **Fatto (SNZ-42, 16/12/2026)**: a `PlayerKilled` l'ospite mette inventario, arma, armatura e monete (l'oggetto `coin`) in un corpo della partita
+  (salvataggio alla versione 7, `corpses`) e lo fa vedere a tutti, vestito e sdraiato, dov'è caduto; il personaggio resta vuoto, con livello ed
+  esperienza. Dopo `death.respawnSeconds` rinasce a vita piena accanto a un letto della casa comune del campo base (uno per personaggio). Il baule
+  condiviso non c'è ancora (SNZ-25): la morte non tocca `baseCamp`. Nella regione e nel dungeon vale la stessa regola; i corpi fuori dal dungeon
+  spariscono dopo `death.corpseDays` giorni, quelli nel dungeon restano (provato solo nel livello 1, `CorpsesTests`: un dungeon vero non c'è ancora).
+  Decisioni della card: un compagno può ancora dare un oggetto a chi è morto, e lo tiene dopo la rinascita; chi esce da morto si salva al letto e rientra
+  rinato. Prove: `DeathCheck` in `test-game` (morte nella stanza del dungeon di prova F6, che sta nella scena di prova e per la morte è regione: la stanza e
+  il suo nemico restano, il corpo scade dopo i giorni) e la partita della morte in `test-combattimento`.
+  **Resta**: il dungeon a più piani e il suo reset, con lo svuotamento dei corpi rimasti (SNZ-41: oggi `Corpses.Expire` li lascia per sempre quando
+  il luogo è un dungeon); svuotare un corpo e farlo sparire (SNZ-43); il blocco del morto (SNZ-44).
 
 ### T-043 Recupero dal corpo
 - **Descrizione**: i compagni prendono gli oggetti del caduto e li portano fuori (D-10, RF-81).

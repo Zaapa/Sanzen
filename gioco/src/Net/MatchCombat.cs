@@ -146,7 +146,7 @@ public sealed class MatchCombat(
 
     /// <summary>
     /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
-    /// ricevere sì (la rinascita è di SNZ-42).
+    /// ricevere sì, e ciò che si riceve resta dopo la rinascita (SNZ-42).
     /// </summary>
     public bool IsDead(int peer) =>
         (peer == match.OwnPeer ? simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players && _members.Values.All(member => member.Combatant != combatant))
@@ -416,6 +416,7 @@ public sealed class MatchCombat(
         _members.Remove(member.Peer);
         simulation.State.Combat.Remove(member.Combatant.Id);
         simulation.State.Progression.Leave(member.Combatant.Id);
+        simulation.State.Deaths.Forget(member.Combatant.Id); // chi esce da morto rientra già rinato (SNZ-42)
         _told.Remove(member.Combatant.Id);
     }
 

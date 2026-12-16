@@ -37,7 +37,8 @@ namespace Sanzen.Core.Net.Protocol;
 /// <see cref="MoveLimits.CrouchSpeed"/>, più ciò che resta della corsa di chi si è appena abbassato, che cala a
 /// <see cref="MoveLimits.GaitAcceleration"/> come sul client. Quando ci si abbassa e quando ci si rialza, fra due stati, non si sa:
 /// lì vale la regola di chi è in piedi. Chi dice di stare in piedi dove in piedi non ci si sta
-/// (<see cref="Footing.FitsStanding"/>) torna indietro, com'era.</para>
+/// (<see cref="Footing.FitsStanding"/>) torna indietro, com'era. Chi lo dice, e il suo corpo è dentro un muro, un'anta o una lastra, torna indietro
+/// in ogni posa (<see cref="Footing.FitsBody"/>, SNZ-127): anche accovacciato, in scivolata, in salto o in dash, in cui lo spazio sopra la testa non si guarda.</para>
 /// <para><b>In uno slancio</b> (SNZ-119), che il client dice (<see cref="BodyState.Impulse"/>). Fra due stati dello stesso la strada è al più
 /// quella della sua <see cref="ImpulseShape"/>, contata dal primo stato che lo dice: chi l'ha cominciato prima è già più lento. Dove
 /// comincia e dove finisce non si sa, e lì vale la più lunga fra la regola di chi corre e la forma. Non dura di più, e non ne comincia un altro
@@ -253,6 +254,7 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
             || (isUp && isLeaping && state.Y > MathF.Max(top, _grounded.Y + ClimbSlack))
             || footing is { CrossesFloor: true }
             || (canMove && !state.IsLow && footing is { FitsStanding: false })
+            || (canMove && footing is { FitsBody: false })
             || (isAirDash && !isNewImpulse && _airDashed ? state.Y > MathF.Max(_dashY + ClimbSlack, (footing?.Floor ?? float.NegativeInfinity) + FloorSlack) : isUp && !isNewJump && HangsInTheAir(state, airSec, heldSec, hostNow) && !hasLanded)
             || (_hasClientStamp && RunsAhead(state.Stamp, hostNow)))
         {
@@ -352,6 +354,18 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
         LastGood = _grounded = state with { Impulse = ImpulseKind.None };
         (_credit, _climbCredit, _fallCredit, _slowing) = (0f, 0f, 0f, 0f);
         (_anchorStamp, _anchorHost, _hasClientStamp, _airborne) = (state.Stamp, hostNow, true, false);
+    }
+
+    /// <summary>
+    /// L'ospite rimette il personaggio in <paramref name="state"/> (SNZ-42: rinasce al letto): come una correzione, l'epoca cresce e gli
+    /// stati partiti prima, da dov'era, non contano più; il client lo sa da quella correzione.
+    /// </summary>
+    public void Respawn(BodyState state, long hostNow)
+    {
+        Epoch++;
+        LastGood = _grounded = state with { Impulse = ImpulseKind.None, IsAirborne = false };
+        (_credit, _climbCredit, _fallCredit, _slowing, _ahead) = (0f, 0f, 0f, 0f, 0);
+        (_hasClientStamp, _rejectedAtHost, _airborne, _jumping, _airDashed) = (false, hostNow, false, false, false);
     }
 
     /// <summary>

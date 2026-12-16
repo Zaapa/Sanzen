@@ -66,6 +66,9 @@ public partial class EnemyPack : Node
     /// <summary>Lascia a terra, per tutti, una pila nel punto detto.</summary>
     public Action<ItemPile, Vector3>? Drop { get; set; }
 
+    /// <summary>Un nemico comincia a preparare un attacco, su ogni PC: chi compone la scena accende l'avviso a chi può prenderlo.</summary>
+    public Action<Enemy>? AttackBegun { get; set; }
+
     /// <summary>A che velocità cammina un giocatore (<c>player.moveSpeed</c>): oltre, corre.</summary>
     public double WalkSpeed { get; set; }
 
@@ -106,6 +109,9 @@ public partial class EnemyPack : Node
 
     /// <summary>Un nemico non pensa più (morto, o uscito).</summary>
     public void Leave(Enemy enemy) => _enemies.Remove(enemy);
+
+    /// <summary>Su ogni PC: <paramref name="enemy"/> ha cominciato a preparare un attacco (<see cref="AttackBegun"/>).</summary>
+    public void ShowAttack(Enemy enemy) => AttackBegun?.Invoke(enemy);
 
     /// <summary>Un rumore in <paramref name="at"/>, che si sente fino a <paramref name="radius"/> metri: lo sentono i nemici al prossimo passo.</summary>
     public void Hear(Vector3 at, double radius) => _comingNoises.Add((ToCore(at), radius));
@@ -196,23 +202,34 @@ public partial class EnemyPack : Node
         _raised.Clear();
     }
 
-    // Che cosa vede e che cosa sente un nemico in questo passo.
+    // Che cosa vede e che cosa sente un nemico in questo passo. Le liste sono le stesse a ogni passo: il cervello decide subito e non le tiene.
     private AiPerception Perceive(Enemy enemy, double delta)
     {
         _sensed.Clear();
         _heard.Clear();
         var eyes = enemy.Eyes;
-        var reach = enemy.Stage.Senses.GiveUpDistance;
+        var senses = enemy.Stage.Senses;
+        var reach = senses.GiveUpDistance;
+        var memory = enemy.Memory;
+        var isChasing = memory.Mode == AiMode.Chase;
+        Guid? hurtBy = _hurtBy.TryGetValue(enemy.Combatant.Id, out var hurter) ? hurter : null;
         for (var index = 0; index < _players.Count; index++)
         {
             var player = _players[index];
+            var id = player.Fighter.Id;
             var body = player.Body.GlobalPosition;
-            if (player.Fighter.Health.IsDead || body.DistanceSquaredTo(eyes) > reach * reach)
+
+            // Oltre la rinuncia si sente solo chi l'ha colpito, finché non lo molla (senses.grudgeSeconds).
+            var isGrudge = id == hurtBy || (isChasing && id == memory.Target && memory.GrudgeSeconds > 0);
+            if (player.Fighter.Health.IsDead || (body.DistanceSquaredTo(eyes) > reach * reach && !isGrudge))
             {
                 continue;
             }
 
-            _sensed.Add(new SensedPlayer(player.Fighter.Id, ToCore(body), !Blocked(eyes, body + (Vector3.Up * ChestHeight))));
+            // Il raggio contro i muri solo per chi potrebbe vedere: chi insegue guarda tutti, se no chi l'ha colpito e chi ha nello sguardo.
+            var at = ToCore(body);
+            var looks = isChasing || id == hurtBy || Sight.Covers(senses, ToCore(enemy.GlobalPosition), enemy.GlobalRotation.Y, at);
+            _sensed.Add(new SensedPlayer(id, at, looks && !Blocked(eyes, body + (Vector3.Up * ChestHeight))));
         }
 
         var hearing = enemy.Stage.Senses.Hearing;
@@ -229,10 +246,10 @@ public partial class EnemyPack : Node
             _heard.Add(new HeardNoise(noiseAt, radius, Blocked(place + (Vector3.Up * ChestHeight), eyes)));
         }
 
-        return new AiPerception([.. _sensed], [.. _heard], delta)
+        return new AiPerception(_sensed, _heard, delta)
         {
             Alarm = _alarms.TryGetValue(enemy, out var alarm) ? alarm : null,
-            HurtBy = _hurtBy.TryGetValue(enemy.Combatant.Id, out var hurter) ? hurter : null,
+            HurtBy = hurtBy,
         };
     }
 

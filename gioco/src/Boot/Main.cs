@@ -161,6 +161,10 @@ public partial class Main : Node3D
     private CarriedItems? _carried;
     private Guid? _carriedBy;
 
+    // SNZ-42: lo stesso, per la morte e la rinascita; e i punti accanto ai letti del campo base, trovati la prima volta che servono.
+    private MatchDeaths.Own? _own;
+    private List<CharacterLocation>? _beds;
+
     // T-011: il personaggio di questo PC vive nella partita dell'ospite (questo PC è un client).
     private bool _remoteCharacter;
     private MatchSync? _match;
@@ -181,6 +185,7 @@ public partial class Main : Node3D
         // La X della finestra la segue _Notification.
         GetTree().AutoAcceptQuit = false;
         EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
+        EntityKinds.RegisterStill(Corpse.Kind, detail => Corpse.Create(detail, Wardrobe, IsLying));
         var source = ContentSource ?? new GodotContentSource(DataDirectory);
         var composed = GameComposition.Compose(source, GameEvents);
         var graphics = GraphicsReader.Load(source);
@@ -337,10 +342,16 @@ public partial class Main : Node3D
         var body = testPlay.Player.GetNode<ModularRig>("Body");
         Wardrobe?.Dress(body, local.Appearance);
         Wardrobe?.Outfits.Wear(body, local.CharacterClass.Value);
-        testPlay.Player.GlobalPosition = PointOf(start);
+        if (_match is not { IsClient: true, IsPlaced: true })
+        {
+            // Su un client, da quando l'ospite ha detto dove comincia, lo mette lui: col gruppo in un luogo di prova non è il punto salvato (SNZ-130).
+            testPlay.Player.GlobalPosition = PointOf(start);
+        }
+
         testPlay.Places?.Follow();
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
+        _own = new MatchDeaths.Own(local.CharacterId, testPlay.Player, _carried);
         ShowInventory(_carried, local.CharacterId);
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
@@ -507,11 +518,45 @@ public partial class Main : Node3D
     private string? SaveBeforeLeaving() =>
         World.GetChildCount() > 0 && Campaign is not null && SaveCampaign() is { IsSuccess: false } failed ? failed.Errors[0].Code : null;
 
-    // Dove si trova ora il personaggio di questo PC: lo dice la scena alla simulazione a ogni passo.
+    // Dove si trova ora il personaggio di questo PC: lo dice la scena alla simulazione a ogni passo. Da morto è già al letto (SNZ-42):
+    // chi esce mentre aspetta di rinascere rientra rinato.
     private CharacterLocation PlaceNow(CampaignCharacter mine) =>
-        Simulation!.State.Progression.PlaceOf(mine.CharacterId) is { } place
+        Simulation!.State.Deaths.IsWaiting(mine.CharacterId) ? BedOf(mine.CharacterId)
+        : Simulation.State.Progression.PlaceOf(mine.CharacterId) is { } place
             ? LocationOf(place.Position)
             : mine.Location;
+
+    /// <summary>
+    /// Dove rinasce un personaggio (SNZ-42): accanto a un letto del campo base (<see cref="BedSpots"/>), uno per personaggio nell'ordine della
+    /// partita, finché ce ne sono; senza letti, dove comincia il personaggio nuovo.
+    /// </summary>
+    public CharacterLocation BedOf(Guid characterId)
+    {
+        _beds ??= FindBeds();
+        if (_beds.Count == 0)
+        {
+            return Places.BaseCamp;
+        }
+
+        var index = Campaign?.Characters.Select(character => character.CharacterId).ToList().IndexOf(characterId) ?? 0;
+        return _beds[Math.Max(0, index) % _beds.Count];
+    }
+
+    private List<CharacterLocation> FindBeds()
+    {
+        var movement = ProvisionalParameters.LoadMovement();
+        if (Levels is null || Simulation is null || !movement.IsSuccess || _map?.All.FirstOrDefault(place => place.Level.Kind == LevelKind.BaseCamp) is not { } camp)
+        {
+            return [];
+        }
+
+        var clearance = Simulation.Content.Parameters.Death.BedClearance;
+        return [.. BedSpots.Of(Levels.PlanOf(camp.Name), clearance, movement.Value.StandHeight).Select(spot => new CharacterLocation(camp.Name, spot.X, spot.Y, spot.Z))];
+    }
+
+    // Se il personaggio è ancora a terra, morto: il suo corpo non si vede, perché è lui (SNZ-42).
+    private bool IsLying(Guid characterId) =>
+        (_own is { } own && own.CharacterId == characterId && own.Player.IsDead) || _match?.Combat?.PawnOf(characterId) is { IsDead: true };
 
     // Il giorno e l'ora di adesso (SNZ-23): quelli del calendario, se il tempo lo decide questo PC.
     private CampaignTime TimeNow(Campaign campaign) =>
@@ -567,6 +612,8 @@ public partial class Main : Node3D
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
+                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, campaign => CommitHosted(campaign, true)),
+                    new(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place)));
             }
 
             _match = match;
@@ -683,7 +730,8 @@ public partial class Main : Node3D
             }
         }
 
-        Session.Characters = new HostedCharacters(() => Campaign, CommitHosted, Simulation.Content, Places, LastSeen, Spill);
+        var deaths = Simulation.State.Deaths;
+        Session.Characters = new HostedCharacters(() => Campaign, CommitHosted, Simulation.Content, Places, LastSeen, Spill, id => deaths.IsWaiting(id) ? BedOf(id) : null);
     }
 
     /// <summary>La partita ospitata è chiusa: se l'ospite non stava giocando, nel menu non resta niente in corso.</summary>
@@ -869,6 +917,7 @@ public partial class Main : Node3D
         Campaign = null;
         _carried = null;
         _carriedBy = null;
+        _own = null;
         _remoteCharacter = false;
         _match = null;
         JoinCreation = null;

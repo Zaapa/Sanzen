@@ -9,4 +9,6 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="FitsStanding">Lì un corpo in piedi ci sta (SNZ-112): sotto un ostacolo basso no.</param>
 /// <param name="FloorBefore">La quota del pavimento sotto l'ultima posizione buona (SNZ-118), o <c>null</c> se non ce n'è vicino.</param>
 /// <param name="Floor">E quella sotto questa.</param>
-public readonly record struct Footing(bool IsSupported, bool CrossesFloor, bool FitsStanding = true, float? FloorBefore = null, float? Floor = null);
+/// <param name="FitsBody">Il corpo, nella posa che il client dice, non è dentro un muro, un'anta o una lastra, né ci passa in mezzo fra l'ultima
+/// posizione buona e questa (SNZ-127): vale per ogni posa, anche per chi si dice accovacciato, in scivolata, in salto o in dash.</param>
+public readonly record struct Footing(bool IsSupported, bool CrossesFloor, bool FitsStanding = true, float? FloorBefore = null, float? Floor = null, bool FitsBody = true);

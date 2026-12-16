@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … } }");
                 return null;
             }
 
@@ -124,6 +124,9 @@ internal static class ParametersReader
             CheckRelay(parameters.Relay, Report);
             CheckFace(parameters.Face, Report);
             CheckEnemies(parameters.Enemies, parameters.Noise, Report);
+            RequirePositive(parameters.Death.RespawnSeconds, Path(nameof(GameParameters.Death), nameof(DeathParameters.RespawnSeconds)), Report);
+            RequirePositive(parameters.Death.CorpseDays, Path(nameof(GameParameters.Death), nameof(DeathParameters.CorpseDays)), Report);
+            RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
             return errors.Count > before ? null : parameters;
         }
     }
@@ -211,6 +214,7 @@ internal static class ParametersReader
         RequirePositive(enemies.WindupSeconds, Enemy(nameof(EnemyParameters.WindupSeconds)), report);
         RequirePositive(enemies.CorpseSeconds, Enemy(nameof(EnemyParameters.CorpseSeconds)), report);
         Radius(enemies.LootSpread, Enemy(nameof(EnemyParameters.LootSpread)));
+        Share(enemies.AttackReach, Enemy(nameof(EnemyParameters.AttackReach)), least: false);
         Radius(noise.Step, Sound(nameof(NoiseParameters.Step)));
         Radius(noise.Run, Sound(nameof(NoiseParameters.Run)));
         Radius(noise.Dash, Sound(nameof(NoiseParameters.Dash)));

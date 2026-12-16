@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dqb8bs7osd0dx"
+path="res://.godot/imported/mod_faccia_veterano.bbmodel-91a13e5958a505cd10948c03a5fb9818.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_veterano.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_veterano.bbmodel-91a13e5958a505cd10948c03a5fb9818.scn"]
+
+[params]
+

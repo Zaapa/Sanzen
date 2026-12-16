@@ -33,7 +33,21 @@ public partial class GroundProbe : Node3D
     // e nemmeno chi è già dentro qualcosa, come chi bara, che toccherebbe quel muro a ogni quota.
     private const float WedgeDrop = 0.1f;
 
+    // Il corpo intero, dai piedi alla testa, come lo chiede PlayerController a BodySpace (SNZ-127): lo stesso raggio, e la stessa tolleranza.
+    // Fra due stati tanto lontani che in mezzo ci sta un muro (il corpo, largo due raggi, ci passerebbe di là senza toccarlo da nessuna parte)
+    // lo si guarda anche a metà strada, ogni AlongStep al più, ma con tutt'altra tolleranza: una sfera stretta, dal ginocchio in su. Lì un corpo
+    // onesto, coi messaggi persi, può aver girato uno spigolo o un bordo, e il segmento diritto gli taglia l'angolo.
+    private const float AlongFrom = (2f * (BodySpace.BodyRadius - BodySpace.Spare)) - 0.02f;
+    private const float AlongStep = 0.35f;
+    private const float AlongRadius = 0.2f;
+    private const float AlongBottom = 0.3f;
+    private const float AlongTop = 0.3f;
+    private const int MostAlong = 12;
+
     private ShapeCast3D _feet = null!;
+    private ShapeCast3D _body = null!;
+    private SphereShape3D _along = null!;
+    private SphereShape3D _whole = null!;
     private ShapeCast3D _lower = null!;
     private RayCast3D _line = null!;
     private Headroom _headroom = null!;
@@ -60,6 +74,10 @@ public partial class GroundProbe : Node3D
             Shape = new SphereShape3D { Radius = BodySpace.BodyRadius - BodySpace.Spare },
         };
         AddChild(_lower, false, InternalMode.Back);
+        _whole = new SphereShape3D { Radius = BodySpace.BodyRadius - BodySpace.Spare };
+        _along = new SphereShape3D { Radius = AlongRadius };
+        _body = new ShapeCast3D { Enabled = false, CollisionMask = Solid, MaxResults = 1, Shape = _whole };
+        AddChild(_body, false, InternalMode.Back);
         _line = new RayCast3D { Enabled = false, CollisionMask = ThirdPersonCamera.CameraLayer };
         AddChild(_feet, false, InternalMode.Back);
         _headroom = new Headroom();
@@ -71,6 +89,7 @@ public partial class GroundProbe : Node3D
     {
         _feet.Free();
         _lower.Free();
+        _body.Free();
         _line.Free();
         _headroom.Free();
     }
@@ -88,12 +107,67 @@ public partial class GroundProbe : Node3D
         {
             _feet.AddException(body);
             _lower.AddException(body);
+            _body.AddException(body);
         }
     }
 
     /// <summary>Com'è il terreno per chi era in <paramref name="from"/> e dice di essere in <paramref name="to"/>, in piedi o basso.</summary>
     public Footing Read(Vector3 from, bool wasLow, Vector3 to, bool isLow) =>
-        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.IsClear(to), FloorUnder(from), FloorUnder(to)) : new Footing(false, false);
+        to.IsFinite() ? new Footing(IsSupported(to), CrossesFloor(from + Middle(wasLow), to + Middle(isLow)), isLow || _headroom.IsClear(to), FloorUnder(from), FloorUnder(to), FitsBody(from, wasLow, to, isLow)) : new Footing(false, false);
+
+    // Se il corpo, nella posa detta, sta in `to`, e in mezzo fra `from` e `to` non c'è niente da passare (SNZ-127). Senza parametri, non si sa.
+    private bool FitsBody(Vector3 from, bool wasLow, Vector3 to, bool isLow)
+    {
+        if (_parameters is null)
+        {
+            return true;
+        }
+
+        _body.Shape = _whole;
+        if (!Fits(to, isLow))
+        {
+            return false;
+        }
+
+        // A metà strada vale la posa più bassa: chi si abbassa o si alza lo fa fra due messaggi.
+        var way = from.DistanceTo(to);
+        var halves = way > AlongFrom ? Mathf.Min(MostAlong, Mathf.FloorToInt(way / AlongStep)) : 0;
+        _body.Shape = _along;
+        var fits = true;
+        for (var half = 1; fits && half <= halves; half++)
+        {
+            fits = FitsAbove(from.Lerp(to, half / (halves + 1f)), wasLow || isLow);
+        }
+
+        _body.Shape = _whole;
+        return fits;
+    }
+
+    // Come Fits, per la sfera stretta e senza i primi e gli ultimi 30 cm: i gradini, le casse e gli orli che il corpo onesto ha scavalcato, e
+    // il soffitto che sfiora con la testa saltando, non contano. Un muro, o un'anta, sì.
+    private bool FitsAbove(Vector3 feet, bool isLow)
+    {
+        _body.GlobalPosition = feet + (Vector3.Up * (AlongBottom + AlongRadius));
+        _body.TargetPosition = Vector3.Up * Mathf.Max(0f, _parameters!.HeightOf(isLow) - AlongBottom - AlongTop - (2f * AlongRadius));
+        _body.ForceShapecastUpdate();
+        return !_body.IsColliding() && _body.GetClosestCollisionSafeFraction() >= 1f;
+    }
+
+    // Come BodySpace.Fits: la sfera sale dai piedi alla testa, e non deve toccare niente.
+    private bool Fits(Vector3 feet, bool isLow)
+    {
+        _body.GlobalPosition = feet + (Vector3.Up * BodySpace.BodyRadius);
+        _body.TargetPosition = Vector3.Up * Mathf.Max(0f, _parameters!.HeightOf(isLow) - (2f * BodySpace.BodyRadius));
+        _body.ForceShapecastUpdate();
+        return !_body.IsColliding() && _body.GetClosestCollisionSafeFraction() >= 1f;
+    }
+
+    /// <summary>Se in <paramref name="feet"/> un corpo in piedi sta a terra, senza toccare niente (SNZ-130: il posto di chi arriva col gruppo).</summary>
+    public bool HasRoom(Vector3 feet)
+    {
+        _body.Shape = _whole;
+        return feet.IsFinite() && IsSupported(feet) && (_parameters is null || Fits(feet, false));
+    }
 
     /// <summary>Dove si posa ciò che si lascia in <paramref name="at"/>: lì, o sul pavimento sotto se si è per aria.</summary>
     public Vector3 Under(Vector3 at)

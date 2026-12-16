@@ -48,17 +48,21 @@ CALENDULA = [T['foglie arancio'][5], T['foglie arancio'][4], T['foglie arancio']
 NODOSO = toni('corteccia', 3, 2, 1, 0)
 OCCHI = T['fiori bianchi'][2]
 PUPILLA = T['soffitto'][1]
+# Dove si monta la faccia che si muove (SNZ-150, prova/genera_facce.py), sulla testa: il socket_bocca. Sopracciglia e baffi sono suoi.
+FACCIA = {'blacksmith': (0, 28, -4), 'herbalist': (0, 23.5, -6)}
 
 
 # ---- decorazioni ------------------------------------------------------------------------------------------------------
 
-def occhi(riga, colonne, rughe=()):
-    """Gli occhi, un texel bianco e uno scuro verso il naso; sotto, la borsa. `rughe`: texel in ombra."""
+def occhi(riga, colonne, rughe=(), aperti=True):
+    """Gli occhi, un texel bianco e uno scuro verso il naso; sopra e sotto, la borsa. `rughe`: texel in ombra. Senza `aperti` resta
+    solo la borsa: gli occhi sono quelli del modulo della faccia (SNZ-150), che ci sta sopra."""
     def decora(lato, t, c):
         if lato == 'north':
             for x, dentro in colonne:
-                t.punto(x, riga, OCCHI)
-                t.punto(dentro, riga, PUPILLA)
+                if aperti:
+                    t.punto(x, riga, OCCHI)
+                    t.punto(dentro, riga, PUPILLA)
                 t.rett(min(x, dentro), riga + 1, 2, 1, c[2])
                 t.rett(min(x, dentro), riga - 1, 2, 1, c[2])
             for x, y in rughe:
@@ -153,7 +157,7 @@ def fabbro():
     m.cubo('torso', 'bretella_dietro_2', (-1, 18, 3), (1, 28, 4), cuoio, GUANTI, gira=(0, 0, -24), perno=(0, 23, 4))
     m.cubo('torso', 'bretella_anello', (-1.5, 21.5, 3.5), (1.5, 24.5, 4.5), metallo, RAME)
 
-    m.cubo('head', 'cranio', (-4, 28, -4), (4, 36, 4), pelle, p, decora=insieme(occhi(4, ((1, 2), (6, 5)), ((0, 5), (7, 5))), segno((2, 1), (3, 1), (5, 2), lati=('south', 'up'), colore=p[2])))
+    m.cubo('head', 'cranio', (-4, 28, -4), (4, 36, 4), pelle, p, decora=insieme(occhi(4, ((1, 2), (6, 5)), ((0, 5), (7, 5)), aperti=False), segno((2, 1), (3, 1), (5, 2), lati=('south', 'up'), colore=p[2])))
     m.cubo('head', 'corona', (-4.5, 29.5, 0.5), (4.5, 32.5, 4.5), ciocche, BARBA, decora=ciocche_grigie(1, 6))
     m.due('head', 'basetta', (-4.5, 29.5, -2.5), (-3.5, 33.5, 0.5), ciocche, [GRIGIA[1], GRIGIA[2], GRIGIA[2], GRIGIA[3]])
     m.due('head', 'orecchio', (-5.5, 30.5, -0.5), (-4.5, 32.5, 1.5), pelle, p)
@@ -167,6 +171,8 @@ def fabbro():
     m.cubo('head', 'barba_bassa', (-3.5, 23.5, -7), (3.5, 27.5, -5), ciocche, BARBA, decora=ciocche_grigie(3))
     m.due('head', 'treccia', (-3, 20.5, -7.5), (-1, 23.5, -5.5), ciocche, BARBA, decora=orlo)
     m.due('head', 'anello_barba', (-3.5, 21, -8), (-0.5, 22, -5), metallo, RAME)
+    m.togli('sopracciglio_l', 'sopracciglio_r', 'baffo_l', 'baffo_r')
+    m.socket('socket_bocca', 'head', FACCIA[m.nome])
 
     braccia(m, 2, (stoffa, CAMICIA), (pelle, p), (pelle, p))
     m.due('upper_arm', 'manica', (-11, 23, -2.5), (-6, 28, 2.5), stoffa, CAMICIA)
@@ -228,13 +234,15 @@ def erborista():
         fiore = (LAVANDA, CALENDULA, LAVANDA, CANUTA)[i]
         m.cubo('torso', f'fiore_{i + 1}', (x - 0.5, y + alto - 1, z - 0.5), (x + 2.5, y + alto + 1, z + 2.5), stoffa, fiore, gira=g, perno=(x + 1, y, z + 1))
 
-    m.cubo('head', 'cranio', (-3.5, 23.5, -6), (3.5, 30.5, 1), pelle, p, decora=insieme(occhi(3, ((1, 2), (5, 4)), ((0, 4), (6, 4), (1, 6), (5, 6))), sorriso))
+    m.cubo('head', 'cranio', (-3.5, 23.5, -6), (3.5, 30.5, 1), pelle, p, decora=occhi(3, ((1, 2), (5, 4)), ((0, 4), (6, 4), (1, 6), (5, 6)), aperti=False))
     m.cubo('head', 'capelli', (-4, 25, -2), (4, 30, 2), ciocche, CANUTA)
     m.due('head', 'ciuffo', (-4, 26, -5), (-3, 30, -2), ciocche, CANUTA, decora=orlo)
     m.cubo('head', 'crocchia', (-2, 24.5, 1.5), (2, 27.5, 4.5), ciocche, CANUTA)
     m.cubo('head', 'naso', (-1, 25.5, -8), (1, 27.5, -6), pelle, [p[0], p[0], p[1], p[2]], decora=segno((0, 1), (1, 1), colore=p[2]))
     m.due('head', 'gota', (-3, 25, -6.5), (-1, 26, -5.5), pelle, [p[2], p[2], p[2], p[3]])
     m.due('head', 'sopracciglio', (-3, 28, -7), (-1, 29, -6), ciocche, CANUTA, gira=(0, 0, 10))
+    m.togli('sopracciglio_l', 'sopracciglio_r')
+    m.socket('socket_bocca', 'head', FACCIA[m.nome])
     # Il cappello, alzato sul davanti: da sotto la falda il viso si vede.
     cappello = {'gira': (8, 0, 0), 'perno': (0, 30, -2.5)}
     m.cubo('head', 'falda', (-7.5, 29.5, -10), (7.5, 30.5, 5), stoffa, PAGLIA, decora=giri_di_paglia, **cappello)
@@ -287,11 +295,6 @@ def buio_dentro(lato, t, c):
     """Dentro la manica non arriva luce."""
     if lato == 'down':
         t.rett(0, 0, t.w, t.h, c[3])
-
-
-def sorriso(lato, t, c):
-    if lato == 'north':
-        t.rett(2, 5, 3, 1, T['terracotta'][1])
 
 
 # ---- pose e mani ------------------------------------------------------------------------------------------------------------

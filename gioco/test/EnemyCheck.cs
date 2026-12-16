@@ -12,6 +12,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.UI;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -21,9 +22,10 @@ namespace Sanzen.Tests;
 /// aspetto con le animazioni <c>idle</c>, <c>walk</c>, <c>attack</c> e <c>death</c>; due nemici girati dall'altra parte non si accorgono
 /// di chi sta fermo alle loro spalle, ma lo sentono correre, si girano, lo vedono e lo inseguono, e l'altro lo avvisa; lo raggiungono,
 /// preparano il colpo e gli tolgono vita; il personaggio li colpisce con l'attacco base finché il primo muore: fa l'animazione della
-/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Poi (SNZ-175) chi attacca con lo spostamento
-/// (<c>lunge</c>) balza in avanti e colpisce, e chi si sposta di lato quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c>
-/// pulsano da vivo e si spengono alla morte. Nessuna specie scritta qui: si scelgono dai dati.
+/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Chi prepara un colpo alle spalle accende l'avviso fuori
+/// schermo (SNZ-94). Poi (SNZ-175) chi attacca con lo spostamento (<c>lunge</c>) balza in avanti e colpisce, e chi si sposta di lato
+/// quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c> pulsano da vivo e si spengono alla morte. Nessuna specie scritta
+/// qui: si scelgono dai dati.
 /// </summary>
 public static class EnemyCheck
 {
@@ -158,14 +160,27 @@ public static class EnemyCheck
 
         Expect(enemies.All(enemy => enemy.Memory.Mode == AiMode.Chase && enemy.Memory.Target == hero.Id), $"dopo il rumore non lo inseguono tutti: {Modes(enemies)}");
 
-        // Lo raggiungono, preparano il colpo e lo colpiscono.
+        // Lo raggiungono, preparano il colpo e lo colpiscono; la camera guarda dall'altra parte, e l'avviso dice chi sta per colpire (SNZ-94).
+        play.Camera.SetLook(Mathf.Pi, 0f);
+        await Physics(host, 2);
+        var early = play.Marks.Shown.Count(mark => mark.Kind == MarkKind.Threat);
         var full = hero.Health.Max;
         var windup = false;
+        var behind = new Dictionary<Enemy, bool>(); // chi ha preparato un colpo alle spalle della camera, e se ha visto il segno
         for (var frame = 0; frame < MostFrames && hero.Health.Current == full; frame++)
         {
             await Physics(host, 1);
             windup |= enemies.Any(enemy => enemy.IsWindingUp && enemy.Animation?.CurrentAnimation == "attack");
+            // Chi prepara il colpo alle spalle della camera deve avere il segno; chi arriva fra la camera e il personaggio si vede, e non lo ha.
+            var threat = play.Marks.Shown.Any(mark => mark.Kind == MarkKind.Threat);
+            foreach (var enemy in enemies.Where(enemy => enemy.IsWindingUp && IsBehindCamera(play, enemy)))
+            {
+                behind[enemy] = behind.GetValueOrDefault(enemy) || threat;
+            }
         }
+
+        var unwarned = behind.Where(pair => !pair.Value).Select(pair => $"{pair.Key.Species.Id}/{pair.Key.Stage.Id}").ToList();
+        Expect(early == 0 && unwarned.Count == 0, $"preparando il colpo alle spalle non c'è l'avviso «sta per colpire» (prima {early}, senza: {string.Join(", ", unwarned)})");
 
         Expect(hero.Health.Current < full, $"raggiunto, nessuno gli toglie vita ({hero.Health.Current}/{full}); dove sono: {string.Join(", ", enemies.Select(enemy => $"{enemy.GlobalPosition.DistanceTo(play.Player.GlobalPosition):0.0} m"))}");
         Expect(windup && enemies.Any(enemy => enemy.AttacksShown > 0),
@@ -241,9 +256,15 @@ public static class EnemyCheck
             leaper.Patrol = [];
             hero.Health.Restore(hero.Health.Max);
             var health = hero.Health.Current;
-            var (from, at, way) = await Attack(host, leaper, null);
+            // La camera guarda dall'altra parte (verso +Z): chi balza prepara il colpo alle sue spalle, oltre la portata del morso ma entro
+            // quella che conta il balzo, e ha il segno «sta per colpire» (SNZ-94) per l'istante del colpo della sua abilità.
+            play.Camera.SetLook(Mathf.Pi, 0f);
+            await Physics(host, 2);
+            var behind = IsBehindCamera(play, leaper);
+            var (from, at, way, warned) = await Attack(host, play, leaper, null);
             expect(way > lunge.MetresAt(lunge.EndSeconds) * 0.6 && hero.Health.Current < health,
                 $"{name} non balza addosso al personaggio: dal gesto al colpo fa {way:0.00} m (da {from} a {at}), vita {hero.Health.Current}/{health}");
+            expect(behind && warned, $"{name} prepara il balzo alle spalle della camera ({behind}) senza l'avviso «sta per colpire» ({warned})");
 
             GD.Print($"[test-game] {name} balza di {way:0.00} m dal gesto al morso, vita {hero.Health.Current}/{health}");
 
@@ -254,7 +275,7 @@ public static class EnemyCheck
             hero.Health.Restore(hero.Health.Max);
             await Physics(host, 2);
             var aside = Start + new Vector3(2.5f, 0f, 0f);
-            (from, at, _) = await Attack(host, leaper, () => play.Player.PutBack(aside));
+            (from, at, _, _) = await Attack(host, play, leaper, () => play.Player.PutBack(aside));
             await Physics(host, 30);
             GD.Print($"[test-game] {name} schivato di lato: vita {hero.Health.Current}/{hero.Health.Max}, di lato {Mathf.Abs(at.X - from.X):0.00} m");
             expect(hero.Health.Current == hero.Health.Max && Mathf.Abs(at.X - from.X) < 0.5f,
@@ -264,11 +285,12 @@ public static class EnemyCheck
         }
     }
 
-    // Aspetta un attacco intero di chi balza: dove stava al gesto, dove sta al colpo, e quanta strada ha fatto; al distacco fa ciò che si chiede.
-    private static async Task<(Vector3 From, Vector3 At, float Way)> Attack(Node host, Enemy leaper, Action? atTakeoff)
+    // Aspetta un attacco intero di chi balza: dove stava al gesto, dove sta al colpo, quanta strada ha fatto e se mentre lo preparava c'era
+    // il segno «sta per colpire»; al distacco fa ciò che si chiede.
+    private static async Task<(Vector3 From, Vector3 At, float Way, bool Warned)> Attack(Node host, TestPlay play, Enemy leaper, Action? atTakeoff)
     {
         var from = leaper.GlobalPosition;
-        var (lunging, struck) = (false, false);
+        var (lunging, struck, warned) = (false, false, false);
         for (var frame = 0; frame < 400 && !struck; frame++)
         {
             await Physics(host, 1);
@@ -278,6 +300,7 @@ public static class EnemyCheck
                 continue;
             }
 
+            warned |= leaper.IsWindingUp && play.Marks.Shown.Any(mark => mark.Kind == MarkKind.Threat);
             if (leaper.IsLunging && !lunging)
             {
                 lunging = true;
@@ -288,8 +311,12 @@ public static class EnemyCheck
         }
 
         var at = leaper.GlobalPosition;
-        return (from, at, ((at - from) with { Y = 0f }).Length());
+        return (from, at, ((at - from) with { Y = 0f }).Length(), warned);
     }
+
+    // Se il nemico sta tutto dietro la camera, dai piedi alla testa: lì non si vede di sicuro, e l'avviso deve esserci.
+    private static bool IsBehindCamera(TestPlay play, Enemy enemy) =>
+        new[] { 0.1f, 1f, 1.7f }.All(height => play.Camera.IsPositionBehind(enemy.GlobalPosition + (Vector3.Up * height)));
 
     // Le luci di chi ne ha: accese da vivo, spente dopo l'animazione della morte.
     private static async Task Glow(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)

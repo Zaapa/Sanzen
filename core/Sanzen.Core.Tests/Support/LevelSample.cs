@@ -8,11 +8,11 @@ namespace Sanzen.Core.Tests.Support;
 /// <summary>I luoghi delle prove, scritti nel testo, coi pezzi veri di <c>gioco/dati/pezzi.json</c>.</summary>
 internal static class LevelSample
 {
-    /// <summary>Una stanza a posto: 8 × 8, alta 4, con la porta di 2 × 3 a sud, un nemico e una torcia.</summary>
+    /// <summary>Una stanza a posto: 8 × 8, alta 4, con la porta di 2 × 3 a sud, un nemico e una torcia; della tipologia <c>prova</c> (SNZ-168).</summary>
     public static readonly string Room = $"""
         sanzen-livello 1
         nome sala            // il nome del file
-        tipo stanza
+        tipo stanza prova
         ambiente chiuso cripta
         seme 5
         dimensioni 10 6 10

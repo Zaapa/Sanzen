@@ -11,7 +11,7 @@ namespace Sanzen.UI;
 /// <summary>
 /// L'avviso «Livello N» (T-014): compare quando il personaggio di questo PC sale di livello
 /// (<see cref="CharacterLeveledUp"/>, che arriva da <see cref="GameEvents"/>) e sparisce allo scadere del
-/// timer della scena. Solo presentazione: il livello lo decide Sanzen.Core.
+/// timer della scena. Solo presentazione: il livello lo decide Sanzen.Core. Mostra anche altri avvisi brevi (<see cref="ShowText"/>).
 /// </summary>
 public partial class LevelNotice : CanvasLayer
 {
@@ -47,10 +47,16 @@ public partial class LevelNotice : CanvasLayer
     /// <summary>Mostra «Livello <paramref name="level"/>» e fa ripartire il timer che lo toglie.</summary>
     public void ShowLevel(int level)
     {
-        Label.Text = TextTemplate.Fill(Tr(TextKey), new Dictionary<string, string>
+        ShowText(TextTemplate.Fill(Tr(TextKey), new Dictionary<string, string>
         {
             ["level"] = level.ToString(CultureInfo.InvariantCulture),
-        });
+        }));
+    }
+
+    /// <summary>Mostra un altro avviso già tradotto, come «Livello N» e per lo stesso tempo (SNZ-130: chi decide in gruppo).</summary>
+    public void ShowText(string text)
+    {
+        Label.Text = text;
         Label.Visible = true;
         HideTimer.Start();
     }

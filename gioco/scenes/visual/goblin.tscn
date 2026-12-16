@@ -1,10 +1,18 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://asset/modelli/goblin.bbmodel" id="1_model"]
 [ext_resource type="Script" path="res://src/Gameplay/ModularRig.cs" id="2_rig"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_faccia_goblin.bbmodel" id="3_faccia"]
+[ext_resource type="Script" path="res://src/Gameplay/CharacterFace.cs" id="4_face"]
 
 [node name="Goblin" type="Node3D"]
 script = ExtResource("2_rig")
+Modules = Dictionary[String, PackedScene]({
+"socket_bocca": ExtResource("3_faccia")
+})
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="Face" type="Node" parent="."]
+script = ExtResource("4_face")
