@@ -37,9 +37,6 @@ public static class ForgeThemeCheck
     private static readonly string[] Fonts = ["cinzel", "alegreya_sans", "jetbrains_mono", "pixelify_sans"];
     private static readonly string[] SceneFolders = ["res://scenes/ui", "res://scenes/boot"];
 
-    // Le scene della creazione del personaggio, che SNZ-195 rifà: lo stile lo prendono quando quella card è unita.
-    private static readonly string[] NotYet = ["res://scenes/ui/character_creation.tscn", "res://scenes/ui/appearance_picker.tscn"];
-
     // Ogni tipo di controllo coi suoi stili: il tema li deve avere tutti, suoi.
     private static readonly (string Type, string[] Styles)[] Dressed =
     [
@@ -134,7 +131,7 @@ public static class ForgeThemeCheck
     private static List<string> ScenesDoNotRetouch()
     {
         var failures = new List<string>();
-        foreach (var path in SceneFolders.SelectMany(ScenesUnder).Where(path => !NotYet.Contains(path)))
+        foreach (var path in SceneFolders.SelectMany(ScenesUnder))
         {
             var text = Godot.FileAccess.GetFileAsString(path);
             foreach (var forbidden in new[] { "theme_override_colors", "theme_override_font_sizes" })

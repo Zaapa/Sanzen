@@ -241,6 +241,31 @@ public sealed class AppearanceTests
         }
     }
 
+    // SNZ-195: l'anteprima di una voce porta i pezzi di partenza, i colori scelti e la voce al suo posto; cambia solo coi colori.
+    [Fact]
+    public void APreview_HasTheStartingPieces_TheChosenColors_AndThePiece()
+    {
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
+        var start = Appearances.Starting(content);
+        foreach (var slot in AppearanceSlots.All.Where(slot => !AppearanceSlots.IsDye(slot)))
+        {
+            foreach (var id in AppearanceSlots.Choices(content, slot))
+            {
+                var preview = AppearanceSlots.Preview(content, Chosen, slot, id);
+                Assert.Equal(id, AppearanceSlots.Chosen(preview, slot));
+                Assert.Equal((Chosen.Skin, Chosen.HairDye, Chosen.EyesDye, Chosen.TopDye, Chosen.BottomDye, Chosen.ShoesDye), (preview.Skin, preview.HairDye, preview.EyesDye, preview.TopDye, preview.BottomDye, preview.ShoesDye));
+                foreach (var other in AppearanceSlots.All.Where(other => other != slot && !AppearanceSlots.IsDye(other)))
+                {
+                    Assert.Equal(AppearanceSlots.Chosen(start, other), AppearanceSlots.Chosen(preview, other));
+                }
+
+                // Un altro pezzo scelto non la cambia; un altro colore sì.
+                Assert.Equal(preview, AppearanceSlots.Preview(content, Chosen with { Hair = start.Hair, Top = start.Top, Beard = start.Beard }, slot, id));
+                Assert.NotEqual(preview, AppearanceSlots.Preview(content, Chosen with { Skin = new("skin_test") }, slot, id));
+            }
+        }
+    }
+
     [Fact]
     public void TheGameData_HasSomethingToChoose_AndEveryToneIsInThePalette()
     {

@@ -843,13 +843,11 @@ public partial class Main : Node3D
         }
 
         GameMenu?.Close();
+        // La stessa schermata a tutto schermo di «Nuova partita» (SNZ-195), senza il passo del salvataggio.
         var layer = new CanvasLayer { Name = "JoinCreation" };
-        var center = new CenterContainer();
-        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var screen = GameScenes.Instantiate<CharacterCreationScreen>(CharacterCreationScene);
         screen.ForJoinedGame = true;
-        center.AddChild(screen);
-        layer.AddChild(center);
+        layer.AddChild(screen);
         World.GetChild(0).AddChild(layer);
         screen.ShowChoices(CharacterChoices.From(Simulation!.Content), Wardrobe);
         screen.FocusFirst();
@@ -866,7 +864,7 @@ public partial class Main : Node3D
     {
         if (JoinCreation is { } screen && IsInstanceValid(screen))
         {
-            var layer = screen.GetParent().GetParent();
+            var layer = screen.GetParent();
             layer.GetParent().RemoveChild(layer);
             layer.QueueFree();
         }

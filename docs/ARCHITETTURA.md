@@ -197,6 +197,12 @@
 > posto di `stackable` e del parametro globale `inventory.maxStack`. In `Core`: `Common/CellGrid` e `CellSize` (la geometria, che usano le regole e la
 > lettura del salvataggio), `CharacterInventory` a griglia con `Fits`, `CoveredBy`, `Read`, e `ItemRules.Arrange`. Salvataggio alla versione 8 con la
 > migrazione dalla 7; in rete `ItemArrange` (18), `NetPlacedItem` e `InventoryUpdate.PutAt`, `protocolVersion` 22.
+>
+> **Versione 1.50** (16/12/2026, card SNZ-195): «Nuova partita» in due passi (§7.3 «Nuova partita»): il salvataggio (`NewGameScreen`, nome
+> proposto da `NewGame.ProposedName`) e poi la schermata del personaggio a tutto schermo, con le schede di `CreationTabs` (`Core/Data/Registries`),
+> i riquadri di razze, classi e job (`ChoiceCard`, a misura fissa), le anteprime dei pezzi (`PieceCard`, `AppearanceSlots.Preview`) e i campioni
+> delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
+> (LB e RB, Q ed E). Le razze hanno la descrizione (`race.<id>.desc`). Nessun messaggio nuovo: `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -826,6 +832,28 @@ dipendenze fra loro sono in §11.4 (dalla 1.1).
 avviano comunque una sessione ENet da ospite **senza porte aperte** (si gioca da soli con lo stesso
 codice della cooperativa: T-009, «anche da soli»); «Ospita» la apre agli altri.
 
+**Nuova partita** (T-013, SNZ-195) è in due passi. Prima il salvataggio, `NewGameScreen` nel centro del menu: il nome della partita, con
+un nome proposto già scritto e selezionato (`NewGame.ProposedName`: il modello tradotto `menu.new_game.proposed_name` col primo numero
+che nessuna partita di questo PC porta). «Avanti» apre la schermata del personaggio, `CharacterCreationScreen`, a tutto schermo: il nome
+del personaggio sopra le schede di `CreationTabs` (razza e classe, corpo e viso, capelli, vestiti) e accanto il personaggio grande
+(`AppearancePicker`). Razze, classi e job sono riquadri (`ChoiceCard`) col nome e la descrizione dei registri, tutti della misura fissa
+della scena in un `HFlowContainer`: la descrizione va a capo dentro e ciò che non ci sta finisce coi puntini (un `Button` non è un
+contenitore, e la misura dei testi che porta dentro non la vede). Le tinte sono campioni della tavolozza (`ColorSwatch`, il tono principale
+di ogni tinta di `tinte.json`); capigliature, barbe, facce e vestiti sono riquadri con l'anteprima 3D (`PieceCard`): un `SubViewport` col
+corpo base vestito di `AppearanceSlots.Preview` (i pezzi di partenza, i colori scelti e quella voce), fermo (la faccia e i capelli non
+lavorano a ogni fotogramma) e disegnato una volta (`UpdateMode.Once`), di nuovo solo quando cambia un colore. Le anteprime pesano (un
+mondo e un corpo per voce): ci sono solo mentre la schermata del personaggio si vede, e si liberano quando si nasconde, così il menu,
+«Continua» e ogni `Main` delle prove non le costruiscono. Sotto le schede una riga (`Detail`) dice la descrizione intera del riquadro
+col focus o sotto il mouse, che nel riquadro può finire coi puntini. Le scene che un oggetto della partita carica e conserva (i pezzi
+delle classi in `ClassOutfits`, le pose delle facce in `Wardrobe`) passano da `GameScenes.Load`, che le tiene come le scene riaperte
+(«Uscire», SNZ-92): con la partita se ne andrebbero, e ricaricate dalla partita dopo darebbero «Handle is not initialized». Le anteprime di una scelta
+hanno la stessa camera ortogonale, sullo spazio di tutti i suoi pezzi (`PreviewDegrees`, `PreviewMargin`, `PreviewMinExtent` nella scena
+di `AppearancePicker`). La voce scelta resta premuta. `CreationLayoutCheck` (livello 2) guarda che a 1280×720, 1920×1080 e 2560×1440
+nessun riquadro, etichetta o anteprima delle schede si sovrapponga a un altro, e le anteprime. LB e RB (azioni `menu_tab_previous` e `menu_tab_next`; Q ed E sulla tastiera, che nel campo del nome si scrivono) cambiano
+scheda, col focus sulla prima voce. «Indietro» dal personaggio torna al salvataggio, col nome scritto e il personaggio com'era; la
+partita si scrive solo con «Crea», quindi annullare non lascia partite a metà. Chi si unisce la prima volta usa la stessa schermata a
+tutto schermo (`ForJoinedGame`), senza il passo del salvataggio.
+
 **La camera** (D-53, A-32, T-067): una sola, `ThirdPersonCamera`, in `gioco/src/World/` e
 `gioco/scenes/world/third_person_camera.tscn`, figlia del luogo e legata al giocatore locale. Prospettica. I
 valori sono quelli che la persona ha provato e stanno nella scena, come `[Export]`: sono presentazione, non
@@ -1064,7 +1092,8 @@ caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.
 - **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
   tendina (`PopupMenu`), `CheckBox` e `CheckButton` (icone `GradientTexture2D` a fasce nette, di testo), schede (`TabContainer`,
   `TabBar`), campi di testo, cursori e barre di scorrimento. Il focus è un bordo color brace che si vede col controller.
-- Le scene della creazione del personaggio (`character_creation.tscn`, `appearance_picker.tscn`) aspettano SNZ-195, che le rifà.
+- Le scene della creazione del salvataggio e del personaggio (SNZ-195) vestono il tema come le altre: titolo `HeaderLabel`, nome dei
+  riquadri `SubheaderLabel`, voce scelta `ValueLabel`, suggerimento `SmallLabel`, errore `WarningLabel`.
 
 Lo prova `strumenti/test-interfaccia` (livello 2, `ForgeThemeCheck`); con `-Catture` ridipinge ogni schermata di oggi e il
 campionario dei controlli in `build/da-guardare/forgia/` (`UiPicture`, senza finestra).

@@ -154,11 +154,11 @@ public static class MenuCheck
             failures.Add("menu: «annulla» in «Unisciti» non riporta al menu col focus su Join");
         }
 
-        // Col mouse: un clic su «Nuova partita» apre la creazione del personaggio (T-013), non ancora la partita.
+        // Col mouse: un clic su «Nuova partita» apre il salvataggio (SNZ-195), non ancora il personaggio né la partita.
         await Click(host, menu.NewGameButton);
-        if (!menu.CharacterCreation.Visible || menu.Home.Visible || main.World.GetChildCount() != 0)
+        if (!menu.NewGameScreen.Visible || menu.CharacterCreation.Visible || menu.Home.Visible || main.World.GetChildCount() != 0)
         {
-            failures.Add($"menu: un clic su «Nuova partita» non apre la creazione del personaggio (scene sotto World: {main.World.GetChildCount()})");
+            failures.Add($"menu: un clic su «Nuova partita» non apre il salvataggio (scene sotto World: {main.World.GetChildCount()})");
         }
 
         Stop(host, main);
@@ -288,16 +288,16 @@ public static class MenuCheck
 
         menu.NewGameButton.GrabFocus();
         await JoypadButton(host, JoyButton.A);
-        if (!menu.CharacterCreation.Visible)
+        if (!menu.NewGameScreen.Visible)
         {
-            failures.Add("menu: il pulsante A del controller su «Nuova partita» non apre la creazione del personaggio");
+            failures.Add("menu: il pulsante A del controller su «Nuova partita» non apre il salvataggio");
         }
 
-        menu.CharacterCreation.BackButton.GrabFocus();
+        menu.NewGameScreen.BackButton.GrabFocus();
         await JoypadButton(host, JoyButton.B);
-        if (menu.CharacterCreation.Visible || !menu.Home.Visible || Focus(menu) != menu.NewGameButton)
+        if (menu.NewGameScreen.Visible || !menu.Home.Visible || Focus(menu) != menu.NewGameButton)
         {
-            failures.Add("menu: il pulsante B del controller nella creazione del personaggio non torna al menu");
+            failures.Add("menu: il pulsante B del controller nel salvataggio non torna al menu");
         }
 
         Stop(host, main);

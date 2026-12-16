@@ -56,6 +56,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await OptionsCheck.Run(this, scene));
         failures.AddRange(await GraphicsCheck.Run(this, scene));
         failures.AddRange(await CharacterCreationCheck.Run(this, scene));
+        failures.AddRange(await CreationLayoutCheck.Run(this, scene));
         failures.AddRange(await AppearanceCheck.Run(this, scene));
         failures.AddRange(await ClassOutfitCheck.Run(this, scene));
         failures.AddRange(await FaceCheck.Run(this, scene));

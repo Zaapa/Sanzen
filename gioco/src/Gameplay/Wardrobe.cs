@@ -62,7 +62,7 @@ public sealed class Wardrobe
         foreach (var eyes in content.Eyes.All)
         {
             var path = $"{ModelFolder}{eyes.Model}.bbmodel";
-            if (!ResourceLoader.Exists(path) || FacePoses.Read(GD.Load<PackedScene>(path)) is not { } poses)
+            if (!ResourceLoader.Exists(path) || FacePoses.Read(GameScenes.Load(path)) is not { } poses)
             {
                 GD.PushError($"[facce] {path} non c'è o non ha le pose: {eyes.Id} non si vede");
                 continue;
