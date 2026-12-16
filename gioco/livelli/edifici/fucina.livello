@@ -324,7 +324,7 @@ barile 10.3 0 2.4 30
 barile 11.2 0 2.45 75
 insegna_fucina 13.7 1.05 0.5 90
 lampada_soffitto 4.3 3.6 13.6 82.5
-luce_lampada 4.3 3.6 13.6 0 luce 1.3 6
+luce_lampada 3.6 3.6 15.55 0 luce 1.3 6
 lampada_soffitto 11.7 3.6 13.6 267.5
 luce_lampada 11.7 3.6 13.6 0 luce 1.3 6
 

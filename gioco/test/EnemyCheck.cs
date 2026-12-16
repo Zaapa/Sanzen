@@ -30,6 +30,15 @@ namespace Sanzen.Tests;
 public static class EnemyCheck
 {
     private const int MostFrames = 900;
+
+    // SNZ-204: l'istante del colpo della clip `attack` di ogni modello, da gioco/asset/ELENCO.md.
+    private static readonly Dictionary<string, double> ClipStrike = new()
+    {
+        ["goblin"] = 0.567,
+        ["goblin_veteran"] = 0.833,
+        ["lantern_spider"] = 0.5,
+        ["pit_grub"] = 0.467,
+    };
     private static readonly Vector3 Start = new(-8f, 0f, 3.5f);
 
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
@@ -166,11 +175,19 @@ public static class EnemyCheck
         var early = play.Marks.Shown.Count(mark => mark.Kind == MarkKind.Threat);
         var full = hero.Health.Max;
         var windup = false;
+        List<(Enemy Enemy, double Position, double Expected)>? hitAt = null; // chi era in clip al primo colpo preso, e a che punto
         var behind = new Dictionary<Enemy, bool>(); // chi ha preparato un colpo alle spalle della camera, e se ha visto il segno
         for (var frame = 0; frame < MostFrames && hero.Health.Current == full; frame++)
         {
             await Physics(host, 1);
             windup |= enemies.Any(enemy => enemy.IsWindingUp && enemy.Animation?.CurrentAnimation == "attack");
+            if (hitAt is null && hero.Health.Current < full)
+            {
+                // SNZ-204: chi lo ha colpito sta dentro la sua clip, e la clip ha già raggiunto l'istante del colpo (ELENCO), entro un fotogramma.
+                hitAt = enemies.Where(enemy => enemy.Animation?.CurrentAnimation == "attack" && ClipStrike.ContainsKey(enemy.Stage.Visual))
+                    .Select(enemy => (Enemy: enemy, Position: enemy.Animation!.CurrentAnimationPosition, Expected: ClipStrike[enemy.Stage.Visual]))
+                    .ToList();
+            }
             // Chi prepara il colpo alle spalle della camera deve avere il segno; chi arriva fra la camera e il personaggio si vede, e non lo ha.
             var threat = play.Marks.Shown.Any(mark => mark.Kind == MarkKind.Threat);
             foreach (var enemy in enemies.Where(enemy => enemy.IsWindingUp && IsBehindCamera(play, enemy)))
@@ -182,6 +199,8 @@ public static class EnemyCheck
         var unwarned = behind.Where(pair => !pair.Value).Select(pair => $"{pair.Key.Species.Id}/{pair.Key.Stage.Id}").ToList();
         Expect(early == 0 && unwarned.Count == 0, $"preparando il colpo alle spalle non c'è l'avviso «sta per colpire» (prima {early}, senza: {string.Join(", ", unwarned)})");
 
+        Expect(hitAt is { Count: > 0 } && hitAt.Any(each => each.Position >= each.Expected - (1.0 / 60)),
+            $"la vita cala prima dell'istante del colpo della clip: {string.Join(", ", (hitAt ?? []).Select(each => $"{each.Enemy.Stage.Id} a {each.Position:0.000} s, colpo a {each.Expected:0.000} s"))}");
         Expect(hero.Health.Current < full, $"raggiunto, nessuno gli toglie vita ({hero.Health.Current}/{full}); dove sono: {string.Join(", ", enemies.Select(enemy => $"{enemy.GlobalPosition.DistanceTo(play.Player.GlobalPosition):0.0} m"))}");
         Expect(windup && enemies.Any(enemy => enemy.AttacksShown > 0),
             $"il colpo arriva senza il gesto che lo prepara: {string.Join(", ", enemies.Select(enemy => $"{enemy.Stage.Id} gesti {enemy.AttacksShown}, {enemy.Animation?.CurrentAnimation}, prepara {enemy.IsWindingUp}"))}");

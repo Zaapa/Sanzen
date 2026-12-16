@@ -18,7 +18,7 @@ public static class TestParameters
     public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5, int morningHour = 7) => $$"""
         {
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}}, "morningHour": {{morningHour}} },
-          "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0 },
+          "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0, "floor": { "rooms": 8, "mainPathMin": 4, "mainPathMax": 6, "deviationsMin": 1, "deviationsMax": 3, "secretZones": 1, "fightStreak": 2, "enemyChance": 0.6, "lootChance": 0.3, "breakableChance": 0.5 } },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
           "combat": { "remoteReachTolerance": 0.75, "sheatheAfterSeconds": 6.0, "drawSeconds": 0.25, "drawGripShare": 0.4, "drawClearShare": 0.6, "hitStopSeconds": 0.04, "heavyHitStopSeconds": 0.06, "hitCameraDegrees": 1.0, "aimingPace": 0.5, "chargeSeconds": 1.0, "leastCharge": 0.25 },
           {{progression}},

@@ -1,3 +1,9 @@
 {
-  "entries": []
+  "entries": [
+    { "id": "primo_dungeon", "composer": "room_graph", "roomGroup": "primo_dungeon", "floors": 10, "species": [
+      { "speciesId": "pit_grub", "weight": 3, "floors": [1, 4] },
+      { "speciesId": "lantern_spider", "weight": 2, "floors": [1, 4] },
+      { "speciesId": "goblin", "weight": 1, "floors": [5, 10] }
+    ] }
+  ]
 }
