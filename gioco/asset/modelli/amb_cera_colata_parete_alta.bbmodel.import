@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bqctbhlbe1bhg"
+path="res://.godot/imported/amb_cera_colata_parete_alta.bbmodel-f00b98b93defcc0d54e1157f7423a36d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cera_colata_parete_alta.bbmodel"
+dest_files=["res://.godot/imported/amb_cera_colata_parete_alta.bbmodel-f00b98b93defcc0d54e1157f7423a36d.scn"]
+
+[params]
+
