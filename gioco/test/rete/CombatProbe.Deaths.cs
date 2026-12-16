@@ -134,6 +134,7 @@ public partial class CombatProbe
         Check(Play.Player.GlobalPosition.DistanceTo(bed) < 1.5f && Own.Health.Current == Own.Health.Max, $"e ci resta, a vita piena ({Play.Player.GlobalPosition}, {Own.Health.Current}/{Own.Health.Max})");
         Check(Mine.Slots.All(pile => pile is null) && Play.Play!.Carried!.Equipment.Weapon is null && Progress(Elio) == level, $"vuoto, col livello di prima ({Progress(Elio)})");
         Check(Corpses().Any(corpse => corpse.GlobalPosition.DistanceTo(fallen) < 1f && corpse.Visible), "il corpo è rimasto dov'era, e si vede");
+        Step("m-corpo-visto");
         await WaitStep("m-svuotato");
         Check(await WaitUntil(() => Corpses().Count == 0, 5) && Mine.Slots.All(pile => pile is null), $"svuotato da Fulvia, il corpo sparisce anche per Elio ({Corpses().Count}), che resta vuoto");
         Step("m-fine-elio");
@@ -194,6 +195,7 @@ public partial class CombatProbe
         var bed = ParsePosition(await WaitStep("m-rinato"));
         Check(await WaitUntil(() => !Pawn(Elio).IsDead && Pawn(Elio).GlobalPosition.DistanceTo(bed) < 1.5f, 10), $"Fulvia vede Elio rinato al letto ({Pawn(Elio).GlobalPosition}, letto {bed})");
         Check(await WaitUntil(() => Corpses().Any(corpse => corpse.GlobalPosition.DistanceTo(fallen) < 1f && corpse.Visible), 5), "e vede il corpo rimasto dov'era");
+        await WaitStep("m-corpo-visto"); // Fulvia lo svuota solo dopo che Elio ha visto il suo corpo rimasto.
         await LootElio(fallen);
         Step("m-svuotato");
         Step("m-fine-fulvia");
