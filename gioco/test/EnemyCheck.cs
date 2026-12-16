@@ -10,6 +10,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.UI;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -19,7 +20,8 @@ namespace Sanzen.Tests;
 /// aspetto con le animazioni <c>idle</c>, <c>walk</c>, <c>attack</c> e <c>death</c>; due nemici girati dall'altra parte non si accorgono
 /// di chi sta fermo alle loro spalle, ma lo sentono correre, si girano, lo vedono e lo inseguono, e l'altro lo avvisa; lo raggiungono,
 /// preparano il colpo e gli tolgono vita; il personaggio li colpisce con l'attacco base finché il primo muore: fa l'animazione della
-/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Nessuna specie scritta qui.
+/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Chi prepara un colpo alle spalle accende l'avviso fuori
+/// schermo (SNZ-94). Nessuna specie scritta qui.
 /// </summary>
 public static class EnemyCheck
 {
@@ -148,14 +150,21 @@ public static class EnemyCheck
 
         Expect(enemies.All(enemy => enemy.Memory.Mode == AiMode.Chase && enemy.Memory.Target == hero.Id), $"dopo il rumore non lo inseguono tutti: {Modes(enemies)}");
 
-        // Lo raggiungono, preparano il colpo e lo colpiscono.
+        // Lo raggiungono, preparano il colpo e lo colpiscono; la camera guarda dall'altra parte, e l'avviso dice chi sta per colpire (SNZ-94).
+        play.Camera.SetLook(Mathf.Pi, 0f);
+        await Physics(host, 2);
+        var early = play.Marks.Shown.Count(mark => mark.Kind == MarkKind.Threat);
         var full = hero.Health.Max;
         var windup = false;
+        var warned = false;
         for (var frame = 0; frame < MostFrames && hero.Health.Current == full; frame++)
         {
             await Physics(host, 1);
             windup |= enemies.Any(enemy => enemy.IsWindingUp && enemy.Animation?.CurrentAnimation == "attack");
+            warned |= enemies.Any(enemy => enemy.IsWindingUp) && play.Marks.Shown.Any(mark => mark.Kind == MarkKind.Threat);
         }
+
+        Expect(early == 0 && warned, $"preparando il colpo alle spalle non c'è l'avviso «sta per colpire» (prima {early}, durante {warned})");
 
         Expect(hero.Health.Current < full, $"raggiunto, nessuno gli toglie vita ({hero.Health.Current}/{full}); dove sono: {string.Join(", ", enemies.Select(enemy => $"{enemy.GlobalPosition.DistanceTo(play.Player.GlobalPosition):0.0} m"))}");
         Expect(windup && enemies.Any(enemy => enemy.AttacksShown > 0),

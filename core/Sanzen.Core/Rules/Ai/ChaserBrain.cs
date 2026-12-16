@@ -7,7 +7,8 @@ namespace Sanzen.Core.Rules.Ai;
 /// Il cervello <c>chaser</c> (SNZ-21, ARCHITETTURA §11.3): fermo o di pattuglia; sente un rumore e si mette in allerta, girato da
 /// quella parte, poi va a vedere; vede un giocatore davanti a sé, entro <c>senses.sightDistance</c> e senza un muro in mezzo, e lo
 /// insegue, e da vicino lo attacca; se lo perde di vista cerca intorno all'ultimo punto in cui l'ha visto; se il giocatore va oltre
-/// <c>senses.giveUpDistance</c>, o la ricerca non trova niente, rinuncia e torna al suo posto. Chi si mette in allerta avvisa i vicini.
+/// <c>senses.giveUpDistance</c>, o la ricerca non trova niente, rinuncia e torna al suo posto; chi lo colpisce, però, lo insegue anche più
+/// lontano per <c>senses.grudgeSeconds</c> dal colpo. Chi si mette in allerta avvisa i vicini.
 /// I tempi e le misure comuni sono in <c>enemies</c> di <c>parametri.json</c>, i sensi nello stadio. Niente stato qui: ciò che ricorda
 /// torna in <see cref="AiIntent.Memory"/>.
 /// </summary>
@@ -31,11 +32,18 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
         var memory = self.Memory;
         if (memory.Mode == AiMode.Chase)
         {
-            return Chase(perception, self, memory);
+            // Chi insegue, se lo colpisce ancora, non lo molla per altri senses.grudgeSeconds; se no il tempo passa.
+            var grudge = perception.HurtBy == memory.Target ? self.Senses.GrudgeSeconds : Math.Max(0, memory.GrudgeSeconds - perception.DeltaSeconds);
+            return Chase(perception, self, memory with { GrudgeSeconds = grudge });
         }
 
-        // Chi lo colpisce, o chi vede, lo fa inseguire.
-        if ((Attacker(perception) ?? Noticed(perception, self)) is { } spotted)
+        // Chi lo colpisce lo fa inseguire, anche da lontano; e chi vede.
+        if (Attacker(perception) is { } attacker)
+        {
+            return Chase(perception, self, new AiMemory(AiMode.Chase, attacker.Position, attacker.Id, GrudgeSeconds: self.Senses.GrudgeSeconds), raisesAlarm: true);
+        }
+
+        if (Noticed(perception, self) is { } spotted)
         {
             return Chase(perception, self, new AiMemory(AiMode.Chase, spotted.Position, spotted.Id), raisesAlarm: true);
         }
@@ -93,7 +101,7 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
             : Walk(memory with { Mode = AiMode.Investigate, Seconds = left }, memory.Point);
     }
 
-    // Insegue chi ha visto: lo attacca se è a portata, lo cerca se lo perde di vista, rinuncia se va troppo lontano.
+    // Insegue chi ha visto: lo attacca se è a portata, lo cerca se lo perde di vista, rinuncia se va troppo lontano (se non l'ha appena colpito).
     private AiIntent Chase(AiPerception perception, EnemySelf self, AiMemory memory, bool raisesAlarm = false)
     {
         if (Find(perception, memory.Target) is not { } target)
@@ -105,7 +113,7 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
         }
 
         var distance = Flat(target.Position - self.Position);
-        if (distance > self.Senses.GiveUpDistance)
+        if (distance > self.Senses.GiveUpDistance && memory.GrudgeSeconds <= 0)
         {
             return GoHome(self, new AiMemory(AiMode.Return));
         }
@@ -159,21 +167,11 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
     {
         SensedPlayer? nearest = null;
         var best = double.MaxValue;
-        var forward = new Vector2(-MathF.Sin(self.Yaw), -MathF.Cos(self.Yaw));
-        var halfCone = self.Senses.SightDegrees / 2;
         for (var index = 0; index < perception.Players.Count; index++)
         {
             var player = perception.Players[index];
-            var offset = player.Position - self.Position;
-            var distance = Flat(offset);
-            if (!player.IsInClearView || distance > self.Senses.SightDistance || distance >= best)
-            {
-                continue;
-            }
-
-            var flat = new Vector2(offset.X, offset.Z);
-            var degrees = distance < 1e-3 ? 0 : Math.Acos(Math.Clamp(Vector2.Dot(flat / (float)distance, forward), -1f, 1f)) * 180 / Math.PI;
-            if (degrees <= halfCone + 1e-6)
+            var distance = Flat(player.Position - self.Position);
+            if (player.IsInClearView && distance < best && Sight.Covers(self.Senses, self.Position, self.Yaw, player.Position))
             {
                 (nearest, best) = (player, distance);
             }

@@ -145,7 +145,8 @@
 > **Versione 1.37** (16/12/2026, card SNZ-21): i nemici (§7.5 «I nemici»): `specie.json` con stadi, sensi e bottino (§8.1, §11.2), il cervello
 > `chaser` con la vista e l'udito in `Core/Rules/Ai` (§11.3), i rumori dei giocatori (`noise` in `parametri.json`), `enemies` in `parametri.json`,
 > `PlayerKilled` con specie, stadio e tags della vittima. In rete il nemico è un'entità dell'ospite che si muove (`ReplicatedKinds.RegisterMoving`), e i
-> suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato.
+> suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato. L'avviso
+> fuori schermo all'attacco, `enemies.attackReach`, `senses.grudgeSeconds`; la partita dei nemici in `test-combattimento` (§9.6).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -1641,20 +1642,25 @@ dondola (`idle`) solo se è sullo schermo (`VisibleOnScreenNotifier3D`) ed entro
 `CharacterBody3D` sul livello dei corpi, che la camera non sente) monta l'aspetto `visual` dello stadio, con le animazioni `idle`, `walk`, `attack` e `death`, e il
 combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello stadio; la specie e lo stadio vanno negli eventi). Il codice non conosce le specie.
 - **Chi decide.** È un'entità dell'ospite che si muove, col testo `specie/stadio/identità`: nasce su ogni PC con lo stesso combattente, e la vita la manda l'ospite
-  come quella di tutti (`HealthUpdate`). Pensa e si muove solo su chi decide; sui client si vede dove dice l'ospite. I suoi attacchi li conta (`Gestures`) e il numero viaggia
-  nel posto dei salti dello stato del corpo (`IShownGestures`): chi guarda fa partire `attack` quando cambia.
+  come quella di tutti (`HealthUpdate`). Pensa e si muove solo su chi decide; sui client si vede dove dice l'ospite, e il suo combattente sta lì (da lì viene il segno
+  di un suo colpo). I suoi attacchi li conta (`Gestures`) e il numero viaggia nel posto dei salti dello stato del corpo (`IShownGestures`): chi guarda fa partire
+  `attack` quando cambia. La prova a più processi è la partita dei nemici di `strumenti/test-combattimento` (`CombatProbe.Enemies.cs`).
 - **Il cervello** (`Core/Rules/Ai`, §11.3) è scelto da `brain` fra quelli registrati in `SimulationBuilder`; oggi `chaser`. Riceve `AiPerception` (i giocatori vivi, con
   «c'è un muro in mezzo?», i rumori di questo passo, l'avviso di un vicino, chi l'ha appena colpito) e `EnemySelf` (dove sta e guarda, il suo posto, la pattuglia, i sensi,
   la portata del suo attacco, ciò che ricordava), e restituisce `AiIntent`: ciò che ricorderà (`AiMemory`), dove va e con che passo, dove guarda, chi attacca, se avvisa i vicini.
   Gli stati: fermo o di pattuglia → in allerta, girato verso il rumore (`enemies.alertSeconds`) → va a vedere → cerca intorno (`enemies.searchSeconds`) → torna; chi vede
   davanti a sé (entro `senses.sightDistance` e `senses.sightDegrees`, senza muri) lo insegue, e lo segue anche alle spalle fino a `senses.giveUpDistance`; perso di vista,
-  cerca dove l'ha visto l'ultima volta; oltre la rinuncia torna al suo posto. Chi lo colpisce lo fa inseguire. Chi si mette in allerta, o comincia a inseguire, avvisa i
+  cerca dove l'ha visto l'ultima volta; oltre la rinuncia torna al suo posto. Chi lo colpisce lo fa inseguire, anche oltre la rinuncia per `senses.grudgeSeconds` dal
+  colpo, così un arciere lontano non colpisce senza risposta. Lo sguardo (`Rules/Ai/Sight`) lo usa anche `EnemyPack`: chi non insegue cerca il muro in mezzo con un raggio
+  solo per chi ha nello sguardo e per chi l'ha colpito. Chi si mette in allerta, o comincia a inseguire, avvisa i
   vicini entro `senses.alertRadius`, che si mettono in allerta senza avvisare a loro volta.
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
-- **L'attacco**: quando il cervello lo chiede e la prima abilità dello stadio è pronta, il nemico si ferma e prepara il colpo per `enemies.windupSeconds`, girato verso il
-  bersaglio, poi colpisce con la sua abilità come i giocatori (`AbilityCaster`, `TargetFinder`). Non ha ancora il segno «sta per colpire» fuori schermo (T-070).
+- **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata della prima abilità dello stadio; se l'abilità è pronta il nemico si ferma e prepara il
+  colpo per `enemies.windupSeconds`, girato verso il bersaglio, poi colpisce con la sua abilità come i giocatori (`AbilityCaster`, `TargetFinder`). Quando il gesto
+  comincia, su ogni PC (`EnemyPack.AttackBegun`), chi sta entro la portata ha il segno «sta per colpire» (`OffscreenMarks.Show(MarkKind.Threat, il nemico, windupSeconds)`,
+  che si vede solo da fuori schermo) e `PlayerCombat.Targeted()`.
 - **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
   (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
   (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
@@ -2016,7 +2022,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3) |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
@@ -2326,7 +2332,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
   { "id": "goblin", "stages": [
     { "id": "base", "visual": "goblin", "brain": "chaser",
       "baseStats": { "maxHealth": 30, "damage": 6, "moveSpeed": 4.2 },
-      "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10 },
+      "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10, "grudgeSeconds": 8 },
       "abilities": ["goblin_slash"],
       "loot": [ { "itemId": "coin", "count": [1, 4], "chance": 1.0 }, { "itemId": "healing_potion", "count": [1], "chance": 0.25 } ] },
     { "id": "veteran", "evolveAt": 100, "visual": "goblin_veteran", "brain": "chaser", … } ] } ] }

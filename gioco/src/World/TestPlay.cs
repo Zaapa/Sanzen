@@ -83,7 +83,7 @@ public partial class TestPlay : Node3D
     // Quanto parla chi parla per prova.
     private const double TalkSeconds = 3;
 
-    // Quanto dura il segno del comando di prova; il nemico vero dirà per quanto prepara l'attacco (T-021).
+    // Quanto dura il segno del comando di prova; quello di un nemico vero dura quanto prepara l'attacco (SNZ-21).
     private const double ThreatSeconds = 2;
 
     private PlayerController? _player;
@@ -466,6 +466,17 @@ public partial class TestPlay : Node3D
         pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
         pack.Drop = (pile, at) => Match?.SpawnEntity(GroundItem.Kind, Match.FloorUnder(at), 0f, true, CharacterWire.PileToText(pile));
+        pack.AttackBegun = WarnOfAttack;
+    }
+
+    // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.
+    private void WarnOfAttack(Enemy enemy)
+    {
+        if (PlayerCombat.Combatant is { Health.IsDead: false } && enemy.GlobalPosition.DistanceTo(Player.GlobalPosition) <= enemy.Reach)
+        {
+            Marks.Show(MarkKind.Threat, enemy, enemy.WindupSeconds);
+            PlayerCombat.Targeted();
+        }
     }
 
     // Il personaggio di questo PC e le pedine degli altri, coi loro combattenti.

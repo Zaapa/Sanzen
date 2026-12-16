@@ -9,7 +9,9 @@ namespace Sanzen.Core.Data.Definitions;
 /// <param name="Hearing">Quanto ci sente: un rumore si sente fino al suo raggio per questo numero; 0 è sordo.</param>
 /// <param name="GiveUpDistance">Oltre, chi inseguiva rinuncia e torna al suo posto; almeno <paramref name="SightDistance"/>.</param>
 /// <param name="AlertRadius">Fin dove avvisa i vicini quando si mette in allerta; 0 non avvisa nessuno.</param>
-public sealed record EnemySenses(double SightDistance, double SightDegrees, double Hearing, double GiveUpDistance, double AlertRadius)
+/// <param name="GrudgeSeconds">Per quanto, dopo un colpo, insegue chi l'ha colpito anche oltre <paramref name="GiveUpDistance"/>: un arciere lontano
+/// non colpisce senza risposta; 0 rinuncia come sempre.</param>
+public sealed record EnemySenses(double SightDistance, double SightDegrees, double Hearing, double GiveUpDistance, double AlertRadius, double GrudgeSeconds)
 {
     internal void Validate(ValidationScope scope, string field)
     {
@@ -18,6 +20,7 @@ public sealed record EnemySenses(double SightDistance, double SightDegrees, doub
         Require("hearing", Hearing, Hearing is >= 0 and <= 10, "[0, 10]");
         Require("giveUpDistance", GiveUpDistance, GiveUpDistance >= SightDistance && GiveUpDistance <= 400, "[sightDistance, 400]");
         Require("alertRadius", AlertRadius, AlertRadius is >= 0 and <= 200, "[0, 200]");
+        Require("grudgeSeconds", GrudgeSeconds, GrudgeSeconds is >= 0 and <= 600, "[0, 600]");
 
         void Require(string name, double value, bool isValid, string range)
         {

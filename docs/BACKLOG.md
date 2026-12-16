@@ -655,8 +655,10 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   `chaser` in `Core/Rules/Ai`, con la vista e, su richiesta della persona del 16/12/2026 («I nemici devono anche poter sentire se faccio qualche rumore»),
   l'udito: allerta, indagine, inseguimento, ricerca, rinuncia e ritorno, e l'avviso ai vicini (`docs/ARCHITETTURA.md` §7.5 «I nemici»). Preparano il colpo e
   colpiscono con le abilità di `abilita.json`; prendono i colpi di spada e le frecce; muoiono con l'animazione e lasciano monete (l'oggetto `coin`) e materiali.
-  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite. Si fanno comparire col comando di prova
-  **G**. **Restano**: il segno d'avviso fuori schermo mentre prepara il colpo (T-070); dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
+  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite, e la prova a più processi è nella partita dei
+  nemici di `strumenti/test-combattimento`. Mentre prepara il colpo, chi sta entro la sua portata ha il segno d'avviso fuori schermo (T-070). Chi lo colpisce lo
+  fa inseguire anche oltre la rinuncia per `senses.grudgeSeconds` (decisione del coordinatore sulla review, 16/12/2026). Si fanno comparire col comando di prova
+  **G**. **Restano**: dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
   la navigazione attorno agli ostacoli; la furtività vera (SNZ-185) sopra il gancio `noise.crouchShare`.
 
 ### T-022 Difficoltà secondo il numero di giocatori

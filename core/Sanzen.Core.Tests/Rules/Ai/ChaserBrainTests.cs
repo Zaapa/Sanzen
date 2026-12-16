@@ -10,9 +10,9 @@ namespace Sanzen.Core.Tests.Rules.Ai;
 // vedere, cerca intorno, e poi torna; chi si mette in allerta avvisa i vicini. I sensi sono dello stadio, i tempi dei parametri.
 public class ChaserBrainTests
 {
-    private static readonly EnemyParameters Enemies = new(WalkShare: 0.5, ArriveDistance: 0.5, AlertSeconds: 1, SearchSeconds: 4, WindupSeconds: 0.5, CorpseSeconds: 2, LootSpread: 1);
+    private static readonly EnemyParameters Enemies = new(WalkShare: 0.5, ArriveDistance: 0.5, AlertSeconds: 1, SearchSeconds: 4, WindupSeconds: 0.5, CorpseSeconds: 2, LootSpread: 1, AttackReach: 0.9);
     private static readonly NoiseParameters Sounds = new(Step: 4, Run: 10, Dash: 9, Landing: 8, Blow: 14, Impact: 9, CrouchShare: 0.25, WallShare: 0.5);
-    private static readonly EnemySenses Senses = new(SightDistance: 10, SightDegrees: 120, Hearing: 1, GiveUpDistance: 20, AlertRadius: 8);
+    private static readonly EnemySenses Senses = new(SightDistance: 10, SightDegrees: 120, Hearing: 1, GiveUpDistance: 20, AlertRadius: 8, GrudgeSeconds: 6);
     private static readonly Guid Hero = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly Vector3 Home = Vector3.Zero;
 
@@ -189,6 +189,59 @@ public class ChaserBrainTests
     }
 
     [Fact]
+    public void Hurt_FromBeyondTheGiveUpDistance_ChasesTheAttackerForTheGrudgeSeconds_ThenReturns()
+    {
+        var far = new Vector3(0, 0, 25); // un arciere oltre la rinuncia (20), alle spalle
+
+        var hit = Decide(Me(), Sees(far) with { HurtBy = Hero });
+        Assert.Equal((AiMode.Chase, Hero, AiPace.Run, far), (hit.Memory.Mode, hit.Memory.Target, hit.Pace, hit.Destination!.Value));
+        Assert.True(hit.RaisesAlarm);
+
+        var still = Decide(Me(memory: hit.Memory), Seen(far, Senses.GrudgeSeconds - 1));
+        Assert.Equal((AiMode.Chase, AiPace.Run), (still.Memory.Mode, still.Pace));
+
+        var hitAgain = Decide(Me(memory: still.Memory), Seen(far, 0.5) with { HurtBy = Hero });
+        var longer = Decide(Me(memory: hitAgain.Memory), Seen(far, Senses.GrudgeSeconds - 1));
+        Assert.Equal(AiMode.Chase, longer.Memory.Mode); // colpito di nuovo, il tempo ricomincia
+
+        var over = Decide(Me(at: Ahead * 8, memory: longer.Memory), Seen(far, 1.5));
+        Assert.Equal((AiMode.Return, AiPace.Walk, Home), (over.Memory.Mode, over.Pace, over.Destination!.Value));
+    }
+
+    [Fact]
+    public void Hurt_WithoutAGrudge_FromBeyondTheGiveUpDistance_DoesNotChase()
+    {
+        var forgiving = Me() with { Senses = Senses with { GrudgeSeconds = 0 } };
+
+        var intent = Decide(forgiving, Sees(new Vector3(0, 0, 25)) with { HurtBy = Hero });
+
+        Assert.NotEqual(AiMode.Chase, intent.Memory.Mode);
+        Assert.Null(intent.Attack);
+    }
+
+    [Fact]
+    public void Chase_SeenFromBeyondTheGiveUpDistanceButNeverHurt_GivesUpAsBefore()
+    {
+        var chasing = new AiMemory(AiMode.Chase, Ahead, Hero);
+
+        var intent = Decide(Me(at: Ahead * 8, memory: chasing), Sees(new Vector3(0, 0, 25)));
+
+        Assert.Equal(AiMode.Return, intent.Memory.Mode);
+    }
+
+    [Theory]
+    [InlineData(0f, -8f, true)] // davanti, entro la vista
+    [InlineData(0f, -11f, false)] // davanti, oltre la vista
+    [InlineData(0f, 5f, false)] // alle spalle
+    [InlineData(8f, -4.7f, true)] // di lato, dentro i 60° di mezzo sguardo
+    [InlineData(8f, -4.4f, false)] // di lato, appena fuori
+    [InlineData(0f, 0f, true)] // addosso
+    public void Sight_CoversWhatIsInFrontWithinTheDistanceAndTheCone(float x, float z, bool covered)
+    {
+        Assert.Equal(covered, Sight.Covers(Senses, Home, 0f, new Vector3(x, 0, z)));
+    }
+
+    [Fact]
     public void Return_NoticingSomeoneOnTheWayHomeChasesAgain()
     {
         var going = Decide(Me(at: Ahead * -6, yaw: 0, memory: new AiMemory(AiMode.Return)), Nothing());
@@ -204,6 +257,8 @@ public class ChaserBrainTests
         new(at ?? Home, yaw, Home, patrol ?? [], Senses, AttackRange: 1.7, memory ?? AiMemory.Start);
 
     private static AiPerception Sees(Vector3 at) => new([new SensedPlayer(Hero, at, IsInClearView: true)], [], 0.1);
+
+    private static AiPerception Seen(Vector3 at, double seconds) => new([new SensedPlayer(Hero, at, IsInClearView: true)], [], seconds);
 
     private static AiPerception Hears(Vector3 at, double radius) => new([], [new HeardNoise(at, radius, IsBehindWall: false)], 0.1);
 

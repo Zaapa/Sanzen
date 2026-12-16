@@ -34,6 +34,7 @@ namespace Sanzen.Tests.Net;
 /// più lontano solo della tolleranza; l'ultimo colpo dato in due uccide una volta; nessuno ferisce un compagno; la
 /// pozione non si raddoppia né si perde, nemmeno cadendo con la risposta in viaggio; chi rientra in un dungeon è
 /// protetto. Un terzo client entra tardi, trova le vite com'erano, e manda richieste e rapporti che non devono passare.
+/// In una partita a parte, un ospite e Dario provano i nemici in rete (SNZ-21, <c>CombatProbe.Enemies.cs</c>).
 /// I processi si aspettano coi file dei passi nella cartella comune. Tutto sul loopback, con le porte date da
 /// strumenti/test-combattimento, l'unico che la lancia.
 /// </summary>
@@ -102,7 +103,7 @@ public partial class CombatProbe : Node
             _role = _options.Require("name");
             _steps = _options.Require("steps-dir");
             Localization.SetLanguage("it", persist: false);
-            if (_role == "ospite")
+            if (_role is "ospite" or "ospite-nemici")
             {
                 CreateCampaign();
             }
@@ -122,6 +123,8 @@ public partial class CombatProbe : Node
                 "bruna" => RunBruna(),
                 "bruna-2" => RunBrunaAgain(),
                 "carla" => RunCarla(),
+                "ospite-nemici" => RunEnemyHost(),
+                "dario" => RunDario(),
                 _ => throw new ArgumentException("--name sconosciuto"),
             });
             Finish(_failures == 0 ? 0 : 1);

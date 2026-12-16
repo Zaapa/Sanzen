@@ -201,8 +201,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         return intent;
     }
 
-    // Fin dove arriva l'attacco: la portata della prima abilità, un poco meno per arrivare davvero.
-    private double AttackRange => _simulation.Content.Abilities.Get(Stage.Abilities[0]).Targeting.Range * 0.9;
+    /// <summary>Fin dove arriva il suo attacco, in metri: la portata della prima abilità dello stadio.</summary>
+    public double Reach => _simulation.Content.Abilities.Get(Stage.Abilities[0]).Targeting.Range;
+
+    /// <summary>Quanto dura il gesto che prepara un attacco, in secondi (<c>enemies.windupSeconds</c>).</summary>
+    public double WindupSeconds => _parameters.WindupSeconds;
+
+    // Da dove attacca: la portata, un poco meno per arrivare davvero (enemies.attackReach).
+    private double AttackRange => Reach * _parameters.AttackReach;
 
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
@@ -256,6 +262,12 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         var at = GlobalPosition;
         var speed = ((at - _lastPlace) with { Y = 0f }).Length() / (float)Math.Max(delta, 1e-3);
         _lastPlace = at;
+        if (!IsDeciding)
+        {
+            // Sui client il combattente sta dove l'ospite fa vedere il nemico: da lì arriva il segno di un suo colpo (OffscreenMarks).
+            Combatant.MoveTo(Combatant.LocationId, ToCore(at));
+        }
+
         if (IsDying)
         {
             _corpse -= delta;
@@ -281,6 +293,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
             AttacksShown++;
             _animation?.Stop();
             Play(AttackClip);
+            _pack?.ShowAttack(this);
             return;
         }
 
