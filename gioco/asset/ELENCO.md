@@ -360,7 +360,8 @@ Li scrive `prova/genera_temi_dungeon.py`, poi `strumenti/verifica_modelli --corr
 regole: un pezzo da parete ha l'origine sulla linea, la roccia a +Z e il davanti a −Z; il dietro entra nella roccia fino a 6 unità, così riempie dove la
 parete arretra. Le stalagmiti e la parete incrostata sono roccia della grotta (`amb_montagna.png`, si istanzia la scena con lo shader); gli altri hanno
 texture loro, coi colori «roccia viva, …» e «tema cera, …», più scuri degli hub. Luce, ciò che ferma e fin dove si vedono sono in `pezzi.json`.
-La persona ha approvato la direzione dei primi otto (16/12/2026); gli altri undici sono la seconda parte. Le luci sono poche e deboli, perché nelle
+La persona ha approvato la direzione dei primi otto (16/12/2026); gli altri undici sono la seconda parte, approvata anche lei; le pareti alte, le stalattiti lunghe, la colata alta e la discesa sono
+quelle che chiedono le stanze di SNZ-38. Le luci sono poche e deboli, perché nelle
 gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un pezzo con più fiamme ha una luce sola.
 
 | Pezzo | Triangoli | Celle (x × z, alto) | Uso |
@@ -384,6 +385,15 @@ gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un 
 | `amb_candela_grande` | 138 | 1,25 × 1, 2,1 m | Cera. Una candela sola alta 1,9 m con le colature, la gonna di cera e la pozza; la luce che trema (0,8, 4,5 m). Ferma al fusto (1 m). |
 | `amb_candelabro_cera` | 404 | 1,3 × 1,1, 2,1 m | Cera. Un candelabro tutto di cera: il fusto di candele fuse, due bracci in croce con una candela per capo e una in cima; tre fiamme, una luce che trema (1, 5 m). Ferma al fusto (1 m). |
 | `amb_grotta_parete_nicchie` | 724 | 4 × 1, 4 m (5 con la roccia sopra) | Cera. La roccia di `amb_grotta_parete_b` con due nicchie fonde 6 unità, a 1 e 1,5 m: candele (tre fiamme), il velo di cera e le colate dal bordo (`amb_grotta_parete_nicchie.png`); una luce che trema (0,7, 4 m) nella prima. Ferma come le pareti. |
+| `amb_grotta_parete_alta_a` · `_b` · `_media` · `_corta` | 442 · 338 · 188 · 122 | 4 · 4 · 2 · 1 × 1, 7 m | Le pareti della grotta per le stanze di 6 m (SNZ-38): la stessa roccia di `amb_grotta_parete_*`, stirata fino alla cima della lastra del soffitto posata a 2 m; sopra i 5,5 m la faccia esce di 2 unità. Fermano fino a 7 m. |
+| `amb_grotta_angolo_dentro_alto` · `amb_grotta_angolo_fuori_alto` | 308 · 78 | 7 m | Gli angoli della grotta alti 7 m, con lo stesso profilo delle pareti alte dove si toccano. |
+| `amb_grotta_arco_alto` | 944 | 4 × 1, 7 m | L'arco della grotta (vano di 2 × 3 m, le travi) con la roccia sopra fino a 7 m. |
+| `amb_grotta_parete_arena_a` · `_b` · `_media` · `_corta` | 512 · 388 · 192 · 144 | 4 · 4 · 2 · 1 × 1, 11 m | Le pareti dell'arena di 10 m, fino alla cima della lastra posata a 6 m. Fermano fino a 11 m. |
+| `amb_grotta_angolo_dentro_arena` · `amb_grotta_angolo_fuori_arena` · `amb_grotta_arco_arena` | 334 · 78 · 1198 | 11 m | Angoli e arco dell'arena. |
+| `amb_grotta_parete_cera_alta` · `amb_grotta_parete_nicchie_alta` | 1142 · 756 | 4 × 1, 7 m | Cera. Le pareti incrostata e con le nicchie, alte 7 m: la crosta arriva sotto il soffitto di 6 m, le nicchie restano a 1 e 1,5 m. |
+| `amb_stalattiti_lunghe` | 180 | 1,5 × 1, da 6,5 m a 2,9 m | Roccia viva. Le stalattiti per il soffitto di 6 m (escono dalla lastra posata a 2 m); la più lunga arriva a 2,9 m da terra. Non ferma. |
+| `amb_cera_colata_parete_alta` | 272 | 2 × 1, 5,9 m | Cera. La colata a parete per il soffitto di 6 m: la fascia sotto il soffitto e lingue più lunghe. Non ferma. |
+| `amb_grotta_discesa` | 148 | 4 × 4, giù 4 m | La discesa al piano dopo, al posto del pavimento sul marcatore `portale`: un pozzo largo 2 m con dieci gradini che scendono di 2,5 m verso +Z, fino a un ripiano sotto un architrave di roccia, dove è buio. La rampa (`ramp`) e le scatole del pozzo in `pezzi.json`. |
 
 ### Il manichino d'allenamento (SNZ-133)
 

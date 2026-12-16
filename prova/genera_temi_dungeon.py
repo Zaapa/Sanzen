@@ -19,7 +19,7 @@ from genera_ambienti import CARTELLA, LATI, T, Toppa, piastrelle
 from genera_arredi import Arredo
 from genera_conca import GIOCO, NIENTE, SASSO, Pezzo, montagna
 from genera_conca_luogo import scrivi
-from genera_grotta import CIMA, FINE, SPESSA, TETTO, Faccia, parete, pietra, solo, togli
+from genera_grotta import CIMA, FINE, LUNGO_X, MEZZO_VANO, PALO, SPESSA, VANO, Faccia, comune, legno, mezzi, pietra, solo, togli
 from genera_roccia import masse, piene_di, rumore
 
 COLORI = {
@@ -170,6 +170,124 @@ def scosta(m, *prefissi):
             raise AssertionError(f'{m.nome}: {cubi[0]["name"]} sfarfalla comunque')
 
 
+# ---- le pareti alte (SNZ-38) -----------------------------------------------------------------------------------
+
+SOFFITTO = 64  # il fondo della lastra del soffitto di una stanza di 4 m; la lastra finisce 16 unità sopra
+ALTA, ARENA = 96, 160  # le stanze di 6 m e l'arena di 10 m
+
+
+def piega(y, soffitto):
+    """L'altezza `y` di una parete col soffitto a `soffitto` portata su quella di 4 m: il corpo si stira, gli ultimi 8 unità
+    sotto la lastra restano come sono. Con 64 non cambia niente; con la stessa altezza, i pezzi si raccordano fra loro."""
+    return y * SOFFITTO / soffitto if y < soffitto - 8 else y - (soffitto - SOFFITTO)
+
+
+class FacciaAlta(Faccia):
+    """La faccia di Faccia, stirata su una parete più alta (piega)."""
+
+    def __init__(self, seme, u0, u1, soffitto):
+        super().__init__(seme, u0, u1)
+        self.soffitto = soffitto
+
+    def arretra(self, u, y):
+        return super().arretra(u, piega(y, self.soffitto))
+
+
+def parete_alta(nome, seme, mezzo, soffitto):
+    """La parete dritta della grotta (genera_grotta.parete), alta fino alla cima della lastra del soffitto: 5 m con 64, 7 m con
+    ALTA, 11 m con ARENA. Stessa roccia, stesso modo di stare sulla linea; sotto la lastra la faccia esce di 2 unità."""
+    m = montagna(nome)
+    f = FacciaAlta(seme, -mezzo, mezzo, soffitto)
+    tetto = soffitto + 16
+    celle = piene_di(lambda x, y, z: z > f.arretra(x, y), (-mezzo, mezzo), (-4, tetto), (-4, SPESSA), FINE)
+    masse(m, 'massa', celle, FINE, pietra, CIMA, senza=('south',))
+    togli(m, ('west', -mezzo), ('east', mezzo))
+    solo(m, 'dietro', (-mezzo, -4, SPESSA - 1), (mezzo, tetto, SPESSA), 'south', ('parete', 0, 0))
+    m.ferma.append((-mezzo, 0, 0, mezzo, tetto, 16))
+    return m
+
+
+def angolo_dentro_alto(nome, soffitto):
+    """L'angolo dentro della grotta (genera_grotta.angolo_dentro), alto come le pareti di `soffitto`."""
+    m = montagna(nome)
+    onda = rumore(1505, 8, 10)
+
+    def roccia(x, y, z):
+        y = piega(y, soffitto)
+        smusso = 5 + 7 * onda(x - z + 40, y + 8) + (3 if y < 8 or y > 54 else 0)
+        return (x > 0 and z > 0) or (x + z > -min(12, smusso) and x < 4 and z < 4)
+    celle = piene_di(roccia, (-12, SPESSA), (-8, soffitto + 16), (-12, SPESSA), (2, 8, 2))
+    masse(m, 'massa', celle, (2, 8, 2), pietra, CIMA)
+    m.ferma.append((-6, 0, -6, 0, soffitto + 16, 0))
+    return m
+
+
+def angolo_fuori_alto(nome, soffitto):
+    """Lo spigolo fra due pareti (genera_grotta.angolo_fuori), alto come le pareti di `soffitto`. Non ferma."""
+    m = montagna(nome)
+    celle = piene_di(lambda x, y, z: x + z > max(2, comune(piega(y, soffitto))), (0, SPESSA), (-4, soffitto + 16), (0, SPESSA), (1, 4, 1))
+    masse(m, 'massa', celle, (1, 4, 1), pietra, CIMA, senza=('east', 'south'))
+    return m
+
+
+def arco_alto(nome, soffitto):
+    """L'arco della grotta (genera_grotta.arco: il vano di 2 × 3 m nelle travi) con la roccia sopra fino alla cima della lastra."""
+    m = montagna(nome)
+    legno(m)
+    davanti, dietro = FacciaAlta(1511, -32, 32, soffitto), FacciaAlta(1512, -32, 32, soffitto)
+    scheggia = rumore(1513, 7, 6)
+    tetto = soffitto + 16
+
+    def roccia(x, y, z):
+        if abs(x) < MEZZO_VANO and y < VANO:
+            return False
+        bordo = abs(x) < 24 and y < 56
+        if abs(x) < 20 and 4 < y < 52 and 6 < z < 13 and scheggia(x * 3 + z + 200, y) > 0.55:
+            return False
+        a, b = (0, 0) if bordo else (davanti.arretra(x, y), dietro.arretra(x, y))
+        return z > a and 16 - z > b
+    masse(m, 'massa', piene_di(roccia, (-32, 32), (-4, tetto), (-4, 20), FINE), FINE, pietra, CIMA)
+    togli(m, ('west', -32), ('east', 32))
+    for i, x in enumerate((-19.5, 15.5)):
+        mezzi(m, f'ritto_{i + 1}', (x, -0.5, -1), (x + 4, VANO - 0.5, 5), PALO)
+        mezzi(m, f'fascia_{i + 1}', (x - 0.5, VANO - 5, -1.5), (x + 4.5, VANO - 3, 5.5), 'ferro')
+    mezzi(m, 'architrave', (-23.5, VANO - 0.5, -1.5), (23.5, VANO + 5.5, 5.5), LUNGO_X)
+    mezzi(m, 'soglia', (-15.5, -0.5, -1), (15.5, 0.5, 4), LUNGO_X)
+    for i, (x, giro) in enumerate(((-16, -45), (16, 45))):
+        mezzi(m, f'saettone_{i + 1}', (x - 1.5, VANO - 10, 1), (x + 1.5, VANO + 2, 4), 'in_piedi', (0, 0, giro), [x, VANO - 10, 2.5])
+    m.ferma += [(-32, 0, 0, -MEZZO_VANO, tetto, 16), (MEZZO_VANO, 0, 0, 32, tetto, 16), (-MEZZO_VANO, VANO, 0, MEZZO_VANO, tetto, 16)]
+    return m
+
+
+def discesa():
+    """La discesa al piano dopo, 4 × 4 m al posto del pavimento: un pozzo largo 2 m con dieci gradini nella roccia, che scende
+    di 2,5 m verso +Z e finisce in un ripiano sotto un architrave di roccia, dove è buio. Fuori dal pozzo la roccia è a filo
+    del pavimento. Si cammina: la rampa dei gradini, il ripiano e le pareti del pozzo sono in pezzi.json."""
+    m = montagna('amb_grotta_discesa')
+
+    def gradino(z):
+        return -4 * ((z + 24) // 4 + 1)
+
+    def roccia(x, y, z):
+        if abs(x) < 16 and -24 < z < 16 and y > gradino(z):
+            return False
+        if abs(x) < 16 and 16 < z < 28 and -40 < y < -8:
+            return False
+        return True
+    celle = piene_di(roccia, (-32, 32), (-64, 0), (-32, 32), (4, 4, 4))
+    masse(m, 'massa', celle, (4, 4, 4), pietra, CIMA - 64, senza=('down',))
+    togli(m, ('west', -32), ('east', 32), ('north', -32), ('south', 32))
+    m.ferma += [(-32, -64, -32, -16, 0, 32), (16, -64, -32, 32, 0, 32), (-16, -64, -32, 16, 0, -24), (-16, -64, 28, 16, 0, 32),
+                (-16, -64, 16, 16, -40, 28), (-16, -8, 16, 16, 0, 28)]
+    return m
+
+
+# Le stalattiti lunghe, per il soffitto di 6 m: la più lunga arriva a 2,9 m da terra.
+STALATTITI_LUNGHE = ((-3, 1, ((12, 10, 8), (9, 8, 11), (6, 6, 11), (4, 4, 9), (2, 2, 7), (1, 1, 4))),
+                     (7, -3, ((9, 8, 6), (6, 6, 9), (4, 4, 8), (2, 2, 6), (1, 1, 3))),
+                     (-10, -5, ((6, 6, 5), (4, 4, 6), (2, 2, 5), (1, 1, 2))), (9, 7, ((5, 5, 4), (3, 3, 5), (1, 1, 3))))
+
+
 # ---- Roccia viva ----------------------------------------------------------------------------------------------
 
 def muschio_parete():
@@ -270,19 +388,21 @@ def stalagmiti():
 
 # ---- Cera -----------------------------------------------------------------------------------------------------
 
-def cera_colata_parete():
+def cera_colata_parete(nome='amb_cera_colata_parete', soffitto=SOFFITTO):
     """Una colata di cera su 2 m di parete: una fascia spessa sotto il soffitto, lingue che scendono a lunghezze diverse con la
-    goccia in fondo, e la pozza che si allarga sul pavimento. Il dietro entra nella roccia fino a 6 unità."""
-    m = Tema('amb_cera_colata_parete', {'colata': colata(32, 64, 1911), 'sopra': colata(32, 16, 1912)})
+    goccia in fondo, e la pozza che si allarga sul pavimento. Il dietro entra nella roccia fino a 6 unità. `soffitto`: a che
+    altezza è, in unità (4 m di norma; 6 m per amb_cera_colata_parete_alta, dove le lingue si allungano di conseguenza)."""
+    d = soffitto - SOFFITTO
+    m = Tema(nome, {'colata': colata(32, 64 + -(-d // 16) * 16, 1911), 'sopra': colata(32, 16, 1912)})
     lati = {'lati': 'colata', 'up': 'sopra', 'down': 'sopra'}
     r = random.Random(1913)
-    m.cubo('fascia', (-14, 48, -3), (14, 58, 6), lati)
+    m.cubo('fascia', (-14, 48 + d, -3), (14, 58 + d, 6), lati)
     for n, (x0, x1) in enumerate(((-12, -6), (-4, 2), (5, 12))):
-        m.cubo(f'colmo_{n + 1}', (x0, 58, -2), (x1, 62, 6), lati)
+        m.cubo(f'colmo_{n + 1}', (x0, 58 + d, -2), (x1, 62 + d, 6), lati)
     for n, x in enumerate(range(-13, 13, 3)):
-        fine = r.choice((3, 10, 16, 22, 28, 34, 40))
+        fine = round(r.choice((3, 10, 16, 22, 28, 34, 40)) * (48 + d) / 48)
         z0 = r.choice((-2, -1))
-        m.cubo(f'lingua_{n + 1}', (x, fine + 2, z0), (x + 2, 48, 6), lati)
+        m.cubo(f'lingua_{n + 1}', (x, fine + 2, z0), (x + 2, 48 + d, 6), lati)
         m.cubo(f'goccia_{n + 1}', (x, fine, z0 - 1), (x + 2, fine + 2, 6), lati)
     # Dove le lingue lunghe toccano terra, la cera si ammucchia e scorre avanti.
     m.cubo('piede', (-12, 0, -3), (11, 3, 6), lati)
@@ -345,23 +465,25 @@ def cera_mucchio():
     return m
 
 
-def grotta_parete_cera():
+def grotta_parete_cera(nome='amb_grotta_parete_cera', soffitto=SOFFITTO):
     """La parete di 4 m della grotta (la stessa roccia di amb_grotta_parete_a) incrostata di cera: la crosta segue la faccia della
     roccia cella per cella, fuori di due unità, folta sotto il soffitto e a lingue verso terra, con la pozza al piede."""
-    m = parete('amb_grotta_parete_cera', 1501, 32)
-    cera = m.immagine('amb_grotta_parete_cera', 64, 64)
+    m = parete_alta(nome, 1501, 32, soffitto)
+    cera = m.immagine(nome, 64, 64)
     m.toppa('cera', colata(64, 48, 1941), cera)
     m.toppa('cera_sopra', colata(64, 16, 1942), cera)
     lati = {'lati': 'cera', 'up': 'cera_sopra', 'down': 'cera_sopra'}
-    f = Faccia(1501, -32, 32)
+    f = FacciaAlta(1501, -32, 32, soffitto)
 
     def davanti(i, j):
         """Dove comincia la roccia nella cella (i, j) di 4 × 4 unità, come la scrive parete(): celle di z di 2 unità."""
         a = f.arretra((i + 0.5) * 4, (j + 0.5) * 4)
         return next(k * 2 for k in range(-2, 5) if (k + 0.5) * 2 > a)
     r = random.Random(1943)
-    fondo = {i: r.choice((2, 4, 6, 8, 10, 12, 13, 13)) for i in range(-7, 7)}
-    celle = {(i, j) for i in range(-7, 7) for j in range(2, 15) if j >= fondo[i] or (j >= 1 and fondo[i] <= 4 and abs(i) < 5)}
+    def scala(j):
+        return round(j * (soffitto - 8) / (SOFFITTO - 8))
+    fondo = {i: scala(r.choice((2, 4, 6, 8, 10, 12, 13, 13))) for i in range(-7, 7)}
+    celle = {(i, j) for i in range(-7, 7) for j in range(2, soffitto // 4 - 1) if j >= fondo[i] or (j >= 1 and fondo[i] <= scala(4) and abs(i) < 5)}
     for n, (i0, i1, j) in enumerate(r for f0 in sorted({davanti(*c) for c in celle}) for r in strisce({c for c in celle if davanti(*c) == f0})):
         z = davanti(i0, j)
         m.cubo(f'crosta_{n + 1}', (i0 * 4, j * 4, z - 2), (i1 * 4, j * 4 + 4, z), lati)
@@ -455,13 +577,13 @@ STALATTITI = ((-3, 1, ((9, 8, 5), (6, 6, 6), (4, 4, 6), (2, 2, 5), (1, 1, 2))), 
               (-8, -5, ((5, 5, 4), (3, 3, 5), (1, 1, 3))), (8, 6, ((4, 4, 3), (2, 2, 4), (1, 1, 2))))
 
 
-def stalattiti():
+def stalattiti(nome='amb_stalattiti', cima=72, piani_di=STALATTITI):
     """Quattro stalattiti che pendono dal soffitto di 4 m: escono dalla lastra a 4,4 m e la più lunga arriva a 2,6 m da terra,
     sopra la testa: la più lunga arriva a 2,5 m da terra. Roccia della grotta, con lo shader; non fermano."""
-    m = montagna('amb_stalattiti')
-    for s, (x, z, piani) in enumerate(STALATTITI):
+    m = montagna(nome)
+    for s, (x, z, piani) in enumerate(piani_di):
         r = random.Random(1981 + s)
-        y, dx, dz = 72, 0, 0
+        y, dx, dz = cima, 0, 0
         for p, (w, d, h) in enumerate(piani):
             a, b = x + dx - w / 2, z + dz - d / 2
             alto = h + (8 if p == 0 else 0)
@@ -570,12 +692,13 @@ def candelabro_cera():
 NICCHIE = ((-20, -8, 16, 28), (8, 20, 24, 36))
 
 
-def grotta_parete_nicchie():
+def grotta_parete_nicchie(nome='amb_grotta_parete_nicchie', soffitto=SOFFITTO):
     """La parete di 4 m della grotta (la roccia di amb_grotta_parete_b) con due nicchie scavate, a 1 e 1,5 m da terra: dentro
     candele di cera e la cera colata dal bordo. Attorno alle nicchie la faccia torna sulla linea, così sono fonde 6 unità.
     Ferma come le pareti."""
-    m = montagna('amb_grotta_parete_nicchie')
-    f = Faccia(1502, -32, 32)
+    m = montagna(nome)
+    f = FacciaAlta(1502, -32, 32, soffitto)
+    tetto = soffitto + 16
 
     def vicino(x, y):
         return any(x0 - 4 < x < x1 + 4 and y0 - 4 < y < y1 + 4 for x0, x1, y0, y1 in NICCHIE)
@@ -584,11 +707,11 @@ def grotta_parete_nicchie():
         if any(x0 < x < x1 and y0 < y < y1 for x0, x1, y0, y1 in NICCHIE):
             return z > 6
         return z > (0 if vicino(x, y) else f.arretra(x, y))
-    masse(m, 'massa', piene_di(roccia, (-32, 32), (-4, TETTO), (-4, SPESSA), FINE), FINE, pietra, CIMA, senza=('south',))
+    masse(m, 'massa', piene_di(roccia, (-32, 32), (-4, tetto), (-4, SPESSA), FINE), FINE, pietra, CIMA, senza=('south',))
     togli(m, ('west', -32), ('east', 32))
-    solo(m, 'dietro', (-32, -4, SPESSA - 1), (32, TETTO, SPESSA), 'south', ('parete', 0, 0))
-    m.ferma.append((-32, 0, 0, 32, TETTO, 16))
-    cera = m.immagine('amb_grotta_parete_nicchie', 32, 32)
+    solo(m, 'dietro', (-32, -4, SPESSA - 1), (32, tetto, SPESSA), 'south', ('parete', 0, 0))
+    m.ferma.append((-32, 0, 0, 32, tetto, 16))
+    cera = m.immagine(nome, 32, 32)
     m.toppa('cera', colata(32, 16, 2041), cera)
     m.toppa('cera_sopra', colata(16, 16, 2042), cera)
     m.toppa('stoppino', Toppa(16, 16, T['stoppino'][0]), cera)
@@ -612,7 +735,19 @@ def grotta_parete_nicchie():
 
 PEZZI = (muschio_parete, funghi_grappolo, radici_pendenti, stalagmiti, cera_colata_parete, candele_gruppo, cera_mucchio, grotta_parete_cera,
          muschio_terra, funghi_piccoli, pozza, massi, stalattiti, radici_roccia, cera_gocce,
-         cera_colata_terra, candela_grande_sola, candelabro_cera, grotta_parete_nicchie)
+         cera_colata_terra, candela_grande_sola, candelabro_cera, grotta_parete_nicchie) + tuple(
+    (lambda f=f, a=a: f(*a)) for f, a in (
+        (parete_alta, ('amb_grotta_parete_alta_a', 1501, 32, ALTA)), (parete_alta, ('amb_grotta_parete_alta_b', 1502, 32, ALTA)),
+        (parete_alta, ('amb_grotta_parete_alta_media', 1503, 16, ALTA)), (parete_alta, ('amb_grotta_parete_alta_corta', 1504, 8, ALTA)),
+        (angolo_dentro_alto, ('amb_grotta_angolo_dentro_alto', ALTA)), (angolo_fuori_alto, ('amb_grotta_angolo_fuori_alto', ALTA)),
+        (arco_alto, ('amb_grotta_arco_alto', ALTA)),
+        (parete_alta, ('amb_grotta_parete_arena_a', 1501, 32, ARENA)), (parete_alta, ('amb_grotta_parete_arena_b', 1502, 32, ARENA)),
+        (parete_alta, ('amb_grotta_parete_arena_media', 1503, 16, ARENA)), (parete_alta, ('amb_grotta_parete_arena_corta', 1504, 8, ARENA)),
+        (angolo_dentro_alto, ('amb_grotta_angolo_dentro_arena', ARENA)), (angolo_fuori_alto, ('amb_grotta_angolo_fuori_arena', ARENA)),
+        (arco_alto, ('amb_grotta_arco_arena', ARENA)),
+        (grotta_parete_cera, ('amb_grotta_parete_cera_alta', ALTA)), (grotta_parete_nicchie, ('amb_grotta_parete_nicchie_alta', ALTA)),
+        (stalattiti, ('amb_stalattiti_lunghe', 104, STALATTITI_LUNGHE)), (cera_colata_parete, ('amb_cera_colata_parete_alta', ALTA)),
+        (discesa, ())))
 
 SOLO_VISTA = '"blocksWalk": false, "blocksCamera": false'
 RIGHE = {
@@ -636,7 +771,22 @@ RIGHE = {
     'amb_candelabro_cera': '"blocksCamera": false, "boxes": [[-0.25, 0, -0.25, 0.25, 1, 0.25]], "visibleTo": 22, "light": { "at": [0, 2.05, 0], "color": "#ffb46a", "energy": 1, "range": 5, "flickers": true }',
     'amb_grotta_parete_nicchie': '"light": { "at": [-0.875, 1.45, -0.15], "color": "#ffb46a", "energy": 0.7, "range": 4, "flickers": true }',
 }
-CON_SCENA = {'amb_stalagmiti', 'amb_grotta_parete_cera', 'amb_massi', 'amb_stalattiti', 'amb_grotta_parete_nicchie'}
+# Le pareti alte delle stanze di 6 m e dell'arena di 10 m (SNZ-38): fermano e si vedono come quelle della grotta.
+for _a in ('alta', 'arena'):
+    for _p in ('a', 'b', 'media', 'corta'):
+        RIGHE[f'amb_grotta_parete_{_a}_{_p}'] = ''
+    RIGHE[f'amb_grotta_angolo_dentro_{"alto" if _a == "alta" else _a}'] = ''
+    RIGHE[f'amb_grotta_angolo_fuori_{"alto" if _a == "alta" else _a}'] = SOLO_VISTA
+    RIGHE[f'amb_grotta_arco_{"alto" if _a == "alta" else _a}'] = ''
+RIGHE.update({
+    'amb_grotta_parete_cera_alta': '',
+    'amb_grotta_parete_nicchie_alta': RIGHE['amb_grotta_parete_nicchie'],
+    'amb_stalattiti_lunghe': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_cera_colata_parete_alta': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_grotta_discesa': '"ramp": [-1, -2.5, -1.5, 1, 0, 1], "castsShadow": false',
+})
+CON_SCENA = {'amb_stalagmiti', 'amb_grotta_parete_cera', 'amb_massi', 'amb_stalattiti', 'amb_grotta_parete_nicchie'} | {
+    n for n in RIGHE if n.startswith('amb_grotta_') and n not in ('amb_grotta_parete_cera', 'amb_grotta_parete_nicchie')} | {'amb_stalattiti_lunghe'}
 
 
 def riga_pezzo(m):

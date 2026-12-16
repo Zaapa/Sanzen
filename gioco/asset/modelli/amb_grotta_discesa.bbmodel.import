@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dlisgjbxtvx1j"
+path="res://.godot/imported/amb_grotta_discesa.bbmodel-3451027d90b2d03176f2308fdb2cc040.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_discesa.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_discesa.bbmodel-3451027d90b2d03176f2308fdb2cc040.scn"]
+
+[params]
+
