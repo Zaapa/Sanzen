@@ -25,7 +25,9 @@ namespace Sanzen.UI;
 /// un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o l'armatura per toglierla e una
 /// pila a terra per raccoglierla. Lasciare, raccogliere e dare passano da <see cref="Exchange"/>: decide
 /// l'ospite (da soli, questo PC), e la risposta arriva a schermo quando c'è. A terra si vedono le pile che si
-/// raccolgono da dove si sta, anche quelle lasciate dagli altri. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
+/// raccolgono da dove si sta, anche quelle lasciate dagli altri. Sotto, i corpi a portata (SNZ-43): per ognuno il nome del morto, ciò che
+/// porta (si preme una pila per prenderla) e «Prendi tutto»; anche questo decide l'ospite, e un corpo cambiato rinasce con un numero nuovo,
+/// così la lista si rifà. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
 /// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
 /// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
@@ -47,6 +49,7 @@ public partial class InventoryScreen : PanelContainer
     private ShownStats? _shownStats;
     private List<Companion> _nearby = [];
     private IReadOnlyList<GroundPile> _ground = [];
+    private List<int> _corpseIds = [];
     private IItemExchange? _exchange;
     private Func<ItemPile?>? _detailSource;
     private int? _selected;
@@ -104,6 +107,11 @@ public partial class InventoryScreen : PanelContainer
     public VBoxContainer GroundList => GetNode<VBoxContainer>("Box/Columns/Items/Ground");
 
     public IReadOnlyList<Button> GroundButtons => [.. GroundList.GetChildren().OfType<Button>()];
+
+    /// <summary>I corpi a portata (SNZ-43): per ognuno un titolo, una voce per pila e «Prendi tutto».</summary>
+    public VBoxContainer CorpseList => GetNode<VBoxContainer>("Box/Columns/Items/Corpses");
+
+    public IReadOnlyList<Button> CorpseButtons => [.. CorpseList.GetChildren().OfType<Button>()];
 
     public Label LevelLabel => GetNode<Label>("Box/Columns/Side/Level");
 
@@ -178,6 +186,7 @@ public partial class InventoryScreen : PanelContainer
         // seguono l'equipaggiamento al passo di fisica dopo il cambio.
         RefreshCompanions();
         RefreshGround();
+        RefreshCorpses();
         if (ReadStats() != _shownStats)
         {
             RefreshStats();
@@ -330,6 +339,7 @@ public partial class InventoryScreen : PanelContainer
         ArmorButton.Text = Fill("inventory.armor", ("item", PileText(_carried.Equipment.Armor) ?? Tr("inventory.nothing_worn")));
 
         RebuildGround(_exchange?.GroundInReach() ?? []);
+        RebuildCorpses(_exchange?.CorpsesInReach() ?? []);
         RebuildGiveTargets();
         RefreshStats();
         RefreshDetails();
@@ -364,6 +374,41 @@ public partial class InventoryScreen : PanelContainer
         }
 
         Replace(GroundList, controls);
+    }
+
+    /// <summary>I corpi a portata adesso: un corpo che cambia rinasce con un altro numero, e basta guardare i numeri.</summary>
+    private void RefreshCorpses()
+    {
+        var corpses = _exchange?.CorpsesInReach() ?? [];
+        if (!corpses.Select(corpse => corpse.Id).SequenceEqual(_corpseIds))
+        {
+            RebuildCorpses(corpses);
+        }
+    }
+
+    private void RebuildCorpses(IReadOnlyList<CorpseInReach> corpses)
+    {
+        _corpseIds = [.. corpses.Select(corpse => corpse.Id)];
+        var controls = new List<Control>();
+        foreach (var corpse in corpses)
+        {
+            var id = corpse.Id;
+            controls.Add(new Label { Text = Fill("inventory.corpse", ("name", corpse.Name)), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
+            for (var index = 0; index < corpse.Items.Count; index++)
+            {
+                var (slot, pile) = (index, corpse.Items[index]);
+                var button = new Button { Text = ItemText.Of(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+                button.Pressed += () => _exchange?.TakeFromCorpse(id, slot);
+                button.FocusEntered += () => ShowDetails(() => pile);
+                controls.Add(button);
+            }
+
+            var all = new Button { Text = Tr("inventory.corpse_take_all"), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+            all.Pressed += () => _exchange?.TakeFromCorpse(id, null);
+            controls.Add(all);
+        }
+
+        Replace(CorpseList, controls);
     }
 
     /// <summary>I compagni vicini adesso: se non sono più quelli a schermo, le voci «Dai» cambiano.</summary>

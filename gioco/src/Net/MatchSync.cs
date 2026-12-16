@@ -551,6 +551,20 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC chiede di prendere da un corpo (SNZ-43); decide l'ospite.</summary>
+    public void RequestCorpseTake(CorpseTake take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        if (_decides)
+        {
+            Items?.DecideCorpseTake(HostPeer, take);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.LootCorpse, take.ToBytes());
+        }
+    }
+
     /// <summary>Sull'ospite: un cambio dell'inventario del client <paramref name="peer"/>, o la risposta alla sua richiesta.</summary>
     public void SendUpdate(int peer, InventoryUpdate update)
     {
@@ -1008,6 +1022,16 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Items?.DecideOffer(peer, ItemOffer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void LootCorpse(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideCorpseTake(peer, CorpseTake.FromBytes(data));
         }
     }
 

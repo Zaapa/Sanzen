@@ -612,8 +612,9 @@ public partial class Main : Node3D
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
-                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, campaign => CommitHosted(campaign, true)),
-                    new(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place)));
+                // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).
+                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, CommitHosted),
+                    new(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false));
             }
 
             _match = match;

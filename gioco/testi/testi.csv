@@ -308,13 +308,17 @@ inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
 inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
-inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
+inventory.corpse,Il corpo di {name} (premi per prendere),The body of {name} (press to take)
+inventory.corpse_take_all,Prendi tutto,Take everything
+inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo · premi un oggetto di un corpo per prenderlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up · press an item on a body to take it"
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
+error.corpse_changed,Qualcuno l'ha già preso,Someone has already taken it
+error.corpse_unreachable,Non puoi raggiungere il tuo corpo,You cannot reach your body
 error.companion_full,"Il compagno ha l'inventario pieno: ciò che non gli entra resta a te","Your companion's inventory is full: what does not fit stays with you"
 error.companion_gone,Il compagno non è più in partita,Your companion is no longer in the game
 error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items while dead

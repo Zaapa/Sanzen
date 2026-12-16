@@ -179,6 +179,11 @@
 > **Versione 1.45** (16/12/2026, card SNZ-190): la parata con lo scudo (§7.4 «Lo scudo»): `guard` in `classi.json` (§8.1), `ShieldGuard` in
 > `Core/Rules/Combat`, l'azione `shield` (tasto destro, grilletto sinistro, §7.3), chi barcolla non usa abilità, il contrattacco. In rete decide
 > l'ospite: `BodyState.IsGuarding`, l'undicesimo valore di `NetState`, e `HealthUpdate.Guard` (§6.1); `protocolVersion` 20.
+>
+> **Versione 1.46** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
+> limiti dell'inventario, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
+> nella schermata dell'inventario i corpi a portata. In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
+> il corpo porta nel testo della sua entità; `protocolVersion` 22. Il salvataggio resta alla versione 7.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -357,6 +362,15 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
   corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
   dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
+- **Svuotare un corpo** (SNZ-43) lo decide l'ospite. Il testo dell'entità `corpse` porta anche il nome del morto e ciò che il corpo porta,
+  e ogni client mostra nella schermata dell'inventario i corpi a portata (`inventory.pickUpDistance`), con una voce per pila e «Prendi
+  tutto». La richiesta (`CorpseTake`, con la RPC `LootCorpse`) dice il numero dell'entità e la pila come la si vede (posto, oggetto,
+  quantità), o tutto. L'ospite trova il corpo dell'entità (`MatchDeaths.Find`) e decide con `CorpseLoot`: da morti nessuna risposta a
+  parole; lontano `pickup_too_far`; una pila che il corpo non porta più così `corpse_changed`; il proprio corpo in un luogo chiuso
+  `corpse_unreachable` (il blocco del morto, SNZ-44: oggi nessun luogo è chiuso, il gancio è `MatchDeaths.Places.IsBarred`); ciò che non
+  entra resta al corpo. Poi toglie dal corpo (`Corpses.Loot`, senza salvare), mette nell'inventario che tiene del membro e salva una volta
+  sola; il client riceve un `InventoryUpdate` per pila, la risposta sull'ultimo. Il corpo cambiato rinasce per tutti con un numero nuovo
+  (girato com'era), così una richiesta partita prima trova il corpo che non c'è più; vuoto, sparisce. Ciò che si prende è di chi lo prende.
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
@@ -2250,7 +2264,8 @@ quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti
 l'ha o ne ha una che non c'è, senza toccare il resto.
 **La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
-dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-041. Un corpo svuotato del tutto
+(SNZ-43, `Corpses.Loot`) esce da `corpses`; uno svuotato in parte vi resta con ciò che gli rimane, senza cambiare versione.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

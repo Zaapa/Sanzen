@@ -1153,7 +1153,7 @@ e DG-24; le altre vengono dopo.
   rinato. Prove: `DeathCheck` in `test-game` (morte nella stanza del dungeon di prova F6, che sta nella scena di prova e per la morte è regione: la stanza e
   il suo nemico restano, il corpo scade dopo i giorni) e la partita della morte in `test-combattimento`.
   **Resta**: il dungeon a più piani e il suo reset, con lo svuotamento dei corpi rimasti (SNZ-41: oggi `Corpses.Expire` li lascia per sempre quando
-  il luogo è un dungeon); svuotare un corpo e farlo sparire (SNZ-43); il blocco del morto (SNZ-44).
+  il luogo è un dungeon); svuotare un corpo e farlo sparire (fatto in SNZ-43); il blocco del morto (SNZ-44).
 
 ### T-043 Recupero dal corpo
 - **Descrizione**: i compagni prendono gli oggetti del caduto e li portano fuori (D-10, RF-81).
@@ -1162,7 +1162,16 @@ e DG-24; le altre vengono dopo.
   - Gli oggetti presi sono di chi li prende: per restituirli bisogna darli (T-015).
   - Un corpo svuotato del tutto sparisce.
   - Il proprio corpo, dopo essere rinati, si può svuotare solo se si può raggiungerlo (non nel dungeon bloccato: T-044).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042 · **Stato**: In review
+- **Fatto (SNZ-43, 16/12/2026)**: la lista dei corpi a portata (la distanza di raccolta, `inventory.pickUpDistance`) sta nella schermata
+  dell'inventario, sotto le pile a terra: il nome del morto, una voce per pila e «Prendi tutto». Decide l'ospite (`CorpseLoot`, ARCHITETTURA
+  §6.1 «Svuotare un corpo»): da vicino, ciò che il corpo porta ancora, quanto entra nell'inventario (il resto resta al corpo); ciò che si prende
+  è di chi lo prende e passa ad altri solo dandolo. Vuoto, il corpo sparisce per tutti e dalla partita salvata. Il proprio corpo si svuota da
+  rinati come quello di un compagno; il gancio per il dungeon bloccato c'è (`MatchDeaths.Places.IsBarred`, «Non puoi raggiungere il tuo
+  corpo»), ma oggi non chiude niente: lo riempie SNZ-44. Scelta della card: la lista non si apre da sé avvicinandosi, si vede aprendo
+  l'inventario vicino al corpo (come le pile a terra). Prove: `CorpseLootTests` e `CorpsesTests` (livello 1), il corpo nella schermata
+  (`InventoryScreenCheck`) e il proprio corpo svuotato da soli (`DeathCheck`) in `test-game`, Fulvia che svuota il corpo di Elio in
+  `test-combattimento`.
 
 ### T-044 Blocco del morto
 - **Descrizione**: chi muore nel dungeon non rientra fino al reset (D-11, RF-74).

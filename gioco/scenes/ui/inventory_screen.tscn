@@ -75,6 +75,9 @@ text = "inventory.ground"
 [node name="Ground" type="VBoxContainer" parent="Box/Columns/Items"]
 layout_mode = 2
 
+[node name="Corpses" type="VBoxContainer" parent="Box/Columns/Items"]
+layout_mode = 2
+
 [node name="Side" type="VBoxContainer" parent="Box/Columns"]
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2

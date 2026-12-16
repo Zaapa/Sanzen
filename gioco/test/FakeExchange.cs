@@ -18,6 +18,16 @@ public sealed class FakeExchange : IItemExchange
 
     public IReadOnlyList<GroundPile> GroundInReach() => [];
 
+    /// <summary>I corpi a portata che la prova mette davanti alla schermata (SNZ-43).</summary>
+    public List<CorpseInReach> Corpses { get; } = [];
+
+    /// <summary>Le richieste di prendere da un corpo: il corpo e la pila, o <c>null</c> per tutto.</summary>
+    public List<(int Id, int? Slot)> Taken { get; } = [];
+
+    public IReadOnlyList<CorpseInReach> CorpsesInReach() => Corpses;
+
+    public void TakeFromCorpse(int id, int? slot) => Taken.Add((id, slot));
+
     public void Drop(int slot) => throw new NotSupportedException();
 
     public void PickUp(int id) => throw new NotSupportedException();

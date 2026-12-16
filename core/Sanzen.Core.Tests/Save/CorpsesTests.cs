@@ -67,6 +67,23 @@ public sealed class CorpsesTests
     }
 
     [Fact]
+    public void Loot_LeavesWhatIsLeft_AndAnEmptiedCorpseIsGone_AndAnUnknownCorpseChangesNothing()
+    {
+        var both = Corpses.Die(Corpses.Die(Party(), SampleCampaigns.CharacterId, Fallen, 3, CorpseId), Bruno, Fallen, 3, Guid.NewGuid());
+        var other = Corpses.Of(both)[1];
+
+        var looted = Corpses.Loot(both, CorpseId, [Armor]);
+        var emptied = Corpses.Loot(looted, CorpseId, []);
+
+        Assert.Equal([Armor], Corpses.Of(looted)[0].Items);
+        Assert.Equal((CorpseId, Fallen, 3), (Corpses.Of(looted)[0].CorpseId, Corpses.Of(looted)[0].Location, Corpses.Of(looted)[0].GameDay));
+        Assert.Same(other, Corpses.Of(looted)[1]);
+        Assert.Equal([other], Corpses.Of(emptied));
+        Assert.Equal(both with { Corpses = looted.Corpses }, looted);
+        Assert.Same(emptied, Corpses.Loot(emptied, CorpseId, [Armor]));
+    }
+
+    [Fact]
     public void TheCorpses_AreSavedAndReadBack_AndAnUnknownItemOnACorpseIsUnreadable()
     {
         var content = SaveTestContent.Load();

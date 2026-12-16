@@ -24,8 +24,10 @@ namespace Sanzen.Tests;
 /// non è un dungeon): per le regole della morte è la regione. Resta il corpo, dov'è caduto, con tutto ciò che aveva; la partita salvata lo dice,
 /// col personaggio vuoto, livello ed esperienza com'erano, e già al letto (chi esce da morto rientra rinato). Prima del tempo del parametro resta
 /// morto; dopo rinasce a vita piena accanto a un letto del campo base, vuoto, e ci resta in piedi. La stanza resta com'è, col nemico vivo e il
-/// corpo. Il corpo non si vede finché il personaggio è lì a terra, poi sì; dopo i giorni del parametro sparisce, anche dalla partita salvata,
-/// come fuori dal dungeon. Che nel dungeon il corpo resti lo prova il livello 1 (<c>CorpsesTests</c>): un dungeon vero non c'è ancora (SNZ-41).
+/// corpo. Il corpo non si vede finché il personaggio è lì a terra, poi sì. Rinato, il proprio corpo si svuota (SNZ-43) solo da vicino: dal
+/// campo base non si prende niente; tornato accanto al corpo lo vede fra quelli a portata, ne prende le pozioni, che il corpo non porta più
+/// (rinasce con un numero nuovo, e la partita salvata lo dice), e una seconda richiesta sullo stesso corpo trova «già preso». Dopo i giorni del
+/// parametro il corpo, con ciò che gli resta, sparisce, anche dalla partita salvata, come fuori dal dungeon. Che nel dungeon il corpo resti lo prova il livello 1 (<c>CorpsesTests</c>): un dungeon vero non c'è ancora (SNZ-41).
 /// </summary>
 public static class DeathCheck
 {
@@ -165,6 +167,35 @@ public static class DeathCheck
         Expect(GodotObject.IsInstanceValid(foe) && foe.IsInsideTree() && !foe.Combatant.Health.IsDead, "il nemico del dungeon non c'è più");
         Expect(corpses.Count == 1 && corpses[0].Visible && corpses[0].GlobalPosition.DistanceTo(deathAt) < 1f, $"rinato, il corpo non resta nel dungeon o non si vede ({corpses.Count})");
 
+        // SNZ-43: dal campo base il proprio corpo non si svuota; accanto sì, una pila alla volta, e la stessa non si prende due volte.
+        var items = play.GetNode<Sanzen.Net.MatchSync>("Match").Items!;
+        var answers = new List<string?>();
+        items.Answered += answers.Add;
+        var first = play.GetNode<Sanzen.Net.MatchSync>("Match").Entities.FirstOrDefault(entity => entity.Value is Corpse).Key;
+        items.TakeFromCorpse(first, 0);
+        Expect(items.CorpsesInReach().Count == 0 && answers.SequenceEqual([Sanzen.Core.Rules.Inventory.InventoryErrorCodes.PickUpTooFar]) && inMemory.Inventory.Slots.All(pile => pile is null),
+            $"dal campo base il corpo è a portata o se ne prende ({items.CorpsesInReach().Count} a portata, risposte {string.Join(", ", answers)})");
+        play.Player.GlobalPosition = corpses[0].GlobalPosition + new Vector3(0.6f, 0.05f, 0f);
+        await Physics(host, 3);
+        var reach = items.CorpsesInReach();
+        Expect(reach.Count == 1 && reach[0].Id == first && reach[0].Name == "Prova" && reach[0].Items.Count == 3 && reach[0].Items[0].ItemId == Potion,
+            $"accanto al corpo non lo si vede fra quelli a portata ({string.Join("; ", reach.Select(corpse => $"{corpse.Id} {corpse.Name} {corpse.Items.Count}"))})");
+        answers.Clear();
+        items.TakeFromCorpse(first, 0);
+        await Physics(host, 2);
+        var looted = store.Load(campaign.CampaignId);
+        var left = looted.IsSuccess ? Sanzen.Core.Save.Corpses.Of(looted.Value).SingleOrDefault() : null;
+        Expect(answers.SequenceEqual([null]) && inMemory.Inventory.Slots.Any(pile => pile?.ItemId == Potion && pile.Quantity == 2)
+            && left?.Items.Count == 2 && left.Items.All(stack => stack.ItemId != Potion) && looted.Value.Characters.Single().Inventory.Any(stack => stack?.ItemId == Potion),
+            $"prese le pozioni: risposte {string.Join(", ", answers)}, addosso {string.Join(", ", inMemory.Inventory.Slots.OfType<object>())}, al corpo salvato {left?.Items.Count} pile");
+        var after = items.CorpsesInReach();
+        Expect(Corpses(play).Count == 1 && after.Count == 1 && after[0].Id != first && after[0].Items.Count == 2, $"il corpo non rinasce col numero nuovo e due pile ({string.Join("; ", after.Select(corpse => $"{corpse.Id} {corpse.Items.Count}"))})");
+        answers.Clear();
+        items.TakeFromCorpse(first, 0);
+        Expect(answers.SequenceEqual([Sanzen.Core.Rules.Death.CorpseErrorCodes.Changed]) && inMemory.Inventory.Slots.OfType<object>().Count() == 1,
+            $"la stessa richiesta due volte passa ({string.Join(", ", answers)})");
+        items.Answered -= answers.Add;
+
         // Dopo i giorni del parametro, il corpo sparisce, anche dalla partita salvata.
         var calendar = main.Simulation.State.Calendar;
         var days = content.Parameters.Death.CorpseDays;
@@ -173,9 +204,9 @@ public static class DeathCheck
         Expect(Corpses(play).Count == 1, $"il corpo sparisce prima di {days} giorni");
         calendar.Advance(GameCalendar.MinutesPerDay, main.Simulation.Events.Publish);
         await Physics(host, 2);
-        var after = store.Load(campaign.CampaignId);
-        Expect(Corpses(play).Count == 0 && after.IsSuccess && Sanzen.Core.Save.Corpses.Of(after.Value).Count == 0,
-            $"dopo {days} giorni il corpo resta ({Corpses(play).Count} nel mondo, {(after.IsSuccess ? Sanzen.Core.Save.Corpses.Of(after.Value).Count : -1)} salvati)");
+        var expired = store.Load(campaign.CampaignId);
+        Expect(Corpses(play).Count == 0 && expired.IsSuccess && Sanzen.Core.Save.Corpses.Of(expired.Value).Count == 0,
+            $"dopo {days} giorni il corpo resta ({Corpses(play).Count} nel mondo, {(expired.IsSuccess ? Sanzen.Core.Save.Corpses.Of(expired.Value).Count : -1)} salvati)");
     }
 
     private static List<Corpse> Corpses(TestPlay play) => [.. play.GetNode<Node>("Match").FindChildren("*", nameof(Node3D), true, false).OfType<Corpse>()];
