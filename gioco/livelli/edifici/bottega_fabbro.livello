@@ -484,7 +484,6 @@ scudo 10.2 2.5 4.5 180
 spada 10.65 0.9375 5.5 84
 elmo 10.75 0.9375 7.4 110
 lampada_tavolo 10.65 0.9375 4.4 10
-luce_tavolo 10.65 1.2375 4.4 0 luce 1.3 5.5
 arazzo 13.5 2.6 11.1 90
 arazzo 12.5 4.6 15.5 0
 arazzo 8.25 4.6 15.5 0
@@ -503,12 +502,11 @@ specchio 13.5 4.5 6.2 75
 sgabello 2.6 4.5 4.7 20
 tappeto_blu 8.6 4.5 7.2 4
 lampada_tavolo 10.2 5.1875 4.45 20
-luce_tavolo 10.2 5.4875 4.45 0 luce 1.3 5.5
 libri 12.1 5.25 4.65 170
 quadro 8.6 6 4.5 180
 quadro 10.2 6 4.5 180
 candela 2.6 5 4.7 0
-luce_lampada 8.5 6.5 6.2 0 luce 1.3 6.5
+luce_lampada 10.2 6.5 4.45 0 luce 1.3 6.5
 legna 4.6 0 2.45 0
 legna 5.6 0 2.5 0
 barile 10.2 0 2.4 12
@@ -523,7 +521,7 @@ catena 11.5 5.5 11.8 0
 catena 11.5 6.625 11.8 0
 catena 11.5 7.75 11.8 0
 luce_lampada 9.75 3.6 11.8 0
-luce_lampada 8.5 2.7 6.2 0 luce 1.5 6.5
+luce_lampada 10.65 2.7 4.4 0 luce 1.5 6.5
 
 marcatori
 uscita nord 7 1 3

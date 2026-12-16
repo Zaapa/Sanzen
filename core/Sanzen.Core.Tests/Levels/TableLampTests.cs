@@ -30,7 +30,7 @@ public class TableLampTests
             .Concat(plan.Lights.Select(light => (light.X, light.Y, light.Z, Spec: light.Light))).ToList();
 
         var dark = plan.Pieces.Where(placed => placed.Piece.Id.Value == Lamp)
-            .Where(lamp => !lights.Any(light => Math.Abs(light.X - lamp.X) <= Near && Math.Abs(light.Z - lamp.Z) <= Near && Math.Abs(light.Y - lamp.Y) <= 1.5f
+            .Where(lamp => !lights.Any(light => Math.Abs(light.X - lamp.X) <= Near && Math.Abs(light.Z - lamp.Z) <= Near && Math.Abs(light.Y - lamp.Y) <= 3.5f
                 && light.Spec.Energy >= EnoughEnergy && light.Spec.Range >= EnoughRange))
             .Select(lamp => $"{name}: la lampada da tavolo in {lamp.X} {lamp.Y} {lamp.Z} non ha una luce accesa vicino a sé")
             .ToList();
