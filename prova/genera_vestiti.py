@@ -576,6 +576,166 @@ def stivali():
     return v
 
 
+# ---- altri vestiti (SNZ-164) -------------------------------------------------------------------------------------
+#
+# Stanno nei gusci di quelli di SNZ-120: petto, bacino e cosce a filo, un secondo strato a ±5,5 e ±3, niente dietro la schiena oltre
+# z = 3 (lì cadono i capelli e poggia la faretra), e dal ginocchio in giù le gambe di sempre, così tutte le scarpe ci stanno sopra.
+
+FUSCIACCA = toni('tappeto', 2, 1, 0, 0)
+
+
+def trapunta(w, h, r, c):
+    """Panno imbottito: le cuciture a rombi in ombra, e la luce in mezzo a ogni cuscinetto."""
+    t = Toppa(w, h, c[1])
+    for y in range(h):
+        for x in range(w):
+            if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+                t.punto(x, y, c[2])
+            elif (x + y) % 4 == 2 and (x - y) % 4 == 2:
+                t.punto(x, y, c[0])
+    return t
+
+
+def bottoni(lato, t, c):
+    """Davanti, l'abbottonatura: una riga in ombra e i bottoni d'ottone, uno ogni due texel."""
+    if lato == 'north':
+        m = t.w // 2
+        t.rett(m, 0, 1, t.h, c[3])
+        for y in range(0, t.h, 2):
+            t.punto(m - 1, y, ORO[1])
+
+
+def orlo_ricamato(lato, t, c):
+    """L'orlo in ombra, e sopra una riga chiara a punti d'oro."""
+    if lato in FIANCHI:
+        t.rett(0, t.h - 1, t.w, 1, c[3])
+        t.rett(0, t.h - 2, t.w, 1, c[0])
+        for x in range(1, t.w, 3):
+            t.punto(x, t.h - 2, ORO[0])
+
+
+def farsetto():
+    """Imbottito a rombi e abbottonato davanti, con le maniche lunghe e strette, i polsi rivoltati e una falda corta sui fianchi."""
+    v = Vestito('abito_sopra_farsetto')
+    v.cubo('torso', 'petto', (-5, 21.5, -3.5), (5, 27.5, 2.5), trapunta, TONI, insieme(bottoni, lambda lato, t, c: lato == 'north' and t.rett(2, 0, 6, 1, c[3])), **PETTO)
+    v.cubo('torso', 'addome_dietro', (-4.5, 18.5, -1.5), (4.5, 21.5, 2.5), trapunta, TONI, testa_in_ombra, gira=(7, 0, 0), perno=(0, 21.5, 2.5))
+    v.cubo('torso', 'addome_davanti', (-4, 18.5, -2.5), (4, 21.5, -0.5), trapunta, TONI, insieme(testa_in_ombra, bottoni), gira=(-7, 0, 0), perno=(0, 21.5, -2.5))
+    # La falda corta, ferma sul bacino come quella della tunica, mezza unità più corta.
+    v.cubo('pelvis', 'falda', (-5.5, 15.5, -3), (5.5, 20.5, 3), trapunta, TONI, insieme(orlo_ricamato, bottoni, lambda lato, t, c: buio_sotto(lato, t, c) if lato == 'down' else None))
+    spalla(v)
+    v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2))
+    v.due('forearm', 'avambraccio', (-8.5, 18, -2), (-4.5, 20, 2))
+    v.due('forearm', 'polso', (-9, 17, -2.5), (-5, 19, 2.5), decora=insieme(orlo_ricamato, buio_sotto), gira=(0, 0, -2), perno=(-5, 19, 0))
+    return v
+
+
+def incrocio(lato, t, c):
+    """Davanti si incrocia: il lembo sinistro sopra il destro, col bordo chiaro e l'ombra sotto, e in cima il lino della camicia."""
+    if lato == 'north':
+        for y in range(t.h):
+            x = 2 + y
+            t.rett(x, y, 1, 1, c[0])
+            t.rett(x + 1, y, 1, 1, c[3])
+        t.rett(3, 0, 4, 1, LINO[1])
+        t.rett(4, 1, 2, 1, LINO[2])
+
+
+def casacca():
+    """Incrociata davanti, con le maniche a campana fin sotto il gomito e la fusciacca annodata, i due capi che pendono sul davanti."""
+    v = Vestito('abito_sopra_casacca')
+    v.cubo('torso', 'petto', (-5, 21.5, -3.5), (5, 27.5, 2.5), stoffa, TONI, incrocio, **PETTO)
+    addome(v, stoffa, TONI)
+    spalla(v)
+    v.due('forearm', 'giunto_gomito', (-8.5, 20, -2), (-4.5, 24, 2))
+    v.due('forearm', 'campana', (-9.5, 17.5, -3), (-4.5, 20.5, 3), decora=insieme(orlo_ricamato, buio_sotto), gira=(0, 0, -3), perno=(-4.5, 20.5, 0))
+    v.cubo('pelvis', 'fusciacca', (-5.5, 17.5, -3), (5.5, 20.5, 3), stoffa, FUSCIACCA, insieme(testa_in_ombra, buio_sotto))
+    v.cubo('pelvis', 'nodo', (-4.5, 17, -4), (-2.5, 19, -2), stoffa, FUSCIACCA, testa_in_ombra)
+    v.cubo('pelvis', 'capo_fuori', (-4.5, 15.5, -4), (-2.5, 18.5, -3), stoffa, FUSCIACCA, orlo, gira=(0, 0, 8), perno=(-3.5, 18.5, -3.5))
+    v.cubo('pelvis', 'capo_dentro', (-2.5, 16.5, -4), (-0.5, 18.5, -3), stoffa, FUSCIACCA, orlo, gira=(0, 0, -6), perno=(-2.5, 18.5, -3.5))
+    return v
+
+
+def tasca(lato, t, c):
+    """Il grembiule: le cuciture sul bordo e, sul davanti, la tasca."""
+    if lato == 'north':
+        t.rett(0, t.h - 1, t.w, 1, c[3])
+        if t.h >= 5:
+            t.rett(1, 1, t.w - 2, 2, c[2])
+            t.rett(1, 1, t.w - 2, 1, c[3])
+            for x in range(1, t.w - 1, 2):
+                t.punto(x, 3, c[0])
+
+
+def grembiule():
+    """Pantaloni lisci e, sopra, il grembiule di cuoio da bottega: la pettorina ferma sul bacino e due teli, uno per coscia, che si
+    toccano in mezzo come quelli della tunica."""
+    v = Vestito('abito_sotto_grembiule')
+    vita(v)
+    gambe(v, stoffa, TONI, decora=cucitura_di_fianco, fine=insieme(cucitura_di_fianco, orlo_cucito))
+    v.cubo('pelvis', 'grembiule', (-4, 16.5, -3.5), (4, 19.5, -1.5), cuoio, CUOIO,
+           lambda lato, t, c: lato == 'north' and (t.rett(0, 0, t.w, 1, c[3]), t.rett(1, 0, 1, 1, ORO[1]), t.rett(t.w - 2, 0, 1, 1, ORO[1])))
+    for osso, da, a, gira in (('thigh_l', -4.5, 0.5, -1.5), ('thigh_r', -0.5, 4.5, 1.5)):
+        v.cubo(osso, 'telo' + osso[-2:], (da, 11, -3.5), (a, 17, -1.5), cuoio, CUOIO, tasca,
+               gira=(5, 0, gira), perno=(da if gira < 0 else a, 17, -3.5))
+    return v
+
+
+def tagli(lato, t, c):
+    """Lo sbuffo a strisce: fra l'una e l'altra il lino di sotto, e l'orlo stretto in fondo."""
+    if lato in FIANCHI:
+        for x in range(1, t.w, 3):
+            t.rett(x, 1, 1, t.h - 2, LINO[1])
+            t.rett(x, 1, 1, 1, LINO[2])
+        t.rett(0, t.h - 1, t.w, 1, c[3])
+        t.rett(0, 0, t.w, 1, c[2])
+    buio_sotto(lato, t, c)
+
+
+def sbuffi():
+    """Calzoni a sbuffo, a strisce aperte sul lino, lunghi fin sopra il ginocchio; sotto, le calze tinte più scure."""
+    v = Vestito('abito_sotto_sbuffi')
+    vita(v)
+    v.due('thigh', 'sbuffo', (-5.5, 11, -3), (-0.5, 14, 3), pieghe, decora=tagli, gira=(0, 0, -1), perno=(-5.5, 14, 0))
+    gambe(v, stoffa, [TONI[1], TONI[2], TONI[3], TONI[3]], decora=cucitura_di_fianco, fine=insieme(cucitura_di_fianco, orlo))
+    return v
+
+
+def sandali():
+    """Calze di lana tinte e, sopra, i sandali di cuoio: la suola, due cinghie sul piede e due lacci attorno allo stinco."""
+    v = Vestito('abito_scarpe_sandali')
+    v.due('foot', 'piede', (-6, -0.5, -5.5), (0, 2.5, 3.5), maglia, decora=insieme(suola, spacco))
+    for nome, z in (('cinghia_dita', -4), ('cinghia_collo', -1)):
+        v.due('foot', nome, (-6.5, 0.5, z), (-0.5, 3.5, z + 1), cuoio, CUOIO, orlo, senza=('east',))
+    v.due('foot', 'tallone', (-6.5, 0, 3), (-0.5, 2, 4), cuoio, CUOIO, senza=('east',))
+    v.fuori('shin', 'calza', (-5, 1, -2.5), (0, 3, 2.5), maglia)
+    for nome, y in (('laccio', 3.5), ('laccio_alto', 5.5)):
+        v.fuori('shin', nome, (-6, y, -3), (0, y + 1, 3), cuoio, CUOIO)
+    return v
+
+
+def lacci(lato, t, c):
+    """I lacci di lino incrociati sul davanti."""
+    if lato == 'north':
+        m = t.w // 2
+        for y in range(0, t.h, 2):
+            t.rett(m - 1, y, 2, 1, LINO[1])
+            t.punto(m - 2, y + 1, LINO[0])
+            t.punto(m + 1, y + 1, LINO[0])
+
+
+def scarponcini():
+    """Scarponi alla caviglia, con la punta rinforzata, la suola alta, i lacci davanti e il collo imbottito."""
+    v = Vestito('abito_scarpe_scarponcini')
+    v.due('foot', 'piede', (-6, -0.5, -5.5), (0, 2.5, 3.5), cuoio, decora=insieme(suola, spacco))
+    v.due('foot', 'punta', (-6.5, 0, -6.5), (-1.5, 2, -3.5), cuoio, decora=insieme(orlo, spacco))
+    v.fuori('shin', 'calza', (-5, 1, -2.5), (0, 3, 2.5), cuoio)
+    v.fuori('shin', 'gambale', (-6, 2.5, -3), (0, 5.5, 3), cuoio, decora=insieme(lacci, buio_sotto, spacco))
+    v.due('shin', 'imbottitura_davanti', (-6.5, 5, -3.5), (-0.5, 6, -2.5), cuoio, decora=testa_in_ombra)
+    v.due('shin', 'imbottitura_dietro', (-6.5, 5, 2.5), (-0.5, 6, 3.5), cuoio, decora=testa_in_ombra)
+    v.due('shin', 'imbottitura_fuori', (-6.5, 5, -2.5), (-5.5, 6, 2.5), cuoio, decora=testa_in_ombra)
+    return v
+
+
 # ---- capelli -----------------------------------------------------------------------------------------------------
 
 def capelli_corti():
@@ -1153,7 +1313,8 @@ def baffi_all_insu():
 
 BARBE = (barba_corta, barba_piena, barba_lunga, barba_intrecciata, barba_a_due_punte, pizzetto, baffi_folti, baffi_all_insu)
 VESTITI = (capelli_corti, capelli_lunghi, treccia, cresta, coda_alta, chignon, due_trecce, ricci, caschetto, dreadlock, taglio_rasato, ciuffo,
-           all_indietro, mossi, mezza_coda, a_corona, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali, *BARBE)
+           all_indietro, mossi, mezza_coda, a_corona, camicia, tunica, gilet, pantaloni, brache, gonnellino, scarpe_basse, stivali, farsetto, casacca, grembiule, sbuffi,
+           sandali, scarponcini, *BARBE)
 
 
 def tavolozza():

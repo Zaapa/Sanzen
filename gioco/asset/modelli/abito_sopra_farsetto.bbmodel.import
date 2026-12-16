@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b6h26824aaglv"
+path="res://.godot/imported/abito_sopra_farsetto.bbmodel-0d21d17dc0331b5e6444932180b47253.scn"
+
+[deps]
+
+source_file="res://asset/modelli/abito_sopra_farsetto.bbmodel"
+dest_files=["res://.godot/imported/abito_sopra_farsetto.bbmodel-0d21d17dc0331b5e6444932180b47253.scn"]
+
+[params]
+

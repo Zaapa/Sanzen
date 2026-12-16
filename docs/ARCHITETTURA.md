@@ -1139,7 +1139,7 @@ Toglierne, aggiungerne o cambiarne una è la riga, il suo testo e il modello: le
   partendo di lato e colpendo, la coscia in scivolata. Ciò che è fermo sulla testa è com'è disegnato: 0,5 nel colletto (1 il pizzetto nel fazzoletto del gilet, 1,3 nella sciarpa), e
   fino a 1,5 muovendosi. Nell'eseguibile lo guarda `World/HairSample`: ogni barba lunga, avanti e indietro, senza classe, col guerriero e con l'arciere.
 
-*Guida per chi modella un vestito.* I primi (SNZ-120) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe)
+*Guida per chi modella un vestito.* I primi (SNZ-120) e gli altri (SNZ-164: farsetto, casacca, grembiule, calzoni a sbuffo, sandali, scarponcini) li fa `prova/genera_vestiti.py`, con le sue stoffe (panno, cuoio, maglia, fasce, pieghe, trapunta)
 e i suoi pezzi comuni (`gambe`, `vita`, `busto`): da lì si copia. Chi ne ritocca uno in Blockbench lo toglie prima da `VESTITI` nello script, che
 se no lo riscrive.
 
@@ -1205,7 +1205,7 @@ se no lo riscrive.
    animazione e in tre pose ai limiti delle giunture (accovacciata, salto, scivolata), lo guarda da 10 lati e nomina la pelle che spunta, da un texel in
    su; senza `--controlla` ne fa il foglio di immagini. Insieme, o da solo con `--profilo`, misura ogni abbinamento sopra × sotto in 25 istanti
    di ogni animazione, contro il corpo nudo nella stessa posa: quanto il bacino sporge, dietro e ai fianchi, oltre il busto e oltre le cosce, quanto
-   la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
+   la spalla esce dalla sagoma del petto e, da 10 lati, i bordi di foglio in vista e il panno fra la parte sopra e la cintura. I limiti sono nello script. `python prova/guarda_vestiti.py` monta i vestiti di SNZ-164 addosso, senza classe, col guerriero e con l'arciere, davanti e di dietro, in `build/da-guardare/vestiti_nuovi.bbmodel`, da guardare in Blockbench. Poi a occhio nel gioco: «Nuova partita», e in partita camminando, correndo e colpendo.
 
 **Le classi addosso** (SNZ-5). Una classe non cambia il corpo né i vestiti: ci mette sopra dei pezzi. Quali sono lo dice la scena del suo
 `visual` (`warrior.tscn`, `archer.tscn`): i `Modules` della radice `ModularRig`, e le scene istanziate nei `BoneAttachment3D` sotto
