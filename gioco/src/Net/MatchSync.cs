@@ -88,6 +88,9 @@ public partial class MatchSync : Node
     /// <summary>Le espressioni (SNZ-147); le mette <c>Main</c> aprendo la scena. Senza, nessuno ne chiede.</summary>
     public MatchFaces? Faces { get; set; }
 
+    /// <summary>La morte e la rinascita (SNZ-42); le mette <c>Main</c> aprendo la scena. Senza, chi muore resta a terra.</summary>
+    public MatchDeaths? Deaths { get; set; }
+
     /// <summary>Il personaggio del giocatore locale.</summary>
     [Export]
     public NodePath LocalPlayerPath { get; set; } = new();
@@ -216,6 +219,7 @@ public partial class MatchSync : Node
         }
 
         Combat?.Open();
+        Deaths?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -252,6 +256,7 @@ public partial class MatchSync : Node
     public override void _ExitTree()
     {
         Combat?.Close();
+        Deaths?.Close();
         if (_listening)
         {
             _listening = false;
@@ -267,6 +272,7 @@ public partial class MatchSync : Node
         Combat?.Step(delta);
         Clock?.Step(delta);
         Faces?.Step(delta);
+        Deaths?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -766,6 +772,26 @@ public partial class MatchSync : Node
                 RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, good.X, good.Y, good.Z);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Sull'ospite: il personaggio del client <paramref name="peer"/> rinasce in <paramref name="at"/> (SNZ-42). L'arbitro del movimento lo mette
+    /// lì con un'epoca nuova, così ciò che il client ha detto da dov'era morto non conta, e il client lo sa con una correzione, come quando
+    /// l'ospite lo riporta indietro. Nessun messaggio nuovo. Falso se il peer non c'è.
+    /// </summary>
+    public bool Respawn(int peer, Vector3 at)
+    {
+        if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar))
+        {
+            return false;
+        }
+
+        Places?.Prepare(at);
+        authority.Respawn(new BodyState(0, at.X, at.Y, at.Z, avatar.GlobalRotation.Y), ReplicatedBody.Now);
+        Put(peer, avatar, authority.LastGood);
+        RpcId(peer, MethodName.CorrectOwnState, authority.Epoch, at.X, at.Y, at.Z);
+        GD.Print($"{Tag} il peer {peer} rinasce in ({at.X:0.00}, {at.Y:0.00}, {at.Z:0.00})");
+        return true;
     }
 
     // Un numero che non è di nessuno slancio resta tale anche stretto in un byte, e l'ospite lo respinge.

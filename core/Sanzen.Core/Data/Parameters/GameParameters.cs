@@ -18,4 +18,5 @@ public sealed record GameParameters(
     RelayParameters Relay,
     FaceParameters Face,
     EnemyParameters Enemies,
-    NoiseParameters Noise);
+    NoiseParameters Noise,
+    DeathParameters Death);

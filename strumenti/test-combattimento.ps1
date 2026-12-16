@@ -16,8 +16,8 @@
 # <Cartella>/passi. Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #
 # Parametri:
-#   -Porta       porta UDP dell'ospite (default 52240; mai la 27450 del gioco). Usa le porte fino a Porta+14: da Porta+11
-#                quelle della partita dei nemici.
+#   -Porta       porta UDP dell'ospite (default 52240; mai la 27450 del gioco). Usa le porte fino a Porta+19: da Porta+11
+#                quelle della partita dei nemici, da Porta+15 quelle della partita della morte.
 #   -Ritardo     millisecondi di ritardo di ogni verso, per aldo, bruna e bruna-2 (default 75).
 #   -Cartella    dove vanno salvataggi e passi (default build/prove-combattimento; si svuota a ogni corsa).
 #   -TimeoutSec  tetto di tempo della prova (default 200); allo scadere chiude i processi per PID.
@@ -33,8 +33,8 @@ param(
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
 
-if ($Porta -le 27450 -and $Porta + 14 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
-if ($Porta -lt 1024 -or $Porta -gt 65520) { throw "Porta fuori intervallo: $Porta" }
+if ($Porta -le 27450 -and $Porta + 19 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
+if ($Porta -lt 1024 -or $Porta -gt 65515) { throw "Porta fuori intervallo: $Porta" }
 if ($Ritardo -lt 1) { throw "Ritardo non ammesso: $Ritardo" }
 if ($Cartella -eq '') { $Cartella = Join-Path $script:Build 'prove-combattimento' }
 $Cartella = [System.IO.Path]::GetFullPath($Cartella)
@@ -97,6 +97,20 @@ try {
         $restano = [int][Math]::Max(0, ($limite - (Get-Date)).TotalMilliseconds)
         [void]$voce.Processo.WaitForExit($restano)
     }
+
+    # La morte in rete (SNZ-42): un'altra partita, sulle porte da Porta+15.
+    $morte = @()
+    $morte += Start-Copia 'ospite-morte' 'ospite-morte' 0 0 ($Porta + 15)
+    $processi += $morte
+    Wait-Passo 'm-aperta' 60 $morte
+    $morte += Start-Copia 'elio' 'elio' ($Porta + 16) $Ritardo ($Porta + 15)
+    $morte += Start-Copia 'fulvia' 'fulvia' ($Porta + 19) 0 ($Porta + 15)
+    $processi += $morte[1..2]
+    $limite = (Get-Date).AddSeconds($TimeoutSec + 15)
+    foreach ($voce in $morte) {
+        $restano = [int][Math]::Max(0, ($limite - (Get-Date)).TotalMilliseconds)
+        [void]$voce.Processo.WaitForExit($restano)
+    }
 }
 catch {
     Write-Host "FALLITO: $_"
@@ -116,7 +130,7 @@ foreach ($voce in $processi) {
     Write-Host "$($voce.Nome): codice $uscita, $($errori.Count) righe d'errore del motore"
     if ($uscita -ne 0 -or $errori.Count -gt 0) { $codice = 1 }
 }
-if ($processi.Count -lt 7) { $codice = 1 }
+if ($processi.Count -lt 10) { $codice = 1 }
 
 Write-Host "test-combattimento: codice $codice"
 exit $codice

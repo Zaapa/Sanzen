@@ -49,6 +49,14 @@ public sealed class SimulationBuilder(ContentDb content)
 
         // T-018: le ricariche e gli effetti a tempo di chi combatte.
         builder.AddSystem(new CombatSystem(state.Combat));
+
+        // SNZ-42: chi muore aspetta il tempo del parametro, poi rinasce. Solo chi decide vede le morti.
+        if (content.HasParameters)
+        {
+            builder.Subscribe<PlayerKilled>(kill => state.Deaths.Die(kill.CharacterId, content.Parameters.Death.RespawnSeconds));
+        }
+
+        builder.AddSystem(new DeathSystem(state.Deaths, events.Publish));
         return builder;
     }
 

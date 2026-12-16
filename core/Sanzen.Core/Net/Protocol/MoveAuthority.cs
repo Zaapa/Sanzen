@@ -355,6 +355,18 @@ public sealed class MoveAuthority(BodyState start, MoveLimits limits)
     }
 
     /// <summary>
+    /// L'ospite rimette il personaggio in <paramref name="state"/> (SNZ-42: rinasce al letto): come una correzione, l'epoca cresce e gli
+    /// stati partiti prima, da dov'era, non contano più; il client lo sa da quella correzione.
+    /// </summary>
+    public void Respawn(BodyState state, long hostNow)
+    {
+        Epoch++;
+        LastGood = _grounded = state with { Impulse = ImpulseKind.None, IsAirborne = false };
+        (_credit, _climbCredit, _fallCredit, _slowing, _ahead) = (0f, 0f, 0f, 0f, 0);
+        (_hasClientStamp, _rejectedAtHost, _airborne, _jumping, _airDashed) = (false, hostNow, false, false, false);
+    }
+
+    /// <summary>
     /// Un colpo del client, accettato dall'ospite (SNZ-111): finché dura non si corre. Comincia dall'ultimo stato arrivato,
     /// che il client manda insieme alla richiesta.
     /// </summary>

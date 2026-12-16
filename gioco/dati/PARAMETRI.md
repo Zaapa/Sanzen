@@ -65,6 +65,9 @@ percorso (`sezione.campo`).
 | `noise.impact` | Una freccia che si pianta o rimbalza | metri | da 0 a 200 | 9.0 | SNZ-21 |
 | `noise.crouchShare` | La parte del rumore dei passi che fa chi è accovacciato (la furtività vera è SNZ-185) | parte | da 0 a 1 | 0.25 | SNZ-21 |
 | `noise.wallShare` | La parte di un rumore che passa un muro fra chi lo fa e chi ascolta | parte | da 0 a 1 | 0.4 | SNZ-21 |
+| `death.respawnSeconds` | Quanto si resta morti, con la camera sul corpo, prima di rinascere al letto del campo base | secondi | numero > 0 | 10.0 | SNZ-42 (morte, corpo e rinascita) |
+| `death.corpseDays` | Per quanti giorni di gioco resta il corpo fuori dal dungeon, se nessuno lo svuota; poi sparisce con ciò che porta | giorni di gioco | intero > 0 | 3 | SNZ-42 |
+| `death.bedClearance` | Lo spazio libero attorno al punto in cui si rinasce, accanto al letto: dal centro a ogni lato | metri | numero > 0 | 0.4 | SNZ-42 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
