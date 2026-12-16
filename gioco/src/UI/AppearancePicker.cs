@@ -74,9 +74,9 @@ public partial class AppearancePicker : VBoxContainer
     /// <summary>L'aspetto scelto; <c>null</c> se la schermata non ha chi veste.</summary>
     public CharacterAppearance? Chosen { get; private set; }
 
-    public ModularRig Body => GetNode<ModularRig>("View/Viewport/Body");
+    public ModularRig Body => GetNode<ModularRig>("Frame/View/Viewport/Body");
 
-    public SubViewportContainer View => GetNode<SubViewportContainer>("View");
+    public SubViewportContainer View => GetNode<SubViewportContainer>("Frame/View");
 
     public Button TurnLeftButton => GetNode<Button>("Turn/Left");
 
