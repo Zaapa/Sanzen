@@ -16,6 +16,7 @@ using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
 using Sanzen.Gameplay.Gathering;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
@@ -77,6 +78,11 @@ public partial class Main : Node3D
 
     // Il luogo salvato di chi sta nella scena di prova.
     private const string TestPlayLocationId = "test_play";
+
+    /// <summary>Il nodo dell'invito sulle pile a terra e sui corpi (SNZ-43), figlio della scena di prova.</summary>
+    public const string ItemsInviteName = "ItemsInvite";
+
+    private static readonly NodePath PointerPath = "PointerControl";
 
     /// <summary>
     /// Il punto d'inizio della scena di prova (il nodo <c>Player</c>), che col suo nome di prima usano le prove: il gioco comincia
@@ -375,14 +381,41 @@ public partial class Main : Node3D
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
         _own = new MatchDeaths.Own(local.CharacterId, testPlay.Player, _carried);
-        ShowInventory(_carried, local.CharacterId);
+        ShowInventory(_carried, local.CharacterId, rig =>
+        {
+            Wardrobe?.Dress(rig, local.Appearance);
+            Wardrobe?.Outfits.Wear(rig, local.CharacterClass.Value);
+        });
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
     }
 
+    /// <summary>
+    /// <c>interact</c> sulle pile a terra e sui corpi a portata (SNZ-43): un invito che sceglie insieme a quelli dei luoghi. Su una pila la
+    /// raccoglie, su un corpo apre la sua lista nella schermata dell'inventario.
+    /// </summary>
+    private void AddItemsInvite(TestPlay testPlay, InventoryScreen screen, MatchItems items)
+    {
+        items.OwnIsDown = () => testPlay.PlayerCombat.IsDown;
+        if (Interactions is not { } interactions)
+        {
+            return;
+        }
+
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Name = ItemsInviteName;
+        invite.Nearby = new ItemsInReach(items.InReach, items.PickUp, screen.OpenCorpse).Spots;
+        (invite.Player, invite.Camera, invite.Reach) = (testPlay.Player, testPlay.Camera, interactions.Reach);
+        PointerControl? pointer = null;
+        // Da KO non si fruga né si raccoglie (SNZ-203).
+        invite.CanAct = () => !screen.Visible && !testPlay.PlayerCombat.IsDead && !testPlay.PlayerCombat.IsDown
+            && (GodotObject.IsInstanceValid(pointer) ? pointer : pointer = testPlay.GetNodeOrNull<PointerControl>(PointerPath)) is not { IsScreenOpen: true };
+        testPlay.AddChild(invite);
+    }
+
     /// <summary>L'inventario del personaggio di questo PC nella scena di prova: ogni cambio salva la partita.</summary>
-    private void ShowInventory(CarriedItems carried, Guid characterId)
+    private void ShowInventory(CarriedItems carried, Guid characterId, Action<ModularRig> dressAvatar)
     {
         var content = Simulation!.Content;
         var screen = GameScenes.Instantiate<InventoryScreen>(InventoryScene);
@@ -394,10 +427,15 @@ public partial class Main : Node3D
             content,
             () => progression.ProgressOf(characterId),
             testPlay.PlayerCombat.Combatant!.Stats);
+        screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
+        screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
+        screen.DressAvatar = dressAvatar;
+        screen.WalkInput = testPlay.Player.TakeMoveInput;
         if (_match?.Items is { } items)
         {
             screen.Exchange = items;
             screen.Companions = items;
+            AddItemsInvite(testPlay, screen, items);
         }
 
         screen.Changed += () =>
@@ -635,8 +673,9 @@ public partial class Main : Node3D
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
-                var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place));
-                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, campaign => CommitHosted(campaign, true)), spots);
+                // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).
+                var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false);
+                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
                 match.Leftovers = new MatchLeftovers(match, () => Campaign, campaign => CommitHosted(campaign, true), () => PointOf(Places.BaseCamp));
                 match.Gathering = new MatchGathering(match, Gathering, simulation, GameEvents, () => Campaign, CommitHosted) { Items = match.Items };
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());

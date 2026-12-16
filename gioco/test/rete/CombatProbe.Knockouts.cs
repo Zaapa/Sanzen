@@ -28,9 +28,16 @@ public partial class CombatProbe
         var parameters = simulation.Content.Parameters.Knockout;
         var knockouts = simulation.State.Knockouts;
         var corpses = SavedCorpses.Of(_main.Campaign!).Count;
+        // SNZ-210: due goblin colpiscono insieme, e il secondo colpo (già partito) arriva a KO fatto: i nemici lasciano stare chi è KO.
         Damage.Deal(Striker(), elio, elio.Health.Max * 10, simulation.Events.Publish);
+        Damage.Deal(Striker(), elio, 5, simulation.Events.Publish);
         Check(await WaitUntil(() => elio.Health.IsDown, BlowSeconds + 3) && !elio.Health.IsDead && knockouts.IsDown(elio.Id),
             $"a vita zero, con Fulvia in partita, Elio va KO (vita {elio.Health.Current}, KO {elio.Health.IsDown})");
+        await Delay(BlowSeconds + 0.5);
+        Damage.Deal(Striker(), elio, 5, simulation.Events.Publish);
+        await Delay(BlowSeconds + 0.5);
+        Check(elio.Health.IsDown && !elio.Health.IsDead && knockouts.IsDown(elio.Id),
+            $"i colpi dei goblin a KO fatto, già partiti o nuovi, non uccidono Elio (KO {elio.Health.IsDown}, morto {elio.Health.IsDead})");
         Check(!simulation.State.Deaths.IsWaiting(elio.Id) && SavedCorpses.Of(_main.Campaign!).Count == corpses && !Match.Entities.Values.OfType<Corpse>().Any(),
             "da KO Elio non è morto: nessun corpo");
         Step("m-ko", FormatPosition(Where(Elio)));
@@ -66,23 +73,32 @@ public partial class CombatProbe
             "l'ospite dice che Elio è KO: è a terra, e non è morto");
         Check(Play!.PlayerCombat.Attack() is not { IsSuccess: true } && !Play.PlayerCombat.CanDrinkPotion && Mine.Slots.Any(pile => pile?.ItemId == Potion),
             "da KO Elio non colpisce e non beve, e ha ancora le sue pozioni");
-        var banner = Match.Knockouts!.Banner!;
-        Check(await WaitUntil(() => banner.Label.Visible && banner.Label.Text.Contains(Fulvia, StringComparison.Ordinal), 3),
-            $"il segno del KO dice il tempo e chi può rianimarlo ({banner.Label.Text})");
+        var rings = Match.Knockouts!.Rings!;
+        Check(await WaitUntil(() => rings.Own is { Icon: KnockoutIcon.Cross } && rings.Caption.Visible && rings.Caption.Text.Contains(Fulvia, StringComparison.Ordinal), 3),
+            $"l'anello del KO di Elio ha la croce e la riga piccola dice chi può rianimarlo ({rings.Caption.Text})");
+        Check(rings.Own is { Fill: > 0 and <= 1 }, "l'anello di Elio si svuota col tempo del KO");
         Match.RequestRescue(new RescueRequest(Own.Id, true));
         await Delay(parameters.RescueSeconds + 1);
         Check(Own.Health.IsDown, "rianimarsi da solo non vale");
         Step("m-ko-elio");
 
         // Mentre Fulvia lo rianima, Elio la vede in ginocchio: lo dice l'ospite.
-        var kneeling = false;
-        void Look() => kneeling |= Match.Present.FirstOrDefault(present => present.Name == Fulvia) is { } fulvia
+        var (kneeling, hearted, risen) = (false, false, 0.0);
+        void Look()
+        {
+            hearted |= rings.Own is { Icon: KnockoutIcon.Heart };
+            risen = Math.Max(risen, rings.Own is { Icon: KnockoutIcon.Heart } own ? own.Fill : 0);
+            Seen();
+        }
+
+        void Seen() => kneeling |= Match.Present.FirstOrDefault(present => present.Name == Fulvia) is { } fulvia
             && Match.Avatars.TryGetValue(fulvia.Peer, out var pawn) && pawn is PlayerAvatar { Animator.IsReviving: true };
         GetTree().PhysicsFrame += Look;
         var health = int.Parse(await WaitStep("m-ko-rialzato"), CultureInfo.InvariantCulture);
         GetTree().PhysicsFrame -= Look;
         Check(kneeling, "Elio vede Fulvia in ginocchio che lo rianima");
-        Check(await WaitUntil(() => !Own.Health.IsDown && !Play.Player.IsDown && Own.Health.Current == health && !banner.Label.Visible, 5),
+        Check(hearted && risen > 0.2, $"mentre Fulvia rianima, l'anello di Elio ha il cuore e si riempie (cuore {hearted}, fino al {risen.ToString("P0", CultureInfo.InvariantCulture)})");
+        Check(await WaitUntil(() => !Own.Health.IsDown && !Play.Player.IsDown && Own.Health.Current == health && rings.Own is null && !rings.Caption.Visible, 5),
             $"rianimato, Elio è in piedi con {Own.Health.Current} di vita (attesa {health}), e il segno sparisce");
         Step("m-ko-visto-elio");
     }
@@ -94,6 +110,8 @@ public partial class CombatProbe
         Check(await WaitUntil(() => Pawn(Elio).IsDown && !Pawn(Elio).IsDead && Pawn(Elio).Animator.Motion is { IsDown: true }, 5), "Fulvia vede Elio KO, a terra");
         var knockouts = Match.Knockouts!;
         var invite = knockouts.Invite!;
+        var rings = knockouts.Rings!;
+        Check(await WaitUntil(() => rings.Others.Count == 1 && rings.Others[0].Gauge.Icon == KnockoutIcon.Cross, 3), "Fulvia vede sopra Elio l'anello del KO, con la croce");
         Check(invite.Chosen is null, "da lontano l'invito a rianimare non c'è");
         await WaitStep("m-ko-rianima");
         var elioAt = Pawn(Elio).GlobalPosition;
@@ -107,11 +125,12 @@ public partial class CombatProbe
         Input.ActionRelease(InteractionInvite.Action);
         await Delay(parameters.RescueSeconds * 0.75);
         Check(Pawn(Elio).IsDown && knockouts.Rescuing is null, "lasciato il tasto, la rianimazione si interrompe");
-        var (seen, kneeled, nearest) = (0.0, false, float.MaxValue);
+        var (seen, kneeled, nearest, hearts) = (0.0, false, float.MaxValue, 0.0);
         Input.ActionPress(InteractionInvite.Action);
         var raised = await WaitUntil(() =>
         {
             seen = Math.Max(seen, knockouts.Progress);
+            hearts = Math.Max(hearts, rings.Others.Count == 1 && rings.Others[0].Gauge.Icon == KnockoutIcon.Heart ? rings.Others[0].Gauge.Fill : 0);
             kneeled |= Play!.Player.Animator.IsReviving;
             var torso = Pawn(Elio).GlobalPosition + ((-Pawn(Elio).GlobalBasis.Z with { Y = 0f }).Normalized() * 0.30f);
             nearest = Math.Min(nearest, MathF.Abs(((Play.Player.GlobalPosition - torso) with { Y = 0f }).Length() - 0.47f));
@@ -119,6 +138,7 @@ public partial class CombatProbe
         }, parameters.RescueSeconds + 5);
         Input.ActionRelease(InteractionInvite.Action);
         Check(raised && !Pawn(Elio).IsDead && seen > 0.5, $"tenendo premuto Fulvia rialza Elio (si vedeva al {seen.ToString("P0", CultureInfo.InvariantCulture)})");
+        Check(hearts > 0.2, $"rianimando, l'anello sopra Elio ha il cuore e si riempie (fino al {hearts.ToString("P0", CultureInfo.InvariantCulture)})");
         Check(kneeled && nearest < 0.1f, $"rianimando Fulvia s'inginocchia di fronte al busto di Elio (in ginocchio {kneeled}, a {nearest:0.00} m dal posto)");
         Check(await WaitUntil(() => !Play!.Player.Animator.IsReviving && Play.Player.KneelAt is null, 2), "rialzato Elio, Fulvia smette di rianimarlo");
         await WaitStep("m-ko-rialzato");

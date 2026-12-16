@@ -108,6 +108,6 @@
     "rescueReach": 1.8,
     "rescueHealthShare": 0.3,
     "crawlShare": 0.04,
-    "enemies": "engaged"
+    "enemies": "ignore"
   }
 }

@@ -38,6 +38,27 @@ public static class Corpses
     }
 
     /// <summary>
+    /// Qualcuno ha preso dal corpo <paramref name="corpseId"/> (SNZ-43): gli resta <paramref name="left"/>, e se non gli resta niente sparisce.
+    /// Un corpo che non c'è lascia la partita com'è.
+    /// </summary>
+    public static Campaign Loot(Campaign campaign, Guid corpseId, IReadOnlyList<ItemStack> left)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+        ArgumentNullException.ThrowIfNull(left);
+        if (!Of(campaign).Any(corpse => corpse.CorpseId == corpseId))
+        {
+            return campaign;
+        }
+
+        return campaign with
+        {
+            Corpses = [.. Of(campaign)
+                .Where(corpse => corpse.CorpseId != corpseId || left.Count > 0)
+                .Select(corpse => corpse.CorpseId == corpseId ? corpse with { Items = [.. left] } : corpse)],
+        };
+    }
+
+    /// <summary>
     /// Il giorno <paramref name="today"/>: i corpi fuori dal dungeon morti da <paramref name="days"/> giorni o più spariscono, con ciò che
     /// portano; quelli nel dungeon restano fino al suo reset (T-041). L'esito è la partita e chi è sparito.
     /// </summary>

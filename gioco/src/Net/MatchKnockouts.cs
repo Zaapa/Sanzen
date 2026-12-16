@@ -18,8 +18,8 @@ namespace Sanzen.Net;
 /// <summary>
 /// Il KO e la rianimazione nella partita (SNZ-203, ARCHITETTURA §6.1). Le regole sono di <see cref="Knockouts"/>, e decide l'ospite: chi va KO,
 /// chi è rialzato, chi muore; tutti lo sanno dalla vita (<see cref="HealthUpdate.Down"/>, <see cref="MatchCombat"/>). Da soli non c'è KO.
-/// <para>Su ogni PC: il segno del KO per il personaggio di qui (<see cref="KnockoutBanner"/>: il tempo che resta e chi è in piedi per
-/// rianimarlo) e l'invito «Rianima …» sui compagni KO a portata (<c>knockout.rescueReach</c>), da tenere premuto col tasto d'interazione, come le
+/// <para>Su ogni PC: l'anello del KO (SNZ-210, <see cref="KnockoutRings"/>) per il personaggio di qui, che si svuota col tempo e si riempie
+/// rianimando, e sopra ogni compagno a terra; e l'invito «Rianima …» sui compagni KO a portata (<c>knockout.rescueReach</c>), da tenere premuto col tasto d'interazione, come le
 /// porte e i letti (<see cref="InteractionInvite"/>). Sull'ospite tenere premuto comincia la rianimazione nelle regole; sul client la chiede
 /// all'ospite (<see cref="RescueRequest"/>), che la conta lui e la rifiuta se non va (chi rianima se stesso, chi è KO, chi è lontano). Il tempo
 /// che si vede qui è solo un segno: rialza l'ospite. Lasciare il tasto, allontanarsi o venire colpiti interrompe; per ricominciare si ripreme.</para>
@@ -45,11 +45,17 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
     private const float KneelFromTorso = 0.47f;
     private const float TorsoAhead = 0.30f;
 
+    // L'anello sopra chi è a terra sta a quest'altezza dai suoi piedi, in metri.
+    private const float RingHeight = 0.9f;
+
     private readonly Dictionary<Guid, InteractionSpot> _spots = [];
     private readonly List<InteractionSpot> _listed = [];
     private readonly List<Guid> _gone = [];
     private readonly List<string> _rescuers = [];
-    private KnockoutBanner? _banner;
+    private readonly Dictionary<Guid, double> _clocks = [];
+    private readonly List<Guid> _clockGone = [];
+    private readonly List<RingMark> _marks = [];
+    private KnockoutRings? _rings;
     private InteractionInvite? _invite;
     private Guid? _target;
     private double _held;
@@ -59,8 +65,8 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
     /// <summary>Il personaggio di questo PC, la camera del luogo, e se adesso può interagire.</summary>
     public sealed record View(PlayerController Player, Camera3D Camera, Func<bool> CanAct);
 
-    /// <summary>Il segno del KO di questo PC.</summary>
-    public KnockoutBanner? Banner => _banner;
+    /// <summary>I segni del KO: l'anello di questo PC e quelli sopra i compagni a terra.</summary>
+    public KnockoutRings? Rings => _rings;
 
     /// <summary>L'invito a rianimare.</summary>
     public InteractionInvite? Invite => _invite;
@@ -85,8 +91,8 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
         }
 
         _isOpen = true;
-        _banner = GameScenes.Instantiate<KnockoutBanner>(KnockoutBanner.Scene);
-        match.AddChild(_banner);
+        _rings = GameScenes.Instantiate<KnockoutRings>(KnockoutRings.Scene);
+        match.AddChild(_rings);
         _invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         _invite.Name = "RescueInvite";
         (_invite.Player, _invite.Camera, _invite.Reach) = (view.Player, view.Camera, Parameters.RescueReach);
@@ -115,10 +121,11 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
         events.PlayerDowned -= OnDowned;
         events.PlayerRescued -= OnRescued;
         _spots.Clear();
+        _clocks.Clear();
     }
 
     /// <summary>Un passo di fisica: i compagni KO da rianimare, il segno del KO di questo PC, e la rianimazione di questo PC.</summary>
-    public void Step()
+    public void Step(double delta)
     {
         if (!_isOpen || match.Combat is not { } combat)
         {
@@ -126,7 +133,8 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
         }
 
         FollowDowned(combat);
-        ShowOwn(combat);
+        CountRescues(combat, delta);
+        ShowRings(combat);
         FollowOwnRescue(combat);
         Kneel(combat);
         ShowRescuers(combat);
@@ -357,30 +365,105 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
             })
             : TextTemplate.Fill(TranslationServer.Translate(InviteKey).ToString(), new Dictionary<string, string> { ["name"] = name });
 
-    // Il segno del KO di questo PC: il tempo che resta e i compagni in piedi.
-    private void ShowOwn(MatchCombat combat)
+    // Il progresso, da 0 a 1, di chi rianima <paramref name="id"/>; <c>null</c> se nessuno lo rianima. Chi rianima lo sa da sé; l'ospite dalle
+    // regole; gli altri lo contano dal momento in cui l'ospite ha detto chi rianima (è un segno: rialza l'ospite).
+    private double? RescueProgress(MatchCombat combat, Guid id)
     {
-        if (_banner is null)
+        if (_target == id)
+        {
+            return Progress;
+        }
+
+        if (combat.RescuerOf(id) is not { } rescuer)
+        {
+            return null;
+        }
+
+        return (!match.IsClient ? simulation.State.Knockouts.HeldSeconds(rescuer) : _clocks.GetValueOrDefault(id)) is { } held
+            ? Math.Min(1, held / Parameters.RescueSeconds)
+            : 0;
+    }
+
+    // Sul client, da quando l'ospite dice chi rianima ciascun compagno.
+    private void CountRescues(MatchCombat combat, double delta)
+    {
+        if (!match.IsClient)
         {
             return;
         }
 
-        var seconds = local() is { } own ? combat.DownSeconds(own.CharacterId) : null;
+        var present = match.Present;
+        for (var index = 0; index < present.Count; index++)
+        {
+            var id = present[index].CharacterId;
+            _clocks[id] = combat.RescuerOf(id) is not null ? _clocks.GetValueOrDefault(id) + delta : 0;
+        }
+
+        _clockGone.Clear();
+        foreach (var id in _clocks.Keys)
+        {
+            if (combat.RescuerOf(id) is null)
+            {
+                _clockGone.Add(id);
+            }
+        }
+
+        foreach (var id in _clockGone)
+        {
+            _clocks.Remove(id);
+        }
+    }
+
+    // L'anello di questo PC (se è KO) e quelli sopra i compagni a terra.
+    private void ShowRings(MatchCombat combat)
+    {
+        if (_rings is null)
+        {
+            return;
+        }
+
+        var ownId = local()?.CharacterId;
+        var seconds = ownId is { } own ? combat.DownSeconds(own) : null;
         _rescuers.Clear();
+        string? reviver = null;
         if (seconds is not null)
         {
             var present = match.Present;
             for (var index = 0; index < present.Count; index++)
             {
                 var other = present[index];
-                if (other.CharacterId != local()!.CharacterId && combat.ToldLife(other.CharacterId) is { Health: > 0 })
+                if (other.CharacterId != ownId && combat.ToldLife(other.CharacterId) is { Health: > 0 })
                 {
                     _rescuers.Add(other.Name);
+                }
+
+                if (other.CharacterId != ownId && combat.RescuerOf(ownId!.Value) == other.CharacterId)
+                {
+                    reviver = other.Name;
                 }
             }
         }
 
-        _banner.Show(seconds, _rescuers);
+        _rings.ShowOwn(seconds is { } left ? KnockoutGauge.Of(left, Parameters.Seconds, RescueProgress(combat, ownId!.Value)) : null, seconds ?? 0, _rescuers, reviver);
+        _marks.Clear();
+        var camera = view.Camera;
+        var presentNow = match.Present;
+        for (var index = 0; index < presentNow.Count; index++)
+        {
+            var id = presentNow[index].CharacterId;
+            if (id == ownId || combat.DownSeconds(id) is not { } timeLeft || combat.PawnOf(id) is not { } pawn)
+            {
+                continue;
+            }
+
+            var above = pawn.GlobalPosition + (Vector3.Up * RingHeight);
+            if (!camera.IsPositionBehind(above))
+            {
+                _marks.Add(new RingMark(camera.UnprojectPosition(above), KnockoutGauge.Of(timeLeft, Parameters.Seconds, RescueProgress(combat, id))));
+            }
+        }
+
+        _rings.ShowOthers(_marks);
     }
 
     private void OnDowned(PlayerDowned down) =>

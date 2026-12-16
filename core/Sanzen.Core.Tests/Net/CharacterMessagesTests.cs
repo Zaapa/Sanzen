@@ -23,11 +23,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsTwentyTwo_AndAClientOfTwentyOneIsRefused()
+    public void TheProtocolVersion_IsTwentyFour_AndAClientOfTwentyThreeIsRefused()
     {
-        Assert.Equal(23, NetProtocol.Version);
+        Assert.Equal(24, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 21, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 23, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -74,6 +74,20 @@ public sealed class CharacterMessagesTests
                 ItemOffer.TypeId, InventoryUpdate.TypeId, PresentCharacters.TypeId,
                 AbilityRequest.TypeId, AbilityRefusal.TypeId, HealthUpdate.TypeId, ProgressUpdate.TypeId, AbilityUsed.TypeId, TimeUpdate.TypeId],
             new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 });
+    }
+
+    [Fact]
+    public void TheRequestToTakeFromACorpse_GoesAndComesBack_AndAnotherMessageIsNotIt()
+    {
+        var one = new CorpseTake(42, 1, "coin", 15, false);
+        var all = new CorpseTake(43, 0, string.Empty, 0, true);
+
+        Assert.Equal(one, CorpseTake.FromBytes(one.ToBytes()));
+        Assert.Equal(all, CorpseTake.FromBytes(all.ToBytes()));
+        Assert.Equal(17, CorpseTake.TypeId);
+        Assert.Equal(CorpseTake.TypeId, one.ToBytes()[0]);
+        Assert.Null(CorpseTake.FromBytes(new ItemOffer(1, "coin", 15, null).ToBytes()));
+        Assert.Null(ItemOffer.FromBytes(one.ToBytes()));
     }
 
     [Fact]

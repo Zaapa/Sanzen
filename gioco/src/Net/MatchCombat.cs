@@ -164,6 +164,9 @@ public sealed class MatchCombat(
     /// </summary>
     public bool IsDead(int peer) => FighterOf(peer)?.Health.IsDead == true;
 
+    /// <summary>Da chi decide: se il personaggio del peer è KO (SNZ-203).</summary>
+    public bool IsDown(int peer) => FighterOf(peer)?.Health.IsDown == true;
+
     /// <summary>Da chi decide: il combattente del personaggio del peer, o <c>null</c>.</summary>
     public Combatant? FighterOf(int peer) =>
         peer == match.OwnPeer ? simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players && _members.Values.All(member => member.Combatant != combatant))
