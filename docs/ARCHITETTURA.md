@@ -762,7 +762,9 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
   materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta, mette a terra accanto
   ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta e uno per il prodotto, e per ultima
-  la risposta (`crafting_wrong_job`, `crafting_missing_materials`, o `crafting_left_on_ground` se una parte è a terra). Da soli decide
+  la risposta, sempre con un codice: `crafting_done`, o `crafting_left_on_ground` se una parte è a terra, per una riuscita (solo
+  allora la schermata dice «Pronto»); `crafting_wrong_job`, `crafting_missing_materials`, `items_dead` o `crafting_unavailable` (personaggio,
+  posto o job che l'ospite non ha) per un rifiuto. Da soli decide
   questo PC, con lo stesso codice. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` apre
   con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
   `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione; quando le strutture si costruiranno (SNZ-26) sarà la struttura

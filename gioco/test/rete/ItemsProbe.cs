@@ -159,6 +159,17 @@ public partial class ItemsProbe : Node
         var saved = Load(campaignId);
         Check(Count(Ore) == 2 && Count(Helmet) == 1 && OnDisk(saved, HostName, Ore) == 2 && OnDisk(saved, HostName, Helmet) == 1 && crafted.StartsWith("Pronto", StringComparison.Ordinal),
             $"alla Fucina: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, su disco {OnDisk(saved, HostName, Ore)} e {OnDisk(saved, HostName, Helmet)} («{crafted}»)");
+        // Una risposta senza codice (un rifiuto senza parole) non è una riuscita: la schermata non dice «Pronto».
+        Carry((Ore, 5));
+        var forge = _main.Crafting!;
+        var real = forge.Work;
+        forge.Work = new FakeRecipeWork();
+        var silent = await CraftAtForge(HelmetRecipe, waitForMessage: false);
+        forge.Work = new FakeRecipeWork { Code = "items_dead" };
+        var dead = await CraftAtForge(HelmetRecipe);
+        forge.Work = real;
+        Check(!silent.StartsWith("Pronto", StringComparison.Ordinal) && dead == "Da morto non puoi toccare gli oggetti",
+            $"alla Fucina una risposta senza codice o un rifiuto non dicono «Pronto»: «{silent}», «{dead}»");
         for (var slot = 0; slot < before.Count; slot++)
         {
             Mine.Set(slot, before[slot]);
@@ -557,7 +568,7 @@ public partial class ItemsProbe : Node
     }
 
     /// <summary>Apre la Fucina, lavora la ricetta <paramref name="recipe"/> e aspetta la risposta; poi la chiude e dice il messaggio a schermo.</summary>
-    private async Task<string> CraftAtForge(RecipeId recipe)
+    private async Task<string> CraftAtForge(RecipeId recipe, bool waitForMessage = true)
     {
         var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
         forge.Open(Forge);
@@ -565,7 +576,15 @@ public partial class ItemsProbe : Node
         var button = forge.CraftButtonOf(recipe) ?? throw new InvalidOperationException($"la Fucina non ha la ricetta {recipe.Value}");
         Check(!button.Disabled, $"alla Fucina «{button.Text}» si preme ({forge.JobLabel.Text})");
         button.EmitSignal(BaseButton.SignalName.Pressed);
-        await WaitUntil(() => forge.MessageLabel.Text.Length > 0, 5);
+        if (waitForMessage)
+        {
+            await WaitUntil(() => forge.MessageLabel.Text.Length > 0, 5);
+        }
+        else
+        {
+            await NextFrame();
+        }
+
         var message = forge.MessageLabel.Text;
         forge.Close();
         await NextFrame();

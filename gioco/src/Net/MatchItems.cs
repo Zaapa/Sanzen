@@ -341,7 +341,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             : null;
         if (request is null || job is not { } known)
         {
-            Answer(peer, request is null ? CraftingErrorCodes.UnknownRecipe : null);
+            Answer(peer, request is null ? CraftingErrorCodes.UnknownRecipe : IRecipeWork.Unavailable);
             return;
         }
 
@@ -352,19 +352,19 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     /// Il peer, che ha il job <paramref name="job"/>, lavora la ricetta <paramref name="recipe"/> con <see cref="CraftingRules"/> sul suo
     /// inventario (SNZ-27): i materiali si tolgono e il prodotto entra nello stesso passo, e ciò che non entra va a terra accanto a lui;
     /// poi si salva una volta sola, e solo dopo lo sa chi ha chiesto: i cambi uno per uno, nell'ordine, e per ultima la risposta. Un
-    /// no (job, materiali) non cambia niente.
+    /// no (job, materiali, morto) non cambia niente, e ha sempre il suo codice: la riuscita è <see cref="IRecipeWork.Crafted"/>.
     /// </summary>
     public void DecideCraft(int peer, RecipeId recipe, JobId job)
     {
-        if (Crafting is null || match.IsDead(peer))
+        if (match.IsDead(peer))
         {
-            Answer(peer, null);
+            Answer(peer, InventoryErrorCodes.Dead);
             return;
         }
 
-        if (PartyOf(peer) is not { } from || match.PositionOf(peer) is not { } at)
+        if (Crafting is null || PartyOf(peer) is not { } from || match.PositionOf(peer) is not { } at)
         {
-            Answer(peer, null);
+            Answer(peer, IRecipeWork.Unavailable);
             return;
         }
 
@@ -399,7 +399,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             Tell(peer, change, false, null);
         }
 
-        Tell(peer, null, true, OwnError(from, notSaved) ?? (made.Left is null ? null : IRecipeWork.CraftedOnGround));
+        Tell(peer, null, true, OwnError(from, notSaved) ?? (made.Left is null ? IRecipeWork.Crafted : IRecipeWork.CraftedOnGround));
     }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>

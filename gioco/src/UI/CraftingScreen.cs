@@ -194,10 +194,12 @@ public partial class CraftingScreen : PanelContainer
         }
 
         var product = Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, _content!.Recipes.Get(recipe).Product.ItemId.Value));
+        // «Pronto» solo per una riuscita, che ha il suo codice: una risposta senza codice non dice niente.
         _message = code switch
         {
-            null => Fill("crafting.crafted", ("item", product)),
+            IRecipeWork.Crafted => Fill("crafting.crafted", ("item", product)),
             IRecipeWork.CraftedOnGround => Fill("crafting.crafted_ground", ("item", product)),
+            null => null,
             _ => Tr(ErrorKeyPrefix + code),
         };
         _asked = null;

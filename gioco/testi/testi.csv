@@ -357,6 +357,8 @@ error.invalid_quantity,Quantità non valida,Invalid quantity
 error.crafting_unknown_recipe,Questa ricetta non esiste,This recipe does not exist
 error.crafting_wrong_job,Questa ricetta è di un altro job,This recipe belongs to another job
 error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
+error.crafting_done,Pronto,Done
+error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
 error.crafting_left_on_ground,"Non ti entrava: è a terra accanto a te","It did not fit: it is on the ground next to you"
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
