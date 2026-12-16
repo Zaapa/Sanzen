@@ -13,7 +13,7 @@ import math
 import os
 import sys
 
-from creature import CARTELLA, FPS, PADRI, Creatura, dentro, triangoli
+from creature import CARTELLA, FPS, PADRI, Creatura, dentro, gira, matrice, meno, piu, triangoli
 import compenetrati
 from compenetrati import OGNI, cerca, monconi
 from foglio_vestiti import MODELLI, PARTI, VESTITI, Animazioni, Modello, attorno, di, disegna, figura, per
@@ -35,6 +35,14 @@ CORDA = [T['lino'][2], T['lino'][1], T['lino'][0], T['lino'][0]]
 PUGNO_R, PUGNO_L = (6.5, 14.5, 0), (-6.5, 14.5, 0)
 FODERO, LAMA_GIU = (-5.25, 18.5, -2.5), (0, -0.5, 1)       # la bocca del fodero, al fianco sinistro, e verso dove scende la lama
 SPADA, ARCO = (0, -9.5, 0), (-28, 20, 60)
+# Lo scudo del guerriero nell'avambraccio sinistro (SNZ-191): da dove a dove lungo il braccio, quanto è spostato avanti, quanto è largo, e di
+# quanto sono più strette le due assi di cima e di fondo.
+SCUDO_Y, SCUDO_Z, SCUDO_LARGO, SCUDO_SMUSSO = (12.0, 27.0), -5.0, 17.0, 3.0
+# Riposto, sulla schiena: dove sta il centro della tavola, nelle unità del corpo. Largo quasi il doppio del busto, non trova un posto dove
+# braccia, gambe e capelli non lo attraversino mai (SNZ-191): sta in mezzo, appoggiato alla corazza come quello piccolo, perché più fuori i
+# capelli che ci cadono sopra si alzano troppo. È capovolto: l'avambraccio lo tiene a 5 unità dal centro, e così quel punto sta a sinistra, dalla
+# parte del braccio che lo prende, e nell'estrarlo lo scudo non passa davanti al petto.
+SCUDO_RIPOSTO = (0.0, 17.5, 3.5)
 ARMATE = ('idle', 'walk', 'run', 'slide', 'crouch_idle', 'crouch_walk', 'walk_left', 'walk_right', 'attack')   # guard e jab sono a mani nude
 
 
@@ -199,12 +207,18 @@ def guerriero():
             m.cubo('upper_arm_' + lato, f'{nome}_{lato}', (x0, basso, -fondo), (x1, alto, fondo), lastra, colori, filo_d_acciaio if colori is ROSSO else borchie,
                    gira=(0, 0, gradi * segno), perno=(-7.5 * segno, 27, 0), fuori=(fuori, 'north', 'south', 'up'))
 
-    # Lo scudo sta fuori dall'avambraccio, girato un poco verso dietro: la faccia si vede anche da chi segue.
+    # Lo scudo sta fuori dall'avambraccio, girato un poco verso dietro: la faccia si vede anche da chi segue. È grande (SNZ-191): alto 15
+    # unità lungo l'avambraccio e largo 17 (70 per 80 cm), spostato avanti di 5 perché in guardia copra la testa e il petto.
     m.modulo('mod_scudo_guerriero', 'forearm_l', 'socket_avambraccio_l')
     giro = {'gira': (0, 25, 0), 'perno': (-11, 19, 0)}
-    for nome, alto, basso, largo in (('scudo_alto', 24, 22, 5), ('scudo', 22, 16, 9), ('scudo_basso', 16, 14, 5)):
-        m.cubo('forearm_l', nome, (-11.5, basso, -largo / 2), (-10.5, alto, largo / 2), venato, ROSSO, campo, **giro)
-    m.cubo('forearm_l', 'umbone', (-12.5, 17.5, -1.5), (-11.5, 20.5, 1.5), lastra, ACCIAIO, senza=('east',), **giro)
+    (basso, alto), z, largo, smusso = SCUDO_Y, SCUDO_Z, SCUDO_LARGO, SCUDO_SMUSSO
+    for nome, cima, fondo, w in (('scudo_alto', alto, alto - 2, largo - 2 * smusso), ('scudo', alto - 2, basso + 2, largo), ('scudo_basso', basso + 2, basso, largo - 2 * smusso)):
+        m.cubo('forearm_l', nome, (-11.5, fondo, z - w / 2), (-10.5, cima, z + w / 2), venato, ROSSO, campo, **giro)
+    mezzo = (basso + alto) / 2
+    m.cubo('forearm_l', 'umbone', (-12.5, mezzo - 1.5, z - 1.5), (-11.5, mezzo + 1.5, z + 1.5), lastra, ACCIAIO, senza=('east',), **giro)
+    # Il centro della tavola, girata come nel modello e nelle coordinate del modulo: è il punto che si mette sulla schiena.
+    perno, punto = giro['perno'], m.moduli['mod_scudo_guerriero'][1]
+    tavola = meno(piu(perno, gira(matrice(giro['gira']), meno((-11.0, mezzo, z), perno))), punto)
     m.cubo('forearm_l', 'imbracciatura', (-10.5, 18.5, -1), (-8.5, 20.5, 1), cuoio, PELLAME, senza=('west', 'east'), **giro)
 
     m.modulo('mod_bracciale_guerriero', 'forearm_r', 'socket_avambraccio_r')
@@ -229,7 +243,7 @@ def guerriero():
     m.cubo('fodero', 'fodero_puntale', (-1, -1, -14), (1, 1, -13), lastra, OTTONE + OTTONE[:1], fuori=('west', 'up', 'down'))
     m.riponi('mod_fodero_guerriero', 'pelvis', FODERO, LAMA_GIU, (0, 1, 0), (0.75, 1, 1))
     m.riponi('mod_spada_ferro', 'pelvis', FODERO, LAMA_GIU, (0, 1, 0), perno=(0, 0, -3))
-    m.riponi('mod_scudo_guerriero', 'torso', (0, 20.5, 3.5), (-1, 0, 0), (0, 1, 0), perno=(-4.5, -3, 0), raddrizza=-25)
+    m.riponi('mod_scudo_guerriero', 'torso', SCUDO_RIPOSTO, (1, 0, 0), (0, -1, 0), perno=tavola, raddrizza=-25)
     return m
 
 
