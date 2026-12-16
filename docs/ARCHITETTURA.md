@@ -2112,6 +2112,11 @@ livello 3; ciò che si giudica solo a occhio (aspetto, tono, leggibilità) va ne
 manuale della card, per la persona. **La vista** (dalla 1.5): senza finestra il motore non cattura il puntatore e
 non disegna, quindi i test guardano ciò che il gioco chiede (`PointerControl`) e dove sta la camera, non i pixel;
 comodità, leggibilità e fotogrammi al secondo li giudica la persona.
+**Il passo dei fotogrammi nelle prove senza finestra** (SNZ-122): su Windows, col timer di sistema a 15 ms, i fotogrammi senza finestra
+arrivano a coppie (14 ms e 1 ms) e Godot dà a ognuno un passo lisciato (8 ms). `CharacterAnimator` ricava la velocità dalle posizioni
+sul passo e vede 16 e 1 m/s a turno: scarta il 16 come salto di posizione e il personaggio degli altri sembra fermo (la corsa, la falcata
+e lo scatto di `test-sync` cadevano a caso, a seconda di ciò che girava sulla macchina). Le prove a più processi (`SyncProbe`) mettono
+`Engine.PhysicsJitterFix` a 0, così il passo è il tempo vero; il gioco con la finestra non ne ha bisogno (sincronia verticale).
 Le prove del relay non usano le porte del gioco né si aprono alla
 rete (come `NetworkSettings.Loopback`); il comportamento coi router veri non esiste sul loopback e si
 giudica nel **collaudo fra case** della persona (R-6), con una lista.

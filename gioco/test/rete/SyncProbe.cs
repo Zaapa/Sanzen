@@ -141,6 +141,12 @@ public partial class SyncProbe : Node
         try
         {
             _options = new ProbeOptions(OS.GetCmdlineUserArgs());
+
+            // Senza finestra i fotogrammi non hanno un ritmo: su Windows, col timer a 15 ms, arrivano a coppie (14 ms e 1 ms), e il passo che
+            // Godot dà loro è lisciato (8 ms l'uno). L'animatore, che ricava la velocità dalle posizioni sul passo, legge allora 16 e 1 m/s
+            // a turno, scarta come salto di posizione il primo e vede un personaggio fermo: la corsa e la falcata degli altri cadevano
+            // a caso (SNZ-122). Col passo vero, il tempo trascorso, le velocità tornano quelle giuste.
+            Engine.PhysicsJitterFix = 0.0;
             _deadlineMsec = Time.GetTicksMsec() + (ulong)(_options.GetInt("timeout", 120) * 1000);
             _role = _options.Require("name");
             _random = new Random(_role.GetHashCode(StringComparison.Ordinal) & 0x7fff);
@@ -195,8 +201,31 @@ public partial class SyncProbe : Node
         }
     }
 
+    // I fotogrammi di questo processo che hanno tardato (SNZ-122): una pausa del processo, o della macchina, ferma anche gli stati che
+    // l'ospite riceve, e nella sua storia resta un buco che non viene dalla fonte.
+    private const long StallMsec = 80;
+    private readonly List<(long Start, long Length)> _stalls = [];
+    private long _lastFrameMsec;
+
+    private void NoteFrame()
+    {
+        var now = (long)Time.GetTicksMsec();
+        if (_lastFrameMsec > 0 && now - _lastFrameMsec >= StallMsec)
+        {
+            _stalls.Add((_lastFrameMsec, now - _lastFrameMsec));
+            _stalls.RemoveAll(stall => stall.Start < now - 60_000);
+        }
+
+        _lastFrameMsec = now;
+    }
+
+    /// <summary>Un buco della storia che una pausa di questo processo basta a spiegare: la pausa lo copre, e ci sta tutto meno al più due intervalli fra gli stati.</summary>
+    private bool IsExplainedByStall((long Start, long Length) gap) =>
+        _stalls.Any(stall => stall.Start < gap.Start + gap.Length && stall.Start + stall.Length > gap.Start && gap.Length <= stall.Length + (2 * (long)(NetTiming.StateIntervalSec * 1000)));
+
     public override void _Process(double delta)
     {
+        NoteFrame();
         if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
         {
             Log("tempo scaduto");
@@ -907,7 +936,7 @@ public partial class SyncProbe : Node
             var found = new SortedDictionary<string, (int Count, string Text)>(StringComparer.Ordinal);
             foreach (var key in keys)
             {
-                if (BodyNode(match, key) is not { } root || SourceGaps(MatchSync.BodyOf(root).History) is not { Count: > 0 } gaps)
+                if (BodyNode(match, key) is not { } root || SourceGaps(MatchSync.BodyOf(root).History).Where(gap => !IsExplainedByStall(gap)).ToList() is not { Count: > 0 } gaps)
                 {
                     continue;
                 }
@@ -1835,7 +1864,7 @@ public partial class SyncProbe : Node
             return;
         }
 
-        // L'altezza si misura sugli stati arrivati; la polvere e il piegarsi atterrando su ciò che si vede, al primo salto, da fermo.
+        // L'altezza si misura sugli stati arrivati; la polvere e il piegarsi atterrando su ciò che si vede, ai primi due salti, da fermo e camminando.
         var avatar = (PlayerAvatar)Match.Avatars[jumping];
         var (history, effects) = (MatchSync.BodyOf(avatar).History, avatar.GetNode<RunEffects>("RunEffects"));
         var count = avatar.Jumps;
@@ -1848,7 +1877,8 @@ public partial class SyncProbe : Node
                 if (made > 0)
                 {
                     (air, land) = (Math.Max(air, motion.AirWeight), Math.Max(land, motion.LandWeight));
-                    dust = made == 1 ? Math.Max(dust, effects.Dust.Count) : dust;
+                    // La polvere dell'atterraggio c'è solo se la velocità vista in arrivo basta (Touchdown, 0,5): dagli stati a 20 Hz cambia di salto in salto, quindi si guardano i due primi.
+                    dust = made <= 2 ? Math.Max(dust, effects.Dust.Count) : dust;
                     leap = made > 2 ? Math.Max(leap, motion.AirWeight * motion.LeapShare) : leap;
                 }
 
@@ -1856,7 +1886,9 @@ public partial class SyncProbe : Node
             },
             30);
         var what = $"{(byte)(avatar.Jumps - count)} salti, fino a {top:0.00} m; il volo conta {air:0.00}, la falcata {leap:0.00}, l'atterraggio {land:0.00}, {dust} cubetti di polvere";
-        var seen = ended && top is > 1f and < 1.15f && air == 1f && leap > 0.8f && land > 0.6f && dust > 0 ? "ok" : $"finiti {ended}, {what}";
+        // L'atterraggio visto dagli altri è più debole di quello di chi salta (la velocità è lisciata: con la gravità a 20 sono 0,57 per i client e 0,7 per l'ospite);
+        // sotto 0,25 (SoftLanding) non ci si piega affatto, e 0,4 sta in mezzo.
+        var seen = ended && top is > 1f and < 1.15f && air == 1f && leap > 0.8f && land > 0.4f && dust > 0 ? "ok" : $"finiti {ended}, {what}";
         Log($"c1 salta, visto da qui: {what}");
         if (Multiplayer.GetUniqueId() == HostPeer)
         {
