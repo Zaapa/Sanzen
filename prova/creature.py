@@ -126,6 +126,18 @@ class Creatura(Vestito):
         self.accese += self.toppe[prima:]
         del self.toppe[prima:]
 
+    def togli(self, *nomi):
+        """Toglie dal modello i cubi già fatti, accesi o no, e li tiene in `tolti` (nome -> cubo, lato -> toppa): li porta la faccia
+        (SNZ-150). Fatti e poi tolti, perché il caso dei cubi dopo resti quello di prima, e le loro texture non cambino."""
+        self.tolti = getattr(self, 'tolti', {})
+        for nome in nomi:
+            cubo = next(c for _, c in self.cubi if c['name'] == nome)
+            self.cubi = [v for v in self.cubi if v[1] is not cubo]
+            facce = {id(f): lato for lato, f in cubo['faces'].items()}
+            self.tolti[nome] = cubo, {facce[id(f)]: t for t, f in self.toppe + self.accese if id(f) in facce}
+            self.toppe = [v for v in self.toppe if id(v[1]) not in facce]
+            self.accese = [v for v in self.accese if id(v[1]) not in facce]
+
     def socket(self, nome, osso, dove, giro=ZERO):
         """Un marcatore sull'osso. `tagli`, osso che si stacca -> (socket sul corpo, socket sull'arto), dice quali sono i punti di taglio."""
         self.sockets.append((osso, {'ignore_inherited_scale': False, 'locked': False, 'name': nome, 'position': [tondo(v) for v in dove],

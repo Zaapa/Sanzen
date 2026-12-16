@@ -70,7 +70,8 @@
     "searchSeconds": 5.0,
     "windupSeconds": 0.45,
     "corpseSeconds": 2.5,
-    "lootSpread": 0.8
+    "lootSpread": 0.8,
+    "attackReach": 0.9
   },
   "noise": {
     "step": 4.0,

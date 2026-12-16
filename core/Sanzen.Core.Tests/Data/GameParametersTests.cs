@@ -189,6 +189,7 @@ public class GameParametersTests
     [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"windupSeconds\": 0.5", "\"windupSeconds\": 0", "enemies.windupSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lootSpread\": 1.0", "\"lootSpread\": -1", "enemies.lootSpread", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"attackReach\": 0.9", "\"attackReach\": 1.2", "enemies.attackReach", ContentErrorCodes.OutOfRange)]
     [InlineData("\"run\": 10.0", "\"run\": -2", "noise.run", ContentErrorCodes.OutOfRange)]
     [InlineData("\"wallShare\": 0.5", "\"wallShare\": 1.5", "noise.wallShare", ContentErrorCodes.OutOfRange)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)

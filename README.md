@@ -351,8 +351,10 @@ ogni pacchetto 75 ms per verso. Controlla che il nemico sia uno solo con la stes
 subito e la vita scenda dopo; i colpi da fermo, addosso e di lato fino a 90°, camminando, e la tolleranza della
 portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozione, anche cadendo con la risposta in
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
-sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare.
-Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
+sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare. Poi, in una partita a parte, i nemici (SNZ-21): il client li vede
+comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarli o
+farli pensare dal client non cambia niente.
+Parametri: `-Porta` (default 52240, usa le quattordici seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
 

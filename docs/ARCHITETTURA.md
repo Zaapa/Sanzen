@@ -142,15 +142,24 @@
 > a cui porta una scala restano liberi dalle scatole del salto, e il controllo guarda il bordo e le porte anche in quota (§7.5); la prova
 > `test-quote` (§9.6). Nessun messaggio nuovo.
 >
-> **Versione 1.37** (16/12/2026, card SNZ-21): i nemici (§7.5 «I nemici»): `specie.json` con stadi, sensi e bottino (§8.1, §11.2), il cervello
+> **Versione 1.37** (15/12/2026, card SNZ-127): l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra in qualunque posa che dica
+> (accovacciato, scivolata, salto, dash), non solo in piedi (§6.1, `Footing.FitsBody`). Il protocollo non cambia.
+>
+> **Versione 1.38** (16/12/2026, card SNZ-168; **proposta del developer, da rivedere dall'architetto**): le tipologie delle stanze del
+> dungeon. Una stanza dice la sua dopo il tipo (`tipo stanza media`, §7.5); lato, corridoi, soffitto e passaggi di ognuna stanno in
+> `tipologie_stanze.json` (§8.1), e il controllo dei `.livello` li pretende (A-34). Città, campo base, regione ed edifici come prima.
+> Nessun messaggio nuovo.
+>
+> **Versione 1.39** (16/12/2026, card SNZ-21): i nemici (§7.5 «I nemici»): `specie.json` con stadi, sensi e bottino (§8.1, §11.2), il cervello
 > `chaser` con la vista e l'udito in `Core/Rules/Ai` (§11.3), i rumori dei giocatori (`noise` in `parametri.json`), `enemies` in `parametri.json`,
 > `PlayerKilled` con specie, stadio e tags della vittima. In rete il nemico è un'entità dell'ospite che si muove (`ReplicatedKinds.RegisterMoving`), e i
-> suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato.
+> suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato. L'avviso
+> fuori schermo all'attacco, `enemies.attackReach`, `senses.grudgeSeconds`; la partita dei nemici in `test-combattimento` (§9.6).
 >
-> **Versione 1.38** (16/12/2026, card SNZ-175): le specie dei piani 1-4, Ragno di Lume (`lantern_spider`) e Larva di Pozzo (`pit_grub`), col cervello
+> **Versione 1.40** (16/12/2026, card SNZ-175): le specie dei piani 1-4, Ragno di Lume (`lantern_spider`) e Larva di Pozzo (`pit_grub`), col cervello
 > `chaser` e senza codice per specie (§7.5 «I nemici»). Un'abilità dice l'istante del colpo di un nemico (`windupSeconds`) e lo spostamento mentre
-> attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). In rete
-> come i goblin: nessun messaggio nuovo, `protocolVersion` invariato.
+> attacca (`lunge`, `Core/Rules/Ai/EnemyAttack`); uno stadio la misura del suo corpo (`body`); un aspetto le sue luci animate (`Glow`). L'avviso fuori
+> schermo e `enemies.attackReach` contano l'istante del colpo e il balzo. In rete come i goblin: nessun messaggio nuovo, `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -359,6 +368,15 @@ abbassato, che cala a `gaitAcceleration` come sul client; nel passaggio da uno s
 Chi dice di stare in piedi dove non ci sta (`Footing.FitsStanding`) torna indietro, com'era: lo decide `Headroom.IsClear`, la stessa
 domanda che il client si fa dopo ogni passo, prima di mandare lo stato. La linea che cerca un solaio
 in mezzo passa a metà del corpo, alto o basso.
+
+**Il corpo dentro un muro** (SNZ-127). Chi si dice accovacciato, in scivolata, in salto o in dash non era mai guardato nello spazio: bastava dirlo
+per attraversare un muro pieno o una lastra. Ora per ogni stato, in ogni posa, `GroundProbe` chiede (`Footing.FitsBody`) se il corpo, alto come
+dice la posa, ci sta nel punto detto: la stessa sfera che sale dai piedi alla testa con cui il client si chiede `BodySpace.Fits` (raggio 0,378,
+`BodySpace.Spare`), contro ciò che ferma i corpi e la camera (non i limiti dei luoghi, come `Headroom`). Se i due stati distano tanto che in
+mezzo ci sta un muro che il corpo passerebbe senza toccare (più di 0,74 m), si guarda anche a metà strada, ogni 35 cm al più (12 punti), ma con
+una tolleranza ben diversa: una sfera di 20 cm, dal ginocchio fin sotto la testa, perché coi messaggi persi un corpo onesto può aver girato
+uno spigolo, un bordo o il soffitto che sfiora saltando, e il segmento diritto gli taglia l'angolo. Un muro o un'anta in mezzo si vedono lo stesso.
+Chi non passa torna all'ultima posizione buona, com'è per ogni altra regola; chi è morto non si sposta. Nessun messaggio nuovo: `protocolVersion` resta com'è.
 
 **Gli slanci** (SNZ-119, `protocolVersion` 10). Anche lo slancio in corso viaggia con la posizione: `BodyState.Impulse`
 (`ImpulseKind`, il settimo valore di `NetState`; oggi `Slide`), quindi chi entra a metà di una scivolata la vede. L'ospite ha la
@@ -1262,7 +1280,7 @@ morte, il battito, il parlato. `CharacterFace`, il nodo `Face` di `base_body.tsc
 della forma scelta coi colori di `FaceTints` (un passaggio solo), quindi giocatore, pedine, anteprima della creazione e scena di preparazione ce l'hanno tutti.
 
 - **Da codice**: `CharacterFace.Of(personaggio)?.ShowExpression("happy", 2, FaceLook.Left)` la mostra per 2 secondi e torna quella di prima; con 0 secondi
-  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo (mercanti, goblin) accetta e non fa niente.
+  resta, e diventa quella a cui si torna. `Talk(3)` muove la bocca per 3 secondi. Chi non ha il modulo accetta e non fa niente.
 - **Da un `AnimationPlayer`**: una traccia di metodo su `Body/Face` con `ShowExpression` (i tre argomenti; lo sguardo è 0 avanti, 1 sinistra, 2 destra) o
   `Talk`; o una traccia di proprietà, a scatti, su `Body/Face:Expression` e `Body/Face:Look`, che cambia l'espressione di fondo.
 - **In rete**: quelle chiamate valgono su un PC solo, e bastano a una scena che gira su tutti i PC. Ciò che decide uno solo passa da `MatchFaces` (§6.1):
@@ -1288,13 +1306,24 @@ non cambia più niente. `FaceActions` (Core) le riconosce e `FaceMotion` sceglie
 - **Quando ci saranno**: comprare, il baule o una sorpresa, dormire, un oggetto *raro* (oggi gli oggetti non hanno rarità, e vale ogni raccolta). Ognuna è una
   riga nei dati, un ID in `FaceActionDef.Actions` e la chiamata dove accade.
 
-*Mercanti e goblin, il piano* (i loro modelli non sono cambiati):
+*Mercanti e goblin* (SNZ-150). Fabbro, erborista, goblin e goblin veterano hanno ognuno il suo modulo, `mod_faccia_fabbro`, `_erborista`, `_goblin` e
+`_veterano`, con le stesse pose degli altri: il codice è lo stesso, e le espressioni, il battito e la bocca che parla vengono da `espressioni.json`.
 
-1. A ognuno un modulo suo, `mod_faccia_<nome>`, con le stesse pose: così il codice è uno. Una chiamata di disegno in più a testa.
-2. Nei loro modelli un `socket_bocca` in `head`, e via dal cranio gli occhi e la bocca dipinti, se no restano sotto i pezzi nuovi.
-3. Fabbro ed erborista tengono naso, barba e sopracciglia loro: sopracciglia e baffi vogliono un osso per parlare, e il modulo porta solo occhi e bocca.
-4. Goblin: gli occhi sono emissivi, quindi il modulo ha una seconda texture; i `ciglio_*` fanno le sopracciglia; bocca e denti stanno sul `muso`, più avanti.
-5. Poi nel generatore una faccia per ciascuno, con gli stessi controlli, e la persona li guarda.
+1. **Il modello** ha un `socket_bocca` in `head`, dove il generatore del modello lo dice (`FACCIA` in `genera_mercanti.py` e `genera_goblin.py`), e sul
+   cranio non ha più occhi e bocca dipinti: restano la pelle, le borse, le orbite e i fianchi della bocca dei goblin. Naso, barba, zanne restano nel modello.
+2. **Sopracciglia e baffi** del modello approvato diventano ossa del modulo, con le loro texture a due texel: `brow_l/r`, mosse dalle pose `brows_*`, e
+   `mustache_l/r` del fabbro, mosse dalle pose `mouth_*`, quindi anche dalla bocca che parla. Il generatore del modello li fa e li toglie (`Creatura.togli`),
+   così le texture del resto non cambiano. Il veterano non ha sopracciglia (la tesa dell'elmo): le sue pose `brows_*` non muovono niente.
+3. **Le misure** sono quelle della testa di ciascuno: occhi e bocca stanno dove il modello li dipingeva, a filo della pelle; nascosti, stanno in un cubo
+   della testa (il cranio, il muso), ognuno su un piano suo. Gli occhi non hanno pupille che si spostano: lo sguardo non li muove.
+4. **I goblin**: gli occhi sono accesi, nella seconda texture del modulo, `_emissivo`; aperto è il cubo del modello che sporge, le altre pose sono piastre
+   a filo dell'orbita. Bocca e denti stanno sul muso, dove c'era la fessura.
+5. **Il gioco**: la scena `visual` ha il nodo `Face` e il modulo in `ModularRig.Modules["socket_bocca"]`; `CharacterFace.WearOwn(content)` lo monta, se
+   non c'è già, e comincia a muoverlo. I mercanti lo fanno in `MerchantInteraction.Create`; i goblin, che in partita non ci sono ancora, lo faranno da
+   chi li mette in gioco. Senza `WearOwn` il modulo sta nella posa di riposo, coi pezzi un poco staccati dalla pelle.
+6. **I controlli** sono in `prova/genera_facce.py`, come per il personaggio: ogni posa davanti alla sua pelle, mai sullo stesso piano della testa o
+   delle altre parti, i pezzi nascosti chiusi nella testa, quanto la testa copre di ogni pezzo e quali espressioni si somigliano. Scrive anche
+   `build/da-guardare/facce_<nome>.bbmodel`, le espressioni sulla testa, da guardare. Prima si scrivono i modelli, poi le facce.
 
 **Le giunture pesate** (T-062, A-30, A-38). Un `giunto_*` non è un cubo rigido: passa dall'osso padre al figlio.
 
@@ -1510,7 +1539,7 @@ degli errori dei dati, una riga per errore: `prova/campo.livello:31 · strato 2 
 ```text
 sanzen-livello 1
 nome dungeon_campione               // come il file; i nomi sono unici in tutte le cartelle
-tipo stanza                         // campo_base | citta | regione | stanza_ingresso | stanza | stanza_boss | edificio
+tipo stanza prova                   // campo_base | citta | regione | stanza_ingresso | stanza | stanza_boss | edificio; poi, per le stanze, la tipologia
 ambiente chiuso cripta              // aperto | chiuso, e la scena gioco/scenes/world/ambienti/<nome>.tscn
 seme 7
 dimensioni 12 6 19                  // x, strati, z, in celle di 1 m
@@ -1555,6 +1584,11 @@ Le regole della sintassi:
   cella. Vuole `seme`.
 - **Il tetto**: un luogo ha al più 524 288 pezzi, con le celle, le copie, gli edifici e ciò che è sparso. Un numero fuori dai
   limiti, o che non è un numero (`NaN`, `Infinity`), è un errore con la sua riga.
+- **La tipologia** (SNZ-168, dalla 1.38; *proposta del developer, da rivedere dall'architetto*): una stanza del dungeon (`stanza_ingresso`,
+  `stanza`, `stanza_boss`) dice la sua tipologia come terza parola della riga `tipo`: `tipo stanza media`, `tipo stanza_boss arena`. È l'`id` di
+  una voce di `gioco/dati/tipologie_stanze.json`, che porta le misure (qui sotto, «Le misure per la terza persona»); un nome che il file non
+  ha è un errore dei dati con la sua riga, e una tipologia dopo un altro tipo pure. Una stanza senza tipologia si legge, ma il controllo la
+  rifiuta (`room_type`). Gli altri luoghi e gli edifici non ne hanno, e il loro `.livello` resta com'era.
 - **`edifici`**: `<nome> <x> <z> <gradi> [quota <metri>]` mette un file di `tipo edificio` con la cella più a nord-ovest in (x, z), girato a
   quarti; celle, copie, luci, scatole e marcatori girano con lui, e le sue celle prendono il posto di quelle del luogo (il
   pavimento al posto del prato). Un edificio non ha `ambiente`, e non contiene altri edifici né `semina`. Gli esempi sono
@@ -1635,21 +1669,26 @@ dondola (`idle`) solo se è sullo schermo (`VisibleOnScreenNotifier3D`) ed entro
 `CharacterBody3D` sul livello dei corpi, che la camera non sente) monta l'aspetto `visual` dello stadio, con le animazioni `idle`, `walk`, `attack` e `death`, e il
 combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello stadio; la specie e lo stadio vanno negli eventi). Il codice non conosce le specie.
 - **Chi decide.** È un'entità dell'ospite che si muove, col testo `specie/stadio/identità`: nasce su ogni PC con lo stesso combattente, e la vita la manda l'ospite
-  come quella di tutti (`HealthUpdate`). Pensa e si muove solo su chi decide; sui client si vede dove dice l'ospite. I suoi attacchi li conta (`Gestures`) e il numero viaggia
-  nel posto dei salti dello stato del corpo (`IShownGestures`): chi guarda fa partire `attack` quando cambia.
+  come quella di tutti (`HealthUpdate`). Pensa e si muove solo su chi decide; sui client si vede dove dice l'ospite, e il suo combattente sta lì (da lì viene il segno
+  di un suo colpo). I suoi attacchi li conta (`Gestures`) e il numero viaggia nel posto dei salti dello stato del corpo (`IShownGestures`): chi guarda fa partire
+  `attack` quando cambia. La prova a più processi è la partita dei nemici di `strumenti/test-combattimento` (`CombatProbe.Enemies.cs`).
 - **Il cervello** (`Core/Rules/Ai`, §11.3) è scelto da `brain` fra quelli registrati in `SimulationBuilder`; oggi `chaser`. Riceve `AiPerception` (i giocatori vivi, con
   «c'è un muro in mezzo?», i rumori di questo passo, l'avviso di un vicino, chi l'ha appena colpito) e `EnemySelf` (dove sta e guarda, il suo posto, la pattuglia, i sensi,
   la portata del suo attacco, ciò che ricordava), e restituisce `AiIntent`: ciò che ricorderà (`AiMemory`), dove va e con che passo, dove guarda, chi attacca, se avvisa i vicini.
   Gli stati: fermo o di pattuglia → in allerta, girato verso il rumore (`enemies.alertSeconds`) → va a vedere → cerca intorno (`enemies.searchSeconds`) → torna; chi vede
   davanti a sé (entro `senses.sightDistance` e `senses.sightDegrees`, senza muri) lo insegue, e lo segue anche alle spalle fino a `senses.giveUpDistance`; perso di vista,
-  cerca dove l'ha visto l'ultima volta; oltre la rinuncia torna al suo posto. Chi lo colpisce lo fa inseguire. Chi si mette in allerta, o comincia a inseguire, avvisa i
+  cerca dove l'ha visto l'ultima volta; oltre la rinuncia torna al suo posto. Chi lo colpisce lo fa inseguire, anche oltre la rinuncia per `senses.grudgeSeconds` dal
+  colpo, così un arciere lontano non colpisce senza risposta. Lo sguardo (`Rules/Ai/Sight`) lo usa anche `EnemyPack`: chi non insegue cerca il muro in mezzo con un raggio
+  solo per chi ha nello sguardo e per chi l'ha colpito. Chi si mette in allerta, o comincia a inseguire, avvisa i
   vicini entro `senses.alertRadius`, che si mettono in allerta senza avvisare a loro volta.
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
-- **L'attacco**: quando il cervello lo chiede e la prima abilità dello stadio è pronta, il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino
-  all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`),
-  poi colpisce con la sua abilità come i giocatori (`AbilityCaster`, `TargetFinder`). Non ha ancora il segno «sta per colpire» fuori schermo (T-070).
+- **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
+  se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
+  del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
+  `TargetFinder`). Quando il gesto comincia, su ogni PC (`EnemyPack.AttackBegun`), chi sta entro la portata ha il segno «sta per colpire»
+  (`OffscreenMarks.Show(MarkKind.Threat, il nemico, l'istante del colpo)`, che si vede solo da fuori schermo) e `PlayerCombat.Targeted()`.
 - **Lo spostamento mentre attacca** (SNZ-175, `lunge` nell'abilità; i conti in `Core/Rules/Ai/EnemyAttack`): tratti `{ fromSeconds, toSeconds, metres }` dall'inizio
   del gesto, a velocità costante, la strada che la clip presuppone (§7.4 «Chi si sposta mentre attacca»). Al distacco (l'inizio del primo tratto) il nemico fissa la
   direzione verso il bersaglio e la parte di strada che farà: tutta se basta, meno se il bersaglio è più vicino, così il colpo cade `stopShort` metri prima di lui.
@@ -1663,7 +1702,7 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
   (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
   (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
-- **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio (dalla 1.38 anche il
+- **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio (dalla 1.40 anche il
   ragno e la larva); i marcatori `nemico` dei
   luoghi e i biomi li useranno le loro card. Si muovono in linea retta, senza navigazione.
 
@@ -1772,10 +1811,35 @@ spazio si avvicina, e sotto 1,3 m il personaggio sfuma. Nella prova, in un corri
 | Stanza, lato | 8 m | 12-16 m |
 | Bottega, Fucina, Laboratorio, lato interno (SNZ-109) | 12 m | 12-14 m |
 | Lotto del campo base, lato (SNZ-109) | 16 m | — |
-| Stanza del boss, lato | 16 m | 20 m |
-| Soffitto (altezza libera) | 4 m; stanza del boss 6 m | — |
+| Stanza del dungeon, lato, soffitto, corridoi e passaggi | quelli della sua tipologia (qui sotto) | — |
+| Soffitto (altezza libera) | 4 m | — |
 | Porta o passaggio | 2 m di larghezza, 3 m di altezza, al più 2 m di profondità | al centro del lato |
 | Passaggio fra due ostacoli alti più di 1 m | 2 m | 3 m |
+
+**Le tipologie delle stanze del dungeon** (SNZ-168, dalla 1.38; *proposta del developer, da rivedere dall'architetto*). Ogni stanza del
+dungeon dichiara la sua (§7.5, la riga `tipo`), e le misure sono le sue, al posto di quelle della tabella: stanno solo in
+`gioco/dati/tipologie_stanze.json`, una voce per tipologia, e una tipologia in più è una voce in più, senza codice. Sono valori di
+partenza provvisori (la persona, 16/12/2026: «prevediamo magari diverse tipologie di stanze e proposte da vedere stesso in game»):
+
+| Tipologia (`id`) | Lato (`sideMin`-`sideMax`) | Corridoi (`corridorMin`-`corridorMax`) | Soffitto (`ceiling`) | Passaggi (`passageWidth` × `passageHeight`) |
+|---|---|---|---|---|
+| `piccola` | 12-16 m | 6-8 m | 6 m | 2 × 3 m |
+| `media` | 16-24 m | 6-8 m | 6 m | 2 × 3 m |
+| `grande` | 24-32 m | 6-8 m | 6 m | 2 × 3 m |
+| `arena` (del boss) | 32-40 m | 6-8 m | 10 m | 2 × 3 m |
+| `prova` | 8-16 m | 4-8 m | 4 m | 2 × 3 m |
+
+- **Il lato** di una stanza è quello del quadrato libero più grande che ci sta, da muro a muro, a una quota: una sala di 18 × 30 m conta 18.
+  Fuori dal minimo è `small_room`, oltre il massimo `large_room`; l'errore dice il file, la tipologia, il lato trovato e quello atteso
+  (`sala.livello · media · lato 10 m · atteso 16-24 m`).
+- **I corridoi**: ogni cella che non è nel vano di una porta sta in un quadrato libero largo `corridorMin` (se no `narrow`, come prima); ciò che
+  resta fuori dai quadrati del lato minimo è corridoio, e non ha un quadrato libero più largo di `corridorMax` (`wide_corridor`).
+- **Il soffitto** è `ceiling` dove si cammina, e i passaggi sono larghi e alti come dice la tipologia; il resto (scale, soppalchi, nicchie,
+  gronde) come per tutti i luoghi. La riga di `tipo` è il solo posto in cui la stanza lo dice: chi compone il dungeon la legge da lì.
+- **`prova`** tiene le misure minime di prima (stanza 8 m, corridoio 4, soffitto 4): è la tipologia di `prova/dungeon_campione.livello` e
+  delle stanze scritte nelle prove, che le prove col motore usano così come sono. Una stanza vera non la usa.
+- I **passaggi** non hanno ancora un valore della persona: sono le porte di sempre, 2 × 3 m. Le misure di città, campo base, regione ed
+  edifici restano quelle della tabella qui sopra, in `LevelMeasures`.
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
@@ -2022,10 +2086,11 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.38); poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.37): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.40); poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.38) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.40) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
+| `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
@@ -2277,7 +2342,7 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 |---|---|---|
 | A-32 | Una camera sola, **in terza persona sopra la spalla**, coi valori della prova (§7.3). L'**isometrica si toglie del tutto**: `IsoCamera`, lo sguardo verso il puntatore e quello con la levetta destra. Uno strato di collisione dice che cosa ferma la camera | Due viste vorrebbero due mire, due misure dei livelli e due collaudi; nessuno ha chiesto di tenerla |
 | A-33 | **Mira dal centro dello schermo**: in mischia conta l'imbardata, a distanza anche l'altezza. La richiesta di un'abilità porta la **direzione**, l'ospite mette la posizione, trova i bersagli e applica; piccola tolleranza di portata in mischia per chi non è l'ospite (§6.1, §7.6) | La camera è di lato: colpire lungo il suo asse passerebbe accanto a un bersaglio vicino. Col danno deciso dall'ospite nessuno vede un nemico morto solo sul proprio PC |
-| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo (dalle SNZ-108 e SNZ-110 solo all'aperto); le controlla un test sui `.livello` (§7.5) | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
+| A-34 | **Misure minime degli interni** (corridoi 4 m, stanze 8 m, porte 2 × 3 m, soffitto a 4 m), soffitti sempre presenti, bordi chiusi all'aperto, un piano solo (dalle SNZ-108 e SNZ-110 solo all'aperto); le controlla un test sui `.livello` (§7.5). Dalla 1.38 (SNZ-168, *proposta del developer, da rivedere dall'architetto*) ogni stanza del dungeon dichiara la sua **tipologia** nella riga `tipo` (`tipo stanza media`), e lato minimo e massimo, corridoi, soffitto e passaggi sono quelli della tipologia, in `tipologie_stanze.json` (piccola 12-16 m, media 16-24, grande 24-32, arena del boss 32-40; corridoi 6-8; soffitto 6, arena 10): senza tipologia o fuori misura il controllo la rifiuta. Gli altri luoghi restano con le misure di prima | In un corridoio di 2 m la camera finiva a meno di 1 m dalla testa; rifare le stanze dopo costa più che disegnarle larghe |
 | A-35 | Luce per luogo aperto o chiuso, nebbia entro 100 m, **limiti di disegno** per i 60 fotogrammi; **mipmap solo per i pezzi `amb_*`** (cambia A-29 per loro) (§7.4, §7.6) | In prospettiva si vede l'orizzonte e il pavimento di taglio: senza nebbia si disegna tutto, senza mipmap il terreno sfarfalla |
 | A-36 | **Un solo padrone del puntatore**, `PointerControl`; Esc apre il menu in partita; il gioco si ferma solo in una partita senza porte aperte (§7.3) | Col puntatore catturato ogni schermata che lo toccasse da sé sarebbe un difetto; con altri collegati il tempo è di tutti |
 | A-37 | **L'ordine degli scambi di oggetti in rete** è uno, in sei passi (§6.5): il client chiede e tiene fermo il suo inventario; l'ospite decide in ordine d'arrivo; toglie, mette e salva **nello stesso passo, una volta sola**; lo dice con un cambio numerato; riapplica i cambi ai rapporti in ritardo; ciò che non entra più va a terra. Vale per ogni scambio futuro | Un oggetto sta sempre in un posto solo, anche se qualcuno cade a metà: né doppioni né perdite |
@@ -2332,7 +2397,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
   { "id": "goblin", "stages": [
     { "id": "base", "visual": "goblin", "brain": "chaser",
       "baseStats": { "maxHealth": 30, "damage": 6, "moveSpeed": 4.2 },
-      "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10 },
+      "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10, "grudgeSeconds": 8 },
       "abilities": ["goblin_slash"],
       "loot": [ { "itemId": "coin", "count": [1, 4], "chance": 1.0 }, { "itemId": "healing_potion", "count": [1], "chance": 0.25 } ] },
     { "id": "veteran", "evolveAt": 100, "visual": "goblin_veteran", "brain": "chaser", … } ] } ] }

@@ -10,7 +10,8 @@ namespace Sanzen.Core.Rules.Ai;
 /// <param name="Target">Chi insegue.</param>
 /// <param name="Seconds">Quanto gli resta in allerta o a cercare.</param>
 /// <param name="PatrolIndex">Verso quale punto di pattuglia va.</param>
-public sealed record AiMemory(AiMode Mode, Vector3 Point = default, Guid Target = default, double Seconds = 0, int PatrolIndex = 0)
+/// <param name="GrudgeSeconds">Inseguendo chi l'ha colpito: per quanto ancora non rinuncia, nemmeno oltre <c>senses.giveUpDistance</c>.</param>
+public sealed record AiMemory(AiMode Mode, Vector3 Point = default, Guid Target = default, double Seconds = 0, int PatrolIndex = 0, double GrudgeSeconds = 0)
 {
     /// <summary>Appena comparso: fermo al suo posto.</summary>
     public static AiMemory Start { get; } = new(AiMode.Idle);

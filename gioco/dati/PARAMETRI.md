@@ -56,6 +56,7 @@ percorso (`sezione.campo`).
 | `enemies.windupSeconds` | Quanto dura il gesto che prepara un attacco: il colpo arriva alla fine | secondi | numero > 0 | 0.45 | SNZ-21 |
 | `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire | secondi | numero > 0 | 2.5 | SNZ-21 |
 | `enemies.lootSpread` | Fin dove cade il bottino attorno al corpo | metri | da 0 a 200 | 0.8 | SNZ-21 |
+| `enemies.attackReach` | La parte della portata della prima abilità dello stadio (`abilita.json`) da cui un nemico attacca: un poco meno, per arrivare davvero | parte | > 0, al più 1 | 0.9 | SNZ-21 |
 | `noise.step` | Fin dove si sente chi cammina, da un nemico con l'udito 1 (`senses.hearing` dello stadio) | metri | da 0 a 200 | 4.0 | SNZ-21 |
 | `noise.run` | Chi corre | metri | da 0 a 200 | 10.0 | SNZ-21 |
 | `noise.dash` | Lo scatto | metri | da 0 a 200 | 9.0 | SNZ-21 |

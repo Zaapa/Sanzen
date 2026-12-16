@@ -2,7 +2,8 @@ namespace Sanzen.Core.Levels;
 
 /// <summary>
 /// Le misure che <see cref="LevelCheck"/> pretende, in metri (ARCHITETTURA §7.5). Valgono a ogni quota in cui si cammina, e
-/// si cambiano qui: il controllo non ne ha altre.
+/// si cambiano qui: il controllo non ne ha altre. In una stanza del dungeon il lato, i corridoi, il soffitto e le porte li dice la sua
+/// tipologia, da <c>tipologie_stanze.json</c> (SNZ-168).
 /// </summary>
 public sealed record LevelMeasures
 {
@@ -23,14 +24,10 @@ public sealed record LevelMeasures
 
     public int RoomSide { get; init; } = 8;
 
-    public int BossRoomSide { get; init; } = 16;
-
     public float Ceiling { get; init; } = 4f;
 
     /// <summary>Il soffitto sopra un soppalco: lì non si corre e non si combatte.</summary>
     public float UpperCeiling { get; init; } = 3f;
-
-    public float BossCeiling { get; init; } = 6f;
 
     /// <summary>Quanto è alto, all'aperto, ciò che nasconde il bordo.</summary>
     public int EdgeHeight { get; init; } = 4;

@@ -78,7 +78,7 @@ public class LocalizationTests
         data.Write("specie.json", """
             { "entries": [ { "id": "goblin", "stages": [ { "id": "veteran", "visual": "goblin", "brain": "chaser", "abilities": ["war_cry"],
               "baseStats": { "maxHealth": 1, "damage": 1, "moveSpeed": 1 },
-              "senses": { "sightDistance": 1, "sightDegrees": 90, "hearing": 1, "giveUpDistance": 2, "alertRadius": 0 } } ] } ] }
+              "senses": { "sightDistance": 1, "sightDegrees": 90, "hearing": 1, "giveUpDistance": 2, "alertRadius": 0, "grudgeSeconds": 0 } } ] } ] }
             """);
         data.Write("abilita.json", """{ "entries": [ { "id": "war_cry", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [ { "type": "heal", "amount": 1 } ] } ] }""");
         data.Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource" } ] }""");

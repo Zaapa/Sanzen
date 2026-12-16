@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b1rwcemj6lsap"
+path="res://.godot/imported/mod_faccia_fabbro.bbmodel-5f3865095dfa3a8f476a8524d4ae894f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_fabbro.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_fabbro.bbmodel-5f3865095dfa3a8f476a8524d4ae894f.scn"]
+
+[params]
+

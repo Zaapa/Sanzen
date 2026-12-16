@@ -211,6 +211,7 @@ internal static class ParametersReader
         RequirePositive(enemies.WindupSeconds, Enemy(nameof(EnemyParameters.WindupSeconds)), report);
         RequirePositive(enemies.CorpseSeconds, Enemy(nameof(EnemyParameters.CorpseSeconds)), report);
         Radius(enemies.LootSpread, Enemy(nameof(EnemyParameters.LootSpread)));
+        Share(enemies.AttackReach, Enemy(nameof(EnemyParameters.AttackReach)), least: false);
         Radius(noise.Step, Sound(nameof(NoiseParameters.Step)));
         Radius(noise.Run, Sound(nameof(NoiseParameters.Run)));
         Radius(noise.Dash, Sound(nameof(NoiseParameters.Dash)));

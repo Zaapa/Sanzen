@@ -41,9 +41,6 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     private static readonly StringName AttackClip = "attack";
     private static readonly StringName DeathClip = "death";
 
-    // Fin dove attacca: un poco meno della portata, per arrivare davvero.
-    private const double ReachShare = 0.9;
-
     private Simulation _simulation = null!;
     private GameEvents _events = null!;
     private EnemyParameters _parameters = null!;
@@ -242,8 +239,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     // L'attacco: la prima abilità dello stadio.
     private AbilityDef Attack => _simulation.Content.Abilities.Get(Stage.Abilities[0]);
 
-    // Fin dove arriva l'attacco, con la strada che fa prima del colpo.
-    private double AttackRange => EnemyAttack.Reach(Attack, _parameters) * ReachShare;
+    /// <summary>Fin dove arriva il suo attacco, in metri: la portata della prima abilità dello stadio e la strada che fa prima del colpo.</summary>
+    public double Reach => EnemyAttack.Reach(Attack, _parameters);
+
+    /// <summary>Quanto dura il gesto che prepara un attacco, in secondi: l'istante del colpo dell'abilità, o <c>enemies.windupSeconds</c>.</summary>
+    public double WindupSeconds => EnemyAttack.StrikeSeconds(Attack, _parameters);
+
+    // Da dove attacca: la portata, un poco meno per arrivare davvero (enemies.attackReach).
+    private double AttackRange => Reach * _parameters.AttackReach;
 
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
@@ -337,6 +340,12 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         var at = GlobalPosition;
         var speed = ((at - _lastPlace) with { Y = 0f }).Length() / (float)Math.Max(delta, 1e-3);
         _lastPlace = at;
+        if (!IsDeciding)
+        {
+            // Sui client il combattente sta dove l'ospite fa vedere il nemico: da lì arriva il segno di un suo colpo (OffscreenMarks).
+            Combatant.MoveTo(Combatant.LocationId, ToCore(at));
+        }
+
         if (IsDying)
         {
             _corpse -= delta;
@@ -362,6 +371,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
             AttacksShown++;
             _animation?.Stop();
             Play(AttackClip);
+            _pack?.ShowAttack(this);
             return;
         }
 

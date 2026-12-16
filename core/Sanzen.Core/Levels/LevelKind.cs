@@ -13,3 +13,10 @@ public enum LevelKind
     /// <summary>Un edificio, che un luogo mette dove vuole.</summary>
     Building,
 }
+
+/// <summary>Che cosa si sa di un <see cref="LevelKind"/>.</summary>
+public static class LevelKinds
+{
+    /// <summary>Se è una stanza del dungeon: d'ingresso, una qualunque o del boss. Ognuna dice la sua tipologia (SNZ-168).</summary>
+    public static bool IsDungeonRoom(this LevelKind kind) => kind is LevelKind.EntranceRoom or LevelKind.Room or LevelKind.BossRoom;
+}

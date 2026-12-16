@@ -11,4 +11,5 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="WindupSeconds">Quanto dura il gesto che prepara un attacco, prima del colpo; maggiore di 0.</param>
 /// <param name="CorpseSeconds">Quanto resta a terra da morto, con l'animazione della morte, prima di sparire; maggiore di 0.</param>
 /// <param name="LootSpread">Fin dove cade il bottino, in metri dal corpo; 0 o più.</param>
-public sealed record EnemyParameters(double WalkShare, double ArriveDistance, double AlertSeconds, double SearchSeconds, double WindupSeconds, double CorpseSeconds, double LootSpread);
+/// <param name="AttackReach">La parte della portata della sua abilità da cui attacca, un poco meno per arrivare davvero; fra 0 e 1.</param>
+public sealed record EnemyParameters(double WalkShare, double ArriveDistance, double AlertSeconds, double SearchSeconds, double WindupSeconds, double CorpseSeconds, double LootSpread, double AttackReach);

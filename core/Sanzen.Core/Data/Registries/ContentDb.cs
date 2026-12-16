@@ -77,6 +77,9 @@ public sealed class ContentDb
 
     public Registry<FaceActionId, FaceActionDef> FaceActions => Registry<FaceActionId, FaceActionDef>();
 
+    /// <summary>Le tipologie delle stanze del dungeon (SNZ-168): le misure che il controllo dei <c>.livello</c> pretende.</summary>
+    public Registry<RoomTypeId, RoomTypeDef> RoomTypes => Registry<RoomTypeId, RoomTypeDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>
