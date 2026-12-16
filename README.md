@@ -104,9 +104,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
 2. Nel gestore dei progetti: *Importa* → scegli `gioco/project.godot`.
 3. Al primo avvio compila il C#: pulsante **Build** (il martello) in alto a destra.
-4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» apre la
-   **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
-   job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
+4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» chiede prima
+   il **nome della partita** (con un nome proposto) e poi apre la **creazione del personaggio** (T-013, SNZ-195) a tutto schermo:
+   il nome del personaggio e le schede Razza e classe, Corpo e viso, Capelli, Vestiti (LB e RB, o Q ed E, cambiano scheda), coi
+   riquadri di razze, classi e job dei registri di `gioco/dati/` e i colori in campioni; «Indietro» torna al nome della partita; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta al **campo base** (SNZ-24), di giorno, in terza persona da sopra la spalla. Vicino ai lotti si legge «Lotto libero»;
    dal portone in fondo alla strada, con **E**, si va in città, e dal suo passaggio a sud si torna. Ognuno viaggia per conto suo.
    La **scena di prova** (`gioco/scenes/world/test_play.tscn`), di cui parlano i punti qui sotto, si apre per le partite nuove coi comandi di prova
@@ -146,7 +147,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    pavimento, torna accanto al suo letto del campo base (SNZ-114), con inventario, vita ed esperienza com'erano.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
    controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
-   gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
+   gli oggetti lasciati a terra. L'inventario è una griglia di 8 × 5 celle (SNZ-198), qui ancora mostrata come una lista di celle in ordine
+   di lettura: un oggetto più grande di una cella (la spada 1×2, l'arco 2×1, l'armatura 2×2) sta nella sua prima cella, e le altre che copre
+   dicono «… (continua)». Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
    o l'armatura per toglierla e una pila a terra per raccoglierla. **«Riempi (prova)»** è un comando di
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
@@ -256,6 +259,7 @@ da Git Bash).
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 | `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-gruppo` | test di livello 3 di SNZ-130: un ospite e due client headless su `127.0.0.1`; F7 e F6 dell'ospite portano tutti nel campo e nel dungeon campione (sotto) |
+| `test-interfaccia` | test di livello 2 di SNZ-75: il tema «Forgia» è quello del progetto, lo schermo di base è 1920×1080, le scene non ritoccano colori né caratteri, e su ogni schermata di oggi i testi sono da 24 px in su, niente esce dallo schermo a 1280×720, 1920×1080 e 2560×1440 e il focus del controller è color brace. Con `-Catture` salva le catture in `build/da-guardare/forgia/` |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)

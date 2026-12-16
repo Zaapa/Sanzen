@@ -193,7 +193,7 @@ public sealed class ClassOutfits
             {
                 if (!string.IsNullOrEmpty(child.SceneFilePath))
                 {
-                    pieces.Add((child.Name, mount, GD.Load<PackedScene>(child.SceneFilePath), child.Transform));
+                    pieces.Add((child.Name, mount, GameScenes.Load(child.SceneFilePath), child.Transform));
                 }
                 else if (child is StowedPlace stowed)
                 {

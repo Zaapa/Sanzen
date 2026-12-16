@@ -9,7 +9,7 @@ namespace Sanzen.Core.Net.Protocol;
 public sealed record RescueRequest(Guid TargetId, bool IsHolding)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
-    public const byte TypeId = 17;
+    public const byte TypeId = 19;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 

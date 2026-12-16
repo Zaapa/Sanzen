@@ -546,6 +546,12 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   ciuffo di lato, all'indietro, mossi, mezza coda e a corona. I capelli lunghi (treccia, due trecce, coda alta, lunghi, mezza coda, dreadlock) cadono e si
   appoggiano al corpo: restano indietro correndo, saltando e scattando, senza entrare nel busto (`docs/ARCHITETTURA.md` §7.4 «I capelli lunghi cadono»).
   Coi pezzi della classe (SNZ-153) si appoggiano anche a faretra, spallacci e armatura, con le forme che la scena della classe dichiara («I capelli e i pezzi della classe»).
+- **Nuova partita in due passi (SNZ-195)**: prima il salvataggio (il nome della partita, con un nome proposto), poi la schermata del
+  personaggio a tutto schermo, col personaggio grande e le schede Razza e classe, Corpo e viso, Capelli, Vestiti. Razze, classi e job
+  sono riquadri cliccabili col nome e una riga di descrizione (anche la razza, `race.<id>.desc`), tutti della stessa misura, uno accanto
+  all'altro senza sovrapporsi a nessuna risoluzione; capelli, barbe, facce e vestiti sono riquadri con l'anteprima 3D del pezzo addosso
+  al personaggio, coi colori scelti; i colori sono campioni della tavolozza, quello scelto premuto. LB e RB (Q ed E) cambiano scheda; «Indietro» torna al salvataggio e annullare non scrive niente. Chi si unisce
+  usa la stessa schermata, senza il salvataggio (`docs/ARCHITETTURA.md` §7.3 «Nuova partita»).
 - **Le armi si estraggono solo in combattimento** (card «Armi riposte»): la spada sta nel fodero, scudo e arco sulla schiena; escono colpendo, colpiti o presi di mira, e si ripongono dopo 8 s. X, o croce in giù, le
   estrae e le ripone. L'arciere le estrae solo col tasto, finché non ha il suo tiro (T-020). Resta a T-021 dire chi è preso di mira (`PlayerCombat.Targeted`) (`docs/ARCHITETTURA.md` §7.4 «Le armi riposte»).
 - **I colpi e l'estrazione della spada**: tre colpi diversi in fila, uno per clic, con la scia della lama; quando arriva, schegge a cubetti, una fermata breve e un piccolo colpo di camera. La spada esce ed entra nel fodero lungo la lama, e colpendo
@@ -579,6 +585,22 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - L'inventario del personaggio implementa `IItemContainer` (`docs/ARCHITETTURA.md` §11.3), in `Core/Rules/Inventory`; aggiungere, togliere, dare e lasciare a terra lavorano su `IItemContainer`, non sul personaggio. Un test di livello 1 sposta oggetti fra due contenitori diversi (inventario e un contenitore di prova) con la stessa regola dei posti e delle pile.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-013, T-061 · **Stato**: Da fare
 
+### SNZ-198 L'inventario a griglia, con oggetti di più misure
+- **Descrizione**: la persona, 16/12/2026: «l'inventario deve essere una griglia dove posso organizzare gli spazi, alcuni oggetti 2x1 altri 1x1 altri
+  2x2». Gli oggetti hanno forma fissa e non si ruotano; gli oggetti uguali si impilano in un riquadro fino a un massimo per oggetto. La schermata
+  nello stile Forgia è SNZ-81.
+- **Criteri di accettazione**:
+  - L'inventario è una griglia di larghezza × altezza dai parametri; ogni oggetto ha nei dati (`oggetti.json`) la sua misura in celle e il massimo della pila.
+  - Un oggetto occupa sempre le sue celle a forma fissa; si mette e si sposta solo dove le celle sono libere; una pila dello stesso oggetto accoglie fino al massimo, il resto va in un'altra cella libera o resta dov'era.
+  - Raccogliere, comprare, prendere da un corpo, ricevere da un compagno mettono l'oggetto nella prima posizione libera dove entra; se non entra da nessuna parte non si prende.
+  - Equipaggiamento, cintura delle pozioni e scambi restano come oggi, con la nuova griglia.
+  - In partita decide l'ospite: un client che chiede di mettere un oggetto dove non entra o su celle occupate viene respinto.
+  - Il salvataggio passa a una versione nuova con la migrazione dalla v7; quelli che non entrano restano in una pila a terra al campo base.
+- **Come è fatta (SNZ-198)**: griglia 8 × 5 (`inventory.width`, `inventory.height`); spada 1×2, arco 2×1, armatura di cuoio 2×2, minerale 1×1 fino
+  a 20, pozione 1×1 fino a 10, monete 1×1 fino a 999 (`oggetti.json`: `width`, `height`, `maxStack`). Regole in `Core/Rules/Inventory`
+  (`CharacterInventory` a griglia, `ItemRules.Arrange`) e `Common/CellGrid`; salvataggio 8 e protocollo 22 (`docs/ARCHITETTURA.md` §6.5 «La griglia», §8.2).
+- **Area**: Gameplay · **Priorità**: Alta · **Stato**: In revisione
+
 ### T-016 Schermata di inventario ed equipaggiamento
 - **Descrizione**: la schermata dove il giocatore vede e sistema i suoi oggetti.
 - **Criteri di accettazione**:
@@ -597,6 +619,38 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Il centro dello schermo resta libero: il mirino è di T-067, i segni attorno e sopra i compagni sono di T-070, e i riquadri dell'HUD stanno lungo i bordi, nel gruppo `hud_box` (SNZ-94): i segni gli girano attorno.
   - Di un compagno in un altro luogo si legge quale luogo.
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-014, T-018, T-067 · **Stato**: Da fare
+
+### SNZ-194 Tre direzioni per l'interfaccia, viste nel gioco
+- **Descrizione**: la persona ha scartato la guida «Lanterna» (16/12/2026, «Ripartiamo da zero»): tre direzioni diverse dell'interfaccia,
+  da guardare nel gioco prima di sceglierne una. Le card SNZ-75…83 aspettano la scelta.
+- **Criteri di accettazione**:
+  - Tre direzioni distinte, ognuna con un nome e due righe di intento: «Forgia» (ferro battuto e brace, Cinzel e Alegreya Sans),
+    «Runa» (ossidiana inclinata e luce fredda, JetBrains Mono e Alegreya Sans), «Blocco» (blocchi della tavolozza voxel, Pixelify Sans).
+  - Ognuna sulle stesse schermate campione: menu principale, HUD in partita (vita, resistenza, abilità, mirino, segni dei compagni) e
+    inventario con la sezione finta di un corpo.
+  - Coi comandi di prova il tasto T passa dall'interfaccia di oggi ad A, B, C e di nuovo a quella di oggi, senza riavviare.
+  - Col solo controller e a 1280×720, 1920×1080 e 2560×1440 senza tagli (`strumenti/test-interfaccia`).
+  - Nessun dato né regola del gioco toccati; spenta, le schermate sono quelle di prima.
+  - Le catture delle tre direzioni in `build/da-guardare/interfaccia/` (`test-interfaccia -Catture`); la persona sceglie.
+- **Esito**: la persona ha scelto «Forgia» (16/12/2026); la portano nel gioco SNZ-75 e le schermate SNZ-76…83, B e C si tolgono.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: — · **Stato**: In review
+
+### SNZ-75 Il tema «Forgia» per tutto il gioco, caratteri e impostazioni dello schermo
+- **Descrizione**: la direzione «Forgia» di SNZ-194 smette di essere una prova col tasto T e diventa il tema del gioco, su tutte
+  le schermate di oggi. L'inventario prende solo lo stile: diventa una griglia con le icone in SNZ-81.
+- **Criteri di accettazione**:
+  - Il tema Forgia è il tema del progetto (project.godot), in un file di testo sotto gioco/; le direzioni B e C e il tasto T si tolgono.
+  - Schermo di base 1920 × 1080, canvas_items, expand; a 1280 × 720 e a 2560 × 1440 la UI scala senza tagli (`test-interfaccia`).
+  - Cinzel, Alegreya Sans, JetBrains Mono e Pixelify Sans in gioco/asset/font/, ognuno con OFL.txt; nessun testo sotto 24 px a 1080p.
+  - Pulsanti con gli stati normale, focus, premuto, disattivato, sopra; il focus color brace si vede col controller; anche
+    OptionButton, CheckBox, schede e campi di testo hanno lo stile Forgia.
+  - Nelle scene di scenes/ui e scenes/boot non restano theme_override_colors né theme_override_font_sizes (test di livello 2).
+  - La persona guarda tutte le schermate di oggi nello stile e approva.
+- **Note**: la creazione del personaggio (`character_creation.tscn`, `appearance_picker.tscn`) la rifà SNZ-195 e prende lo stile dopo.
+  Con lo schermo di base a 1920 × 1080 le prove di livello 2 che misuravano su 1152 × 648 misurano su 1920 × 1080, e quelle che
+  cliccano nella finestra headless di 64 pixel portano il punto nell'interfaccia scalata; la pagina della grafica lega le righe
+  per la croce, perché un interruttore corto non resti saltato.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: SNZ-194 · **Stato**: In review
 
 ## Combattimento
 

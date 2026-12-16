@@ -78,8 +78,9 @@ public static class HostJoinCheck
         var menu = main.Menu!;
         menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
         var creation = menu.CharacterCreation;
-        creation.CampaignNameEdit.Text = CampaignName;
-        creation.CampaignNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, CampaignName);
+        menu.NewGameScreen.NameEdit.Text = CampaignName;
+        menu.NewGameScreen.NameEdit.EmitSignal(LineEdit.SignalName.TextChanged, CampaignName);
+        menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
         creation.CharacterNameEdit.Text = "Aiko";
         creation.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, "Aiko");
         creation.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);

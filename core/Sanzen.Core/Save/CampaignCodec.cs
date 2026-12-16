@@ -18,7 +18,7 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign) });
+        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [] });
     }
 
     /// <summary>
@@ -27,7 +27,9 @@ public static class CampaignCodec
     /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
     /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
-    /// un errore: vale quello di partenza (SNZ-121).
+    /// un errore: vale quello di partenza (SNZ-121). Neanche una pila dell'inventario senza posto, fuori dalla griglia o sopra un'altra
+    /// (SNZ-198): va nel primo posto libero dove entra, in ordine di lettura, e se non entra da nessuna parte aspetta a terra al campo
+    /// base (<see cref="Campaign.BaseCampGround"/>).
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -38,11 +40,24 @@ public static class CampaignCodec
             return read;
         }
 
-        // La lettura tipizzata non rifiuta un null dentro una lista: qui è ammesso solo come posto
-        // vuoto dell'inventario (e, fuori dalle liste, come posto vuoto dell'equipaggiamento).
+        // La lettura tipizzata non rifiuta un null dentro una lista, né un campo che manca: fuori dalle liste un null è ammesso
+        // solo come posto vuoto dell'equipaggiamento, e come posizione di una pila della griglia (SNZ-198).
         var missing = new List<Error>();
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
+        RequireNoNull(read.Value.BaseCampGround ?? [], "baseCampGround", missing);
+        foreach (var (character, index) in read.Value.Characters.Select((character, index) => (character, index)).Where(pair => pair.character is not null))
+        {
+            RequireNoNull(character.Inventory, $"characters[{index}].inventory", missing);
+            for (var entry = 0; entry < character.Inventory.Count; entry++)
+            {
+                if (character.Inventory[entry] is { Item: null })
+                {
+                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"characters[{index}].inventory[{entry}].item: è null"));
+                }
+            }
+        }
+
         RequireNoNull(Corpses.Of(read.Value), "corpses", missing);
         foreach (var (corpse, index) in Corpses.Of(read.Value).Select((corpse, index) => (corpse, index)).Where(pair => pair.corpse is not null))
         {
@@ -76,9 +91,9 @@ public static class CampaignCodec
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);
-            for (var slot = 0; slot < character.Inventory.Count; slot++)
+            for (var entry = 0; entry < character.Inventory.Count; entry++)
             {
-                CheckStack(content, character.Inventory[slot], $"{field}.inventory[{slot}]", unknown);
+                CheckStack(content, character.Inventory[entry].Item, $"{field}.inventory[{entry}].item", unknown);
             }
 
             CheckWorn(content, character.Equipment.Weapon, ItemKind.Weapon, $"{field}.equipment.weapon", unknown);
@@ -95,15 +110,72 @@ public static class CampaignCodec
             }
         }
 
+        var ground = read.Value.BaseCampGround ?? [];
+        for (var item = 0; item < ground.Count; item++)
+        {
+            CheckStack(content, ground[item], $"baseCampGround[{item}]", unknown);
+        }
+
+        if (unknown.Count > 0)
+        {
+            return Result<Campaign>.Failure(unknown);
+        }
+
         // SNZ-121: un aspetto che manca, rovinato o di un vestito che non c'è più non costa la partita.
-        return unknown.Count == 0
-            ? Result<Campaign>.Success(read.Value with
+        // SNZ-198: neanche una pila senza un posto giusto nella griglia: si rimette a posto, o a terra al campo base.
+        var leftOver = new List<ItemStack>(ground);
+        return Result<Campaign>.Success(read.Value with
+        {
+            Time = MorningIfNeverRun(read.Value.Time, content),
+            Corpses = corpses,
+            Characters = [.. characters.Select(character => character with
             {
-                Time = MorningIfNeverRun(read.Value.Time, content),
-                Corpses = corpses,
-                Characters = [.. characters.Select(character => character with { Appearance = Appearances.OrStarting(content, character.Appearance) })],
-            })
-            : Result<Campaign>.Failure(unknown);
+                Appearance = Appearances.OrStarting(content, character.Appearance),
+                Inventory = InGrid(content, character.Inventory, leftOver),
+            })],
+            BaseCampGround = leftOver,
+        });
+    }
+
+    /// <summary>
+    /// Le pile dell'inventario nella griglia dei parametri (SNZ-198): prima, nel loro ordine, quelle che hanno un posto dove entrano;
+    /// poi le altre nel primo posto libero dove entrano, in ordine di lettura. Quelle che non entrano vanno in <paramref name="leftOver"/>.
+    /// </summary>
+    private static List<PlacedStack> InGrid(ContentDb content, IReadOnlyList<PlacedStack> inventory, List<ItemStack> leftOver)
+    {
+        var grid = new CellGrid(content.Parameters.Inventory.Width, content.Parameters.Inventory.Height);
+        var placed = new List<PlacedStack>();
+        var homeless = new List<ItemStack>();
+        foreach (var entry in inventory)
+        {
+            var size = content.Items.Get(entry.Item.ItemId).Size;
+            if (entry is { X: { } x, Y: { } y } && x >= 0 && x < grid.Width && y >= 0 && y < grid.Height && grid.IsFree(grid.CellOf(x, y), size))
+            {
+                grid.Mark(grid.CellOf(x, y), size);
+                placed.Add(entry);
+            }
+            else
+            {
+                homeless.Add(entry.Item);
+            }
+        }
+
+        foreach (var stack in homeless)
+        {
+            var size = content.Items.Get(stack.ItemId).Size;
+            if (grid.FirstFree(size) is { } cell)
+            {
+                grid.Mark(cell, size);
+                var (x, y) = grid.PositionOf(cell);
+                placed.Add(new PlacedStack(x, y, stack));
+            }
+            else
+            {
+                leftOver.Add(stack);
+            }
+        }
+
+        return placed;
     }
 
     // SNZ-23: prima che il tempo scorresse ogni partita si salvava alla prima mezzanotte, e riaprirebbe al buio. Oggi una partita nuova

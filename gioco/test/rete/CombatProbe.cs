@@ -319,8 +319,8 @@ public partial class CombatProbe : Node
         Check(Lives() == lives && Progress(Carla) == level && carla.Health.Max == most,
             $"le richieste e il rapporto di Carla non hanno cambiato niente: livello {Progress(Carla).Level}, esperienza {Progress(Carla).Experience}, vita massima {carla.Health.Max}");
         var kept = Load(campaignId)?.Characters.FirstOrDefault(character => character.Name == Carla);
-        Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count(stack => stack is not null) == 1,
-            $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count(stack => stack is not null)} pila: il rapporto vale per l'inventario, non per il livello");
+        Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count == 1,
+            $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count} pila: il rapporto vale per l'inventario, non per il livello");
         await WalkTo(Where(Carla) + new Vector3(-1.2f, 0f, 0f));
         var fallen = Match.SpawnEntity(GroundItem.Kind, Where(Carla), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Potion, 2)));
         var (where, turned, own) = (Where(Carla), Pawn(Carla).Rotation.Y, Potions(_main.Campaign, HostName));
@@ -1269,7 +1269,7 @@ public partial class CombatProbe : Node
     private int PotionCount => Mine.Slots.Where(pile => pile?.ItemId == Potion).Sum(pile => pile!.Quantity);
 
     private static int Potions(Campaign? campaign, string name) =>
-        campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory.Where(stack => stack?.ItemId == Potion).Sum(stack => stack!.Quantity) ?? -1;
+        campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory.Where(stack => stack.Item.ItemId == Potion).Sum(stack => stack.Item.Quantity) ?? -1;
 
     private void Carry(params (ItemId Item, int Quantity)[] piles)
     {

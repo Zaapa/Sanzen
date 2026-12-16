@@ -57,7 +57,7 @@ public class KnockoutsTests
         Assert.Equal(Parameters.Seconds, Knockouts.SecondsLeft(_hero.Id));
         Assert.False(_simulation.State.Deaths.IsWaiting(_hero.Id));
         Assert.Equal(CombatErrorCodes.CasterDown, _simulation.Abilities.WhyNot(_hero, Strike));
-        var bag = new CharacterInventory(4);
+        var bag = CharacterInventory.Empty(Content.Items, Content.Parameters.Inventory);
         new ItemRules(Content.Items, Content.Parameters.Inventory, Guid.NewGuid).Add(bag, Potion, 1);
         var potions = new Potions(Content.Items, new ItemRules(Content.Items, Content.Parameters.Inventory, Guid.NewGuid), _simulation.Abilities);
         Assert.False(potions.CanDrink(_hero, bag));

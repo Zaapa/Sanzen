@@ -102,6 +102,9 @@ public partial class MatchSync : Node
     /// <summary>Il KO e la rianimazione (SNZ-203); li mette <c>Main</c> aprendo la scena. Senza, nessuno invita a rianimare.</summary>
     public MatchKnockouts? Knockouts { get; set; }
 
+    /// <summary>Le pile che aspettano a terra al campo base (SNZ-198); <c>null</c> se la scena non le segue.</summary>
+    public MatchLeftovers? Leftovers { get; set; }
+
     /// <summary>
     /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
     /// poi chiama l'azione, che mette lì il personaggio di questo PC; senza, ci si va e basta. La mette chi tiene i luoghi di prova.
@@ -303,6 +306,7 @@ public partial class MatchSync : Node
         Deaths?.Step();
         Falls?.Step();
         Knockouts?.Step();
+        Leftovers?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -561,6 +565,20 @@ public partial class MatchSync : Node
         else if (IsClient && _hostInWorld)
         {
             RpcId(HostPeer, MethodName.OfferItem, offer.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC chiede di spostare una pila nella griglia del suo inventario (SNZ-198); decide l'ospite.</summary>
+    public void RequestArrange(ItemArrange arrange)
+    {
+        ArgumentNullException.ThrowIfNull(arrange);
+        if (_decides)
+        {
+            Items?.DecideArrange(HostPeer, arrange);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.ArrangeItem, arrange.ToBytes());
         }
     }
 
@@ -1032,6 +1050,16 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Items?.DecideOffer(peer, ItemOffer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ArrangeItem(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideArrange(peer, ItemArrange.FromBytes(data));
         }
     }
 

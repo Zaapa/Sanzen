@@ -20,15 +20,15 @@ mouse_filter = 0
 layout_mode = 2
 
 [node name="Home" type="VBoxContainer" parent="Center/Panel"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/Panel/Home"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "game_menu.title"
 horizontal_alignment = 1
+theme_type_variation = &"HeaderLabel"
 
 [node name="Resume" type="Button" parent="Center/Panel/Home"]
 layout_mode = 2
@@ -52,7 +52,7 @@ text = "game_menu.quit"
 
 [node name="Invite" type="VBoxContainer" parent="Center/Panel"]
 visible = false
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -68,7 +68,7 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 auto_translate_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"CodeLabel"
 
 [node name="Copy" type="Button" parent="Center/Panel/Invite/Row"]
 layout_mode = 2
@@ -85,12 +85,12 @@ text = "menu.common.back"
 
 [node name="Confirm" type="VBoxContainer" parent="Center/Panel"]
 visible = false
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Text" type="Label" parent="Center/Panel/Confirm"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 auto_translate_mode = 2
 autowrap_mode = 3

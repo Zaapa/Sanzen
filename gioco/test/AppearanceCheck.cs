@@ -18,6 +18,7 @@ namespace Sanzen.Tests;
 /// tinge tutto; i personaggi uguali dividono materiali e texture, e dopo l'avvio non se ne fanno di nuovi; un aspetto che non
 /// si può portare diventa quello di partenza. Poi la schermata: sta nella finestra in tutte e due le lingue, ogni scelta si
 /// cambia con la tastiera o il controller e si vede subito, il personaggio si gira, «A caso», e «Crea» salva ciò che si vede.
+/// SNZ-195: le scelte stanno nelle schede, le tinte sono campioni della tavolozza col colore della tinta, e la voce scelta è premuta.
 /// </summary>
 public static class AppearanceCheck
 {
@@ -170,6 +171,8 @@ public static class AppearanceCheck
         var screen = menu.CharacterCreation;
         var picker = screen.Look;
         menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Write(menu.NewGameScreen.NameEdit, "Aspetto");
+        menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
         foreach (var language in new[] { "en", "it" })
         {
             Localization.SetLanguage(language, persist: false);
@@ -178,14 +181,21 @@ public static class AppearanceCheck
 
             // Con la voce più lunga di ogni scelta: la schermata non cambia misura, né esce dalla finestra.
             var size = screen.GetCombinedMinimumSize();
-            foreach (var slot in AppearanceSlots.All)
+            foreach (var tab in CreationTabs.All)
             {
-                foreach (var _ in AppearanceSlots.Choices(wardrobe.Content, slot))
+                screen.ShowTab(tab);
+                foreach (var slot in CreationTabs.SlotsOf(tab))
                 {
-                    picker.ButtonsOf(slot).Next.EmitSignal(BaseButton.SignalName.Pressed);
-                    size = size.Max(screen.GetCombinedMinimumSize());
+                    foreach (var option in picker.OptionsOf(slot))
+                    {
+                        option.EmitSignal(BaseButton.SignalName.Pressed);
+                        size = size.Max(screen.GetCombinedMinimumSize());
+                    }
                 }
             }
+
+            screen.ShowTab(CreationTab.Lineage);
+            picker.Restart();
 
             GD.Print($"[test-game] creazione in {language}: {size.X:0}×{size.Y:0} in {width}×{height}");
             if (size.X > width || size.Y > height)
@@ -193,10 +203,20 @@ public static class AppearanceCheck
                 failures.Add($"aspetto: in {language} la creazione misura {size}, la finestra {width}×{height}");
             }
 
-            // Ogni testo della scelta è tradotto.
-            foreach (var label in picker.FindChildren("*", nameof(Label), true, false).OfType<Label>().Where(label => label.Atr(label.Text) == label.Text))
+            // Ogni testo delle scelte, delle schede e dell'anteprima è tradotto.
+            var lists = CreationTabs.All.Select(tab => (Node)screen.TabList(tab)).Append(picker);
+            foreach (var label in lists.SelectMany(list => list.FindChildren("*", nameof(Label), true, false)).OfType<Label>().Where(label => label.Atr(label.Text) == label.Text))
             {
                 failures.Add($"aspetto: in {language} «{label.Text}» non è tradotto");
+            }
+
+            foreach (var tab in CreationTabs.All)
+            {
+                var title = screen.Tabs.GetTabTitle((int)tab);
+                if (screen.Atr(title) == title)
+                {
+                    failures.Add($"aspetto: in {language} la scheda {tab} si chiama «{title}»");
+                }
             }
         }
 
@@ -205,27 +225,49 @@ public static class AppearanceCheck
             failures.Add($"aspetto: la schermata non si apre sull'aspetto di partenza: {picker.Chosen}");
         }
 
-        // Ogni scelta, col focus e la conferma (tastiera o controller): cambia subito il personaggio, e solo quella.
-        foreach (var slot in AppearanceSlots.All)
+        // Ogni scelta nella sua scheda, col focus e la conferma (tastiera o controller): cambia subito il personaggio, e solo
+        // quella; la voce scelta, e lei sola, resta premuta. Le tinte sono campioni col colore della tinta, senza testo.
+        foreach (var tab in CreationTabs.All)
         {
-            var before = picker.Chosen!;
-            var (previous, next) = picker.ButtonsOf(slot);
-            next.GrabFocus();
-            Press(menu);
-            var expected = AppearanceSlots.Step(wardrobe.Content, before, slot, 1);
-            if (menu.GetViewport().GuiGetFocusOwner() != next || picker.Chosen != expected || picker.Body.Look != expected || (expected == before && AppearanceSlots.Choices(wardrobe.Content, slot).Count > 1)
-                || picker.NameOf(slot).Text != AppearanceSlots.NameKey(slot, AppearanceSlots.Chosen(expected, slot)))
+            screen.ShowTab(tab);
+            foreach (var slot in CreationTabs.SlotsOf(tab))
             {
-                failures.Add($"aspetto: «dopo» su {slot} dà {picker.Chosen} e il personaggio ha {picker.Body.Look}, atteso {expected}");
-            }
+                var before = picker.Chosen!;
+                var options = picker.OptionsOf(slot);
+                var ids = AppearanceSlots.Choices(wardrobe.Content, slot);
+                var at = ids.ToList().IndexOf(AppearanceSlots.Chosen(before, slot));
+                if (options.Count != ids.Count || at < 0 || !options[at].ButtonPressed || options.Count(option => option.ButtonPressed) != 1)
+                {
+                    failures.Add($"aspetto: {slot} ha {options.Count} voci per {ids.Count} nei dati, e premute {options.Count(option => option.ButtonPressed)}");
+                    continue;
+                }
 
-            previous.GrabFocus();
-            Press(menu);
-            if (picker.Chosen != before || picker.Body.Look != before)
-            {
-                failures.Add($"aspetto: «prima» su {slot} non riporta a {before}");
+                if (AppearanceSlots.IsDye(slot) && options.Select((option, index) => (option, index)).Any(pair => pair.option is not ColorSwatch swatch
+                    || swatch.Text.Length != 0 || swatch.Tone != new Color(wardrobe.Content.Dyes.Get(new DyeId(ids[pair.index])).MainTone)))
+                {
+                    failures.Add($"aspetto: le voci di {slot} non sono campioni col colore della loro tinta");
+                }
+
+                var next = options[(at + 1) % options.Count];
+                next.GrabFocus();
+                Press(menu);
+                var expected = AppearanceSlots.Step(wardrobe.Content, before, slot, 1);
+                if (menu.GetViewport().GuiGetFocusOwner() != next || picker.Chosen != expected || picker.Body.Look != expected || (expected == before && ids.Count > 1)
+                    || picker.NameOf(slot).Text != AppearanceSlots.NameKey(slot, AppearanceSlots.Chosen(expected, slot)) || !next.ButtonPressed || options[at].ButtonPressed)
+                {
+                    failures.Add($"aspetto: la voce dopo su {slot} dà {picker.Chosen} e il personaggio ha {picker.Body.Look}, atteso {expected}");
+                }
+
+                options[at].GrabFocus();
+                Press(menu);
+                if (picker.Chosen != before || picker.Body.Look != before || !options[at].ButtonPressed)
+                {
+                    failures.Add($"aspetto: la voce di prima su {slot} non riporta a {before}");
+                }
             }
         }
+
+        screen.ShowTab(CreationTab.Lineage);
 
         // SNZ-147: la faccia si vede anche qui, si muove, ed è quella scelta.
         if (picker.Body.Mounted(Wardrobe.FaceSocket) is not { } face || !face.IsVisibleInTree() || face.SceneFilePath.GetFile().GetBaseName() != wardrobe.Content.Eyes.Get(picker.Chosen!.Eyes).Model
@@ -236,21 +278,22 @@ public static class AppearanceCheck
 
         failures.AddRange(EveryHairAndTheFace_StayInThePreview(picker, wardrobe));
         failures.AddRange(await TheCharacterTurns(host, menu, picker));
-        failures.AddRange(await EveryButtonIsReachedByArrows(host, menu, screen));
-
-        // Senza capelli il loro colore non si sceglie; con una barba sì, che lo prende.
-        while (wardrobe.Content.Wearables.Get(picker.Chosen!.Hair).Model is not null)
+        foreach (var tab in CreationTabs.All)
         {
-            picker.ButtonsOf(AppearanceSlot.Hair).Next.EmitSignal(BaseButton.SignalName.Pressed);
+            screen.ShowTab(tab);
+            failures.AddRange(await EveryButtonIsReachedByArrows(host, menu, screen));
         }
 
-        if (!picker.ButtonsOf(AppearanceSlot.HairDye).Next.Disabled || Wardrobe.Worn(picker.Body, WearablePart.Hair) is not null)
+        // Senza capelli il loro colore non si sceglie; con una barba sì, che lo prende.
+        Pick(picker, wardrobe, AppearanceSlot.Hair, hair => hair.Model is null);
+        Pick(picker, wardrobe, AppearanceSlot.Beard, beard => beard.Model is null);
+        if (picker.OptionsOf(AppearanceSlot.HairDye).Any(swatch => !swatch.Disabled) || Wardrobe.Worn(picker.Body, WearablePart.Hair) is not null)
         {
             failures.Add("aspetto: senza capelli il colore dei capelli si può scegliere");
         }
 
-        picker.ButtonsOf(AppearanceSlot.Beard).Next.EmitSignal(BaseButton.SignalName.Pressed);
-        if (picker.ButtonsOf(AppearanceSlot.HairDye).Next.Disabled || Wardrobe.Worn(picker.Body, WearablePart.Beard) is null)
+        Pick(picker, wardrobe, AppearanceSlot.Beard, beard => beard.Model is not null);
+        if (picker.OptionsOf(AppearanceSlot.HairDye).Any(swatch => swatch.Disabled) || Wardrobe.Worn(picker.Body, WearablePart.Beard) is null)
         {
             failures.Add("aspetto: senza capelli ma con la barba il suo colore non si può scegliere");
         }
@@ -270,7 +313,6 @@ public static class AppearanceCheck
 
         // «Crea»: il personaggio salvato, e quello nella partita, hanno ciò che si vedeva.
         var chosen = picker.Chosen;
-        Write(screen.CampaignNameEdit, "Aspetto");
         Write(screen.CharacterNameEdit, "Aiko");
         screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(host, 3);
@@ -285,7 +327,16 @@ public static class AppearanceCheck
         return failures;
     }
 
-    // Frecce e croce davvero: da un solo punto di partenza, spingendo le quattro direzioni da ogni controllo raggiunto, si arriva a tutti.
+    // La prima voce di una scelta che va bene a <paramref name="wanted"/>, col clic.
+    private static void Pick(AppearancePicker picker, Wardrobe wardrobe, AppearanceSlot slot, Func<WearableDef, bool> wanted)
+    {
+        var ids = AppearanceSlots.Choices(wardrobe.Content, slot).ToList();
+        var at = ids.FindIndex(id => wanted(wardrobe.Content.Wearables.Get(new WearableId(id))));
+        picker.OptionsOf(slot)[at].EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    // Frecce e croce davvero: da un solo punto di partenza, spingendo le quattro direzioni da ogni controllo raggiunto, si arriva a
+    // tutti quelli della scheda aperta.
     private static async Task<List<string>> EveryButtonIsReachedByArrows(Node host, MainMenu menu, CharacterCreationScreen screen)
     {
         var all = screen.FindChildren("*", nameof(Button), true, false).OfType<Button>()
@@ -385,12 +436,14 @@ public static class AppearanceCheck
 
         // Il mouse: col tasto premuto lo trascina, senza no.
         picker.Body.Rotation = Vector3.Zero;
-        var at = picker.View.GetGlobalRect().GetCenter();
+        // L'evento parla in pixel della finestra; l'interfaccia è scalata da 1920 × 1080 (SNZ-75): 20 pixel dell'interfaccia.
         var viewport = menu.GetViewport();
-        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = new Vector2(20f, 0f) });
+        var at = viewport.GetFinalTransform() * picker.View.GetGlobalRect().GetCenter();
+        var drag = viewport.GetFinalTransform().BasisXform(new Vector2(20f, 0f));
+        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = drag });
         var moved = picker.Body.Rotation.Y;
         viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, ButtonMask = MouseButtonMask.Left, Pressed = true });
-        viewport.PushInput(new InputEventMouseMotion { Position = at + new Vector2(20f, 0f), GlobalPosition = at + new Vector2(20f, 0f), Relative = new Vector2(20f, 0f), ButtonMask = MouseButtonMask.Left });
+        viewport.PushInput(new InputEventMouseMotion { Position = at + drag, GlobalPosition = at + drag, Relative = drag, ButtonMask = MouseButtonMask.Left });
         var dragged = picker.Body.Rotation.Y;
         viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = false });
         if (!Mathf.IsZeroApprox(moved) || dragged <= 0f)

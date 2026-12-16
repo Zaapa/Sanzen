@@ -82,7 +82,7 @@ public static class KnockoutCheck
                 new CharacterLocation("test_play", 0f, 0f, 3f))).Value;
         var campaign = created with
         {
-            Characters = [created.Characters[0] with { Inventory = [new ItemStack(Guid.NewGuid(), Potion, 2), .. Enumerable.Repeat<ItemStack?>(null, content.Parameters.Inventory.Slots - 1)] }],
+            Characters = [created.Characters[0] with { Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2))] }],
         };
         store.Save(campaign, DateTimeOffset.Now);
         main.ContinueCampaign(campaign.CampaignId);

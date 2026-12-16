@@ -1,4 +1,6 @@
+using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 
 namespace Sanzen.Core.Save;
@@ -10,6 +12,8 @@ namespace Sanzen.Core.Save;
 /// </summary>
 public static class NewGame
 {
+    private const string NumberMarker = "{n}";
+
     /// <summary>«Crea» è attivo solo coi due nomi validi e con almeno una razza, una classe e un job da scegliere.</summary>
     public static bool CanCreate(string? campaignName, string? characterName, CharacterChoices choices)
     {
@@ -25,6 +29,30 @@ public static class NewGame
     {
         ArgumentNullException.ThrowIfNull(choices);
         return CharacterName.IsValid(characterName) && choices.IsComplete;
+    }
+
+    /// <summary>
+    /// Il nome proposto per la partita nuova (SNZ-195): il modello tradotto col numero <c>{n}</c>, dal primo che nessuna
+    /// partita di questo PC porta già. Un modello senza il numero si propone così com'è.
+    /// </summary>
+    public static string ProposedName(string template, IEnumerable<string?> takenNames)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(takenNames);
+        if (!template.Contains(NumberMarker, StringComparison.Ordinal))
+        {
+            return NameText.Clean(template);
+        }
+
+        var taken = takenNames.Select(NameText.Clean).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var number = 1; ; number++)
+        {
+            var name = NameText.Clean(TextTemplate.Fill(template, new Dictionary<string, string> { ["n"] = number.ToString(CultureInfo.InvariantCulture) }));
+            if (!taken.Contains(name))
+            {
+                return name;
+            }
+        }
     }
 
     public static Result<Campaign> Create(

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://haf6e2lv20q1"
+path="res://.godot/imported/amb_minerale_ferro.bbmodel-90fcdc5d445fd848ea84514562d8e6fa.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_minerale_ferro.bbmodel"
+dest_files=["res://.godot/imported/amb_minerale_ferro.bbmodel-90fcdc5d445fd848ea84514562d8e6fa.scn"]
+
+[params]
+

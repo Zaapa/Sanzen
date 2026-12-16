@@ -3,85 +3,163 @@
 [ext_resource type="Script" path="res://src/UI/CharacterCreationScreen.cs" id="1_creation"]
 [ext_resource type="PackedScene" path="res://scenes/ui/appearance_picker.tscn" id="2_look"]
 
-[node name="CharacterCreationScreen" type="VBoxContainer"]
-theme_override_constants/separation = 16
+[node name="CharacterCreationScreen" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_creation")
 
-[node name="Title" type="Label" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "menu.create.title"
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
 
-[node name="Columns" type="HBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Form" type="VBoxContainer" parent="Columns"]
-custom_minimum_size = Vector2(528, 0)
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="CampaignNameTitle" type="Label" parent="Columns/Form"]
-layout_mode = 2
-text = "menu.create.campaign_name"
-
-[node name="CampaignName" type="LineEdit" parent="Columns/Form"]
-layout_mode = 2
-auto_translate_mode = 2
-virtual_keyboard_enabled = false
-
-[node name="CharacterNameTitle" type="Label" parent="Columns/Form"]
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="CharacterName" type="LineEdit" parent="Columns/Form"]
-layout_mode = 2
-auto_translate_mode = 2
-virtual_keyboard_enabled = false
-
-[node name="RaceTitle" type="Label" parent="Columns/Form"]
-layout_mode = 2
-text = "menu.create.race"
-
-[node name="Races" type="HFlowContainer" parent="Columns/Form"]
-layout_mode = 2
-theme_override_constants/h_separation = 16
-
-[node name="ClassTitle" type="Label" parent="Columns/Form"]
-layout_mode = 2
-text = "menu.create.class"
-
-[node name="Classes" type="HFlowContainer" parent="Columns/Form"]
-layout_mode = 2
-theme_override_constants/h_separation = 16
-
-[node name="JobTitle" type="Label" parent="Columns/Form"]
-layout_mode = 2
-text = "menu.create.job"
-
-[node name="Jobs" type="HFlowContainer" parent="Columns/Form"]
-layout_mode = 2
-theme_override_constants/h_separation = 16
-
-[node name="Look" parent="Columns" instance=ExtResource("2_look")]
-layout_mode = 2
-
-[node name="Error" type="Label" parent="."]
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
-autowrap_mode = 3
-
-[node name="Buttons" type="HBoxContainer" parent="."]
+[node name="Rows" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Back" type="Button" parent="Buttons"]
+[node name="Title" type="Label" parent="Margin/Rows"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "menu.create.title"
+
+[node name="Columns" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="Form" type="VBoxContainer" parent="Margin/Rows/Columns"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.4
+theme_override_constants/separation = 8
+
+[node name="CharacterNameTitle" type="Label" parent="Margin/Rows/Columns/Form"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="CharacterName" type="LineEdit" parent="Margin/Rows/Columns/Form"]
+layout_mode = 2
+auto_translate_mode = 2
+virtual_keyboard_enabled = false
+
+[node name="Tabs" type="TabContainer" parent="Margin/Rows/Columns/Form"]
+custom_minimum_size = Vector2(0, 280)
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Lineage" type="ScrollContainer" parent="Margin/Rows/Columns/Form/Tabs"]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="List" type="VBoxContainer" parent="Margin/Rows/Columns/Form/Tabs/Lineage"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="RaceTitle" type="Label" parent="Margin/Rows/Columns/Form/Tabs/Lineage/List"]
+layout_mode = 2
+text = "menu.create.race"
+
+[node name="Races" type="HFlowContainer" parent="Margin/Rows/Columns/Form/Tabs/Lineage/List"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="ClassTitle" type="Label" parent="Margin/Rows/Columns/Form/Tabs/Lineage/List"]
+layout_mode = 2
+text = "menu.create.class"
+
+[node name="Classes" type="HFlowContainer" parent="Margin/Rows/Columns/Form/Tabs/Lineage/List"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="JobTitle" type="Label" parent="Margin/Rows/Columns/Form/Tabs/Lineage/List"]
+layout_mode = 2
+text = "menu.create.job"
+
+[node name="Jobs" type="HFlowContainer" parent="Margin/Rows/Columns/Form/Tabs/Lineage/List"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="BodyAndFace" type="ScrollContainer" parent="Margin/Rows/Columns/Form/Tabs"]
+visible = false
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="List" type="VBoxContainer" parent="Margin/Rows/Columns/Form/Tabs/BodyAndFace"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Hair" type="ScrollContainer" parent="Margin/Rows/Columns/Form/Tabs"]
+visible = false
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="List" type="VBoxContainer" parent="Margin/Rows/Columns/Form/Tabs/Hair"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Clothes" type="ScrollContainer" parent="Margin/Rows/Columns/Form/Tabs"]
+visible = false
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 3
+
+[node name="List" type="VBoxContainer" parent="Margin/Rows/Columns/Form/Tabs/Clothes"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Detail" type="Label" parent="Margin/Rows/Columns/Form"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TabsHint" type="Label" parent="Margin/Rows/Columns/Form"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "menu.create.tabs_hint"
+
+[node name="Look" parent="Margin/Rows/Columns" instance=ExtResource("2_look")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Error" type="Label" parent="Margin/Rows"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"WarningLabel"
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Back" type="Button" parent="Margin/Rows/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "menu.common.back"
 
-[node name="Create" type="Button" parent="Buttons"]
+[node name="Create" type="Button" parent="Margin/Rows/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 disabled = true

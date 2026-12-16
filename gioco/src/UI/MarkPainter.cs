@@ -5,8 +5,8 @@ using Sanzen.Core.Rules.Characters;
 namespace Sanzen.UI;
 
 /// <summary>
-/// Disegna i segni decisi da <see cref="OffscreenMarks"/> (SNZ-94), col carattere dell'interfaccia e i colori che l'HUD ha
-/// già. Ogni segno ha la sua forma e un bordo scuro, così si legge su qualunque sfondo e senza il colore.
+/// Disegna i segni decisi da <see cref="OffscreenMarks"/> (SNZ-94), col carattere dell'interfaccia e i colori del tema del gioco
+/// (SNZ-75). Ogni segno ha la sua forma e un bordo scuro, così si legge su qualunque sfondo e senza il colore.
 /// </summary>
 public partial class MarkPainter : Control
 {
@@ -22,23 +22,28 @@ public partial class MarkPainter : Control
     /// <summary>I segni da disegnare.</summary>
     public List<ShownMark>? Marks { get; set; }
 
-    [Export]
-    public Color Light { get; set; }
+    // Colori e misure dei segni vengono dal tema del gioco, tipo «MarkPainter» (SNZ-75). I nomi una volta sola: si leggono
+    // a ogni fotogramma, e una stringa diventerebbe ogni volta un StringName nuovo.
+    private static readonly StringName ThemeType = nameof(MarkPainter);
+    private static readonly StringName LightName = "light";
+    private static readonly StringName DarkName = "dark";
+    private static readonly StringName DangerName = "danger";
+    private static readonly StringName WarningName = "warning";
+    private static readonly StringName FontSizeName = "font_size";
+    private static readonly StringName OutlineSizeName = "outline_size";
 
-    [Export]
-    public Color Dark { get; set; }
+    public Color Light => GetThemeColor(LightName, ThemeType);
 
-    [Export]
-    public Color Danger { get; set; }
+    public Color Dark => GetThemeColor(DarkName, ThemeType);
 
-    [Export]
-    public Color Warning { get; set; }
+    public Color Danger => GetThemeColor(DangerName, ThemeType);
 
-    [Export]
-    public int FontSize { get; set; }
+    public Color Warning => GetThemeColor(WarningName, ThemeType);
 
-    [Export]
-    public int OutlineSize { get; set; }
+    /// <summary>La misura dei nomi, in pixel a 1080p.</summary>
+    public int FontSize => GetThemeConstant(FontSizeName, ThemeType);
+
+    public int OutlineSize => GetThemeConstant(OutlineSizeName, ThemeType);
 
     /// <summary>La barra della vita, col suo bordo e lo spazio dal nome.</summary>
     [Export]

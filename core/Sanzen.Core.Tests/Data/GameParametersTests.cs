@@ -236,12 +236,12 @@ public class GameParametersTests
     {
         var inventory = LoadParameters(TestParameters.Valid).Inventory;
 
-        Assert.Equal((4, 10, 2.5, 1.5), (inventory.Slots, inventory.MaxStack, inventory.GiveDistance, inventory.PickUpDistance));
+        Assert.Equal((4, 3, 2.5, 1.5), (inventory.Width, inventory.Height, inventory.GiveDistance, inventory.PickUpDistance));
     }
 
     [Theory]
-    [InlineData("\"slots\": 4", "\"slots\": 0", "inventory.slots")]
-    [InlineData("\"maxStack\": 10", "\"maxStack\": -1", "inventory.maxStack")]
+    [InlineData("\"width\": 4", "\"width\": 0", "inventory.width")]
+    [InlineData("\"height\": 3", "\"height\": -1", "inventory.height")]
     [InlineData("\"giveDistance\": 2.5", "\"giveDistance\": 0", "inventory.giveDistance")]
     [InlineData("\"pickUpDistance\": 1.5", "\"pickUpDistance\": 0", "inventory.pickUpDistance")]
     public void Load_InventoryParameterNotPositive_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)

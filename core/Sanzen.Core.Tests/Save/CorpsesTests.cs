@@ -27,10 +27,9 @@ public sealed class CorpsesTests
 
         var corpse = Assert.Single(Corpses.Of(after));
         Assert.Equal((CorpseId, SampleCampaigns.CharacterId, Fallen, 3), (corpse.CorpseId, corpse.CharacterId, corpse.Location, corpse.GameDay));
-        Assert.Equal([aiko.Inventory[0]!, aiko.Inventory[2]!, Sword, Armor], corpse.Items);
+        Assert.Equal([aiko.Inventory[0].Item, aiko.Inventory[1].Item, Sword, Armor], corpse.Items);
         var dead = after.Characters[0];
-        Assert.Equal(aiko.Inventory.Count, dead.Inventory.Count);
-        Assert.All(dead.Inventory, Assert.Null);
+        Assert.Empty(dead.Inventory);
         Assert.Equal(CampaignEquipment.Empty, dead.Equipment);
         Assert.Equal(aiko with { Inventory = dead.Inventory, Equipment = dead.Equipment }, dead);
 
@@ -101,7 +100,7 @@ public sealed class CorpsesTests
             SampleCampaigns.Morning, "0.1.0", CampaignTime.Start, [], []);
         var one = SampleCampaigns.WithCharacter(empty);
         var aiko = one.Characters[0] with { Equipment = new CampaignEquipment(Sword, Armor) };
-        var bruno = aiko with { CharacterId = Bruno, Name = "Bruno", Inventory = [null, null], Equipment = CampaignEquipment.Empty, Level = 2, Experience = 120 };
+        var bruno = aiko with { CharacterId = Bruno, Name = "Bruno", Inventory = [], Equipment = CampaignEquipment.Empty, Level = 2, Experience = 120 };
         return one with { Characters = [aiko, bruno] };
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Graphics;
@@ -71,6 +72,7 @@ public partial class GraphicsScreen : VBoxContainer, IMenuScreen
         ShowPerformance.Toggled += on => Use(Settings with { ShowPerformance = on });
         ConnectRenderScale();
         BackButton.Pressed += () => Closed?.Invoke();
+        LinkRows();
         Refresh();
     }
 
@@ -106,6 +108,37 @@ public partial class GraphicsScreen : VBoxContainer, IMenuScreen
             GetNode($"Voices/{row}").AddChild(button);
             _choices[name] = button;
             _buttons.Add((button, () => isChosen(value)));
+        }
+    }
+
+    // Con la croce in su e in giù si passa di riga in riga, fino a «Indietro»: le righe hanno larghezze diverse, e il vicino più
+    // prossimo che sceglierebbe il motore può saltarne una corta, come quella di un interruttore (SNZ-75).
+    private void LinkRows()
+    {
+        var voices = GetNode("Voices");
+        var rows = new List<List<Control>>();
+        for (var index = 1; index < voices.GetChildCount(); index += 2)
+        {
+            var row = voices.GetChild<Control>(index);
+            var focusable = row.FocusMode == FocusModeEnum.All ? [row] : row.GetChildren().OfType<Control>().Where(child => child.FocusMode == FocusModeEnum.All).ToList();
+            rows.Add(focusable);
+        }
+
+        rows.Add([BackButton]);
+        for (var index = 0; index < rows.Count; index++)
+        {
+            foreach (var control in rows[index])
+            {
+                if (index > 0)
+                {
+                    control.FocusNeighborTop = control.GetPathTo(rows[index - 1][0]);
+                }
+
+                if (index < rows.Count - 1)
+                {
+                    control.FocusNeighborBottom = control.GetPathTo(rows[index + 1][0]);
+                }
+            }
         }
     }
 

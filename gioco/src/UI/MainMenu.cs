@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Localization;
@@ -12,7 +13,8 @@ namespace Sanzen.UI;
 /// <summary>
 /// Il menu principale (T-007, RF-01): Nuova partita, Continua, Ospita, Unisciti, Opzioni, Esci. Nodo
 /// sottile: le righe di «Continua» le decide <see cref="ContinueList"/> di Sanzen.Core, «Nuova partita»
-/// apre la creazione del personaggio (T-013) con le voci di <see cref="Choices"/>, e le scelte
+/// apre prima il salvataggio (<see cref="NewGameScreen"/>, SNZ-195, col nome proposto da <see cref="NewGame.ProposedName"/>)
+/// e poi la schermata del personaggio (T-013) con le voci di <see cref="Choices"/>, da cui «Indietro» torna al salvataggio; le scelte
 /// della persona escono come intenzioni (<see cref="NewGameRequested"/>, <see cref="CampaignChosen"/>,
 /// <see cref="QuitRequested"/>) che esegue chi lo ospita. Si usa col mouse e col controller o la
 /// tastiera: all'apertura il focus è sulla prima voce, e ogni schermata interna lo riprende.
@@ -25,6 +27,9 @@ public partial class MainMenu : CanvasLayer
 {
     private const string ErrorKeyPrefix = "error.";
     private const string SettingsWarningKey = "menu.main.settings_warning";
+    private const string ProposedNameKey = "menu.new_game.proposed_name";
+
+    private IReadOnlyList<string> _campaignNames = [];
 
     /// <summary>Le partite di questo PC; senza, «Continua» resta disattivato.</summary>
     public CampaignStore? Campaigns { get; set; }
@@ -75,7 +80,11 @@ public partial class MainMenu : CanvasLayer
 
     public OptionsScreen OptionsScreen => GetNode<OptionsScreen>("Center/OptionsScreen");
 
-    public CharacterCreationScreen CharacterCreation => GetNode<CharacterCreationScreen>("Center/CharacterCreation");
+    /// <summary>Il primo passo di «Nuova partita»: il nome della partita (SNZ-195).</summary>
+    public NewGameScreen NewGameScreen => GetNode<NewGameScreen>("Center/NewGameScreen");
+
+    /// <summary>Il secondo passo, a tutto schermo: il personaggio (SNZ-195).</summary>
+    public CharacterCreationScreen CharacterCreation => GetNode<CharacterCreationScreen>("CharacterCreation");
 
     public override void _EnterTree() => Localization.LanguageChanged += RefreshSettingsWarning;
 
@@ -83,7 +92,7 @@ public partial class MainMenu : CanvasLayer
 
     public override void _Ready()
     {
-        NewGameButton.Pressed += () => Open(CharacterCreation);
+        NewGameButton.Pressed += StartNewGame;
         ContinueButton.Pressed += () => Open(ContinueScreen);
         HostButton.Pressed += () => Open(HostScreen);
         JoinButton.Pressed += () => Open(JoinScreen);
@@ -95,7 +104,9 @@ public partial class MainMenu : CanvasLayer
         HostScreen.PlayRequested += () => PlayRequested?.Invoke();
         ContinueScreen.CampaignChosen += id => CampaignChosen?.Invoke(id);
         CharacterCreation.CreateRequested += request => NewGameRequested?.Invoke(request);
-        CharacterCreation.Closed += () => ShowHome(NewGameButton);
+        NewGameScreen.NextRequested += OpenCharacter;
+        NewGameScreen.Closed += () => ShowHome(NewGameButton);
+        CharacterCreation.Closed += BackToNewGame;
         ContinueScreen.Closed += () => ShowHome(ContinueButton);
         HostScreen.Closed += () => ShowHome(HostButton);
         JoinScreen.Closed += () => ShowHome(JoinButton);
@@ -111,6 +122,7 @@ public partial class MainMenu : CanvasLayer
     public void RefreshCampaigns()
     {
         var entries = Campaigns?.List() ?? [];
+        _campaignNames = [.. entries.Select(entry => entry.Campaign?.Name).OfType<string>()];
         var available = ContinueList.IsAvailable(entries);
         ContinueButton.Disabled = !available;
         ContinueButton.FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
@@ -134,12 +146,38 @@ public partial class MainMenu : CanvasLayer
         screen.FocusFirst();
     }
 
+    // «Nuova partita» riparte da capo: il nome proposto, e il personaggio di partenza.
+    private void StartNewGame()
+    {
+        NewGameScreen.Start(NewGame.ProposedName(Tr(ProposedNameKey), _campaignNames));
+        CharacterCreation.Restart();
+        Open(NewGameScreen);
+    }
+
+    // «Avanti»: il personaggio, per la partita con questo nome; non si scrive ancora niente.
+    private void OpenCharacter(string campaignName)
+    {
+        CharacterCreation.CampaignName = campaignName;
+        NewGameScreen.Visible = false;
+        CharacterCreation.Visible = true;
+        CharacterCreation.FocusFirst();
+    }
+
+    // «Indietro» dal personaggio: si torna al salvataggio, e il personaggio resta com'era.
+    private void BackToNewGame()
+    {
+        CharacterCreation.Visible = false;
+        NewGameScreen.Visible = true;
+        NewGameScreen.FocusFirst();
+    }
+
     private void ShowHome(Button focus)
     {
         ContinueScreen.Visible = false;
         HostScreen.Visible = false;
         JoinScreen.Visible = false;
         OptionsScreen.Visible = false;
+        NewGameScreen.Visible = false;
         CharacterCreation.Visible = false;
         Home.Visible = true;
         (focus.Disabled ? NewGameButton : focus).GrabFocus();

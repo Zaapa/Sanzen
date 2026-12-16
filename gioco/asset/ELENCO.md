@@ -382,6 +382,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_rastrelliera` · `amb_botte_lance` · `amb_manichino` | 228 · 120 · 168 | Armi e armature in mostra; la rastrelliera è larga due celle. |
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
+| `amb_minerale_ferro` · `amb_pozione_cura` · `amb_armatura_cuoio` · `amb_moneta` | 84 · 72 · 132 · 144 | Gli oggetti dell'inventario senza un'arma da cui nascere (SNZ-200, li scrive `prova/genera_oggetti.py`): ne fanno le icone `iron_ore`, `healing_potion`, `leather_armor` e `coin`. Il sasso di roccia scura con le vene azzurre del nodo e la ruggine; la boccetta col liquido rosso, il collo di vetro e il tappo di sughero; il corpetto di cuoio con spallacci, cintura e falda sul palo di un manichino basso; una pila di tre monete d'oro e una ritta davanti. Il davanti guarda −Z. |
 | `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
 | `amb_tetto_bruno` · `amb_tetto_bruno_colmo` | 48 · 24 | La stessa falda in scandole annerite dal fumo: la Fucina. |
 | `amb_tetto_rosso` · `amb_tetto_viola` · `amb_tetto_viola_colmo` | 48 · 48 · 24 | Falda ripida, a 45°: una cella per due, sale di 2 m in 2 m verso +Z, piena ai lati, quindi senza timpano. La rossa ha in cima `amb_tetto_colmo`. |
@@ -447,6 +448,18 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 | `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
 
+## Caratteri (`gioco/asset/font/`, SNZ-194, SNZ-75)
+
+Da Google Fonts, licenza SIL OFL 1.1 (il testo accanto a ogni carattere, `OFL.txt`), scaricati col permesso della persona del
+16/12/2026. Li usa il tema «Forgia» del gioco (`gioco/scenes/ui/forgia/tema.tres`, SNZ-75).
+
+| File | Uso |
+|---|---|
+| `cinzel/Cinzel.ttf` (variabile, peso) | titoli e intestazioni |
+| `alegreya_sans/AlegreyaSans-Regular.ttf`, `AlegreyaSans-Bold.ttf` | testo, tasti, HUD |
+| `jetbrains_mono/JetBrainsMono.ttf` (variabile, peso) | il codice d'invito |
+| `pixelify_sans/PixelifySans.ttf` (variabile, peso) | per ora nessuno (era di «Blocco», SNZ-194) |
+
 ## Icone degli oggetti (`gioco/asset/icone/`)
 
 Generate, non si ritoccano a mano: le scrive `strumenti/icone` (SNZ-199, `docs/ARCHITETTURA.md` §7.4, «Le icone degli oggetti») dal
@@ -457,12 +470,12 @@ guardarle, va in `build/da-guardare/icone/foglio.png`.
 
 | File | Oggetto | Da |
 |---|---|---|
-| `iron_ore.png` | Minerale di ferro, 1 × 1 | ripiego (manca il modello) |
-| `healing_potion.png` | Pozione di cura, 1 × 1 | ripiego (manca il modello) |
+| `iron_ore.png` | Minerale di ferro, 1 × 1 | `amb_minerale_ferro.bbmodel` |
+| `healing_potion.png` | Pozione di cura, 1 × 1 | `amb_pozione_cura.bbmodel` |
 | `iron_sword.png` | Spada di ferro, 1 × 1 | `mod_spada_ferro.bbmodel` |
 | `short_bow.png` | Arco corto, 1 × 1 | `mod_arco_corto.bbmodel` (il legno, senza la corda) |
-| `leather_armor.png` | Armatura di cuoio, 1 × 1 | ripiego (manca il modello) |
-| `coin.png` | Moneta, 1 × 1 | ripiego (manca il modello) |
+| `leather_armor.png` | Armatura di cuoio, 1 × 1 | `amb_armatura_cuoio.bbmodel` |
+| `coin.png` | Moneta, 1 × 1 | `amb_moneta.bbmodel` |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

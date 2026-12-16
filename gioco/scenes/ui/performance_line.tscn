@@ -7,10 +7,9 @@ script = ExtResource("1_line")
 
 [node name="Line" type="Label" parent="." groups=["hud_box"]]
 auto_translate_mode = 2
-offset_left = 16.0
-offset_top = 8.0
-offset_right = 616.0
-offset_bottom = 34.0
+offset_left = 24.0
+offset_top = 12.0
+offset_right = 1100.0
+offset_bottom = 52.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.05, 1)
-theme_override_constants/outline_size = 5
+theme_type_variation = &"HudLabel"
