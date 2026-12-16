@@ -261,6 +261,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Niente cerchio sotto i personaggi** (la persona, 14/12/2026): il disco blu ai piedi del proprio e quello arancione dei compagni, segnaposto dei primi giorni, non ci sono più.
 - **Le porte (SNZ-126)**: le ante aperte fermano chi cammina. Prima fermavano solo la camera: il corpo ci passava dentro e l'ospite lo riportava indietro. Nel vano restano 1,37 m (`docs/ARCHITETTURA.md` §7.5). Il corpo non entra più neanche per un passo negli spigoli dei muri (§7.3).
 - **Muri e lastre, in ogni posa (SNZ-127)**: l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra anche dicendosi accovacciato, in scivolata, in salto o in dash, che prima non guardava (`docs/ARCHITETTURA.md` §6.1). Chi gioca onesto non è toccato.
+- **In gruppo nei luoghi campione (SNZ-130)**: F7 e F6 li ha chi ospita, e portano tutti nel campo e nel dungeon campione, ognuno al suo posto accanto all'inizio; chi entra dopo o rientra arriva dove sta il gruppo, e chi si è unito e li preme legge che decide chi ospita (`docs/ARCHITETTURA.md` §6.4, la prova `test-gruppo`).
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
 
@@ -1109,8 +1110,8 @@ e DG-24; le altre vengono dopo.
   (`windupSeconds` dell'abilità); la larva, su richiesta della persona del 16/12/2026 («vorrei che facesse un salto molto velocemente verso il suo target
   attaccando ad altezza testa»), balza in avanti con la strada della clip (`lunge`, `Core/Rules/Ai/EnemyAttack`) e morde dove punta al distacco, e chi si
   sposta di lato la schiva; ogni stadio può dire la misura del suo corpo (`body`). Nessun ramo per specie. Compaiono col comando di prova **G**; in rete come
-  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); il segno fuori schermo
-  (T-070); la prova della persona.
+  i goblin. **Restano**: farli comparire nei piani 1-4 e i goblin nei 5-10 (DG-02, T-039: oggi nessun nemico nasce nei luoghi); la prova della persona. Il segno fuori schermo
+  (T-070) c'è anche per loro dall'unione con SNZ-21.
 
 ### DG-23 L'ordalia
 - **Descrizione**: al livello 6 i mostri escono dal dungeon e invadono una zona (D-76, RF-124). Zona e fine: D-83.
