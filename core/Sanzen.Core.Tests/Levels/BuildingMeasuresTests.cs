@@ -136,6 +136,19 @@ public class BuildingMeasuresTests
     public void ABuilding_WithAWallInASecondExit_IsStoppedByTheLevelCheck() =>
         Assert.Contains(LevelCheck.Check(PlanOf(12, 12, ["nord 6", "sud 6"], closed: true)), error => error.Code == LevelRuleCodes.Door);
 
+    // Le ante sono facoltative (SNZ-196): un edificio con l'uscita e senza ante, come una bottega con la tendina, ha le sue misure e basta.
+    [Fact]
+    public void ABuilding_WithAnExitAndNoLeaves_Passes() => Assert.Empty(Problems(TextOf(12, 12, ["nord 6"]), "finto"));
+
+    // Un edificio senza porta è solo da vedere, come in LevelCheck: la prova non lo misura e non si ferma.
+    [Fact]
+    public void ABuilding_WithoutExits_IsOnlyToBeSeen() => Assert.Empty(Problems(TextOf(12, 12, []), "finto"));
+
+    // L'uscita nord 6 sta nelle celle 9 e 10, come quella della casa nelle 7 e 8: lì le sue ante, ma una sola.
+    [Fact]
+    public void ABuilding_WithASingleLeaf_IsStopped() =>
+        Assert.Contains(Problems(TextOf(12, 12, ["nord 6"], copies: "porta_anta 9.1875 0 3.5 90"), "finto"), one => one.Contains("una sola anta", StringComparison.Ordinal));
+
     private static string WithSouthDoor(string text)
     {
         var lines = text.Split('\n');
@@ -163,6 +176,13 @@ public class BuildingMeasuresTests
     // Un edificio finto: una sala di width × depth con un anello di muri e un margine di prato di 3 celle intorno, a ogni lato un'uscita larga 2.
     private static LevelPlan PlanOf(int width, int depth, string[] exits, int partition = 0, bool closed = false)
     {
+        var library = LevelSample.Load(("finto.livello", TextOf(width, depth, exits, partition, closed)));
+        Assert.Empty(library.Errors);
+        return library.Value.PlanOf("finto");
+    }
+
+    private static string TextOf(int width, int depth, string[] exits, int partition = 0, bool closed = false, string copies = "")
+    {
         const int margin = 3;
         var (columns, rows) = (width + 2 + (2 * margin), depth + 2 + (2 * margin));
         var gaps = exits.Select(one => one.Split(' ')).Select(parts => (Side: parts[0], At: int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture))).ToList();
@@ -189,10 +209,8 @@ public class BuildingMeasuresTests
             "ovest" => $"uscita ovest {left} 1 {top + gap.At}",
             _ => $"uscita est {right} 1 {top + gap.At}",
         }));
-        var text = $"sanzen-livello 1\nnome finto\ntipo edificio\ndimensioni {columns} 6 {rows}\n\nlegenda\n# pavimento_pietra_scura\nM muro_pietra_scura\n\n{layers}\n\nmarcatori\n{markers}\n";
-        var library = LevelSample.Load(("finto.livello", text));
-        Assert.Empty(library.Errors);
-        return library.Value.PlanOf("finto");
+        var copied = copies.Length > 0 ? $"copie\n{copies}\n\n" : string.Empty;
+        return $"sanzen-livello 1\nnome finto\ntipo edificio\ndimensioni {columns} 6 {rows}\n\nlegenda\n# pavimento_pietra_scura\nM muro_pietra_scura\n\n{layers}\n\n{copied}marcatori\n{markers}\n";
     }
 
     private static string Text(string name) => File.ReadAllText(Path.Combine(Folder, name + LevelLibrary.Extension)).ReplaceLineEndings("\n");
@@ -203,12 +221,24 @@ public class BuildingMeasuresTests
         Assert.Empty(library.Errors);
         var plan = library.Value.PlanOf(name);
         var problems = new List<string>();
-        var door = plan.Markers.First(marker => marker.Kind == LevelMarkerKind.Exit);
+
+        // Un edificio senza porta è solo da vedere, come uno sfondo (LevelCheck): non ha un interno da misurare.
+        var door = plan.Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Exit);
+        if (door is null)
+        {
+            return problems;
+        }
+
         var inside = InteriorOf(plan);
         problems.AddRange(InteriorProblems(inside));
 
+        // Le ante sono facoltative, come la porta con la tendina delle botteghe (SNZ-141); se ci sono, sono due.
         var leaves = plan.Pieces.Where(placed => placed.Piece.Id.Value == Leaf).SelectMany(BoxesOf).Select(box => new Area(box.Low.X, box.Low.Z, box.High.X, box.High.Z)).ToList();
-        Assert.True(leaves.Count >= 2, $"{name} ha {leaves.Count} ante");
+        if (leaves.Count == 1)
+        {
+            problems.Add($"{name} ha una sola anta");
+        }
+
         problems.AddRange(from one in leaves
                           from other in leaves
                           where one.X0 < other.X0 && one.Gap(other) < BetweenLeaves
