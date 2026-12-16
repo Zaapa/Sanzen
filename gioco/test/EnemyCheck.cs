@@ -5,7 +5,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Ai;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
@@ -19,7 +21,9 @@ namespace Sanzen.Tests;
 /// aspetto con le animazioni <c>idle</c>, <c>walk</c>, <c>attack</c> e <c>death</c>; due nemici girati dall'altra parte non si accorgono
 /// di chi sta fermo alle loro spalle, ma lo sentono correre, si girano, lo vedono e lo inseguono, e l'altro lo avvisa; lo raggiungono,
 /// preparano il colpo e gli tolgono vita; il personaggio li colpisce con l'attacco base finché il primo muore: fa l'animazione della
-/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Nessuna specie scritta qui.
+/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Poi (SNZ-175) chi attacca con lo spostamento
+/// (<c>lunge</c>) balza in avanti e colpisce, e chi si sposta di lato quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c>
+/// pulsano da vivo e si spengono alla morte. Nessuna specie scritta qui: si scelgono dai dati.
 /// </summary>
 public static class EnemyCheck
 {
@@ -71,6 +75,11 @@ public static class EnemyCheck
                     failures.Add($"nemici: {species.Id}/{stage.Id} ({stage.Visual}) non ha le animazioni {string.Join(", ", missing)}");
                 }
 
+                if (look.GetNodeOrNull<AnimationPlayer>("Glow") is { } glow && !(glow.HasAnimation("idle") && glow.HasAnimation("death")))
+                {
+                    failures.Add($"nemici: le luci di {stage.Visual} (Glow) non hanno idle e death");
+                }
+
                 look.Free();
             }
         }
@@ -107,7 +116,8 @@ public static class EnemyCheck
         play.Player.PutBack(Start);
         play.Camera.SetLook(0f, 0f); // verso −Z, dove compaiono
         await Physics(host, 2);
-        var born = play.Enemies.SpawnEveryStage(Start, 0f, 8f, 3f);
+        // In fila fra il muro a ovest e la roccia di test_area (da x −6 a −4, z da −5 a −3), che non devono coprirli.
+        var born = play.Enemies.SpawnEveryStage(Start + new Vector3(-1.6f, 0f, 0f), 0f, 8f, 1.5f);
         await Physics(host, 2);
         var enemies = play.Enemies.Enemies.ToList();
         foreach (var enemy in enemies)
@@ -194,6 +204,149 @@ public static class EnemyCheck
         }
 
         Expect(!GodotObject.IsInstanceValid(target) || !target.IsInsideTree(), "dopo l'animazione della morte non sparisce");
+
+        // SNZ-175: via gli altri, e senza la protezione; poi il balzo e le luci.
+        foreach (var enemy in play.Enemies.Enemies.ToList())
+        {
+            Damage.Deal(hero, enemy.Combatant, enemy.Combatant.Health.Current, main.Simulation.Events.Publish);
+        }
+
+        await Physics(host, 200);
+        hero.Tick(1000);
+        await Leap(host, main, play, hero, Expect);
+        await Glow(host, main, play, hero, Expect);
+    }
+
+    // Chi attacca con lo spostamento: a 3,2 m davanti al personaggio, girato verso di lui, lo vede, balza e lo morde; la seconda volta il
+    // personaggio si sposta di lato quando si stacca, e il morso va a vuoto dove puntava.
+    private static async Task Leap(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var leapers = content.Species.All.SelectMany(species => species.Stages.Select(stage => (species, stage)))
+            .Where(pair => content.Abilities.Get(pair.stage.Abilities[0]).Lunge is not null).ToList();
+        expect(leapers.Count > 0, "nei dati nessun attacco ha lo spostamento (lunge)");
+        foreach (var (species, stage) in leapers)
+        {
+            var name = $"{species.Id}/{stage.Id}";
+            var lunge = content.Abilities.Get(stage.Abilities[0]).Lunge!;
+            play.Player.PutBack(Start);
+            await Physics(host, 2);
+            var leaper = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -3.2f), Mathf.Pi);
+            if (leaper is null)
+            {
+                expect(false, $"{name} non nasce");
+                continue;
+            }
+
+            leaper.Patrol = [];
+            hero.Health.Restore(hero.Health.Max);
+            var health = hero.Health.Current;
+            var (from, at, way) = await Attack(host, leaper, null);
+            expect(way > lunge.MetresAt(lunge.EndSeconds) * 0.6 && hero.Health.Current < health,
+                $"{name} non balza addosso al personaggio: dal gesto al colpo fa {way:0.00} m (da {from} a {at}), vita {hero.Health.Current}/{health}");
+
+            GD.Print($"[test-game] {name} balza di {way:0.00} m dal gesto al morso, vita {hero.Health.Current}/{health}");
+
+            // Di nuovo, e il personaggio si sposta di lato al distacco.
+            leaper.Combatant.Tick(10);
+            play.Player.PutBack(Start);
+            leaper.GlobalPosition = Start + new Vector3(0f, 0f, -3.2f);
+            hero.Health.Restore(hero.Health.Max);
+            await Physics(host, 2);
+            var aside = Start + new Vector3(2.5f, 0f, 0f);
+            (from, at, _) = await Attack(host, leaper, () => play.Player.PutBack(aside));
+            await Physics(host, 30);
+            GD.Print($"[test-game] {name} schivato di lato: vita {hero.Health.Current}/{hero.Health.Max}, di lato {Mathf.Abs(at.X - from.X):0.00} m");
+            expect(hero.Health.Current == hero.Health.Max && Mathf.Abs(at.X - from.X) < 0.5f,
+                $"{name}: spostato di lato al distacco, il morso lo prende ({hero.Health.Current}/{hero.Health.Max}) o lo segue (da {from} a {at})");
+            Damage.Deal(hero, leaper.Combatant, leaper.Combatant.Health.Current, main.Simulation.Events.Publish);
+            await Physics(host, 200);
+        }
+    }
+
+    // Aspetta un attacco intero di chi balza: dove stava al gesto, dove sta al colpo, e quanta strada ha fatto; al distacco fa ciò che si chiede.
+    private static async Task<(Vector3 From, Vector3 At, float Way)> Attack(Node host, Enemy leaper, Action? atTakeoff)
+    {
+        var from = leaper.GlobalPosition;
+        var (lunging, struck) = (false, false);
+        for (var frame = 0; frame < 400 && !struck; frame++)
+        {
+            await Physics(host, 1);
+            if (!leaper.IsWindingUp && !lunging)
+            {
+                from = leaper.GlobalPosition;
+                continue;
+            }
+
+            if (leaper.IsLunging && !lunging)
+            {
+                lunging = true;
+                atTakeoff?.Invoke();
+            }
+
+            struck = lunging && !leaper.IsWindingUp;
+        }
+
+        var at = leaper.GlobalPosition;
+        return (from, at, ((at - from) with { Y = 0f }).Length());
+    }
+
+    // Le luci di chi ne ha: accese da vivo, spente dopo l'animazione della morte.
+    private static async Task Glow(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        foreach (var species in content.Species.All)
+        {
+            foreach (var stage in species.Stages)
+            {
+                var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
+                var glows = look.GetNodeOrNull<AnimationPlayer>("Glow") is not null;
+                look.Free();
+                if (!glows)
+                {
+                    continue;
+                }
+
+                var enemy = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -12f), 0f);
+                if (enemy?.Glow is null)
+                {
+                    expect(false, $"{species.Id}/{stage.Id} non nasce con le sue luci");
+                    continue;
+                }
+
+                var name = $"{species.Id}/{stage.Id}";
+                enemy.Patrol = [];
+                await Physics(host, 30);
+                var alive = Lights(enemy);
+                expect(enemy.Glow.IsPlaying() && alive > 0.1f, $"{name}: le luci non sono accese ({enemy.Glow.CurrentAnimation}, {Lights(enemy):0.00})");
+                Damage.Deal(hero, enemy.Combatant, enemy.Combatant.Health.Current, main.Simulation.Events.Publish);
+                await Physics(host, 2);
+                var death = enemy.Glow.GetAnimation("death").Length;
+                await Physics(host, (int)(death * Engine.PhysicsTicksPerSecond) + 20);
+                GD.Print($"[test-game] {name}: le luci da vivo {alive:0.00}, dopo la morte {Lights(enemy):0.00}");
+                expect(enemy.Glow.AssignedAnimation == "death" && Lights(enemy) < 0.01f, $"{name}: morto, le luci restano accese ({enemy.Glow.AssignedAnimation}, {Lights(enemy):0.00})");
+                await Physics(host, 200);
+            }
+        }
+    }
+
+    // La luce più forte dell'aspetto: le luci vere e le superfici che fanno luce da sé.
+    private static float Lights(Enemy enemy)
+    {
+        var visual = enemy.GetNode<Node>("Visual");
+        var most = visual.FindChildren("*", nameof(Light3D), true, false).OfType<Light3D>().Select(light => light.LightEnergy).DefaultIfEmpty(0f).Max();
+        foreach (var mesh in visual.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            for (var surface = 0; surface < mesh.GetSurfaceOverrideMaterialCount(); surface++)
+            {
+                if (mesh.GetSurfaceOverrideMaterial(surface) is StandardMaterial3D { EmissionEnabled: true } glowing)
+                {
+                    most = Mathf.Max(most, glowing.EmissionEnergyMultiplier);
+                }
+            }
+        }
+
+        return most;
     }
 
     private static int Items(TestPlay play) => play.GetNode<Node>("Match").FindChildren("*", nameof(Node3D), true, false).OfType<GroundItem>().Count();

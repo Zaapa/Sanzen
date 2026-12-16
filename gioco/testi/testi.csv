@@ -324,9 +324,17 @@ ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave
 ability.goblin_cleave.desc,"Un colpo largo e pesante, preparato con calma.","A wide, heavy blow, prepared without haste."
+ability.lantern_spider_bite.name,Morso del ragno,Spider bite
+ability.lantern_spider_bite.desc,"Il ragno si alza sulle zampe di dietro e morde chi ha davanti.","The spider rears up on its hind legs and bites whoever stands before it."
+ability.pit_grub_bite.name,Balzo della larva,Grub leap
+ability.pit_grub_bite.desc,"La larva si acquatta, balza verso chi ha davanti e morde all'altezza della testa.","The grub crouches, leaps at whoever stands before it and bites at head height."
 species.goblin.name,Goblin,Goblin
 species.goblin.stage.base.name,Goblin,Goblin
 species.goblin.stage.veteran.name,Goblin veterano,Goblin veteran
+species.pit_grub.name,Larva di Pozzo,Pit Grub
+species.pit_grub.stage.base.name,Larva di Pozzo,Pit Grub
+species.lantern_spider.name,Ragno di Lume,Lantern Spider
+species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
 controls.action.attack,Attacca,Attack
 controls.action.use_potion,Bevi una pozione,Drink a potion
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
