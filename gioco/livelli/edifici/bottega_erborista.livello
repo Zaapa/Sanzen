@@ -406,7 +406,7 @@ catena 6.4 5.5 10 0
 luce_lampada 6.4 3.6 10 0 luce 1.8 7.5
 lampada_soffitto 5.2 3.6 13.5 105
 catena 5.2 5.5 13.5 0
-luce_camera 5.2 3.6 13.5 0
+luce_camera 4.45 3.6 15.6 0
 lampada_soffitto 11.6 3.6 10 265
 luce_serra 11.6 3.6 10 0
 

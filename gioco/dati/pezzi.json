@@ -134,6 +134,7 @@
     { "id": "lampada_tavolo", "model": "amb_lampada_tavolo", "blocksWalk": false, "blocksCamera": false, "castsShadow": false, "visibleTo": 22 },
     { "id": "lampada_soffitto", "model": "amb_lampada_soffitto", "blocksWalk": false, "blocksCamera": false, "castsShadow": false, "visibleTo": 22 },
     { "id": "catena", "model": "amb_catena", "blocksWalk": false, "blocksCamera": false, "castsShadow": false, "visibleTo": 22 },
+    { "id": "luce_tavolo", "blocksWalk": false, "blocksCamera": false, "light": { "at": [0, 0, 0], "color": "#ffbd75", "energy": 1.3, "range": 5.5 }, "visibleTo": 9 },
     { "id": "luce_lampada", "blocksWalk": false, "blocksCamera": false, "light": { "at": [0, 0, 0], "color": "#ffbd75", "energy": 2.0, "range": 8 } },
     { "id": "luce_camera", "blocksWalk": false, "blocksCamera": false, "light": { "at": [0, 0, 0], "color": "#ffbd75", "energy": 1.3, "range": 5.5 }, "visibleTo": 9 },
     { "id": "luce_serra", "blocksWalk": false, "blocksCamera": false, "light": { "at": [0, 0, 0], "color": "#ffd9a6", "energy": 1.6, "range": 7.5 }, "visibleTo": 36 },
