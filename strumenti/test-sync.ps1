@@ -36,13 +36,16 @@
 #   -Cartella    dove vanno salvataggi ed esito di ogni processo (default build/prove-sync; si svuota).
 #   -TimeoutSec  tetto di tempo della prova (default DurataSec + 300); allo scadere chiude i processi per PID.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
+#   -FonteGuastaMs  prova della prova (SNZ-122): c2 smette di mandare i suoi stati per quei ms ogni secondo; la prova deve uscire rossa
+#                con «fonte a salti che torna».
 # Log: build/log/test-sync-*.log; esito dell'ospite in <Cartella>/esito.txt.
 param(
     [int] $Porta = 47480,
     [int] $DurataSec = 30,
     [string] $Cartella = '',
     [int] $TimeoutSec = 0,
-    [switch] $SenzaImport
+    [switch] $SenzaImport,
+    [int] $FonteGuastaMs = 0
 )
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
@@ -84,7 +87,8 @@ try {
     }
     $indirizzo = "127.0.0.1:$Porta"
     foreach ($i in 1..2) {
-        $processi += Start-Copia "c$i" @('--role=client', "--local-port=$($Porta + $i)", "--target=$indirizzo")
+        $guasta = if ($i -eq 2 -and $FonteGuastaMs -gt 0) { @("--sparse-source=$FonteGuastaMs") } else { @() }
+        $processi += Start-Copia "c$i" (@('--role=client', "--local-port=$($Porta + $i)", "--target=$indirizzo") + $guasta)
     }
 
     # c3 entra tardi: quando l'ospite ha gia' fatto nascere, togliere e raccogliere qualcosa.
