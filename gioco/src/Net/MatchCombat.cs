@@ -61,8 +61,8 @@ public sealed class MatchCombat(
     private readonly Dictionary<int, CampaignCharacter> _present = [];
 
     // La vita detta per ultima: sull'ospite ciò che i client sanno, sul client ciò che l'ospite ha detto. Down: i secondi di KO (SNZ-203), che
-    // sul client scendono da sé fino a che l'ospite non dice altro; 0 se non è KO.
-    private readonly Dictionary<Guid, (int Health, int Max, double Down)> _told = [];
+    // sul client scendono da sé fino a che l'ospite non dice altro; 0 se non è KO. RescuedBy: chi lo sta rianimando.
+    private readonly Dictionary<Guid, (int Health, int Max, double Down, Guid? RescuedBy)> _told = [];
     private readonly List<Guid> _toldIds = [];
     private int _lastNumber;
     private AbilityId _lastAbility;
@@ -85,6 +85,9 @@ public sealed class MatchCombat(
     public double? DownSeconds(Guid characterId) =>
         !match.IsClient ? simulation.State.Knockouts.SecondsLeft(characterId)
         : _told.TryGetValue(characterId, out var life) && life.Down > 0 ? life.Down : null;
+
+    /// <summary>Chi sta rianimando il personaggio KO (SNZ-203), come l'ha detto l'ospite; <c>null</c> se nessuno.</summary>
+    public Guid? RescuerOf(Guid characterId) => _told.TryGetValue(characterId, out var life) && life.Down > 0 ? life.RescuedBy : null;
 
     /// <summary>Sul client: il personaggio è uscito. Se rientra, la vita la ridice l'ospite.</summary>
     public void Forget(Guid characterId) => _told.Remove(characterId);
@@ -326,7 +329,7 @@ public sealed class MatchCombat(
     {
         foreach (var combatant in simulation.State.Combat.All)
         {
-            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant)));
+            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant), RescuedBy: RescuedBy(combatant)));
         }
     }
 
@@ -444,7 +447,7 @@ public sealed class MatchCombat(
 
         if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
-            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard, Down: DownOf(target)));
+            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard, Down: DownOf(target), RescuedBy: RescuedBy(target)));
         }
     }
 
@@ -478,9 +481,11 @@ public sealed class MatchCombat(
         for (var index = 0; index < all.Count; index++)
         {
             var combatant = all[index];
-            if (!_told.TryGetValue(combatant.Id, out var told) || (told.Health, told.Max, told.Down > 0) != (combatant.Health.Current, combatant.Health.Max, combatant.Health.IsDown))
+            var rescuedBy = RescuedBy(combatant);
+            if (!_told.TryGetValue(combatant.Id, out var told)
+                || (told.Health, told.Max, told.Down > 0, told.RescuedBy) != (combatant.Health.Current, combatant.Health.Max, combatant.Health.IsDown, rescuedBy))
             {
-                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant)));
+                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant), RescuedBy: rescuedBy));
             }
         }
     }
@@ -490,6 +495,8 @@ public sealed class MatchCombat(
     private double DownOf(Combatant combatant) =>
         combatant.Health.IsDown ? Math.Max(0.001, simulation.State.Knockouts.SecondsLeft(combatant.Id) ?? simulation.Content.Parameters.Knockout.Seconds) : 0;
 
+    private Guid? RescuedBy(Combatant combatant) => combatant.Health.IsDown ? simulation.State.Knockouts.RescuerOf(combatant.Id) : null;
+
     private void Tell(HealthUpdate update)
     {
         if (!match.IsHost)
@@ -497,7 +504,7 @@ public sealed class MatchCombat(
             return;
         }
 
-        _told[update.CombatantId] = (update.Health, update.Max, update.Down);
+        _told[update.CombatantId] = (update.Health, update.Max, update.Down, update.RescuedBy);
         foreach (var peer in match.Session!.PeersInWorld)
         {
             match.SendHealth(peer, update);
@@ -577,7 +584,7 @@ public sealed class MatchCombat(
             return;
         }
 
-        _told[update.CombatantId] = (update.Health, update.Max, update.Down);
+        _told[update.CombatantId] = (update.Health, update.Max, update.Down, update.RescuedBy);
         ShowTold();
         if (update is { Dodged: true, HitBy: { } missed })
         {

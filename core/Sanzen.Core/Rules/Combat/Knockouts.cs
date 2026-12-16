@@ -28,8 +28,22 @@ public sealed class Knockouts
     /// <summary>Quanti secondi di KO restano al personaggio prima di morire, o <c>null</c> se non è KO.</summary>
     public double? SecondsLeft(Guid characterId) => _down.TryGetValue(characterId, out var downed) ? downed.SecondsLeft : null;
 
-    /// <summary>Chi sta rianimando <paramref name="rescuerId"/>, o <c>null</c>.</summary>
+    /// <summary>Il compagno che <paramref name="rescuerId"/> sta rianimando, o <c>null</c>.</summary>
     public Guid? Rescuing(Guid rescuerId) => _holds.TryGetValue(rescuerId, out var hold) ? hold.TargetId : null;
+
+    /// <summary>Chi sta rianimando <paramref name="targetId"/>; <c>null</c> se nessuno.</summary>
+    public Guid? RescuerOf(Guid targetId)
+    {
+        foreach (var (rescuer, holding) in _holds)
+        {
+            if (holding.TargetId == targetId)
+            {
+                return rescuer;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Da quanti secondi <paramref name="rescuerId"/> tiene premuto per rianimare, o <c>null</c> se non sta rianimando.</summary>
     public double? HeldSeconds(Guid rescuerId) => _holds.TryGetValue(rescuerId, out var hold) ? hold.Seconds : null;

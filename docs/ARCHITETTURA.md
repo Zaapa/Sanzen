@@ -206,7 +206,8 @@
 >
 > **Versione 1.51** (16/12/2026, card SNZ-203, rete): il KO prima della morte e i compagni che rianimano (§6.1 «Il KO»): `Knockouts` e
 > `KnockoutSystem` in `Core/Rules/Combat` e `Core/Sim`, `Health.IsDown`, gli eventi `PlayerDowned` e `PlayerRescued`, `knockout` in
-> `parametri.json` (§8.1). In rete `HealthUpdate.Down` e la richiesta `RescueRequest` (RPC `HoldRescue`): `protocolVersion` 23 (`RescueRequest` è il 19). Nel gioco
+> `parametri.json` (§8.1). In rete `HealthUpdate.Down` e `HealthUpdate.RescuedBy`, e la richiesta `RescueRequest` (RPC `HoldRescue`): `protocolVersion` 23
+> (`RescueRequest` è il 19). Le clip di SNZ-205 in `CharacterMotion` (`ko_fall`, `ko_idle`, `ko_crawl` al suo passo, `ko_rise`, `revive`). Nel gioco
 > `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
 > nella partita della morte di `test-combattimento`.
 
@@ -395,7 +396,10 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
   finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
   restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base lo finisce solo chi lo inseguiva e l'aveva a
-  portata). Chi esce da KO non è più KO.
+  portata). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
+  `knockout.crawlShare` del passo, cioè al passo di `ko_crawl`, e rialzati ci si alza con `ko_rise`. Chi rianima va da sé a inginocchiarsi
+  di fronte al busto del compagno (`PlayerController.KneelAt`) con `revive`, e tutti lo vedono: l'ospite dice chi rianima in
+  `HealthUpdate.RescuedBy`.
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li

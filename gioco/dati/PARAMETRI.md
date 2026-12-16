@@ -73,7 +73,7 @@ percorso (`sezione.campo`).
 | `knockout.rescueSeconds` | Per quanto un compagno tiene premuto il tasto d'interazione per rialzare chi è KO; staccarsi o venire colpiti lo interrompe | secondi | numero > 0 | 3.0 | SNZ-203 |
 | `knockout.rescueReach` | Fino a che distanza il compagno rianima: dal centro dell'uno a quello dell'altro | metri | numero > 0 | 1.8 | SNZ-203 |
 | `knockout.rescueHealthShare` | La parte della vita massima con cui si rialza chi è rianimato | parte | da 0 (escluso) a 1 | 0.3 | SNZ-203 |
-| `knockout.crawlShare` | La parte dell'andatura del passo con cui striscia chi è KO | parte | da 0 (escluso) a 1 | 0.25 | SNZ-203 |
+| `knockout.crawlShare` | La parte dell'andatura del passo con cui striscia chi è KO: 0,04 di 5 m/s fa 0,20 m/s, il passo di `ko_crawl` (SNZ-205), a cui le mani non scivolano | parte | da 0 (escluso) a 1 | 0.04 | SNZ-203 |
 | `knockout.enemies` | Che cosa fanno i nemici con chi è KO: `ignore` lo lasciano, `engaged` lo finisce solo chi lo stava già colpendo (lo inseguiva e l'aveva a portata), `always` lo finiscono tutti quelli che lo vedono | scelta | `ignore`, `engaged`, `always` | `engaged` | SNZ-203 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione

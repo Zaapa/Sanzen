@@ -73,7 +73,15 @@ public partial class CombatProbe
         await Delay(parameters.RescueSeconds + 1);
         Check(Own.Health.IsDown, "rianimarsi da solo non vale");
         Step("m-ko-elio");
+
+        // Mentre Fulvia lo rianima, Elio la vede in ginocchio: lo dice l'ospite.
+        var kneeling = false;
+        void Look() => kneeling |= Match.Present.FirstOrDefault(present => present.Name == Fulvia) is { } fulvia
+            && Match.Avatars.TryGetValue(fulvia.Peer, out var pawn) && pawn is PlayerAvatar { Animator.IsReviving: true };
+        GetTree().PhysicsFrame += Look;
         var health = int.Parse(await WaitStep("m-ko-rialzato"), CultureInfo.InvariantCulture);
+        GetTree().PhysicsFrame -= Look;
+        Check(kneeling, "Elio vede Fulvia in ginocchio che lo rianima");
         Check(await WaitUntil(() => !Own.Health.IsDown && !Play.Player.IsDown && Own.Health.Current == health && !banner.Label.Visible, 5),
             $"rianimato, Elio è in piedi con {Own.Health.Current} di vita (attesa {health}), e il segno sparisce");
         Step("m-ko-visto-elio");
@@ -99,15 +107,20 @@ public partial class CombatProbe
         Input.ActionRelease(InteractionInvite.Action);
         await Delay(parameters.RescueSeconds * 0.75);
         Check(Pawn(Elio).IsDown && knockouts.Rescuing is null, "lasciato il tasto, la rianimazione si interrompe");
-        var seen = 0.0;
+        var (seen, kneeled, nearest) = (0.0, false, float.MaxValue);
         Input.ActionPress(InteractionInvite.Action);
         var raised = await WaitUntil(() =>
         {
             seen = Math.Max(seen, knockouts.Progress);
+            kneeled |= Play!.Player.Animator.IsReviving;
+            var torso = Pawn(Elio).GlobalPosition + ((-Pawn(Elio).GlobalBasis.Z with { Y = 0f }).Normalized() * 0.30f);
+            nearest = Math.Min(nearest, MathF.Abs(((Play.Player.GlobalPosition - torso) with { Y = 0f }).Length() - 0.47f));
             return !Pawn(Elio).IsDown;
         }, parameters.RescueSeconds + 5);
         Input.ActionRelease(InteractionInvite.Action);
         Check(raised && !Pawn(Elio).IsDead && seen > 0.5, $"tenendo premuto Fulvia rialza Elio (si vedeva al {seen.ToString("P0", CultureInfo.InvariantCulture)})");
+        Check(kneeled && nearest < 0.1f, $"rianimando Fulvia s'inginocchia di fronte al busto di Elio (in ginocchio {kneeled}, a {nearest:0.00} m dal posto)");
+        Check(await WaitUntil(() => !Play!.Player.Animator.IsReviving && Play.Player.KneelAt is null, 2), "rialzato Elio, Fulvia smette di rianimarlo");
         await WaitStep("m-ko-rialzato");
         Check(await WaitUntil(() => invite.Chosen is null, 2), "rialzato Elio, l'invito sparisce");
         await WalkTo(FulviaAt);

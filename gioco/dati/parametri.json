@@ -94,7 +94,7 @@
     "rescueSeconds": 3.0,
     "rescueReach": 1.8,
     "rescueHealthShare": 0.3,
-    "crawlShare": 0.25,
+    "crawlShare": 0.04,
     "enemies": "engaged"
   }
 }

@@ -40,6 +40,11 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
 
     private const string Tag = "[Sanzen] KO:";
 
+    // Chi rianima s'inginocchia di fronte al busto del compagno, col bacino a questa distanza dal centro del busto, che sta tanto davanti al
+    // bacino di chi è KO, in metri: le misure delle clip revive e ko_idle (gioco/asset/ELENCO.md, SNZ-205).
+    private const float KneelFromTorso = 0.47f;
+    private const float TorsoAhead = 0.30f;
+
     private readonly Dictionary<Guid, InteractionSpot> _spots = [];
     private readonly List<InteractionSpot> _listed = [];
     private readonly List<Guid> _gone = [];
@@ -52,7 +57,7 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
     private bool _isOpen;
 
     /// <summary>Il personaggio di questo PC, la camera del luogo, e se adesso può interagire.</summary>
-    public sealed record View(Node3D Player, Camera3D Camera, Func<bool> CanAct);
+    public sealed record View(PlayerController Player, Camera3D Camera, Func<bool> CanAct);
 
     /// <summary>Il segno del KO di questo PC.</summary>
     public KnockoutBanner? Banner => _banner;
@@ -101,6 +106,11 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
         }
 
         _isOpen = false;
+        if (GodotObject.IsInstanceValid(view.Player))
+        {
+            (view.Player.KneelAt, view.Player.Animator.IsReviving) = (null, false);
+        }
+
         events.CombatantDamaged -= OnDamaged;
         events.PlayerDowned -= OnDowned;
         events.PlayerRescued -= OnRescued;
@@ -118,6 +128,8 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
         FollowDowned(combat);
         ShowOwn(combat);
         FollowOwnRescue(combat);
+        Kneel(combat);
+        ShowRescuers(combat);
     }
 
     // ---------------------------------------------------------------- ospite: decide
@@ -246,6 +258,46 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
         {
             (_target, _held, _interrupted) = (null, 0, true);
         }
+    }
+
+    // Rianimando, questo PC va da sé a inginocchiarsi di fronte al busto del compagno; smesso, torna a comandare chi gioca.
+    private void Kneel(MatchCombat combat)
+    {
+        if (_target is not { } target || combat.PawnOf(target) is not { } pawn)
+        {
+            view.Player.KneelAt = null;
+            return;
+        }
+
+        var ahead = -pawn.GlobalBasis.Z with { Y = 0f };
+        var torso = pawn.GlobalPosition + (ahead.LengthSquared() > 1e-6f ? ahead.Normalized() * TorsoAhead : Vector3.Zero);
+        var away = (view.Player.GlobalPosition - torso) with { Y = 0f };
+        away = away.LengthSquared() > 1e-6f ? away.Normalized() : -ahead.Normalized();
+        view.Player.KneelAt = (torso + (away * KneelFromTorso), torso);
+    }
+
+    // In ginocchio, su ogni PC, chi rianima secondo l'ospite; questo PC appena preme.
+    private void ShowRescuers(MatchCombat combat)
+    {
+        var present = match.Present;
+        for (var index = 0; index < present.Count; index++)
+        {
+            var id = present[index].CharacterId;
+            if (id == local()?.CharacterId || combat.PawnOf(id) is not { } pawn)
+            {
+                continue;
+            }
+
+            var isReviving = false;
+            for (var other = 0; other < present.Count && !isReviving; other++)
+            {
+                isReviving = combat.RescuerOf(present[other].CharacterId) == id;
+            }
+
+            pawn.Animator.IsReviving = isReviving;
+        }
+
+        view.Player.Animator.IsReviving = _target is not null && combat.DownSeconds(_target.Value) is not null;
     }
 
     // ---------------------------------------------------------------- i compagni KO e il segno

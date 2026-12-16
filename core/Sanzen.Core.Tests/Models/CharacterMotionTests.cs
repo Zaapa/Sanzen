@@ -1350,32 +1350,57 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(Posed(motion)[Rig.Find("head")].Position.Y * Scale > 1.2f);
     }
 
-    // SNZ-203: da KO cade come da morto e resta a terra; muovendosi striscia, con le braccia che vanno avanti e indietro; rialzato, è in piedi.
+    // SNZ-203 con le clip di SNZ-205: da KO cade con ko_fall e resta a terra con ko_idle, non come da morto; muovendosi striscia con
+    // ko_crawl, al passo della clip; rialzato si alza con ko_rise, e alla fine è in piedi.
     [Fact]
-    public void IsDown_LiesLikeTheDead_CrawlsWithTheArms_AndStandsUpWhenRescued()
+    public void IsDown_FallsWithTheKnockoutClips_CrawlsAtTheClipPace_AndRisesWhenRescued()
     {
         var (dead, down) = (Create(), Create());
         dead.IsDead = true;
         down.IsDown = true;
-        Run(dead, 3f, 0f, 0f, () => { });
-        Run(down, 3f, 0f, 0f, () => { });
         var head = Rig.Find("head");
-        Assert.True(Posed(down)[head].Position.Y * Scale < 0.5f, $"da KO la testa è a {Posed(down)[head].Position.Y * Scale} m");
-        Assert.True(Vector3.Distance(Posed(dead)[head].Position, Posed(down)[head].Position) < 0.001f, "da KO fermo non sta come da morto");
+        var fall = ClipOf(CharacterMotion.KoFall);
+        Run(down, fall.Length / 2f, 0f, 0f, () => { });
+        Assert.True(Near(down, fall, fall.Length / 2f), "a metà caduta non è nella posa di ko_fall");
+        Run(dead, 3f, 0f, 0f, () => { });
+        Run(down, 3f - (fall.Length / 2f), 0f, 0f, () => { });
+        Assert.True(Posed(down)[head].Position.Y * Scale < 0.6f, $"da KO la testa è a {Posed(down)[head].Position.Y * Scale} m");
+        Assert.True(Vector3.Distance(Posed(dead)[head].Position, Posed(down)[head].Position) > 0.01f, "da KO sta come da morto");
 
-        var arm = Rig.Find("upper_arm_l");
+        var crawl = ClipOf(CharacterMotion.KoCrawl);
+        Assert.InRange(down.CrawlSpeed, 0.18f, 0.22f);
+        var hand = Rig.Find("forearm_l");
         var (most, least) = (float.MinValue, float.MaxValue);
-        Run(down, 2f, 0f, 1f, () =>
+        Run(down, crawl.Length, 0f, down.CrawlSpeed, () =>
         {
-            var angle = down.Rotations[arm].X;
-            (most, least) = (Math.Max(most, angle), Math.Min(least, angle));
+            var z = Posed(down)[hand].Position.Z;
+            (most, least) = (Math.Max(most, z), Math.Min(least, z));
         });
-        Assert.True(most - least > 0.2f, $"strisciando il braccio non si muove ({least}…{most})");
-        Assert.True(Posed(down)[head].Position.Y * Scale < 0.5f, "strisciando si alza");
+        Assert.True(most - least > 0.05f, $"strisciando il braccio non va avanti e indietro ({least}…{most})");
+        Assert.True(Posed(down)[head].Position.Y * Scale < 0.6f, "strisciando si alza");
 
         down.IsDown = false;
-        Run(down, 1f, 0f, 0f, () => { });
+        var rise = ClipOf(CharacterMotion.KoRise);
+        Run(down, rise.Length / 2f, 0f, 0f, () => { });
+        Assert.True(Near(down, rise, rise.Length / 2f), "a metà del rialzarsi non è nella posa di ko_rise");
+        Run(down, rise.Length, 0f, 0f, () => { });
         Assert.True(Posed(down)[head].Position.Y * Scale > 1.2f);
+    }
+
+    // SNZ-203: chi rianima s'inginocchia con revive, e smesso torna in piedi.
+    [Fact]
+    public void IsReviving_KneelsWithTheReviveClip_AndStandsUpAfter()
+    {
+        var motion = Create();
+        var head = Rig.Find("head");
+        Run(motion, 0.5f, 0f, 0f, () => { });
+        var standing = Posed(motion)[head].Position.Y;
+        motion.IsReviving = true;
+        Run(motion, 1f, 0f, 0f, () => { });
+        Assert.True(Posed(motion)[head].Position.Y < standing - 0.3f / Scale, $"rianimando la testa è a {Posed(motion)[head].Position.Y * Scale} m");
+        motion.IsReviving = false;
+        Run(motion, 1f, 0f, 0f, () => { });
+        Assert.True(Math.Abs(Posed(motion)[head].Position.Y - standing) < 0.05f / Scale);
     }
 
     // SNZ-92: chi entra in una partita non vede cadere chi era già morto.
@@ -1550,6 +1575,16 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var points = Rig.PointsOf(foot, surface.Positions, surface.Bones, surface.Weights);
         Assert.True(points.Count >= 8, $"solo {points.Count} vertici per un piede");
         return points;
+    }
+
+    private static PoseClip ClipOf(string name) => Clips().Single(clip => clip.Name == name);
+
+    // Il busto girato come lo gira la clip all'istante dato, a pochi gradi.
+    private static bool Near(CharacterMotion motion, PoseClip clip, float time)
+    {
+        var bone = Rig.Find("torso");
+        var wanted = clip.Rotation(bone, time) ?? Quaternion.Identity;
+        return MathF.Abs(Quaternion.Dot(wanted, motion.Rotations[bone])) > 0.99f;
     }
 
     private static IEnumerable<PoseClip> Clips()

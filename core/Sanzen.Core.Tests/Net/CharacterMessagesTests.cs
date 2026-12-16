@@ -115,6 +115,9 @@ public sealed class CharacterMessagesTests
         Assert.False((down with { Down = 0 }).IsDown);
         Assert.Null(HealthUpdate.FromBytes((down with { Health = 3 }).ToBytes()));
         Assert.Null(HealthUpdate.FromBytes((down with { Down = -1 }).ToBytes()));
+        var helped = down with { RescuedBy = Guid.NewGuid() };
+        Assert.Equal(helped, HealthUpdate.FromBytes(helped.ToBytes()));
+        Assert.Null(HealthUpdate.FromBytes((helped with { Down = 0 }).ToBytes())); // chi non è KO non si rianima
         var json = System.Text.Encoding.UTF8.GetBytes($"{{\"combatantId\":\"{Character.CharacterId:D}\",\"health\":0,\"max\":10,\"hitBy\":null,\"lost\":0,\"dodged\":false,\"guard\":0,\"down\":1e999}}");
         Assert.Null(HealthUpdate.FromBytes([HealthUpdate.TypeId, .. json]));
 

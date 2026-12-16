@@ -100,16 +100,18 @@ public class KnockoutsTests
     {
         Damage.Deal(_enemy, _hero, 1000, _simulation.Events.Publish);
 
+        Assert.Null(Knockouts.RescuerOf(_hero.Id));
         Assert.Null(Knockouts.Hold(_friend, _hero, Parameters));
         Tick(Parameters.RescueSeconds - 0.1);
         Assert.True(_hero.Health.IsDown);
+        Assert.Equal(_friend.Id, Knockouts.RescuerOf(_hero.Id));
         Assert.Null(Knockouts.Hold(_friend, _hero, Parameters)); // tenere ancora non ricomincia
         Tick(0.2);
 
         var health = (int)Math.Round(_hero.Health.Max * Parameters.RescueHealthShare, MidpointRounding.AwayFromZero);
         Assert.True(!_hero.Health.IsDown && !_hero.Health.IsDead && _hero.Health.Current == health);
         Assert.Equal(new PlayerRescued(_hero.Id, _friend.Id, health), _published[^1]);
-        Assert.False(Knockouts.IsDown(_hero.Id) || Knockouts.Rescuing(_friend.Id) is not null);
+        Assert.False(Knockouts.IsDown(_hero.Id) || Knockouts.Rescuing(_friend.Id) is not null || Knockouts.RescuerOf(_hero.Id) is not null);
         Tick(Parameters.Seconds);
         Assert.Empty(_published.OfType<PlayerKilled>());
         Assert.True(_simulation.Abilities.WhyNot(_hero, Strike) is null);

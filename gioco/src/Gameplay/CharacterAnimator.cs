@@ -42,6 +42,7 @@ public partial class CharacterAnimator : Node
     private Vector3 _velocity;
     private bool _isDead;
     private bool _isDown;
+    private bool _isReviving;
     private bool _isArmed;
     private bool _isWeaponDrawn;
     private bool _isGuarding;
@@ -226,6 +227,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero mentre rianima un compagno KO (SNZ-203): in ginocchio, le mani sulla sua schiena.</summary>
+    public bool IsReviving
+    {
+        get => _isReviving;
+        set
+        {
+            _isReviving = value;
+            if (Motion is not null)
+            {
+                Motion.IsReviving = value;
+            }
+        }
+    }
+
     /// <summary>Vero se tiene lo scudo alzato (SNZ-190): busto e braccia in guardia, sopra il passo.</summary>
     public bool IsGuarding
     {
@@ -340,6 +355,7 @@ public partial class CharacterAnimator : Node
             Motion = created.Value;
             Motion.IsDead = _isDead;
             Motion.IsDown = _isDown;
+            Motion.IsReviving = _isReviving;
             Motion.IsArmed = _isArmed;
             Motion.IsWeaponDrawn = _isWeaponDrawn;
             Motion.IsGuarding = _isGuarding;

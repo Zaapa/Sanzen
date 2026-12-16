@@ -191,7 +191,8 @@ public partial class PlayerCombat : Node
             animator.IsGuarding = guard.IsRaised;
         }
 
-        _weapon.Step(delta, IsHelpless, animator.Motion?.IsWeaponInHand ?? false);
+        // Da KO le armi si ripongono (SNZ-203): a terra, in mano entrerebbero nel pavimento. Da morti restano dove sono.
+        _weapon.Step(delta, IsHelpless, !IsDown && (animator.Motion?.IsWeaponInHand ?? false));
         animator.IsWeaponDrawn = _weapon.IsDrawn;
     }
 
