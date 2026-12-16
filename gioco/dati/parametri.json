@@ -16,7 +16,8 @@
       "fightStreak": 2,
       "enemyChance": 0.6,
       "lootChance": 0.3,
-      "breakableChance": 0.5
+      "breakableChance": 0.5,
+      "themeBlend": [0, 0, 10, 20]
     }
   },
   "player": {

@@ -243,7 +243,7 @@ internal static class ParametersReader
         }
     }
 
-    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1.</summary>
+    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>
     private static void CheckFloor(DungeonFloorParameters floor, Action<string, string, string> report)
     {
         string Field(string name) => Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.Floor), name);
@@ -278,6 +278,12 @@ internal static class ParametersReader
             {
                 report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1]");
             }
+        }
+
+        // SNZ-186: le percentuali del passaggio graduale fra due temi.
+        foreach (var share in floor.ThemeBlend.Where(share => share is < 0 or > 100))
+        {
+            report(Field(nameof(DungeonFloorParameters.ThemeBlend)), ContentErrorCodes.OutOfRange, $"{share.ToString(CultureInfo.InvariantCulture)} ∉ [0, 100]");
         }
     }
 
