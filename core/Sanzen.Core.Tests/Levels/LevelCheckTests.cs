@@ -118,7 +118,8 @@ public class LevelCheckTests
     [Fact]
     public void ABossRoom_IsWiderAndHigher()
     {
-        var problems = LevelCheck.Check(LevelSample.Plan(LevelSample.Room.Replace("tipo stanza", "tipo stanza_boss")));
+        // Le sue misure le dice l'arena di tipologie_stanze.json (SNZ-168): lato 32-40, soffitto 10.
+        var problems = LevelCheck.Check(LevelSample.Plan(LevelSample.Room.Replace("tipo stanza prova", "tipo stanza_boss arena")));
 
         Assert.Equal([LevelRuleCodes.LowCeiling, LevelRuleCodes.SmallRoom], problems.Select(problem => problem.Code).Order());
     }

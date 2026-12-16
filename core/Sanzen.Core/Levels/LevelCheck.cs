@@ -1,4 +1,5 @@
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 
 namespace Sanzen.Core.Levels;
 
@@ -34,7 +35,10 @@ public sealed class LevelCheck
 
     private LevelCheck(LevelPlan plan, LevelMeasures measures)
     {
-        (_plan, _measures) = (plan, measures);
+        // In una stanza del dungeon il lato, i corridoi, il soffitto e le porte li dice la sua tipologia (SNZ-168).
+        (_plan, _measures) = (plan, plan.RoomType is { } type && plan.Level.Kind.IsDungeonRoom()
+            ? measures with { RoomSide = type.SideMin, Corridor = type.CorridorMin, Ceiling = (float)type.Ceiling, DoorWidth = type.PassageWidth, DoorHeight = type.PassageHeight }
+            : measures);
         (_width, _depth) = (plan.Level.Width, plan.Level.Depth);
         _boxes = new List<LevelBox>[_width, _depth];
         foreach (var box in plan.Boxes)
@@ -79,6 +83,11 @@ public sealed class LevelCheck
     private void Run()
     {
         var building = _plan.Level.Kind == LevelKind.Building;
+        if (_plan.Level.Kind.IsDungeonRoom() && _plan.RoomType is null)
+        {
+            _problems.Add(new Error(LevelRuleCodes.RoomType, $"{_plan.Level.File} · senza tipologia · attesa una di tipologie_stanze.json, dopo il tipo"));
+        }
+
         var seeds = _plan.Level.Markers.Where(marker => marker.Kind is LevelMarkerKind.Start or LevelMarkerKind.Exit or LevelMarkerKind.Portal)
             .SelectMany(marker => marker.Cells.Select(cell => (cell.X, Y: FloorIn(cell.X, marker.Layer, cell.Z), cell.Z))).Distinct().ToList();
         if (seeds.Count == 0)
@@ -363,10 +372,8 @@ public sealed class LevelCheck
                                    select (next.X, Quota(gap!.Value), next.Z));
 
         var wide = Squares(inside, _measures.Corridor);
-        var boss = _plan.Level.Kind == LevelKind.BossRoom;
-        var lowest = boss ? _measures.BossCeiling : _measures.Ceiling;
         Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance
-            + (!wide.Contains(cell) ? _measures.DoorHeight : cell.Y > 0 ? _measures.UpperCeiling : lowest)));
+            + (!wide.Contains(cell) ? _measures.DoorHeight : cell.Y > 0 ? _measures.UpperCeiling : _measures.Ceiling)));
 
         // Davanti a una scala basta la larghezza della scala.
         var landings = (from ramp in climbed
@@ -378,10 +385,13 @@ public sealed class LevelCheck
         var closed = _plan.Level.Kind == LevelKind.Building ? DeadEnds(inside, narrow) : [];
         Report(LevelRuleCodes.Narrow, narrow.Where(cell => !landings.Contains(cell) && !IsNiche(cell)));
 
-        var side = boss ? _measures.BossRoomSide : _measures.RoomSide;
-        if (Squares(inside, side).Count == 0)
+        if (_plan.RoomType is { } type && _plan.Level.Kind.IsDungeonRoom())
         {
-            _problems.Add(new Error(LevelRuleCodes.SmallRoom, $"{side} × {side}"));
+            RoomSides(inside, type);
+        }
+        else if (Squares(inside, _measures.RoomSide).Count == 0)
+        {
+            _problems.Add(new Error(LevelRuleCodes.SmallRoom, $"{_measures.RoomSide} × {_measures.RoomSide}"));
         }
 
         // In un edificio: un angolo da cui non si passa e, andando dritti, entro pochi metri c'è una parte larga.
@@ -497,6 +507,43 @@ public sealed class LevelCheck
         }
 
         return from < to - Tolerance ? from : null;
+    }
+
+    /// <summary>
+    /// Il lato di una stanza del dungeon è quello del quadrato libero più grande che ci sta (SNZ-168): sta fra il minimo e il massimo della
+    /// sua tipologia. Ciò che resta fuori dai quadrati del lato minimo sono corridoi, larghi al più quanto lei dice.
+    /// </summary>
+    private void RoomSides(HashSet<(int X, int Y, int Z)> inside, RoomTypeDef type)
+    {
+        var side = LargestSquare(inside);
+        if (side < type.SideMin || side > type.SideMax)
+        {
+            _problems.Add(new Error(side < type.SideMin ? LevelRuleCodes.SmallRoom : LevelRuleCodes.LargeRoom,
+                $"{_plan.Level.File} · {type.Id} · lato {side} m · atteso {type.SideMin}-{type.SideMax} m"));
+        }
+
+        // Una stanza troppo piccola sarebbe tutta corridoio: basta dirlo una volta.
+        var corridors = side < type.SideMin ? [] : inside.Except(Squares(inside, type.SideMin)).ToHashSet();
+        if (LargestSquare(corridors) is var width && width > type.CorridorMax)
+        {
+            _problems.Add(new Error(LevelRuleCodes.WideCorridor, $"{_plan.Level.File} · {type.Id} · corridoio {width} m · atteso {type.CorridorMin}-{type.CorridorMax} m"));
+        }
+    }
+
+    /// <summary>Il lato del quadrato più grande tutto fatto di celle date, alla stessa quota.</summary>
+    private static int LargestSquare(HashSet<(int X, int Y, int Z)> cells)
+    {
+        // Per ogni cella, il quadrato più grande che ha lì l'angolo a nord-ovest: uno più del più piccolo dei tre accanto, a est e a sud.
+        var sides = new Dictionary<(int X, int Y, int Z), int>();
+        var largest = 0;
+        foreach (var cell in cells.OrderByDescending(cell => cell.X + cell.Z))
+        {
+            var side = 1 + Math.Min(sides.GetValueOrDefault((cell.X + 1, cell.Y, cell.Z)), Math.Min(sides.GetValueOrDefault((cell.X, cell.Y, cell.Z + 1)), sides.GetValueOrDefault((cell.X + 1, cell.Y, cell.Z + 1))));
+            sides[cell] = side;
+            largest = Math.Max(largest, side);
+        }
+
+        return largest;
     }
 
     /// <summary>Le celle che stanno in almeno un quadrato di quel lato tutto fatto di celle date.</summary>
