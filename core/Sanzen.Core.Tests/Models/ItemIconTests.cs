@@ -58,16 +58,40 @@ public class ItemIconTests
     }
 
     [Fact]
-    public void Render_LightsTheTopMoreThanTheLeftFaceAndTheLeftFaceMoreThanTheRightOne()
+    public void Render_SeesTheModelFlatFromTheFront()
     {
         var icon = IconRenderer.Render(WhiteCube(out var texture), [texture], 1, 1);
 
-        // Il cubo bianco di tre quarti: tre facce, tre grigi, e il contorno.
-        var shades = OpaquePixels(icon).Select(point => icon.At(point.X, point.Y)[0]).Where(red => red != IconRenderer.OutlineColor[0])
-            .Distinct().Order().ToList();
-        Assert.Equal(3, shades.Count);
-        Assert.True(Brightness(icon, 32, 10) > Brightness(icon, 20, 40), "il sopra è più chiaro della faccia a sinistra");
-        Assert.True(Brightness(icon, 20, 40) > Brightness(icon, 44, 40), "la faccia a sinistra è più chiara di quella a destra");
+        // SNZ-81: dritto di fronte, senza angolo: del cubo bianco si vede solo il davanti, un quadrato pieno d'un grigio solo dentro il
+        // contorno, e ben illuminato.
+        var points = OpaquePixels(icon).ToList();
+        var (left, right) = (points.Min(point => point.X), points.Max(point => point.X));
+        var (top, bottom) = (points.Min(point => point.Y), points.Max(point => point.Y));
+        Assert.Equal((right - left + 1) * (bottom - top + 1), points.Count);
+        Assert.Equal(right - left, bottom - top);
+        var shades = points.Select(point => icon.At(point.X, point.Y)[0]).Where(red => red != IconRenderer.OutlineColor[0]).Distinct().ToList();
+        Assert.Single(shades);
+        Assert.True(shades[0] > 200, $"il davanti è grigio {shades[0]}");
+    }
+
+    [Fact]
+    public void Render_SeesAFlatModelFromItsFace()
+    {
+        // Una moneta distesa (sottile in Y) di faccia, non di taglio: si guarda lungo l'asse più sottile del modello.
+        var icon = IconRenderer.Render(WhiteBox(new Vector3(-8, 0, -8), new Vector3(8, 1, 8), out var texture), [texture], 1, 1);
+
+        var (width, height) = Extent(icon);
+        Assert.True(width > 50 && height > 50, $"{width} × {height}");
+    }
+
+    [Fact]
+    public void Render_TurnsALongModelToTheShapeOfItsCells()
+    {
+        // Una lama lungo Z, sottile in X, in un'icona di 1 × 2 celle: di profilo e in piedi, lunga quanto l'icona.
+        var icon = IconRenderer.Render(WhiteBox(new Vector3(0, 0, -16), new Vector3(1, 3, 0), out var texture), [texture], 1, 2);
+
+        var (width, height) = Extent(icon);
+        Assert.True(height > 110 && height > width * 3, $"{width} × {height}");
     }
 
     [Fact]
@@ -151,17 +175,25 @@ public class ItemIconTests
     }
 
     // Un cubo di 8 unità con una texture bianca di un texel su ogni faccia.
-    private static BlockModel WhiteCube(out RgbaImage texture)
+    private static BlockModel WhiteCube(out RgbaImage texture) => WhiteBox(new Vector3(-4, 0, -4), new Vector3(4, 8, 4), out texture);
+
+    private static BlockModel WhiteBox(Vector3 from, Vector3 to, out RgbaImage texture)
     {
         texture = new RgbaImage(1, 1, [.. White]);
         var faces = Enum.GetValues<CubeSide>().Select(side => new ModelFace(side, Vector2.Zero, Vector2.One, 0)).ToList();
         return new BlockModel(
             "cubo",
             [new ModelBone("cubo", -1, Vector3.Zero, Vector3.Zero)],
-            [new ModelCube("cubo", 0, new Vector3(-4, 0, -4), new Vector3(4, 8, 4), Vector3.Zero, Vector3.Zero, faces)],
+            [new ModelCube("cubo", 0, from, to, Vector3.Zero, Vector3.Zero, faces)],
             [],
             [new ModelTexture("cubo.png", Vector2.One)],
             []);
+    }
+
+    private static (int Width, int Height) Extent(RgbaImage image)
+    {
+        var points = OpaquePixels(image).ToList();
+        return (points.Max(point => point.X) - points.Min(point => point.X) + 1, points.Max(point => point.Y) - points.Min(point => point.Y) + 1);
     }
 
     private static IEnumerable<(int X, int Y)> OpaquePixels(RgbaImage image) =>

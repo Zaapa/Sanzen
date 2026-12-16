@@ -10,7 +10,8 @@ namespace Sanzen.Gameplay.Interactions;
 /// L'invito a interagire (SNZ-30, ARCHITETTURA §7.3): il personaggio di questo PC, e solo lui, vede l'invito dell'interazione a
 /// portata (<c>interaction.reach</c>) più vicina al centro dello schermo; la sceglie Sanzen.Core (<see cref="InteractionChoice"/>).
 /// Con <c>interact</c> la usa. In gruppo ogni PC ha il suo: chi è lontano non vede niente. Non c'è con una schermata aperta né
-/// quando il personaggio non può fare niente (da morto).
+/// quando il personaggio non può fare niente (da morto). Un posto da tenere premuto (<see cref="InteractionSpot.Holding"/>, SNZ-203) riceve il
+/// tasto a ogni fotogramma finché è premuto, e una volta il rilascio.
 /// </summary>
 public partial class InteractionInvite : CanvasLayer
 {
@@ -22,7 +23,11 @@ public partial class InteractionInvite : CanvasLayer
 
     private IReadOnlyList<InteractionSpot> _spots = [];
     private CoreVector3[] _centers = [];
+    // Il nome dell'azione una volta sola: un testo al suo posto diventerebbe uno StringName a ogni fotogramma (ARCHITETTURA §9.2).
+    private static readonly StringName ActionName = Action;
+
     private Label? _label;
+    private InteractionSpot? _held;
 
     /// <summary>Il personaggio di questo PC, coi piedi nella sua origine.</summary>
     public Node3D? Player { get; set; }
@@ -58,7 +63,30 @@ public partial class InteractionInvite : CanvasLayer
     public override void _Process(double delta)
     {
         Refresh();
-        if (Chosen is { } chosen && Input.IsActionJustPressed(Action))
+        if (_held is null && Chosen is null)
+        {
+            return;
+        }
+
+        var isPressed = Input.IsActionPressed(ActionName);
+        if (_held is { } held && (held != Chosen || !isPressed))
+        {
+            _held = null;
+            if (IsInstanceValid(held))
+            {
+                held.Holding?.Invoke(false, 0);
+            }
+        }
+
+        if (Chosen is { Holding: { } holding } heldNow)
+        {
+            if (isPressed)
+            {
+                _held = heldNow;
+                holding(true, delta);
+            }
+        }
+        else if (Chosen is { } chosen && Input.IsActionJustPressed(ActionName))
         {
             chosen.Use();
         }

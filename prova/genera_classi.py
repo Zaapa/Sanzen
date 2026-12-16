@@ -611,7 +611,8 @@ def controlla(m, base, abiti):
         bassi = [(min(v[1] for v in otto), i, c) for i, p in enumerate(pose) for _, c, otto in m.vertici(p, lambda o: nome in ARMATE or not o.startswith('arma'))]
         basso, i, chi = min(bassi)
         print(f'     {nome}: il punto più basso {basso:.1f} ({chi}, campione {i})')
-        if basso < -0.5 and nome != 'death':
+        # A terra (la morte e il KO, SNZ-205) armi e scudo si ripongono: il resto lo misura genera_ko.py --misure.
+        if basso < -0.5 and nome not in ('death', 'ko_fall', 'ko_idle', 'ko_crawl', 'ko_rise'):
             guai.append(f'{nome}: {chi} sotto il pavimento di {-basso:.1f} unità al campione {i}')
 
     # Quanto resta in vista di ciò che la persona ha scelto, fermo, da davanti e da dietro.

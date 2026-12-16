@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Rules.Characters;
@@ -92,6 +93,12 @@ public partial class PlayerController : CharacterBody3D
         _dash = new Dash(_posture, _impulse, _slide);
     }
 
+    /// <summary>
+    /// Dove va a mettersi da sé, a passo, chi rianima un compagno KO (SNZ-203), e dove guarda: lo mette chi segue la rianimazione, e
+    /// <c>null</c> lo lascia. Premendo una direzione comanda chi gioca.
+    /// </summary>
+    public (Vector3 At, Vector3 Facing)? KneelAt { get; set; }
+
     /// <summary>A che parte dell'andatura si cammina mirando con un'arma da tiro (<c>combat.aimingPace</c>, SNZ-20): lo dice chi combatte.</summary>
     public float AimingPace { get; set; } = 1f;
 
@@ -106,6 +113,9 @@ public partial class PlayerController : CharacterBody3D
 
     /// <summary>Vero a vita zero: non cammina, non si gira e non mira (<see cref="PlayerCombat.IsDead"/>).</summary>
     public bool IsDead => Combat.IsDead;
+
+    /// <summary>Vero da KO (SNZ-203, <see cref="PlayerCombat.IsDown"/>): striscia piano, e non salta, non scatta, non scivola e non si accovaccia.</summary>
+    public bool IsDown => Combat.IsDown;
 
     /// <summary>Vero se è accovacciato (SNZ-112): il corpo che urta e quello che si colpisce sono più bassi, qui e per l'ospite.</summary>
     public bool IsLow => _posture.IsLow;
@@ -189,6 +199,26 @@ public partial class PlayerController : CharacterBody3D
     // fanno saltare.
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (TakeMoveInput(@event))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>
+    /// Accovacciarsi, saltare e scattare da <paramref name="event"/>; vero se l'ha usato. Lo chiama anche una schermata che lascia camminare
+    /// (<see cref="IWalkableScreen"/>) per un tasto che lì sceglierebbe (Spazio salta, non preme la cella).
+    /// </summary>
+    public bool TakeMoveInput(InputEvent @event)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+
+        // Con l'inventario aperto i pulsanti del controller sono dell'interfaccia (A prende, B annulla): non saltano né scattano.
+        if (@event is InputEventJoypadButton && GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree())
+        {
+            return false;
+        }
+
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
             if (!_jump.IsJumping && !_dash.IsDashing)
@@ -196,18 +226,22 @@ public partial class PlayerController : CharacterBody3D
                 _slide.Press(IsRunning);
             }
 
-            GetViewport().SetInputAsHandled();
+            return true;
         }
-        else if (Parameters is not null && @event.IsActionPressed(JumpAction) && !IsStill)
+
+        if (Parameters is not null && @event.IsActionPressed(JumpAction) && !IsStill)
         {
             _jump.Press(Parameters);
-            GetViewport().SetInputAsHandled();
+            return true;
         }
-        else if (@event.IsActionPressed(DashAction) && !IsStill)
+
+        if (@event.IsActionPressed(DashAction) && !IsStill)
         {
             AskDash();
-            GetViewport().SetInputAsHandled();
+            return true;
         }
+
+        return false;
     }
 
     /// <summary>Vero mentre scatta (SNZ-113).</summary>
@@ -227,10 +261,24 @@ public partial class PlayerController : CharacterBody3D
     // Di corsa davvero, coi piedi a terra: un colpo partito in questo stesso passo l'ha già tolto.
     private bool IsRunning => _pace.IsRunning && _isOnGround && !_jump.IsJumping;
 
-    // Una schermata col focus (l'inventario aperto, T-016) tiene i comandi: il personaggio sta fermo, ma
-    // il gioco continua (nessuna pausa), e il personaggio resta nel mondo per gli altri.
+    // Una schermata col focus tiene i comandi: il personaggio sta fermo, ma il gioco continua (nessuna pausa), e il personaggio resta nel
+    // mondo per gli altri. L'inventario no (SNZ-81, IWalkableScreen): con lui aperto si cammina.
     // Da morto uguale: il corpo resta dov'è caduto e com'è girato, per tutti.
-    private bool IsStill => IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree());
+    private bool IsStill => IsDead || (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree() && !LetsWalk(focus));
+
+    // Senza allocazioni: si sale fra i genitori del controllo col focus.
+    private static bool LetsWalk(Node focus)
+    {
+        for (Node? node = focus; node is not null; node = node.GetParent())
+        {
+            if (node is IWalkableScreen)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -242,8 +290,8 @@ public partial class PlayerController : CharacterBody3D
         // Chi sta fermo ma è per aria cade lo stesso.
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding; // con lo scudo alzato non si corre (SNZ-190)
-        var holdsCrouch = !isStill && Input.IsActionPressed(Crouch);
+        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding && !IsDown; // con lo scudo alzato non si corre (SNZ-190), da KO nemmeno
+        var holdsCrouch = !isStill && !IsDown && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;
         var jumps = Stand(move, holdsRun, holdsCrouch, way, Parameters, seconds, out var leap);
@@ -259,6 +307,12 @@ public partial class PlayerController : CharacterBody3D
         var velocity = isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
             : isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
             : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow) * (camera.IsAimingWeapon ? AimingPace : 1f) * Combat.PaceShare);
+        var kneels = KneelAt is { } kneel && move == CoreVector2.Zero && !isImpulse && !isJump && !IsDown;
+        if (kneels)
+        {
+            velocity = Approach(KneelAt!.Value.At, Parameters.MoveSpeed, seconds);
+        }
+
         var from = Position;
         _drop = 0f;
         if (isHeld)
@@ -318,10 +372,23 @@ public partial class PlayerController : CharacterBody3D
             _pace.Moved(moved, camera.LookYaw, Parameters);
         }
 
-        if (!isStill)
+        if (kneels)
+        {
+            var facing = KneelAt!.Value.Facing - Position;
+            Rotation = new Vector3(0f, Mathf.Atan2(-facing.X, -facing.Z), 0f);
+        }
+        else if (!isStill)
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
         }
+    }
+
+    // Verso il punto, al più a passo, senza passarlo.
+    private CoreVector2 Approach(Vector3 at, float speed, float seconds)
+    {
+        var way = new CoreVector2(at.X - Position.X, at.Z - Position.Z);
+        var distance = way.Length();
+        return distance < LeastStep ? CoreVector2.Zero : way / distance * Mathf.Min(speed, distance / seconds);
     }
 
     // In piedi o accovacciato, e le capsule di conseguenza. Da morto il corpo resta com'è caduto. Vero se adesso si salta: prima ci si
@@ -336,6 +403,18 @@ public partial class PlayerController : CharacterBody3D
             _dash.Forget();
             _posture.Forget();
             _isOnGround = false;
+            (Animator.IsSliding, Animator.IsDashing) = (false, false);
+            return false;
+        }
+
+        if (IsDown)
+        {
+            // Da KO si striscia: niente salti, scatti, scivolate né accovacciati, ma i piedi restano a terra.
+            _jump.Stop();
+            _slide.Forget();
+            _dash.Forget();
+            _posture.Forget();
+            Animator.IsLow = false;
             (Animator.IsSliding, Animator.IsDashing) = (false, false);
             return false;
         }

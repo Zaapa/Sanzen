@@ -61,7 +61,7 @@ public sealed class MemberCharactersTests
     [Fact]
     public void OnlyWhoStartsInADungeon_IsProtected_ForTheSecondsOfTheParameter()
     {
-        var parameters = new DungeonParameters(600, 4, new DungeonFloorParameters(8, 4, 6, 1, 3, 1, 2, 0.6, 0.3, 0.5));
+        var parameters = new DungeonParameters(600, 4, new DungeonFloorParameters(8, 4, 6, 1, 3, 1, 2, 0.6, 0.3, 0.5, [20, 40, 60, 80]));
 
         Assert.Equal(4, MemberCharacters.ProtectionSeconds(InDungeon, Places, parameters));
         Assert.Equal(0, MemberCharacters.ProtectionSeconds(BaseCamp, Places, parameters));

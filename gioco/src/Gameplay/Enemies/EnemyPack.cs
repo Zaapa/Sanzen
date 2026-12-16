@@ -45,6 +45,7 @@ public partial class EnemyPack : Node
     private Simulation? _simulation;
     private GameEvents? _events;
     private NoiseParameters? _noise;
+    private string _downedPrey = KnockoutParameters.EnemiesEngaged;
     private RayCast3D _ray = null!;
 
     /// <summary>A che altezza si guarda il petto di un giocatore, e si sente un rumore, in metri.</summary>
@@ -92,6 +93,7 @@ public partial class EnemyPack : Node
         ArgumentNullException.ThrowIfNull(events);
         Unbind();
         (_simulation, _events, _noise) = (simulation, events, simulation.Content.Parameters.Noise);
+        _downedPrey = simulation.Content.Parameters.Knockout.Enemies;
         events.CombatantDamaged += OnDamaged;
         events.EnemyKilled += OnEnemyKilled;
     }
@@ -226,6 +228,13 @@ public partial class EnemyPack : Node
                 continue;
             }
 
+            // Chi è KO (SNZ-203) lo vede solo chi lo finisce (knockout.enemies): di base chi lo inseguiva e l'aveva a portata.
+            var isEngaged = isChasing && id == memory.Target && body.DistanceSquaredTo(enemy.GlobalPosition) <= enemy.Reach * enemy.Reach;
+            if (!Knockouts.Hunts(_downedPrey, player.Fighter.Health.IsDown, isEngaged))
+            {
+                continue;
+            }
+
             // Il raggio contro i muri solo per chi potrebbe vedere: chi insegue guarda tutti, se no chi l'ha colpito e chi ha nello sguardo.
             var at = ToCore(body);
             var looks = isChasing || id == hurtBy || Sight.Covers(senses, ToCore(enemy.GlobalPosition), enemy.GlobalRotation.Y, at);
@@ -272,7 +281,7 @@ public partial class EnemyPack : Node
             }
 
             _lastBodies[player.Fighter.Id] = (at, player.IsAirborne);
-            var radius = player.Fighter.Health.IsDead ? 0 : Noise.OfBody(speed, WalkSpeed, player.IsLow, player.Impulse, hasLanded, _noise!);
+            var radius = player.Fighter.Health.IsDead || player.Fighter.Health.IsDown ? 0 : Noise.OfBody(speed, WalkSpeed, player.IsLow, player.Impulse, hasLanded, _noise!);
             if (radius > 0)
             {
                 _noises.Add((ToCore(at), radius));

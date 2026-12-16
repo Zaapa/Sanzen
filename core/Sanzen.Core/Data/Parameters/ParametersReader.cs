@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … } }");
                 return null;
             }
 
@@ -129,7 +129,32 @@ internal static class ParametersReader
             RequirePositive(parameters.Death.CorpseDays, Path(nameof(GameParameters.Death), nameof(DeathParameters.CorpseDays)), Report);
             RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
             RequirePositive(parameters.Death.VoidDepth, Path(nameof(GameParameters.Death), nameof(DeathParameters.VoidDepth)), Report);
+            CheckKnockout(parameters.Knockout, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-203: tempi e distanza maggiori di 0, le parti della vita e dell'andatura in (0, 1], e i nemici fra le scelte ammesse.</summary>
+    private static void CheckKnockout(KnockoutParameters knockout, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Knockout), name);
+
+        RequirePositive(knockout.Seconds, Field(nameof(KnockoutParameters.Seconds)), report);
+        RequirePositive(knockout.RescueSeconds, Field(nameof(KnockoutParameters.RescueSeconds)), report);
+        RequirePositive(knockout.RescueReach, Field(nameof(KnockoutParameters.RescueReach)), report);
+        RequireShare(knockout.RescueHealthShare, Field(nameof(KnockoutParameters.RescueHealthShare)));
+        RequireShare(knockout.CrawlShare, Field(nameof(KnockoutParameters.CrawlShare)));
+        if (!KnockoutParameters.EnemyChoices.Contains(knockout.Enemies))
+        {
+            report(Field(nameof(KnockoutParameters.Enemies)), ContentErrorCodes.OutOfRange, $"{knockout.Enemies} ∉ {{{string.Join(", ", KnockoutParameters.EnemyChoices)}}}");
+        }
+
+        void RequireShare(double value, string field)
+        {
+            if (!(value > 0 && value <= 1))
+            {
+                report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
+            }
         }
     }
 
@@ -243,7 +268,7 @@ internal static class ParametersReader
         }
     }
 
-    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1.</summary>
+    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>
     private static void CheckFloor(DungeonFloorParameters floor, Action<string, string, string> report)
     {
         string Field(string name) => Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.Floor), name);
@@ -278,6 +303,12 @@ internal static class ParametersReader
             {
                 report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1]");
             }
+        }
+
+        // SNZ-186: le percentuali del passaggio graduale fra due temi.
+        foreach (var share in floor.ThemeBlend.Where(share => share is < 0 or > 100))
+        {
+            report(Field(nameof(DungeonFloorParameters.ThemeBlend)), ContentErrorCodes.OutOfRange, $"{share.ToString(CultureInfo.InvariantCulture)} ∉ [0, 100]");
         }
     }
 

@@ -1,153 +1,193 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/UI/InventoryScreen.cs" id="1_inventory"]
 [ext_resource type="Script" path="res://src/UI/ItemDetails.cs" id="2_details"]
+[ext_resource type="Script" path="res://src/UI/InventoryGrid.cs" id="3_grid"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_avatar.tscn" id="4_avatar"]
+[ext_resource type="Script" path="res://src/UI/InventoryFigure.cs" id="5_figure"]
 
-[node name="InventoryScreen" type="PanelContainer"]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -600.0
-offset_top = -260.0
-offset_right = 600.0
-offset_bottom = 260.0
+[node name="InventoryScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"InventoryPanel"
+mouse_filter = 2
 script = ExtResource("1_inventory")
 
-[node name="Box" type="VBoxContainer" parent="."]
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -590.0
+offset_top = -500.0
+offset_right = -24.0
+offset_bottom = 500.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Box" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Box"]
+[node name="Stats" type="HFlowContainer" parent="Panel/Box"]
 layout_mode = 2
-text = "inventory.title"
-theme_type_variation = &"HeaderLabel"
+theme_override_constants/h_separation = 22
 
-[node name="Columns" type="HBoxContainer" parent="Box"]
-layout_mode = 2
-theme_override_constants/separation = 40
-
-[node name="Items" type="VBoxContainer" parent="Box/Columns"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Equipment" type="HBoxContainer" parent="Box/Columns/Items"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Weapon" type="Button" parent="Box/Columns/Items/Equipment"]
+[node name="Level" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
 auto_translate_mode = 2
-theme_type_variation = &"SlotButton"
+theme_type_variation = &"ValueLabel"
 
-[node name="Armor" type="Button" parent="Box/Columns/Items/Equipment"]
+[node name="Experience" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
 auto_translate_mode = 2
-theme_type_variation = &"SlotButton"
+theme_type_variation = &"SmallLabel"
 
-[node name="Slots" type="GridContainer" parent="Box/Columns/Items"]
+[node name="MaxHealth" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
-columns = 4
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
 
-[node name="Actions" type="HBoxContainer" parent="Box/Columns/Items"]
+[node name="Damage" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
-theme_override_constants/separation = 8
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
 
-[node name="Equip" type="Button" parent="Box/Columns/Items/Actions"]
+[node name="Defense" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
-text = "inventory.equip"
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
 
-[node name="Drop" type="Button" parent="Box/Columns/Items/Actions"]
-layout_mode = 2
-text = "inventory.drop"
-
-[node name="Give" type="Button" parent="Box/Columns/Items/Actions"]
-layout_mode = 2
-disabled = true
-text = "inventory.give"
-
-[node name="GiveTargets" type="HBoxContainer" parent="Box/Columns/Items/Actions"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Fill" type="Button" parent="Box/Columns/Items/Actions"]
+[node name="Fill" type="Button" parent="Panel/Box/Stats"]
 layout_mode = 2
 text = "inventory.fill_test"
 
-[node name="GroundTitle" type="Label" parent="Box/Columns/Items"]
+[node name="Figure" type="VBoxContainer" parent="Panel/Box"]
 layout_mode = 2
-text = "inventory.ground"
+theme_override_constants/separation = 8
+script = ExtResource("5_figure")
 
-[node name="Ground" type="VBoxContainer" parent="Box/Columns/Items"]
+[node name="Row" type="HBoxContainer" parent="Panel/Box/Figure"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Left" type="VBoxContainer" parent="Panel/Box/Figure/Row"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Avatar" parent="Panel/Box/Figure/Row" instance=ExtResource("4_avatar")]
 layout_mode = 2
 
-[node name="Side" type="VBoxContainer" parent="Box/Columns"]
-custom_minimum_size = Vector2(460, 0)
+[node name="Right" type="VBoxContainer" parent="Panel/Box/Figure/Row"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="StatsTitle" type="Label" parent="Box/Columns/Side"]
+[node name="Belt" type="HBoxContainer" parent="Panel/Box/Figure"]
 layout_mode = 2
-text = "inventory.stats"
-theme_type_variation = &"SubheaderLabel"
+alignment = 1
+theme_override_constants/separation = 8
 
-[node name="Level" type="Label" parent="Box/Columns/Side"]
+[node name="Grid" type="Control" parent="Panel/Box"]
 layout_mode = 2
-auto_translate_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("3_grid")
 
-[node name="Experience" type="Label" parent="Box/Columns/Side"]
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="MaxHealth" type="Label" parent="Box/Columns/Side"]
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="Damage" type="Label" parent="Box/Columns/Side"]
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="Defense" type="Label" parent="Box/Columns/Side"]
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="DetailsTitle" type="Label" parent="Box/Columns/Side"]
-layout_mode = 2
-text = "inventory.details"
-theme_type_variation = &"SubheaderLabel"
-
-[node name="Details" type="VBoxContainer" parent="Box/Columns/Side"]
-layout_mode = 2
-script = ExtResource("2_details")
-
-[node name="Name" type="Label" parent="Box/Columns/Side/Details"]
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"ValueLabel"
-
-[node name="Description" type="Label" parent="Box/Columns/Side/Details"]
-custom_minimum_size = Vector2(460, 0)
-layout_mode = 2
-auto_translate_mode = 2
-autowrap_mode = 3
-
-[node name="Values" type="Label" parent="Box/Columns/Side/Details"]
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"ValueLabel"
-
-[node name="Message" type="Label" parent="Box"]
+[node name="Message" type="Label" parent="Panel/Box"]
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"ErrorLabel"
 
-[node name="Hint" type="Label" parent="Box"]
-custom_minimum_size = Vector2(1400, 0)
+[node name="Hint" type="Label" parent="Panel/Box"]
+custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
 text = "inventory.hint"
 autowrap_mode = 3
 theme_type_variation = &"SmallLabel"
+
+[node name="Tip" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 420.0
+offset_bottom = 120.0
+theme_type_variation = &"HudFrame"
+
+[node name="Box" type="VBoxContainer" parent="Tip"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Details" type="VBoxContainer" parent="Tip/Box"]
+layout_mode = 2
+script = ExtResource("2_details")
+
+[node name="Name" type="Label" parent="Tip/Box/Details"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Tip/Box/Details"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3
+
+[node name="Values" type="Label" parent="Tip/Box/Details"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="Actions" type="HFlowContainer" parent="Tip/Box"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Equip" type="Button" parent="Tip/Box/Actions"]
+layout_mode = 2
+text = "inventory.equip"
+
+[node name="Drop" type="Button" parent="Tip/Box/Actions"]
+layout_mode = 2
+text = "inventory.drop"
+
+[node name="Give" type="Button" parent="Tip/Box/Actions"]
+layout_mode = 2
+disabled = true
+text = "inventory.give"
+
+[node name="GiveTargets" type="HBoxContainer" parent="Tip/Box/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Nearby" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 40.0
+offset_right = 370.0
+offset_bottom = 120.0
+theme_type_variation = &"InventoryPanel"
+
+[node name="Box" type="VBoxContainer" parent="Nearby"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GroundTitle" type="Label" parent="Nearby/Box"]
+custom_minimum_size = Vector2(286, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "inventory.ground"
+theme_type_variation = &"SubheaderLabel"
+
+[node name="Ground" type="VBoxContainer" parent="Nearby/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6

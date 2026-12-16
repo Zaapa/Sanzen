@@ -59,6 +59,12 @@ public partial class PlayerCombat : Node
     /// <summary>Vero a vita zero: il corpo resta dov'è e il giocatore può solo girare la camera (SNZ-88).</summary>
     public bool IsDead => Combatant is { Health.IsDead: true };
 
+    /// <summary>Vero da KO (SNZ-203): a terra, striscia piano, e non attacca, non mira, non para, non estrae l'arma e non beve.</summary>
+    public bool IsDown => Combatant is { Health.IsDown: true };
+
+    // Da morto o da KO non si combatte.
+    private bool IsHelpless => IsDead || IsDown;
+
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
     /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario (anche per il tasto dell'HUD).</summary>
@@ -70,6 +76,11 @@ public partial class PlayerCombat : Node
 
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
+
+    /// <summary>La pozione che si beve per prima (la cintura della schermata dell'inventario, SNZ-81), o <c>null</c> se non ce n'è.</summary>
+    public ItemId? NextPotion => _potions is not null && _inventory is not null && _potions.FirstSlot(_inventory) is var slot and >= 0
+        ? _inventory.Slots[slot]?.ItemId
+        : null;
 
     /// <summary>
     /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>;
@@ -107,8 +118,11 @@ public partial class PlayerCombat : Node
     /// <summary>Vero mentre lo scudo è alzato (SNZ-190), come lo dicono le regole: tenendo il comando, finché la resistenza non finisce.</summary>
     public bool IsGuarding => Combatant?.Guard is { IsRaised: true };
 
-    /// <summary>A che parte dell'andatura si cammina adesso: con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
-    public float PaceShare => Combatant?.Guard?.PaceShare ?? 1f;
+    /// <summary>A che parte dell'andatura si striscia da KO (SNZ-203, <c>knockout.crawlShare</c>): lo dice chi lega il personaggio.</summary>
+    public float CrawlShare { get; set; } = 1f;
+
+    /// <summary>A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
+    public float PaceShare => IsDown ? CrawlShare : Combatant?.Guard?.PaceShare ?? 1f;
 
     /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
     public double Charge => _charge?.Value ?? 0;
@@ -139,14 +153,14 @@ public partial class PlayerCombat : Node
 
         var shoots = Shoots;
         var holds = Input.IsActionPressed(AttackAction);
-        IsAiming = !IsDead && !UiHasFocus && shoots && holds && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
+        IsAiming = !IsHelpless && !UiHasFocus && shoots && holds && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
         if (shoots && _bow is null)
         {
             _bow = new BowAim { Nocked = NockedLook() };
             GetParent().AddChild(_bow);
         }
 
-        if (_wasAiming && !IsAiming && !holds && !IsDead && !UiHasFocus)
+        if (_wasAiming && !IsAiming && !holds && !IsHelpless && !UiHasFocus)
         {
             Loose();
         }
@@ -173,7 +187,7 @@ public partial class PlayerCombat : Node
         var animator = GetParent<PlayerController>().Animator;
         if (Combatant?.Guard is { } guard)
         {
-            guard.Hold(!IsDead && !UiHasFocus && Input.IsActionPressed(ShieldAction));
+            guard.Hold(!IsHelpless && !UiHasFocus && Input.IsActionPressed(ShieldAction));
             if (guard.IsRaised)
             {
                 _weapon.Guard();
@@ -182,7 +196,8 @@ public partial class PlayerCombat : Node
             animator.IsGuarding = guard.IsRaised;
         }
 
-        _weapon.Step(delta, IsDead, animator.Motion?.IsWeaponInHand ?? false);
+        // Da KO le armi si ripongono (SNZ-203): a terra, in mano entrerebbero nel pavimento. Da morti restano dove sono.
+        _weapon.Step(delta, IsHelpless, !IsDown && (animator.Motion?.IsWeaponInHand ?? false));
         animator.IsWeaponDrawn = _weapon.IsDrawn;
     }
 
@@ -242,7 +257,7 @@ public partial class PlayerCombat : Node
             DrinkPotion();
             GetViewport().SetInputAsHandled();
         }
-        else if (@event.IsActionPressed(DrawAction) && !IsDead && !GetTree().Paused)
+        else if (@event.IsActionPressed(DrawAction) && !IsHelpless && !GetTree().Paused)
         {
             _weapon?.Toggle();
             GetViewport().SetInputAsHandled();

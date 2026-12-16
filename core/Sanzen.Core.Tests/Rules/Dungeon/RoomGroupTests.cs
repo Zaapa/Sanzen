@@ -57,7 +57,7 @@ public class RoomGroupTests
         var group = new RoomGroup("gruppo_prova", pieces);
 
         var problems = group.Problems(SampleRooms.Parameters);
-        var composed = new RoomGraphComposer(SampleRooms.Parameters).Compose(new FloorSeed(1, 1), SampleRooms.Biome, group);
+        var composed = new RoomGraphComposer(SampleRooms.Parameters).Compose(new FloorSeed(1, 1), SampleRooms.Biome, [group]);
 
         Assert.Contains(problems, error => error.Code == DungeonErrorCodes.InvalidPiece && error.Detail.Contains("deviazion", StringComparison.Ordinal));
         Assert.DoesNotContain(composed.Errors, error => error.Code == DungeonErrorCodes.NoLayout);
@@ -74,7 +74,7 @@ public class RoomGroupTests
         var problems = group.Problems(SampleRooms.Parameters);
 
         Assert.Contains(problems, error => error.Code == DungeonErrorCodes.InvalidPiece && error.Detail.Contains("Room", StringComparison.Ordinal) && error.Detail.Contains("Reward", StringComparison.Ordinal));
-        Assert.DoesNotContain(new RoomGraphComposer(SampleRooms.Parameters).Compose(new FloorSeed(1, 1), SampleRooms.Biome, group).Errors, error => error.Code == DungeonErrorCodes.NoLayout);
+        Assert.DoesNotContain(new RoomGraphComposer(SampleRooms.Parameters).Compose(new FloorSeed(1, 1), SampleRooms.Biome, [group]).Errors, error => error.Code == DungeonErrorCodes.NoLayout);
     }
 
     [Fact]

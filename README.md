@@ -182,6 +182,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
    **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
    **Le gallerie dei temi del dungeon** (SNZ-38, proposta), `--luogo=galleria_roccia_campione` e `--luogo=galleria_cera_campione`: una stanza media di «Roccia viva» e una di «Cera», coi pezzi della grotta. Le scrive `prova/genera_gallerie.py`.
+   **Le tipologie delle stanze** (SNZ-169), `--luogo=tipologie_campione`: per ogni tipologia di `gioco/dati/tipologie_stanze.json` la stanza più piccola e la più grande, col corridoio, la porta e il cartello sul pavimento (tipologia, lato, corridoio, soffitto); i nemici li porta **G**. La scrive `prova/genera_tipologie.py` dai dati: dopo una scelta delle misure si rilancia.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca
@@ -361,8 +362,9 @@ portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozion
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
 sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare. Poi, in una partita a parte, i nemici (SNZ-21): il client li vede
 comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarli o
-farli pensare dal client non cambia niente. In un'altra partita, la morte (SNZ-42): un nemico uccide un client, il corpo con le sue
-cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
+farli pensare dal client non cambia niente. In un'altra partita, il KO e la morte (SNZ-203, SNZ-42): un client va KO, chi si
+dichiara rianimato da solo è respinto, e un compagno che tiene premuto il tasto d'interazione lo rialza; poi un nemico lo rimette KO, il
+tempo finisce e muore: il corpo con le sue cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
 Parametri: `-Porta` (default 52240, usa le diciannove seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.

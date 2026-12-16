@@ -20,6 +20,12 @@ public interface IItemExchange
     /// <summary>Chiede di raccogliere la pila a terra <paramref name="id"/>.</summary>
     void PickUp(int id);
 
+    /// <summary>
+    /// Chiede di spostare la pila del posto <paramref name="slot"/> al posto <paramref name="to"/> della griglia (SNZ-198, SNZ-81), per intero o
+    /// <paramref name="quantity"/> oggetti; sopra una pila dello stesso oggetto si unisce fino al massimo. Dove non entra la risposta è un no.
+    /// </summary>
+    void Arrange(int slot, int to, int? quantity = null);
+
     /// <summary>Chiede di dare la pila del posto <paramref name="slot"/> al compagno <paramref name="characterId"/>.</summary>
     void Give(int slot, Guid characterId);
 

@@ -14,6 +14,7 @@ namespace Sanzen.Core.Rules.Dungeon;
 /// <param name="Enemies">Per ogni punto <c>nemico</c>, nell'ordine del <c>.livello</c>, la specie che vi compare, o <c>null</c>.</param>
 /// <param name="Loot">Per ogni punto <c>bottino</c>, se c'è il bottino.</param>
 /// <param name="Breakables">Per ogni punto <c>distruttibile</c>, se c'è l'oggetto.</param>
+/// <param name="Group">Il gruppo di stanze da cui viene il pezzo, cioè il suo tema (SNZ-186).</param>
 public sealed record PlacedRoom(
     int Index,
     string Piece,
@@ -23,7 +24,8 @@ public sealed record PlacedRoom(
     bool OnMainPath,
     IReadOnlyList<SpeciesId?> Enemies,
     IReadOnlyList<bool> Loot,
-    IReadOnlyList<bool> Breakables);
+    IReadOnlyList<bool> Breakables,
+    string Group);
 
 /// <summary>Due pezzi che confinano, ognuno con l'uscita che usa (già girata).</summary>
 public sealed record RoomLink(int From, RoomSide FromExit, int To, RoomSide ToExit);
@@ -38,7 +40,8 @@ public sealed record RoomLink(int From, RoomSide FromExit, int To, RoomSide ToEx
 public sealed record FloorLayout(FloorSeed Seed, IReadOnlyList<PlacedRoom> Rooms, IReadOnlyList<RoomLink> Links, IReadOnlyList<int> MainPath)
 {
     /// <summary>
-    /// Il piano scritto per intero, una riga per pezzo e per confine: due composizioni sono la stessa se lo sono i loro testi.
+    /// Il piano scritto per intero, una riga per pezzo e per confine: due composizioni sono la stessa se lo sono i loro testi. Il gruppo
+    /// di un pezzo si scrive solo dove non è quello dell'ingresso, cioè del tema del piano (SNZ-186).
     /// </summary>
     public string Describe()
     {
@@ -50,6 +53,7 @@ public sealed record FloorLayout(FloorSeed Seed, IReadOnlyList<PlacedRoom> Rooms
                 .Append(" nemici ").Append(string.Join(',', room.Enemies.Select(species => species?.Value ?? "-")))
                 .Append(" bottino ").Append(string.Join(',', room.Loot.Select(on => on ? '1' : '0')))
                 .Append(" distruttibili ").Append(string.Join(',', room.Breakables.Select(on => on ? '1' : '0')))
+                .Append(room.Group == Rooms[0].Group ? string.Empty : $" gruppo {room.Group}")
                 .Append('\n');
         }
 
