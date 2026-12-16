@@ -60,6 +60,16 @@ public class GameParametersTests
     }
 
     [Fact]
+    public void Load_AThemeBlendOutside0To100_IsAnError()
+    {
+        var text = TestParameters.Valid.Replace("\"themeBlend\": [20, 40, 60, 80]", "\"themeBlend\": [20, 140]", StringComparison.Ordinal);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal(("dungeon.floor.themeBlend", ContentErrorCodes.OutOfRange), (error.Field, error.Code));
+    }
+
+    [Fact]
     public void Load_MissingSection_IsAnErrorNamingTheSection()
     {
         var text = Edit(TestParameters.Valid, root => root.Remove("dungeon"));

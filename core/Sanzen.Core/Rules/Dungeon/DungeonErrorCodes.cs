@@ -15,6 +15,9 @@ public static class DungeonErrorCodes
     /// <summary>Il bioma sceglie un compositore che nessuno ha registrato.</summary>
     public const string UnknownComposer = "unknown_composer";
 
+    /// <summary>Il gruppo di stanze che un tema del piano nomina non è fra quelli dati al compositore (SNZ-186).</summary>
+    public const string MissingGroup = "missing_room_group";
+
     /// <summary>Il piano chiesto non è fra quelli del bioma.</summary>
     public const string FloorOutOfRange = "floor_out_of_range";
 

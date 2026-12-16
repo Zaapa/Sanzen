@@ -2044,9 +2044,10 @@ partenza provvisori (la persona, 16/12/2026: «prevediamo magari diverse tipolog
   edifici restano quelle della tabella qui sopra, in `LevelMeasures`.
 
 **La composizione di un piano** (SNZ-39, D-69; *proposta del developer, da rivedere dall'architetto*). Un piano si compone con
-`IDungeonComposer.Compose(seed, biome, rooms)` (`Core/Rules/Dungeon`, §11.3): `seed` è un `FloorSeed`, il seme della settimana (lo dà il
-reset, SNZ-41) e il numero del piano da 1; `biome` dice il compositore (`composer`), il gruppo (`roomGroup`), i piani (`floors`) e le specie;
-`rooms` è il `RoomGroup` della cartella `gioco/livelli/stanze/<gruppo>/`. Lo stesso seme e lo stesso piano danno lo stesso piano su ogni PC
+`IDungeonComposer.Compose(seed, biome, groups)` (`Core/Rules/Dungeon`, §11.3): `seed` è un `FloorSeed`, il seme della settimana (lo dà il
+reset, SNZ-41) e il numero del piano da 1; `biome` dice il compositore (`composer`), i piani (`floors`), le specie e i temi (`themes`, qui
+sotto); `groups` sono i `RoomGroup` caricati dalle cartelle `gioco/livelli/stanze/<gruppo>/`, fra cui il compositore prende per nome quelli
+dei temi del piano. Lo stesso seme e lo stesso piano danno lo stesso piano su ogni PC
 (SplitMix64, solo interi): il piano non si salva, si ricompone; si salva il seme. `Simulation.ComposeFloor` sceglie il compositore registrato
 col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
 
@@ -2080,7 +2081,8 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   stanza e stanza, stanza e passaggio, boss, premio, zona segreta) senza un confine diretto né un corridoio che confini con tutte e due.
 - **I numeri** stanno in `parametri.json`, `dungeon.floor`: `rooms` (le stanze normali del piano), `mainPathMin`-`mainPathMax` (quante sul
   percorso principale), `deviationsMin`-`deviationsMax`, `secretZones` (quante deviazioni finiscono nella zona segreta, se il gruppo ne ha),
-  `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto).
+  `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto), `themeBlend` (le
+  percentuali del passaggio graduale fra due temi, da 0 a 100, SNZ-186).
 - **Il piano** (`FloorLayout`) è un albero: i pezzi (`PlacedRoom`: quale, giri da 0 a 3 come i `giri` dei `.livello`, variante, se è sul
   percorso, e per ogni punto, nell'ordine del `.livello`, la specie o niente, il bottino sì o no, l'oggetto sì o no), i confini (`RoomLink`,
   con l'uscita già girata di ognuno dei due) e il percorso principale. L'ingresso è il primo pezzo; la fine è il boss all'ultimo piano del
@@ -2088,7 +2090,32 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   `bottino` pieni) o nella zona segreta, mai sul percorso. Sul percorso, dopo al più `fightStreak` stanze di combattimento viene una stanza
   senza; la stanza prima del boss è senza combattimento. I nemici solo nelle stanze di combattimento, almeno uno, e solo delle specie del
   bioma per quel piano (`floors` di ogni specie), scelte coi pesi.
-- **Le regole** le controlla `FloorRules.Check` su ogni piano composto: il compositore non consegna un piano che ne viola una, riprova col
+- **I temi** (SNZ-186, DG-15; decisione della persona del 16/12/2026). Il bioma elenca i suoi temi in `themes`, nell'ordine dei piani,
+  attaccati senza buchi dal piano 1 all'ultimo (lo controlla il caricamento). Ogni tema ha `id`, i suoi piani (`floors`, `[da, a]`), il
+  gruppo di stanze (`roomGroup`), l'ambiente con la sua luce e la sua nebbia (`surroundings`, la scena `gioco/scenes/world/ambienti/<nome>.tscn`,
+  come `ambiente` nei `.livello`) e i pezzi (`pieces`: `wall`, `floor`, `ceiling`, da `pezzi.json`; il muro chiude le uscite non usate). Un
+  tema in più è una voce in più, con la sua cartella di stanze e la sua scena: niente codice. Il primo dungeon ne ha due: «Roccia viva»
+  (`roccia_viva`, piani 1-5: gallerie umide, muschio, radici, funghi luminosi) e «Cera» (`cera`, piani 6-10: candele e colate, il Re dei
+  Lumi). Finché non arrivano i pezzi della cera (DG-16), «Cera» usa i pezzi della pietra scura.
+
+  ```json
+  "themes": [
+    { "id": "roccia_viva", "floors": [1, 5], "roomGroup": "roccia_viva", "surroundings": "roccia_viva",
+      "pieces": { "wall": "muro_pietra_scura", "floor": "pavimento_pietra_scura", "ceiling": "soffitto_pietra_scura" } },
+    { "id": "cera", "floors": [6, 10], "roomGroup": "cera", "surroundings": "cera", "pieces": { … } }
+  ]
+  ```
+  **Il passaggio graduale** (`ThemeMix`): il primo piano di un tema è tutto suo. Nei piani che precedono il cambio, una parte delle stanze
+  normali viene già dal gruppo del tema dopo: le percentuali sono `dungeon.floor.themeBlend`, l'ultima del piano subito prima del cambio,
+  la penultima di quello prima, e così via; le stanze sono `rooms × percentuale / 100`, arrotondato. Per il primo dungeon, dieci piani e un
+  cambio solo, la curva è `[0, 0, 10, 20]` (proposta del developer): ai piani 2 e 3 niente cera, al piano 4 una stanza su 8, al piano 5
+  due, le prime gocce; dal 6 tutto «Cera». La curva della card, `[20, 40, 60, 80]` su temi di 5 piani, si ottiene cambiando solo il
+  parametro. Quali stanze vengono dal tema dopo lo sceglie il seme (lo stesso seme, la stessa miscela); un piano tutto di un tema non tira
+  nessun numero in più. Ingresso, fine, vicoli e zone segrete sono sempre del tema del piano; un corridoio è del tema del pezzo a cui porta,
+  o di quello da cui parte se l'altro non ne ha uno adatto. `PlacedRoom.Group` dice il gruppo di ogni pezzo, e `Describe()` lo scrive dove non
+  è quello dell'ingresso. Chi costruisce il piano in gioco (DG-02) prende l'ambiente del tema del piano.
+- **Le regole** le controlla `FloorRules.Check` su ogni piano composto (dal SNZ-186 anche i temi: ogni pezzo dal gruppo del tema del piano o
+  del tema dopo, e le stanze del tema dopo quante ne dice `themeBlend`): il compositore non consegna un piano che ne viola una, riprova col
   caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
   mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
   chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
@@ -2345,7 +2372,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `roomGroup`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`), §7.5 «La composizione di un piano» |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
@@ -2715,7 +2742,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
-| **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, rooms)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e il bioma nomina il gruppo |
+| **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, groups)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e ogni tema del bioma nomina il suo gruppo (SNZ-186) |
 | **Interazioni** | `gioco/src/Gameplay/Interactions` | letto, baule, lotto, mercante, portale, nodo, distruttibile | Un `IInteraction` per tipo di marcatore di `.livello`, registrato in `GameComposition`; la regola che applica sta in Core |
 | **Contenitori di oggetti** | `Core/Rules/Inventory` | inventario del personaggio, baule condiviso | Chi tiene oggetti implementa `IItemContainer`; lavorazione, compravendita e morte lavorano su `IItemContainer`, non sul personaggio |
 | **Trasporto** | `gioco/src/Net/Transport` | `EnetUpnpTransport` | Come in §6.2 |
