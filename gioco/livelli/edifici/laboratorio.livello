@@ -525,6 +525,7 @@ libreria 9.6 4.5 14.5 0
 tavolo 7.5 4.5 14.4 0
 sedia 8 4.5 13.65 170
 lampada_tavolo 7.2 5.25 14.45 20
+luce_tavolo 7.2 5.55 14.45 0 luce 1.3 5.5
 libri 8.6 5.25 14.4 15
 libri 4.5 4.5 11.7 40
 astrolabio 13.45 4.5 14.5 25

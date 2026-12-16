@@ -397,6 +397,7 @@ tenda 6.5 0 12 180
 letto_grande 3 0 15.5 180
 comodino 4.5 0 15.5 0
 lampada_tavolo 4.45 0.6875 15.6 20
+luce_tavolo 4.45 0.9875 15.6 0 luce 1.3 5.5
 libri 4.6 0 14.9 60
 armadio 7.35 0 15.4 90
 tappeto_blu 4.4 0 13.4 2
