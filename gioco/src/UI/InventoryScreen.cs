@@ -211,7 +211,7 @@ public partial class InventoryScreen : Control
         Figure.SlotPressed += OnEquipmentSlot;
         Figure.SlotPointed += (slot, button) => ShowDetails(() => _carried?.Equipment[slot], button);
         GiveButton.Disabled = true;
-        FillButton.Visible = OS.IsDebugBuild();
+        FillButton.Visible = Sanzen.World.TestPlay.HasDebugCommands;
         FillButton.Pressed += FillForTest;
         BuildSlots();
         Refresh();
