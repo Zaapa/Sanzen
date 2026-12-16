@@ -1,9 +1,40 @@
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Validation;
 
 namespace Sanzen.Core.Data.Definitions;
 
 /// <summary>
-/// Definizione di un ricetta, da <c>gioco/dati/ricette.json</c> (ARCHITETTURA §8.1). Per ora porta solo l'ID: i
-/// campi li aggiunge la card che usa il contenuto (T-027 e T-028), con la loro validazione.
+/// Una ricetta, da <c>gioco/dati/ricette.json</c> (ARCHITETTURA §8.1, §11.6, SNZ-27): dove si lavora (<c>structureId</c>), chi la
+/// lavora (<c>job</c>), che cosa consuma (<c>ingredients</c>) e che cosa dà (<c>product</c>). Il job si legge da qui: nessun codice
+/// decide in base al job o alla struttura (E-1). Una struttura nuova con le sue ricette è una voce di <c>strutture.json</c> e
+/// le sue voci qui, senza codice.
 /// </summary>
-public sealed record RecipeDef(RecipeId Id) : IContentDef<RecipeId>;
+/// <param name="StructureId">La struttura in cui si lavora, da <c>strutture.json</c>.</param>
+/// <param name="Job">Il job di chi la può lavorare, da <c>job.json</c>.</param>
+/// <param name="Ingredients">I materiali che consuma: almeno uno, ognuno una volta sola.</param>
+/// <param name="Product">L'oggetto che dà, e quanti.</param>
+public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, IReadOnlyList<RecipeItem> Ingredients, RecipeItem Product)
+    : IContentDef<RecipeId>
+{
+    public void Validate(ValidationScope scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        scope.RequireReference(StructureId, "structureId");
+        scope.RequireReference(Job, "job");
+        if (Ingredients.Count == 0)
+        {
+            scope.Report("ingredients", ContentErrorCodes.InvalidValue, "almeno un materiale");
+        }
+
+        for (var index = 0; index < Ingredients.Count; index++)
+        {
+            Ingredients[index].Validate(scope, $"ingredients[{index}]");
+            if (Ingredients.Take(index).Any(earlier => earlier.ItemId == Ingredients[index].ItemId))
+            {
+                scope.Report($"ingredients[{index}].itemId", ContentErrorCodes.InvalidValue, $"{Ingredients[index].ItemId.Value} è già fra i materiali");
+            }
+        }
+
+        Product.Validate(scope, "product");
+    }
+}

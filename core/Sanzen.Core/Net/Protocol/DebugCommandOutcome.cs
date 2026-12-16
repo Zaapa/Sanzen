@@ -10,7 +10,7 @@ namespace Sanzen.Core.Net.Protocol;
 public sealed record DebugCommandOutcome(bool Done, string Key, IReadOnlyDictionary<string, string> Values)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
-    public const byte TypeId = 21;
+    public const byte TypeId = 23;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 

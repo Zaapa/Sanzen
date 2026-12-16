@@ -58,6 +58,16 @@ public class LevelReaderTests
         Assert.All(level.Markers.Where(marker => marker.Kind != LevelMarkerKind.Merchant), marker => Assert.Null(marker.Id));
     }
 
+    // SNZ-27: una struttura in cui si lavora dice quale, con l'id di strutture.json.
+    [Fact]
+    public void AStructure_SaysWhichItIs()
+    {
+        var level = Read(LevelSample.Room.ReplaceLineEndings("\n").Replace("nemico 3 1 3", "struttura 3 1 3 forge  // l'incudine"));
+
+        var structure = Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.Structure);
+        Assert.Equal((3, 1, 3, "forge"), (structure.X, structure.Layer, structure.Z, structure.Id));
+    }
+
     [Fact]
     public void TheTurnsOfALayer_WinOverTheLegend()
     {
@@ -108,6 +118,7 @@ public class LevelReaderTests
     [InlineData("nemico 3 1 3", "mercante 3 1 3", 84, LevelErrorCodes.Line)]
     [InlineData("nemico 3 1 3", "mercante 3 1 3 Fabbro", 84, LevelErrorCodes.Line)]
     [InlineData("nemico 3 1 3", "mercante 3 1 3 blacksmith herbalist", 84, LevelErrorCodes.Line)]
+    [InlineData("nemico 3 1 3", "struttura 3 1 3", 84, LevelErrorCodes.Line)]
     [InlineData("uscita sud 4 1 9", "uscita 4 1 9", 83, LevelErrorCodes.Line)]
     [InlineData("uscita sud 4 1 9", "uscita sud 9 1 9", 83, LevelErrorCodes.Outside)]
     public void AMistake_NamesFileLineAndReason(string right, string wrong, int line, string code)

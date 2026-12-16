@@ -162,6 +162,15 @@ public sealed class LevelLibrary
             }
         }
 
+        // La struttura che un marcatore nomina c'è (SNZ-27).
+        foreach (var marker in level.Markers.Where(marker => marker.Id is not null && marker.Kind == LevelMarkerKind.Structure))
+        {
+            if (!content.Structures.TryGet(new StructureId(marker.Id!), out _))
+            {
+                Report(marker.Line, "marcatori", ContentErrorCodes.UnknownReference, $"{marker.Id} → {content.Structures.FileName}");
+            }
+        }
+
         // La tipologia che una stanza dice c'è (SNZ-168); se non ne dice nessuna, lo dice il controllo.
         if (level.RoomType is { } type && !content.RoomTypes.TryGet(new RoomTypeId(type.Name), out _))
         {

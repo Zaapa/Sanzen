@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
-using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -31,7 +32,7 @@ namespace Sanzen.Net;
 /// <param name="rules">Le regole dei posti, delle pile e delle distanze.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
 /// <param name="save">Salva la partita (sul client: manda il rapporto all'ospite).</param>
-public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, ICompanionLocator
+public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IRecipeWork, ICompanionLocator
 {
     private const string Tag = "[Sanzen] oggetti:";
 
@@ -52,6 +53,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
     /// <summary>Se questo PC ha un personaggio che può ricevere.</summary>
     public bool HasCharacter => carried() is not null;
+
+    /// <summary>La lavorazione delle ricette (SNZ-27); senza, nessuna ricetta si lavora.</summary>
+    public CraftingRules? Crafting { get; set; }
 
     // ---------------------------------------------------------------- chi c'è intorno
 
@@ -155,6 +159,22 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         own.Settling = match.IsClient;
         match.RequestArrange(new ItemArrange(slot, pile.ItemId.Value, quantity ?? pile.Quantity, to));
+    }
+
+    /// <summary>
+    /// Chiede di lavorare la ricetta <paramref name="recipe"/> coi materiali dell'inventario (SNZ-27). Decide chi tiene gli inventari: da
+    /// soli e sull'ospite questo PC, subito; un client manda la richiesta (<see cref="CraftRequest"/>) e il suo inventario sta fermo fino
+    /// alla risposta.
+    /// </summary>
+    public void Craft(RecipeId recipe)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestCraft(new CraftRequest(recipe.Value));
     }
 
     public void TakeFromCorpse(int id, int? slot)
@@ -454,6 +474,78 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given}");
         SettleTaken(to, piles, given < quantity ? InventoryErrorCodes.InventoryFull : null);
         return Result<int>.Success(given);
+    }
+
+    /// <summary>
+    /// Il peer chiede di lavorare una ricetta (SNZ-27): il job è quello che il suo personaggio ha nella partita, letto qui e non dalla
+    /// richiesta. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideCraft(int peer, CraftRequest? request)
+    {
+        var job = peer == match.OwnPeer ? carried()?.Job
+            : match.Session?.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer) is { } seat ? match.Session.Characters?.CharacterOf(seat.MemberId)?.Job
+            : null;
+        if (request is null || job is not { } known)
+        {
+            Answer(peer, request is null ? CraftingErrorCodes.UnknownRecipe : IRecipeWork.Unavailable);
+            return;
+        }
+
+        DecideCraft(peer, new RecipeId(request.RecipeId), known);
+    }
+
+    /// <summary>
+    /// Il peer, che ha il job <paramref name="job"/>, lavora la ricetta <paramref name="recipe"/> con <see cref="CraftingRules"/> sul suo
+    /// inventario (SNZ-27): i materiali si tolgono e il prodotto entra nello stesso passo, e ciò che non entra va a terra accanto a lui;
+    /// poi si salva una volta sola, e solo dopo lo sa chi ha chiesto: i cambi uno per uno, nell'ordine, e per ultima la risposta. Un
+    /// no (job, materiali, morto) non cambia niente, e ha sempre il suo codice: la riuscita è <see cref="IRecipeWork.Crafted"/>.
+    /// </summary>
+    public void DecideCraft(int peer, RecipeId recipe, JobId job)
+    {
+        if (match.IsDead(peer))
+        {
+            Answer(peer, InventoryErrorCodes.Dead);
+            return;
+        }
+
+        if (Crafting is null || PartyOf(peer) is not { } from || match.PositionOf(peer) is not { } at)
+        {
+            Answer(peer, IRecipeWork.Unavailable);
+            return;
+        }
+
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, from.Inventory);
+        if (!crafted.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");
+            Answer(peer, crafted.Errors[0].Code);
+            return;
+        }
+
+        var made = crafted.Value;
+        if (made.Left is { } left)
+        {
+            PlaceOnGround(left, at);
+        }
+
+        var changes = new List<InventoryChange>();
+        if (from.Member is { } member)
+        {
+            changes.AddRange(made.Taken.Select(taken => member.Ledger.Took(taken.Slot, taken.Pile)));
+            if (made.Delivered is { } delivered)
+            {
+                changes.Add(member.Ledger.Added(delivered));
+            }
+        }
+
+        var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
+        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered?.Quantity ?? 0} nell'inventario, {made.Left?.Quantity ?? 0} a terra");
+        foreach (var change in changes)
+        {
+            Tell(peer, change, false, null);
+        }
+
+        Tell(peer, null, true, OwnError(from, notSaved) ?? (made.Left is null ? IRecipeWork.Crafted : IRecipeWork.CraftedOnGround));
     }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>

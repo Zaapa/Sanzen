@@ -288,6 +288,26 @@ item.short_bow.name,Arco corto,Short bow
 item.short_bow.desc,Un arco leggero per chi colpisce da lontano.,A light bow for those who strike from afar.
 item.leather_armor.name,Armatura di cuoio,Leather armour
 item.leather_armor.desc,Cuoio spesso che attutisce i colpi; la indossa chiunque.,Thick leather that softens blows; anyone can wear it.
+item.forged_sword.name,Spada forgiata,Forged sword
+item.forged_sword.desc,"Battuta alla Fucina del campo: più pesante e più tagliente di quella della città.","Hammered at the camp Forge: heavier and sharper than the one from town."
+item.reinforced_bow.name,Arco rinforzato,Reinforced bow
+item.reinforced_bow.desc,"Un arco con le guance di ferro, fatto alla Fucina: tira più forte di quello della città.","A bow with iron-clad limbs, made at the Forge: it shoots harder than the one from town."
+item.iron_breastplate.name,Corazza di ferro,Iron breastplate
+item.iron_breastplate.desc,"Piastre di ferro battuto sul petto e sulla schiena; la indossa chiunque.","Hammered iron plates on chest and back; anyone can wear it."
+item.iron_helmet.name,Elmo di ferro,Iron helmet
+item.iron_helmet.desc,"Un elmo forgiato al campo: ferma più colpi del cuoio; lo indossa chiunque.","A helmet forged at the camp: it stops more blows than leather; anyone can wear it."
+structure.forge.name,Fucina,Forge
+recipe.forged_sword.name,Spada forgiata,Forged sword
+recipe.reinforced_bow.name,Arco rinforzato,Reinforced bow
+recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
+recipe.iron_helmet.name,Elmo di ferro,Iron helmet
+crafting.needs_job,Serve il job {job},Requires the {job} job
+crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
+crafting.craft,Lavora,Craft
+crafting.close,Chiudi,Close
+crafting.crafted,Pronto: {item},Done: {item}
+crafting.crafted_ground,"Pronto: {item}. Non ti entrava, è a terra accanto a te","Done: {item}. It did not fit, it is on the ground next to you"
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · Esc or B: close"
 inventory.title,Inventario,Inventory
 inventory.slot.head,Testa,Head
 inventory.slot.neck,Collana,Neck
@@ -338,6 +358,12 @@ error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","
 error.slot_empty,Il posto è vuoto,The slot is empty
 error.item_does_not_fit,Lì non entra,It does not fit there
 error.invalid_quantity,Quantità non valida,Invalid quantity
+error.crafting_unknown_recipe,Questa ricetta non esiste,This recipe does not exist
+error.crafting_wrong_job,Questa ricetta è di un altro job,This recipe belongs to another job
+error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
+error.crafting_done,Pronto,Done
+error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
+error.crafting_left_on_ground,"Non ti entrava: è a terra accanto a te","It did not fit: it is on the ground next to you"
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
@@ -429,6 +455,7 @@ hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
+interaction.work,Lavora: {name},Work: {name}
 interaction.pick_up,Raccogli {name},Pick up {name}
 interaction.corpse,Fruga il corpo di {name},Search the body of {name}
 interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)

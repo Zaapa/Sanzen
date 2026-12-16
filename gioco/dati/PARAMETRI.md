@@ -183,6 +183,19 @@ manca, la indossano tutte).
 | `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
 | `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |
+| `oggetti.json` | `forged_sword` | Spada forgiata | arma, `damage` 9, `classTags` `melee`; dalla Fucina (SNZ-27) |
+| `oggetti.json` | `reinforced_bow` | Arco rinforzato | arma, `damage` 8, `classTags` `ranged`; dalla Fucina |
+| `oggetti.json` | `iron_breastplate` | Corazza di ferro | armatura, `damageReduction` 4, per tutte le classi; dalla Fucina |
+| `oggetti.json` | `iron_helmet` | Elmo di ferro | armatura, `damageReduction` 3, per tutte le classi; dalla Fucina |
+
+### La Fucina (SNZ-27)
+
+Segnaposto anche questi. `strutture.json` ha la struttura `forge` (Fucina; i campi li aggiunge SNZ-26) e `ricette.json` le sue
+quattro ricette, tutte del job `blacksmith`, ognuna con `structureId`, `job`, `ingredients` (`itemId`, `quantity` da 1, ogni
+oggetto una volta) e `product` (`itemId`, `quantity`): `forged_sword` 4 `iron_ore`, `reinforced_bow` 3, `iron_breastplate` 6,
+`iron_helmet` 3. Ogni prodotto supera gli oggetti dello stesso tipo e della stessa classe che nessuna ricetta produce (la prova
+`RecipeDefinitionTests`); il confronto col catalogo del fabbro della città arriva con la sua card. Le icone riusano modelli che
+c'erano già (`amb_spada`, `mod_arco_corto`, `mod_corazza_guerriero`, `amb_elmo`).
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
 

@@ -1,3 +1,16 @@
 {
-  "entries": []
+  "entries": [
+    { "id": "forged_sword", "structureId": "forge", "job": "blacksmith",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 4 } ],
+      "product": { "itemId": "forged_sword", "quantity": 1 } },
+    { "id": "reinforced_bow", "structureId": "forge", "job": "blacksmith",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 3 } ],
+      "product": { "itemId": "reinforced_bow", "quantity": 1 } },
+    { "id": "iron_breastplate", "structureId": "forge", "job": "blacksmith",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 6 } ],
+      "product": { "itemId": "iron_breastplate", "quantity": 1 } },
+    { "id": "iron_helmet", "structureId": "forge", "job": "blacksmith",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 3 } ],
+      "product": { "itemId": "iron_helmet", "quantity": 1 } }
+  ]
 }

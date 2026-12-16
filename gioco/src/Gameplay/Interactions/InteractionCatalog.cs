@@ -34,16 +34,16 @@ public sealed class InteractionCatalog
 
     /// <summary>
     /// I posti delle interazioni del luogo <paramref name="plan"/>, figli di <paramref name="place"/>, che ha l'angolo del luogo
-    /// nella sua origine; nell'ordine dei marcatori.
+    /// nella sua origine; nell'ordine dei marcatori. Con <paramref name="only"/>, solo quelli dei marcatori che sceglie.
     /// </summary>
-    public IReadOnlyList<InteractionSpot> Place(LevelPlan plan, Node3D place)
+    public IReadOnlyList<InteractionSpot> Place(LevelPlan plan, Node3D place, Func<LevelMarkerKind, bool>? only = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(place);
         var spots = new List<InteractionSpot>();
         foreach (var marker in plan.Markers)
         {
-            if (_interactions.TryGetValue(marker.Kind, out var interaction) && PlaceUse.Offers(plan.Level.Kind, marker.Kind))
+            if (_interactions.TryGetValue(marker.Kind, out var interaction) && PlaceUse.Offers(plan.Level.Kind, marker.Kind) && (only is null || only(marker.Kind)))
             {
                 var spot = interaction.Create(marker);
                 place.AddChild(spot, true);

@@ -17,4 +17,7 @@ public enum LevelMarkerKind
     Chest,
     Merchant,
     Light,
+
+    /// <summary>Una struttura in cui si lavora (SNZ-27), con l'id di <c>strutture.json</c>: <c>struttura &lt;x&gt; &lt;strato&gt; &lt;z&gt; &lt;struttura&gt;</c>.</summary>
+    Structure,
 }

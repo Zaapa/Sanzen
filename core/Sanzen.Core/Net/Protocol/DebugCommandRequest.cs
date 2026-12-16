@@ -7,7 +7,7 @@ namespace Sanzen.Core.Net.Protocol;
 public sealed record DebugCommandRequest(string Line)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
-    public const byte TypeId = 20;
+    public const byte TypeId = 22;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 
