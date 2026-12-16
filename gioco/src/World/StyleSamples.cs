@@ -16,6 +16,9 @@ namespace Sanzen.World;
 /// <see cref="DungeonKey"/> nella stanza del dungeon; stanno lontano dalla scena di prova, oltre ciò che la camera
 /// disegna, e ognuno ha la sua luce. Chi riprende la partita da uno dei due lo ritrova. <see cref="PhotoKey"/> salva
 /// nella cartella dei salvataggi ciò che si vede e un resoconto, per mandarli a chi sviluppa.
+/// <para>In gruppo (SNZ-130) i due tasti li ha chi ospita, e portano tutti: l'ospite va all'inizio, e <see cref="MatchSync.Gather"/> mette
+/// ognuno degli altri al suo posto libero accanto a lui; il client costruisce il luogo e poi ci va. Chi entra dopo, o rientra, arriva dove sta
+/// il gruppo. Su un client i due tasti mostrano un avviso, <see cref="HostDecidesKey"/>.</para>
 /// </summary>
 public partial class StyleSamples : Node
 {
@@ -30,6 +33,9 @@ public partial class StyleSamples : Node
     /// qualcosa manca. Lo usa <c>strumenti/build</c>: ciò che l'esportazione perde si vede solo nell'eseguibile.
     /// </summary>
     public const string CheckArgument = "--style-samples-check";
+
+    /// <summary>L'avviso a chi si è unito e preme <see cref="CampKey"/> o <see cref="DungeonKey"/>: decide chi ospita.</summary>
+    public const string HostDecidesKey = "debug.samples.host_decides";
 
     public const string CampLevel = "campo_campione";
     public const string DungeonLevel = "dungeon_campione";
@@ -168,7 +174,16 @@ public partial class StyleSamples : Node
         return text.ToString().TrimEnd();
     }
 
-    public override void _Ready() => Callable.From(Resume).CallDeferred();
+    public override void _Ready()
+    {
+        if (Match is { } match)
+        {
+            match.GatherHandler = Follow;
+            match.GatherArea = at => Covers(at.X);
+        }
+
+        Callable.From(Resume).CallDeferred();
+    }
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -182,18 +197,60 @@ public partial class StyleSamples : Node
             GetViewport().SetInputAsHandled();
             Go(key.PhysicalKeycode == DungeonKey);
         }
+        else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: CampKey or DungeonKey } && Place.DebugCommandsEnabled && IsClient)
+        {
+            GetViewport().SetInputAsHandled();
+            Place.LevelNotice.ShowText(Tr(HostDecidesKey));
+            GD.Print("[campioni] su un client i luoghi campione li sceglie chi ospita");
+        }
     }
 
-    /// <summary>Apre un luogo campione e ci porta il personaggio, se i comandi di prova sono accesi.</summary>
+    /// <summary>Apre un luogo campione e ci porta il personaggio, se i comandi di prova sono accesi; in gruppo, anche tutti gli altri.</summary>
     public void Go(bool dungeon) => Open(() =>
     {
         Show(dungeon);
         Place.Player.GlobalPosition = Shown!.GetNode<Node3D>("Start").GlobalPosition;
         Place.Camera.SetLook(0f, Mathf.DegToRad(-8f));
+        Match?.Gather(Level!.Name, Place.Player.GlobalPosition);
     });
 
-    // Su un client il posto del personaggio lo controlla l'ospite, che lo riporterebbe indietro.
-    private bool CanShow => Place.DebugCommandsEnabled && Place.GetNodeOrNull<MatchSync>("Match") is not { IsClient: true };
+    private MatchSync? Match => Place.GetNodeOrNull<MatchSync>("Match");
+
+    private bool IsClient => Match is { IsClient: true };
+
+    // Su un client il posto del personaggio lo controlla l'ospite, che lo riporterebbe indietro: i luoghi li sceglie lui, per tutti.
+    private bool CanShow => Place.DebugCommandsEnabled && !IsClient;
+
+    // Sul client: l'ospite porta il gruppo in un luogo campione. Lo si costruisce sotto «Caricamento…», se non c'è già, e poi ci si va.
+    private void Follow(string level, Action arrive)
+    {
+        if (level is not (CampLevel or DungeonLevel))
+        {
+            GD.PushWarning($"[campioni] l'ospite porta il gruppo in un luogo che non è un campione: {level}");
+            arrive();
+            return;
+        }
+
+        void Enter()
+        {
+            if (Level?.Name != level || Shown is null)
+            {
+                Show(level == DungeonLevel);
+            }
+
+            arrive();
+            Place.Camera.SetLook(0f, Mathf.DegToRad(-8f));
+        }
+
+        if (Place.UnderLoading is { } underLoading)
+        {
+            underLoading(Enter);
+        }
+        else
+        {
+            Enter();
+        }
+    }
 
     // Sotto «Caricamento…», che è della scena principale: se il luogo non si costruisce, riporta lei al menu.
     private void Open(Action open)
@@ -249,7 +306,11 @@ public partial class StyleSamples : Node
     {
         if (IsInsideTree() && Covers(Place.Player.GlobalPosition.X))
         {
-            Open(() => Show(Place.Player.GlobalPosition.X > (CampX + DungeonX) / 2f));
+            Open(() =>
+            {
+                Show(Place.Player.GlobalPosition.X > (CampX + DungeonX) / 2f);
+                Match?.Gather(Level!.Name, Shown!.GetNode<Node3D>("Start").GlobalPosition);
+            });
         }
     }
 

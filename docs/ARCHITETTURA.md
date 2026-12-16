@@ -156,7 +156,11 @@
 > suoi attacchi viaggiano nel posto dei salti dello stato del corpo (`IShownGestures`): nessun messaggio nuovo, `protocolVersion` invariato. L'avviso
 > fuori schermo all'attacco, `enemies.attackReach`, `senses.grudgeSeconds`; la partita dei nemici in `test-combattimento` (§9.6).
 >
-> **Versione 1.40** (16/12/2026, card SNZ-42): la morte, il corpo e la rinascita (§6.1 «Da morti», §7.3 «Da morti»): `Core/Rules/Death` (`Deaths`,
+> **Versione 1.40** (16/12/2026, card SNZ-130, rete): in gruppo F7 e F6, i luoghi campione dei comandi di prova, li ha chi ospita e portano
+> tutti (§6.4, «I luoghi di prova in gruppo»): ognuno al suo posto libero accanto all'inizio (`GroupSeats`), con la RPC `GatherAt`;
+> chi entra dopo o rientra arriva lì. `protocolVersion` 20. La prova `test-gruppo` (§9.6).
+>
+> **Versione 1.41** (16/12/2026, card SNZ-42): la morte, il corpo e la rinascita (§6.1 «Da morti», §7.3 «Da morti»): `Core/Rules/Death` (`Deaths`,
 > `Belongings`) e `DeathSystem`, l'evento `RespawnDue`, i corpi nella partita (`Core/Save/Corpses`, salvataggio alla **versione 7**, §8.2), i punti
 > accanto ai letti (`Core/Levels/BedSpots`), `death` in `parametri.json` (§8.1). In rete il corpo è un'entità ferma dell'ospite (`corpse`), e la
 > rinascita di un client è una nuova epoca del suo corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`: nessun messaggio nuovo,
@@ -559,6 +563,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **I luoghi di prova in gruppo** (SNZ-130, `protocolVersion` 20). I luoghi campione (F7 il campo con la piazza, F6 il dungeon) sono un
+  comando di prova, e in gruppo li ha solo chi ospita, perché è lui che controlla dove sta ognuno: un client che li preme legge un avviso
+  («In gruppo i luoghi di prova li sceglie chi ospita»), e non va da nessuna parte. L'ospite va all'inizio del luogo e ci porta tutti
+  (`MatchSync.Gather`): a ognuno sceglie un posto libero accanto all'inizio, il primo di un quadrato di posti a 1,2 m che ha spazio per il
+  corpo (lo guarda il `GroundProbe` dell'ospite, che ha costruito il luogo) ed è a 1,2 m da quelli già presi (`Core/Net/Protocol/GroupSeats`).
+  Glielo dice la RPC affidabile `GatherAt` (il nome del luogo, l'epoca, il posto): il client costruisce il luogo sotto «Caricamento…», ci
+  mette il personaggio e lo dice con la sua posizione, che l'ospite accetta senza guardare il cammino perché è il posto che gli ha dato
+  (entro 0,5 m). Da lì valgono le regole di sempre (§6.1). Chi entra dopo, o rientra, riceve `GatherAt` al posto di `PlaceOwnState`, con un
+  posto libero fra quelli in cui stanno gli altri in quel momento; e sul client il punto salvato del personaggio non conta più, una volta che
+  l'ospite ha detto dove comincia. Senza il gruppo in un luogo di prova, chi era rimasto in uno comincia dal punto della scena, non nel vuoto.
+  Senza comandi di prova, sull'ospite, niente cambia.
 - **L'ora** (SNZ-23, `protocolVersion` 13) la decide l'ospite: `GameCalendar.Decide` da soli e sull'ospite, `GameCalendar.Follow` su un
   client, che fra un messaggio e l'altro va avanti da sé e non pubblica `DayStarted`. La dice `TimeUpdate` (14: giorno, minuto, parte del
   minuto, tempo trascorso e se l'ospite è in pausa; RPC affidabile `ShowTime`, solo dall'ospite): a chi entra nel mondo, anche prima che
@@ -2268,7 +2283,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

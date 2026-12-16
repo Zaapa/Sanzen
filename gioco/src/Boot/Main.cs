@@ -342,7 +342,12 @@ public partial class Main : Node3D
         var body = testPlay.Player.GetNode<ModularRig>("Body");
         Wardrobe?.Dress(body, local.Appearance);
         Wardrobe?.Outfits.Wear(body, local.CharacterClass.Value);
-        testPlay.Player.GlobalPosition = PointOf(start);
+        if (_match is not { IsClient: true, IsPlaced: true })
+        {
+            // Su un client, da quando l'ospite ha detto dove comincia, lo mette lui: col gruppo in un luogo di prova non è il punto salvato (SNZ-130).
+            testPlay.Player.GlobalPosition = PointOf(start);
+        }
+
         testPlay.Places?.Follow();
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
