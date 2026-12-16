@@ -24,7 +24,7 @@ PreviewMargin = 1.2
 PreviewMinExtent = 0.6
 
 [node name="View" type="SubViewportContainer" parent="."]
-custom_minimum_size = Vector2(300, 350)
+custom_minimum_size = Vector2(420, 500)
 layout_mode = 2
 size_flags_vertical = 3
 stretch = true

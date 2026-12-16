@@ -71,7 +71,7 @@ expand_margin_right = 6.0
 expand_margin_bottom = 6.0
 
 [node name="ColorSwatch" type="Button"]
-custom_minimum_size = Vector2(40, 40)
+custom_minimum_size = Vector2(56, 56)
 toggle_mode = true
 theme_override_styles/normal = SubResource("StyleBoxFlat_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_hover")

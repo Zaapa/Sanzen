@@ -9,7 +9,7 @@ script = ExtResource("1_new_game")
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"HeaderLabel"
 text = "menu.new_game.title"
 
 [node name="Hint" type="Label" parent="."]

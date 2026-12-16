@@ -288,7 +288,7 @@ public partial class AppearancePicker : VBoxContainer
         row.AddThemeConstantOverride("separation", RowSeparation);
         var heading = new HBoxContainer();
         heading.AddChild(new Label { Text = TitleKey(slot) });
-        var name = new Label { ThemeTypeVariation = "HeaderSmall" };
+        var name = new Label { ThemeTypeVariation = "ValueLabel" };
         heading.AddChild(name);
         row.AddChild(heading);
         var flow = new HFlowContainer();
