@@ -1,3 +1,5 @@
+using Sanzen.Core.Data.Definitions;
+
 namespace Sanzen.Core.Levels;
 
 /// <summary>
@@ -20,6 +22,12 @@ public sealed record LevelPlan(
     IReadOnlyList<PlacedLight> Lights,
     IReadOnlyList<LevelMarker> Markers)
 {
+    /// <summary>
+    /// Le misure della tipologia che la stanza del dungeon dichiara (SNZ-168), da <c>tipologie_stanze.json</c>; <c>null</c> se non ne dice
+    /// nessuna, e per gli altri luoghi.
+    /// </summary>
+    public RoomTypeDef? RoomType { get; init; }
+
     /// <summary>Dove si comincia: il mezzo della cella, alla quota del suo strato, del marcatore <c>inizio</c>, o <c>null</c> se non c'è.</summary>
     public (float X, float Y, float Z)? Start =>
         Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Start) is { } start ? (start.X + 0.5f, start.Layer - 1f, start.Z + 0.5f) : null;

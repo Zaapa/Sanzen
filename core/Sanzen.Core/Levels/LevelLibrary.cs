@@ -84,7 +84,12 @@ public sealed class LevelLibrary
         _levels.TryGetValue(name, out var level) ? level : throw new KeyNotFoundException($"Nessun luogo «{name}» in gioco/livelli.");
 
     /// <summary>Il luogo pronto da costruire, con gli edifici dentro.</summary>
-    public LevelPlan PlanOf(string name) => new LevelPlanner(Get(name), _levels, _content.Pieces).Plan();
+    public LevelPlan PlanOf(string name)
+    {
+        var level = Get(name);
+        var plan = new LevelPlanner(level, _levels, _content.Pieces).Plan();
+        return level.RoomType is { } type && _content.RoomTypes.TryGet(new RoomTypeId(type.Name), out var definition) ? plan with { RoomType = definition } : plan;
+    }
 
     private static void CheckReferences(Level level, Dictionary<string, Level> levels, ContentDb content, List<ContentError> errors)
     {
@@ -155,6 +160,12 @@ public sealed class LevelLibrary
             {
                 Report(marker.Line, "marcatori", ContentErrorCodes.UnknownReference, $"{marker.Id} → {content.Merchants.FileName}");
             }
+        }
+
+        // La tipologia che una stanza dice c'è (SNZ-168); se non ne dice nessuna, lo dice il controllo.
+        if (level.RoomType is { } type && !content.RoomTypes.TryGet(new RoomTypeId(type.Name), out _))
+        {
+            Report(type.Line, "tipo", ContentErrorCodes.UnknownReference, $"{type.Name} → {content.RoomTypes.FileName}");
         }
 
         CheckCount(level, levels, errors);

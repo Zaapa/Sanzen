@@ -1,0 +1,9 @@
+{
+  "entries": [
+    { "id": "piccola", "sideMin": 12, "sideMax": 16, "corridorMin": 6, "corridorMax": 8, "ceiling": 6, "passageWidth": 2, "passageHeight": 3 },
+    { "id": "media", "sideMin": 16, "sideMax": 24, "corridorMin": 6, "corridorMax": 8, "ceiling": 6, "passageWidth": 2, "passageHeight": 3 },
+    { "id": "grande", "sideMin": 24, "sideMax": 32, "corridorMin": 6, "corridorMax": 8, "ceiling": 6, "passageWidth": 2, "passageHeight": 3 },
+    { "id": "arena", "sideMin": 32, "sideMax": 40, "corridorMin": 6, "corridorMax": 8, "ceiling": 10, "passageWidth": 2, "passageHeight": 3 },
+    { "id": "prova", "sideMin": 8, "sideMax": 16, "corridorMin": 4, "corridorMax": 8, "ceiling": 4, "passageWidth": 2, "passageHeight": 3 }
+  ]
+}

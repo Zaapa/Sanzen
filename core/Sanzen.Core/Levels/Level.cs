@@ -34,4 +34,11 @@ public sealed record Level(
     IReadOnlyList<LevelCopy> Copies,
     IReadOnlyList<LevelSowing> Sowings,
     IReadOnlyList<LevelBuilding> Buildings,
-    IReadOnlyList<LevelMarker> Markers);
+    IReadOnlyList<LevelMarker> Markers)
+{
+    /// <summary>
+    /// La tipologia di una stanza del dungeon (SNZ-168), scritta dopo il tipo: <c>tipo stanza media</c>. Le sue misure sono in
+    /// <c>tipologie_stanze.json</c>; <c>null</c> se la riga non la dice, e per gli altri tipi.
+    /// </summary>
+    public LevelRoomType? RoomType { get; init; }
+}

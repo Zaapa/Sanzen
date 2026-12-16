@@ -1,7 +1,7 @@
 sanzen-livello 1
 // La stanza di dungeon campione di SNZ-6, rifatta in SNZ-108: stanza 10 × 8, porta, corridoio largo 4.
 nome dungeon_campione
-tipo stanza
+tipo stanza prova           // la tipologia: le misure di tipologie_stanze.json (SNZ-168)
 ambiente chiuso cripta
 seme 7
 dimensioni 12 6 19
