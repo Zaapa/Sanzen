@@ -19,18 +19,19 @@ from genera_ambienti import CARTELLA, LATI, T, Toppa, piastrelle
 from genera_arredi import Arredo
 from genera_conca import GIOCO, NIENTE, SASSO, Pezzo, montagna
 from genera_conca_luogo import scrivi
-from genera_grotta import Faccia, parete
-from genera_roccia import rumore
+from genera_grotta import CIMA, FINE, SPESSA, TETTO, Faccia, parete, pietra, solo, togli
+from genera_roccia import masse, piene_di, rumore
 
 COLORI = {
     'roccia viva, muschio': ['#1c2e22', '#25392a', '#2f4733', '#3a573d', '#476a47'],
     'roccia viva, radici': ['#241a15', '#30231b', '#3d2e23', '#4b3a2d'],
     'roccia viva, gambo': ['#5d6461', '#79817c', '#99a29a'],
     'roccia viva, lume': ['#2b7f8c', '#45aeb5', '#7fd9d2', '#c6f7ee'],
+    'roccia viva, acqua': ['#111c22', '#16252c', '#1d3038', '#2c4950', '#46676b'],
     'tema cera, cera': ['#6e604a', '#8a7b5f', '#a69676', '#c0b08c', '#d6c8a3'],
     'tema cera, stoppino': ['#1a1613'],
 }
-CHIAVI = {'muschio': 'muschio vivo', 'radici': 'radici', 'gambo': 'gambo', 'lume': 'lume', 'cera': 'cera vecchia', 'stoppino': 'stoppino'}
+CHIAVI = {'muschio': 'muschio vivo', 'radici': 'radici', 'gambo': 'gambo', 'lume': 'lume', 'acqua': 'acqua ferma', 'cera': 'cera vecchia', 'stoppino': 'stoppino'}
 for _nome, _toni in COLORI.items():
     T[CHIAVI[_nome.split(', ')[1]]] = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in _toni]
 
@@ -294,14 +295,15 @@ def cera_colata_parete():
 CANDELE = ((-3.5, 2.5, 5, 22), (2, 3, 4, 16), (5, -3, 4, 11), (-3.5, -4.5, 3, 8), (-8.5, -1.5, 3, 13), (8.5, 4.5, 3, 6))
 
 
-def candela_grande(m, n, x, z, largo, alto, r, accesa=True):
+def candela_grande(m, n, x, z, largo, alto, r, accesa=True, piede=0, sopra='sopra'):
     """Il fusto, le colature dall'orlo, lo stoppino e, se è accesa, la fiamma. Tutto sta sulla griglia del fusto: così, se una
-    faccia cade sul piano di un'altra, scosta() sposta la candela intera di mezza unità."""
+    faccia cade sul piano di un'altra, scosta() sposta la candela intera di mezza unità. `piede`: dove poggia, in unità."""
     g = largo / 2
     lx, lz = x - g + g // 1, z - g + g // 1  # il texel di mezzo, o il primo dopo il mezzo
-    m.cubo(f'fusto_{n}', (x - g, 0, z - g), (x + g, alto, z + g), {'lati': 'cera', 'up': 'sopra', 'down': 'sopra'})
+    m.cubo(f'fusto_{n}', (x - g, piede, z - g), (x + g, piede + alto, z + g), {'lati': 'cera', 'up': sopra, 'down': sopra})
+    alto += piede
     for c, lato in enumerate(r.sample(('west', 'east', 'north', 'south'), 2)):
-        lungo = r.randint(3, max(4, alto // 2))
+        lungo = r.randint(3, max(4, (alto - piede) // 2))
         a = {'west': (x - g - 1, lz), 'east': (x + g, lz), 'north': (lx, z - g - 1), 'south': (lx, z + g)}[lato]
         m.cubo(f'colatura_{n}_{c + 1}', (a[0], alto - lungo + 0.5, a[1]), (a[0] + 1, alto + 0.5, a[1] + 1), 'cera')
     m.cubo(f'stoppino_{n}', (lx, alto, lz), (lx + 1, alto + 1, lz + 1), 'stoppino')
@@ -369,7 +371,248 @@ def grotta_parete_cera():
     return m
 
 
-PEZZI = (muschio_parete, funghi_grappolo, radici_pendenti, stalagmiti, cera_colata_parete, candele_gruppo, cera_mucchio, grotta_parete_cera)
+# ---- seconda parte: i pezzi che mancano ai criteri ------------------------------------------------------------
+
+def acqua(w, h, seme):
+    """L'acqua ferma di una pozza: scura, con qualche riflesso."""
+    a = T['acqua ferma']
+    t = piastrelle(w, h, a[0:3], seme, w * h // 10, (2, 5))
+    r = random.Random(seme + 1)
+    for _ in range(w * h // 40):
+        x, y = r.randint(0, w - 3), r.randint(0, h - 1)
+        t.rett(x, y, r.randint(1, 3), 1, a[r.choice((3, 3, 4))])
+    return t
+
+
+def muschio_terra():
+    """Una macchia di muschio a terra, 2,5 × 2 m: un tappeto basso e, nel mezzo, cuscini più alti a due piani."""
+    m = Tema('amb_muschio_terra', {'muschio': muschio(64, 16, 1951), 'sopra': muschio(64, 16, 1952)})
+    lati = {'lati': 'muschio', 'up': 'sopra', 'down': 'sopra'}
+    base = macchia(1953, 0, 0, 20, 15, 2)
+    cuscini = macchia(1954, -3, 1, 12, 9, 2, 0.8) & base
+    tappeto(m, 'tappeto', base, 2, 0, 1, lati)
+    tappeto(m, 'cuscino', cuscini, 2, 1, 1, lati)
+    tappeto(m, 'ciuffo', macchia(1955, 4, -2, 6, 5, 2) & cuscini, 2, 2, 1, lati)
+    m.pulisci(fondo=0)
+    return m
+
+
+# I funghi piccoli: (x, z, gambo alto, gambo largo, cappello largo, cappello alto).
+FUNGHI_PICCOLI = ((-4, 2, 3, 1, 3, 1), (3, -1, 2, 1, 2, 1), (0, 4, 4, 1, 3, 1), (5, 4, 2, 1, 2, 1), (-2, -3, 2, 1, 2, 1), (-6, -2, 3, 1, 2, 1))
+
+
+def funghi_piccoli():
+    """Sei funghi piccoli su due ciuffi di muschio: i cappelli fanno luce da sé, ma il pezzo non ha una luce sua (i punti bui)."""
+    m = Tema('amb_funghi_piccoli', {'gambo': piastrelle(16, 16, T['gambo'], 1961, 30, (1, 3)), 'muschio': muschio(32, 16, 1962)}, {'lume': lume(1963)})
+    tappeto(m, 'muschio', macchia(1964, -2, 0, 7, 6, 2) | macchia(1965, 4, 3, 4, 3, 2), 2, 0, 1, 'muschio')
+    for n, (x, z, alto, largo, cappello, spesso) in enumerate(FUNGHI_PICCOLI):
+        g, c = largo / 2, cappello / 2
+        m.cubo(f'gambo_{n + 1}', (x - g, 0, z - g), (x + g, alto, z + g), 'gambo')
+        m.cubo(f'cappello_{n + 1}', (x - c, alto, z - c), (x + c, alto + spesso, z + c), 'lume')
+    scosta(m, 'gambo', 'cappello')
+    m.pulisci(fondo=0)
+    return m
+
+
+def pozza():
+    """Una pozza d'acqua ferma, 2,5 × 2 m: l'acqua a un'unità da terra, chiusa da un orlo di muschio a due altezze e da qualche
+    ciottolo. Non ferma."""
+    m = Tema('amb_pozza', {'acqua': acqua(64, 16, 1971), 'riva': muschio(64, 16, 1972), 'sopra': muschio(64, 16, 1973),
+                           'ciottolo': piastrelle(16, 16, T['gambo'][:2] + T['radici'][2:3], 1974, 20, (1, 3))})
+    lati = {'lati': 'riva', 'up': 'sopra', 'down': 'sopra'}
+    acqua_celle = macchia(1975, 0, 0, 16, 11, 2)
+    dentro = macchia(1976, 0, 0, 19, 14, 2) - acqua_celle
+    fuori = macchia(1977, 0, 0, 22, 17, 2) - dentro - acqua_celle
+    tappeto(m, 'acqua', acqua_celle, 2, 0, 1, {'lati': 'acqua', 'up': 'acqua', 'down': 'acqua'})
+    tappeto(m, 'orlo', dentro, 2, 0, 2, lati)
+    tappeto(m, 'riva', fuori, 2, 0, 1, lati)
+    r = random.Random(1978)
+    orlo = sorted(dentro)
+    for n, (i, k) in enumerate(r.sample(orlo, 5)):
+        m.cubo(f'ciottolo_{n + 1}', (i * 2, 2, k * 2), (i * 2 + 2, 2 + r.choice((1, 2)), k * 2 + 2), 'ciottolo')
+    scosta(m, 'ciottolo')
+    m.pulisci(fondo=0)
+    return m
+
+
+# I massi: (x, z, largo, alto, profondo, giro); il primo ha una spalla sopra. Il più alto arriva a 1 m.
+MASSI = ((-4, 1, 14, 11, 11, 18), (7, -3, 9, 9, 8, -25), (3, 7, 6, 6, 5, 40))
+
+
+def massi():
+    """Tre massi caduti, della roccia della grotta: il grande, con la spalla, arriva a 1 m. Fermano chi cammina, non la camera."""
+    m = montagna('amb_massi')
+    for n, (x, z, w, h, p, giro) in enumerate(MASSI):
+        m.cubo(f'masso_{n + 1}', (x - w / 2, -1, z - p / 2), (x + w / 2, h, z + p / 2), SASSO, (0, giro, 0), [x, 0, z])
+    m.cubo('masso_1_spalla', (-8, 10, -2), (1, 16, 5), SASSO, (0, 18 + 22.5, 0), [-3.5, 10, 1.5])
+    m.senza_fondo()
+    m.ferma += [(-11, 0, -5, 3, 16, 7), (2, 0, -7, 12, 9, 1)]
+    return m
+
+
+# Le stalattiti: (x, z, piani dall'alto: largo, profondo, lungo).
+STALATTITI = ((-3, 1, ((9, 8, 5), (6, 6, 6), (4, 4, 6), (2, 2, 5), (1, 1, 2))), (5, -2, ((7, 6, 5), (4, 4, 6), (2, 2, 4), (1, 1, 2))),
+              (-8, -5, ((5, 5, 4), (3, 3, 5), (1, 1, 3))), (8, 6, ((4, 4, 3), (2, 2, 4), (1, 1, 2))))
+
+
+def stalattiti():
+    """Quattro stalattiti che pendono dal soffitto di 4 m: escono dalla lastra a 4,4 m e la più lunga arriva a 2,6 m da terra,
+    sopra la testa: la più lunga arriva a 2,5 m da terra. Roccia della grotta, con lo shader; non fermano."""
+    m = montagna('amb_stalattiti')
+    for s, (x, z, piani) in enumerate(STALATTITI):
+        r = random.Random(1981 + s)
+        y, dx, dz = 72, 0, 0
+        for p, (w, d, h) in enumerate(piani):
+            a, b = x + dx - w / 2, z + dz - d / 2
+            alto = h + (8 if p == 0 else 0)
+            m.cubo(f'stalattite_{s + 1}_{p + 1}', (a, y - alto, b), (a + w, y, b + d), SASSO)
+            y -= alto
+            dx, dz = dx + r.choice((-0.5, 0, 0.5)), dz + r.choice((-0.5, 0, 0.5))
+    scosta(m, 'stalattite')
+    m.pulisci(senza=('up',))
+    return m
+
+
+# Le radici che escono dalla roccia: (x, a che altezza escono, fin dove sporgono, fin dove corrono a terra, larghe).
+RADICI_ROCCIA = ((-12, 22, -4, -13, 2), (-5, 34, -3, -9, 2), (4, 16, -5, -15, 2), (10, 28, -2, -7, 1), (-9, 10, -3, -8, 1), (14, 12, -2, -10, 1))
+
+
+def radici_roccia():
+    """Radici che escono dalla parete con un nodo, piegano a terra e corrono sul pavimento, con qualche barba di lato. L'origine
+    è sulla linea della parete; non fermano."""
+    m = Tema('amb_radici_roccia', {'radici': radici(32, 48, 1991), 'testa': radici(32, 16, 1992)})
+    lati = {'lati': 'radici', 'up': 'testa', 'down': 'testa'}
+    r = random.Random(1993)
+    for n, (x, y, fuori, terra, l) in enumerate(RADICI_ROCCIA):
+        m.cubo(f'nodo_{n + 1}', (x - 1, y - 1, -1), (x + l + 1, y + l + 1, 6), lati)
+        m.cubo(f'radice_{n + 1}_1', (x, y, fuori), (x + l, y + l, -1), lati)
+        m.cubo(f'radice_{n + 1}_2', (x, 0, fuori), (x + l, y, fuori + l), lati)
+        m.cubo(f'radice_{n + 1}_3', (x, 0, terra), (x + l, l, fuori), lati)
+        lato = r.choice((-1, 1))
+        lungo = r.randint(3, 5)
+        a = x - lungo if lato < 0 else x + l
+        m.cubo(f'radice_{n + 1}_4', (a, 0, terra + 1), (a + lungo, 1, terra + 2), lati)
+    scosta(m, 'radice', 'nodo')
+    m.pulisci(fondo=0)
+    return m
+
+
+def cera_gocce():
+    """Per il piano 5, le prime cere: tre gocce rapprese a terra e tre mozziconi, uno solo acceso. Non ferma."""
+    m = Tema('amb_cera_gocce', {'cera': colata(32, 16, 2001), 'sopra': colata(32, 16, 2002), 'stoppino': Toppa(16, 16, T['stoppino'][0])},
+             {'fiamma': fiammella(2003)})
+    lati = {'lati': 'cera', 'up': 'sopra', 'down': 'sopra'}
+    for n, (x, z, rx, rz) in enumerate(((-3, 2, 5, 4), (6, -4, 3, 3), (-7, -5, 2, 2))):
+        tappeto(m, f'goccia_{n + 1}', macchia(2004 + n, x, z, rx, rz, 1), 1, 0, 1, lati)
+    r = random.Random(2008)
+    for n, (x, z, largo, alto, accesa) in enumerate(((-3.5, 1.5, 3, 5, True), (6, -4, 2, 3, False), (-1, 5, 2, 2, False))):
+        candela_grande(m, n + 1, x, z, largo, alto, r, accesa)
+    scosta(m, 'fusto', 'colatura', 'stoppino', 'fiamma')
+    m.pulisci(fondo=0)
+    return m
+
+
+def cera_colata_terra():
+    """La cera colata sul pavimento, 2,5 × 2 m: una pozza a lobi, gli strati rappresi a due piani e tre rivoli che scorrono via."""
+    m = Tema('amb_cera_colata_terra', {'cera': colata(64, 16, 2011), 'sopra': colata(64, 32, 2012)})
+    lati = {'lati': 'cera', 'up': 'sopra', 'down': 'sopra'}
+    pozza = macchia(2013, -2, 0, 16, 12, 2) | macchia(2014, 9, 5, 8, 6, 2)
+    tappeto(m, 'pozza', pozza, 2, 0, 1, lati)
+    strato = (macchia(2015, -4, -1, 9, 7, 2, 0.8) | macchia(2016, 8, 5, 4, 3, 2)) & pozza
+    tappeto(m, 'strato', strato, 2, 1, 1, lati)
+    tappeto(m, 'colmo', macchia(2017, -5, -2, 4, 3, 2) & strato, 2, 2, 1, lati)
+    rivoli = set()
+    for i0, k0, di, dk, lungo in ((7, -3, 1, -1, 6), (-10, 2, -1, 0, 5), (-3, 6, 0, 1, 5)):
+        rivoli |= {(i0 + di * t, k0 + dk * t + (t // 3 if di and not dk else 0)) for t in range(lungo)}
+    tappeto(m, 'rivolo', rivoli - pozza, 2, 0, 1, lati)
+    m.pulisci(fondo=0)
+    return m
+
+
+def candela_grande_sola():
+    """Una candela grande, sola: 1,9 m di cera larga 6 unità, con le colature, la gonna di cera al piede e la sua pozza."""
+    m = Tema('amb_candela_grande', {'cera': colata(32, 32, 2021), 'sopra': colata(32, 16, 2022), 'stoppino': Toppa(16, 16, T['stoppino'][0])},
+             {'fiamma': fiammella(2023)})
+    lati = {'lati': 'cera', 'up': 'sopra', 'down': 'sopra'}
+    tappeto(m, 'pozza', macchia(2024, 0, 0, 9, 8, 2), 2, 0, 1, lati)
+    m.cubo('gonna', (-4, 1, -4), (4, 4, 4), lati)
+    m.cubo('gonna_2', (-5, 1, -1), (5, 2, 2), lati)
+    candela_grande(m, 1, 0, 0, 6, 30, random.Random(2025))
+    m.pulisci(fondo=0)
+    return m
+
+
+def candelabro_cera():
+    """Un candelabro tutto di cera: un fusto di candele fuse alto 1,6 m, due bracci in croce a 1 e 1,3 m con una candela per
+    capo, e la candela in cima. Accese quelle in cima e su un braccio: tre fiamme, una luce."""
+    m = Tema('amb_candelabro_cera', {'cera': colata(32, 32, 2031), 'sopra': colata(32, 16, 2032), 'stoppino': Toppa(16, 16, T['stoppino'][0])},
+             {'fiamma': fiammella(2033)})
+    lati = {'lati': 'cera', 'up': 'sopra', 'down': 'sopra'}
+    tappeto(m, 'piede', macchia(2034, 0, 0, 8, 7, 2), 2, 0, 1, lati)
+    m.cubo('zoccolo', (-4, 1, -4), (4, 6, 4), lati)
+    m.cubo('colonna', (-2, 6, -2), (2, 26, 2), lati)
+    for n, (x, z, alto) in enumerate(((-4, 2, 9), (4, -2, 7), (2, 4, 5))):  # le candele fuse al fusto, in basso: sulle mezze unità
+        m.cubo(f'fusa_{n + 11}', (x - 1.5, 0, z - 1.5), (x + 1.5, 6 + alto, z + 1.5), lati)
+    m.cubo('braccio_1', (-10, 16, -1), (10, 18, 1), lati)
+    m.cubo('braccio_2', (-1, 21, -8), (1, 23, 8), lati)
+    r = random.Random(2035)
+    capi = ((-9, 0, 18, True), (9, 0, 18, False), (0, -7, 23, False), (0, 7, 23, True))
+    for n, (x, z, piede, accesa) in enumerate(capi):
+        candela_grande(m, n + 1, x, z, 2, 4, r, accesa, piede=piede)
+        m.cubo(f'goccia_{n + 1}', (x - 0.5, piede - 6, z - 0.5), (x + 0.5, piede - 2, z + 0.5), lati)  # la cera colata sotto il braccio
+    candela_grande(m, 5, 0, 0, 2, 5, r, True, piede=26)
+    scosta(m, 'fusa', 'fusto', 'colatura', 'stoppino', 'fiamma', 'goccia')
+    m.pulisci(fondo=0)
+    return m
+
+
+# Le nicchie: (x da, x a, y da, y a), sulla griglia di 4 unità della roccia; sono fonde fino a 6 unità nella roccia.
+NICCHIE = ((-20, -8, 16, 28), (8, 20, 24, 36))
+
+
+def grotta_parete_nicchie():
+    """La parete di 4 m della grotta (la roccia di amb_grotta_parete_b) con due nicchie scavate, a 1 e 1,5 m da terra: dentro
+    candele di cera e la cera colata dal bordo. Attorno alle nicchie la faccia torna sulla linea, così sono fonde 6 unità.
+    Ferma come le pareti."""
+    m = montagna('amb_grotta_parete_nicchie')
+    f = Faccia(1502, -32, 32)
+
+    def vicino(x, y):
+        return any(x0 - 4 < x < x1 + 4 and y0 - 4 < y < y1 + 4 for x0, x1, y0, y1 in NICCHIE)
+
+    def roccia(x, y, z):
+        if any(x0 < x < x1 and y0 < y < y1 for x0, x1, y0, y1 in NICCHIE):
+            return z > 6
+        return z > (0 if vicino(x, y) else f.arretra(x, y))
+    masse(m, 'massa', piene_di(roccia, (-32, 32), (-4, TETTO), (-4, SPESSA), FINE), FINE, pietra, CIMA, senza=('south',))
+    togli(m, ('west', -32), ('east', 32))
+    solo(m, 'dietro', (-32, -4, SPESSA - 1), (32, TETTO, SPESSA), 'south', ('parete', 0, 0))
+    m.ferma.append((-32, 0, 0, 32, TETTO, 16))
+    cera = m.immagine('amb_grotta_parete_nicchie', 32, 32)
+    m.toppa('cera', colata(32, 16, 2041), cera)
+    m.toppa('cera_sopra', colata(16, 16, 2042), cera)
+    m.toppa('stoppino', Toppa(16, 16, T['stoppino'][0]), cera)
+    m.immagini.append((m.nome + '_emissivo', Toppa(16, 16, None), []))
+    m.toppa('fiamma', fiammella(2043), 2)
+    lati = {'lati': 'cera', 'up': 'cera_sopra', 'down': 'cera_sopra'}
+    r = random.Random(2044)
+    candele = (((-17.5, 3.5, 3, 6), (-13, 2, 2, 4), (-10.5, 3.5, 3, 7)), ((11, 3, 2, 6), (15.5, 2.5, 3, 4)))
+    n = 0
+    for v, ((x0, x1, y0, _), dentro) in enumerate(zip(NICCHIE, candele)):
+        m.cubo(f'velo_{v + 1}', (x0, y0, 0), (x1, y0 + 1, 6), lati)
+        m.cubi[-1]['faces']['down'] = dict(NIENTE)
+        for x, z, largo, alto in dentro:
+            n += 1
+            candela_grande(m, n, x, z, largo, alto, r, n in (1, 3, 5), piede=y0 + 1, sopra='cera_sopra')
+        for k, (x, lungo) in enumerate(((x0 + 3, 7), (x1 - 4, 4))):  # la cera che cola dal bordo
+            m.cubo(f'colata_{v + 1}_{k + 1}', (x, y0 - lungo, -1), (x + 2, y0 + 1, 0), lati)
+    scosta(m, 'fusto', 'colatura', 'stoppino', 'fiamma')
+    return m
+
+
+PEZZI = (muschio_parete, funghi_grappolo, radici_pendenti, stalagmiti, cera_colata_parete, candele_gruppo, cera_mucchio, grotta_parete_cera,
+         muschio_terra, funghi_piccoli, pozza, massi, stalattiti, radici_roccia, cera_gocce,
+         cera_colata_terra, candela_grande_sola, candelabro_cera, grotta_parete_nicchie)
 
 SOLO_VISTA = '"blocksWalk": false, "blocksCamera": false'
 RIGHE = {
@@ -381,8 +624,19 @@ RIGHE = {
     'amb_candele_gruppo': '"blocksCamera": false, "boxes": [[-0.625, 0, -0.375, 0.625, 1.375, 0.375]], "visibleTo": 22, "light": { "at": [-0.2, 1.55, 0.15], "color": "#ffb46a", "energy": 1.4, "range": 6, "flickers": true }',
     'amb_cera_mucchio': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
     'amb_grotta_parete_cera': '',
+    'amb_muschio_terra': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_funghi_piccoli': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 18',
+    'amb_pozza': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_massi': '"blocksCamera": false',
+    'amb_stalattiti': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_radici_roccia': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_cera_gocce': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22, "light": {{ "at": [-0.22, 0.45, 0.09], "color": "#ffb46a", "energy": 0.5, "range": 3, "flickers": true }}',
+    'amb_cera_colata_terra': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_candela_grande': '"blocksCamera": false, "boxes": [[-0.1875, 0, -0.1875, 0.1875, 1, 0.1875]], "visibleTo": 22, "light": { "at": [0, 2.05, 0], "color": "#ffb46a", "energy": 0.8, "range": 4.5, "flickers": true }',
+    'amb_candelabro_cera': '"blocksCamera": false, "boxes": [[-0.25, 0, -0.25, 0.25, 1, 0.25]], "visibleTo": 22, "light": { "at": [0, 2.05, 0], "color": "#ffb46a", "energy": 1, "range": 5, "flickers": true }',
+    'amb_grotta_parete_nicchie': '"light": { "at": [-0.875, 1.45, -0.15], "color": "#ffb46a", "energy": 0.7, "range": 4, "flickers": true }',
 }
-CON_SCENA = {'amb_stalagmiti', 'amb_grotta_parete_cera'}
+CON_SCENA = {'amb_stalagmiti', 'amb_grotta_parete_cera', 'amb_massi', 'amb_stalattiti', 'amb_grotta_parete_nicchie'}
 
 
 def riga_pezzo(m):

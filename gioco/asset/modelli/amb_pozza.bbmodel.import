@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cg5sxu38lcaow"
+path="res://.godot/imported/amb_pozza.bbmodel-d996655acba511490de7e93b330105bd.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pozza.bbmodel"
+dest_files=["res://.godot/imported/amb_pozza.bbmodel-d996655acba511490de7e93b330105bd.scn"]
+
+[params]
+

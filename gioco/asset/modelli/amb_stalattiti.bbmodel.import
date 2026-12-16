@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://gopactu36y2t"
+path="res://.godot/imported/amb_stalattiti.bbmodel-d98b96ac58b00ff0307fb1d15bbff528.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_stalattiti.bbmodel"
+dest_files=["res://.godot/imported/amb_stalattiti.bbmodel-d98b96ac58b00ff0307fb1d15bbff528.scn"]
+
+[params]
+

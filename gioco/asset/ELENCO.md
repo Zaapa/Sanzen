@@ -360,7 +360,8 @@ Li scrive `prova/genera_temi_dungeon.py`, poi `strumenti/verifica_modelli --corr
 regole: un pezzo da parete ha l'origine sulla linea, la roccia a +Z e il davanti a −Z; il dietro entra nella roccia fino a 6 unità, così riempie dove la
 parete arretra. Le stalagmiti e la parete incrostata sono roccia della grotta (`amb_montagna.png`, si istanzia la scena con lo shader); gli altri hanno
 texture loro, coi colori «roccia viva, …» e «tema cera, …», più scuri degli hub. Luce, ciò che ferma e fin dove si vedono sono in `pezzi.json`.
-Aspettano il giudizio della persona (prima parte: la direzione).
+La persona ha approvato la direzione dei primi otto (16/12/2026); gli altri undici sono la seconda parte. Le luci sono poche e deboli, perché nelle
+gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un pezzo con più fiamme ha una luce sola.
 
 | Pezzo | Triangoli | Celle (x × z, alto) | Uso |
 |---|---|---|---|
@@ -372,6 +373,17 @@ Aspettano il giudizio della persona (prima parte: la direzione).
 | `amb_candele_gruppo` | 444 | 2 × 1, 1,6 m | Cera. Sei candele grandi nella loro pozza; fiamme in `amb_candele_gruppo_emissivo.png`, la luce che trema (1,4, 6 m) in `pezzi.json`. |
 | `amb_cera_mucchio` | 330 | 2 × 1, 0,75 m | Cera. Cera sciolta a strati con tre mozziconi spenti e uno caduto. Non ferma. |
 | `amb_grotta_parete_cera` | 884 | 4 × 1, 4 m (5 con la roccia sopra) | Cera. La roccia di `amb_grotta_parete_a` con la crosta di cera che ne segue la faccia (`amb_grotta_parete_cera.png`); ferma come lei. |
+| `amb_muschio_terra` | 230 | 2,5 × 2, 0,19 m | Roccia viva. Muschio a terra: un tappeto basso con cuscini a due piani nel mezzo. Non ferma. |
+| `amb_funghi_piccoli` | 168 | 1 × 0,75, 0,31 m | Roccia viva. Sei funghi piccoli su due ciuffi di muschio; i cappelli in `amb_funghi_piccoli_emissivo.png`, senza una luce in `pezzi.json`. Non ferma. |
+| `amb_pozza` | 444 | 2,75 × 2,25, 0,25 m | Roccia viva. Acqua ferma (i colori «roccia viva, acqua») a un'unità da terra, chiusa da un orlo di muschio a due altezze, con cinque ciottoli. Non ferma. |
+| `amb_massi` | 40 | 1,4 × 1, 1 m | Roccia viva. Tre massi della roccia della grotta, girati; il grande con la spalla arriva a 1 m. Fermano chi cammina (due scatole, al più 1 m), non la camera. |
+| `amb_stalattiti` | 150 | 1,3 × 1, da 4,5 m a 2,5 m | Roccia viva. Quattro stalattiti a piani che escono dalla lastra del soffitto di 4 m; la più lunga arriva a 2,5 m da terra. Roccia della grotta. Non ferma. |
+| `amb_radici_roccia` | 266 | 2 × 1,3, 2,3 m | Roccia viva. Sei radici che escono dalla parete con un nodo, piegano a terra e corrono sul pavimento, con una barba di lato. Pezzo da parete. Non ferma. |
+| `amb_cera_gocce` | 268 | 1,1 × 0,85, 0,6 m | Roccia viva, piano 5. Tre gocce di cera rapprese e tre mozziconi, uno acceso: fiamma in `amb_cera_gocce_emissivo.png`, una luce che trema, debole (0,5, 3 m). Non ferma. |
+| `amb_cera_colata_terra` | 306 | 3,4 × 2,4, 0,19 m | Cera. La colata sul pavimento: una pozza a lobi, gli strati rappresi a due piani e tre rivoli. Non ferma. |
+| `amb_candela_grande` | 138 | 1,25 × 1, 2,1 m | Cera. Una candela sola alta 1,9 m con le colature, la gonna di cera e la pozza; la luce che trema (0,8, 4,5 m). Ferma al fusto (1 m). |
+| `amb_candelabro_cera` | 404 | 1,3 × 1,1, 2,1 m | Cera. Un candelabro tutto di cera: il fusto di candele fuse, due bracci in croce con una candela per capo e una in cima; tre fiamme, una luce che trema (1, 5 m). Ferma al fusto (1 m). |
+| `amb_grotta_parete_nicchie` | 724 | 4 × 1, 4 m (5 con la roccia sopra) | Cera. La roccia di `amb_grotta_parete_b` con due nicchie fonde 6 unità, a 1 e 1,5 m: candele (tre fiamme), il velo di cera e le colate dal bordo (`amb_grotta_parete_nicchie.png`); una luce che trema (0,7, 4 m) nella prima. Ferma come le pareti. |
 
 ### Il manichino d'allenamento (SNZ-133)
 
