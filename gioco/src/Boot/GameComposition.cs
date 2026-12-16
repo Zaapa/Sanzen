@@ -38,6 +38,10 @@ public static class GameComposition
             // SNZ-42: dopo chi conta il tempo della morte (in CreateStandard), così chi lascia il corpo trova già chi aspetta.
             builder.Subscribe<PlayerKilled>(gameEvents.Raise);
             builder.Subscribe<RespawnDue>(gameEvents.Raise);
+
+            // SNZ-203: il KO e la rianimazione, per chi li mostra e li scrive nel registro.
+            builder.Subscribe<PlayerDowned>(gameEvents.Raise);
+            builder.Subscribe<PlayerRescued>(gameEvents.Raise);
             builder.Subscribe<DayStarted>(gameEvents.Raise);
         }
 

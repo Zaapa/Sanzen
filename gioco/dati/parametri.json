@@ -100,5 +100,13 @@
     "corpseDays": 3,
     "bedClearance": 0.4,
     "voidDepth": 30.0
+  },
+  "knockout": {
+    "seconds": 30.0,
+    "rescueSeconds": 3.0,
+    "rescueReach": 1.8,
+    "rescueHealthShare": 0.3,
+    "crawlShare": 0.04,
+    "enemies": "engaged"
   }
 }

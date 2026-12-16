@@ -35,9 +35,10 @@ public static class NetProtocol
     /// quella dello scudo (SNZ-190: <see cref="BodyState.IsGuarding"/> negli stati del proprio personaggio e in quelli delle pedine, e
     /// <see cref="HealthUpdate.Guard"/>), 21
     /// quella dell'inventario a griglia (SNZ-198: le pile coi loro posti in <see cref="NetCharacter.Inventory"/>, <see cref="ItemArrange"/>
-    /// e il posto di arrivo in <see cref="InventoryUpdate.PutAt"/>), 22.
+    /// e il posto di arrivo in <see cref="InventoryUpdate.PutAt"/>), 22
+    /// quella del KO (SNZ-203: <see cref="HealthUpdate.Down"/> e <see cref="RescueRequest"/>), 23.
     /// </summary>
-    public const int Version = 22;
+    public const int Version = 23;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

@@ -43,6 +43,16 @@ public sealed class GameEvents
 
     internal void Raise(RespawnDue due) => RespawnDue?.Invoke(due);
 
+    /// <summary>Un personaggio è andato KO (SNZ-203): lo vede solo chi decide.</summary>
+    public event Action<PlayerDowned>? PlayerDowned;
+
+    internal void Raise(PlayerDowned down) => PlayerDowned?.Invoke(down);
+
+    /// <summary>Un compagno ha rialzato un personaggio KO (SNZ-203): lo vede solo chi decide.</summary>
+    public event Action<PlayerRescued>? PlayerRescued;
+
+    internal void Raise(PlayerRescued rescued) => PlayerRescued?.Invoke(rescued);
+
     /// <summary>È cominciato un giorno nuovo (SNZ-42: i corpi vecchi spariscono).</summary>
     public event Action<DayStarted>? DayStarted;
 

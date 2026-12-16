@@ -81,6 +81,12 @@ public sealed class Combatant
         ProtectedSeconds = Math.Max(ProtectedSeconds, seconds);
     }
 
+    /// <summary>
+    /// Se a vita zero va KO invece di morire (SNZ-203): solo un personaggio con un compagno in piedi nella partita. Lo tiene aggiornato chi decide
+    /// (<see cref="Knockouts.Allow"/>, a ogni passo); da soli resta falso, e si muore come prima.
+    /// </summary>
+    public bool CanGoDown { get; set; }
+
     /// <summary>I secondi in cui schiva ancora i colpi (SNZ-113); 0 se non sta schivando.</summary>
     public double DodgeSecondsLeft { get; private set; }
 
