@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Gameplay;
 
 namespace Sanzen.Tests;
@@ -292,7 +293,7 @@ public static class ModularRigCheck
         var failures = new List<string>();
         foreach (var file in DirAccess.GetFilesAt(VisualScenes).Where(file => file.EndsWith(".tscn", StringComparison.Ordinal)))
         {
-            var scene = GD.Load<PackedScene>(VisualScenes + file).Instantiate();
+            var scene = GameScenes.Load(VisualScenes + file).Instantiate();
             if (scene is ModularRig rig)
             {
                 failures.AddRange(rig.Assemble().Select(error => $"moduli: {error}"));

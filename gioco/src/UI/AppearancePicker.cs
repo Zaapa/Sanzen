@@ -84,7 +84,7 @@ public partial class AppearancePicker : VBoxContainer
 
     public Button RandomButton => GetNode<Button>("Random");
 
-    /// <summary>I riquadri con l'anteprima, di tutte le scelte che non sono tinte.</summary>
+    /// <summary>I riquadri con l'anteprima, di tutte le scelte che non sono tinte; ci sono solo mentre la schermata si vede.</summary>
     public IReadOnlyList<PieceCard> Pieces => [.. _pieces.Select(piece => piece.Card)];
 
     public override void _Ready()
@@ -126,8 +126,7 @@ public partial class AppearancePicker : VBoxContainer
         ArgumentNullException.ThrowIfNull(listOf);
         _wardrobe = wardrobe;
         Visible = wardrobe is not null;
-        var first = _rows.Count == 0;
-        if (first && wardrobe is not null)
+        if (_rows.Count == 0 && wardrobe is not null)
         {
             foreach (var tab in CreationTabs.All)
             {
@@ -139,10 +138,28 @@ public partial class AppearancePicker : VBoxContainer
             }
         }
 
+        DropPieces();
         Restart();
-        if (first && wardrobe is not null)
+        if (IsVisibleInTree())
         {
-            FramePieces();
+            BuildPieces();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what != NotificationVisibilityChanged || _rows.Count == 0)
+        {
+            return;
+        }
+
+        if (IsVisibleInTree())
+        {
+            BuildPieces();
+        }
+        else
+        {
+            DropPieces();
         }
     }
 
@@ -278,17 +295,61 @@ public partial class AppearancePicker : VBoxContainer
         flow.AddThemeConstantOverride("h_separation", OptionSeparation);
         flow.AddThemeConstantOverride("v_separation", OptionSeparation);
         row.AddChild(flow);
-        var options = new List<(string Id, Button Button)>();
-        foreach (var id in AppearanceSlots.Choices(wardrobe.Content, slot))
+        var built = new Row(name, flow, []);
+        if (AppearanceSlots.IsDye(slot))
         {
-            var button = AppearanceSlots.IsDye(slot) ? (Button)Swatch(wardrobe, slot, id) : Piece(slot, id);
-            button.Pressed += () => Pick(slot, id);
-            flow.AddChild(button);
-            options.Add((id, button));
+            foreach (var id in AppearanceSlots.Choices(wardrobe.Content, slot))
+            {
+                AddOption(built, slot, id, Swatch(wardrobe, slot, id));
+            }
         }
 
         list.AddChild(row);
-        return new Row(name, options);
+        return built;
+    }
+
+    private void AddOption(Row row, AppearanceSlot slot, string id, Button button)
+    {
+        button.Pressed += () => Pick(slot, id);
+        row.Flow.AddChild(button);
+        row.Options.Add((id, button));
+    }
+
+    // Le anteprime pesano (un mondo e un corpo per voce): si fanno quando la schermata si vede e si liberano quando non si vede più,
+    // così il menu, «Continua» e la partita non le portano.
+    private void BuildPieces()
+    {
+        if (_wardrobe is null || _pieces.Count > 0 || _rows.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var (slot, row) in _rows.Where(row => !AppearanceSlots.IsDye(row.Key)))
+        {
+            foreach (var id in AppearanceSlots.Choices(_wardrobe.Content, slot))
+            {
+                AddOption(row, slot, id, Piece(slot, id));
+            }
+        }
+
+        Choose(Chosen);
+        FramePieces();
+    }
+
+    private void DropPieces()
+    {
+        foreach (var row in _rows.Where(row => !AppearanceSlots.IsDye(row.Key)).Select(row => row.Value))
+        {
+            foreach (var (_, button) in row.Options)
+            {
+                row.Flow.RemoveChild(button);
+                button.QueueFree();
+            }
+
+            row.Options.Clear();
+        }
+
+        _pieces.Clear();
     }
 
     private PieceCard Piece(AppearanceSlot slot, string id)
@@ -323,5 +384,5 @@ public partial class AppearancePicker : VBoxContainer
         _ => "menu.create.shoes_dye",
     };
 
-    private sealed record Row(Label Name, IReadOnlyList<(string Id, Button Button)> Options);
+    private sealed record Row(Label Name, HFlowContainer Flow, List<(string Id, Button Button)> Options);
 }

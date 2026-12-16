@@ -39,9 +39,14 @@ public static class CreationLayoutCheck
                 return failures;
             }
 
+            var screen = menu.CharacterCreation;
+            if (screen.Look.Pieces.Count != 0)
+            {
+                failures.Add($"anteprime: col menu aperto ci sono già {screen.Look.Pieces.Count} anteprime");
+            }
+
             menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
             menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
-            var screen = menu.CharacterCreation;
             if (!screen.Visible)
             {
                 failures.Add("impaginazione: «Avanti» non apre la schermata del personaggio");
@@ -61,6 +66,23 @@ public static class CreationLayoutCheck
 
             screen.ShowTab(CreationTab.Lineage);
             failures.AddRange(Previews(screen.Look, main.Wardrobe!));
+
+            // La descrizione intera del riquadro col focus si legge sotto le schede, anche col controller.
+            var last = screen.JobButtons[^1];
+            last.GrabFocus();
+            if (screen.Detail.Text != screen.Choices.Jobs[^1].DescriptionKey || !screen.Detail.IsVisibleInTree())
+            {
+                failures.Add($"impaginazione: col focus su {last.Name} sotto le schede si legge «{screen.Detail.Text}»");
+            }
+
+            // Tornando al salvataggio le anteprime si liberano, e riaprendo il personaggio ci sono di nuovo.
+            screen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
+            var dropped = screen.Look.Pieces.Count;
+            menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
+            if (dropped != 0 || screen.Look.Pieces.Count == 0 || screen.Look.Pieces.Any(card => card.GetParent() is null))
+            {
+                failures.Add($"anteprime: tornando al salvataggio restano {dropped} anteprime, e riaprendo sono {screen.Look.Pieces.Count}");
+            }
         }
         finally
         {

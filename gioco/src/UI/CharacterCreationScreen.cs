@@ -99,6 +99,9 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
 
     public Label ErrorLabel => GetNode<Label>("Margin/Rows/Error");
 
+    /// <summary>La descrizione intera del riquadro col focus o sotto il mouse, sotto le schede: nel riquadro può finire coi puntini.</summary>
+    public Label Detail => GetNode<Label>("Margin/Rows/Columns/Form/Detail");
+
     public Button BackButton => GetNode<Button>("Margin/Rows/Buttons/Back");
 
     public Button CreateButton => GetNode<Button>("Margin/Rows/Buttons/Create");
@@ -130,7 +133,11 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
             Tabs.SetTabTitle((int)tab, TabTitleKey(tab));
         }
 
-        Tabs.TabChanged += _ => KeepFocusInView();
+        Tabs.TabChanged += _ =>
+        {
+            Detail.Text = string.Empty;
+            KeepFocusInView();
+        };
         ApplyMode();
         RefreshTexts();
         CharacterNameEdit.TextChanged += text => Fit(CharacterNameEdit, CharacterName.FitField(text));
@@ -282,6 +289,8 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
             card.ButtonGroup = group;
             list.AddChild(card);
             card.SetTexts(choice.NameKey, choice.DescriptionKey);
+            card.FocusEntered += () => Detail.Text = choice.DescriptionKey ?? string.Empty;
+            card.MouseEntered += () => Detail.Text = choice.DescriptionKey ?? string.Empty;
             if (chosen is not null)
             {
                 card.Toggled += pressed =>

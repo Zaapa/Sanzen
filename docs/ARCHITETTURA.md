@@ -811,7 +811,12 @@ della scena in un `HFlowContainer`: la descrizione va a capo dentro e ciò che n
 contenitore, e la misura dei testi che porta dentro non la vede). Le tinte sono campioni della tavolozza (`ColorSwatch`, il tono principale
 di ogni tinta di `tinte.json`); capigliature, barbe, facce e vestiti sono riquadri con l'anteprima 3D (`PieceCard`): un `SubViewport` col
 corpo base vestito di `AppearanceSlots.Preview` (i pezzi di partenza, i colori scelti e quella voce), fermo (la faccia e i capelli non
-lavorano a ogni fotogramma) e disegnato una volta (`UpdateMode.Once`), di nuovo solo quando cambia un colore. Le anteprime di una scelta
+lavorano a ogni fotogramma) e disegnato una volta (`UpdateMode.Once`), di nuovo solo quando cambia un colore. Le anteprime pesano (un
+mondo e un corpo per voce): ci sono solo mentre la schermata del personaggio si vede, e si liberano quando si nasconde, così il menu,
+«Continua» e ogni `Main` delle prove non le costruiscono. Sotto le schede una riga (`Detail`) dice la descrizione intera del riquadro
+col focus o sotto il mouse, che nel riquadro può finire coi puntini. Le scene che un oggetto della partita carica e conserva (i pezzi
+delle classi in `ClassOutfits`, le pose delle facce in `Wardrobe`) passano da `GameScenes.Load`, che le tiene come le scene riaperte
+(«Uscire», SNZ-92): con la partita se ne andrebbero, e ricaricate dalla partita dopo darebbero «Handle is not initialized». Le anteprime di una scelta
 hanno la stessa camera ortogonale, sullo spazio di tutti i suoi pezzi (`PreviewDegrees`, `PreviewMargin`, `PreviewMinExtent` nella scena
 di `AppearancePicker`). La voce scelta resta premuta. `CreationLayoutCheck` (livello 2) guarda che a 1280×720, 1920×1080 e 2560×1440
 nessun riquadro, etichetta o anteprima delle schede si sovrapponga a un altro, e le anteprime. LB e RB (azioni `menu_tab_previous` e `menu_tab_next`; Q ed E sulla tastiera, che nel campo del nome si scrivono) cambiano
