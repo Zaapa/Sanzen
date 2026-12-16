@@ -1943,6 +1943,53 @@ partenza provvisori (la persona, 16/12/2026: «prevediamo magari diverse tipolog
 - I **passaggi** non hanno ancora un valore della persona: sono le porte di sempre, 2 × 3 m. Le misure di città, campo base, regione ed
   edifici restano quelle della tabella qui sopra, in `LevelMeasures`.
 
+**La composizione di un piano** (SNZ-39, D-69; *proposta del developer, da rivedere dall'architetto*). Un piano si compone con
+`IDungeonComposer.Compose(seed, biome, rooms)` (`Core/Rules/Dungeon`, §11.3): `seed` è un `FloorSeed`, il seme della settimana (lo dà il
+reset, SNZ-41) e il numero del piano da 1; `biome` dice il compositore (`composer`), il gruppo (`roomGroup`), i piani (`floors`) e le specie;
+`rooms` è il `RoomGroup` della cartella `gioco/livelli/stanze/<gruppo>/`. Lo stesso seme e lo stesso piano danno lo stesso piano su ogni PC
+(SplitMix64, solo interi): il piano non si salva, si ricompone; si salva il seme. `Simulation.ComposeFloor` sceglie il compositore registrato
+col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
+
+- **Il gruppo** è una cartella con un `.livello` per pezzo (stanze, corridoi, zone speciali, tutti disegnati a mano) e un `gruppo.json`, con
+  la forma di §11.2: una voce per pezzo, e l'`id` è il `nome` del suo `.livello`. Il `.livello` dice ciò che ha già: le uscite (i marcatori
+  `uscita`, un lato al più una volta) e i punti `nemico`, `bottino` e `distruttibile`; chi carica il gruppo ne fa un `RoomShape` per pezzo
+  (`RoomGroup.Read(nome, testo, forma)`), perché `Rules` non legge i `.livello` (§11.4). `gruppo.json` dice il resto:
+
+  | Campo | Che cosa dice | Se manca |
+  |---|---|---|
+  | `role` | La parte: `entrance` (l'ingresso), `room` (una stanza normale), `corridor`, `passage` (il passaggio al piano dopo), `boss`, `reward` (il vicolo col premio), `secret` (la zona segreta) | obbligatorio |
+  | `neighbors` | Con quali parti confina senza niente in mezzo. Un confine vale se lo permettono **tutti e due** i pezzi; dove non vale, il compositore mette un corridoio che confini con tutti e due. Le stanze che scrivono solo `["corridor"]` sono sempre unite da un corridoio | obbligatorio |
+  | `fight` | Se è una stanza di combattimento: solo lì compaiono nemici, e il ritmo le conta | `false` |
+  | `apart` | Le parti che non gli stanno mai accanto, né confinanti né al di là di un solo corridoio (il passaggio: `["entrance"]`) | `[]` |
+  | `variants` | Quante varianti di arredo ha; il seme ne sceglie una, da 0 | `1` |
+
+  ```json
+  { "entries": [
+    { "id": "ingresso_volta", "role": "entrance", "neighbors": ["corridor"], "variants": 2 },
+    { "id": "passaggio_scala", "role": "passage", "neighbors": ["corridor"], "apart": ["entrance"] },
+    { "id": "corridoio_dritto", "role": "corridor", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"] },
+    { "id": "sala_pilastri", "role": "room", "neighbors": ["corridor"], "fight": true, "variants": 3 },
+    { "id": "sala_leve", "role": "room", "neighbors": ["corridor"] }
+  ] }
+  ```
+  Un gruppo con cui non si compone un piano lo dice `RoomGroup.Problems()`: manca un ingresso, una stanza, un passaggio, un boss o un
+  premio; nessuna stanza senza combattimento (serve al ritmo e alla stanza prima del boss); una stanza o un corridoio con meno di 2 uscite,
+  gli altri con meno di 1; una stanza di combattimento senza punti `nemico`; un premio senza punti `bottino`; un pezzo senza il suo `.livello`.
+- **I numeri** stanno in `parametri.json`, `dungeon.floor`: `rooms` (le stanze normali del piano), `mainPathMin`-`mainPathMax` (quante sul
+  percorso principale), `deviationsMin`-`deviationsMax`, `secretZones` (quante deviazioni finiscono nella zona segreta, se il gruppo ne ha),
+  `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto).
+- **Il piano** (`FloorLayout`) è un albero: i pezzi (`PlacedRoom`: quale, giri da 0 a 3 come i `giri` dei `.livello`, variante, se è sul
+  percorso, e per ogni punto, nell'ordine del `.livello`, la specie o niente, il bottino sì o no, l'oggetto sì o no), i confini (`RoomLink`,
+  con l'uscita già girata di ognuno dei due) e il percorso principale. L'ingresso è il primo pezzo; la fine è il boss all'ultimo piano del
+  bioma, il passaggio negli altri. Le deviazioni nascono dalle stanze del percorso e finiscono nel vicolo col premio (tutti i suoi punti
+  `bottino` pieni) o nella zona segreta, mai sul percorso. Sul percorso, dopo al più `fightStreak` stanze di combattimento viene una stanza
+  senza; la stanza prima del boss è senza combattimento. I nemici solo nelle stanze di combattimento, almeno uno, e solo delle specie del
+  bioma per quel piano (`floors` di ogni specie), scelte coi pesi.
+- **Le regole** le controlla `FloorRules.Check` su ogni piano composto: il compositore non consegna un piano che ne viola una, riprova col
+  caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
+  mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
+  chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
+
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
 - **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di
@@ -2195,7 +2242,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6) |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `roomGroup`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`), §7.5 «La composizione di un piano» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi

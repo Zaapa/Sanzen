@@ -341,6 +341,7 @@ species.pit_grub.name,Larva di Pozzo,Pit Grub
 species.pit_grub.stage.base.name,Larva di Pozzo,Pit Grub
 species.lantern_spider.name,Ragno di Lume,Lantern Spider
 species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
+biome.primo_dungeon.name,Il primo dungeon,The first dungeon
 controls.action.attack,Attacca,Attack
 controls.action.shield,Alza lo scudo (tieni premuto),Raise the shield (hold)
 controls.action.use_potion,Bevi una pozione,Drink a potion
