@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Gameplay;
+using Sanzen.UI;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 di SNZ-81, dentro la prova della schermata dell'inventario (stessa partita, da soli: decide questo PC con le regole
+/// dell'ospite). Col controller, con eventi veri: A prende una pila, la croce sposta il cursore di cella in cella e il riquadro di dove
+/// andrebbe segue, verde se entra; A sopra una pila uguale la unisce fino al massimo e il resto resta dov'era; un'armatura 2×2 contro
+/// il bordo è rossa, A dice «Lì non entra» e la tiene; B la rimette giù senza chiudere. Col mouse: si preme sull'armatura, si trascina
+/// e la si lascia su celle libere, e si sposta.
+/// </summary>
+public static class InventoryGridCheck
+{
+    public static async Task<List<string>> Run(Node host, InventoryScreen screen, CarriedItems carried, ContentDb content, ItemDef armor)
+    {
+        var failures = new List<string>();
+        var stackable = content.Items.All.FirstOrDefault(item => item.MaxStack > 4 && item.Width == 1 && item.Height == 1);
+        if (stackable is null || armor.Width != 2 || armor.Height != 2)
+        {
+            return ["griglia dell'inventario: i dati non hanno un oggetto 1×1 che si impila e un'armatura 2×2"];
+        }
+
+        // L'inventario della prova: 5 + (massimo − 2) dello stesso oggetto nella prima riga, l'armatura in (4, 0).
+        var inventory = carried.Inventory;
+        foreach (var placed in inventory.Placed.ToList())
+        {
+            inventory.Set(inventory.SlotAt(placed.X, placed.Y), null);
+        }
+
+        var max = stackable.MaxStack;
+        inventory.Set(0, new ItemPile(System.Guid.NewGuid(), stackable.Id, 5));
+        inventory.Set(2, new ItemPile(System.Guid.NewGuid(), stackable.Id, max - 2));
+        inventory.Set(4, new ItemPile(System.Guid.NewGuid(), armor.Id, 1));
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 1);
+        var grid = screen.Grid;
+
+        // Col controller: A prende, la croce sposta il riquadro, A sulla pila uguale la unisce fino al massimo.
+        grid.Cells[0].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        if (grid.Held != 0 || !grid.Aim.Visible || grid.Aim.ThemeTypeVariation != "DropFits" || grid.Tiles[0].Frame.ThemeTypeVariation != "ItemTileHeld")
+        {
+            failures.Add($"griglia dell'inventario: A non prende la pila ({grid.Held}, riquadro {grid.Aim.Visible} {grid.Aim.ThemeTypeVariation})");
+        }
+
+        await Send(host, Button(JoyButton.DpadRight));
+        var free = grid.Aim.Position;
+        await Send(host, Button(JoyButton.DpadRight));
+        if (screen.GetViewport().GuiGetFocusOwner() != grid.Cells[2] || grid.Aim.ThemeTypeVariation != "DropFits" || grid.Aim.Position == free)
+        {
+            failures.Add($"griglia dell'inventario: la croce non porta il cursore di cella in cella col riquadro verde ({screen.GetViewport().GuiGetFocusOwner()?.Name}, {grid.Aim.ThemeTypeVariation})");
+        }
+
+        await Send(host, Button(JoyButton.A));
+        if (inventory.Slots[2]?.Quantity != max || inventory.Slots[0]?.Quantity != 3 || grid.Held is not null || grid.Tiles[2].Count.Text != Number(max) || grid.Tiles[0].Count.Text != Number(3))
+        {
+            failures.Add($"griglia dell'inventario: posata sulla pila uguale non si unisce fino a {max} ({inventory.Slots[0]?.Quantity} e {inventory.Slots[2]?.Quantity}, «{screen.MessageLabel.Text}»)");
+        }
+
+        // L'armatura contro il bordo: rosso, «Lì non entra», resta presa; B la rimette giù e la schermata resta aperta.
+        grid.Cells[4].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        for (var i = 0; i < 3; i++)
+        {
+            await Send(host, Button(JoyButton.DpadRight));
+        }
+
+        var before = Layout(inventory);
+        await Send(host, Button(JoyButton.A));
+        if (grid.Aim.ThemeTypeVariation != "DropBlocked" || grid.Held != 4 || Layout(inventory) != before
+            || screen.MessageLabel.Text != TranslationServer.Translate("error." + InventoryErrorCodes.DoesNotFit).ToString())
+        {
+            failures.Add($"griglia dell'inventario: l'armatura oltre il bordo non è rossa o si posa ({grid.Aim.ThemeTypeVariation}, «{screen.MessageLabel.Text}», {Layout(inventory)})");
+        }
+
+        await Send(host, Button(JoyButton.B));
+        if (grid.Held is not null || grid.Aim.Visible || !screen.Visible || Layout(inventory) != before)
+        {
+            failures.Add("griglia dell'inventario: B non rimette giù l'armatura, o chiude la schermata");
+        }
+
+        // Col mouse: premi sull'armatura, trascina due righe più giù e lascia.
+        var cell = grid.Cells[0].Size.X;
+        var from = new Vector2(4.5f * cell, 0.5f * cell);
+        var to = new Vector2(4.5f * cell, 2.5f * cell);
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = from });
+        grid._GuiInput(new InputEventMouseMotion { Position = to });
+        var aimed = grid.Aim.ThemeTypeVariation;
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = to });
+        await Frames(host, 1);
+        if (aimed != "DropFits" || inventory.Slots[inventory.SlotAt(4, 2)]?.ItemId != armor.Id || inventory.Slots[4] is not null || grid.Held is not null)
+        {
+            failures.Add($"griglia dell'inventario: trascinata col mouse l'armatura non va su celle libere ({aimed}, {Layout(inventory)}, «{screen.MessageLabel.Text}»)");
+        }
+
+        return failures;
+    }
+
+    private static string Layout(CharacterInventory inventory) =>
+        string.Join(",", inventory.Placed.Select(placed => $"{placed.X}/{placed.Y}:{placed.Pile.ItemId.Value}×{placed.Pile.Quantity}"));
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static InputEventJoypadButton Button(JoyButton button) => new() { Device = 0, ButtonIndex = button, Pressed = true };
+
+    private static async Task Send(Node host, InputEventJoypadButton pressed)
+    {
+        Input.ParseInputEvent(pressed);
+        await Frames(host, 1);
+        Input.ParseInputEvent(new InputEventJoypadButton { Device = pressed.Device, ButtonIndex = pressed.ButtonIndex, Pressed = false });
+        await Frames(host, 1);
+    }
+
+    private static async Task Frames(Node host, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+}

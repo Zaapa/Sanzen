@@ -6,6 +6,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Characters;
@@ -16,14 +17,15 @@ using Sanzen.Gameplay;
 namespace Sanzen.UI;
 
 /// <summary>
-/// La schermata dell'inventario e dell'equipaggiamento (T-016, sopra le regole di T-015). Si apre e si chiude
-/// con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B) e con Start;
-/// non si apre sopra un'altra schermata.
-/// Mostra i posti e le pile, l'arma e l'armatura, il livello e le statistiche (livello ed esperienza di
-/// T-014; vita massima, danno e difesa dalle statistiche del combattente di T-018, già sommate), i dettagli
-/// dell'oggetto col focus (<see cref="ItemDetails"/>) e il mucchio a terra. Si sceglie un posto e poi
-/// un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o l'armatura per toglierla e una
-/// pila a terra per raccoglierla. Lasciare, raccogliere e dare passano da <see cref="Exchange"/>: decide
+/// La schermata dell'inventario e dell'equipaggiamento (T-016, sopra le regole di T-015), nello stile Forgia con la griglia di SNZ-81.
+/// Si apre e si chiude con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B) e con
+/// Start; non si apre sopra un'altra schermata. Con una pila presa, Indietro (B, Esc) la rimette giù invece di chiudere.
+/// Al centro la griglia (<see cref="InventoryGrid"/>): ogni pila alla sua misura con l'icona e il numero; si prende e si posa col mouse,
+/// col controller o con la tastiera, e lo spostamento lo chiede <see cref="Exchange"/> all'ospite. A sinistra l'arma e l'armatura, la
+/// cintura delle pozioni e il livello con le statistiche (livello ed esperienza di T-014; vita massima, danno e difesa dalle statistiche
+/// del combattente di T-018, già sommate); a destra i dettagli dell'oggetto sotto il cursore (<see cref="ItemDetails"/>) e, quando c'è,
+/// ciò che sta a terra qui vicino. Si prende una pila e poi un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o
+/// l'armatura per toglierla e una pila a terra per raccoglierla. Spostare, lasciare, raccogliere e dare passano da <see cref="Exchange"/>: decide
 /// l'ospite (da soli, questo PC), e la risposta arriva a schermo quando c'è. A terra si vedono le pile che si
 /// raccolgono da dove si sta, anche quelle lasciate dagli altri. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
 /// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
@@ -33,15 +35,11 @@ namespace Sanzen.UI;
 /// </summary>
 public partial class InventoryScreen : PanelContainer
 {
-    // Il tipo del tema «Forgia» per i posti (SNZ-75).
-    private const string SlotVariation = "SlotButton";
-
     private const string ErrorKeyPrefix = "error.";
     private static readonly StringName ToggleAction = "inventory_toggle";
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName MenuAction = "menu_toggle";
 
-    private readonly List<Button> _slotButtons = [];
     private ItemRules? _rules;
     private CarriedItems? _carried;
     private ContentDb? _content;
@@ -82,13 +80,20 @@ public partial class InventoryScreen : PanelContainer
     /// <summary>Chi c'è intorno, per «Dai»; lo mette <c>Main</c> con la partita.</summary>
     public ICompanionLocator Companions { get; set; } = NoCompanions.Instance;
 
-    public GridContainer SlotGrid => GetNode<GridContainer>("Box/Columns/Items/Slots");
+    /// <summary>La griglia dell'inventario (SNZ-81).</summary>
+    public InventoryGrid Grid => GetNode<InventoryGrid>("Box/Columns/Items/Grid");
 
-    public IReadOnlyList<Button> SlotButtons => _slotButtons;
+    /// <summary>Le celle della griglia, in ordine di lettura: una per posto.</summary>
+    public IReadOnlyList<Button> SlotButtons => Grid.Cells;
 
-    public Button WeaponButton => GetNode<Button>("Box/Columns/Items/Equipment/Weapon");
+    public Button WeaponButton => GetNode<Button>("Box/Columns/Gear/Weapon");
 
-    public Button ArmorButton => GetNode<Button>("Box/Columns/Items/Equipment/Armor");
+    public Button ArmorButton => GetNode<Button>("Box/Columns/Gear/Armor");
+
+    /// <summary>La cintura delle pozioni: l'icona della pozione che si beve per prima e quante se ne hanno.</summary>
+    public TextureRect BeltIcon => GetNode<TextureRect>("Box/Columns/Gear/Belt/Icon");
+
+    public Label BeltLabel => GetNode<Label>("Box/Columns/Gear/Belt/Count");
 
     public Button EquipButton => GetNode<Button>("Box/Columns/Items/Actions/Equip");
 
@@ -104,19 +109,22 @@ public partial class InventoryScreen : PanelContainer
 
     public Button FillButton => GetNode<Button>("Box/Columns/Items/Actions/Fill");
 
-    public VBoxContainer GroundList => GetNode<VBoxContainer>("Box/Columns/Items/Ground");
+    /// <summary>La sezione di ciò che sta a terra qui vicino: si vede solo quando c'è qualcosa.</summary>
+    public VBoxContainer NearbySection => GetNode<VBoxContainer>("Box/Columns/Side/Nearby");
+
+    public VBoxContainer GroundList => GetNode<VBoxContainer>("Box/Columns/Side/Nearby/Ground");
 
     public IReadOnlyList<Button> GroundButtons => [.. GroundList.GetChildren().OfType<Button>()];
 
-    public Label LevelLabel => GetNode<Label>("Box/Columns/Side/Level");
+    public Label LevelLabel => GetNode<Label>("Box/Columns/Gear/Level");
 
-    public Label ExperienceLabel => GetNode<Label>("Box/Columns/Side/Experience");
+    public Label ExperienceLabel => GetNode<Label>("Box/Columns/Gear/Experience");
 
-    public Label MaxHealthLabel => GetNode<Label>("Box/Columns/Side/MaxHealth");
+    public Label MaxHealthLabel => GetNode<Label>("Box/Columns/Gear/MaxHealth");
 
-    public Label DamageLabel => GetNode<Label>("Box/Columns/Side/Damage");
+    public Label DamageLabel => GetNode<Label>("Box/Columns/Gear/Damage");
 
-    public Label DefenseLabel => GetNode<Label>("Box/Columns/Side/Defense");
+    public Label DefenseLabel => GetNode<Label>("Box/Columns/Gear/Defense");
 
     public ItemDetails Details => GetNode<ItemDetails>("Box/Columns/Side/Details");
 
@@ -125,7 +133,13 @@ public partial class InventoryScreen : PanelContainer
     /// <summary>Ciò che il personaggio ha addosso, come lo vedono le regole.</summary>
     public CarriedItems? Carried => _carried;
 
-    private Button? FirstSlot => _slotButtons.FirstOrDefault();
+    /// <summary>Quante pozioni da bere ha addosso il personaggio; lo mette <c>Main</c> col combattente.</summary>
+    public Func<int>? PotionCount { get; set; }
+
+    /// <summary>La pozione che si beve per prima, o <c>null</c>; la mette <c>Main</c> col combattente.</summary>
+    public Func<ItemId?>? NextPotion { get; set; }
+
+    private Button? FirstSlot => Grid.Cells.Count > 0 ? Grid.Cells[0] : null;
 
     /// <summary>
     /// Le regole, ciò che il personaggio ha addosso, i registri (per i testi, i parametri e il comando di
@@ -157,6 +171,16 @@ public partial class InventoryScreen : PanelContainer
     public override void _Ready()
     {
         Visible = false;
+        Grid.Selected += slot => _selected = slot;
+        Grid.Refused += ShowMessage;
+        // Con una pila presa i dettagli restano i suoi; se no seguono il cursore.
+        Grid.Pointed += cell => ShowDetails(() => Grid.Held is { } held ? _carried?.Inventory.Slots[held] : PileCovering(cell));
+        Grid.PlaceRequested += (slot, to) =>
+        {
+            ShowMessage(null);
+            _exchange?.Arrange(slot, to);
+        };
+        Grid.HeldBecause = () => _carried?.HeldBecause;
         EquipButton.Pressed += () => OnSelected((slot, rules, carried) => Apply(rules.Equip(carried.Inventory, slot, carried.Equipment, carried.CharacterClass)));
         DropButton.Pressed += () => OnSelected((slot, _, _) => _exchange?.Drop(slot));
         WeaponButton.Pressed += () => Unequip(EquipmentSlot.Weapon);
@@ -196,6 +220,12 @@ public partial class InventoryScreen : PanelContainer
             GetViewport().SetInputAsHandled();
             Toggle();
         }
+        else if (Visible && @event.IsActionPressed(CancelAction) && Grid.Release())
+        {
+            // Con una pila presa, Indietro la rimette dov'era: la schermata resta aperta.
+            GetViewport().SetInputAsHandled();
+            ShowMessage(null);
+        }
         else if (Visible && (@event.IsActionPressed(CancelAction) || @event.IsActionPressed(MenuAction)))
         {
             GetViewport().SetInputAsHandled();
@@ -212,6 +242,7 @@ public partial class InventoryScreen : PanelContainer
             GetViewport().GuiReleaseFocus();
         }
 
+        Grid.Release();
         Visible = open;
         ShowMessage(null);
         if (Visible)
@@ -231,32 +262,20 @@ public partial class InventoryScreen : PanelContainer
 
     private void BuildSlots()
     {
-        if (_carried is null || _slotButtons.Count == _carried.Inventory.Slots.Count)
+        if (_carried is not null && _rules is not null)
         {
-            return;
-        }
-
-        var group = new ButtonGroup();
-        for (var index = 0; index < _carried.Inventory.Slots.Count; index++)
-        {
-            var slot = index;
-            var button = new Button
-            {
-                ToggleMode = true,
-                ButtonGroup = group,
-                CustomMinimumSize = new Vector2(220, 0),
-                ThemeTypeVariation = SlotVariation,
-                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-            };
-            button.Pressed += () => _selected = slot;
-            button.FocusEntered += () => ShowDetails(() => _carried?.Inventory.Slots[slot]);
-            SlotGrid.AddChild(button);
-            _slotButtons.Add(button);
+            Grid.Setup(_rules, _carried.Inventory);
         }
     }
 
+    /// <summary>La pila che copre la cella <paramref name="cell"/>, anche se comincia in un'altra.</summary>
+    private ItemPile? PileCovering(int cell) =>
+        _carried?.Inventory.CoveredBy(cell) is { } anchor ? _carried.Inventory.Slots[anchor] : null;
+
+    /// <summary>Un'azione sulla pila scelta (presa) nella griglia: la pila si posa, e l'azione decide dove va.</summary>
     private void OnSelected(Action<int, ItemRules, CarriedItems> action)
     {
+        Grid.Release();
         if (_rules is null || _carried is null || _selected is not { } slot || IsHeld(_carried))
         {
             return;
@@ -285,6 +304,7 @@ public partial class InventoryScreen : PanelContainer
 
     private void Unequip(EquipmentSlot slot)
     {
+        Grid.Release();
         if (_rules is null || _carried is null || IsHeld(_carried))
         {
             return;
@@ -295,6 +315,7 @@ public partial class InventoryScreen : PanelContainer
 
     private void FillForTest()
     {
+        Grid.Release();
         if (_rules is null || _carried is null || _content is null || IsHeld(_carried))
         {
             return;
@@ -325,16 +346,12 @@ public partial class InventoryScreen : PanelContainer
             return;
         }
 
-        for (var index = 0; index < _slotButtons.Count; index++)
-        {
-            _slotButtons[index].Text = PileText(_carried.Inventory.Slots[index]) ?? CoveredText(index) ?? Tr("inventory.slot_empty");
-            _slotButtons[index].Icon = IconOf(_carried.Inventory.Slots[index]);
-        }
-
+        Grid.Refresh();
         WeaponButton.Text = Fill("inventory.weapon", ("item", PileText(_carried.Equipment.Weapon) ?? Tr("inventory.nothing_worn")));
         ArmorButton.Text = Fill("inventory.armor", ("item", PileText(_carried.Equipment.Armor) ?? Tr("inventory.nothing_worn")));
         WeaponButton.Icon = IconOf(_carried.Equipment.Weapon);
         ArmorButton.Icon = IconOf(_carried.Equipment.Armor);
+        RefreshBelt();
 
         RebuildGround(_exchange?.GroundInReach() ?? []);
         RebuildGiveTargets();
@@ -343,14 +360,16 @@ public partial class InventoryScreen : PanelContainer
         RefreshMessage();
     }
 
-    /// <summary>
-    /// Una cella coperta da un oggetto che comincia in un'altra (SNZ-198): ne dice il nome, perché non sembri libera. La griglia vera la
-    /// disegna la schermata nuova (SNZ-81); qui le celle restano una lista.
-    /// </summary>
-    private string? CoveredText(int cell) =>
-        _carried!.Inventory.CoveredBy(cell) is { } anchor && _carried.Inventory.Slots[anchor] is { } pile
-            ? Fill("inventory.slot_covered", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value))))
-            : null;
+    /// <summary>La cintura: la pozione che si beve per prima e quante ce ne sono, o che non ce n'è nessuna.</summary>
+    private void RefreshBelt()
+    {
+        var count = PotionCount?.Invoke() ?? 0;
+        var next = count > 0 ? NextPotion?.Invoke() : null;
+        BeltIcon.Texture = next is { } potion ? ItemIcon.Of(potion) : null;
+        BeltLabel.Text = next is { } shown
+            ? Fill("inventory.pile", ("item", Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, shown.Value))), ("quantity", Number(count)))
+            : Tr("inventory.belt_empty");
+    }
 
     /// <summary>Le pile a terra a portata adesso: se non sono più quelle a schermo, le voci cambiano.</summary>
     private void RefreshGround()
@@ -369,17 +388,24 @@ public partial class InventoryScreen : PanelContainer
         foreach (var (id, pile) in ground)
         {
             var button = new Button { Text = ItemText.Of(pile), Icon = IconOf(pile), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-            button.Pressed += () => _exchange?.PickUp(id);
+            button.Pressed += () =>
+            {
+                Grid.Release();
+                _exchange?.PickUp(id);
+            };
             button.FocusEntered += () => ShowDetails(() => pile);
             controls.Add(button);
         }
 
-        if (controls.Count == 0)
+        // La sezione si vede solo quando c'è qualcosa a terra; si nasconde dopo, perché il focus di una voce tolta passi prima al primo posto.
+        var any = controls.Count > 0;
+        if (any)
         {
-            controls.Add(new Label { Text = Tr("inventory.ground_empty"), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
+            NearbySection.Visible = true;
         }
 
         Replace(GroundList, controls);
+        NearbySection.Visible = any;
     }
 
     /// <summary>I compagni vicini adesso: se non sono più quelli a schermo, le voci «Dai» cambiano.</summary>

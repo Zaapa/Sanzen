@@ -289,11 +289,14 @@ item.short_bow.desc,Un arco leggero per chi colpisce da lontano.,A light bow for
 item.leather_armor.name,Armatura di cuoio,Leather armour
 item.leather_armor.desc,Cuoio spesso che attutisce i colpi; la indossa chiunque.,Thick leather that softens blows; anyone can wear it.
 inventory.title,Inventario,Inventory
+inventory.equipment,Equipaggiamento,Equipment
+inventory.belt,Cintura delle pozioni,Potion belt
+inventory.belt_empty,Nessuna pozione,No potions
+inventory.pack,Zaino,Pack
 inventory.weapon,Arma: {item},Weapon: {item}
 inventory.armor,Armatura: {item},Armour: {item}
 inventory.nothing_worn,niente,nothing
 inventory.slot_empty,—,—
-inventory.slot_covered,{item} (continua),{item} (cont.)
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
@@ -306,7 +309,7 @@ inventory.max_health,Vita massima {value},Max health {value}
 inventory.damage,Danno: {value},Damage: {value}
 inventory.defense,Difesa: {value} (danno subito ridotto),Defence: {value} (damage taken reduced)
 inventory.details,Oggetto,Item
-inventory.details_none,Porta il focus su un oggetto per vederne i dettagli,Move the focus onto an item to see its details
+inventory.details_none,Porta il cursore su un oggetto per vederne i dettagli,Move the cursor onto an item to see its details
 inventory.kind.weapon,Arma,Weapon
 inventory.kind.armor,Armatura,Armour
 inventory.kind.potion,Pozione,Potion
@@ -317,9 +320,8 @@ inventory.value.defense,Difesa {value},Defence {value}
 inventory.value.heal,Cura {value},Heals {value}
 inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
-inventory.ground,A terra qui vicino (premi per raccogliere),On the ground nearby (press to pick up)
-inventory.ground_empty,Niente a terra qui vicino,Nothing on the ground nearby
-inventory.hint,"I o Back: apri e chiudi · Esc, B o Start: chiudi · scegli un posto (Invio o A), poi un'azione · premi l'arma o l'armatura per toglierla · premi un oggetto a terra per raccoglierlo","I or Back: open and close · Esc, B or Start: close · pick a slot (Enter or A), then an action · press the weapon or the armour to take it off · press an item on the ground to pick it up"
+inventory.ground,A terra qui vicino,On the ground nearby
+inventory.hint,"I o Back: apri e chiudi · clic, Invio o A: prendi un oggetto e posalo (verde se entra, rosso se no; su una pila uguale si unisce) · clic destro, Esc o B: rimettilo giù · con un oggetto preso, scegli un'azione · premi l'arma o l'armatura per toglierla, un oggetto a terra per raccoglierlo · Esc, B o Start: chiudi","I or Back: open and close · click, Enter or A: take an item and place it (green if it fits, red if not; on a matching stack it merges) · right click, Esc or B: put it back · with an item taken, pick an action · press the weapon or the armour to take it off, an item on the ground to pick it up · Esc, B or Start: close"
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn

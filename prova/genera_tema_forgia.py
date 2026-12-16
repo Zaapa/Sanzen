@@ -342,6 +342,25 @@ def forgia():
     t.tipo('SlotButton', base='Button', stili=posto, carattere=grassetto, misura=MISURA['posto'])
     t.tipo('PotionSlot', base='Button', stili=posto, carattere=grassetto, misura=MISURA['hud'])
 
+    # La griglia dell'inventario (SNZ-81): la misura di una cella, quanto si vede (in centesimi) l'icona di un oggetto preso, il fondo incassato di ogni cella, il riquadro di un oggetto alla
+    # sua misura (e preso, più spento), il numero della pila e dove andrebbe l'oggetto preso, verde se entra e rosso se no. Le celle
+    # sono tasti trasparenti sopra gli oggetti: si vede solo il focus color brace (col controller) e la luce sotto il mouse.
+    t.tipo('InventoryGrid', costanti={'cell_size': 96, 'tile_inset': 4, 'held_icon_alpha': 45})
+    t.tipo('GridCell', base='Button', stili=tasti(
+        normale=scatola(None, margini=(0, 0)),
+        sopra=scatola('#ffd9a0', 0.07, raggio=2, margini=(0, 0)),
+        fuoco=fuoco(),
+        premuto=scatola('#ffd9a0', 0.12, raggio=2, margini=(0, 0)),
+        spento=scatola(None, margini=(0, 0))))
+    t.tipo('GridSlot', base='Panel', stili={'panel': scatola('#100b09', 0.9, bordo=(2, 3, 2, 1), colore_bordo='#2b211c', raggio=2, margini=(0, 0))})
+    t.tipo('ItemTile', base='Panel', stili={'panel': scatola('#30241d', 0.96, bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=4, margini=(0, 0),
+                                                            ombra=('#000000', 0.45, 4, (0, 2)))})
+    t.tipo('ItemTileHeld', base='Panel', stili={'panel': scatola('#30241d', 0.35, bordo=2, colore_bordo='#b8612a', alfa_bordo=0.7, raggio=4, margini=(0, 0))})
+    t.tipo('DropFits', base='Panel', stili={'panel': scatola('#3e8a36', 0.32, bordo=3, colore_bordo='#86d86e', raggio=4, margini=(0, 0))})
+    t.tipo('DropBlocked', base='Panel', stili={'panel': scatola('#a3302a', 0.32, bordo=3, colore_bordo='#ff6d4f', raggio=4, margini=(0, 0))})
+    t.tipo('StackLabel', base='Label', carattere=grassetto, misura=MISURA['posto'],
+           colori={'font_color': VALORE, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 6})
+
     # I segni dei compagni (MarkPainter li legge da qui).
     assert MISURA['segno'] >= MINIMO
     t.tipo('MarkPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09'), 'danger': colore('#e2503a'), 'warning': colore('#f2a640')},

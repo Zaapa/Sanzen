@@ -92,6 +92,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon, play.PlayerCombat.Combatant!.Stats));
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
+        failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
 
         await Send(host, KeyPress(Godot.Key.Escape, physical: false));
         if (screen.Visible)
@@ -222,7 +223,8 @@ public static class InventoryScreenCheck
         // Col controller: dal primo posto la croce a destra porta al secondo, e i dettagli lo seguono.
         screen.SlotButtons[0].GrabFocus();
         await Send(host, Button(JoyButton.DpadRight));
-        if (Focus(screen) != screen.SlotButtons[1] || screen.Details.Item?.Id != carried.Inventory.Slots[1]?.ItemId)
+        var second = carried.Inventory.CoveredBy(1) is { } anchor ? carried.Inventory.Slots[anchor] : null;
+        if (Focus(screen) != screen.SlotButtons[1] || screen.Details.Item?.Id != second?.ItemId)
         {
             failures.Add($"schermata dell'inventario: con la croce a destra il focus è su «{Focus(screen)?.Name}» e i dettagli su «{screen.Details.Item?.Id.Value}», attesi il secondo posto e il suo oggetto");
         }
@@ -262,17 +264,29 @@ public static class InventoryScreenCheck
         return failures;
     }
 
-    // SNZ-199: ogni posto pieno, l'arma indossata e la pila a terra mostrano l'icona del loro oggetto; un posto vuoto nessuna.
+    // SNZ-199, SNZ-81: ogni pila ha nella griglia un riquadro con l'icona del suo oggetto, alla misura dell'oggetto; un posto vuoto
+    // nessun riquadro. L'arma indossata e la pila a terra mostrano la loro icona.
     private static List<string> IconsFollowTheItems(InventoryScreen screen, CarriedItems carried, ItemDef weapon)
     {
         var failures = new List<string>();
+        var cell = screen.SlotButtons[0].Size.X;
         for (var slot = 0; slot < screen.SlotButtons.Count; slot++)
         {
             var pile = carried.Inventory.Slots[slot];
             var expected = pile is null ? null : ItemIcon.Of(pile.ItemId);
-            if (screen.SlotButtons[slot].Icon != expected || (pile is not null && expected is null))
+            var tile = screen.Grid.Tiles.GetValueOrDefault(slot);
+            if (tile?.Icon.Texture != expected || (pile is not null && expected is null))
             {
-                failures.Add($"schermata dell'inventario: il posto {slot} ({pile?.ItemId.Value ?? "vuoto"}) mostra l'icona «{screen.SlotButtons[slot].Icon?.ResourcePath}», attesa «{expected?.ResourcePath}»");
+                failures.Add($"schermata dell'inventario: il posto {slot} ({pile?.ItemId.Value ?? "vuoto"}) mostra l'icona «{tile?.Icon.Texture?.ResourcePath}», attesa «{expected?.ResourcePath}»");
+            }
+            else if (pile is not null && tile is not null)
+            {
+                var size = carried.Inventory.SizeOf(pile.ItemId);
+                var inset = 2f * screen.Grid.GetThemeConstant("tile_inset", "InventoryGrid");
+                if (Mathf.RoundToInt((tile.Frame.Size.X + inset) / cell) != size.Width || Mathf.RoundToInt((tile.Frame.Size.Y + inset) / cell) != size.Height)
+                {
+                    failures.Add($"schermata dell'inventario: il riquadro di {pile.ItemId.Value} è {tile.Frame.Size}, l'oggetto è {size.Width}×{size.Height} celle da {cell} px");
+                }
             }
         }
 

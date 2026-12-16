@@ -73,10 +73,14 @@ public static class InventoryCheck
         }
 
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
+        // SNZ-81: ogni pila ha il suo riquadro nella griglia, con l'icona e il numero quando sono più d'una.
+        var tiles = screen.Grid.Tiles;
         if (!screen.FillButton.Visible || Enumerable.Range(0, cells).Any(cell => carried.Inventory.CoveredBy(cell) is null)
-            || screen.SlotButtons.Any(button => button.Text.Contains("item.", StringComparison.Ordinal) || button.Text.Length == 0))
+            || tiles.Count != carried.Inventory.Placed.Count
+            || carried.Inventory.Placed.Any(placed => !tiles.TryGetValue(carried.Inventory.SlotAt(placed.X, placed.Y), out var tile) || tile.Icon.Texture is null
+                || tile.Count.Text != (placed.Pile.Quantity > 1 ? placed.Pile.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)))
         {
-            failures.Add($"inventario: il comando di prova non riempie i posti coi nomi degli oggetti: {string.Join(" | ", screen.SlotButtons.Select(button => button.Text))}");
+            failures.Add($"inventario: il comando di prova non riempie la griglia coi riquadri delle pile ({tiles.Count} riquadri, {carried.Inventory.Placed.Count} pile)");
         }
 
         if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Items.Get(pile.ItemId).MaxStack))

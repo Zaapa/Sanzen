@@ -364,6 +364,7 @@ public static class ForgeThemeCheck
         await Frames(host, 3);
         failures.AddRange(await Look(host, shots, main, inventory, "inventario", "l'inventario"));
         failures.AddRange(await ControllerFocusIsEmber(host, null, inventory, "l'inventario"));
+        failures.AddRange(await InventoryGrid(host, shots, main, inventory));
         inventory.Toggle();
         await Frames(host, 2);
 
@@ -393,6 +394,78 @@ public static class ForgeThemeCheck
         await Frames(host, 2);
         failures.AddRange(await Look(host, shots, main, main.Loading, "caricamento", "«Caricamento…»"));
         main.Loading.Uncover();
+        return failures;
+    }
+
+    // SNZ-81: la griglia con oggetti di ogni misura, l'arma indossata, la cintura e una pila a terra; poi un oggetto preso che entra
+    // (verde) e uno che non entra (rosso), e la stessa schermata in inglese.
+    private static async Task<List<string>> InventoryGrid(Node host, Shots shots, Main main, InventoryScreen screen)
+    {
+        if (screen.Carried is not { } carried || main.Simulation?.Content is not { } content)
+        {
+            return ["forgia: l'inventario non ha il personaggio"];
+        }
+
+        var inventory = carried.Inventory;
+        foreach (var placed in inventory.Placed.ToList())
+        {
+            inventory.Set(inventory.SlotAt(placed.X, placed.Y), null);
+        }
+
+        var items = content.Items;
+        var weapon = items.All.FirstOrDefault(item => item.Kind == Sanzen.Core.Data.Definitions.ItemKind.Weapon && item.ClassTags.Any(carried.CharacterClass.Tags.Contains));
+        var layout = new (int X, int Y, string Id, int Quantity)[]
+        {
+            (0, 0, "leather_armor", 1), (2, 0, "short_bow", 1), (4, 0, "iron_sword", 1), (5, 0, "iron_ore", 14), (6, 0, "iron_ore", 20),
+            (7, 0, "healing_potion", 4), (2, 1, "coin", 250), (5, 1, "iron_ore", 3), (0, 2, "iron_sword", 1),
+        };
+        foreach (var (x, y, id, quantity) in layout)
+        {
+            if (items.TryGet(new Sanzen.Core.Data.Ids.ItemId(id), out var item) && inventory.Fits(inventory.SlotAt(x, y), item.Id))
+            {
+                inventory.Set(inventory.SlotAt(x, y), new Sanzen.Core.Rules.Inventory.ItemPile(Guid.NewGuid(), item.Id, quantity));
+            }
+        }
+
+        if (weapon is not null && inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id) is var worn and >= 0)
+        {
+            screen.Grid.Choose(worn);
+            screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        screen.Exchange?.Drop(inventory.SlotAt(5, 1));
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 3);
+        screen.SlotButtons[inventory.SlotAt(5, 0)].GrabFocus();
+        var failures = await Look(host, shots, main, screen, "inventario-griglia", "la griglia dell'inventario");
+
+        // Presa l'armatura per la sua cella in alto a sinistra, il riquadro verde sulle celle libere della terza riga.
+        screen.SlotButtons[0].GrabFocus();
+        screen.Grid.Choose(0);
+        screen.SlotButtons[inventory.SlotAt(3, 2)].GrabFocus();
+        await Frames(host, 2);
+        if (screen.Grid.Aim.ThemeTypeVariation != "DropFits")
+        {
+            failures.Add($"forgia: l'armatura presa sulle celle libere non è verde ({screen.Grid.Aim.ThemeTypeVariation})");
+        }
+
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-presa", "l'armatura presa"));
+        screen.SlotButtons[inventory.SlotAt(4, 0)].GrabFocus();
+        screen.Grid.Choose(inventory.SlotAt(4, 0));
+        await Frames(host, 2);
+        if (screen.Grid.Aim.ThemeTypeVariation != "DropBlocked")
+        {
+            failures.Add($"forgia: l'armatura presa sopra la spada non è rossa ({screen.Grid.Aim.ThemeTypeVariation})");
+        }
+
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-non-entra", "l'armatura che non entra"));
+        screen.Grid.Release();
+        Sanzen.Boot.Localization.SetLanguage("en", persist: false);
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-en", "l'inventario in inglese"));
+        Sanzen.Boot.Localization.SetLanguage("it", persist: false);
+        await Frames(host, 2);
         return failures;
     }
 

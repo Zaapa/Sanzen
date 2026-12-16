@@ -389,6 +389,8 @@ public partial class Main : Node3D
             content,
             () => progression.ProgressOf(characterId),
             testPlay.PlayerCombat.Combatant!.Stats);
+        screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
+        screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
         if (_match?.Items is { } items)
         {
             screen.Exchange = items;
