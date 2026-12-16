@@ -133,6 +133,9 @@ public partial class MatchSync : Node
     /// <summary>Le entità presenti qui, per numero.</summary>
     public IReadOnlyDictionary<int, Node3D> Entities => _entities;
 
+    /// <summary>Le stesse entità, per chi le scorre a ogni fotogramma: il dizionario si scorre senza allocare.</summary>
+    internal Dictionary<int, Node3D> EntityTable => _entities;
+
     /// <summary>I personaggi presenti, per peer: l'elenco lo fa l'ospite; da soli è vuoto.</summary>
     public IReadOnlyList<PresentCharacter> Present
     {

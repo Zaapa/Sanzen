@@ -43,6 +43,12 @@ public partial class InteractionSpot : Node3D
         };
     }
 
+    /// <summary>
+    /// Un posto senza marcatore, che si aggiunge a ciò che invita e ne segue l'origine (SNZ-43: una pila a terra, un corpo), col testo
+    /// <paramref name="invitation"/> e ciò che fa <paramref name="use"/>.
+    /// </summary>
+    public static InteractionSpot On(string name, Func<string> invitation, Action use) => new() { Name = name, _invitation = invitation, _use = use };
+
     /// <summary>Il testo dell'invito, nella lingua di adesso.</summary>
     public string Invitation() => _invitation();
 

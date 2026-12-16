@@ -15,6 +15,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
@@ -76,6 +77,11 @@ public partial class Main : Node3D
 
     // Il luogo salvato di chi sta nella scena di prova.
     private const string TestPlayLocationId = "test_play";
+
+    /// <summary>Il nodo dell'invito sulle pile a terra e sui corpi (SNZ-43), figlio della scena di prova.</summary>
+    public const string ItemsInviteName = "ItemsInvite";
+
+    private static readonly NodePath PointerPath = "PointerControl";
 
     /// <summary>
     /// Il punto d'inizio della scena di prova (il nodo <c>Player</c>), che col suo nome di prima usano le prove: il gioco comincia
@@ -376,6 +382,27 @@ public partial class Main : Node3D
         _match?.AnnouncePresent();
     }
 
+    /// <summary>
+    /// <c>interact</c> sulle pile a terra e sui corpi a portata (SNZ-43): un invito che sceglie insieme a quelli dei luoghi. Su una pila la
+    /// raccoglie, su un corpo apre la sua lista nella schermata dell'inventario.
+    /// </summary>
+    private void AddItemsInvite(TestPlay testPlay, InventoryScreen screen, MatchItems items)
+    {
+        if (Interactions is not { } interactions)
+        {
+            return;
+        }
+
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Name = ItemsInviteName;
+        invite.Nearby = new ItemsInReach(items.InReach, items.PickUp, screen.OpenCorpse).Spots;
+        (invite.Player, invite.Camera, invite.Reach) = (testPlay.Player, testPlay.Camera, interactions.Reach);
+        PointerControl? pointer = null;
+        invite.CanAct = () => !screen.Visible && !testPlay.PlayerCombat.IsDead
+            && (GodotObject.IsInstanceValid(pointer) ? pointer : pointer = testPlay.GetNodeOrNull<PointerControl>(PointerPath)) is not { IsScreenOpen: true };
+        testPlay.AddChild(invite);
+    }
+
     /// <summary>L'inventario del personaggio di questo PC nella scena di prova: ogni cambio salva la partita.</summary>
     private void ShowInventory(CarriedItems carried, Guid characterId)
     {
@@ -393,6 +420,7 @@ public partial class Main : Node3D
         {
             screen.Exchange = items;
             screen.Companions = items;
+            AddItemsInvite(testPlay, screen, items);
         }
 
         screen.Changed += () =>

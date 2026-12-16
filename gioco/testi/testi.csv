@@ -412,6 +412,8 @@ hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
+interaction.pick_up,Raccogli {name},Pick up {name}
+interaction.corpse,Fruga il corpo di {name},Search the body of {name}
 interaction.travel.citta,Vai in città,Go to town
 interaction.travel.campo_base,Torna al campo base,Back to base camp
 place.campo_base.name,Campo base,Base camp

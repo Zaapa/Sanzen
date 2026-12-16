@@ -86,6 +86,35 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             .Select(entity => (entity.Key, Corpse: (Corpse)entity.Value))
             .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.Look.Name, entity.Corpse.Items))];
 
+    /// <summary>
+    /// Le pile a terra e i corpi con qualcosa che il personaggio di questo PC può prendere adesso, gli stessi di <see cref="GroundInReach"/>
+    /// e <see cref="CorpsesInReach"/>, in <paramref name="into"/>, svuotata: per l'invito di <c>interact</c> (SNZ-43), a ogni fotogramma e
+    /// senza allocare.
+    /// </summary>
+    public void InReach(List<(int Id, Node3D Entity)> into)
+    {
+        ArgumentNullException.ThrowIfNull(into);
+        into.Clear();
+        if (match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true })
+        {
+            return;
+        }
+
+        foreach (var (id, entity) in match.EntityTable)
+        {
+            var reachable = entity switch
+            {
+                GroundItem { Pile: not null } item => rules.CanPickUp(ToCore(own), ToCore(item.Position)),
+                Corpse corpse => corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)),
+                _ => false,
+            };
+            if (reachable)
+            {
+                into.Add((id, entity));
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- richieste del giocatore di questo PC
 
     public void Drop(int slot) => Offer(slot, null);

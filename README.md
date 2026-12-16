@@ -151,8 +151,9 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
    si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano. Vicino al corpo di
-   chi è morto (SNZ-43), l'inventario mostra il suo nome e ciò che porta: si preme una pila per prenderla o
-   «Prendi tutto», nei limiti dei posti; svuotato, il corpo sparisce.
+   chi è morto (SNZ-43), l'invito dice «Fruga il corpo di …» ed E apre l'inventario sulla sua lista: si preme
+   una pila per prenderla o «Prendi tutto», nei limiti dei posti; svuotato, il corpo sparisce. Accanto a una pila
+   a terra l'invito dice «Raccogli …» ed E la raccoglie.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo

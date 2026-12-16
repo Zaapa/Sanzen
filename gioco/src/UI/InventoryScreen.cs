@@ -50,6 +50,7 @@ public partial class InventoryScreen : PanelContainer
     private List<Companion> _nearby = [];
     private IReadOnlyList<GroundPile> _ground = [];
     private List<int> _corpseIds = [];
+    private readonly Dictionary<int, Button> _corpseFirst = [];
     private IItemExchange? _exchange;
     private Func<ItemPile?>? _detailSource;
     private int? _selected;
@@ -228,6 +229,23 @@ public partial class InventoryScreen : PanelContainer
         }
     }
 
+    /// <summary>
+    /// Apre la schermata sulla lista del corpo <paramref name="id"/> (SNZ-43: <c>interact</c> accanto al corpo): il focus va sulla sua
+    /// prima pila. Già aperta, sposta solo il focus.
+    /// </summary>
+    public void OpenCorpse(int id)
+    {
+        if (!Visible)
+        {
+            Toggle();
+        }
+
+        if (Visible && _corpseFirst.TryGetValue(id, out var first) && IsInstanceValid(first) && first.IsInsideTree())
+        {
+            first.GrabFocus();
+        }
+    }
+
     /// <summary>Il testo a schermo di un esito: la chiave <c>error.&lt;codice&gt;</c>, o niente.</summary>
     public void ShowMessage(string? errorCode)
     {
@@ -389,10 +407,12 @@ public partial class InventoryScreen : PanelContainer
     private void RebuildCorpses(IReadOnlyList<CorpseInReach> corpses)
     {
         _corpseIds = [.. corpses.Select(corpse => corpse.Id)];
+        _corpseFirst.Clear();
         var controls = new List<Control>();
         foreach (var corpse in corpses)
         {
             var id = corpse.Id;
+            var first = controls.Count + 1;
             controls.Add(new Label { Text = Fill("inventory.corpse", ("name", corpse.Name)), AutoTranslateMode = AutoTranslateModeEnum.Disabled });
             for (var index = 0; index < corpse.Items.Count; index++)
             {
@@ -406,6 +426,7 @@ public partial class InventoryScreen : PanelContainer
             var all = new Button { Text = Tr("inventory.corpse_take_all"), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
             all.Pressed += () => _exchange?.TakeFromCorpse(id, null);
             controls.Add(all);
+            _corpseFirst[id] = (Button)controls[first];
         }
 
         Replace(CorpseList, controls);

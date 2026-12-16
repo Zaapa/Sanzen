@@ -11,6 +11,9 @@ namespace Sanzen.Gameplay.Interactions;
 /// portata (<c>interaction.reach</c>) più vicina al centro dello schermo; la sceglie Sanzen.Core (<see cref="InteractionChoice"/>).
 /// Con <c>interact</c> la usa. In gruppo ogni PC ha il suo: chi è lontano non vede niente. Non c'è con una schermata aperta né
 /// quando il personaggio non può fare niente (da morto).
+/// <para>Oltre ai posti del luogo ci sono quelli che vanno e vengono, che dice <see cref="Nearby"/>: le pile a terra e i corpi a portata
+/// (SNZ-43, <see cref="ItemsInReach"/>). Gli inviti che possono agire scelgono insieme: fra tutti i loro posti, uno solo invita, con la
+/// stessa regola, e <c>interact</c> usa solo quello.</para>
 /// </summary>
 public partial class InteractionInvite : CanvasLayer
 {
@@ -20,8 +23,12 @@ public partial class InteractionInvite : CanvasLayer
     /// <summary>L'azione che usa l'interazione dell'invito.</summary>
     public const string Action = "interact";
 
+    // Gli inviti nell'albero, che scelgono insieme: una lista e non un gruppo del motore, che a ogni fotogramma allocherebbe.
+    private static readonly List<InteractionInvite> Present = [];
+
+    private readonly List<InteractionSpot> _offered = [];
+    private readonly List<CoreVector3> _centers = [];
     private IReadOnlyList<InteractionSpot> _spots = [];
-    private CoreVector3[] _centers = [];
     private Label? _label;
 
     /// <summary>Il personaggio di questo PC, coi piedi nella sua origine.</summary>
@@ -40,18 +47,21 @@ public partial class InteractionInvite : CanvasLayer
     public IReadOnlyList<InteractionSpot> Spots
     {
         get => _spots;
-        set
-        {
-            _spots = value ?? [];
-            _centers = new CoreVector3[_spots.Count];
-        }
+        set => _spots = value ?? [];
     }
+
+    /// <summary>I posti che vanno e vengono, chiesti a ogni scelta (SNZ-43); senza, nessuno.</summary>
+    public Func<IReadOnlyList<InteractionSpot>>? Nearby { get; set; }
 
     /// <summary>Il posto che invita adesso, o <c>null</c>.</summary>
     public InteractionSpot? Chosen { get; private set; }
 
     /// <summary>L'etichetta dell'invito: visibile solo mentre c'è.</summary>
     public Label Label => _label ??= GetNode<Label>("Label");
+
+    public override void _EnterTree() => Present.Add(this);
+
+    public override void _ExitTree() => Present.Remove(this);
 
     public override void _Ready() => Label.Visible = false;
 
@@ -77,28 +87,68 @@ public partial class InteractionInvite : CanvasLayer
 
     private InteractionSpot? Pick()
     {
-        if (Player is not { } player || Camera is not { } camera || _spots.Count == 0 || !player.IsInsideTree() || !camera.IsInsideTree()
-            || CanAct?.Invoke() == false)
+        if (!CanPick)
         {
             return null;
         }
 
+        _offered.Clear();
+        Offer(_offered);
+        var mine = _offered.Count;
+        if (mine == 0)
+        {
+            return null;
+        }
+
+        foreach (var other in Present)
+        {
+            if (other != this && other.CanPick)
+            {
+                other.Offer(_offered);
+            }
+        }
+
+        _centers.Clear();
+        foreach (var spot in _offered)
+        {
+            _centers.Add(ToCore(spot.Center));
+        }
+
+        var body = Player!.GlobalPosition + (Vector3.Up * InteractionSpot.CenterHeight);
+        var look = -Camera!.GlobalBasis.Z;
+        return InteractionChoice.Pick(ToCore(body), ToCore(Camera.GlobalPosition), ToCore(look), _centers, Reach) is { } chosen && chosen < mine ? _offered[chosen] : null;
+    }
+
+    private bool CanPick => Player is { } player && Camera is { } camera && player.IsInsideTree() && camera.IsInsideTree() && CanAct?.Invoke() != false;
+
+    // I posti che offre adesso: quelli del luogo, se ci sono ancora tutti, e quelli che vanno e vengono.
+    private void Offer(List<InteractionSpot> into)
+    {
         for (var index = 0; index < _spots.Count; index++)
         {
             if (!IsInstanceValid(_spots[index]) || !_spots[index].IsInsideTree())
             {
-                return null;
+                return;
             }
         }
 
         for (var index = 0; index < _spots.Count; index++)
         {
-            _centers[index] = ToCore(_spots[index].Center);
+            into.Add(_spots[index]);
         }
 
-        var body = player.GlobalPosition + (Vector3.Up * InteractionSpot.CenterHeight);
-        var look = -camera.GlobalBasis.Z;
-        return InteractionChoice.Pick(ToCore(body), ToCore(camera.GlobalPosition), ToCore(look), _centers, Reach) is { } chosen ? _spots[chosen] : null;
+        if (Nearby?.Invoke() is not { } nearby)
+        {
+            return;
+        }
+
+        for (var index = 0; index < nearby.Count; index++)
+        {
+            if (IsInstanceValid(nearby[index]) && nearby[index].IsInsideTree())
+            {
+                into.Add(nearby[index]);
+            }
+        }
     }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);

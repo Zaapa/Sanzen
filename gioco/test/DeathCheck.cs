@@ -7,6 +7,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Time;
@@ -14,6 +15,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -25,8 +27,10 @@ namespace Sanzen.Tests;
 /// col personaggio vuoto, livello ed esperienza com'erano, e già al letto (chi esce da morto rientra rinato). Prima del tempo del parametro resta
 /// morto; dopo rinasce a vita piena accanto a un letto del campo base, vuoto, e ci resta in piedi. La stanza resta com'è, col nemico vivo e il
 /// corpo. Il corpo non si vede finché il personaggio è lì a terra, poi sì. Rinato, il proprio corpo si svuota (SNZ-43) solo da vicino: dal
-/// campo base non si prende niente; tornato accanto al corpo lo vede fra quelli a portata, ne prende le pozioni, che il corpo non porta più
-/// (rinasce con un numero nuovo, e la partita salvata lo dice), e una seconda richiesta sullo stesso corpo trova «già preso». Dopo i giorni del
+/// campo base non si prende niente; tornato accanto al corpo lo vede fra quelli a portata, l'unico invito dice «Fruga il corpo di Prova» ed E
+/// apre la sua lista, col focus sulla prima pila; ne prende le pozioni, che il corpo non porta più
+/// (rinasce con un numero nuovo, e la partita salvata lo dice), e una seconda richiesta sullo stesso corpo trova «già preso». Lontano dal
+/// corpo lascia le pozioni a terra: l'invito dice di raccoglierle ed E le raccoglie. Dopo i giorni del
 /// parametro il corpo, con ciò che gli resta, sparisce, anche dalla partita salvata, come fuori dal dungeon. Che nel dungeon il corpo resti lo prova il livello 1 (<c>CorpsesTests</c>): un dungeon vero non c'è ancora (SNZ-41).
 /// </summary>
 public static class DeathCheck
@@ -180,6 +184,16 @@ public static class DeathCheck
         var reach = items.CorpsesInReach();
         Expect(reach.Count == 1 && reach[0].Id == first && reach[0].Name == "Prova" && reach[0].Items.Count == 3 && reach[0].Items[0].ItemId == Potion,
             $"accanto al corpo non lo si vede fra quelli a portata ({string.Join("; ", reach.Select(corpse => $"{corpse.Id} {corpse.Name} {corpse.Items.Count}"))})");
+
+        // SNZ-43: accanto al corpo l'invito dice che E lo apre, ed E apre la lista dei suoi oggetti, col focus sul primo.
+        var screen = main.Inventory!;
+        var bodyText = Fill("interaction.corpse", "Prova");
+        var (invite, shown) = Invite(play);
+        Expect(invite is not null && shown == bodyText && !bodyText.Contains("interaction.", StringComparison.Ordinal), $"accanto al corpo l'invito è «{shown}», atteso «{bodyText}»");
+        await PressInteract(host);
+        Expect(screen.Visible && screen.CorpseButtons.Count == 4 && screen.GetViewport().GuiGetFocusOwner() == screen.CorpseButtons[0] && invite?.Chosen is null,
+            $"E accanto al corpo non apre la sua lista ({(screen.Visible ? "aperta" : "chiusa")}, {screen.CorpseButtons.Count} bottoni, focus su {screen.GetViewport().GuiGetFocusOwner()?.Name})");
+        screen.Toggle();
         answers.Clear();
         items.TakeFromCorpse(first, 0);
         await Physics(host, 2);
@@ -196,6 +210,22 @@ public static class DeathCheck
             $"la stessa richiesta due volte passa ({string.Join(", ", answers)})");
         items.Answered -= answers.Add;
 
+        // SNZ-43: lontano dal corpo, accanto a una pila a terra, l'invito dice che E la raccoglie, ed E la raccoglie.
+        play.Player.GlobalPosition = Corpses(play)[0].GlobalPosition + new Vector3(3.5f, 0.05f, 0f);
+        await Physics(host, 3);
+        var potion = inMemory.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == Potion);
+        items.Drop(potion);
+        await Physics(host, 3);
+        var ground = items.GroundInReach();
+        var pileText = ground.Count == 1 ? Fill("interaction.pick_up", ItemText.Of(ground[0].Pile)) : "?";
+        (invite, shown) = Invite(play);
+        Expect(items.CorpsesInReach().Count == 0 && ground.Count == 1 && inMemory.Inventory.Slots.All(pile => pile?.ItemId != Potion) && shown == pileText
+            && !pileText.Contains("interaction.", StringComparison.Ordinal), $"accanto alla pila ({ground.Count} a terra) l'invito è «{shown}», atteso «{pileText}»");
+        await PressInteract(host);
+        await Physics(host, 3);
+        Expect(items.GroundInReach().Count == 0 && inMemory.Inventory.Slots.Any(pile => pile?.ItemId == Potion && pile.Quantity == 2) && !screen.Visible,
+            $"E accanto alla pila non la raccoglie ({items.GroundInReach().Count} a terra, addosso {string.Join(", ", inMemory.Inventory.Slots.OfType<object>())})");
+
         // Dopo i giorni del parametro, il corpo sparisce, anche dalla partita salvata.
         var calendar = main.Simulation.State.Calendar;
         var days = content.Parameters.Death.CorpseDays;
@@ -207,6 +237,27 @@ public static class DeathCheck
         var expired = store.Load(campaign.CampaignId);
         Expect(Corpses(play).Count == 0 && expired.IsSuccess && Sanzen.Core.Save.Corpses.Of(expired.Value).Count == 0,
             $"dopo {days} giorni il corpo resta ({Corpses(play).Count} nel mondo, {(expired.IsSuccess ? Sanzen.Core.Save.Corpses.Of(expired.Value).Count : -1)} salvati)");
+    }
+
+    // L'invito che c'è adesso, fra tutti quelli della partita, e il suo testo; uno solo alla volta.
+    private static (InteractionInvite? Invite, string Text) Invite(TestPlay play)
+    {
+        var invites = play.FindChildren("*", nameof(CanvasLayer), true, false).OfType<InteractionInvite>().ToList();
+        invites.ForEach(invite => invite.Refresh());
+        var chosen = invites.Where(invite => invite.Chosen is not null && invite.Label.Visible).ToList();
+        return chosen.Count == 1 ? (chosen[0], chosen[0].Label.Text) : (null, $"{chosen.Count} inviti: {string.Join(" | ", chosen.Select(invite => invite.Label.Text))}");
+    }
+
+    private static string Fill(string key, string name) =>
+        TextTemplate.Fill(TranslationServer.Translate(key).ToString(), new Dictionary<string, string> { ["name"] = name });
+
+    private static async Task PressInteract(Node host)
+    {
+        Input.ActionPress(InteractionInvite.Action);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        Input.ActionRelease(InteractionInvite.Action);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
     private static List<Corpse> Corpses(TestPlay play) => [.. play.GetNode<Node>("Match").FindChildren("*", nameof(Node3D), true, false).OfType<Corpse>()];
