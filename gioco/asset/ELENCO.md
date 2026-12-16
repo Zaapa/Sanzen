@@ -353,6 +353,25 @@ lo shader; `amb_montagna_*` e `amb_grotta_trave` non ne hanno. Aspettano il giud
 | `amb_montagna_giunto` | 466 | Il costone che abbraccia lo spigolo di una casa, dove entra nella montagna. |
 | `amb_scintille` | 192 | Le scintille del fuoco da campo: 16 cubetti, texture `amb_scintille_emissivo.png`. Non è un pezzo: sta nella scena del fuoco. |
 
+### I temi del primo dungeon: Roccia viva e Cera (SNZ-187)
+
+Li scrive `prova/genera_temi_dungeon.py`, poi `strumenti/verifica_modelli --correggi`. Si posano nelle gallerie della grotta (qui sopra) con le stesse
+regole: un pezzo da parete ha l'origine sulla linea, la roccia a +Z e il davanti a −Z; il dietro entra nella roccia fino a 6 unità, così riempie dove la
+parete arretra. Le stalagmiti e la parete incrostata sono roccia della grotta (`amb_montagna.png`, si istanzia la scena con lo shader); gli altri hanno
+texture loro, coi colori «roccia viva, …» e «tema cera, …», più scuri degli hub. Luce, ciò che ferma e fin dove si vedono sono in `pezzi.json`.
+Aspettano il giudizio della persona (prima parte: la direzione).
+
+| Pezzo | Triangoli | Celle (x × z, alto) | Uso |
+|---|---|---|---|
+| `amb_muschio_parete` | 230 | 2 × 1, 2 m | Roccia viva. Muschio a cuscini su 2 m di parete, folto in basso, e la frangia sul pavimento. Non ferma. |
+| `amb_funghi_grappolo` | 260 | 2 × 1, 0,75 m | Roccia viva. Otto funghi su un cuscino di muschio; i cappelli in `amb_funghi_grappolo_emissivo.png`, la luce azzurra (0,9, 4,5 m) in `pezzi.json`. Non ferma. |
+| `amb_radici_pendenti` | 352 | 2 × 1, da 4 m a 1,6 m | Roccia viva. Tre fasci che escono dalla roccia sotto il soffitto e sei radici che pendono, l'ultima fino a 1,6 m da terra. Non ferma. |
+| `amb_stalagmiti` | 110 | 1 × 1, 2,4 m | Roccia viva. Tre stalagmiti a piani; la scatola della grande è alta 1 m (una più alta farebbe un pavimento). |
+| `amb_cera_colata_parete` | 272 | 2 × 1, 3,9 m | Cera. La fascia sotto il soffitto, nove lingue con la goccia, il piede e la pozza. Non ferma. |
+| `amb_candele_gruppo` | 444 | 2 × 1, 1,6 m | Cera. Sei candele grandi nella loro pozza; fiamme in `amb_candele_gruppo_emissivo.png`, la luce che trema (1,4, 6 m) in `pezzi.json`. |
+| `amb_cera_mucchio` | 330 | 2 × 1, 0,75 m | Cera. Cera sciolta a strati con tre mozziconi spenti e uno caduto. Non ferma. |
+| `amb_grotta_parete_cera` | 884 | 4 × 1, 4 m (5 con la roccia sopra) | Cera. La roccia di `amb_grotta_parete_a` con la crosta di cera che ne segue la faccia (`amb_grotta_parete_cera.png`); ferma come lei. |
+
 ### Il manichino d'allenamento (SNZ-133)
 
 Lo disegna `prova/genera_manichino.py`, animazioni comprese; con `--misure` ne controlla ingombri, distanze e angoli senza scrivere.

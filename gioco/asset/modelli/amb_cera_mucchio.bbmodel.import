@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://0w3lr12ebxf3"
+path="res://.godot/imported/amb_cera_mucchio.bbmodel-e6b6a8b50a33156bb51c01278f33082d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cera_mucchio.bbmodel"
+dest_files=["res://.godot/imported/amb_cera_mucchio.bbmodel-e6b6a8b50a33156bb51c01278f33082d.scn"]
+
+[params]
+
