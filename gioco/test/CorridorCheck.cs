@@ -27,6 +27,11 @@ public sealed class CorridorCheck
     private const int MostJumps = 2;
     private const float LongestJumpMeters = 0.5f;
 
+    // Fermi (SNZ-116), girando lo sguardo la camera si muove di qualche centimetro per fotogramma, mai di più. Premendo avanti contro il muro la testa
+    // scivola lungo la parete di 8 cm a fotogramma e la camera con lei: scatti no, ma 16 cm in un fotogramma sì, a 60 come a 180 fotogrammi al secondo.
+    private const float StillMeters = 0.02f;
+    private const float SlidingMeters = 0.16f;
+
     // Un'inversione conta se la distanza torna indietro di tanto, e la trasparenza di tanto.
     private const float TurnMeters = 0.1f;
     private const float TurnTransparency = 0.15f;
@@ -134,6 +139,17 @@ public sealed class CorridorCheck
             See("girando piano da -30° a 30° e ritorno", east, toWest - 30f, 240, frame => frame < 120 ? 0.5f : -0.5f, "move_up");
             See("sguardo che oscilla di 10°", east, toWest, 180, frame => 10f * Swing(frame, 60), "move_up");
             See("sguardo che oscilla di 20°", east, toWest, 180, frame => 20f * Swing(frame, 90), "move_up");
+            if (room.X > 20f)
+            {
+                // SNZ-116: fermi contro il muro in fondo al corridoio di 4 m, la camera ha il muro dietro e di lato; girando lo sguardo non salta, né a 60 né a 180 fotogrammi al secondo.
+                var wall = west + new Vector3(0.41f, 0f, 0f);
+                foreach (var fps in new[] { 60, 180 })
+                {
+                    See("contro il muro in fondo premendo avanti, sguardo che oscilla di 20°", west, toWest, 180, frame => 20f * Swing(frame, 90), "move_up", longest: SlidingMeters, fps: fps);
+                    See("fermi contro il muro in fondo, sguardo che oscilla di 20°", wall, toWest, 180, frame => 20f * Swing(frame, 90), longest: StillMeters, fps: fps);
+                }
+            }
+
             See("sguardo che trema di 1° a 15°", east, toWest + 15f, 120, frame => 1f * Swing(frame, 12), "move_up");
             See("sguardo che trema di 1° a -15°", east, toWest - 15f, 120, frame => 1f * Swing(frame, 12), "move_up");
             See("di lato, da un muro all'altro", (east + west) / 2f, toWest, 160, _ => 0f, "move_left", "move_right", 40);
@@ -156,7 +172,8 @@ public sealed class CorridorCheck
     private static float Swing(int frame, int period) =>
         Mathf.Sin(Mathf.Tau * (frame + 1) / period) - Mathf.Sin(Mathf.Tau * frame / period);
 
-    private void See(string walk, Vector3 from, float yaw, int frames, Func<int, float> turn, string? key = null, string? other = null, int swap = int.MaxValue, float pitch = -12f, float longest = LongestJumpMeters)
+    // Un passo della fisica è sempre 1/60 di secondo; con `fps` più alti, a ogni passo si disegnano più fotogrammi (SNZ-116).
+    private void See(string walk, Vector3 from, float yaw, int frames, Func<int, float> turn, string? key = null, string? other = null, int swap = int.MaxValue, float pitch = -12f, float longest = LongestJumpMeters, int fps = 60)
     {
         var place = (from.X > 20f ? "4 m" : "2 m") + (_running ? " di corsa" : string.Empty);
         _player.GlobalPosition = from;
@@ -175,7 +192,6 @@ public sealed class CorridorCheck
 
         var fraction = (float)Engine.GetPhysicsInterpolationFraction();
         var seen = new Seen(longest);
-        frames = _running && key is not null ? frames * 5 / 8 : frames;
         var before = _player.GlobalPosition;
         for (var frame = 0; frame < frames; frame++)
         {
@@ -185,26 +201,29 @@ public sealed class CorridorCheck
                 Input.ActionPress(pressed);
             }
 
-            var pixels = new Vector2(-turn(frame) / _camera.MouseDegreesPerPixel, 0f);
-            Input.ParseInputEvent(new InputEventMouseMotion { ScreenRelative = pixels, Relative = pixels });
-            Input.FlushBufferedEvents();
             _player._PhysicsProcess(Frame);
             _camera._PhysicsProcess(Frame);
-            _camera._Process(Frame);
+            var head = before.Lerp(_player.GlobalPosition, fraction) + (Vector3.Up * _camera.Height);
+            before = _player.GlobalPosition;
+            for (var shot = 0; shot < fps / 60; shot++)
+            {
+                var pixels = new Vector2(-turn(frame) / _camera.MouseDegreesPerPixel / (fps / 60), 0f);
+                Input.ParseInputEvent(new InputEventMouseMotion { ScreenRelative = pixels, Relative = pixels });
+                Input.FlushBufferedEvents();
+                _camera._Process(Frame * 60 / fps);
+                var from0 = _camera.GlobalPosition - head;
+                _inWall.Transform = new Transform3D(Basis.Identity, _camera.GlobalPosition);
+                var inWall = _camera.GetWorld3D().DirectSpaceState.IntersectShape(_inWall, 1).Count > 0;
+                seen.Add(from0.Dot(_camera.GlobalBasis.Z), from0.Dot(_camera.GlobalBasis.X), _camera.BodyTransparency, inWall);
+            }
+
             if (pressed is not null)
             {
                 Input.ActionRelease(pressed);
             }
-
-            var head = before.Lerp(_player.GlobalPosition, fraction) + (Vector3.Up * _camera.Height);
-            before = _player.GlobalPosition;
-            var from0 = _camera.GlobalPosition - head;
-            _inWall.Transform = new Transform3D(Basis.Identity, _camera.GlobalPosition);
-            var inWall = _camera.GetWorld3D().DirectSpaceState.IntersectShape(_inWall, 1).Count > 0;
-            seen.Add(from0.Dot(_camera.GlobalBasis.Z), from0.Dot(_camera.GlobalBasis.X), _camera.BodyTransparency, inWall);
         }
 
-        _seen.Add((place, $"{walk}, spalla {_camera.Shoulder}", seen));
+        _seen.Add((place, $"{walk}{(fps == 60 ? string.Empty : $" a {fps} fps")}, spalla {_camera.Shoulder}", seen));
     }
 
     private List<string> Failures()
