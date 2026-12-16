@@ -7,8 +7,11 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay.Gathering;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
 using Sanzen.World;
@@ -23,6 +26,9 @@ namespace Sanzen.Tests.Net;
 /// cammina, corre e salta; <c>secondo</c> entra a partita iniziata e arriva al campo; l'ospite preme F6 e tutti sono nel dungeon, dove i
 /// due client passano dalla porta della stanza; <c>secondo</c> esce e rientra (<c>secondo-2</c>, la stessa cartella) e arriva nel dungeon.
 /// Nessuno è mai riportato indietro dall'ospite, e ognuno vede gli altri.
+/// <para>La raccolta (SNZ-34), nel campo campione: <c>primo</c> vede interi tutti i nodi e i distruttibili (i segni nati dalle entità
+/// dell'ospite), cammina fino a un ciuffo d'erba e lo raccoglie con l'invito, poi fino a una cassa e la colpisce; l'ospite li vede
+/// consumati e li ha nel salvataggio; <c>secondo</c>, che entra dopo, li vede consumati e gli altri interi.</para>
 /// </summary>
 public partial class GroupProbe : Node
 {
@@ -45,6 +51,13 @@ public partial class GroupProbe : Node
 
     // La porta della stanza del dungeon campione è la riga 9 del .livello, da z = 9 a 10 m dall'angolo del luogo: a 7,5 m si è ben dentro la stanza.
     private const float RoomSide = 7.5f;
+
+    // I posti della raccolta del campo campione (prova/campo_campione.livello) che primo raccoglie e rompe, vicini all'inizio (15 1 21).
+    private const string Herb = "campo_campione/HerbNode/18/1/14";
+    private const string Crate = "campo_campione/Breakable/13/1/19";
+
+    // Quanti posti della raccolta ha il campo campione: due nodi di minerale, due d'erba e tre distruttibili.
+    private const int CampSpots = 7;
 
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
@@ -123,6 +136,9 @@ public partial class GroupProbe : Node
         await WaitStep($"{First}-dentro");
         await Gather(StyleSamples.CampKey, StyleSamples.CampLevel, 1);
         await WaitStep($"{First}-campo-fatto");
+        CheckGathering("l'ospite");
+        var spent = _main.Campaign?.SpentSpots?.Select(spot => spot.Key).ToList() ?? [];
+        Check(spent.Contains(Herb) && spent.Contains(Crate), $"l'ospite ha nel salvataggio il ciuffo e la cassa: {string.Join(", ", spent)}");
         Step($"{Second}-vieni");
         await WaitStep($"{Second}-campo-fatto");
         await Gather(StyleSamples.DungeonKey, StyleSamples.DungeonLevel, 2);
@@ -184,6 +200,7 @@ public partial class GroupProbe : Node
                 await CheckArrival(StyleSamples.CampLevel, 1);
                 await PressAndRead();
                 await Wander();
+                await Gather();
                 Step($"{First}-campo-fatto", Format(Here));
                 await WaitStep("dungeon");
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
@@ -194,6 +211,8 @@ public partial class GroupProbe : Node
             case Second:
                 // Entra a partita iniziata: arriva dove sta il gruppo.
                 await CheckArrival(StyleSamples.CampLevel, 2);
+                await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), 10);
+                CheckGathering("chi entra dopo");
                 Step($"{Second}-campo-fatto", Format(Here));
                 await WaitStep("dungeon");
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
@@ -223,6 +242,69 @@ public partial class GroupProbe : Node
         var pawns = string.Join(", ", Match.Avatars.Select(pawn => $"{pawn.Key} in {Format(pawn.Value.GlobalPosition)}"));
         Check(seen && Match.Avatars.Values.All(pawn => pawn.IsVisibleInTree()), $"vede gli altri {others} nello stesso luogo: {pawns}");
         Check(Match.Avatars.Values.All(pawn => Flat(pawn.GlobalPosition).DistanceTo(Flat(Here)) >= OwnSpot), $"ha il suo posto, lontano dagli altri: lui in {Format(Here)}, gli altri {pawns}");
+    }
+
+    // SNZ-34: tutto intero all'arrivo; il ciuffo raccolto con l'invito va nello zaino, la cassa colpita si rompe, per tutti.
+    private async Task Gather()
+    {
+        var whole = await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole && _main.Gathering.MarkOf(look.Key) is not null), 10);
+        Check(whole, $"vede interi i {CampSpots} posti della raccolta, coi segni dell'ospite: {Describe()}");
+        if (!_main.Gathering.Looks.TryGetValue(Herb, out var herb) || !_main.Gathering.Looks.TryGetValue(Crate, out var crate))
+        {
+            Check(false, $"il campo campione ha {Herb} e {Crate}: {Describe()}");
+            return;
+        }
+
+        await WalkTo(herb.GlobalPosition, 1.8f);
+        var invite = Samples.Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite));
+        invite?.Refresh();
+        Check(invite?.Chosen == herb.GetParent(), $"davanti al ciuffo l'invito è «{invite?.Label.Text}» per {invite?.Chosen?.Name}");
+        invite?.Chosen?.Use();
+        var gathered = await WaitUntil(() => !herb.IsWhole && Herbs() > 0, 5);
+        Check(gathered && Herbs() == herb.Definition!.Loot[0].Count[0], $"raccoglie il ciuffo: intero {herb.IsWhole}, {Herbs()} erbe nello zaino");
+
+        await WalkTo(crate.GlobalPosition, 1.3f);
+        var toward = crate.GlobalPosition - Here;
+        Play!.Camera.SetLook(Mathf.Atan2(-toward.X, -toward.Z), 0f);
+        await Delay(0.2);
+        Check(Play.PlayerCombat.Attack() is { IsSuccess: true }, "davanti alla cassa l'attacco parte");
+        var broken = await WaitUntil(() => !crate.IsWhole, 5);
+        Check(broken, "colpita, la cassa si rompe");
+        await Delay(0.5);
+        CheckGathering("chi raccoglie");
+    }
+
+    // Consumati il ciuffo e la cassa, interi gli altri: su questo PC.
+    private void CheckGathering(string who) =>
+        Check(Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), $"{who} vede consumati il ciuffo e la cassa, e interi gli altri: {Describe()}");
+
+    private List<GatheringLook> Spots() => [.. _main.Gathering.Looks.Values.Where(look => look.Place == StyleSamples.CampLevel)];
+
+    private string Describe() => string.Join(", ", Spots().OrderBy(look => look.Key, StringComparer.Ordinal).Select(look => $"{look.Key} {(look.IsWhole ? "intero" : "consumato")}"));
+
+    private int Herbs() => _main.Inventory?.Carried?.Inventory.Slots.OfType<ItemPile>().Where(pile => pile.ItemId.Value == "healing_herb").Sum(pile => pile.Quantity) ?? 0;
+
+    // Cammina verso un punto finché non ci è vicino, girando la camera verso di lui.
+    private async Task WalkTo(Vector3 target, float near)
+    {
+        var deadline = Time.GetTicksMsec() + 8000;
+        Input.ActionPress(MoveUp);
+        while (Time.GetTicksMsec() < deadline)
+        {
+            var toward = target - Here;
+            toward.Y = 0f;
+            if (toward.Length() < near)
+            {
+                break;
+            }
+
+            Play!.Camera.SetLook(Mathf.Atan2(-toward.X, -toward.Z), Mathf.DegToRad(-8f));
+            await NextFrame();
+        }
+
+        Input.ActionRelease(MoveUp);
+        await Delay(0.5);
+        Check(Flat(Here).DistanceTo(Flat(target)) < near + 0.5f, $"arriva a {Format(target)}: è in {Format(Here)}");
     }
 
     // F7 su chi si è unito: un avviso dice che decide chi ospita, e non si va da nessuna parte.

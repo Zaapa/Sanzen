@@ -2425,8 +2425,6 @@ Campaign
   baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
-                  nodes:      [ { nodeId, depletedUntilMinute|null } ],
-                  breakables: [ { breakableId, brokenUntilMinute|null } ],
                   camps:      [ { spawnId, deadUntilMinute|null } ],
                   corpses:    [Corpse], groundItems: [GroundItem] } ]
   dungeons:   [ { dungeonId, regionId, seed: int, resetIndex: int,
@@ -2491,8 +2489,8 @@ costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a 
 oggetto (un massimo ribassato) si legge com'è, e non cresce più.
 **La versione 9 (SNZ-34)** aggiunge `spentSpots`: i nodi di risorse consumati e i distruttibili rotti, con la chiave del marcatore
 (`<luogo>/<tipo>/<x>/<strato>/<z>`, `Levels/GatheringMarkers`) e il giorno di gioco (`readyDay`) in cui tornano interi; la migrazione dalla 8
-la mette vuota. Prende il posto di `nodes` e `breakables` di `regions` qui sopra, che contavano in minuti: la card chiede giorni di gioco, e una
-lista sola vale per ogni luogo, campo base e regione. Lo stato delle regole è in `Rules/World` (`GatheringSpots`, `SpentSpot`), e il passaggio
+la mette vuota. Prende il posto di `nodes` e `breakables` che lo schema dava a `regions`, in minuti, e che ora non ci sono più: la card chiede
+giorni di gioco, e una lista sola vale per ogni luogo, campo base e regione. Lo stato delle regole è in `Rules/World` (`GatheringSpots`, `SpentSpot`), e il passaggio
 fra `SpentSpot` e `CampaignSpentSpot` sta in Godot (`Net/MatchGathering`), come per le pile.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
