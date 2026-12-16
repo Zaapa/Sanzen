@@ -138,6 +138,10 @@ public sealed class UiPicture
             case TextureRect { Texture: { } texture }:
                 PaintImage(texture, rect, tint);
                 break;
+            case SubViewportContainer:
+                // Il 3D (l'avatar dell'inventario, SNZ-81) senza finestra non si disegna: qui resta il suo fondo.
+                FillRect(rect, new Color(0.0627f, 0.0431f, 0.0353f) * tint);
+                break;
             case PanelContainer or Panel:
                 PaintStyleBox(control.GetThemeStylebox("panel"), rect, tint);
                 break;

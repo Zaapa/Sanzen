@@ -16,7 +16,7 @@ namespace Sanzen.Tests;
 /// dell'ospite). Col controller, con eventi veri: A prende una pila, la croce sposta il cursore di cella in cella e il riquadro di dove
 /// andrebbe segue, verde se entra; A sopra una pila uguale la unisce fino al massimo e il resto resta dov'era; un'armatura 2×2 contro
 /// il bordo è rossa, A dice «Lì non entra» e la tiene; B la rimette giù senza chiudere. Col mouse: si preme sull'armatura, si trascina
-/// e la si lascia su celle libere, e si sposta.
+/// e la si lascia su celle libere, e si sposta; lasciata sullo slot dell'arma torna dov'era, su quello del busto si indossa.
 /// </summary>
 public static class InventoryGridCheck
 {
@@ -101,6 +101,28 @@ public static class InventoryGridCheck
         if (aimed != "DropFits" || inventory.Slots[inventory.SlotAt(4, 2)]?.ItemId != armor.Id || inventory.Slots[4] is not null || grid.Held is not null)
         {
             failures.Add($"griglia dell'inventario: trascinata col mouse l'armatura non va su celle libere ({aimed}, {Layout(inventory)}, «{screen.MessageLabel.Text}»)");
+        }
+
+        // Trascinata sullo slot del busto dell'avatar, l'armatura si indossa; sullo slot dell'arma no, e torna dov'era.
+        var armorAt = inventory.SlotAt(4, 2);
+        var start = new Vector2(4.5f * cell, 2.5f * cell);
+        var toWeapon = grid.GetGlobalTransform().AffineInverse() * screen.WeaponButton.GetGlobalRect().GetCenter();
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = start });
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = toWeapon });
+        await Frames(host, 1);
+        if (inventory.Slots[armorAt]?.ItemId != armor.Id || carried.Equipment.Weapon?.ItemId == armor.Id || grid.Held is not null)
+        {
+            failures.Add($"griglia dell'inventario: l'armatura lasciata sullo slot dell'arma non torna dov'era ({Layout(inventory)})");
+        }
+
+        var wornBefore = carried.Equipment.Armor;
+        var toChest = grid.GetGlobalTransform().AffineInverse() * screen.ArmorButton.GetGlobalRect().GetCenter();
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = start });
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = toChest });
+        await Frames(host, 1);
+        if (carried.Equipment.Armor?.ItemId != armor.Id || (wornBefore is null && inventory.Slots[armorAt] is not null) || screen.ArmorButton.Icon is null)
+        {
+            failures.Add($"griglia dell'inventario: trascinata sullo slot del busto l'armatura non si indossa ({carried.Equipment.Armor?.ItemId.Value}, «{screen.MessageLabel.Text}»)");
         }
 
         return failures;

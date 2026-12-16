@@ -370,14 +370,18 @@ public partial class Main : Node3D
         var protection = offeredProtection ?? MemberCharacters.ProtectionSeconds(start, Places, simulation.Content.Parameters.Dungeon);
         testPlay.Bind(new LocalPlay(simulation, GameEvents, local.CharacterId, start.LocationId, SaveCampaign, _match!.Combat!, _carried, protection));
         _own = new MatchDeaths.Own(local.CharacterId, testPlay.Player, _carried);
-        ShowInventory(_carried, local.CharacterId);
+        ShowInventory(_carried, local.CharacterId, rig =>
+        {
+            Wardrobe?.Dress(rig, local.Appearance);
+            Wardrobe?.Outfits.Wear(rig, local.CharacterClass.Value);
+        });
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
     }
 
     /// <summary>L'inventario del personaggio di questo PC nella scena di prova: ogni cambio salva la partita.</summary>
-    private void ShowInventory(CarriedItems carried, Guid characterId)
+    private void ShowInventory(CarriedItems carried, Guid characterId, Action<ModularRig> dressAvatar)
     {
         var content = Simulation!.Content;
         var screen = GameScenes.Instantiate<InventoryScreen>(InventoryScene);
@@ -391,6 +395,7 @@ public partial class Main : Node3D
             testPlay.PlayerCombat.Combatant!.Stats);
         screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
         screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
+        screen.DressAvatar = dressAvatar;
         if (_match?.Items is { } items)
         {
             screen.Exchange = items;

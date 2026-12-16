@@ -318,7 +318,7 @@ public static class InventoryScreenCheck
         await StatsSettle(host);
         if (carried.Equipment.Weapon?.ItemId != weapon.Id || stats.Rounded(StatId.Damage) != unarmed + weapon.Damage)
         {
-            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
         }
 
         failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "con l'arma indossata"));
@@ -363,7 +363,7 @@ public static class InventoryScreenCheck
         await Send(host, KeyPress(Godot.Key.Enter, physical: false));
         if (carried.Equipment.Weapon is not null || !carried.Inventory.Slots.Any(pile => pile?.ItemId == weapon.Id) || screen.Details.Item is not null)
         {
-            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.Text}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
         }
 
         await StatsSettle(host);
@@ -511,9 +511,9 @@ public static class InventoryScreenCheck
     {
         var expected = new (Label Label, string Text)[]
         {
-            (screen.MaxHealthLabel, $"Vita massima {Number(stats.Rounded(StatId.MaxHealth))}"),
-            (screen.DamageLabel, $"Danno: {Number(stats.Rounded(StatId.Damage))}"),
-            (screen.DefenseLabel, $"Difesa: {Number(stats.Rounded(StatId.DamageReduction))} (danno subito ridotto)"),
+            (screen.MaxHealthLabel, $"Vita {Number(stats.Rounded(StatId.MaxHealth))}"),
+            (screen.DamageLabel, $"Danno {Number(stats.Rounded(StatId.Damage))}"),
+            (screen.DefenseLabel, $"Difesa {Number(stats.Rounded(StatId.DamageReduction))}"),
         };
         return expected
             .Where(pair => pair.Label.Text != pair.Text)

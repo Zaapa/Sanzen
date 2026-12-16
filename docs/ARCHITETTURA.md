@@ -731,7 +731,9 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   una pila dello stesso oggetto fino al suo massimo, lasciando il resto dov'era, e se no risponde `item_does_not_fit` («Lì non entra»);
   lo salva, lo segna nel registro del membro (`InventoryLedger.Moved`) e lo dice (`InventoryUpdate` con `takenFrom` e `putAt`). Un rapporto
   del client con una pila fuori dalla griglia o sopra un'altra non si tiene (`CharacterInventory.Read`). L'inventario viaggia con le pile
-  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata (SNZ-81, `UI/InventoryGrid`) disegna la griglia con ogni pila
+  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata (SNZ-81) è un pannello verticale sul lato destro (metà schermo resta libera): l'avatar 3D con gli slot (`UI/InventoryFigure`;
+  vivi solo arma e busto, i due posti di `EquipmentSlot`; trascinare uno slot indossa con la stessa `ItemRules.Equip` di «Indossa»), la
+  cintura, e sotto la griglia (`UI/InventoryGrid`) con ogni pila
   alla sua misura, l'icona e il numero; si prende una pila e la si posa col mouse (anche trascinando), col controller o con la tastiera, e
   dove andrebbe si vede verde o rosso secondo `GridAim` (`Core/Rules/Inventory`), cioè `ItemRules.Arrange` su una copia: la schermata non ha
   regole sue, e posando chiede `ItemArrange` all'ospite come sopra.

@@ -345,7 +345,16 @@ def forgia():
     # La griglia dell'inventario (SNZ-81): la misura di una cella, quanto si vede (in centesimi) l'icona di un oggetto preso, il fondo incassato di ogni cella, il riquadro di un oggetto alla
     # sua misura (e preso, più spento), il numero della pila e dove andrebbe l'oggetto preso, verde se entra e rosso se no. Le celle
     # sono tasti trasparenti sopra gli oggetti: si vede solo il focus color brace (col controller) e la luce sotto il mouse.
-    t.tipo('InventoryGrid', costanti={'cell_size': 96, 'tile_inset': 4, 'held_icon_alpha': 45})
+    t.tipo('InventoryGrid', costanti={'cell_size': 64, 'tile_inset': 3, 'held_icon_alpha': 45})
+    # Gli slot dell'equipaggiamento intorno all'avatar e quelli della cintura: ferro dei posti, margini stretti per l'icona.
+    slot = tasti(
+        normale=scatola('#261e1a', bordo=(2, 2, 2, 4), colore_bordo='#4e3e35', raggio=3, margini=(4, 4)),
+        sopra=scatola('#33271f', bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=3, margini=(4, 4)),
+        fuoco=fuoco(),
+        premuto=scatola('#3b2418', bordo=(2, 4, 2, 2), colore_bordo='#b8612a', raggio=3, margini=(4, 4)),
+        premuto_sopra=scatola('#47291b', bordo=(2, 4, 2, 2), colore_bordo=BRACE, raggio=3, margini=(4, 4)),
+        spento=scatola('#17120f', 0.85, bordo=2, colore_bordo='#2a221e', raggio=3, margini=(4, 4)))
+    t.tipo('EquipSlot', base='Button', stili=slot, carattere=grassetto, misura=MISURA['posto'])
     t.tipo('GridCell', base='Button', stili=tasti(
         normale=scatola(None, margini=(0, 0)),
         sopra=scatola('#ffd9a0', 0.07, raggio=2, margini=(0, 0)),

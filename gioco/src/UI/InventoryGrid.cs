@@ -45,8 +45,17 @@ public partial class InventoryGrid : Control
     /// <summary>Qualcosa non si fa, col codice da tradurre con <c>error.&lt;codice&gt;</c>.</summary>
     public event Action<string>? Refused;
 
+    /// <summary>Una pila è stata presa, o lasciata.</summary>
+    public event Action? HeldChanged;
+
     /// <summary>Il cursore è su una cella (focus o mouse): i dettagli la seguono.</summary>
     public event Action<int>? Pointed;
+
+    /// <summary>
+    /// Una pila trascinata col mouse e lasciata fuori dalla griglia, col punto sullo schermo: vero se chi ascolta ne fa qualcosa (uno slot
+    /// dell'avatar la indossa); se no torna dov'era.
+    /// </summary>
+    public Func<int, Vector2, bool> DroppedOutside { get; set; } = (_, _) => false;
 
     /// <summary>Perché adesso l'inventario non si tocca (l'ospite decide, o da morti), o <c>null</c>.</summary>
     public Func<string?> HeldBecause { get; set; } = () => null;
@@ -148,6 +157,7 @@ public partial class InventoryGrid : Control
         if (Held is { } held && _inventory.Slots[held] is null)
         {
             Held = null;
+            HeldChanged?.Invoke();
         }
 
         foreach (var placed in _inventory.Placed)
@@ -230,6 +240,7 @@ public partial class InventoryGrid : Control
         Held = taken;
         Grabbed = cell;
         Refresh();
+        HeldChanged?.Invoke();
     }
 
     /// <summary>Lascia la pila presa dov'era; vero se ce n'era una.</summary>
@@ -242,6 +253,7 @@ public partial class InventoryGrid : Control
 
         Held = null;
         Refresh();
+        HeldChanged?.Invoke();
         return true;
     }
 
@@ -273,7 +285,7 @@ public partial class InventoryGrid : Control
                         _cells[target].GrabFocus();
                         Choose(target);
                     }
-                    else
+                    else if (Held is { } dragged && !DroppedOutside(dragged, GetGlobalTransform() * release.Position))
                     {
                         Release();
                     }

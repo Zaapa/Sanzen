@@ -440,6 +440,14 @@ public static class ForgeThemeCheck
         screen.SlotButtons[inventory.SlotAt(5, 0)].GrabFocus();
         var failures = await Look(host, shots, main, screen, "inventario-griglia", "la griglia dell'inventario");
 
+        // Pannelli verticali ai lati: l'inventario e ciò che sta a terra lasciano libera almeno metà dello schermo.
+        var width = screen.GetViewportRect().Size.X;
+        var taken = screen.Panel.GetGlobalRect().Size.X + (screen.NearbySection.Visible ? screen.NearbySection.GetGlobalRect().Size.X : 0f);
+        if (!screen.NearbySection.Visible || taken > width / 2f || screen.Panel.GetGlobalRect().Position.X < width / 2f)
+        {
+            failures.Add($"forgia: l'inventario e la pila a terra occupano {taken} px su {width} ({screen.Panel.GetGlobalRect().Size.X} + {screen.NearbySection.GetGlobalRect().Size.X}), o la pila a terra non si vede");
+        }
+
         // Presa l'armatura per la sua cella in alto a sinistra, il riquadro verde sulle celle libere della terza riga.
         screen.SlotButtons[0].GrabFocus();
         screen.Grid.Choose(0);
