@@ -226,6 +226,45 @@ public static class DeathCheck
         Expect(items.GroundInReach().Count == 0 && inMemory.Inventory.Slots.Any(pile => pile?.ItemId == Potion && pile.Quantity == 2) && !screen.Visible,
             $"E accanto alla pila non la raccoglie ({items.GroundInReach().Count} a terra, addosso {string.Join(", ", inMemory.Inventory.Slots.OfType<object>())})");
 
+        // SNZ-43 con SNZ-203: da KO, accanto al corpo e a una pila, l'invito di E non c'è, e raccogliere e frugare hanno un no senza parole.
+        play.Player.GlobalPosition = Corpses(play)[0].GlobalPosition + new Vector3(0.6f, 0.05f, 0f);
+        await Physics(host, 3);
+        items.Drop(inMemory.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == Potion));
+        await Physics(host, 3);
+        var nearby = items.GroundInReach();
+        var body = items.CorpsesInReach();
+        (invite, _) = Invite(play);
+        Expect(nearby.Count == 1 && body.Count == 1 && invite is not null, $"in piedi accanto al corpo e alla pila non c'è l'invito ({nearby.Count} pile, {body.Count} corpi)");
+        var knockout = content.Parameters.Knockout;
+        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, Sanzen.Core.Rules.Inventory.EquipmentBonus.None, content.Parameters);
+        main.Simulation.State.Combat.Add(friend);
+        Knockouts.Allow(main.Simulation.State.Combat);
+        var striker = new Combatant(Guid.NewGuid(), CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 1 }));
+        Damage.Deal(striker, hero, hero.Health.Max * 10, main.Simulation.Events.Publish);
+        await Physics(host, 3);
+        (invite, shown) = Invite(play);
+        Expect(hero.Health.IsDown && !hero.Health.IsDead && invite is null, $"da KO (KO {hero.Health.IsDown}) accanto al corpo e alla pila c'è l'invito: {shown}");
+        answers.Clear();
+        items.Answered += answers.Add;
+        items.PickUp(nearby[0].Id);
+        await Physics(host, 2);
+        items.TakeFromCorpse(body[0].Id, 0);
+        await Physics(host, 2);
+        items.TakeFromCorpse(body[0].Id, null);
+        await Physics(host, 2);
+        items.Answered -= answers.Add;
+        Expect(answers.Count == 3 && answers.All(answer => answer is null) && inMemory.Inventory.Slots.All(pile => pile?.ItemId != Potion)
+            && items.GroundInReach().Count == 1 && items.CorpsesInReach() is [var still] && still.Id == body[0].Id && still.Items.Count == body[0].Items.Count,
+            $"da KO raccoglie o fruga (risposte {string.Join(", ", answers.Select(answer => answer ?? "-"))}, {items.GroundInReach().Count} pile a terra, addosso {string.Join(", ", inMemory.Inventory.Slots.OfType<object>())})");
+
+        // Il compagno delle regole lo rianima, e se ne va.
+        friend.MoveTo(hero.LocationId, hero.Position);
+        Expect(main.Simulation.State.Knockouts.Hold(friend, hero, knockout) is null, "il compagno accanto non può rianimare");
+        main.Simulation.State.Knockouts.Step(knockout.RescueSeconds + 0.5, main.Simulation.State.Combat, knockout, main.Simulation.Events.Publish);
+        main.Simulation.State.Combat.Remove(friend.Id);
+        await Physics(host, 3);
+        Expect(!hero.Health.IsDown && !hero.Health.IsDead && !play.Player.IsDown, $"rianimato non si rialza (KO {hero.Health.IsDown}, morto {hero.Health.IsDead})");
+
         // Dopo i giorni del parametro, il corpo sparisce, anche dalla partita salvata.
         var calendar = main.Simulation.State.Calendar;
         var days = content.Parameters.Death.CorpseDays;

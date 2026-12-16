@@ -10,7 +10,9 @@ using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.World;
 using Foe = Sanzen.Gameplay.Enemies.Enemy;
@@ -86,6 +88,7 @@ public partial class CombatProbe
             $"Elio rinasce al letto ({Where(Elio)}, letto {bed}), a vita {elio.Health.Current}/{elio.Health.Max}");
         Check(elio.Health.Current == elio.Health.Max && (Character(Elio)!.Level, Character(Elio)!.Experience) == level, "a vita piena, col livello e l'esperienza di prima");
         Step("m-rinato", FormatPosition(bed));
+        await KnockOutFulviaByTheCorpse();
         await WaitStep("m-fine-elio");
         await WaitStep("m-fine-fulvia");
         var fulvia = Character(Fulvia)!.Inventory.Select(placed => placed.Item).ToList();
@@ -228,6 +231,7 @@ public partial class CombatProbe
         await WalkTo(fallen + new Vector3(1.2f, 0f, 0f));
         Check(await WaitUntil(() => items.CorpsesInReach() is [{ Name: Elio } corpse] && corpse.Id == first && corpse.Items.Count == count && corpse.Items[0].ItemId == Potion, 3),
             $"accanto, Fulvia vede il corpo di Elio con {count} pile ({string.Join("; ", items.CorpsesInReach().Select(corpse => $"{corpse.Id} {corpse.Name} {corpse.Items.Count}"))})");
+        await AskWhileDown(first, answers);
         answers.Clear();
         items.TakeFromCorpse(first, 0);
         Check(await WaitUntil(() => answers.Count > 0 && Mine.Slots.Any(pile => pile?.ItemId == Potion && pile.Quantity == 2), 5) && answers.SequenceEqual([null]),
@@ -254,4 +258,64 @@ public partial class CombatProbe
     }
 
     private List<Corpse> Corpses() => [.. Match.Entities.Values.OfType<Corpse>()];
+
+    // SNZ-43 con SNZ-203, sull'ospite: Fulvia, accanto al corpo di Elio e a una pila a terra, va KO. Da KO chiede di raccogliere e di frugare, e
+    // l'ospite non cambia niente; poi l'ospite la rianima, e lei svuota il corpo come prima.
+    private async Task KnockOutFulviaByTheCorpse()
+    {
+        var simulation = _main.Simulation!;
+        var parameters = simulation.Content.Parameters.Knockout;
+        await WaitStep("m-fulvia-accanto");
+        var fulvia = Fighter(Fulvia);
+        var at = Where(Fulvia);
+        var pile = Match.SpawnEntity(GroundItem.Kind, Match.FloorUnder(at + new Vector3(0f, 0f, 0.8f)), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Coin, 3)));
+        var saved = SavedCorpses.Of(_main.Campaign!).Single().Items.Count;
+        Damage.Deal(Striker(), fulvia, fulvia.Health.Max * 10, simulation.Events.Publish);
+        Check(await WaitUntil(() => fulvia.Health.IsDown, BlowSeconds + 3) && !fulvia.Health.IsDead, "accanto al corpo di Elio, Fulvia va KO");
+        Step("m-fulvia-ko", pile.ToString(CultureInfo.InvariantCulture));
+        await WaitStep("m-fulvia-ko-chiesto");
+        var left = SavedCorpses.Of(_main.Campaign!).SingleOrDefault()?.Items.Count;
+        Check(Character(Fulvia)!.Inventory.Count == 0 && left == saved && Match.Entities.ContainsKey(pile),
+            $"da KO Fulvia non raccoglie e non fruga, sull'ospite: addosso {Character(Fulvia)!.Inventory.Count} pile, al corpo {left} su {saved}, la pila {(Match.Entities.ContainsKey(pile) ? "a terra" : "sparita")}");
+
+        // La rianima un compagno delle sole regole, accanto a lei, sull'orologio delle regole; poi se ne va.
+        var content = simulation.Content;
+        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, EquipmentBonus.None, content.Parameters);
+        Fighters.Add(friend);
+        friend.MoveTo(fulvia.LocationId, fulvia.Position);
+        var why = simulation.State.Knockouts.Hold(friend, fulvia, parameters);
+        simulation.State.Knockouts.Step(parameters.RescueSeconds + 0.5, Fighters, parameters, simulation.Events.Publish);
+        Fighters.Remove(friend.Id);
+        Check(why is null && await WaitUntil(() => !fulvia.Health.IsDown && !fulvia.Health.IsDead, 3), $"un compagno accanto rialza Fulvia ({why ?? "sì"})");
+        Step("m-fulvia-rialzata");
+    }
+
+    // SNZ-43 con SNZ-203, su Fulvia: accanto al corpo l'invito c'è; da KO no, e le richieste di raccogliere e di frugare hanno un no senza
+    // parole, una per volta, e niente cambia.
+    private async Task AskWhileDown(int corpseId, List<string?> answers)
+    {
+        var items = Match.Items!;
+        var invite = Play!.GetNodeOrNull<InteractionInvite>(Sanzen.Boot.Main.ItemsInviteName);
+        invite?.Refresh();
+        Check(invite?.Chosen is not null, "accanto al corpo, in piedi, l'invito di E c'è");
+        Step("m-fulvia-accanto");
+        var pile = int.Parse(await WaitStep("m-fulvia-ko"), CultureInfo.InvariantCulture);
+        Check(await WaitUntil(() => Own.Health.IsDown && Match.Entities.ContainsKey(pile), 5), "Fulvia è KO, con una pila a terra accanto");
+        invite!.Refresh();
+        Check(invite.Chosen is null && !invite.Label.Visible && items.GroundInReach().Count == 1,
+            $"da KO l'invito di E per la pila e il corpo non c'è («{invite.Chosen?.Invitation()}», {items.GroundInReach().Count} pile a portata)");
+        answers.Clear();
+        items.PickUp(pile);
+        await WaitUntil(() => answers.Count == 1, 5);
+        items.TakeFromCorpse(corpseId, 0);
+        await WaitUntil(() => answers.Count == 2, 5);
+        items.TakeFromCorpse(corpseId, null);
+        await WaitUntil(() => answers.Count == 3, 5);
+        await Delay(0.3);
+        Check(answers.Count == 3 && answers.All(answer => answer is null) && Mine.Slots.All(slot => slot is null) && Match.Entities.ContainsKey(pile) && Match.Entities.ContainsKey(corpseId),
+            $"da KO raccogliere e frugare hanno un no senza parole e niente cambia (risposte {string.Join(", ", answers.Select(answer => answer ?? "-"))}, addosso {Mine.Slots.Count(slot => slot is not null)} pile)");
+        Step("m-fulvia-ko-chiesto");
+        await WaitStep("m-fulvia-rialzata");
+        Check(await WaitUntil(() => !Own.Health.IsDown, 5), "rialzata dall'ospite, Fulvia torna in piedi");
+    }
 }
