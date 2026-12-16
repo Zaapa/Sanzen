@@ -2119,6 +2119,14 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
   mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
   chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
+- **I piani del dungeon** (DG-02, SNZ-170): `DungeonFloors` (`Core/Rules/Dungeon`) li prende dalla definizione del bioma (`floors`, il
+  primo dungeon 10; nessun numero di piani nel codice). Il passaggio del piano `n` porta all'ingresso del piano `n + 1` (`After`, `null`
+  all'ultimo, che ha il boss); dall'ingresso del piano 1 si esce nella regione (`ExitsToRegion`), dagli altri con l'estrazione (DG-13).
+  `FloorLayout.Goal` è la fine del percorso principale e `WayFromEntrance` la via dall'ingresso a un pezzo. Ogni piano è un luogo col nome
+  `<bioma>/piano_<n>` (`PlaceOf`, `FloorOf`): la barra non sta nei nomi dei `.livello`, e il salvataggio lo tiene come gli altri luoghi
+  (D-42). **Restano**, in gioco: il seme della settimana (T-041), la forma del piano nel mondo coi `.livello` veri (SNZ-38), il piano come
+  luogo di `PlaceMap` col posto assegnato dall'ospite (T-035), la schermata «Piano 2», l'uscita nella regione (T-033) e lo stato dei piani
+  nel salvataggio (T-041).
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.

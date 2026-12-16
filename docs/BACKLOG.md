@@ -974,6 +974,12 @@ e DG-24; le altre vengono dopo.
   - Ogni giocatore scende e sale per conto suo (D-40): due giocatori su piani diversi vedono ciascuno solo i compagni del proprio piano. I piani si caricano e si scaricano come gli altri luoghi, col posto assegnato dall'ospite (T-035).
   - Chi esce dal gioco su un piano e rientra in partita ricompare su quel piano, nell'ultimo punto in cui era (D-42).
   - Lo stato di ogni piano (nemici uccisi, bottino preso, corpi) resta dopo il salvataggio e fino al reset.
+- **Già fatto (SNZ-170, in parte)**: le regole dei piani in `Sanzen.Core` (`DungeonFloors`, ARCHITETTURA §7.5): il numero dei piani dai dati,
+  il piano dopo, l'ultimo col boss, l'uscita nella regione dal piano 1, il nome del luogo di ogni piano; la prova di livello 1 sui dieci piani
+  del primo dungeon, con le stanze di prova (piani diversi nella settimana, uguali a ogni rientro, passaggio raggiungibile dall'ingresso).
+  **Restano**, perché mancano le card da cui dipendono: il seme della settimana e lo stato dei piani (T-041), le stanze vere e la loro forma
+  nel mondo (SNZ-38), il posto assegnato dall'ospite (T-035), la regione (T-033); poi il piano come luogo in gioco, il passaggio con
+  `interact`, la schermata «Piano 2» (italiano e inglese) e le prove in gruppo.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039 · **Stato**: Da fare
 
 ### DG-03 Il completamento e la stanza del tesoro
