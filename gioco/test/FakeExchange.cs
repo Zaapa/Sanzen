@@ -24,6 +24,8 @@ public sealed class FakeExchange : IItemExchange
 
     public void Give(int slot, Guid characterId) => Given.Add((slot, characterId));
 
+    public void Arrange(int slot, int to, int? quantity = null) => throw new NotSupportedException();
+
     public void Answer(string? code)
     {
         InventoryChanged?.Invoke();

@@ -69,6 +69,12 @@ percorso (`sezione.campo`).
 | `death.corpseDays` | Per quanti giorni di gioco resta il corpo fuori dal dungeon, se nessuno lo svuota; poi sparisce con ciò che porta | giorni di gioco | intero > 0 | 3 | SNZ-42 |
 | `death.bedClearance` | Lo spazio libero attorno al punto in cui si rinasce, accanto al letto: dal centro a ogni lato | metri | numero > 0 | 0.4 | SNZ-42 |
 | `death.voidDepth` | Quanto sotto il fondo di un luogo si è caduti nel vuoto: chi è più in basso torna in un punto sicuro del campo base, con inventario, vita ed esperienza com'erano | metri | numero > 0 | 30.0 | SNZ-114 (il ritorno dal vuoto) |
+| `knockout.seconds` | Quanto si resta KO a vita zero, se nella partita c'è un compagno in piedi, prima di morire come sempre; da soli non c'è KO | secondi | numero > 0 | 30.0 | SNZ-203 (il KO e la rianimazione) |
+| `knockout.rescueSeconds` | Per quanto un compagno tiene premuto il tasto d'interazione per rialzare chi è KO; staccarsi o venire colpiti lo interrompe | secondi | numero > 0 | 3.0 | SNZ-203 |
+| `knockout.rescueReach` | Fino a che distanza il compagno rianima: dal centro dell'uno a quello dell'altro | metri | numero > 0 | 1.8 | SNZ-203 |
+| `knockout.rescueHealthShare` | La parte della vita massima con cui si rialza chi è rianimato | parte | da 0 (escluso) a 1 | 0.3 | SNZ-203 |
+| `knockout.crawlShare` | La parte dell'andatura del passo con cui striscia chi è KO: 0,04 di 5 m/s fa 0,20 m/s, il passo di `ko_crawl` (SNZ-205), a cui le mani non scivolano | parte | da 0 (escluso) a 1 | 0.04 | SNZ-203 |
+| `knockout.enemies` | Che cosa fanno i nemici con chi è KO: `ignore` lo lasciano, `engaged` lo finisce solo chi lo stava già colpendo (lo inseguiva e l'aveva a portata), `always` lo finiscono tutti quelli che lo vedono | scelta | `ignore`, `engaged`, `always` | `engaged` | SNZ-203 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

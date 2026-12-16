@@ -73,10 +73,14 @@ public static class InventoryCheck
         }
 
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
+        // SNZ-81: ogni pila ha il suo riquadro nella griglia, con l'icona e il numero quando sono più d'una.
+        var tiles = screen.Grid.Tiles;
         if (!screen.FillButton.Visible || Enumerable.Range(0, cells).Any(cell => carried.Inventory.CoveredBy(cell) is null)
-            || screen.SlotButtons.Any(button => button.Text.Contains("item.", StringComparison.Ordinal) || button.Text.Length == 0))
+            || tiles.Count != carried.Inventory.Placed.Count
+            || carried.Inventory.Placed.Any(placed => !tiles.TryGetValue(carried.Inventory.SlotAt(placed.X, placed.Y), out var tile) || tile.Icon.Texture is null
+                || tile.Count.Text != (placed.Pile.Quantity > 1 ? placed.Pile.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)))
         {
-            failures.Add($"inventario: il comando di prova non riempie i posti coi nomi degli oggetti: {string.Join(" | ", screen.SlotButtons.Select(button => button.Text))}");
+            failures.Add($"inventario: il comando di prova non riempie la griglia coi riquadri delle pile ({tiles.Count} riquadri, {carried.Inventory.Placed.Count} pile)");
         }
 
         if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Items.Get(pile.ItemId).MaxStack))
@@ -167,10 +171,11 @@ public static class InventoryCheck
         screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
         var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, fitting.Id.Value)).ToString();
         if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment.Armor?.ItemId != armor.Id
-            || !screen.WeaponButton.Text.Contains(name, StringComparison.Ordinal)
+            || !screen.WeaponButton.TooltipText.Contains(name, StringComparison.Ordinal) || screen.WeaponButton.Icon != ItemIcon.Of(fitting.Id)
+            || screen.ArmorButton.Icon != ItemIcon.Of(armor.Id)
             || screen.MessageLabel.Text.Length != 0)
         {
-            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.MessageLabel.Text}»";
+            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.TooltipText}» · «{screen.ArmorButton.TooltipText}» · «{screen.MessageLabel.Text}»";
         }
     }
 

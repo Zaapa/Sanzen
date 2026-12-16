@@ -21,6 +21,7 @@ public sealed class UiPicture
     private readonly float[] _pixels;
     private readonly TextServer _text = TextServerManager.GetPrimaryInterface();
     private readonly Dictionary<(Rid, Vector2I, long), (byte[] Data, int Width, bool Color)> _atlases = [];
+    private readonly Dictionary<string, Image?> _images = [];
     private Rect2 _clip;
 
     public UiPicture(Vector2I size)
@@ -134,6 +135,13 @@ public sealed class UiPicture
             case TextureRect { Texture: GradientTexture2D gradient }:
                 PaintGradient(rect, gradient, tint);
                 break;
+            case TextureRect { Texture: { } texture }:
+                PaintImage(texture, rect, tint);
+                break;
+            case SubViewportContainer:
+                // Il 3D (l'avatar dell'inventario, SNZ-81) senza finestra non si disegna: qui resta il suo fondo.
+                FillRect(rect, new Color(0.0627f, 0.0431f, 0.0353f) * tint);
+                break;
             case PanelContainer or Panel:
                 PaintStyleBox(control.GetThemeStylebox("panel"), rect, tint);
                 break;
@@ -199,8 +207,18 @@ public sealed class UiPicture
         var inner = new Rect2(
             rect.Position + new Vector2(style.GetMargin(Side.Left), style.GetMargin(Side.Top)),
             rect.Size - new Vector2(style.GetMargin(Side.Left) + style.GetMargin(Side.Right), style.GetMargin(Side.Top) + style.GetMargin(Side.Bottom)));
+        if (button.Icon is { } icon && icon is not GradientTexture2D && icon.GetHeight() > 0)
+        {
+            // L'icona a sinistra (SNZ-81: l'equipaggiamento), alta quanto il tasto se si espande; il testo dopo.
+            var height = button.ExpandIcon ? inner.Size.Y : Math.Min(inner.Size.Y, icon.GetHeight());
+            var width = height * icon.GetWidth() / icon.GetHeight();
+            PaintImage(icon, new Rect2(inner.Position.X, inner.Position.Y + ((inner.Size.Y - height) / 2f), width, height), tint);
+            var gap = width + button.GetThemeConstant("h_separation");
+            inner = new Rect2(inner.Position + new Vector2(gap, 0f), inner.Size - new Vector2(gap, 0f));
+        }
+
         var text = button.Atr(button.Text);
-        PaintText(text, button.GetThemeFont("font"), button.GetThemeFontSize("font_size"), inner, button.Alignment, VerticalAlignment.Center, false,
+        PaintText(text, button.GetThemeFont("font"), button.GetThemeFontSize("font_size"), inner, button.Alignment, VerticalAlignment.Center, button.AutowrapMode != TextServer.AutowrapMode.Off,
             color * tint, button.GetThemeConstant("outline_size"), button.GetThemeColor("font_outline_color") * tint, default, Vector2.Zero, 0, 0);
         if (button.HasFocus())
         {
@@ -531,6 +549,54 @@ public sealed class UiPicture
     }
 
     // ---- forme ----------------------------------------------------------------------------------------------------
+
+    // Un'immagine (le icone degli oggetti, SNZ-81) dentro il rettangolo, con le sue proporzioni e al centro, coi pixel netti. Il motore
+    // headless non ha i pixel delle texture importate: si leggono dal PNG del progetto.
+    private void PaintImage(Texture2D texture, Rect2 rect, Color tint)
+    {
+        if (ImageOf(texture) is not { } image || image.GetWidth() == 0 || image.GetHeight() == 0)
+        {
+            return;
+        }
+
+        var scale = Math.Min(rect.Size.X / image.GetWidth(), rect.Size.Y / image.GetHeight());
+        var size = new Vector2(image.GetWidth(), image.GetHeight()) * scale;
+        var box = new Rect2(rect.Position + ((rect.Size - size) / 2f), size);
+        ForPixels(box, (x, y) =>
+        {
+            var u = Math.Clamp((int)((x + 0.5f - box.Position.X) / scale), 0, image.GetWidth() - 1);
+            var v = Math.Clamp((int)((y + 0.5f - box.Position.Y) / scale), 0, image.GetHeight() - 1);
+            var color = image.GetPixel(u, v) * tint;
+            Blend(x, y, color with { A = 1f }, color.A);
+        });
+    }
+
+    private Image? ImageOf(Texture2D texture)
+    {
+        var path = texture.ResourcePath;
+        if (string.IsNullOrEmpty(path))
+        {
+            return null;
+        }
+
+        if (!_images.TryGetValue(path, out var image))
+        {
+            var bytes = Godot.FileAccess.GetFileAsBytes(path);
+            image = new Image();
+            if (bytes.Length == 0 || image.LoadPngFromBuffer(bytes) != Error.Ok)
+            {
+                image = null;
+            }
+            else
+            {
+                image.Convert(Image.Format.Rgba8);
+            }
+
+            _images[path] = image;
+        }
+
+        return image;
+    }
 
     private void PaintGradient(Rect2 rect, GradientTexture2D texture, Color tint)
     {

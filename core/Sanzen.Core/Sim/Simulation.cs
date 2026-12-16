@@ -49,11 +49,11 @@ public sealed class Simulation
     /// Un piano del dungeon del bioma (SNZ-39), col compositore che il bioma sceglie nel campo <c>composer</c> fra quelli registrati.
     /// Un nome che nessuno ha registrato è un errore, non un'eccezione.
     /// </summary>
-    public Result<FloorLayout> ComposeFloor(FloorSeed seed, BiomeDef biome, RoomGroup rooms)
+    public Result<FloorLayout> ComposeFloor(FloorSeed seed, BiomeDef biome, IReadOnlyList<RoomGroup> groups)
     {
         ArgumentNullException.ThrowIfNull(biome);
         return Strategies.TryGet<IDungeonComposer>(biome.Composer, out var composer)
-            ? composer.Compose(seed, biome, rooms)
+            ? composer.Compose(seed, biome, groups)
             : Result<FloorLayout>.Failure([new Error(DungeonErrorCodes.UnknownComposer, $"{biome.Id.Value}: composer {biome.Composer}")]);
     }
 

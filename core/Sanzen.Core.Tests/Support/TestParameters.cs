@@ -18,7 +18,7 @@ public static class TestParameters
     public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5, int morningHour = 7) => $$"""
         {
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}}, "morningHour": {{morningHour}} },
-          "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0, "floor": { "rooms": 8, "mainPathMin": 4, "mainPathMax": 6, "deviationsMin": 1, "deviationsMax": 3, "secretZones": 1, "fightStreak": 2, "enemyChance": 0.6, "lootChance": 0.3, "breakableChance": 0.5 } },
+          "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0, "floor": { "rooms": 8, "mainPathMin": 4, "mainPathMax": 6, "deviationsMin": 1, "deviationsMax": 3, "secretZones": 1, "fightStreak": 2, "enemyChance": 0.6, "lootChance": 0.3, "breakableChance": 0.5, "themeBlend": [20, 40, 60, 80] } },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
           "combat": { "remoteReachTolerance": 0.75, "sheatheAfterSeconds": 6.0, "drawSeconds": 0.25, "drawGripShare": 0.4, "drawClearShare": 0.6, "hitStopSeconds": 0.04, "heavyHitStopSeconds": 0.06, "hitCameraDegrees": 1.0, "aimingPace": 0.5, "chargeSeconds": 1.0, "leastCharge": 0.25 },
           {{progression}},
@@ -28,7 +28,8 @@ public static class TestParameters
           "face": { "blinkMinSeconds": 2.0, "blinkMaxSeconds": 4.0, "blinkSeconds": 0.2, "browSeconds": 0.1, "talkMouthSeconds": 0.1, "talkMouths": ["neutral", "ajar", "open"], "hurtSeconds": 0.5, "visibleDistance": 20.0, "maxSeconds": 30.0, "requestSeconds": 0.2, "actionLeastSeconds": 0.3, "highFallMeters": 2.0, "lowHealthShare": 0.25 },
           "enemies": { "walkShare": 0.5, "arriveDistance": 0.5, "alertSeconds": 1.0, "searchSeconds": 4.0, "windupSeconds": 0.5, "corpseSeconds": 2.0, "lootSpread": 1.0, "attackReach": 0.9 },
           "noise": { "step": 4.0, "run": 10.0, "dash": 9.0, "landing": 8.0, "blow": 14.0, "impact": 9.0, "crouchShare": 0.25, "wallShare": 0.5 },
-          "death": { "respawnSeconds": 5.0, "corpseDays": 2, "bedClearance": 0.4, "voidDepth": 25.0 }
+          "death": { "respawnSeconds": 5.0, "corpseDays": 2, "bedClearance": 0.4, "voidDepth": 25.0 },
+          "knockout": { "seconds": 20.0, "rescueSeconds": 2.0, "rescueReach": 1.5, "rescueHealthShare": 0.25, "crawlShare": 0.3, "enemies": "ignore" }
         }
 
         """;

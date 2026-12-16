@@ -203,6 +203,21 @@
 > i riquadri di razze, classi e job (`ChoiceCard`, a misura fissa), le anteprime dei pezzi (`PieceCard`, `AppearanceSlots.Preview`) e i campioni
 > delle tinte (`ColorSwatch`). Le azioni `menu_tab_previous` e `menu_tab_next`
 > (LB e RB, Q ed E). Le razze hanno la descrizione (`race.<id>.desc`). Nessun messaggio nuovo: `protocolVersion` invariato.
+>
+> **Versione 1.51** (16/12/2026, card SNZ-203, rete): il KO prima della morte e i compagni che rianimano (§6.1 «Il KO»): `Knockouts` e
+> `KnockoutSystem` in `Core/Rules/Combat` e `Core/Sim`, `Health.IsDown`, gli eventi `PlayerDowned` e `PlayerRescued`, `knockout` in
+> `parametri.json` (§8.1). In rete `HealthUpdate.Down` e `HealthUpdate.RescuedBy`, e la richiesta `RescueRequest` (RPC `HoldRescue`): `protocolVersion` 23
+> (`RescueRequest` è il 19). Le clip di SNZ-205 in `CharacterMotion` (`ko_fall`, `ko_idle`, `ko_crawl` al suo passo, `ko_rise`, `revive`). Nel gioco
+> `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
+> nella partita della morte di `test-combattimento`.
+>
+> **Versione 1.52** (16/12/2026, card SNZ-210): il KO non muore subito, e il segno è un anello (§6.1 «Il KO»). Causa: i colpi già partiti
+> (sul client l'ospite li decide con un ritardo, `BlowDelaySeconds`) o di un altro goblin arrivavano a KO fatto, e «un colpo da KO uccide». Ora di base
+> `knockout.enemies` è `ignore`: i colpi dei nemici su chi è KO non fanno niente (`Combatant.SparedWhenDown`, che `Knockouts.Allow` tiene aggiornato);
+> con `engaged` o `always` uccidono come prima. Al posto della scritta, `KnockoutRings` (era `KnockoutBanner`) e `KnockoutPainter`: un anello piccolo
+> del tema «Forgia» (tipo `KnockoutPainter`, `prova/genera_tema_forgia.py`) che si svuota col tempo del KO, con la croce; mentre un compagno rianima si
+> riempie e l'icona è un cuore (`KnockoutGauge` in `Core/Rules/Combat`). Sta nell'HUD di chi è a terra, con una riga piccola, e sopra chi è a terra,
+> per tutti. Nessun messaggio nuovo: `protocolVersion` 23.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -382,6 +397,17 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
   corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
   dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
+- **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
+  rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
+  e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
+  `knockout.rescueHealthShare` della vita (`PlayerRescued`); il client lo chiede con `RescueRequest`, e l'ospite conta il tempo e rifiuta chi
+  rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
+  finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
+  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base `ignore`: non lo cercano e i loro colpi, anche già partiti, non fanno niente; con
+  `engaged` lo finisce chi lo inseguiva, con `always` chiunque; SNZ-210). Il segno è un anello che si svuota col tempo e si riempie rianimando (`KnockoutRings`). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
+  `knockout.crawlShare` del passo, cioè al passo di `ko_crawl`, e rialzati ci si alza con `ko_rise`. Chi rianima va da sé a inginocchiarsi
+  di fronte al busto del compagno (`PlayerController.KneelAt`) con `revive`, e tutti lo vedono: l'ospite dice chi rianima in
+  `HealthUpdate.RescuedBy`.
 - **Il registro** dell'ospite ha al più una riga di rifiuto al secondo per client, col conteggio delle altre (`RefusalLog`).
 - **Sul client** i combattenti mostrano la vita detta dall'ospite: nessuno la perde, muore o dà esperienza da sé.
 - **Gli altri giocatori**: il loro gesto e la loro morte li sa la loro pedina, `PlayerAvatar`, sull'ospite e su ogni client, che li
@@ -731,8 +757,16 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   una pila dello stesso oggetto fino al suo massimo, lasciando il resto dov'era, e se no risponde `item_does_not_fit` («Lì non entra»);
   lo salva, lo segna nel registro del membro (`InventoryLedger.Moved`) e lo dice (`InventoryUpdate` con `takenFrom` e `putAt`). Un rapporto
   del client con una pila fuori dalla griglia o sopra un'altra non si tiene (`CharacterInventory.Read`). L'inventario viaggia con le pile
-  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata disegna ancora una lista di celle (una coperta dice «… (continua)»):
-  la griglia a schermo e il trascinare sono di SNZ-81.
+  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata (SNZ-81) è un pannello verticale sul lato destro (metà schermo resta libera): l'avatar 3D con gli slot (`UI/InventoryFigure`;
+  vivi solo arma e busto, i due posti di `EquipmentSlot`; trascinare uno slot indossa con la stessa `ItemRules.Equip` di «Indossa»), la
+  cintura, e sotto la griglia (`UI/InventoryGrid`) con ogni pila
+  alla sua misura, l'icona e il numero; si prende una pila e la si posa col mouse (anche trascinando), col controller o con la tastiera, e
+  dove andrebbe si vede verde o rosso secondo `GridAim` (`Core/Rules/Inventory`), cioè `ItemRules.Arrange` su una copia: la schermata non ha
+  regole sue, e posando chiede `ItemArrange` all'ospite come sopra. Il riquadro verde o rosso, e senza niente in mano quello del cursore
+  (`GridCursor`), coprono tutta la pila: la cella col focus da sola non si accende. Il fondo del pannello lascia vedere il gioco, e con
+  l'inventario aperto **si cammina** (`Gameplay/IWalkableScreen`): il personaggio si muove (WASD o levetta sinistra), salta (Spazio),
+  scatta e si accovaccia, mentre il mouse resta all'interfaccia (`PointerControl` non lo prende), la camera non gira e non si colpisce né
+  si usano abilità (`PlayerCombat` vede il focus sull'interfaccia); col controller la levetta muove il personaggio e la croce il cursore.
 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
@@ -1686,9 +1720,12 @@ l'immagine del suo modello: il campo `model` nomina `asset/modelli/<model>.bbmod
 l'icona di ripiego, una cassa grigia (`test-game` lo dice con un avviso). Godot senza finestra non disegna, quindi le
 icone non le fa il motore: le scrive `strumenti/icone`, un programma C# senza pacchetti (`strumenti/icone/`) che usa
 `IconRenderer` e `ItemIcons` di `Sanzen.Core/Models`. Prende i triangoli del modello a riposo (`ModelMeshBuilder`) e li
-proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fianco destro del modello (+X) e alzata di
-30°, che guarda il davanti (−Z), per cui il davanti sta a destra dell'icona e il fianco destro a sinistra. Una luce
-fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
+proietta in ortogonale, **dritto, senza angolo** (SNZ-81: un'icona piatta, come un disegno 2D del modello): si guarda
+lungo l'asse più sottile del modello, così che se ne veda la figura, di fronte (da −Z, il davanti, col su in +Y), di
+fianco (da +X) o dall'alto (da +Y, col davanti in su), e a parità di fronte: l'armatura di fronte, la moneta di faccia,
+la spada di profilo. Se la figura è lunga per l'altro verso dell'icona (una spada in 1 × 2, un arco in 2 × 1) si gira di
+un quarto, e ciò che stava a destra va in su: di fianco è il davanti del modello, la punta di un'arma in pugno. Una luce
+fissa quasi dalla camera e un po' dall'alto (ambiente 0,5, diffusa 0,5) fa chiara la faccia vista; le
 texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
 fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
 `#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (`width` × `height` della sua
@@ -2026,9 +2063,10 @@ partenza provvisori (la persona, 16/12/2026: «prevediamo magari diverse tipolog
   edifici restano quelle della tabella qui sopra, in `LevelMeasures`.
 
 **La composizione di un piano** (SNZ-39, D-69; *proposta del developer, da rivedere dall'architetto*). Un piano si compone con
-`IDungeonComposer.Compose(seed, biome, rooms)` (`Core/Rules/Dungeon`, §11.3): `seed` è un `FloorSeed`, il seme della settimana (lo dà il
-reset, SNZ-41) e il numero del piano da 1; `biome` dice il compositore (`composer`), il gruppo (`roomGroup`), i piani (`floors`) e le specie;
-`rooms` è il `RoomGroup` della cartella `gioco/livelli/stanze/<gruppo>/`. Lo stesso seme e lo stesso piano danno lo stesso piano su ogni PC
+`IDungeonComposer.Compose(seed, biome, groups)` (`Core/Rules/Dungeon`, §11.3): `seed` è un `FloorSeed`, il seme della settimana (lo dà il
+reset, SNZ-41) e il numero del piano da 1; `biome` dice il compositore (`composer`), i piani (`floors`), le specie e i temi (`themes`, qui
+sotto); `groups` sono i `RoomGroup` caricati dalle cartelle `gioco/livelli/stanze/<gruppo>/`, fra cui il compositore prende per nome quelli
+dei temi del piano. Lo stesso seme e lo stesso piano danno lo stesso piano su ogni PC
 (SplitMix64, solo interi): il piano non si salva, si ricompone; si salva il seme. `Simulation.ComposeFloor` sceglie il compositore registrato
 col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
 
@@ -2062,7 +2100,8 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   stanza e stanza, stanza e passaggio, boss, premio, zona segreta) senza un confine diretto né un corridoio che confini con tutte e due.
 - **I numeri** stanno in `parametri.json`, `dungeon.floor`: `rooms` (le stanze normali del piano), `mainPathMin`-`mainPathMax` (quante sul
   percorso principale), `deviationsMin`-`deviationsMax`, `secretZones` (quante deviazioni finiscono nella zona segreta, se il gruppo ne ha),
-  `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto).
+  `fightStreak` (stanze di combattimento di fila, al più), `enemyChance`, `lootChance`, `breakableChance` (per punto), `themeBlend` (le
+  percentuali del passaggio graduale fra due temi, da 0 a 100, SNZ-186).
 - **Il piano** (`FloorLayout`) è un albero: i pezzi (`PlacedRoom`: quale, giri da 0 a 3 come i `giri` dei `.livello`, variante, se è sul
   percorso, e per ogni punto, nell'ordine del `.livello`, la specie o niente, il bottino sì o no, l'oggetto sì o no), i confini (`RoomLink`,
   con l'uscita già girata di ognuno dei due) e il percorso principale. L'ingresso è il primo pezzo; la fine è il boss all'ultimo piano del
@@ -2070,7 +2109,32 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   `bottino` pieni) o nella zona segreta, mai sul percorso. Sul percorso, dopo al più `fightStreak` stanze di combattimento viene una stanza
   senza; la stanza prima del boss è senza combattimento. I nemici solo nelle stanze di combattimento, almeno uno, e solo delle specie del
   bioma per quel piano (`floors` di ogni specie), scelte coi pesi.
-- **Le regole** le controlla `FloorRules.Check` su ogni piano composto: il compositore non consegna un piano che ne viola una, riprova col
+- **I temi** (SNZ-186, DG-15; decisione della persona del 16/12/2026). Il bioma elenca i suoi temi in `themes`, nell'ordine dei piani,
+  attaccati senza buchi dal piano 1 all'ultimo (lo controlla il caricamento). Ogni tema ha `id`, i suoi piani (`floors`, `[da, a]`), il
+  gruppo di stanze (`roomGroup`), l'ambiente con la sua luce e la sua nebbia (`surroundings`, la scena `gioco/scenes/world/ambienti/<nome>.tscn`,
+  come `ambiente` nei `.livello`) e i pezzi (`pieces`: `wall`, `floor`, `ceiling`, da `pezzi.json`; il muro chiude le uscite non usate). Un
+  tema in più è una voce in più, con la sua cartella di stanze e la sua scena: niente codice. Il primo dungeon ne ha due: «Roccia viva»
+  (`roccia_viva`, piani 1-5: gallerie umide, muschio, radici, funghi luminosi) e «Cera» (`cera`, piani 6-10: candele e colate, il Re dei
+  Lumi). Finché non arrivano i pezzi della cera (DG-16), «Cera» usa i pezzi della pietra scura.
+
+  ```json
+  "themes": [
+    { "id": "roccia_viva", "floors": [1, 5], "roomGroup": "roccia_viva", "surroundings": "roccia_viva",
+      "pieces": { "wall": "muro_pietra_scura", "floor": "pavimento_pietra_scura", "ceiling": "soffitto_pietra_scura" } },
+    { "id": "cera", "floors": [6, 10], "roomGroup": "cera", "surroundings": "cera", "pieces": { … } }
+  ]
+  ```
+  **Il passaggio graduale** (`ThemeMix`): il primo piano di un tema è tutto suo. Nei piani che precedono il cambio, una parte delle stanze
+  normali viene già dal gruppo del tema dopo: le percentuali sono `dungeon.floor.themeBlend`, l'ultima del piano subito prima del cambio,
+  la penultima di quello prima, e così via; le stanze sono `rooms × percentuale / 100`, arrotondato. Per il primo dungeon, dieci piani e un
+  cambio solo, la curva è `[0, 0, 10, 20]` (proposta del developer): ai piani 2 e 3 niente cera, al piano 4 una stanza su 8, al piano 5
+  due, le prime gocce; dal 6 tutto «Cera». La curva della card, `[20, 40, 60, 80]` su temi di 5 piani, si ottiene cambiando solo il
+  parametro. Quali stanze vengono dal tema dopo lo sceglie il seme (lo stesso seme, la stessa miscela); un piano tutto di un tema non tira
+  nessun numero in più. Ingresso, fine, vicoli e zone segrete sono sempre del tema del piano; un corridoio è del tema del pezzo a cui porta,
+  o di quello da cui parte se l'altro non ne ha uno adatto. `PlacedRoom.Group` dice il gruppo di ogni pezzo, e `Describe()` lo scrive dove non
+  è quello dell'ingresso. Chi costruisce il piano in gioco (DG-02) prende l'ambiente del tema del piano.
+- **Le regole** le controlla `FloorRules.Check` su ogni piano composto (dal SNZ-186 anche i temi: ogni pezzo dal gruppo del tema del piano o
+  del tema dopo, e le stanze del tema dopo quante ne dice `themeBlend`): il compositore non consegna un piano che ne viola una, riprova col
   caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
   mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
   chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
@@ -2327,7 +2391,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `roomGroup`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`), §7.5 «La composizione di un piano» |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
@@ -2697,7 +2761,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
-| **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, rooms)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e il bioma nomina il gruppo |
+| **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, groups)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e ogni tema del bioma nomina il suo gruppo (SNZ-186) |
 | **Interazioni** | `gioco/src/Gameplay/Interactions` | letto, baule, lotto, mercante, portale, nodo, distruttibile | Un `IInteraction` per tipo di marcatore di `.livello`, registrato in `GameComposition`; la regola che applica sta in Core |
 | **Contenitori di oggetti** | `Core/Rules/Inventory` | inventario del personaggio, baule condiviso | Chi tiene oggetti implementa `IItemContainer`; lavorazione, compravendita e morte lavorano su `IItemContainer`, non sul personaggio |
 | **Trasporto** | `gioco/src/Net/Transport` | `EnetUpnpTransport` | Come in §6.2 |

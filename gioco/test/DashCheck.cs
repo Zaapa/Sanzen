@@ -108,21 +108,24 @@ public sealed class DashCheck
             Expect(dashes && Near(moved.Z, -Way, 0.1f) && Near(moved.X, 0f, 0.01f), $"con {name} da fermi: scatta {dashes}, e va di {moved}");
         }
 
-        // B chiude l'inventario: quella pressione non è anche un dash, e finché la schermata è aperta Q non fa niente.
+        // Con l'inventario aperto si cammina (SNZ-81): Q scatta. B chiude l'inventario, e quella pressione non è anche un dash.
         Place(Meadow);
         Send(new InputEventKey { PhysicalKeycode = Key.I, Keycode = Key.I, Pressed = true });
         Send(new InputEventKey { PhysicalKeycode = Key.I, Keycode = Key.I });
         Steps(2);
         Send(q);
         Send(qUp);
-        Steps(10);
+        Steps(90);
         var isOpen = _host.GetViewport().GuiGetFocusOwner() is not null;
+        var dashed = _player.GlobalPosition - Meadow;
+        Expect(isOpen && Near(dashed.Z, -Way, 0.1f), $"con l'inventario aperto Q non scatta (aperto {isOpen}, va di {dashed})");
+        var before = _player.GlobalPosition;
         Send(b);
         Steps(10);
         Send(bUp);
-        Steps(10);
+        Steps(90);
         var isClosed = _host.GetViewport().GuiGetFocusOwner() is null;
-        Expect(isOpen && isClosed && _player.GlobalPosition.DistanceTo(Meadow) < 0.01f, $"B che chiude l'inventario (aperto {isOpen}, poi chiuso {isClosed}) sposta il personaggio di {_player.GlobalPosition - Meadow}");
+        Expect(isClosed && _player.GlobalPosition.DistanceTo(before) < 0.01f, $"B che chiude l'inventario (chiuso {isClosed}) sposta il personaggio di {_player.GlobalPosition - before}");
 
         static void Send(InputEvent @event)
         {

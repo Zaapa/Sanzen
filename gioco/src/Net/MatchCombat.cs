@@ -60,8 +60,10 @@ public sealed class MatchCombat(
     // Chi c'è in questo passo: si riusa, perché si guarda a ogni passo.
     private readonly Dictionary<int, CampaignCharacter> _present = [];
 
-    // La vita detta per ultima: sull'ospite ciò che i client sanno, sul client ciò che l'ospite ha detto.
-    private readonly Dictionary<Guid, (int Health, int Max)> _told = [];
+    // La vita detta per ultima: sull'ospite ciò che i client sanno, sul client ciò che l'ospite ha detto. Down: i secondi di KO (SNZ-203), che
+    // sul client scendono da sé fino a che l'ospite non dice altro; 0 se non è KO. RescuedBy: chi lo sta rianimando.
+    private readonly Dictionary<Guid, (int Health, int Max, double Down, Guid? RescuedBy)> _told = [];
+    private readonly List<Guid> _toldIds = [];
     private int _lastNumber;
     private AbilityId _lastAbility;
     private long _tick;
@@ -74,7 +76,18 @@ public sealed class MatchCombat(
     public int? ToldHealth(Guid combatantId) => _told.TryGetValue(combatantId, out var life) ? life.Health : null;
 
     /// <summary>Come <see cref="ToldHealth"/>, con la vita massima.</summary>
-    public (int Health, int Max)? ToldLife(Guid combatantId) => _told.TryGetValue(combatantId, out var life) ? life : null;
+    public (int Health, int Max)? ToldLife(Guid combatantId) => _told.TryGetValue(combatantId, out var life) ? (life.Health, life.Max) : null;
+
+    /// <summary>
+    /// Se il personaggio è KO (SNZ-203), i secondi che gli restano prima di morire: chi decide li sa dalle regole, il client da ciò che ha detto
+    /// l'ospite; <c>null</c> se non è KO o non se ne sa niente.
+    /// </summary>
+    public double? DownSeconds(Guid characterId) =>
+        !match.IsClient ? simulation.State.Knockouts.SecondsLeft(characterId)
+        : _told.TryGetValue(characterId, out var life) && life.Down > 0 ? life.Down : null;
+
+    /// <summary>Chi sta rianimando il personaggio KO (SNZ-203), come l'ha detto l'ospite; <c>null</c> se nessuno.</summary>
+    public Guid? RescuerOf(Guid characterId) => _told.TryGetValue(characterId, out var life) && life.Down > 0 ? life.RescuedBy : null;
 
     /// <summary>Sul client: il personaggio è uscito. Se rientra, la vita la ridice l'ospite.</summary>
     public void Forget(Guid characterId) => _told.Remove(characterId);
@@ -108,6 +121,7 @@ public sealed class MatchCombat(
         ShowPawns();
         if (match.IsClient)
         {
+            CountDown(delta);
             ShowTold();
             return;
         }
@@ -148,9 +162,12 @@ public sealed class MatchCombat(
     /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
     /// ricevere sì, e ciò che si riceve resta dopo la rinascita (SNZ-42).
     /// </summary>
-    public bool IsDead(int peer) =>
-        (peer == match.OwnPeer ? simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players && _members.Values.All(member => member.Combatant != combatant))
-            : _members.GetValueOrDefault(peer)?.Combatant)?.Health.IsDead == true;
+    public bool IsDead(int peer) => FighterOf(peer)?.Health.IsDead == true;
+
+    /// <summary>Da chi decide: il combattente del personaggio del peer, o <c>null</c>.</summary>
+    public Combatant? FighterOf(int peer) =>
+        peer == match.OwnPeer ? simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players && _members.Values.All(member => member.Combatant != combatant))
+            : _members.GetValueOrDefault(peer)?.Combatant;
 
     // ---------------------------------------------------------------- il personaggio di questo PC
 
@@ -246,9 +263,9 @@ public sealed class MatchCombat(
     /// </summary>
     public void Dodge(int peer, double seconds)
     {
-        if (_members.TryGetValue(peer, out var member))
+        if (_members.TryGetValue(peer, out var member) && !member.Combatant.Health.IsDown)
         {
-            member.Combatant.Dodge(seconds);
+            member.Combatant.Dodge(seconds); // da KO non si scatta (SNZ-203)
         }
     }
 
@@ -265,7 +282,7 @@ public sealed class MatchCombat(
         }
 
         member.Combatant.Face(yaw);
-        member.Combatant.Guard?.Hold(isHeld && !member.Combatant.Health.IsDead);
+        member.Combatant.Guard?.Hold(isHeld && !member.Combatant.Health.IsDead && !member.Combatant.Health.IsDown);
         return member.Combatant.Guard is { IsRaised: true };
     }
 
@@ -312,7 +329,7 @@ public sealed class MatchCombat(
     {
         foreach (var combatant in simulation.State.Combat.All)
         {
-            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0));
+            match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant), RescuedBy: RescuedBy(combatant)));
         }
     }
 
@@ -417,6 +434,7 @@ public sealed class MatchCombat(
         simulation.State.Combat.Remove(member.Combatant.Id);
         simulation.State.Progression.Leave(member.Combatant.Id);
         simulation.State.Deaths.Forget(member.Combatant.Id); // chi esce da morto rientra già rinato (SNZ-42)
+        simulation.State.Knockouts.Forget(member.Combatant.Id); // e chi esce da KO, in piedi (SNZ-203)
         _told.Remove(member.Combatant.Id);
     }
 
@@ -429,7 +447,7 @@ public sealed class MatchCombat(
 
         if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
-            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard));
+            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard, Down: DownOf(target), RescuedBy: RescuedBy(target)));
         }
     }
 
@@ -450,7 +468,8 @@ public sealed class MatchCombat(
         }
     }
 
-    // Le cure, chi comincia a combattere e la vita massima che cambia non hanno un evento: si vedono dalla differenza.
+    // Le cure, chi comincia a combattere, la vita massima che cambia, il KO che finisce (SNZ-203) e chi è rianimato non hanno un evento qui:
+    // si vedono dalla differenza.
     private void TellChanges()
     {
         if (!match.IsHost)
@@ -462,12 +481,21 @@ public sealed class MatchCombat(
         for (var index = 0; index < all.Count; index++)
         {
             var combatant = all[index];
-            if (ToldLife(combatant.Id) != (combatant.Health.Current, combatant.Health.Max))
+            var rescuedBy = RescuedBy(combatant);
+            if (!_told.TryGetValue(combatant.Id, out var told)
+                || (told.Health, told.Max, told.Down > 0, told.RescuedBy) != (combatant.Health.Current, combatant.Health.Max, combatant.Health.IsDown, rescuedBy))
             {
-                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0));
+                Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant), RescuedBy: rescuedBy));
             }
         }
     }
+
+    // Da KO (SNZ-203) i secondi che restano, almeno un millesimo: il messaggio dice KO solo se è più di 0. Col colpo che mette KO le regole non
+    // contano ancora: tutto il tempo del parametro.
+    private double DownOf(Combatant combatant) =>
+        combatant.Health.IsDown ? Math.Max(0.001, simulation.State.Knockouts.SecondsLeft(combatant.Id) ?? simulation.Content.Parameters.Knockout.Seconds) : 0;
+
+    private Guid? RescuedBy(Combatant combatant) => combatant.Health.IsDown ? simulation.State.Knockouts.RescuerOf(combatant.Id) : null;
 
     private void Tell(HealthUpdate update)
     {
@@ -476,7 +504,7 @@ public sealed class MatchCombat(
             return;
         }
 
-        _told[update.CombatantId] = (update.Health, update.Max);
+        _told[update.CombatantId] = (update.Health, update.Max, update.Down, update.RescuedBy);
         foreach (var peer in match.Session!.PeersInWorld)
         {
             match.SendHealth(peer, update);
@@ -496,9 +524,9 @@ public sealed class MatchCombat(
             var present = match.Present[index];
             if (match.Avatars.GetValueOrDefault(present.Peer) is PlayerAvatar pawn)
             {
-                if (ToldLife(present.CharacterId) is { } life)
+                if (_told.TryGetValue(present.CharacterId, out var life))
                 {
-                    pawn.ShowLife(life.Health == 0);
+                    pawn.ShowLife(life.Health == 0 && life.Down <= 0, life.Down > 0);
                     pawn.Animator.ShowHealth(life.Health, life.Max);
                 }
 
@@ -556,7 +584,7 @@ public sealed class MatchCombat(
             return;
         }
 
-        _told[update.CombatantId] = (update.Health, update.Max);
+        _told[update.CombatantId] = (update.Health, update.Max, update.Down, update.RescuedBy);
         ShowTold();
         if (update is { Dodged: true, HitBy: { } missed })
         {
@@ -605,8 +633,27 @@ public sealed class MatchCombat(
             var combatant = all[index];
             if (_told.TryGetValue(combatant.Id, out var life))
             {
-                combatant.Health.Show(life.Health);
+                combatant.Health.Show(life.Health, life.Down > 0);
             }
+        }
+    }
+
+    // Sul client i secondi di KO detti dall'ospite scendono da sé; restano più di 0 finché l'ospite non dice che è morto o rialzato.
+    private void CountDown(double delta)
+    {
+        _toldIds.Clear();
+        foreach (var (id, life) in _told)
+        {
+            if (life.Down > 0)
+            {
+                _toldIds.Add(id);
+            }
+        }
+
+        foreach (var id in _toldIds)
+        {
+            var life = _told[id];
+            _told[id] = life with { Down = Math.Max(0.001, life.Down - delta) };
         }
     }
 
