@@ -749,8 +749,16 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   una pila dello stesso oggetto fino al suo massimo, lasciando il resto dov'era, e se no risponde `item_does_not_fit` («Lì non entra»);
   lo salva, lo segna nel registro del membro (`InventoryLedger.Moved`) e lo dice (`InventoryUpdate` con `takenFrom` e `putAt`). Un rapporto
   del client con una pila fuori dalla griglia o sopra un'altra non si tiene (`CharacterInventory.Read`). L'inventario viaggia con le pile
-  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata disegna ancora una lista di celle (una coperta dice «… (continua)»):
-  la griglia a schermo e il trascinare sono di SNZ-81.
+  coi loro posti (`NetCharacter.Inventory`, `NetPlacedItem`). La schermata (SNZ-81) è un pannello verticale sul lato destro (metà schermo resta libera): l'avatar 3D con gli slot (`UI/InventoryFigure`;
+  vivi solo arma e busto, i due posti di `EquipmentSlot`; trascinare uno slot indossa con la stessa `ItemRules.Equip` di «Indossa»), la
+  cintura, e sotto la griglia (`UI/InventoryGrid`) con ogni pila
+  alla sua misura, l'icona e il numero; si prende una pila e la si posa col mouse (anche trascinando), col controller o con la tastiera, e
+  dove andrebbe si vede verde o rosso secondo `GridAim` (`Core/Rules/Inventory`), cioè `ItemRules.Arrange` su una copia: la schermata non ha
+  regole sue, e posando chiede `ItemArrange` all'ospite come sopra. Il riquadro verde o rosso, e senza niente in mano quello del cursore
+  (`GridCursor`), coprono tutta la pila: la cella col focus da sola non si accende. Il fondo del pannello lascia vedere il gioco, e con
+  l'inventario aperto **si cammina** (`Gameplay/IWalkableScreen`): il personaggio si muove (WASD o levetta sinistra), salta (Spazio),
+  scatta e si accovaccia, mentre il mouse resta all'interfaccia (`PointerControl` non lo prende), la camera non gira e non si colpisce né
+  si usano abilità (`PlayerCombat` vede il focus sull'interfaccia); col controller la levetta muove il personaggio e la croce il cursore.
 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
@@ -1704,9 +1712,12 @@ l'immagine del suo modello: il campo `model` nomina `asset/modelli/<model>.bbmod
 l'icona di ripiego, una cassa grigia (`test-game` lo dice con un avviso). Godot senza finestra non disegna, quindi le
 icone non le fa il motore: le scrive `strumenti/icone`, un programma C# senza pacchetti (`strumenti/icone/`) che usa
 `IconRenderer` e `ItemIcons` di `Sanzen.Core/Models`. Prende i triangoli del modello a riposo (`ModelMeshBuilder`) e li
-proietta in ortogonale, uguale per tutti: la camera girata di 45° verso il fianco destro del modello (+X) e alzata di
-30°, che guarda il davanti (−Z), per cui il davanti sta a destra dell'icona e il fianco destro a sinistra. Una luce
-fissa da sopra e da sinistra (ambiente 0,5, diffusa 0,5) fa il sopra più chiaro e la faccia a destra più scura; le
+proietta in ortogonale, **dritto, senza angolo** (SNZ-81: un'icona piatta, come un disegno 2D del modello): si guarda
+lungo l'asse più sottile del modello, così che se ne veda la figura, di fronte (da −Z, il davanti, col su in +Y), di
+fianco (da +X) o dall'alto (da +Y, col davanti in su), e a parità di fronte: l'armatura di fronte, la moneta di faccia,
+la spada di profilo. Se la figura è lunga per l'altro verso dell'icona (una spada in 1 × 2, un arco in 2 × 1) si gira di
+un quarto, e ciò che stava a destra va in su: di fianco è il davanti del modello, la punta di un'arma in pugno. Una luce
+fissa quasi dalla camera e un po' dall'alto (ambiente 0,5, diffusa 0,5) fa chiara la faccia vista; le
 texture si leggono al texel più vicino, un texel con alfa sotto 128 non si disegna. Il modello riempie il riquadro
 fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo tocca, anche d'angolo, è il contorno
 `#1a1410`, che lo stacca su ogni fondo. L'icona è di **64 px per cella**: un oggetto di 2 × 1 celle (`width` × `height` della sua

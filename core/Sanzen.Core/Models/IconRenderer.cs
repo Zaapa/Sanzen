@@ -4,8 +4,10 @@ namespace Sanzen.Core.Models;
 
 /// <summary>
 /// L'icona di un modello (SNZ-199, ARCHITETTURA §7.4, «Le icone degli oggetti»), senza motore e senza finestra: i
-/// triangoli del modello a riposo (<see cref="ModelMeshBuilder"/>) visti di tre quarti da davanti a destra e
-/// dall'alto, in proiezione ortogonale, con la stessa luce per tutti; il modello riempie il riquadro, il fondo è
+/// triangoli del modello a riposo (<see cref="ModelMeshBuilder"/>) visti dritti, senza angolo (SNZ-81: un'icona piatta, come un
+/// disegno 2D del modello), in proiezione ortogonale, con la stessa luce per tutti. Si guarda lungo l'asse più sottile del modello,
+/// così che se ne veda la figura: un'armatura di fronte, una moneta di faccia, una spada di profilo; a parità, di fronte. La figura si
+/// gira di un quarto se così segue la misura delle celle (una spada in piedi in 1 × 2, un arco disteso in 2 × 1); il modello riempie il riquadro, il fondo è
 /// trasparente e un contorno scuro di un pixel lo stacca da ogni fondo. Le texture si leggono al texel più vicino,
 /// come nel gioco. Gli stessi triangoli e le stesse texture danno sempre gli stessi pixel.
 /// </summary>
@@ -20,26 +22,17 @@ public static class IconRenderer
     /// <summary>Il colore del contorno, RGBA.</summary>
     public static readonly IReadOnlyList<byte> OutlineColor = [0x1a, 0x14, 0x10, 0xff];
 
-    // La camera: girata di 45° verso destra (+X) e alzata di 30°, guarda il davanti del modello (−Z).
-    private const float YawDegrees = 45;
-    private const float PitchDegrees = 30;
-
-    // La luce, da sopra e da sinistra: il sopra è il più chiaro, la faccia a destra dell'icona la più scura. Il modello
-    // guarda −Z, e di tre quarti il suo davanti sta a destra dell'icona e il suo fianco destro (+X) a sinistra.
+    // La luce, quasi dalla camera e un po' dall'alto dell'icona: la faccia vista è chiara; i fianchi non si vedono.
     private const float Ambient = 0.5f;
     private const float Diffuse = 0.5f;
-    private static readonly Vector3 TowardLight = Vector3.Normalize(new Vector3(0.55f, 1f, -0.25f));
+    private const float LightFromAbove = 0.3f;
+
+    // Un asse è «più sottile» di un altro se lo è di più di questo (in unità del modello): a parità si guarda di fronte.
+    private const float Thinner = 1e-3f;
 
     // Un texel con meno di metà opacità non si disegna, come il taglio dell'alfa nel gioco.
     private const byte OpaqueFrom = 128;
 
-    private static readonly Vector3 TowardCamera = Vector3.Normalize(new Vector3(
-        MathF.Sin(float.DegreesToRadians(YawDegrees)) * MathF.Cos(float.DegreesToRadians(PitchDegrees)),
-        MathF.Sin(float.DegreesToRadians(PitchDegrees)),
-        -MathF.Cos(float.DegreesToRadians(YawDegrees)) * MathF.Cos(float.DegreesToRadians(PitchDegrees))));
-
-    private static readonly Vector3 ScreenRight = Vector3.Normalize(Vector3.Cross(-TowardCamera, Vector3.UnitY));
-    private static readonly Vector3 ScreenUp = Vector3.Cross(ScreenRight, -TowardCamera);
 
     /// <param name="model">Il modello, a riposo.</param>
     /// <param name="textures">Le texture del modello, nell'ordine di <see cref="BlockModel.Textures"/>.</param>
@@ -58,7 +51,8 @@ public static class IconRenderer
             return image;
         }
 
-        var frame = Frame.Fit(surfaces, image.Width, image.Height);
+        var view = View.Of(surfaces, image.Width, image.Height);
+        var frame = Frame.Fit(surfaces, view, image.Width, image.Height);
         var depth = new float[image.Width * image.Height];
         Array.Fill(depth, float.PositiveInfinity);
         foreach (var surface in surfaces)
@@ -77,12 +71,12 @@ public static class IconRenderer
     {
         int a = surface.Indices[first], b = surface.Indices[first + 1], c = surface.Indices[first + 2];
         var normal = surface.Normals[a];
-        if (Vector3.Dot(normal, TowardCamera) <= 1e-4f)
+        if (Vector3.Dot(normal, frame.View.TowardCamera) <= 1e-4f)
         {
             return;
         }
 
-        var shade = Ambient + (Diffuse * MathF.Max(0, Vector3.Dot(normal, TowardLight)));
+        var shade = Ambient + (Diffuse * MathF.Max(0, Vector3.Dot(normal, frame.View.TowardLight)));
         Vector3 pa = frame.ToPixel(surface.Positions[a]), pb = frame.ToPixel(surface.Positions[b]), pc = frame.ToPixel(surface.Positions[c]);
         var area = Edge(pa, pb, pc);
         if (MathF.Abs(area) < 1e-6f)
@@ -180,29 +174,63 @@ public static class IconRenderer
         return false;
     }
 
-    // Dove va il modello: il riquadro dei suoi punti visti dalla camera, ingrandito fino a toccare il margine.
-    private readonly record struct Frame(Vector2 Center, float Scale, Vector2 ImageCenter)
+    // Da dove si guarda: la direzione verso la camera e gli assi dello schermo, a destra e in su.
+    private readonly record struct View(Vector3 TowardCamera, Vector3 ScreenRight, Vector3 ScreenUp)
     {
-        public static Frame Fit(IReadOnlyList<ModelSurface> surfaces, int width, int height)
+        public Vector3 TowardLight => Vector3.Normalize(TowardCamera + (LightFromAbove * ScreenUp));
+
+        // Lungo l'asse più sottile: di fronte (dal −Z verso cui guarda il modello, il su è +Y), di fianco (da +X, il su è +Y) o
+        // dall'alto (da +Y, il davanti −Z in su). Poi un quarto di giro se la figura è lunga per l'altro verso dell'icona.
+        public static View Of(IReadOnlyList<ModelSurface> surfaces, int width, int height)
+        {
+            var size = Size(surfaces.SelectMany(surface => surface.Positions), Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ);
+            var view = size.Z <= size.X + Thinner && size.Z <= size.Y + Thinner ? new View(-Vector3.UnitZ, -Vector3.UnitX, Vector3.UnitY)
+                : size.X <= size.Y + Thinner ? new View(Vector3.UnitX, -Vector3.UnitZ, Vector3.UnitY)
+                : new View(Vector3.UnitY, Vector3.UnitX, -Vector3.UnitZ);
+            var seen = Size(surfaces.SelectMany(surface => surface.Positions), view.ScreenRight, view.ScreenUp, view.TowardCamera);
+            var turn = width != height && (width > height) != (seen.X > seen.Y) && MathF.Abs(seen.X - seen.Y) > Thinner;
+            // Girando, ciò che stava a destra va in su: di fianco è il davanti (−Z), la punta di un'arma in pugno.
+            return turn ? view with { ScreenRight = -view.ScreenUp, ScreenUp = view.ScreenRight } : view;
+        }
+
+        private static Vector3 Size(IEnumerable<Vector3> positions, Vector3 x, Vector3 y, Vector3 z)
+        {
+            var low = new Vector3(float.PositiveInfinity);
+            var high = new Vector3(float.NegativeInfinity);
+            foreach (var position in positions)
+            {
+                var along = new Vector3(Vector3.Dot(position, x), Vector3.Dot(position, y), Vector3.Dot(position, z));
+                low = Vector3.Min(low, along);
+                high = Vector3.Max(high, along);
+            }
+
+            return high - low;
+        }
+    }
+
+    // Dove va il modello: il riquadro dei suoi punti visti dalla camera, ingrandito fino a toccare il margine.
+    private readonly record struct Frame(View View, Vector2 Center, float Scale, Vector2 ImageCenter)
+    {
+        public static Frame Fit(IReadOnlyList<ModelSurface> surfaces, View view, int width, int height)
         {
             var low = new Vector2(float.PositiveInfinity);
             var high = new Vector2(float.NegativeInfinity);
             foreach (var position in surfaces.SelectMany(surface => surface.Positions))
             {
-                var onScreen = new Vector2(Vector3.Dot(position, ScreenRight), Vector3.Dot(position, ScreenUp));
+                var onScreen = new Vector2(Vector3.Dot(position, view.ScreenRight), Vector3.Dot(position, view.ScreenUp));
                 low = Vector2.Min(low, onScreen);
                 high = Vector2.Max(high, onScreen);
             }
 
             var size = Vector2.Max(high - low, new Vector2(1e-6f));
             var scale = MathF.Min((width - (2 * Margin)) / size.X, (height - (2 * Margin)) / size.Y);
-            return new Frame((low + high) / 2, scale, new Vector2(width / 2f, height / 2f));
+            return new Frame(view, (low + high) / 2, scale, new Vector2(width / 2f, height / 2f));
         }
 
         // In pixel, con y in giù; z è la distanza dalla camera, che cresce allontanandosi.
         public Vector3 ToPixel(Vector3 position) => new(
-            ImageCenter.X + ((Vector3.Dot(position, ScreenRight) - Center.X) * Scale),
-            ImageCenter.Y - ((Vector3.Dot(position, ScreenUp) - Center.Y) * Scale),
-            -Vector3.Dot(position, TowardCamera));
+            ImageCenter.X + ((Vector3.Dot(position, View.ScreenRight) - Center.X) * Scale),
+            ImageCenter.Y - ((Vector3.Dot(position, View.ScreenUp) - Center.Y) * Scale),
+            -Vector3.Dot(position, View.TowardCamera));
     }
 }

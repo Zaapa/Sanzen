@@ -77,6 +77,11 @@ public partial class PlayerCombat : Node
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
 
+    /// <summary>La pozione che si beve per prima (la cintura della schermata dell'inventario, SNZ-81), o <c>null</c> se non ce n'è.</summary>
+    public ItemId? NextPotion => _potions is not null && _inventory is not null && _potions.FirstSlot(_inventory) is var slot and >= 0
+        ? _inventory.Slots[slot]?.ItemId
+        : null;
+
     /// <summary>
     /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>;
     /// mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
