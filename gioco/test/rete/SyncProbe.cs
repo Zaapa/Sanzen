@@ -375,6 +375,7 @@ public partial class SyncProbe : Node
         await CheckTheSlide(match);
         await CheckTheDash(match);
         await CheckTheJump(match);
+        await CheckTheWalls(match);
         var afterCheat = _moveRejections;
         await Contest(match, free[0], withHost: false);
         await Contest(match, free[1], withHost: true);
@@ -710,6 +711,39 @@ public partial class SyncProbe : Node
             RpcId(jumping, MethodName.JumpAgainstTheRule, lie);
             await WaitUntil(() => _cheatReport is not null, 15);
             Check(_moveRejections > before && _cheatReport == "ok", $"c1 salta {lie}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"})");
+        }
+    }
+
+    // SNZ-127: un muro che c'è solo sull'ospite (il client non lo sa, e lo attraversa): chi si accovaccia, scivola, scatta o salta e ci passa in mezzo è
+    // respinto, e la sua pedina non lo oltrepassa. Il muro è alto 3 m, spesso 1 m, sulla strada di chi va verso est.
+    private async Task CheckTheWalls(MatchSync match)
+    {
+        var cheater = _names.FirstOrDefault(n => n.Value == "c1").Key;
+        var avatar = match.Avatars[cheater];
+        foreach (var how in new[] { "low", "slide", "dash", "jump" })
+        {
+            // Prima al punto di partenza, senza muro: chi venisse da est lo attraverserebbe, e giustamente.
+            _cheatReport = null;
+            RpcId(cheater, MethodName.WallAgainstTheRule, "start");
+            await WaitUntil(() => _cheatReport is not null, 20);
+            var wall = new StaticBody3D { CollisionLayer = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer, Position = new Vector3(3f, 1.5f, 9f) };
+            wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1f, 3f, 8f) } });
+            match.GetParent().AddChild(wall);
+
+            var before = _moveRejections;
+            _cheatReport = null;
+            var farthest = float.MinValue;
+            RpcId(cheater, MethodName.WallAgainstTheRule, how);
+            await WaitUntil(
+                () =>
+                {
+                    farthest = Math.Max(farthest, avatar.Position.X);
+                    return _cheatReport is not null;
+                },
+                25);
+            Check(_moveRejections > before && _cheatReport == "ok" && farthest < 2.4f,
+                $"c1 attraversa un muro {how}: l'ospite rifiuta ({_moveRejections - before} stati non plausibili; {_cheatReport ?? "nessuna risposta"}), la sua pedina arriva al più a x {farthest:0.00} (il muro comincia a 2,5)");
+            wall.Free();
         }
     }
 
@@ -1951,6 +1985,59 @@ public partial class SyncProbe : Node
         await Delay(1.5);
         var isRight = _corrected && (wasHonest || lie == TooHigh) && player is { IsAirborne: false, GlobalPosition.Y: < 0.05f };
         RpcId(HostPeer, MethodName.ReportCheat, isRight ? "ok" : $"corretto {_corrected}, fin lì onesto {wasHonest}, finito in {player.GlobalPosition}");
+    }
+
+    // Verso est, dove l'ospite ha un muro che il client non vede: il muro comincia a x 2,5. Da accovacciato, o di corsa con una scivolata, un
+    // dash o un salto cominciati da x 0.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private async void WallAgainstTheRule(string how)
+    {
+        var (player, camera) = (LocalPlayer, (ThirdPersonCamera)GetViewport().GetCamera3D());
+        var report = await WalkTo((-4f, 3f), (-5f, 9f));
+        if (report is null && how != "start")
+        {
+            camera.SetLook(-Mathf.Pi / 2f, 0f);
+            await Delay(0.8);
+            _corrected = false;
+            if (how == "low")
+            {
+                ToggleCrouch();
+                await Delay(0.6);
+            }
+
+            SetInput(new CoreVector2(0, -1));
+            SetAction(RunAction, how != "low");
+            if (how != "low")
+            {
+                await WaitUntil(() => player.GlobalPosition.X > -0.5f || _corrected, 4);
+                if (how == "slide")
+                {
+                    ToggleCrouch();
+                }
+                else if (how == "dash")
+                {
+                    Dash();
+                }
+                else
+                {
+                    Jump();
+                }
+            }
+
+            await WaitUntil(() => _corrected, 5);
+            SetAction(RunAction, false);
+            SetInput(CoreVector2.Zero);
+            await Delay(1.2);
+            if (player.IsLow)
+            {
+                ToggleCrouch();
+            }
+
+            await Delay(0.4);
+            report = _corrected ? "ok" : $"mai corretto, finito in {player.GlobalPosition}";
+        }
+
+        RpcId(HostPeer, MethodName.ReportCheat, report ?? "ok");
     }
 
     // In piedi verso la trave, che qui non c'è; o accovacciato, coi parametri cambiati, a 8 m/s.

@@ -62,5 +62,25 @@
     "actionLeastSeconds": 0.3,
     "highFallMeters": 2.0,
     "lowHealthShare": 0.3
+  },
+  "enemies": {
+    "walkShare": 0.45,
+    "arriveDistance": 0.6,
+    "alertSeconds": 1.2,
+    "searchSeconds": 5.0,
+    "windupSeconds": 0.45,
+    "corpseSeconds": 2.5,
+    "lootSpread": 0.8,
+    "attackReach": 0.9
+  },
+  "noise": {
+    "step": 4.0,
+    "run": 10.0,
+    "dash": 9.0,
+    "landing": 8.0,
+    "blow": 14.0,
+    "impact": 9.0,
+    "crouchShare": 0.25,
+    "wallShare": 0.4
   }
 }

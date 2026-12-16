@@ -36,6 +36,9 @@ public sealed class ContentDb
     /// <summary>Ogni <c>visual</c> e <c>vfx</c> citato nelle definizioni: lo controlla un test col motore.</summary>
     public IReadOnlyList<VisualReference> VisualReferences { get; }
 
+    /// <summary>Se ha i numeri globali: <see cref="Empty"/> no.</summary>
+    public bool HasParameters => _parameters is not null;
+
     /// <summary>I numeri globali di <c>parametri.json</c> (T-002); <see cref="Empty"/> non li ha, e chiederli lì è un difetto.</summary>
     public GameParameters Parameters => _parameters
         ?? throw new InvalidOperationException("Questi contenuti non hanno i parametri globali (parametri.json).");
@@ -73,6 +76,9 @@ public sealed class ContentDb
     public Registry<ExpressionId, ExpressionDef> Expressions => Registry<ExpressionId, ExpressionDef>();
 
     public Registry<FaceActionId, FaceActionDef> FaceActions => Registry<FaceActionId, FaceActionDef>();
+
+    /// <summary>Le tipologie delle stanze del dungeon (SNZ-168): le misure che il controllo dei <c>.livello</c> pretende.</summary>
+    public Registry<RoomTypeId, RoomTypeDef> RoomTypes => Registry<RoomTypeId, RoomTypeDef>();
 
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()

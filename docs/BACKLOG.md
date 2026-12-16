@@ -260,6 +260,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Dash e schivata (SNZ-113)**: Q, o il pulsante a destra del controller (B, cerchio): 4 m in 0,3 s dove ci si muove, o in avanti da fermi; poi 1 s di attesa, e per mezzo secondo non si corre (`docs/ARCHITETTURA.md` §7.3, §6.1, §7.4). Nei primi 0,15 s i colpi non fanno danno, e chi schiva vede un velo chiaro su di sé. Da accovacciati rialza, interrompe la scivolata. In aria si può una volta per volo: la quota resta quella, poi si cade; di corsa si passano così fino a 11,5 m invece di 6,1. La pozione passa da Q a R. I numeri stanno in `parametri_provvisori.json` (`dash…`). `dash` e `dash_back` sono provvisorie, come `run`.
 - **Niente cerchio sotto i personaggi** (la persona, 14/12/2026): il disco blu ai piedi del proprio e quello arancione dei compagni, segnaposto dei primi giorni, non ci sono più.
 - **Le porte (SNZ-126)**: le ante aperte fermano chi cammina. Prima fermavano solo la camera: il corpo ci passava dentro e l'ospite lo riportava indietro. Nel vano restano 1,37 m (`docs/ARCHITETTURA.md` §7.5). Il corpo non entra più neanche per un passo negli spigoli dei muri (§7.3).
+- **Muri e lastre, in ogni posa (SNZ-127)**: l'ospite respinge chi ha il corpo dentro un muro, un'anta o una lastra anche dicendosi accovacciato, in scivolata, in salto o in dash, che prima non guardava (`docs/ARCHITETTURA.md` §6.1). Chi gioca onesto non è toccato.
+- **In gruppo nei luoghi campione (SNZ-130)**: F7 e F6 li ha chi ospita, e portano tutti nel campo e nel dungeon campione, ognuno al suo posto accanto all'inizio; chi entra dopo o rientra arriva dove sta il gruppo, e chi si è unito e li preme legge che decide chi ospita (`docs/ARCHITETTURA.md` §6.4, la prova `test-gruppo`).
 - **Idee non fatte**: l'erba che si piega al passaggio del personaggio (chiede la sua posizione allo shader a ogni fotogramma), muri del dungeon con pietre sporgenti.
 - **Area**: Asset · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-060, T-061, T-063 · **Stato**: Fatto
 
@@ -650,7 +652,16 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - Quando un goblin uccide un giocatore si pubblica `PlayerKilled` con il nemico uccisore, la specie, lo stadio e il personaggio ucciso con i `tags` della sua classe; un test di livello 1 lo verifica.
   - Decide l'ospite, e tutti vedono lo stesso goblin. Prima di colpire prepara l'attacco con un gesto visibile lungo i secondi del parametro; se è fuori dallo schermo del giocatore che sta per colpire, compare il segno d'avviso di T-070 (`OffscreenMarks.Show`, §7.3).
   - Il suo corpo non sposta la camera (`docs/ARCHITETTURA.md` §7.3).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-018, T-005, T-068, T-070 · **Stato**: in parte fatta
+- **Fatto (SNZ-21, 16/12/2026)**: il Goblin e il Goblin veterano sono due stadi di `specie.json` (vita, danno, velocità, sensi, abilità, bottino); il cervello
+  `chaser` in `Core/Rules/Ai`, con la vista e, su richiesta della persona del 16/12/2026 («I nemici devono anche poter sentire se faccio qualche rumore»),
+  l'udito: allerta, indagine, inseguimento, ricerca, rinuncia e ritorno, e l'avviso ai vicini (`docs/ARCHITETTURA.md` §7.5 «I nemici»). Preparano il colpo e
+  colpiscono con le abilità di `abilita.json`; prendono i colpi di spada e le frecce; muoiono con l'animazione e lasciano monete (l'oggetto `coin`) e materiali.
+  `PlayerKilled` porta specie, stadio e tags della vittima, e il nemico ricorda chi ha ucciso. In rete decide l'ospite, e la prova a più processi è nella partita dei
+  nemici di `strumenti/test-combattimento`. Mentre prepara il colpo, chi sta entro la sua portata ha il segno d'avviso fuori schermo (T-070). Chi lo colpisce lo
+  fa inseguire anche oltre la rinuncia per `senses.grudgeSeconds` (decisione del coordinatore sulla review, 16/12/2026). Si fanno comparire col comando di prova
+  **G**. **Restano**: dove compaiono nel gioco vero (marcatori `nemico`, biomi, dungeon);
+  la navigazione attorno agli ostacoli; la furtività vera (SNZ-185) sopra il gancio `noise.crouchShare`.
 
 ### T-022 Difficoltà secondo il numero di giocatori
 - **Descrizione**: i nemici si adattano a quanti giocano, così che si possa giocare da soli (RF-07).

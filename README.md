@@ -162,14 +162,18 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    la notte: una partita nuova comincia alle 7, quindi la si vede premendolo 14 volte, e altre 10 riportano al mattino. Vale solo
    per chi decide il tempo, cioè da soli o da ospite, e chi è collegato lo vede subito; su un client non fa niente; lo spostamento resta nella partita salvata. Nel gioco normale l'ora e il giorno non si leggono mai: il tempo si capisce dalla luce, che cambia solo all'aperto (nel dungeon no) coi
    valori di `gioco/dati/luce.json`. **F4** accende e spegne la prima persona dentro gli edifici (SNZ-161), che di suo è accesa (la persona, 15/12/2026). **F2** fa fare al personaggio l'espressione dopo, e ricomincia dalla prima, e **F3** lo fa parlare
-   per tre secondi guardando a sinistra, poi a destra, poi avanti (SNZ-147): per guardarlo in faccia da vicino si tiene premuto **V**; in rete lo vedono tutti; finché non si torna con **F2** all'espressione neutra, quella scelta copre le facce delle azioni (SNZ-152). **B** fa comparire davanti al personaggio il **Re dei Lumi** (SNZ-5), che fa da solo il giro delle sue mosse, col nome in alto a sinistra, e premuto di nuovo lo toglie: non combatte, e lo vede solo chi preme. **F8** accende per due secondi il segno «sta per colpire» del nemico di
+   per tre secondi guardando a sinistra, poi a destra, poi avanti (SNZ-147): per guardarlo in faccia da vicino si tiene premuto **V**; in rete lo vedono tutti; finché non si torna con **F2** all'espressione neutra, quella scelta copre le facce delle azioni (SNZ-152). **G** fa comparire **i nemici** (SNZ-21): un goblin e un goblin veterano, 9 m davanti al personaggio e girati dall'altra parte; il primo fa la
+   pattuglia. Non vedono alle spalle: ci si avvicina camminando, o meglio accovacciati, senza farsi sentire; correndo, scattando, atterrando da un salto o
+   colpendo qualcosa si fanno sentire (meno dietro un muro), si girano, vanno a vedere e, se vedono il personaggio, lo inseguono e avvisano l'altro. Da vicino
+   alzano l'arma e colpiscono; con la spada o con l'arco si uccidono, e lasciano a terra monete e a volte una pozione o del minerale. Allontanandosi molto
+   rinunciano e tornano al loro posto. In rete li fa comparire chi ospita, e li vedono tutti. **B** fa comparire davanti al personaggio il **Re dei Lumi** (SNZ-5), che fa da solo il giro delle sue mosse, col nome in alto a sinistra, e premuto di nuovo lo toglie: non combatte, e lo vede solo chi preme. **F8** accende per due secondi il segno «sta per colpire» del nemico di
    prova, che si vede solo se lui è fuori dallo schermo. Nel gioco esportato non ci sono.
    **I luoghi campione** (SNZ-6): **F7** porta nell'angolo del campo base e **F6** nella stanza del dungeon, per giudicare
    lo stile dei pezzi d'ambiente; non sono i luoghi veri. Dal campo, il sentiero dietro a chi arriva porta a una piazza con
    le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi; in fondo alla piazza, a sinistra della casa, c'è un passaggio di pietra alto 1,6 m, per
    provare ad accovacciarsi (SNZ-112) e a passarci sotto scivolando (SNZ-119). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
-   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi si unisce a una partita non li ha, e chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. **In gruppo** (SNZ-130) F7 e F6 li ha chi ospita, e portano tutti: ognuno arriva al suo posto accanto all'inizio, col luogo costruito, e chi entra dopo o rientra arriva dove sta il gruppo; chi si è unito e li preme legge «In gruppo i luoghi di prova li sceglie chi ospita». I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: la partita comincia lì; con `--luogo=campo_base`, come qui sotto, si guarda da solo, senza lotti né viaggi.
    **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
    **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
@@ -201,7 +205,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 18): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 20): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -249,6 +253,7 @@ da Git Bash).
 | `test-membri` | test di livello 3 di T-011: un ospite e due client headless su `127.0.0.1` che entrano, creano il personaggio, escono, rientrano e restano senza ospite (sotto) |
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 | `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
+| `test-gruppo` | test di livello 3 di SNZ-130: un ospite e due client headless su `127.0.0.1`; F7 e F6 dell'ospite portano tutti nel campo e nel dungeon campione (sotto) |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)
@@ -347,8 +352,10 @@ ogni pacchetto 75 ms per verso. Controlla che il nemico sia uno solo con la stes
 subito e la vita scenda dopo; i colpi da fermo, addosso e di lato fino a 90°, camminando, e la tolleranza della
 portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozione, anche cadendo con la risposta in
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
-sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare.
-Parametri: `-Porta` (default 52240, usa le dieci seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
+sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare. Poi, in una partita a parte, i nemici (SNZ-21): il client li vede
+comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarli o
+farli pensare dal client non cambia niente.
+Parametri: `-Porta` (default 52240, usa le quattordici seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.
 
@@ -366,6 +373,20 @@ client, messaggi impossibili, la pausa, il mattino dopo) e uno con un giorno di 
 Parametri: `-Porta` (default 58020, usa le quattro seguenti), `-Ritardo` (default 100 ms per verso), `-Perdite` (default 10 %),
 `-MinutiGiorno` (default 3), `-Giro vero|giorno|tutti`, `-Cartella` (default `build/prove-tempo`, si svuota a ogni corsa), `-TimeoutSec`,
 `-SenzaImport`. Log in `build/log/test-tempo-*.log`.
+
+### La prova del gruppo nei luoghi campione (`test-gruppo`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-gruppo.ps1
+```
+
+oppure `./strumenti/test-gruppo.sh`. Senza finestre e solo sul loopback (`gioco/test/rete/group_probe.tscn`, con la scena principale vera e
+i comandi di prova): l'ospite comincia al campo base vero e preme F7; il primo client arriva nel campo, al suo posto, legge l'avviso
+premendo F7, cammina, corre e salta; il secondo entra a partita iniziata e arriva al campo; F6 porta tutti nel dungeon, dove i due client
+passano dalla porta della stanza; il secondo esce e rientra, e arriva nel dungeon. Ognuno guarda di avere il luogo costruito, un posto
+suo e gli altri in vista; nessuno è riportato indietro. Dura circa due minuti. Parametri: `-Porta` (default 58300, usa le tre
+seguenti), `-Cartella` (default `build/prove-gruppo`, si svuota a ogni corsa), `-TimeoutSec` (default 240), `-SenzaImport`. Log in
+`build/log/test-gruppo-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

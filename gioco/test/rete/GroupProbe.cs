@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Save;
+using Sanzen.Core.Sim;
+using Sanzen.Net;
+using Sanzen.Net.Transport;
+using Sanzen.World;
+
+namespace Sanzen.Tests.Net;
+
+/// <summary>
+/// La prova a più processi di SNZ-130, lanciata solo da strumenti/test-gruppo: in gruppo, coi comandi di prova, F7 e F6 dell'ospite portano
+/// tutti nel campo campione e nel dungeon campione. Ogni processo è una copia del gioco con la scena principale e il menu veri, e la sua
+/// cartella dei salvataggi (quindi il suo <c>memberId</c>). L'ospite comincia al campo base vero; <c>primo</c> entra e crea il personaggio;
+/// l'ospite preme F7 e tutti e due sono nel campo, ognuno al suo posto, col luogo costruito; <c>primo</c> preme F7 e legge l'avviso, poi
+/// cammina, corre e salta; <c>secondo</c> entra a partita iniziata e arriva al campo; l'ospite preme F6 e tutti sono nel dungeon, dove i
+/// due client passano dalla porta della stanza; <c>secondo</c> esce e rientra (<c>secondo-2</c>, la stessa cartella) e arriva nel dungeon.
+/// Nessuno è mai riportato indietro dall'ospite, e ognuno vede gli altri.
+/// </summary>
+public partial class GroupProbe : Node
+{
+    private const string Tag = "[test-gruppo]";
+    private const string MainScene = "res://scenes/main.tscn";
+    private const string Host = "ospite";
+    private const string First = "primo";
+    private const string Second = "secondo";
+    private const string Back = "secondo-2";
+
+    // Il testo dell'avviso a chi si è unito e preme F7 o F6.
+    private const string HostDecidesKey = StyleSamples.HostDecidesKey;
+
+    // Dove l'ospite comincia: al campo base vero, come la persona (lo stesso punto di test-membri).
+    private static readonly CharacterLocation HostStart = new("campo_base", 31.5f, 0f, 60.5f);
+
+    // Nello stesso luogo, ma ognuno al suo posto: due corpi più vicini di così si toccano.
+    private const float SameRoom = 12f;
+    private const float OwnSpot = 0.85f;
+
+    // La porta della stanza del dungeon campione è la riga 9 del .livello, da z = 9 a 10 m dall'angolo del luogo: a 7,5 m si è ben dentro la stanza.
+    private const float RoomSide = 7.5f;
+
+    private static readonly StringName MoveUp = "move_up";
+    private static readonly StringName MoveDown = "move_down";
+    private static readonly StringName Run = "run";
+
+    private ProbeOptions _options = null!;
+    private Main _main = null!;
+    private string _role = "?";
+    private string _steps = string.Empty;
+    private ulong _deadlineMsec;
+    private int _failures;
+    private int _corrections;
+    private bool _finished;
+
+    private TestPlay? Play => _main is { } main && main.World.GetChildCount() > 0 ? main.World.GetChild(0) as TestPlay : null;
+
+    private MatchSync Match => Play!.GetNode<MatchSync>("Match");
+
+    private StyleSamples Samples => Play!.GetNode<StyleSamples>("StyleSamples");
+
+    private Vector3 Here => Play!.Player.GlobalPosition;
+
+    public override async void _Ready()
+    {
+        try
+        {
+            _options = new ProbeOptions(OS.GetCmdlineUserArgs());
+            _deadlineMsec = Time.GetTicksMsec() + (ulong)(_options.GetInt("timeout", 200) * 1000);
+            _role = _options.Require("name");
+            _steps = _options.Require("steps-dir");
+            Localization.SetLanguage("it", persist: false);
+            if (_role == Host)
+            {
+                CreateCampaign();
+            }
+
+            _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.DebugCommandsOverride = true;
+            AddChild(_main);
+            await NextFrame();
+            _main.Session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
+            _main.Session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+            await (_role == Host ? RunHost() : RunClient());
+            Finish(_failures == 0 ? 0 : 1);
+        }
+        catch (Exception e)
+        {
+            Log($"ERRORE: {e.Message}");
+            GD.PrintErr(e.ToString());
+            Finish(2);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
+        {
+            Log("tempo scaduto");
+            Finish(2);
+        }
+    }
+
+    // ---------------------------------------------------------------- ospite
+
+    private async Task RunHost()
+    {
+        var menu = _main.Menu!;
+        menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.HostScreen.Picker.CampaignButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await WaitUntil(() => Play?.Play is not null, 30);
+        var rejected = new List<int>();
+        Match.MoveRejected += rejected.Add;
+        Step("aperta");
+
+        await WaitStep($"{First}-dentro");
+        await Gather(StyleSamples.CampKey, StyleSamples.CampLevel, 1);
+        await WaitStep($"{First}-campo-fatto");
+        Step($"{Second}-vieni");
+        await WaitStep($"{Second}-campo-fatto");
+        await Gather(StyleSamples.DungeonKey, StyleSamples.DungeonLevel, 2);
+        await WaitStep($"{First}-porta");
+        await WaitStep($"{Second}-porta");
+        Step($"{Second}-esci");
+        await WaitStep($"{Back}-dentro");
+        Check(rejected.Count == 0, $"l'ospite non ha riportato indietro nessuno: {rejected.Count} movimenti respinti ({string.Join(", ", rejected)})");
+        Step("fine");
+        await Delay(1);
+    }
+
+    // F7 o F6 sull'ospite: lui è nel luogo, e dopo poco anche tutti quelli collegati, vicini a lui.
+    private async Task Gather(Key key, string level, int clients)
+    {
+        Push(key);
+        var built = await WaitUntil(() => Samples.Level?.Name == level, 30);
+        var at = Here;
+        Check(built, $"F7/F6 porta l'ospite in {level}: è in {Format(at)}");
+        var peers = _main.Session.PeersInWorld.ToList();
+        var arrived = await WaitUntil(() => peers.Count == clients && peers.All(peer => Match.PositionOf(peer) is { } there && there.DistanceTo(at) < SameRoom), 30);
+        Check(arrived, $"tutti i {clients} collegati arrivano in {level}: {string.Join(", ", peers.Select(peer => $"{peer} in {Format(Match.PositionOf(peer) ?? Vector3.Inf)}"))}");
+        Step(level == StyleSamples.CampLevel ? "campo" : "dungeon", Format(at));
+    }
+
+    // ---------------------------------------------------------------- client
+
+    private async Task RunClient()
+    {
+        var menu = _main.Menu!;
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.JoinScreen.Address.Text = $"127.0.0.1:{_options.RequireInt("port")}";
+        menu.JoinScreen.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (!await WaitUntil(() => Play is not null && Match.HostInWorld, 60))
+        {
+            throw new InvalidOperationException("non è entrato nella partita");
+        }
+
+        Match.OwnStateCorrected += () => _corrections++;
+        if (_role != Back)
+        {
+            await WaitUntil(() => _main.JoinCreation is not null, 60);
+            var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
+            screen.CharacterNameEdit.Text = _role;
+            screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, _role);
+            screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        if (!await WaitUntil(() => Play?.Play is not null, 60))
+        {
+            throw new InvalidOperationException("non gioca col suo personaggio");
+        }
+
+        switch (_role)
+        {
+            case First:
+                Step($"{First}-dentro");
+                await WaitStep("campo");
+                await CheckArrival(StyleSamples.CampLevel, 1);
+                await PressAndRead();
+                await Wander();
+                Step($"{First}-campo-fatto", Format(Here));
+                await WaitStep("dungeon");
+                await CheckArrival(StyleSamples.DungeonLevel, 2);
+                await ThroughTheDoor();
+                Step($"{First}-porta", Format(Here));
+                await WaitStep("fine");
+                break;
+            case Second:
+                // Entra a partita iniziata: arriva dove sta il gruppo.
+                await CheckArrival(StyleSamples.CampLevel, 2);
+                Step($"{Second}-campo-fatto", Format(Here));
+                await WaitStep("dungeon");
+                await CheckArrival(StyleSamples.DungeonLevel, 2);
+                await WaitStep($"{First}-porta");
+                await ThroughTheDoor();
+                Step($"{Second}-porta", Format(Here));
+                await WaitStep($"{Second}-esci");
+                break;
+            default:
+                // Rientra: arriva dove sta il gruppo, non dove era uscito.
+                await CheckArrival(StyleSamples.DungeonLevel, 2);
+                Step($"{Back}-dentro", Format(Here));
+                await WaitStep("fine");
+                break;
+        }
+
+        Check(_corrections == 0, $"l'ospite non l'ha mai riportato indietro: {_corrections} correzioni");
+    }
+
+    // Nel luogo, costruito, al suo posto, e vede gli altri lì.
+    private async Task CheckArrival(string level, int others)
+    {
+        var arrived = await WaitUntil(() => Samples.Level?.Name == level && !Play!.Player.IsAirborne && Samples.Level.GlobalPosition.DistanceTo(Here) < 40f, 30);
+        Check(arrived && Samples.Blocks().Any(), $"è in {level}, costruito ({Samples.Blocks().Count()} blocchi di pezzi): in {Format(Here)}");
+        var seen = await WaitUntil(() => Match.Avatars.Count == others && Match.Avatars.Values.All(pawn => pawn.GlobalPosition.DistanceTo(Here) < SameRoom), 20);
+        await Delay(0.5);
+        var pawns = string.Join(", ", Match.Avatars.Select(pawn => $"{pawn.Key} in {Format(pawn.Value.GlobalPosition)}"));
+        Check(seen && Match.Avatars.Values.All(pawn => pawn.IsVisibleInTree()), $"vede gli altri {others} nello stesso luogo: {pawns}");
+        Check(Match.Avatars.Values.All(pawn => Flat(pawn.GlobalPosition).DistanceTo(Flat(Here)) >= OwnSpot), $"ha il suo posto, lontano dagli altri: lui in {Format(Here)}, gli altri {pawns}");
+    }
+
+    // F7 su chi si è unito: un avviso dice che decide chi ospita, e non si va da nessuna parte.
+    private async Task PressAndRead()
+    {
+        var before = Here;
+        Push(StyleSamples.CampKey);
+        await Delay(0.3);
+        var label = Play!.LevelNotice.Label;
+        Check(label.Visible && label.Text == Tr(HostDecidesKey) && label.Text != HostDecidesKey, $"F7 sul client mostra l'avviso «{label.Text}» (visibile {label.Visible})");
+        Check(Here.DistanceTo(before) < 0.2f && Samples.Level?.Name == StyleSamples.CampLevel, $"e resta dov'era: da {Format(before)} a {Format(Here)}");
+    }
+
+    // Nel campo: cammina, corre e salta, avanti e indietro.
+    private async Task Wander()
+    {
+        Play!.Camera.SetLook(0f, Mathf.DegToRad(-8f));
+        var from = Here;
+        Input.ActionPress(MoveUp);
+        await Delay(0.8);
+        Input.ActionPress(Run);
+        await Delay(0.4);
+        Jump();
+        await Delay(0.8);
+        Input.ActionRelease(Run);
+        Input.ActionRelease(MoveUp);
+        var far = Here.DistanceTo(from);
+        Input.ActionPress(MoveDown);
+        Jump();
+        await Delay(1.0);
+        Input.ActionRelease(MoveDown);
+        await Delay(1.0);
+        Check(far > 3f && Samples.Level?.Name == StyleSamples.CampLevel && _corrections == 0,
+            $"nel campo cammina, corre e salta: {far:0.0} m in avanti, ora in {Format(Here)}, {_corrections} correzioni");
+    }
+
+    // Nel dungeon: dal corridoio verso nord, oltre la porta, nella stanza.
+    private async Task ThroughTheDoor()
+    {
+        Play!.Camera.SetLook(0f, Mathf.DegToRad(-8f));
+        var corner = Samples.Level?.GlobalPosition ?? Vector3.Inf;
+        Input.ActionPress(MoveUp);
+        var inside = await WaitUntil(() => Here.Z - corner.Z < RoomSide, 6);
+        Input.ActionRelease(MoveUp);
+        await Delay(1.0);
+        Check(inside && Here.Z - corner.Z < RoomSide && _corrections == 0, $"passa dalla porta della stanza: è in {Format(Here - corner)} dall'angolo del dungeon, {_corrections} correzioni");
+    }
+
+    // ---------------------------------------------------------------- comuni
+
+    /// <summary>La partita salvata dell'ospite, col suo personaggio al campo base.</summary>
+    private static void CreateCampaign()
+    {
+        var content = GameComposition.Compose(new GodotContentSource("res://dati")).Value.Content;
+        var storage = SaveLocation.OpenStorage();
+        var member = new CampaignMember(new SettingsStore(storage).LoadOrCreate(Guid.NewGuid).Value.MemberId, "Ospite");
+        var request = new NewGameRequest("Prova gruppo", "Ospite", new("human"), new("warrior"), new("blacksmith"));
+        var store = new CampaignStore(storage, content);
+        var created = NewGame.Create(store, content, Guid.NewGuid(), "Prova gruppo", request.ToCharacter(Guid.NewGuid(), member, HostStart), "test", DateTimeOffset.Now);
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"partita di prova non creata: {string.Join("; ", created.Errors)}");
+        }
+    }
+
+    private static Vector2 Flat(Vector3 at) => new(at.X, at.Z);
+
+    private static string Format(Vector3 at) => string.Create(CultureInfo.InvariantCulture, $"({at.X:0.00}, {at.Y:0.00}, {at.Z:0.00})");
+
+    private void Push(Key key)
+    {
+        GetViewport().PushInput(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
+        GetViewport().PushInput(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = false });
+    }
+
+    private void Jump()
+    {
+        GetViewport().PushInput(new InputEventAction { Action = "jump", Pressed = true });
+        GetViewport().PushInput(new InputEventAction { Action = "jump", Pressed = false });
+    }
+
+    private void Step(string name, string content = "ok") => StepFiles.WriteAtomically(Path.Combine(_steps, name + ".txt"), content);
+
+    private async Task<string> WaitStep(string name)
+    {
+        var path = Path.Combine(_steps, name + ".txt");
+        if (!await WaitUntil(() => File.Exists(path), _options.GetInt("timeout", 200)))
+        {
+            throw new TimeoutException($"il passo «{name}» non è arrivato");
+        }
+
+        return StepFiles.ReadAllText(path);
+    }
+
+    private void Finish(int code)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        _finished = true;
+        Callable.From(() =>
+        {
+            _main?.Session.Leave();
+            Log($"uscita col codice {code}");
+            GameExit.Quit(GetTree(), code);
+        }).CallDeferred();
+    }
+
+    private void Check(bool ok, string message)
+    {
+        Log((ok ? "OK " : "FALLITO ") + message);
+        if (!ok)
+        {
+            _failures++;
+        }
+    }
+
+    private void Log(string message) => GD.Print($"{Tag} {_role}: {message}");
+
+    private async Task<bool> WaitUntil(Func<bool> condition, double timeoutSec)
+    {
+        var deadline = Time.GetTicksMsec() + (ulong)(timeoutSec * 1000);
+        while (!condition())
+        {
+            if (_finished || Time.GetTicksMsec() > deadline)
+            {
+                return false;
+            }
+
+            await NextFrame();
+        }
+
+        return true;
+    }
+
+    private async Task NextFrame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+    private async Task Delay(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+}

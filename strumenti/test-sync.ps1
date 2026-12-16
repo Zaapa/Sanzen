@@ -20,6 +20,8 @@
 #     senza aspettare, l'ospite lo rifiuta (SNZ-113);
 #   - uno salta da fermo, camminando e di corsa: nessun rifiuto, e gli altri vedono stacco, volo, atterraggio e polvere;
 #     piu' in alto della regola, sospeso per aria o due volte di fila in aria, l'ospite lo rifiuta (SNZ-118);
+#   - un muro che c'e' solo sull'ospite, sulla strada di c1: chi lo attraversa accovacciato, scivolando, scattando o saltando e'
+#     rifiutato, e la sua pedina non lo oltrepassa (SNZ-127);
 #   - oggetti di prova contesi da piu' giocatori insieme: uno solo li prende, spariscono per tutti;
 #   - per -DurataSec secondi bot a caso, entita' di prova che nascono, si muovono, "muoiono" e si
 #     raccolgono; ogni 5 s lo stato di ogni client e' confrontato con quello dell'ospite;
@@ -32,7 +34,7 @@
 #   -DurataSec   durata della corsa con i confronti (default 30, la prova corta che gira sempre).
 #                La prova lunga del criterio "4 giocatori per 30 minuti" e' -DurataSec 1800 (facoltativa).
 #   -Cartella    dove vanno salvataggi ed esito di ogni processo (default build/prove-sync; si svuota).
-#   -TimeoutSec  tetto di tempo della prova (default DurataSec + 150); allo scadere chiude i processi per PID.
+#   -TimeoutSec  tetto di tempo della prova (default DurataSec + 300); allo scadere chiude i processi per PID.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
 #   -FonteGuastaMs  prova della prova (SNZ-122): c2 smette di mandare i suoi stati per quei ms ogni secondo; la prova deve uscire rossa
 #                con «fonte a salti che torna».
@@ -51,7 +53,7 @@ Initialize-Ambiente
 if ($Porta -le 27450 -and $Porta + 3 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
 if ($Porta -lt 1024 -or $Porta -gt 65530) { throw "Porta fuori intervallo: $Porta" }
 if ($DurataSec -lt 10) { throw "-DurataSec almeno 10 (letto $DurataSec)." }
-if ($TimeoutSec -le 0) { $TimeoutSec = $DurataSec + 150 }
+if ($TimeoutSec -le 0) { $TimeoutSec = $DurataSec + 300 }
 if ($Cartella -eq '') { $Cartella = Join-Path $script:Build 'prove-sync' }
 $Cartella = [System.IO.Path]::GetFullPath($Cartella)
 if (Test-Path -LiteralPath $Cartella) { Remove-Item -LiteralPath $Cartella -Recurse -Force }

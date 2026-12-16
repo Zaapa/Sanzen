@@ -95,7 +95,8 @@ public class EffectHandlerTests
         Apply(new DamageEffectHandler(), heavy, enemy, player);
 
         Assert.True(player.Health.IsDead);
-        Assert.Equal(new PlayerKilled(player.Id, enemy.Id, "test_play", Here), _published[^1]);
+        var killed = Assert.IsType<PlayerKilled>(_published[^1]);
+        Assert.Equal((player.Id, enemy.Id, "test_play", Here), (killed.CharacterId, killed.KillerId, killed.LocationId, killed.Position));
         Assert.DoesNotContain(_published, published => published is EnemyKilled);
     }
 

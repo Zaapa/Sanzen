@@ -1,0 +1,344 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Ai;
+using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Sim;
+using Sanzen.World;
+using CoreVector3 = System.Numerics.Vector3;
+using Noise = Sanzen.Core.Rules.Ai.Noise;
+
+namespace Sanzen.Gameplay.Enemies;
+
+/// <summary>
+/// I sensi e il bottino dei nemici di un luogo (SNZ-21), su chi decide: a ogni passo raccoglie i giocatori vivi, con un raggio per sapere
+/// se un muro li copre, e i rumori che fanno (i passi, la corsa, lo scatto, l'atterraggio; i colpi che arrivano e le frecce che si
+/// piantano), e li dà a ogni nemico (<see cref="Enemy.Think"/>), che decide col suo cervello. Chi si mette in allerta avvisa i vicini
+/// entro il suo <c>senses.alertRadius</c>, al passo dopo. Quanto rumore fa un corpo, e se arriva, lo dice Sanzen.Core
+/// (<see cref="Noise"/>). Quando un nemico muore cade il suo bottino (<see cref="LootTable"/>), e lo fa nascere chi compone la scena.
+/// Sui client non fa niente: lì i nemici li muove l'ospite.
+/// </summary>
+public partial class EnemyPack : Node
+{
+    /// <summary>Il gruppo in cui sta, per chi deve dirgli un rumore (le frecce).</summary>
+    public const string Group = "enemy_pack";
+
+    /// <summary>Il nome del nodo.</summary>
+    public const string NodeName = "EnemyPack";
+
+    private readonly List<Enemy> _enemies = [];
+    private readonly List<FighterBody> _players = [];
+    private readonly List<SensedPlayer> _sensed = [];
+    private readonly List<HeardNoise> _heard = [];
+    private readonly List<(CoreVector3 At, double Radius)> _noises = [];
+    private readonly List<(CoreVector3 At, double Radius)> _comingNoises = [];
+    private readonly Dictionary<Guid, (Vector3 At, bool IsAirborne)> _lastBodies = [];
+    private readonly Dictionary<Enemy, CoreVector3> _alarms = [];
+    private readonly List<(Enemy From, CoreVector3 Point)> _raised = [];
+    private readonly Dictionary<Guid, Guid> _hurtBy = [];
+    private readonly Random _random = new();
+    private Simulation? _simulation;
+    private GameEvents? _events;
+    private NoiseParameters? _noise;
+    private RayCast3D _ray = null!;
+
+    /// <summary>A che altezza si guarda il petto di un giocatore, e si sente un rumore, in metri.</summary>
+    [Export]
+    public float ChestHeight { get; set; } = 1f;
+
+    /// <summary>Se questo PC fa pensare i nemici: l'ospite, o da soli.</summary>
+    public bool IsDeciding { get; set; } = true;
+
+    /// <summary>I giocatori che combattono qui, coi loro corpi: li riempie chi compone la scena.</summary>
+    public Action<List<FighterBody>>? FillPlayers { get; set; }
+
+    /// <summary>Il nome del luogo che sta in un punto del mondo.</summary>
+    public Func<Vector3, string>? PlaceAt { get; set; }
+
+    /// <summary>Fa nascere per tutti un nemico col testo <see cref="Enemy.DetailOf"/>, dove e girato come detto; <c>null</c> se non nasce.</summary>
+    public Func<string, Vector3, float, Enemy?>? Spawn { get; set; }
+
+    /// <summary>Lascia a terra, per tutti, una pila nel punto detto.</summary>
+    public Action<ItemPile, Vector3>? Drop { get; set; }
+
+    /// <summary>Un nemico comincia a preparare un attacco, su ogni PC: chi compone la scena accende l'avviso a chi può prenderlo.</summary>
+    public Action<Enemy>? AttackBegun { get; set; }
+
+    /// <summary>A che velocità cammina un giocatore (<c>player.moveSpeed</c>): oltre, corre.</summary>
+    public double WalkSpeed { get; set; }
+
+    /// <summary>I nemici vivi che pensano qui.</summary>
+    public IReadOnlyList<Enemy> Enemies => _enemies;
+
+    /// <summary>I rumori sentiti nell'ultimo passo: dove e fin dove.</summary>
+    public IReadOnlyList<(CoreVector3 At, double Radius)> LastNoises => _noises;
+
+    public override void _Ready()
+    {
+        AddToGroup(Group);
+        _ray = new RayCast3D { Name = "Sight", Enabled = false, TopLevel = true, CollisionMask = ThirdPersonCamera.CameraLayer, HitFromInside = true };
+        AddChild(_ray);
+    }
+
+    /// <summary>Da ora segue i fatti di <paramref name="simulation"/>.</summary>
+    public void Bind(Simulation simulation, GameEvents events)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(events);
+        Unbind();
+        (_simulation, _events, _noise) = (simulation, events, simulation.Content.Parameters.Noise);
+        events.CombatantDamaged += OnDamaged;
+        events.EnemyKilled += OnEnemyKilled;
+    }
+
+    public override void _ExitTree() => Unbind();
+
+    /// <summary>Un nemico comincia a pensare qui.</summary>
+    public void Join(Enemy enemy)
+    {
+        if (!_enemies.Contains(enemy))
+        {
+            _enemies.Add(enemy);
+        }
+    }
+
+    /// <summary>Un nemico non pensa più (morto, o uscito).</summary>
+    public void Leave(Enemy enemy) => _enemies.Remove(enemy);
+
+    /// <summary>Su ogni PC: <paramref name="enemy"/> ha cominciato a preparare un attacco (<see cref="AttackBegun"/>).</summary>
+    public void ShowAttack(Enemy enemy) => AttackBegun?.Invoke(enemy);
+
+    /// <summary>Un rumore in <paramref name="at"/>, che si sente fino a <paramref name="radius"/> metri: lo sentono i nemici al prossimo passo.</summary>
+    public void Hear(Vector3 at, double radius) => _comingNoises.Add((ToCore(at), radius));
+
+    /// <summary>Una freccia, o un altro proiettile, si è piantata in <paramref name="at"/>.</summary>
+    public void HearImpact(Vector3 at)
+    {
+        if (_noise is not null)
+        {
+            Hear(at, _noise.Impact);
+        }
+    }
+
+    /// <summary>
+    /// Comando di prova (SNZ-21): un nemico per ogni stadio di ogni specie dei dati, in fila a <paramref name="distance"/> metri davanti a
+    /// <paramref name="from"/> verso <paramref name="yaw"/>, girati dall'altra parte; il primo fa la pattuglia avanti e indietro. Quanti ne
+    /// sono nati.
+    /// </summary>
+    public int SpawnEveryStage(Vector3 from, float yaw, float distance, float spacing)
+    {
+        if (_simulation is null || Spawn is null || !IsDeciding)
+        {
+            return 0;
+        }
+
+        var ahead = new Vector3(-Mathf.Sin(yaw), 0f, -Mathf.Cos(yaw));
+        var side = ahead.Cross(Vector3.Up);
+        var born = 0;
+        foreach (var species in _simulation.Content.Species.All)
+        {
+            foreach (var stage in species.Stages)
+            {
+                var at = from + (ahead * distance) + (side * (spacing * (born - 1)));
+                if (Spawn(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), at, yaw) is { } enemy)
+                {
+                    enemy.Home = at;
+                    if (born == 0)
+                    {
+                        enemy.Patrol = [ToCore(at), ToCore(at + (ahead * (spacing * 2)))];
+                    }
+
+                    born++;
+                }
+            }
+        }
+
+        return born;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!IsDeciding || _simulation is null || _noise is null)
+        {
+            _comingNoises.Clear();
+            return;
+        }
+
+        _players.Clear();
+        FillPlayers?.Invoke(_players);
+        CollectNoises(delta);
+        for (var index = 0; index < _enemies.Count; index++)
+        {
+            var enemy = _enemies[index];
+            var at = enemy.GlobalPosition;
+            enemy.Combatant.MoveTo(PlaceAt?.Invoke(at) ?? enemy.Combatant.LocationId, ToCore(at));
+            var perception = Perceive(enemy, delta);
+            if (enemy.Think(perception, delta) is { RaisesAlarm: true } intent && enemy.Stage.Senses.AlertRadius > 0)
+            {
+                _raised.Add((enemy, intent.Memory.Point));
+            }
+        }
+
+        _alarms.Clear();
+        _hurtBy.Clear();
+        foreach (var (from, point) in _raised)
+        {
+            var radius = from.Stage.Senses.AlertRadius;
+            for (var index = 0; index < _enemies.Count; index++)
+            {
+                var other = _enemies[index];
+                if (other != from && other.GlobalPosition.DistanceSquaredTo(from.GlobalPosition) <= radius * radius)
+                {
+                    _alarms[other] = point;
+                }
+            }
+        }
+
+        _raised.Clear();
+    }
+
+    // Che cosa vede e che cosa sente un nemico in questo passo. Le liste sono le stesse a ogni passo: il cervello decide subito e non le tiene.
+    private AiPerception Perceive(Enemy enemy, double delta)
+    {
+        _sensed.Clear();
+        _heard.Clear();
+        var eyes = enemy.Eyes;
+        var senses = enemy.Stage.Senses;
+        var reach = senses.GiveUpDistance;
+        var memory = enemy.Memory;
+        var isChasing = memory.Mode == AiMode.Chase;
+        Guid? hurtBy = _hurtBy.TryGetValue(enemy.Combatant.Id, out var hurter) ? hurter : null;
+        for (var index = 0; index < _players.Count; index++)
+        {
+            var player = _players[index];
+            var id = player.Fighter.Id;
+            var body = player.Body.GlobalPosition;
+
+            // Oltre la rinuncia si sente solo chi l'ha colpito, finché non lo molla (senses.grudgeSeconds).
+            var isGrudge = id == hurtBy || (isChasing && id == memory.Target && memory.GrudgeSeconds > 0);
+            if (player.Fighter.Health.IsDead || (body.DistanceSquaredTo(eyes) > reach * reach && !isGrudge))
+            {
+                continue;
+            }
+
+            // Il raggio contro i muri solo per chi potrebbe vedere: chi insegue guarda tutti, se no chi l'ha colpito e chi ha nello sguardo.
+            var at = ToCore(body);
+            var looks = isChasing || id == hurtBy || Sight.Covers(senses, ToCore(enemy.GlobalPosition), enemy.GlobalRotation.Y, at);
+            _sensed.Add(new SensedPlayer(id, at, looks && !Blocked(eyes, body + (Vector3.Up * ChestHeight))));
+        }
+
+        var hearing = enemy.Stage.Senses.Hearing;
+        for (var index = 0; index < _noises.Count; index++)
+        {
+            var (noiseAt, radius) = _noises[index];
+            var place = FromCore(noiseAt);
+            var loudest = radius * hearing;
+            if (loudest <= 0 || place.DistanceSquaredTo(eyes) > loudest * loudest)
+            {
+                continue;
+            }
+
+            _heard.Add(new HeardNoise(noiseAt, radius, Blocked(place + (Vector3.Up * ChestHeight), eyes)));
+        }
+
+        return new AiPerception(_sensed, _heard, delta)
+        {
+            Alarm = _alarms.TryGetValue(enemy, out var alarm) ? alarm : null,
+            HurtBy = hurtBy,
+        };
+    }
+
+    // I rumori di questo passo: quelli detti dai fatti, e quelli dei corpi dei giocatori.
+    private void CollectNoises(double delta)
+    {
+        _noises.Clear();
+        _noises.AddRange(_comingNoises);
+        _comingNoises.Clear();
+        for (var index = 0; index < _players.Count; index++)
+        {
+            var player = _players[index];
+            var at = player.Body.GlobalPosition;
+            var hasLanded = false;
+            var speed = 0.0;
+            if (_lastBodies.TryGetValue(player.Fighter.Id, out var last))
+            {
+                speed = ((at - last.At) with { Y = 0f }).Length() / Math.Max(delta, 1e-3);
+                hasLanded = last.IsAirborne && !player.IsAirborne;
+            }
+
+            _lastBodies[player.Fighter.Id] = (at, player.IsAirborne);
+            var radius = player.Fighter.Health.IsDead ? 0 : Noise.OfBody(speed, WalkSpeed, player.IsLow, player.Impulse, hasLanded, _noise!);
+            if (radius > 0)
+            {
+                _noises.Add((ToCore(at), radius));
+            }
+        }
+    }
+
+    private bool Blocked(Vector3 from, Vector3 to)
+    {
+        _ray.GlobalPosition = from;
+        _ray.TargetPosition = to - from;
+        _ray.ForceRaycastUpdate();
+        return _ray.IsColliding();
+    }
+
+    // Un colpo si sente; e chi lo prende, se è un nemico, sa da chi viene.
+    private void OnDamaged(CombatantDamaged damaged)
+    {
+        if (!IsDeciding || _simulation is null || _noise is null || !_simulation.State.Combat.TryGet(damaged.TargetId, out var target))
+        {
+            return;
+        }
+
+        _comingNoises.Add((target.Position, _noise.Blow));
+        if (target.Team == CombatTeam.Enemies && _simulation.State.Combat.TryGet(damaged.SourceId, out var source) && source.Team == CombatTeam.Players)
+        {
+            _hurtBy[damaged.TargetId] = damaged.SourceId;
+        }
+    }
+
+    // Il bottino del nemico morto, sparso attorno al corpo.
+    private void OnEnemyKilled(EnemyKilled kill)
+    {
+        if (!IsDeciding || _simulation is null || Drop is null || kill.EnemyId is not { } id)
+        {
+            return;
+        }
+
+        var dead = _enemies.Find(enemy => enemy.Combatant.Id == id);
+        if (dead is null)
+        {
+            return;
+        }
+
+        var spread = (float)_simulation.Content.Parameters.Enemies.LootSpread;
+        foreach (var (item, quantity) in LootTable.Roll(dead.Stage.Loot, _random.NextDouble))
+        {
+            var angle = (float)(_random.NextDouble() * Math.Tau);
+            var away = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (spread * (float)_random.NextDouble());
+            Drop(new ItemPile(Guid.NewGuid(), item, quantity), dead.GlobalPosition + away);
+        }
+
+        GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}");
+    }
+
+    private void Unbind()
+    {
+        if (_events is not null)
+        {
+            _events.CombatantDamaged -= OnDamaged;
+            _events.EnemyKilled -= OnEnemyKilled;
+            _events = null;
+        }
+    }
+
+    private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);
+
+    private static Vector3 FromCore(CoreVector3 vector) => new(vector.X, vector.Y, vector.Z);
+}
