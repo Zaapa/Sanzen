@@ -31,7 +31,7 @@ RAGGIO_LUCI, LUCI_MAX = 20, 8         # ARCHITETTURA §7.6
 # Il pozzo della discesa (grotta_discesa, SNZ-187) al posto del pavimento: il controllo dei luoghi (LevelCheck) oggi lo legge come un buco
 # (open_edge, gap, narrow, small_room), perché non conosce un pavimento che scende sotto lo strato 0. Finché non lo conosce (proposta di card
 # per il Developer) resta spento, e la stanza del passaggio ha il solo marcatore `portale`, nel posto in cui andrà il pozzo.
-DISCESA = False
+DISCESA = True
 VICINI = ['entrance', 'room', 'passage', 'boss', 'reward']
 
 

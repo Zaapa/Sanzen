@@ -28,6 +28,8 @@ public class PieceDefinitionTests
     [InlineData("\"ramp\": [0, 0, 0, 1, 1]", "ramp")]
     [InlineData("\"ramp\": [0, 1, 0, 1, 1, 1]", "ramp")]
     [InlineData("\"blocksWalk\": false, \"blocksCamera\": false, \"ramp\": [0, 0, 0, 1, 1, 1]", "ramp")]
+    [InlineData("\"descent\": true", "descent")]
+    [InlineData("\"descent\": true, \"ramp\": [0, 0, 0, 1, 1, 1]", "descent")]
     [InlineData("\"lowShare\": 1.5", "lowShare")]
     [InlineData("\"visibleTo\": 0", "visibleTo")]
     [InlineData("\"hides\": -1", "hides")]

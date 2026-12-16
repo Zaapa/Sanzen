@@ -227,7 +227,7 @@
     { "id": "grotta_parete_nicchie_alta", "visual": "amb_grotta_parete_nicchie_alta", "boxes": [[-2, 0, 0, 2, 7, 1]], "light": { "at": [-0.875, 1.45, -0.15], "color": "#ffb46a", "energy": 0.7, "range": 4, "flickers": true } },
     { "id": "stalattiti_lunghe", "visual": "amb_stalattiti_lunghe", "blocksWalk": false, "blocksCamera": false, "castsShadow": false },
     { "id": "cera_colata_parete_alta", "model": "amb_cera_colata_parete_alta", "blocksWalk": false, "blocksCamera": false, "castsShadow": false },
-    { "id": "grotta_discesa", "visual": "amb_grotta_discesa", "boxes": [[-2, -4, -2, -1, 0, 2], [1, -4, -2, 2, 0, 2], [-1, -4, -2, 1, 0, -1.5], [-1, -4, 1.75, 1, 0, 2], [-1, -4, 1, 1, -2.5, 1.75], [-1, -0.5, 1, 1, 0, 1.75]], "ramp": [-1, -2.5, -1.5, 1, 0, 1], "castsShadow": false },
+    { "id": "grotta_discesa", "descent": true, "visual": "amb_grotta_discesa", "boxes": [[-2, -4, -2, -1, 0, 2], [1, -4, -2, 2, 0, 2], [-1, -4, -2, 1, 0, -1.5], [-1, -4, 1.75, 1, 0, 2], [-1, -4, 1, 1, -2.5, 1.75], [-1, -0.5, 1, 1, 0, 1.75]], "ramp": [-1, -2.5, -1.5, 1, 0, 1], "castsShadow": false },
     { "id": "letto", "model": "amb_letto", "boxes": [[-0.5, 0, -0.5, 0.5, 0.6, 1.5]] },
     { "id": "baule", "model": "amb_baule", "boxes": [[-0.45, 0, -0.4, 0.45, 0.8, 0.4]] },
     { "id": "cassa", "model": "amb_cassa", "boxes": [[-0.45, 0, -0.45, 0.45, 0.88, 0.45]], "breakable": true },

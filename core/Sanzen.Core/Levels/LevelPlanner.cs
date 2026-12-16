@@ -40,7 +40,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         }
 
         var boxes = Boxes();
-        var ramps = _placed.Where(placed => placed.Piece.Ramp is not null).Select(Ramp).ToList();
+        var ramps = _placed.Where(placed => placed.Piece.Ramp is not null).Select(RampOf).ToList();
         var obstacles = boxes.Select(box => (box.X0, box.Y0, box.Z0, box.X1, box.Y1, box.Z1))
             .Concat(ramps.Select(ramp => (ramp.X0, ramp.Y0, ramp.Z0, ramp.X1, ramp.Y1, ramp.Z1)))
             .Where(box => box.Y1 > 0f && box.Y0 < 1f);
@@ -161,7 +161,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
     /// Una scatola del pezzo nel luogo. Le scatole restano dritte, quindi un pezzo di traverso la gira al quarto più
     /// vicino: senza seni e coseni il risultato è lo stesso su ogni PC.
     /// </summary>
-    private static LevelBox Turned(PlacedPiece placed, IReadOnlyList<double> box)
+    internal static LevelBox Turned(PlacedPiece placed, IReadOnlyList<double> box)
     {
         var quarter = QuarterTurn.Nearest(placed.Degrees);
         var (ax, az) = QuarterTurn.Point((float)box[0], (float)box[2], quarter);
@@ -173,7 +173,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
             placed.Piece.BlocksWalk, placed.Piece.BlocksCamera, placed.Piece.Breakable, placed.Piece.SeeThrough);
     }
 
-    private static LevelRamp Ramp(PlacedPiece placed)
+    internal static LevelRamp RampOf(PlacedPiece placed)
     {
         var box = Turned(placed, placed.Piece.Ramp!);
         var up = QuarterTurn.Side(LevelSide.North, QuarterTurn.Nearest(placed.Degrees));

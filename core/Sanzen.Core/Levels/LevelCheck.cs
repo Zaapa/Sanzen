@@ -30,6 +30,9 @@ public sealed class LevelCheck
     private readonly int _depth;
     private readonly List<LevelBox>[,] _boxes;
     private readonly List<int>[,] _floors;
+    private readonly HashSet<(int X, int Z)> _shafts;
+    private readonly HashSet<int> _shaftBottoms;
+    private readonly HashSet<LevelRamp> _descents;
     private readonly Dictionary<(int X, int Y, int Z), LevelSide> _doors = [];
     private readonly List<Error> _problems = [];
 
@@ -52,6 +55,8 @@ public sealed class LevelCheck
             }
         }
 
+        (_shafts, _shaftBottoms) = ShaftCells(plan);
+        _descents = [.. plan.Ramps.Where(ramp => plan.Pieces.Any(placed => placed.Piece.Descent && PlanRampOf(placed) == ramp))];
         _floors = new List<int>[_width, _depth];
         for (var x = 0; x < _width; x++)
         {
@@ -153,9 +158,37 @@ public sealed class LevelCheck
     {
         var filling = Filling(x, z).ToList();
         var tops = filling.Where(box => box.Y1 > Tolerance).Select(box => box.Y1);
-        return [.. (Filled(x + 0.5f, -0.5f, z + 0.5f) ? tops.Append(0f) : tops)
+        var shaft = _shafts.Contains((x, z)) ? _shaftBottoms.Select(Height) : [];
+        return [.. (Filled(x + 0.5f, -0.5f, z + 0.5f) || shaft.Any() ? tops.Append(0f).Concat(shaft) : tops)
             .Where(top => !filling.Any(box => box.Y0 < top + Tolerance && box.Y1 > top + Tolerance)).Select(Quota).Distinct().Order()];
     }
+
+    /// <summary>
+    /// Le celle sotto una discesa (<see cref="PieceDef.Descent"/>): il rettangolo che le sue scatole e la sua scala coprono, e le
+    /// quote a cui la scala arriva in fondo. Un buco qualsiasi non c'entra: solo il pezzo che dichiara di essere una discesa.
+    /// </summary>
+    private static (HashSet<(int X, int Z)> Cells, HashSet<int> Bottoms) ShaftCells(LevelPlan plan)
+    {
+        var cells = new HashSet<(int X, int Z)>();
+        var bottoms = new HashSet<int>();
+        foreach (var placed in plan.Pieces.Where(placed => placed.Piece.Descent))
+        {
+            var ramp = LevelPlanner.Turned(placed, placed.Piece.Ramp!);
+            bottoms.Add(Quota(ramp.Y0));
+            var boxes = placed.Piece.SolidBoxes.Select(numbers => LevelPlanner.Turned(placed, numbers)).Append(ramp).ToList();
+            for (var x = (int)MathF.Floor(boxes.Min(box => box.X0) + Tolerance); x < MathF.Ceiling(boxes.Max(box => box.X1) - Tolerance); x++)
+            {
+                for (var z = (int)MathF.Floor(boxes.Min(box => box.Z0) + Tolerance); z < MathF.Ceiling(boxes.Max(box => box.Z1) - Tolerance); z++)
+                {
+                    cells.Add((x, z));
+                }
+            }
+        }
+
+        return (cells, bottoms);
+    }
+
+    private static LevelRamp PlanRampOf(PlacedPiece placed) => LevelPlanner.RampOf(placed);
 
     private static int Quota(float height) => (int)MathF.Round(height * Unit);
 
@@ -328,14 +361,15 @@ public sealed class LevelCheck
         return floors.Concat(stairs).DefaultIfEmpty(float.NegativeInfinity).Max();
     }
 
+    // Una discesa (PieceDef.Descent) è una scala voluta fra pareti: la pendenza e il pianerottolo in fondo al pozzo non si contano.
     private void Stairs(HashSet<(int X, int Y, int Z)> walked, HashSet<LevelRamp> climbed)
     {
         Report(LevelRuleCodes.Stairs, from ramp in climbed where !IsGood(ramp) select ((int)ramp.X0, Quota(ramp.Y0), (int)ramp.Z0));
 
         bool IsGood(LevelRamp ramp) =>
             ramp.Width >= _measures.StairWidth - Tolerance
-            && ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance
-            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || IsFlat(end.X, Quota(end.Y), end.Z, Around[(int)end.Side]))
+            && (_descents.Contains(ramp) || ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance)
+            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || (_descents.Contains(ramp) && end.Y < -Tolerance) || IsFlat(end.X, Quota(end.Y), end.Z, Around[(int)end.Side]))
             && !CellsOf(ramp).Any(cell => IsLow(ramp, cell.X, cell.Z));
 
         bool IsFlat(int x, int y, int z, (LevelSide Side, int X, int Z) step) =>
@@ -366,6 +400,7 @@ public sealed class LevelCheck
                                    from span in column
                                    from step in Around
                                    where !IsExit((column.Key.X, Quota(span.From), column.Key.Z), step.Side)
+                                       && !(span.From < -Tolerance && _shafts.Contains((column.Key.X, column.Key.Z)))
                                    let next = (X: column.Key.X + step.X, Z: column.Key.Z + step.Z)
                                    let gap = FirstGap(span.From, span.To, Closing(next.X, next.Z).Select(box => (box.Y0, box.Y1)).Concat(air[next]))
                                    where gap is not null
