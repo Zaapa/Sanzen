@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cvnrn837qowef"
+path="res://.godot/imported/amb_stufa.bbmodel-0b15027c2d62267d9d4547961cba1830.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_stufa.bbmodel"
+dest_files=["res://.godot/imported/amb_stufa.bbmodel-0b15027c2d62267d9d4547961cba1830.scn"]
+
+[params]
+

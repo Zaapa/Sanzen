@@ -663,41 +663,24 @@ grotta_puntello 1 0 21 270
 montagna_sbocco 5 0 16 0
 montagna_giunto 9.5 0 16 0
 montagna_giunto 32.5 0 16 0
-// la cucina: il focolare, il piano di lavoro, la vasca dell'acqua, la tavola; si aggiungono i pezzi della cucina quando ci sono
-muro_pietra_chiara 30.55 0 20.5 90 scala 0.8
-muro_pietra_chiara 30.55 0.8 20.5 90 scala 0.8
-muro_pietra_chiara 30.55 1.6 20.5 90 scala 0.8
-muro_pietra_chiara 30.55 0 18.9 90 scala 0.8
-muro_pietra_chiara 30.55 0.8 18.9 90 scala 0.8
-muro_pietra_chiara 30.55 1.6 18.9 90 scala 0.8
-camino_canna 30.95 2.95 20.5 90 scala 0.8
-trave 30.3 1.7 20.4 270
-trave 30.3 1.7 19.7 270
-trave 30.3 1.7 19 270
-trave 30.48 2.07 20.4 270
-trave 30.48 2.07 19.7 270
-trave 30.48 2.07 19 270
-trave 30.66 2.44 20.4 270
-trave 30.66 2.44 19.7 270
-trave 30.66 2.44 19 270
-legna 30.45 -0.1 19.7 90 scala 0.8
-legna 30.4 -0.1 19.7 180 scala 0.7
-torcia 30.4 -0.85 19.7 90 scala 1.3 luce 2.4 8
-legna 30.5 0 21.44 90
+// la cucina (SNZ-138): la stufa col paiolo e la legna, il banco col tagliere, il lavello con la mensola delle stoviglie, la tavola
+stufa 30.5 0 21 90 luce 2.4 8
+paiolo 30.56 1 20.94 110
+legna 30.5 0 18.9 90
 bancone 26.5 0 21.45 0
 bancone 25.5 0 21.45 0
 bancone 24.5 0 21.45 0
 pentole 25.5 1.35 21.5 0
 pane 26.6 0.95 21.4 200
-mortaio 25.6 0.95 21.45 180
-ampolle 24.5 0.95 21.45 20
+tagliere 25.3 0.95 21.4 10
 credenza 23.55 0 19.1 270
 lampada_tavolo 26.1 0.75 18.5 180
 sgabello 27.9 0 18.4 180
 sgabello 25.6 0 18.4 180
 tavolo 27.3 0 18.45 180
 tavola_apparecchiata 27.3 0.75 18.45 180
-vasca 29.9 0 16.5 180
+lavello 29.9 0 16.5 180
+mensola_stoviglie 29.9 2 16.5 180
 secchio 28 0 16.5 210
 cesto 27 0 16.45 190
 mazzi_erbe 27.5 2.7 16.4 180

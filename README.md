@@ -9,13 +9,13 @@ architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
 
 | Cartella | Contenuto |
 |---|---|
-| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay e `verifica_modelli` |
+| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay, `verifica_modelli` e `icone` |
 | `core/Sanzen.Core/` | regole di gioco pure, senza riferimenti a Godot |
 | `core/Sanzen.Core.Tests/` | test di livello 1 (xUnit, senza motore) |
 | `gioco/` | progetto Godot: `project.godot`, `Sanzen.csproj`, `export_presets.cfg`, `scenes/`, `src/` |
 | `gioco/test/` | test di livello 2, eseguiti dal motore headless (non entrano nella build esportata) |
 | `relay/` | il servizio `sanzen-relay` (A-27), i suoi test, il Dockerfile e il runbook (`relay/README.md`) |
-| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` il programma C# dello script omonimo |
+| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` e `icone/` i programmi C# degli script omonimi |
 | `build/` | uscita delle build e log (`build/log/`), non versionata |
 
 ## Ambiente
@@ -174,7 +174,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi; in fondo alla piazza, a sinistra della casa, c'è un passaggio di pietra alto 1,6 m, per
    provare ad accovacciarsi (SNZ-112) e a passarci sotto scivolando (SNZ-119). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
-   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. **In gruppo** (SNZ-130) F7 e F6 li ha chi ospita, e portano tutti: ognuno arriva al suo posto accanto all'inizio, col luogo costruito, e chi entra dopo o rientra arriva dove sta il gruppo; chi si è unito e li preme legge «In gruppo i luoghi di prova li sceglie chi ospita». I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. **In gruppo** (SNZ-130) F7 e F6 li ha chi ospita, e portano tutti: ognuno arriva al suo posto accanto all'inizio, col luogo costruito, e chi entra dopo o rientra arriva dove sta il gruppo; chi si è unito e li preme legge «In gruppo i luoghi di prova li sceglie chi ospita». I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py`, `prova/genera_mestieri.py` e `prova/genera_cucina.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: la partita comincia lì; con `--luogo=campo_base`, come qui sotto, si guarda da solo, senza lotti né viaggi.
    **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
    **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
@@ -248,6 +248,7 @@ da Git Bash).
 | `test-incastri` | test di livello 2, lungo (una mezz'ora): nei luoghi campione il personaggio cammina, salta e scatta contro gli arredi, nei posti in cui si era incastrato e a caso coi semi dati, e non deve restare incastrato né essere respinto dall'ospite. Una parte breve sta in `test-game` |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
+| `icone` | le icone degli oggetti dai loro modelli (SNZ-199, `docs/ARCHITETTURA.md` §7.4): `gioco/asset/icone/<id>.png`, 64 px per cella, e il foglio con tutte in `build/da-guardare/icone/foglio.png`. Va rilanciato dopo un modello o un oggetto cambiato, poi `import`; un oggetto senza `model` in `oggetti.json` ha l'icona di ripiego. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
