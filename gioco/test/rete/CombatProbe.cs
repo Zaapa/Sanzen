@@ -319,8 +319,8 @@ public partial class CombatProbe : Node
         Check(Lives() == lives && Progress(Carla) == level && carla.Health.Max == most,
             $"le richieste e il rapporto di Carla non hanno cambiato niente: livello {Progress(Carla).Level}, esperienza {Progress(Carla).Experience}, vita massima {carla.Health.Max}");
         var kept = Load(campaignId)?.Characters.FirstOrDefault(character => character.Name == Carla);
-        Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count(stack => stack is not null) == 1,
-            $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count(stack => stack is not null)} pila: il rapporto vale per l'inventario, non per il livello");
+        Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count == 1,
+            $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count} pila: il rapporto vale per l'inventario, non per il livello");
         await WalkTo(Where(Carla) + new Vector3(-1.2f, 0f, 0f));
         var fallen = Match.SpawnEntity(GroundItem.Kind, Where(Carla), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Potion, 2)));
         var (where, turned, own) = (Where(Carla), Pawn(Carla).Rotation.Y, Potions(_main.Campaign, HostName));
@@ -329,6 +329,10 @@ public partial class CombatProbe : Node
         Step("carla-stanca");
         await WaitStep("carla-vista-stanca");
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
+        // Coi compagni in partita il colpo la mette KO, e i nemici la lasciano stare (SNZ-210): muore quando il tempo del KO finisce (SNZ-203).
+        var knockout = _main.Simulation.Content.Parameters.Knockout;
+        Check(await WaitUntil(() => carla.Health.IsDown, BlowSeconds + 3), "il colpo mortale mette Carla KO, coi compagni in partita");
+        _main.Simulation.State.Knockouts.Step(knockout.Seconds + 1, Fighters, knockout, _main.Simulation.Events.Publish);
         await Delay(BlowSeconds);
         Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
         await WaitStep("carla-da-morta");
@@ -369,6 +373,9 @@ public partial class CombatProbe : Node
         Damage.Deal(Enemy, aldo, 20, _main.Simulation.Events.Publish);
         await WaitStep("aldo-colpito");
         Damage.Deal(Enemy, aldo, 1000, _main.Simulation.Events.Publish);
+        knockout = _main.Simulation.Content.Parameters.Knockout; // il colpo lo mette KO, e muore finito il tempo del KO (SNZ-203, SNZ-210)
+        Check(await WaitUntil(() => aldo.Health.IsDown, BlowSeconds + 3), "il colpo mortale mette Aldo KO, coi compagni in partita");
+        _main.Simulation.State.Knockouts.Step(knockout.Seconds + 1, Fighters, knockout, _main.Simulation.Events.Publish);
         await WaitStep("aldo-morto");
         _dungeon = true;
         Step("bruna-caduta");
@@ -453,6 +460,12 @@ public partial class CombatProbe : Node
     // ---------------------------------------------------------------- Aldo
 
     // SNZ-190: verso il nemico di prova, lo scudo alzato un attimo prima di vedere il colpo, e poi tenuto da prima. Qui si vede ciò che ha deciso l'ospite.
+    // Quanto prima di vedere il colpo Aldo alza lo scudo (SNZ-193). Sull'ospite lo scudo conta da quando lo stato arriva, ma la pedina lo mostra
+    // alzato solo InterpolationDelayMsec dopo, e il gesto della parata lo fa se è già alzata quando il colpo si decide: serve almeno una cosa come
+    // InterpolationDelayMsec più un margine (con 120 ms il margine era di una ventina, e a macchina carica il gesto mancava ogni tanto), e meno
+    // della parata perfetta (250 ms) meno un margine.
+    private const int RaiseBeforeSeenMsec = 170;
+
     private async Task ShieldUnderTheBlows()
     {
         const string shield = "shield";
@@ -472,7 +485,7 @@ public partial class CombatProbe : Node
             if (isPerfect)
             {
                 var seen = at + _options.GetInt("delay-msec", 0) + NetTiming.InterpolationDelayMsec;
-                await WaitUntil(() => UnixMsec() >= seen - 120, 3);
+                await WaitUntil(() => UnixMsec() >= seen - RaiseBeforeSeenMsec, 3);
                 Input.ActionPress(shield);
             }
 
@@ -1261,7 +1274,7 @@ public partial class CombatProbe : Node
     private int PotionCount => Mine.Slots.Where(pile => pile?.ItemId == Potion).Sum(pile => pile!.Quantity);
 
     private static int Potions(Campaign? campaign, string name) =>
-        campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory.Where(stack => stack?.ItemId == Potion).Sum(stack => stack!.Quantity) ?? -1;
+        campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory.Where(stack => stack.Item.ItemId == Potion).Sum(stack => stack.Item.Quantity) ?? -1;
 
     private void Carry(params (ItemId Item, int Quantity)[] piles)
     {

@@ -41,6 +41,8 @@ public partial class CharacterAnimator : Node
     private Vector3 _lastPosition;
     private Vector3 _velocity;
     private bool _isDead;
+    private bool _isDown;
+    private bool _isReviving;
     private bool _isArmed;
     private bool _isWeaponDrawn;
     private bool _isGuarding;
@@ -183,6 +185,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>Vero se il personaggio è KO (SNZ-203): cade come da morto e resta a terra, e muovendosi striscia; tornato falso si rialza.</summary>
+    public bool IsDown
+    {
+        get => _isDown;
+        set
+        {
+            _isDown = value;
+            if (Motion is not null)
+            {
+                Motion.IsDown = value;
+            }
+        }
+    }
+
     /// <summary>Vero se ha un'arma indossata: senza, i colpi sono pugni. Chi non lo sa lo lascia falso.</summary>
     public bool IsArmed
     {
@@ -207,6 +223,20 @@ public partial class CharacterAnimator : Node
             if (Motion is not null)
             {
                 Motion.IsWeaponDrawn = value;
+            }
+        }
+    }
+
+    /// <summary>Vero mentre rianima un compagno KO (SNZ-203): in ginocchio, le mani sulla sua schiena.</summary>
+    public bool IsReviving
+    {
+        get => _isReviving;
+        set
+        {
+            _isReviving = value;
+            if (Motion is not null)
+            {
+                Motion.IsReviving = value;
             }
         }
     }
@@ -324,6 +354,8 @@ public partial class CharacterAnimator : Node
         {
             Motion = created.Value;
             Motion.IsDead = _isDead;
+            Motion.IsDown = _isDown;
+            Motion.IsReviving = _isReviving;
             Motion.IsArmed = _isArmed;
             Motion.IsWeaponDrawn = _isWeaponDrawn;
             Motion.IsGuarding = _isGuarding;
@@ -423,10 +455,13 @@ public partial class CharacterAnimator : Node
     public void Freeze(float seconds) => _frozen = seconds;
 
     /// <summary>È già morto quando compare: è a terra dal primo fotogramma, senza cadere.</summary>
-    public void LieDown()
+    public void LieDown() => LieDown(isDown: false);
+
+    /// <summary>Come <see cref="LieDown()"/>: KO (SNZ-203) se <paramref name="isDown"/>, se no morto.</summary>
+    public void LieDown(bool isDown)
     {
-        IsDead = true;
-        Motion?.LieDown();
+        (IsDead, IsDown) = (!isDown, isDown);
+        Motion?.LieDown(isDown);
     }
 
     /// <summary>

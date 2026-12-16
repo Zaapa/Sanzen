@@ -53,7 +53,7 @@ public partial class ItemDetails : VBoxContainer
 
         if (_item is not { } item)
         {
-            NameLabel.Text = Tr("inventory.details_none");
+            NameLabel.Text = string.Empty;
             DescriptionLabel.Text = string.Empty;
             ValuesLabel.Text = string.Empty;
             return;

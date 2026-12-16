@@ -1,0 +1,671 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						1,
+						8,
+						8.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						8,
+						16.0,
+						13
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						8,
+						8,
+						13
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						8,
+						9,
+						16,
+						14
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						25,
+						14,
+						32.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						5,
+						11.0,
+						10
+					]
+				}
+			},
+			"from": [
+				-4,
+				0,
+				-3.5
+			],
+			"locked": false,
+			"name": "sasso",
+			"origin": [
+				0.0,
+				2.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				4,
+				5,
+				3.5
+			],
+			"type": "cube",
+			"uuid": "864ec2f9-74a6-58bb-a2b5-732cd454b20b"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						3,
+						7.0,
+						8
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						4,
+						7,
+						8
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						3,
+						6.0,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						5,
+						5.0,
+						9
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						5,
+						26,
+						10.0,
+						31
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						8,
+						12,
+						12
+					]
+				}
+			},
+			"from": [
+				-2.5,
+				3,
+				-2
+			],
+			"locked": false,
+			"name": "sasso_alto",
+			"origin": [
+				0.0,
+				5.0,
+				0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.5,
+				7,
+				3
+			],
+			"type": "cube",
+			"uuid": "ca57a497-d426-5f8c-b058-3db8de2756df"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						7.0,
+						4
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						7,
+						1,
+						11,
+						4.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						5,
+						4,
+						8.0,
+						7.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						11,
+						8.0,
+						14.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						13,
+						17,
+						16.0,
+						21
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						9,
+						4,
+						12.0
+					]
+				}
+			},
+			"from": [
+				2.5,
+				0.5,
+				-1
+			],
+			"locked": false,
+			"name": "sasso_lato",
+			"origin": [
+				4.0,
+				2.0,
+				1.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				5.5,
+				3.5,
+				3
+			],
+			"type": "cube",
+			"uuid": "c63f7c6f-7cf9-573b-9cab-334fd40873b9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						38,
+						4,
+						40
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						42,
+						11,
+						46
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						41,
+						13,
+						45
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						3,
+						42,
+						5,
+						46
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						34,
+						2,
+						36
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						11,
+						39,
+						13,
+						43
+					]
+				}
+			},
+			"from": [
+				-1,
+				6,
+				-1
+			],
+			"locked": false,
+			"name": "vena_1",
+			"origin": [
+				0.0,
+				6,
+				0.0
+			],
+			"rotation": [
+				12,
+				0,
+				-18
+			],
+			"to": [
+				1,
+				10,
+				1
+			],
+			"type": "cube",
+			"uuid": "0f1f6f5b-2242-51ec-bde0-e1d2412d8add"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						36,
+						5.0,
+						38.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						37,
+						6.0,
+						39.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						40,
+						4.0,
+						42.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						33,
+						16.0,
+						35.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						32,
+						3.0,
+						34.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						12,
+						34,
+						14.0,
+						36.0
+					]
+				}
+			},
+			"from": [
+				1.5,
+				1.5,
+				-4.5
+			],
+			"locked": false,
+			"name": "vena_2",
+			"origin": [
+				3.0,
+				1.5,
+				-3.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				4.5,
+				3.5,
+				-2.5
+			],
+			"type": "cube",
+			"uuid": "247109df-2d70-51a9-bc8b-bd1d3047692c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						14,
+						43,
+						16,
+						45.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						37,
+						4.0,
+						40
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						45,
+						10,
+						48
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						35,
+						7,
+						38
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						2,
+						35,
+						4,
+						37.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						12,
+						43,
+						14.0,
+						46
+					]
+				}
+			},
+			"from": [
+				-5,
+				1,
+				-0.5
+			],
+			"locked": false,
+			"name": "vena_3",
+			"origin": [
+				-4.0,
+				1,
+				0.5
+			],
+			"rotation": [
+				0,
+				0,
+				22
+			],
+			"to": [
+				-3,
+				4,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "458203a8-2bc8-5450-b162-94428d9301af"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						36,
+						4.0,
+						38
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						1,
+						44,
+						3,
+						46
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						42,
+						5.0,
+						44
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						1,
+						34,
+						3.0,
+						36
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						8,
+						41,
+						10.0,
+						43
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						46,
+						8,
+						48
+					]
+				}
+			},
+			"from": [
+				3.5,
+				3,
+				0
+			],
+			"locked": false,
+			"name": "vena_4",
+			"origin": [
+				4.5,
+				3,
+				1.0
+			],
+			"rotation": [
+				0,
+				30,
+				-20
+			],
+			"to": [
+				5.5,
+				5,
+				2
+			],
+			"type": "cube",
+			"uuid": "bca58f44-d0d1-5fd1-b530-375e4ff6eea5"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "dd2758e1-5e96-5f3d-ba94-bf5dcfb81225",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_minerale_ferro",
+	"outliner": [
+		{
+			"children": [
+				"864ec2f9-74a6-58bb-a2b5-732cd454b20b",
+				"ca57a497-d426-5f8c-b058-3db8de2756df",
+				"c63f7c6f-7cf9-573b-9cab-334fd40873b9",
+				"0f1f6f5b-2242-51ec-bde0-e1d2412d8add",
+				"247109df-2d70-51a9-bc8b-bd1d3047692c",
+				"458203a8-2bc8-5450-b162-94428d9301af",
+				"bca58f44-d0d1-5fd1-b530-375e4ff6eea5"
+			],
+			"uuid": "dd2758e1-5e96-5f3d-ba94-bf5dcfb81225"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_minerale_ferro.png",
+			"relative_path": "amb_minerale_ferro.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "cb01f080-b364-5a8b-bdd4-0099ca7c16e6",
+			"uv_height": 48,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

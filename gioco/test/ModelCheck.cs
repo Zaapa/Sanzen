@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Gameplay;
 using CoreVector2 = System.Numerics.Vector2;
@@ -29,7 +30,7 @@ public static class ModelCheck
     public static async Task<List<string>> Run(Node host)
     {
         var failures = new List<string>();
-        var scene = ResourceLoader.Exists(BaseModel) ? GD.Load<PackedScene>(BaseModel) : null;
+        var scene = ResourceLoader.Exists(BaseModel) ? GameScenes.Load(BaseModel) : null;
         if (scene is null)
         {
             failures.Add($"modelli: {BaseModel} non è una scena importata");
@@ -209,9 +210,11 @@ public static class ModelCheck
 
     private static bool IsEnvironment(string path) => path.GetFile().StartsWith(EnvironmentPrefix, StringComparison.Ordinal);
 
+    // Da GameScenes: ogni modello d'ambiente si legge qui due volte (filtro e mipmap), e una scena abbandonata e riletta fra la raccolta
+    // e il finalizzatore fa perdere al motore la maniglia dei suoi materiali («Handle is not initialized»), anche per i pezzi dopo.
     private static List<StandardMaterial3D> Materials(string path)
     {
-        var model = GD.Load<PackedScene>(path).Instantiate();
+        var model = GameScenes.Load(path).Instantiate();
         var mesh = model.FindChildren("*", nameof(MeshInstance3D)).OfType<MeshInstance3D>().Single().Mesh;
         model.Free();
         return [.. Enumerable.Range(0, mesh.GetSurfaceCount()).Select(mesh.SurfaceGetMaterial).Cast<StandardMaterial3D>()];
@@ -260,7 +263,7 @@ public static class ModelCheck
     private static async Task<List<string>> TheBodyStandsWhereTheCharacterLooks(Node host, string path)
     {
         var failures = new List<string>();
-        var character = GD.Load<PackedScene>(path).Instantiate<Node3D>();
+        var character = GameScenes.Load(path).Instantiate<Node3D>();
         character.ProcessMode = Node.ProcessModeEnum.Disabled;
         host.AddChild(character);
         var position = new Vector3(2f, 0f, -1f);
@@ -309,7 +312,7 @@ public static class ModelCheck
     private static List<string> TheHitFlashCoversTheBody(Node host)
     {
         var failures = new List<string>();
-        var player = GD.Load<PackedScene>("res://scenes/gameplay/player.tscn").Instantiate<Node3D>();
+        var player = GameScenes.Load("res://scenes/gameplay/player.tscn").Instantiate<Node3D>();
         player.ProcessMode = Node.ProcessModeEnum.Disabled;
         host.AddChild(player);
         var flash = player.GetNode<HitFlash>("HitFlash");

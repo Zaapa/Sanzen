@@ -122,7 +122,7 @@ public static class FallCheck
         var progress = main.Simulation.State.Progression.ProgressOf(characterId);
         Expect((progress.Level, progress.Experience) == (2, 130), $"dopo il ritorno livello {progress.Level} ed esperienza {progress.Experience} sono cambiati");
         var saved = store.Load(campaign.CampaignId);
-        Expect(saved.IsSuccess && saved.Value.Characters.Single().Inventory.OfType<ItemStack>().Sum(stack => stack.Quantity) == 17
+        Expect(saved.IsSuccess && saved.Value.Characters.Single().Inventory.Sum(stack => stack.Item.Quantity) == 17
             && saved.Value.Characters.Single().Location.LocationId == main.BedOf(characterId).LocationId, "la partita salvata non dice il ritorno e le cose di prima");
 
         // Una pila a terra senza pavimento non si perde: rinasce nel campo base, la stessa.
@@ -184,7 +184,7 @@ public static class FallCheck
             new NewCharacter(characterId, new CampaignMember(main.Session.MemberId, "Prova"), "Prova", content.Races.All[0].Id, characterClass.Id, content.Jobs.All[0].Id, at)).Value;
         var carried = created.Characters[0] with
         {
-            Inventory = [new ItemStack(Guid.NewGuid(), Potion, 2), null, new ItemStack(Guid.NewGuid(), Coin, 15), .. Enumerable.Repeat<ItemStack?>(null, content.Parameters.Inventory.Slots - 3)],
+            Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2)), new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), Coin, 15))],
             Level = 2,
             Experience = 130,
         };

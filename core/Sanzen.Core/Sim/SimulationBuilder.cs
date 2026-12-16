@@ -3,6 +3,7 @@ using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Combat.Effects;
+using Sanzen.Core.Rules.Dungeon;
 
 namespace Sanzen.Core.Sim;
 
@@ -42,6 +43,9 @@ public sealed class SimulationBuilder(ContentDb content)
         if (content.HasParameters)
         {
             builder.AddStrategy<IEnemyBrain>(ChaserBrain.Name, new ChaserBrain(content.Parameters.Enemies, content.Parameters.Noise));
+
+            // SNZ-39: i compositori dei piani del dungeon, ognuno col nome che il bioma scrive in composer.
+            builder.AddStrategy<IDungeonComposer>(RoomGraphComposer.Name, new RoomGraphComposer(content.Parameters.Dungeon.Floor));
         }
 
         // SNZ-23: il tempo, prima di tutto il resto. Ciò che è giornaliero si sottoscrive qui sopra, a DayStarted.
@@ -49,6 +53,16 @@ public sealed class SimulationBuilder(ContentDb content)
 
         // T-018: le ricariche e gli effetti a tempo di chi combatte.
         builder.AddSystem(new CombatSystem(state.Combat));
+
+        // SNZ-203: chi va KO aspetta un compagno per il tempo del parametro; chi muore non è più KO, e chi è colpito smette di rianimare.
+        // Prima della morte: chi muore allo scadere del KO, in questo stesso passo comincia ad aspettare di rinascere.
+        if (content.HasParameters)
+        {
+            builder.Subscribe<PlayerDowned>(down => state.Knockouts.Down(down.CharacterId, down.KillerId, content.Parameters.Knockout.Seconds));
+            builder.Subscribe<PlayerKilled>(kill => state.Knockouts.Forget(kill.CharacterId));
+            builder.Subscribe<CombatantDamaged>(damaged => state.Knockouts.Interrupt(damaged.TargetId));
+            builder.AddSystem(new KnockoutSystem(state.Knockouts, state.Combat, content.Parameters.Knockout, events.Publish));
+        }
 
         // SNZ-42: chi muore aspetta il tempo del parametro, poi rinasce. Solo chi decide vede le morti.
         if (content.HasParameters)

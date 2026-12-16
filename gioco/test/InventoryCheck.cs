@@ -66,21 +66,26 @@ public static class InventoryCheck
         }
 
         failures.AddRange(await OpensAndClosesWithKeyAndController(host, screen));
-        if (screen.SlotButtons.Count != content.Parameters.Inventory.Slots)
+        var cells = content.Parameters.Inventory.Width * content.Parameters.Inventory.Height;
+        if (screen.SlotButtons.Count != cells)
         {
-            failures.Add($"inventario: {screen.SlotButtons.Count} posti a schermo, il parametro inventory.slots ne dice {content.Parameters.Inventory.Slots}");
+            failures.Add($"inventario: {screen.SlotButtons.Count} celle a schermo, la griglia inventory.width × inventory.height ne ha {cells}");
         }
 
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
-        if (!screen.FillButton.Visible || carried.Inventory.Slots.Any(slot => slot is null)
-            || screen.SlotButtons.Any(button => button.Text.Contains("item.", StringComparison.Ordinal) || button.Text.Length == 0))
+        // SNZ-81: ogni pila ha il suo riquadro nella griglia, con l'icona e il numero quando sono più d'una.
+        var tiles = screen.Grid.Tiles;
+        if (!screen.FillButton.Visible || Enumerable.Range(0, cells).Any(cell => carried.Inventory.CoveredBy(cell) is null)
+            || tiles.Count != carried.Inventory.Placed.Count
+            || carried.Inventory.Placed.Any(placed => !tiles.TryGetValue(carried.Inventory.SlotAt(placed.X, placed.Y), out var tile) || tile.Icon.Texture is null
+                || tile.Count.Text != (placed.Pile.Quantity > 1 ? placed.Pile.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)))
         {
-            failures.Add($"inventario: il comando di prova non riempie i posti coi nomi degli oggetti: {string.Join(" | ", screen.SlotButtons.Select(button => button.Text))}");
+            failures.Add($"inventario: il comando di prova non riempie la griglia coi riquadri delle pile ({tiles.Count} riquadri, {carried.Inventory.Placed.Count} pile)");
         }
 
-        if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Parameters.Inventory.MaxStack))
+        if (carried.Inventory.Slots.OfType<ItemPile>().Any(pile => pile.Quantity > content.Items.Get(pile.ItemId).MaxStack))
         {
-            failures.Add("inventario: una pila supera inventory.maxStack");
+            failures.Add("inventario: una pila supera il maxStack del suo oggetto");
         }
 
         failures.AddRange(WearingFollowsTheClassTags(screen, carried, fitting, unfit, armor));
@@ -166,10 +171,11 @@ public static class InventoryCheck
         screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
         var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, fitting.Id.Value)).ToString();
         if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment.Armor?.ItemId != armor.Id
-            || !screen.WeaponButton.Text.Contains(name, StringComparison.Ordinal)
+            || !screen.WeaponButton.TooltipText.Contains(name, StringComparison.Ordinal) || screen.WeaponButton.Icon != ItemIcon.Of(fitting.Id)
+            || screen.ArmorButton.Icon != ItemIcon.Of(armor.Id)
             || screen.MessageLabel.Text.Length != 0)
         {
-            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.Text}» · «{screen.ArmorButton.Text}» · «{screen.MessageLabel.Text}»";
+            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.TooltipText}» · «{screen.ArmorButton.TooltipText}» · «{screen.MessageLabel.Text}»";
         }
     }
 

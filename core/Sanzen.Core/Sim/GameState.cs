@@ -23,4 +23,7 @@ public sealed class GameState
 
     /// <summary>Chi è morto e aspetta di rinascere (SNZ-42).</summary>
     public Deaths Deaths { get; } = new();
+
+    /// <summary>Chi è KO e chi lo sta rianimando (SNZ-203).</summary>
+    public Knockouts Knockouts { get; } = new();
 }

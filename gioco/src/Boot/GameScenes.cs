@@ -15,13 +15,19 @@ public static class GameScenes
 
     /// <summary>Una copia nuova della scena <paramref name="path"/>.</summary>
     public static T Instantiate<T>(string path)
-        where T : Node
+        where T : Node => Load(path).Instantiate<T>();
+
+    /// <summary>
+    /// La scena <paramref name="path"/>, tenuta: per chi la conserva in un oggetto che poi se ne va con la partita (i pezzi delle classi,
+    /// le pose delle facce), e la ricarica con la partita dopo (SNZ-195).
+    /// </summary>
+    public static PackedScene Load(string path)
     {
         if (!Kept.TryGetValue(path, out var scene))
         {
             Kept[path] = scene = GD.Load<PackedScene>(path);
         }
 
-        return scene.Instantiate<T>();
+        return scene;
     }
 }

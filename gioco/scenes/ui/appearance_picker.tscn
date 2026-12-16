@@ -10,77 +10,75 @@ ambient_light_source = 2
 ambient_light_color = Color(0.85, 0.88, 0.95, 1)
 ambient_light_energy = 0.6
 
-[node name="AppearancePicker" type="HBoxContainer"]
-theme_override_constants/separation = 12
+[node name="AppearancePicker" type="VBoxContainer"]
+theme_override_constants/separation = 8
 script = ExtResource("1_picker")
 TurnDegreesPerSecond = 150.0
 TurnStepDegrees = 15.0
 TurnDegreesPerPixel = 0.6
 StartDegrees = 20.0
+RowSeparation = 6
+OptionSeparation = 10
+PreviewDegrees = 20.0
+PreviewMargin = 1.2
+PreviewMinExtent = 0.6
 
-[node name="Rows" type="GridContainer" parent="."]
+[node name="Frame" type="AspectRatioContainer" parent="."]
 layout_mode = 2
-size_flags_vertical = 0
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-columns = 4
+size_flags_vertical = 3
+ratio = 0.86
 
-[node name="Preview" type="VBoxContainer" parent="."]
-layout_mode = 2
-size_flags_vertical = 0
-theme_override_constants/separation = 8
-
-[node name="View" type="SubViewportContainer" parent="Preview"]
-custom_minimum_size = Vector2(224, 260)
+[node name="View" type="SubViewportContainer" parent="Frame"]
+custom_minimum_size = Vector2(420, 500)
 layout_mode = 2
 stretch = true
 
-[node name="Viewport" type="SubViewport" parent="Preview/View"]
+[node name="Viewport" type="SubViewport" parent="Frame/View"]
 own_world_3d = true
 handle_input_locally = false
-size = Vector2i(224, 260)
+size = Vector2i(300, 350)
 render_target_update_mode = 2
 
-[node name="Environment" type="WorldEnvironment" parent="Preview/View/Viewport"]
+[node name="Environment" type="WorldEnvironment" parent="Frame/View/Viewport"]
 environment = SubResource("Environment_preview")
 
-[node name="Light" type="DirectionalLight3D" parent="Preview/View/Viewport"]
+[node name="Light" type="DirectionalLight3D" parent="Frame/View/Viewport"]
 transform = Transform3D(-0.866025, 0.25, -0.433013, 0, 0.866025, 0.5, 0.5, 0.433013, -0.75, 0, 3, 0)
 
-[node name="Camera" type="Camera3D" parent="Preview/View/Viewport"]
+[node name="Camera" type="Camera3D" parent="Frame/View/Viewport"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.98, -3.4)
 current = true
 fov = 38.0
 
-[node name="Body" parent="Preview/View/Viewport" instance=ExtResource("2_body")]
+[node name="Body" parent="Frame/View/Viewport" instance=ExtResource("2_body")]
 
-[node name="Turn" type="HBoxContainer" parent="Preview"]
+[node name="Turn" type="HBoxContainer" parent="."]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Left" type="Button" parent="Preview/Turn"]
-custom_minimum_size = Vector2(40, 0)
+[node name="Left" type="Button" parent="Turn"]
+custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 focus_neighbor_right = NodePath("../Right")
 focus_neighbor_bottom = NodePath("../../Random")
 auto_translate_mode = 2
 text = "<"
 
-[node name="Title" type="Label" parent="Preview/Turn"]
+[node name="Title" type="Label" parent="Turn"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "menu.create.turn"
 horizontal_alignment = 1
 
-[node name="Right" type="Button" parent="Preview/Turn"]
-custom_minimum_size = Vector2(40, 0)
+[node name="Right" type="Button" parent="Turn"]
+custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 focus_neighbor_left = NodePath("../Left")
 focus_neighbor_bottom = NodePath("../../Random")
 auto_translate_mode = 2
 text = ">"
 
-[node name="Random" type="Button" parent="Preview"]
+[node name="Random" type="Button" parent="."]
 layout_mode = 2
 focus_neighbor_top = NodePath("../Turn/Left")
 text = "menu.create.random"

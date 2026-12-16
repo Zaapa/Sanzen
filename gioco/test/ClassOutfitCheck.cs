@@ -136,6 +136,7 @@ public sealed class ClassOutfitCheck
     {
         var screen = _main.Menu!.CharacterCreation;
         _main.Menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
+        _main.Menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
         var body = screen.Look.Body;
         Expect(body.Outfit?.Class == Content.Classes.All[0].Id, $"la creazione si apre con {Content.Classes.All[0].Id} scelto e addosso {body.Outfit?.Class}");
@@ -169,6 +170,7 @@ public sealed class ClassOutfitCheck
 
         body.Rotation = turned;
         screen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
+        _main.Menu.NewGameScreen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
     }
 
@@ -177,7 +179,8 @@ public sealed class ClassOutfitCheck
         var menu = _main.Menu!;
         menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
         var screen = menu.CharacterCreation;
-        Write(screen.CampaignNameEdit, $"{CampaignName} {definition.Id}");
+        Write(menu.NewGameScreen.NameEdit, $"{CampaignName} {definition.Id}");
+        menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
         Write(screen.CharacterNameEdit, "Aiko");
         screen.ClassButtons[Content.Classes.All.ToList().IndexOf(definition)].ButtonPressed = true;
         screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);

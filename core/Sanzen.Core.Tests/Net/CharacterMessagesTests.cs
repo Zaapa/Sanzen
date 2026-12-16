@@ -18,16 +18,16 @@ public sealed class CharacterMessagesTests
         "blacksmith",
         3,
         260,
-        [new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1), null],
+        [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1))],
         null,
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsTwentyOne_AndAClientOfTwentyIsRefused()
+    public void TheProtocolVersion_IsTwentyFour_AndAClientOfTwentyThreeIsRefused()
     {
-        Assert.Equal(21, NetProtocol.Version);
+        Assert.Equal(24, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 20, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 23, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -77,6 +77,20 @@ public sealed class CharacterMessagesTests
     }
 
     [Fact]
+    public void TheRequestToTakeFromACorpse_GoesAndComesBack_AndAnotherMessageIsNotIt()
+    {
+        var one = new CorpseTake(42, 1, "coin", 15, false);
+        var all = new CorpseTake(43, 0, string.Empty, 0, true);
+
+        Assert.Equal(one, CorpseTake.FromBytes(one.ToBytes()));
+        Assert.Equal(all, CorpseTake.FromBytes(all.ToBytes()));
+        Assert.Equal(17, CorpseTake.TypeId);
+        Assert.Equal(CorpseTake.TypeId, one.ToBytes()[0]);
+        Assert.Null(CorpseTake.FromBytes(new ItemOffer(1, "coin", 15, null).ToBytes()));
+        Assert.Null(ItemOffer.FromBytes(one.ToBytes()));
+    }
+
+    [Fact]
     public void TheCombatMessages_GoAndComeBack()
     {
         var request = new AbilityRequest(7, "arrow_shot", 1.2345678f, -0.3f, 0.45f);
@@ -102,6 +116,29 @@ public sealed class CharacterMessagesTests
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
         Assert.True(used.IsFinite);
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));
+    }
+
+    // SNZ-203: il KO viaggia con la vita, coi secondi che restano; un KO con della vita, o di secondi che non sono un numero, non si legge.
+    // La richiesta di rianimare va e torna, con il suo numero di tipo.
+    [Fact]
+    public void TheKnockout_TravelsWithTheHealth_AndTheRescueRequestGoesAndComesBack()
+    {
+        var down = new HealthUpdate(Character.CharacterId, 0, 110, Guid.NewGuid(), 12, Down: 29.5);
+        Assert.Equal(down, HealthUpdate.FromBytes(down.ToBytes()));
+        Assert.True(down.IsDown);
+        Assert.False((down with { Down = 0 }).IsDown);
+        Assert.Null(HealthUpdate.FromBytes((down with { Health = 3 }).ToBytes()));
+        Assert.Null(HealthUpdate.FromBytes((down with { Down = -1 }).ToBytes()));
+        var helped = down with { RescuedBy = Guid.NewGuid() };
+        Assert.Equal(helped, HealthUpdate.FromBytes(helped.ToBytes()));
+        Assert.Null(HealthUpdate.FromBytes((helped with { Down = 0 }).ToBytes())); // chi non è KO non si rianima
+        var json = System.Text.Encoding.UTF8.GetBytes($"{{\"combatantId\":\"{Character.CharacterId:D}\",\"health\":0,\"max\":10,\"hitBy\":null,\"lost\":0,\"dodged\":false,\"guard\":0,\"down\":1e999}}");
+        Assert.Null(HealthUpdate.FromBytes([HealthUpdate.TypeId, .. json]));
+
+        var rescue = new RescueRequest(Character.CharacterId, true);
+        Assert.Equal(rescue, RescueRequest.FromBytes(rescue.ToBytes()));
+        Assert.Equal(19, RescueRequest.TypeId);
+        Assert.Null(RescueRequest.FromBytes(down.ToBytes()));
     }
 
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.
@@ -163,7 +200,7 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void AFullInventory_FitsInAMessage()
     {
-        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(_ => (NetItem?)new NetItem(Guid.NewGuid(), "healing_herb", 99))] };
+        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(cell => new NetPlacedItem(cell % 10, cell / 10, new NetItem(Guid.NewGuid(), "healing_herb", 99)))] };
 
         Assert.NotNull(CharacterReport.FromBytes(new CharacterReport(full, 0, []).ToBytes()));
     }

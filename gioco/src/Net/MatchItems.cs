@@ -4,7 +4,9 @@ using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -15,7 +17,7 @@ namespace Sanzen.Net;
 
 /// <summary>
 /// Gli oggetti che passano di mano nella partita (RF-13, ARCHITETTURA §6.5): lasciare a terra, raccogliere, dare
-/// a un compagno. Decide l'ospite, con le regole di <see cref="ItemRules"/> sull'inventario che lui tiene di
+/// a un compagno, spostare una pila nella griglia del proprio inventario (SNZ-198), prendere dal corpo di chi è morto (SNZ-43, con <see cref="CorpseLoot"/> e i corpi di <see cref="MatchDeaths"/>). Decide l'ospite, con le regole di <see cref="ItemRules"/> sull'inventario che lui tiene di
 /// ogni membro; da soli decide questo PC, con lo stesso codice. Una decisione è tutta in un colpo: toglie di
 /// qua, mette di là, salva una volta sola, e solo dopo lo dice ai client; un salvataggio, un'uscita o una
 /// caduta cadono prima o dopo, mai nel mezzo.
@@ -69,12 +71,52 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         return new CompanionsAround(ToCore(own), companions);
     }
 
-    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true }
+    /// <summary>Se il personaggio di questo PC è KO (SNZ-203): da KO non si vede niente da raccogliere né da frugare. Senza, mai.</summary>
+    public Func<bool>? OwnIsDown { get; set; }
+
+    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true } || OwnIsDown?.Invoke() == true
         ? []
         : [.. match.Entities
             .Where(entity => entity.Value is GroundItem { Pile: not null } item && rules.CanPickUp(ToCore(own), ToCore(item.Position)))
             .OrderBy(entity => entity.Key)
             .Select(entity => new GroundPile(entity.Key, ((GroundItem)entity.Value).Pile!))];
+
+    public IReadOnlyList<CorpseInReach> CorpsesInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true } || OwnIsDown?.Invoke() == true
+        ? []
+        : [.. match.Entities
+            .Where(entity => entity.Value is Corpse corpse && corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)))
+            .OrderBy(entity => entity.Key)
+            .Select(entity => (entity.Key, Corpse: (Corpse)entity.Value))
+            .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.Look.Name, entity.Corpse.Items))];
+
+    /// <summary>
+    /// Le pile a terra e i corpi con qualcosa che il personaggio di questo PC può prendere adesso, gli stessi di <see cref="GroundInReach"/>
+    /// e <see cref="CorpsesInReach"/>, in <paramref name="into"/>, svuotata: per l'invito di <c>interact</c> (SNZ-43), a ogni fotogramma e
+    /// senza allocare.
+    /// </summary>
+    public void InReach(List<(int Id, Node3D Entity)> into)
+    {
+        ArgumentNullException.ThrowIfNull(into);
+        into.Clear();
+        if (match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true } || OwnIsDown?.Invoke() == true)
+        {
+            return;
+        }
+
+        foreach (var (id, entity) in match.EntityTable)
+        {
+            var reachable = entity switch
+            {
+                GroundItem { Pile: not null } item => rules.CanPickUp(ToCore(own), ToCore(item.Position)),
+                Corpse corpse => corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)),
+                _ => false,
+            };
+            if (reachable)
+            {
+                into.Add((id, entity));
+            }
+        }
+    }
 
     // ---------------------------------------------------------------- richieste del giocatore di questo PC
 
@@ -89,6 +131,48 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             own.Settling = match.IsClient;
             match.RequestPickup(id);
         }
+    }
+
+    /// <summary>
+    /// Chiede di spostare la pila del posto <paramref name="slot"/> al posto <paramref name="to"/> della griglia (SNZ-198), per intero
+    /// o <paramref name="quantity"/> oggetti; decide l'ospite, e dove non entra la risposta è un no.
+    /// </summary>
+    public void Arrange(int slot, int to, int? quantity = null)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        if (slot < 0 || slot >= own.Inventory.Slots.Count || own.Inventory.Slots[slot] is not { } pile)
+        {
+            Answered?.Invoke(InventoryErrorCodes.SlotEmpty);
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestArrange(new ItemArrange(slot, pile.ItemId.Value, quantity ?? pile.Quantity, to));
+    }
+
+    public void TakeFromCorpse(int id, int? slot)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        // Si chiede ciò che si vede: se l'ospite ha già un corpo diverso, la richiesta non passa.
+        var items = match.Entities.GetValueOrDefault(id) is Corpse corpse ? corpse.Items : [];
+        if (slot is { } one && (one < 0 || one >= items.Count))
+        {
+            Answered?.Invoke(CorpseErrorCodes.Changed);
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestCorpseTake(slot is { } seen
+            ? new CorpseTake(id, seen, items[seen].ItemId.Value, items[seen].Quantity, false)
+            : new CorpseTake(id, 0, string.Empty, 0, true));
     }
 
     private void Offer(int slot, Guid? to)
@@ -154,6 +238,40 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         {
             Drop(from, at.Value, offer, pile);
         }
+    }
+
+    /// <summary>
+    /// Il peer sposta una pila nella griglia del suo inventario (SNZ-198), con <see cref="ItemRules.Arrange"/>: dove non entra, o su
+    /// celle occupate, la risposta è un no e niente cambia. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideArrange(int peer, ItemArrange? arrange)
+    {
+        if (match.IsDead(peer))
+        {
+            Answer(peer, null);
+            return;
+        }
+
+        var from = PartyOf(peer);
+        if (arrange is null || from is null || arrange.Slot < 0 || arrange.Slot >= from.Inventory.Slots.Count
+            || from.Inventory.Slots[arrange.Slot] is not { } pile || pile.ItemId.Value != arrange.ItemId)
+        {
+            Answer(peer, InventoryErrorCodes.SlotEmpty);
+            return;
+        }
+
+        var moved = rules.Arrange(from.Inventory, arrange.Slot, arrange.Quantity, arrange.To);
+        if (!moved.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non sposta {arrange.ItemId} dal posto {arrange.Slot} al {arrange.To} ({moved.Errors[0]})");
+            Answer(peer, moved.Errors[0].Code);
+            return;
+        }
+
+        GD.Print($"{Tag} il peer {peer} sposta {pile.ItemId.Value} ×{moved.Value} dal posto {arrange.Slot} al {arrange.To}");
+        var change = from.Member?.Ledger.Moved(arrange.Slot, arrange.To, pile with { Quantity = moved.Value });
+        var notSaved = from.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
+        Tell(peer, change, true, OwnError(from, notSaved));
     }
 
     private void Drop(Party from, Vector3 at, ItemOffer offer, ItemPile pile)
@@ -228,6 +346,46 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     }
 
     /// <summary>
+    /// Il peer prende dal corpo una pila, o tutto (SNZ-43), con le regole di <see cref="CorpseLoot"/>: da vicino, ciò che il corpo porta
+    /// ancora, nei limiti del suo inventario, e il proprio corpo solo se il suo luogo è aperto. Tolto dal corpo e messo nell'inventario nello
+    /// stesso passo, e un salvataggio solo; poi lo sa il client, una pila alla volta. Una richiesta illeggibile (<c>null</c>) ha il suo no.
+    /// </summary>
+    public void DecideCorpseTake(int peer, CorpseTake? take)
+    {
+        if (match.IsDead(peer) || match.IsDown(peer) || PartyOf(peer) is not { } to || match.PositionOf(peer) is not { } at || match.Deaths is not { } deaths
+            || deaths.CharacterOf(peer) is not { } looterId)
+        {
+            // Da morti, da KO (SNZ-203) o senza personaggio, non si prende niente, senza parole: sul client la schermata è già ferma.
+            Answer(peer, null);
+            return;
+        }
+
+        if (take is null || deaths.Find(take.EntityId) is not { } found || (!take.All && string.IsNullOrEmpty(take.ItemId)))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal corpo {take?.EntityId}: non c'è più");
+            Answer(peer, CorpseErrorCodes.Changed);
+            return;
+        }
+
+        var corpse = new LootableCorpse(found.Corpse.CharacterId, ToCore(found.Position), [.. found.Corpse.Items.Select(CarriedItems.ToPile).OfType<ItemPile>()]);
+        var looter = new Looter(looterId, ToCore(at), deaths.IsBarred(looterId, found.Corpse));
+        var loot = new CorpseLoot(rules);
+        var taken = take.All
+            ? loot.TakeAll(corpse, looter, to.Inventory)
+            : loot.TakeOne(corpse, take.Slot, new ItemId(take.ItemId), take.Quantity, looter, to.Inventory);
+        if (!taken.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal corpo {take.EntityId} ({taken.Errors[0]})");
+            Answer(peer, taken.Errors[0].Code);
+            return;
+        }
+
+        deaths.Loot(found.Corpse, [.. taken.Value.Left.Select(CarriedItems.ToStack).OfType<ItemStack>()]);
+        GD.Print($"{Tag} il peer {peer} prende dal corpo di {found.Corpse.CharacterId:D}: {string.Join(", ", taken.Value.Taken.Select(pile => $"{pile.ItemId.Value} ×{pile.Quantity}"))}");
+        SettleTaken(to, taken.Value.Taken, taken.Value.Partial ? InventoryErrorCodes.InventoryFull : null);
+    }
+
+    /// <summary>
     /// Il peer beve la prima pozione del suo inventario, con le regole di <see cref="Potions"/>: cura e pozione tolta nello
     /// stesso passo e un salvataggio solo, poi lo sa il client. <paramref name="drinker"/> è il suo combattente, se combatte.
     /// </summary>
@@ -289,6 +447,18 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         }
     }
 
+    /// <summary>Le pile prese da un corpo sono nell'inventario dell'ospite: si salva una volta, poi chi ha preso sa un cambio per pila.</summary>
+    private void SettleTaken(Party to, IReadOnlyList<ItemPile> piles, string? code)
+    {
+        var added = piles.Select(pile => to.Member?.Ledger.Added(pile)).ToList();
+        var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
+        for (var index = 0; index < piles.Count; index++)
+        {
+            var last = index == piles.Count - 1;
+            Tell(to.Peer, added[index], last, last ? code ?? OwnError(to, notSaved) : null);
+        }
+    }
+
     private string? SaveOwn() => save() is { IsSuccess: false } failed ? failed.Errors[0].Code : null;
 
     /// <summary>Che la partita non si è salvata lo sa chi la salva: il personaggio di questo PC.</summary>
@@ -298,7 +468,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     {
         if (peer != match.OwnPeer)
         {
-            match.SendUpdate(peer, new InventoryUpdate(change?.Number ?? 0, change?.TakenFrom, change is null ? null : CharacterWire.ToNet(change.Pile), answer, code));
+            match.SendUpdate(peer, new InventoryUpdate(change?.Number ?? 0, change?.TakenFrom, change is null ? null : CharacterWire.ToNet(change.Pile), answer, code, change?.PutAt));
             return;
         }
 
@@ -339,7 +509,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         if (update.Item is not null)
         {
             var applied = CharacterWire.ToPile(update.Item) is { } pile
-                ? _inbox.Apply(new InventoryChange(update.Number, update.TakenFrom, pile), own.Inventory)
+                ? _inbox.Apply(new InventoryChange(update.Number, update.TakenFrom, pile, update.PutAt), own.Inventory)
                 : Result<int>.Failure([new CoreError(InventoryErrorCodes.ReportMismatch, $"cambio {update.Number} senza pila")]);
             if (!applied.IsSuccess)
             {

@@ -35,7 +35,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … } }");
                 return null;
             }
 
@@ -66,6 +66,7 @@ internal static class ParametersReader
 
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
+            CheckFloor(parameters.Dungeon.Floor, Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
             RequirePositive(parameters.Player.Damage, Path(nameof(GameParameters.Player), nameof(PlayerParameters.Damage)), Report);
             if (!(parameters.Combat.RemoteReachTolerance >= 0 && double.IsFinite(parameters.Combat.RemoteReachTolerance)))
@@ -116,8 +117,8 @@ internal static class ParametersReader
             }
 
             CheckProgression(parameters.Progression, Report);
-            RequirePositive(parameters.Inventory.Slots, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Slots)), Report);
-            RequirePositive(parameters.Inventory.MaxStack, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.MaxStack)), Report);
+            RequirePositive(parameters.Inventory.Width, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Width)), Report);
+            RequirePositive(parameters.Inventory.Height, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Height)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
             RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
@@ -128,7 +129,32 @@ internal static class ParametersReader
             RequirePositive(parameters.Death.CorpseDays, Path(nameof(GameParameters.Death), nameof(DeathParameters.CorpseDays)), Report);
             RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
             RequirePositive(parameters.Death.VoidDepth, Path(nameof(GameParameters.Death), nameof(DeathParameters.VoidDepth)), Report);
+            CheckKnockout(parameters.Knockout, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-203: tempi e distanza maggiori di 0, le parti della vita e dell'andatura in (0, 1], e i nemici fra le scelte ammesse.</summary>
+    private static void CheckKnockout(KnockoutParameters knockout, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Knockout), name);
+
+        RequirePositive(knockout.Seconds, Field(nameof(KnockoutParameters.Seconds)), report);
+        RequirePositive(knockout.RescueSeconds, Field(nameof(KnockoutParameters.RescueSeconds)), report);
+        RequirePositive(knockout.RescueReach, Field(nameof(KnockoutParameters.RescueReach)), report);
+        RequireShare(knockout.RescueHealthShare, Field(nameof(KnockoutParameters.RescueHealthShare)));
+        RequireShare(knockout.CrawlShare, Field(nameof(KnockoutParameters.CrawlShare)));
+        if (!KnockoutParameters.EnemyChoices.Contains(knockout.Enemies))
+        {
+            report(Field(nameof(KnockoutParameters.Enemies)), ContentErrorCodes.OutOfRange, $"{knockout.Enemies} ∉ {{{string.Join(", ", KnockoutParameters.EnemyChoices)}}}");
+        }
+
+        void RequireShare(double value, string field)
+        {
+            if (!(value > 0 && value <= 1))
+            {
+                report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
+            }
         }
     }
 
@@ -239,6 +265,50 @@ internal static class ParametersReader
             {
                 report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, 200]");
             }
+        }
+    }
+
+    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>
+    private static void CheckFloor(DungeonFloorParameters floor, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.Floor), name);
+
+        void Require(bool isValid, int value, string name, string range)
+        {
+            if (!isValid)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ {range}");
+            }
+        }
+
+        Require(floor.Rooms >= 1, floor.Rooms, nameof(DungeonFloorParameters.Rooms), "[1, ∞)");
+        Require(floor.MainPathMin >= 1, floor.MainPathMin, nameof(DungeonFloorParameters.MainPathMin), "[1, ∞)");
+        Require(floor.MainPathMax >= floor.MainPathMin && floor.MainPathMax <= floor.Rooms, floor.MainPathMax, nameof(DungeonFloorParameters.MainPathMax), "[mainPathMin, rooms]");
+        Require(floor.DeviationsMin >= 0, floor.DeviationsMin, nameof(DungeonFloorParameters.DeviationsMin), "[0, ∞)");
+        Require(
+            floor.DeviationsMax >= floor.DeviationsMin && (floor.DeviationsMax >= 1 || floor.MainPathMin >= floor.Rooms),
+            floor.DeviationsMax,
+            nameof(DungeonFloorParameters.DeviationsMax),
+            "[deviationsMin, ∞), e almeno 1 se mainPathMin < rooms");
+        Require(floor.SecretZones >= 0, floor.SecretZones, nameof(DungeonFloorParameters.SecretZones), "[0, ∞)");
+        Require(floor.FightStreak >= 1, floor.FightStreak, nameof(DungeonFloorParameters.FightStreak), "[1, ∞)");
+        foreach (var (value, name) in new[]
+        {
+            (floor.EnemyChance, nameof(DungeonFloorParameters.EnemyChance)),
+            (floor.LootChance, nameof(DungeonFloorParameters.LootChance)),
+            (floor.BreakableChance, nameof(DungeonFloorParameters.BreakableChance)),
+        })
+        {
+            if (!(value is >= 0.0 and <= 1.0))
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1]");
+            }
+        }
+
+        // SNZ-186: le percentuali del passaggio graduale fra due temi.
+        foreach (var share in floor.ThemeBlend.Where(share => share is < 0 or > 100))
+        {
+            report(Field(nameof(DungeonFloorParameters.ThemeBlend)), ContentErrorCodes.OutOfRange, $"{share.ToString(CultureInfo.InvariantCulture)} ∉ [0, 100]");
         }
     }
 

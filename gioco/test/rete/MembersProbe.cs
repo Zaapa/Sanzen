@@ -213,7 +213,7 @@ public partial class MembersProbe : Node
               && Stacks(saved).SequenceEqual(left.Inventory) && left.Inventory.Length > 0
               && saved.Location.LocationId == Town
               && PointOf(saved.Location).DistanceTo(new Vector3(left.X, left.Y, left.Z)) < PositionTolerance,
-            $"Aldo è salvato come l'ha lasciato: su disco livello {saved?.Level}, esperienza {saved?.Experience}, {saved?.Inventory.Count(stack => stack is not null)} pile, in {saved?.Location}; lui diceva livello {left?.Level}, esperienza {left?.Experience}, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
+            $"Aldo è salvato come l'ha lasciato: su disco livello {saved?.Level}, esperienza {saved?.Experience}, {saved?.Inventory.Count} pile, in {saved?.Location}; lui diceva livello {left?.Level}, esperienza {left?.Experience}, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
         var moveRejections = 0;
         match.MoveRejected += _ => moveRejections++;
         WriteAtomically(statusFile, "aldo-uscito");
@@ -310,7 +310,7 @@ public partial class MembersProbe : Node
             var mine = main.Campaign?.Characters.FirstOrDefault();
             Check(main.JoinCreation is null && Play?.Play is not null && mine is not null && mine.Name == name && state is not null
                   && mine.Level == state.Level && mine.Experience == state.Experience && Stacks(mine).SequenceEqual(state.Inventory),
-                $"rientrando ritrova il suo personaggio senza crearlo: {mine?.Name}, livello {mine?.Level}, esperienza {mine?.Experience}, {mine?.Inventory.Count(stack => stack is not null)} pile (uscito con livello {state?.Level}, esperienza {state?.Experience}, {state?.Inventory.Length} pile)");
+                $"rientrando ritrova il suo personaggio senza crearlo: {mine?.Name}, livello {mine?.Level}, esperienza {mine?.Experience}, {mine?.Inventory.Count} pile (uscito con livello {state?.Level}, esperienza {state?.Experience}, {state?.Inventory.Length} pile)");
             var here = Play!.Player.GlobalPosition;
             await Delay(0.5);
             var after = Play!.Player.GlobalPosition;
@@ -474,8 +474,8 @@ public partial class MembersProbe : Node
     {
         await WaitUntil(() => main.JoinCreation is not null, 30);
         var screen = main.JoinCreation;
-        Check(screen is not null && Play?.Play is null && !screen.CampaignNameEdit.Visible && screen.CreateButton.Disabled,
-            "la prima volta l'ospite chiede di creare il personaggio: la schermata è sopra la scena, senza il nome della partita");
+        Check(screen is not null && Play?.Play is null && screen.ForJoinedGame && screen.GetParent() is CanvasLayer && screen.CreateButton.Disabled,
+            "la prima volta l'ospite chiede di creare il personaggio: la schermata del personaggio è sopra la scena, a tutto schermo, senza il passo del salvataggio");
         if (screen is null)
         {
             return;
@@ -492,7 +492,10 @@ public partial class MembersProbe : Node
         {
             foreach (var slot in AppearanceSlots.All)
             {
-                screen.Look.ButtonsOf(slot).Next.EmitSignal(BaseButton.SignalName.Pressed);
+                // La voce dopo quella scelta, fra quelle della scelta (SNZ-195).
+                var options = screen.Look.OptionsOf(slot);
+                var at = options.ToList().FindIndex(option => option.ButtonPressed);
+                options[(at + 1) % options.Count].EmitSignal(BaseButton.SignalName.Pressed);
             }
         }
 
@@ -541,7 +544,7 @@ public partial class MembersProbe : Node
         var mine = carried.WriteTo(main.Campaign!.Characters[0]);
         var position = play.Player.GlobalPosition;
         WriteAtomically(_options.Require("state-file"), JsonSerializer.Serialize(new LeftState(mine.Level, mine.Experience, [.. Stacks(mine)], position.X, position.Y, position.Z)));
-        Log($"esce con livello {mine.Level}, esperienza {mine.Experience}, {mine.Inventory.Count(stack => stack is not null)} pile, in ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00})");
+        Log($"esce con livello {mine.Level}, esperienza {mine.Experience}, {mine.Inventory.Count} pile, in ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00})");
 
         // Esce dal menu in partita, che non ha fermato niente.
         main.OpenGameMenu();
@@ -672,7 +675,7 @@ public partial class MembersProbe : Node
     private static string At(Vector3 point) => $"({point.X:0.00}, {point.Y:0.00}, {point.Z:0.00})";
 
     private static IEnumerable<string> Stacks(CampaignCharacter character) =>
-        character.Inventory.Select(stack => stack is null ? "-" : $"{stack.ItemId.Value}:{stack.Quantity.ToString(CultureInfo.InvariantCulture)}");
+        character.Inventory.Select(placed => $"{placed.X}/{placed.Y}:{placed.Item.ItemId.Value}:{placed.Item.Quantity.ToString(CultureInfo.InvariantCulture)}");
 
     private static LeftState? ReadState(string path) =>
         File.Exists(path) ? JsonSerializer.Deserialize<LeftState>(StepFiles.ReadAllText(path)) : null;

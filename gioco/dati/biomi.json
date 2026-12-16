@@ -1,3 +1,14 @@
 {
-  "entries": []
+  "entries": [
+    { "id": "primo_dungeon", "composer": "room_graph", "floors": 10, "species": [
+      { "speciesId": "pit_grub", "weight": 3, "floors": [1, 4] },
+      { "speciesId": "lantern_spider", "weight": 2, "floors": [1, 4] },
+      { "speciesId": "goblin", "weight": 1, "floors": [5, 10] }
+    ], "themes": [
+      { "id": "roccia_viva", "floors": [1, 5], "roomGroup": "roccia_viva", "surroundings": "roccia_viva",
+        "pieces": { "wall": "muro_pietra_scura", "floor": "pavimento_pietra_scura", "ceiling": "soffitto_pietra_scura" } },
+      { "id": "cera", "floors": [6, 10], "roomGroup": "cera", "surroundings": "cera",
+        "pieces": { "wall": "muro_pietra_scura", "floor": "pavimento_pietra_scura", "ceiling": "soffitto_pietra_scura" } }
+    ] }
+  ]
 }

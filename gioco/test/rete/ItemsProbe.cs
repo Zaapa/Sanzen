@@ -25,7 +25,9 @@ namespace Sanzen.Tests.Net;
 /// raccoglie; in due che lo raccolgono insieme lo prende uno solo; «Dai a …» passa la pila una volta sola,
 /// anche premuto due volte e coi rapporti sul personaggio mandati a ogni fotogramma; ciò che non entra resta a
 /// chi dà o a terra; se il compagno cambia l'inventario mentre il dono viaggia, ciò che non gli entra va a
-/// terra; chi cade col dono in viaggio lo ritrova rientrando; chi cade mentre dà non lo perde né lo duplica.
+/// terra; chi cade col dono in viaggio lo ritrova rientrando; chi cade mentre dà non lo perde né lo duplica. Nella griglia
+/// dell'inventario (SNZ-198) decide l'ospite: chi chiede di mettere un'armatura sopra un'altra o fuori dalla griglia è respinto, uno
+/// spostamento su celle libere passa, e l'ospite tiene la stessa griglia del client.
 /// I processi si aspettano coi file dei passi nella cartella comune. Tutto sul loopback, con le porte date da
 /// strumenti/test-oggetti, l'unico che la lancia.
 /// </summary>
@@ -38,11 +40,15 @@ public partial class ItemsProbe : Node
     private const string Aldo = "Aldo";
     private const string Bruna = "Bruna";
     private const string FullMessage = "Inventario pieno";
+    private const string DoesNotFitMessage = "Lì non entra";
     private const double StepTimeoutSec = 40;
     private static readonly ItemId Ore = new("iron_ore");
     private static readonly ItemId Potion = new("healing_potion");
     private static readonly ItemId Sword = new("iron_sword");
     private static readonly ItemId Armor = new("leather_armor");
+
+    // Un oggetto da una cella che riempie la griglia: le monete non le conta nessun passo.
+    private static readonly ItemId Filler = new("coin");
 
     private ProbeOptions _options = null!;
     private string _role = "?";
@@ -216,7 +222,8 @@ public partial class ItemsProbe : Node
         await GiveTo(Bruna, Armor);
         Check(Count(Armor) == 0 && Screen.MessageLabel.Text.Length == 0, $"l'ospite ha dato l'armatura («{Screen.MessageLabel.Text}»)");
         Step("ospite-dato");
-        await WaitStep("bruna-2-dato");
+        var layout = await WaitStep("bruna-2-dato");
+        Check(Layout(_main.Campaign, Bruna) == layout, $"l'ospite tiene la griglia di Bruna com'è da lei: {Layout(_main.Campaign, Bruna)}, lei {layout}");
         await WaitUntil(() => Count(Ore) == 4, 5);
         Check(Count(Ore) == 4 && Truth(Bruna, Ore) == 0, $"l'ospite ha ricevuto da Bruna {Count(Ore)} minerali (a lei {Truth(Bruna, Ore)})");
 
@@ -383,7 +390,7 @@ public partial class ItemsProbe : Node
         // Il rapporto all'ospite può arrivare in ritardo (--report-delay-ms, per riprodurre un PC carico): il passo
         // di Aldo aspetta che sia l'ospite a dire di conoscere l'inventario nuovo, non questo processo.
         var delay = _options.GetInt("report-delay-ms", 0);
-        Fill([.. Enumerable.Repeat((Sword, 1), Mine.Slots.Count - 1), (Ore, 18)]);
+        Fill([.. Enumerable.Repeat((Filler, 1), Mine.Slots.Count - 1), (Ore, 18)]);
         Log("inventario cambiato in locale: 18 minerali");
         Step("bruna-18");
         if (delay > 0)
@@ -403,7 +410,7 @@ public partial class ItemsProbe : Node
         await Delay(0.5);
         Check(Count(Ore) == 20 && Ground.Count == 1 && Screen.MessageLabel.Text == FullMessage,
             $"con l'inventario pieno non raccoglie: {Count(Ore)}, a terra {Ground.Count}, «{Screen.MessageLabel.Text}»");
-        Carry([.. Enumerable.Repeat((Sword, 1), Mine.Slots.Count - 1), (Ore, 19)]);
+        Carry([.. Enumerable.Repeat((Filler, 1), Mine.Slots.Count - 1), (Ore, 19)]);
         Screen.GroundButtons.FirstOrDefault()?.EmitSignal(BaseButton.SignalName.Pressed);
         await WaitUntil(() => Count(Ore) == 20, 5);
         await WaitUntil(() => GroundText().Contains("×2", StringComparison.Ordinal), 5);
@@ -411,16 +418,16 @@ public partial class ItemsProbe : Node
             $"con posto per uno ne prende uno: {Count(Ore)}, a terra «{GroundText()}», «{Screen.MessageLabel.Text}»");
         Step("bruna-raccolto-in-parte");
 
-        // 8. Un posto libero e l'armatura addosso; ferma mentre arriva il dono, poi (prima di leggerlo) la toglie.
+        // 8. Libere solo le celle dell'armatura, che ha addosso; ferma mentre arriva il dono, poi (prima di leggerlo) la toglie.
         await WaitStep("aldo-raccolto");
-        Carry([.. Enumerable.Repeat((Sword, 1), Mine.Slots.Count - 1), (Armor, 1)]);
+        Carry([(Armor, 1), .. Enumerable.Repeat((Filler, 1), Mine.Slots.Count - 4)]);
         await PressItem(Armor, () => Screen.EquipButton);
-        Check(Mine.Slots.Count(pile => pile is null) == 1, "Bruna ha l'armatura addosso e un posto libero");
+        Check(FreeCells() == 4, $"Bruna ha l'armatura addosso e libere solo le sue celle ({FreeCells()})");
         await Delay(0.5);
         Step("bruna-si-ferma");
         FreezeUntil("aldo-dato-a-ferma");
         Screen.ArmorButton.EmitSignal(BaseButton.SignalName.Pressed);
-        Check(Mine.Slots.All(pile => pile is not null), "Bruna si è tolta l'armatura prima di sapere del dono: inventario pieno");
+        Check(FreeCells() == 0, "Bruna si è tolta l'armatura prima di sapere del dono: inventario pieno");
         await WaitUntil(() => Screen.GroundButtons.Count == 1, 5);
         Check(Count(Ore) == 0 && Count(Armor) == 1 && GroundText().Contains("×2", StringComparison.Ordinal),
             $"il dono che non entra più è a terra accanto a lei: «{GroundText()}», addosso {Count(Ore)} minerali");
@@ -454,7 +461,21 @@ public partial class ItemsProbe : Node
         Check(Count(Armor) == 2, $"Bruna ha ricevuto l'armatura dall'ospite ({Count(Armor)})");
         await GiveTo(HostName, Ore);
         Check(Count(Ore) == 0, $"Bruna ha dato all'ospite ({Count(Ore)} restano)");
-        Step("bruna-2-dato");
+
+        // 12. La griglia (SNZ-198): un'armatura sopra l'altra, o fuori dalla griglia, l'ospite la respinge; su celle libere passa.
+        var armors = Enumerable.Range(0, Mine.Slots.Count).Where(cell => Mine.Slots[cell]?.ItemId == Armor).ToList();
+        var before = Layout(Mine);
+        await Arrange(armors[0], armors[1]);
+        Check(Layout(Mine) == before && Screen.MessageLabel.Text == DoesNotFitMessage,
+            $"un'armatura sopra l'altra è respinta: «{Screen.MessageLabel.Text}», griglia {Layout(Mine)}");
+        await Arrange(armors[0], Mine.SlotAt(Mine.Width - 1, 0));
+        Check(Layout(Mine) == before && Screen.MessageLabel.Text == DoesNotFitMessage,
+            $"un'armatura fuori dalla griglia è respinta: «{Screen.MessageLabel.Text}», griglia {Layout(Mine)}");
+        var free = Enumerable.Range(0, Mine.Slots.Count).Last(cell => cell != armors[0] && Mine.Fits(cell, Armor, armors[0]));
+        await ArrangeOnScreen(armors[0], free);
+        Check(Mine.Slots[free]?.ItemId == Armor && Mine.Slots[armors[0]] is null && Screen.MessageLabel.Text.Length == 0,
+            $"un'armatura su celle libere passa: nella cella {free} c'è {Mine.Slots[free]?.ItemId.Value}, «{Screen.MessageLabel.Text}»");
+        Step("bruna-2-dato", Layout(Mine));
         await WaitUntil(() => _main.Session.State == SessionState.Idle, 20);
     }
 
@@ -490,13 +511,49 @@ public partial class ItemsProbe : Node
         Screen.ShowMessage(null);
     }
 
+    // Le pile nel loro ordine, ognuna nella prima cella dove entra (SNZ-198).
     private void Fill(params (ItemId Item, int Quantity)[] piles)
     {
         for (var slot = 0; slot < Mine.Slots.Count; slot++)
         {
-            Mine.Set(slot, slot < piles.Length ? new ItemPile(Guid.NewGuid(), piles[slot].Item, piles[slot].Quantity) : null);
+            Mine.Set(slot, null);
+        }
+
+        foreach (var (item, quantity) in piles)
+        {
+            var cell = Enumerable.Range(0, Mine.Slots.Count).First(cell => Mine.Fits(cell, item));
+            Mine.Set(cell, new ItemPile(Guid.NewGuid(), item, quantity));
         }
     }
+
+    private int FreeCells() => Enumerable.Range(0, Mine.Slots.Count).Count(cell => Mine.CoveredBy(cell) is null);
+
+    /// <summary>Chiede all'ospite di spostare la pila della cella <paramref name="slot"/> nella cella <paramref name="to"/>, e aspetta la risposta.</summary>
+    private async Task Arrange(int slot, int to)
+    {
+        Screen.ShowMessage(null);
+        Match.Items!.Arrange(slot, to);
+        await WaitUntil(() => !Play!.Play!.Carried!.Settling, 5);
+        await Delay(0.3);
+    }
+
+    /// <summary>Come il giocatore (SNZ-81): A sulla pila nella griglia, A sulla cella d'arrivo; la richiesta va all'ospite.</summary>
+    private async Task ArrangeOnScreen(int slot, int to)
+    {
+        Screen.ShowMessage(null);
+        Screen.Grid.Choose(slot);
+        Screen.Grid.Choose(to);
+        await WaitUntil(() => !Play!.Play!.Carried!.Settling, 5);
+        await Delay(0.3);
+    }
+
+    private static string Layout(CharacterInventory inventory) =>
+        string.Join(",", inventory.Placed.Select(placed => $"{placed.X}/{placed.Y}:{placed.Pile.ItemId.Value}×{placed.Pile.Quantity}"));
+
+    private static string Layout(Campaign? campaign, string name) =>
+        string.Join(",", campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory
+            .OrderBy(placed => (placed.Y, placed.X))
+            .Select(placed => $"{placed.X}/{placed.Y}:{placed.Item.ItemId.Value}×{placed.Item.Quantity}") ?? []);
 
     private int Count(ItemId item) => Mine.Slots.Where(pile => pile?.ItemId == item).Sum(pile => pile!.Quantity);
 
@@ -590,7 +647,7 @@ public partial class ItemsProbe : Node
 
     private static int OnDisk(Campaign? campaign, string name, ItemId item) =>
         campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory
-            .Where(stack => stack?.ItemId == item).Sum(stack => stack!.Quantity) ?? -1;
+            .Where(stack => stack.Item.ItemId == item).Sum(stack => stack.Item.Quantity) ?? -1;
 
     private Campaign? Load(Guid campaignId)
     {

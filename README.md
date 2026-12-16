@@ -9,13 +9,13 @@ architettura); le regole del repository sono in `docs/ARCHITETTURA.md` §4.
 
 | Cartella | Contenuto |
 |---|---|
-| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay e `verifica_modelli` |
+| `Sanzen.sln` | soluzione .NET: `Sanzen.Core`, `Sanzen.Core.Tests`, il progetto C# del gioco, il relay, `verifica_modelli` e `icone` |
 | `core/Sanzen.Core/` | regole di gioco pure, senza riferimenti a Godot |
 | `core/Sanzen.Core.Tests/` | test di livello 1 (xUnit, senza motore) |
 | `gioco/` | progetto Godot: `project.godot`, `Sanzen.csproj`, `export_presets.cfg`, `scenes/`, `src/` |
 | `gioco/test/` | test di livello 2, eseguiti dal motore headless (non entrano nella build esportata) |
 | `relay/` | il servizio `sanzen-relay` (A-27), i suoi test, il Dockerfile e il runbook (`relay/README.md`) |
-| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` il programma C# dello script omonimo |
+| `strumenti/` | script di build e test, uno per verbo (`.ps1`, con un `.sh` gemello per Git Bash); in `verifica_modelli/` e `icone/` i programmi C# degli script omonimi |
 | `build/` | uscita delle build e log (`build/log/`), non versionata |
 
 ## Ambiente
@@ -104,9 +104,10 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 1. Apri l'editor di Godot 4.8 .NET (`Godot_v4.8-stable_mono_win64.exe`).
 2. Nel gestore dei progetti: *Importa* → scegli `gioco/project.godot`.
 3. Al primo avvio compila il C#: pulsante **Build** (il martello) in alto a destra.
-4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» apre la
-   **creazione del personaggio** (T-013): nome della partita, nome del personaggio, razza, classe e
-   job, presi dai registri di `gioco/dati/`; «Crea» salva la partita (che poi compare in «Continua» e
+4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» chiede prima
+   il **nome della partita** (con un nome proposto) e poi apre la **creazione del personaggio** (T-013, SNZ-195) a tutto schermo:
+   il nome del personaggio e le schede Razza e classe, Corpo e viso, Capelli, Vestiti (LB e RB, o Q ed E, cambiano scheda), coi
+   riquadri di razze, classi e job dei registri di `gioco/dati/` e i colori in campioni; «Indietro» torna al nome della partita; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta al **campo base** (SNZ-24), di giorno, in terza persona da sopra la spalla. Vicino ai lotti si legge «Lotto libero»;
    dal portone in fondo alla strada, con **E**, si va in città, e dal suo passaggio a sud si torna. Ognuno viaggia per conto suo.
    La **scena di prova** (`gioco/scenes/world/test_play.tscn`), di cui parlano i punti qui sotto, si apre per le partite nuove coi comandi di prova
@@ -146,11 +147,16 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    pavimento, torna accanto al suo letto del campo base (SNZ-114), con inventario, vita ed esperienza com'erano.
 5. Nella scena di prova, con una partita creata o ripresa da «Continua», **I** (o **Back** del
    controller) apre e chiude l'**inventario** del personaggio (T-015): posti e pile, arma e armatura,
-   gli oggetti lasciati a terra. Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
+   gli oggetti lasciati a terra. L'inventario è una griglia di 8 × 5 celle (SNZ-198), qui ancora mostrata come una lista di celle in ordine
+   di lettura: un oggetto più grande di una cella (la spada 1×2, l'arco 2×1, l'armatura 2×2) sta nella sua prima cella, e le altre che copre
+   dicono «… (continua)». Si sceglie un posto e poi «Indossa» o «Lascia a terra»; si preme l'arma
    o l'armatura per toglierla e una pila a terra per raccoglierla. **«Riempi (prova)»** è un comando di
    prova che c'è solo dall'editor (build di debug), non nel gioco esportato: riempie i posti con ogni
    oggetto di `oggetti.json`, per vedere «Inventario pieno» e «Non adatta alla tua classe». Ogni cambio
-   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano.
+   si salva nella partita; gli oggetti a terra della scena di prova invece non si salvano. Vicino al corpo di
+   chi è morto (SNZ-43), l'invito dice «Fruga il corpo di …» ed E apre l'inventario sulla sua lista: si preme
+   una pila per prenderla o «Prendi tutto», nei limiti dei posti; svuotato, il corpo sparisce. Accanto a una pila
+   a terra l'invito dice «Raccogli …» ed E la raccoglie.
 6. Nella scena di prova si combatte (T-018): **clic sinistro** (o **grilletto destro** del controller)
    è l'attacco base, verso ciò che sta sotto il **mirino**; **R** (o **croce in su**) beve una pozione di cura,
    se ce n'è una e la vita non è piena; **X** (o **croce in giù**) estrae e ripone le armi della classe, che da sole si estraggono solo
@@ -174,10 +180,11 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    le botteghe del fabbro e dell'erborista, la Fucina, il Laboratorio e una casa, in cui si entra, il portale e i nodi; in fondo alla piazza, a sinistra della casa, c'è un passaggio di pietra alto 1,6 m, per
    provare ad accovacciarsi (SNZ-112) e a passarci sotto scivolando (SNZ-119). **F12** salva nella cartella dei salvataggi la foto dello schermo
    e un resoconto (`foto-….png` e `.txt`). Campo, piazza e dungeon sono i file di
-   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. **In gruppo** (SNZ-130) F7 e F6 li ha chi ospita, e portano tutti: ognuno arriva al suo posto accanto all'inizio, col luogo costruito, e chi entra dopo o rientra arriva dove sta il gruppo; chi si è unito e li preme legge «In gruppo i luoghi di prova li sceglie chi ospita». I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py` e `prova/genera_mestieri.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
+   `gioco/livelli/prova/`, gli edifici quelli di `gioco/livelli/edifici/` (`docs/ARCHITETTURA.md` §7.5); edifici e piazza li scrive `prova/genera_campioni.py`. **In gruppo** (SNZ-130) F7 e F6 li ha chi ospita, e portano tutti: ognuno arriva al suo posto accanto all'inizio, col luogo costruito, e chi entra dopo o rientra arriva dove sta il gruppo; chi si è unito e li preme legge «In gruppo i luoghi di prova li sceglie chi ospita». I pezzi sono disegnati da `prova/genera_ambienti.py`, `prova/genera_edifici.py`, `prova/genera_arredi.py`, `prova/genera_mestieri.py` e `prova/genera_cucina.py` (l'ordine è in `gioco/asset/ELENCO.md`). Chi riprende senza i comandi di prova una partita lasciata lì ricomincia dal punto d'inizio.
    **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`: la partita comincia lì; con `--luogo=campo_base`, come qui sotto, si guarda da solo, senza lotti né viaggi.
    **La conca di prova** (SNZ-136), `--luogo=conca_campione`: i pezzi di montagna, la cascata, il laghetto e il fuoco da campo montati, per girarci. La scrive `prova/genera_conca.py`.
    **La grotta di prova** (SNZ-136), `--luogo=grotta_campione`: le stanze scavate nella roccia della casa comune, con la sorgente calda e l'uscita sul laghetto. La scrive `prova/genera_grotta.py`.
+   **Le tipologie delle stanze** (SNZ-169), `--luogo=tipologie_campione`: per ogni tipologia di `gioco/dati/tipologie_stanze.json` la stanza più piccola e la più grande, col corridoio, la porta e il cartello sul pavimento (tipologia, lato, corridoio, soffitto); i nemici li porta **G**. La scrive `prova/genera_tipologie.py` dai dati: dopo una scelta delle misure si rilancia.
    **Un luogo qualsiasi da provare** (SNZ-131): coi comandi di prova, `--luogo=<nome>` dopo `--` apre il luogo, la stanza o
    l'edificio di `gioco/livelli/` con quel nome (quello della riga `nome`, senza cartella né `.livello`) quando si entra
    nella scena di prova con «Nuova partita» o «Continua», e ci porta il personaggio: al marcatore `inizio` o, se manca
@@ -206,7 +213,7 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
    (SNZ-92): chi si unisce vede subito il suo gesto, e la vita di tutti, le morti, l'esperienza e le pozioni
    cambiano quando lo dice l'ospite. Degli altri si vedono i colpi, coi pugni o con l'arma, e la caduta. Nessuno ferisce un compagno, e un muro in mezzo ferma il colpo (SNZ-101). Il nemico di prova è uno solo per tutti: lo mette
    l'ospite, se i suoi comandi di prova sono accesi, e F9 e F10 funzionano solo da lui. Si gioca insieme solo con la
-   stessa versione (`protocolVersion` 20): se no, «Versione diversa».
+   stessa versione (`protocolVersion` 24): se no, «Versione diversa».
 
 La scena principale è `gioco/scenes/main.tscn` (`application/run/main_scene` in `project.godot`).
 
@@ -248,6 +255,7 @@ da Git Bash).
 | `test-incastri` | test di livello 2, lungo (una mezz'ora): nei luoghi campione il personaggio cammina, salta e scatta contro gli arredi, nei posti in cui si era incastrato e a caso coi semi dati, e non deve restare incastrato né essere respinto dall'ospite. Una parte breve sta in `test-game` |
 | `format` | `dotnet format --verify-no-changes` sulla soluzione (`-Correggi` per applicare) |
 | `verifica_modelli` | controllo dei modelli e delle texture prima del commit (sopra, «Modelli»); `--correggi` li riporta alla forma del repository. Non usa Godot |
+| `icone` | le icone degli oggetti dai loro modelli (SNZ-199, `docs/ARCHITETTURA.md` §7.4): `gioco/asset/icone/<id>.png`, 64 px per cella, e il foglio con tutte in `build/da-guardare/icone/foglio.png`. Va rilanciato dopo un modello o un oggetto cambiato, poi `import`; un oggetto senza `model` in `oggetti.json` ha l'icona di ripiego. Non usa Godot |
 | `test-net` | test di livello 3, la prova tecnica della rete (T-059): un ospite e quattro client headless su `127.0.0.1` |
 | `test-sessione` | test di livello 3 di T-009: otto copie headless del gioco su `127.0.0.1` che ospitano ed entrano dal menu (sotto) |
 | `test-sync` | test di livello 3 di T-010: quattro copie headless del gioco su `127.0.0.1` che giocano insieme coi bot e confrontano lo stato (sotto) |
@@ -255,6 +263,7 @@ da Git Bash).
 | `test-oggetti` | test di livello 3 degli oggetti in rete: un ospite e due client headless su `127.0.0.1` che lasciano a terra, raccolgono, si danno oggetti e cadono a metà (sotto) |
 | `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-gruppo` | test di livello 3 di SNZ-130: un ospite e due client headless su `127.0.0.1`; F7 e F6 dell'ospite portano tutti nel campo e nel dungeon campione (sotto) |
+| `test-interfaccia` | test di livello 2 di SNZ-75: il tema «Forgia» è quello del progetto, lo schermo di base è 1920×1080, le scene non ritoccano colori né caratteri, e su ogni schermata di oggi i testi sono da 24 px in su, niente esce dallo schermo a 1280×720, 1920×1080 e 2560×1440 e il focus del controller è color brace. Con `-Catture` salva le catture in `build/da-guardare/forgia/` |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
 ### La prova di rete (`test-net`)
@@ -355,8 +364,10 @@ portata; l'ultimo colpo dato in due (cinque volte); i compagni illesi; la pozion
 viaggio; la protezione al rientro in un dungeon; chi entra tardi; i pugni, il colpo con l'arma, la caduta e il ritorno in vita
 sulle pedine degli altri; l'arco del colpo e i segni dei compagni con la loro vita; il colpo con V premuto; col menu in partita aperto si è colpiti e si muore; da morti niente spostamenti né scambi di oggetti; le richieste e i rapporti che non devono passare. Poi, in una partita a parte, i nemici (SNZ-21): il client li vede
 comparire, muoversi e attaccare (con l'avviso alle spalle), perdere vita solo quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarli o
-farli pensare dal client non cambia niente. In un'altra partita, la morte (SNZ-42): un nemico uccide un client, il corpo con le sue
-cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
+farli pensare dal client non cambia niente. In un'altra partita, il KO e la morte (SNZ-203, SNZ-42): un client va KO, chi si
+dichiara rianimato da solo è respinto, e un compagno che tiene premuto il tasto d'interazione lo rialza; poi un nemico lo rimette KO, il
+tempo finisce e muore: il corpo con le sue cose nasce per tutti dov'è caduto, e dopo `death.respawnSeconds` il client rinasce vuoto accanto a un letto del campo base, col livello di prima.
+Poi un altro client svuota il corpo (SNZ-43): da lontano no, accanto una pila e poi tutto, e il corpo sparisce per tutti.
 Parametri: `-Porta` (default 52240, usa le diciannove seguenti), `-Ritardo` (default 75, per verso), `-Cartella` (default
 `build/prove-combattimento`, si svuota a ogni corsa), `-TimeoutSec`, `-SenzaImport`. Log in
 `build/log/test-combattimento-*.log`.

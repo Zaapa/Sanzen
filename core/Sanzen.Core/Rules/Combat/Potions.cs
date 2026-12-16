@@ -39,11 +39,11 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         return container.Slots.ToList().FindIndex(IsDrinkable);
     }
 
-    /// <summary>Se <paramref name="drinker"/> può bere adesso: ha una pozione, è vivo e non ha la vita piena.</summary>
+    /// <summary>Se <paramref name="drinker"/> può bere adesso: ha una pozione, è vivo, non è KO (SNZ-203) e non ha la vita piena.</summary>
     public bool CanDrink(Combatant drinker, IItemContainer container)
     {
         ArgumentNullException.ThrowIfNull(drinker);
-        return Count(container) > 0 && !drinker.Health.IsDead && drinker.Health.Current < drinker.Health.Max;
+        return Count(container) > 0 && !drinker.Health.IsDead && !drinker.Health.IsDown && drinker.Health.Current < drinker.Health.Max;
     }
 
     /// <summary><paramref name="drinker"/> beve una pozione da <paramref name="container"/>; l'esito dice quale.</summary>
@@ -60,6 +60,11 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         if (drinker.Health.IsDead)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDead, "da morti non si beve")]);
+        }
+
+        if (drinker.Health.IsDown)
+        {
+            return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDown, "da KO non si beve")]);
         }
 
         if (drinker.Health.Current >= drinker.Health.Max)

@@ -17,7 +17,7 @@ public sealed class CarriedItems
 {
     public CarriedItems(CampaignCharacter character, ContentDb content)
     {
-        Inventory = new CharacterInventory(content.Parameters.Inventory.Slots, character.Inventory.Select(ToPile));
+        Inventory = InventoryOf(character, content);
         Equipment = new CharacterEquipment(ToPile(character.Equipment.Weapon), ToPile(character.Equipment.Armor));
         CharacterClass = content.Classes.Get(character.CharacterClass);
     }
@@ -44,9 +44,32 @@ public sealed class CarriedItems
     /// <summary>Il personaggio salvato con l'inventario e l'equipaggiamento di adesso.</summary>
     public CampaignCharacter WriteTo(CampaignCharacter character) => character with
     {
-        Inventory = [.. Inventory.Slots.Select(ToStack)],
+        Inventory = ToStacks(Inventory),
         Equipment = new CampaignEquipment(ToStack(Equipment.Weapon), ToStack(Equipment.Armor)),
     };
+
+    /// <summary>
+    /// L'inventario a griglia del personaggio salvato (SNZ-198). Una partita letta ha ogni pila al suo posto (<see cref="CampaignCodec.Read"/>);
+    /// una pila senza un posto giusto qui è un difetto.
+    /// </summary>
+    public static CharacterInventory InventoryOf(CampaignCharacter character, ContentDb content)
+    {
+        System.ArgumentNullException.ThrowIfNull(character);
+        System.ArgumentNullException.ThrowIfNull(content);
+        var parameters = content.Parameters.Inventory;
+        return CharacterInventory.Read(parameters.Width, parameters.Height, id => content.Items.Get(id).Size, character.Inventory.Select(ToPlaced))
+            ?? throw new System.ArgumentException($"L'inventario del personaggio {character.CharacterId:D} non sta nella griglia {parameters.Width}×{parameters.Height}.", nameof(character));
+    }
+
+    /// <summary>Le pile dell'inventario coi loro posti, come si salvano.</summary>
+    public static PlacedStack[] ToStacks(CharacterInventory inventory)
+    {
+        System.ArgumentNullException.ThrowIfNull(inventory);
+        return [.. inventory.Placed.Select(placed => new PlacedStack(placed.X, placed.Y, ToStack(placed.Pile)!))];
+    }
+
+    private static PlacedPile? ToPlaced(PlacedStack placed) =>
+        placed is { X: { } x, Y: { } y } ? new PlacedPile(x, y, ToPile(placed.Item)!) : null;
 
     public static ItemPile? ToPile(ItemStack? stack) =>
         stack is null ? null : new ItemPile(stack.ItemInstanceId, stack.ItemId, stack.Quantity);

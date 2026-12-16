@@ -118,19 +118,25 @@ public partial class PlayerAvatar : Node3D
     /// L'ospite dice se è vivo o morto: morendo il corpo cade e resta a terra. Se è già morto la prima volta che se ne sa
     /// qualcosa, è a terra da subito: chi entra dopo non lo vede cadere.
     /// </summary>
-    public void ShowLife(bool isDead)
+    public void ShowLife(bool isDead) => ShowLife(isDead, isDown: false);
+
+    /// <summary>Come <see cref="ShowLife(bool)"/>, e se è KO (SNZ-203): KO cade e resta a terra come da morto, ma striscia.</summary>
+    public void ShowLife(bool isDead, bool isDown)
     {
-        if (isDead && !_isLifeKnown)
+        if ((isDead || isDown) && !_isLifeKnown)
         {
-            Animator.LieDown();
+            Animator.LieDown(isDown);
         }
         else
         {
-            Animator.IsDead = isDead;
+            (Animator.IsDead, Animator.IsDown) = (isDead, isDown);
         }
 
         _isLifeKnown = true;
     }
+
+    /// <summary>Se il giocatore è KO, come l'ha detto l'ospite (SNZ-203).</summary>
+    public bool IsDown => Animator.IsDown;
 
     /// <summary>È stato colpito: la faccia di dolore (SNZ-147). Una parata perfetta non fa male (SNZ-190).</summary>
     public void ShowHurt() => CharacterFace.Of(this)?.Hurt();

@@ -11,7 +11,7 @@ public sealed record ContentTextKey(string Type, string Id, string Key);
 /// Le chiavi dei testi dei contenuti si ricavano dal tipo e dall'ID, non si scrivono nelle definizioni
 /// (ARCHITETTURA §11.2): <c>&lt;tipo&gt;.&lt;id&gt;.name</c> e, dove c'è, <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.
 /// Un tipo nuovo è una riga in <see cref="For"/>; gli stadi delle specie hanno il loro nome
-/// (<c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>, SNZ-21). Classi e job hanno la descrizione che
+/// (<c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>, SNZ-21). Razze (SNZ-195), classi e job hanno la descrizione che
 /// mostra la creazione del personaggio (T-013), gli oggetti quella dell'inventario (T-015, T-016).
 /// </summary>
 public static class ContentTextKeys
@@ -38,7 +38,7 @@ public static class ContentTextKeys
     {
         var keys = new List<ContentTextKey>();
         Add(ItemType, db.Items, hasDescription: true);
-        Add(RaceType, db.Races, hasDescription: false);
+        Add(RaceType, db.Races, hasDescription: true);
         Add(ClassType, db.Classes, hasDescription: true);
         Add(JobType, db.Jobs, hasDescription: true);
         Add("structure", db.Structures, hasDescription: false);

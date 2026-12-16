@@ -28,12 +28,33 @@ public static class Corpses
             return campaign;
         }
 
-        var items = dead.Inventory.OfType<ItemStack>().Concat(new[] { dead.Equipment.Weapon, dead.Equipment.Armor }.OfType<ItemStack>()).ToList();
-        var stripped = dead with { Inventory = [.. dead.Inventory.Select(_ => (ItemStack?)null)], Equipment = CampaignEquipment.Empty };
+        var items = dead.Inventory.Select(placed => placed.Item).Concat(new[] { dead.Equipment.Weapon, dead.Equipment.Armor }.OfType<ItemStack>()).ToList();
+        var stripped = dead with { Inventory = [], Equipment = CampaignEquipment.Empty };
         return campaign with
         {
             Characters = [.. campaign.Characters.Select(character => character.CharacterId == characterId ? stripped : character)],
             Corpses = [.. Of(campaign), new CampaignCorpse(corpseId, characterId, where, gameDay, items)],
+        };
+    }
+
+    /// <summary>
+    /// Qualcuno ha preso dal corpo <paramref name="corpseId"/> (SNZ-43): gli resta <paramref name="left"/>, e se non gli resta niente sparisce.
+    /// Un corpo che non c'è lascia la partita com'è.
+    /// </summary>
+    public static Campaign Loot(Campaign campaign, Guid corpseId, IReadOnlyList<ItemStack> left)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+        ArgumentNullException.ThrowIfNull(left);
+        if (!Of(campaign).Any(corpse => corpse.CorpseId == corpseId))
+        {
+            return campaign;
+        }
+
+        return campaign with
+        {
+            Corpses = [.. Of(campaign)
+                .Where(corpse => corpse.CorpseId != corpseId || left.Count > 0)
+                .Select(corpse => corpse.CorpseId == corpseId ? corpse with { Items = [.. left] } : corpse)],
         };
     }
 

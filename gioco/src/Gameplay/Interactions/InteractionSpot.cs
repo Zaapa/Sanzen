@@ -43,6 +43,23 @@ public partial class InteractionSpot : Node3D
         };
     }
 
+    /// <summary>
+    /// Un posto senza marcatore, che si aggiunge a ciò che invita e ne segue l'origine (SNZ-43: una pila a terra, un corpo), col testo
+    /// <paramref name="invitation"/> e ciò che fa <paramref name="use"/>.
+    /// </summary>
+    public static InteractionSpot On(string name, Func<string> invitation, Action use) => new() { Name = name, _invitation = invitation, _use = use };
+
+    /// <summary>
+    /// Un posto da tenere premuto (SNZ-203, la rianimazione), che non viene da un marcatore: si mette dove serve, anche su chi si muove.
+    /// <paramref name="holding"/> riceve a ogni fotogramma se il tasto è premuto, e i secondi passati; falso una volta quando lo si lascia o il
+    /// posto non invita più.
+    /// </summary>
+    public static InteractionSpot Held(string name, Func<string> invitation, Action<bool, double> holding) =>
+        new() { Name = name, _invitation = invitation, Holding = holding };
+
+    /// <summary>Per un posto da tenere premuto, chi riceve il tasto; <c>null</c> per uno che si usa con un tocco.</summary>
+    public Action<bool, double>? Holding { get; private set; }
+
     /// <summary>Il testo dell'invito, nella lingua di adesso.</summary>
     public string Invitation() => _invitation();
 

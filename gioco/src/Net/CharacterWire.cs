@@ -24,7 +24,7 @@ public static class CharacterWire
         character.Job.Value,
         character.Level,
         character.Experience,
-        [.. character.Inventory.Select(ToNet)],
+        [.. character.Inventory.Select(placed => new NetPlacedItem(placed.X ?? 0, placed.Y ?? 0, ToNet(placed.Item)!))],
         ToNet(character.Equipment.Weapon),
         ToNet(character.Equipment.Armor),
         character.Appearance);
@@ -41,7 +41,7 @@ public static class CharacterWire
         new RaceId(character.Race),
         new ClassId(character.CharacterClass),
         new JobId(character.Job),
-        [.. character.Inventory.Select(FromNet)],
+        [.. character.Inventory.Select(placed => new PlacedStack(placed.X, placed.Y, FromNet(placed.Item)!))],
         new CampaignEquipment(FromNet(character.Weapon), FromNet(character.Armor)),
         location,
         character.Level,
@@ -54,6 +54,13 @@ public static class CharacterWire
     /// <summary>La pila arrivata, o <c>null</c> se non è una pila (una quantità sotto 1, un ID vuoto).</summary>
     public static ItemPile? ToPile(NetItem? item) =>
         item is not { Quantity: > 0 } || string.IsNullOrEmpty(item.ItemId) ? null : new ItemPile(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity);
+
+    /// <summary>La pila nella griglia come viaggia (SNZ-198).</summary>
+    public static NetPlacedItem ToNet(PlacedPile placed) => new(placed.X, placed.Y, ToNet(placed.Pile));
+
+    /// <summary>La pila arrivata nel suo posto della griglia, o <c>null</c> se non è una pila.</summary>
+    public static PlacedPile? ToPlaced(NetPlacedItem? placed) =>
+        placed is not null && ToPile(placed.Item) is { } pile ? new PlacedPile(placed.X, placed.Y, pile) : null;
 
     /// <summary>La pila a terra come testo, che nasce con la sua entità (<see cref="ReplicatedKinds"/>).</summary>
     public static string PileToText(ItemPile pile) => JsonSerializer.Serialize(ToNet(pile), JsonDefaults.Strict);

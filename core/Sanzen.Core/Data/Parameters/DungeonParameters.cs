@@ -7,4 +7,5 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="ReturnProtectionSeconds">
 /// Per quanti secondi non subisce danni chi rientra in partita dentro un dungeon (D-42); maggiore di 0.
 /// </param>
-public sealed record DungeonParameters(int ResetGameMinutes, double ReturnProtectionSeconds);
+/// <param name="Floor">I numeri della composizione di un piano (SNZ-39).</param>
+public sealed record DungeonParameters(int ResetGameMinutes, double ReturnProtectionSeconds, DungeonFloorParameters Floor);

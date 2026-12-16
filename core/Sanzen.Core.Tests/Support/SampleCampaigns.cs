@@ -32,9 +32,8 @@ public static class SampleCampaigns
                     new ClassId("warrior"),
                     new JobId("blacksmith"),
                     [
-                        new ItemStack(SwordInstance, new ItemId(itemId), 1),
-                        null,
-                        new ItemStack(HerbInstance, new ItemId("healing_herb"), 7),
+                        new PlacedStack(0, 0, new ItemStack(SwordInstance, new ItemId(itemId), 1)),
+                        new PlacedStack(2, 0, new ItemStack(HerbInstance, new ItemId("healing_herb"), 7)),
                     ],
                     CampaignEquipment.Empty,
                     new CharacterLocation("base_camp", 12.25f, 0.5f, -3.75f),

@@ -188,7 +188,7 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level))];
         (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, Reach);
-        invite.CanAct = () => level.Visible && Pointer is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead;
+        invite.CanAct = () => level.Visible && Pointer is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
         level.AddChild(invite);
         var plots = GameScenes.Instantiate<PlotHint>(PlotHint.Scene);
         (plots.Level, plots.Player, plots.Invite, plots.Reach) = (level, Place.Player, invite, Reach);

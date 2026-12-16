@@ -19,4 +19,5 @@ public sealed record GameParameters(
     FaceParameters Face,
     EnemyParameters Enemies,
     NoiseParameters Noise,
-    DeathParameters Death);
+    DeathParameters Death,
+    KnockoutParameters Knockout);

@@ -33,9 +33,14 @@ public static class NetProtocol
     /// quella del tiro (SNZ-20: la carica in <see cref="AbilityRequest.Draw"/>, la mira e la carica in <see cref="AbilityUsed"/>), 20
     /// quella del gruppo nei luoghi di prova (SNZ-130: la RPC <c>GatherAt</c>, con cui l'ospite porta tutti in un luogo di prova), 20
     /// quella dello scudo (SNZ-190: <see cref="BodyState.IsGuarding"/> negli stati del proprio personaggio e in quelli delle pedine, e
-    /// <see cref="HealthUpdate.Guard"/>), 21.
+    /// <see cref="HealthUpdate.Guard"/>), 21
+    /// quella dell'inventario a griglia (SNZ-198: le pile coi loro posti in <see cref="NetCharacter.Inventory"/>, <see cref="ItemArrange"/>
+    /// e il posto di arrivo in <see cref="InventoryUpdate.PutAt"/>), 22
+    /// quella del KO (SNZ-203: <see cref="HealthUpdate.Down"/> e <see cref="RescueRequest"/>), 23
+    /// quella dei corpi da svuotare (SNZ-43: <see cref="CorpseTake"/> e la RPC che lo porta, e ciò che il corpo porta nel testo della sua
+    /// entità), 24.
     /// </summary>
-    public const int Version = 21;
+    public const int Version = 24;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

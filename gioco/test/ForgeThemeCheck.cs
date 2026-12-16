@@ -1,0 +1,662 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Validation;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Save;
+using Sanzen.Gameplay.Interactions;
+using Sanzen.UI;
+using Sanzen.World;
+
+namespace Sanzen.Tests;
+
+/// <summary>
+/// Livello 2 di SNZ-75: il tema «Forgia» è il tema di tutto il gioco. Il progetto lo usa (in un .tres di testo), lo schermo di
+/// base è 1920×1080 con canvas_items ed expand, i quattro caratteri hanno la loro OFL, le scene di scenes/ui e scenes/boot non
+/// ritoccano colori né misure dei caratteri, e il tema veste anche OptionButton, CheckBox, schede e campi di testo coi cinque
+/// stati e il focus color brace. Poi, dalla scena principale coi dati veri, ogni schermata di oggi (menu e sotto-schermate,
+/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, caricamento, errori dei dati):
+/// nessun testo sotto 24 px a 1080p, niente fuori dallo schermo a 1280×720, 1920×1080 e 2560×1440, e col controller il focus
+/// si muove e si vede color brace. Con una cartella, salva le catture a 1920×1080 (<see cref="UiPicture"/>).
+/// </summary>
+public static class ForgeThemeCheck
+{
+    public const string ThemePath = "res://scenes/ui/forgia/tema.tres";
+
+    /// <summary>La misura più piccola di un testo a 1080p.</summary>
+    public const int SmallestText = 24;
+
+    // La brace del focus, come in prova/genera_tema_forgia.py.
+    private static readonly Color Ember = Color.FromHtml("#f08a3c");
+    private static readonly Vector2I Base = new(1920, 1080);
+    private static readonly Vector2I[] Sizes = [new(1280, 720), new(1920, 1080), new(2560, 1440)];
+    private static readonly string[] Fonts = ["cinzel", "alegreya_sans", "jetbrains_mono", "pixelify_sans"];
+    private static readonly string[] SceneFolders = ["res://scenes/ui", "res://scenes/boot"];
+
+    // Ogni tipo di controllo coi suoi stili: il tema li deve avere tutti, suoi.
+    private static readonly (string Type, string[] Styles)[] Dressed =
+    [
+        ("Button", ["normal", "hover", "pressed", "disabled", "focus"]),
+        ("OptionButton", ["normal", "hover", "pressed", "disabled", "focus"]),
+        ("CheckBox", ["normal", "hover", "pressed", "disabled", "focus"]),
+        ("CheckButton", ["normal", "hover", "pressed", "disabled", "focus"]),
+        ("LineEdit", ["normal", "focus", "read_only"]),
+        ("TabContainer", ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus", "panel"]),
+        ("TabBar", ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus"]),
+        ("PopupMenu", ["panel", "hover"]),
+        ("HSlider", ["slider", "grabber_area", "focus"]),
+        ("PanelContainer", ["panel"]),
+    ];
+
+    private static readonly (string Type, string[] Icons)[] Iconed =
+    [
+        ("CheckBox", ["checked", "unchecked", "radio_checked", "radio_unchecked"]),
+        ("CheckButton", ["checked", "unchecked"]),
+        ("HSlider", ["grabber", "grabber_highlight"]),
+    ];
+
+    public static async Task<List<string>> Run(Node host, PackedScene mainScene, string? captures)
+    {
+        var failures = new List<string>();
+        var window = host.GetWindow();
+        var size = window.Size;
+        if (captures is not null)
+        {
+            Directory.CreateDirectory(captures);
+        }
+
+        failures.AddRange(Project());
+        failures.AddRange(ScenesDoNotRetouch());
+        failures.AddRange(ThemeDressesEveryControl());
+        if (failures.Count > 0)
+        {
+            // Senza il tema le schermate non hanno niente da provare.
+            return failures;
+        }
+
+        try
+        {
+            var shots = new Shots(host, captures);
+            failures.AddRange(await Samples(host, shots));
+            failures.AddRange(await ErrorsScreen(host, shots));
+            failures.AddRange(await Screens(host, mainScene, shots));
+        }
+        finally
+        {
+            window.Size = size;
+            await Frames(host, 2);
+        }
+
+        return failures;
+    }
+
+    private static List<string> Project()
+    {
+        var failures = new List<string>();
+        var theme = ProjectSettings.GetSetting("gui/theme/custom").AsString();
+        if (theme != ThemePath || !ThemePath.EndsWith(".tres", StringComparison.Ordinal) || ResourceLoader.Load(ThemePath) is not Theme)
+        {
+            failures.Add($"forgia: il tema del progetto è «{theme}», non {ThemePath}");
+        }
+
+        var (width, height) = (ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
+        var (mode, aspect) = (ProjectSettings.GetSetting("display/window/stretch/mode").AsString(), ProjectSettings.GetSetting("display/window/stretch/aspect").AsString());
+        if (width != Base.X || height != Base.Y || mode != "canvas_items" || aspect != "expand")
+        {
+            failures.Add($"forgia: lo schermo di base è {width}×{height}, {mode}, {aspect}; serve {Base.X}×{Base.Y}, canvas_items, expand");
+        }
+
+        foreach (var font in Fonts)
+        {
+            var folder = $"res://asset/font/{font}";
+            var files = DirAccess.GetFilesAt(folder);
+            if (!files.Contains("OFL.txt") || !files.Any(file => file.EndsWith(".ttf", StringComparison.Ordinal)))
+            {
+                failures.Add($"forgia: in {folder} mancano il carattere o la sua OFL.txt");
+            }
+        }
+
+        if (DirAccess.DirExistsAbsolute("res://scenes/ui/direzioni") || ResourceLoader.Exists("res://test/ui_directions_probe.tscn"))
+        {
+            failures.Add("forgia: le direzioni di prova (B, C e il tasto T) ci sono ancora");
+        }
+
+        return failures;
+    }
+
+    private static List<string> ScenesDoNotRetouch()
+    {
+        var failures = new List<string>();
+        foreach (var path in SceneFolders.SelectMany(ScenesUnder))
+        {
+            var text = Godot.FileAccess.GetFileAsString(path);
+            foreach (var forbidden in new[] { "theme_override_colors", "theme_override_font_sizes" })
+            {
+                if (text.Contains(forbidden, StringComparison.Ordinal))
+                {
+                    failures.Add($"forgia: {path} ha ancora {forbidden}");
+                }
+            }
+        }
+
+        return failures;
+    }
+
+    private static IEnumerable<string> ScenesUnder(string folder)
+    {
+        foreach (var file in DirAccess.GetFilesAt(folder).Where(file => file.EndsWith(".tscn", StringComparison.Ordinal)))
+        {
+            yield return $"{folder}/{file}";
+        }
+
+        foreach (var inner in DirAccess.GetDirectoriesAt(folder))
+        {
+            foreach (var path in ScenesUnder($"{folder}/{inner}"))
+            {
+                yield return path;
+            }
+        }
+    }
+
+    private static List<string> ThemeDressesEveryControl()
+    {
+        var failures = new List<string>();
+        if (ResourceLoader.Load(ThemePath) is not Theme theme)
+        {
+            return failures;
+        }
+
+        foreach (var (type, styles) in Dressed)
+        {
+            var missing = styles.Where(style => !theme.HasStylebox(style, type)).ToList();
+            if (missing.Count > 0)
+            {
+                failures.Add($"forgia: il tema non veste {type} ({string.Join(", ", missing)})");
+            }
+        }
+
+        foreach (var (type, icons) in Iconed)
+        {
+            var missing = icons.Where(icon => !theme.HasIcon(icon, type)).ToList();
+            if (missing.Count > 0)
+            {
+                failures.Add($"forgia: il tema non ha le icone di {type} ({string.Join(", ", missing)})");
+            }
+        }
+
+        foreach (var type in theme.GetFontSizeTypeList())
+        {
+            foreach (var name in theme.GetFontSizeList(type))
+            {
+                if (theme.GetFontSize(name, type) < SmallestText)
+                {
+                    failures.Add($"forgia: nel tema {type}/{name} è {theme.GetFontSize(name, type)} px");
+                }
+            }
+        }
+
+        if (theme.DefaultFontSize < SmallestText || (theme.HasConstant("font_size", nameof(MarkPainter)) && theme.GetConstant("font_size", nameof(MarkPainter)) < SmallestText))
+        {
+            failures.Add($"forgia: il testo di base o quello dei segni è sotto {SmallestText} px");
+        }
+
+        return failures;
+    }
+
+    // Il campionario: i controlli che le schermate di oggi non usano ancora tutti, col tema del progetto.
+    private static async Task<List<string>> Samples(Node host, Shots shots)
+    {
+        var failures = new List<string>();
+        var layer = new CanvasLayer();
+        var sheet = SampleSheet.Build();
+        layer.AddChild(sheet);
+        host.AddChild(layer);
+        await Resize(host, Base);
+        var theme = ResourceLoader.Load<Theme>(ThemePath);
+        foreach (var control in Visible(sheet))
+        {
+            var type = control.GetClass();
+            if (control.ThemeTypeVariation.IsEmpty && Dressed.FirstOrDefault(dressed => dressed.Type == type).Styles is { } styles
+                && styles.FirstOrDefault(style => control.GetThemeStylebox(style) != theme.GetStylebox(style, type)) is { } wrong)
+            {
+                failures.Add($"forgia: nel campionario {control.Name} ({type}) non prende «{wrong}» dal tema");
+            }
+        }
+
+        failures.AddRange(TextsAreBigEnough(sheet, "il campionario"));
+        sheet.GetNode<Control>(SampleSheet.FocusedPath).GrabFocus();
+        await Frames(host, 2);
+        await shots.Take(layer, "campionario");
+        host.RemoveChild(layer);
+        layer.Free();
+        return failures;
+    }
+
+    private static async Task<List<string>> ErrorsScreen(Node host, Shots shots)
+    {
+        var screen = GameScenes.Instantiate<ContentErrorsScreen>("res://scenes/boot/content_errors.tscn");
+        host.AddChild(screen);
+        screen.ShowErrors(
+        [
+            new ContentError("dati/oggetti.json", "spada_corta", "damage", "invalid_json", "riga 12"),
+            new ContentError("dati/nemici.json", "lupo", "loot[0].chance", "missing_file", "dati/bottino.json"),
+        ]);
+        await Resize(host, Base);
+        var failures = TextsAreBigEnough(screen, "la schermata degli errori");
+        failures.AddRange(await FitsAtEverySize(host, screen, "la schermata degli errori"));
+        await shots.Take(screen, "errori-dei-dati");
+        host.RemoveChild(screen);
+        screen.Free();
+        return failures;
+    }
+
+    private static async Task<List<string>> Screens(Node host, PackedScene mainScene, Shots shots)
+    {
+        var failures = new List<string>();
+        var probe = await Start(host, mainScene);
+        var content = probe.Simulation!.Content;
+        var memberId = probe.Session.MemberId;
+        Stop(host, probe);
+
+        var characterClass = content.Classes.All.FirstOrDefault(definition => definition.Guard is not null) ?? content.Classes.All[0];
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var campaignId = Guid.NewGuid();
+        var campaign = CharacterCreation.Add(
+            store.Create(campaignId, "La Forgia", "test", DateTimeOffset.Now).Value,
+            content,
+            new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Ettore"), "Ettore", content.Races.All[0].Id, characterClass.Id, content.Jobs.All[0].Id, new CharacterLocation("test_play", 0f, 0f, 0f))).Value;
+        store.Save(campaign, DateTimeOffset.Now);
+
+        var main = await Start(host, mainScene);
+        Localization.SetLanguage("it", persist: false);
+        await Resize(host, Base);
+        if (main.Menu is not { } menu)
+        {
+            Stop(host, main);
+            return ["forgia: la scena principale non ha il menu"];
+        }
+
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, menu, "menu", "il menu principale"));
+        failures.AddRange(await ControllerFocusIsEmber(host, menu.NewGameButton, menu, "il menu principale"));
+
+        menu.ContinueButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await Look(host, shots, main, menu, "continua", "«Continua»"));
+        menu.ContinueScreen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
+
+        menu.HostButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await Look(host, shots, main, menu, "ospita", "«Ospita»"));
+        FakeLobby(menu.HostScreen);
+        failures.AddRange(await Look(host, shots, main, menu, "ospita-sala", "la sala di «Ospita»"));
+        menu.HostScreen.Picker.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
+
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await Look(host, shots, main, menu, "unisciti", "«Unisciti»"));
+        menu.JoinScreen.GetNode<Button>("Back").EmitSignal(BaseButton.SignalName.Pressed);
+
+        menu.OptionsButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await Look(host, shots, main, menu, "opzioni", "le opzioni"));
+        failures.AddRange(await ControllerFocusIsEmber(host, null, menu, "le opzioni"));
+        menu.OptionsScreen.GraphicsButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await Look(host, shots, main, menu, "grafica", "la grafica"));
+        menu.OptionsScreen.GraphicsScreen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.OptionsScreen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(host, 2);
+
+        main.ContinueCampaign(campaignId);
+        await Frames(host, 2);
+        if (main.Inventory is not { } inventory || main.World.GetChild(0) is not TestPlay play)
+        {
+            failures.Add("forgia: con «Continua» la scena non ha l'inventario");
+            Stop(host, main);
+            return failures;
+        }
+
+        for (var i = 0; i < 600 && main.Loading.Covers; i++)
+        {
+            await Frames(host, 1);
+        }
+
+        await Frames(host, 4);
+        failures.AddRange(await InGame(host, shots, main, play, inventory));
+        Stop(host, main);
+        return failures;
+    }
+
+    private static async Task<List<string>> InGame(Node host, Shots shots, Main main, TestPlay play, InventoryScreen inventory)
+    {
+        var failures = new List<string>();
+        var crosshair = play.Camera.Crosshair;
+        var painter = play.Marks.GetNode<MarkPainter>("Painter");
+        if (painter.FontSize < SmallestText)
+        {
+            failures.Add($"forgia: i nomi dei compagni sono a {painter.FontSize} px");
+        }
+
+        // L'invito senza un posto vicino: fermo, col testo d'esempio, perché non si nasconda da sé.
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.ProcessMode = Node.ProcessModeEnum.Disabled;
+        play.AddChild(invite);
+        await Frames(host, 1);
+        var (shown, marks) = (crosshair.Visible, painter.Marks);
+        crosshair.Visible = true;
+        painter.Marks =
+        [
+            new(MarkKind.CompanionInView, new ScreenBox(1180f, 400f, 200f, 44f)) { Text = "Brunilde", Health = 0.65f },
+            new(MarkKind.CompanionAway, new ScreenBox(1730f, 470f, 180f, 56f)) { Text = "Aldo · 42 m", Direction = new System.Numerics.Vector2(1f, 0f), Health = -1f },
+        ];
+        invite.Label.Text = TextTemplateFill("interaction.talk", "name", "Brunilde");
+        invite.Label.Visible = true;
+        play.LevelNotice.ShowLevel(3);
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, main, "hud", "l'HUD"));
+        crosshair.Visible = shown;
+        painter.Marks = marks;
+        play.RemoveChild(invite);
+        invite.Free();
+        play.LevelNotice.Label.Visible = false;
+
+        inventory.Toggle();
+        await Frames(host, 3);
+        failures.AddRange(await Look(host, shots, main, inventory, "inventario", "l'inventario"));
+        failures.AddRange(await ControllerFocusIsEmber(host, null, inventory, "l'inventario"));
+        failures.AddRange(await InventoryGrid(host, shots, main, inventory));
+        inventory.Toggle();
+        await Frames(host, 2);
+
+        main.OpenGameMenu();
+        await Frames(host, 2);
+        if (main.GameMenu is not { } menu)
+        {
+            failures.Add("forgia: il menu in partita non si apre");
+            return failures;
+        }
+
+        failures.AddRange(await Look(host, shots, main, menu, "menu-di-gioco", "il menu in partita"));
+        failures.AddRange(await ControllerFocusIsEmber(host, menu.ResumeButton, menu, "il menu in partita"));
+        ShowPage(menu, menu.Invite);
+        menu.InviteCode.Text = "SZN-4F7Q-K2M9-RX8T";
+        failures.AddRange(await Look(host, shots, main, menu, "menu-di-gioco-invito", "l'invito del menu in partita"));
+        ShowPage(menu, menu.Confirm);
+        menu.ConfirmText.Text = menu.Tr("game_menu.closes_for_all");
+        failures.AddRange(await Look(host, shots, main, menu, "menu-di-gioco-conferma", "la conferma del menu in partita"));
+        ShowPage(menu, menu.Home);
+        menu.OptionsButton.EmitSignal(BaseButton.SignalName.Pressed);
+        failures.AddRange(await Look(host, shots, main, menu, "menu-di-gioco-opzioni", "le opzioni in partita"));
+        menu.Close();
+        await Frames(host, 2);
+
+        main.Loading.Cover("place.campo_base.name");
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, main.Loading, "caricamento", "«Caricamento…»"));
+        main.Loading.Uncover();
+        return failures;
+    }
+
+    // SNZ-81: la griglia con oggetti di ogni misura, l'arma indossata, la cintura e una pila a terra; poi un oggetto preso che entra
+    // (verde) e uno che non entra (rosso), e la stessa schermata in inglese.
+    private static async Task<List<string>> InventoryGrid(Node host, Shots shots, Main main, InventoryScreen screen)
+    {
+        if (screen.Carried is not { } carried || main.Simulation?.Content is not { } content)
+        {
+            return ["forgia: l'inventario non ha il personaggio"];
+        }
+
+        var inventory = carried.Inventory;
+        foreach (var placed in inventory.Placed.ToList())
+        {
+            inventory.Set(inventory.SlotAt(placed.X, placed.Y), null);
+        }
+
+        var items = content.Items;
+        var weapon = items.All.FirstOrDefault(item => item.Kind == Sanzen.Core.Data.Definitions.ItemKind.Weapon && item.ClassTags.Any(carried.CharacterClass.Tags.Contains));
+        var layout = new (int X, int Y, string Id, int Quantity)[]
+        {
+            (0, 0, "leather_armor", 1), (2, 0, "short_bow", 1), (4, 0, "iron_sword", 1), (5, 0, "iron_ore", 14), (6, 0, "iron_ore", 20),
+            (7, 0, "healing_potion", 4), (2, 1, "coin", 250), (5, 1, "iron_ore", 3), (0, 2, "iron_sword", 1),
+        };
+        foreach (var (x, y, id, quantity) in layout)
+        {
+            if (items.TryGet(new Sanzen.Core.Data.Ids.ItemId(id), out var item) && inventory.Fits(inventory.SlotAt(x, y), item.Id))
+            {
+                inventory.Set(inventory.SlotAt(x, y), new Sanzen.Core.Rules.Inventory.ItemPile(Guid.NewGuid(), item.Id, quantity));
+            }
+        }
+
+        if (weapon is not null && inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == weapon.Id) is var worn and >= 0)
+        {
+            screen.Grid.Choose(worn);
+            screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        screen.Exchange?.Drop(inventory.SlotAt(5, 1));
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 3);
+        screen.SlotButtons[inventory.SlotAt(5, 0)].GrabFocus();
+        var failures = await Look(host, shots, main, screen, "inventario-griglia", "la griglia dell'inventario");
+
+        // Pannelli verticali ai lati: l'inventario e ciò che sta a terra lasciano libera almeno metà dello schermo.
+        var width = screen.GetViewportRect().Size.X;
+        var taken = screen.Panel.GetGlobalRect().Size.X + (screen.NearbySection.Visible ? screen.NearbySection.GetGlobalRect().Size.X : 0f);
+        if (!screen.NearbySection.Visible || taken > width / 2f || screen.Panel.GetGlobalRect().Position.X < width / 2f)
+        {
+            failures.Add($"forgia: l'inventario e la pila a terra occupano {taken} px su {width} ({screen.Panel.GetGlobalRect().Size.X} + {screen.NearbySection.GetGlobalRect().Size.X}), o la pila a terra non si vede");
+        }
+
+        // Presa l'armatura per la sua cella in alto a sinistra, il riquadro verde sulle celle libere della terza riga.
+        screen.SlotButtons[0].GrabFocus();
+        screen.Grid.Choose(0);
+        screen.SlotButtons[inventory.SlotAt(3, 2)].GrabFocus();
+        await Frames(host, 2);
+        if (screen.Grid.Aim.ThemeTypeVariation != "DropFits")
+        {
+            failures.Add($"forgia: l'armatura presa sulle celle libere non è verde ({screen.Grid.Aim.ThemeTypeVariation})");
+        }
+
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-presa", "l'armatura presa"));
+        screen.SlotButtons[inventory.SlotAt(4, 0)].GrabFocus();
+        screen.Grid.Choose(inventory.SlotAt(4, 0));
+        await Frames(host, 2);
+        if (screen.Grid.Aim.ThemeTypeVariation != "DropBlocked")
+        {
+            failures.Add($"forgia: l'armatura presa sopra la spada non è rossa ({screen.Grid.Aim.ThemeTypeVariation})");
+        }
+
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-non-entra", "l'armatura che non entra"));
+        screen.Grid.Release();
+        Sanzen.Boot.Localization.SetLanguage("en", persist: false);
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-en", "l'inventario in inglese"));
+        Sanzen.Boot.Localization.SetLanguage("it", persist: false);
+        await Frames(host, 2);
+        return failures;
+    }
+
+    private static string TextTemplateFill(string key, string name, string value) =>
+        Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate(key), new Dictionary<string, string> { [name] = value });
+
+    private static void ShowPage(GameMenu menu, Control page)
+    {
+        foreach (var each in menu.Panel.GetChildren().OfType<Control>())
+        {
+            each.Visible = each == page;
+        }
+    }
+
+    // La sala di «Ospita» con dei valori d'esempio, senza aprire la rete: è una fotografia.
+    private static void FakeLobby(HostScreen screen)
+    {
+        screen.Picker.Visible = false;
+        screen.Lobby.Visible = true;
+        screen.LobbyTitle.Text = TextTemplateFill("menu.host.lobby_title", "name", "La Forgia");
+        screen.InviteCode.Text = "SZN-4F7Q-K2M9-RX8T";
+        screen.RelayStatus.Text = screen.Tr("menu.host.relay_open");
+        screen.RelayStatus.Visible = true;
+        screen.PortStatus.Text = TextTemplateFill("menu.host.port_open", "port", "59500");
+        screen.Addresses.Text = Sanzen.Core.Data.Localization.TextTemplate.Fill(screen.Tr("menu.host.addresses"), new Dictionary<string, string> { ["addresses"] = "192.168.1.20", ["port"] = "59500" });
+        screen.Players.Text = Sanzen.Core.Data.Localization.TextTemplate.Fill(screen.Tr("menu.host.players"), new Dictionary<string, string> { ["count"] = "2", ["max"] = "4" });
+        screen.CopyButton.GrabFocus();
+    }
+
+    // Una schermata: i testi abbastanza grandi, dentro lo schermo alle tre misure, e la cattura.
+    private static async Task<List<string>> Look(Node host, Shots shots, Main main, Node root, string name, string what)
+    {
+        await Frames(host, 2);
+        var failures = TextsAreBigEnough(root, what);
+        failures.AddRange(await FitsAtEverySize(host, root, what));
+        await shots.Take(main, name);
+        return failures;
+    }
+
+    private static List<string> TextsAreBigEnough(Node root, string what)
+    {
+        var small = Visible(root)
+            .Where(control => control is Label or Button or LineEdit or TabBar or TabContainer or TextEdit)
+            .Where(control => control.GetThemeFontSize("font_size") < SmallestText)
+            .Select(control => $"{control.Name} {control.GetThemeFontSize("font_size")} px")
+            .ToList();
+        return small.Count == 0 ? [] : [$"forgia: in {what} ci sono testi sotto {SmallestText} px: {string.Join(", ", small.Take(5))}"];
+    }
+
+    // Col controller il focus si muove, e la voce che lo prende ha il bordo color brace.
+    private static async Task<List<string>> ControllerFocusIsEmber(Node host, Control? first, Node root, string what)
+    {
+        first?.GrabFocus();
+        await Send(host, new InputEventJoypadButton { Device = 0, ButtonIndex = JoyButton.DpadDown, Pressed = true });
+        var viewport = host.GetViewport();
+        if (viewport.GuiGetFocusOwner() is not { } focus || !root.IsAncestorOf(focus) || focus == first)
+        {
+            return [$"forgia: in {what} la croce in giù del controller non sposta il focus ({viewport.GuiGetFocusOwner()?.Name})"];
+        }
+
+        // Una cella della griglia (SNZ-81) non disegna il focus da sola: lo disegna il riquadro del cursore, alla misura della pila sotto.
+        var style = (focus.GetParent()?.GetParent() is InventoryGrid grid
+            ? grid.CursorFrame.Visible ? grid.CursorFrame.GetThemeStylebox("panel") : null
+            : focus.GetThemeStylebox("focus")) as StyleBoxFlat;
+        var width = style is null ? 0 : Math.Max(Math.Max(style.BorderWidthLeft, style.BorderWidthRight), Math.Max(style.BorderWidthTop, style.BorderWidthBottom));
+        return style is not null && width >= 2 && Near(style.BorderColor, Ember)
+            ? []
+            : [$"forgia: in {what} il focus di {focus.Name} non è un bordo color brace"];
+    }
+
+    // Il tema scrive i colori con quattro cifre: basta che siano quelli a meno di un centesimo.
+    private static bool Near(Color a, Color b) => Math.Abs(a.R - b.R) < 0.01f && Math.Abs(a.G - b.G) < 0.01f && Math.Abs(a.B - b.B) < 0.01f && Math.Abs(a.A - b.A) < 0.01f;
+
+    // Niente esce dallo schermo: ogni Control visibile sta dentro, alle tre misure; lo schermo di base resta 1920×1080.
+    private static async Task<List<string>> FitsAtEverySize(Node host, Node root, string what)
+    {
+        var failures = new List<string>();
+        foreach (var size in Sizes)
+        {
+            await Resize(host, size);
+            var view = host.GetViewport().GetVisibleRect();
+            if (!view.Size.IsEqualApprox(Base))
+            {
+                failures.Add($"forgia: a {size.X}×{size.Y} lo schermo dell'interfaccia è {view.Size} e non {Base.X}×{Base.Y}");
+            }
+
+            var outside = Visible(root)
+                .Where(control => control.Size is { X: > 0f, Y: > 0f } && !view.Grow(1f).Encloses(control.GetGlobalRect()))
+                .Select(control => $"{control.Name} {control.GetGlobalRect()}")
+                .ToList();
+            if (outside.Count > 0)
+            {
+                failures.Add($"forgia: a {size.X}×{size.Y} {what} esce dallo schermo: {string.Join(", ", outside.Take(5))}");
+            }
+        }
+
+        await Resize(host, Base);
+        return failures;
+    }
+
+    private static IEnumerable<Control> Visible(Node node)
+    {
+        if (node is CanvasItem { Visible: false } || node is CanvasLayer { Visible: false })
+        {
+            yield break;
+        }
+
+        if (node is Control control)
+        {
+            yield return control;
+        }
+
+        for (var i = 0; i < node.GetChildCount(); i++)
+        {
+            foreach (var inner in Visible(node.GetChild(i)))
+            {
+                yield return inner;
+            }
+        }
+    }
+
+    private static async Task Resize(Node host, Vector2I size)
+    {
+        host.GetWindow().Size = size;
+        await Frames(host, 2);
+        host.GetWindow().Size = size;
+        await Frames(host, 2);
+    }
+
+    private static async Task Send(Node host, InputEvent pressed)
+    {
+        Input.ParseInputEvent(pressed);
+        await Frames(host, 1);
+        var released = (InputEvent)pressed.Duplicate();
+        if (released is InputEventJoypadButton button)
+        {
+            button.Pressed = false;
+        }
+
+        Input.ParseInputEvent(released);
+        await Frames(host, 1);
+    }
+
+    private static async Task Frames(Node host, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private static async Task<Main> Start(Node host, PackedScene mainScene)
+    {
+        var main = mainScene.Instantiate<Main>();
+        main.DebugCommandsOverride = false;
+        host.AddChild(main);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        return main;
+    }
+
+    private static void Stop(Node host, Main main)
+    {
+        host.RemoveChild(main);
+        main.Free();
+    }
+
+    // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.
+    private sealed class Shots(Node host, string? folder)
+    {
+        public async Task Take(Node root, string name)
+        {
+            if (folder is null)
+            {
+                return;
+            }
+
+            await Frames(host, 2);
+            var picture = new UiPicture(Base);
+            picture.Backdrop(new Color(0.42f, 0.5f, 0.56f), new Color(0.3f, 0.32f, 0.26f));
+            picture.Paint(root);
+            var path = Path.Combine(folder, $"{name}.png");
+            var error = picture.ToImage().SavePng(path);
+            GD.Print($"[test-interfaccia] cattura {path}: {error}");
+        }
+    }
+}

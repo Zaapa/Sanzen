@@ -538,7 +538,7 @@ carta_stelle 13.5 6.1 14 90
 lampada_soffitto 8 8.1 12.5 175
 catena 8 10 12.5 0
 catena 8 11.125 12.5 0
-luce_lampada 8 8.1 12.5 0 luce 1.4 7
+luce_lampada 7.2 8.1 14.45 0 luce 1.4 7
 insegna_laboratorio 10.5 2.6 1.5 0
 pianta_vaso 6.2 0 1.4 10
 pianta_vaso 9.8 0 1.4 80

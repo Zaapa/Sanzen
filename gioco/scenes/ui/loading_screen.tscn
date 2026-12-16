@@ -1,20 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/UI/LoadingScreen.cs" id="1_loading"]
+[ext_resource type="PackedScene" path="res://scenes/ui/forgia/sfondo.tscn" id="2_backdrop"]
 
 [node name="LoadingScreen" type="CanvasLayer"]
 process_mode = 3
 layer = 15
 script = ExtResource("1_loading")
 
-[node name="Back" type="ColorRect" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.08, 0.07, 0.07, 1)
+[node name="Back" parent="." instance=ExtResource("2_backdrop")]
 
 [node name="Text" type="Label" parent="."]
 anchors_preset = 15
@@ -23,21 +17,21 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 32
 text = "menu.loading"
 horizontal_alignment = 1
 vertical_alignment = 1
+theme_type_variation = &"LoadingLabel"
 
 [node name="Place" type="Label" parent="."]
 anchors_preset = 14
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_top = 36.0
-offset_bottom = 76.0
+offset_top = 48.0
+offset_bottom = 100.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 vertical_alignment = 1
+theme_type_variation = &"SubheaderLabel"

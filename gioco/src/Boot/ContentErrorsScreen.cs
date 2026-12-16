@@ -18,7 +18,7 @@ public partial class ContentErrorsScreen : CanvasLayer
     private const string ErrorKeyPrefix = "error.";
 
     /// <summary>Il testo della lista, come si vede a schermo.</summary>
-    public string ListText => GetNode<Label>("Margin/Rows/Scroll/List").Text;
+    public string ListText => GetNode<Label>("Margin/Frame/Rows/Scroll/List").Text;
 
     private IReadOnlyList<CoreError> _errors = [];
 
@@ -35,8 +35,8 @@ public partial class ContentErrorsScreen : CanvasLayer
     // Anche cambiando lingua mentre la schermata è aperta, senza riavviare.
     private void Refresh()
     {
-        GetNode<Label>("Margin/Rows/Title").Text = Tr(TitleKey);
-        GetNode<Label>("Margin/Rows/Scroll/List").Text = string.Join("\n", _errors.Select(Line));
+        GetNode<Label>("Margin/Frame/Rows/Title").Text = Tr(TitleKey);
+        GetNode<Label>("Margin/Frame/Rows/Scroll/List").Text = string.Join("\n", _errors.Select(Line));
     }
 
     private string Line(CoreError error) => error is ContentError content

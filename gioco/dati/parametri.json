@@ -5,7 +5,20 @@
   },
   "dungeon": {
     "resetGameMinutes": 720,
-    "returnProtectionSeconds": 3.0
+    "returnProtectionSeconds": 3.0,
+    "floor": {
+      "rooms": 8,
+      "mainPathMin": 4,
+      "mainPathMax": 6,
+      "deviationsMin": 1,
+      "deviationsMax": 3,
+      "secretZones": 1,
+      "fightStreak": 2,
+      "enemyChance": 0.6,
+      "lootChance": 0.3,
+      "breakableChance": 0.5,
+      "themeBlend": [0, 0, 10, 20]
+    }
   },
   "player": {
     "maxHealth": 100,
@@ -32,8 +45,8 @@
     "damagePerLevel": 2
   },
   "inventory": {
-    "slots": 12,
-    "maxStack": 20,
+    "width": 8,
+    "height": 5,
     "giveDistance": 3.0,
     "pickUpDistance": 2.5
   },
@@ -88,5 +101,13 @@
     "corpseDays": 3,
     "bedClearance": 0.4,
     "voidDepth": 30.0
+  },
+  "knockout": {
+    "seconds": 30.0,
+    "rescueSeconds": 3.0,
+    "rescueReach": 1.8,
+    "rescueHealthShare": 0.3,
+    "crawlShare": 0.04,
+    "enemies": "ignore"
   }
 }

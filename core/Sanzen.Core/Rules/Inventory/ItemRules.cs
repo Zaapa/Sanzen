@@ -9,14 +9,15 @@ namespace Sanzen.Core.Rules.Inventory;
 
 /// <summary>
 /// Le regole dei posti e delle pile (T-015), uguali per ogni <see cref="IItemContainer"/>: oggetti uguali e
-/// impilabili stanno in un posto solo fino a <c>inventory.maxStack</c>, gli altri uno per posto. Spostare
+/// impilabili stanno in un posto solo fino al <c>maxStack</c> dell'oggetto (SNZ-198), gli altri uno per posto. Spostare
 /// (lasciare a terra, raccogliere, dare) mette quanto entra nel contenitore di arrivo, prima nelle pile
-/// uguali e poi nei posti vuoti, e lascia il resto dov'era; se non entra niente l'esito è
+/// uguali e poi nel primo posto dove l'oggetto entra (nella griglia dell'inventario, il primo in ordine di lettura con tutte le sue
+/// celle libere: <see cref="IItemContainer.Fits"/>), e lascia il resto dov'era; se non entra niente l'esito è
 /// <see cref="InventoryErrorCodes.InventoryFull"/>. Indossare confronta i <c>classTags</c> dell'oggetto coi
 /// <c>tags</c> della classe: nessun ramo sulla classe né sull'oggetto.
 /// </summary>
 /// <param name="items">Il registro degli oggetti, per sapere se un oggetto si impila e che cosa porta.</param>
-/// <param name="parameters">I parametri dell'inventario: pila massima e distanza per dare.</param>
+/// <param name="parameters">I parametri dell'inventario: la griglia e le distanze per dare e raccogliere.</param>
 /// <param name="newInstanceId">Le identità delle pile nuove nate da una divisione (Core non le inventa da sé).</param>
 public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParameters parameters, Func<Guid> newInstanceId)
 {
@@ -24,8 +25,11 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     private readonly InventoryParameters _parameters = parameters;
     private readonly Func<Guid> _newInstanceId = newInstanceId;
 
-    /// <summary>Quanti oggetti <paramref name="itemId"/> stanno in un posto.</summary>
-    public int MaxStackOf(ItemId itemId) => _items.Get(itemId).Stackable ? _parameters.MaxStack : 1;
+    /// <summary>Quanti oggetti <paramref name="itemId"/> stanno in un posto: il <c>maxStack</c> dell'oggetto.</summary>
+    public int MaxStackOf(ItemId itemId) => _items.Get(itemId).MaxStack;
+
+    /// <summary>Un inventario di personaggio vuoto, con la griglia dei parametri.</summary>
+    public CharacterInventory NewInventory() => CharacterInventory.Empty(_items, _parameters);
 
     /// <summary>
     /// Aggiunge <paramref name="quantity"/> oggetti nuovi (una raccolta, un acquisto); l'esito dice quanti sono
@@ -94,6 +98,61 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         return Result<int>.Success(placed);
     }
 
+    /// <summary>
+    /// Sposta <paramref name="quantity"/> oggetti dal posto <paramref name="slot"/> al posto <paramref name="to"/> dello stesso
+    /// contenitore (SNZ-198): sopra una pila dello stesso oggetto se ne aggiungono fino al suo massimo e il resto resta dov'era; altrove
+    /// l'oggetto va solo se tutte le sue celle sono libere (senza contare quelle che lascia, se si sposta tutta la pila), con la sua
+    /// identità se si sposta tutta. L'esito dice quanti; se non si sposta niente è <see cref="InventoryErrorCodes.DoesNotFit"/> e
+    /// niente cambia.
+    /// </summary>
+    public Result<int> Arrange(IItemContainer inventory, int slot, int quantity, int to)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        var source = Source(inventory, slot, quantity, out var refused);
+        if (source is null)
+        {
+            return Result<int>.Failure([refused!]);
+        }
+
+        if (to == slot || to < 0 || to >= inventory.Slots.Count)
+        {
+            return Failure<int>(InventoryErrorCodes.DoesNotFit, $"dal posto {slot} al posto {to}");
+        }
+
+        int moved;
+        if (inventory.Slots[to] is { } there && there.ItemId == source.ItemId)
+        {
+            moved = Math.Min(quantity, MaxStackOf(source.ItemId) - there.Quantity);
+            if (moved <= 0)
+            {
+                return Failure<int>(InventoryErrorCodes.DoesNotFit, $"la pila del posto {to} è piena");
+            }
+
+            inventory.Set(to, there with { Quantity = there.Quantity + moved });
+        }
+        else
+        {
+            var whole = quantity == source.Quantity;
+            if (!inventory.Fits(to, source.ItemId, whole ? slot : null))
+            {
+                return Failure<int>(InventoryErrorCodes.DoesNotFit, $"{source.ItemId.Value} non entra nel posto {to}");
+            }
+
+            moved = quantity;
+            if (whole)
+            {
+                inventory.Set(slot, null);
+                inventory.Set(to, source);
+                return Result<int>.Success(moved);
+            }
+
+            inventory.Set(to, new ItemPile(_newInstanceId(), source.ItemId, quantity));
+        }
+
+        inventory.Set(slot, moved == source.Quantity ? null : source with { Quantity = source.Quantity - moved });
+        return Result<int>.Success(moved);
+    }
+
     /// <summary>Lascia a terra (in <paramref name="ground"/>) oggetti del posto <paramref name="slot"/>.</summary>
     public Result<int> Drop(IItemContainer from, int slot, int quantity, IItemContainer ground) => Move(from, slot, quantity, ground);
 
@@ -130,6 +189,15 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         if (!Holds(inventory, slot, change.Pile.ItemId))
         {
             return Failure<int>(InventoryErrorCodes.SlotEmpty, $"posto {slot} senza {change.Pile.ItemId.Value}");
+        }
+
+        if (change.PutAt is { } to)
+        {
+            // Uno spostamento deciso dall'ospite si rifà uguale, o non si rifà.
+            var moved = Arrange(inventory, slot, change.Pile.Quantity, to);
+            return !moved.IsSuccess ? Result<int>.Failure(moved.Errors)
+                : moved.Value == change.Pile.Quantity ? Result<int>.Success(0)
+                : Failure<int>(InventoryErrorCodes.DoesNotFit, $"spostati {moved.Value} di {change.Pile.Quantity}");
         }
 
         var removed = Remove(inventory, slot, change.Pile.Quantity);
@@ -190,11 +258,26 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         }
 
         // Armi e armature non si impilano (lo vogliono la validazione dei dati e la lettura del salvataggio):
-        // la pila è da uno, e il posto che lascia accoglie ciò che si toglie. Una pila da più di uno è un
-        // difetto, e CharacterEquipment la rifiuta prima che qualcosa cambi.
+        // la pila è da uno. Una pila da più di uno è un difetto, e CharacterEquipment la rifiuta prima che qualcosa
+        // cambi. Ciò che si toglie va nelle celle lasciate libere, se ci entra, se no nel primo posto dove entra
+        // (SNZ-198); se non entra da nessuna parte non si cambia niente.
         var previous = equipment[target];
         equipment.Set(target, source);
-        from.Set(slot, previous);
+        from.Set(slot, null);
+        if (previous is null)
+        {
+            return Result<EquipmentSlot>.Success(target);
+        }
+
+        var back = from.Fits(slot, previous.ItemId) ? slot : FirstFit(from, previous.ItemId);
+        if (back is not { } free)
+        {
+            from.Set(slot, source);
+            equipment.Set(target, previous);
+            return Full<EquipmentSlot>(previous.ItemId);
+        }
+
+        from.Set(free, previous);
         return Result<EquipmentSlot>.Success(target);
     }
 
@@ -258,7 +341,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
             }
         }
 
-        while (placed < quantity && FirstEmpty(to) is { } empty)
+        while (placed < quantity && FirstFit(to, itemId) is { } empty)
         {
             var added = Math.Min(quantity - placed, maxStack);
             var identity = placed == 0 && added == quantity && keepIdentity is { } kept ? kept : _newInstanceId();
@@ -269,12 +352,13 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         return placed;
     }
 
-    private static int? FirstEmpty(IItemContainer container)
+    /// <summary>Il primo posto, in ordine, dove una pila di <paramref name="itemId"/> entra; <c>null</c> se non entra da nessuna parte.</summary>
+    private static int? FirstFit(IItemContainer container, ItemId itemId)
     {
-        var slots = container.Slots;
-        for (var index = 0; index < slots.Count; index++)
+        var count = container.Slots.Count;
+        for (var index = 0; index < count; index++)
         {
-            if (slots[index] is null)
+            if (container.Fits(index, itemId))
             {
                 return index;
             }

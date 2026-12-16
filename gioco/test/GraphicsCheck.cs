@@ -104,7 +104,7 @@ public sealed class GraphicsCheck
             Localization.SetLanguage(language, persist: false);
             await Frames(2);
             var size = options.GetCombinedMinimumSize();
-            Expect(size.X <= 1152f && size.Y <= 620f, $"in {language} la pagina chiede {size} pixel");
+            Expect(size.X <= 1920f && size.Y <= 1040f, $"in {language} la pagina chiede {size} pixel");
             foreach (var raw in page.FindChildren("*", nameof(Label), true, false).Cast<Label>().Select(label => label.Atr(label.Text))
                          .Concat(page.FindChildren("*", nameof(Button), true, false).Cast<Button>().Select(button => button.Atr(button.Text)))
                          .Where(text => text.Contains("menu.", StringComparison.Ordinal)))
@@ -192,7 +192,7 @@ public sealed class GraphicsCheck
         Tap(JoyButton.A);
         var page = await OpenThePage(menu.OptionsScreen!);
         var size = menu.Panel.GetCombinedMinimumSize();
-        Expect(_host.GetTree().Paused && size.X <= 1152f && size.Y <= 648f, $"in partita il gioco non è in pausa o la pagina chiede {size} pixel");
+        Expect(_host.GetTree().Paused && size.X <= 1920f && size.Y <= 1080f, $"in partita il gioco non è in pausa o la pagina chiede {size} pixel");
         foreach (var level in Enum.GetValues<GraphicsLevel>().Reverse())
         {
             Press(page, $"level.{Name(level)}");

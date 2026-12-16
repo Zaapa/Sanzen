@@ -9,8 +9,9 @@ using Sanzen.Core.Tests.Support;
 namespace Sanzen.Core.Tests.Rules.Inventory;
 
 /// <summary>
-/// Gli oggetti e le classi di prova dell'inventario, letti dal disco come nel gioco: due impilabili, due
-/// armi per classi diverse, un'armatura per tutti. Quattro posti, pile da dieci, si dà entro 2,5 metri e si raccoglie entro 1,5.
+/// Gli oggetti e le classi di prova dell'inventario, letti dal disco come nel gioco: due impilabili da dieci, due
+/// armi per classi diverse, un'armatura per tutti, tutti da una cella; e, per la griglia (SNZ-198), una lancia 1×2, un'ascia 2×1 e una
+/// corazza 2×2. Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5.
 /// </summary>
 internal static class InventoryTestContent
 {
@@ -19,8 +20,14 @@ internal static class InventoryTestContent
     public static readonly ItemId Sword = new("test_sword");
     public static readonly ItemId Bow = new("test_bow");
     public static readonly ItemId Armor = new("test_armor");
+    public static readonly ItemId Spear = new("test_spear");
+    public static readonly ItemId Axe = new("test_axe");
+    public static readonly ItemId Plate = new("test_plate");
 
-    public static InventoryParameters Parameters { get; } = new(Slots: 4, MaxStack: 10, GiveDistance: 2.5, PickUpDistance: 1.5);
+    public static InventoryParameters Parameters { get; } = new(Width: 4, Height: 1, GiveDistance: 2.5, PickUpDistance: 1.5);
+
+    /// <summary>Le celle della griglia delle regole.</summary>
+    public static int Slots => Parameters.Width * Parameters.Height;
 
     public static ContentDb Content { get; } = Load();
 
@@ -37,18 +44,29 @@ internal static class InventoryTestContent
 
     public static Guid Id(int number) => new($"00000000-0000-0000-0000-{number:D12}");
 
-    public static CharacterInventory NewInventory() => new(Parameters.Slots);
+    public static CharacterInventory NewInventory() => WithCells([]);
+
+    /// <summary>Un inventario con la griglia delle regole e le pile <paramref name="cells"/>, cella per cella.</summary>
+    public static CharacterInventory WithCells(IEnumerable<ItemPile?> cells) => new(Parameters.Width, Parameters.Height, SizeOf, cells);
+
+    /// <summary>Un inventario di <paramref name="width"/> × <paramref name="height"/> celle, vuoto.</summary>
+    public static CharacterInventory Grid(int width, int height) => new(width, height, SizeOf);
+
+    public static Sanzen.Core.Common.CellSize SizeOf(ItemId itemId) => Content.Items.Get(itemId).Size;
 
     private static ContentDb Load()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
             .Write("oggetti.json", """
                 { "entries": [
-                  { "id": "test_ore", "kind": "resource", "stackable": true },
-                  { "id": "test_potion", "kind": "potion", "stackable": true },
+                  { "id": "test_ore", "kind": "resource", "maxStack": 10 },
+                  { "id": "test_potion", "kind": "potion", "maxStack": 10 },
                   { "id": "test_sword", "kind": "weapon", "damage": 6, "classTags": ["melee"] },
                   { "id": "test_bow", "kind": "weapon", "damage": 5, "classTags": ["ranged"] },
-                  { "id": "test_armor", "kind": "armor", "damageReduction": 2 }
+                  { "id": "test_armor", "kind": "armor", "damageReduction": 2 },
+                  { "id": "test_spear", "kind": "weapon", "damage": 4, "width": 1, "height": 2 },
+                  { "id": "test_axe", "kind": "weapon", "damage": 5, "width": 2, "height": 1 },
+                  { "id": "test_plate", "kind": "armor", "damageReduction": 4, "width": 2, "height": 2 }
                 ] }
                 """)
             .Write("classi.json", """

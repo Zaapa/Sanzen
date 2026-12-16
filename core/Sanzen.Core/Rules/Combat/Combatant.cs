@@ -81,6 +81,18 @@ public sealed class Combatant
         ProtectedSeconds = Math.Max(ProtectedSeconds, seconds);
     }
 
+    /// <summary>
+    /// Se a vita zero va KO invece di morire (SNZ-203): solo un personaggio con un compagno in piedi nella partita. Lo tiene aggiornato chi decide
+    /// (<see cref="Knockouts.Allow"/>, a ogni passo); da soli resta falso, e si muore come prima.
+    /// </summary>
+    public bool CanGoDown { get; set; }
+
+    /// <summary>
+    /// Se i colpi dei nemici lasciano stare questo personaggio quando è KO (SNZ-210, <c>knockout.enemies</c> a <c>ignore</c>): un colpo già partito
+    /// o di un altro goblin, che arriva a KO fatto, non fa niente e non lo uccide. Lo tiene aggiornato <see cref="Knockouts.Allow"/>.
+    /// </summary>
+    public bool SparedWhenDown { get; set; }
+
     /// <summary>I secondi in cui schiva ancora i colpi (SNZ-113); 0 se non sta schivando.</summary>
     public double DodgeSecondsLeft { get; private set; }
 

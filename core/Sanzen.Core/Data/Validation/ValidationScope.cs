@@ -47,6 +47,12 @@ public sealed class ValidationScope
         }
     }
 
+    /// <summary>
+    /// La griglia dell'inventario dei parametri (<c>inventory.width</c> × <c>inventory.height</c>, SNZ-198), per chi deve starci dentro;
+    /// <c>null</c> se i parametri non si sono letti (il loro errore c'è già).
+    /// </summary>
+    public CellSize? InventoryGrid => _content.HasParameters ? new CellSize(_content.Parameters.Inventory.Width, _content.Parameters.Inventory.Height) : null;
+
     /// <summary>Una probabilità sta fra 0 e 1, estremi compresi.</summary>
     public void RequireProbability(double value, string field)
     {

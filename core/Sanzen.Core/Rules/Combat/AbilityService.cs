@@ -121,6 +121,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     private static string? WhyNotNow(Combatant caster, AbilityId abilityId, double earlySeconds) =>
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
+        : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : null;
