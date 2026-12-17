@@ -278,6 +278,8 @@ hud.level_up,Livello {level},Level {level}
 controls.action.inventory_toggle,Apri e chiudi l'inventario,Open and close the inventory
 item.iron_ore.name,Minerale di ferro,Iron ore
 item.iron_ore.desc,Un pezzo di roccia col ferro dentro: alla Fucina diventa metallo.,A lump of rock with iron inside: at the Forge it becomes metal.
+item.healing_herb.name,Erba medicinale,Healing herb
+item.healing_herb.desc,Un ciuffo di germogli accesi colto nella regione: serve alle pozioni.,A tuft of glowing sprouts picked in the region: it goes into potions.
 item.coin.name,Moneta,Coin
 item.coin.desc,Una moneta di rame consumata: in città la prendono tutti.,A worn copper coin: everyone in town takes it.
 item.healing_potion.name,Pozione di cura,Healing potion
@@ -301,6 +303,13 @@ recipe.forged_sword.name,Spada forgiata,Forged sword
 recipe.reinforced_bow.name,Arco rinforzato,Reinforced bow
 recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
 recipe.iron_helmet.name,Elmo di ferro,Iron helmet
+structure.laboratory.name,Laboratorio,Laboratory
+recipe.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
+recipe.vigor_potion.name,Pozione del vigore,Vigor potion
+item.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
+item.greater_healing_potion.desc,"Distillata al Laboratorio: chiude le ferite il doppio di quella della città.","Distilled at the Laboratory: it closes wounds twice as well as the one from town."
+item.vigor_potion.name,Pozione del vigore,Vigor potion
+item.vigor_potion.desc,"Amara e calda: per un minuto ogni colpo pesa di più.","Bitter and warm: for a minute every blow lands harder."
 crafting.needs_job,Serve il job {job},Requires the {job} job
 crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
 crafting.craft,Lavora,Craft

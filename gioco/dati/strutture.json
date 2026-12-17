@@ -1,5 +1,6 @@
 {
   "entries": [
-    { "id": "forge", "store": { "width": 6, "height": 4 } }
+    { "id": "forge", "store": { "width": 6, "height": 4 } },
+    { "id": "laboratory", "store": { "width": 6, "height": 4 } }
   ]
 }

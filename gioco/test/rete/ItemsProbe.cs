@@ -29,7 +29,7 @@ namespace Sanzen.Tests.Net;
 /// dell'inventario (SNZ-198) decide l'ospite: chi chiede di mettere un'armatura sopra un'altra o fuori dalla griglia è respinto, uno
 /// spostamento su celle libere passa, e l'ospite tiene la stessa griglia del client. Alla Fucina (SNZ-27, SNZ-216) il prodotto va nel deposito
 /// della struttura, che decide l'ospite, si salva con la partita e vedono tutti; col deposito pieno la lavorazione non parte; dal deposito
-/// una pila va nello zaino, col pulsante o trascinandola.
+/// una pila va nello zaino, col pulsante o trascinandola. Al Laboratorio (SNZ-28) solo l'Alchimista lavora le erbe in pozioni.
 /// I processi si aspettano coi file dei passi nella cartella comune. Tutto sul loopback, con le porte date da
 /// strumenti/test-oggetti, l'unico che la lancia.
 /// </summary>
@@ -53,6 +53,12 @@ public partial class ItemsProbe : Node
     private static readonly StructureId Forge = new("forge");
     private static readonly RecipeId HelmetRecipe = new("iron_helmet");
     private static readonly ItemId Helmet = new("iron_helmet");
+    private static readonly StructureId Laboratory = new("laboratory");
+    private static readonly RecipeId StrongPotionRecipe = new("greater_healing_potion");
+    private static readonly RecipeId VigorRecipe = new("vigor_potion");
+    private static readonly ItemId Herb = new("healing_herb");
+    private static readonly ItemId StrongPotion = new("greater_healing_potion");
+    private static readonly ItemId Vigor = new("vigor_potion");
     private static readonly JobId Alchemist = new("alchemist");
 
     // Un oggetto da una cella che riempie la griglia: le monete non le conta nessun passo.
@@ -314,6 +320,17 @@ public partial class ItemsProbe : Node
         Step("aldo-in-deposito");
         Carry((Ore, 7));
 
+        // 0b. SNZ-28: al Laboratorio Aldo, Fabbro, vede «Serve il job Alchimista» e le ricette spente.
+        var laboratory = _main.Crafting!;
+        laboratory.Open(Laboratory);
+        await NextFrame();
+        laboratory.Select(StrongPotionRecipe);
+        var dimmed = laboratory.RecipeButtons.Count >= 2 && laboratory.RecipeButtons.All(CraftingScreen.IsDimmed);
+        Check(laboratory.TitleLabel.Text == "Laboratorio" && laboratory.JobLabel.Text == "Serve il job Alchimista" && dimmed && laboratory.CraftButton.Disabled,
+            $"al Laboratorio senza il job: «{laboratory.TitleLabel.Text}», «{laboratory.JobLabel.Text}», {laboratory.RecipeButtons.Count} ricette spente {dimmed}, «Lavora» spento {laboratory.CraftButton.Disabled}");
+        laboratory.Close();
+        await NextFrame();
+
         // 1. Lascia a terra, dopo aver fatto due passi.
         await Walk("move_right", 0.3);
         await PressItem(Ore, () => Screen.DropButton);
@@ -442,6 +459,15 @@ public partial class ItemsProbe : Node
         Check(Count(Ore) == 5 && Count(Helmet) == 0 && !Play!.Play!.Carried!.Settling && Screen.MessageLabel.Text == "Questa ricetta è di un altro job",
             $"l'ospite rifiuta la ricetta a chi non ha il job: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{Screen.MessageLabel.Text}»)");
         forge.Close();
+
+        // 0b. SNZ-28: al Laboratorio Bruna, Alchimista, fa le due pozioni dalle erbe: i materiali vanno via, le pozioni nel suo deposito.
+        Carry((Herb, 5), (Ore, 1));
+        var strong = await CraftAt(Laboratory, StrongPotionRecipe);
+        var vigor = await CraftAt(Laboratory, VigorRecipe);
+        await WaitUntil(() => InStore(Vigor, Laboratory) == 1, 5);
+        Check(Count(Herb) == 0 && Count(Ore) == 0 && InStore(StrongPotion, Laboratory) == 1 && InStore(Vigor, Laboratory) == 1
+            && strong == "Pronto: Pozione di cura forte è nel deposito" && vigor == "Pronto: Pozione del vigore è nel deposito",
+            $"al Laboratorio: addosso {Count(Herb)} erbe e {Count(Ore)} minerali, nel deposito {InStore(StrongPotion, Laboratory)} e {InStore(Vigor, Laboratory)} pozioni («{strong}», «{vigor}»)");
         for (var slot = 0; slot < before.Count; slot++)
         {
             Mine.Set(slot, before[slot]);
@@ -619,15 +645,17 @@ public partial class ItemsProbe : Node
     }
 
     /// <summary>Apre la Fucina, sceglie e lavora la ricetta <paramref name="recipe"/> e aspetta la risposta; poi la chiude e dice il messaggio a schermo.</summary>
-    private async Task<string> CraftAtForge(RecipeId recipe, bool waitForMessage = true)
+    private Task<string> CraftAtForge(RecipeId recipe, bool waitForMessage = true) => CraftAt(Forge, recipe, waitForMessage);
+
+    private async Task<string> CraftAt(StructureId structure, RecipeId recipe, bool waitForMessage = true)
     {
         var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
-        forge.Open(Forge);
+        forge.Open(structure);
         await NextFrame();
-        var tile = forge.RecipeButtonOf(recipe) ?? throw new InvalidOperationException($"la Fucina non ha la ricetta {recipe.Value}");
+        var tile = forge.RecipeButtonOf(recipe) ?? throw new InvalidOperationException($"{structure.Value} non ha la ricetta {recipe.Value}");
         tile.EmitSignal(BaseButton.SignalName.Pressed);
         await NextFrame();
-        Check(forge.Selected == recipe && !forge.CraftButton.Disabled, $"alla Fucina «{tile.Text}» si sceglie e «{forge.CraftButton.Text}» si preme ({forge.JobLabel.Text})");
+        Check(forge.Selected == recipe && !forge.CraftButton.Disabled, $"a {forge.TitleLabel.Text} «{tile.Text}» si sceglie e «{forge.CraftButton.Text}» si preme ({forge.JobLabel.Text})");
         forge.CraftButton.EmitSignal(BaseButton.SignalName.Pressed);
         if (waitForMessage)
         {
@@ -674,8 +702,8 @@ public partial class ItemsProbe : Node
     }
 
     /// <summary>Quanti <paramref name="item"/> ci sono nel deposito della Fucina, come lo vede questo PC.</summary>
-    private int InStore(ItemId item) =>
-        Match.Items?.Stores?.Of(Forge)?.Slots.Where(pile => pile?.ItemId == item).Sum(pile => pile!.Quantity) ?? -1;
+    private int InStore(ItemId item, StructureId? structure = null) =>
+        Match.Items?.Stores?.Of(structure ?? Forge)?.Slots.Where(pile => pile?.ItemId == item).Sum(pile => pile!.Quantity) ?? -1;
 
     /// <summary>Addosso solo queste pile (il comando della prova), e il rapporto all'ospite.</summary>
     private void Carry(params (ItemId Item, int Quantity)[] piles)

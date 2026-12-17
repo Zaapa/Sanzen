@@ -791,7 +791,10 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
-  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
+  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più. Una pozione può portare in `oggetti.json`, oltre a `heal`, i
+  suoi `effects` (SNZ-28), con i tipi e i gestori delle abilità (`heal`, `modifier` a tempo) e la stessa validazione di `abilita.json`:
+  `Potions.Drink` li fa su chi beve, e una pozione con degli effetti si beve anche a vita piena. Il tasto rapido beve la prima pozione
+  dell'inventario, in ordine di lettura; il Laboratorio (struttura `laboratory`, job `alchemist`) è soli dati, come la Fucina.
 
   **La lavorazione** (SNZ-27, `protocolVersion` 25, dopo il 24 dei corpi di SNZ-43) segue lo stesso ordine. Il client chiede
   (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha

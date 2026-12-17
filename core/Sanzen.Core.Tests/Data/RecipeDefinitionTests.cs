@@ -1,4 +1,5 @@
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
@@ -45,6 +46,23 @@ public class RecipeDefinitionTests
                 Assert.True(Value(product) > Value(plain), $"{product.Id.Value} ({Value(product)}) non supera {plain.Id.Value} ({Value(plain)})");
             }
         }
+    }
+
+    [Fact]
+    public void RealData_TheLaboratoryBrewsAStrongerHealingPotionAndOneWithAnotherEffect_AllForTheAlchemist()
+    {
+        // SNZ-28: il Laboratorio sono soli dati; la cura supera la pozione della città, l'altra usa un effetto registrato (modifier a tempo).
+        var content = RealContent();
+        var laboratory = content.Recipes.All.Where(recipe => recipe.StructureId == new StructureId("laboratory")).ToList();
+        var products = laboratory.Select(recipe => content.Items.Get(recipe.Product.ItemId)).ToList();
+        var town = content.Items.Get(new ItemId("healing_potion"));
+
+        Assert.True(laboratory.Count >= 2, $"il Laboratorio ha {laboratory.Count} ricette");
+        Assert.All(laboratory, recipe => Assert.Equal(new JobId("alchemist"), recipe.Job));
+        Assert.All(products, item => Assert.Equal(ItemKind.Potion, item.Kind));
+        Assert.Contains(products, item => item.Heal > town.Heal);
+        Assert.Contains(products, item => item.Effects.OfType<ModifierEffectDef>().Any(effect => effect.DurationSeconds > 0));
+        Assert.All(laboratory.SelectMany(recipe => recipe.Ingredients), ingredient => Assert.NotEqual(ItemKind.Potion, content.Items.Get(ingredient.ItemId).Kind));
     }
 
     [Fact]
