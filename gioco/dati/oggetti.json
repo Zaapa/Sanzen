@@ -10,6 +10,9 @@
     { "id": "reinforced_bow", "kind": "weapon", "width": 2, "height": 1, "damage": 8, "classTags": ["ranged"], "model": "mod_arco_corto" },
     { "id": "iron_breastplate", "kind": "armor", "width": 2, "height": 2, "damageReduction": 4, "model": "mod_corazza_guerriero" },
     { "id": "iron_helmet", "kind": "armor", "damageReduction": 3, "model": "amb_elmo" },
+    { "id": "greater_healing_potion", "kind": "potion", "maxStack": 10, "heal": 60, "model": "amb_pozione_cura" },
+    { "id": "vigor_potion", "kind": "potion", "maxStack": 10, "model": "amb_ampolle",
+      "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 60 } ] },
     { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta" }
   ]
 }

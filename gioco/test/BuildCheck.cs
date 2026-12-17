@@ -109,6 +109,22 @@ public sealed class BuildCheck
         await Stand(new Vector3(anvil.X + 0.5f, 0f, anvil.Z + 0.5f));
         Expect(Places.Invite!.Chosen?.Marker?.Kind == LevelMarkerKind.Structure && Places.Invite.Label.Text == "Lavora: Fucina", $"all'incudine si legge «{Places.Invite.Label.Text}»");
 
+        // SNZ-216: la Fucina costruita ha il suo deposito, che si salva col suo lotto. L'elmo costa 3 minerali: ne restano 2.
+        Give(Ore, 3);
+        Places.Invite.Chosen?.Use();
+        await Frames(1);
+        var crafting = _main.Crafting!;
+        crafting.Select(new RecipeId("iron_helmet"));
+        crafting.CraftButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        var helmets = crafting.Work?.Stores?.Of(Forge)?.Slots.Sum(pile => pile?.ItemId == new ItemId("iron_helmet") ? pile.Quantity : 0) ?? -1;
+        var file = SaveLocation.OpenStorage().ReadAllText(CampaignStore.PathOf(campaign));
+        var onPlot = JsonNode.Parse(file)?["baseCamp"]?["plots"]?[0]?["store"]?.AsArray().Count ?? 0;
+        Expect(crafting.Visible && crafting.MessageLabel.Text == "Pronto: Elmo di ferro è nel deposito" && helmets == 1 && onPlot == 1,
+            $"alla Fucina costruita «{crafting.MessageLabel.Text}», nel deposito {helmets} elmi, {onPlot} pile nel deposito del lotto salvato");
+        crafting.Close();
+        await Frames(1);
+
         // Su un altro lotto la Fucina non c'è più; chi ci sta sopra quando nasce il Laboratorio va sul bordo.
         var other = Plot("58_58");
         await Stand(new Vector3(other.X, 0f, other.Z));

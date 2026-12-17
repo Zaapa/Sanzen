@@ -7,4 +7,8 @@ namespace Sanzen.Core.Save;
 /// lotto (<c>&lt;x&gt;_&lt;z&gt;</c> del suo marcatore, <c>Levels/Plots.IdOf</c>) e la struttura, da <c>strutture.json</c>. I lotti
 /// liberi non si scrivono.
 /// </summary>
-public sealed record CampaignPlot(string PlotId, StructureId StructureId);
+/// <param name="Store">
+/// Il deposito della struttura (SNZ-216, dalla versione 11), con le pile al loro posto; <c>null</c> se la struttura non ne ha uno o è
+/// vuoto. Solo sul disco: in memoria i depositi stanno in <see cref="Campaign.StructureStores"/>, e li sposta <see cref="CampaignCodec"/>.
+/// </param>
+public sealed record CampaignPlot(string PlotId, StructureId StructureId, IReadOnlyList<PlacedStack>? Store = null);

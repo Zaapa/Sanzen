@@ -42,8 +42,7 @@ public class CraftingTests
 
         Assert.True(crafted.IsSuccess, string.Join("; ", crafted.Errors));
         Assert.Equal(["test_ore×2", "test_coal×1", "test_blade×1", "-", "-", "-"], Describe(chest));
-        Assert.Equal(1, crafted.Value.Delivered!.Quantity);
-        Assert.Null(crafted.Value.Left);
+        Assert.Equal(1, crafted.Value.Delivered.Quantity);
         var made = Assert.IsType<ItemCrafted>(Assert.Single(published));
         Assert.Equal(new ItemCrafted(BladeRecipe, Forge, Blade, 1), made);
     }
@@ -98,9 +97,9 @@ public class CraftingTests
     }
 
     [Fact]
-    public void WhatDoesNotFitIsLeftForTheGround()
+    public void WhenTheWholeProductDoesNotFitNothingChangesAndNothingIsPublished()
     {
-        // Due posti: il minerale libera il primo, i chiodi ne riempiono uno e mezzo, il resto non entra.
+        // SNZ-216: mai a terra. Due posti: il minerale libera il primo, ma dei dodici chiodi ne entrerebbero dieci: la lavorazione non parte.
         var chest = new TestChest(2);
         chest.Set(0, new ItemPile(InventoryTestContent.Id(1), Ore, 1));
         chest.Set(1, new ItemPile(InventoryTestContent.Id(2), Blade, 1));
@@ -108,30 +107,108 @@ public class CraftingTests
 
         var crafted = crafting.Craft(NailRecipe, Smith, chest, chest);
 
-        Assert.True(crafted.IsSuccess, string.Join("; ", crafted.Errors));
-        Assert.Equal(["test_nail×10", "test_blade×1"], Describe(chest));
-        Assert.Equal(10, crafted.Value.Delivered!.Quantity);
-        Assert.Equal(Nail, crafted.Value.Left!.ItemId);
-        Assert.Equal(2, crafted.Value.Left.Quantity);
-        Assert.NotEqual(crafted.Value.Delivered.ItemInstanceId, crafted.Value.Left.ItemInstanceId);
-        Assert.Equal(new ItemCrafted(NailRecipe, Forge, Nail, 12), Assert.Single(published));
+        Assert.Equal(CraftingErrorCodes.StoreFull, Assert.Single(crafted.Errors).Code);
+        Assert.Equal(["test_ore×1", "test_blade×1"], Describe(chest));
+        Assert.Equal(InventoryTestContent.Id(1), chest.Slots[0]!.ItemInstanceId);
+        Assert.Empty(published);
     }
 
     [Fact]
-    public void AFullContainerStillGetsTheProductOnTheGround()
+    public void AFullStoreRefusesTheCraftAndTheMaterialsStay()
     {
-        var chest = new TestChest(1);
-        chest.Set(0, new ItemPile(InventoryTestContent.Id(1), Blade, 1));
+        var store = new TestChest(1);
+        store.Set(0, new ItemPile(InventoryTestContent.Id(1), Blade, 1));
         var inventory = new TestChest(2);
-        NewRules().Add(inventory, Ore, 1);
+        NewRules().Add(inventory, Ore, 3);
+        var crafting = NewCrafting(out var published);
+
+        var crafted = crafting.Craft(NailRecipe, Smith, inventory, store);
+
+        Assert.Equal(CraftingErrorCodes.StoreFull, Assert.Single(crafted.Errors).Code);
+        Assert.Equal(["test_ore×3", "-"], Describe(inventory));
+        Assert.Equal(["test_blade×1"], Describe(store));
+        Assert.Empty(published);
+    }
+
+    [Fact]
+    public void TheProductGoesToTheStoreOfTheStructureAndTheMaterialsLeaveTheInventory()
+    {
+        // SNZ-216: il deposito della Fucina è una griglia della misura scritta in strutture.json.
+        var stores = new StructureStores(Content.Structures, id => Content.Items.Get(id).Size);
+        var store = stores.Of(Forge)!;
+        var inventory = new TestChest(4);
+        var rules = NewRules();
+        rules.Add(inventory, Ore, 6);
+        rules.Add(inventory, Coal, 1);
+        var crafting = NewCrafting(out var published);
+
+        var crafted = crafting.Craft(BladeRecipe, Smith, inventory, store);
+
+        Assert.True(crafted.IsSuccess, string.Join("; ", crafted.Errors));
+        Assert.Equal((3, 2), (store.Width, store.Height));
+        Assert.Equal(["test_ore×1", "-", "-", "-"], Describe(inventory));
+        var placed = Assert.Single(store.Placed);
+        Assert.Equal((0, 0, Blade, 1), (placed.X, placed.Y, placed.Pile.ItemId, placed.Pile.Quantity));
+        Assert.Equal(new ItemCrafted(BladeRecipe, Forge, Blade, 1), Assert.Single(published));
+    }
+
+    [Fact]
+    public void AStructureWithoutAStoreSizeHasNoStore()
+    {
+        var stores = new StructureStores(Content.Structures, id => Content.Items.Get(id).Size);
+
+        Assert.NotNull(stores.Of(Forge));
+        Assert.Same(stores.Of(Forge), stores.Of(Forge));
+        Assert.Null(stores.Of(Lab));
+        Assert.Null(stores.Of(new StructureId("test_none")));
+    }
+
+    [Fact]
+    public void AStoreIsReadBackWithItsPilesInTheirPlaces()
+    {
+        var stores = new StructureStores(Content.Structures, id => Content.Items.Get(id).Size);
+
+        Assert.True(stores.Load(Forge, [new PlacedPile(2, 0, new ItemPile(InventoryTestContent.Id(7), Blade, 1))]));
+        Assert.False(stores.Load(Forge, [new PlacedPile(3, 0, new ItemPile(InventoryTestContent.Id(8), Ore, 1))]));
+        Assert.False(stores.Load(Lab, []));
+
+        var placed = Assert.Single(stores.Of(Forge)!.Placed);
+        Assert.Equal((2, 0, InventoryTestContent.Id(7)), (placed.X, placed.Y, placed.Pile.ItemInstanceId));
+        Assert.Equal([Forge], [.. stores.All.Select(entry => entry.Structure)]);
+    }
+
+    [Fact]
+    public void TakingFromTheStorePutsThePileInTheInventory()
+    {
+        var store = new TestChest(2);
+        store.Set(1, new ItemPile(InventoryTestContent.Id(1), Ore, 4));
+        var inventory = new TestChest(2);
+        inventory.Set(0, new ItemPile(InventoryTestContent.Id(2), Blade, 1));
         var crafting = NewCrafting(out _);
 
-        var crafted = crafting.Craft(NailRecipe, Smith, inventory, chest);
+        var taken = crafting.TakeFromStore(store, 1, Ore, 4, inventory);
 
-        Assert.True(crafted.IsSuccess);
-        Assert.Null(crafted.Value.Delivered);
-        Assert.Equal(12, crafted.Value.Left!.Quantity);
-        Assert.Equal(["-", "-"], Describe(inventory));
+        Assert.True(taken.IsSuccess, string.Join("; ", taken.Errors));
+        Assert.Equal(new ItemPile(InventoryTestContent.Id(1), Ore, 4), taken.Value);
+        Assert.Equal(["-", "-"], Describe(store));
+        Assert.Equal(["test_blade×1", "test_ore×4"], Describe(inventory));
+    }
+
+    [Fact]
+    public void TakingWhatIsNoLongerThereOrIntoAFullInventoryChangesNothing()
+    {
+        var store = new TestChest(2);
+        store.Set(0, new ItemPile(InventoryTestContent.Id(1), Blade, 1));
+        var inventory = new TestChest(1);
+        inventory.Set(0, new ItemPile(InventoryTestContent.Id(2), Blade, 1));
+        var crafting = NewCrafting(out _);
+
+        Assert.Equal(CraftingErrorCodes.StoreChanged, Assert.Single(crafting.TakeFromStore(store, 1, Blade, 1, inventory).Errors).Code);
+        Assert.Equal(CraftingErrorCodes.StoreChanged, Assert.Single(crafting.TakeFromStore(store, 0, Ore, 1, inventory).Errors).Code);
+        Assert.Equal(CraftingErrorCodes.StoreChanged, Assert.Single(crafting.TakeFromStore(store, 0, Blade, 2, inventory).Errors).Code);
+        Assert.Equal(InventoryErrorCodes.InventoryFull, Assert.Single(crafting.TakeFromStore(store, 0, Blade, 1, inventory).Errors).Code);
+        Assert.Equal(["test_blade×1", "-"], Describe(store));
+        Assert.Equal(["test_blade×1"], Describe(inventory));
     }
 
     [Fact]
@@ -197,7 +274,7 @@ public class CraftingTests
             .Write("job.json", """{ "entries": [ { "id": "test_smith" }, { "id": "test_brewer" } ] }""")
             .Write("strutture.json", """
                 { "entries": [
-                  { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge" },
+                  { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 } },
                   { "id": "test_lab", "job": "test_brewer", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_lab" }
                 ] }
                 """)

@@ -18,9 +18,16 @@ namespace Sanzen.Core.Data.Definitions;
 /// </param>
 public sealed record StructureDef(StructureId Id, JobId Job, IReadOnlyList<RecipeItem> Cost, string Visual) : IContentDef<StructureId>
 {
+    /// <summary>
+    /// Il deposito dove finisce il prodotto delle sue ricette (SNZ-216), una griglia di questa misura che vive con la struttura costruita;
+    /// <c>null</c> per una struttura che non lavora.
+    /// </summary>
+    public StoreSize? Store { get; init; }
+
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
+        Store?.Validate(scope, "store");
         scope.RequireReference(Job, "job");
         if (Cost.Count == 0)
         {

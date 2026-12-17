@@ -58,6 +58,14 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     /// <summary>La lavorazione delle ricette (SNZ-27); senza, nessuna ricetta si lavora.</summary>
     public CraftingRules? Crafting { get; set; }
 
+    /// <summary>
+    /// I depositi delle strutture (SNZ-216): su chi decide quelli veri, dove va il prodotto e che si salvano con la partita; sul client
+    /// come li dice l'ospite (<see cref="Receive(StoreContents?)"/>). Senza, nessuna ricetta si lavora.
+    /// </summary>
+    public StructureStores? Stores { get; set; }
+
+    public event Action? StoresChanged;
+
     /// <summary>La costruzione sui lotti (SNZ-26); senza, non si costruisce niente.</summary>
     public BuildingRules? Building { get; set; }
 
@@ -182,6 +190,27 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         own.Settling = match.IsClient;
         match.RequestCraft(new CraftRequest(recipe.Value));
+    }
+
+    /// <summary>
+    /// Chiede di mettere nello zaino la pila del posto <paramref name="slot"/> del deposito di <paramref name="structure"/> (SNZ-216), com'è
+    /// a schermo; decide l'ospite, e se intanto la pila è cambiata la risposta è un no.
+    /// </summary>
+    public void TakeFromStore(StructureId structure, int slot)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        if (Stores?.Of(structure) is not { } store || slot < 0 || slot >= store.Slots.Count || store.Slots[slot] is not { } pile)
+        {
+            Answered?.Invoke(CraftingErrorCodes.StoreChanged);
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestStoreTake(new StoreTake(structure.Value, slot, pile.ItemId.Value, pile.Quantity));
     }
 
     /// <summary>
@@ -556,9 +585,10 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
     /// <summary>
     /// Il peer, che ha il job <paramref name="job"/>, lavora la ricetta <paramref name="recipe"/> con <see cref="CraftingRules"/> sul suo
-    /// inventario (SNZ-27): i materiali si tolgono e il prodotto entra nello stesso passo, e ciò che non entra va a terra accanto a lui;
-    /// poi si salva una volta sola, e solo dopo lo sa chi ha chiesto: i cambi uno per uno, nell'ordine, e per ultima la risposta. Un
-    /// no (job, materiali, morto) non cambia niente, e ha sempre il suo codice: la riuscita è <see cref="IRecipeWork.Crafted"/>.
+    /// inventario (SNZ-27): i materiali si tolgono e il prodotto entra nel deposito della struttura (SNZ-216) nello stesso passo, mai a
+    /// terra; poi si salva una volta sola, e solo dopo lo sa chi ha chiesto: i cambi uno per uno, nell'ordine, e per ultima la risposta, e
+    /// tutti il deposito nuovo. Un no (job, materiali, deposito pieno, morto) non cambia niente, e ha sempre il suo codice: la riuscita è
+    /// <see cref="IRecipeWork.Crafted"/>.
     /// </summary>
     public void DecideCraft(int peer, RecipeId recipe, JobId job)
     {
@@ -568,13 +598,21 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
-        if (Crafting is null || PartyOf(peer) is not { } from || match.PositionOf(peer) is not { } at)
+        if (Crafting is null || PartyOf(peer) is not { } from || match.PositionOf(peer) is null)
         {
             Answer(peer, IRecipeWork.Unavailable);
             return;
         }
 
-        var crafted = Crafting.Craft(recipe, job, from.Inventory, from.Inventory);
+        // Il prodotto va nel deposito della struttura della ricetta (SNZ-216). Una ricetta che non c'è ha il suo no dalla lavorazione.
+        var store = Crafting.RecipeOf(recipe) is { } known ? Stores?.Of(known.StructureId) : null;
+        if (store is null && Crafting.RecipeOf(recipe) is not null)
+        {
+            Answer(peer, IRecipeWork.Unavailable);
+            return;
+        }
+
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory);
         if (!crafted.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");
@@ -583,30 +621,115 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         }
 
         var made = crafted.Value;
-        if (made.Left is { } left)
-        {
-            PlaceOnGround(left, at);
-        }
-
         var changes = new List<InventoryChange>();
         if (from.Member is { } member)
         {
             changes.AddRange(made.Taken.Select(taken => member.Ledger.Took(taken.Slot, taken.Pile)));
-            if (made.Delivered is { } delivered)
-            {
-                changes.Add(member.Ledger.Added(delivered));
-            }
         }
 
         var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
-        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered?.Quantity ?? 0} nell'inventario, {made.Left?.Quantity ?? 0} a terra");
+        var structure = Crafting.RecipeOf(recipe)!.StructureId;
+        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered.ItemId.Value} ×{made.Delivered.Quantity} nel deposito di {structure.Value}");
+        AnnounceStore(structure);
         foreach (var change in changes)
         {
             Tell(peer, change, false, null);
         }
 
-        Tell(peer, null, true, OwnError(from, notSaved) ?? (made.Left is null ? IRecipeWork.Crafted : IRecipeWork.CraftedOnGround));
+        Tell(peer, null, true, OwnError(from, notSaved) ?? IRecipeWork.Crafted);
     }
+
+    /// <summary>
+    /// Il peer chiede di mettere nello zaino una pila del deposito di una struttura (SNZ-216), con <see cref="CraftingRules.TakeFromStore"/>:
+    /// la pila esce dal deposito ed entra nello zaino nello stesso passo, si salva una volta sola, poi tutti sanno il deposito nuovo e chi ha
+    /// chiesto il suo cambio e la risposta. Un no (la pila è cambiata, lo zaino è pieno, morto) non cambia niente.
+    /// </summary>
+    public void DecideStoreTake(int peer, StoreTake? take)
+    {
+        if (match.IsDead(peer))
+        {
+            Answer(peer, InventoryErrorCodes.Dead);
+            return;
+        }
+
+        if (Crafting is null || PartyOf(peer) is not { } to)
+        {
+            Answer(peer, IRecipeWork.Unavailable);
+            return;
+        }
+
+        var structure = take is null ? default : new StructureId(take.StructureId);
+        if (take is null || Stores?.Of(structure) is not { } store)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende da un deposito che non c'è ({take?.StructureId})");
+            Answer(peer, CraftingErrorCodes.StoreChanged);
+            return;
+        }
+
+        var taken = Crafting.TakeFromStore(store, take.Slot, new ItemId(take.ItemId), take.Quantity, to.Inventory);
+        if (!taken.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId} ({taken.Errors[0]})");
+            Answer(peer, taken.Errors[0].Code);
+            return;
+        }
+
+        var added = to.Member?.Ledger.Added(taken.Value);
+        var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
+        GD.Print($"{Tag} il peer {peer} prende dal deposito di {take.StructureId}: {taken.Value.ItemId.Value} ×{taken.Value.Quantity}");
+        AnnounceStore(structure);
+        Tell(peer, added, true, OwnError(to, notSaved) ?? IRecipeWork.Taken);
+    }
+
+    /// <summary>Sull'ospite: i depositi di tutte le strutture che ne hanno uno, al client <paramref name="peer"/> appena entrato (SNZ-216).</summary>
+    public void WelcomeStores(int peer, IEnumerable<StructureId> structures)
+    {
+        ArgumentNullException.ThrowIfNull(structures);
+        foreach (var structure in structures)
+        {
+            if (Stores?.Of(structure) is { } store)
+            {
+                match.SendStore(peer, ContentsOf(structure, store));
+            }
+        }
+    }
+
+    /// <summary>Sul client: un deposito com'è per l'ospite (SNZ-216); illeggibile o che non sta nella griglia, si scarta.</summary>
+    public void Receive(StoreContents? contents)
+    {
+        if (contents is null || Stores is null)
+        {
+            GD.PushError($"{Tag} deposito illeggibile o senza depositi: scartato");
+            return;
+        }
+
+        var placed = contents.Items.Select(entry => CharacterWire.ToPile(entry.Item) is { } pile ? new PlacedPile(entry.X, entry.Y, pile) : null).ToList();
+        if (placed.Any(entry => entry is null) || !Stores.Load(new StructureId(contents.StructureId), placed.OfType<PlacedPile>()))
+        {
+            GD.PushError($"{Tag} il deposito di {contents.StructureId} non sta nella sua griglia: scartato");
+            return;
+        }
+
+        StoresChanged?.Invoke();
+    }
+
+    // Il deposito cambiato: a tutti i client, e alla schermata di questo PC.
+    private void AnnounceStore(StructureId structure)
+    {
+        if (Stores?.Of(structure) is { } store && match.Session is { } session && match.IsHost)
+        {
+            var contents = ContentsOf(structure, store);
+            foreach (var peer in session.PeersInWorld)
+            {
+                match.SendStore(peer, contents);
+            }
+        }
+
+        StoresChanged?.Invoke();
+    }
+
+    private static StoreContents ContentsOf(StructureId structure, CharacterInventory store) =>
+        new(structure.Value, [.. store.Placed.Select(placed => new NetPlacedItem(placed.X, placed.Y, CharacterWire.ToNet(placed.Pile)))]);
 
     /// <summary>
     /// Il peer costruisce una struttura su un lotto del campo base (SNZ-26), con <see cref="BuildingRules"/> sul suo inventario: il costo

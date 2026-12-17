@@ -11,4 +11,10 @@ public static class CraftingErrorCodes
 
     /// <summary>Nel contenitore non ci sono tutti i materiali, quanti ne servono.</summary>
     public const string MissingMaterials = "crafting_missing_materials";
+
+    /// <summary>Il prodotto non entra tutto nel deposito della struttura (SNZ-216): la lavorazione non parte.</summary>
+    public const string StoreFull = "crafting_store_full";
+
+    /// <summary>La pila chiesta dal deposito non c'è più com'era (l'ha presa un altro): niente cambia.</summary>
+    public const string StoreChanged = "crafting_store_changed";
 }

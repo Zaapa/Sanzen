@@ -235,6 +235,11 @@
 > `.livello` di `edifici/`); le regole in `Core/Rules/Building`, l'edificio sul lotto in `Levels/Plots.Placement` e `LevelLibrary.PlanOf(nome,
 > costruiti)`; il marcatore `lotto` ha la sua rotazione. Salvataggio alla versione 9 (`baseCamp`), `protocolVersion` 27 coi messaggi
 > `BuildRequest` (24) e `BaseCampUpdate` (25). La prova `test-costruire` (§9.6).
+>
+> **Versione 1.56** (17/12/2026, card SNZ-216 e SNZ-28): la schermata di lavorazione unica col deposito delle strutture (§6.1 «Il deposito
+> delle strutture»): `strutture.json` porta `store`, il prodotto va nel deposito; `protocolVersion` 28 coi messaggi `StoreTake` (26) e
+> `StoreContents` (27); salvataggio alla versione 11, col deposito di una struttura costruita nel suo lotto (§8.2). Il Laboratorio è soli
+> dati, e una pozione può avere `effects` (§6.1 «La pozione»).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -797,20 +802,39 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
-  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
+  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più. Una pozione può portare in `oggetti.json`, oltre a `heal`, i
+  suoi `effects` (SNZ-28), con i tipi e i gestori delle abilità (`heal`, `modifier` a tempo) e la stessa validazione di `abilita.json`:
+  `Potions.Drink` li fa su chi beve, e una pozione con degli effetti si beve anche a vita piena. Il tasto rapido beve la prima pozione
+  dell'inventario, in ordine di lettura; il Laboratorio (struttura `laboratory`, job `alchemist`) è soli dati, come la Fucina.
 
   **La lavorazione** (SNZ-27, `protocolVersion` 25, dopo il 24 dei corpi di SNZ-43) segue lo stesso ordine. Il client chiede
   (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha
   nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
-  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta, mette a terra accanto
-  ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta e uno per il prodotto, e per ultima
-  la risposta, sempre con un codice: `crafting_done`, o `crafting_left_on_ground` se una parte è a terra, per una riuscita (solo
-  allora la schermata dice «Pronto»); `crafting_wrong_job`, `crafting_missing_materials`, `items_dead` o `crafting_unavailable` (personaggio,
-  posto o job che l'ospite non ha) per un rifiuto. Da soli decide
-  questo PC, con lo stesso codice. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` apre
+  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta nel **deposito della
+  struttura** (SNZ-216) e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta, e per ultima la risposta,
+  sempre con un codice: `crafting_done` per una riuscita (solo allora la schermata dice «Pronto»); `crafting_wrong_job`,
+  `crafting_missing_materials`, `crafting_store_full` (il prodotto non entra tutto nel deposito: niente cambia), `items_dead` o
+  `crafting_unavailable` (personaggio, posto, job o deposito che l'ospite non ha) per un rifiuto. Da soli decide questo PC, con lo stesso
+  codice. La schermata è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), una per tutte le strutture, che `Main.Crafting` apre
   con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
-  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione; quando le strutture si costruiranno (SNZ-26) sarà la struttura
-  costruita ad aprirla. Quella completa è di SNZ-29.
+  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
+  (SNZ-26) sarà la struttura costruita ad aprirla.
+
+  **Il deposito delle strutture** (SNZ-216, `protocolVersion` 28, dopo il 27 e i tipi 24-25 delle strutture costruite di SNZ-26). Ogni struttura di lavorazione ha in
+  `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
+  (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente
+  (`CraftingRules.Craft`), mai nello zaino né a terra. Ogni struttura si costruisce una volta sola, quindi il deposito è uno per struttura:
+  quello della Fucina costruita su un lotto è lo stesso che apre l'incudine del luogo di prova («vai fucina»). Sul disco vive con la
+  struttura costruita (`baseCamp.plots[].store`), e solo quello di una struttura non costruita sta in `structureStores` (§8.2); in memoria
+  stanno tutti in `Campaign.StructureStores`, e li sposta `CampaignCodec`. I depositi li tiene chi decide: li rilegge dalla partita
+  in `Main.BindLocal` e li riscrive a ogni salvataggio (`Gameplay/StoredItems`). Il client chiede di mettere una pila del deposito nello
+  zaino (`StoreTake`, 26: struttura, posto, oggetto e quantità come li vede; RPC `TakeFromStore`); l'ospite, con
+  `CraftingRules.TakeFromStore`, la mette nello zaino come una raccolta o risponde di no (`crafting_store_changed` se la pila non è più
+  quella, `inventory_full`), salva, e risponde con un `InventoryUpdate` (`crafting_taken`). Ogni deposito cambiato lo dice a tutti
+  (`StoreContents`, 27: la struttura e le pile coi posti; RPC `ShowStore`), e a chi entra li dice tutti (`MatchItems.WelcomeStores`).
+  La schermata mostra le ricette come riquadri con l'icona del prodotto (spenti quelli che ora non si fanno), gli ingredienti con
+  l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del prodotto confrontati con ciò che si indossa
+  (`Rules/Inventory/ItemComparison`), il deposito e lo zaino: dal deposito si trascina nello zaino, o «Nello zaino».
 
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
@@ -2518,7 +2542,8 @@ Campaign
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
-  baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
+  structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
+  baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
                   camps:      [ { spawnId, deadUntilMinute|null } ],
@@ -2593,6 +2618,12 @@ oggetto (un massimo ribassato) si legge com'è, e non cresce più.
 la mette vuota. Prende il posto di `nodes` e `breakables` che lo schema dava a `regions`, in minuti, e che ora non ci sono più: la card chiede
 giorni di gioco, e una lista sola vale per ogni luogo, campo base e regione. Lo stato delle regole è in `Rules/World` (`GatheringSpots`, `SpentSpot`), e il passaggio
 fra `SpentSpot` e `CampaignSpentSpot` sta in Godot (`Net/MatchGathering`), come per le pile.
+**La versione 11 (SNZ-216)** salva i depositi delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store`
+della struttura in `strutture.json`): quello di una struttura costruita col suo lotto, `baseCamp.plots[].store: [ { x, y, item: ItemStack } ]`
+(manca se è vuoto), quelli delle strutture non costruite (il luogo di prova) in `structureStores: [ { structureId, items: [ { x, y, item } ] } ]`.
+La migrazione dalla 10 mette `structureStores` vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un
+posto giusto va nel primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha
+più un deposito. Una struttura costruita dopo che il suo deposito si è riempito nel luogo di prova se lo porta sul lotto al primo salvataggio.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

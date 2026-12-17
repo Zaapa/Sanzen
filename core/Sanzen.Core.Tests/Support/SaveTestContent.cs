@@ -46,7 +46,7 @@ public static class SaveTestContent
                 """)
             .Write("strutture.json", """
                 { "entries": [
-                  { "id": "test_forge", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 1 } ], "visual": "test_forge" },
+                  { "id": "test_forge", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 } },
                   { "id": "test_lab", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 2 } ], "visual": "test_lab" } ] }
                 """)
             .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")

@@ -304,13 +304,29 @@ recipe.forged_sword.name,Spada forgiata,Forged sword
 recipe.reinforced_bow.name,Arco rinforzato,Reinforced bow
 recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
 recipe.iron_helmet.name,Elmo di ferro,Iron helmet
+recipe.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
+recipe.vigor_potion.name,Pozione del vigore,Vigor potion
+item.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
+item.greater_healing_potion.desc,"Distillata al Laboratorio: chiude le ferite il doppio di quella della città.","Distilled at the Laboratory: it closes wounds twice as well as the one from town."
+item.vigor_potion.name,Pozione del vigore,Vigor potion
+item.vigor_potion.desc,"Amara e calda: per un minuto ogni colpo pesa di più.","Bitter and warm: for a minute every blow lands harder."
 crafting.needs_job,Serve il job {job},Requires the {job} job
 crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
 crafting.craft,Lavora,Craft
 crafting.close,Chiudi,Close
-crafting.crafted,Pronto: {item},Done: {item}
-crafting.crafted_ground,"Pronto: {item}. Non ti entrava, è a terra accanto a te","Done: {item}. It did not fit, it is on the ground next to you"
-crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · Esc or B: close"
+crafting.crafted,Pronto: {item} è nel deposito,Done: {item} is in the store
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
+crafting.recipes,Ricette,Recipes
+crafting.needs,Servono,Needs
+crafting.store,Deposito,Store
+crafting.bag,Zaino,Bag
+crafting.take,Nello zaino,Into the bag
+crafting.taken,Nello zaino,In the bag
+crafting.stat.damage,Danno {value},Damage {value}
+crafting.stat.defense,Difesa {value},Defence {value}
+crafting.stat.heal,Cura {value},Heals {value}
+crafting.compare.worn,"{stat} · indossi {worn} ({difference})","{stat} · you wear {worn} ({difference})"
+crafting.compare.nothing,"{stat} · non indossi niente","{stat} · nothing worn"
 building.title,Costruisci sul lotto,Build on the plot
 building.job,Per chi fa il {job},For the {job}
 building.cost_item,{item} {have}/{need},{item} {have}/{need}
@@ -376,7 +392,9 @@ error.crafting_wrong_job,Questa ricetta è di un altro job,This recipe belongs t
 error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
 error.crafting_done,Pronto,Done
 error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
-error.crafting_left_on_ground,"Non ti entrava: è a terra accanto a te","It did not fit: it is on the ground next to you"
+error.crafting_store_full,Il deposito è pieno,The store is full
+error.crafting_store_changed,"Nel deposito non c'è più","It is no longer in the store"
+error.crafting_taken,Nello zaino,In the bag
 error.building_unknown_structure,Questa struttura non esiste,This structure does not exist
 error.building_unknown_plot,Qui non c'è un lotto,There is no plot here
 error.building_plot_taken,"Su questo lotto c'è già una struttura","There is already a structure on this plot"

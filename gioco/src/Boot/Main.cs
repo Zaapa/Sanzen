@@ -7,6 +7,7 @@ using Sanzen.Core;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Building;
@@ -146,6 +147,9 @@ public partial class Main : Node3D
     /// si scrive mai sul disco del client.
     /// </summary>
     public Campaign? Campaign { get; private set; }
+
+    // La partita da cui sono stati letti i depositi delle strutture (SNZ-216): solo quelli si riscrivono nel suo salvataggio.
+    private Guid? _storesOf;
 
     /// <summary>Il menu principale, finché è a schermo.</summary>
     public MainMenu? Menu { get; private set; }
@@ -383,6 +387,17 @@ public partial class Main : Node3D
             progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
         }
 
+        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } && _storesOf != campaign.CampaignId)
+        {
+            // I depositi delle strutture (SNZ-216) li tiene chi decide: si rileggono dalla partita una volta, poi vivono nella scena.
+            if (StoredItems.Load(stores, campaign.StructureStores ?? []) > 0)
+            {
+                GD.PrintErr("[Sanzen] un deposito salvato non sta nella sua griglia: resta com'era");
+            }
+
+            _storesOf = campaign.CampaignId;
+        }
+
         _carried = local is null ? null : new CarriedItems(local, simulation.Content);
         _carriedBy = local?.CharacterId;
         if (local is null || _carried is null || World.GetChildCount() == 0 || World.GetChild(0) is not TestPlay testPlay)
@@ -475,6 +490,8 @@ public partial class Main : Node3D
         GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
     }
 
+    private static StructureStores NewStores(ContentDb content) => new(content.Structures, id => content.Items.Get(id).Size);
+
     /// <summary>La schermata della lavorazione (SNZ-27), chiusa: la apre chi offre una struttura, e decide <see cref="MatchItems"/>.</summary>
     private void ShowCrafting(CarriedItems carried)
     {
@@ -484,7 +501,8 @@ public partial class Main : Node3D
         }
 
         var screen = GameScenes.Instantiate<CraftingScreen>(CraftingScene);
-        screen.Setup(crafting, Simulation!.Content, carried);
+        var content = Simulation!.Content;
+        screen.Setup(crafting, new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried);
         screen.Work = items;
         World.GetChild<TestPlay>(0).AddChild(screen);
     }
@@ -532,6 +550,8 @@ public partial class Main : Node3D
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
                 .ToList(),
+            // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
+            StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
         };
         if (_remoteCharacter)
         {
@@ -735,9 +755,12 @@ public partial class Main : Node3D
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
+                    Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,
                 };
+                match.StoreStructures = [.. simulation.Content.Structures.All.Where(structure => structure.Store is not null).Select(structure => structure.Id)];
+                _storesOf = null;
                 if (places is not null && camp is not null)
                 {
                     var baseCamp = match.BaseCamp;

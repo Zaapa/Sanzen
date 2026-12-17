@@ -198,6 +198,24 @@ oggetto una volta) e `product` (`itemId`, `quantity`): `forged_sword` 4 `iron_or
 `RecipeDefinitionTests`); il confronto col catalogo del fabbro della città arriva con la sua card. Le icone riusano modelli che
 c'erano già (`amb_spada`, `mod_arco_corto`, `mod_corazza_guerriero`, `amb_elmo`).
 
+### Il Laboratorio (SNZ-28)
+
+Segnaposto anche questi. `strutture.json` ha la struttura `laboratory` (Laboratorio, il marcatore `struttura` davanti al calderone di
+`laboratorio.livello`), con `store` 6 × 4; `ricette.json` le sue due ricette, del job `alchemist`:
+
+| File | Id | Nome | Valori |
+|---|---|---|---|
+| `oggetti.json` | `healing_herb` | Erba medicinale | risorsa, impilabile (20); lo stesso id della raccolta (SNZ-34) |
+| `oggetti.json` | `greater_healing_potion` | Pozione di cura forte | pozione, `heal` 60 (quella della città 30); 3 `healing_herb` |
+| `oggetti.json` | `vigor_potion` | Pozione del vigore | pozione, `effects`: `modifier` `damage` `add` 4 per 60 s; 2 `healing_herb` e 1 `iron_ore` |
+
+La prova `RecipeDefinitionTests` controlla che la cura superi quella della città e che l'altra abbia un modificatore a tempo.
+
+### I depositi
+
+Il deposito (SNZ-216): `forge` ha `store` `{ "width": 6, "height": 4 }`, la griglia dove finisce ciò che vi si lavora (una struttura
+senza `store` non ha deposito, e le sue ricette non si lavorano). Ogni prodotto ci deve entrare (la prova `RecipeDefinitionTests`).
+
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
 
 ### La raccolta (`raccolta.json`, SNZ-34)

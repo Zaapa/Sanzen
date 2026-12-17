@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Gameplay;
@@ -620,6 +621,30 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Le strutture che hanno un deposito (SNZ-216): l'ospite li dice tutti a chi entra. Lo mette <c>Main</c> coi dati.</summary>
+    public IReadOnlyList<StructureId> StoreStructures { get; set; } = [];
+
+    /// <summary>Il giocatore di questo PC chiede di prendere dal deposito di una struttura (SNZ-216); decide l'ospite.</summary>
+    public void RequestStoreTake(StoreTake take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        if (_decides)
+        {
+            Items?.DecideStoreTake(HostPeer, take);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.TakeFromStore, take.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: un deposito com'è adesso, al client <paramref name="peer"/> (SNZ-216).</summary>
+    public void SendStore(int peer, StoreContents contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        Send(peer, MethodName.ShowStore, contents.ToBytes());
+    }
+
     /// <summary>Il giocatore di questo PC chiede di costruire su un lotto del campo base (SNZ-26); decide l'ospite.</summary>
     public void RequestBuild(BuildRequest request)
     {
@@ -909,6 +934,7 @@ public partial class MatchSync : Node
             Clock?.Welcome(peer);
             Faces?.Welcome(peer);
             BaseCamp?.Welcome(peer);
+            Items?.WelcomeStores(peer, StoreStructures);
         }
     }
 
@@ -1173,6 +1199,25 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Items?.DecideCraft(peer, CraftRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void TakeFromStore(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideStoreTake(peer, StoreTake.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowStore(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(StoreContents.FromBytes(data));
         }
     }
 

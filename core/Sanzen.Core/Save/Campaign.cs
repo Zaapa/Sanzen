@@ -21,6 +21,12 @@ namespace Sanzen.Core.Save;
 /// I nodi di risorse consumati e gli oggetti distruttibili rotti (SNZ-34, dalla versione 10), col giorno in cui tornano com'erano: li
 /// tiene chi decide. <c>null</c> equivale a nessuno.
 /// </param>
+/// <param name="StructureStores">
+/// I depositi delle strutture di lavorazione (SNZ-216, dalla versione 11), dove finisce ciò che vi si lavora: uno per struttura, con le
+/// pile al loro posto. <c>null</c> equivale a nessuno. In memoria stanno tutti qui; sul disco il deposito di una struttura costruita
+/// sta col suo lotto (<see cref="CampaignPlot.Store"/>), e qui restano solo quelli delle strutture non costruite, come la Fucina del
+/// luogo di prova: è <see cref="CampaignCodec"/> che li sposta.
+/// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
     int SchemaVersion,
@@ -35,4 +41,5 @@ public sealed record Campaign(
     IReadOnlyList<CampaignCorpse>? Corpses = null,
     IReadOnlyList<ItemStack>? BaseCampGround = null,
     CampaignBaseCamp? BaseCamp = null,
-    IReadOnlyList<CampaignSpentSpot>? SpentSpots = null);
+    IReadOnlyList<CampaignSpentSpot>? SpentSpots = null,
+    IReadOnlyList<StructureStore>? StructureStores = null);
