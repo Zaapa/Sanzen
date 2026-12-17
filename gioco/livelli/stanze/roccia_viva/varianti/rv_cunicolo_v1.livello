@@ -187,40 +187,43 @@ grotta_soffitto 26 2 15 0
 grotta_soffitto 26 2 19 180
 limite 10.5 1.625 22.5 0
 limite 10.5 1.625 23.5 0
+ragnatela_tesa 11 0.375 23 270
+ragnatela_tesa 10 0.375 23 90
 funghi_grappolo 7.9 0 6 270
 funghi_grappolo 6 0 25.1 0
-funghi_grappolo 11.9 0 12 270
+funghi_grappolo 21.1 0 6 90
 muschio_parete 10 0 12 90
 muschio_parete 10 0 16 90
 radici_roccia 24 0 19 90
 muschio_parete 4 0 19 270
 muschio_parete 5 0 9 180
 radici_roccia 4 0 23 270
+muschio_parete 14 0 1 180
 muschio_parete 27 0 12 90
-muschio_parete 11 0 20 270
-radici_roccia 22 0 6 90
+radici_roccia 10 0 19 90
 muschio_parete 20 0 27 90
 radici_roccia 12 0 16 270
 muschio_parete 9 0 4 180
 radici_roccia 23 0 21 0
 muschio_parete 21 0 24 90
-funghi_piccoli 21.3 0 6 90
+funghi_piccoli 5 0 9.7 180
 funghi_piccoli 12.7 0 15.5 270
-grotta_sassi 4.7 0 11.5 270
 stalagmiti 12 0 4.7 0
 stalagmiti 23 0 20.3 270
 stalagmiti 20.3 0 24.5 180
 grotta_sassi 23.3 0 9 90
 grotta_sassi 9.3 0 12.5 90
-grotta_sassi 9.3 0 15.5 90
-stalattiti_lunghe 16.5 2 6.5 270
-pozza 20.5 0 15.5 0
-stalattiti_lunghe 14.5 2 16.5 270
-pozza 17.5 0 11.5 0
+grotta_sassi 11.7 0 11.5 270
+stalattiti_lunghe 16.5 2 5.5 270
+pozza 13.5 0 9.5 0
+stalattiti_lunghe 15.5 2 22.5 270
+pozza 21.5 0 18.5 0
 muschio_terra 7.5 0 20.5 180
-stalattiti_lunghe 10.5 2 7.5 0
-grotta_sassi 5.5 0 17.5 180
+stalattiti_lunghe 14.5 2 17.5 0
+ragnatela_angolo 24 0 21 0
+grotta_sassi 5.5 0 15.5 0
 grotta_sassi 20.5 0 11.5 270
+nido_larva 7.5 0 14.5 0
 
 marcatori
 uscita nord 16 1 0
@@ -229,10 +232,10 @@ uscita est 27 1 14
 luce 16 1 3 0.4 8
 inizio 16 1 5
 nemico 8 1 16
-nemico 7 1 13
+nemico 7 1 11
 nemico 19 1 8
-bottino 5 1 17
+bottino 5 1 15
 bottino 20 1 11
 distruttibile 19 1 18
 distruttibile 16 1 11
-distruttibile 17 1 24
+distruttibile 6 1 19

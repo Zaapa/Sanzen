@@ -378,6 +378,11 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
     for lato_c, linea_c, mezzo_c, _ in getattr(p, 'cunicoli', ()):
         for i, k in celle_cunicolo(lato_c, linea_c, mezzo_c):
             s.copia('limite', (i + 0.5, LIMITE_Y, k + 0.5, 0))
+        if CUNICOLO == 'grotta_arco_alto':
+            # Finché manca il pezzo basso, il vano dell'arco lo chiudono sopra 1,6 m due tele tese, una per faccia: ci si passa
+            # sotto accovacciati (la tela va da 1,25 a 2,9 m sopra la sua copia).
+            s.copia('ragnatela_tesa', posto(lato_c, linea_c, mezzo_c, LIMITE_Y - 1.25))
+            s.copia('ragnatela_tesa', posto(OPPOSTO[lato_c], linea_c + (1 if lato_c in ('est', 'sud') else -1), mezzo_c, LIMITE_Y - 1.25))
 
     # I punti dipendono solo dalla stanza; gli arredi anche dalla variante.
     # La discesa (passaggio): il pozzo di 4 × 4 m al posto del pavimento, con 3 m liberi a nord, da dove si scende, e 2 attorno.
@@ -396,7 +401,7 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
     luci = arreda(s, p, tratti, tema, rng, alto, luci_max, riservate_bottino(p, b, tipi), natura.get('selvaggia', False), natura.get('carattere'))
     vesti_bottino(s, p, b, tipi, tema, natura.get('selvaggia', False))
     if getattr(p, 'nido', None):
-        vesti_nido(s, p, rng, alto)
+        vesti_nido(s, p, rng, alto, tratti)
     # Il marcatore luce: un chiarore debole accanto al primo vano, dove si entra; il resto resta alla luce d'ambiente.
     vx, vz = vani(p)[0]
     cx, cz = (vx + inizio[0] + 0.5) / 2, (vz + inizio[1] + 0.5) / 2
@@ -700,21 +705,37 @@ NIDI = {'ragni': {'chi': 'ragni', 'pezzo': 'nido_ragno'}, 'larve': {'chi': 'larv
 
 
 def scegli_nido(p, tipo_nido, seme):
-    """Il mezzo del nido: in fondo alla galleria, se c'è, se no nella cella più lontana dai vani (fra le più lontane, col seme), con
-    2 m liberi attorno. Le celle del nido non prendono altri punti."""
+    """Dove sta il nido: in fondo alla galleria, se c'è, se no lontano dai vani (fra le celle più lontane, col seme). Il nido dei ragni
+    sta contro una parete dritta (`nido_ragno` ha l'origine sulla linea, come i pezzi da parete): p.nido porta anche il posto della
+    copia. Quello delle larve (`nido_larva`, una buca) sta in mezzo, con 2 m liberi attorno. Le celle del nido non prendono altri punti."""
     VANI_CORRENTI[:] = vani(p)
     lontananza = lambda c: min(math.dist(centro(c), v) for v in VANI_CORRENTI)
-    dentro = interne(p.celle, 2)
-    if getattr(p, 'galleria', None):
-        a0, b0, a1, b1 = p.galleria
-        ammesse = [c for c in rettangoli(p.galleria) if c in dentro]
-        lontano = max(ammesse, key=lambda c: (lontananza(c), c))
-        x, z = lontano
+    zona = rettangoli(p.galleria) if getattr(p, 'galleria', None) else p.celle
+    if tipo_nido == 'ragni':
+        # Una cella con la roccia da una parte e le due vicine lungo la parete uguali: la parete è dritta per 3 m.
+        ammesse = []
+        for i, k in sorted(zona & p.celle):
+            for (a, b), lato in zip(INTORNO, ('nord', 'ovest', 'sud', 'est')):
+                lungo = [(i + 1, k), (i - 1, k)] if a == 0 else [(i, k + 1), (i, k - 1)]
+                if (i + a, k + b) not in p.celle and all(c in p.celle and (c[0] + a, c[1] + b) not in p.celle for c in lungo) \
+                        and (i - a, k - b) in p.celle and (i - 2 * a, k - 2 * b) in p.celle:
+                    ammesse.append(((i, k), lato))
+        ammesse.sort(key=lambda t: (-lontananza(t[0]), t))
+        (i, k), lato = random.Random(seme).choice(ammesse[:6])
+        linea = {'nord': k, 'sud': k + 1, 'ovest': i, 'est': i + 1}[lato]
+        u = i + 0.5 if lato in ('nord', 'sud') else k + 0.5
+        copia = posto(lato, linea, u)
+        dentro = {'nord': (0, 0.65), 'sud': (0, -0.65), 'ovest': (0.65, 0), 'est': (-0.65, 0)}[lato]
+        mezzo = (copia[0] + dentro[0], copia[2] + dentro[1])
     else:
-        ammesse = sorted(dentro, key=lambda c: (-lontananza(c), c))[:12]
-        x, z = random.Random(seme).choice(ammesse)
-    p.nido = (x + 0.5, z + 0.5, tipo_nido)
-    p.vietate = getattr(p, 'vietate', set()) | {(x + a, z + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
+        dentro2 = interne(p.celle, 2) & zona
+        ammesse = sorted(dentro2, key=lambda c: (-lontananza(c), c))[:12]
+        i, k = random.Random(seme).choice(ammesse)
+        mezzo, copia = (i + 0.5, k + 0.5), None
+    p.nido = (mezzo[0], mezzo[1], tipo_nido)
+    p.posto_nido = copia
+    ci, ck = math.floor(mezzo[0]), math.floor(mezzo[1])
+    p.vietate = getattr(p, 'vietate', set()) | {(ci + a, ck + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
 
 
 def punti_nido(p, rng, nemici):
@@ -821,12 +842,29 @@ def arreda_selvaggia(s, p, tratti, rng, alto, luci_max, riservate, selvaggia, ca
                   and all(math.dist((x + d[0] * 1.5, z + d[1] * 1.5), q) >= 3.5 for q in a_terra)]
         rng.shuffle(angoli)
         for x, z, (dx, dz) in angoli[:2 if len(p.celle) > 450 else 1]:
-            g = {(1, 1): 0, (-1, 1): 90, (-1, -1): 180, (1, -1): 270}[(dx, dz)]
+            g = ANGOLO_DENTRO[(dx, dz)]
             s.copia('roccia', (x + dx * 1.0, 0, z + dz * 1.0, g))
             s.copia('frana_media' if ha('frana_media') else 'massi', (x + dx * 2.6, 0, z + dz * 0.8, (g + 90) % 360))
             s.copia('massi', (x + dx * 0.8, 0, z + dz * 2.6, g))
             s.copia('grotta_sassi', (x + dx * 2.2, 0, z + dz * 2.2, g), (x + dx * 3.6, 0, z + dz * 1.2, (g + 180) % 360))
             a_terra += [(x + dx * 1.5, z + dz * 1.5), (x + dx * 2.6, z + dz * 0.8), (x + dx * 0.8, z + dz * 2.6)]
+
+    # La frana grande: la roccia crollata contro una parete dritta di 4 m, lontano dai vani, fuori dalla galleria; prende 3,5 × 3,25 m.
+    if carattere == 'frana':
+        galleria = rettangoli(p.galleria) if getattr(p, 'galleria', None) else set()
+        for pezzo, lato, linea, u, largo in da_parete:
+            if largo < 4 or (lato, linea, u) in usati:
+                continue
+            verso = {'nord': (0, 1), 'sud': (0, -1), 'ovest': (1, 0), 'est': (-1, 0)}[lato]
+            x, _, z, g = posto(lato, linea, u)
+            impronta = {(math.floor(x + verso[0] * f + (verso[1] * a)), math.floor(z + verso[1] * f + (verso[0] * a)))
+                        for f in (0.5, 1.5, 2.5, 3.5) for a in (-1.5, -0.5, 0.5, 1.5)}
+            mezzo = (x + verso[0] * 1.6, z + verso[1] * 1.6)
+            if impronta <= p.celle - vietate - galleria and lontano_vani(*mezzo, 7) and all(math.dist(mezzo, q) >= 4 for q in a_terra):
+                s.copia('frana_grande', (x, 0, z, g))
+                a_terra.append(mezzo)
+                usati.add((lato, linea, u))
+                break
 
     # Lungo le pareti, senza luce.
     for pezzo, lato, linea, u, largo in da_parete:
@@ -865,31 +903,42 @@ def arreda_selvaggia(s, p, tratti, rng, alto, luci_max, riservate, selvaggia, ca
         s.copia(scelto, (x, alto - 4 if scelto == 'stalattiti_lunghe' else 0, z, 90 * rng.randrange(4)))
         messi.append((x, z))
 
-    ragnatele(s, p, rng, alto, fitte=False)
+    # Qualche ragnatela anche lontano dai nidi: in un angolo o due, alte.
+    ragnatele(s, p, rng, alto, 1 if len(p.celle) < 450 else 2)
     return luci
 
 
-def ragnatele(s, p, rng, alto, fitte, attorno=None, raggio=7):
-    """Le ragnatele (pezzi del Voxel artist, se il catalogo li ha): negli angoli, alte; `fitte` attorno a un nido."""
-    if not ha('ragnatela_angolo'):
-        return
-    angoli = [a for a in angoli_stanza(p) if attorno is None or math.dist(a[:2], attorno) <= raggio]
+ANGOLO_DENTRO = {(-1, -1): 0, (-1, 1): 90, (1, 1): 180, (1, -1): 270}      # il quadrato di pianta -> i gradi, come in `scava`
+
+
+def ragnatele(s, p, rng, alto, quante, attorno=None, raggio=7.0, tratti=()):
+    """Le ragnatele del Voxel artist: negli angoli (`ragnatela_angolo`, disegnata per il soffitto di 6 m: la copia scende di quanto il
+    soffitto è più basso), sulle pareti vicine (`ragnatela_parete`) e sotto il soffitto (`ragnatela_soffitto`). `attorno`: solo entro
+    `raggio` m da quel punto."""
+    y = alto - 6
+    vicino = lambda x, z: attorno is None or math.dist((x, z), attorno) <= raggio
+    angoli = [a for a in angoli_stanza(p) if vicino(a[0], a[1])]
     rng.shuffle(angoli)
-    for x, z, d in angoli[:(6 if fitte else 2)]:
-        g = {(1, 1): 0, (-1, 1): 90, (-1, -1): 180, (1, -1): 270}[d]
-        s.copia('ragnatela_angolo', (x, rng.choice((1.5, 2.5, 3.5)) if fitte else rng.choice((3, 4)), z, g))
+    for x, z, d in angoli[:quante]:
+        s.copia('ragnatela_angolo', (x, y, z, ANGOLO_DENTRO[d]))
+    pareti = [t for t in tratti if vicino(*posto(t[1], t[2], t[3])[::2][:2])]
+    rng.shuffle(pareti)
+    for pezzo, lato, linea, u, largo in pareti[:max(1, quante // 2)]:
+        s.copia('ragnatela_parete', posto(lato, linea, u + rng.choice((-0.5, 0, 0.5)) * (largo > 2)))
+    return len(angoli[:quante])
 
 
-def vesti_nido(s, p, rng, alto):
-    """Il nido (se il catalogo ha il pezzo) e, per i ragni, le ragnatele fitte attorno."""
+def vesti_nido(s, p, rng, alto, tratti):
+    """Il nido e, per i ragni, le ragnatele fitte attorno: negli angoli e sulle pareti entro 8 m, e due falde sotto il soffitto."""
     x, z, tipo_nido = p.nido
-    pezzo = NIDI[tipo_nido]['pezzo']
-    if ha(pezzo):
-        s.copia(pezzo, (x, 0, z, 90 * rng.randrange(4)))
     if tipo_nido == 'ragni':
-        ragnatele(s, p, rng, alto, fitte=True, attorno=(x, z))
-        if ha('ragnatela_soffitto'):
-            s.copia('ragnatela_soffitto', (x, alto - 4, z, 90 * rng.randrange(4)))
+        s.copia('nido_ragno', p.posto_nido)
+        ragnatele(s, p, rng, alto, 4, attorno=(x, z), raggio=8, tratti=[t for t in tratti if t[4] >= 2])
+        for dx, dz in ((0, 0), (rng.choice((-2.5, 2.5)), rng.choice((-2.5, 2.5)))):
+            if (math.floor(x + dx), math.floor(z + dz)) in p.celle:
+                s.copia('ragnatela_soffitto', (x + dx, alto - 6, z + dz, 90 * rng.randrange(4)))
+    else:
+        s.copia('nido_larva', (x, 0, z, 90 * rng.randrange(4)))
 
 
 # Le stanze di Roccia viva: la galleria col cunicolo (il lato), il nido, se è selvaggia e il carattere della stanza e della variante.

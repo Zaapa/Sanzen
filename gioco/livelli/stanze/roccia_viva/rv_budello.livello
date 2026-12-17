@@ -166,6 +166,8 @@ grotta_soffitto 23 2 11 90
 grotta_soffitto 23 2 15 270
 limite 16.5 1.625 18.5 0
 limite 17.5 1.625 18.5 0
+ragnatela_tesa 17 0.375 18 0
+ragnatela_tesa 17 0.375 19 180
 funghi_grappolo 4.9 0 23 270
 funghi_grappolo 4.9 0 15 270
 funghi_grappolo 12 0 17.1 0
@@ -192,6 +194,7 @@ muschio_terra 13.5 0 7.5 90
 pozza 8.5 0 14.5 180
 muschio_terra 17.5 0 22.5 0
 muschio_terra 15.5 0 14.5 270
+ragnatela_angolo 20 0 17 0
 grotta_sassi 12.5 0 23.5 270
 grotta_sassi 9.5 0 11.5 0
 

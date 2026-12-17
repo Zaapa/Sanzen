@@ -154,32 +154,43 @@ grotta_soffitto 23 2 15 270
 grotta_soffitto 23 2 19 90
 limite 18.5 1.625 14.5 0
 limite 18.5 1.625 15.5 0
-funghi_grappolo 23 0 4.9 180
+ragnatela_tesa 18 0.375 15 90
+ragnatela_tesa 19 0.375 15 270
 funghi_grappolo 6.9 0 5 270
 funghi_grappolo 15 0 17.1 0
-roccia 16 0 5 90
-massi 14.4 0 4.8 180
-massi 16.2 0 6.6 90
-grotta_sassi 14.8 0 6.2 90
-grotta_sassi 13.4 0 5.2 270
+funghi_grappolo 15 0 4.9 180
+roccia 19 0 5 180
+frana_media 20.6 0 4.8 270
+massi 18.8 0 6.6 180
+grotta_sassi 20.2 0 6.2 180
+grotta_sassi 21.6 0 5.2 0
 radici_roccia 19 0 11 270
 muschio_parete 2 0 14 0
-muschio_parete 2 0 7 180
-radici_roccia 20 0 4 180
+muschio_parete 8 0 21 0
+radici_roccia 2 0 7 180
 muschio_parete 24 0 9 90
 muschio_parete 18 0 11 90
-roccia 17.1 0 11 90
-massi 24 0 17.3 90
-massi 6 0 17.3 0
-roccia 19.9 0 11 270
-roccia 5 0 6.9 180
-massi 19.5 0 4.7 270
-muschio_terra 5.5 0 9.5 270
-grotta_sassi 15.5 0 12.5 0
-stalattiti_lunghe 13.5 2 7.5 0
-stalattiti_lunghe 10.5 2 15.5 0
-grotta_sassi 23.5 0 14.5 90
-grotta_sassi 8.5 0 11.5 270
+frana_media 17.3 0 11 90
+frana_media 23.3 0 5.5 0
+roccia 24 0 17.1 0
+grotta_sassi 6 0 17.3 0
+frana_media 5 0 6.7 180
+muschio_terra 7.5 0 14.5 90
+grotta_sassi 14.5 0 14.5 90
+muschio_terra 9.5 0 6.5 270
+grotta_sassi 21.5 0 11.5 0
+ragnatela_angolo 18 0 17 0
+grotta_sassi 23.5 0 11.5 180
+grotta_sassi 11.5 0 13.5 0
+nido_ragno 24 0 8.5 90
+ragnatela_angolo 17 0 4 90
+ragnatela_angolo 24 0 4 90
+ragnatela_angolo 18 0 4 180
+ragnatela_angolo 25 0 10 90
+ragnatela_parete 25 0 11.5 90
+ragnatela_parete 25 0 15.5 90
+ragnatela_soffitto 23.35 0 8.5 90
+ragnatela_soffitto 20.85 0 6 0
 
 marcatori
 uscita nord 10 1 0
@@ -187,11 +198,11 @@ uscita sud 10 1 21
 uscita ovest 0 1 10
 luce 10 1 3 0.4 8
 inizio 10 1 5
-nemico 21 1 16
-nemico 20 1 9
-nemico 9 1 8
-bottino 23 1 14
-bottino 8 1 11
-distruttibile 12 1 7
-distruttibile 15 1 12
-distruttibile 6 1 9
+nemico 21 1 9
+nemico 21 1 7
+nemico 8 1 12
+bottino 23 1 11
+bottino 11 1 13
+distruttibile 21 1 13
+distruttibile 14 1 14
+distruttibile 9 1 9

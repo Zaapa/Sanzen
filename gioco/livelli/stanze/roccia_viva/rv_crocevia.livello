@@ -200,9 +200,19 @@ funghi_piccoli 20.5 0 17.5 0
 funghi_piccoli 11.5 0 10.5 180
 muschio_terra 15.5 0 20.5 180
 funghi_piccoli 6.5 0 14.5 90
+ragnatela_angolo 7 0 5 180
 grotta_sassi 14.5 0 14.5 0
-grotta_sassi 10.5 0 13.5 270
-grotta_sassi 18.5 0 15.5 90
+grotta_sassi 10.5 0 19.5 90
+grotta_sassi 17.5 0 15.5 0
+nido_ragno 7 0 20.5 270
+ragnatela_angolo 1 0 17 270
+ragnatela_angolo 8 0 24 270
+ragnatela_angolo 7 0 22 270
+ragnatela_angolo 4 0 18 270
+ragnatela_parete 11 0 27 0
+ragnatela_parete 5 0 18 0
+ragnatela_soffitto 7.65 0 20.5 270
+ragnatela_soffitto 10.15 0 23 90
 
 marcatori
 uscita nord 13 1 0
@@ -211,15 +221,15 @@ uscita ovest 0 1 13
 uscita est 27 1 13
 luce 13 1 3 0.4 8
 inizio 13 1 5
-nemico 14 1 11
-nemico 11 1 10
-nemico 14 1 19
-nemico 6 1 13
-nemico 19 1 11
+nemico 7 1 17
+nemico 10 1 22
+nemico 18 1 18
+nemico 13 1 9
+nemico 18 1 10
 bottino 14 1 14
-bottino 10 1 13
-bottino 18 1 15
-distruttibile 8 1 15
-distruttibile 16 1 17
-distruttibile 17 1 9
-distruttibile 14 1 7
+bottino 10 1 19
+bottino 17 1 15
+distruttibile 14 1 5
+distruttibile 7 1 12
+distruttibile 21 1 16
+distruttibile 15 1 18
