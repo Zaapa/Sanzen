@@ -138,6 +138,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     /// <summary>I corpi a portata (SNZ-43), sotto la pila a terra: per ognuno un titolo, una voce per pila e «Prendi tutto».</summary>
     public VBoxContainer CorpseList => GetNode<VBoxContainer>("Nearby/Box/Corpses");
 
+    public IReadOnlyList<string> CorpseTitles => [.. CorpseList.GetChildren().OfType<Label>().Select(label => label.Text)];
+
     public IReadOnlyList<Button> CorpseButtons => [.. CorpseList.GetChildren().OfType<Button>()];
 
     public Label LevelLabel => GetNode<Label>("Panel/Box/Stats/Level");
@@ -628,7 +630,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
             var first = controls.Count + 1;
             controls.Add(new Label
             {
-                Text = Fill("inventory.corpse", ("name", corpse.Name)),
+                Text = Fill(corpse.IsEnemy ? "inventory.enemy_corpse" : "inventory.corpse", ("name", corpse.Name)),
                 ThemeTypeVariation = "SubheaderLabel",
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,

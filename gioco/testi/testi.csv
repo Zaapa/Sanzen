@@ -412,6 +412,7 @@ inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra qui vicino,On the ground nearby
 inventory.hint,"Trascina o A: sposta · sull'omino: indossa · clic destro o B: annulla · I: chiudi","Drag or A: move · onto the figure: equip · right click or B: cancel · I: close"
 inventory.corpse,Il corpo di {name},The body of {name}
+inventory.enemy_corpse,Resti: {name},Remains: {name}
 inventory.corpse_take_all,Prendi tutto,Take everything
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
