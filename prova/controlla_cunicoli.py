@@ -8,7 +8,8 @@ Per ogni stanza di gioco/livelli/stanze (varianti comprese) che nelle note dichi
   1. sopra ogni cella del cunicolo la prima scatola sta fra l'altezza da accovacciati e quella in piedi;
   2. il vano è largo almeno quanto la capsula (due raggi e 10 cm), sotto l'altezza da accovacciati, per tutta la sua profondità;
   3. dall'inizio della stanza, a celle, chi è in piedi non entra nel cunicolo e chi è accovacciato sì, e ne esce dall'altra parte;
-  4. ogni cella con un soffitto così basso è dichiarata (nessun cunicolo per sbaglio).
+  4. ogni cella con un soffitto così basso è dichiarata (nessun cunicolo per sbaglio); i pezzi cunicolo_dritto e cunicolo_curva (SNZ-249) sono già
+     un cunicolo: le loro celle non vanno dichiarate, e che si passino accovacciati lo cammina LevelCheck (core, LevelCrouchTests).
 Scrive anche quanti metri fa risparmiare il cunicolo a chi lo passa accovacciato. In Roccia viva vuole almeno 4 stanze col cunicolo.
 
     python prova/controlla_cunicoli.py
@@ -17,6 +18,7 @@ Esce con 1 se un cunicolo non va.
 """
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -32,6 +34,7 @@ PEZZI = {p['id']: p for p in json.load(open(os.path.join(GIOCO, 'dati', 'pezzi.j
 TOLLERANZA = 0.01
 INTORNO = ((0, -1), (-1, 0), (0, 1), (1, 0))
 STANZE_MINIME = 4
+PEZZI_CUNICOLO = ('cunicolo_dritto', 'cunicolo_curva')     # blocchi di 4 × 4 m, col canale già basso
 
 
 def scatole(pezzo, x, y, z, gradi, scala=1.0):
@@ -51,6 +54,7 @@ def scatole(pezzo, x, y, z, gradi, scala=1.0):
 
 def leggi(percorso):
     legenda, celle, box, note, marcatori, parte, strato = {}, set(), [], [], [], None, None
+    blocchi = set()
     righe_strato = 0
     for riga in open(percorso, encoding='utf-8'):
         riga = riga.rstrip('\n')
@@ -74,13 +78,22 @@ def leggi(percorso):
                     if strato == 0:
                         celle.add((i, righe_strato))
                     box += scatole(pezzo, i + 0.5, strato - 1, righe_strato + 0.5, giro)
+                    if pezzo in PEZZI_CUNICOLO:
+                        blocchi |= impronta(i + 0.5, righe_strato + 0.5)
             righe_strato += 1
         elif parte == 'copie':
             scala = float(parole[parole.index('scala') + 1]) if 'scala' in parole else 1.0
             box += scatole(parole[0], *map(float, parole[1:5]), scala=scala)
+            if parole[0] in PEZZI_CUNICOLO:
+                blocchi |= impronta(float(parole[1]), float(parole[3]))
         elif parte == 'marcatori':
             marcatori.append(parole)
-    return celle, box, note, marcatori
+    return celle, box, note, marcatori, blocchi
+
+
+def impronta(x, z):
+    """Le celle del blocco di 4 × 4 m di un pezzo cunicolo, col centro in x z."""
+    return {(i, k) for i in range(math.floor(x - 2 + 1e-6), math.floor(x + 2 - 1e-6) + 1) for k in range(math.floor(z - 2 + 1e-6), math.floor(z + 2 - 1e-6) + 1)}
 
 
 def dichiarate(note):
@@ -129,11 +142,11 @@ def larghezza(box, vano):
 
 
 def controlla(percorso):
-    celle, box, note, marcatori = leggi(percorso)
+    celle, box, note, marcatori, blocchi = leggi(percorso)
     cunicoli = dichiarate(note)
     problemi, righe = [], []
     vano_tutto = {c for v in cunicoli for c in v}
-    bassi = {c for c in celle if ACCOVACCIATO <= soffitto(box, *c) < IN_PIEDI}
+    bassi = {c for c in celle if ACCOVACCIATO <= soffitto(box, *c) < IN_PIEDI and c not in blocchi}
     if bassi - vano_tutto:
         problemi.append(f'celle basse non dichiarate: {sorted(bassi - vano_tutto)[:6]}')
     inizio = next(tuple(map(int, (m[1], m[3]))) for m in marcatori if m[0] == 'inizio')

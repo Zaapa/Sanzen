@@ -22,7 +22,8 @@ ROCCIA = {'grotta_parete_a', 'grotta_parete_b', 'grotta_parete_media', 'grotta_p
           'grotta_angolo_dentro', 'grotta_angolo_fuori', 'grotta_arco', 'grotta_soffitto', 'grotta_pavimento', 'grotta_discesa',
           *(f'grotta_parete_{s}_{v}' for s in ('alta', 'arena') for v in ('a', 'b', 'media', 'corta')),
           *(f'grotta_{p}_{s}' for p in ('angolo_dentro', 'angolo_fuori', 'arco') for s in ('alto', 'arena')),
-          'grotta_parete_cera_alta', 'grotta_parete_nicchie_alta', 'grotta_cunicolo_alto'}     # il cunicolo di SNZ-242, se c'è
+          'grotta_parete_cera_alta', 'grotta_parete_nicchie_alta', 'grotta_cunicolo_alto',     # il cunicolo di SNZ-242, se c'è
+          'cunicolo_dritto', 'cunicolo_curva'}                # i blocchi di cunicolo (SNZ-249): il loro soffitto a 1,625 m è la roccia, non una fessura
 ALTEZZE = (1.6, 3.5)                       # da dove si guarda: gli occhi, e una camera alta
 SALITE = (15, 25, 40, 60, 90)              # gradi sopra l'orizzonte
 GIRI = 24                                  # direzioni attorno
