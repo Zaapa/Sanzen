@@ -1,5 +1,6 @@
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Registries;
 
 namespace Sanzen.Core.Rules.Inventory;
@@ -27,20 +28,23 @@ public sealed record StatComparison(ComparedStat Stat, int Value, int? Worn)
 /// <summary>
 /// I valori di un oggetto confrontati con ciò che si indossa (SNZ-216), per la schermata della lavorazione: un'arma col danno del pezzo
 /// indossato nel suo posto, un'armatura con la difesa del pezzo nel suo posto (SNZ-209: l'elmo con l'elmo); una pozione dice la sua cura,
-/// che non si indossa. Un materiale niente.
+/// che non si indossa. Un materiale niente. Ogni valore è col bonus del grado (SNZ-272): quello dell'oggetto, <paramref name="grade"/>, e quello del
+/// pezzo indossato.
 /// </summary>
 public static class ItemComparison
 {
-    public static IReadOnlyList<StatComparison> Against(ItemDef item, CharacterEquipment equipment, Registry<ItemId, ItemDef> items)
+    public static IReadOnlyList<StatComparison> Against(
+        ItemDef item, CharacterEquipment equipment, Registry<ItemId, ItemDef> items, ItemGradeParameters grades, ItemGrade grade = ItemGrade.Common)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(equipment);
         ArgumentNullException.ThrowIfNull(items);
-        int? Worn(EquipmentSlot slot, Func<ItemDef, int> value) => equipment[slot] is { } pile && items.TryGet(pile.ItemId, out var worn) ? value(worn) : null;
+        ArgumentNullException.ThrowIfNull(grades);
+        int? Worn(EquipmentSlot slot, Func<ItemDef, ItemGrade, int> value) => equipment[slot] is { } pile && items.TryGet(pile.ItemId, out var worn) ? value(worn, pile.Grade) : null;
         return item.Kind switch
         {
-            ItemKind.Weapon => [new StatComparison(ComparedStat.Damage, item.Damage, Worn(item.Slot ?? EquipmentSlot.Weapon, worn => worn.Damage))],
-            ItemKind.Armor => [new StatComparison(ComparedStat.Defense, item.DamageReduction, Worn(item.Slot ?? EquipmentSlot.Chest, worn => worn.DamageReduction))],
+            ItemKind.Weapon => [new StatComparison(ComparedStat.Damage, grades.Damage(item, grade), Worn(item.Slot ?? EquipmentSlot.Weapon, grades.Damage))],
+            ItemKind.Armor => [new StatComparison(ComparedStat.Defense, grades.DamageReduction(item, grade), Worn(item.Slot ?? EquipmentSlot.Chest, grades.DamageReduction))],
             ItemKind.Potion when item.Heal > 0 => [new StatComparison(ComparedStat.Heal, item.Heal, null)],
             _ => [],
         };

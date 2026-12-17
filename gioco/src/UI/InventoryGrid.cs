@@ -242,6 +242,7 @@ public partial class InventoryGrid : Control
             count.OffsetRight = -TileInset * 2;
             Inset(icon);
             frame.AddChild(icon);
+            frame.AddChild(ItemGradeFrame.New(placed.Pile.Grade));
             frame.AddChild(count);
             _items.AddChild(frame);
             _tiles[slot] = new GridTile(frame, icon, count);

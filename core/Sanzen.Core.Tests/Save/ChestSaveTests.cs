@@ -24,7 +24,7 @@ public class ChestSaveTests
         var read = CampaignCodec.Read(CampaignCodec.Write(Sample with { Chests = [camp, floor] }), SaveTestContent.Load());
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.Equal(15, read.Value.SchemaVersion);
+        Assert.Equal(CampaignSchema.CurrentVersion, read.Value.SchemaVersion);
         Assert.Equal([camp.Key, floor.Key], read.Value.Chests!.Select(chest => chest.Key));
         Assert.Equal([null, 1L], read.Value.Chests!.Select(chest => chest.Week));
         Assert.Equal(camp.Items, read.Value.Chests![0].Items);

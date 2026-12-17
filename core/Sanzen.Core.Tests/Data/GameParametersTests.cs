@@ -322,6 +322,31 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-272: i bonus dei gradi, uno per grado per le armi e per le armature.
+    [Fact]
+    public void Load_ReadsTheGradeBonuses()
+    {
+        var grades = LoadParameters(TestParameters.Valid).Inventory.Grades;
+
+        Assert.Equal([0, 1, 2, 4], grades.WeaponDamage);
+        Assert.Equal([0, 1, 2, 3], grades.ArmorDamageReduction);
+    }
+
+    [Theory]
+    [InlineData("\"weaponDamage\": [0, 1, 2, 4]", "\"weaponDamage\": [0, 1, 2]", "inventory.grades.weaponDamage")]
+    [InlineData("\"weaponDamage\": [0, 1, 2, 4]", "\"weaponDamage\": [0, 1, 2, 4, 6]", "inventory.grades.weaponDamage")]
+    [InlineData("\"weaponDamage\": [0, 1, 2, 4]", "\"weaponDamage\": [-1, 1, 2, 4]", "inventory.grades.weaponDamage[0]")]
+    [InlineData("\"armorDamageReduction\": [0, 1, 2, 3]", "\"armorDamageReduction\": [0, 2, 1, 3]", "inventory.grades.armorDamageReduction[2]")]
+    public void Load_GradeBonusesNotOnePerGradeOrDecreasing_AreOutOfRangeNamingTheirPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-014: la crescita del personaggio.
     [Fact]
     public void Load_ReadsTheProgressionParameters()

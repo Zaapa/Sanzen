@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using CoreError = Sanzen.Core.Common.Error;
 using Sanzen.Core.Common.Commands;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Combat;
@@ -63,7 +64,7 @@ public partial class DebugCommands : Node
         new(new("vai", "debug.console.about.go", [new("debug.console.arg.place", CommandArgumentKind.Place)]), (commands, peer, line) => commands.Go(line)),
         new(new("piano", "debug.console.about.floor", [new("debug.console.arg.floor", CommandArgumentKind.Count)]), (commands, peer, line) => commands.Floor(line)),
         new(new("nemico", "debug.console.about.enemy", [new("debug.console.arg.species", CommandArgumentKind.Species), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Enemy(peer, line)),
-        new(new("dai", "debug.console.about.give", [new("debug.console.arg.item", CommandArgumentKind.Item), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Give(peer, line)),
+        new(new("dai", "debug.console.about.give", [new("debug.console.arg.item", CommandArgumentKind.Item), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true), new("debug.console.arg.grade", CommandArgumentKind.Grade, Optional: true)]), (commands, peer, line) => commands.Give(peer, line)),
         new(new("ora", "debug.console.about.clock", [new("debug.console.arg.clock", CommandArgumentKind.Clock)]), (commands, peer, line) => commands.Clock(line)),
         new(new("giorno", "debug.console.about.day", [new("debug.console.arg.day", CommandArgumentKind.Day)]), (commands, peer, line) => commands.Day(line)),
         new(new("vita piena", "debug.console.about.heal", []), (commands, peer, line) => commands.Heal(peer)),
@@ -104,7 +105,7 @@ public partial class DebugCommands : Node
         }
     }
 
-    /// <summary>I nomi che un argomento può avere adesso: i luoghi dei <c>.livello</c>, le specie e gli oggetti dei dati.</summary>
+    /// <summary>I nomi che un argomento può avere adesso: i luoghi dei <c>.livello</c>, le specie e gli oggetti dei dati, i gradi (SNZ-272).</summary>
     public IReadOnlyCollection<string> Names(CommandArgumentKind kind)
     {
         var content = Place.Play?.Simulation.Content;
@@ -113,6 +114,7 @@ public partial class DebugCommands : Node
             CommandArgumentKind.Place => Place.GetNodeOrNull<LevelTrial>("LevelTrial")?.Names ?? [],
             CommandArgumentKind.Species => content is null ? [] : [.. content.Species.All.Select(species => species.Id.Value)],
             CommandArgumentKind.Item => content is null ? [] : [.. content.Items.All.Select(item => item.Id.Value)],
+            CommandArgumentKind.Grade => [.. ItemGrades.All.Select(ItemGrades.Name)],
             _ => [],
         };
     }
@@ -240,7 +242,9 @@ public partial class DebugCommands : Node
             return Failed(CannotKey, ("value", item));
         }
 
-        var given = items.DecideGift(peer, new ItemId(item), line.Number(1, otherwise: 1));
+        // SNZ-272: il grado, dopo quanti; senza, il Comune, come ogni oggetto nuovo.
+        var grade = line.Values[2] is { } named ? ItemGrades.Parse(named.Text) ?? ItemGrade.Common : ItemGrade.Common;
+        var given = items.DecideGift(peer, new ItemId(item), line.Number(1, otherwise: 1), grade);
         return given.IsSuccess ? Done(GiveKey, ("count", Number(given.Value)), ("item", item)) : Failed(given.Errors[0]);
     }
 

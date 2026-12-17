@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Validation;
 
@@ -151,6 +152,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Inventory.Height, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Height)), Report);
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
+            CheckGrades(parameters.Inventory.Grades, Report);
             RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
             RequirePositive(parameters.Interaction.WorkReach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.WorkReach)), Report);
             CheckRelay(parameters.Relay, Report);
@@ -185,6 +187,36 @@ internal static class ParametersReader
         if (!(toasts.StaggerSeconds >= 0))
         {
             report(Field(nameof(ToastParameters.StaggerSeconds)), ContentErrorCodes.OutOfRange, $"{toasts.StaggerSeconds.ToString(CultureInfo.InvariantCulture)} < 0");
+        }
+    }
+
+    /// <summary>SNZ-272: per ogni tipo un bonus per grado, nell'ordine dei gradi, mai sotto 0 e mai sotto quello del grado prima.</summary>
+    private static void CheckGrades(ItemGradeParameters grades, Action<string, string, string> report)
+    {
+        Check(grades.WeaponDamage, nameof(ItemGradeParameters.WeaponDamage));
+        Check(grades.ArmorDamageReduction, nameof(ItemGradeParameters.ArmorDamageReduction));
+
+        void Check(IReadOnlyList<int> bonuses, string name)
+        {
+            var field = Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Grades), name);
+            var count = ItemGrades.All.Count;
+            if (bonuses.Count != count)
+            {
+                report(field, ContentErrorCodes.OutOfRange,
+                    $"{bonuses.Count.ToString(CultureInfo.InvariantCulture)} numeri: ne serve uno per grado, {count.ToString(CultureInfo.InvariantCulture)} ({string.Join(", ", ItemGrades.All.Select(ItemGrades.Name))})");
+            }
+
+            var previous = 0;
+            for (var index = 0; index < bonuses.Count; index++)
+            {
+                if (bonuses[index] < previous)
+                {
+                    report($"{field}[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
+                        $"{bonuses[index].ToString(CultureInfo.InvariantCulture)} ∉ [{previous.ToString(CultureInfo.InvariantCulture)}, ∞): un grado non dà meno di quello prima");
+                }
+
+                previous = Math.Max(previous, bonuses[index]);
+            }
         }
     }
 

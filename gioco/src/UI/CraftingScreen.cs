@@ -584,7 +584,7 @@ public partial class CraftingScreen : PanelContainer
             IngredientList.AddChild(row);
         }
 
-        foreach (var value in ItemComparison.Against(_content.Items.Get(product.ItemId), _carried.Equipment, _content.Items))
+        foreach (var value in ItemComparison.Against(_content.Items.Get(product.ItemId), _carried.Equipment, _content.Items, _content.Parameters.Inventory.Grades))
         {
             var stat = Fill(CompareKeyPrefix + value.Stat.ToString().ToLowerInvariant(), ("value", Number(value.Value)));
             var text = value switch

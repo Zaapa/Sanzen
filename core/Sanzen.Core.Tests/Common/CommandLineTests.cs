@@ -8,7 +8,7 @@ public sealed class CommandLineTests
 {
     private static readonly CommandSpec Go = new("vai", "help.go", [new("luogo", CommandArgumentKind.Place)]);
     private static readonly CommandSpec Enemy = new("nemico", "help.enemy", [new("specie", CommandArgumentKind.Species), new("quanti", CommandArgumentKind.Count, Optional: true)]);
-    private static readonly CommandSpec Give = new("dai", "help.give", [new("oggetto", CommandArgumentKind.Item), new("quanti", CommandArgumentKind.Count, Optional: true)]);
+    private static readonly CommandSpec Give = new("dai", "help.give", [new("oggetto", CommandArgumentKind.Item), new("quanti", CommandArgumentKind.Count, Optional: true), new("grado", CommandArgumentKind.Grade, Optional: true)]);
     private static readonly CommandSpec Clock = new("ora", "help.clock", [new("hh:mm", CommandArgumentKind.Clock)]);
     private static readonly CommandSpec Day = new("giorno", "help.day", [new("n", CommandArgumentKind.Day)]);
     private static readonly CommandSpec Heal = new("vita piena", "help.heal", []);
@@ -20,6 +20,7 @@ public sealed class CommandLineTests
         CommandArgumentKind.Place => ["rv_caverna", "rv_cripta", "casa", "dungeon_campione"],
         CommandArgumentKind.Species => ["goblin", "pit_grub"],
         CommandArgumentKind.Item => ["iron_sword", "health_potion"],
+        CommandArgumentKind.Grade => ["common", "good", "fine", "masterwork"],
         _ => [],
     };
 
@@ -47,6 +48,20 @@ public sealed class CommandLineTests
         Assert.True(three.IsSuccess);
         Assert.Equal("health_potion", three.Value.Text(0));
         Assert.Equal(3, three.Value.Number(1, otherwise: 1));
+    }
+
+    // SNZ-272: «dai» dice anche il grado, dopo quanti; senza, chi esegue dà il Comune.
+    [Fact]
+    public void TheGrade_CanBeWrittenAfterTheCount_OrLeftOut()
+    {
+        var fine = Parse("dai iron_sword 2 FINE");
+        var common = Parse("dai iron_sword 2");
+
+        Assert.True(fine.IsSuccess);
+        Assert.Equal("fine", fine.Value.Text(2));
+        Assert.True(common.IsSuccess);
+        Assert.Null(common.Value.Values[2]);
+        Assert.Equal("dai iron_sword 1 masterwork ", CommandLine.Complete("dai iron_sword 1 ma", Table, Names).Line);
     }
 
     [Fact]
@@ -81,6 +96,7 @@ public sealed class CommandLineTests
     [InlineData("dai iron_sword 0", CommandErrorCodes.BadCount, "0")]
     [InlineData("dai iron_sword 100", CommandErrorCodes.BadCount, "100")]
     [InlineData("dai iron_sword tre", CommandErrorCodes.BadCount, "tre")]
+    [InlineData("dai iron_sword 1 leggendario", CommandErrorCodes.UnknownGrade, "leggendario")]
     [InlineData("ora 24:00", CommandErrorCodes.BadClock, "24:00")]
     [InlineData("ora 7", CommandErrorCodes.BadClock, "7")]
     [InlineData("ora 7:6", CommandErrorCodes.BadClock, "7:6")]

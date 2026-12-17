@@ -54,7 +54,11 @@
     "width": 8,
     "height": 5,
     "giveDistance": 3.0,
-    "pickUpDistance": 2.5
+    "pickUpDistance": 2.5,
+    "grades": {
+      "weaponDamage": [0, 1, 2, 4],
+      "armorDamageReduction": [0, 1, 2, 3]
+    }
   },
   "interaction": {
     "reach": 3.0,
