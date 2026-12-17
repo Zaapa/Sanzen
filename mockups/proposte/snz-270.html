@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>SNZ-270 · Il minigioco del fabbro (proposta)</title>
+<style>body{font-family:system-ui,sans-serif;background:#15171c;color:#e8e6e1;margin:24px}h1{font-size:20px}h2{font-size:16px;margin-top:28px}p,li{max-width:84ch;color:#bdb9b0;line-height:1.45}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}figure{margin:0;background:#1d2027;border-radius:8px;padding:10px}
+figcaption{font-size:13px;line-height:1.45;margin-top:8px;color:#bdb9b0}figcaption b{color:#e8e6e1}code{color:#9fb4d8}
+table{border-collapse:collapse;font-size:13px;color:#bdb9b0;margin:6px 0 10px}td,th{border:1px solid #333845;padding:4px 8px;text-align:left}th{color:#e8e6e1}
+svg{width:100%;height:auto;display:block;background:#101217;border-radius:6px}svg text{font-family:system-ui,sans-serif}
+.k{display:inline-block;border:1px solid #5a6070;border-radius:4px;padding:0 5px;font-size:12px;color:#e8e6e1}
+.c{color:#bdb9b0}.v{color:#7fcf7f}.b{color:#7fa8e8}.o{color:#e8c25a}.q{background:#1d2027;border-left:3px solid #e8c25a;padding:8px 12px;margin:8px 0}</style></head><body>
+<h1>SNZ-270 · Il minigioco del fabbro — proposta di design</h1>
+<p>Accanto a «Forgia», che resta com'è e dà un oggetto <b>Comune</b>, nella schermata della lavorazione c'è <b>«Lavora a mano»</b> (<span class="k">clic</span> / <span class="k">Y</span>). Si resta in prima persona e la camera passa da sola da una postazione della Fucina all'altra: forgia, incudine, secchio, mola. Quattro fasi brevi, <b>fra 30 e 50 secondi in tutto</b>, con due comandi soli, uguali col mouse e col controller: <b>Lavora</b> (<span class="k">clic sinistro</span> / <span class="k">RT</span>) e i <b>quattro segni</b> (<span class="k">W D S A</span> / <span class="k">Y B A X</span>). Fatto bene dà qualità, meno minerale ed esperienza del job. Il documento intero è <code>docs/MINIGIOCO_FABBRO.md</code>. Gli schemi sono bozze per capire il gioco, non l'aspetto finale.</p>
+
+<h2>Le fasi</h2>
+<div class="g">
+
+<figure>
+<svg viewBox="0 0 320 200">
+ <rect x="30" y="20" width="26" height="150" rx="4" fill="#262a33" stroke="#5a6070"/>
+ <rect x="30" y="58" width="26" height="30" fill="#2f6b3a"/>
+ <rect x="33" y="96" width="20" height="71" fill="#e07a2e"/>
+ <text x="62" y="62" font-size="10" fill="#9fdf9f">75%</text><text x="62" y="92" font-size="10" fill="#9fdf9f">55%</text>
+ <text x="62" y="78" font-size="11" fill="#e8e6e1">la fascia giusta</text>
+ <text x="16" y="188" font-size="11" fill="#bdb9b0">mantice: premi a ritmo, 8 s</text>
+ <path d="M190 70 l40 0 l-6 36 l-28 0 z" fill="#6b6f7a"/><path d="M196 74 l28 0 l-3 18 l-22 0 z" fill="#f0a030"/>
+ <path d="M232 100 q20 10 18 40" stroke="#f0a030" stroke-width="5" fill="none"/>
+ <rect x="232" y="140" width="50" height="34" fill="#262a33" stroke="#5a6070"/><rect x="234" y="152" width="46" height="20" fill="#f0a030"/>
+ <line x1="230" y1="146" x2="286" y2="146" stroke="#e8c25a" stroke-dasharray="3 2"/><text x="288" y="149" font-size="10" fill="#e8c25a">tacca</text>
+ <text x="176" y="188" font-size="11" fill="#bdb9b0">colata: tieni, lascia alla tacca</text>
+</svg>
+<figcaption><b>1. Fusione del minerale</b> · alla forgia · 12 s<br>Ogni pressione di <i>Lavora</i> alza il termometro (+12%), che scende da solo (−18%/s): va tenuto fra 55 e 75% per 8 s. Poi si tiene premuto per inclinare il crogiolo e si lascia quando lo stampo arriva alla tacca (85-100%, perfetto 92-100%).<br><b>Si sbaglia</b>: freddo (sotto), troppo caldo (sopra, rosso), stampo mezzo vuoto o traboccato.<br><b>Punteggio</b>: 70% tempo nella fascia, 30% colata. Decide anche il <b>risparmio di minerale</b>.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 200">
+ <path d="M70 150 l180 0 l-20 -26 l-140 0 z" fill="#4a4f5a"/><rect x="120" y="150" width="80" height="30" fill="#3a3e47"/>
+ <rect x="95" y="112" width="130" height="12" rx="3" fill="#e0602e"/>
+ <circle cx="160" cy="118" r="5" fill="#fff3b0"/>
+ <circle cx="160" cy="118" r="26" fill="none" stroke="#e8c25a" stroke-width="2.5"/>
+ <circle cx="160" cy="118" r="10" fill="none" stroke="#7fcf7f" stroke-width="1.5" stroke-dasharray="2 2"/>
+ <text x="196" y="84" font-size="11" fill="#e8c25a">l'anello si stringe in 1 s</text>
+ <circle cx="115" cy="118" r="3" fill="#7a5a4a"/><circle cx="205" cy="118" r="3" fill="#7a5a4a"/>
+ <text x="14" y="30" font-size="12" fill="#e8e6e1">colpo 3 di 8</text>
+ <text x="14" y="50" font-size="11" fill="#7fcf7f">perfetto ±0,08 s · buono ±0,18 s</text>
+ <text x="14" y="196" font-size="11" fill="#bdb9b0">i segni spenti: i prossimi colpi</text>
+</svg>
+<figcaption><b>2. Martellatura sull'incudine</b> · 1,5 s a colpo · 6-12 colpi<br>Un segno alla volta si accende sul pezzo incandescente, un anello gli si stringe attorno: si colpisce con <i>Lavora</i> quando lo tocca. A ogni colpo buono il pezzo prende forma, dal lingotto alla lama.<br><b>Si sbaglia</b>: prima, dopo, o l'anello che passa senza colpo (suono sordo).<br><b>Punteggio</b>: media dei colpi (100 / 60 / 0). Pesa il doppio delle altre fasi.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 200">
+ <defs><linearGradient id="cool" x1="0" x2="1"><stop offset="0" stop-color="#d8342a"/><stop offset=".35" stop-color="#e88a2a"/><stop offset=".55" stop-color="#e8d27a"/><stop offset=".62" stop-color="#e8d27a"/><stop offset="1" stop-color="#6b6f7a"/></linearGradient></defs>
+ <rect x="20" y="40" width="280" height="22" rx="4" fill="url(#cool)"/>
+ <rect x="168" y="36" width="20" height="30" fill="none" stroke="#7fcf7f" stroke-width="2"/>
+ <rect x="150" y="36" width="56" height="30" fill="none" stroke="#7fa8e8" stroke-dasharray="3 2"/>
+ <text x="20" y="30" font-size="11" fill="#bdb9b0">rosso → arancio → paglia → grigio, in 4 s</text>
+ <text x="150" y="82" font-size="11" fill="#7fcf7f">immergi qui</text>
+ <polygon points="140,36 146,26 134,26" fill="#e8e6e1"/>
+ <path d="M110 120 l100 0 l-10 60 l-80 0 z" fill="#3a4a5a"/><rect x="113" y="124" width="94" height="14" fill="#2f5f8a"/>
+ <path d="M150 118 q-6 -14 4 -24 M166 118 q8 -14 -2 -26" stroke="#d0d6e0" stroke-width="2" fill="none" opacity=".7"/>
+ <text x="220" y="150" font-size="11" fill="#bdb9b0">tieni giù 1,5 s</text><text x="220" y="164" font-size="11" fill="#bdb9b0">finché il vapore</text><text x="220" y="178" font-size="11" fill="#bdb9b0">si ferma</text>
+</svg>
+<figcaption><b>3. Tempra in acqua</b> · al secchio · 6 s<br>Il pezzo si raffredda e cambia colore: si immerge con <i>Lavora</i> quando è giallo paglia (0,4 s perfetta, più 0,5 s buona per parte), poi si tiene giù finché il vapore si ferma.<br><b>Si sbaglia</b>: troppo presto si crepa, troppo tardi resta tenero; alzarlo prima dimezza il «tenere».<br><b>Punteggio</b>: 70% il momento, 30% il tenere.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 200">
+ <circle cx="70" cy="120" r="46" fill="#5a5f6a"/><circle cx="70" cy="120" r="8" fill="#3a3e47"/>
+ <path d="M100 86 l120 -26 l4 10 l-118 30 z" fill="#c8ccd4"/><text x="40" y="190" font-size="11" fill="#bdb9b0">la mola, le scintille</text>
+ <g transform="translate(176 104)">
+  <rect x="0" y="0" width="44" height="44" rx="22" fill="#1d2027" stroke="#e8c25a" stroke-width="2"/><text x="15" y="29" font-size="18" fill="#e8c25a">B</text>
+  <rect x="-4" y="52" width="52" height="6" rx="3" fill="#333845"/><rect x="-4" y="52" width="34" height="6" rx="3" fill="#7fcf7f"/>
+ </g>
+ <g opacity=".45"><rect x="236" y="112" width="30" height="30" rx="15" fill="#1d2027" stroke="#5a6070"/><text x="246" y="132" font-size="13" fill="#bdb9b0">Y</text>
+ <rect x="276" y="112" width="30" height="30" rx="15" fill="#1d2027" stroke="#5a6070"/><text x="286" y="132" font-size="13" fill="#bdb9b0">X</text></g>
+ <text x="170" y="40" font-size="11" fill="#e8e6e1">segno 2 di 6</text>
+ <text x="170" y="56" font-size="11" fill="#7fcf7f">prima metà: perfetto</text><text x="170" y="72" font-size="11" fill="#7fa8e8">seconda metà: buono</text>
+</svg>
+<figcaption><b>4. Affilatura, evento a tempo</b> · alla mola · 1,3 s a segno · 4-6 segni<br>Un segno alla volta (<span class="k">Y B A X</span> o <span class="k">W D S A</span>, col simbolo del dispositivo usato), con una barra che si vuota in 1 s: si preme quel segno.<br><b>Si sbaglia</b>: segno sbagliato o barra vuota.<br><b>Punteggio</b>: media dei segni. La stessa meccanica fa la <b>rivettatura</b> delle armature (all'incudine) e l'<b>incordatura</b> dell'arco (al banco).</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 200">
+ <rect x="60" y="24" width="200" height="152" rx="8" fill="#1d2027" stroke="#e8c25a" stroke-width="2"/>
+ <rect x="90" y="40" width="44" height="66" rx="4" fill="#262a33" stroke="#e8c25a" stroke-width="2"/><path d="M112 48 l0 50 M104 90 l16 0" stroke="#c8ccd4" stroke-width="4"/>
+ <text x="146" y="56" font-size="13" fill="#e8e6e1">Spada forgiata</text><text x="146" y="74" font-size="15" fill="#e8c25a">Capolavoro</text>
+ <text x="146" y="94" font-size="12" fill="#bdb9b0">Danno 13 (+4)</text>
+ <text x="80" y="128" font-size="12" fill="#bdb9b0">Minerale di ferro: 2 invece di 4</text>
+ <text x="80" y="146" font-size="12" fill="#bdb9b0">Esperienza del Fabbro +30</text>
+ <text x="80" y="166" font-size="11" fill="#7a7f8a">nel deposito della Fucina</text>
+</svg>
+<figcaption><b>L'esito</b> · 2 s<br>Il grado, la statistica che ne viene, il minerale risparmiato e l'esperienza del job. Il prodotto va nel deposito della Fucina, come col clic. Fra due fasi la camera scivola alla postazione dopo in 1 s.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 200">
+ <rect x="20" y="20" width="280" height="160" rx="6" fill="#1b1d22" stroke="#5a6070"/>
+ <text x="32" y="40" font-size="11" fill="#bdb9b0">la Fucina vista da chi guarda</text>
+ <circle cx="150" cy="110" r="14" fill="#c99a7a"/><rect x="138" y="124" width="24" height="36" rx="4" fill="#6b4a3a"/>
+ <path d="M162 130 l22 -18" stroke="#9a9fa8" stroke-width="5"/><rect x="180" y="104" width="12" height="10" fill="#9a9fa8"/>
+ <path d="M190 140 l50 0 l-6 10 l-38 0 z" fill="#4a4f5a"/><circle cx="214" cy="134" r="3" fill="#fff3b0"/><circle cx="222" cy="128" r="2" fill="#fff3b0"/><circle cx="208" cy="126" r="2" fill="#f0a030"/>
+ <rect x="90" y="64" width="124" height="20" rx="4" fill="#262a33"/><text x="98" y="78" font-size="11" fill="#e8e6e1">Al lavoro: Spada forgiata</text>
+ <circle cx="60" cy="140" r="10" fill="#a8c0d0" opacity=".8"/><rect x="52" y="150" width="16" height="22" rx="3" fill="#3a5a6a" opacity=".8"/>
+ <text x="30" y="194" font-size="11" fill="#bdb9b0">un compagno guarda: «Fucina occupata»</text>
+</svg>
+<figcaption><b>In gruppo</b><br>Gli altri vedono il corpo alla postazione con le animazioni, le scintille e i suoni (ogni colpo arriva come evento: perfetto, buono o fuori), e l'etichetta «Al lavoro». Non vedono gli indicatori e non usano la Fucina né il suo deposito finché il lavoro non finisce. Decide l'ospite.</figcaption>
+</figure>
+</div>
+
+<h2>I gradi di qualità</h2>
+<p>Il punteggio del lavoro è la media delle fasi (la martellatura pesa 2). Il grado è dell'oggetto: una spada Fine e una Comune sono due oggetti diversi. I bonus sono numeri fissi, non percentuali, perché con riduzioni piccole come 3 e 4 due gradi finirebbero sullo stesso numero.</p>
+<table><tr><th>Grado</th><th>Punteggio</th><th>Armi: danno</th><th>Armature: riduzione</th><th>Esperienza del job</th><th>Cornice</th></tr>
+<tr><td class="c">Comune</td><td>sotto 50, o «Forgia»</td><td>+0</td><td>+0</td><td>10</td><td>quella di oggi</td></tr>
+<tr><td class="v">Buono</td><td>50-74</td><td>+1</td><td>+1</td><td>15</td><td class="v">verde</td></tr>
+<tr><td class="b">Fine</td><td>75-91</td><td>+2</td><td>+2</td><td>20</td><td class="b">blu</td></tr>
+<tr><td class="o">Capolavoro</td><td>92-100</td><td>+4</td><td>+3</td><td>30</td><td class="o">oro</td></tr></table>
+
+<table><tr><th>Oggetto</th><th>Comune</th><th class="v">Buono</th><th class="b">Fine</th><th class="o">Capolavoro</th></tr>
+<tr><td>Spada forgiata (danno)</td><td>9</td><td>10</td><td>11</td><td>13</td></tr>
+<tr><td>Arco rinforzato (danno)</td><td>8</td><td>9</td><td>10</td><td>12</td></tr>
+<tr><td>Corazza di ferro (riduzione)</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+<tr><td>Elmo di ferro (riduzione)</td><td>3</td><td>4</td><td>5</td><td>6</td></tr></table>
+
+<h2>Meno minerale: la resa della fusione</h2>
+<table><tr><th>Ricetta</th><th>Minerale di ferro</th><th>Fusione 75-94 (−15%)</th><th>Fusione 95+ (−30%)</th></tr>
+<tr><td>Spada forgiata</td><td>4</td><td>3</td><td>2</td></tr>
+<tr><td>Arco rinforzato</td><td>3</td><td>2</td><td>2</td></tr>
+<tr><td>Corazza di ferro</td><td>6</td><td>5</td><td>4</td></tr>
+<tr><td>Elmo di ferro</td><td>3</td><td>2</td><td>2</td></tr></table>
+<p>Per cominciare servono tutti i materiali; il risparmio è ciò che non si toglie alla colata. Arrotondato per eccesso, mai sotto 1.</p>
+
+<h2>Le fasi di ogni ricetta</h2>
+<table><tr><th>Ricetta</th><th>Fasi</th><th>Colpi / segni</th><th>Durata</th></tr>
+<tr><td>Spada forgiata</td><td>Fusione → Martellatura → Tempra → Affilatura</td><td>8 / 6</td><td>~43 s</td></tr>
+<tr><td>Arco rinforzato</td><td>Fusione → Martellatura (rinforzi) → Incordatura</td><td>6 / 5</td><td>~32 s</td></tr>
+<tr><td>Corazza di ferro</td><td>Fusione → Martellatura → Tempra → Rivettatura</td><td>12 / 6</td><td>~49 s</td></tr>
+<tr><td>Elmo di ferro</td><td>Fusione → Martellatura → Tempra → Rivettatura</td><td>8 / 4</td><td>~41 s</td></tr></table>
+<p>Una ricetta nuova dichiara le sue fasi in <code>ricette.json</code>, nel campo facoltativo <code>handwork</code>: per esempio <code>{"type":"hammer","strikes":8}</code>. Senza <code>handwork</code> la ricetta ha solo «Forgia».</p>
+
+<h2>I tempi delle fasi</h2>
+<table><tr><th>Fase</th><th>Numero</th><th>Proposta</th></tr>
+<tr><td rowspan="4">Fusione</td><td>mantice</td><td>8 s; +12% a pressione, −18% al secondo; fascia 55-75%</td></tr>
+<tr><td>colata</td><td>40% al secondo; buona 85-100%, perfetta 92-100%</td></tr>
+<tr><td>peso nel punteggio</td><td>fascia 70%, colata 30%</td></tr>
+<tr><td>risparmio</td><td>−15% da 75 punti, −30% da 95</td></tr>
+<tr><td rowspan="2">Martellatura</td><td>anello</td><td>1 s, pausa 0,5 s; perfetto ±0,08 s, buono ±0,18 s</td></tr>
+<tr><td>peso</td><td>2</td></tr>
+<tr><td>Tempra</td><td>colori</td><td>4 s; finestra 0,4 s perfetta + 0,5 s buona per parte; tenere 1,5 s</td></tr>
+<tr><td>Sequenza</td><td>segno</td><td>barra di 1 s, pausa 0,3 s; perfetto nella prima metà</td></tr>
+<tr><td>Tutte</td><td>valori</td><td>perfetto 100, buono 60, fuori 0; passaggio 1 s, esito 2 s</td></tr></table>
+
+<h2>Smettere a metà</h2>
+<table><tr><th>Quando</th><th>Che cosa succede</th></tr>
+<tr><td>prima della colata (Smetti, caduta di rete, troppo lontano)</td><td>niente è stato tolto, niente esperienza</td></tr>
+<tr><td>dopo la colata, in ogni modo</td><td>il pezzo esce <b>Comune</b> nel deposito, coi materiali già tolti e l'esperienza del clic (10)</td></tr></table>
+<p>Così nessun materiale si perde, e smettere per riprovare un grado migliore non conviene mai.</p>
+
+<h2>Le domande</h2>
+<div class="q"><b>D-1 Smettere a metà.</b> Dopo la colata il pezzo esce Comune (proposta), oppure si perde e torna metà del minerale?</div>
+<div class="q"><b>D-2 Il pavimento.</b> Un lavoro andato male dà comunque un Comune (proposta), oppure sotto 25 punti esce un «Grezzo» peggiore del Comune?</div>
+<div class="q"><b>D-3 L'esperienza del job.</b> Per ora si conta e basta; poi i livelli sbloccano ricette nuove (proposta), oppure allargano le finestre dei colpi?</div>
+<div class="q"><b>D-4 Armature e arco.</b> L'affilatura solo per le armi con la lama, la rivettatura per le armature e l'incordatura per l'arco (proposta): va bene?</div>
+</body></html>
