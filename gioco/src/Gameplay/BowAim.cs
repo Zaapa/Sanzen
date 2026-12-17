@@ -52,6 +52,9 @@ public partial class BowAim : Node
     /// <summary>Vero quando l'arco è in mano e la posa è presa: da qui la corda si tende.</summary>
     public bool IsDrawing => IsHeld && _pose >= 1f && _hasBow;
 
+    /// <summary>Vero quando l'arco è in mano e si può scoccare, anche prima che la posa sia presa (SNZ-224).</summary>
+    public bool HasBow => _hasBow;
+
     /// <summary>Vero mentre la camera sta accanto al busto: mirando, e un attimo dopo il tiro.</summary>
     public bool IsClose => IsHeld || _follow > 0f;
 
