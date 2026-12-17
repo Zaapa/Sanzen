@@ -1,0 +1,750 @@
+sanzen-livello 1
+// La regione della MVP (SNZ-33): una valle chiusa dalla montagna, in tre fasce divise da due creste, da percorrere a serpentina.
+// Dal portale (fascia nord, a ovest) all'ingresso del dungeon (fascia sud, a est, dietro lo sperone): più di un minuto a piedi.
+// Punti di riferimento: la cascata col laghetto (nord), la torre in rovina (mezzo), la vetta alta sopra l'ingresso (sud-est).
+// La scrive prova/genera_regione.py: chi la ritocca a mano riporta il ritocco nello script.
+nome regione
+tipo regione
+ambiente aperto autunno
+seme 33
+dimensioni 152 10 152
+
+legenda
+w laghetto
+A laghetto_angolo
+T laghetto_angolo 90
+F laghetto_angolo 180
+q laghetto_basso
+P laghetto_punta
+G laghetto_punta 90
+D laghetto_punta 180
+R laghetto_riva
+E laghetto_riva 90
+B laghetto_riva 180
+H laghetto_riva 270
+S laghetto_riva_sassi 90
+I laghetto_riva_sassi 180
+L laghetto_riva_sassi 270
+v sentiero
+e terreno_erba
+m terreno_terra
+
+strato 0
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeSwwwwwLeeeeeeeeeeeeeEwwwwwwwwwwwwLeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeEwwwwwHeeeeeeeeeeeeeEwwwwwwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeEwwwwwHeeeeeeeeeeeARPwwwwwwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeSwwwwwLeeeeeeeeeeeSwwwwwwwwwwwwwwLeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeTIBBIBFeeeeeeeeeeeTIGwwwwwwwwqqqwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeSwwwwwwwwqqqwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwwqqqwLeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwDBBIBFeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeSwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwHeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeEwwwwwwwLeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeTBBIBBIBFeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeevmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvvvvvvmmmemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeevvvvvmvmmmeeeeeeeeeeeeeeeeeeeeeeeemmemmmmmvvvvvvvvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeemmvvvvvvvvvvvmmmmmeeeeeeeememevmmvvvvvvvvvvvvvvmmvmmvvvvvvvvvmvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeemeemmmvvvvvvvvvvvmmvmevmvvvvvvvvvvvvvvvmvvmemmmmeeeeeemmvvvvvvvvmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemeemmvvvvvvvvvvvvvvvvvvvvvvvvmmmmmmeeeeeeeeeeeeeeeememmvvvvvvvvvmvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmvvvvvmvvvmemmmeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeememmmemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvvvvvvvmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvmemmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvvvvvvvmvemmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvvmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvmvvvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvveeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvmeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmmeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmmeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvvmeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvveeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvveeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvveeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvveeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmmeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvmeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeememvvmeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmvvvvveeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmvvvvvvvvmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvmvvvvvvvvmmmmeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvvvvvvvvmvmmeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmvvvvvvvvvmmemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvmvvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvvvvvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmmmeemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmemmmmvvvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmvmvvvvvvvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvvvvvmvvmmmmmmmmmemeemeeeeeeeemeemmmmvvvvvvvvvvvvvvvvvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvvvvvvvvvvvvvvvmvvmmmmvmmmmvmvvvvvvvvvvvvvmmvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvvmmmvmmmvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeemvvvvvmmeeeeeeeeeeemmemmmmmvmmvvvvvvvvvvvvvmmmmemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeemvvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeememmeeemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemmvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeemmvvvvvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemvvvvvvemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeevvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvmvmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeemvvvvvvvmmmemeeeeeeeeeeeeeeeeeeeeeeemmmmmmememmemeemmmmmmmmmmmemeemmemmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeemmvvvvvvvvvmmmeeeeeeeeemememmmmmvmvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeemmmmvvvvvvvmmemvvvmvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvvvvvvvvvvvvvvmvvvvmmvmmmmmmmememmmmmmmmmmememmmmmmmmmmmmmvvvvvvvvvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvvvvmvmmmmemmeemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvvvvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmemeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvvvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmvvvvvvvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmvvvvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeemmvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeemvvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvveeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvveeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvmeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeevvmmeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvmemeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvmvmmeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemvvvvvvvvmmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmvvvvvveeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmvvvmeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+
+semina
+erba_alta 0.2 su terreno_erba
+foglie_a_terra 0.08 su terreno_erba terreno_terra sentiero
+ciottoli 0.06 su terreno_terra sentiero
+fiore_viola 0.015 su terreno_erba
+fiore_bianco 0.015 su terreno_erba
+fiore_rosso 0.01 su terreno_erba
+
+copie
+pontile 43.5 0 12 180
+sassi_laghetto 35.2 0 6.2 20
+sassi_laghetto 45.4 0 5.6 200
+sassi_laghetto 38.4 0 16.6 100
+sassi_laghetto 14.3 0 5.4 70
+canne 31.9 0 6.6 0
+canne 32.6 0 5.9 130
+canne 33.6 0 15.2 60
+canne 34.5 0 15.6 200
+canne 46.2 0 9.8 300
+canne 45.6 0 10.9 20
+canne 46.3 0 4.9 90
+canne 13.5 0 7.9 0
+canne 19.2 0 7.6 70
+ninfee 34.6 0 12.4 0
+ninfee 37.4 0 13.2 110
+ninfee 40.6 0 8.6 215
+montagna_a 12 0 4 180
+cascata_stretta 20 0 4 180
+montagna_a 28 0 4 180
+cascata 40 0 4 180
+montagna_b 52 0 4 180
+montagna_a 60 0 4 180
+montagna_a 68 0 4 180
+montagna_b 76 0 4 180
+montagna_b 84 0 4 180
+montagna_c 92 0 4 180
+montagna_b 100 0 4 180
+montagna_c 108 0 4 180
+montagna_c 116 0 4 180
+montagna_b 124 0 4 180
+montagna_a 132 0 4 180
+montagna_a 140 0 4 180
+montagna_corta 10 0 148 0
+montagna_b 16 0 148 0
+montagna_c 24 0 148 0
+montagna_b 32 0 148 0
+montagna_c 40 0 148 0
+montagna_a 48 0 148 0
+montagna_a 56 0 148 0
+montagna_c 64 0 148 0
+montagna_a 72 0 148 0
+montagna_b 80 0 148 0
+montagna_a 88 0 148 0
+montagna_c 96 0 148 0
+montagna_c 104 0 148 0
+montagna_c 112 0 148 0
+montagna_c 120 0 148 0
+montagna_passaggio 132 0 148 0
+montagna_porta 132 0 148 0
+montagna_corta 142 0 148 0
+montagna_c 4 0 12 270
+montagna_b 4 0 20 270
+montagna_corta 4 0 26 270
+montagna_a 4 0 32 270
+montagna_a 4 0 40 270
+montagna_c 4 0 64 270
+montagna_c 4 0 72 270
+montagna_corta 4 0 78 270
+montagna_c 4 0 84 270
+montagna_b 4 0 92 270
+montagna_a 4 0 100 270
+montagna_c 4 0 108 270
+montagna_b 4 0 116 270
+montagna_a 4 0 124 270
+montagna_a 4 0 132 270
+montagna_b 4 0 140 270
+montagna_c 148 0 12 90
+montagna_a 148 0 20 90
+montagna_a 148 0 28 90
+montagna_c 148 0 36 90
+montagna_b 148 0 44 90
+montagna_c 148 0 52 90
+montagna_b 148 0 60 90
+montagna_corta 148 0 66 90
+montagna_a 148 0 72 90
+montagna_b 148 0 80 90
+montagna_b 148 0 88 90
+montagna_a 148 0 112 90
+montagna_c 148 0 120 90
+montagna_b 148 0 128 90
+montagna_a 148 0 136 90
+montagna_corta 148 0 142 90
+montagna_angolo_dentro 4 0 4 180
+montagna_angolo_dentro 148 0 4 90
+montagna_angolo_dentro 148 0 148 0
+montagna_angolo_dentro 4 0 148 270
+montagna_angolo_dentro 4 0 48 270
+montagna_angolo_dentro 4 0 56 180
+montagna_corta 10 0 48 0
+montagna_b 16 0 48 0
+montagna_a 24 0 48 0
+montagna_c 32 0 48 0
+montagna_b 40 0 48 0
+montagna_a 48 0 48 0
+montagna_a 56 0 48 0
+montagna_b 64 0 48 0
+montagna_a 72 0 48 0
+montagna_a 80 0 48 0
+montagna_c 88 0 48 0
+montagna_c 96 0 48 0
+montagna_c 104 0 48 0
+montagna_c 112 0 48 0
+montagna_c 12 0 56 180
+montagna_c 20 0 56 180
+montagna_c 28 0 56 180
+montagna_a 36 0 56 180
+montagna_c 44 0 56 180
+montagna_a 52 0 56 180
+montagna_corta 58 0 56 180
+montagna_c 64 0 56 180
+montagna_b 72 0 56 180
+montagna_b 80 0 56 180
+montagna_c 88 0 56 180
+montagna_b 96 0 56 180
+montagna_c 104 0 56 180
+montagna_b 112 0 56 180
+montagna_angolo_fuori 120 0 48 270
+montagna_angolo_fuori 120 0 56 180
+montagna_angolo_dentro 148 0 96 0
+montagna_angolo_dentro 148 0 104 90
+montagna_a 40 0 96 0
+montagna_a 48 0 96 0
+montagna_a 56 0 96 0
+montagna_b 64 0 96 0
+montagna_corta 70 0 96 0
+montagna_b 76 0 96 0
+montagna_c 84 0 96 0
+montagna_b 92 0 96 0
+montagna_c 100 0 96 0
+montagna_b 108 0 96 0
+montagna_a 116 0 96 0
+montagna_b 124 0 96 0
+montagna_c 132 0 96 0
+montagna_c 140 0 96 0
+montagna_corta 38 0 104 180
+montagna_c 44 0 104 180
+montagna_c 52 0 104 180
+montagna_c 60 0 104 180
+montagna_c 68 0 104 180
+montagna_b 76 0 104 180
+montagna_b 84 0 104 180
+montagna_a 92 0 104 180
+montagna_b 100 0 104 180
+montagna_c 108 0 104 180
+montagna_a 116 0 104 180
+montagna_b 124 0 104 180
+montagna_b 132 0 104 180
+montagna_c 140 0 104 180
+montagna_angolo_fuori 32 0 96 0
+montagna_angolo_fuori 32 0 104 90
+montagna_angolo_fuori 128 0 132 0
+montagna_angolo_fuori 136 0 132 270
+montagna_angolo_fuori 136 0 140 180
+montagna_angolo_fuori 128 0 140 90
+crinale_b 0 0 4 180
+crinale_b 152 0 148 0
+crinale_a 4 0 152 270
+crinale_a 148 0 0 90
+crinale_a 24 0 4 180
+crinale_a 128 0 148 0
+crinale_b 4 0 128 270
+crinale_b 148 0 24 90
+crinale_b 48 0 4 180
+crinale_b 104 0 148 0
+crinale_a 4 0 104 270
+crinale_a 148 0 48 90
+crinale_a 72 0 4 180
+crinale_a 80 0 148 0
+crinale_b 4 0 80 270
+crinale_b 148 0 72 90
+crinale_b 96 0 4 180
+crinale_b 56 0 148 0
+crinale_a 4 0 56 270
+crinale_a 148 0 96 90
+crinale_a 120 0 4 180
+crinale_a 32 0 148 0
+crinale_b 4 0 32 270
+crinale_b 148 0 120 90
+crinale_b 144 0 4 180
+crinale_b 8 0 148 0
+crinale_a 4 0 8 270
+crinale_a 148 0 144 90
+vetta_alta 132 0 148 0
+vetta_alta 4 0 74 270
+vetta_alta 56 0 4 180
+vetta_larga 148 0 44 90
+vetta_larga 104 0 4 180
+vetta_larga 4 0 128 270
+vetta_larga 44 0 148 0
+vetta_larga 148 0 100 90
+portale 10 0 26 270
+torre_guardia 76 0 80 0
+massi 70 0 81.5 30
+massi 81.5 0 82.5 200
+massi 82.2 0 76 110
+frana_media 70.5 0 74 90
+palizzata 58.5 0 116 0
+palizzata 58.5 0 140 0
+palizzata 59.5 0 116 0
+palizzata 59.5 0 140 0
+palizzata 60.5 0 116 0
+palizzata 60.5 0 140 0
+palizzata 61.5 0 116 0
+palizzata 61.5 0 140 0
+palizzata 62.5 0 116 0
+palizzata 62.5 0 140 0
+palizzata 63.5 0 116 0
+palizzata 63.5 0 140 0
+palizzata 64.5 0 116 0
+palizzata 64.5 0 140 0
+palizzata 65.5 0 116 0
+palizzata 65.5 0 140 0
+palizzata 66.5 0 116 0
+palizzata 66.5 0 140 0
+palizzata 67.5 0 116 0
+palizzata 67.5 0 140 0
+palizzata 68.5 0 116 0
+palizzata 68.5 0 140 0
+palizzata 69.5 0 116 0
+palizzata 69.5 0 140 0
+palizzata 70.5 0 140 0
+palizzata 71.5 0 140 0
+palizzata 72.5 0 140 0
+palizzata 73.5 0 140 0
+palizzata 74.5 0 116 0
+palizzata 74.5 0 140 0
+palizzata 75.5 0 116 0
+palizzata 75.5 0 140 0
+palizzata 76.5 0 116 0
+palizzata 76.5 0 140 0
+palizzata 77.5 0 116 0
+palizzata 77.5 0 140 0
+palizzata 78.5 0 116 0
+palizzata 78.5 0 140 0
+palizzata 79.5 0 116 0
+palizzata 79.5 0 140 0
+palizzata 80.5 0 116 0
+palizzata 80.5 0 140 0
+palizzata 81.5 0 116 0
+palizzata 81.5 0 140 0
+palizzata 82.5 0 116 0
+palizzata 82.5 0 140 0
+palizzata 83.5 0 116 0
+palizzata 83.5 0 140 0
+palizzata 84.5 0 116 0
+palizzata 84.5 0 140 0
+palizzata 85.5 0 116 0
+palizzata 85.5 0 140 0
+palizzata 58 0 116.5 90
+palizzata 86 0 116.5 90
+palizzata 58 0 117.5 90
+palizzata 86 0 117.5 90
+palizzata 58 0 118.5 90
+palizzata 86 0 118.5 90
+palizzata 58 0 119.5 90
+palizzata 86 0 119.5 90
+palizzata 58 0 120.5 90
+palizzata 86 0 120.5 90
+palizzata 58 0 121.5 90
+palizzata 86 0 121.5 90
+palizzata 58 0 122.5 90
+palizzata 86 0 122.5 90
+palizzata 58 0 123.5 90
+palizzata 86 0 123.5 90
+palizzata 58 0 124.5 90
+palizzata 86 0 124.5 90
+palizzata 58 0 125.5 90
+palizzata 86 0 125.5 90
+palizzata 86 0 126.5 90
+palizzata 86 0 127.5 90
+palizzata 86 0 128.5 90
+palizzata 86 0 129.5 90
+palizzata 58 0 130.5 90
+palizzata 86 0 130.5 90
+palizzata 58 0 131.5 90
+palizzata 86 0 131.5 90
+palizzata 58 0 132.5 90
+palizzata 86 0 132.5 90
+palizzata 58 0 133.5 90
+palizzata 86 0 133.5 90
+palizzata 58 0 134.5 90
+palizzata 86 0 134.5 90
+palizzata 58 0 135.5 90
+palizzata 86 0 135.5 90
+palizzata 58 0 136.5 90
+palizzata 86 0 136.5 90
+palizzata 58 0 137.5 90
+palizzata 86 0 137.5 90
+palizzata 58 0 138.5 90
+palizzata 86 0 138.5 90
+palizzata 58 0 139.5 90
+palizzata 86 0 139.5 90
+torre_guardia 78 0 128 180
+fuoco_campo 68 0 127 0
+tenda 62.5 0 121 90
+tenda 62.5 0 134 90
+tenda 68 0 136.5 0
+tenda 72.5 0 120.5 180
+torcia_palo 69.2 0 116.8 0
+torcia_palo 74.8 0 116.8 0
+torcia_palo 59.5 0 125 0
+panca 65.3 0 126.6 90
+panca 68.6 0 124.1 0
+legna 72 0 133.5 0
+rastrelliera 60 0 129 90
+pino_alto 8.8 0 129.3 60
+pino_alto 66.3 0 145 320
+pino_alto 9.4 0 62 210
+pino_alto 144.6 0 110.1 190
+pino_alto 7.4 0 102.2 20
+pino_alto 144.8 0 90.9 70
+pino_alto 9.7 0 144.8 130
+pino_alto 141.9 0 7.3 280
+pino_alto 131 0 8.7 60
+pino_alto 94 0 8.2 240
+pino_alto 8 0 85.6 270
+pino_alto 8.7 0 96.5 40
+pino_alto 7.7 0 136.4 180
+pino_alto 7.6 0 124.1 150
+pino_alto 80.8 0 8.4 110
+pino_alto 144.8 0 58.1 160
+pino_alto 118.2 0 144.4 120
+pino_alto 9.5 0 43.7 310
+pino_alto 44.9 0 142.1 120
+pino_alto 24.7 0 143.9 120
+pino_alto 88.2 0 8.7 260
+pino_alto 70.2 0 9.1 290
+pino_alto 142.9 0 50.6 100
+pino_alto 143.7 0 142.6 290
+pino_alto 62.6 0 8.3 120
+pino_alto 142.4 0 82 180
+pino_medio 26.3 0 8.8 340
+pino_medio 143.2 0 131.9 120
+pino_medio 142.6 0 39.8 150
+pino_medio 113.2 0 142.1 260
+pino_medio 144.1 0 16.5 290
+pino_medio 38.9 0 142 40
+pino_medio 9.1 0 107.6 180
+pino_medio 101 0 142.1 120
+pino_medio 136.1 0 7.7 40
+pino_medio 8.5 0 34.8 90
+pino_medio 115.8 0 8.6 140
+pino_medio 58.8 0 144.1 80
+pino_medio 143.9 0 25 30
+pino_medio 51.9 0 143.1 90
+pino_medio 83.2 0 143.7 170
+pino_medio 9.4 0 13.5 10
+pino_medio 143.2 0 123.2 250
+pino_medio 8.2 0 18.5 180
+pino_medio 75.4 0 9 160
+pino_medio 7.5 0 8.8 10
+pino_medio 125.6 0 8 210
+pino_medio 16.4 0 143 330
+pino_medio 101.6 0 8.7 300
+pino_medio 8.8 0 118.6 350
+pino_medio 9 0 90.3 180
+pino_medio 136.7 0 143.5 50
+pino_medio 7.9 0 80.9 230
+pino_medio 120.8 0 8.5 90
+pino_medio 143.7 0 71.2 250
+pino_medio 35.8 0 144.6 210
+albero_arancio 62.2 0 33.3 80
+albero_arancio 57.7 0 36.8 30
+albero_arancio 53 0 31.8 40
+pino 64.4 0 39.6 130
+pino 67 0 34.7 180
+pino 53.1 0 36 340
+cespuglio 56.7 0 30.9 180
+cespuglio 61 0 38.7 10
+cespuglio 54 0 39.2 270
+albero_rosso 94.9 0 18.2 190
+albero_rosso 88.6 0 26.8 190
+albero_rosso 89.3 0 21 310
+pino 81.4 0 14 120
+pino 92.8 0 13.4 130
+pino 99.8 0 12.8 180
+cespuglio 84.6 0 16.7 60
+cespuglio 91.7 0 16.8 40
+cespuglio 98.3 0 23.6 10
+albero_ocra 117.1 0 22 70
+albero_ocra 130 0 21.6 70
+albero_ocra 124.7 0 24.6 150
+pino 121.5 0 32.9 160
+pino 121.7 0 19.6 200
+pino 125.7 0 19.2 190
+cespuglio 124.5 0 32.5 350
+cespuglio 121.1 0 22.8 320
+cespuglio 128.6 0 28.4 300
+albero_arancio 39.4 0 59.6 280
+albero_arancio 42.9 0 68.4 170
+albero_arancio 38 0 69.2 300
+pino 35 0 63.2 230
+pino 45.9 0 65.9 250
+pino 48 0 70.6 310
+cespuglio 42.4 0 64.3 30
+cespuglio 44.7 0 72.2 310
+cespuglio 31.7 0 65.4 30
+albero_rosso 110.4 0 83.6 230
+albero_rosso 111.5 0 79.1 150
+albero_rosso 102.9 0 91.9 240
+pino 103.6 0 79.7 50
+pino 106.5 0 86.8 70
+pino 115.1 0 87.5 100
+cespuglio 111.7 0 91 30
+cespuglio 116.2 0 90.8 310
+cespuglio 108.7 0 90.7 0
+albero_ocra 128.5 0 78.6 140
+albero_ocra 137.2 0 79 240
+albero_ocra 133.1 0 70.4 50
+pino 139.6 0 74.4 330
+pino 131.7 0 66.8 220
+pino 133.3 0 75.5 10
+cespuglio 138 0 84.1 290
+cespuglio 136 0 72.4 80
+cespuglio 128.1 0 71.9 320
+albero_arancio 15.3 0 130.4 280
+albero_arancio 21.5 0 137.5 0
+albero_arancio 12.5 0 134.6 160
+pino 13.5 0 139.2 250
+pino 6.5 0 142.1 350
+pino 16.1 0 137.1 160
+cespuglio 10.2 0 139.9 260
+cespuglio 19.8 0 128.6 270
+cespuglio 19.4 0 131.3 30
+albero_rosso 94.7 0 137.7 230
+albero_rosso 98.8 0 130.1 320
+albero_rosso 101.9 0 134.5 170
+pino 106.2 0 129.7 340
+pino 94 0 130.3 160
+pino 95.6 0 127.4 330
+cespuglio 97.4 0 135 100
+cespuglio 104.2 0 137.5 140
+cespuglio 106.6 0 140.2 140
+albero_ocra 46.9 0 134.2 70
+albero_ocra 42.2 0 134.4 120
+albero_ocra 49.9 0 137.8 330
+pino 39.1 0 137.7 0
+pino 41.4 0 145 110
+pino 48.3 0 145.1 180
+cespuglio 41.9 0 139.6 140
+cespuglio 36.4 0 138.9 60
+cespuglio 44.7 0 137.4 130
+roccia 98.8 0 119.4 30
+roccia 133.3 0 82.2 150
+roccia 38.4 0 117.8 40
+roccia 57.8 0 13.8 60
+roccia 83 0 61 340
+roccia 18.2 0 68.9 60
+roccia 26.5 0 65.2 350
+roccia 69.4 0 14.3 300
+roccia 83.1 0 21.9 270
+roccia 19.6 0 87.1 230
+roccia 63.1 0 13.5 150
+roccia 67.6 0 75.7 60
+roccia 114.4 0 60.3 30
+roccia 132.7 0 112.8 130
+roccia 124.4 0 85.5 290
+roccia 22.6 0 82.1 170
+roccia 12.2 0 87 10
+roccia 107.8 0 24.3 20
+cespuglio 23 0 68.9 260
+cespuglio 94.7 0 122.1 260
+cespuglio 48 0 122.8 50
+cespuglio 127.2 0 15.6 190
+cespuglio 110.9 0 63.7 70
+cespuglio 107.2 0 81.4 170
+cespuglio 88.8 0 144 120
+cespuglio 137 0 54.1 200
+cespuglio 85.1 0 74.2 260
+cespuglio 124.8 0 126.8 10
+cespuglio 81.5 0 41.4 100
+cespuglio 78 0 12.4 300
+cespuglio 24.6 0 23.5 250
+cespuglio 115.4 0 15.1 130
+cespuglio 22.2 0 85.5 160
+cespuglio 66.2 0 11.1 70
+cespuglio 33.5 0 75.1 210
+cespuglio 44.8 0 131.1 350
+cespuglio 139.1 0 15.4 50
+cespuglio 86.1 0 60.7 200
+pino_alto 125.2 0 135.5 40
+pino_alto 125.6 0 139.4 160
+pino_alto 138.6 0 134.2 250
+pino_medio 0.8 7 16 0
+pino_alto 1 7 38 47
+pino_alto 0.6 7 68 94
+pino_medio 1 7 94 141
+pino_alto 0.8 7 122 188
+pino_alto 44 7 0.8 235
+pino_medio 80 7 1 282
+pino_alto 116 7 0.6 329
+pino_alto 151.2 7 18 16
+pino_medio 151 7 56 63
+pino_alto 151 7 84 110
+pino_alto 151.2 7 124 157
+pino_medio 24 7 151.2 204
+pino_alto 64 7 151 251
+pino_alto 100 7 151.4 298
+pino_alto 14.6155 7 52.5397 0
+pino_medio 28.0712 7 50.9225 53
+pino_alto 43.1232 7 50.8891 106
+pino_medio 55.4518 7 50.8219 159
+pino_alto 70.4785 7 52.7447 212
+pino_medio 82.5413 7 50.8819 265
+pino_alto 97.185 7 50.5199 318
+pino_medio 112.128 7 53.2564 11
+pino_alto 40.417 7 100.733 0
+pino_medio 55.7608 7 99.1614 53
+pino_alto 71.791 7 100.949 106
+pino_medio 82.9792 7 99.4266 159
+pino_alto 96.2447 7 99.1247 212
+pino_medio 111.767 7 99.9112 265
+pino_alto 125.917 7 101.002 318
+pino_medio 141.088 7 99.9725 11
+
+marcatori
+portale 12 1 26  // davanti al portale: si arriva dalla città e ci si torna (il viaggio è di SNZ-35)
+inizio 13 1 26  // accanto al portale, per --luogo=regione
+ingresso_dungeon 131 1 149  // nel passaggio della montagna, dietro lo sperone: dal portale non si vede
+nemico 65 1 122  // l'accampamento dei goblin
+nemico 71 1 123
+nemico 64 1 131
+nemico 72 1 131
+nemico 66 1 135
+nodo_minerale 24 1 45
+nodo_minerale 56 1 44
+nodo_minerale 90 1 45
+nodo_minerale 108 1 7
+nodo_minerale 144 1 30
+nodo_minerale 48 1 59
+nodo_minerale 96 1 59
+nodo_minerale 7 1 74
+nodo_minerale 144 1 64
+nodo_minerale 52 1 107
+nodo_minerale 104 1 107
+nodo_minerale 144 1 116
+nodo_erba 48 1 34
+nodo_erba 76 1 18
+nodo_erba 112 1 26
+nodo_erba 26 1 38
+nodo_erba 30 1 68
+nodo_erba 58 1 78
+nodo_erba 102 1 84
+nodo_erba 122 1 74
+nodo_erba 14 1 124
+nodo_erba 34 1 134
+nodo_erba 104 1 126
+nodo_erba 92 1 144
+distruttibile 16 1 21
+distruttibile 17 1 31
+distruttibile 68 1 84  // fra i resti della torre
+distruttibile 84 1 83
+distruttibile 61 1 137  // nell'accampamento
+distruttibile 82 1 119
+distruttibile 116 1 132
