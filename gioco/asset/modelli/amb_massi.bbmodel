@@ -1,0 +1,410 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						209,
+						88,
+						220.0,
+						100
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						228,
+						98,
+						242.0,
+						110
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						202,
+						87,
+						216.0,
+						99
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						164,
+						51,
+						178.0,
+						62.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						227,
+						67,
+						238.0,
+						79
+					]
+				}
+			},
+			"from": [
+				-11.0,
+				-1,
+				-4.5
+			],
+			"locked": false,
+			"name": "masso_1",
+			"origin": [
+				-4,
+				0,
+				1
+			],
+			"rotation": [
+				0,
+				18,
+				0
+			],
+			"to": [
+				3.0,
+				11,
+				6.5
+			],
+			"type": "cube",
+			"uuid": "83319912-d0e5-59ee-9e99-641a390570f0"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						236,
+						100,
+						244.0,
+						110
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						195,
+						71,
+						204.0,
+						81
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						212,
+						101,
+						221.0,
+						111
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						161,
+						28,
+						170.0,
+						36.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						239,
+						77,
+						247.0,
+						87
+					]
+				}
+			},
+			"from": [
+				2.5,
+				-1,
+				-7.0
+			],
+			"locked": false,
+			"name": "masso_2",
+			"origin": [
+				7,
+				0,
+				-3
+			],
+			"rotation": [
+				0,
+				-25,
+				0
+			],
+			"to": [
+				11.5,
+				9,
+				1.0
+			],
+			"type": "cube",
+			"uuid": "c968f714-faef-504a-8df1-d0701dd537b4"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						198,
+						105,
+						203.0,
+						112
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						241,
+						91,
+						247.0,
+						98
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						211,
+						73,
+						217.0,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						170,
+						59,
+						176.0,
+						64.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						199,
+						105,
+						204.0,
+						112
+					]
+				}
+			},
+			"from": [
+				0.0,
+				-1,
+				4.5
+			],
+			"locked": false,
+			"name": "masso_3",
+			"origin": [
+				3,
+				0,
+				7
+			],
+			"rotation": [
+				0,
+				40,
+				0
+			],
+			"to": [
+				6.0,
+				6,
+				9.5
+			],
+			"type": "cube",
+			"uuid": "8938d0c7-58bf-5e06-ae26-b2d2a3e1aad2"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						210,
+						67,
+						217,
+						73
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						237,
+						64,
+						246,
+						70
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						222,
+						96,
+						231,
+						102
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						183,
+						14,
+						192,
+						21
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						249,
+						105,
+						256,
+						111
+					]
+				}
+			},
+			"from": [
+				-8,
+				10,
+				-2
+			],
+			"locked": false,
+			"name": "masso_1_spalla",
+			"origin": [
+				-3.5,
+				10,
+				1.5
+			],
+			"rotation": [
+				0,
+				40.5,
+				0
+			],
+			"to": [
+				1,
+				16,
+				5
+			],
+			"type": "cube",
+			"uuid": "8d04148f-da2f-5fc3-ba37-e5cfdad0aaf7"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "65985644-59f5-55d7-b66e-b8d9f377bbb5",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_massi",
+	"outliner": [
+		{
+			"children": [
+				"83319912-d0e5-59ee-9e99-641a390570f0",
+				"c968f714-faef-504a-8df1-d0701dd537b4",
+				"8938d0c7-58bf-5e06-ae26-b2d2a3e1aad2",
+				"8d04148f-da2f-5fc3-ba37-e5cfdad0aaf7"
+			],
+			"uuid": "65985644-59f5-55d7-b66e-b8d9f377bbb5"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 256
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_montagna.png",
+			"relative_path": "amb_montagna.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "b97309b7-6e28-57b9-9074-4e05da805e08",
+			"uv_height": 256,
+			"uv_width": 256,
+			"visible": true,
+			"width": 256,
+			"wrap_mode": "limited"
+		}
+	]
+}

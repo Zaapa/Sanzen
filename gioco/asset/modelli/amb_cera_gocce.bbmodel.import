@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dkl6i6jq1174n"
+path="res://.godot/imported/amb_cera_gocce.bbmodel-9570b7f2d24498908c06c5216cf3ceb3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cera_gocce.bbmodel"
+dest_files=["res://.godot/imported/amb_cera_gocce.bbmodel-9570b7f2d24498908c06c5216cf3ceb3.scn"]
+
+[params]
+

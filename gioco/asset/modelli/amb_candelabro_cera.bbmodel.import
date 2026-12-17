@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dw7ysxggfkj2w"
+path="res://.godot/imported/amb_candelabro_cera.bbmodel-03793e745eb4592b806242088abeec1e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_candelabro_cera.bbmodel"
+dest_files=["res://.godot/imported/amb_candelabro_cera.bbmodel-03793e745eb4592b806242088abeec1e.scn"]
+
+[params]
+

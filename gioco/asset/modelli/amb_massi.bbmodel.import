@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://7855jod826j0"
+path="res://.godot/imported/amb_massi.bbmodel-4a05ece388d0bf00fb65eccb1e7833aa.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_massi.bbmodel"
+dest_files=["res://.godot/imported/amb_massi.bbmodel-4a05ece388d0bf00fb65eccb1e7833aa.scn"]
+
+[params]
+
