@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>SNZ-280 · Il minigioco dell'alchimista (proposta)</title>
+<style>body{font-family:system-ui,sans-serif;background:#15171c;color:#e8e6e1;margin:24px}h1{font-size:20px}h2{font-size:16px;margin-top:28px}p,li{max-width:84ch;color:#bdb9b0;line-height:1.45}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}figure{margin:0;background:#1d2027;border-radius:8px;padding:10px}
+figcaption{font-size:13px;line-height:1.45;margin-top:8px;color:#bdb9b0}figcaption b{color:#e8e6e1}code{color:#9fb4d8}
+table{border-collapse:collapse;font-size:13px;color:#bdb9b0;margin:6px 0 10px}td,th{border:1px solid #333845;padding:4px 8px;text-align:left}th{color:#e8e6e1}
+svg{width:100%;height:auto;display:block;background:#101217;border-radius:6px}svg text{font-family:system-ui,sans-serif}
+.k{display:inline-block;border:1px solid #5a6070;border-radius:4px;padding:0 5px;font-size:12px;color:#e8e6e1}
+.c{color:#bdb9b0}.v{color:#7fcf7f}.b{color:#7fa8e8}.o{color:#e8c25a}.q{background:#1d2027;border-left:3px solid #e8c25a;padding:8px 12px;margin:8px 0}</style></head><body>
+<h1>SNZ-280 · Il minigioco dell'alchimista — proposta di design</h1>
+<p>Le stesse regole del fabbro (<code>mockups/proposte/snz-270.html</code>). Accanto a «Prepara», che resta com'è e dà una pozione <b>Comune</b>, nella schermata del Laboratorio c'è <b>«Prepara a mano»</b> (<span class="k">clic</span> / <span class="k">Y</span>). Si resta in prima persona e la camera passa da sola dal <b>mortaio</b> al <b>calderone</b> all'<b>alambicco</b>. Tre fasi, <b>circa 55 secondi in tutto</b>. I comandi: <b>Lavora</b> (<span class="k">clic sinistro</span> / <span class="k">RT</span>) come alla Fucina, e uno nuovo, <b>Mescola</b>: <span class="k">mouse in cerchio</span> / <span class="k">levetta destra in cerchio</span> (o <span class="k">W D S A</span> in giro). Fatto bene dà una pozione più forte, che dura di più, a volte una boccetta in più, meno erbe ed esperienza del job. Il documento intero è <code>docs/MINIGIOCO_ALCHIMISTA.md</code>. Gli schemi sono bozze viste dagli occhi del personaggio, non l'aspetto finale.</p>
+
+<h2>Le fasi, dagli occhi del personaggio</h2>
+<div class="g">
+
+<figure>
+<svg viewBox="0 0 320 220">
+ <rect x="0" y="150" width="320" height="70" fill="#3a2c22"/><rect x="0" y="146" width="320" height="6" fill="#4d3a2c"/>
+ <path d="M95 110 q65 70 130 0 z" fill="#8a8f98"/><ellipse cx="160" cy="110" rx="65" ry="16" fill="#9aa0aa"/><ellipse cx="160" cy="111" rx="56" ry="11" fill="#3a3e47"/>
+ <ellipse cx="146" cy="113" rx="16" ry="5" fill="#4f7a34"/><ellipse cx="172" cy="112" rx="14" ry="4" fill="#3d6a2a"/><circle cx="158" cy="114" r="3" fill="#6a9a44"/>
+ <path d="M60 175 q20 -30 50 -45 l12 16 q-30 20 -40 45 z" fill="#c99a7a"/>
+ <path d="M180 30 l20 -4 l-14 84 l-10 -2 z" fill="#b08a5a"/><ellipse cx="181" cy="108" rx="9" ry="6" fill="#9a7a4a"/>
+ <path d="M220 200 q-10 -40 -30 -110 l14 -4 q24 60 36 110 z" fill="#c99a7a"/>
+ <circle cx="160" cy="110" r="70" fill="none" stroke="#e8c25a" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/>
+ <text x="12" y="22" font-size="12" fill="#e8e6e1">battito 5 di 14</text>
+ <text x="12" y="40" font-size="11" fill="#7fcf7f">perfetto ±0,08 s · buono ±0,18 s</text>
+ <g transform="translate(236 26)"><rect width="72" height="16" rx="3" fill="#262a33"/><rect width="24" height="16" rx="3" fill="#4f7a34"/><rect x="24" width="24" height="16" fill="#3d6a2a" opacity=".5"/><text x="4" y="12" font-size="9" fill="#e8e6e1">foglie</text><text x="27" y="12" font-size="9" fill="#bdb9b0">pasta</text><text x="50" y="12" font-size="9" fill="#bdb9b0">polv.</text></g>
+ <text x="214" y="58" font-size="10" fill="#e8c25a">il cerchio pulsa</text><text x="214" y="70" font-size="10" fill="#e8c25a">a ogni «toc»</text>
+ <path d="M238 128 l10 -8 M244 136 l14 -2" stroke="#6a9a44" stroke-width="3"/><text x="232" y="152" font-size="10" fill="#e07a5a">fuori tempo: schizza</text>
+</svg>
+<figcaption><b>1. Pestare le erbe nel mortaio</b> · al banco · circa 12 s<br>Il pestello sale e scende da solo, un battito ogni 0,8 s, con un «toc» e il cerchio che pulsa: si preme <i>Lavora</i> quando tocca il fondo. Le erbe passano da foglie a poltiglia a polvere fine. Alla fine si versano nel calderone: <b>qui si consumano gli ingredienti</b>.<br><b>Si sbaglia</b>: premere fuori tempo (un ciuffo schizza fuori), premere a raffica, saltare i battiti.<br><b>Punteggio</b>: media dei battiti (100 / 60 / 0). Decide anche il <b>risparmio di erbe</b>.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 220">
+ <path d="M70 150 q90 70 180 0 l-8 -60 l-164 0 z" fill="#2a2d33"/>
+ <ellipse cx="160" cy="92" rx="84" ry="22" fill="#3a3e47"/><ellipse cx="160" cy="94" rx="74" ry="17" fill="#c8402e"/>
+ <path d="M140 92 q20 -10 40 0 q-20 10 -40 0" fill="none" stroke="#e8806a" stroke-width="2"/><circle cx="128" cy="96" r="3" fill="#e8806a"/><circle cx="190" cy="90" r="2.5" fill="#e8806a"/>
+ <path d="M150 60 q-6 -14 4 -26 M174 58 q8 -16 -2 -28" stroke="#d0d6e0" stroke-width="2" fill="none" opacity=".6"/>
+ <path d="M196 200 l-22 -104 l8 -2 l26 104 z" fill="#8a6a44"/><ellipse cx="176" cy="96" rx="10" ry="5" fill="#6a5034"/>
+ <path d="M120 172 l20 0 l-4 10 l-12 0 z" fill="#f0a030"/><path d="M126 172 q4 -14 8 0" fill="#e8c25a"/><path d="M104 176 q6 -18 12 0 M144 176 q6 -16 12 0" fill="#e0602e"/>
+ <g transform="translate(14 30)"><rect width="22" height="150" rx="4" fill="#262a33" stroke="#5a6070"/><rect y="45" width="22" height="30" fill="#2f6b3a"/><rect x="3" y="80" width="16" height="67" fill="#e07a2e"/>
+ <text x="26" y="50" font-size="10" fill="#9fdf9f">70%</text><text x="26" y="78" font-size="10" fill="#9fdf9f">50%</text><text x="-4" y="166" font-size="10" fill="#bdb9b0">calore</text></g>
+ <g transform="translate(270 70)"><circle r="30" fill="#262a33" stroke="#5a6070"/><path d="M0 0 m-27 -8 a28 28 0 0 1 20 -19" stroke="#2f6b3a" stroke-width="8" fill="none"/>
+ <path d="M-26 -10 a28 28 0 0 1 22 -18" stroke="#7fcf7f" stroke-width="3" fill="none"/><line x1="0" y1="0" x2="-16" y2="-20" stroke="#e8e6e1" stroke-width="2"/><text x="-30" y="48" font-size="10" fill="#bdb9b0">mescolata</text></g>
+ <path d="M244 150 a24 24 0 1 1 -2 -20" stroke="#e8c25a" stroke-width="2" fill="none"/><polygon points="242,128 250,126 246,134" fill="#e8c25a"/>
+ <text x="214" y="196" font-size="10" fill="#e8c25a">mouse o levetta in cerchio</text>
+ <text x="96" y="22" font-size="12" fill="#e8e6e1">stadio 2 di 2 · vivo</text>
+</svg>
+<figcaption><b>2. Scaldare e mescolare</b> · al calderone · 14 s a stadio, 2 stadi oggi<br>Due cose insieme. Il <b>calore</b>: ogni <i>Lavora</i> soffia sul fuoco (+10%), che cala da solo (−12% al secondo); va tenuto nella fascia dello stadio (dolce 30-50%, vivo 50-70%, forte 70-90%). La <b>mescolata</b>: si gira il mestolo con <i>Mescola</i>, fra 0,8 e 1,4 giri al secondo. A ogni stadio il liquido cambia colore e la fascia si sposta.<br><b>Si sbaglia</b>: troppo freddo (torbido), troppo caldo (rosso), mescolare piano (si attacca, bolle scure) o troppo forte (trabocca).<br><b>Punteggio</b>: metà il calore, metà la mescolata. <b>Pesa il doppio</b> delle altre fasi.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 220">
+ <circle cx="90" cy="120" r="44" fill="#6b8a9a" opacity=".55"/><ellipse cx="90" cy="140" rx="38" ry="20" fill="#c8402e" opacity=".8"/>
+ <path d="M112 84 q40 -40 110 -20 l0 8 q-66 -14 -104 18 z" fill="#8a9aa8"/>
+ <circle cx="224" cy="88" r="4" fill="#e8806a"/><circle cx="224" cy="104" r="3" fill="#e8806a" opacity=".7"/>
+ <path d="M206 120 l36 0 l-4 76 l-28 0 z" fill="#d8e4ec" opacity=".35" stroke="#a8b8c4"/><rect x="211" y="164" width="26" height="30" fill="#c8402e" opacity=".85"/>
+ <line x1="204" y1="132" x2="246" y2="132" stroke="#e8c25a" stroke-dasharray="3 2"/><text x="250" y="135" font-size="10" fill="#e8c25a">linea</text>
+ <path d="M246 214 q-6 -40 -2 -80 l12 2 q-2 40 6 78 z" fill="#c99a7a"/>
+ <g transform="translate(14 22)"><rect width="150" height="14" rx="3" fill="#262a33"/><rect width="34" height="14" rx="3" fill="#6b6650"/><rect x="34" width="64" height="14" fill="#c8402e"/><rect x="98" width="52" height="14" rx="3" fill="#6b6650"/>
+ <text x="2" y="28" font-size="9" fill="#bdb9b0">testa</text><text x="50" y="28" font-size="9" fill="#e8e6e1">cuore 5 s</text><text x="104" y="28" font-size="9" fill="#bdb9b0">coda</text>
+ <polygon points="34,-4 30,-10 38,-10" fill="#7fcf7f"/><polygon points="98,-4 94,-10 102,-10" fill="#7fcf7f"/></g>
+ <text x="170" y="34" font-size="11" fill="#7fcf7f">metti e togli la boccetta</text><text x="170" y="48" font-size="11" fill="#7fcf7f">al cambio delle gocce</text>
+ <text x="12" y="210" font-size="10" fill="#bdb9b0">poi tieni premuto, lascia alla linea</text>
+</svg>
+<figcaption><b>3. Distillare e imbottigliare</b> · all'alambicco · circa 11 s<br>Le gocce al becco sono prima torbide (la «testa», 2-4 s), poi limpide del colore della pozione (il «cuore», 5 s), poi di nuovo torbide (la «coda»). Si preme <i>Lavora</i> per <b>mettere la boccetta</b> quando diventano limpide e per <b>toglierla</b> quando tornano torbide (entro 0,4 s perfetto, entro 1 s buono). Poi si tiene premuto per riempire e si lascia alla linea, come la colata del fabbro; il tappo lo mette la mano da sola.<br><b>Si sbaglia</b>: tagliare presto o tardi (entra il torbido), boccetta mezza vuota o traboccata.<br><b>Punteggio</b>: 35% il primo taglio, 35% il secondo, 30% il riempimento.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 220">
+ <rect x="50" y="24" width="220" height="172" rx="8" fill="#1d2027" stroke="#7fa8e8" stroke-width="2"/>
+ <rect x="76" y="42" width="44" height="66" rx="4" fill="#262a33" stroke="#7fa8e8" stroke-width="2"/>
+ <path d="M92 52 l12 0 l0 10 q12 8 10 26 q-2 12 -16 12 q-14 0 -16 -12 q-2 -18 10 -26 z" fill="#e8c23a"/><rect x="93" y="48" width="10" height="6" fill="#8a6a44"/>
+ <text x="132" y="58" font-size="13" fill="#e8e6e1">Pozione di vigore</text><text x="132" y="76" font-size="15" fill="#7fa8e8">Fine</text>
+ <text x="132" y="96" font-size="12" fill="#bdb9b0">Danno +6 per 90 s</text>
+ <text x="70" y="130" font-size="12" fill="#e8e6e1">2 boccette</text>
+ <text x="70" y="148" font-size="12" fill="#bdb9b0">Erbe: 1 invece di 2</text>
+ <text x="70" y="166" font-size="12" fill="#bdb9b0">Esperienza dell'Alchimista +20</text>
+ <text x="70" y="186" font-size="11" fill="#7a7f8a">nel deposito del Laboratorio</text>
+</svg>
+<figcaption><b>L'esito</b> · 2 s<br>Il grado, l'effetto che ne viene, le boccette, le erbe risparmiate e l'esperienza del job. Le boccette vanno nel deposito del Laboratorio, come col clic. Fra due fasi la camera scivola alla postazione dopo in 1 s.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 320 220">
+ <rect x="20" y="20" width="280" height="180" rx="6" fill="#1b1d22" stroke="#5a6070"/>
+ <text x="32" y="40" font-size="11" fill="#bdb9b0">il Laboratorio visto da chi guarda</text>
+ <path d="M150 150 q40 30 80 0 l-4 -30 l-72 0 z" fill="#2a2d33"/><ellipse cx="190" cy="120" rx="38" ry="9" fill="#e8c23a"/>
+ <path d="M180 108 q-4 -12 4 -22 M198 108 q6 -12 -2 -24" stroke="#d0d6e0" stroke-width="2" fill="none" opacity=".6"/>
+ <circle cx="130" cy="104" r="14" fill="#c99a7a"/><rect x="118" y="118" width="24" height="40" rx="4" fill="#5a3a6a"/>
+ <path d="M142 128 l40 -10" stroke="#8a6a44" stroke-width="4"/>
+ <rect x="100" y="62" width="150" height="20" rx="4" fill="#262a33"/><text x="108" y="76" font-size="11" fill="#e8e6e1">Al lavoro: Pozione di vigore</text>
+ <circle cx="60" cy="150" r="10" fill="#a8c0d0" opacity=".8"/><rect x="52" y="160" width="16" height="22" rx="3" fill="#3a5a6a" opacity=".8"/>
+ <text x="30" y="194" font-size="11" fill="#bdb9b0">un compagno guarda: «Laboratorio occupato»</text>
+</svg>
+<figcaption><b>In gruppo</b><br>Gli altri vedono il corpo alla postazione con le animazioni e i suoni, il liquido del calderone che cambia colore, gli schizzi e le gocce (ogni battito e ogni taglio arrivano come evento: perfetto, buono o fuori), e l'etichetta «Al lavoro». Non vedono gli indicatori e non usano il Laboratorio né il suo deposito finché il lavoro non finisce. Decide l'ospite.</figcaption>
+</figure>
+</div>
+
+<h2>I gradi di una pozione</h2>
+<p>Il punteggio del lavoro è la media delle tre fasi (il calderone pesa 2). Le soglie sono quelle del fabbro, e il <b>Comune</b> è il pavimento: un lavoro andato male non dà mai meno di «Prepara». La forza è arrotondata per eccesso e ogni grado dà almeno 1 in più del grado prima.</p>
+<table><tr><th>Grado</th><th>Punteggio</th><th>Forza (cura, effetto)</th><th>Durata (effetti a tempo)</th><th>Boccette in più</th><th>Esperienza</th><th>Cornice</th></tr>
+<tr><td class="c">Comune</td><td>sotto 50, o «Prepara»</td><td>×1</td><td>×1</td><td>nessuna</td><td>10</td><td>quella di oggi</td></tr>
+<tr><td class="v">Buono</td><td>50-74</td><td>×1,2</td><td>×1,25</td><td>nessuna</td><td>15</td><td class="v">verde</td></tr>
+<tr><td class="b">Fine</td><td>75-91</td><td>×1,4</td><td>×1,5</td><td>+1 una volta su due</td><td>20</td><td class="b">blu</td></tr>
+<tr><td class="o">Capolavoro</td><td>92-100</td><td>×1,6</td><td>×2</td><td>+1 sempre</td><td>30</td><td class="o">oro</td></tr></table>
+
+<table><tr><th>Pozione</th><th>Comune</th><th class="v">Buono</th><th class="b">Fine</th><th class="o">Capolavoro</th></tr>
+<tr><td>Pozione di cura superiore</td><td>Cura 60</td><td>Cura 72</td><td>Cura 84</td><td>Cura 96</td></tr>
+<tr><td>Pozione di vigore</td><td>Danno +4 per 60 s</td><td>+5 per 75 s</td><td>+6 per 90 s</td><td>+7 per 120 s</td></tr>
+<tr><td>Pozione di cura (senza ricetta, se un giorno ne arriva una migliore)</td><td>Cura 30</td><td>Cura 36</td><td>Cura 42</td><td>Cura 48</td></tr>
+<tr><td>Boccette per lavoro</td><td>1</td><td>1</td><td>1 o 2</td><td>2</td></tr></table>
+<p>Numeri proposti per i dati, in <code>parametri.json</code>: <code>inventory.grades.potionPower</code> [1, 1,2, 1,4, 1,6], <code>inventory.grades.potionDuration</code> [1, 1,25, 1,5, 2], <code>crafting.extraBottleChance</code> [0, 0, 0,5, 1]; l'esperienza è quella che c'è già (10, 15, 20, 30).</p>
+
+<h2>Meno erbe: la resa del mortaio</h2>
+<table><tr><th>Ricetta</th><th>Ingredienti</th><th>Mortaio 75-94 (−15%)</th><th>Mortaio 95+ (−30%)</th></tr>
+<tr><td>Pozione di cura superiore</td><td>3 erbe</td><td>2 erbe</td><td>2 erbe</td></tr>
+<tr><td>Pozione di vigore</td><td>2 erbe, 1 minerale di ferro</td><td>1 erba, 1 minerale</td><td>1 erba, 1 minerale</td></tr></table>
+<p>La stessa regola della fusione del fabbro: arrotondato per eccesso, mai sotto 1. Per cominciare servono tutti gli ingredienti; il risparmio è ciò che non si toglie quando si versa nel calderone.</p>
+
+<h2>Le fasi di ogni ricetta</h2>
+<table><tr><th>Ricetta</th><th>Fasi</th><th>Battiti / stadi del calderone</th><th>Durata</th></tr>
+<tr><td>Pozione di cura superiore</td><td>Mortaio → Calderone → Alambicco</td><td>14 / dolce, vivo</td><td>~56 s</td></tr>
+<tr><td>Pozione di vigore</td><td>Mortaio → Calderone → Alambicco</td><td>12 / vivo, forte</td><td>~55 s</td></tr></table>
+<p>Una ricetta nuova dichiara le sue fasi in <code>ricette.json</code>, nello stesso campo facoltativo del fabbro, <code>handwork</code>: per esempio <code>{"type":"grind","beats":12}</code>, <code>{"type":"brew","heat":["medium","high"]}</code>, <code>{"type":"distill"}</code>. Senza <code>handwork</code> la ricetta ha solo «Prepara». I colori del liquido a ogni stadio li dice la pozione in <code>oggetti.json</code> (<code>brewColors</code>).</p>
+
+<h2>I tempi delle fasi</h2>
+<table><tr><th>Fase</th><th>Numero</th><th>Proposta</th></tr>
+<tr><td rowspan="2">Mortaio</td><td>battiti</td><td>uno ogni 0,8 s; perfetto ±0,08 s, buono ±0,18 s; versare 1 s</td></tr>
+<tr><td>risparmio</td><td>−15% da 75 punti, −30% da 95</td></tr>
+<tr><td rowspan="3">Calderone</td><td>calore</td><td>+10% a pressione, −12% al secondo; dolce 30-50%, vivo 50-70%, forte 70-90%</td></tr>
+<tr><td>mescolata</td><td>0,8-1,4 giri al secondo; 14 s a stadio</td></tr>
+<tr><td>peso</td><td>2 (calore e mescolata metà ciascuno)</td></tr>
+<tr><td rowspan="2">Alambicco</td><td>gocce</td><td>testa 2-4 s (la decide l'ospite), cuore 5 s; taglio perfetto 0,4 s, buono 1 s</td></tr>
+<tr><td>boccetta</td><td>40% al secondo; buona 85-100%, perfetta 92-100%</td></tr>
+<tr><td>Tutte</td><td>valori</td><td>perfetto 100, buono 60, fuori 0; passaggio 1 s, esito 2 s</td></tr></table>
+
+<h2>Smettere a metà</h2>
+<table><tr><th>Quando</th><th>Che cosa succede</th></tr>
+<tr><td>prima di versare nel calderone (Smetti, caduta di rete, troppo lontano)</td><td>niente è stato tolto, niente esperienza</td></tr>
+<tr><td>dopo, in ogni modo</td><td>esce <b>una boccetta Comune</b> nel deposito, coi materiali già tolti e l'esperienza del clic (10)</td></tr></table>
+
+<h2>Che cosa si riusa del fabbro</h2>
+<p>Le regole dei gradi e dei punteggi, il grado sulla pila, l'esperienza del job, la tabella del risparmio, il campo <code>handwork</code>, i messaggi di rete con l'ospite che decide e la struttura occupata, il lavoro aperto nel salvataggio, la camera di postazione in postazione, l'esito e <i>Smetti</i>. Di nuovo ci sono i tre tipi di fase, il grado applicato quando si beve, le boccette in più e il comando <i>Mescola</i>.</p>
+
+<h2>Le domande</h2>
+<div class="q"><b>D-1 Le boccette in più.</b> Col Fine una in più una volta su due e col Capolavoro sempre (proposta), oppure niente sorte e solo col Capolavoro?</div>
+<div class="q"><b>D-2 Il rombo delle scorciatoie.</b> Con pozioni di gradi diversi, beve la più forte (proposta) o la più debole, per risparmiare le migliori?</div>
+<div class="q"><b>D-3 Mescolare in cerchio.</b> Mouse o levetta in cerchio, o W D S A in giro (proposta, l'unico comando nuovo), oppure mescolare a tempo con <i>Lavora</i>, senza comandi nuovi?</div>
+<div class="q"><b>D-4 Il risparmio con poche erbe.</b> La stessa regola del fabbro, che con 2 erbe ne fa bastare 1 già da 75 punti (proposta), oppure per le pozioni il risparmio comincia solo da 95?</div>
+</body></html>
