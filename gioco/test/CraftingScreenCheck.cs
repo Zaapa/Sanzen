@@ -83,6 +83,12 @@ public static class CraftingScreenCheck
         screen.Open(Forge);
         await Frames(host, 2);
 
+        // Commento 2468 di SNZ-253: con la fucina aperta i quattro posti rapidi dell'HUD non si vedono; tornano alla chiusura (più sotto).
+        if (play.Hud.Rombo.Visible)
+        {
+            failures.Add("schermata della fucina: aperta, il rombo dei posti rapidi dell'HUD si vede ancora");
+        }
+
         // Le ricette: un riquadro per ricetta, con l'icona del prodotto e il nome; spente quelle che coi tre minerali non si fanno.
         var recipes = content.Recipes.All.Where(recipe => recipe.StructureId == Forge).ToList();
         if (screen.RecipeButtons.Count != recipes.Count || screen.RecipeButtons.Any(tile => CraftingScreen.IconOf(tile).Texture is null || CraftingScreen.NameOf(tile).Text.Length == 0))
@@ -206,6 +212,12 @@ public static class CraftingScreenCheck
         if (screen.Visible)
         {
             failures.Add("schermata della fucina: Esc non la chiude");
+        }
+
+        await Frames(host, 2);
+        if (!play.Hud.Rombo.Visible)
+        {
+            failures.Add("schermata della fucina: chiusa, il rombo dei posti rapidi dell'HUD non torna");
         }
 
         Clear(forge);

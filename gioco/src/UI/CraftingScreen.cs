@@ -362,6 +362,7 @@ public partial class CraftingScreen : PanelContainer
             RecipeButtonOf(selected)?.GrabFocus();
         }
     }
+
     private bool CanUse => Structure is { } structure && _carried is not null && _crafting!.CanUse(structure, _carried.Job);
 
     private bool CanMake(RecipeDef recipe) => CanUse && recipe.Job == _carried!.Job && _crafting!.HasMaterials(recipe, _carried.Inventory);
