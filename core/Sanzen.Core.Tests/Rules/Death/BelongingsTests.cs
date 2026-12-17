@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
 using static Sanzen.Core.Tests.Rules.Inventory.InventoryTestContent;
@@ -19,11 +20,11 @@ public class BelongingsTests
 
         var taken = Belongings.Strip(inventory, equipment);
 
-        Assert.Equal([potions, ore, sword, armor], taken);
+        Assert.Equal([potions, ore, armor, sword], taken);
         Assert.Equal(4, inventory.Slots.Count);
         Assert.All(inventory.Slots, Assert.Null);
         Assert.Null(equipment.Weapon);
-        Assert.Null(equipment.Armor);
+        Assert.Null(equipment[EquipmentSlot.Chest]);
         Assert.Empty(Belongings.Strip(inventory, equipment));
     }
 }

@@ -56,6 +56,18 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     /// </summary>
     public string? Model { get; init; }
 
+    /// <summary>
+    /// Di un'arma o di un'armatura (SNZ-209): il posto dell'equipaggiamento in cui si indossa, e solo lì. Un'arma sta nell'arma o nella mano
+    /// secondaria, un'armatura in ogni posto fuori dall'arma. Obbligatorio per chi si indossa, assente per gli altri oggetti.
+    /// </summary>
+    public EquipmentSlot? Slot { get; init; }
+
+    /// <summary>
+    /// Di un'arma o di un'armatura (SNZ-209): i pezzi che si vedono sul personaggio quando la indossa, ognuno sul suo socket. Vuoto, non si
+    /// vede (il modello per il corpo non c'è ancora).
+    /// </summary>
+    public IReadOnlyList<WornPieceDef> Wear { get; init; } = [];
+
     /// <summary>Vero per armi e armature, gli oggetti che si indossano.</summary>
     public bool IsEquipment => Kind is ItemKind.Weapon or ItemKind.Armor;
 
@@ -135,6 +147,42 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
         if (scope.InventoryGrid is { } grid && (Width > grid.Width || Height > grid.Height))
         {
             scope.Report(Width > grid.Width ? "width" : "height", ContentErrorCodes.OutOfRange, $"{Width}×{Height} non entra nella griglia {grid.Width}×{grid.Height} (inventory.width × inventory.height)");
+        }
+
+        // SNZ-209: chi si indossa dice dove, e un'arma sta in una mano.
+        if (IsEquipment && Slot is null)
+        {
+            scope.Report("slot", ContentErrorCodes.MissingField, "un'arma o un'armatura dice in che posto si indossa");
+        }
+        else if (!IsEquipment && Slot is not null)
+        {
+            scope.Report("slot", ContentErrorCodes.InvalidValue, "solo armi e armature si indossano");
+        }
+        else if (Kind == ItemKind.Weapon && Slot is not (EquipmentSlot.Weapon or EquipmentSlot.Offhand))
+        {
+            scope.Report("slot", ContentErrorCodes.InvalidValue, $"un'arma sta in mano (weapon o offhand), non in {EquipmentSlots.Name(Slot!.Value)}");
+        }
+        else if (Kind == ItemKind.Armor && Slot == EquipmentSlot.Weapon)
+        {
+            scope.Report("slot", ContentErrorCodes.InvalidValue, "un'armatura non sta nel posto dell'arma");
+        }
+
+        if (Wear.Count > 0 && !IsEquipment)
+        {
+            scope.Report("wear", ContentErrorCodes.InvalidValue, "solo ciò che si indossa si vede addosso");
+        }
+
+        for (var index = 0; index < Wear.Count; index++)
+        {
+            var field = $"wear[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (Wear[index] is { } piece)
+            {
+                piece.Validate(scope, field);
+            }
+            else
+            {
+                scope.Report(field, ContentErrorCodes.InvalidValue, "null non è un pezzo");
+            }
         }
 
         if (ClassTags.Count > 0 && !IsEquipment)

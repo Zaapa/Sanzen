@@ -2627,7 +2627,7 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height` |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete) |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
@@ -2676,7 +2676,8 @@ Campaign
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
-                  inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198), equipment: { weapon, armor },
+                  inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
+                  equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
@@ -2766,6 +2767,13 @@ più un deposito. Una struttura costruita dopo che il suo deposito si è riempit
 **La versione 12 (SNZ-214)** aggiunge a un corpo `enemy: { species, stage } | null`: il corpo di un nemico, con dentro il suo bottino; `characterId`
 è allora il combattente del nemico. La migrazione dalla 11 non cambia niente: i corpi salvati sono di personaggi. La lettura controlla specie e stadio
 contro `specie.json`. Fuori dal dungeon sparisce dopo `enemies.corpseDays` giorni, nel dungeon resta fino al reset.
+**La versione 13 (SNZ-209)** porta l'equipaggiamento a otto posti, `equipment: { head, neck, chest, legs, hands, feet, weapon, offhand }`,
+ognuno una `ItemStack|null`. La migrazione dalla 12 tiene l'arma dov'è e mette l'armatura nel busto (`chest`): ciò che si indossava resta indossato.
+La lettura (`CampaignCodec.Read`, che conosce i dati) rimette nel suo posto un pezzo che sta nel posto di un altro (l'elmo che fino alla 12 era
+«l'armatura», o un oggetto a cui i dati hanno cambiato `slot`); se il suo posto è occupato va nella griglia, e da lì dove entra: non costa la
+partita e niente si perde. Un oggetto che non si indossa, o una pila da più di uno, resta illeggibile. Il rapporto di un client
+(`MemberCharacters.Report`) invece non si rimette a posto: un pezzo fuori dal suo posto, o di una classe che non lo porta, e il rapporto non si
+tiene (`character_equipment_refused`).
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

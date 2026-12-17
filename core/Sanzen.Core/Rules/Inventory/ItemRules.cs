@@ -21,6 +21,9 @@ namespace Sanzen.Core.Rules.Inventory;
 /// <param name="newInstanceId">Le identità delle pile nuove nate da una divisione (Core non le inventa da sé).</param>
 public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParameters parameters, Func<Guid> newInstanceId)
 {
+    // I posti dell'equipaggiamento in ordine, da scorrere senza allocare (SNZ-209).
+    private static readonly EquipmentSlot[] Slots = Enum.GetValues<EquipmentSlot>();
+
     private readonly Registry<ItemId, ItemDef> _items = items;
     private readonly InventoryParameters _parameters = parameters;
     private readonly Func<Guid> _newInstanceId = newInstanceId;
@@ -229,11 +232,12 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     }
 
     /// <summary>
-    /// Indossa l'oggetto del posto <paramref name="slot"/>: un'arma o un'armatura, se la classe ha almeno uno
-    /// dei suoi <c>classTags</c> (o se non ne chiede). Ciò che era indossato torna nell'inventario, nel posto
-    /// lasciato libero.
+    /// Indossa l'oggetto del posto <paramref name="slot"/>: un'arma o un'armatura, nel posto dell'equipaggiamento che dicono i suoi dati
+    /// (SNZ-209), se la classe ha almeno uno dei suoi <c>classTags</c> (o se non ne chiede). Chiesto in un altro posto
+    /// (<paramref name="into"/>, lo slot su cui lo si è lasciato) l'esito è <see cref="InventoryErrorCodes.WrongSlot"/> e niente cambia.
+    /// Ciò che era indossato torna nell'inventario, nel posto lasciato libero.
     /// </summary>
-    public Result<EquipmentSlot> Equip(IItemContainer from, int slot, CharacterEquipment equipment, ClassDef characterClass)
+    public Result<EquipmentSlot> Equip(IItemContainer from, int slot, CharacterEquipment equipment, ClassDef characterClass, EquipmentSlot? into = null)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(equipment);
@@ -245,9 +249,14 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         }
 
         var definition = _items.Get(source.ItemId);
-        if (SlotFor(definition.Kind) is not { } target)
+        if (SlotOf(definition) is not { } target)
         {
             return Failure<EquipmentSlot>(InventoryErrorCodes.NotEquippable, $"{source.ItemId.Value} è {definition.Kind}");
+        }
+
+        if (into is { } asked && asked != target)
+        {
+            return Failure<EquipmentSlot>(InventoryErrorCodes.WrongSlot, $"{source.ItemId.Value} va in {EquipmentSlots.Name(target)}, non in {EquipmentSlots.Name(asked)}");
         }
 
         if (definition.ClassTags.Count > 0 && !definition.ClassTags.Any(characterClass.Tags.Contains))
@@ -305,22 +314,31 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         return Result<ItemPile>.Success(worn);
     }
 
-    /// <summary>Ciò che l'equipaggiamento indossato aggiunge al danno e toglie a quello subito, dalle definizioni.</summary>
+    /// <summary>Ciò che l'equipaggiamento indossato aggiunge al danno e toglie a quello subito: la somma di tutti i pezzi, dalle definizioni (SNZ-209).</summary>
     public EquipmentBonus BonusOf(CharacterEquipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
-        var weapon = equipment.Weapon is { } held ? _items.Get(held.ItemId) : null;
-        var armor = equipment.Armor is { } worn ? _items.Get(worn.ItemId) : null;
-        return new EquipmentBonus((weapon?.Damage ?? 0) + (armor?.Damage ?? 0), (weapon?.DamageReduction ?? 0) + (armor?.DamageReduction ?? 0));
+
+        // Si chiede a ogni passo, per le statistiche: senza allocare.
+        var (damage, reduction) = (0, 0);
+        foreach (var slot in Slots)
+        {
+            if (equipment[slot] is { } worn)
+            {
+                var piece = _items.Get(worn.ItemId);
+                (damage, reduction) = (damage + piece.Damage, reduction + piece.DamageReduction);
+            }
+        }
+
+        return new EquipmentBonus(damage, reduction);
     }
 
-    /// <summary>Il posto dell'equipaggiamento di un tipo di oggetto: l'arma, l'armatura, o nessuno.</summary>
-    public static EquipmentSlot? SlotFor(ItemKind kind) => kind switch
+    /// <summary>Il posto dell'equipaggiamento di un oggetto, dai suoi dati (SNZ-209); <c>null</c> se non si indossa.</summary>
+    public static EquipmentSlot? SlotOf(ItemDef item)
     {
-        ItemKind.Weapon => EquipmentSlot.Weapon,
-        ItemKind.Armor => EquipmentSlot.Armor,
-        _ => null,
-    };
+        ArgumentNullException.ThrowIfNull(item);
+        return item.IsEquipment ? item.Slot : null;
+    }
 
     /// <summary>
     /// Mette fino a <paramref name="quantity"/> oggetti in <paramref name="to"/>: prima nelle pile uguali che

@@ -19,13 +19,13 @@ public sealed class CharacterMessagesTests
         3,
         260,
         [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1))],
-        null,
-        new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
+        [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1)),
+         new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1))]);
 
     [Fact]
-    public void TheProtocolVersion_IsThirty_AndAClientOfTwentyNineIsRefused()
+    public void TheProtocolVersion_IsThirtyTwo_AndAClientOfTwentyNineIsRefused()
     {
-        Assert.Equal(30, NetProtocol.Version);
+        Assert.Equal(32, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
         var before = new JoinRequest("0.1.0", 29, "impronta", Character.MemberId, "Aiko");
 
@@ -44,7 +44,7 @@ public sealed class CharacterMessagesTests
         Assert.NotNull(read);
         Assert.Equal(Character.CharacterId, read.Character!.CharacterId);
         Assert.Equal(Character.Inventory, read.Character.Inventory);
-        Assert.Equal(Character.Armor, read.Character.Armor);
+        Assert.Equal(Character.Equipment, read.Character.Equipment);
         Assert.Equal(new NetPlace("test_play", 4.5f, 0f, -2f), read.Place);
         Assert.Equal(3, read.ProtectionSeconds);
         Assert.True(CharacterOffer.FromBytes(create.ToBytes())!.MustCreate);
@@ -244,6 +244,16 @@ public sealed class CharacterMessagesTests
         Assert.Equal(refused, InventoryUpdate.FromBytes(refused.ToBytes()));
         Assert.Equal(present.Characters, PresentCharacters.FromBytes(present.ToBytes())!.Characters);
         Assert.Null(ItemOffer.FromBytes(taken.ToBytes()));
+    }
+
+    [Fact]
+    public void ThePresentCharacters_CarryThePiecesTheyWear()
+    {
+        var present = new PresentCharacters([new PresentCharacter(1, Character.CharacterId, "Aiko", true, "warrior", null, ["iron_helmet", "wooden_shield"])]);
+
+        var read = Assert.Single(PresentCharacters.FromBytes(present.ToBytes())!.Characters);
+
+        Assert.Equal(["iron_helmet", "wooden_shield"], read.Worn!);
     }
 
     [Fact]

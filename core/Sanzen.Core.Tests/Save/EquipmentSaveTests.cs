@@ -59,8 +59,8 @@ public sealed class EquipmentSaveTests
     {
         var campaign = NewCampaign();
         var worn = new CampaignEquipment(
-            new ItemStack(SampleCampaigns.SwordInstance, new ItemId("iron_sword"), 1),
-            new ItemStack(ArmorInstance, new ItemId("leather_armor"), 1));
+            Weapon: new ItemStack(SampleCampaigns.SwordInstance, new ItemId("iron_sword"), 1),
+            Chest: new ItemStack(ArmorInstance, new ItemId("leather_armor"), 1));
         var character = campaign.Characters[0] with
         {
             Inventory = [new PlacedStack(1, 0, new ItemStack(SampleCampaigns.HerbInstance, new ItemId("healing_herb"), 7))],
@@ -99,8 +99,8 @@ public sealed class EquipmentSaveTests
         var character = campaign.Characters[0] with
         {
             Equipment = new CampaignEquipment(
-                new ItemStack(SampleCampaigns.SwordInstance, new ItemId("moon_blade"), 1),
-                new ItemStack(ArmorInstance, new ItemId("leather_armor"), 0)),
+                Weapon: new ItemStack(SampleCampaigns.SwordInstance, new ItemId("moon_blade"), 1),
+                Chest: new ItemStack(ArmorInstance, new ItemId("leather_armor"), 0)),
         };
 
         var read = CampaignCodec.Read(CampaignCodec.Write(campaign with { Characters = [character] }), SaveTestContent.Load());
@@ -109,17 +109,16 @@ public sealed class EquipmentSaveTests
         Assert.All(read.Errors, error => Assert.Equal(SaveErrorCodes.SaveUnreadable, error.Code));
         Assert.Contains(read.Errors, error => error.Detail.Contains("characters[0].equipment.weapon.itemId", StringComparison.Ordinal)
             && error.Detail.Contains("moon_blade", StringComparison.Ordinal));
-        Assert.Contains(read.Errors, error => error.Detail.Contains("characters[0].equipment.armor.quantity", StringComparison.Ordinal));
+        Assert.Contains(read.Errors, error => error.Detail.Contains("characters[0].equipment.chest.quantity", StringComparison.Ordinal));
     }
 
-    // Nota della review (n. 1): ciò che si legge nell'equipaggiamento è un oggetto solo, del tipo del suo
-    // posto; nell'inventario un oggetto che non si impila sta uno per posto.
+    // Nota della review (n. 1): ciò che si legge nell'equipaggiamento è un oggetto solo, che si indossa; nell'inventario un oggetto che non
+    // si impila sta uno per posto. Un pezzo nel posto di un altro, dalla SNZ-209, si rimette a posto (EquipmentSlotsSaveTests).
     public static TheoryData<string, string, int, string, string> WrongWornItems() => new()
     {
         { "weapon", "iron_sword", 3, "characters[0].equipment.weapon.quantity", "3" },
         { "weapon", "healing_herb", 1, "characters[0].equipment.weapon.itemId", "healing_herb" },
-        { "weapon", "leather_armor", 1, "characters[0].equipment.weapon.itemId", "leather_armor" },
-        { "armor", "iron_sword", 1, "characters[0].equipment.armor.itemId", "iron_sword" },
+        { "chest", "healing_herb", 1, "characters[0].equipment.chest.itemId", "healing_herb" },
     };
 
     [Theory]
@@ -128,7 +127,7 @@ public sealed class EquipmentSaveTests
     {
         var campaign = NewCampaign();
         var stack = new ItemStack(ArmorInstance, new ItemId(itemId), quantity);
-        var equipment = slot == "weapon" ? new CampaignEquipment(stack, null) : new CampaignEquipment(null, stack);
+        var equipment = slot == "weapon" ? new CampaignEquipment(Weapon: stack) : new CampaignEquipment(Chest: stack);
         var character = campaign.Characters[0] with { Equipment = equipment };
 
         var read = CampaignCodec.Read(CampaignCodec.Write(campaign with { Characters = [character] }), SaveTestContent.Load());

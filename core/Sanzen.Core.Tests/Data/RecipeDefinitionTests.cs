@@ -34,14 +34,14 @@ public class RecipeDefinitionTests
     [Fact]
     public void RealData_EveryForgeProductIsBetterThanTheItemsThatAreNotCrafted()
     {
-        // Il catalogo del fabbro della città arriva con la sua card: fino ad allora si confronta con ogni oggetto dello stesso tipo, per la
-        // stessa classe, che nessuna ricetta produce.
+        // Il catalogo del fabbro della città arriva con la sua card: fino ad allora si confronta con ogni oggetto dello stesso tipo e dello
+        // stesso posto (SNZ-209: l'elmo con gli elmi), per la stessa classe, che nessuna ricetta produce.
         var content = RealContent();
         var crafted = content.Recipes.All.Select(recipe => recipe.Product.ItemId).ToHashSet();
         var bought = content.Items.All.Where(item => item.IsEquipment && !crafted.Contains(item.Id)).ToList();
         foreach (var product in content.Recipes.All.Where(recipe => recipe.StructureId == Forge).Select(recipe => content.Items.Get(recipe.Product.ItemId)))
         {
-            foreach (var plain in bought.Where(item => item.Kind == product.Kind && SameWearers(item, product)))
+            foreach (var plain in bought.Where(item => item.Kind == product.Kind && item.Slot == product.Slot && SameWearers(item, product)))
             {
                 Assert.True(Value(product) > Value(plain), $"{product.Id.Value} ({Value(product)}) non supera {plain.Id.Value} ({Value(plain)})");
             }

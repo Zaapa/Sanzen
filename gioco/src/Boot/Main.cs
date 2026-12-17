@@ -470,6 +470,7 @@ public partial class Main : Node3D
         screen.Quick = testPlay.PlayerCombat.Quick;
         testPlay.Hud.RomboCovered = () => IsInstanceValid(screen) && screen.Visible;
         screen.DressAvatar = dressAvatar;
+        screen.ShowPieces = (rig, equipment) => Wardrobe?.Pieces.Show(rig, equipment);
         screen.WalkInput = testPlay.Player.TakeMoveInput;
         if (_match?.Items is { } items)
         {

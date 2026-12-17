@@ -11,7 +11,7 @@ namespace Sanzen.Core.Tests.Rules.Inventory;
 /// <summary>
 /// Gli oggetti e le classi di prova dell'inventario, letti dal disco come nel gioco: due impilabili da dieci, due
 /// armi per classi diverse, un'armatura per tutti, tutti da una cella; e, per la griglia (SNZ-198), una lancia 1×2, un'ascia 2×1 e una
-/// corazza 2×2. Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5.
+/// corazza 2×2; e un pezzo per ognuno degli altri posti dell'equipaggiamento (SNZ-209), da una cella, con lo scudo solo per chi combatte da vicino. Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5.
 /// </summary>
 internal static class InventoryTestContent
 {
@@ -23,6 +23,12 @@ internal static class InventoryTestContent
     public static readonly ItemId Spear = new("test_spear");
     public static readonly ItemId Axe = new("test_axe");
     public static readonly ItemId Plate = new("test_plate");
+    public static readonly ItemId Helmet = new("test_helmet");
+    public static readonly ItemId Amulet = new("test_amulet");
+    public static readonly ItemId Greaves = new("test_greaves");
+    public static readonly ItemId Gloves = new("test_gloves");
+    public static readonly ItemId Boots = new("test_boots");
+    public static readonly ItemId Shield = new("test_shield");
 
     public static InventoryParameters Parameters { get; } = new(Width: 4, Height: 1, GiveDistance: 2.5, PickUpDistance: 1.5);
 
@@ -61,12 +67,18 @@ internal static class InventoryTestContent
                 { "entries": [
                   { "id": "test_ore", "kind": "resource", "maxStack": 10 },
                   { "id": "test_potion", "kind": "potion", "maxStack": 10 },
-                  { "id": "test_sword", "kind": "weapon", "damage": 6, "classTags": ["melee"] },
-                  { "id": "test_bow", "kind": "weapon", "damage": 5, "classTags": ["ranged"] },
-                  { "id": "test_armor", "kind": "armor", "damageReduction": 2 },
-                  { "id": "test_spear", "kind": "weapon", "damage": 4, "width": 1, "height": 2 },
-                  { "id": "test_axe", "kind": "weapon", "damage": 5, "width": 2, "height": 1 },
-                  { "id": "test_plate", "kind": "armor", "damageReduction": 4, "width": 2, "height": 2 }
+                  { "id": "test_sword", "kind": "weapon", "slot": "weapon", "damage": 6, "classTags": ["melee"] },
+                  { "id": "test_bow", "kind": "weapon", "slot": "weapon", "damage": 5, "classTags": ["ranged"] },
+                  { "id": "test_armor", "kind": "armor", "slot": "chest", "damageReduction": 2 },
+                  { "id": "test_spear", "kind": "weapon", "slot": "weapon", "damage": 4, "width": 1, "height": 2 },
+                  { "id": "test_axe", "kind": "weapon", "slot": "weapon", "damage": 5, "width": 2, "height": 1 },
+                  { "id": "test_plate", "kind": "armor", "slot": "chest", "damageReduction": 4, "width": 2, "height": 2 },
+                  { "id": "test_helmet", "kind": "armor", "slot": "head", "damageReduction": 1 },
+                  { "id": "test_amulet", "kind": "armor", "slot": "neck", "damageReduction": 1 },
+                  { "id": "test_greaves", "kind": "armor", "slot": "legs", "damageReduction": 1 },
+                  { "id": "test_gloves", "kind": "armor", "slot": "hands", "damageReduction": 1 },
+                  { "id": "test_boots", "kind": "armor", "slot": "feet", "damageReduction": 1 },
+                  { "id": "test_shield", "kind": "armor", "slot": "offhand", "damageReduction": 3, "classTags": ["melee"] }
                 ] }
                 """)
             .Write("classi.json", """

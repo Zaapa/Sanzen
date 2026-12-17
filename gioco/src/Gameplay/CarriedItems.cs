@@ -19,7 +19,7 @@ public sealed class CarriedItems
     public CarriedItems(CampaignCharacter character, ContentDb content)
     {
         Inventory = InventoryOf(character, content);
-        Equipment = new CharacterEquipment(ToPile(character.Equipment.Weapon), ToPile(character.Equipment.Armor));
+        Equipment = new CharacterEquipment(character.Equipment.Worn.Select(worn => (worn.Slot, ToPile(worn.Stack))));
         CharacterClass = content.Classes.Get(character.CharacterClass);
         Job = character.Job;
     }
@@ -50,7 +50,7 @@ public sealed class CarriedItems
     public CampaignCharacter WriteTo(CampaignCharacter character) => character with
     {
         Inventory = ToStacks(Inventory),
-        Equipment = new CampaignEquipment(ToStack(Equipment.Weapon), ToStack(Equipment.Armor)),
+        Equipment = CampaignEquipment.Of(Equipment.Worn.Select(worn => (worn.Slot, ToStack(worn.Pile)!))),
     };
 
     /// <summary>

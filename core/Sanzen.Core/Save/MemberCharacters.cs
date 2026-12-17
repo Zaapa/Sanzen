@@ -1,4 +1,5 @@
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Registries;
 
@@ -54,6 +55,8 @@ public static class MemberCharacters
     /// Il rapporto del client sul personaggio del membro <paramref name="memberId"/>: rifiutato con
     /// <see cref="SaveErrorCodes.CharacterNotYours"/> se il personaggio non è suo (o non c'è), con
     /// <see cref="SaveErrorCodes.CharacterIdentityChanged"/> se cambia nome, razza, classe o job, con
+    /// <see cref="SaveErrorCodes.EquipmentRefused"/> se indossa un pezzo fuori dal posto dei suoi dati o uno che la sua classe non porta
+    /// (SNZ-209: decide l'ospite, e la lettura che rimetterebbe a posto non basta), con
     /// <see cref="SaveErrorCodes.SaveUnreadable"/> se il salvataggio che ne verrebbe non si rileggerebbe
     /// (un oggetto che i registri non hanno, una pila sbagliata). La posizione, il livello e l'esperienza non li
     /// prende dal rapporto: li sa l'ospite.
@@ -77,6 +80,12 @@ public static class MemberCharacters
                 $"il rapporto sul personaggio {own.CharacterId:D} cambia nome, razza, classe o job")]);
         }
 
+        var refused = RefusedEquipment(content, reported);
+        if (refused.Count > 0)
+        {
+            return Result<Campaign>.Failure(refused);
+        }
+
         var updated = Replace(campaign, memberId, character => character with
         {
             Inventory = [.. reported.Inventory],
@@ -86,6 +95,32 @@ public static class MemberCharacters
         // Le regole della lettura del salvataggio valgono anche qui: ciò che l'ospite tiene si rilegge.
         var check = CampaignCodec.Read(CampaignCodec.Write(updated), content);
         return check.IsSuccess ? Result<Campaign>.Success(updated) : Result<Campaign>.Failure(check.Errors);
+    }
+
+    /// <summary>SNZ-209: ogni pezzo indossato nel posto dei suoi dati, e per la classe che lo indossa; un errore per pezzo che non lo è.</summary>
+    private static List<Error> RefusedEquipment(ContentDb content, CampaignCharacter reported)
+    {
+        var tags = content.Classes.TryGet(reported.CharacterClass, out var characterClass) ? characterClass.Tags : [];
+        var refused = new List<Error>();
+        foreach (var (slot, stack) in reported.Equipment.Worn)
+        {
+            if (!content.Items.TryGet(stack.ItemId, out var item))
+            {
+                continue; // un oggetto che non c'è lo dice la lettura
+            }
+
+            var field = $"equipment.{EquipmentSlots.Name(slot)}";
+            if (item.Slot != slot)
+            {
+                refused.Add(new Error(SaveErrorCodes.EquipmentRefused, $"{field}: '{item.Id.Value}' non si indossa in questo posto"));
+            }
+            else if (item.ClassTags.Count > 0 && !item.ClassTags.Any(tags.Contains))
+            {
+                refused.Add(new Error(SaveErrorCodes.EquipmentRefused, $"{field}: '{item.Id.Value}' non è per la classe {reported.CharacterClass.Value}"));
+            }
+        }
+
+        return refused;
     }
 
     /// <summary>Il membro ha addosso <paramref name="inventory"/>, per ciò che l'ospite gli ha tolto o dato; tutto il resto com'era.</summary>

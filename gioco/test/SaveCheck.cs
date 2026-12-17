@@ -48,7 +48,7 @@ public static class SaveCheck
     {
         var content = ContentLoader.Load(MemoryContentSource.WithEmptyFiles(dataDirectory, new Dictionary<string, string>
         {
-            ["oggetti.json"] = """{ "entries": [ { "id": "iron_sword", "kind": "weapon" }, { "id": "leather_armor", "kind": "armor" } ] }""",
+            ["oggetti.json"] = """{ "entries": [ { "id": "iron_sword", "kind": "weapon", "slot": "weapon" }, { "id": "leather_armor", "kind": "armor", "slot": "chest" } ] }""",
             ["razze.json"] = """{ "entries": [ { "id": "human" } ] }""",
             ["classi.json"] = """{ "entries": [ { "id": "warrior" } ] }""",
             ["job.json"] = """{ "entries": [ { "id": "blacksmith" } ] }""",
@@ -78,7 +78,7 @@ public static class SaveCheck
             [
                 new CampaignCharacter(Guid.NewGuid(), member, "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("blacksmith"),
                     [new PlacedStack(1, 0, new ItemStack(Guid.NewGuid(), new ItemId("iron_sword"), 1))],
-                    new CampaignEquipment(null, new ItemStack(Guid.NewGuid(), new ItemId("leather_armor"), 1)), location, Level: 1, Experience: 0),
+                    new CampaignEquipment(Chest: new ItemStack(Guid.NewGuid(), new ItemId("leather_armor"), 1)), location, Level: 1, Experience: 0),
             ],
         };
         var saved = new CampaignStore(storage, content).Save(played, now.AddMinutes(1));

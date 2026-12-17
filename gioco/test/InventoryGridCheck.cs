@@ -142,19 +142,40 @@ public static class InventoryGridCheck
         grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = start });
         grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = toWeapon });
         await Frames(host, 1);
-        if (inventory.Slots[armorAt]?.ItemId != armor.Id || carried.Equipment.Weapon?.ItemId == armor.Id || grid.Held is not null)
+        var wrongSlot = TranslationServer.Translate("error.item_wrong_slot").ToString();
+        if (inventory.Slots[armorAt]?.ItemId != armor.Id || carried.Equipment.Weapon?.ItemId == armor.Id || grid.Held is not null || screen.MessageLabel.Text != wrongSlot)
         {
-            failures.Add($"griglia dell'inventario: l'armatura lasciata sullo slot dell'arma non torna dov'era ({Layout(inventory)})");
+            failures.Add($"griglia dell'inventario: l'armatura lasciata sullo slot dell'arma non torna dov'era, con «{wrongSlot}» ({Layout(inventory)}, «{screen.MessageLabel.Text}»)");
         }
 
-        var wornBefore = carried.Equipment.Armor;
-        var toChest = grid.GetGlobalTransform().AffineInverse() * screen.ArmorButton.GetGlobalRect().GetCenter();
+        var wornBefore = carried.Equipment[EquipmentSlot.Chest];
+        var toChest = grid.GetGlobalTransform().AffineInverse() * screen.ChestButton.GetGlobalRect().GetCenter();
         grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = start });
         grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = toChest });
         await Frames(host, 1);
-        if (carried.Equipment.Armor?.ItemId != armor.Id || (wornBefore is null && inventory.Slots[armorAt] is not null) || screen.ArmorButton.Icon is null)
+        if (carried.Equipment[EquipmentSlot.Chest]?.ItemId != armor.Id || (wornBefore is null && inventory.Slots[armorAt] is not null) || screen.ChestButton.Icon is null)
         {
-            failures.Add($"griglia dell'inventario: trascinata sullo slot del busto l'armatura non si indossa ({carried.Equipment.Armor?.ItemId.Value}, «{screen.MessageLabel.Text}»)");
+            failures.Add($"griglia dell'inventario: trascinata sullo slot del busto l'armatura non si indossa ({carried.Equipment[EquipmentSlot.Chest]?.ItemId.Value}, «{screen.MessageLabel.Text}»)");
+        }
+
+        // SNZ-209: tolta (premuto lo slot) torna nella griglia; trascinata sull'omino si indossa di nuovo, nel suo posto.
+        screen.ChestButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(host, 1);
+        if (inventory.Placed.FirstOrDefault(placed => placed.Pile.ItemId == armor.Id) is not { } off || carried.Equipment[EquipmentSlot.Chest] is not null)
+        {
+            failures.Add($"griglia dell'inventario: premuto lo slot del busto l'armatura non torna nella griglia ({Layout(inventory)})");
+            return failures;
+        }
+
+        var back = new Vector2((off.X + 0.5f) * cell, (off.Y + 0.5f) * cell);
+        var toAvatar = grid.GetGlobalTransform().AffineInverse() * screen.Figure.Avatar.GetGlobalRect().GetCenter();
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = back });
+        grid._GuiInput(new InputEventMouseMotion { Position = toAvatar });
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = toAvatar });
+        await Frames(host, 1);
+        if (carried.Equipment[EquipmentSlot.Chest]?.ItemId != armor.Id || inventory.Placed.Any(placed => placed.Pile.ItemId == armor.Id) || grid.Held is not null)
+        {
+            failures.Add($"griglia dell'inventario: trascinata sull'omino l'armatura non si indossa nel busto ({carried.Equipment[EquipmentSlot.Chest]?.ItemId.Value}, «{screen.MessageLabel.Text}», {Layout(inventory)})");
         }
 
         return failures;

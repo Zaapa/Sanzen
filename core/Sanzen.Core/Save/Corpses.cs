@@ -28,7 +28,7 @@ public static class Corpses
             return campaign;
         }
 
-        var items = dead.Inventory.Select(placed => placed.Item).Concat(new[] { dead.Equipment.Weapon, dead.Equipment.Armor }.OfType<ItemStack>()).ToList();
+        var items = dead.Inventory.Select(placed => placed.Item).Concat(dead.Equipment.Worn.Select(worn => worn.Stack)).ToList();
         var stripped = dead with { Inventory = [], Equipment = CampaignEquipment.Empty };
         return campaign with
         {

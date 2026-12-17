@@ -89,7 +89,7 @@ public static class KnockoutCheck
                 created.Characters[0] with
                 {
                     Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2))],
-                    Equipment = new CampaignEquipment(new ItemStack(Guid.NewGuid(), weapon.Id, 1), null),
+                    Equipment = new CampaignEquipment(Weapon: new ItemStack(Guid.NewGuid(), weapon.Id, 1)),
                 },
             ],
         };

@@ -45,9 +45,11 @@ public static class NetProtocol
     /// quella delle strutture costruite sui lotti (SNZ-26: <see cref="BuildRequest"/>, 24, e <see cref="BaseCampUpdate"/>, 25), 27;
     /// quella dei depositi delle strutture (SNZ-216: <see cref="StoreTake"/>, 26, e <see cref="StoreContents"/>, 27, e le RPC che li portano), 28;
     /// quella della pozione chiesta all'ospite, che dice quale (SNZ-220: il rombo delle scorciatoie), 29;
-    /// quella dei corpi dei nemici (SNZ-214: la specie e lo stadio nel testo dell'entità <c>corpse</c>), 30.
+    /// quella dei corpi dei nemici (SNZ-214: la specie e lo stadio nel testo dell'entità <c>corpse</c>), 30;
+    /// quella degli otto posti dell'equipaggiamento (SNZ-209: <see cref="NetCharacter.Equipment"/>, un <see cref="NetWornItem"/> per pezzo
+    /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32: la 31 è di una card in corso accanto.
     /// </summary>
-    public const int Version = 30;
+    public const int Version = 32;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

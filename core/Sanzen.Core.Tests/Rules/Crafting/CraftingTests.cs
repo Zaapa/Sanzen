@@ -266,7 +266,7 @@ public class CraftingTests
                 { "entries": [
                   { "id": "test_ore", "kind": "resource", "maxStack": 10 },
                   { "id": "test_coal", "kind": "resource", "maxStack": 10 },
-                  { "id": "test_blade", "kind": "weapon", "damage": 6 },
+                  { "id": "test_blade", "kind": "weapon", "slot": "weapon", "damage": 6 },
                   { "id": "test_nail", "kind": "product", "maxStack": 10 },
                   { "id": "test_tonic", "kind": "potion", "maxStack": 10, "heal": 5 }
                 ] }

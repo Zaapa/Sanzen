@@ -97,7 +97,7 @@ public sealed class EnemyCorpsesTests
 
         new CampaignV11ToV12().Apply(root);
 
-        Assert.Equal(12, CampaignSchema.CurrentVersion);
+        Assert.True(CampaignSchema.CurrentVersion >= 12);
         Assert.Equal("[]", root["corpses"]!.ToJsonString());
     }
 

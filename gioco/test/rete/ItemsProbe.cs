@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -222,6 +223,21 @@ public partial class ItemsProbe : Node
         Check(Truth(Aldo, Ore) == 0, $"l'ospite sa che Aldo non ha più il minerale ({Truth(Aldo, Ore)})");
         Step("ospite-visto");
 
+        // SNZ-209: il rapporto di Aldo con l'elmo nel busto non si tiene; quello con l'elmo in testa sì, e l'ospite lo dice a tutti.
+        await WaitStep("aldo-rapporto-storto");
+        await Delay(1);
+        var refused = _main.Campaign?.Characters.FirstOrDefault(character => character.Name == Aldo);
+        Check(refused is { Equipment.Chest: null, Equipment.Head: null } && Truth(Aldo, Helmet) == 1,
+            $"l'ospite respinge l'elmo nel busto: busto {refused?.Equipment.Chest?.ItemId.Value ?? "-"}, testa {refused?.Equipment.Head?.ItemId.Value ?? "-"}, nello zaino {Truth(Aldo, Helmet)}");
+        Step("ospite-respinto");
+        await WaitStep("aldo-elmo-in-testa");
+        var seen = await WaitUntil(
+            () => _main.Campaign?.Characters.FirstOrDefault(character => character.Name == Aldo)?.Equipment.Head?.ItemId == Helmet
+                  && Match.Present.Any(present => present.Name == Aldo && present.Worn?.Contains(Helmet.Value) == true),
+            5);
+        Check(seen && Truth(Aldo, Helmet) == 0, $"l'ospite tiene l'elmo in testa ad Aldo e lo dice a tutti: {string.Join(", ", Match.Present.Select(present => $"{present.Name} [{string.Join(" ", present.Worn ?? [])}]"))}");
+        Step("ospite-elmo-visto");
+
         // 4. La contesa: i due premono insieme, lo prende uno solo.
         await WaitStep("aldo-pronto-contesa");
         await WaitStep("bruna-pronta-contesa");
@@ -347,6 +363,21 @@ public partial class ItemsProbe : Node
         await WaitUntil(() => InStore(Helmet) == 0, 5);
         Check(Count(Helmet) == 1 && InStore(Helmet) == 0 && taken == "Nello zaino",
             $"da client, trascinato dal deposito allo zaino: addosso {Count(Helmet)} elmi, nel deposito {InStore(Helmet)} («{taken}»)");
+
+        // 0d. SNZ-209: decide l'ospite. Un rapporto con l'elmo indossato nel posto del busto non si tiene; con «Indossa» l'elmo va in testa,
+        // e l'ospite lo tiene e lo dice a tutti.
+        var mine = Play!.Play!.Carried!.WriteTo(_main.Campaign!.Characters.First(character => character.CharacterId == Play.Play.CharacterId));
+        var helmet = mine.Inventory.First(placed => placed.Item.ItemId == Helmet).Item;
+        var forged = mine with { Inventory = [.. mine.Inventory.Where(placed => placed.Item.ItemId != Helmet)], Equipment = mine.Equipment.With(EquipmentSlot.Chest, helmet) };
+        _main.Session.ReportCharacter(CharacterWire.ToNet(forged), Match.Items!.Applied, Match.Items.Spilled);
+        Step("aldo-rapporto-storto");
+        await WaitStep("ospite-respinto");
+        await PressItem(Helmet, () => Screen.EquipButton);
+        var worn = Play.Play.Carried.Equipment;
+        Check(worn[EquipmentSlot.Head]?.ItemId == Helmet && worn[EquipmentSlot.Chest] is null && Count(Helmet) == 0 && Screen.Figure.SlotButton(EquipmentSlot.Head).Icon is not null,
+            $"«Indossa» mette l'elmo in testa: testa {worn[EquipmentSlot.Head]?.ItemId.Value ?? "-"}, busto {worn[EquipmentSlot.Chest]?.ItemId.Value ?? "-"}, nello zaino {Count(Helmet)}");
+        Step("aldo-elmo-in-testa");
+        await WaitStep("ospite-elmo-visto");
         Carry();
 
         // 4. La contesa.
@@ -562,7 +593,7 @@ public partial class ItemsProbe : Node
         await Delay(0.5);
         Step("bruna-si-ferma");
         FreezeUntil("aldo-dato-a-ferma");
-        Screen.ArmorButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Screen.ChestButton.EmitSignal(BaseButton.SignalName.Pressed);
         Check(FreeCells() == 0, "Bruna si è tolta l'armatura prima di sapere del dono: inventario pieno");
         await WaitUntil(() => Screen.GroundButtons.Count == 1, 5);
         Check(Count(Ore) == 0 && Count(Armor) == 1 && GroundText().Contains("×2", StringComparison.Ordinal),

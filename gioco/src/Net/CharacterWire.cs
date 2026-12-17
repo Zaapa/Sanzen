@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
@@ -25,15 +26,17 @@ public static class CharacterWire
         character.Level,
         character.Experience,
         [.. character.Inventory.Select(placed => new NetPlacedItem(placed.X ?? 0, placed.Y ?? 0, ToNet(placed.Item)!))],
-        ToNet(character.Equipment.Weapon),
-        ToNet(character.Equipment.Armor),
+        [.. character.Equipment.Worn.Select(worn => new NetWornItem(EquipmentSlots.Name(worn.Slot), ToNet(worn.Stack)!))],
         character.Appearance);
 
     public static NetPlace ToNet(CharacterLocation location) => new(location.LocationId, location.X, location.Y, location.Z);
 
     public static CharacterLocation FromNet(NetPlace place) => new(place.LocationId, place.X, place.Y, place.Z);
 
-    /// <summary>Il personaggio arrivato, nel punto <paramref name="location"/> (da dove comincia).</summary>
+    /// <summary>
+    /// Il personaggio arrivato, nel punto <paramref name="location"/> (da dove comincia). Un pezzo indossato in un posto che non esiste non
+    /// si legge: l'ospite lo sa dal confronto coi pezzi arrivati (<see cref="UnknownSlots"/>).
+    /// </summary>
     public static CampaignCharacter FromNet(NetCharacter character, CharacterLocation location) => new(
         character.CharacterId,
         character.MemberId,
@@ -42,11 +45,20 @@ public static class CharacterWire
         new ClassId(character.CharacterClass),
         new JobId(character.Job),
         [.. character.Inventory.Select(placed => new PlacedStack(placed.X, placed.Y, FromNet(placed.Item)!))],
-        new CampaignEquipment(FromNet(character.Weapon), FromNet(character.Armor)),
+        CampaignEquipment.Of(character.Equipment.Where(worn => EquipmentSlots.Parse(worn.Slot) is not null)
+            .Select(worn => (EquipmentSlots.Parse(worn.Slot)!.Value, FromNet(worn.Item)!))),
         location,
         character.Level,
         character.Experience,
         character.Appearance);
+
+    /// <summary>Vero se il personaggio arrivato indossa qualcosa in un posto che non esiste, o due pezzi nello stesso posto (SNZ-209).</summary>
+    public static bool UnknownSlots(NetCharacter character)
+    {
+        System.ArgumentNullException.ThrowIfNull(character);
+        var slots = character.Equipment.Select(worn => EquipmentSlots.Parse(worn.Slot)).ToList();
+        return slots.Any(slot => slot is null) || slots.Distinct().Count() != slots.Count;
+    }
 
     /// <summary>La pila come viaggia in un messaggio.</summary>
     public static NetItem ToNet(ItemPile pile) => new(pile.ItemInstanceId, pile.ItemId.Value, pile.Quantity);

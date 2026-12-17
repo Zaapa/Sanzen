@@ -55,8 +55,8 @@ internal static class CombatTestContent
           { "id": "test_elixir", "kind": "potion", "maxStack": 5, "heal": 60 },
           { "id": "test_vigor", "kind": "potion", "maxStack": 10,
             "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 30 } ] },
-          { "id": "test_sword", "kind": "weapon", "damage": 6 },
-          { "id": "test_armor", "kind": "armor", "damageReduction": 2 }
+          { "id": "test_sword", "kind": "weapon", "slot": "weapon", "damage": 6 },
+          { "id": "test_armor", "kind": "armor", "slot": "chest", "damageReduction": 2 }
         ] }
         """;
 
