@@ -392,6 +392,43 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     }
 
     /// <summary>
+    /// Il peer riceve dal mondo le pile <paramref name="piles"/> (SNZ-34: la risorsa di un nodo raccolto): entrano nel suo inventario come
+    /// una raccolta da terra, e ciò che non entra resta a terra in <paramref name="place"/>, per tutti, come le altre pile. Senza un
+    /// personaggio che riceve, tutto resta a terra.
+    /// </summary>
+    public void DecideGift(int peer, IReadOnlyList<ItemPile> piles, Vector3 place)
+    {
+        ArgumentNullException.ThrowIfNull(piles);
+        var to = PartyOf(peer);
+        foreach (var pile in piles)
+        {
+            if (to is null)
+            {
+                PlaceOnGround(pile, place);
+                continue;
+            }
+
+            var ground = new LooseItems();
+            ground.Set(0, pile);
+            var taken = rules.PickUp(ground, 0, pile.Quantity, to.Inventory);
+            foreach (var rest in ground.Piles)
+            {
+                PlaceOnGround(rest, place);
+            }
+
+            if (!taken.IsSuccess)
+            {
+                GD.Print($"{Tag} al peer {peer} non entra {pile.ItemId.Value} ×{pile.Quantity}: è a terra");
+                Answer(peer, taken.Errors[0].Code);
+                continue;
+            }
+
+            GD.Print($"{Tag} il peer {peer} raccoglie {pile.ItemId.Value} ×{taken.Value}");
+            Settle(null, to, null, pile with { Quantity = taken.Value }, taken.Value < pile.Quantity ? InventoryErrorCodes.InventoryFull : null);
+        }
+    }
+
+    /// <summary>
     /// Il peer prende dal corpo una pila, o tutto (SNZ-43), con le regole di <see cref="CorpseLoot"/>: da vicino, ciò che il corpo porta
     /// ancora, nei limiti del suo inventario, e il proprio corpo solo se il suo luogo è aperto. Tolto dal corpo e messo nell'inventario nello
     /// stesso passo, e un salvataggio solo; poi lo sa il client, una pila alla volta. Una richiesta illeggibile (<c>null</c>) ha il suo no.

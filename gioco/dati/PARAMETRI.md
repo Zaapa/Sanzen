@@ -179,6 +179,7 @@ manca, la indossano tutte).
 | `classi.json` | `warrior` | Guerriero | `tags`: `melee` |
 | `classi.json` | `archer` | Arciere | `tags`: `ranged` |
 | `oggetti.json` | `iron_ore` | Minerale di ferro | risorsa, impilabile |
+| `oggetti.json` | `healing_herb` | Erba medicinale | risorsa, impilabile (SNZ-34: dai nodi d'erba; l'icona è il cespo del nodo) |
 | `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile, `heal` 30 (la applica T-018) |
 | `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
 | `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
@@ -198,6 +199,18 @@ oggetto una volta) e `product` (`itemId`, `quantity`): `forged_sword` 4 `iron_or
 c'erano già (`amb_spada`, `mod_arco_corto`, `mod_corazza_guerriero`, `amb_elmo`).
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
+
+### La raccolta (`raccolta.json`, SNZ-34)
+
+Segnaposto del developer, da fissare col Game designer. Le regole sono in `docs/ARCHITETTURA.md` §7.5 «La raccolta» e §8.1.
+
+| ID | Marcatore | Pezzi | Dà | Torna dopo |
+|---|---|---|---|---|
+| `iron_vein` | `nodo_minerale` | `nodo_minerale` (consumato: schiacciato) | `iron_ore` ×2 | 3 giorni |
+| `herb_tuft` | `nodo_erba` | `nodo_erba` (consumato: schiacciato) | `healing_herb` ×3 | 2 giorni |
+| `crate` | `distruttibile` | `cassa` → `cassa_rotto`, vita 1 | `coin` 1-3 al 50% | 2 giorni |
+| `barrel` | `distruttibile` | `barile` → `barile_rotto`, vita 1 | `coin` 1-2 al 40%, `healing_potion` 1 al 15% | 2 giorni |
+| `vase` | `distruttibile` | `vaso` → `vaso_rotto`, vita 1 | `coin` 1-2 al 40% | 2 giorni |
 
 ### Le facce (`face`, SNZ-147)
 

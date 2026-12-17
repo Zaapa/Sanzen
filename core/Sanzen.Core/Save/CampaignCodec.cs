@@ -18,7 +18,7 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [], BaseCamp = campaign.BaseCamp ?? CampaignBaseCamp.Empty });
+        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [], BaseCamp = campaign.BaseCamp ?? CampaignBaseCamp.Empty, SpentSpots = campaign.SpentSpots ?? [] });
     }
 
     /// <summary>
@@ -48,6 +48,11 @@ public static class CampaignCodec
         RequireNoNull(read.Value.Characters, "characters", missing);
         RequireNoNull(read.Value.BaseCampGround ?? [], "baseCampGround", missing);
         RequireNoNull(read.Value.BaseCamp?.Plots ?? [], "baseCamp.plots", missing);
+        RequireNoNull(read.Value.SpentSpots ?? [], "spentSpots", missing);
+        foreach (var (spot, index) in (read.Value.SpentSpots ?? []).Select((spot, index) => (spot, index)).Where(pair => pair.spot is { Key: null }))
+        {
+            missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"spentSpots[{index}].key: è null"));
+        }
         foreach (var (character, index) in read.Value.Characters.Select((character, index) => (character, index)).Where(pair => pair.character is not null))
         {
             RequireNoNull(character.Inventory, $"characters[{index}].inventory", missing);

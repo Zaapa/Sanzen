@@ -21,6 +21,10 @@ public class InteractionChoiceTests
     }
 
     [Fact]
+    public void ASpotWithoutAPoint_IsSkipped_AndTheNextInReachInvites() =>
+        Assert.Equal(1, InteractionChoice.Pick(Body, Eye, North, [new Vector3(float.NaN, float.NaN, float.NaN), new Vector3(0f, 1f, -2f)], 2.5f));
+
+    [Fact]
     public void TheOneInReach_Invites_EvenBehindTheCamera() =>
         Assert.Equal(1, InteractionChoice.Pick(Body, Eye, North, [new Vector3(0f, 1f, -4f), new Vector3(0f, 1f, 2f)], 2.5f));
 

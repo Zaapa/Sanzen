@@ -27,7 +27,11 @@ public partial class LevelTrial : Node
 
     // L'angolo del luogo: un luogo è largo al più 512 m, quindi resta tutto oltre CoveredBelow.
     private const float CornerX = -2000f;
+
     private const float CoveredBelow = -1000f;
+
+    // Il percorso una volta sola: l'invito lo chiede a ogni fotogramma, e un testo diventerebbe ogni volta un NodePath nuovo (SNZ-34, la prova del dash).
+    internal static readonly NodePath PointerControlPath = "PointerControl";
 
     private TestPlay Place => GetParent<TestPlay>();
 
@@ -160,7 +164,7 @@ public partial class LevelTrial : Node
         var level = LevelPlace.Build(plan);
         var shown = new Node3D { Name = "TrialPlace", Position = new Vector3(CornerX, 0f, 0f) };
         shown.AddChild(level);
-        Invite(plan, level, shown);
+        Invite(Place, plan, level, shown);
         if (Shown is { } before)
         {
             Place.RemoveChild(before);
@@ -186,18 +190,19 @@ public partial class LevelTrial : Node
         GD.Print($"[luogo] {plan.Level.File}: il personaggio è in {x} {y} {z} dall'angolo{(plan.Start is null ? ", senza il marcatore inizio" : string.Empty)}");
     }
 
-    // Le interazioni del luogo (SNZ-30), coi loro posti nel luogo e l'invito del personaggio di questo PC, che se ne va col luogo.
-    private void Invite(LevelPlan plan, LevelPlace level, Node3D shown)
+    // Le interazioni del luogo (SNZ-30), coi loro posti nel luogo e l'invito del personaggio di questo PC, che se ne va col luogo;
+    // anche nei luoghi campione di F7 (SNZ-34: la raccolta del campo campione).
+    internal static void Invite(TestPlay place, LevelPlan plan, LevelPlace level, Node3D shown)
     {
-        if (Place.Interactions is not { } interactions)
+        if (place.Interactions is not { } interactions)
         {
             return;
         }
 
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = interactions.Place(plan, level);
-        (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, interactions.Reach);
-        invite.CanAct = () => Place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
+        (invite.Player, invite.Camera, invite.Reach) = (place.Player, place.Camera, interactions.Reach);
+        invite.CanAct = () => place.GetNodeOrNull<PointerControl>(PointerControlPath) is not { IsScreenOpen: true } && !place.PlayerCombat.IsDead && !place.PlayerCombat.IsDown && place.OffersRescue?.Invoke() != true;
         shown.AddChild(invite);
     }
 

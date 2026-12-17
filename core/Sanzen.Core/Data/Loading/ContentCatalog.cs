@@ -39,6 +39,7 @@ public sealed class ContentCatalog
         new ContentFile<ExpressionId, ExpressionDef>("espressioni.json"),
         new ContentFile<FaceActionId, FaceActionDef>("azioni_faccia.json"),
         new ContentFile<RoomTypeId, RoomTypeDef>("tipologie_stanze.json"),
+        new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }
