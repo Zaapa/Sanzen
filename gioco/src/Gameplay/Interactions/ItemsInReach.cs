@@ -24,6 +24,9 @@ public sealed class ItemsInReach(Action<List<(int Id, Node3D Entity)>> find, Act
     /// <summary>Il testo dell'invito su un corpo, con <c>{name}</c>.</summary>
     public const string CorpseKey = "interaction.corpse";
 
+    /// <summary>Il testo dell'invito sul corpo di un nemico, con <c>{name}</c>, il nome della specie (SNZ-214).</summary>
+    public const string EnemyCorpseKey = "interaction.enemy_corpse";
+
     private const string SpotName = "Invite";
 
     private readonly List<(int Id, Node3D Entity)> _found = [];
@@ -59,7 +62,7 @@ public sealed class ItemsInReach(Action<List<(int Id, Node3D Entity)>> find, Act
         InteractionSpot? spot = entity switch
         {
             GroundItem item => InteractionSpot.On(SpotName, () => Fill(PickUpKey, item.Pile is { } pile ? ItemText.Of(pile) : string.Empty), () => pickUp(id)),
-            Corpse corpse => InteractionSpot.On(SpotName, () => Fill(CorpseKey, corpse.Look.Name), () => openCorpse(id)),
+            Corpse corpse => InteractionSpot.On(SpotName, () => Fill(corpse.IsEnemy ? EnemyCorpseKey : CorpseKey, corpse.DeadName), () => openCorpse(id)),
             _ => null,
         };
         if (spot is null)

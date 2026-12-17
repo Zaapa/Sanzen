@@ -56,8 +56,10 @@ percorso (`sezione.campo`).
 | `enemies.alertSeconds` | Quanto un nemico resta girato verso un rumore, in allerta, prima di andare a vedere | secondi | numero > 0 | 1.2 | SNZ-21 |
 | `enemies.searchSeconds` | Quanto cerca intorno al punto in cui ha perso di vista qualcuno, o ha sentito il rumore, prima di rinunciare e tornare | secondi | numero > 0 | 5.0 | SNZ-21 |
 | `enemies.windupSeconds` | Quanto dura il gesto che prepara un attacco, per un'abilità che non ha il suo `windupSeconds`: il colpo arriva alla fine. Ogni attacco vero ha il suo, uguale all'istante del colpo della sua clip in `gioco/asset/ELENCO.md` (SNZ-204) | secondi | numero > 0 | 0.45 | SNZ-21 |
-| `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire | secondi | numero > 0 | 2.5 | SNZ-21 |
-| `enemies.lootSpread` | Fin dove cade il bottino attorno al corpo | metri | da 0 a 200 | 0.8 | SNZ-21 |
+| `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire; se ha bottino, poi resta il suo corpo da frugare (SNZ-214) | secondi | numero > 0 | 2.5 | SNZ-21 |
+| `enemies.lootSpread` | Fin dove cade il bottino di ciò che si rompe; quello dei nemici resta nel corpo (SNZ-214) | metri | da 0 a 200 | 0.8 | SNZ-21 |
+| `enemies.corpseDays` | Quanti giorni di gioco resta nella regione il corpo di un nemico non frugato; nel dungeon resta fino al reset | giorni | intero ≥ 1 | 3 | SNZ-214 |
+| `enemies.fadeSeconds` | In quanto sparisce, sfumando, il corpo di un nemico svuotato | secondi | numero > 0 | 0.6 | SNZ-214 |
 | `enemies.attackReach` | La parte della portata della prima abilità dello stadio (`abilita.json`) da cui un nemico attacca: un poco meno, per arrivare davvero | parte | > 0, al più 1 | 0.9 | SNZ-21 |
 | `noise.step` | Fin dove si sente chi cammina, da un nemico con l'udito 1 (`senses.hearing` dello stadio) | metri | da 0 a 200 | 4.0 | SNZ-21 |
 | `noise.run` | Chi corre | metri | da 0 a 200 | 10.0 | SNZ-21 |

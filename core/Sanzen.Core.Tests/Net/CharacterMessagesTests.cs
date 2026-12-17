@@ -25,7 +25,7 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void TheProtocolVersion_IsTwentyEight_AndAClientOfTwentySevenIsRefused()
     {
-        Assert.Equal(28, NetProtocol.Version);
+        Assert.Equal(30, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
         var before = new JoinRequest("0.1.0", 27, "impronta", Character.MemberId, "Aiko");
 

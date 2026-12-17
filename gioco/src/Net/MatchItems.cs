@@ -109,7 +109,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             .Where(entity => entity.Value is Corpse corpse && corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)))
             .OrderBy(entity => entity.Key)
             .Select(entity => (entity.Key, Corpse: (Corpse)entity.Value))
-            .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.Look.Name, entity.Corpse.Items))];
+            .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.DeadName, entity.Corpse.Items))];
 
     /// <summary>
     /// Le pile a terra e i corpi con qualcosa che il personaggio di questo PC può prendere adesso, gli stessi di <see cref="GroundInReach"/>

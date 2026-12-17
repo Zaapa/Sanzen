@@ -86,7 +86,9 @@
     "windupSeconds": 0.45,
     "corpseSeconds": 2.5,
     "lootSpread": 0.8,
-    "attackReach": 0.9
+    "attackReach": 0.9,
+    "corpseDays": 3,
+    "fadeSeconds": 0.6
   },
   "noise": {
     "step": 4.0,
