@@ -26,6 +26,12 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
     /// <summary>Per l'attacco di un nemico (SNZ-175): lo spostamento in avanti mentre attacca; <c>null</c> se resta dov'è. Vuole <see cref="WindupSeconds"/>.</summary>
     public LungeDef? Lunge { get; init; }
 
+    /// <summary>
+    /// Quanta stamina costa usarla (SNZ-246), a chi ne ha (<see cref="StaminaDef"/>): l'attacco di un'arma o un'abilità. 0 se non costa; al più
+    /// <see cref="StaminaDef.Most"/>. Chi non ha stamina, come i nemici, la usa senza spendere niente.
+    /// </summary>
+    public double StaminaCost { get; init; }
+
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -43,6 +49,11 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
                 scope.Report("windupSeconds", ContentErrorCodes.MissingField, "lunge vuole l'istante del colpo");
             }
         }
+        if (!(StaminaCost is >= 0 and <= StaminaDef.Most))
+        {
+            scope.Report("staminaCost", ContentErrorCodes.OutOfRange, $"{StaminaCost.ToString(CultureInfo.InvariantCulture)} ∉ [0, 10000]");
+        }
+
         if (!(double.IsFinite(CooldownSeconds) && CooldownSeconds >= 0))
         {
             scope.Report("cooldownSeconds", ContentErrorCodes.OutOfRange, $"{CooldownSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)");

@@ -119,6 +119,12 @@ internal static class ParametersReader
                     $"{parameters.Combat.HeldAttackWindowSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, heldAttackSeconds]");
             }
 
+            if (!(parameters.Combat.SpentSlowdown is >= 1 and <= CombatParameters.MostSpentSlowdown))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.SpentSlowdown)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.SpentSlowdown.ToString(CultureInfo.InvariantCulture)} ∉ [1, {CombatParameters.MostSpentSlowdown.ToString(CultureInfo.InvariantCulture)}]");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))

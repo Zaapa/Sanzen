@@ -23,12 +23,19 @@ namespace Sanzen.Core.Data.Parameters;
 /// La finestra: per quanti secondi, da quando il colpo dopo è dovuto, lo si richiede se le regole non lo lasciano partire (la ricarica, il barcollare);
 /// passata, la sequenza si ferma. In [0, <paramref name="HeldAttackSeconds"/>].
 /// </param>
+/// <param name="SpentSlowdown">
+/// Quanto più piano si attacca con la stamina finita (SNZ-246, <see cref="Rules.Combat.StaminaPool"/>): la ricarica dell'attacco, il ritmo dei colpi
+/// tenuti e la carica del tiro durano tante volte tanto. In [1, <see cref="MostSpentSlowdown"/>].
+/// </param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
-    double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds)
+    double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown)
 {
     /// <summary>Oltre, tenere premuto non sembrerebbe più una sequenza.</summary>
     public const double MostHeldAttackSeconds = 2;
+
+    /// <summary>Oltre, senza stamina si starebbe quasi fermi.</summary>
+    public const double MostSpentSlowdown = 5;
 
     /// <summary>Oltre, il tiro si farebbe aspettare troppo.</summary>
     public const double MostChargeSeconds = 5;

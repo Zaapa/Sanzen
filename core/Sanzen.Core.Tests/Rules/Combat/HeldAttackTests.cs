@@ -47,6 +47,22 @@ public class HeldAttackTests
     }
 
     [Fact]
+    public void Step_AfterAStrikeWithTheStaminaSpent_TheNextIsDueSlowdownTimesLater()
+    {
+        // SNZ-246: con la stamina finita si continua, più piano (combat.spentSlowdown, 3 nei parametri di prova).
+        var held = new HeldAttack(Content.Parameters.Combat);
+        held.Press();
+        held.Struck(slowdown: 3);
+        var due = 0.0;
+        for (var step = 1; step <= 300 && due == 0; step++)
+        {
+            due = held.Step(Frame, isHeld: true, isFree: true) ? step * Frame : 0;
+        }
+
+        Assert.Equal(2.1, due, 6);
+    }
+
+    [Fact]
     public void Step_AClick_IsOneStrike()
     {
         var strikes = Play(heldFor: 0.05, total: 3);

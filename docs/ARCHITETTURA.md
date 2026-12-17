@@ -431,6 +431,10 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
   colpisce più spesso.
+- **La stamina** (SNZ-246) la tiene l'ospite, e il client la spende da sé al `Begin`, un ritardo di rete prima: lo stesso margine vale per lei
+  (`StaminaPool.Attack`). Finita ma piena entro il margine conta come tornata; e l'attacco subito dopo quello che l'ha finita per meno di quanta ne
+  torna nel margine ha la ricarica di sempre, perché il client, che la conta a passi diversi, può averla vista ancora non finita. Un rifiuto
+  dell'ospite restituisce al client, con la ricarica, anche la stamina che quell'attacco aveva speso (`MatchCombat.Receive(AbilityRefusal)`).
 - **Da morti** (vita 0) l'ospite non accetta niente: né colpi né pozioni, e nemmeno posizione, direzione, raccolta,
   lascio e dono. Chi si sposta torna dov'è caduto (`MoveAuthority`, `canMove`); la direzione non conta; le richieste sugli
   oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, e ciò che si riceve da morti resta dopo la rinascita (SNZ-42).
@@ -1573,13 +1577,27 @@ tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, n
 non fa niente. `PlayerCombatants` gli dà uno `ShieldGuard` (`Core/Rules/Combat`) coi numeri della voce, e le regole stanno lì e in `Damage`:
 - tenendo `shield` lo scudo è alzato: le armi escono e restano fuori (`WeaponDraw.Guard`), non si corre e si cammina a `paceShare`;
 - un colpo da davanti, entro `arcDegrees` rispetto a dove guarda chi para (`Combatant.Yaw`, che il gioco aggiorna come la posizione), perde
-  `reduction` del danno e costa `staminaPerBlock` di resistenza (`stamina` piena); a zero lo scudo si abbassa e non si rialza finché non è
-  tornata piena; a scudo giù torna di `staminaPerSecond`. Da dietro o di lato lo scudo non conta;
-- **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo si è alzato non fa niente e non costa niente; chi ha colpito
+  `reduction` del danno e costa `staminaPerBlock` della stamina della classe (`stamina`, qui sotto); il colpo parato che la finisce abbassa lo
+  scudo, e a stamina finita **si alza più piano** (la persona, 17/12/2026: «No, si alza più piano»): ci mette `raiseSeconds` per
+  `combat.spentSlowdown` (`ShieldGuard.IsRaising`), e finché non è su non para; con la stamina è su subito. A scudo alzato la stamina non torna.
+  Il client manda «scudo tenuto» anche mentre si alza, e l'ospite fa l'alzata coi suoi tempi. Da dietro o di lato lo scudo non conta;
+- **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo è su (dopo l'alzata lenta, se la stamina è finita) non fa niente e non costa niente; chi ha colpito
   barcolla per `staggerSeconds` (`Combatant.Stagger`: non usa abilità, `combat_caster_staggered`, e un nemico resta fermo) e il primo colpo di chi
   ha parato entro `riposteSeconds` vale `riposteScale` volte (`Combatant.Riposte`, nell'effetto `damage`). Si riapre solo se lo scudo è stato giù
   per `parryRearmSeconds`: alzarlo e abbassarlo di continuo non la tiene aperta;
 - la schivata del dash viene prima dello scudo; l'esito sta in `CombatantDamaged.Guard`.
+
+**La stamina** (SNZ-246). La classe che ha `stamina` in `classi.json` (`max`, `perSecond`) ne ha una sola, uno `StaminaPool`
+(`Core/Rules/Combat`) su `Combatant.Stamina`, che spendono gli attacchi e lo scudo (che la vuole: `guard` senza `stamina` è un errore dei dati).
+Ogni abilità costa il suo `staminaCost` di `abilita.json` (0 se manca): `AbilityService.Use`, e sul client `Begin`, lo tolgono; a zero la stamina
+è finita finché non è tornata piena, e un attacco che costa più di quanta ne resta parte e la finisce. **Senza stamina si attacca più piano, non
+si sta fermi** (la persona, 17/12/2026: «Più piano, non fermo»): finita, un attacco che costa parte lo stesso e non spende, ma la sua ricarica dura
+`combat.spentSlowdown` volte tanto (`StaminaPool.Slowdown`), e così il ritmo dei colpi tenuti (`HeldAttack.Struck`) e la carica del tiro
+(`ShotCharge.Step`; l'ospite la limita col tempo rallentato). Il rallentamento è quello di prima dell'attacco: quello che la finisce ha la ricarica
+di sempre. Anche lo scudo si alza più piano (qui sopra). Torna di `perSecond` al secondo, tranne a scudo alzato.
+Decide l'ospite (`Use`, con la ricarica rallentata); il client la spende da sé come la vedrà l'ospite, senza messaggi nuovi, col margine di rete
+del §6.1. Chi non ha stamina, come i nemici, attacca senza spendere. L'HUD la mostra nella barra sotto la vita (`HudStaminaBar`), spenta mentre è
+finita (`HudStaminaBarSpent`).
 
 Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, testa e braccia nelle pose `shield_raise`, `shield_hold`,
 `shield_lower` sopra il passo, e quando il colpo arriva a schermo (`BlowShow`) `shield_block` o `shield_parry`; durante un colpo il braccio dello
@@ -2735,7 +2753,7 @@ Come sono fatti (SNZ-96):
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3), `staminaCost`, la stamina che costa a chi ne ha (SNZ-246, §7.4 «La stamina»); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita), o al suo posto, per una cassa che si apre (SNZ-241), `store` (`{ width, height }`, la griglia) e `draws` (quante voci tira dalla tabella del bottino del luogo, `[da, a]`; senza `loot` e senza `health`). Un distruttibile che si rompe ha anche `shatter` (SNZ-244), ciò che schizza quando si rompe: `pieces` e `dust` (quanti pezzi e quanti cubetti di polvere), `seconds` (quanto durano), `speed` (a quanti m/s schizzano), `size` (`[larghezza, altezza, lunghezza]` di un pezzo, in metri) e `colors` (quanti dei colori più usati del modello intero prendono i pezzi; la polvere ha il colore medio, schiarito); come volano (caduta, rimbalzo, quanti insieme) lo dice `scenes/visual/shatter_bits.tscn`, e le vede ogni PC che ha costruito il luogo, quando l'ospite toglie il segno. Dalla SNZ-254 il tipo `group_chest` (il marcatore `grande_cassa`, con `store` obbligatorio), `scale` (quanto è più grande il pezzo, da 1) e, per una cassa, `deposit` (`kinds`, i tipi di oggetto che raccoglie da sola, e `keep`, `[ { kind, count } ]`, quanti ne restano nello zaino per oggetto; §7.5 «La grande cassa del gruppo»). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |

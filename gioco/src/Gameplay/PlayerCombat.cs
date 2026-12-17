@@ -132,8 +132,11 @@ public partial class PlayerCombat : Node
     /// <summary>Vero finché chi combatte da lontano tiene premuto l'attacco (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
     public bool IsAiming { get; private set; }
 
-    /// <summary>Vero mentre lo scudo è alzato (SNZ-190), come lo dicono le regole: tenendo il comando, finché la resistenza non finisce.</summary>
-    public bool IsGuarding => Combatant?.Guard is { IsRaised: true };
+    /// <summary>
+    /// Vero mentre lo scudo è alzato (SNZ-190), come lo dicono le regole, o si sta alzando a stamina finita (SNZ-246): non si corre e non si attacca, e
+    /// l'ospite lo sa e fa l'alzata da sé, coi suoi tempi.
+    /// </summary>
+    public bool IsGuarding => Combatant?.Guard is { IsRaised: true } or { IsRaising: true };
 
     /// <summary>A che parte dell'andatura si striscia da KO (SNZ-203, <c>knockout.crawlShare</c>): lo dice chi lega il personaggio.</summary>
     public float CrawlShare { get; set; } = 1f;
@@ -195,7 +198,7 @@ public partial class PlayerCombat : Node
 
         _wasAiming = IsAiming;
         _bow?.IsHeld = IsAiming;
-        _charge?.Step(_bow is { IsDrawing: true }, delta);
+        _charge?.Step(_bow is { IsDrawing: true }, delta, Slowdown);
         _bow?.Charge = (float)(_charge?.Value ?? 0);
         if (IsAiming && !_weapon.IsDrawn)
         {
@@ -303,11 +306,15 @@ public partial class PlayerCombat : Node
 
     private void StrikeHeld()
     {
+        var slowdown = Slowdown; // quello di prima del colpo, come la sua ricarica
         if (Attack() is { IsSuccess: true })
         {
-            _held?.Struck();
+            _held?.Struck(slowdown);
         }
     }
+
+    // Con la stamina finita si attacca più piano (SNZ-246): il ritmo dei colpi tenuti e la carica del tiro, come la ricarica.
+    private double Slowdown => Combatant?.Stamina?.Slowdown ?? 1;
 
     /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha, se è un tiro (parte rilasciando) o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()
