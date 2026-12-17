@@ -389,7 +389,8 @@ public partial class ThirdPersonCamera : Camera3D
 
     /// <summary>
     /// Vero mentre il personaggio tiene in mano la pergamena con la mappa del dungeon (SNZ-243): si passa in prima persona anche dove di solito non si
-    /// passa (le stanze del dungeon), e chiudendola si torna com'era. Aprendola lo sguardo scende a <see cref="MapPitchDegrees"/>, sulla pergamena.
+    /// passa (le stanze del dungeon), e chiudendola si torna com'era. Aprendola lo sguardo scende a <see cref="MapPitchDegrees"/>, sulla pergamena;
+    /// chiudendola torna all'altezza di prima.
     /// </summary>
     public bool HoldsMap
     {
@@ -398,18 +399,23 @@ public partial class ThirdPersonCamera : Camera3D
         {
             if (value && !_holdsMap)
             {
-                _pitch = ClampPitch(Mathf.DegToRad(MapPitchDegrees));
+                (_pitchBeforeMap, _pitch) = (_pitch, ClampPitch(Mathf.DegToRad(MapPitchDegrees)));
+            }
+            else if (!value && _holdsMap)
+            {
+                _pitch = _pitchBeforeMap;
             }
 
             _holdsMap = value;
         }
     }
 
-    /// <summary>Dove scende lo sguardo, in gradi, quando si estrae la mappa (SNZ-243): la pergamena sta davanti al petto.</summary>
+    /// <summary>Dove scende lo sguardo, in gradi, quando si estrae la mappa (SNZ-243): la pergamena tenuta con <c>map_hold</c> sta lì dagli occhi.</summary>
     [Export]
     public float MapPitchDegrees { get; set; }
 
     private bool _holdsMap;
+    private float _pitchBeforeMap;
 
     /// <summary>Se nel luogo in cui si è entrati si passa in prima persona: lo dice <see cref="EnterPlace"/>.</summary>
     public bool FirstPersonHere { get; private set; }

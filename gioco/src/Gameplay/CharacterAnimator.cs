@@ -258,8 +258,9 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
-    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): busto e braccia con <c>map_hold</c>, se il modello ce l'ha, e la
-    /// pergamena (<see cref="MapScroll"/>) attaccata al corpo, finché la tiene.
+    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): busto e braccia la estraggono, la tengono e la ripongono
+    /// (<see cref="CharacterMotion.IsHoldingMap"/>), e la pergamena (<see cref="MapScroll"/>), nella mano destra, compare, si apre, si chiude e
+    /// sparisce coi loro gesti.
     /// </summary>
     public bool IsHoldingMap
     {
@@ -282,7 +283,10 @@ public partial class CharacterAnimator : Node
                 _scroll = MapScroll.Attach(_body);
             }
 
-            _scroll?.Show(value);
+            if (Motion is null)
+            {
+                _scroll?.Follow(value ? CharacterMotion.MapHold : null, 0f);
+            }
         }
     }
 
@@ -394,7 +398,6 @@ public partial class CharacterAnimator : Node
             if (_isHoldingMap)
             {
                 _scroll = MapScroll.Attach(_body);
-                _scroll.Show(true);
             }
             Motion.IsLow = _isLow;
             Motion.IsSliding = _isSliding;
@@ -454,6 +457,7 @@ public partial class CharacterAnimator : Node
         }
 
         outfit?.Show(_skeleton, Motion);
+        _scroll?.Follow(Motion.MapGesture, Motion.MapTime);
     }
 
     /// <summary>

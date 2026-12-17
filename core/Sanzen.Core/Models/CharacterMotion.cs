@@ -25,6 +25,16 @@ public sealed class CharacterMotion
     public const string SecondAttack = "attack_2";
     public const string ThirdAttack = "attack_3";
     public const string DrawAttack = "attack_draw";
+
+    /// <summary>Estrarre la pergamena della mappa (SNZ-243).</summary>
+    public const string MapDraw = MapMotion.Draw;
+
+    /// <summary>Tenerla in mano.</summary>
+    public const string MapHold = MapMotion.Hold;
+
+    /// <summary>Riporla.</summary>
+    public const string MapStow = MapMotion.Stow;
+
     public const string Guard = "guard";
     public const string JabLeft = "jab_left";
     public const string JabRight = "jab_right";
@@ -201,13 +211,19 @@ public sealed class CharacterMotion
     public string? Shield => _shield.Playing;
 
     /// <summary>
-    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): busto e braccia con <c>map_hold</c>, sopra il passo. Chi non ha
-    /// <c>map_hold</c> non cambia posa.
+    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): busto e braccia la estraggono (<c>map_draw</c>) e la tengono
+    /// (<c>map_hold</c>), sopra il passo; tornato falso la ripongono (<c>map_stow</c>). Chi non ha <c>map_hold</c> non cambia posa.
     /// </summary>
     public bool IsHoldingMap { get; set; }
 
     /// <summary>Quanto conta la pergamena sulla posa, da 0 a 1.</summary>
     public float MapWeight => _map.Weight;
+
+    /// <summary>Il gesto della pergamena che si vede adesso (<see cref="MapDraw"/>, <see cref="MapHold"/> o <see cref="MapStow"/>); <c>null</c> se non c'è.</summary>
+    public string? MapGesture => _map.Playing;
+
+    /// <summary>A che punto è <see cref="MapGesture"/>, in secondi: per <see cref="MapScrollOpening"/>.</summary>
+    public float MapTime => _map.Time;
 
     /// <summary>Vero se il corpo è basso (SNZ-112): si abbassa e si rialza in <see cref="MotionSettings.CrouchSeconds"/>; chi lo è già quando compare è basso da subito.</summary>
     public bool IsLow { get; set; }

@@ -6,13 +6,14 @@ using Sanzen.Core.Rules.Dungeon;
 namespace Sanzen.UI;
 
 /// <summary>I colori e le misure del disegno della mappa del dungeon (SNZ-243): stanno in <c>dungeon_map.tscn</c>, sul nodo che la mostra.</summary>
-/// <param name="Size">Il lato della pergamena, in pixel.</param>
+/// <param name="Width">La larghezza del disegno, in pixel: sta sulla faccia della pergamena, larga una volta e mezza quanto è alta.</param>
+/// <param name="Height">L'altezza, in pixel.</param>
 /// <param name="Margin">Il bordo libero, in pixel, fra il disegno e l'orlo.</param>
 /// <param name="MostCell">Il lato più grande di una cella, in pixel: all'inizio, con poco di scritto, la mappa non si ingrandisce oltre.</param>
 /// <param name="Line">Lo spessore dei muri e dell'orlo, in pixel.</param>
 /// <param name="Arrow">Il lato delle frecce dei giocatori, in pixel.</param>
 public sealed record MapLook(
-    int Size, int Margin, int MostCell, int Line, int Arrow,
+    int Width, int Height, int Margin, int MostCell, int Line, int Arrow,
     Color Parchment, Color Edge, Color Ink, Color Room, Color Corridor, Color Secret, Color Entrance, Color Descent, Color Self, Color Companion);
 
 /// <summary>Un giocatore sulla mappa: dove sta, in metri dall'angolo del piano, dove guarda (l'imbardata di Godot) e se è questo PC.</summary>
@@ -33,7 +34,7 @@ public static class MapPicture
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(players);
         ArgumentNullException.ThrowIfNull(look);
-        var image = Image.CreateEmpty(look.Size, look.Size, false, Image.Format.Rgba8);
+        var image = Image.CreateEmpty(look.Width, look.Height, false, Image.Format.Rgba8);
         image.Fill(look.Parchment);
         Frame(image, look);
         if (view.IsEmpty)
@@ -42,11 +43,11 @@ public static class MapPicture
         }
 
         var (minX, minZ, maxX, maxZ) = view.Bounds;
-        var room = look.Size - (2 * look.Margin);
-        var cell = Math.Min(look.MostCell, room / (float)Math.Max(maxX - minX + 1, maxZ - minZ + 1));
+        var (roomX, roomZ) = (look.Width - (2 * look.Margin), look.Height - (2 * look.Margin));
+        var cell = Math.Min(look.MostCell, Math.Min(roomX / (float)(maxX - minX + 1), roomZ / (float)(maxZ - minZ + 1)));
         var origin = new Vector2(
-            look.Margin + ((room - ((maxX - minX + 1) * cell)) / 2f) - (minX * cell),
-            look.Margin + ((room - ((maxZ - minZ + 1) * cell)) / 2f) - (minZ * cell));
+            look.Margin + ((roomX - ((maxX - minX + 1) * cell)) / 2f) - (minX * cell),
+            look.Margin + ((roomZ - ((maxZ - minZ + 1) * cell)) / 2f) - (minZ * cell));
         Vector2 At(float x, float z) => origin + new Vector2(x * cell, z * cell);
 
         foreach (var (x, z, kind) in view.Cells)
@@ -98,12 +99,12 @@ public static class MapPicture
     // L'orlo della pergamena: una cornice d'inchiostro leggero.
     private static void Frame(Image image, MapLook look)
     {
-        var size = look.Size;
+        var (width, height) = (look.Width, look.Height);
         var edge = look.Line * 2;
-        Rect(image, new Vector2(0, 0), new Vector2(size, edge), look.Edge);
-        Rect(image, new Vector2(0, size - edge), new Vector2(size, size), look.Edge);
-        Rect(image, new Vector2(0, 0), new Vector2(edge, size), look.Edge);
-        Rect(image, new Vector2(size - edge, 0), new Vector2(size, size), look.Edge);
+        Rect(image, new Vector2(0, 0), new Vector2(width, edge), look.Edge);
+        Rect(image, new Vector2(0, height - edge), new Vector2(width, height), look.Edge);
+        Rect(image, new Vector2(0, 0), new Vector2(edge, height), look.Edge);
+        Rect(image, new Vector2(width - edge, 0), new Vector2(width, height), look.Edge);
     }
 
     private static void Rect(Image image, Vector2 from, Vector2 to, Color color)

@@ -6,7 +6,8 @@
 script = ExtResource("1_map")
 ObserveSeconds = 0.25
 PaintSeconds = 0.2
-Size = 512
+Width = 768
+Height = 512
 Margin = 28
 MostCell = 12
 Line = 2

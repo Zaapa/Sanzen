@@ -131,7 +131,7 @@ public partial class ConsoleProbe : Node
         Check(written, "al piano 1 l'ospite non ha scritto nella mappa la zona in cui è arrivato il gruppo");
         Step("ospite-mappa", KnownHere());
         await WaitStep($"{Without}-mappa");
-        var held = await WaitUntil(() => peers.Any(Match.ReadsMap) && Match.Avatars.Values.OfType<PlayerAvatar>().Count(pawn => pawn.IsReadingMap) == 1, 15);
+        var held = await WaitUntil(() => peers.Any(Match.ReadsMap) && Match.Avatars.Values.OfType<PlayerAvatar>().Count(HoldsOpenMap) == 1, 15);
         Check(held, "l'ospite non vede la pergamena in mano a chi l'ha estratta");
         Step("ospite-vede-mappa");
 
@@ -239,11 +239,15 @@ public partial class ConsoleProbe : Node
         else
         {
             await WaitStep($"{Without}-mappa");
-            var seen = await WaitUntil(() => Match.Avatars.Values.OfType<PlayerAvatar>().Count(pawn => pawn.IsReadingMap) == 1, 15);
+            var seen = await WaitUntil(() => Match.Avatars.Values.OfType<PlayerAvatar>().Count(HoldsOpenMap) == 1, 15);
             Check(seen, "chi è nel piano non vede la pergamena in mano a chi l'ha estratta");
             Step($"{With}-vede-mappa");
         }
     }
+
+    // La pedina con la pergamena in mano, aperta (SNZ-243).
+    private static bool HoldsOpenMap(PlayerAvatar pawn) =>
+        pawn.IsReadingMap && pawn.FindChild("MapScroll", true, false) is MapScroll { Visible: true, Openness: >= 1f };
 
     // Le zone scritte nella mappa del piano aperto, in ordine: vuoto fuori dai piani.
     private string KnownHere() =>

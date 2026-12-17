@@ -4,7 +4,7 @@ using Sanzen.Core.Tests.Support;
 
 namespace Sanzen.Core.Tests.Rules.Characters;
 
-/// <summary>SNZ-243: la pergamena con la mappa del dungeon in mano: dove si estrae, quando si ripone, e che con lei si cammina più piano e basta.</summary>
+/// <summary>SNZ-243: la pergamena con la mappa del dungeon in mano: dove si estrae, quando si ripone, e che con lei si cammina al passo di sempre, senza correre.</summary>
 public sealed class MapHoldTests
 {
     private const float Frame = 1f / 60f;
@@ -39,18 +39,26 @@ public sealed class MapHoldTests
         Assert.False(hold.Keep(canHold: false));
     }
 
+    // La persona, 17/12/2026: «no la velocità resta la stessa». Con la mappa in mano si cammina alla velocità di sempre, anche col comando della
+    // corsa premuto; chi correva torna subito al passo.
     [Fact]
-    public void WithTheMap_OneWalksAtTheMapPace_EvenHoldingTheRunCommand_AndStartsThere()
+    public void WithTheMap_OneWalksAtTheUsualPace_EvenHoldingTheRunCommand()
     {
         var pace = new Pace();
+        for (var step = 0; step < 30; step++)
+        {
+            pace.Step(Ahead, wantsToRun: true, Parameters, Frame);
+        }
+
+        Assert.Equal(Parameters.RunSpeed, pace.Speed);
         for (var step = 0; step < 60; step++)
         {
-            Assert.Equal(Parameters.MapSpeed, pace.Step(Ahead, wantsToRun: true, Parameters, Frame, readsMap: true), 3);
+            Assert.Equal(Parameters.MoveSpeed, pace.Step(Ahead, wantsToRun: true, Parameters, Frame, readsMap: true), 3);
             Assert.Equal(Gait.Map, pace.Gait);
         }
 
-        // Ripostala, si torna al passo e alla corsa senza salti.
-        var before = Parameters.MapSpeed;
+        // Ripostala, si torna alla corsa senza salti.
+        var before = Parameters.MoveSpeed;
         for (var step = 0; step < 30; step++)
         {
             var now = pace.Step(Ahead, wantsToRun: true, Parameters, Frame);
@@ -59,6 +67,5 @@ public sealed class MapHoldTests
         }
 
         Assert.Equal(Parameters.RunSpeed, before);
-        Assert.True(Parameters.MapSpeed < Parameters.MoveSpeed);
     }
 }

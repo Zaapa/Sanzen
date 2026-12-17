@@ -114,25 +114,33 @@ public static class DungeonMapCheck
         expect(written && known.Count == 1, $"al piano 1 sono scritte le zone {string.Join(' ', known)}, non solo l'ingresso (0)");
         Save(show, "01_arrivo.png");
 
-        // M: la pergamena in mano, la camera agli occhi, il disegno davanti al petto.
+        var pitchBefore = play.Camera.LookPitch;
+
+        // M: la pergamena esce e si apre in mano (quando compare e quanto è aperta lo provano MapScrollOpeningTests), la camera va agli occhi e
+        // guarda la mappa disegnata sulla faccia della pergamena.
         PressMap(host);
         await Physics(host, 2);
         expect(player.ReadsMap, "al piano 1 M non estrae la mappa");
+        var scroll = Find<MapScroll>(player);
+        var opened = await Until(host, () => scroll is { Visible: true, Openness: >= 1f }, 600);
+        expect(opened, $"con la mappa in mano la pergamena non si apre: aperta per {scroll?.Openness:0.00}");
         var eyes = await Until(host, () => play.Camera.IsFirstPerson, 90);
         expect(eyes, "con la mappa in mano la camera non passa agli occhi");
-        var scroll = Find<MapScroll>(player);
-        expect(scroll is { Visible: true }, "con la mappa in mano la pergamena non si vede");
+        await Frames(host, 10);
+        expect(MapScroll.Picture is not null && show.Painted is { } painted && Inked(painted, show.Look) > 100, "non c'è il disegno della mappa");
+        expect(scroll is { ShowsPicture: true }, "il disegno della mappa non è sulla faccia della pergamena");
         if (scroll is not null)
         {
-            var offset = scroll.Placement.Origin - player.GlobalPosition;
-            var ahead = new Vector3(-Mathf.Sin(player.GlobalRotation.Y), 0f, -Mathf.Cos(player.GlobalRotation.Y)).Dot(offset);
-            expect(offset.Y is > 0.8f and < 1.7f && ahead is > 0.15f and < 0.9f, $"la pergamena non sta davanti al petto: {offset.Y:0.00} m in su, {ahead:0.00} m avanti");
+            var (center, eye) = (scroll.MapCenter, play.Camera.GlobalPosition);
+            var toMap = center.Origin - eye;
+            var off = Mathf.RadToDeg((-play.Camera.GlobalBasis.Z).AngleTo(toMap));
+            var facing = Mathf.RadToDeg(center.Basis.Z.AngleTo(-toMap));
+            GD.Print($"[test-game] la mappa dagli occhi: a {off:0} gradi dallo sguardo, a {toMap.Length():0.00} m, girata di {facing:0} gradi");
+            expect(off < 15f && facing < 30f && toMap.Length() is > 0.2f and < 0.8f, $"dagli occhi la mappa non si legge: sta a {off:0} gradi dallo sguardo e a {toMap.Length():0.00} m, girata di {facing:0} gradi");
         }
 
-        expect(MapScroll.Picture is not null && show.Painted is { } painted && Inked(painted, show.Look) > 100, "sulla pergamena non c'è il disegno della mappa");
-
-        // Con la mappa si cammina al passo della mappa, anche col comando della corsa, e lo scatto e il salto non partono.
-        var mapSpeed = player.Parameters!.MapSpeed;
+        // Con la mappa si cammina alla velocità di sempre, anche col comando della corsa (la persona, 17/12/2026), e lo scatto e il salto non partono.
+        var walkSpeed = player.Parameters!.MoveSpeed;
         Input.ActionPress(MoveUp);
         Input.ActionPress(RunAction);
         var fastest = 0f;
@@ -153,7 +161,7 @@ public static class DungeonMapCheck
 
         Input.ActionRelease(RunAction);
         Input.ActionRelease(MoveUp);
-        expect(fastest > 0.3f * mapSpeed && fastest <= mapSpeed * 1.05f, $"con la mappa in mano si va a {fastest:0.00} m/s, il passo della mappa è {mapSpeed} m/s");
+        expect(fastest >= walkSpeed * 0.95f && fastest <= walkSpeed * 1.05f, $"con la mappa in mano si va a {fastest:0.00} m/s, il passo è {walkSpeed} m/s");
         expect(!dashed, "con la mappa in mano si scatta o si salta");
 
         // Una zona segreta non si disegna finché non è scritta la sua parte nascosta (la scrive qui la prova, come se qualcuno ci entrasse).
@@ -172,12 +180,15 @@ public static class DungeonMapCheck
             Save(show, "03_segreta.png");
         }
 
-        // M di nuovo: la pergamena si ripone e la camera torna dietro.
+        // M di nuovo: la pergamena si chiude e si ripone, la camera torna dietro e guarda all'altezza di prima.
         PressMap(host);
         await Physics(host, 2);
-        expect(!player.ReadsMap && scroll is not { Visible: true }, "M di nuovo non ripone la mappa");
+        expect(!player.ReadsMap, "M di nuovo non ripone la mappa");
+        var stowed = await Until(host, () => scroll is not { Visible: true }, 90);
+        expect(stowed, "riposta la mappa la pergamena resta in mano");
         var back = await Until(host, () => !play.Camera.IsFirstPerson, 90);
         expect(back, "riposta la mappa la camera resta agli occhi");
+        expect(Mathf.Abs(play.Camera.LookPitch - pitchBefore) < 0.01f, $"riposta la mappa lo sguardo è a {Mathf.RadToDeg(play.Camera.LookPitch):0} gradi, prima era a {Mathf.RadToDeg(pitchBefore):0}");
 
         // Salvata la partita, la mappa c'è.
         main.SaveCampaign();

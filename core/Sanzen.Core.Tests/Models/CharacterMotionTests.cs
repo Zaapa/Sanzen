@@ -1460,34 +1460,67 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         };
     }
 
-    // SNZ-243: con la pergamena in mano busto e braccia prendono la posa di map_hold, sfumando, e le gambe camminano come prima; ripostala, la
-    // posa torna quella di prima. Finché map_hold non c'è (la farà il voxel artist), la posa non cambia. Qui map_hold è shield_hold col suo nome.
+    // SNZ-243: con la pergamena in mano busto e braccia la estraggono (map_draw) e la tengono (map_hold), e le gambe camminano come prima;
+    // ripostala (map_stow), la posa torna quella di prima. Chi non ha le clip della mappa non cambia posa.
     [Fact]
-    public void IsHoldingMap_HoldsTheMapOverTheStep_AndWithoutTheClipNothingChanges()
+    public void IsHoldingMap_DrawsHoldsAndStowsTheMapOverTheStep_AndWithoutTheClipsNothingChanges()
     {
-        var withClip = Create(Clips().Select(clip => clip.Name == "shield_hold" ? clip with { Name = "map_hold" } : clip));
-        Assert.True(withClip.IsSuccess, string.Join('\n', withClip.Errors));
-        var (motion, plain, without) = (withClip.Value, Create(), Create());
-        (motion.WalkSpeed, motion.RunSpeed, motion.SlideSeconds, motion.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
-        (motion.TakeOffSpeed, motion.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        var withoutClips = Create(Clips().Where(clip => !clip.Name.StartsWith("map_", StringComparison.Ordinal)));
+        Assert.True(withoutClips.IsSuccess, string.Join('\n', withoutClips.Errors));
+        var (motion, plain, without) = (Create(), Create(), withoutClips.Value);
+        (without.WalkSpeed, without.RunSpeed, without.SlideSeconds, without.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+        (without.TakeOffSpeed, without.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
         var (arm, thigh) = (Rig.Find("upper_arm_r"), Rig.Find("thigh_l"));
+        var (draw, stow) = (ClipOf(CharacterMotion.MapDraw), ClipOf(CharacterMotion.MapStow));
+        void All(float seconds)
+        {
+            Run(motion, seconds, 0f, 2f, () => { });
+            Run(plain, seconds, 0f, 2f, () => { });
+            Run(without, seconds, 0f, 2f, () => { });
+        }
+
+        Assert.Null(motion.MapGesture);
         motion.IsHoldingMap = true;
         without.IsHoldingMap = true;
-        Run(motion, 0.5f, 0f, 2f, () => { });
-        Run(plain, 0.5f, 0f, 2f, () => { });
-        Run(without, 0.5f, 0f, 2f, () => { });
-
+        All(0.2f);
+        Assert.Equal(CharacterMotion.MapDraw, motion.MapGesture);
+        Assert.InRange(motion.MapTime, 0.15f, 0.25f);
+        All(draw.Length + 0.3f);
+        Assert.Equal(CharacterMotion.MapHold, motion.MapGesture);
         Assert.Equal(1f, motion.MapWeight);
         Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) > 5f, "le braccia non tengono la pergamena");
         Assert.True(Between(motion.Rotations[thigh], plain.Rotations[thigh]) < 0.5f, "le gambe non camminano come prima");
+        Assert.Null(without.MapGesture);
         Assert.Equal(0f, without.MapWeight);
-        Assert.True(Between(without.Rotations[arm], plain.Rotations[arm]) < 0.01f, "senza map_hold la posa è cambiata");
+        Assert.True(Between(without.Rotations[arm], plain.Rotations[arm]) < 0.01f, "senza le clip della mappa la posa è cambiata");
 
+        // Riponendola la posa resta finché map_stow non finisce, poi torna quella di prima.
         motion.IsHoldingMap = false;
-        Run(motion, 0.5f, 0f, 2f, () => { });
-        Run(plain, 0.5f, 0f, 2f, () => { });
+        All(0.2f);
+        Assert.Equal(CharacterMotion.MapStow, motion.MapGesture);
+        Assert.Equal(1f, motion.MapWeight);
+        All(stow.Length + 0.5f);
+        Assert.Null(motion.MapGesture);
         Assert.Equal(0f, motion.MapWeight);
         Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "ripostala, le braccia non tornano");
+    }
+
+    // SNZ-243: ripensandoci a metà, il gesto contrario riparte dalla stessa posa (map_stow è map_draw al contrario), non dall'inizio.
+    [Fact]
+    public void IsHoldingMap_ChangedHalfway_TurnsBackFromTheSamePose()
+    {
+        var motion = Create();
+        var draw = ClipOf(CharacterMotion.MapDraw);
+        motion.IsHoldingMap = true;
+        Run(motion, draw.Length + 0.5f, 0f, 0f, () => { });
+        motion.IsHoldingMap = false;
+        Run(motion, 0.2f, 0f, 0f, () => { });
+        var stowed = motion.MapTime;
+        motion.IsHoldingMap = true;
+        Run(motion, Frame, 0f, 0f, () => { });
+
+        Assert.Equal(CharacterMotion.MapDraw, motion.MapGesture);
+        Assert.Equal(draw.Length - stowed + Frame, motion.MapTime, 0.02f);
     }
 
     // Cammina per due secondi e guarda i quattro dopo. Il piede a terra ruota sul punto che appoggia, e il punto

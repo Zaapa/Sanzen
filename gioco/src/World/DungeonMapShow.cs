@@ -41,7 +41,10 @@ public partial class DungeonMapShow : Node
     public double PaintSeconds { get; set; }
 
     [Export]
-    public int Size { get; set; }
+    public int Width { get; set; }
+
+    [Export]
+    public int Height { get; set; }
 
     [Export]
     public int Margin { get; set; }
@@ -89,7 +92,7 @@ public partial class DungeonMapShow : Node
     public Image? Painted { get; private set; }
 
     /// <summary>Le regolazioni del disegno.</summary>
-    public MapLook Look => new(Size, Margin, MostCell, Line, Arrow, Parchment, Edge, Ink, Room, Corridor, Secret, Entrance, Descent, Self, Companion);
+    public MapLook Look => new(Width, Height, Margin, MostCell, Line, Arrow, Parchment, Edge, Ink, Room, Corridor, Secret, Entrance, Descent, Self, Companion);
 
     private LevelTrial Trial => GetParent<LevelTrial>();
 
@@ -179,7 +182,7 @@ public partial class DungeonMapShow : Node
         }
 
         Painted = MapPicture.Paint(here.Chart.View(known), _players, Look);
-        if (_texture is null || _texture.GetWidth() != Painted.GetWidth())
+        if (_texture is null || _texture.GetWidth() != Painted.GetWidth() || _texture.GetHeight() != Painted.GetHeight())
         {
             _texture = ImageTexture.CreateFromImage(Painted);
         }

@@ -24,9 +24,8 @@ namespace Sanzen.Core.Rules.Characters;
 /// <param name="Gravity">Quanto accelera chi cade, in metri al secondo per secondo (SNZ-110).</param>
 /// <param name="MaxFallSpeed">La velocità massima di chi cade.</param>
 /// <param name="MaxSlopeDegrees">Fino a che pendenza si cammina: oltre è un muro. Le scale stanno più basse (ARCHITETTURA §7.5).</param>
-/// <param name="MapSpeed">La velocità di chi cammina con la mappa del dungeon in mano (SNZ-243), non più in fretta di chi cammina.</param>
 public sealed record MovementParameters(
-    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, ImpulseShape Slide, ImpulseShape Dash, JumpShape Jump, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees, float MapSpeed)
+    float MoveSpeed, float RunSpeed, float RunMaxDegrees, float GaitAcceleration, float StrikeSeconds, float StandHeight, float CrouchHeight, float CrouchSpeed, ImpulseShape Slide, ImpulseShape Dash, JumpShape Jump, float Gravity, float MaxFallSpeed, float MaxSlopeDegrees)
 {
     /// <summary>Il file provvisorio, in <c>gioco/dati/</c>.</summary>
     public const string ProvisionalFile = "parametri_provvisori.json";
@@ -47,11 +46,10 @@ public sealed record MovementParameters(
     {
         Gait.Run => RunSpeed,
         Gait.Crouch => CrouchSpeed,
-        Gait.Map => MapSpeed,
         _ => MoveSpeed,
     };
 
-    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90°, la corsa non più piano del passo, chi si abbassa più basso e non più veloce, chi legge la mappa non più veloce del passo, la scivolata in media non più in fretta della corsa, e il dash che frena e non si schiva oltre la sua fine.</summary>
+    /// <summary>Legge la sezione <c>player</c>: numeri maggiori di zero, la pendenza sotto i 90°, la corsa non più piano del passo, chi si abbassa più basso e non più veloce, la scivolata in media non più in fretta della corsa, e il dash che frena e non si schiva oltre la sua fine.</summary>
     public static Result<MovementParameters> FromJson(string json)
     {
         ParametersFile? file;
@@ -92,7 +90,6 @@ public sealed record MovementParameters(
             ("player.gravity", player?.Gravity, float.PositiveInfinity),
             ("player.maxFallSpeed", player?.MaxFallSpeed, float.PositiveInfinity),
             ("player.maxSlopeDegrees", player?.MaxSlopeDegrees, 90f),
-            ("player.mapSpeed", player?.MapSpeed, float.PositiveInfinity),
         ];
         foreach (var (path, value, below) in read)
         {
@@ -107,11 +104,10 @@ public sealed record MovementParameters(
             values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
             new ImpulseShape(values[8], values[9], values[10], values[11]),
             new ImpulseShape(values[12], values[13], values[14], values[15], values[16], values[17], Interrupts: true),
-            new JumpShape(values[18], values[19], values[20], values[21]), values[22], values[23], values[24], values[25]);
+            new JumpShape(values[18], values[19], values[20], values[21]), values[22], values[23], values[24]);
         return parameters.RunSpeed < parameters.MoveSpeed ? Invalid("player.runSpeed non può essere minore di player.moveSpeed")
             : parameters.CrouchHeight >= parameters.StandHeight ? Invalid("player.crouchHeight deve essere minore di player.standHeight")
             : parameters.CrouchSpeed > parameters.MoveSpeed ? Invalid("player.crouchSpeed non può essere maggiore di player.moveSpeed")
-            : parameters.MapSpeed > parameters.MoveSpeed ? Invalid("player.mapSpeed non può essere maggiore di player.moveSpeed")
             : parameters.Slide.EndShare > parameters.Slide.StartShare ? Invalid("player.slideEndShare non può essere maggiore di player.slideStartShare")
             : parameters.Slide.StartShare + parameters.Slide.EndShare > 2f ? Invalid("player.slideStartShare e player.slideEndShare insieme non possono passare 2: scivolando si andrebbe più in fretta che correndo")
             : parameters.Dash.EndShare > parameters.Dash.StartShare ? Invalid("player.dashEndShare non può essere maggiore di player.dashStartShare")
@@ -149,6 +145,5 @@ public sealed record MovementParameters(
         float? AirAcceleration = null,
         float? Gravity = null,
         float? MaxFallSpeed = null,
-        float? MaxSlopeDegrees = null,
-        float? MapSpeed = null);
+        float? MaxSlopeDegrees = null);
 }
