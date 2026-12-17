@@ -511,7 +511,10 @@ public partial class InventoryScreen : Control, IWalkableScreen
         Show(refused, changed: false);
     }
 
-    /// <summary>Una pila trascinata col mouse fuori dalla griglia: su uno slot dell'avatar si indossa, su un posto del rombo ci va; altrove torna dov'era.</summary>
+    /// <summary>
+    /// Una pila trascinata col mouse e lasciata fuori dalla griglia: su un posto del rombo ci va, su uno slot dell'avatar si indossa, sulle
+    /// pile a terra o fuori dal pannello si lascia a terra; altrove (sul pannello, sui dettagli) torna dov'era.
+    /// </summary>
     private bool DroppedOutside(int held, Vector2 global)
     {
         if (Figure.QuickAt(global) is { } quick)
@@ -520,12 +523,24 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return true;
         }
 
-        if (Figure.SlotAt(global) is not { } slot)
+        if (Figure.SlotAt(global) is { } slot)
+        {
+            OnEquipmentSlot(slot);
+            return true;
+        }
+
+        if (Tip.Visible && Tip.GetGlobalRect().HasPoint(global))
         {
             return false;
         }
 
-        OnEquipmentSlot(slot);
+        if (Panel.GetGlobalRect().HasPoint(global))
+        {
+            return false;
+        }
+
+        _selected = held;
+        DropButton.EmitSignal(BaseButton.SignalName.Pressed);
         return true;
     }
 

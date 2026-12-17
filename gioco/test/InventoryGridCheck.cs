@@ -93,8 +93,36 @@ public static class InventoryGridCheck
             failures.Add("griglia dell'inventario: B non rimette giù l'armatura, o chiude la schermata");
         }
 
-        // Col mouse: premi sull'armatura, trascina due righe più giù e lascia.
+        // SNZ-218: un clic da solo sceglie e non prende; premuto e mosso la pila segue il cursore; lasciata sulla sua cella torna giù.
         var cell = grid.Cells[0].Size.X;
+        var armorFrom = new Vector2(4.5f * cell, 0.5f * cell);
+        var layoutBefore = Layout(inventory);
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = armorFrom });
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = armorFrom });
+        if (grid.Held is not null || Layout(inventory) != layoutBefore)
+        {
+            failures.Add($"griglia dell'inventario: un clic da solo prende la pila ({grid.Held})");
+        }
+
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = armorFrom });
+        if (grid.Held is not null)
+        {
+            failures.Add("griglia dell'inventario: premere senza muovere prende la pila");
+        }
+
+        grid._GuiInput(new InputEventMouseMotion { Position = new Vector2(4.5f * cell, 2.5f * cell) });
+        if (grid.Held != 4 || grid.Aim.ThemeTypeVariation != "DropFits")
+        {
+            failures.Add($"griglia dell'inventario: premuta e mossa la pila non segue il cursore ({grid.Held}, {grid.Aim.ThemeTypeVariation})");
+        }
+
+        grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = armorFrom });
+        if (grid.Held is not null || Layout(inventory) != layoutBefore)
+        {
+            failures.Add($"griglia dell'inventario: lasciata sulla sua cella la pila non torna giù ({grid.Held}, {Layout(inventory)})");
+        }
+
+        // Col mouse: premi sull'armatura, trascina due righe più giù e lascia.
         var from = new Vector2(4.5f * cell, 0.5f * cell);
         var to = new Vector2(4.5f * cell, 2.5f * cell);
         grid._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = from });
