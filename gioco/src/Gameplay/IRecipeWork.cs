@@ -1,6 +1,7 @@
 using System;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Crafting;
+using Sanzen.Core.Rules.Inventory;
 
 namespace Sanzen.Gameplay;
 
@@ -26,6 +27,12 @@ public interface IRecipeWork
 
     /// <summary>I depositi delle strutture come li vede questo PC: sull'ospite (e da soli) quelli veri, sul client come li dice l'ospite.</summary>
     StructureStores? Stores { get; }
+
+    /// <summary>
+    /// La grande cassa del luogo come la vede questo PC (SNZ-254): i suoi materiali contano con quelli dello zaino, e lavorare li prende da lì
+    /// dopo lo zaino. <c>null</c> se non c'è. Quando cambia lo dice <see cref="StoresChanged"/>.
+    /// </summary>
+    IItemContainer? Reserve { get; }
 
     /// <summary>Chiede di lavorare la ricetta <paramref name="recipe"/> coi materiali dell'inventario.</summary>
     void Craft(RecipeId recipe);

@@ -79,4 +79,34 @@ public class GatheringDataTests
         Assert.Contains(errors, error => error.EntryId == "ore" && error.Field == "draws");
         Assert.DoesNotContain(errors, error => error.EntryId == "good");
     }
+
+    // SNZ-254: la grande cassa del gruppo ha la sua griglia, e solo una cassa raccoglie dallo zaino; la regola del deposito ha almeno un
+    // tipo e quanti restano non è negativo; la scala è positiva.
+    [Fact]
+    public void AWrongGroupChest_IsAnErrorOfItsField()
+    {
+        using var data = new TestDataDirectory()
+            .Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource", "maxStack": 20 } ] }""")
+            .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "nodo_minerale" } ] }""")
+            .Write("raccolta.json", """
+                { "entries": [
+                  { "id": "bare", "kind": "group_chest", "piece": "cassa", "days": 1, "loot": [] },
+                  { "id": "ore", "kind": "ore_node", "piece": "nodo_minerale", "days": 1, "scale": 0, "deposit": { "kinds": ["resource"], "keep": [] },
+                    "loot": [ { "itemId": "iron_ore", "count": [1], "chance": 1 } ] },
+                  { "id": "wrong", "kind": "group_chest", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 4, "height": 4 },
+                    "deposit": { "kinds": [], "keep": [ { "kind": "potion", "count": -1 } ] } },
+                  { "id": "good", "kind": "group_chest", "piece": "cassa", "days": 1, "loot": [], "scale": 1.5, "store": { "width": 4, "height": 4 },
+                    "deposit": { "kinds": ["resource", "potion"], "keep": [ { "kind": "potion", "count": 2 } ] } }
+                ] }
+                """);
+
+        var errors = ContentLoader.Load(data.Source, Catalog).Errors.OfType<ContentError>().Where(error => error.File == "raccolta.json").ToList();
+
+        Assert.Contains(errors, error => error.EntryId == "bare" && error.Field == "store");
+        Assert.Contains(errors, error => error.EntryId == "ore" && error.Field == "scale");
+        Assert.Contains(errors, error => error.EntryId == "ore" && error.Field == "deposit");
+        Assert.Contains(errors, error => error.EntryId == "wrong" && error.Field == "deposit.kinds");
+        Assert.Contains(errors, error => error.EntryId == "wrong" && error.Field == "deposit.keep[0].count");
+        Assert.DoesNotContain(errors, error => error.EntryId == "good");
+    }
 }

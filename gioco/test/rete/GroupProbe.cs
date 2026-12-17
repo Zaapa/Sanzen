@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
@@ -59,8 +60,12 @@ public partial class GroupProbe : Node
     // SNZ-241: la cassa del campo campione, che non si rompe ma si apre; fuori dal dungeon è un deposito vuoto.
     private const string Chest = "campo_campione/Breakable/19/1/19";
 
-    // Quanti posti della raccolta ha il campo campione: due nodi di minerale, due d'erba e tre distruttibili.
-    private const int CampSpots = 7;
+    // SNZ-254: la grande cassa del campo campione, che raccoglie le cose comuni di chi arriva; primo arriva col minerale e la spada.
+    private const string GroupChest = "campo_campione/GroupChest/15/1/26";
+    private const int ArrivingOre = 7;
+
+    // Quanti posti della raccolta ha il campo campione: due nodi di minerale, due d'erba, tre distruttibili e la grande cassa.
+    private const int CampSpots = 8;
 
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
@@ -140,6 +145,8 @@ public partial class GroupProbe : Node
         await Gather(StyleSamples.CampKey, StyleSamples.CampLevel, 1);
         await WaitStep($"{First}-campo-fatto");
         CheckGathering("l'ospite");
+        var savedOre = _main.Campaign?.Chests?.FirstOrDefault(chest => chest.Key == GroupChest)?.Items.Where(entry => entry.Item.ItemId.Value == "iron_ore").Sum(entry => entry.Item.Quantity) ?? 0;
+        Check(GroupChestOre() == ArrivingOre && savedOre == ArrivingOre, $"l'ospite ha nella grande cassa il minerale lasciato da primo ({GroupChestOre()}), e nel salvataggio ({savedOre})");
         var spent = _main.Campaign?.SpentSpots?.Select(spot => spot.Key).ToList() ?? [];
         Check(spent.Contains(Herb) && spent.Contains(Crate), $"l'ospite ha nel salvataggio il ciuffo e la cassa: {string.Join(", ", spent)}");
         var herbs = ChestHerbs();
@@ -202,9 +209,11 @@ public partial class GroupProbe : Node
         switch (_role)
         {
             case First:
+                await TakeTheLoot();
                 Step($"{First}-dentro");
                 await WaitStep("campo");
                 await CheckArrival(StyleSamples.CampLevel, 1);
+                await LeavesTheCommonThings();
                 await PressAndRead();
                 await Wander();
                 await Gather();
@@ -220,6 +229,8 @@ public partial class GroupProbe : Node
                 await CheckArrival(StyleSamples.CampLevel, 2);
                 await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), 10);
                 CheckGathering("chi entra dopo");
+                var known = await WaitUntil(() => GroupChestOre() == ArrivingOre, 10);
+                Check(known && Held("iron_ore") == 0, $"chi entra dopo vede nella grande cassa il minerale di primo ({GroupChestOre()}), e non ha lasciato niente ({Held("iron_ore")})");
                 await EmptyTheChest(int.Parse(await WaitStep($"{Second}-vieni"), CultureInfo.InvariantCulture));
                 Step($"{Second}-campo-fatto", Format(Here));
                 await WaitStep("dungeon");
@@ -256,7 +267,7 @@ public partial class GroupProbe : Node
     private async Task Gather()
     {
         // La cassa (SNZ-241) non ha segno: non si rompe.
-        var whole = await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole && (_main.Gathering.MarkOf(look.Key) is null) == (look.Key == Chest)), 10);
+        var whole = await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole && (_main.Gathering.MarkOf(look.Key) is null) == (look.Key is Chest or GroupChest)), 10);
         Check(whole, $"vede interi i {CampSpots} posti della raccolta, coi segni dell'ospite e la cassa senza: {Describe()}");
         if (!_main.Gathering.Looks.TryGetValue(Herb, out var herb) || !_main.Gathering.Looks.TryGetValue(Crate, out var crate))
         {
@@ -310,6 +321,31 @@ public partial class GroupProbe : Node
         Check(put && herbs > 0, $"le {herbs} erbe vanno nella cassa: {Herbs()} nello zaino, {ChestHerbs()} nella cassa");
         screen.Toggle();
     }
+
+    // SNZ-254: primo prende minerale e spada coi comandi di prova, al campo base vero: lì non lascia niente, perché non vi arriva.
+    private async Task TakeTheLoot()
+    {
+        Match.RequestDebugCommand(new DebugCommandRequest($"dai iron_ore {ArrivingOre}"));
+        Match.RequestDebugCommand(new DebugCommandRequest("dai iron_sword"));
+        var given = await WaitUntil(() => Held("iron_ore") == ArrivingOre && Held("iron_sword") == 1, 15);
+        await Delay(1.0);
+        Check(given && Held("iron_ore") == ArrivingOre, $"coi comandi di prova ha {Held("iron_ore")} minerali e {Held("iron_sword")} spade, e li tiene al campo base vero");
+    }
+
+    // SNZ-254: arrivato col gruppo nel campo campione, il minerale va da solo nella grande cassa, la spada resta; un avviso lo dice, e la
+    // cassa com'è la sa anche lui.
+    private async Task LeavesTheCommonThings()
+    {
+        var left = await WaitUntil(() => Held("iron_ore") == 0 && GroupChestOre() == ArrivingOre, 10);
+        var label = Play!.LevelNotice.Label;
+        Check(left && Held("iron_sword") == 1, $"arrivato, il minerale va nella grande cassa e la spada resta: {Held("iron_ore")} minerali e {Held("iron_sword")} spade addosso, {GroupChestOre()} nella cassa");
+        Check(label.Visible && label.Text == $"Depositati: {ArrivingOre} Minerale di ferro", $"l'avviso dice «{label.Text}» (visibile {label.Visible})");
+    }
+
+    private int GroupChestOre() => (Play is null ? null : Match.Items?.ChestOf(GroupChest))?.Slots.OfType<ItemPile>()
+        .Where(pile => pile.ItemId.Value == "iron_ore").Sum(pile => pile.Quantity) ?? 0;
+
+    private int Held(string item) => Play?.Play?.Carried?.Inventory.Slots.Where(pile => pile?.ItemId.Value == item).Sum(pile => pile!.Quantity) ?? 0;
 
     // SNZ-241: chi entra dopo vede nella cassa ciò che vi ha messo primo, e lo prende.
     private async Task EmptyTheChest(int herbs)

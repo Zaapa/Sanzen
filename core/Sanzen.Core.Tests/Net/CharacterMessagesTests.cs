@@ -25,9 +25,9 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void TheProtocolVersion_IsThirtyThree_AndAClientOfThirtyTwoIsRefused()
     {
-        Assert.Equal(35, NetProtocol.Version);
+        Assert.Equal(37, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 32, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 36, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -192,6 +192,25 @@ public sealed class CharacterMessagesTests
         Assert.Null(ChestRequest.FromBytes((put with { Act = (ChestAct)9 }).ToBytes()));
         Assert.Null(ChestContents.FromBytes((contents with { Width = 0 }).ToBytes()));
         Assert.Null(ChestContents.FromBytes([ChestContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"key\":\"a\",\"gatheringId\":\"crate\",\"width\":1,\"height\":1,\"items\":null}")]));
+    }
+
+    // SNZ-254: l'avviso della grande cassa va e torna col suo numero di tipo; senza cassa, vuoto, o con un oggetto senza nome o senza
+    // quantità non si legge.
+    [Fact]
+    public void TheDepositNoticeGoesAndComesBack()
+    {
+        var notice = new DepositNotice("campo_base/GroupChest/37/1/33", [new NetItemCount("iron_ore", 12), new NetItemCount("healing_herb", 3)], [new NetItemCount("healing_potion", 2)]);
+
+        Assert.Equal(31, DepositNotice.TypeId);
+        var back = DepositNotice.FromBytes(notice.ToBytes());
+        Assert.Equal(notice.Key, back!.Key);
+        Assert.Equal(notice.Deposited, back.Deposited);
+        Assert.Equal(notice.Left, back.Left);
+        Assert.Null(DepositNotice.FromBytes((notice with { Key = string.Empty }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes((notice with { Deposited = [], Left = [] }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes((notice with { Left = [new NetItemCount("healing_potion", 0)] }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes((notice with { Left = [new NetItemCount(string.Empty, 1)] }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes(new ChestRequest("a", ChestAct.Open, 0, string.Empty, 0).ToBytes()));
     }
 
     // SNZ-26: la richiesta di costruire su un lotto e le strutture del campo base vanno e tornano, coi loro numeri di tipo; una richiesta

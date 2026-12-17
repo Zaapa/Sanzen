@@ -21,6 +21,6 @@
     { "id": "greater_healing_potion", "kind": "potion", "maxStack": 10, "heal": 60, "model": "amb_pozione_cura" },
     { "id": "vigor_potion", "kind": "potion", "maxStack": 10, "model": "amb_ampolle",
       "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 60 } ] },
-    { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta" }
+    { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta", "deposit": false }
   ]
 }

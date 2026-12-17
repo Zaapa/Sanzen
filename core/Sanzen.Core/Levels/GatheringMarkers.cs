@@ -4,7 +4,7 @@ using Sanzen.Core.Data.Definitions;
 namespace Sanzen.Core.Levels;
 
 /// <summary>
-/// I marcatori della raccolta (SNZ-34): <c>nodo_minerale</c>, <c>nodo_erba</c> e <c>distruttibile</c>, col loro tipo di
+/// I marcatori della raccolta (SNZ-34): <c>nodo_minerale</c>, <c>nodo_erba</c>, <c>distruttibile</c> e <c>grande_cassa</c> (SNZ-254), col loro tipo di
 /// <c>raccolta.json</c> e la chiave di ognuno, il luogo e la cella, uguale su ogni PC e da un salvataggio all'altro. La regione li usa
 /// con gli stessi marcatori.
 /// </summary>
@@ -16,6 +16,7 @@ public static class GatheringMarkers
         LevelMarkerKind.OreNode => GatheringKind.OreNode,
         LevelMarkerKind.HerbNode => GatheringKind.HerbNode,
         LevelMarkerKind.Breakable => GatheringKind.Breakable,
+        LevelMarkerKind.GroupChest => GatheringKind.GroupChest,
         _ => null,
     };
 

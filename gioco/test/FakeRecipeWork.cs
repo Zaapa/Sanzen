@@ -1,6 +1,7 @@
 using System;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Crafting;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Gameplay;
 
 namespace Sanzen.Tests;
@@ -22,6 +23,9 @@ public sealed class FakeRecipeWork : IRecipeWork
     public string? Code { get; set; }
 
     public StructureStores? Stores { get; set; }
+
+    /// <summary>La grande cassa finta (SNZ-254); senza, nessuna.</summary>
+    public IItemContainer? Reserve { get; set; }
 
     /// <summary>L'ultima ricetta chiesta, o <c>null</c>.</summary>
     public RecipeId? Asked { get; private set; }

@@ -232,6 +232,71 @@ public class CraftingTests
         Assert.False(crafting.HasMaterials(Content.Recipes.Get(BladeRecipe), chest));
     }
 
+    // SNZ-254: la grande cassa del gruppo è una riserva. I materiali si contano fra zaino e cassa, e costruire toglie prima quelli dello
+    // zaino, poi dalla cassa ciò che manca; l'esito dice dove, coi posti.
+    [Fact]
+    public void TheMaterialsOfTheReserveCount_AndAreTakenAfterThoseOfTheInventory()
+    {
+        var inventory = new TestChest(3);
+        var reserve = new TestChest(3);
+        var store = new TestChest(2);
+        var rules = NewRules();
+        rules.Add(inventory, Ore, 2);
+        rules.Add(reserve, Ore, 4);
+        rules.Add(reserve, Coal, 1);
+        var crafting = NewCrafting(out var published);
+        var blade = Content.Recipes.Get(BladeRecipe);
+
+        Assert.Equal((2, 6), (crafting.Count(inventory, Ore), crafting.Count(inventory, reserve, Ore)));
+        Assert.False(crafting.HasMaterials(blade, inventory));
+        Assert.True(crafting.HasMaterials(blade, inventory, reserve));
+
+        var crafted = crafting.Craft(BladeRecipe, Smith, inventory, store, reserve);
+
+        Assert.True(crafted.IsSuccess, string.Join("; ", crafted.Errors));
+        Assert.Equal(["-", "-", "-"], Describe(inventory));
+        Assert.Equal(["test_ore×1", "-", "-"], Describe(reserve));
+        Assert.Equal(["test_blade×1", "-"], Describe(store));
+        Assert.Equal([(0, "test_ore×2")], crafted.Value.Taken.Select(taken => (taken.Slot, Text(taken.Pile))));
+        Assert.Equal([(0, "test_ore×3"), (1, "test_coal×1")], crafted.Value.FromReserve.Select(taken => (taken.Slot, Text(taken.Pile))));
+        Assert.Single(published);
+    }
+
+    [Fact]
+    public void WithTheReserve_AFullStoreStillRefuses_AndNothingLeavesEither()
+    {
+        var inventory = new TestChest(2);
+        var reserve = new TestChest(2);
+        var store = new TestChest(1);
+        store.Set(0, new ItemPile(InventoryTestContent.Id(1), Blade, 1));
+        var rules = NewRules();
+        rules.Add(inventory, Ore, 1);
+        rules.Add(reserve, Ore, 5);
+        rules.Add(reserve, Coal, 1);
+
+        var crafted = NewCrafting(out var published).Craft(BladeRecipe, Smith, inventory, store, reserve);
+
+        Assert.Equal(CraftingErrorCodes.StoreFull, Assert.Single(crafted.Errors).Code);
+        Assert.Equal(["test_ore×1", "-"], Describe(inventory));
+        Assert.Equal(["test_ore×5", "test_coal×1"], Describe(reserve));
+        Assert.Empty(published);
+    }
+
+    [Fact]
+    public void WithoutEnoughEvenInTheReserve_NothingIsCrafted()
+    {
+        var inventory = new TestChest(2);
+        var reserve = new TestChest(2);
+        var rules = NewRules();
+        rules.Add(inventory, Ore, 2);
+        rules.Add(reserve, Ore, 2);
+
+        var crafted = NewCrafting(out _).Craft(BladeRecipe, Smith, inventory, new TestChest(2), reserve);
+
+        Assert.Equal(CraftingErrorCodes.MissingMaterials, Assert.Single(crafted.Errors).Code);
+        Assert.Equal(["test_ore×2", "-"], Describe(reserve));
+    }
+
     [Fact]
     public void AnUnknownRecipeIsRefused()
     {

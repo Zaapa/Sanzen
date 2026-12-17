@@ -11,4 +11,8 @@ namespace Sanzen.Core.Rules.Crafting;
 /// <param name="Recipe">La ricetta lavorata.</param>
 /// <param name="Taken">Le pile tolte dal contenitore dei materiali, coi loro posti.</param>
 /// <param name="Delivered">Il prodotto, tutto nel contenitore di arrivo.</param>
-public sealed record CraftedItems(RecipeId Recipe, IReadOnlyList<TakenPile> Taken, ItemPile Delivered);
+public sealed record CraftedItems(RecipeId Recipe, IReadOnlyList<TakenPile> Taken, ItemPile Delivered)
+{
+    /// <summary>Le pile tolte dalla riserva (SNZ-254: la grande cassa del gruppo), coi loro posti; vuota se lo zaino bastava.</summary>
+    public IReadOnlyList<TakenPile> FromReserve { get; init; } = [];
+}

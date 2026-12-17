@@ -2074,3 +2074,5 @@ nodo_erba 18 1 14
 distruttibile 10 1 18
 distruttibile 13 1 19
 distruttibile 19 1 19
+// la grande cassa del gruppo (SNZ-254): chi arriva nel campo vi lascia le cose comuni
+grande_cassa 15 1 26

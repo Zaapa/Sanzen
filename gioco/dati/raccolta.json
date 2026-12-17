@@ -3,6 +3,8 @@
     { "id": "iron_vein", "kind": "ore_node", "piece": "nodo_minerale", "days": 3, "loot": [ { "itemId": "iron_ore", "count": [2], "chance": 1 } ] },
     { "id": "herb_tuft", "kind": "herb_node", "piece": "nodo_erba", "days": 2, "loot": [ { "itemId": "healing_herb", "count": [3], "chance": 1 } ] },
     { "id": "crate", "kind": "breakable", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 6, "height": 4 }, "draws": [2, 4] },
+    { "id": "group_chest", "kind": "group_chest", "piece": "cassa", "scale": 1.6, "days": 1, "loot": [], "store": { "width": 10, "height": 8 },
+      "deposit": { "kinds": ["resource", "potion", "product"], "keep": [ { "kind": "potion", "count": 5 } ] } },
     { "id": "barrel", "kind": "breakable", "piece": "barile", "spentPiece": "barile_rotto", "days": 2, "health": 1,
       "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.4 }, { "itemId": "healing_potion", "count": [1], "chance": 0.15 } ] },
     { "id": "vase", "kind": "breakable", "piece": "vaso", "spentPiece": "vaso_rotto", "days": 2, "health": 1,

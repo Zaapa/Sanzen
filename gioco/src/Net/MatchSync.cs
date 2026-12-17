@@ -325,6 +325,11 @@ public partial class MatchSync : Node
         Knockouts?.Step(delta);
         Leftovers?.Step();
         Gathering?.Step();
+        if (_decides)
+        {
+            Items?.StepArrivals();
+        }
+
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -666,6 +671,13 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowChest, contents.ToBytes());
     }
 
+    /// <summary>Sull'ospite: al client <paramref name="peer"/>, arrivato nel luogo della grande cassa, che cosa vi è andato da solo (SNZ-254).</summary>
+    public void SendDeposit(int peer, DepositNotice notice)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        Send(peer, MethodName.ShowDeposit, notice.ToBytes());
+    }
+
     /// <summary>Il giocatore di questo PC chiede di costruire su un lotto del campo base (SNZ-26); decide l'ospite.</summary>
     public void RequestBuild(BuildRequest request)
     {
@@ -895,6 +907,7 @@ public partial class MatchSync : Node
         _moves.Remove((int)id);
         _summons.Remove((int)id);
         Faces?.Forget((int)id);
+        Items?.ForgetArrival((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
             avatar.QueueFree();
@@ -962,6 +975,7 @@ public partial class MatchSync : Node
             Faces?.Welcome(peer);
             BaseCamp?.Welcome(peer);
             Items?.WelcomeStores(peer, StoreStructures);
+            Items?.WelcomeChests(peer);
         }
     }
 
@@ -1265,6 +1279,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Items?.Receive(ChestContents.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowDeposit(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(DepositNotice.FromBytes(data));
         }
     }
 

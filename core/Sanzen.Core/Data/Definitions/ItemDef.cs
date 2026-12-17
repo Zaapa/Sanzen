@@ -68,6 +68,12 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     /// </summary>
     public IReadOnlyList<WornPieceDef> Wear { get; init; } = [];
 
+    /// <summary>
+    /// Se va da solo nella grande cassa del gruppo quando si arriva nel suo luogo (SNZ-254): <c>true</c> sì, <c>false</c> mai (un oggetto
+    /// importante); senza, lo dice il suo tipo, coi <c>kinds</c> del <c>deposit</c> della cassa in <c>raccolta.json</c>.
+    /// </summary>
+    public bool? Deposit { get; init; }
+
     /// <summary>Vero per armi e armature, gli oggetti che si indossano.</summary>
     public bool IsEquipment => Kind is ItemKind.Weapon or ItemKind.Armor;
 

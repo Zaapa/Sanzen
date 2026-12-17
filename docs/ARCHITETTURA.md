@@ -1987,7 +1987,8 @@ Le regole della sintassi:
   casa a +3, una scalinata larga a +6 e un'altra casa lassù; `strumenti/test-quote` ci cammina e ci corre.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
-  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
+  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
+  `grande_cassa` (SNZ-254, qui sotto);
   `lotto <x> <strato> <z> [0|90|180|270]` ha anche la rotazione dell'edificio che ci si costruisce (SNZ-26; senza, 0);
   `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
   quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
@@ -2020,6 +2021,25 @@ Le regole della sintassi:
   e, quando cambia, a tutti (`ChestContents`, 30: la chiave, la voce, la griglia e le pile coi posti; RPC `ShowChest`). Le casse si salvano
   in `chests` (§8.2). Oggi nessun marcatore del campo base vero tira la cassa (la voce la sceglie la chiave): c'è in `prova/campo_campione` e
   nelle stanze del dungeon.
+- **La grande cassa del gruppo** (SNZ-254, `protocolVersion` 37; la 36 è di SNZ-243): il marcatore `grande_cassa` (`LevelMarkerKind.GroupChest`) porta la voce di
+  `raccolta.json` di tipo `group_chest` (`group_chest`: griglia 10 × 8, il pezzo `cassa` grande `scale` 1,6 volte finché il voxel artist non fa il
+  modello suo). Si apre con E come le altre casse, con le stesse regole e gli stessi messaggi (`Chests`, `ChestRequest`, `ChestContents`), e si
+  salva in `chests`: nessuna versione nuova del salvataggio. Sta nel campo base vero, davanti alla casa comune (`37 1 33`), e in
+  `prova/campo_campione` (`15 1 26`, per `test-gruppo`). Una cassa la cui voce ha `deposit` raccoglie da sola: chi arriva nel luogo costruito che
+  la contiene, da un altro luogo (`Rules/World/ChestArrivals`: la prima volta che lo si vede, entrando in partita o rinascendo dal
+  salvataggio, non è un arrivo; nemmeno da morti), vi lascia dallo zaino ciò che la regola prende (`Rules/World/ChestDeposits`): gli oggetti dei
+  tipi `deposit.kinds` (`resource`, `potion`, `product`), se l'oggetto non dice altro col suo `deposit` in `oggetti.json` (`coin` ha `false`);
+  di un tipo in `deposit.keep` restano nello zaino i primi di ogni oggetto (5 pozioni per oggetto: quelle della cintura; l'ospite non sa il
+  rombo di chi gioca, che sta nelle impostazioni del suo PC). Armi, armature e gioielli (armature `neck`) restano. Ogni pila va prima sopra le
+  pile uguali della cassa, poi nel primo posto libero; ciò che non entra resta dov'era. Decide l'ospite (`MatchItems.Deposits.cs`, ogni 15 passi
+  della fisica): sposta, salva una volta, dice a chi è arrivato i cambi del suo zaino (`InventoryUpdate`, come gli altri scambi) e l'avviso
+  (`DepositNotice`, 31: la cassa, che cosa è entrato e che cosa no; RPC `ShowDeposit`), e a tutti la cassa (`ChestContents`). L'avviso a
+  schermo è un `LevelNotice` breve: «Depositati: 12 Minerale di ferro, 3 Erba medicinale», con «Non entrano nella cassa: …» o «La grande cassa è
+  piena: …» (`group_chest.*` in `testi.csv`, `UI/DepositNoticeText`). A chi entra in partita l'ospite dice le grandi casse che ci sono
+  (`WelcomeChests`). **Fucina e laboratorio** contano e consumano anche i materiali della grande cassa del luogo in cui sta chi lavora
+  (decisione della persona del 17/12): gli ingredienti dicono quanti ce ne sono fra zaino e cassa (`CraftingRules.Count`/`HasMaterials` con la
+  riserva, `IRecipeWork.Reserve`), e lavorare toglie prima dallo zaino, poi dalla cassa ciò che manca (`CraftingRules.Craft` con la riserva,
+  `CraftedItems.FromReserve`); la cassa cambiata la sanno tutti.
 - **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
   edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
   `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
@@ -2690,7 +2710,7 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete) |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete). Dalla SNZ-254 `deposit` (facoltativo): `true` o `false` se va da solo nella grande cassa del gruppo all'arrivo, al posto di ciò che dice il suo tipo (§7.5 «La grande cassa del gruppo») |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
@@ -2704,7 +2724,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita), o al suo posto, per una cassa che si apre (SNZ-241), `store` (`{ width, height }`, la griglia) e `draws` (quante voci tira dalla tabella del bottino del luogo, `[da, a]`; senza `loot` e senza `health`). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
+| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita), o al suo posto, per una cassa che si apre (SNZ-241), `store` (`{ width, height }`, la griglia) e `draws` (quante voci tira dalla tabella del bottino del luogo, `[da, a]`; senza `loot` e senza `health`). Dalla SNZ-254 il tipo `group_chest` (il marcatore `grande_cassa`, con `store` obbligatorio), `scale` (quanto è più grande il pezzo, da 1) e, per una cassa, `deposit` (`kinds`, i tipi di oggetto che raccoglie da sola, e `keep`, `[ { kind, count } ]`, quanti ne restano nello zaino per oggetto; §7.5 «La grande cassa del gruppo»). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
 | `bottino_piani.json` | Il bottino dei piani del dungeon (SNZ-226, letto dalla SNZ-227, §7.5 «Il piano nel mondo»): `id`, `floors` `[da, a]`, `room` (le stanze) e `prize` (il vicolo col premio e la zona segreta), voci come il `loot` dei temi; ciò che manca lo dà il tema. Entra in `contentHash` |
 
@@ -2843,7 +2863,8 @@ tiene (`character_equipment_refused`).
 hanno la griglia (`store`), la settimana del piano in cui si sono riempite (`null` fuori dal dungeon) e le pile coi posti; la migrazione dalla 14
 la mette vuota. La lettura controlla voce e pile come quelle dell'inventario; una pila senza un posto giusto va nel primo libero, e le pile di
 una voce che non è più una cassa aspettano in `baseCampGround`. La 14 è di SNZ-243: su questo ramo `CampaignV13ToV14` è un segnaposto che non
-cambia niente, e alla loro unione vale la sua.
+cambia niente, e alla loro unione vale la sua. La grande cassa del gruppo (SNZ-254) è una di queste casse, con la voce `group_chest`: nessuna
+versione nuova.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

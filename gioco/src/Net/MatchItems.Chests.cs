@@ -164,6 +164,7 @@ public sealed partial class MatchItems
         }
 
         ChestChanged?.Invoke(contents.Key);
+        StoresChanged?.Invoke();
     }
 
     private void TakeOne(Party to, Chest chest, ChestRequest request)
@@ -239,6 +240,8 @@ public sealed partial class MatchItems
         }
 
         ChestChanged?.Invoke(chest.Key);
+        // SNZ-254: la grande cassa conta per fucina e laboratorio, che si rinfrescano coi depositi.
+        StoresChanged?.Invoke();
     }
 
     private GatheringLook? ChestLook(string key) => Board?.Looks.GetValueOrDefault(key) is { Definition.IsChest: true } look && look.IsInsideTree() ? look : null;

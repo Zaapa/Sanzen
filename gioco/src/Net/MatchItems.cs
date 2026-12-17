@@ -621,7 +621,10 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return;
         }
 
-        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory);
+        // SNZ-254: ciò che manca nello zaino si prende dalla grande cassa del luogo, se c'è.
+        var reserveLook = match.PositionOf(peer) is { } at ? GroupChestAt(at) : null;
+        var reserve = reserveLook is null ? null : Chests?.Of(reserveLook.Key);
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory, reserve?.Items);
         if (!crafted.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");
@@ -638,8 +641,13 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
 
         var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
         var structure = Crafting.RecipeOf(recipe)!.StructureId;
-        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered.ItemId.Value} ×{made.Delivered.Quantity} nel deposito di {structure.Value}");
+        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered.ItemId.Value} ×{made.Delivered.Quantity} nel deposito di {structure.Value}"
+            + (made.FromReserve.Count > 0 ? $", coi materiali della grande cassa: {string.Join(", ", made.FromReserve.Select(taken => $"{taken.Pile.ItemId.Value} ×{taken.Pile.Quantity}"))}" : string.Empty));
         AnnounceStore(structure);
+        if (made.FromReserve.Count > 0)
+        {
+            AnnounceChest(reserve!);
+        }
         foreach (var change in changes)
         {
             Tell(peer, change, false, null);

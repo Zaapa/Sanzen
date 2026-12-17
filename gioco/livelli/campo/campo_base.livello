@@ -798,3 +798,5 @@ nodo_erba 64 1 28
 distruttibile 19 1 72
 distruttibile 24 1 71
 distruttibile 28 1 72
+// la grande cassa del gruppo (SNZ-254): davanti alla casa comune, a est della tavola di tutti; raccoglie le cose comuni di chi arriva
+grande_cassa 37 1 33

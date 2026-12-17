@@ -267,7 +267,7 @@ public partial class CraftingScreen : PanelContainer
 
     private bool CanUse => Structure is { } structure && _carried is not null && _crafting!.CanUse(structure, _carried.Job);
 
-    private bool CanMake(RecipeDef recipe) => CanUse && recipe.Job == _carried!.Job && _crafting!.HasMaterials(recipe, _carried.Inventory);
+    private bool CanMake(RecipeDef recipe) => CanUse && recipe.Job == _carried!.Job && _crafting!.HasMaterials(recipe, _carried.Inventory, _work?.Reserve);
 
     private void BuildTiles()
     {
@@ -424,7 +424,7 @@ public partial class CraftingScreen : PanelContainer
             : ItemName(product.ItemId);
         foreach (var ingredient in recipe.Ingredients)
         {
-            var have = _crafting.Count(_carried.Inventory, ingredient.ItemId);
+            var have = _crafting.Count(_carried.Inventory, _work?.Reserve, ingredient.ItemId);
             var row = new HBoxContainer { Name = ingredient.ItemId.Value };
             row.AddThemeConstantOverride("separation", 12);
             row.AddChild(new TextureRect

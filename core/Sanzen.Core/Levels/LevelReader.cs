@@ -67,6 +67,7 @@ public sealed class LevelReader
         ["mercante"] = LevelMarkerKind.Merchant,
         ["luce"] = LevelMarkerKind.Light,
         ["struttura"] = LevelMarkerKind.Structure,
+        ["grande_cassa"] = LevelMarkerKind.GroupChest,
     };
 
     private static readonly string[] HeaderWords = ["nome", "tipo", "ambiente", "dimensioni", "seme"];

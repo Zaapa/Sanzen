@@ -48,6 +48,9 @@ public partial class GatheringLook : Node3D
     /// <summary>Il luogo in cui sta, come lo dicono i personaggi.</summary>
     public string Place { get; private set; } = string.Empty;
 
+    /// <summary>Il luogo costruito in cui sta (SNZ-254: chi vi è dentro è arrivato dalla grande cassa); <c>null</c> finché non è in un luogo.</summary>
+    public LevelPlace? Level { get; private set; }
+
     /// <summary>Se adesso è intero, come lo dice l'ospite; una cassa (SNZ-241) non si rompe, ed è sempre intera.</summary>
     public bool IsWhole => Key.Length > 0 && (Definition is { IsChest: true } || _board.IsWhole(Key));
 
@@ -62,6 +65,7 @@ public partial class GatheringLook : Node3D
     {
         if (Key.Length == 0 && PlaceOf(this) is { } place)
         {
+            Level = place;
             Place = place.Plan.Level.Name;
             Key = GatheringMarkers.KeyOf(Place, _marker);
             Definition = _choice.DefinitionOf(Key, Kind);
@@ -120,7 +124,7 @@ public partial class GatheringLook : Node3D
 
     private void Build()
     {
-        if (Definition is not { } definition || Figure(definition.Piece) is not { } whole)
+        if (Definition is not { } definition || Figure(definition.Piece, (float)definition.Scale) is not { } whole)
         {
             return;
         }
@@ -131,20 +135,20 @@ public partial class GatheringLook : Node3D
             return;
         }
 
-        if (definition.SpentPiece is { } spentPiece && Figure(spentPiece) is { } spent)
+        if (definition.SpentPiece is { } spentPiece && Figure(spentPiece, (float)definition.Scale) is { } spent)
         {
             _spent = spent;
         }
-        else if (Figure(definition.Piece) is { } small)
+        else if (Figure(definition.Piece, (float)definition.Scale) is { } small)
         {
-            small.Figure.Scale = SpentScale;
+            small.Figure.Scale = SpentScale * (float)definition.Scale;
             small.Body?.QueueFree();
             _spent = (small.Figure, null);
         }
     }
 
-    // Il pezzo, con le scatole che fermano chi cammina; null se i dati non lo hanno o non si vede.
-    private (Node3D Figure, StaticBody3D? Body)? Figure(PieceId id)
+    // Il pezzo, con le scatole che fermano chi cammina, grande «scale» volte (SNZ-254: la grande cassa); null se i dati non lo hanno o non si vede.
+    private (Node3D Figure, StaticBody3D? Body)? Figure(PieceId id, float scale)
     {
         if (!_content.Pieces.TryGet(id, out var piece) || PieceLook.Of(piece) is not { } look)
         {
@@ -153,6 +157,7 @@ public partial class GatheringLook : Node3D
 
         var figure = GameScenes.Instantiate<Node3D>(look.Scene);
         figure.Name = id.Value;
+        figure.Scale *= scale;
         AddChild(figure, true);
         if (!piece.BlocksWalk)
         {
@@ -162,8 +167,8 @@ public partial class GatheringLook : Node3D
         var body = new StaticBody3D { Name = $"{id.Value}_body", CollisionLayer = BodiesLayer, CollisionMask = 0 };
         foreach (var box in piece.Boxes ?? [WholeCell])
         {
-            var size = new Vector3((float)(box[3] - box[0]), (float)(box[4] - box[1]), (float)(box[5] - box[2]));
-            var at = new Vector3((float)(box[0] + box[3]), (float)(box[1] + box[4]), (float)(box[2] + box[5])) / 2f;
+            var size = new Vector3((float)(box[3] - box[0]), (float)(box[4] - box[1]), (float)(box[5] - box[2])) * scale;
+            var at = new Vector3((float)(box[0] + box[3]), (float)(box[1] + box[4]), (float)(box[2] + box[5])) * (scale / 2f);
             var owner = body.CreateShapeOwner(body);
             body.ShapeOwnerSetTransform(owner, new Transform3D(Basis.Identity, at));
             body.ShapeOwnerAddShape(owner, new BoxShape3D { Size = size });

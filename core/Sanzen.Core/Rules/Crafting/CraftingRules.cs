@@ -47,19 +47,30 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
         return container.Slots.Sum(pile => pile?.ItemId == itemId ? pile.Quantity : 0);
     }
 
+    /// <summary>
+    /// Quanti oggetti <paramref name="itemId"/> ci sono fra <paramref name="container"/> e la riserva <paramref name="reserve"/> (SNZ-254: lo
+    /// zaino e la grande cassa del gruppo); senza riserva, solo nel contenitore.
+    /// </summary>
+    public int Count(IItemContainer container, IItemContainer? reserve, ItemId itemId) => Count(container, itemId) + (reserve is null ? 0 : Count(reserve, itemId));
+
     /// <summary>Vero se in <paramref name="container"/> ci sono tutti i materiali della ricetta, quanti ne servono.</summary>
-    public bool HasMaterials(RecipeDef recipe, IItemContainer container)
+    public bool HasMaterials(RecipeDef recipe, IItemContainer container) => HasMaterials(recipe, container, null);
+
+    /// <summary>Vero se fra <paramref name="container"/> e la riserva <paramref name="reserve"/> ci sono tutti i materiali della ricetta (SNZ-254).</summary>
+    public bool HasMaterials(RecipeDef recipe, IItemContainer container, IItemContainer? reserve)
     {
         ArgumentNullException.ThrowIfNull(recipe);
-        return recipe.Ingredients.All(ingredient => Count(container, ingredient.ItemId) >= ingredient.Quantity);
+        return recipe.Ingredients.All(ingredient => Count(container, reserve, ingredient.ItemId) >= ingredient.Quantity);
     }
 
     /// <summary>
     /// Chi ha il job <paramref name="job"/> lavora la ricetta <paramref name="recipeId"/> coi materiali di <paramref name="from"/>,
-    /// e il prodotto va in <paramref name="to"/> (che può essere lo stesso contenitore). L'esito dice che cosa si è tolto e dove, e il
+    /// e il prodotto va in <paramref name="to"/> (che può essere lo stesso contenitore). Con la riserva <paramref name="reserve"/> (SNZ-254:
+    /// la grande cassa del gruppo) i materiali che in <paramref name="from"/> non bastano si prendono da lì: prima tutti quelli di
+    /// <paramref name="from"/>, poi la riserva, ognuno nei suoi posti in ordine di lettura. L'esito dice che cosa si è tolto e dove, e il
     /// prodotto, entrato tutto.
     /// </summary>
-    public Result<CraftedItems> Craft(RecipeId recipeId, JobId job, IItemContainer from, IItemContainer to, Guid? crafterId = null)
+    public Result<CraftedItems> Craft(RecipeId recipeId, JobId job, IItemContainer from, IItemContainer to, IItemContainer? reserve = null, Guid? crafterId = null)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(to);
@@ -73,32 +84,27 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
             return Failure(CraftingErrorCodes.WrongJob, $"{recipe.Id.Value} vuole {recipe.Job.Value}, non {job.Value}");
         }
 
-        if (!HasMaterials(recipe, from))
+        if (ReferenceEquals(reserve, from) || ReferenceEquals(reserve, to))
+        {
+            throw new ArgumentException("La riserva è un contenitore a parte.", nameof(reserve));
+        }
+
+        if (!HasMaterials(recipe, from, reserve))
         {
             return Failure(CraftingErrorCodes.MissingMaterials, recipe.Id.Value);
         }
 
         var fromBefore = from.Slots.ToArray();
         var toBefore = to.Slots.ToArray();
+        var reserveBefore = reserve?.Slots.ToArray();
         var taken = new List<TakenPile>();
+        var fromReserve = new List<TakenPile>();
         foreach (var ingredient in recipe.Ingredients)
         {
-            var missing = ingredient.Quantity;
-            for (var slot = 0; slot < from.Slots.Count && missing > 0; slot++)
+            var missing = Take(from, ingredient.ItemId, ingredient.Quantity, taken);
+            if (missing > 0 && reserve is not null)
             {
-                if (from.Slots[slot] is not { } pile || pile.ItemId != ingredient.ItemId)
-                {
-                    continue;
-                }
-
-                var removed = _rules.Remove(from, slot, Math.Min(missing, pile.Quantity));
-                if (!removed.IsSuccess)
-                {
-                    throw new InvalidOperationException($"Il materiale del posto {slot} non si toglie: {removed.Errors[0]}");
-                }
-
-                taken.Add(new TakenPile(slot, removed.Value));
-                missing -= removed.Value.Quantity;
+                Take(reserve, ingredient.ItemId, missing, fromReserve);
             }
         }
 
@@ -112,11 +118,40 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
         {
             Restore(to, toBefore);
             Restore(from, fromBefore);
+            if (reserve is not null)
+            {
+                Restore(reserve, reserveBefore!);
+            }
+
             return Failure(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{recipe.Product.Quantity}");
         }
 
         _publish(new ItemCrafted(recipe.Id, recipe.StructureId, recipe.Product.ItemId, recipe.Product.Quantity) { CrafterId = crafterId });
-        return Result<CraftedItems>.Success(new CraftedItems(recipe.Id, taken, product));
+        return Result<CraftedItems>.Success(new CraftedItems(recipe.Id, taken, product) { FromReserve = fromReserve });
+    }
+
+    // Toglie fino a «quantity» oggetti «item» da «container», posto per posto in ordine di lettura, e li scrive in «taken»: quanti mancano.
+    private int Take(IItemContainer container, ItemId item, int quantity, List<TakenPile> taken)
+    {
+        var missing = quantity;
+        for (var slot = 0; slot < container.Slots.Count && missing > 0; slot++)
+        {
+            if (container.Slots[slot] is not { } pile || pile.ItemId != item)
+            {
+                continue;
+            }
+
+            var removed = _rules.Remove(container, slot, Math.Min(missing, pile.Quantity));
+            if (!removed.IsSuccess)
+            {
+                throw new InvalidOperationException($"Il materiale del posto {slot} non si toglie: {removed.Errors[0]}");
+            }
+
+            taken.Add(new TakenPile(slot, removed.Value));
+            missing -= removed.Value.Quantity;
+        }
+
+        return missing;
     }
 
     /// <summary>

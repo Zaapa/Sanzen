@@ -34,7 +34,7 @@ public static class PlaceUse
     {
         LevelMarkerKind.Plot => PlaceAct.Build,
         LevelMarkerKind.Breakable or LevelMarkerKind.OreNode or LevelMarkerKind.HerbNode => PlaceAct.Break,
-        LevelMarkerKind.Chest => PlaceAct.OpenChest,
+        LevelMarkerKind.Chest or LevelMarkerKind.GroupChest => PlaceAct.OpenChest,
         _ => null,
     };
 

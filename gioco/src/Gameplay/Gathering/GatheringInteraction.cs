@@ -34,9 +34,10 @@ public sealed class GatheringInteraction(LevelMarkerKind marker, ContentDb conte
 
     public LevelMarkerKind Marker => marker;
 
-    /// <summary>Le tre interazioni della raccolta, una per marcatore.</summary>
+    /// <summary>Le interazioni della raccolta, una per marcatore: dalla SNZ-254 anche la grande cassa del gruppo, che si apre come una cassa.</summary>
     public static IEnumerable<IInteraction> All(ContentDb content, GatheringBoard board) =>
-        [new GatheringInteraction(LevelMarkerKind.OreNode, content, board), new GatheringInteraction(LevelMarkerKind.HerbNode, content, board), new GatheringInteraction(LevelMarkerKind.Breakable, content, board)];
+        [new GatheringInteraction(LevelMarkerKind.OreNode, content, board), new GatheringInteraction(LevelMarkerKind.HerbNode, content, board), new GatheringInteraction(LevelMarkerKind.Breakable, content, board),
+            new GatheringInteraction(LevelMarkerKind.GroupChest, content, board)];
 
     public InteractionSpot Create(LevelMarker marker)
     {

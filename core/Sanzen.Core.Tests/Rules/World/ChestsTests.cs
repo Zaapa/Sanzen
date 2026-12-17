@@ -22,7 +22,7 @@ public class ChestsTests
     private static readonly ItemId Potion = new("healing_potion");
     private static readonly ItemId Armor = new("leather_armor");
 
-    private static GatheringDef Crate => Content.Gatherings.All.Single(entry => entry.IsChest);
+    private static GatheringDef Crate => Content.Gatherings.All.Single(entry => entry is { Kind: GatheringKind.Breakable, IsChest: true });
 
     [Fact]
     public void TheGameData_HaveACrateThatOpens_AndBarrelsAndVasesThatBreak()

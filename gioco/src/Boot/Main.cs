@@ -802,7 +802,10 @@ public partial class Main : Node3D
                     Board = Gathering,
                     ChestFillOf = place => ChestFillOf(simulation.Content, place),
                     ChestReach = ((float)simulation.Content.Parameters.Interaction.Reach, (float)simulation.Content.Parameters.Combat.RemoteReachTolerance),
+                    Deposits = new ChestDeposits(rules, simulation.Content.Items),
                 };
+                // SNZ-254: arrivati nel luogo della grande cassa, un avviso breve dice che cosa vi è andato da solo.
+                match.Items.Deposited += notice => testPlay.LevelNotice.ShowText(DepositNoticeText.Of(notice));
                 _chestsOf = null;
                 match.StoreStructures = [.. simulation.Content.Structures.All.Where(structure => structure.Store is not null).Select(structure => structure.Id)];
                 _storesOf = null;

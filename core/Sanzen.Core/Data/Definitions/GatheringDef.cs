@@ -36,6 +36,18 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
     /// </summary>
     public IReadOnlyList<int>? Draws { get; init; }
 
+    /// <summary>
+    /// Quanto è più grande del suo pezzo (SNZ-254: la grande cassa, finché non ha il modello suo): la figura e le scatole che fermano chi
+    /// cammina, da 1 (com'è).
+    /// </summary>
+    public double Scale { get; init; } = 1;
+
+    /// <summary>
+    /// Che cosa raccoglie da sola una cassa dallo zaino di chi arriva nel suo luogo (SNZ-254, la grande cassa del gruppo); <c>null</c>
+    /// per le altre.
+    /// </summary>
+    public ChestDepositDef? Deposit { get; init; }
+
     /// <summary>Se è una cassa che si apre (<see cref="Store"/>).</summary>
     public bool IsChest => Store is not null;
 
@@ -56,6 +68,21 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
         for (var index = 0; index < Loot.Count; index++)
         {
             Loot[index].Validate(scope, $"loot[{index}]");
+        }
+
+        if (!(Scale > 0) || double.IsInfinity(Scale))
+        {
+            scope.Report("scale", ContentErrorCodes.OutOfRange, $"{Scale.ToString(CultureInfo.InvariantCulture)} ∉ (0, ∞)");
+        }
+
+        if (Kind == GatheringKind.GroupChest && !IsChest)
+        {
+            scope.Report("store", ContentErrorCodes.MissingField, "la grande cassa (group_chest) ha la sua griglia");
+        }
+
+        if (Deposit is not null && !IsChest)
+        {
+            scope.Report("deposit", ContentErrorCodes.InvalidValue, "solo una cassa (store) raccoglie dallo zaino");
         }
 
         if (IsChest)
@@ -90,13 +117,14 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
         }
     }
 
-    // SNZ-241: una cassa sta su un distruttibile, non si rompe e non dà niente da sé: ciò che ha dentro viene dal luogo.
+    // SNZ-241: una cassa sta su un distruttibile (dalla SNZ-254 anche su una grande cassa), non si rompe e non dà niente da sé: ciò che ha dentro viene dal luogo.
     private void ValidateChest(ValidationScope scope)
     {
         Store!.Validate(scope, "store");
-        if (Kind != GatheringKind.Breakable)
+        Deposit?.Validate(scope, "deposit");
+        if (Kind is not (GatheringKind.Breakable or GatheringKind.GroupChest))
         {
-            scope.Report("store", ContentErrorCodes.InvalidValue, "una cassa sta su un distruttibile");
+            scope.Report("store", ContentErrorCodes.InvalidValue, "una cassa sta su un distruttibile o su una grande cassa");
         }
 
         if (Health != 0)
