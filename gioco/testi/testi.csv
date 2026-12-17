@@ -274,7 +274,6 @@ error.character_name_empty,Scegli un nome per il personaggio,Choose a name for t
 error.character_name_too_long,Il nome del personaggio è troppo lungo,The character's name is too long
 error.character_choice_unknown,"Razza, classe o job non disponibili","Race, class or job not available"
 error.character_already_created,Hai già un personaggio in questa partita,You already have a character in this game
-hud.level_up,Livello {level},Level {level}
 controls.action.inventory_toggle,Apri e chiudi l'inventario,Open and close the inventory
 item.iron_ore.name,Minerale di ferro,Iron ore
 item.iron_ore.desc,Un pezzo di roccia col ferro dentro: alla Fucina diventa metallo.,A lump of rock with iron inside: at the Forge it becomes metal.
@@ -374,6 +373,7 @@ inventory.corpse_take_all,Prendi tutto,Take everything
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
+error.not_quick_item,Nel rombo delle scorciatoie vanno solo i consumabili,Only consumables go in the quick slots
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
@@ -424,10 +424,12 @@ species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
 biome.primo_dungeon.name,Il primo dungeon,The first dungeon
 controls.action.attack,Attacca,Attack
 controls.action.shield,Alza lo scudo (tieni premuto),Raise the shield (hold)
-controls.action.use_potion,Bevi una pozione,Drink a potion
+controls.action.quick_up,Scorciatoia in alto (rombo),Top quick slot (diamond)
+controls.action.quick_right,Scorciatoia a destra (rombo),Right quick slot (diamond)
+controls.action.quick_down,Scorciatoia in basso (rombo),Bottom quick slot (diamond)
+controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamond)
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 hud.health,Vita {current}/{max},Health {current}/{max}
-hud.potion,Pozione ×{count},Potion ×{count}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}

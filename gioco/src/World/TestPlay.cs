@@ -241,7 +241,6 @@ public partial class TestPlay : Node3D
         AddChild(blows);
         blows.Bind(play.Events);
         BindEnemies(play);
-        LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
         GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi, {EnemiesKey}: nemici" : string.Empty)}");
     }
@@ -473,10 +472,11 @@ public partial class TestPlay : Node3D
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
-        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
+        var quick = new QuickBarKeeper(new QuickSlots(potions), carried.Inventory, QuickBarSettings.Load(play.CharacterId), bar => QuickBarSettings.Save(play.CharacterId, bar));
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, quick, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
-        Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
+        Hud.Bind(combatant, PlayerCombat);
     }
 
     // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il loro bottino.

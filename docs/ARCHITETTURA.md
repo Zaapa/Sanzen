@@ -1188,8 +1188,12 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
-vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale a sinistra (in giù fino alla card «Armi riposte»); estrarre e
-riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
+vista frontale (`camera_front_view`), tenuta premuta: V o il dorsale destro (la croce a sinistra fino alla SNZ-220); estrarre e
+riporre le armi (`draw_weapon`, §7.4): X o il pulsante Y (la croce in giù fino alla SNZ-220); il **rombo delle scorciatoie** (SNZ-220,
+`quick_up`, `quick_right`, `quick_down`, `quick_left`, al posto di `use_potion`): i tasti 1-4 o la croce direzionale, su, destra, giù,
+sinistra; le regole in `QuickSlots` (`Sanzen.Core.Rules.Combat`), il rombo sistemato da ogni personaggio in `settings.json` (§8.2),
+perché è di chi gioca su quel PC: non passa per la rete; usarlo sul client chiede all'ospite la pozione del posto, col suo nome
+(protocollo 29); alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
 del mouse o grilletto sinistro, e solo per la classe che ha `guard`; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
@@ -2615,7 +2619,9 @@ Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_cus
 `user://settings.json` (`memberId`, nome, lingua, chiave del gruppo; dalla T-067 `camera`:
 `mouseSensitivity`, `stickSensitivity`, `invertY`, `shoulder`, con la versione 3 e la sua migrazione; dalla SNZ-96, versione 4, `graphics`: `level`, `custom`,
 `screenMode`, `vSync`, `maxFps`, `renderScale`, `shadows`, `antialiasing`, `viewDistance`, `showPerformance`. Lì `null`, o un
-valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video).
+valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video; dalla SNZ-220,
+versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
+scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto).
 Schema (le liste sono array di oggetti):
 
 ```text

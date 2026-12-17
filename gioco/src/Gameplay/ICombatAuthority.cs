@@ -19,8 +19,8 @@ public interface ICombatAuthority
     Result<AbilityUse>? Use(AbilityCaster caster, AbilityId abilityId, AimDirection aim);
 
     /// <summary>
-    /// <paramref name="drinker"/>, il personaggio di questo PC, beve la prima pozione; <c>null</c> se la richiesta è
-    /// partita e decide l'ospite.
+    /// <paramref name="drinker"/>, il personaggio di questo PC, beve una <paramref name="potion"/> (SNZ-220: quella del posto del
+    /// rombo); <c>null</c> se la richiesta è partita e decide l'ospite.
     /// </summary>
-    Result<ItemId>? Drink(Combatant drinker);
+    Result<ItemId>? Drink(Combatant drinker, ItemId potion);
 }

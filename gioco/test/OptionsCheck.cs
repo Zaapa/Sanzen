@@ -315,12 +315,17 @@ public static class OptionsCheck
             }
         }
 
-        // T-067 e SNZ-93: le azioni della camera e il menu in partita, coi loro comandi.
+        // T-067 e SNZ-93: le azioni della camera e il menu in partita, coi loro comandi; SNZ-220: il rombo sulla croce, e le armi e la
+        // vista frontale che la lasciano.
         foreach (var (action, key, button) in new[]
                  {
                      ("camera_swap_shoulder", "Tab", language == "it" ? "Dorsale sinistro" : "Left shoulder"),
-                     ("camera_front_view", "V", language == "it" ? "Croce direzionale sinistra" : "D-pad left"),
-                     ("draw_weapon", "X", language == "it" ? "Croce direzionale giù" : "D-pad down"),
+                     ("camera_front_view", "V", language == "it" ? "Dorsale destro" : "Right shoulder"),
+                     ("draw_weapon", "X", language == "it" ? "Pulsante in alto (Y / Triangolo)" : "Top button (Y / Triangle)"),
+                     ("quick_up", "1", language == "it" ? "Croce direzionale su" : "D-pad up"),
+                     ("quick_right", "2", language == "it" ? "Croce direzionale destra" : "D-pad right"),
+                     ("quick_down", "3", language == "it" ? "Croce direzionale giù" : "D-pad down"),
+                     ("quick_left", "4", language == "it" ? "Croce direzionale sinistra" : "D-pad left"),
                      ("crouch", "Ctrl", language == "it" ? "Pressione della levetta destra" : "Right stick press"),
                      ("jump", "Space", language == "it" ? "Pulsante in basso (A / Croce)" : "Bottom button (A / Cross)"),
                      ("menu_toggle", "Escape", "Start / Options"),

@@ -498,10 +498,11 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     }
 
     /// <summary>
-    /// Il peer beve la prima pozione del suo inventario, con le regole di <see cref="Potions"/>: cura e pozione tolta nello
-    /// stesso passo e un salvataggio solo, poi lo sa il client. <paramref name="drinker"/> è il suo combattente, se combatte.
+    /// Il peer beve una <paramref name="potion"/> del suo inventario (SNZ-220: quella del posto del rombo), con le regole di
+    /// <see cref="Potions"/>: cura e pozione tolta nello stesso passo e un salvataggio solo, poi lo sa il client.
+    /// <paramref name="drinker"/> è il suo combattente, se combatte.
     /// </summary>
-    public void DecideDrink(int peer, Combatant? drinker, Potions potions)
+    public void DecideDrink(int peer, Combatant? drinker, Potions potions, ItemId potion)
     {
         ArgumentNullException.ThrowIfNull(potions);
         if (drinker is null || PartyOf(peer) is not { } from)
@@ -510,9 +511,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
-        var slot = potions.FirstSlot(from.Inventory);
+        var slot = potions.FirstSlot(from.Inventory, potion);
         var pile = slot < 0 ? null : from.Inventory.Slots[slot];
-        var drunk = potions.Drink(drinker, from.Inventory);
+        var drunk = potions.Drink(drinker, from.Inventory, potion);
         if (pile is null || !drunk.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non beve ({string.Join("; ", drunk.Errors)})");

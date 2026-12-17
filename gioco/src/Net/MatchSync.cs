@@ -736,12 +736,15 @@ public partial class MatchSync : Node
         }
     }
 
-    /// <summary>Sul client: il personaggio beve la prima pozione, e decide l'ospite; la risposta è un cambio dell'inventario.</summary>
-    public void RequestPotion()
+    /// <summary>
+    /// Sul client: il personaggio beve una <paramref name="potion"/> (SNZ-220, protocollo 29: quella del posto del rombo), e decide
+    /// l'ospite; la risposta è un cambio dell'inventario.
+    /// </summary>
+    public void RequestPotion(ItemId potion)
     {
         if (IsClient && _hostInWorld)
         {
-            RpcId(HostPeer, MethodName.DrinkPotion);
+            RpcId(HostPeer, MethodName.DrinkPotion, potion.Value);
         }
     }
 
@@ -1280,12 +1283,13 @@ public partial class MatchSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void DrinkPotion()
+    private void DrinkPotion(string potion)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (IsHost && Session!.IsInWorld(peer))
         {
-            Combat?.DecidePotion(peer);
+            // Un nome che non è una pozione dei dati non si beve: lo dicono le regole, con la loro risposta.
+            Combat?.DecidePotion(peer, new ItemId(potion ?? string.Empty));
         }
     }
 

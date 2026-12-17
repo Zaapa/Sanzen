@@ -29,4 +29,7 @@ public static class CombatErrorCodes
 
     /// <summary>La vita è già piena: la pozione non si beve.</summary>
     public const string HealthFull = "health_full";
+
+    /// <summary>Il posto del rombo delle scorciatoie è vuoto (SNZ-220).</summary>
+    public const string QuickSlotEmpty = "quick_slot_empty";
 }

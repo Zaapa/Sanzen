@@ -1014,7 +1014,7 @@ public partial class CombatProbe : Node
         Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is null, "da morta il colpo non parte nemmeno");
         refused.Clear();
         Send(new AbilityRequest(8, Strike.Value, yaw, 0f, 1f).ToBytes());
-        Match.RequestPotion();
+        Match.RequestPotion(Potion);
         await WaitUntil(() => refused.Count > 0, 3);
         await Delay(0.2);
         Check(refused.SequenceEqual([$"8 {CombatErrorCodes.CasterDead}"]) && PotionCount == 0, $"e l'ospite dice di no ({string.Join(", ", refused)}); la pozione è già del corpo");

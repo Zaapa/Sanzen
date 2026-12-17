@@ -15,8 +15,8 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 di T-014, dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>):
 /// entrando in una partita nuova la scena di prova ha il personaggio di questo PC; il comando di prova
-/// «nemico ucciso qui» gli dà l'esperienza di base di <c>parametri.json</c>; alla prima soglia compare
-/// l'avviso «Livello 2» (tradotto: «Level 2» in inglese), e la partita salvata, ricaricata con un archivio
+/// «nemico ucciso qui» gli dà l'esperienza di base di <c>parametri.json</c>; alla prima soglia sale di livello senza
+/// scritte a schermo (SNZ-220: niente «Livello 2»), e la partita salvata, ricaricata con un archivio
 /// nuovo, ha livello ed esperienza; rientrando dalla partita ricaricata si riparte da lì.
 /// </summary>
 public static class ProgressionCheck
@@ -36,7 +36,7 @@ public static class ProgressionCheck
         try
         {
             Localization.SetLanguage("it", persist: false);
-            var campaignId = await KillsRaiseTheLevelShowTheNoticeAndAreSaved(host, mainScene, failures);
+            var campaignId = await KillsRaiseTheLevelQuietlyAndAreSaved(host, mainScene, failures);
             if (campaignId is { } id)
             {
                 await TheReloadedCampaignStartsFromTheSavedLevel(host, mainScene, id, failures);
@@ -51,7 +51,7 @@ public static class ProgressionCheck
         return failures;
     }
 
-    private static async Task<Guid?> KillsRaiseTheLevelShowTheNoticeAndAreSaved(Node host, PackedScene mainScene, List<string> failures)
+    private static async Task<Guid?> KillsRaiseTheLevelQuietlyAndAreSaved(Node host, PackedScene mainScene, List<string> failures)
     {
         var main = await Start(host, mainScene);
         try
@@ -80,7 +80,7 @@ public static class ProgressionCheck
 
             if (testPlay.LevelNotice.Label.Visible)
             {
-                failures.Add("livello: l'avviso «Livello N» è a schermo prima di salire di livello");
+                failures.Add($"livello: entrando in partita a schermo c'è l'avviso «{testPlay.LevelNotice.Label.Text}»");
             }
 
             var progression = simulation.Content.Parameters.Progression;
@@ -105,20 +105,12 @@ public static class ProgressionCheck
                 failures.Add($"livello: dopo {killsToLevel2} nemici il personaggio ha livello {progress.Level} ed esperienza {progress.Experience}, non 2 e {experience}");
             }
 
+            // SNZ-220: la scritta grande «Livello N» non c'è più a schermo; il livello si legge nell'inventario.
             var notice = testPlay.LevelNotice.Label;
-            if (!notice.Visible || notice.Text != "Livello 2")
+            if (notice.Visible)
             {
-                failures.Add($"livello: alla soglia l'avviso non mostra «Livello 2» (visibile {notice.Visible}, testo «{notice.Text}»)");
+                failures.Add($"livello: alla soglia a schermo c'è l'avviso «{notice.Text}»: il livello si legge solo nell'inventario");
             }
-
-            Localization.SetLanguage("en", persist: false);
-            testPlay.LevelNotice.ShowLevel(3);
-            if (notice.Text != "Level 3")
-            {
-                failures.Add($"livello: in inglese l'avviso mostra «{notice.Text}», non «Level 3»");
-            }
-
-            Localization.SetLanguage("it", persist: false);
 
             var reloaded = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content).Load(created.Value.CampaignId);
             if (!reloaded.IsSuccess)
