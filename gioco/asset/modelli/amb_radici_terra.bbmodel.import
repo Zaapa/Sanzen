@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cor7rqgrxkm8o"
+path="res://.godot/imported/amb_radici_terra.bbmodel-08c99c05d0dd85d4bcad88e429a3eca5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_radici_terra.bbmodel"
+dest_files=["res://.godot/imported/amb_radici_terra.bbmodel-08c99c05d0dd85d4bcad88e429a3eca5.scn"]
+
+[params]
+
