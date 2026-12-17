@@ -302,6 +302,9 @@ public static class EnemyCheck
         var screen = main.Inventory!;
         expect(screen.Visible && reach.Count == 1 && reach[0].Name == speciesName && screen.CorpseButtons.Count == reach[0].Items.Count + 1,
             $"E accanto al corpo del nemico non apre la sua lista ({(screen.Visible ? "aperta" : "chiusa")}, {screen.CorpseButtons.Count} bottoni, {reach.Count} corpi a portata)");
+        var title = Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate("inventory.enemy_corpse").ToString(), new Dictionary<string, string> { ["name"] = speciesName });
+        expect(screen.CorpseTitles.SequenceEqual([title]) && !title.Contains("inventory.", StringComparison.Ordinal) && !title.StartsWith("Il corpo di", StringComparison.Ordinal) && !title.StartsWith("The body of", StringComparison.Ordinal),
+            $"il titolo della lista del corpo del nemico è «{string.Join("», «", screen.CorpseTitles)}», atteso «{title}»");
         screen.Toggle();
 
         // Preso tutto: il bottino nello zaino, il corpo sparisce sfumando, anche dalla partita salvata.
