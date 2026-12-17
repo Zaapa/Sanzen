@@ -477,7 +477,7 @@ controls.action.quick_right,Scorciatoia a destra (rombo),Right quick slot (diamo
 controls.action.quick_down,Scorciatoia in basso (rombo),Bottom quick slot (diamond)
 controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamond)
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
-hud.health,Vita {current}/{max},Health {current}/{max}
+hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
