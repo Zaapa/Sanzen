@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cwkaojhm0p7a2"
+path="res://.godot/imported/mod_pergamena_mappa.bbmodel-2f1686761639ebb52b440dd862bc01ae.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pergamena_mappa.bbmodel"
+dest_files=["res://.godot/imported/mod_pergamena_mappa.bbmodel-2f1686761639ebb52b440dd862bc01ae.scn"]
+
+[params]
+
