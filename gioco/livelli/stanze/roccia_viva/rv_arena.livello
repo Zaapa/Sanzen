@@ -325,7 +325,7 @@ uscita nord 21 1 0
 luce 21 1 40 0.4 8
 inizio 21 1 39
 nemico 17 1 7
-distruttibile 25 1 16
-distruttibile 9 1 11
-distruttibile 37 1 10
-distruttibile 10 1 26
+distruttibile 37 1 14
+distruttibile 8 1 8
+distruttibile 8 1 21
+distruttibile 8 1 34

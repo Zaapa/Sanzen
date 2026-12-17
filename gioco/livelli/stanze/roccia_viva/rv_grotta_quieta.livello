@@ -160,13 +160,17 @@ radici_roccia 4 0 17 270
 radici_pendenti 14 2 2 180
 funghi_piccoli 21.3 0 16.5 90
 grotta_sassi 16.5 0 19.3 0
-grotta_sassi 13 0 21.3 0
+stalagmiti 4.7 0 16.5 270
 grotta_sassi 14 0 2.7 180
 funghi_piccoli 21.3 0 6 90
 massi 6 0 19.3 270
 pozza 6.5 0 8.5 270
 pozza 12.5 0 16.5 0
 stalattiti_lunghe 16.5 2 13.5 0
+baule 12.5 0 21.5 0
+grotta_sassi 12.5 0 20.5 0
+grotta_sassi 16.5 0 5.5 90
+grotta_sassi 10.5 0 17.5 270
 
 marcatori
 uscita ovest 0 1 11
@@ -178,9 +182,10 @@ nemico 8 1 14
 nemico 18 1 17
 nemico 12 1 4
 nemico 18 1 7
-bottino 13 1 13
-bottino 20 1 12
-distruttibile 18 1 10
-distruttibile 15 1 8
-distruttibile 8 1 17
-distruttibile 11 1 15
+bottino 12 1 20
+bottino 16 1 5
+bottino 10 1 17
+distruttibile 10 1 12
+distruttibile 15 1 12
+distruttibile 20 1 10
+distruttibile 11 1 9

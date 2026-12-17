@@ -186,6 +186,9 @@ pozza 6.5 0 14.5 270
 pozza 13.5 0 15.5 0
 muschio_terra 8.5 0 8.5 0
 muschio_terra 16.5 0 19.5 0
+grotta_sassi 21.5 0 11.5 0
+grotta_sassi 9.5 0 15.5 0
+grotta_sassi 13.5 0 7.5 0
 
 marcatori
 uscita ovest 0 1 13
@@ -198,9 +201,10 @@ nemico 15 1 10
 nemico 10 1 18
 nemico 23 1 17
 nemico 7 1 13
-bottino 7 1 16
-bottino 14 1 15
+bottino 21 1 11
+bottino 9 1 15
+bottino 13 1 7
 distruttibile 19 1 13
-distruttibile 22 1 12
-distruttibile 11 1 7
 distruttibile 6 1 19
+distruttibile 12 1 20
+distruttibile 16 1 15

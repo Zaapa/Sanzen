@@ -145,6 +145,9 @@ massi 6 0 17.3 0
 massi 15 0 17.3 180
 stalattiti_lunghe 16.5 2 9.5 90
 muschio_terra 12.5 0 15.5 0
+baule 19.5 0 11.5 90
+grotta_sassi 18.5 0 11.5 90
+grotta_sassi 10.5 0 11.5 90
 
 marcatori
 uscita nord 10 1 0
@@ -155,7 +158,8 @@ inizio 10 1 5
 nemico 7 1 11
 nemico 14 1 10
 nemico 11 1 14
-bottino 11 1 7
-distruttibile 15 1 7
-distruttibile 10 1 10
-distruttibile 8 1 6
+bottino 18 1 11
+bottino 10 1 11
+distruttibile 7 1 8
+distruttibile 14 1 15
+distruttibile 10 1 8

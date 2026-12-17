@@ -165,14 +165,16 @@ cera_colata_parete_alta 14 0 29 0
 cera_colata_parete_alta 2 0 18 0
 cera_mucchio 16.3 0 5 90
 grotta_sassi 4.7 0 5.5 270
-grotta_sassi 18 0 18.7 180
-cera_mucchio 16 0 25.3 0
-cera_mucchio 4.7 0 9 270
-cera_mucchio 5.5 0 25.3 0
-cera_colata_terra 12.5 0 9.5 0
-cera_colata_terra 9.5 0 17.5 0
-cera_colata_terra 14.5 0 15.5 90
-cera_colata_terra 7.5 0 10.5 270
+cera_mucchio 18.3 0 12 90
+cera_mucchio 4.7 0 23.5 270
+cera_colata_terra 13.5 0 17.5 90
+cera_colata_terra 12.5 0 7.5 180
+cera_colata_terra 10.5 0 23.5 0
+cera_colata_terra 6.5 0 19.5 0
+baule 17.5 0 18.5 180
+grotta_sassi 17.5 0 19.5 0
+grotta_sassi 5.5 0 10.5 270
+cera_mucchio 6.4 0 10.5 180
 
 marcatori
 uscita nord 10 1 0
@@ -183,7 +185,8 @@ inizio 10 1 5
 nemico 7 1 7
 nemico 16 1 10
 nemico 7 1 18
-bottino 10 1 7
-distruttibile 13 1 15
-distruttibile 13 1 7
-distruttibile 7 1 13
+bottino 17 1 19
+bottino 5 1 10
+distruttibile 10 1 11
+distruttibile 10 1 20
+distruttibile 10 1 6

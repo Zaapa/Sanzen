@@ -7,10 +7,12 @@
     ], "themes": [
       { "id": "roccia_viva", "floors": [1, 5], "roomGroup": "roccia_viva", "surroundings": "roccia_viva",
         "pieces": { "wall": "muro_pietra_scura", "floor": "pavimento_pietra_scura", "ceiling": "soffitto_pietra_scura", "breakables": ["vaso", "cassa", "barile"] },
-        "loot": [ { "itemId": "coin", "count": 5, "weight": 4 }, { "itemId": "healing_potion", "count": 1, "weight": 2 }, { "itemId": "iron_ore", "count": 2, "weight": 2 } ] },
+        "loot": [ { "itemId": "coin", "count": 5, "weight": 4 }, { "itemId": "healing_potion", "count": 1, "weight": 3 }, { "itemId": "iron_ore", "count": 2, "weight": 2 },
+                  { "itemId": "leather_armor", "count": 1, "weight": 1 }, { "itemId": "iron_helmet", "count": 1, "weight": 1 } ] },
       { "id": "cera", "floors": [6, 10], "roomGroup": "cera", "surroundings": "cera",
         "pieces": { "wall": "muro_pietra_scura", "floor": "pavimento_pietra_scura", "ceiling": "soffitto_pietra_scura", "breakables": ["vaso", "cassa", "barile"] },
-        "loot": [ { "itemId": "coin", "count": 5, "weight": 4 }, { "itemId": "healing_potion", "count": 1, "weight": 2 }, { "itemId": "iron_ore", "count": 2, "weight": 2 } ] }
+        "loot": [ { "itemId": "coin", "count": 10, "weight": 4 }, { "itemId": "healing_potion", "count": 2, "weight": 3 }, { "itemId": "iron_ore", "count": 3, "weight": 2 },
+                  { "itemId": "iron_breastplate", "count": 1, "weight": 1 }, { "itemId": "forged_sword", "count": 1, "weight": 1 }, { "itemId": "reinforced_bow", "count": 1, "weight": 1 } ] }
     ] }
   ]
 }

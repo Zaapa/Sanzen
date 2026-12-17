@@ -134,10 +134,10 @@ grotta_soffitto 20 2 7 180
 grotta_soffitto 20 2 11 0
 grotta_soffitto 20 2 15 180
 candele_gruppo 4.9 0 6 270
-candele_gruppo 2.9 0 12 270
-candela_grande 17.1 0 6 90
+candele_gruppo 17.1 0 6 90
+candela_grande 3 0 13.1 0
 cera_colata_parete_alta 16 0 18 0
-cera_colata_parete_alta 21 0 8 90
+cera_colata_parete_alta 2 0 12 270
 cera_colata_parete_alta 8 0 19 270
 cera_colata_parete_alta 18 0 15 90
 cera_colata_parete_alta 14 0 21 0
@@ -152,8 +152,12 @@ cera_mucchio 6 0 17.3 0
 cera_mucchio 17.3 0 15 90
 grotta_sassi 2.7 0 8.5 270
 grotta_sassi 16 0 17.3 0
-cera_colata_terra 11.5 0 12.5 270
-cera_colata_terra 7.5 0 15.5 180
+cera_colata_terra 12.5 0 15.5 270
+cera_colata_terra 10.5 0 9.5 180
+baule 2.5 0 11.5 270
+grotta_sassi 3.5 0 11.5 180
+grotta_sassi 10.5 0 11.5 90
+cera_mucchio 11.4 0 11.5 270
 
 marcatori
 uscita nord 10 1 0
@@ -164,7 +168,8 @@ inizio 10 1 5
 nemico 13 1 11
 nemico 7 1 8
 nemico 7 1 14
-bottino 11 1 15
-distruttibile 13 1 8
-distruttibile 12 1 5
-distruttibile 9 1 11
+bottino 3 1 11
+bottino 10 1 11
+distruttibile 12 1 16
+distruttibile 13 1 6
+distruttibile 11 1 8

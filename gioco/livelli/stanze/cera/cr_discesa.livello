@@ -144,11 +144,11 @@ grotta_soffitto 24 2 12 90
 grotta_soffitto 24 2 16 270
 candela_grande 4.9 0 14 270
 candelabro_cera 13 0 2.9 180
-candele_gruppo 3 0 6.9 180
+candele_gruppo 7 0 4.9 180
 candele_gruppo 21.1 0 7 90
 cera_colata_parete_alta 16 0 25 0
+cera_colata_parete_alta 3 0 6 180
 cera_colata_parete_alta 17 0 23 90
-cera_colata_parete_alta 7 0 4 180
 cera_colata_parete_alta 25 0 10 90
 cera_colata_parete_alta 10 0 23 270
 cera_colata_parete_alta 7 0 22 0
@@ -161,13 +161,16 @@ cera_colata_parete_alta 16 0 2 180
 cera_mucchio 19 0 4.7 180
 cera_mucchio 6.5 0 21.3 0
 grotta_sassi 10 0 4.7 180
-cera_mucchio 6.5 0 4.7 180
-cera_mucchio 21.3 0 18.5 90
+grotta_sassi 21.3 0 17.5 90
 cera_mucchio 3 0 11.3 0
-cera_colata_terra 4.5 0 9.5 90
-cera_colata_terra 18.5 0 6.5 90
-cera_colata_terra 20.5 0 12.5 0
-cera_colata_terra 6.5 0 17.5 270
+cera_colata_terra 4.5 0 9.5 0
+cera_colata_terra 11.5 0 19.5 0
+cera_colata_terra 6.5 0 17.5 90
+cera_colata_terra 20.5 0 12.5 90
+baule 2.5 0 7.5 270
+grotta_sassi 3.5 0 7.5 180
+grotta_sassi 15.5 0 6.5 90
+cera_mucchio 16.4 0 6.5 180
 grotta_discesa 14 0 16 0
 
 marcatori
@@ -178,9 +181,9 @@ inizio 12 1 21
 portale 13 1 14
 nemico 13 1 4
 nemico 17 1 8
-bottino 9 1 6
-bottino 6 1 17
-distruttibile 10 1 18
-distruttibile 15 1 10
-distruttibile 7 1 14
-distruttibile 11 1 10
+bottino 3 1 7
+bottino 15 1 6
+distruttibile 9 1 6
+distruttibile 6 1 17
+distruttibile 6 1 11
+distruttibile 6 1 7

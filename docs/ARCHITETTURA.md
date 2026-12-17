@@ -2226,6 +2226,18 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   come i luoghi da provare, e in gruppo l'ospite porta tutti), il rientro sullo stesso piano (D-42) e lo stato dei piani nel salvataggio
   (SNZ-41), l'uscita nella regione e il portale del dungeon (T-033), il boss nell'arena dell'ultimo piano.
 
+- **Le zone di bottino e le zone segrete** (SNZ-226, *proposta del level designer*). Nelle stanze del primo dungeon i punti `bottino` hanno
+  un senso: uno in fondo a un vicolo cieco (un'ansa, col `baule` contro la roccia), uno dietro un nemico (dalla parte opposta al vano più
+  vicino a lui), il resto sparso, ognuno su un mucchio di sassi (in Cera anche di cera); li mette `prova/genera_stanze_dungeon.py`. Ogni gruppo
+  ha due pezzi `secret` (`neighbors: ["room"]`): una tasca cieca dietro l'uscita, e una camera con 4 punti `bottino` (tutti pieni, come il
+  vicolo col premio) che si raggiunge solo da una fenditura nella roccia larga 2 m e profonda 1, nascosta senza magie in due modi: dietro una
+  tenda di radici o una cascata di cera (pezzi che non fermano) in `rv_tana_radici` e `cr_cappella_colata`, o nella parete accanto all'arco,
+  che dall'uscita non si vede, in `rv_fenditura` e `cr_cripta_nascosta`. Lo controlla `prova/controlla_segreti.py` (una sola uscita, il
+  bottino solo di là dalla fenditura, la fenditura coperta o fuori vista). Il compositore ne mette una per piano (`secretZones`).
+  **Il bottino per piano** è una proposta di dati, `gioco/dati/bottino_piani.json` (`floors`, `room` per le stanze, `prize` per il vicolo
+  e la zona segreta, voci come `loot`), che il gioco **non legge ancora**: oggi vale il `loot` del tema in `biomi.json` per ogni punto.
+  Leggerla, e il passaggio basso da fare accovacciati o il muro che si rompe con un colpo, sono card per il Developer.
+
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
 - **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di

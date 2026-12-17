@@ -186,7 +186,10 @@ pozza 7.5 0 11.5 90
 stalattiti_lunghe 21.5 2 11.5 180
 pozza 9.5 0 19.5 0
 pozza 18.5 0 18.5 270
-muschio_terra 14.5 0 15.5 90
+muschio_terra 14.5 0 6.5 90
+grotta_sassi 14.5 0 14.5 0
+grotta_sassi 19.5 0 21.5 0
+grotta_sassi 10.5 0 9.5 270
 
 marcatori
 uscita nord 13 1 0
@@ -200,9 +203,10 @@ nemico 6 1 17
 nemico 17 1 10
 nemico 10 1 12
 nemico 21 1 19
-bottino 18 1 21
-bottino 10 1 16
-distruttibile 20 1 11
-distruttibile 19 1 14
-distruttibile 8 1 7
-distruttibile 14 1 8
+bottino 14 1 14
+bottino 19 1 21
+bottino 10 1 9
+distruttibile 12 1 16
+distruttibile 14 1 11
+distruttibile 7 1 9
+distruttibile 20 1 14
