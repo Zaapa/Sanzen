@@ -316,9 +316,13 @@ della pianta stampa quelle che ha fatto. Case e torre hanno il fronte a +Z (a su
 
 Le botteghe sono edifici nello stile approvato di SNZ-109, montati coi suoi pezzi a cella, uno per mestiere, in
 `gioco/livelli/edifici/`: `citta_fabbro`, `citta_alchimista`, `citta_erborista`, `citta_bottega` (la generica) e `citta_bottega_chiusa`
-(sfitta: il banco senza merce, senza tendina né luci), sulla piccola di 14 × 14 m (interno 12 × 12, porta di 4 m), e `citta_taverna`
+(sfitta: il banco senza merce, senza mantovana né luci), sulla piccola di 14 × 14 m (interno 12 × 12, porta di 4 m), e `citta_taverna`
 sulla grande di 21 × 14 (interno 19 × 12, porta di 5 m). Ognuno ha dentro il banco, il mercante, gli arredi, le vetrine, le due insegne
-e le luci: in città si cambia la bottega di un lotto cambiando il nome nella sua riga di `edifici`. Le misure sono quelle della pianta
+e le luci: in città si cambia la bottega di un lotto cambiando il nome nella sua riga di `edifici`. Dal rifacimento approvato dalla
+persona il 17/12 la stanza è chiusa da un soffitto d'assi a 4,125 m (`amb_soppalco` coi travetti lungo Z) con quattro travi maestre a
+vista (`amb_trave` a 3,75 m), così l'intonaco arriva alle travi e il tetto non si vede da dentro; gli arredi del mestiere stanno
+ammassati contro i muri (sui fianchi al più 0,9 m, sul fondo al più 1,15, fra il banco e i fianchi restano 2 m) e la luce è calda: le
+lanterne appese alle travi, la forgia del fabbro e il focolare della taverna. Le misure sono quelle della pianta
 di SNZ-141, revisione 2 (§12): la porta alta 4 m e senza gradino, il banco a 7 m dalla porta, il tetto che sporge di 1 m sullo sporto e
 sul retro e non di lato. Li scrive `prova/genera_botteghe.py`, che si rilancia uguale, col luogo di prova
 `gioco/livelli/prova/botteghe_campione.livello`, che li ricopia in fila coi fronti a sud (un edificio non ne contiene altri). I pezzi
@@ -329,9 +333,13 @@ qui sotto sono solo quelli che a SNZ-109 mancano, coi suoi materiali e le sue gr
 | `amb_vetrina_fabbro` · `_erborista` · `_alchimista` · `_taverna` · `_bottega` | 168 · 132 · 168 · 156 · 84 | La merce dietro il vetro di `amb_finestra`, nello stesso posto e con gli stessi gradi: spade, elmo e ferro di cavallo; vasi d'erbe e un mazzo; ampolle colorate e una candela; boccali, bottiglia e pane; rotoli di stoffa e un cesto (la bottega generica). Sta sul davanzale, nel vano del muro: non ferma. |
 | `amb_insegna_bottega_fabbro` · `_erborista` · `_alchimista` · `_taverna` · `_bottega` · `_vuota` | 288 · 528 · 432 · 768 · 480 · 72 | L'insegna del mestiere: la tavola appesa al braccio di `amb_insegna_fabbro`, col muro a +Z, e il segno di 9 × 9 dai due lati, senza scritte: martello e incudine, rametto nel vaso, ampolla, boccale, bilancia; la vuota è della bottega chiusa. Si posa sul pilastro a est della porta, col bordo basso a 3 m. Non ferma. |
 | `amb_insegna_porta_fabbro` · `_erborista` · `_alchimista` · `_taverna` · `_bottega` · `_vuota` | 156 · 276 · 228 · 396 · 252 · 48 | La tavola dell'insegna sopra la porta (§12): 3 × 0,8 m col muro a +Z, cornice scura, fondo chiaro, due staffe di ferro e lo stesso segno di 9 × 9 verso la strada. Nel mezzo della porta, a 4 m, sul giro di legno sotto il tetto. Non ferma. |
-| `amb_tendina_porta` | 108 | La tendina corta della porta, una cella di vano: il bastone sotto l'architrave a 4 m e quattro teli a pieghe fino a 2,44 e 2,5 m. Nel mezzo di ogni cella della porta, a terra. Non ferma. |
+| `amb_tendina_porta` | 84 | La mantovana della porta, una cella di vano: il bastone sotto l'architrave a 4 m e una fascia di stoffa rossa piena fino a 3,375 m, con la banda ricamata e gli smerli fino a 3,31. Sta sul filo di fuori del muro: da dentro si vede in fondo al vano, come una tenda, e non sopra la testa. Nel mezzo di ogni cella della porta, a terra. Non ferma. |
 | `amb_tettoia_dehors` | 120 | La tettoia dei tavoli fuori della taverna, 5 × 6 m: quattro pali, due correnti e la falda di tegole, bassa a −X (libera fino a 3,25 m) e alta a +X. Origine nel mezzo; fermano i pali. |
 | `amb_arco_androne` | 120 | Una bocca dell'androne sotto il Belvedere: il vano di 5 × 4 m in un muro di pietra chiara largo 7, spesso 1 e alto 6, con gli stipiti di legno e l'architrave di trave scura. La faccia a vista è a −Z, come `amb_contenimento`; l'origine nel mezzo del vano, a terra, a metà del muro. Fermano i piedritti e il muro sopra il vano. |
+| `amb_lanterna_appesa` | 132 | Una lanterna di ferro coi vetri accesi (`_emissivo.png`), alta 1 m con la catena: l'origine sotto il piatto. Si appende a una trave maestra delle botteghe a 2,95 m, con la catena che finisce dentro la trave: sopra la testa di chi salta. La luce, calda (`#ffb066`), forza 1,4, portata 6,5, che trema e senza ombra, sta in `pezzi.json`; si spegne a 14 m. Non ferma. |
+| `amb_botti` | 264 | Tre botti coricate a piramide sul loro cavalletto, i fondi verso la sala e la spina in quelle sotto: due celle verso +X, il muro a +Z, alte 1,8 m e profonde 0,875. Ferma come un mobile. |
+| `amb_merce_ammassata` | 108 | La merce di una bottega ammassata contro il muro (+Z), due celle verso +X: due casse una sull'altra, un sacco legato, tre rotoli di stoffa in piedi e un barilotto. Alta 1,125 m, profonda 0,875. Ferma come un mobile. |
+| `amb_giare` | 108 | Tre giare di cotto con le erbe che spuntano, contro il muro (+Z), una cella: alte 0,94 m con le erbe, profonde 0,94. Ferma come un mobile. |
 
 ### La conca: montagna, cascata, laghetto e fuoco (SNZ-136)
 
