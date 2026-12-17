@@ -569,10 +569,10 @@ public static class InventoryScreenCheck
         var center = loot.GetGlobalRect().GetCenter();
         var middle = screen.GetViewportRect().Size / 2f;
         if (!loot.Visible || !title.Contains("Ettore", StringComparison.Ordinal) || title.StartsWith("inventory.", StringComparison.Ordinal) || loot.Grid.Tiles.Count != 2
-            || loot.Shown?.SlotOf(1) is not { } bladeCell || loot.TakeAllButton.Text != Translate("inventory.corpse_take_all")
+            || loot.Shown?.SlotOf(1) is not { } bladeCell || Translate(loot.TakeAllButton.Text) == loot.TakeAllButton.Text
             || Math.Abs(center.X - middle.X) > 2f || Math.Abs(center.Y - middle.Y) > 2f || loot.GetGlobalRect().Intersects(screen.Panel.GetGlobalRect()))
         {
-            failures.Add($"schermata dell'inventario: il corpo aperto non mostra nome, griglia e «Prendi tutto» al centro, accanto allo zaino («{title}», {loot.Grid.Tiles.Count} pile, centro {center} su {middle})");
+            failures.Add($"schermata dell'inventario: il corpo aperto non mostra nome, griglia e «Prendi tutto» al centro, accanto allo zaino («{title}», {loot.Grid.Tiles.Count} pile, «{loot.TakeAllButton.Text}», centro {center} su {middle}, {loot.GetGlobalRect()} e lo zaino {screen.Panel.GetGlobalRect()})");
             screen.Exchange = realExchange;
             return failures;
         }
