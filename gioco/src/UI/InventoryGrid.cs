@@ -18,6 +18,8 @@ namespace Sanzen.UI;
 /// margine del riquadro) e i colori vengono dal tema, tipo <c>InventoryGrid</c>.</para>
 /// <para>Dalla SNZ-240 la griglia mostra anche un contenitore da cui si prende (<see cref="Arranges"/> falso): lì non si riordina niente,
 /// A, Invio e il doppio clic prendono la pila (<see cref="Activated"/>), e una pila trascinata fuori va a <see cref="DroppedOutside"/>.</para>
+/// <para>Dalla SNZ-251, nello zaino Maiusc + clic chiede di indossare subito la pila (<see cref="QuickEquipRequested"/>), e la pila trascinata
+/// col mouse ha la sua icona sotto il puntatore (<see cref="DragIcon"/>), anche fuori dalla griglia.</para>
 /// </summary>
 public partial class InventoryGrid : Control
 {
@@ -35,6 +37,7 @@ public partial class InventoryGrid : Control
     private readonly Panel _aim = new() { Name = "Aim", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private readonly Panel _cursor = new() { Name = "Cursor", ThemeTypeVariation = "GridCursor", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private readonly TextureRect _aimIcon = Icon();
+    private readonly TextureRect _ghost = Icon();
     private ItemRules? _rules;
     private CharacterInventory? _inventory;
     private int? _pressedCell;
@@ -51,6 +54,9 @@ public partial class InventoryGrid : Control
 
     /// <summary>Una pila è stata presa, o lasciata.</summary>
     public event Action? HeldChanged;
+
+    /// <summary>Nello zaino, Maiusc + clic su una pila: la si vuole indossare subito (o lo si sente dire perché no). Il posto della pila.</summary>
+    public event Action<int>? QuickEquipRequested;
 
     /// <summary>In un contenitore (<see cref="Arranges"/> falso) si chiede la pila di questo posto: con A, Invio o il doppio clic.</summary>
     public event Action<int>? Activated;
@@ -82,6 +88,12 @@ public partial class InventoryGrid : Control
     /// <summary>Dove andrebbe la pila presa, verde o rosso; nascosto se non se ne tiene nessuna.</summary>
     public Panel Aim => _aim;
 
+    /// <summary>L'icona della pila trascinata col mouse, sotto il puntatore anche fuori dalla griglia; nascosta se non se ne trascina nessuna.</summary>
+    public TextureRect DragIcon => _ghost;
+
+    /// <summary>Vero mentre una pila si trascina col mouse.</summary>
+    public bool Dragging => _pressTook && Held is not null;
+
     /// <summary>Il posto della pila presa, o <c>null</c>.</summary>
     public int? Held { get; private set; }
 
@@ -109,6 +121,13 @@ public partial class InventoryGrid : Control
         AddChild(_aim);
         _aim.AddChild(_aimIcon);
         Inset(_aimIcon);
+        // Fuori dalla griglia, che taglia ciò che sborda: l'icona trascinata la segue ovunque, sopra il resto.
+        _ghost.SetAnchorsPreset(LayoutPreset.TopLeft);
+        _ghost.TopLevel = true;
+        _ghost.ZIndex = (int)RenderingServer.CanvasItemZMax;
+        _ghost.Visible = false;
+        _ghost.Name = "DragIcon";
+        AddChild(_ghost);
     }
 
     /// <summary>Le regole e l'inventario da mostrare: la griglia prende la sua misura e costruisce le celle una volta sola.</summary>
@@ -190,6 +209,7 @@ public partial class InventoryGrid : Control
         if (Held is { } held && _inventory.Slots[held] is null)
         {
             Held = null;
+            _ghost.Visible = false;
             HeldChanged?.Invoke();
         }
 
@@ -293,6 +313,7 @@ public partial class InventoryGrid : Control
         }
 
         Held = null;
+        _ghost.Visible = false;
         Refresh();
         HeldChanged?.Invoke();
         return true;
@@ -325,6 +346,19 @@ public partial class InventoryGrid : Control
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, ShiftPressed: true } quick when Arranges && CellAt(quick.Position) is { } cell:
+                // Maiusc + clic: indossa subito, senza prendere la pila.
+                AcceptEvent();
+                (_pressedCell, _pressTook) = (null, false);
+                Release();
+                _cells[cell].GrabFocus();
+                Select(cell);
+                if (_inventory?.CoveredBy(cell) is { } anchor)
+                {
+                    QuickEquipRequested?.Invoke(anchor);
+                }
+
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true } twice when !Arranges && CellAt(twice.Position) is { } cell:
                 AcceptEvent();
                 (_pressedCell, _pressTook) = (null, false);
@@ -335,10 +369,13 @@ public partial class InventoryGrid : Control
                 if (_pressedCell is { } origin && Held is null && _inventory?.CoveredBy(origin) is not null && CellAt(motion.Position) != origin)
                 {
                     // Tenendo premuto e uscendo dalla cella la pila si stacca e segue il cursore: un clic da solo non la sposta.
+                    // Già trascinata quando chi ascolta sente che è presa (il suggerimento non compare).
+                    _pressTook = true;
                     Choose(origin);
                     _pressTook = Held is not null;
                 }
 
+                Follow(motion.Position);
                 if (CellAt(motion.Position) is { } over && over != Cursor)
                 {
                     Point(over);
@@ -364,6 +401,7 @@ public partial class InventoryGrid : Control
                 // Il tasto lasciato posa la pila trascinata: sulla griglia dove si è, fuori dalla griglia da chi ascolta, se no torna dov'era.
                 if (_pressedCell is { } pressed && Held is null && !_pressTook && CellAt(release.Position) != pressed)
                 {
+                    _pressTook = true;
                     Choose(pressed);
                     _pressTook = Held is not null;
                 }
@@ -383,10 +421,12 @@ public partial class InventoryGrid : Control
                 }
 
                 (_pressedCell, _pressTook) = (null, false);
+                _ghost.Visible = false;
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
                 AcceptEvent();
                 (_pressedCell, _pressTook) = (null, false);
+                _ghost.Visible = false;
                 Release();
                 break;
         }
@@ -403,6 +443,26 @@ public partial class InventoryGrid : Control
         Selected?.Invoke(_inventory.CoveredBy(cell) ?? cell);
         Point(cell);
     }
+
+    /// <summary>La pila trascinata col mouse: la sua icona, alla sua misura, col centro sul puntatore (<paramref name="local"/>, nella griglia).</summary>
+    private void Follow(Vector2 local)
+    {
+        if (!Dragging || _inventory?.Slots[Held!.Value] is not { } pile)
+        {
+            _ghost.Visible = false;
+            return;
+        }
+
+        var size = _inventory.SizeOf(pile.ItemId);
+        _ghost.Texture = ItemIcon.Of(pile.ItemId);
+        _ghost.Size = new Vector2(size.Width * CellPixels, size.Height * CellPixels) - (2 * new Vector2(TileInset, TileInset));
+        _ghost.GlobalPosition = (GetGlobalTransform() * local) - (_ghost.Size / 2f);
+        _ghost.Visible = true;
+    }
+
+    /// <summary>La cella sotto il punto <paramref name="global"/> dello schermo, o <c>null</c> (fuori dalla griglia o nascosta).</summary>
+    public int? CellUnder(Vector2 global) =>
+        IsVisibleInTree() && GetGlobalRect().HasPoint(global) ? CellAt(GetGlobalTransform().AffineInverse() * global) : null;
 
     private void Point(int cell)
     {

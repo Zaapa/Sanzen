@@ -39,6 +39,11 @@ namespace Sanzen.UI;
 /// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
 /// <see cref="ItemRules"/> e <see cref="Progression"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
+/// <para>I comandi comodi (SNZ-251): Maiusc + clic su una pila la indossa subito nel suo posto (come «Indossa», scambiando con ciò che
+/// c'era), su uno slot dell'avatar toglie ciò che c'è; col controller lo fa <c>inventory_quick_equip</c> (Y) sulla cella o sullo slot
+/// col focus. Un clic da solo sceglie e basta. Col mouse il riquadro dei dettagli è un suggerimento: compare quando il puntatore resta
+/// fermo su un oggetto per <c>InventoryGrid/tip_delay_ms</c> del tema, e sparisce appena si muove o mentre si trascina; col controller e
+/// la tastiera segue il focus subito, come prima.</para>
 /// </summary>
 public partial class InventoryScreen : Control, IWalkableScreen
 {
@@ -47,6 +52,10 @@ public partial class InventoryScreen : Control, IWalkableScreen
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName MenuAction = "menu_toggle";
     private static readonly StringName JumpAction = "jump";
+    private static readonly StringName QuickEquipAction = "inventory_quick_equip";
+    private static readonly StringName TipDelayName = "tip_delay_ms";
+    private static readonly StringName GridType = "InventoryGrid";
+    private static readonly StringName[] NavigateActions = ["ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_focus_next", "ui_focus_prev"];
     private static readonly StringName[] MoveActions = ["move_left", "move_right", "move_up", "move_down"];
 
     private ItemRules? _rules;
@@ -68,6 +77,10 @@ public partial class InventoryScreen : Control, IWalkableScreen
     private string? _messageCode;
     private Control? _tipAnchor;
     private bool _dressed;
+    private bool _byPointer;
+    private bool _rested;
+    private double _restLeft;
+    private Vector2 _pointerAt;
 
     /// <summary>Dopo ogni cambio riuscito: chi ha aperto la schermata salva.</summary>
     public event Action? Changed;
@@ -249,6 +262,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
         DropButton.Pressed += () => OnSelected((slot, _, _) => _exchange?.Drop(slot));
         PutInChestButton.Pressed += () => OnSelected((slot, _, _) => PutInChest(slot));
         Figure.SlotPressed += OnEquipmentSlot;
+        Figure.SlotQuickPressed += Unequip;
+        Grid.QuickEquipRequested += QuickEquip;
         Figure.SlotPointed += (slot, button) => ShowDetails(() => _carried?.Equipment[slot], button);
         Figure.QuickPressed += OnQuickSlot;
         GiveButton.Disabled = true;
@@ -276,6 +291,15 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         KeepFocus();
+        if (_byPointer && !_rested)
+        {
+            _restLeft -= delta;
+            if (_restLeft <= 0)
+            {
+                _rested = true;
+                PointAt(_pointerAt);
+            }
+        }
     }
 
     /// <summary>
@@ -289,7 +313,32 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return;
         }
 
-        if (@event is InputEventJoypadMotion && IsMove(@event))
+        if (@event is InputEventMouseMotion motion)
+        {
+            // Il suggerimento aspetta il puntatore fermo: muovendosi sparisce.
+            _byPointer = true;
+            _rested = false;
+            _restLeft = Grid.GetThemeConstant(TipDelayName, GridType) / 1000.0;
+            _pointerAt = motion.Position;
+            RefreshTip();
+        }
+        else if (@event is InputEventMouseButton)
+        {
+            _byPointer = true;
+        }
+        else if ((@event is InputEventKey or InputEventJoypadButton) && IsNavigation(@event))
+        {
+            // Col controller e la tastiera i dettagli seguono il focus subito.
+            _byPointer = false;
+        }
+
+        if (@event.IsActionPressed(QuickEquipAction))
+        {
+            // Prima del personaggio: Y qui non estrae l'arma.
+            GetViewport().SetInputAsHandled();
+            QuickEquipFocused();
+        }
+        else if (@event is InputEventJoypadMotion && IsMove(@event))
         {
             // Lo stato dell'asse il motore lo tiene già: PlayerController lo legge da lì.
             GetViewport().SetInputAsHandled();
@@ -319,6 +368,24 @@ public partial class InventoryScreen : Control, IWalkableScreen
             GetViewport().SetInputAsHandled();
             Toggle();
         }
+    }
+
+    private static bool IsNavigation(InputEvent @event)
+    {
+        if (@event.IsAction(QuickEquipAction))
+        {
+            return true;
+        }
+
+        foreach (var action in NavigateActions)
+        {
+            if (@event.IsAction(action))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsMove(InputEvent @event)
@@ -622,6 +689,85 @@ public partial class InventoryScreen : Control, IWalkableScreen
         _selected = held;
         DropButton.EmitSignal(BaseButton.SignalName.Pressed);
         return true;
+    }
+
+    /// <summary>Maiusc + clic sulla pila del posto <paramref name="slot"/>: si indossa subito nel suo posto, come con «Indossa».</summary>
+    private void QuickEquip(int slot)
+    {
+        _selected = slot;
+        OnSelected((from, rules, carried) => Apply(rules.Equip(carried.Inventory, from, carried.Equipment, carried.CharacterClass)));
+    }
+
+    /// <summary><c>inventory_quick_equip</c> (Y): sulla cella col focus indossa la sua pila, sullo slot col focus toglie ciò che c'è.</summary>
+    private void QuickEquipFocused()
+    {
+        var focus = GetViewport().GuiGetFocusOwner();
+        if (Figure.SlotOf(focus) is { } worn)
+        {
+            Unequip(worn);
+            return;
+        }
+
+        for (var cell = 0; cell < Grid.Cells.Count; cell++)
+        {
+            if (Grid.Cells[cell] == focus)
+            {
+                if (_carried?.Inventory.CoveredBy(cell) is { } anchor)
+                {
+                    QuickEquip(anchor);
+                }
+
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Il puntatore è fermo in <paramref name="global"/> da abbastanza: i dettagli sono di ciò che c'è sotto (una pila dello zaino o del
+    /// corpo aperto, uno slot dell'avatar, una pila a terra), o di niente.
+    /// </summary>
+    private void PointAt(Vector2 global)
+    {
+        if (Loot.Visible && Loot.Grid.CellUnder(global) is { } looted)
+        {
+            ShowDetails(() => Loot.PileCovering(looted), Loot.Grid.Cells[looted]);
+        }
+        else if (Grid.CellUnder(global) is { } cell)
+        {
+            ShowDetails(() => PileCovering(cell), Grid.Cells[cell]);
+        }
+        else if (Figure.SlotAt(global) is { } slot)
+        {
+            ShowDetails(() => _carried?.Equipment[slot], Figure.SlotButton(slot));
+        }
+        else if (GroundAt(global) is var (pile, button))
+        {
+            ShowDetails(() => pile, button);
+        }
+        else
+        {
+            ShowDetails(() => null, null);
+        }
+    }
+
+    // La pila a terra sotto il punto, col suo bottone, o null.
+    private (ItemPile Pile, Button Button)? GroundAt(Vector2 global)
+    {
+        if (!NearbySection.Visible)
+        {
+            return null;
+        }
+
+        var buttons = GroundButtons;
+        for (var i = 0; i < buttons.Count && i < _ground.Count; i++)
+        {
+            if (buttons[i].GetGlobalRect().HasPoint(global))
+            {
+                return (_ground[i].Pile, buttons[i]);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Le pile a terra a portata adesso: se non sono più quelle a schermo, le voci cambiano.</summary>
@@ -963,7 +1109,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         var held = Grid.Held is not null;
-        var show = Visible && (held || Details.Item is not null);
+        // Col mouse, solo fermo; trascinando, mai (SNZ-251).
+        var show = Visible && (held || Details.Item is not null) && !Grid.Dragging && (!_byPointer || _rested);
         if (!show && Tip.Visible && GetViewport().GuiGetFocusOwner() is { } owner && Tip.IsAncestorOf(owner))
         {
             Grid.Cells[Math.Clamp(_selected ?? 0, 0, Grid.Cells.Count - 1)].GrabFocus();

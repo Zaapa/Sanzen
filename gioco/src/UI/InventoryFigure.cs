@@ -14,6 +14,8 @@ namespace Sanzen.UI;
 /// dell'equipaggiamento (a sinistra testa, collana, busto, gambe; a destra guanti, stivali, arma, mano secondaria) e sotto i quattro
 /// posti del rombo delle scorciatoie (SNZ-220, al posto della cintura delle pozioni), su, destra, giù e sinistra, col tasto e il numero:
 /// ci si lascia un consumabile preso dalla griglia. Gli otto slot sono gli otto posti delle regole (<see cref="EquipmentSlot"/>, SNZ-209), tutti vivi.
+/// Col mouse (SNZ-251) un clic su uno slot sceglie e basta, Maiusc + clic chiede di togliere ciò che c'è (<see cref="SlotQuickPressed"/>);
+/// A e Invio lo premono come prima. Il nome di ciò che è indossato lo dice il suggerimento della schermata, non quello del motore.
 /// Nessuna regola: mostra e dice che cosa si preme.
 /// </summary>
 public partial class InventoryFigure : VBoxContainer
@@ -26,12 +28,16 @@ public partial class InventoryFigure : VBoxContainer
     private static readonly EquipmentSlot[] RightSlots = [EquipmentSlot.Hands, EquipmentSlot.Feet, EquipmentSlot.Weapon, EquipmentSlot.Offhand];
 
     private readonly Dictionary<EquipmentSlot, Button> _worn = [];
+    private readonly Dictionary<EquipmentSlot, string> _wornText = [];
     private readonly List<Button> _quick = [];
     private readonly List<Label> _quickCounts = [];
     private bool _turning;
 
-    /// <summary>Uno slot vivo premuto (A, Invio, clic).</summary>
+    /// <summary>Uno slot vivo premuto (A o Invio; col mouse no, SNZ-251).</summary>
     public event Action<EquipmentSlot>? SlotPressed;
+
+    /// <summary>Maiusc + clic su uno slot vivo: ciò che c'è va tolto subito (SNZ-251).</summary>
+    public event Action<EquipmentSlot>? SlotQuickPressed;
 
     /// <summary>Un posto del rombo premuto (A, Invio, clic).</summary>
     public event Action<QuickSlot>? QuickPressed;
@@ -45,6 +51,23 @@ public partial class InventoryFigure : VBoxContainer
 
     /// <summary>Lo slot di un posto dell'equipaggiamento.</summary>
     public Button SlotButton(EquipmentSlot slot) => _worn[slot];
+
+    /// <summary>Il nome di ciò che è indossato in <paramref name="slot"/>, come lo scrive <see cref="ItemText"/>; vuoto se non c'è niente.</summary>
+    public string WornText(EquipmentSlot slot) => _wornText.GetValueOrDefault(slot, string.Empty);
+
+    /// <summary>Lo slot vivo di <paramref name="control"/>, se è uno dei suoi tasti, o <c>null</c>.</summary>
+    public EquipmentSlot? SlotOf(Control? control)
+    {
+        foreach (var (slot, button) in _worn)
+        {
+            if (button == control)
+            {
+                return slot;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>I posti del rombo, nell'ordine di <see cref="QuickSlot"/>, col tasto e il numero.</summary>
     public IReadOnlyList<Button> QuickSlots => _quick;
@@ -84,7 +107,7 @@ public partial class InventoryFigure : VBoxContainer
         foreach (var (slot, button) in _worn)
         {
             button.Icon = equipment[slot] is { } pile ? ItemIcon.Of(pile.ItemId) : null;
-            button.TooltipText = equipment[slot] is { } worn ? ItemText.Of(worn) : string.Empty;
+            _wornText[slot] = equipment[slot] is { } worn ? ItemText.Of(worn) : string.Empty;
         }
     }
 
@@ -141,12 +164,34 @@ public partial class InventoryFigure : VBoxContainer
             button.Name = name;
             button.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
             button.Pressed += () => SlotPressed?.Invoke(slot);
+            button.GuiInput += input => MouseOnSlot(slot, button, input);
             button.FocusEntered += () => SlotPointed?.Invoke(slot, button);
             button.MouseEntered += () => SlotPointed?.Invoke(slot, button);
             _worn[slot] = button;
             cell.AddChild(button);
             cell.AddChild(new Label { Text = CaptionKeyPrefix + name, ThemeTypeVariation = "SmallLabel", HorizontalAlignment = HorizontalAlignment.Center });
             column.AddChild(cell);
+        }
+    }
+
+    // Il tasto sinistro su uno slot non lo preme: lo sceglie (i dettagli lo seguono), e con Maiusc chiede di togliere ciò che c'è.
+    private void MouseOnSlot(EquipmentSlot slot, Button button, InputEvent input)
+    {
+        if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+        {
+            return;
+        }
+
+        button.AcceptEvent();
+        if (!click.Pressed)
+        {
+            return;
+        }
+
+        button.GrabFocus();
+        if (click.ShiftPressed)
+        {
+            SlotQuickPressed?.Invoke(slot);
         }
     }
 
