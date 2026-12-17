@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Sim;
@@ -40,12 +41,18 @@ public sealed class DungeonFloorPlaces
         _levels = levels;
         _birth = new DungeonFloorBirth(simulation, levels, ReadGroup);
 
-        // Il dungeon è quello del primo bioma dei dati: la regione che sceglie il suo (T-033) non c'è ancora.
-        Biome = simulation.Content.Biomes.All.FirstOrDefault();
+        Biome = DungeonBiome(simulation.Content);
         Floors = Biome is null ? null : new DungeonFloors(Biome);
     }
 
     public BiomeDef? Biome { get; }
+
+    /// <summary>Il bioma del dungeon: quello del primo bioma dei dati, perché la regione che sceglie il suo (T-033) non c'è ancora.</summary>
+    public static BiomeDef? DungeonBiome(ContentDb content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return content.Biomes.All.FirstOrDefault();
+    }
 
     /// <summary>I piani del dungeon, o <c>null</c> se i dati non hanno un bioma.</summary>
     public DungeonFloors? Floors { get; }

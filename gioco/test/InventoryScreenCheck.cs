@@ -95,6 +95,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
         failures.AddRange(await TakeFromANearbyCorpse(host, screen, potion, weapon));
         failures.AddRange(await OnlyTheOpenedCorpse(host, screen, potion, weapon));
+        failures.AddRange(await AnOpenedChest(host, screen, carried, potion, weapon, content));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
 
@@ -669,6 +670,73 @@ public static class InventoryScreenCheck
             screen.Toggle();
         }
 
+        return failures;
+    }
+
+    // SNZ-241: E sulla cassa apre la sua griglia accanto allo zaino, con le pile ai loro posti; si prende come da un corpo, e una pila dello
+    // zaino trascinata sulla cassa, o con «Metti nella cassa», si mette dentro. Lontana, il pannello si chiude.
+    private static async Task<List<string>> AnOpenedChest(Node host, InventoryScreen screen, CarriedItems carried, ItemDef potion, ItemDef weapon, ContentDb content)
+    {
+        const string Key = "campo_campione/Breakable/19/1/19";
+        var failures = new List<string>();
+        var chests = new FakeChests();
+        var realChests = screen.ChestExchange;
+        screen.ChestExchange = chests;
+        chests.InReach.Add(Key);
+        screen.OpenChest(Key);
+        await Frames(host, 2);
+        if (!chests.Opened.SequenceEqual([Key]) || !screen.Visible || screen.Loot.Visible || screen.OpenedChest != Key)
+        {
+            failures.Add($"schermata dell'inventario: «Apri la cassa» non chiede la cassa all'ospite, o mostra qualcosa prima che risponda ({string.Join(", ", chests.Opened)}, {screen.Loot.Visible})");
+        }
+
+        var items = new CharacterInventory(6, 4, id => content.Items.Get(id).Size);
+        items.Set(items.SlotAt(3, 1), new ItemPile(Guid.NewGuid(), weapon.Id, 1));
+        items.Set(items.SlotAt(0, 0), new ItemPile(Guid.NewGuid(), potion.Id, 2));
+        chests.Tell(Key, items);
+        await Frames(host, 2);
+        var loot = screen.Loot;
+        var bladeCell = items.SlotAt(3, 1);
+        if (!loot.Visible || loot.Title.Text != Translate("inventory.chest") || loot.Title.Text.StartsWith("inventory.", StringComparison.Ordinal)
+            || loot.Grid.Tiles.Count != 2 || loot.Shown?.Grid.Slots[bladeCell]?.ItemId != weapon.Id || loot.GetGlobalRect().Intersects(screen.Panel.GetGlobalRect()))
+        {
+            failures.Add($"schermata dell'inventario: la cassa aperta non mostra titolo e pile ai loro posti accanto allo zaino («{loot.Title.Text}», {loot.Grid.Tiles.Count} pile)");
+            screen.ChestExchange = realChests;
+            return failures;
+        }
+
+        loot.Grid.Cells[bladeCell].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        loot.TakeAllButton.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        var onPack = loot.Grid.DroppedOutside(0, screen.Panel.GetGlobalRect().GetCenter());
+        if (!chests.Taken.SequenceEqual([(Key, (int?)bladeCell), (Key, null), (Key, (int?)0)]) || !onPack)
+        {
+            failures.Add($"schermata dell'inventario: dalla cassa non si chiede la pila del suo posto, tutto, o la pila trascinata sullo zaino ({string.Join(", ", chests.Taken)})");
+        }
+
+        // Una pila dello zaino lasciata sulla cassa si mette dentro; con la pila presa c'è anche «Metti nella cassa».
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
+        var onChest = screen.Grid.DroppedOutside(slot, loot.Title.GetGlobalRect().GetCenter());
+        screen.Grid.Cells[slot].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        await Frames(host, 1);
+        var shown = screen.PutInChestButton.IsVisibleInTree();
+        screen.PutInChestButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (!onChest || !shown || !chests.Put.SequenceEqual([(Key, slot), (Key, slot)]) || Translate(screen.PutInChestButton.Text) == screen.PutInChestButton.Text)
+        {
+            failures.Add($"schermata dell'inventario: una pila dello zaino non si mette nella cassa ({onChest}, «Metti nella cassa» {(shown ? "visibile" : "nascosto")}, {string.Join(", ", chests.Put)})");
+        }
+
+        screen.Grid.Release();
+        chests.InReach.Clear();
+        await Frames(host, 1);
+        if (loot.Visible || screen.OpenedChest is not null || Focus(screen) is not { } after || !screen.IsAncestorOf(after))
+        {
+            failures.Add("schermata dell'inventario: la cassa lontana resta a schermo, o il focus esce dalla schermata");
+        }
+
+        screen.ChestExchange = realChests;
         return failures;
     }
 

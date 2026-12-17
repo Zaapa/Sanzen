@@ -41,6 +41,25 @@ public sealed class ContainerGrid
     }
 
     /// <summary>
+    /// La griglia di un contenitore che ha già i suoi posti (SNZ-241, una cassa): una copia di <paramref name="grid"/>, e il numero di ogni pila
+    /// è il suo posto, così una presa chiede la pila per il posto in cui sta.
+    /// </summary>
+    public static ContainerGrid Of(CharacterInventory grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var sources = new Dictionary<int, int>();
+        for (var slot = 0; slot < grid.Slots.Count; slot++)
+        {
+            if (grid.Slots[slot] is not null)
+            {
+                sources[slot] = slot;
+            }
+        }
+
+        return new ContainerGrid(grid.Copy(), sources);
+    }
+
+    /// <summary>
     /// Mette <paramref name="items"/> in una griglia di <paramref name="width"/> colonne (di più, se un oggetto è più largo) e di almeno
     /// <paramref name="minHeight"/> righe, con le misure di <paramref name="sizeOf"/>.
     /// </summary>

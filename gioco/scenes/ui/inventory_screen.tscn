@@ -193,6 +193,11 @@ text = "inventory.equip"
 layout_mode = 2
 text = "inventory.drop"
 
+[node name="PutInChest" type="Button" parent="Tip/Box/Actions"]
+visible = false
+layout_mode = 2
+text = "inventory.put_in_chest"
+
 [node name="Give" type="Button" parent="Tip/Box/Actions"]
 layout_mode = 2
 disabled = true

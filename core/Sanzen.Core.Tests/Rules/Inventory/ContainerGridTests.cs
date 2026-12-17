@@ -48,4 +48,21 @@ public class ContainerGridTests
 
         Assert.Equal((2, 2, 1), (laid.Grid.Width, laid.Grid.Height, laid.Grid.Placed.Count));
     }
+
+    // SNZ-241: una cassa ha già i suoi posti; la griglia è una copia, e il numero di ogni pila è il suo posto.
+    [Fact]
+    public void AGridWithItsPlaces_KeepsThem_AndEachPileIsAskedByItsSlot()
+    {
+        var chest = new CharacterInventory(4, 2, SizeOf);
+        chest.Set(chest.SlotAt(2, 0), Pile(1, Plate));
+        chest.Set(chest.SlotAt(0, 1), Pile(2, Ore, 3));
+
+        var shown = ContainerGrid.Of(chest);
+        chest.Set(chest.SlotAt(0, 1), null);
+
+        Assert.Equal([(2, 0), (0, 1)], shown.Grid.Placed.Select(placed => (placed.X, placed.Y)));
+        Assert.Equal((2, 4), (shown.SourceOf(2), shown.SourceOf(4)));
+        Assert.Equal(4, shown.SlotOf(4));
+        Assert.Null(shown.SourceOf(0));
+    }
 }

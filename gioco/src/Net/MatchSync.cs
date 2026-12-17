@@ -645,6 +645,27 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowStore, contents.ToBytes());
     }
 
+    /// <summary>Il giocatore di questo PC apre una cassa, ne prende o vi mette (SNZ-241); decide l'ospite.</summary>
+    public void RequestChest(ChestRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideChest(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.UseChest, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: una cassa com'è adesso, al client <paramref name="peer"/> (SNZ-241).</summary>
+    public void SendChest(int peer, ChestContents contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        Send(peer, MethodName.ShowChest, contents.ToBytes());
+    }
+
     /// <summary>Il giocatore di questo PC chiede di costruire su un lotto del campo base (SNZ-26); decide l'ospite.</summary>
     public void RequestBuild(BuildRequest request)
     {
@@ -1225,6 +1246,25 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Items?.Receive(StoreContents.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void UseChest(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideChest(peer, ChestRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowChest(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(ChestContents.FromBytes(data));
         }
     }
 

@@ -31,6 +31,7 @@ public static class CampaignCodec
             BaseCamp = baseCamp with { Plots = plots },
             SpentSpots = campaign.SpentSpots ?? [],
             StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
+            Chests = campaign.Chests ?? [],
         });
     }
 
@@ -47,7 +48,8 @@ public static class CampaignCodec
     /// né un lotto né una struttura si ripetono. Le pile di un deposito (SNZ-216), che sul disco sta col lotto della sua struttura o, se non è
     /// costruita, in <c>structureStores</c>, vanno nella griglia del deposito della loro struttura come quelle dell'inventario; il deposito di
     /// una struttura che nei dati non ne ha più uno aspetta tutto al campo base. In memoria i depositi stanno tutti in
-    /// <see cref="Campaign.StructureStores"/>.
+    /// <see cref="Campaign.StructureStores"/>. Le casse (SNZ-241) sono di <c>raccolta.json</c>, con la chiave, e le loro pile vanno nella griglia
+    /// della loro voce come quelle dell'inventario; quelle di una voce che non è più una cassa aspettano al campo base.
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -99,6 +101,25 @@ public static class CampaignCodec
                 if (items![entry] is { Item: null })
                 {
                     missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{Items(field)}[{entry}].item: è null"));
+                }
+            }
+        }
+
+        // SNZ-241: le casse, con la chiave e le pile.
+        RequireNoNull(read.Value.Chests ?? [], "chests", missing);
+        foreach (var (chest, index) in (read.Value.Chests ?? []).Select((chest, index) => (chest, index)).Where(pair => pair.chest is not null))
+        {
+            if (string.IsNullOrEmpty(chest.Key))
+            {
+                missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"chests[{index}].key: è vuota"));
+            }
+
+            RequireNoNull(chest.Items, $"chests[{index}].items", missing);
+            for (var entry = 0; entry < (chest.Items?.Count ?? 0); entry++)
+            {
+                if (chest.Items![entry] is { Item: null })
+                {
+                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"chests[{index}].items[{entry}].item: è null"));
                 }
             }
         }
@@ -178,6 +199,16 @@ public static class CampaignCodec
             }
         }
 
+        var chests = read.Value.Chests ?? [];
+        for (var index = 0; index < chests.Count; index++)
+        {
+            Check(content, chests[index].GatheringId, $"chests[{index}].gatheringId", unknown);
+            for (var item = 0; item < chests[index].Items.Count; item++)
+            {
+                CheckStack(content, chests[index].Items[item].Item, $"chests[{index}].items[{item}].item", unknown);
+            }
+        }
+
         CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
         if (unknown.Count > 0)
         {
@@ -196,6 +227,7 @@ public static class CampaignCodec
         return Result<Campaign>.Success(read.Value with
         {
             StructureStores = InStores(content, stores.Select(pair => pair.Store), leftOver),
+            Chests = InChests(content, chests, leftOver),
             Time = MorningIfNeverRun(read.Value.Time, content),
             Corpses = corpses,
             Characters = placedCharacters,
@@ -295,6 +327,30 @@ public static class CampaignCodec
             }
 
             placed.Add(new StructureStore(group.Key, InGrid(content, (size.Width, size.Height), items, leftOver)));
+        }
+
+        return placed;
+    }
+
+    /// <summary>
+    /// Le casse nelle griglie delle loro voci (SNZ-241), una per chiave nell'ordine del file (due voci della stessa chiave diventano una, con
+    /// la voce e la settimana della prima): le pile come quelle dell'inventario (<see cref="InGrid"/>). Le pile di una voce che non è più una
+    /// cassa vanno tutte in <paramref name="leftOver"/>.
+    /// </summary>
+    private static List<CampaignChest> InChests(ContentDb content, IEnumerable<CampaignChest> chests, List<ItemStack> leftOver)
+    {
+        var placed = new List<CampaignChest>();
+        foreach (var group in chests.GroupBy(chest => chest.Key, StringComparer.Ordinal))
+        {
+            var first = group.First();
+            var items = group.SelectMany(chest => chest.Items).ToList();
+            if (content.Gatherings.Get(first.GatheringId).Store is not { } size)
+            {
+                leftOver.AddRange(items.Select(entry => entry.Item));
+                continue;
+            }
+
+            placed.Add(first with { Items = InGrid(content, (size.Width, size.Height), items, leftOver) });
         }
 
         return placed;
