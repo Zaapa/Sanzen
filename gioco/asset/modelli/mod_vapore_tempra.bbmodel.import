@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dmf2sy30lffj3"
+path="res://.godot/imported/mod_vapore_tempra.bbmodel-8ff59778aece1ee2157091b7d006a878.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_vapore_tempra.bbmodel"
+dest_files=["res://.godot/imported/mod_vapore_tempra.bbmodel-8ff59778aece1ee2157091b7d006a878.scn"]
+
+[params]
+

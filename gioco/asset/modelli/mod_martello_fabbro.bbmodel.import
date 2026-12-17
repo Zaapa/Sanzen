@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bdd7kooriy148"
+path="res://.godot/imported/mod_martello_fabbro.bbmodel-f44b683fac1ea7df652cb17d611d9acb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_martello_fabbro.bbmodel"
+dest_files=["res://.godot/imported/mod_martello_fabbro.bbmodel-f44b683fac1ea7df652cb17d611d9acb.scn"]
+
+[params]
+

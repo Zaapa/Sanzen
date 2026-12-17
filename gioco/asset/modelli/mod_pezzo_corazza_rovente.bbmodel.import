@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://denv2ojn465p8"
+path="res://.godot/imported/mod_pezzo_corazza_rovente.bbmodel-e909742d5f39b3c623b48ab717d6f799.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_corazza_rovente.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_corazza_rovente.bbmodel-e909742d5f39b3c623b48ab717d6f799.scn"]
+
+[params]
+

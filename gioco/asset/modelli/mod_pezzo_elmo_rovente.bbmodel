@@ -1,0 +1,342 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						7,
+						10,
+						13
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						11,
+						10,
+						12.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						10,
+						10,
+						16,
+						11.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						5,
+						8,
+						6.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						10,
+						6
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						7,
+						12,
+						8.0
+					]
+				}
+			},
+			"from": [
+				-3,
+				-0.5,
+				-6
+			],
+			"locked": false,
+			"name": "disco",
+			"origin": [
+				0.0,
+				0.0,
+				-3.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3,
+				0.5,
+				0
+			],
+			"type": "cube",
+			"uuid": "7f429112-bf55-5159-b96b-50f1941787d7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						3,
+						6,
+						7
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						7,
+						10,
+						11,
+						11.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						4,
+						15,
+						5.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						9,
+						10,
+						10.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						9,
+						5,
+						13
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						1,
+						10,
+						2.0
+					]
+				}
+			},
+			"from": [
+				-2,
+				0.5,
+				-5
+			],
+			"locked": false,
+			"name": "bombatura",
+			"origin": [
+				0.0,
+				1.0,
+				-3.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2,
+				1.5,
+				-1
+			],
+			"type": "cube",
+			"uuid": "863aceef-b30a-527f-ada7-425f578ecb6d"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						0,
+						6.0,
+						1
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						9,
+						10,
+						10.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						15,
+						5.0,
+						16.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						11,
+						6.0,
+						12.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						11,
+						14,
+						12.0,
+						15
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						13,
+						9,
+						14,
+						10.0
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				-0.5,
+				0
+			],
+			"locked": false,
+			"name": "presa",
+			"origin": [
+				0.0,
+				0.0,
+				0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				0.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "63f6c379-8c47-573a-87c4-abbdb18ea160"
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"name": "socket_colpo",
+			"position": [
+				0,
+				0.5,
+				-4
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "1f79749c-02cc-5e24-8981-d56d28ce1ca1",
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "ab215a7c-1870-55b2-8f52-b8ad4062961f",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_pezzo_elmo_rovente",
+	"outliner": [
+		{
+			"children": [
+				"7f429112-bf55-5159-b96b-50f1941787d7",
+				"863aceef-b30a-527f-ada7-425f578ecb6d",
+				"63f6c379-8c47-573a-87c4-abbdb18ea160",
+				"1f79749c-02cc-5e24-8981-d56d28ce1ca1"
+			],
+			"uuid": "ab215a7c-1870-55b2-8f52-b8ad4062961f"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "mod_pezzo_elmo_rovente_emissivo.png",
+			"relative_path": "mod_pezzo_elmo_rovente_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "c7b984fe-1947-50e3-9537-ccd1e854f763",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

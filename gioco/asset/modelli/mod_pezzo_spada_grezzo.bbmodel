@@ -1,0 +1,168 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						14,
+						9,
+						16,
+						15
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						4,
+						15,
+						5.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						12,
+						13,
+						13.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						8,
+						0,
+						10,
+						1.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						5,
+						14,
+						11
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						8,
+						9,
+						14,
+						10.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				-0.5,
+				-5
+			],
+			"locked": false,
+			"name": "lingotto",
+			"origin": [
+				0.0,
+				0.0,
+				-2.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				0.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "121f7002-910c-5061-8d13-40ffff61a42a"
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"name": "socket_colpo",
+			"position": [
+				0,
+				0.5,
+				-4
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "8fa2bea7-b663-5937-873c-036d408fe7b4",
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "52ff7afd-c351-557e-adce-eb9b6a5cfa9f",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_pezzo_spada_grezzo",
+	"outliner": [
+		{
+			"children": [
+				"121f7002-910c-5061-8d13-40ffff61a42a",
+				"8fa2bea7-b663-5937-873c-036d408fe7b4"
+			],
+			"uuid": "52ff7afd-c351-557e-adce-eb9b6a5cfa9f"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "mod_pezzo_spada_grezzo_emissivo.png",
+			"relative_path": "mod_pezzo_spada_grezzo_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "dcff8c08-6c8b-5f06-a223-727650a3ce45",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

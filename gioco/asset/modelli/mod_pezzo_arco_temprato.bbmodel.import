@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bp762d2et385p"
+path="res://.godot/imported/mod_pezzo_arco_temprato.bbmodel-c862ad971ba875833e8d0d3c69683b55.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_arco_temprato.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_arco_temprato.bbmodel-c862ad971ba875833e8d0d3c69683b55.scn"]
+
+[params]
+
