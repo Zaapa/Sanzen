@@ -15,19 +15,25 @@ public static class InputMapBindings
         var actions = new List<ActionBindings>();
         foreach (var action in InputMap.GetActions())
         {
-            var bindings = new List<InputBinding>();
-            foreach (var inputEvent in InputMap.ActionGetEvents(action))
-            {
-                if (ToBinding(inputEvent) is { } binding)
-                {
-                    bindings.Add(binding);
-                }
-            }
-
-            actions.Add(new ActionBindings(action.ToString(), bindings));
+            actions.Add(Of(action));
         }
 
         return actions;
+    }
+
+    /// <summary>L'azione <paramref name="action"/> coi suoi comandi, nell'ordine della InputMap (SNZ-217: il simbolo del tasto negli inviti).</summary>
+    public static ActionBindings Of(StringName action)
+    {
+        var bindings = new List<InputBinding>();
+        foreach (var inputEvent in InputMap.ActionGetEvents(action))
+        {
+            if (ToBinding(inputEvent) is { } binding)
+            {
+                bindings.Add(binding);
+            }
+        }
+
+        return new ActionBindings(action.ToString(), bindings);
     }
 
     private static InputBinding? ToBinding(InputEvent inputEvent) => inputEvent switch

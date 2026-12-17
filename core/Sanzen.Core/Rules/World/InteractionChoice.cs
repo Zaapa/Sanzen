@@ -41,30 +41,40 @@ public static class InteractionChoice
     private static int? Pick(Vector3 body, Vector3 eye, Vector3 look, IReadOnlyList<Vector3> spots, float reach, IReadOnlyList<float>? reaches)
     {
         ArgumentNullException.ThrowIfNull(spots);
-        if (!(look.LengthSquared() > 0f) || !float.IsFinite(look.LengthSquared()))
-        {
-            throw new ArgumentException("La camera guarda in una direzione.", nameof(look));
-        }
-
-        var forward = Vector3.Normalize(look);
+        var forward = Forward(look);
         int? best = null;
         var (bestCosine, bestDistance) = (float.NegativeInfinity, float.PositiveInfinity);
         for (var index = 0; index < spots.Count; index++)
         {
-            var distance = Vector3.Distance(body, spots[index]);
-            if (!(distance <= (reaches is null ? reach : reaches[index])))
-            {
-                continue;
-            }
-
-            var towards = spots[index] - eye;
-            var cosine = towards.LengthSquared() > 0f ? Vector3.Dot(forward, Vector3.Normalize(towards)) : 1f;
-            if (cosine > bestCosine || (cosine == bestCosine && distance < bestDistance))
+            var (cosine, distance, inReach) = Measure(body, eye, forward, spots[index], reaches is null ? reach : reaches[index]);
+            if (inReach && (cosine > bestCosine || (cosine == bestCosine && distance < bestDistance)))
             {
                 (best, bestCosine, bestDistance) = (index, cosine, distance);
             }
         }
 
         return best;
+    }
+
+    /// <summary>La direzione in cui guarda la camera, di lunghezza 1; una direzione nulla o non finita si rifiuta.</summary>
+    internal static Vector3 Forward(Vector3 look) =>
+        look.LengthSquared() > 0f && float.IsFinite(look.LengthSquared())
+            ? Vector3.Normalize(look)
+            : throw new ArgumentException("La camera guarda in una direzione.", nameof(look));
+
+    /// <summary>
+    /// Quanto il posto <paramref name="spot"/> è vicino al centro dello schermo (il coseno dell'angolo da <paramref name="forward"/>: più
+    /// grande, più vicino), quanto dista dal corpo e se è alla portata <paramref name="reach"/>; un posto senza punto non lo è mai.
+    /// </summary>
+    internal static (float Cosine, float Distance, bool InReach) Measure(Vector3 body, Vector3 eye, Vector3 forward, Vector3 spot, float reach)
+    {
+        var distance = Vector3.Distance(body, spot);
+        if (!(distance <= reach))
+        {
+            return (float.NegativeInfinity, distance, false);
+        }
+
+        var towards = spot - eye;
+        return (towards.LengthSquared() > 0f ? Vector3.Dot(forward, Vector3.Normalize(towards)) : 1f, distance, true);
     }
 }

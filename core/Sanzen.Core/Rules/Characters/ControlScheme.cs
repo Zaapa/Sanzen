@@ -19,6 +19,11 @@ public static class ControlScheme
     public const string GamepadButtonKeyPrefix = "controls.gamepad.button_";
     public const string GamepadAxisKeyPrefix = "controls.gamepad.axis_";
 
+    /// <summary>Le chiavi dei nomi corti dei pulsanti e delle levette, per il simbolo del tasto negli inviti (SNZ-217).</summary>
+    public const string MouseGlyphKeyPrefix = "controls.glyph.mouse.button_";
+    public const string GamepadButtonGlyphKeyPrefix = "controls.glyph.gamepad.button_";
+    public const string GamepadAxisGlyphKeyPrefix = "controls.glyph.gamepad.axis_";
+
     public static IReadOnlyList<ControlSchemeRow> Build(IReadOnlyList<ActionBindings> actions)
     {
         ArgumentNullException.ThrowIfNull(actions);
@@ -37,6 +42,34 @@ public static class ControlScheme
     /// <summary>Vero per le azioni del gioco e per quelle del motore in <see cref="ShownEngineActions"/>.</summary>
     public static bool IsShown(string action) =>
         !action.StartsWith(EngineActionPrefix, StringComparison.Ordinal) || ShownEngineActions.Contains(action);
+
+    /// <summary>
+    /// Il simbolo del tasto di <paramref name="action"/> col dispositivo <paramref name="device"/> (SNZ-217): il suo primo comando per quel
+    /// dispositivo; un tasto col suo nome così com'è, un pulsante o una levetta col nome corto (<see cref="GamepadButtonGlyphKeyPrefix"/>…).
+    /// <c>null</c> se l'azione non ha comandi per il dispositivo.
+    /// </summary>
+    public static BindingLabel? Glyph(ActionBindings action, ControlDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        foreach (var binding in action.Bindings)
+        {
+            if (binding.IsKeyboardMouse == (device == ControlDevice.KeyboardMouse) && GlyphOf(binding) is { } glyph)
+            {
+                return glyph;
+            }
+        }
+
+        return null;
+    }
+
+    private static BindingLabel? GlyphOf(InputBinding binding) => binding.Kind switch
+    {
+        InputBindingKind.Key => string.IsNullOrWhiteSpace(binding.KeyName) ? null : BindingLabel.Literal(binding.KeyName),
+        InputBindingKind.MouseButton => BindingLabel.Text($"{MouseGlyphKeyPrefix}{binding.Code}"),
+        InputBindingKind.GamepadButton => BindingLabel.Text($"{GamepadButtonGlyphKeyPrefix}{binding.Code}"),
+        InputBindingKind.GamepadAxis => BindingLabel.Text($"{GamepadAxisGlyphKeyPrefix}{binding.Code}_{(binding.Direction < 0 ? "minus" : "plus")}"),
+        _ => null,
+    };
 
     private static List<BindingLabel> Labels(IEnumerable<InputBinding> bindings) =>
         [.. bindings.Select(LabelOf).OfType<BindingLabel>().Distinct()];

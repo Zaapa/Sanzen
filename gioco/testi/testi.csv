@@ -165,6 +165,8 @@ controls.action.aim_down,Guarda in giù,Look down
 controls.mouse.button_1,Tasto sinistro del mouse,Left mouse button
 controls.mouse.button_2,Tasto destro del mouse,Right mouse button
 controls.mouse.button_3,Rotellina del mouse,Mouse wheel button
+controls.mouse.button_4,Rotellina del mouse in su,Mouse wheel up
+controls.mouse.button_5,Rotellina del mouse in giù,Mouse wheel down
 controls.gamepad.axis_0_minus,Levetta sinistra a sinistra,Left stick left
 controls.gamepad.axis_0_plus,Levetta sinistra a destra,Left stick right
 controls.gamepad.axis_1_minus,Levetta sinistra in su,Left stick up
@@ -190,6 +192,36 @@ controls.gamepad.button_11,Croce direzionale su,D-pad up
 controls.gamepad.button_12,Croce direzionale giù,D-pad down
 controls.gamepad.button_13,Croce direzionale sinistra,D-pad left
 controls.gamepad.button_14,Croce direzionale destra,D-pad right
+controls.glyph.mouse.button_1,Clic sinistro,Left click
+controls.glyph.mouse.button_2,Clic destro,Right click
+controls.glyph.mouse.button_3,Rotellina,Wheel
+controls.glyph.mouse.button_4,Rotellina su,Wheel up
+controls.glyph.mouse.button_5,Rotellina giù,Wheel down
+controls.glyph.gamepad.button_0,A,A
+controls.glyph.gamepad.button_1,B,B
+controls.glyph.gamepad.button_2,X,X
+controls.glyph.gamepad.button_3,Y,Y
+controls.glyph.gamepad.button_4,Back,Back
+controls.glyph.gamepad.button_5,Guida,Guide
+controls.glyph.gamepad.button_6,Start,Start
+controls.glyph.gamepad.button_7,L3,L3
+controls.glyph.gamepad.button_8,R3,R3
+controls.glyph.gamepad.button_9,LB,LB
+controls.glyph.gamepad.button_10,RB,RB
+controls.glyph.gamepad.button_11,Croce su,D-pad up
+controls.glyph.gamepad.button_12,Croce giù,D-pad down
+controls.glyph.gamepad.button_13,Croce sinistra,D-pad left
+controls.glyph.gamepad.button_14,Croce destra,D-pad right
+controls.glyph.gamepad.axis_0_minus,Levetta S sinistra,LS left
+controls.glyph.gamepad.axis_0_plus,Levetta S destra,LS right
+controls.glyph.gamepad.axis_1_minus,Levetta S su,LS up
+controls.glyph.gamepad.axis_1_plus,Levetta S giù,LS down
+controls.glyph.gamepad.axis_2_minus,Levetta D sinistra,RS left
+controls.glyph.gamepad.axis_2_plus,Levetta D destra,RS right
+controls.glyph.gamepad.axis_3_minus,Levetta D su,RS up
+controls.glyph.gamepad.axis_3_plus,Levetta D giù,RS down
+controls.glyph.gamepad.axis_4_plus,LT,LT
+controls.glyph.gamepad.axis_5_plus,RT,RT
 controls.action.ui_accept,Conferma,Confirm
 controls.action.ui_cancel,Indietro,Back
 race.human.name,Umano,Human
@@ -513,6 +545,8 @@ place.free_plot,Lotto libero,Free plot
 dungeon.floor.title,Piano {floor},Floor {floor}
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 controls.action.interact,Interagisci (parla),Interact (talk)
+controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
+controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
 debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"

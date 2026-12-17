@@ -1226,6 +1226,15 @@ tutti i loro posti, con la stessa regola, ognuno alla portata del suo invito (`I
 raccoglie a `interaction.reach`, si rianima a `knockout.rescueReach`): uno solo invita, e `interact` usa solo quello. Da KO l'invito
 delle pile e dei corpi tace, la schermata dell'inventario non li elenca (`MatchItems.OwnIsDown`) e l'ospite non fa né raccogliere
 né frugare (SNZ-203).
+Dalla SNZ-217 l'invito è piccolo, a destra del mirino, col **simbolo del tasto**: il primo comando di `interact` nella mappa dei comandi
+per il dispositivo usato per ultimo (`ControlScheme.Glyph`: E con tastiera e mouse, il nome corto del pulsante, `controls.glyph.…`, col
+controller). Con più cose a portata è un **elenco** (`Rules/World/InteractionMenu`, uno per PC, comune agli inviti che scelgono insieme):
+le righe vanno dalla più vicina al centro dello schermo, la scelta di partenza è la prima, cioè quella di `InteractionChoice`; la
+rotellina o la croce su e giù (`interact_previous`, `interact_next`) la spostano, girando agli estremi, e resta sulla stessa cosa finché
+è a portata, anche se la camera gira. Finché l'elenco è aperto l'invito le prende in `_Input`: non arrivano al rombo né a chi un domani
+userà la rotellina (zoom, armi). Se ne vedono al più `rows` righe; misure e aspetto nel tema (`InviteList`, `InviteRow`,
+`InviteRowChosen`, `InviteText`, `InviteTextChosen`, `InviteKey`). Lo mostra l'invito a cui appartiene la scelta, e `interact` usa
+quella. Un invito nuovo (per esempio «Fruga» sui corpi dei nemici) è un posto in più fra quelli offerti, senza altro da fare.
 
 #### Il tema «Forgia» (SNZ-75)
 
@@ -1239,7 +1248,8 @@ caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.
   Le misure nelle scene sono in pixel di quello schermo; **nessun testo sotto 24 px** (il generatore lo rifiuta).
 - **Le scene non ritoccano colori né misure dei caratteri** (`theme_override_colors`, `theme_override_font_sizes`): scelgono un
   tipo del tema con `theme_type_variation`. Testi: `TitleLabel`, `HeaderLabel`, `SubheaderLabel`, `ValueLabel`, `ErrorLabel`,
-  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel`, `LoadingLabel`; pannelli: `MenuFrame` (la
+  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel` (il «Lotto libero»), `LoadingLabel`; l'invito
+  d'interazione (SNZ-217): `InviteList`, `InviteRow`, `InviteRowChosen`, `InviteText`, `InviteTextChosen`, `InviteKey`; pannelli: `MenuFrame` (la
   cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
   `SlotButton`, `PotionSlot`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
   impaginazione (`separation`, margini) restano nelle scene.
