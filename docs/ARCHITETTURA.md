@@ -809,15 +809,15 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
   (SNZ-26) sarà la struttura costruita ad aprirla.
 
-  **Il deposito delle strutture** (SNZ-216, `protocolVersion` 27, dopo il 26 della console). Ogni struttura di lavorazione ha in
+  **Il deposito delle strutture** (SNZ-216, `protocolVersion` 28, dopo il 27 e i tipi 24-25 delle strutture costruite di SNZ-26). Ogni struttura di lavorazione ha in
   `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
   (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente
   (`CraftingRules.Craft`), mai nello zaino né a terra. I depositi li tiene chi decide: li rilegge dalla partita (`structureStores`, §8.2)
   in `Main.BindLocal` e li riscrive a ogni salvataggio (`Gameplay/StoredItems`). Il client chiede di mettere una pila del deposito nello
-  zaino (`StoreTake`, 24: struttura, posto, oggetto e quantità come li vede; RPC `TakeFromStore`); l'ospite, con
+  zaino (`StoreTake`, 26: struttura, posto, oggetto e quantità come li vede; RPC `TakeFromStore`); l'ospite, con
   `CraftingRules.TakeFromStore`, la mette nello zaino come una raccolta o risponde di no (`crafting_store_changed` se la pila non è più
   quella, `inventory_full`), salva, e risponde con un `InventoryUpdate` (`crafting_taken`). Ogni deposito cambiato lo dice a tutti
-  (`StoreContents`, 25: la struttura e le pile coi posti; RPC `ShowStore`), e a chi entra li dice tutti (`MatchItems.WelcomeStores`).
+  (`StoreContents`, 27: la struttura e le pile coi posti; RPC `ShowStore`), e a chi entra li dice tutti (`MatchItems.WelcomeStores`).
   La schermata mostra le ricette come riquadri con l'icona del prodotto (spenti quelli che ora non si fanno), gli ingredienti con
   l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del prodotto confrontati con ciò che si indossa
   (`Rules/Inventory/ItemComparison`), il deposito e lo zaino: dal deposito si trascina nello zaino, o «Nello zaino».
@@ -2562,6 +2562,11 @@ campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ord
 costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
 (`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
 oggetto (un massimo ribassato) si legge com'è, e non cresce più.
+**La versione 9 (SNZ-216)** aggiunge alla partita `structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ]`, i depositi
+delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store` della struttura in `strutture.json`). La
+migrazione dalla 8 la mette vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un posto giusto va nel
+primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha più un deposito.
+(In develop la 9 è di SNZ-26 e la 10 della raccolta, SNZ-34: all'unione questa diventa la 11.)
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

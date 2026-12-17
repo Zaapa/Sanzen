@@ -13,7 +13,7 @@ namespace Sanzen.Core.Net.Protocol;
 public sealed record StoreTake(string StructureId, int Slot, string ItemId, int Quantity)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
-    public const byte TypeId = 24;
+    public const byte TypeId = 26;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 

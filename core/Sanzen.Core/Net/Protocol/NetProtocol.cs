@@ -42,9 +42,9 @@ public static class NetProtocol
     /// quella della lavorazione chiesta all'ospite (SNZ-27: <see cref="CraftRequest"/>), 25;
     /// quella della console di prova (SNZ-213: <see cref="DebugCommandRequest"/>, <see cref="DebugCommandOutcome"/> e
     /// <see cref="JoinRequest.DebugCommands"/>), 26;
-    /// quella dei depositi delle strutture (SNZ-216: <see cref="StoreTake"/> e <see cref="StoreContents"/>, e le RPC che li portano), 27.
+    /// quella dei depositi delle strutture (SNZ-216: <see cref="StoreTake"/> e <see cref="StoreContents"/>, e le RPC che li portano), 28, coi tipi 26 e 27 (la 27 e i tipi 24 e 25 sono delle strutture costruite, SNZ-26).
     /// </summary>
-    public const int Version = 27;
+    public const int Version = 28;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

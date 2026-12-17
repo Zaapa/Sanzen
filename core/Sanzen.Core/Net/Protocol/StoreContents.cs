@@ -9,7 +9,7 @@ namespace Sanzen.Core.Net.Protocol;
 public sealed record StoreContents(string StructureId, IReadOnlyList<NetPlacedItem> Items)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
-    public const byte TypeId = 25;
+    public const byte TypeId = 27;
 
     public byte[] ToBytes() => NetMessage.Write(TypeId, this);
 

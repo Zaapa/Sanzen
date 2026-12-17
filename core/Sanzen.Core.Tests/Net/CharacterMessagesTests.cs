@@ -23,11 +23,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsTwentySeven_AndAClientOfTwentySixIsRefused()
+    public void TheProtocolVersion_IsTwentyEight_AndAClientOfTwentySevenIsRefused()
     {
-        Assert.Equal(27, NetProtocol.Version);
+        Assert.Equal(28, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 26, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 27, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -161,7 +161,7 @@ public sealed class CharacterMessagesTests
         var take = new StoreTake("forge", 7, "iron_helmet", 1);
         var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1))]);
 
-        Assert.Equal((24, 25), (StoreTake.TypeId, StoreContents.TypeId));
+        Assert.Equal((26, 27), (StoreTake.TypeId, StoreContents.TypeId));
         Assert.Equal(take, StoreTake.FromBytes(take.ToBytes()));
         var back = StoreContents.FromBytes(contents.ToBytes());
         Assert.Equal(contents.StructureId, back!.StructureId);
