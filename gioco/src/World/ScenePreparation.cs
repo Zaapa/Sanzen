@@ -110,6 +110,7 @@ public partial class ScenePreparation : Node
         }
 
         ground.Label.Text = "1"; // senza testo non si disegna
+        ground.NameShown = true; // e nascosta non si prepara
     }
 
     public override void _Process(double delta)
