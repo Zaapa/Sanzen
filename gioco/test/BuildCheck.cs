@@ -109,8 +109,8 @@ public sealed class BuildCheck
         await Stand(new Vector3(anvil.X + 0.5f, 0f, anvil.Z + 0.5f));
         Expect(Places.Invite!.Chosen?.Marker?.Kind == LevelMarkerKind.Structure && Places.Invite.Label.Text == "Lavora: Fucina", $"all'incudine si legge «{Places.Invite.Label.Text}»");
 
-        // SNZ-216: la Fucina costruita ha il suo deposito, che si salva col suo lotto.
-        Give(Ore, 1);
+        // SNZ-216: la Fucina costruita ha il suo deposito, che si salva col suo lotto. L'elmo costa 3 minerali: ne restano 2.
+        Give(Ore, 3);
         Places.Invite.Chosen?.Use();
         await Frames(1);
         var crafting = _main.Crafting!;
