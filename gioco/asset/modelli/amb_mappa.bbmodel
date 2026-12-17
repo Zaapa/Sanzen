@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						29,
+						25,
+						30
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						24,
+						17,
+						25,
+						31
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						1,
+						28,
+						15
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						17,
+						29,
+						31
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						4,
+						24,
+						28,
+						25
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						17,
+						5,
+						31
+					]
+				}
+			},
+			"from": [
+				-12,
+				1,
+				7
+			],
+			"locked": false,
+			"name": "carta",
+			"origin": [
+				0.0,
+				8.0,
+				7.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				12,
+				15,
+				8
+			],
+			"type": "cube",
+			"uuid": "97a1890a-90e0-53b9-aa10-834ec2729d0a"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						16,
+						29,
+						18
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						21,
+						30,
+						23,
+						31
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						26,
+						28,
+						27
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						19,
+						26,
+						20
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						19,
+						27,
+						21
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						20,
+						17,
+						22,
+						18
+					]
+				}
+			},
+			"from": [
+				-13,
+				0,
+				6
+			],
+			"locked": false,
+			"name": "bastone_1",
+			"origin": [
+				0.0,
+				0.5,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				13,
+				1,
+				8
+			],
+			"type": "cube",
+			"uuid": "522c6486-a892-5ec7-8c79-48a919bdb8f1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						22,
+						27,
+						24
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						1,
+						23,
+						3,
+						24
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						6,
+						19,
+						32,
+						20
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						18,
+						31,
+						19
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						17,
+						29,
+						19
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						28,
+						26,
+						30,
+						27
+					]
+				}
+			},
+			"from": [
+				-13,
+				15,
+				6
+			],
+			"locked": false,
+			"name": "bastone_2",
+			"origin": [
+				0.0,
+				15.5,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				13,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "be552a5d-5def-5dcb-897e-e8969e26d901"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "e8a50f87-c1bd-5a2b-9c62-5e984981331a",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_mappa",
+	"outliner": [
+		{
+			"children": [
+				"97a1890a-90e0-53b9-aa10-834ec2729d0a",
+				"522c6486-a892-5ec7-8c79-48a919bdb8f1",
+				"be552a5d-5def-5dcb-897e-e8969e26d901"
+			],
+			"uuid": "e8a50f87-c1bd-5a2b-9c62-5e984981331a"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_mappa.png",
+			"relative_path": "amb_mappa.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "de641da9-b568-5095-901e-cd0c7203bc1e",
+			"uv_height": 32,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://r6145yk7qxm"
+path="res://.godot/imported/amb_insegna_porta_taverna.bbmodel-df8dc428985570ddd8534d49bdb5c57d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_porta_taverna.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_porta_taverna.bbmodel-df8dc428985570ddd8534d49bdb5c57d.scn"]
+
+[params]
+

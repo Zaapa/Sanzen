@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://srimhigj224"
+path="res://.godot/imported/amb_scaffale_alto_ferri.bbmodel-4ef6dbf9f36e468c8237fcf130262f68.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scaffale_alto_ferri.bbmodel"
+dest_files=["res://.godot/imported/amb_scaffale_alto_ferri.bbmodel-4ef6dbf9f36e468c8237fcf130262f68.scn"]
+
+[params]
+

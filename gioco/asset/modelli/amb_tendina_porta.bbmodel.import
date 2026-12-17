@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qcnnaksyw0vh"
+path="res://.godot/imported/amb_tendina_porta.bbmodel-2edb17163911e49c69732b02120e99cb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tendina_porta.bbmodel"
+dest_files=["res://.godot/imported/amb_tendina_porta.bbmodel-2edb17163911e49c69732b02120e99cb.scn"]
+
+[params]
+

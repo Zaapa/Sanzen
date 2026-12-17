@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://mthj0m462om7"
+path="res://.godot/imported/amb_vetrina_alchimista.bbmodel-937a9b8940ee85d6d2547bf8afc2ebd5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vetrina_alchimista.bbmodel"
+dest_files=["res://.godot/imported/amb_vetrina_alchimista.bbmodel-937a9b8940ee85d6d2547bf8afc2ebd5.scn"]
+
+[params]
+

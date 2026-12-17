@@ -1,0 +1,584 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						76,
+						64,
+						78
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						53,
+						66,
+						55,
+						68
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						78,
+						64,
+						80
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						76,
+						64,
+						78
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						71,
+						64,
+						73
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						43,
+						68,
+						45,
+						70
+					]
+				}
+			},
+			"from": [
+				-8,
+				60,
+				-1
+			],
+			"locked": false,
+			"name": "bastone",
+			"origin": [
+				24.0,
+				61.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				62,
+				1
+			],
+			"type": "cube",
+			"uuid": "4c084466-991a-58bc-a9e1-4a3726db66ad"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						36,
+						64,
+						37.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						35,
+						51,
+						36.0,
+						59
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						15,
+						64,
+						23
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						53,
+						64,
+						61
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						61,
+						64,
+						62.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						21,
+						5,
+						22.0,
+						13
+					]
+				}
+			},
+			"from": [
+				-8,
+				52,
+				-0.5
+			],
+			"locked": false,
+			"name": "balza",
+			"origin": [
+				24.0,
+				56.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				60,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "8dde69ce-48d1-5dbc-a5ec-848df8c2b711"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						50,
+						28,
+						58,
+						31.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						7,
+						14.0,
+						56
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						4,
+						19,
+						53
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						32,
+						3,
+						40,
+						52
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						51,
+						9,
+						59,
+						12.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						11,
+						4.0,
+						60
+					]
+				}
+			},
+			"from": [
+				-8,
+				3,
+				-1.5
+			],
+			"locked": false,
+			"name": "telo_1",
+			"origin": [
+				-4.0,
+				27.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0,
+				52,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "56ccb347-0d51-5241-b4d5-da8155da11c5"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						82,
+						12,
+						86
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						87,
+						6,
+						89
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						5,
+						94,
+						13,
+						96
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						8,
+						93,
+						16,
+						95
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						86,
+						14,
+						90
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						83,
+						13,
+						85
+					]
+				}
+			},
+			"from": [
+				-7,
+				20,
+				-2
+			],
+			"locked": false,
+			"name": "laccio_1",
+			"origin": [
+				-3.0,
+				21.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				22,
+				2
+			],
+			"type": "cube",
+			"uuid": "05c76a5e-c896-5c7c-ba76-d272b0cb8ef5"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						7,
+						20,
+						15,
+						23.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						14,
+						14,
+						17.0,
+						63
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						7,
+						0,
+						15,
+						49
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						37,
+						2,
+						45,
+						51
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						47,
+						21,
+						55,
+						24.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						6,
+						5.0,
+						55
+					]
+				}
+			},
+			"from": [
+				48,
+				3,
+				-1.5
+			],
+			"locked": false,
+			"name": "telo_2",
+			"origin": [
+				52.0,
+				27.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				56,
+				52,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "449b1cb0-9a45-5aa2-bdde-cb9d95ac1683"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						85,
+						11,
+						89
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						10,
+						90,
+						14,
+						92
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						85,
+						16,
+						87
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						86,
+						14,
+						88
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						4,
+						81,
+						12,
+						85
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						87,
+						5,
+						89
+					]
+				}
+			},
+			"from": [
+				47,
+				20,
+				-2
+			],
+			"locked": false,
+			"name": "laccio_2",
+			"origin": [
+				51.0,
+				21.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				55,
+				22,
+				2
+			],
+			"type": "cube",
+			"uuid": "b9315eaf-48c9-5da7-9766-666574c42b68"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "caeaa829-6956-52c6-8ba7-2f994f51eb06",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_tenda_retro",
+	"outliner": [
+		{
+			"children": [
+				"4c084466-991a-58bc-a9e1-4a3726db66ad",
+				"8dde69ce-48d1-5dbc-a5ec-848df8c2b711",
+				"56ccb347-0d51-5241-b4d5-da8155da11c5",
+				"05c76a5e-c896-5c7c-ba76-d272b0cb8ef5",
+				"449b1cb0-9a45-5aa2-bdde-cb9d95ac1683",
+				"b9315eaf-48c9-5da7-9766-666574c42b68"
+			],
+			"uuid": "caeaa829-6956-52c6-8ba7-2f994f51eb06"
+		}
+	],
+	"resolution": {
+		"height": 96,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 96,
+			"id": "0",
+			"internal": true,
+			"name": "amb_tenda_retro.png",
+			"relative_path": "amb_tenda_retro.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "a72dd2dd-483e-5133-bed5-1c0ad97ac64c",
+			"uv_height": 96,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

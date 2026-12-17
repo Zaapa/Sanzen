@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://gtmk40hi5n75"
+path="res://.godot/imported/amb_merce_ammassata.bbmodel-a08ab95bdc5fac3a4b53054330b6bfc6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_merce_ammassata.bbmodel"
+dest_files=["res://.godot/imported/amb_merce_ammassata.bbmodel-a08ab95bdc5fac3a4b53054330b6bfc6.scn"]
+
+[params]
+

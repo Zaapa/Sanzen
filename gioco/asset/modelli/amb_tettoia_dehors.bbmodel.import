@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://l8klf77v33oa"
+path="res://.godot/imported/amb_tettoia_dehors.bbmodel-cab599389cf85936d60ff319214a8a82.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_tettoia_dehors.bbmodel"
+dest_files=["res://.godot/imported/amb_tettoia_dehors.bbmodel-cab599389cf85936d60ff319214a8a82.scn"]
+
+[params]
+

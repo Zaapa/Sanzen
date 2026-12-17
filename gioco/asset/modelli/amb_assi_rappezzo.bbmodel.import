@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qcbst0xtqekb"
+path="res://.godot/imported/amb_assi_rappezzo.bbmodel-8aa9f7ceea4a25d846c90fb72f706dac.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_assi_rappezzo.bbmodel"
+dest_files=["res://.godot/imported/amb_assi_rappezzo.bbmodel-8aa9f7ceea4a25d846c90fb72f706dac.scn"]
+
+[params]
+

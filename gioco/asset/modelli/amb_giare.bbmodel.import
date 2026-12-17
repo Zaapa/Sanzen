@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ehxm5f1qaqr2"
+path="res://.godot/imported/amb_giare.bbmodel-d3d157d556e248b578df6970333c3c39.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_giare.bbmodel"
+dest_files=["res://.godot/imported/amb_giare.bbmodel-d3d157d556e248b578df6970333c3c39.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://j25bmx02n7w1"
+path="res://.godot/imported/amb_insegna_porta_bottega.bbmodel-6f52d83ab2ddad1f172402208bd121da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_porta_bottega.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_porta_bottega.bbmodel-6f52d83ab2ddad1f172402208bd121da.scn"]
+
+[params]
+

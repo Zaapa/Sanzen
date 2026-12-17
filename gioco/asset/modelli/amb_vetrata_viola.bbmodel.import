@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://jgyvej47grv3"
+path="res://.godot/imported/amb_vetrata_viola.bbmodel-b405771e2640c6ef608a8ea671b937c9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vetrata_viola.bbmodel"
+dest_files=["res://.godot/imported/amb_vetrata_viola.bbmodel-b405771e2640c6ef608a8ea671b937c9.scn"]
+
+[params]
+

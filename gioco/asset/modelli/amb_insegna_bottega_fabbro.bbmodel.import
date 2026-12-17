@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://j0cw3xxrxdxg"
+path="res://.godot/imported/amb_insegna_bottega_fabbro.bbmodel-4e6bf3853f88860e65423842c513c7b6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_bottega_fabbro.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_bottega_fabbro.bbmodel-4e6bf3853f88860e65423842c513c7b6.scn"]
+
+[params]
+
