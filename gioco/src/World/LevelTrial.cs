@@ -54,6 +54,9 @@ public partial class LevelTrial : Node
     // Ciò che chi decide ha fatto nascere nel piano aperto: se ne va col piano.
     private readonly List<Node3D> _spawned = [];
     private readonly List<int> _dropped = [];
+
+    // I luoghi di prima che restano ancora un poco (Leave).
+    private readonly List<Node3D> _leaving = [];
     private DungeonFloorPlaces? _floors;
 
     private TestPlay Place => GetParent<TestPlay>();
@@ -204,6 +207,12 @@ public partial class LevelTrial : Node
         // Un piano non ha manichini: quello di prima può restare un poco, senza due manichini con lo stesso nome.
         var linger = Shown is not null && (floor is not null || Floors?.FloorOf(Level?.Plan.Level.Name ?? string.Empty) is not null);
         var corner = linger && Mathf.IsEqualApprox(Shown!.Position.X, CornerX) ? OtherCornerX : CornerX;
+
+        // Un luogo che resta ancora sull'angolo che si riusa (tre aperture in pochi secondi) se ne va subito: mai due luoghi nello stesso posto.
+        foreach (var old in _leaving.Where(old => IsInstanceValid(old) && Mathf.IsEqualApprox(old.Position.X, corner)).ToList())
+        {
+            Free(old);
+        }
         var shown = new Node3D { Name = "TrialPlace", Position = new Vector3(corner, 0f, 0f) };
         shown.AddChild(level);
         Invite(plan, level, shown);
@@ -255,13 +264,20 @@ public partial class LevelTrial : Node
     {
         before.Name = "TrialPlaceLeaving";
         before.Visible = false;
-        GetTree().CreateTimer(LingerSeconds).Timeout += () =>
+        _leaving.Add(before);
+        GetTree().CreateTimer(LingerSeconds).Timeout += () => Free(before);
+    }
+
+    private void Free(Node3D old)
+    {
+        _leaving.Remove(old);
+        if (!IsInstanceValid(old) || old.IsQueuedForDeletion())
         {
-            if (IsInstanceValid(before))
-            {
-                before.QueueFree();
-            }
-        };
+            return;
+        }
+
+        old.GetParent()?.RemoveChild(old);
+        old.QueueFree();
     }
 
     // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, e le pile del bottino, per tutti. Dopo che i corpi del piano

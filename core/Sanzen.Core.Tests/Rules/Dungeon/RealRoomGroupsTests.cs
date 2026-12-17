@@ -59,6 +59,14 @@ public class RealRoomGroupsTests
     }
 
     [Fact]
+    public void AVariantThatIsNotThere_FallsBackToItsRoom()
+    {
+        Assert.Equal("rv_anse_v1", RealRooms.VariantOf("rv_anse", 1));
+        Assert.Equal("rv_anse", RealRooms.VariantOf("rv_anse", 0));
+        Assert.Equal("rv_anse", RealRooms.VariantOf("rv_anse", 9));
+    }
+
+    [Fact]
     public void AFloorOfRocciaViva_AndOneOfCera_AreComposedFromTheRealRooms()
     {
         var simulation = SimulationBuilder.CreateStandard(LevelSample.Content).Build();
@@ -80,64 +88,29 @@ public class RealRoomGroupsTests
 }
 
 /// <summary>
-/// I gruppi di stanze veri dai file del gioco (SNZ-170), come li carica il gioco (<c>gioco/src/World/DungeonFloorPlaces.cs</c>): la forma di
-/// ogni pezzo viene dal suo <c>.livello</c> (<see cref="LevelOutline"/>), il resto da <c>gruppo.json</c>.
+/// I gruppi di stanze e i piani veri dai file del gioco (SNZ-170), con <see cref="DungeonFloorBirth"/>, lo stesso che usa il gioco
+/// (<c>gioco/src/World/DungeonFloorPlaces.cs</c>): qui si danno solo i file.
 /// </summary>
 internal static class RealRooms
 {
     private static readonly Lazy<LevelLibrary> Loaded = new(() => LevelLibrary.Load(LevelCheckTests.GameFiles, LevelSample.Content).Value);
 
+    private static readonly Lazy<DungeonFloorBirth> Birth = new(() => new DungeonFloorBirth(
+        SimulationBuilder.CreateStandard(LevelSample.Content).Build(),
+        Loaded.Value,
+        name => Path.Combine(RepositoryPaths.Root, "gioco", "livelli", "stanze", name, "gruppo.json") is var path && File.Exists(path) ? File.ReadAllText(path) : null));
+
     public static LevelLibrary Library => Loaded.Value;
 
-    public static string VariantName(string piece, int variant) => variant == 0 ? piece : $"{piece}_v{variant}";
+    public static string VariantName(string piece, int variant) => DungeonFloorBirth.VariantName(piece, variant);
 
-    public static Sanzen.Core.Common.Result<RoomGroup> Group(string name)
-    {
-        var json = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "gioco", "livelli", "stanze", name, "gruppo.json"));
-        return RoomGroup.Read(name, json, ShapeOf, LevelSample.Content.Parameters.Dungeon.Floor);
-    }
+    public static string VariantOf(string piece, int variant) => Birth.Value.VariantOf(piece, variant);
+
+    public static Sanzen.Core.Common.Result<RoomGroup> Group(string name) => Birth.Value.Group(name);
 
     public static IReadOnlyList<RoomGroup> Groups(BiomeDef biome) => [.. biome.Themes.Select(theme => Group(theme.RoomGroup).Value)];
 
-    /// <summary>
-    /// Il piano <paramref name="floor"/> della settimana <paramref name="week"/> messo insieme dalle stanze vere, come lo fa il gioco: la prima
-    /// composizione, fra quelle dei tentativi, i cui pezzi stanno nel mondo senza sovrapporsi.
-    /// </summary>
-    public static (FloorLayout Layout, Level? Level) Floor(BiomeDef biome, long week, int floor)
-    {
-        var simulation = Sanzen.Core.Sim.SimulationBuilder.CreateStandard(LevelSample.Content).Build();
-        var groups = Groups(biome);
-        var theme = biome.ThemeOn(floor)!;
-        var dressing = new FloorDressing(theme.Pieces.Wall.Value, theme.Pieces.Floor.Value, theme.Pieces.Ceiling.Value,
-            [.. theme.Pieces.BreakablesOrNone.Select(piece => piece.Value)], [.. theme.LootOrNone.Select(loot => new FloorLoot(loot.ItemId.Value, loot.Count, loot.Weight))]);
-        FloorLayout? layout = null;
-        for (var attempt = 0; attempt < Attempts; attempt++)
-        {
-            layout = simulation.ComposeFloor(new FloorSeed(week + (attempt * AttemptStride), floor), biome, groups).Value;
-            var parts = layout.Rooms.Select(room => new FloorPart(VariantName(room.Piece, room.Variant), room.Turns,
-                [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables)).ToList();
-            var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
-            var place = new DungeonFloors(biome).PlaceOf(floor);
-            if (FloorAssembly.Build(place, theme.Surroundings, unchecked((int)((week * 31) + floor)), parts, joins, dressing, Library.Get) is { } level)
-            {
-                return (layout, level);
-            }
-        }
-
-        return (layout!, null);
-    }
-
-    private const int Attempts = 16;
-    private const long AttemptStride = 1L << 32;
-
-    private static RoomShape? ShapeOf(string name)
-    {
-        if (!Library.TryGet(name, out var level))
-        {
-            return null;
-        }
-
-        var outline = LevelOutline.Of(level);
-        return new RoomShape([.. outline.Exits.Select(side => (RoomSide)(int)side)], outline.Enemies, outline.Loot, outline.Breakables);
-    }
+    /// <summary>Il piano <paramref name="floor"/> della settimana <paramref name="week"/>, come lo fa nascere il gioco.</summary>
+    public static (FloorLayout Layout, Level? Level) Floor(BiomeDef biome, long week, int floor) =>
+        Birth.Value.Floor(biome, week, floor) is { IsSuccess: true } born ? (born.Value.Layout, born.Value.Level) : (null!, null);
 }
