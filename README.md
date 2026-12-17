@@ -287,6 +287,7 @@ da Git Bash).
 | `test-tempo` | test di livello 3 dell'ora uguale per tutti (SNZ-23): un ospite e due client headless su `127.0.0.1`, uno con ritardo e perdite, e un giorno di gioco intero (sotto) |
 | `test-gruppo` | test di livello 3 di SNZ-130: un ospite e due client headless su `127.0.0.1`; F7 e F6 dell'ospite portano tutti nel campo e nel dungeon campione (sotto) |
 | `test-console` | test di livello 3 di SNZ-213: un ospite e due client headless su `127.0.0.1`; i comandi della console passano dall'ospite, e chi non ha i comandi di prova è rifiutato (sotto) |
+| `test-costruire` | test di livello 3 di SNZ-26: un ospite e un client headless su `127.0.0.1`; il client costruisce la Fucina su un lotto del campo base, decide l'ospite, e rientrando la ritrova (sotto) |
 | `test-interfaccia` | test di livello 2 di SNZ-75: il tema «Forgia» è quello del progetto, lo schermo di base è 1920×1080, le scene non ritoccano colori né caratteri, e su ogni schermata di oggi i testi sono da 24 px in su, niente esce dallo schermo a 1280×720, 1920×1080 e 2560×1440 e il focus del controller è color brace. Con `-Catture` salva le catture in `build/da-guardare/forgia/` |
 | `test-combattimento` | test di livello 3 del combattimento deciso dall'ospite: un ospite e tre client headless su `127.0.0.1`, con la rete rallentata di 150 ms (sotto) |
 
@@ -437,6 +438,20 @@ con un luogo di una sottocartella di `gioco/livelli/`: l'oggetto entra nel suo i
 luogo e ci porta tutti, anche `senza`. `senza` non ha la console; manda lo stesso una richiesta, e l'ospite la rifiuta e glielo dice.
 Parametri: `-Porta` (default 58340, usa le due seguenti), `-Cartella` (default `build/prove-console`, si svuota a ogni corsa),
 `-TimeoutSec` (default 240), `-SenzaImport`. Log in `build/log/test-console-*.log`.
+
+### La prova della costruzione in rete (`test-costruire`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File strumenti\test-costruire.ps1
+```
+
+oppure `./strumenti/test-costruire.sh`. Senza finestre e solo sul loopback (`gioco/test/rete/build_probe.tscn`, con la scena principale
+vera e i comandi di prova): l'ospite apre la partita dal campo base vero; il client `cliente` entra, prende monete e minerale con `dai`,
+chiede il Laboratorio senza abbastanza (l'ospite rifiuta, niente cambia), poi la Fucina sul lotto `18_38`: l'ospite la costruisce, il costo è
+tolto al cliente, tutti e due vedono l'edificio sul lotto e la partita salvata dell'ospite lo porta; la Fucina di nuovo è rifiutata. Poi
+`ritorno`, con la cartella di `cliente`, rientra e trova la Fucina e le monete rimaste.
+Parametri: `-Porta` (default 58380, usa le due seguenti), `-Cartella` (default `build/prove-costruire`, si svuota a ogni corsa),
+`-TimeoutSec` (default 240), `-SenzaImport`. Log in `build/log/test-costruire-*.log`.
 
 ### La prova della sincronizzazione (`test-sync`)
 

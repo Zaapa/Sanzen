@@ -84,6 +84,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
                 Layer = marker.Layer + lift,
                 Z = atZ + cells.Min(cell => cell.Z),
                 Side = marker.Side is { } side ? QuarterTurn.Side(side, quarter) : null,
+                Quarter = (marker.Quarter + quarter) % 4,
             };
             _markers.Add(turned);
             if (marker.Light is { } light)

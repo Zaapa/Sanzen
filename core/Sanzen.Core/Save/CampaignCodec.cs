@@ -18,7 +18,7 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [] });
+        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [], BaseCamp = campaign.BaseCamp ?? CampaignBaseCamp.Empty });
     }
 
     /// <summary>
@@ -29,7 +29,8 @@ public static class CampaignCodec
     /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
     /// un errore: vale quello di partenza (SNZ-121). Neanche una pila dell'inventario senza posto, fuori dalla griglia o sopra un'altra
     /// (SNZ-198): va nel primo posto libero dove entra, in ordine di lettura, e se non entra da nessuna parte aspetta a terra al campo
-    /// base (<see cref="Campaign.BaseCampGround"/>).
+    /// base (<see cref="Campaign.BaseCampGround"/>). Le strutture del campo base (SNZ-26) sono di <c>strutture.json</c>, su lotti col nome, e
+    /// né un lotto né una struttura si ripetono.
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -46,6 +47,7 @@ public static class CampaignCodec
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
         RequireNoNull(read.Value.BaseCampGround ?? [], "baseCampGround", missing);
+        RequireNoNull(read.Value.BaseCamp?.Plots ?? [], "baseCamp.plots", missing);
         foreach (var (character, index) in read.Value.Characters.Select((character, index) => (character, index)).Where(pair => pair.character is not null))
         {
             RequireNoNull(character.Inventory, $"characters[{index}].inventory", missing);
@@ -116,6 +118,7 @@ public static class CampaignCodec
             CheckStack(content, ground[item], $"baseCampGround[{item}]", unknown);
         }
 
+        CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
         if (unknown.Count > 0)
         {
             return Result<Campaign>.Failure(unknown);
@@ -134,6 +137,7 @@ public static class CampaignCodec
                 Inventory = InGrid(content, character.Inventory, leftOver),
             })],
             BaseCampGround = leftOver,
+            BaseCamp = read.Value.BaseCamp ?? CampaignBaseCamp.Empty,
         });
     }
 
@@ -176,6 +180,29 @@ public static class CampaignCodec
         }
 
         return placed;
+    }
+
+    /// <summary>SNZ-26: ogni struttura costruita è nei dati e su un lotto col nome; un lotto ha una struttura sola, e una struttura sta su un lotto solo.</summary>
+    private static void CheckBaseCamp(ContentDb content, CampaignBaseCamp baseCamp, List<Error> unknown)
+    {
+        for (var index = 0; index < baseCamp.Plots.Count; index++)
+        {
+            var (plot, field) = (baseCamp.Plots[index], $"baseCamp.plots[{index}]");
+            if (string.IsNullOrWhiteSpace(plot.PlotId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.plotId: un lotto senza nome"));
+            }
+            else if (baseCamp.Plots.Take(index).Any(earlier => earlier.PlotId == plot.PlotId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.plotId: sul lotto '{plot.PlotId}' c'è già una struttura"));
+            }
+
+            Check(content, plot.StructureId, $"{field}.structureId", unknown);
+            if (baseCamp.Plots.Take(index).Any(earlier => earlier.StructureId == plot.StructureId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.structureId: '{plot.StructureId.Value}' è già costruita"));
+            }
+        }
     }
 
     // SNZ-23: prima che il tempo scorresse ogni partita si salvava alla prima mezzanotte, e riaprirebbe al buio. Oggi una partita nuova
