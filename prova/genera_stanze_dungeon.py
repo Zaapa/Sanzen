@@ -918,10 +918,10 @@ ARGOMENTI = {
 
 
 def pianta_roccia_viva(chiave, tipo, pianta, seme):
-    """La pianta di Roccia viva di SNZ-242: la galleria, le brecce e il nido. Senza voce in NATURA, o per ingresso e passaggio (le prove
-    contano le loro uscite e i loro punti), la pianta di prima."""
-    natura = NATURA.get(chiave, {})
-    if chiave in ('ingresso', 'passaggio') or chiave == 'arena':
+    """La pianta di Roccia viva di SNZ-242: la galleria, le brecce e il nido. Senza voce in NATURA (l'arena, che il primo dungeon non usa),
+    la pianta di prima. Ingresso e passaggio tengono misure e uscite (le prove le contano), e prendono solo le brecce."""
+    natura = NATURA.get(chiave)
+    if not natura:
         return pianta
     if natura.get('galleria'):
         larga, lunga, nucleo, uscite, anse, smusso = ARGOMENTI[chiave]
