@@ -63,6 +63,9 @@ public partial class ThirdPersonCamera : Camera3D
     private const float UnderEase = 25f;
     private const float UnderEnd = 0.05f;
 
+    // Sotto questa distanza in piano il nemico agganciato è sopra o sotto la testa: la direzione non si sa, e lo sguardo resta.
+    private const float LockNearMeters = 0.3f;
+
     private static readonly StringName SwapShoulderAction = "camera_swap_shoulder";
     private static readonly StringName FrontViewAction = "camera_front_view";
     private static readonly StringName AimLeft = "aim_left";
@@ -291,6 +294,24 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>Quanto dura il mezzo giro della vista frontale, e quello del ritorno.</summary>
     [Export]
     public float FrontSeconds { get; set; }
+
+    /// <summary>
+    /// In quanto la camera si porta sul nemico agganciato (SNZ-267), in 1/s: a ogni fotogramma copre la parte 1 − e^(−rate·Δt) di ciò che manca,
+    /// così l'aggancio arriva morbido e lo segue senza scatti.
+    /// </summary>
+    [Export]
+    public float LockTurnRate { get; set; }
+
+    /// <summary>Di quanti gradi si guarda sotto il nemico agganciato (negativo: più in basso), perché la testa del personaggio non lo copra.</summary>
+    [Export]
+    public float LockPitchDegrees { get; set; }
+
+    /// <summary>
+    /// Il punto del nemico agganciato (SNZ-267), o <c>null</c>: lo dice <see cref="LockOnKeeper"/>. Finché c'è la camera lo segue da sé, e il mouse e
+    /// la levetta non la girano (nella vista frontale sì, come sempre); il corpo si gira con lo sguardo (<see cref="BodyYaw"/>). Tolto, la camera resta
+    /// dove si trova: torna libera senza scatti.
+    /// </summary>
+    public Vector3? LockedAt { get; set; }
 
     /// <summary>La spalla scelta: 1 la destra, -1 la sinistra.</summary>
     public int Shoulder { get; private set; } = 1;
@@ -653,6 +674,11 @@ public partial class ThirdPersonCamera : Camera3D
             Turn(degrees * (Mathf.Pi / 180f), CameraOptions.Current.StickSensitivity);
         }
 
+        if (LockedAt is { } locked)
+        {
+            FollowLock(locked, (float)delta);
+        }
+
         Place((float)delta);
         Crosshair.Visible = HasCrosshair;
     }
@@ -760,6 +786,12 @@ public partial class ThirdPersonCamera : Camera3D
 
     private void Turn(Vector2 radians, double sensitivity)
     {
+        // Agganciati, lo sguardo lo porta il nemico: il mouse e la levetta non lo contrastano (SNZ-267).
+        if (LockedAt is not null && !FrontView)
+        {
+            return;
+        }
+
         radians *= (float)sensitivity * Mathf.Lerp(1f, WeaponSensitivity, WeaponShare);
         if (CameraOptions.Current.InvertY)
         {
@@ -774,6 +806,22 @@ public partial class ThirdPersonCamera : Camera3D
         {
             SetLook(_yaw + radians.X, _pitch + radians.Y);
         }
+    }
+
+    // Lo sguardo va verso il nemico agganciato (SNZ-267), dalla testa, un poco più in basso; se è quasi sopra o sotto, resta com'è.
+    private void FollowLock(Vector3 at, float delta)
+    {
+        var way = at - Head;
+        var flat = new Vector2(way.X, way.Z).Length();
+        if (flat < LockNearMeters)
+        {
+            return;
+        }
+
+        var share = 1f - Mathf.Exp(-LockTurnRate * delta);
+        var yaw = Mathf.Atan2(-way.X, -way.Z);
+        var pitch = ClampPitch(Mathf.Atan2(way.Y, flat) + Mathf.DegToRad(LockPitchDegrees));
+        SetLook(Mathf.LerpAngle(_yaw, yaw, share), Mathf.Lerp(_pitch, pitch, share));
     }
 
     private void Place(float delta)

@@ -125,6 +125,19 @@ internal static class ParametersReader
                     $"{parameters.Combat.SpentSlowdown.ToString(CultureInfo.InvariantCulture)} ∉ [1, {CombatParameters.MostSpentSlowdown.ToString(CultureInfo.InvariantCulture)}]");
             }
 
+            RequirePositive(parameters.Combat.LockOnRange, Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnRange)), Report);
+            if (!(parameters.Combat.LockOnKeepRange >= parameters.Combat.LockOnRange && double.IsFinite(parameters.Combat.LockOnKeepRange)))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnKeepRange)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.LockOnKeepRange.ToString(CultureInfo.InvariantCulture)} ∉ [lockOnRange, ∞)");
+            }
+
+            if (!(parameters.Combat.LockOnArcDegrees is > 0 and <= 360))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnArcDegrees)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.LockOnArcDegrees.ToString(CultureInfo.InvariantCulture)} ∉ (0, 360]");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))
