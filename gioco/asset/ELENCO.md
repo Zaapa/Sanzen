@@ -213,6 +213,20 @@ scene (`ClassOutfits`).
 Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la
 spada e di (−28, 20, 60) l'arco. Dove stanno riposte le armi lo calcola `genera_classi.py` (`riponi`), che ne stampa le trasformate per le scene.
 
+### La pergamena della mappa (SNZ-243)
+
+La scrive `prova/genera_pergamena.py`, modello e clip insieme; `--misure` stampa prese, pieghe e dove sta la mappa, senza scrivere. Render in
+`mockups/proposte/snz-243/pergamena/`. Misure a scala 0,75.
+
+| File | Triangoli | Uso |
+|---|---|---|
+| `mod_pergamena_mappa` (`.png`, `_disegno.png`) | 132 | La pergamena aperta: due rulli di legno coi pomi scuri e la carta arrotolata attorno, e il foglio fra i due. Si tiene per i manici in basso. Tre ossa: `pezzo` (il rullo destro, origine nel pugno sull'asse del rullo), `foglio` (perno sul bordo destro, x = −1) e `rullo_l` (asse a x = −14). Il dietro del foglio (−Z), che vedono gli altri, ha il disegno sbiadito. **L'area della mappa** è la faccia +Z del cubo `carta`, la sola con la seconda texture (`mod_pergamena_mappa_disegno.png`, 12 × 8 texel, la carta chiara e piatta): la superficie si chiama come il PNG e il gioco ne cambia il materiale. 12 × 8 unità (0,56 × 0,38 m), x da −13 a −1, y da 1,5 a 9,5; UV da 0 a 1 su tutta la faccia, (0, 0) in alto a sinistra per chi legge, u verso la mano destra (+X), v verso le mani (−Y). `socket_mappa` (in `foglio`) è il centro, (−7; 5,5; 0,5), con +Z fuori dalla faccia, +Y verso la cima e +X a destra. Si chiude da codice: il foglio scala in X di `s` e `rullo_l` va avanti in X di 12·(1 − s) unità; s = 0, arrotolata, i rulli si toccano. |
+| `base_animazioni.bbmodel`: la mappa | — | Solo busto, testa e braccia, come lo scudo: le gambe restano quelle del passo. `map_hold` (2,4 s, ciclo): le braccia ferme, i pugni a ±7 unità, a 22,5 da terra e 9 davanti (±0,33 m, 1,05 m e 0,42 m), la pergamena inclinata di 40° con la cima via da chi legge; il busto dritto e fermo, la testa china di 25° che scorre la mappa (±4°). Il centro della mappa sta a 0,42 m dagli occhi della prima persona, 44° sotto l'orizzonte, con la faccia a 4° dallo sguardo. `map_draw` (0,667 s, si ferma sull'ultima posa): la destra va al fianco, **la pergamena arrotolata compare a 0,167 s**, sale davanti al petto (0,4 s) dove la prende la sinistra, e **le mani la aprono da 0,4 a 0,667 s**: s = smoothstep((t − 0,4)/0,267). `map_stow` (0,667 s, si ferma sull'ultima posa) è `map_draw` al contrario: si chiude da 0 a 0,267 s, sparisce a 0,5 s, a 0,667 s si è nella posa di `idle`. Tutto entro BendLimits (la mano destra a 59°). |
+
+La pergamena si monta sulla mano destra con un `BoneAttachment3D` su `hand_r`, come la spada: 2,5 unità sotto il perno della mano, con
+`Transform3D(0.986286, 0.165048, 0, 0, 0, 1, 0.165048, -0.986286, 0, 0, -0.15625, 0)` nella misura del modello; il rullo sinistro va
+nella mano sinistra da sé, nelle tre clip.
+
 ### Barbe e baffi (SNZ-151)
 
 Li scrive `prova/genera_vestiti.py`; `prova/guarda_barbe.py` li controlla con ogni faccia, capigliatura e animazione, e li monta addosso in
