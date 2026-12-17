@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Sanzen.Core.Levels;
 using Sanzen.Gameplay.Interactions;
@@ -22,6 +23,9 @@ public partial class PlotHint : CanvasLayer
     /// <summary>Da quanti metri dal bordo del lotto si vede.</summary>
     public float Reach { get; set; }
 
+    /// <summary>Se c'è ancora qualcosa da costruire: senza, «Lotto libero» non si legge. Senza, sì.</summary>
+    public Func<bool>? Offered { get; set; }
+
     private Label? _label;
 
     /// <summary>L'etichetta, cercata una volta: è figlia di questo nodo, e se ne va con lui.</summary>
@@ -32,6 +36,6 @@ public partial class PlotHint : CanvasLayer
     public void Refresh()
     {
         var at = Level.ToLocal(Player.GlobalPosition);
-        Label.Visible = Invite.Chosen is null && Invite.CanAct?.Invoke() != false && Plots.Near(Level.Plan.Markers, at.X, at.Z, Reach) is not null;
+        Label.Visible = Offered?.Invoke() != false && Invite.Chosen is null && Invite.CanAct?.Invoke() != false && Plots.Near(Level.Plan.Markers, at.X, at.Z, Reach) is not null;
     }
 }

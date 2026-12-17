@@ -50,6 +50,9 @@ public partial class GamePlaces : Node3D, IMatchPlaces
     /// </summary>
     public Func<string, IReadOnlyDictionary<string, string>>? BuiltOn { get; set; }
 
+    /// <summary>Se c'è ancora qualcosa da costruire sui lotti: senza, i lotti liberi non invitano e non dicono «Lotto libero». Di base sì; lo aggiorna chi sa le strutture quando cambiano.</summary>
+    public bool CanBuild { get; set; } = true;
+
     /// <summary>Il luogo in cui si trova il personaggio di questo PC; <c>null</c> nella scena di prova.</summary>
     public GamePlace? Current { get; private set; }
 
@@ -242,6 +245,11 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level))];
         (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, Reach);
+        foreach (var spot in invite.Spots.Where(spot => spot.Marker?.Kind == LevelMarkerKind.Plot))
+        {
+            spot.Offered = () => CanBuild;
+        }
+
         foreach (var follower in invite.Spots.Select(spot => spot.GetNodeOrNull<PlotSpotFollower>(nameof(PlotSpotFollower))).OfType<PlotSpotFollower>())
         {
             follower.Player = Place.Player;
@@ -250,7 +258,7 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         invite.CanAct = () => level.Visible && Pointer is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
         level.AddChild(invite);
         var plots = GameScenes.Instantiate<PlotHint>(PlotHint.Scene);
-        (plots.Level, plots.Player, plots.Invite, plots.Reach) = (level, Place.Player, invite, Reach);
+        (plots.Level, plots.Player, plots.Invite, plots.Reach, plots.Offered) = (level, Place.Player, invite, Reach, () => CanBuild);
         level.AddChild(plots);
     }
 
