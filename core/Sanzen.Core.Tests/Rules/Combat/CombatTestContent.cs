@@ -22,6 +22,9 @@ internal static class CombatTestContent
     public static readonly AbilityId Shot = new("test_shot");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
+
+    /// <summary>Una pozione senza cura, con un modificatore a tempo (SNZ-28).</summary>
+    public static readonly ItemId Vigor = new("test_vigor");
     public static readonly ItemId Ore = new("test_ore");
     public static readonly ItemId Sword = new("test_sword");
     public static readonly ItemId Armor = new("test_armor");
@@ -50,6 +53,8 @@ internal static class CombatTestContent
           { "id": "test_ore", "kind": "resource", "maxStack": 10 },
           { "id": "test_potion", "kind": "potion", "maxStack": 10, "heal": 30 },
           { "id": "test_elixir", "kind": "potion", "maxStack": 5, "heal": 60 },
+          { "id": "test_vigor", "kind": "potion", "maxStack": 10,
+            "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 30 } ] },
           { "id": "test_sword", "kind": "weapon", "damage": 6 },
           { "id": "test_armor", "kind": "armor", "damageReduction": 2 }
         ] }

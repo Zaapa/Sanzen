@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Gameplay;
@@ -30,6 +31,8 @@ namespace Sanzen.Net;
 /// <para>Oggetti (RF-13): le pile a terra sono entità (<see cref="GroundItem"/>); lasciarle, raccoglierle e dare
 /// a un compagno lo decide <see cref="Items"/>, e qui ci sono le RPC che portano le richieste e le risposte, e
 /// l'elenco dei personaggi presenti (<see cref="Present"/>).</para>
+/// <para>Nodi di risorse e distruttibili (SNZ-34): i loro segni sono entità, e usare un nodo è chiederne la raccolta; decide
+/// <see cref="Gathering"/>.</para>
 /// <para>Combattimento (SNZ-92): lo decide <see cref="Combat"/>, e qui ci sono le RPC delle richieste (l'abilità, la
 /// pozione), dei no, dei gesti, della vita di tutti e del livello di ognuno.</para>
 /// <para>Luoghi di prova in gruppo (SNZ-130): coi comandi di prova l'ospite porta tutti in un luogo di prova (<see cref="Gather"/>), ognuno
@@ -104,6 +107,12 @@ public partial class MatchSync : Node
 
     /// <summary>Le pile che aspettano a terra al campo base (SNZ-198); <c>null</c> se la scena non le segue.</summary>
     public MatchLeftovers? Leftovers { get; set; }
+
+    /// <summary>Le strutture costruite sui lotti del campo base (SNZ-26); le mette <c>Main</c> aprendo la scena. Senza, i client non le sanno.</summary>
+    public MatchBaseCamp? BaseCamp { get; set; }
+
+    /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
+    public MatchGathering? Gathering { get; set; }
 
     /// <summary>
     /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
@@ -256,6 +265,7 @@ public partial class MatchSync : Node
         Combat?.Open();
         Deaths?.Open();
         Knockouts?.Open();
+        Gathering?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -294,6 +304,7 @@ public partial class MatchSync : Node
         Combat?.Close();
         Deaths?.Close();
         Knockouts?.Close();
+        Gathering?.Close();
         if (_listening)
         {
             _listening = false;
@@ -313,6 +324,7 @@ public partial class MatchSync : Node
         Falls?.Step();
         Knockouts?.Step(delta);
         Leftovers?.Step();
+        Gathering?.Step();
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -488,6 +500,12 @@ public partial class MatchSync : Node
             return;
         }
 
+        if (Gathering is { } gathering && _entities.TryGetValue(id, out var spot) && spot is Gameplay.Gathering.GatheringMark mark)
+        {
+            gathering.Decide(peer, id, mark);
+            return;
+        }
+
         if (TakeEntity(id, peer) != ClaimResult.Claimed)
         {
             // Chi arriva secondo riceve un no senza parole: l'oggetto sparisce anche per lui.
@@ -603,6 +621,51 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Le strutture che hanno un deposito (SNZ-216): l'ospite li dice tutti a chi entra. Lo mette <c>Main</c> coi dati.</summary>
+    public IReadOnlyList<StructureId> StoreStructures { get; set; } = [];
+
+    /// <summary>Il giocatore di questo PC chiede di prendere dal deposito di una struttura (SNZ-216); decide l'ospite.</summary>
+    public void RequestStoreTake(StoreTake take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        if (_decides)
+        {
+            Items?.DecideStoreTake(HostPeer, take);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.TakeFromStore, take.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: un deposito com'è adesso, al client <paramref name="peer"/> (SNZ-216).</summary>
+    public void SendStore(int peer, StoreContents contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        Send(peer, MethodName.ShowStore, contents.ToBytes());
+    }
+
+    /// <summary>Il giocatore di questo PC chiede di costruire su un lotto del campo base (SNZ-26); decide l'ospite.</summary>
+    public void RequestBuild(BuildRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideBuild(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.BuildStructure, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: le strutture del campo base, al client <paramref name="peer"/> (SNZ-26).</summary>
+    public void SendBaseCamp(int peer, BaseCampUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowBaseCamp, update.ToBytes());
+    }
+
     /// <summary>Il giocatore di questo PC chiede di prendere da un corpo (SNZ-43); decide l'ospite.</summary>
     public void RequestCorpseTake(CorpseTake take)
     {
@@ -673,12 +736,15 @@ public partial class MatchSync : Node
         }
     }
 
-    /// <summary>Sul client: il personaggio beve la prima pozione, e decide l'ospite; la risposta è un cambio dell'inventario.</summary>
-    public void RequestPotion()
+    /// <summary>
+    /// Sul client: il personaggio beve una <paramref name="potion"/> (SNZ-220, protocollo 29: quella del posto del rombo), e decide
+    /// l'ospite; la risposta è un cambio dell'inventario.
+    /// </summary>
+    public void RequestPotion(ItemId potion)
     {
         if (IsClient && _hostInWorld)
         {
-            RpcId(HostPeer, MethodName.DrinkPotion);
+            RpcId(HostPeer, MethodName.DrinkPotion, potion.Value);
         }
     }
 
@@ -870,6 +936,8 @@ public partial class MatchSync : Node
             Combat?.Welcome(peer);
             Clock?.Welcome(peer);
             Faces?.Welcome(peer);
+            BaseCamp?.Welcome(peer);
+            Items?.WelcomeStores(peer, StoreStructures);
         }
     }
 
@@ -1138,6 +1206,44 @@ public partial class MatchSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void TakeFromStore(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideStoreTake(peer, StoreTake.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowStore(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(StoreContents.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void BuildStructure(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideBuild(peer, BuildRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowBaseCamp(byte[] data)
+    {
+        if (IsClient)
+        {
+            BaseCamp?.Receive(BaseCampUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void LootCorpse(byte[] data)
     {
         var peer = Multiplayer.GetRemoteSenderId();
@@ -1177,12 +1283,13 @@ public partial class MatchSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void DrinkPotion()
+    private void DrinkPotion(string potion)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (IsHost && Session!.IsInWorld(peer))
         {
-            Combat?.DecidePotion(peer);
+            // Un nome che non è una pozione dei dati non si beve: lo dicono le regole, con la loro risposta.
+            Combat?.DecidePotion(peer, new ItemId(potion ?? string.Empty));
         }
     }
 

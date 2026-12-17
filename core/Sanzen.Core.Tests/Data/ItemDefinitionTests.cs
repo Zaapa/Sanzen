@@ -47,6 +47,8 @@ public class ItemDefinitionTests
     [InlineData("""{ "id": "x_item", "kind": "weapon", "damageReduction": 3 }""", "damageReduction", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "potion", "heal": -1 }""", "heal", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "x_item", "kind": "weapon", "heal": 5 }""", "heal", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "resource", "effects": [ { "type": "heal", "amount": 5 } ] }""", "effects", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "potion", "effects": [ { "type": "heal", "amount": 0 } ] }""", "effects[0].amount", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "x_item", "kind": "armor", "maxStack": 5 }""", "maxStack", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "resource", "maxStack": 0 }""", "maxStack", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "x_item", "kind": "resource", "width": 0 }""", "width", ContentErrorCodes.OutOfRange)]

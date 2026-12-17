@@ -12,7 +12,8 @@ namespace Sanzen.Tests;
 /// Livello 2 (ARCHITETTURA §11.2, «Aspetto»): ogni <c>visual</c> citato nelle definizioni ha la sua
 /// scena <c>res://scenes/visual/&lt;visual&gt;.tscn</c>, e ogni <c>vfx</c> la sua in
 /// <c>res://scenes/vfx/</c>. Un errore nomina la definizione e la scena mancante. Ogni oggetto ha la sua icona e il
-/// modello che nomina (SNZ-199); un oggetto senza modello è un avviso.
+/// modello che nomina (SNZ-199); un oggetto senza modello è un avviso. Il <c>visual</c> di una struttura (SNZ-26) non è una scena ma
+/// l'edificio che si mette sul lotto, <c>res://livelli/edifici/&lt;visual&gt;.livello</c>: che stia nei lotti lo controlla Core.
 /// </summary>
 public static class ContentVisualsCheck
 {
@@ -57,15 +58,18 @@ public static class ContentVisualsCheck
         return failures;
     }
 
+    private const string StructuresFile = "strutture.json";
+
     public static IReadOnlyList<string> MissingScenes(IEnumerable<VisualReference> references) =>
         references
             .Select(reference => (Reference: reference, Path: ScenePath(reference)))
-            .Where(item => !ResourceLoader.Exists(item.Path))
+            .Where(item => item.Reference.File == StructuresFile ? !Godot.FileAccess.FileExists(item.Path) : !ResourceLoader.Exists(item.Path))
             .Select(item => $"{item.Reference.File} · {item.Reference.EntryId}: manca la scena {item.Path}")
             .ToList();
 
     private static string ScenePath(VisualReference reference) => reference.Kind switch
     {
+        _ when reference.File == StructuresFile => $"res://livelli/edifici/{reference.Name}.livello",
         VisualKind.Vfx => $"res://scenes/vfx/{reference.Name}.tscn",
         _ => $"res://scenes/visual/{reference.Name}.tscn",
     };

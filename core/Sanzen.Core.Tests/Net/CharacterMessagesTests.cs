@@ -23,11 +23,11 @@ public sealed class CharacterMessagesTests
         new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
 
     [Fact]
-    public void TheProtocolVersion_IsTwentySix_AndAClientOfTwentyFiveIsRefused()
+    public void TheProtocolVersion_IsTwentyNine_AndAClientOfTwentyEightIsRefused()
     {
-        Assert.Equal(26, NetProtocol.Version);
+        Assert.Equal(29, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 25, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 28, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -152,6 +152,42 @@ public sealed class CharacterMessagesTests
         Assert.Null(CraftRequest.FromBytes(new RescueRequest(Character.CharacterId, true).ToBytes()));
         Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":\"\"}")]));
         Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":null}")]));
+    }
+
+    // SNZ-216: prendere dal deposito e il deposito com'è vanno e tornano coi loro numeri di tipo; senza struttura od oggetto non si leggono.
+    [Fact]
+    public void TheStoreMessagesGoAndComeBack()
+    {
+        var take = new StoreTake("forge", 7, "iron_helmet", 1);
+        var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1))]);
+
+        Assert.Equal((26, 27), (StoreTake.TypeId, StoreContents.TypeId));
+        Assert.Equal(take, StoreTake.FromBytes(take.ToBytes()));
+        var back = StoreContents.FromBytes(contents.ToBytes());
+        Assert.Equal(contents.StructureId, back!.StructureId);
+        Assert.Equal(contents.Items, back.Items);
+        Assert.Null(StoreTake.FromBytes(contents.ToBytes()));
+        Assert.Null(StoreTake.FromBytes([StoreTake.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"\",\"slot\":0,\"itemId\":\"x\",\"quantity\":1}")]));
+        Assert.Null(StoreContents.FromBytes([StoreContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"forge\",\"items\":null}")]));
+    }
+
+    // SNZ-26: la richiesta di costruire su un lotto e le strutture del campo base vanno e tornano, coi loro numeri di tipo; una richiesta
+    // senza lotto o senza struttura non si legge, e nemmeno un elenco con un buco.
+    [Fact]
+    public void TheBuildRequestAndTheBaseCamp_GoAndComeBack()
+    {
+        var build = new BuildRequest("18_38", "forge");
+        var camp = new BaseCampUpdate([new NetPlot("18_38", "forge"), new NetPlot("58_58", "laboratory")]);
+
+        Assert.Equal(build, BuildRequest.FromBytes(build.ToBytes()));
+        Assert.Equal(camp.Plots, BaseCampUpdate.FromBytes(camp.ToBytes())!.Plots);
+        Assert.Empty(BaseCampUpdate.FromBytes(new BaseCampUpdate([]).ToBytes())!.Plots);
+        Assert.Equal((24, 25), (BuildRequest.TypeId, BaseCampUpdate.TypeId));
+        Assert.Null(BuildRequest.FromBytes(new CraftRequest("iron_helmet").ToBytes()));
+        Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"\",\"structureId\":\"forge\"}")]));
+        Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"18_38\"}")]));
+        Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[null]}")]));
+        Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[{\"plotId\":\"18_38\"}]}")]));
     }
 
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.

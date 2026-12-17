@@ -417,6 +417,7 @@ public sealed class LevelReader
                 LevelMarkerKind.Light => " <x> <strato> <z> <forza> <portata> [ombra]",
                 LevelMarkerKind.Merchant => " <x> <strato> <z> <mercante>",
                 LevelMarkerKind.Structure => " <x> <strato> <z> <struttura>",
+                LevelMarkerKind.Plot => " <x> <strato> <z> [0|90|180|270]",
                 _ => " <x> <strato> <z>",
             });
         }
@@ -459,6 +460,17 @@ public sealed class LevelReader
         if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure)
         {
             return rest.Length == 1 && ContentIdFormat.IsValid(rest[0]) ? new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = rest[0] } : null;
+        }
+
+        // Il lotto dice come si gira l'edificio che ci si costruisce (SNZ-26); senza, 0.
+        if (kind == LevelMarkerKind.Plot)
+        {
+            return rest.Length switch
+            {
+                0 => new LevelMarker(kind, x, layer, z, null, 1, null, _line),
+                1 when Quarter(rest[0]) is { } quarter => new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Quarter = quarter },
+                _ => null,
+            };
         }
 
         int? width = rest.Length == 0 ? (side is null ? 1 : DoorWidth) : side is not null && rest.Length == 2 && rest[0] == "larga" ? Whole(rest[1], 1, MaxSide) : null;

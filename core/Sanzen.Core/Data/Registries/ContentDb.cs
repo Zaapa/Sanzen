@@ -80,6 +80,9 @@ public sealed class ContentDb
     /// <summary>Le tipologie delle stanze del dungeon (SNZ-168): le misure che il controllo dei <c>.livello</c> pretende.</summary>
     public Registry<RoomTypeId, RoomTypeDef> RoomTypes => Registry<RoomTypeId, RoomTypeDef>();
 
+    /// <summary>I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34).</summary>
+    public Registry<GatheringId, GatheringDef> Gatherings => Registry<GatheringId, GatheringDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>

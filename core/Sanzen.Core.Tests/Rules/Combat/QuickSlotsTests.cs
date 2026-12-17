@@ -148,4 +148,21 @@ public class QuickSlotsTests
         Assert.NotEqual(QuickBar.Unarranged, QuickBar.Of([null, null, null, null]));
         Assert.Throws<ArgumentException>(() => QuickBar.Of([Potion]));
     }
+
+    // SNZ-28 con SNZ-220: una pozione con effetti va nel rombo e si beve anche a vita piena, senza toccare le altre pozioni.
+    [Fact]
+    public void APotionWithEffects_GoesInTheBarAndIsDrunkAtFullHealth()
+    {
+        _rules.Add(_inventory, Potion, 2);
+        _rules.Add(_inventory, Vigor, 1);
+        _player.Health.Restore(1000);
+        var bar = _quick.Assign(QuickBar.Unarranged, QuickSlot.Down, Vigor, _inventory).Value;
+
+        Assert.True(_quick.CanUse(bar, QuickSlot.Down, _player, _inventory));
+        var used = _quick.Use(bar, QuickSlot.Down, _player, _inventory);
+
+        Assert.Equal(Vigor, used.Value);
+        Assert.Equal(0, _quick.Count(bar, QuickSlot.Down, _inventory));
+        Assert.Equal(2, _inventory.Slots[0]!.Quantity);
+    }
 }

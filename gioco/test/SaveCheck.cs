@@ -52,6 +52,7 @@ public static class SaveCheck
             ["razze.json"] = """{ "entries": [ { "id": "human" } ] }""",
             ["classi.json"] = """{ "entries": [ { "id": "warrior" } ] }""",
             ["job.json"] = """{ "entries": [ { "id": "blacksmith" } ] }""",
+            ["strutture.json"] = """{ "entries": [] }""",
         })).Value;
         var now = DateTimeOffset.Now;
         var created = new CampaignStore(storage, content).Create(Guid.NewGuid(), "Prova T-008", "test", now);

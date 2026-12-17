@@ -1,4 +1,5 @@
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
@@ -48,12 +49,29 @@ public class RecipeDefinitionTests
     }
 
     [Fact]
+    public void RealData_TheLaboratoryBrewsAStrongerHealingPotionAndOneWithAnotherEffect_AllForTheAlchemist()
+    {
+        // SNZ-28: il Laboratorio sono soli dati; la cura supera la pozione della città, l'altra usa un effetto registrato (modifier a tempo).
+        var content = RealContent();
+        var laboratory = content.Recipes.All.Where(recipe => recipe.StructureId == new StructureId("laboratory")).ToList();
+        var products = laboratory.Select(recipe => content.Items.Get(recipe.Product.ItemId)).ToList();
+        var town = content.Items.Get(new ItemId("healing_potion"));
+
+        Assert.True(laboratory.Count >= 2, $"il Laboratorio ha {laboratory.Count} ricette");
+        Assert.All(laboratory, recipe => Assert.Equal(new JobId("alchemist"), recipe.Job));
+        Assert.All(products, item => Assert.Equal(ItemKind.Potion, item.Kind));
+        Assert.Contains(products, item => item.Heal > town.Heal);
+        Assert.Contains(products, item => item.Effects.OfType<ModifierEffectDef>().Any(effect => effect.DurationSeconds > 0));
+        Assert.All(laboratory.SelectMany(recipe => recipe.Ingredients), ingredient => Assert.NotEqual(ItemKind.Potion, content.Items.Get(ingredient.ItemId).Kind));
+    }
+
+    [Fact]
     public void ARecipeNamesExistingStructuresJobsAndItems_WithQuantitiesFromOne()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
             .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
-            .Write("strutture.json", """{ "entries": [ { "id": "test_forge" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge" } ] }""")
             .Write("ricette.json", """
                 { "entries": [
                   { "id": "test_bad", "structureId": "test_nowhere", "job": "test_nobody",
@@ -90,6 +108,40 @@ public class RecipeDefinitionTests
 
         var fields = result.Errors.OfType<ContentError>().Where(error => error.Code == ContentErrorCodes.MissingField).Select(error => error.Field).ToList();
         Assert.Equal(["structureId", "job", "ingredients", "product"], fields);
+    }
+
+    [Fact]
+    public void RealData_EveryStructureWithRecipesHasAStoreWhereEachProductFits()
+    {
+        // SNZ-216: il prodotto va nel deposito della struttura, mai a terra.
+        var content = RealContent();
+        foreach (var recipe in content.Recipes.All)
+        {
+            var store = content.Structures.Get(recipe.StructureId).Store;
+            Assert.True(store is not null, $"{recipe.StructureId.Value} non ha il deposito");
+            var size = content.Items.Get(recipe.Product.ItemId).Size;
+            Assert.True(size.Width <= store.Width && size.Height <= store.Height, $"{recipe.Product.ItemId.Value} non entra nel deposito di {recipe.StructureId.Value}");
+        }
+    }
+
+    [Fact]
+    public void AStoreHasAtLeastOneColumnAndOneRow()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
+            .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
+            .Write("strutture.json", """
+                { "entries": [
+                  { "id": "test_flat", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_flat", "store": { "width": 0, "height": 2 } },
+                  { "id": "test_thin", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_thin", "store": { "width": 2, "height": -1 } }
+                ] }
+                """);
+
+        var result = ContentLoader.Load(data.Source);
+
+        var errors = result.Errors.OfType<ContentError>().Where(error => error.Field.StartsWith("store", StringComparison.Ordinal))
+            .Select(error => $"{error.EntryId} {error.Field} {error.Code}").ToList();
+        Assert.Equal(["test_flat store.width out_of_range", "test_thin store.height out_of_range"], errors);
     }
 
     private static ContentDb RealContent()

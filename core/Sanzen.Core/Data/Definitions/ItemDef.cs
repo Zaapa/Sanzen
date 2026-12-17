@@ -1,4 +1,6 @@
+using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
@@ -35,6 +37,12 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
 
     /// <summary>Di una pozione: quanta vita rimette (≥ 0); la usa la pozione di T-018.</summary>
     public int Heal { get; init; }
+
+    /// <summary>
+    /// Di una pozione (SNZ-28): gli effetti che fa a chi la beve, oltre alla cura, con i tipi e i gestori delle abilità
+    /// (<c>heal</c>, <c>modifier</c> a tempo); ognuno si valida come in <c>abilita.json</c>. Vuoto per gli altri oggetti.
+    /// </summary>
+    public IReadOnlyList<EffectDef> Effects { get; init; } = [];
 
     /// <summary>
     /// Di un'arma o di un'armatura: chi la può indossare, come <c>tags</c> delle classi (<c>melee</c>,
@@ -79,6 +87,24 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
         else if (Heal > 0 && Kind != ItemKind.Potion)
         {
             scope.Report("heal", ContentErrorCodes.InvalidValue, "solo una pozione (kind potion) cura");
+        }
+
+        if (Effects.Count > 0 && Kind != ItemKind.Potion)
+        {
+            scope.Report("effects", ContentErrorCodes.InvalidValue, "solo una pozione (kind potion) ha degli effetti");
+        }
+
+        for (var index = 0; index < Effects.Count; index++)
+        {
+            var field = $"effects[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (Effects[index] is { } effect)
+            {
+                effect.Validate(scope, field);
+            }
+            else
+            {
+                scope.Report(field, ContentErrorCodes.InvalidValue, "null non è un effetto");
+            }
         }
 
         if (Model is { Length: 0 })

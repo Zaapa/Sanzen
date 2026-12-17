@@ -214,20 +214,12 @@ public sealed class MatchCombat(
 
         if (match.IsClient)
         {
-            // SNZ-220: la richiesta di oggi non dice quale pozione, e l'ospite beve la prima dell'inventario; il rombo la manda solo
-            // se è quella del suo posto (oggi c'è una pozione sola nei dati). Un oggetto diverso vorrà il suo nome nella richiesta.
-            var first = _potions.FirstSlot(own.Inventory) is var slot and >= 0 ? own.Inventory.Slots[slot]?.ItemId : null;
-            if (first != potion)
-            {
-                GD.Print($"{Tag} sul client si beve solo la prima pozione dell'inventario, non {potion.Value}");
-                return null;
-            }
-
-            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory))
+            // SNZ-220 (protocollo 29): la richiesta dice quale pozione, quella del posto del rombo.
+            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory, potion))
             {
                 // Come per gli oggetti che passano di mano: fino alla risposta l'inventario lo cambia solo l'ospite.
                 own.Settling = true;
-                match.RequestPotion();
+                match.RequestPotion(potion);
             }
 
             return null;
@@ -259,7 +251,8 @@ public sealed class MatchCombat(
         // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
         // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica.
         var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
-        var draw = (float)ShotCharge.Bound(request.Draw, since, simulation.Content.Parameters.Combat.ChargeSeconds);
+        var combatParameters = simulation.Content.Parameters.Combat;
+        var draw = (float)ShotCharge.Bound(request.Draw, since, combatParameters.ChargeSeconds, combatParameters.LeastCharge);
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
@@ -330,9 +323,9 @@ public sealed class MatchCombat(
     }
 
     /// <summary>Il client <paramref name="peer"/> beve: la pozione tolta e la cura stanno nello stesso passo (A-37).</summary>
-    public void DecidePotion(int peer)
+    public void DecidePotion(int peer, ItemId potion)
     {
-        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions);
+        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions, potion);
         TellChanges();
     }
 
