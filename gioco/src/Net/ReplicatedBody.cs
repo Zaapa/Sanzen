@@ -21,6 +21,8 @@ namespace Sanzen.Net;
 /// <item><see cref="BodyMode.Still"/>, su tutti: l'entità non si muove, e il sincronizzatore serve solo al
 /// filtro di chi la vede; la posizione arriva con la nascita.</item>
 /// </list>
+/// Un'entità che porta un segno (<see cref="IShownMark"/>: l'icona dell'attenzione di un nemico, SNZ-234) ha in più <see cref="NetMark"/>, un byte
+/// che lo stesso sincronizzatore manda solo quando cambia, al più a 20 Hz, e con la nascita a chi la vede comparire.
 /// Gli stati pubblicati restano nel registro (<see cref="History"/>): una prova controlla così che ciò che
 /// ha un client sia proprio ciò che l'ospite ha deciso. Nessuna regola qui: solo stato e presentazione.
 /// </summary>
@@ -33,6 +35,7 @@ public partial class ReplicatedBody : Node
     private readonly InterpolationBuffer _history = new();
     private readonly PlaybackClock _clock = new();
     private double[] _netState = [];
+    private byte _netMark;
 
     /// <summary>Lo stato replicato: istante (ms dell'ospite), x, y, z, imbardata, 1 se è accovacciato (SNZ-112), il numero dello slancio (SNZ-119), 1 se è per aria, quanti salti ha fatto (SNZ-118), 1 se ha l'arma estratta e 1 se tiene lo scudo alzato (SNZ-190).</summary>
     [Export]
@@ -45,6 +48,21 @@ public partial class ReplicatedBody : Node
             if (Mode == BodyMode.Remote)
             {
                 Receive(_netState);
+            }
+        }
+    }
+
+    /// <summary>Il segno dell'entità (<see cref="IShownMark"/>), in un byte: si replica solo quando cambia (SNZ-234).</summary>
+    [Export]
+    public byte NetMark
+    {
+        get => _netMark;
+        set
+        {
+            _netMark = value;
+            if (Mode == BodyMode.Remote && GetParent() is IShownMark shown)
+            {
+                shown.Mark = value;
             }
         }
     }
@@ -76,12 +94,22 @@ public partial class ReplicatedBody : Node
         config.AddProperty(state);
         config.PropertySetSpawn(state, true);
         config.PropertySetReplicationMode(state, mode == BodyMode.Still ? SceneReplicationConfig.ReplicationMode.Never : SceneReplicationConfig.ReplicationMode.Always);
+        if (root is IShownMark)
+        {
+            // Il segno: con la nascita, poi solo quando cambia (SNZ-234).
+            var mark = new NodePath($"{NodeName}:{PropertyName.NetMark}");
+            config.AddProperty(mark);
+            config.PropertySetSpawn(mark, true);
+            config.PropertySetReplicationMode(mark, mode == BodyMode.Still ? SceneReplicationConfig.ReplicationMode.Never : SceneReplicationConfig.ReplicationMode.OnChange);
+        }
+
         var sync = new MultiplayerSynchronizer
         {
             Name = SyncName,
             RootPath = new NodePath(".."),
             ReplicationConfig = config,
             ReplicationInterval = NetTiming.StateIntervalSec,
+            DeltaInterval = NetTiming.StateIntervalSec,
         };
         sync.AddVisibilityFilter(Callable.From<int, bool>(peer => visibleTo(peer)));
         root.AddChild(sync);
@@ -93,6 +121,11 @@ public partial class ReplicatedBody : Node
     {
         var root = Root;
         var avatar = root as PlayerAvatar;
+        if (root is IShownMark shown)
+        {
+            _netMark = shown.Mark;
+        }
+
         Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? (root as IShownGestures)?.Gestures ?? 0, avatar?.IsWeaponDrawn ?? false, avatar?.IsGuarding ?? false));
     }
 
