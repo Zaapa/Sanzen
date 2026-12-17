@@ -2030,6 +2030,13 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
+- **L'icona dell'attenzione** (SNZ-222, `Core/Rules/Ai/Awareness`, `enemies.awareness` in `parametri.json`): sopra un nemico che sta per notarci un'icona piccola
+  nello stile «Forgia» (`UI/AwarenessMarks`, disegnata da `UI/AwarenessPainter`, tipo di tema `AwarenessPainter`). La ricava chi lo fa pensare dalla memoria del cervello,
+  a ogni passo (`Enemy.Awareness`): calmo, di pattuglia o di ritorno nessuna icona; in allerta il punto di domanda e l'arco color brace che cresce fino a
+  `awareness.alertFill`, andando a vedere fino a `awareness.investigateFill` (meno di 1); quando insegue il punto esclamativo e l'arco rosso, pieno; cercando il punto di
+  domanda cenere, con l'arco che si svuota nel tempo della ricerca; poi sparisce. È l'attenzione del nemico verso il gruppo, la stessa per tutti (i rumori non dicono chi li
+  ha fatti); ognuno la vede entro `awareness.showDistance` metri dal suo personaggio. Per viaggiare con lo stato del nemico sta in un byte (`Awareness.Pack`/`Unpack`: il
+  segno nei due bit alti, quanto è piena in 64 gradini): il campo nello stato replicato è del Developer rete, e finché non c'è i client non hanno l'icona.
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,

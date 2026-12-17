@@ -117,6 +117,12 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     /// <summary>Che cosa ha deciso l'ultima volta; <c>null</c> finché non ha pensato.</summary>
     public AiIntent? Intent { get; private set; }
 
+    /// <summary>
+    /// L'icona sopra di lui (SNZ-222): chi lo fa pensare la ricava dal cervello a ogni passo (<see cref="Core.Rules.Ai.Awareness.Of"/>); sugli altri PC
+    /// arriva con lo stato del nemico, quando la rete la porta. La mostra <see cref="UI.AwarenessMarks"/>.
+    /// </summary>
+    public Awareness Awareness { get; set; }
+
     /// <summary>Il suo posto, dove torna; lo dà chi lo fa nascere, se no è dove nasce.</summary>
     public Vector3 Home
     {
@@ -278,7 +284,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
             IsAttackReady = Combatant.Abilities.IsReady(Stage.Abilities[0]),
         };
         var intent = Brain.Decide(perception, self);
-        (Memory, Intent) = (intent.Memory, intent);
+        (Memory, Intent, Awareness) = (intent.Memory, intent, Awareness.Of(intent.Memory, _parameters));
         Execute(intent, perception, delta);
         return intent;
     }

@@ -147,6 +147,9 @@ public partial class TestPlay : Node3D
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
     public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
 
+    /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
+    public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
+
     /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
     public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
 
@@ -491,6 +494,14 @@ public partial class TestPlay : Node3D
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
         pack.Drop = (pile, at) => Match?.SpawnEntity(GroundItem.Kind, Match.FloorUnder(at), 0f, true, CharacterWire.PileToText(pile));
         pack.AttackBegun = WarnOfAttack;
+        if (Awareness is null)
+        {
+            // Le icone sopra chi sta per notarci (SNZ-222), su ogni PC.
+            var marks = GameScenes.Instantiate<AwarenessMarks>(AwarenessMarks.Scene);
+            marks.Name = AwarenessMarks.NodeName;
+            (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
+            AddChild(marks);
+        }
     }
 
     // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.
