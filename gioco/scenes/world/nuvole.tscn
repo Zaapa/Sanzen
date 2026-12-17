@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/World/SkyClouds.cs" id="1_clouds"]
+[ext_resource type="Shader" path="res://asset/materiali/nuvola_voxel.tres" id="2_shader"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_cube"]
+
+[sub_resource type="MultiMesh" id="MultiMesh_clouds"]
+transform_format = 1
+use_custom_data = true
+mesh = SubResource("BoxMesh_cube")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
+render_priority = 0
+shader = ExtResource("2_shader")
+
+[node name="Clouds" type="MultiMeshInstance3D"]
+material_override = SubResource("ShaderMaterial_clouds")
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_clouds")
+script = ExtResource("1_clouds")

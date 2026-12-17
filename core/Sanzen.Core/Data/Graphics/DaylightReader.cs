@@ -30,7 +30,7 @@ public static class DaylightReader
             using var document = JsonDocument.Parse(text, StrictJson.DocumentOptions);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"refreshSeconds\": …, \"moments\": [ … ] }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"refreshSeconds\": …, \"clouds\": { … }, \"moments\": [ … ] }");
             }
             else
             {
@@ -76,6 +76,15 @@ public static class DaylightReader
         void CheckData(DaylightData read)
         {
             Require(read.RefreshSeconds > 0, "refreshSeconds", read.RefreshSeconds, "(0, ∞)");
+            if (read.Clouds is null)
+            {
+                Report("clouds", ContentErrorCodes.InvalidValue, "null");
+            }
+            else
+            {
+                CheckClouds(read.Clouds);
+            }
+
             if (read.Moments.Count == 0)
             {
                 Report("moments", ContentErrorCodes.OutOfRange, "[] : serve almeno un momento");
@@ -101,9 +110,28 @@ public static class DaylightReader
                 Require(moment.PlaceColor is >= 0 and <= 1, $"{field}.placeColor", moment.PlaceColor, "[0, 1]");
                 Require(moment.SunGlow is >= 0 and <= 1, $"{field}.sunGlow", moment.SunGlow, "[0, 1]");
                 Require(moment.AmbientEnergy >= 0, $"{field}.ambientEnergy", moment.AmbientEnergy, "[0, ∞)");
+                Require(moment.Stars is >= 0 and <= 1, $"{field}.stars", moment.Stars, "[0, 1]");
                 CheckColor($"{field}.sunColor", moment.SunColor);
-                CheckColor($"{field}.sky", moment.Sky);
+                CheckColor($"{field}.skyTop", moment.SkyTop);
+                CheckColor($"{field}.skyHorizon", moment.SkyHorizon);
+                CheckColor($"{field}.skyGround", moment.SkyGround);
+                CheckColor($"{field}.cloudLight", moment.CloudLight);
+                CheckColor($"{field}.cloudShade", moment.CloudShade);
             }
+        }
+
+        void CheckClouds(CloudSettings clouds)
+        {
+            Require(clouds.WindDegrees is >= -180 and <= 180, "clouds.windDegrees", clouds.WindDegrees, "[-180, 180]");
+            Require(clouds.PaintedSpeed >= 0, "clouds.paintedSpeed", clouds.PaintedSpeed, "[0, ∞)");
+            Require(clouds.PaintedCover is >= 0 and <= 1, "clouds.paintedCover", clouds.PaintedCover, "[0, 1]");
+            Require(clouds.PaintedSoftness is > 0 and <= 1, "clouds.paintedSoftness", clouds.PaintedSoftness, "(0, 1]");
+            Require(clouds.VoxelClouds >= 0, "clouds.voxelClouds", clouds.VoxelClouds, "[0, ∞)");
+            Require(clouds.VoxelSize > 0, "clouds.voxelSize", clouds.VoxelSize, "(0, ∞)");
+            Require(clouds.VoxelHeightMin >= 0, "clouds.voxelHeightMin", clouds.VoxelHeightMin, "[0, ∞)");
+            Require(clouds.VoxelHeightMax >= clouds.VoxelHeightMin, "clouds.voxelHeightMax", clouds.VoxelHeightMax, $"[{clouds.VoxelHeightMin.ToString(CultureInfo.InvariantCulture)}, ∞): non sotto voxelHeightMin");
+            Require(clouds.VoxelRadius > 0, "clouds.voxelRadius", clouds.VoxelRadius, "(0, ∞)");
+            Require(clouds.VoxelSpeed >= 0, "clouds.voxelSpeed", clouds.VoxelSpeed, "[0, ∞)");
         }
 
         void CheckColor(string field, string? color)

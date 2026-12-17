@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Sanzen.Core.Data.Graphics;
 
-/// <summary>La luce a ogni ora del giorno, dai momenti di <c>luce.json</c> (SNZ-23). Chiederla non crea memoria (ARCHITETTURA §9.2).</summary>
+/// <summary>La luce e il cielo a ogni ora del giorno, dai momenti di <c>luce.json</c> (SNZ-23, SNZ-271). Chiederli non crea memoria (ARCHITETTURA §9.2).</summary>
 public sealed class Daylight
 {
     private const double HoursPerDay = 24;
@@ -15,11 +15,15 @@ public sealed class Daylight
     {
         ArgumentNullException.ThrowIfNull(data);
         RefreshSeconds = data.RefreshSeconds;
+        Clouds = data.Clouds;
         _hours = [.. data.Moments.Select(moment => moment.Hour)];
         _looks = [.. data.Moments.Select(LookOf)];
     }
 
     public double RefreshSeconds { get; }
+
+    /// <summary>Le nuvole, che non cambiano con l'ora: con l'ora cambiano solo i loro colori.</summary>
+    public CloudSettings Clouds { get; }
 
     /// <summary>La luce all'ora <paramref name="hour"/>, da 0 a 24 (6:30 è 6,5).</summary>
     public DaylightLook At(double hour)
@@ -49,8 +53,14 @@ public sealed class Daylight
             Vector3.Lerp(from.SunColor, to.SunColor, part),
             float.Lerp(from.PlaceColor, to.PlaceColor, part),
             float.Lerp(from.SunGlow, to.SunGlow, part),
-            Vector3.Lerp(from.Sky, to.Sky, part),
-            float.Lerp(from.AmbientEnergy, to.AmbientEnergy, part));
+            float.Lerp(from.AmbientEnergy, to.AmbientEnergy, part),
+            new SkyLook(
+                Vector3.Lerp(from.Sky.Top, to.Sky.Top, part),
+                Vector3.Lerp(from.Sky.Horizon, to.Sky.Horizon, part),
+                Vector3.Lerp(from.Sky.Ground, to.Sky.Ground, part),
+                Vector3.Lerp(from.Sky.CloudLight, to.Sky.CloudLight, part),
+                Vector3.Lerp(from.Sky.CloudShade, to.Sky.CloudShade, part),
+                float.Lerp(from.Sky.Stars, to.Sky.Stars, part)));
     }
 
     /// <summary>Se un testo è un colore <c>#rrggbb</c>.</summary>
@@ -63,8 +73,8 @@ public sealed class Daylight
         ColorOf(moment.SunColor),
         (float)moment.PlaceColor,
         (float)moment.SunGlow,
-        ColorOf(moment.Sky),
-        (float)moment.AmbientEnergy);
+        (float)moment.AmbientEnergy,
+        new SkyLook(ColorOf(moment.SkyTop), ColorOf(moment.SkyHorizon), ColorOf(moment.SkyGround), ColorOf(moment.CloudLight), ColorOf(moment.CloudShade), (float)moment.Stars));
 
     private static Vector3 ColorOf(string text) => TryReadColor(text, out var color) ? color : throw new ArgumentException($"«{text}» non è un colore #rrggbb.", nameof(text));
 

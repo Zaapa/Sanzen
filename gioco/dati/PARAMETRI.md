@@ -94,7 +94,7 @@ suo tipo, in `proiettili.json`, e l'altezza da cui parte è dell'abilità, in `a
 **La grafica non sta qui** (SNZ-96, `docs/ARCHITETTURA.md` §7.6): i valori di Bassa, Media e Alta e le misure di ombre e
 nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra nell'impronta dei dati.
 
-**La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo e la luce
+**La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo (coi colori, le stelle e le nuvole, SNZ-271) e la luce
 d'ambiente sta in `gioco/dati/luce.json`, anche lui fuori dall'impronta dei dati.
 
 ### La crescita del personaggio (`progression`, T-014)

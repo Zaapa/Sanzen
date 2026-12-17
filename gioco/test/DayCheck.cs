@@ -18,7 +18,8 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 del tempo di gioco (SNZ-23): chiusa al giorno 3 alle 14:00 la partita riparte da lì; il tempo scorre solo a partita
 /// aperta e in pausa è fermo; l'ora non si legge mai a schermo, salvo nella riga di misura coi comandi di prova; la luce cambia
-/// all'aperto, a ogni livello di grafica, partendo da quella del luogo, e al chiuso no.
+/// all'aperto, a ogni livello di grafica, partendo da quella del luogo, e al chiuso no. Il cielo (SNZ-271) ha i colori, le stelle e
+/// la luna dell'ora, e le nuvole a voxel ci sono solo all'aperto.
 /// </summary>
 public sealed class DayCheck
 {
@@ -39,6 +40,8 @@ public sealed class DayCheck
     private DirectionalLight3D Sun => Play.GetNode<DirectionalLight3D>("Sun");
 
     private Environment Surroundings => Play.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
+
+    private SkyClouds Clouds => Play.GetNode<SkyClouds>("Clouds");
 
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
@@ -129,6 +132,7 @@ public sealed class DayCheck
     private async Task TheLightFollowsTheHour()
     {
         await Open(null, new CampaignTime(1, 750, 750));
+        TheSkyShadersKnowTheirValues();
         var own = GD.Load<PackedScene>("res://scenes/world/test_play.tscn").Instantiate<Node3D>();
         await SameLightAs(own, "la scena di prova alle 12:30");
         await At(0);
@@ -136,7 +140,7 @@ public sealed class DayCheck
 
         // La notte non passa alla scena da cui nasce il luogo.
         var fresh = GD.Load<PackedScene>("res://scenes/world/test_play.tscn").Instantiate<Node3D>();
-        Expect(SkyOf(EnvironmentOf(fresh)).SkyTopColor != SkyOf(Surroundings).SkyTopColor, "di notte cambia anche la scena salvata del luogo");
+        Expect(TopOf(EnvironmentOf(fresh)) != TopOf(Surroundings), "di notte cambia anche la scena salvata del luogo");
         fresh.Free();
         own.Free();
 
@@ -154,12 +158,12 @@ public sealed class DayCheck
         GraphicsOptions.Use(before);
 
         // Passaggi dolci: in un giorno intero, di minuto in minuto, la luce non salta.
-        var last = (Energy: Sun.LightEnergy, Sky: SkyOf(Surroundings).SkyTopColor, Towards: Sun.GlobalBasis.Z);
+        var last = (Energy: Sun.LightEnergy, Sky: TopOf(Surroundings), Towards: Sun.GlobalBasis.Z);
         for (var minute = 2; minute < 1440; minute += 2)
         {
             Calendar.Decide(1, minute, minute);
             Light(Play);
-            var now = (Energy: Sun.LightEnergy, Sky: SkyOf(Surroundings).SkyTopColor, Towards: Sun.GlobalBasis.Z);
+            var now = (Energy: Sun.LightEnergy, Sky: TopOf(Surroundings), Towards: Sun.GlobalBasis.Z);
             var turned = Mathf.RadToDeg(last.Towards.AngleTo(now.Towards));
             Expect(Math.Abs(now.Energy - last.Energy) < 0.05f && Math.Abs(now.Sky.Luminance - last.Sky.Luminance) < 0.05f && (turned < 2f || Math.Min(now.Energy, last.Energy) < 0.001f), $"al minuto {minute} la luce salta: forza da {last.Energy} a {now.Energy}, sole girato di {turned}°");
             Expect(now.Towards.Y > 0.05f, $"al minuto {minute} il sole è sotto l'orizzonte ({now.Towards})");
@@ -186,10 +190,14 @@ public sealed class DayCheck
             if (level.Indoor)
             {
                 await SameLightAs(own, $"{level.File}, al chiuso", 0);
+                Expect(!Clouds.IsVisibleInTree() && Surroundings.BackgroundMode != Environment.BGMode.Sky, $"{level.File}: al chiuso si vedono il cielo o le nuvole");
             }
             else
             {
                 await ItIsNight(level.File);
+                Expect(Clouds.IsVisibleInTree() && Clouds.Multimesh.InstanceCount > 0, $"{level.File}: all'aperto non ci sono le nuvole a voxel ({Clouds.Multimesh.InstanceCount} cubi)");
+                var middle = Clouds.Position - Play.GetNode<LevelTrial>("LevelTrial").Level!.Position;
+                Expect(Math.Abs(middle.X - (level.Width / 2f)) < 0.01f && Math.Abs(middle.Z - (level.Depth / 2f)) < 0.01f, $"{level.File}: le nuvole stanno in {middle}, non sopra il mezzo del luogo");
             }
 
             own.Free();
@@ -220,16 +228,21 @@ public sealed class DayCheck
 
         Expect(Near(Sun.LightColor, sun.LightColor) && Math.Abs(Sun.LightEnergy - sun.LightEnergy) < Tolerance && Sun.Basis.Z.DistanceTo(sun.Basis.Z) < 0.01f,
             $"{what}: il sole è {Sun.LightColor} {Sun.LightEnergy} verso {Sun.Basis.Z}, quello del luogo {sun.LightColor} {sun.LightEnergy} verso {sun.Basis.Z}");
-        var (mine, its) = (SkyOf(Surroundings), SkyOf(environment));
-        Expect(Near(mine.SkyTopColor, its.SkyTopColor) && Near(mine.SkyHorizonColor, its.SkyHorizonColor) && Near(mine.GroundHorizonColor, its.GroundHorizonColor) && Math.Abs(mine.SunAngleMax - its.SunAngleMax) < 0.1f,
-            $"{what}: il cielo è {mine.SkyTopColor}, quello del luogo {its.SkyTopColor}");
+        // Il cielo è quello del luogo, coi colori dell'ora di luce.json (SNZ-271).
+        var (mine, its) = ((ShaderMaterial)Surroundings.Sky.SkyMaterial, (ShaderMaterial)environment.Sky.SkyMaterial);
+        var sky = Play.Daylight!.At(hour).Sky;
+        Expect(mine.Shader == its.Shader && Near(TopOf(Surroundings), ColorOf(sky.Top)) && Near(mine.GetShaderParameter("orizzonte").AsColor(), ColorOf(sky.Horizon)) && Near(mine.GetShaderParameter("nuvola_luce").AsColor(), ColorOf(sky.CloudLight)),
+            $"{what}: il cielo è {TopOf(Surroundings)}, alle {hour} in luce.json {ColorOf(sky.Top)}");
     }
 
     private async Task ItIsNight(string what)
     {
-        var day = (Sun.LightEnergy, Sky: SkyOf(Surroundings).SkyTopColor.Luminance);
+        var day = (Sun.LightEnergy, Sky: TopOf(Surroundings).Luminance);
+        var night = (Stars: SkyValue("stelle"), Moon: SkyValue("luna"));
         await At(12.5);
-        var noon = (Sun.LightEnergy, Sky: SkyOf(Surroundings).SkyTopColor.Luminance, Surroundings.AmbientLightEnergy);
+        var noon = (Sun.LightEnergy, Sky: TopOf(Surroundings).Luminance, Surroundings.AmbientLightEnergy);
+        Expect(SkyValue("stelle") == 0f && SkyValue("luna") == 0f && night.Stars > 0.8f && night.Moon == 1f,
+            $"{what}: a mezzanotte stelle {night.Stars} e luna {night.Moon}, a mezzogiorno stelle {SkyValue("stelle")} e luna {SkyValue("luna")}");
         await At(0);
         Expect(day.LightEnergy > 0 && day.LightEnergy < noon.LightEnergy * 0.6f && day.Sky < noon.Sky * 0.5f && Surroundings.AmbientLightEnergy > noon.AmbientLightEnergy && Sun.LightColor.B > Sun.LightColor.R,
             $"{what}: a mezzanotte il sole ha forza {day.LightEnergy} e colore {Sun.LightColor}, il cielo {day.Sky}; a mezzogiorno {noon.LightEnergy} e {noon.Sky}");
@@ -251,7 +264,26 @@ public sealed class DayCheck
 
     private static Environment EnvironmentOf(Node3D place) => place.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
 
-    private static ProceduralSkyMaterial SkyOf(Environment environment) => (ProceduralSkyMaterial)environment.Sky.SkyMaterial;
+    private static Color TopOf(Environment environment) => ((ShaderMaterial)environment.Sky.SkyMaterial).GetShaderParameter("alto").AsColor();
+
+    private float SkyValue(string name) => ((ShaderMaterial)Surroundings.Sky.SkyMaterial).GetShaderParameter(name).AsSingle();
+
+    private static Color ColorOf(System.Numerics.Vector3 color) => new(color.X, color.Y, color.Z);
+
+    // Un nome sbagliato in SetShaderParameter non dà errori: qui ogni valore che DayLight e SkyClouds danno c'è nello shader, che quindi si legge.
+    private void TheSkyShadersKnowTheirValues()
+    {
+        foreach (var (shader, names) in new[]
+        {
+            ("res://asset/materiali/cielo.tres", new[] { "alto", "orizzonte", "terra", "nuvola_luce", "nuvola_ombra", "stelle", "luna", "bagliore", "copertura", "morbidezza", "velocita", "vento" }),
+            ("res://asset/materiali/nuvola_voxel.tres", new[] { "luce", "ombra", "vento", "velocita", "raggio", "lontano" }),
+        })
+        {
+            var known = GD.Load<Shader>(shader).GetShaderUniformList().Select(uniform => uniform.AsGodotDictionary()["name"].AsString()).ToHashSet();
+            var missing = names.Where(name => !known.Contains(name)).ToList();
+            Expect(missing.Count == 0, $"{shader} non ha {string.Join(", ", missing)} (ha {string.Join(", ", known)})");
+        }
+    }
 
     private static bool Near(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) < Tolerance;
 

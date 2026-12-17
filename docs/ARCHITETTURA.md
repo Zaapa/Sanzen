@@ -2644,11 +2644,20 @@ si ferma sotto `restSpeed` m/s; `vanish` sparisce),
 - L'ambiente è quello del luogo del giocatore locale (§6.4). `Forward+`, MSAA 4×, niente SSAO né illuminazione
   globale finché una misura non dice che ci stanno.
 
-**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il luogo è quello disegnato in
+**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il sole del luogo è quello disegnato in
 `scenes/world/ambienti/`. I momenti della giornata stanno in `gioco/dati/luce.json`; fra uno e l'altro si passa poco a poco, e
 `Data/Graphics/Daylight` dà la luce a ogni ora senza creare memoria. Di ogni momento: di quanto gira e quanto è alto il sole, la sua
-forza, il suo colore e quanto resta di quello del luogo, il suo alone, il colore che si moltiplica al cielo (da cui vengono anche la nebbia e
-la luce d'ambiente) e la forza della luce d'ambiente.
+forza, il suo colore e quanto resta di quello del luogo, quanto si vedono il suo disco e l'alone, la forza della luce d'ambiente e,
+dalla SNZ-271, i colori del cielo (in alto, all'orizzonte, sotto), delle nuvole (alla luce e in ombra) e quanto si vedono le stelle.
+
+**Il cielo** (SNZ-271). All'aperto è lo shader `asset/materiali/cielo.tres`: il colore dell'ora, le nuvole dipinte che scorrono col vento,
+le stelle e il disco della luce del luogo, che è la luna quando il sole non ha il colore del luogo (`DaylightLook.IsMoon`). La luce d'ambiente
+e la nebbia vengono dal cielo, ma nel passaggio della luce d'ambiente lo shader dà solo il colore: nuvole, stelle e disco non la cambiano.
+Più vicine, le nuvole a voxel (`World/SkyClouds`, `scenes/world/nuvole.tscn`): i cubi di `Data/Graphics/CloudField`, fatti una volta dal seme,
+in un `MultiMesh` solo senza ombra, sopra il mezzo del luogo; le muove lo shader `nuvola_voxel.tres`, senza codice a ogni fotogramma, e
+spariscono prima del taglio della camera. Quante, quanto vanno, il vento e quanto coprono quelle dipinte stanno nell'oggetto `clouds` di
+`luce.json`. Al chiuso non c'è cielo e le nuvole sono spente. È grafica locale: le forme sono le stesse per tutti, i colori seguono l'ora,
+che è di tutti; dove sono le nuvole in quel momento no. `strumenti/test-carico` conta anche le nuvole nei luoghi all'aperto.
 
 - Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
   del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.

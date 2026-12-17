@@ -1,0 +1,35 @@
+[gd_resource type="Shader" format=3]
+
+[resource]
+code = "shader_type spatial;
+render_mode unshaded, cull_back, fog_disabled, shadows_disabled;
+
+// Le nuvole a voxel (SNZ-271): i cubi di World/SkyClouds, un MultiMesh solo, che il vento porta tutti insieme. Ogni nuvola si muove
+// intera (il suo mezzo è in INSTANCE_CUSTOM.xy) e, arrivata al bordo del campo, rimpicciolisce e rientra dall'altra parte. Sparisce
+// anche prima del taglio della camera. Niente luce del motore né nebbia: i colori dell'ora li mette World/DayLight da dati/luce.json,
+// chiari sopra e in ombra sotto, come quelli delle nuvole dipinte.
+uniform vec3 luce : source_color = vec3(1.0);
+uniform vec3 ombra : source_color = vec3(0.73, 0.77, 0.83);
+uniform vec2 vento = vec2(0.94, 0.34);
+uniform float velocita = 0.8; // metri al secondo
+uniform float raggio = 60.0; // il mezzo lato del campo, in metri
+uniform float lontano = 100.0; // il taglio della camera
+
+varying float lato;
+
+void vertex() {
+	vec2 mezzo = INSTANCE_CUSTOM.xy;
+	float lungo = dot(mezzo, vento);
+	float ora = mod(lungo + velocita * TIME + raggio, 2.0 * raggio) - raggio;
+	vec2 spinta = vento * (ora - lungo);
+	vec3 dove = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vec3(spinta.x, 0.0, spinta.y);
+	float bordo = smoothstep(raggio, raggio * 0.8, abs(ora));
+	float vicino = smoothstep(lontano, lontano * 0.85, distance(dove, CAMERA_POSITION_WORLD));
+	VERTEX = VERTEX * bordo * vicino + inverse(mat3(MODEL_MATRIX)) * vec3(spinta.x, 0.0, spinta.y);
+	lato = NORMAL.y;
+}
+
+void fragment() {
+	ALBEDO = mix(ombra, luce, 0.5 + 0.5 * lato);
+}
+"
