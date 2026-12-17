@@ -22,6 +22,9 @@ public sealed record EnemySelf(Vector3 Position, float Yaw, Vector3 Home, IReadO
     /// <summary>La parte della vita che gli resta, fra 0 e 1 (SNZ-223).</summary>
     public double HealthShare { get; init; } = 1;
 
+    /// <summary>Il caso di questo passo, fra 0 e 1 (SNZ-239): ferito, si ritira se è sotto <c>retreatChance</c>. 1 non si ritira mai.</summary>
+    public double Chance { get; init; } = 1;
+
     /// <summary>Se il suo attacco è carico (SNZ-223): se no, combattendo, gira attorno al bersaglio.</summary>
     public bool IsAttackReady { get; init; } = true;
 }

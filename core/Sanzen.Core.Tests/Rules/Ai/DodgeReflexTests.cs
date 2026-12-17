@@ -13,7 +13,7 @@ public class DodgeReflexTests
 {
     internal static readonly EnemyTactics Tactics = new(
         DodgeChance: 0.4, DodgeCooldownSeconds: 3, DodgeMetres: 2, DodgeSeconds: 0.3, DodgeBackShare: 0.5, RingMetres: 3, CircleStepDegrees: 30,
-        FlankDegrees: 100, RetreatHealthShare: 0.3, RetreatMetres: 6, CrowdMetres: 8, SpacingMetres: 1.5);
+        FlankDegrees: 100, RetreatHealthShare: 0.3, RetreatChance: 1, RetreatSeconds: 5, RetreatPauseSeconds: 20, RetreatMetres: 6, CrowdMetres: 8, SpacingMetres: 1.5);
 
     private static readonly EnemySenses Senses = new(SightDistance: 10, SightDegrees: 120, Hearing: 1, GiveUpDistance: 20, AlertRadius: 8, GrudgeSeconds: 6);
 
