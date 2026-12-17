@@ -387,7 +387,7 @@ public partial class StyleSamples : Node
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = interactions.Place(plan, level, kind => kind == LevelMarkerKind.Structure);
         (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, interactions.Reach);
-        invite.CanAct = () => Place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
+        invite.CanAct = () => Place.GetNodeOrNull<PointerControl>(LevelTrial.PointerControlPath) is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
         shown.AddChild(invite);
     }
 

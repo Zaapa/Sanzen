@@ -27,7 +27,11 @@ public partial class LevelTrial : Node
 
     // L'angolo del luogo: un luogo è largo al più 512 m, quindi resta tutto oltre CoveredBelow.
     private const float CornerX = -2000f;
+
     private const float CoveredBelow = -1000f;
+
+    // Il percorso una volta sola: l'invito lo chiede a ogni fotogramma, e un testo diventerebbe ogni volta un NodePath nuovo (SNZ-34, la prova del dash).
+    internal static readonly NodePath PointerControlPath = "PointerControl";
 
     private TestPlay Place => GetParent<TestPlay>();
 
@@ -198,7 +202,7 @@ public partial class LevelTrial : Node
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = interactions.Place(plan, level);
         (invite.Player, invite.Camera, invite.Reach) = (place.Player, place.Camera, interactions.Reach);
-        invite.CanAct = () => place.GetNodeOrNull<PointerControl>("PointerControl") is not { IsScreenOpen: true } && !place.PlayerCombat.IsDead && !place.PlayerCombat.IsDown && place.OffersRescue?.Invoke() != true;
+        invite.CanAct = () => place.GetNodeOrNull<PointerControl>(PointerControlPath) is not { IsScreenOpen: true } && !place.PlayerCombat.IsDead && !place.PlayerCombat.IsDown && place.OffersRescue?.Invoke() != true;
         shown.AddChild(invite);
     }
 
