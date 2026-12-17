@@ -796,15 +796,28 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   **La lavorazione** (SNZ-27, `protocolVersion` 25, dopo il 24 dei corpi di SNZ-43) segue lo stesso ordine. Il client chiede
   (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha
   nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
-  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta, mette a terra accanto
-  ciò che non entra e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta e uno per il prodotto, e per ultima
-  la risposta, sempre con un codice: `crafting_done`, o `crafting_left_on_ground` se una parte è a terra, per una riuscita (solo
-  allora la schermata dice «Pronto»); `crafting_wrong_job`, `crafting_missing_materials`, `items_dead` o `crafting_unavailable` (personaggio,
-  posto o job che l'ospite non ha) per un rifiuto. Da soli decide
-  questo PC, con lo stesso codice. La schermata minima è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), che `Main.Crafting` apre
+  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta nel **deposito della
+  struttura** (SNZ-216) e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta, e per ultima la risposta,
+  sempre con un codice: `crafting_done` per una riuscita (solo allora la schermata dice «Pronto»); `crafting_wrong_job`,
+  `crafting_missing_materials`, `crafting_store_full` (il prodotto non entra tutto nel deposito: niente cambia), `items_dead` o
+  `crafting_unavailable` (personaggio, posto, job o deposito che l'ospite non ha) per un rifiuto. Da soli decide questo PC, con lo stesso
+  codice. La schermata è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), una per tutte le strutture, che `Main.Crafting` apre
   con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
-  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione; quando le strutture si costruiranno (SNZ-26) sarà la struttura
-  costruita ad aprirla. Quella completa è di SNZ-29.
+  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
+  (SNZ-26) sarà la struttura costruita ad aprirla.
+
+  **Il deposito delle strutture** (SNZ-216, `protocolVersion` 27, dopo il 26 della console). Ogni struttura di lavorazione ha in
+  `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
+  (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente
+  (`CraftingRules.Craft`), mai nello zaino né a terra. I depositi li tiene chi decide: li rilegge dalla partita (`structureStores`, §8.2)
+  in `Main.BindLocal` e li riscrive a ogni salvataggio (`Gameplay/StoredItems`). Il client chiede di mettere una pila del deposito nello
+  zaino (`StoreTake`, 24: struttura, posto, oggetto e quantità come li vede; RPC `TakeFromStore`); l'ospite, con
+  `CraftingRules.TakeFromStore`, la mette nello zaino come una raccolta o risponde di no (`crafting_store_changed` se la pila non è più
+  quella, `inventory_full`), salva, e risponde con un `InventoryUpdate` (`crafting_taken`). Ogni deposito cambiato lo dice a tutti
+  (`StoreContents`, 25: la struttura e le pile coi posti; RPC `ShowStore`), e a chi entra li dice tutti (`MatchItems.WelcomeStores`).
+  La schermata mostra le ricette come riquadri con l'icona del prodotto (spenti quelli che ora non si fanno), gli ingredienti con
+  l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del prodotto confrontati con ciò che si indossa
+  (`Rules/Inventory/ItemComparison`), il deposito e lo zaino: dal deposito si trascina nello zaino, o «Nello zaino».
 
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
@@ -2477,6 +2490,7 @@ Campaign
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
+  structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216)
   baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,

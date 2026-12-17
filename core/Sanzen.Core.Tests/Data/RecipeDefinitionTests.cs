@@ -92,6 +92,32 @@ public class RecipeDefinitionTests
         Assert.Equal(["structureId", "job", "ingredients", "product"], fields);
     }
 
+    [Fact]
+    public void RealData_EveryStructureWithRecipesHasAStoreWhereEachProductFits()
+    {
+        // SNZ-216: il prodotto va nel deposito della struttura, mai a terra.
+        var content = RealContent();
+        foreach (var recipe in content.Recipes.All)
+        {
+            var store = content.Structures.Get(recipe.StructureId).Store;
+            Assert.True(store is not null, $"{recipe.StructureId.Value} non ha il deposito");
+            var size = content.Items.Get(recipe.Product.ItemId).Size;
+            Assert.True(size.Width <= store.Width && size.Height <= store.Height, $"{recipe.Product.ItemId.Value} non entra nel deposito di {recipe.StructureId.Value}");
+        }
+    }
+
+    [Fact]
+    public void AStoreHasAtLeastOneColumnAndOneRow()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("strutture.json", """{ "entries": [ { "id": "test_flat", "store": { "width": 0, "height": 2 } }, { "id": "test_thin", "store": { "width": 2, "height": -1 } } ] }""");
+
+        var result = ContentLoader.Load(data.Source);
+
+        var errors = result.Errors.OfType<ContentError>().Select(error => $"{error.EntryId} {error.Field} {error.Code}").ToList();
+        Assert.Equal(["test_flat store.width out_of_range", "test_thin store.height out_of_range"], errors);
+    }
+
     private static ContentDb RealContent()
     {
         var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));

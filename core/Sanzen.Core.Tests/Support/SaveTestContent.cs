@@ -17,6 +17,7 @@ public static class SaveTestContent
         new ContentFile<RaceId, TestRaceDef>("razze.json"),
         new ContentFile<ClassId, ClassDef>("classi.json"),
         new ContentFile<JobId, JobDef>("job.json"),
+        new ContentFile<StructureId, StructureDef>("strutture.json"),
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
         new ContentFile<DyeId, DyeDef>("tinte.json"),
         new ContentFile<EyesId, EyesDef>("occhi.json"),
@@ -35,6 +36,7 @@ public static class SaveTestContent
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
             .Write("classi.json", """{ "entries": [ { "id": "warrior" } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "forge", "store": { "width": 3, "height": 2 } }, { "id": "well" } ] }""")
             .Write("vestiti.json", """
                 { "entries": [
                   { "id": "hair_short", "part": "hair", "model": "m", "dye": "hair_brown" }, { "id": "hair_long", "part": "hair", "model": "m", "dye": "hair_black" },

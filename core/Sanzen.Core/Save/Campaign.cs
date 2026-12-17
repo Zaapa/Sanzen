@@ -13,6 +13,10 @@ namespace Sanzen.Core.Save;
 /// griglia di un personaggio. Le fa nascere a terra chi decide, appena la scena è pronta, e da lì sono oggetti a terra come gli altri.
 /// <c>null</c> equivale a nessuna.
 /// </param>
+/// <param name="StructureStores">
+/// I depositi delle strutture di lavorazione (SNZ-216, dalla versione 9), dove finisce ciò che vi si lavora: uno per struttura, con le
+/// pile al loro posto. <c>null</c> equivale a nessuno.
+/// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
     int SchemaVersion,
@@ -25,4 +29,5 @@ public sealed record Campaign(
     IReadOnlyList<CampaignMember> Members,
     IReadOnlyList<CampaignCharacter> Characters,
     IReadOnlyList<CampaignCorpse>? Corpses = null,
-    IReadOnlyList<ItemStack>? BaseCampGround = null);
+    IReadOnlyList<ItemStack>? BaseCampGround = null,
+    IReadOnlyList<StructureStore>? StructureStores = null);

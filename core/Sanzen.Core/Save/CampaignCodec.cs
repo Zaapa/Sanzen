@@ -18,7 +18,7 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [] });
+        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [], StructureStores = campaign.StructureStores ?? [] });
     }
 
     /// <summary>
@@ -29,7 +29,8 @@ public static class CampaignCodec
     /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
     /// un errore: vale quello di partenza (SNZ-121). Neanche una pila dell'inventario senza posto, fuori dalla griglia o sopra un'altra
     /// (SNZ-198): va nel primo posto libero dove entra, in ordine di lettura, e se non entra da nessuna parte aspetta a terra al campo
-    /// base (<see cref="Campaign.BaseCampGround"/>).
+    /// base (<see cref="Campaign.BaseCampGround"/>). Lo stesso per le pile di un deposito (SNZ-216), nella griglia del deposito della sua
+    /// struttura; il deposito di una struttura che nei dati non ne ha più uno aspetta tutto al campo base.
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -54,6 +55,20 @@ public static class CampaignCodec
                 if (character.Inventory[entry] is { Item: null })
                 {
                     missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"characters[{index}].inventory[{entry}].item: è null"));
+                }
+            }
+        }
+
+        var stores = read.Value.StructureStores ?? [];
+        RequireNoNull(stores, "structureStores", missing);
+        foreach (var (store, index) in stores.Select((store, index) => (store, index)).Where(pair => pair.store is not null))
+        {
+            RequireNoNull(store.Items, $"structureStores[{index}].items", missing);
+            for (var entry = 0; entry < (store.Items?.Count ?? 0); entry++)
+            {
+                if (store.Items![entry] is { Item: null })
+                {
+                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"structureStores[{index}].items[{entry}].item: è null"));
                 }
             }
         }
@@ -116,6 +131,15 @@ public static class CampaignCodec
             CheckStack(content, ground[item], $"baseCampGround[{item}]", unknown);
         }
 
+        for (var index = 0; index < stores.Count; index++)
+        {
+            Check(content, stores[index].StructureId, $"structureStores[{index}].structureId", unknown);
+            for (var item = 0; item < stores[index].Items.Count; item++)
+            {
+                CheckStack(content, stores[index].Items[item].Item, $"structureStores[{index}].items[{item}].item", unknown);
+            }
+        }
+
         if (unknown.Count > 0)
         {
             return Result<Campaign>.Failure(unknown);
@@ -124,15 +148,18 @@ public static class CampaignCodec
         // SNZ-121: un aspetto che manca, rovinato o di un vestito che non c'è più non costa la partita.
         // SNZ-198: neanche una pila senza un posto giusto nella griglia: si rimette a posto, o a terra al campo base.
         var leftOver = new List<ItemStack>(ground);
+        var characterGrid = (content.Parameters.Inventory.Width, content.Parameters.Inventory.Height);
+        var placedCharacters = characters.Select(character => character with
+        {
+            Appearance = Appearances.OrStarting(content, character.Appearance),
+            Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
+        }).ToList();
         return Result<Campaign>.Success(read.Value with
         {
+            StructureStores = InStores(content, stores, leftOver),
             Time = MorningIfNeverRun(read.Value.Time, content),
             Corpses = corpses,
-            Characters = [.. characters.Select(character => character with
-            {
-                Appearance = Appearances.OrStarting(content, character.Appearance),
-                Inventory = InGrid(content, character.Inventory, leftOver),
-            })],
+            Characters = placedCharacters,
             BaseCampGround = leftOver,
         });
     }
@@ -141,9 +168,9 @@ public static class CampaignCodec
     /// Le pile dell'inventario nella griglia dei parametri (SNZ-198): prima, nel loro ordine, quelle che hanno un posto dove entrano;
     /// poi le altre nel primo posto libero dove entrano, in ordine di lettura. Quelle che non entrano vanno in <paramref name="leftOver"/>.
     /// </summary>
-    private static List<PlacedStack> InGrid(ContentDb content, IReadOnlyList<PlacedStack> inventory, List<ItemStack> leftOver)
+    private static List<PlacedStack> InGrid(ContentDb content, (int Width, int Height) bounds, IReadOnlyList<PlacedStack> inventory, List<ItemStack> leftOver)
     {
-        var grid = new CellGrid(content.Parameters.Inventory.Width, content.Parameters.Inventory.Height);
+        var grid = new CellGrid(bounds.Width, bounds.Height);
         var placed = new List<PlacedStack>();
         var homeless = new List<ItemStack>();
         foreach (var entry in inventory)
@@ -173,6 +200,29 @@ public static class CampaignCodec
             {
                 leftOver.Add(stack);
             }
+        }
+
+        return placed;
+    }
+
+    /// <summary>
+    /// I depositi nelle griglie delle loro strutture (SNZ-216), uno per struttura nell'ordine del file (due voci della stessa struttura
+    /// diventano una): le pile come quelle dell'inventario (<see cref="InGrid"/>). Il deposito di una struttura che non ne ha più uno va
+    /// tutto in <paramref name="leftOver"/>.
+    /// </summary>
+    private static List<StructureStore> InStores(ContentDb content, IReadOnlyList<StructureStore> stores, List<ItemStack> leftOver)
+    {
+        var placed = new List<StructureStore>();
+        foreach (var group in stores.GroupBy(store => store.StructureId))
+        {
+            var items = group.SelectMany(store => store.Items).ToList();
+            if (content.Structures.Get(group.Key).Store is not { } size)
+            {
+                leftOver.AddRange(items.Select(entry => entry.Item));
+                continue;
+            }
+
+            placed.Add(new StructureStore(group.Key, InGrid(content, (size.Width, size.Height), items, leftOver)));
         }
 
         return placed;

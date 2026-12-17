@@ -197,6 +197,9 @@ oggetto una volta) e `product` (`itemId`, `quantity`): `forged_sword` 4 `iron_or
 `RecipeDefinitionTests`); il confronto col catalogo del fabbro della città arriva con la sua card. Le icone riusano modelli che
 c'erano già (`amb_spada`, `mod_arco_corto`, `mod_corazza_guerriero`, `amb_elmo`).
 
+Il deposito (SNZ-216): `forge` ha `store` `{ "width": 6, "height": 4 }`, la griglia dove finisce ciò che vi si lavora (una struttura
+senza `store` non ha deposito, e le sue ricette non si lavorano). Ogni prodotto ci deve entrare (la prova `RecipeDefinitionTests`).
+
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
 
 ### Le facce (`face`, SNZ-147)
