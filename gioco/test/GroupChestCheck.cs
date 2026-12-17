@@ -10,6 +10,7 @@ using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Net;
+using Sanzen.UI;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -114,8 +115,18 @@ public sealed class GroupChestCheck
         Expect(Count(Ore) == 0 && Count(Herb) == 0 && Count(Potion) == kept && Count(Sword) == 1 && Count(Amulet) == 1 && Count(Coin) == 30,
             $"tornato al campo ha addosso {Describe(Mine)}");
         Expect(chest is not null && Describe(chest) == $"iron_ore×12, healing_herb×3, healing_potion×3", $"la grande cassa ha {(chest is null ? "niente" : Describe(chest))}");
-        var notice = Play.LevelNotice.Label;
-        Expect(notice.Visible && notice.Text == "Depositati: 12 Minerale di ferro, 3 Erba medicinale, 3 Pozione di cura", $"l'avviso dice «{notice.Text}» (visibile {notice.Visible})");
+        // SNZ-269: niente scritta grande; un avviso piccolo per oggetto, con la sua icona.
+        var toasts = Play.GetTree().GetNodesInGroup(ToastStack.ToastGroup);
+        var lines = toasts.Select(toast => toast.FindChildren("*", "Label", true, false).OfType<Label>().Select(label => label.Text).FirstOrDefault() ?? string.Empty).ToList();
+        var icons = toasts.Count(toast => toast.FindChildren("*", "TextureRect", true, false).OfType<TextureRect>().Any(icon => icon.Texture is not null));
+        Expect(!Play.LevelNotice.Label.Visible, $"la scritta grande del deposito c'è ancora: «{Play.LevelNotice.Label.Text}»");
+        Expect(lines.Count == 3 && icons == 3 && lines.Order().SequenceEqual(new[] { "Erba medicinale ×3 → grande cassa", "Minerale di ferro ×12 → grande cassa", "Pozione di cura ×3 → grande cassa" }),
+            $"gli avvisi piccoli sono {lines.Count} con {icons} icone: «{string.Join("», «", lines)}»");
+        // Più oggetti che righe: la pila si ferma al massimo e l'ultima riga dice quanti altri sono.
+        var most = _main.Simulation!.Content.Parameters.Toasts.MaxLines;
+        Play.Toasts.Show([.. Enumerable.Range(1, most + 4).Select(number => new ToastLine(null, $"avviso {number}"))]);
+        var stacked = Play.GetTree().GetNodesInGroup(ToastStack.ToastGroup).Select(toast => toast.FindChildren("*", "Label", true, false).OfType<Label>().Select(label => label.Text).FirstOrDefault()).ToList();
+        Expect(stacked.Count <= most && stacked[^1] == "e altri 5 oggetti", $"con {most + 4} avvisi la pila ha {stacked.Count} righe e finisce con «{stacked.LastOrDefault()}»");
         var saved = new CampaignStore(SaveLocation.OpenStorage(), _main.Simulation!.Content).Load(campaign).Value;
         var savedOre = saved.Chests?.FirstOrDefault(one => one.Key == Key)?.Items.Where(placed => placed.Item.ItemId == Ore).Sum(placed => placed.Item.Quantity) ?? 0;
         Expect(savedOre == 12, $"la partita salvata ha nella grande cassa {savedOre} minerali");

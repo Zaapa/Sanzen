@@ -15,6 +15,7 @@ using Sanzen.Gameplay.Gathering;
 using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
+using Sanzen.UI;
 using Sanzen.World;
 
 namespace Sanzen.Tests.Net;
@@ -340,9 +341,10 @@ public partial class GroupProbe : Node
     private async Task LeavesTheCommonThings()
     {
         var left = await WaitUntil(() => Held("iron_ore") == 0 && GroupChestOre() == ArrivingOre, 10);
-        var label = Play!.LevelNotice.Label;
         Check(left && Held("iron_sword") == 1, $"arrivato, il minerale va nella grande cassa e la spada resta: {Held("iron_ore")} minerali e {Held("iron_sword")} spade addosso, {GroupChestOre()} nella cassa");
-        Check(label.Visible && label.Text == $"Depositati: {ArrivingOre} Minerale di ferro", $"l'avviso dice «{label.Text}» (visibile {label.Visible})");
+        // SNZ-269: un avviso piccolo per oggetto, non la scritta grande.
+        var lines = Play!.GetTree().GetNodesInGroup(ToastStack.ToastGroup).Select(toast => toast.FindChildren("*", "Label", true, false).OfType<Label>().Select(label => label.Text).FirstOrDefault()).ToList();
+        Check(!Play!.LevelNotice.Label.Visible && lines.Count == 1 && lines[0] == $"Minerale di ferro ×{ArrivingOre} → grande cassa", $"l'avviso dice «{string.Join("», «", lines)}» (la scritta grande: {Play.LevelNotice.Label.Visible})");
     }
 
     private int GroupChestOre() => (Play is null ? null : Match.Items?.ChestOf(GroupChest))?.Slots.OfType<ItemPile>()

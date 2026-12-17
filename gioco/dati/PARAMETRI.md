@@ -84,6 +84,10 @@ percorso (`sezione.campo`).
 | `knockout.rescueHealthShare` | La parte della vita massima con cui si rialza chi è rianimato | parte | da 0 (escluso) a 1 | 0.3 | SNZ-203 |
 | `knockout.crawlShare` | La parte dell'andatura del passo con cui striscia chi è KO: 0,04 di 5 m/s fa 0,20 m/s, il passo di `ko_crawl` (SNZ-205), a cui le mani non scivolano | parte | da 0 (escluso) a 1 | 0.04 | SNZ-203 |
 | `knockout.enemies` | Che cosa fanno i nemici con chi è KO: `ignore` lo lasciano, `engaged` lo finisce solo chi lo stava già colpendo (lo inseguiva e l'aveva a portata), `always` lo finiscono tutti quelli che lo vedono | scelta | `ignore`, `engaged`, `always` | `engaged` | SNZ-203 |
+| `toasts.maxLines` | Quante righe al più sta nella pila degli avvisi piccoli, il riassunto («e altri 5 oggetti») compreso | righe | intero ≥ 1 | 5 | SNZ-269 |
+| `toasts.seconds` | Quanto resta a schermo un avviso piccolo prima di svanire | secondi | numero > 0 | 4.0 | SNZ-269 |
+| `toasts.fadeSeconds` | Quanto dura la dissolvenza alla fine | secondi | da 0 a `toasts.seconds` | 0.6 | SNZ-269 |
+| `toasts.staggerSeconds` | Il ritardo fra un avviso e il successivo di uno stesso gruppo: compaiono uno dopo l'altro | secondi | numero ≥ 0 | 0.25 | SNZ-269 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

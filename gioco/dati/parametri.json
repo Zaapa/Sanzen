@@ -123,5 +123,11 @@
     "rescueHealthShare": 0.3,
     "crawlShare": 0.04,
     "enemies": "ignore"
+  },
+  "toasts": {
+    "maxLines": 5,
+    "seconds": 4.0,
+    "fadeSeconds": 0.6,
+    "staggerSeconds": 0.25
   }
 }

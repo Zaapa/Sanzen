@@ -20,4 +20,5 @@ public sealed record GameParameters(
     EnemyParameters Enemies,
     NoiseParameters Noise,
     DeathParameters Death,
-    KnockoutParameters Knockout);
+    KnockoutParameters Knockout,
+    ToastParameters Toasts);

@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Validation;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
@@ -83,6 +85,7 @@ public static class ForgeThemeCheck
             var shots = new Shots(host, captures);
             failures.AddRange(await Samples(host, shots));
             failures.AddRange(await ErrorsScreen(host, shots));
+            failures.AddRange(await ToastsScreen(host, shots));
             failures.AddRange(await Screens(host, mainScene, shots));
         }
         finally
@@ -233,6 +236,29 @@ public static class ForgeThemeCheck
         await shots.Take(layer, "campionario");
         host.RemoveChild(layer);
         layer.Free();
+        return failures;
+    }
+
+    // SNZ-269: gli avvisi piccoli in alto a destra, con l'icona dell'oggetto; sono di più delle righe, e l'ultima li riassume.
+    private static async Task<List<string>> ToastsScreen(Node host, Shots shots)
+    {
+        var stack = GameScenes.Instantiate<ToastStack>("res://scenes/ui/toast_stack.tscn");
+        stack.Parameters = new ToastParameters(5, 60, 1, 0);
+        host.AddChild(stack);
+        await Resize(host, Base);
+        string[] items = ["iron_ore", "healing_herb", "healing_potion", "iron_sword", "iron_helmet", "coin"];
+        stack.Show([.. items.Select((id, index) => new ToastLine(ItemIcon.Of(new ItemId(id)), $"{id} ×{12 - index} → grande cassa"))]);
+        await host.ToSignal(host.GetTree().CreateTimer(0.6), Timer.SignalName.Timeout);
+        var failures = TextsAreBigEnough(stack.GetNode<Control>("Column"), "gli avvisi piccoli");
+        var shown = stack.Toasts.OfType<Control>().Where(toast => toast.Visible).ToList();
+        if (shown.Count != 5 || shown.Any(toast => toast.GetGlobalRect().End.X > Base.X || toast.GetGlobalRect().Position.Y < 0 || toast.GetGlobalRect().GetCenter().X < Base.X / 2f))
+        {
+            failures.Add($"forgia: gli avvisi piccoli sono {shown.Count} (5 attesi) e stanno a destra, dentro lo schermo");
+        }
+
+        await shots.Take(stack, "avvisi-piccoli");
+        host.RemoveChild(stack);
+        stack.Free();
         return failures;
     }
 

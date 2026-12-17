@@ -339,6 +339,9 @@ def forgia():
                                                                               margini=(30, 24), ombra=('#000000', 0.3, 18, (0, 10)))})
     t.tipo('HudFrame', base='PanelContainer', stili={'panel': scatola('#17110e', 0.88, bordo=(3, 2, 3, 5), colore_bordo='#5a473d', raggio=4,
                                                                         margini=(18, 14), ombra=('#000000', 0.5, 10, (0, 4)))})
+    # Gli avvisi piccoli (SNZ-269, `ToastStack`): una riga col posto dell'icona (`icon`, px) e il testo `HudLabel`; il bordo ha il colore della brace.
+    t.tipo('ToastPanel', base='PanelContainer', stili={'panel': scatola('#17110e', 0.88, bordo=(3, 2, 3, 5), colore_bordo=BRACE, alfa_bordo=0.8, raggio=4,
+                                                                          margini=(12, 8), ombra=('#000000', 0.5, 10, (0, 4)))}, costanti={'icon': 40})
     t.tipo('ForgeBand', base='Panel', stili={'panel': scatola('#211714', bordo=(0, 3, 0, 5), colore_bordo='#4d3b33', margini=(0, 0))})
     t.tipo('HealthBar', base='ProgressBar', stili={'background': scatola('#0f0a08', bordo=2, colore_bordo=FERRO_BORDO, raggio=2, margini=(0, 0)),
                                                    'fill': scatola('#c23b24', bordo=(0, 3, 0, 0), colore_bordo='#f0703f', raggio=2, margini=(0, 0))})
