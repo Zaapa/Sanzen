@@ -24,8 +24,9 @@ namespace Sanzen.Tests;
 /// preparano il colpo e gli tolgono vita; il personaggio li colpisce con l'attacco base finché il primo muore: fa l'animazione della
 /// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Chi prepara un colpo alle spalle accende l'avviso fuori
 /// schermo (SNZ-94). Poi (SNZ-175) chi attacca con lo spostamento (<c>lunge</c>) balza in avanti e colpisce, e chi si sposta di lato
-/// quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c> pulsano da vivo e si spengono alla morte. Nessuna specie scritta
-/// qui: si scelgono dai dati.
+/// quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c> pulsano da vivo e si spengono alla morte. Poi (SNZ-223) chi ha le
+/// tattiche schiva un colpo che vede arrivare, ma non due di fila, e due nemici vicini si dividono attorno al personaggio. Nessuna specie
+/// scritta qui: si scelgono dai dati.
 /// </summary>
 public static class EnemyCheck
 {
@@ -242,6 +243,7 @@ public static class EnemyCheck
         // SNZ-175: via gli altri, e senza la protezione; poi il balzo e le luci.
         foreach (var enemy in play.Enemies.Enemies.ToList())
         {
+            enemy.Roll = () => 1; // non schiva (SNZ-223)
             Damage.Deal(hero, enemy.Combatant, enemy.Combatant.Health.Current, main.Simulation.Events.Publish);
         }
 
@@ -249,6 +251,108 @@ public static class EnemyCheck
         hero.Tick(1000);
         await Leap(host, main, play, hero, Expect);
         await Glow(host, main, play, hero, Expect);
+        await Dodge(host, main, play, hero, Expect);
+        await Split(host, main, play, hero, Expect);
+    }
+
+    // SNZ-223: chi ha le tattiche, col suo attacco che si ricarica, vede arrivare il colpo del personaggio e lo schiva, all'indietro: la vita
+    // resta, si vede il velo e si allontana. Subito dopo, nel suo tempo di recupero, il colpo lo prende: non schiva di continuo.
+    private static async Task Dodge(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is { DodgeChance: > 0 });
+        var name = $"{species.Id}/{stage.Id}";
+        var tactics = stage.Tactics!;
+        play.Player.PutBack(Start);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var foe = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -1.3f), Mathf.Pi);
+        if (foe is null)
+        {
+            expect(false, $"{name} non nasce");
+            return;
+        }
+
+        foe.Patrol = [];
+        foe.Roll = () => 0; // schiva sempre, all'indietro
+        foe.Combatant.Abilities.StartCooldown(stage.Abilities[0], 1000);
+        var (health, veils) = (foe.Combatant.Health.Current, foe.HitFlash.Dodges);
+        var from = await Swing(host, main, play, foe);
+        await Physics(host, (int)(tactics.DodgeSeconds * Engine.PhysicsTicksPerSecond) + 10);
+        var away = ((foe.GlobalPosition - from) with { Y = 0f }).Length();
+        GD.Print($"[test-game] {name} schiva: {foe.DodgesMade} schivate, si sposta di {away:0.00} m, vita {foe.Combatant.Health.Current}/{health}");
+        expect(foe.DodgesMade == 1 && foe.Combatant.Health.Current == health && foe.HitFlash.Dodges == veils + 1 && away > tactics.DodgeMetres * 0.6,
+            $"{name}: il colpo annunciato non è schivato ({foe.DodgesMade} schivate, vita {foe.Combatant.Health.Current}/{health}, veli {foe.HitFlash.Dodges - veils}, spostato di {away:0.00} m)");
+
+        // Di nuovo, subito: nel tempo di recupero il colpo lo prende.
+        await Swing(host, main, play, foe);
+        await Physics(host, 10);
+        expect(foe.DodgesMade == 1 && foe.Combatant.Health.Current < health,
+            $"{name}: schiva di continuo ({foe.DodgesMade} schivate, vita {foe.Combatant.Health.Current}/{health})");
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
+        await Physics(host, 200);
+    }
+
+    // Il nemico davanti al personaggio, girato verso di lui, e il colpo: dove stava il nemico quando è partito.
+    private static async Task<Vector3> Swing(Node host, Main main, TestPlay play, Enemy foe)
+    {
+        play.Player.PutBack(Start);
+        foe.GlobalPosition = Start + new Vector3(0f, 0f, -1.3f);
+        foe.Rotation = new Vector3(0f, Mathf.Pi, 0f);
+        play.Camera.SetLook(0f, 0f);
+        await Physics(host, 3);
+        main.Simulation!.Tick(new SimTick(0, 5)); // la ricarica del personaggio; il recupero della schivata no, è del nemico
+        var from = foe.GlobalPosition;
+        play.PlayerCombat.Attack();
+        return from;
+    }
+
+    // SNZ-223: due nemici vicini davanti al personaggio, col loro attacco che si ricarica, non gli stanno davanti ammassati: gli girano attorno da
+    // parti opposte.
+    private static async Task Split(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is not null);
+        play.Player.PutBack(Start);
+        play.Camera.SetLook(0f, 0f);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var pair = new List<Enemy>();
+        foreach (var x in new[] { -0.4f, 0.4f })
+        {
+            if (play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(x, 0f, -3f), Mathf.Pi) is { } foe)
+            {
+                foe.Patrol = [];
+                foe.Roll = () => 1;
+                foe.Combatant.Abilities.StartCooldown(stage.Abilities[0], 1000);
+                pair.Add(foe);
+            }
+        }
+
+        if (pair.Count != 2)
+        {
+            expect(false, $"{species.Id}/{stage.Id}: i due nemici non nascono");
+            return;
+        }
+
+        var apart = 0f;
+        for (var frame = 0; frame < 360; frame++)
+        {
+            await Physics(host, 1);
+            var (a, b) = (pair[0].GlobalPosition - play.Player.GlobalPosition, pair[1].GlobalPosition - play.Player.GlobalPosition);
+            apart = Mathf.Max(apart, Mathf.RadToDeg(Mathf.Abs(Mathf.Wrap(Mathf.Atan2(-a.X, -a.Z) - Mathf.Atan2(-b.X, -b.Z), -Mathf.Pi, Mathf.Pi))));
+        }
+
+        GD.Print($"[test-game] {species.Id}/{stage.Id} in due: {apart:0}° l'uno dall'altro attorno al personaggio, {Modes(pair)}");
+        expect(pair.All(foe => foe.Memory.Mode == AiMode.Chase) && apart >= 90f,
+            $"{species.Id}/{stage.Id}: in due restano insieme davanti al personaggio ({apart:0}° l'uno dall'altro, {Modes(pair)})");
+        foreach (var foe in pair)
+        {
+            Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
+        }
+
+        await Physics(host, 200);
     }
 
     // Chi attacca con lo spostamento: a 3,2 m davanti al personaggio, girato verso di lui, lo vede, balza e lo morde; la seconda volta il
@@ -273,6 +377,7 @@ public static class EnemyCheck
             }
 
             leaper.Patrol = [];
+            leaper.Roll = () => 1; // non schiva il colpo che lo toglie di mezzo (SNZ-223)
             hero.Health.Restore(hero.Health.Max);
             var health = hero.Health.Current;
             // La camera guarda dall'altra parte (verso +Z): chi balza prepara il colpo alle sue spalle, oltre la portata del morso ma entro
@@ -362,6 +467,7 @@ public static class EnemyCheck
 
                 var name = $"{species.Id}/{stage.Id}";
                 enemy.Patrol = [];
+                enemy.Roll = () => 1; // non schiva (SNZ-223)
                 await Physics(host, 30);
                 var alive = Lights(enemy);
                 expect(enemy.Glow.IsPlaying() && alive > 0.1f, $"{name}: le luci non sono accese ({enemy.Glow.CurrentAnimation}, {Lights(enemy):0.00})");

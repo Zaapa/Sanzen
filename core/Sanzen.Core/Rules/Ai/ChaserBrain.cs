@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Parameters;
 
 namespace Sanzen.Core.Rules.Ai;
@@ -9,6 +10,10 @@ namespace Sanzen.Core.Rules.Ai;
 /// insegue, e da vicino lo attacca; se lo perde di vista cerca intorno all'ultimo punto in cui l'ha visto; se il giocatore va oltre
 /// <c>senses.giveUpDistance</c>, o la ricerca non trova niente, rinuncia e torna al suo posto; chi lo colpisce, però, lo insegue anche più
 /// lontano per <c>senses.grudgeSeconds</c> dal colpo. Chi si mette in allerta avvisa i vicini.
+/// <para>Con le tattiche dello stadio (SNZ-223, <see cref="EnemyTactics"/>) combatte: col suo attacco carico va addosso al bersaglio, tenendosi
+/// lontano dagli altri nemici, e lo attacca; mentre si ricarica gli gira attorno, verso il fianco e la schiena, e lì si ferma; ferito, o in
+/// svantaggio (più giocatori che nemici attorno a sé), si tiene lontano e attacca solo chi gli arriva a tiro. Due nemici vicini girano da parti
+/// opposte. Le schivate non sono qui: sono un riflesso (<see cref="DodgeReflex"/>).</para>
 /// I tempi e le misure comuni sono in <c>enemies</c> di <c>parametri.json</c>, i sensi nello stadio. Niente stato qui: ciò che ricorda
 /// torna in <see cref="AiIntent.Memory"/>.
 /// </summary>
@@ -124,10 +129,139 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
         }
 
         memory = memory with { Point = target.Position };
+        if (self.Tactics is { } tactics)
+        {
+            return Fight(perception, self, memory, target, distance, tactics, raisesAlarm);
+        }
+
         return distance <= self.AttackRange
             ? new AiIntent(memory, AiPace.Stand, null, target.Position, target.Id, raisesAlarm)
             : new AiIntent(memory, AiPace.Run, target.Position, null, null, raisesAlarm);
     }
+
+    // Combatte con le tattiche dello stadio (SNZ-223): attacca se può, se no gira attorno al bersaglio o, ferito o in svantaggio, se ne tiene lontano.
+    private AiIntent Fight(AiPerception perception, EnemySelf self, AiMemory memory, SensedPlayer target, double distance, EnemyTactics tactics, bool raisesAlarm)
+    {
+        var isWary = self.HealthShare < tactics.RetreatHealthShare || IsOutnumbered(perception, self, tactics.CrowdMetres);
+        if (self.IsAttackReady && distance <= self.AttackRange)
+        {
+            return new AiIntent(memory with { Orbit = 0 }, AiPace.Stand, null, target.Position, target.Id, raisesAlarm);
+        }
+
+        if (self.IsAttackReady && !isWary)
+        {
+            return new AiIntent(memory with { Orbit = 0 }, AiPace.Run, Spaced(perception, self, target.Position, tactics.SpacingMetres), null, null, raisesAlarm);
+        }
+
+        var bearing = distance > 1e-3 ? YawOf(self.Position - target.Position) : self.Yaw + MathF.PI;
+        if (isWary)
+        {
+            var back = Spaced(perception, self, target.Position + (Forward(bearing) * (float)tactics.RetreatMetres), tactics.SpacingMetres);
+            return Toward(memory, self, back, target.Position, tactics.RingMetres, raisesAlarm);
+        }
+
+        var (orbit, isCrowded) = Orbit(perception, self, target, bearing, memory.Orbit, tactics.SpacingMetres);
+        var fromFace = Math.Abs(Wrap(bearing - target.Yaw)) * 180 / Math.PI;
+        var next = !isCrowded && fromFace >= tactics.FlankDegrees ? bearing : bearing + (orbit * (float)(tactics.CircleStepDegrees * Math.PI / 180));
+        var around = Spaced(perception, self, target.Position + (Forward(next) * (float)tactics.RingMetres), tactics.SpacingMetres);
+        return Toward(memory with { Orbit = orbit }, self, around, target.Position, tactics.RingMetres, raisesAlarm);
+    }
+
+    // Verso la meta guardando il bersaglio: correndo se è più lontana di runBeyond, se no camminando; arrivato, fermo.
+    private AiIntent Toward(AiMemory memory, EnemySelf self, Vector3 to, Vector3 look, double runBeyond, bool raisesAlarm)
+    {
+        var way = Flat(to - self.Position);
+        var pace = way <= _enemies.ArriveDistance ? AiPace.Stand : way > runBeyond ? AiPace.Run : AiPace.Walk;
+        return new AiIntent(memory, pace, to, look, null, raisesAlarm);
+    }
+
+    // Da che parte gira attorno al bersaglio: via dal nemico che gli sta troppo vicino, se c'è (e allora è nella mischia); se no da dove girava, o
+    // verso la schiena del bersaglio. A parità decide l'identità, così due nemici nello stesso punto vanno da parti opposte.
+    private static (int Orbit, bool IsCrowded) Orbit(AiPerception perception, EnemySelf self, SensedPlayer target, float bearing, int remembered, double spacing)
+    {
+        if (Nearest(perception, self, spacing) is { } ally)
+        {
+            var offset = new Vector3(ally.Position.X - target.Position.X, 0f, ally.Position.Z - target.Position.Z);
+            var side = offset.LengthSquared() > 1e-6f ? Wrap(YawOf(offset) - bearing) : 0f;
+            return (side > 1e-3f ? -1 : side < -1e-3f ? 1 : self.Id.CompareTo(ally.Id) <= 0 ? 1 : -1, true);
+        }
+
+        if (remembered != 0)
+        {
+            return (remembered, false);
+        }
+
+        var face = Wrap(bearing - target.Yaw);
+        return (face > 1e-3f ? 1 : face < -1e-3f ? -1 : self.Id.CompareTo(target.Id) <= 0 ? 1 : -1, false);
+    }
+
+    // Il nemico più vicino entro spacing metri; null se nessuno.
+    private static SensedAlly? Nearest(AiPerception perception, EnemySelf self, double spacing)
+    {
+        SensedAlly? nearest = null;
+        var best = spacing;
+        for (var index = 0; index < perception.Allies.Count; index++)
+        {
+            var ally = perception.Allies[index];
+            var distance = Flat(ally.Position - self.Position);
+            if (distance < best)
+            {
+                (nearest, best) = (ally, distance);
+            }
+        }
+
+        return nearest;
+    }
+
+    // La meta spostata via dai nemici che gli stanno a meno di spacing metri, di quanto manca; due nello stesso punto si scansano per identità.
+    private static Vector3 Spaced(AiPerception perception, EnemySelf self, Vector3 goal, double spacing)
+    {
+        var push = Vector3.Zero;
+        for (var index = 0; index < perception.Allies.Count; index++)
+        {
+            var ally = perception.Allies[index];
+            var off = new Vector3(self.Position.X - ally.Position.X, 0f, self.Position.Z - ally.Position.Z);
+            var distance = off.Length();
+            if (distance >= spacing)
+            {
+                continue;
+            }
+
+            var away = distance > 1e-3f ? off / distance : new Vector3(self.Id.CompareTo(ally.Id) <= 0 ? 1f : -1f, 0f, 0f);
+            push += away * (float)(spacing - distance);
+        }
+
+        return goal + push;
+    }
+
+    // In svantaggio: attorno a sé, entro crowd metri, più giocatori che nemici, lui compreso. 0 non conta mai.
+    private static bool IsOutnumbered(AiPerception perception, EnemySelf self, double crowd)
+    {
+        if (crowd <= 0)
+        {
+            return false;
+        }
+
+        var (players, enemies) = (0, 1);
+        for (var index = 0; index < perception.Players.Count; index++)
+        {
+            players += Flat(perception.Players[index].Position - self.Position) <= crowd ? 1 : 0;
+        }
+
+        for (var index = 0; index < perception.Allies.Count; index++)
+        {
+            enemies += Flat(perception.Allies[index].Position - self.Position) <= crowd ? 1 : 0;
+        }
+
+        return players > enemies;
+    }
+
+    // Verso dove punta una direzione piana, come i nodi di Godot: 0 è −Z.
+    private static float YawOf(Vector3 way) => MathF.Atan2(-way.X, -way.Z);
+
+    private static Vector3 Forward(float yaw) => new(-MathF.Sin(yaw), 0f, -MathF.Cos(yaw));
+
+    private static float Wrap(float radians) => MathF.IEEERemainder(radians, MathF.Tau);
 
     // Perso di vista: cerca intorno all'ultimo punto, correndo fin lì.
     private AiIntent Lost(EnemySelf self, AiMemory memory)

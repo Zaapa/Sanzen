@@ -55,6 +55,7 @@ public partial class CombatProbe
         }
 
         foe.Home = FoeAt;
+        foe.Tactics = null; // fermo davanti a Dario, senza schivare: le schivate hanno il loro passo (SNZ-223)
         var entity = Match.Entities.First(pair => pair.Value == foe).Key;
         Check(foe.IsDeciding, $"sull'ospite il nemico {species.Id}/{stage.Id} pensa da sé");
         Step("n-nato", $"{entity} {foe.Combatant.Id:D}");
@@ -73,6 +74,18 @@ public partial class CombatProbe
 
         var known = int.Parse(await WaitStep("n-a-vuoto"), CultureInfo.InvariantCulture);
         Check(foe.Combatant.Health.Current == known && known == foe.Combatant.Health.Max, $"il colpo a vuoto non gli toglie vita ({foe.Combatant.Health.Current}, Dario sa {known})");
+
+        // SNZ-223: un colpo di Dario che il nemico vede arrivare, con le tattiche dello stadio: lo schiva, e lo decide l'ospite.
+        foe.Tactics = stage.Tactics;
+        foe.Roll = () => 0;
+        foe.Combatant.Abilities.StartCooldown(stage.Abilities[0], 1000);
+        await WaitUntil(() => !foe.IsWindingUp && !foe.IsLunging, 5);
+        var lost = Damage.Deal(dario, foe.Combatant, 1, _main.Simulation.Events.Publish);
+        Check(lost == 0 && foe.DodgesMade == 1 && foe.IsDodging, $"sull'ospite il nemico schiva il colpo di Dario ({foe.DodgesMade} schivate, {lost} punti persi)");
+        await Delay(0.6);
+        (foe.Tactics, foe.Roll) = (null, () => 1);
+        foe.Combatant.Abilities.CancelCooldown(stage.Abilities[0]);
+        Step("n-schivato", foe.DodgesMade.ToString(CultureInfo.InvariantCulture));
         var told = int.Parse(await WaitStep("n-colpito"), CultureInfo.InvariantCulture);
         Check(foe.Combatant.Health.Current == told && told < foe.Combatant.Health.Max && !foe.Combatant.Health.IsDead,
             $"il colpo di Dario: la stessa vita per tutti ({foe.Combatant.Health.Current} qui, {told} da Dario)");
@@ -186,6 +199,21 @@ public partial class CombatProbe
         await Delay(0.6);
         Check(missed is { IsSuccess: true } && hits == 0 && foe.Combatant.Health.Current == health, $"un colpo a vuoto: {hits} colpi, vita {health} -> {foe.Combatant.Health.Current}");
         Step("n-a-vuoto", foe.Combatant.Health.Current.ToString(CultureInfo.InvariantCulture));
+
+        // SNZ-223: l'ospite fa schivare al nemico un colpo di Dario: qui si vede il velo della schivata, la vita resta e il nemico si sposta.
+        var veils = foe.HitFlash.Dodges;
+        var veiled = await WaitUntil(() => foe.HitFlash.Dodges > veils, 10);
+        var (dodgeAt, farthest) = (foe.GlobalPosition, 0f);
+        await WaitUntil(
+            () =>
+            {
+                farthest = Mathf.Max(farthest, ((foe.GlobalPosition - dodgeAt) with { Y = 0f }).Length());
+                return false;
+            },
+            1);
+        Check(veiled && farthest > 1f && foe.Combatant.Health.Current == health && hits == 0,
+            $"la schivata decisa dall'ospite si vede qui: velo {veiled}, spostato di {farthest:0.00} m, vita {health} -> {foe.Combatant.Health.Current}, {hits} colpi");
+        await WaitStep("n-schivato");
 
         // Il colpo che lo prende: il gesto subito, la vita quando la dice l'ospite.
         for (var attempt = 0; attempt < 6 && hits == 0; attempt++)

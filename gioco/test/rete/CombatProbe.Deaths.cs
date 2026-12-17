@@ -68,7 +68,8 @@ public partial class CombatProbe
         var (species, stage) = _main.Simulation!.Content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First();
         var foe = Play!.Enemies.Spawn!(Foe.DetailOf(species.Id, stage.Id, Guid.NewGuid()), ElioAt + new Vector3(0f, 0f, -4f), 0f);
         var fallen = Where(Elio);
-        Damage.Deal(foe!.Combatant, elio, elio.Health.Max * 10, _main.Simulation.Events.Publish);
+        foe!.Roll = () => 1; // non schiva il colpo che lo toglie di mezzo (SNZ-223)
+        Damage.Deal(foe.Combatant, elio, elio.Health.Max * 10, _main.Simulation.Events.Publish);
         Damage.Deal(Own, foe.Combatant, foe.Combatant.Health.Max * 10, _main.Simulation.Events.Publish);
         await RunOutTheKnockout(elio);
         await WaitUntil(() => elio.Health.IsDead && Match.Entities.Values.OfType<Corpse>().Any(), BlowSeconds + 3);

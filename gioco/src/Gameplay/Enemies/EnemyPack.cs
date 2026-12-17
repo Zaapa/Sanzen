@@ -20,7 +20,7 @@ namespace Sanzen.Gameplay.Enemies;
 /// I sensi e il bottino dei nemici di un luogo (SNZ-21), su chi decide: a ogni passo raccoglie i giocatori vivi, con un raggio per sapere
 /// se un muro li copre, e i rumori che fanno (i passi, la corsa, lo scatto, l'atterraggio; i colpi che arrivano e le frecce che si
 /// piantano), e li dà a ogni nemico (<see cref="Enemy.Think"/>), che decide col suo cervello. Chi si mette in allerta avvisa i vicini
-/// entro il suo <c>senses.alertRadius</c>, al passo dopo. Quanto rumore fa un corpo, e se arriva, lo dice Sanzen.Core
+/// entro il suo <c>senses.alertRadius</c>, al passo dopo. Ognuno sa dove stanno gli altri (SNZ-223), per combattere senza ammassarsi. Quanto rumore fa un corpo, e se arriva, lo dice Sanzen.Core
 /// (<see cref="Noise"/>). Quando un nemico muore cade il suo bottino (<see cref="LootTable"/>), e lo fa nascere chi compone la scena.
 /// Sui client non fa niente: lì i nemici li muove l'ospite.
 /// </summary>
@@ -36,6 +36,7 @@ public partial class EnemyPack : Node
     private readonly List<FighterBody> _players = [];
     private readonly List<SensedPlayer> _sensed = [];
     private readonly List<HeardNoise> _heard = [];
+    private readonly List<SensedAlly> _allies = [];
     private readonly List<(CoreVector3 At, double Radius)> _noises = [];
     private readonly List<(CoreVector3 At, double Radius)> _comingNoises = [];
     private readonly Dictionary<Guid, (Vector3 At, bool IsAirborne)> _lastBodies = [];
@@ -266,7 +267,18 @@ public partial class EnemyPack : Node
             // Il raggio contro i muri solo per chi potrebbe vedere: chi insegue guarda tutti, se no chi l'ha colpito e chi ha nello sguardo.
             var at = ToCore(body);
             var looks = isChasing || id == hurtBy || Sight.Covers(senses, ToCore(enemy.GlobalPosition), enemy.GlobalRotation.Y, at);
-            _sensed.Add(new SensedPlayer(id, at, looks && !Blocked(eyes, body + (Vector3.Up * ChestHeight))));
+            _sensed.Add(new SensedPlayer(id, at, looks && !Blocked(eyes, body + (Vector3.Up * ChestHeight)), player.Body.GlobalRotation.Y));
+        }
+
+        // Gli altri nemici vivi di qui (SNZ-223): nella mischia non si ammassano, e contano per lo svantaggio.
+        _allies.Clear();
+        for (var index = 0; index < _enemies.Count; index++)
+        {
+            var other = _enemies[index];
+            if (other != enemy && !other.IsDying && other.GlobalPosition.DistanceSquaredTo(enemy.GlobalPosition) <= reach * reach)
+            {
+                _allies.Add(new SensedAlly(other.Combatant.Id, ToCore(other.GlobalPosition)));
+            }
         }
 
         var hearing = enemy.Stage.Senses.Hearing;
@@ -287,6 +299,7 @@ public partial class EnemyPack : Node
         {
             Alarm = _alarms.TryGetValue(enemy, out var alarm) ? alarm : null,
             HurtBy = hurtBy,
+            Allies = _allies,
         };
     }
 
