@@ -19,6 +19,13 @@ public partial class LevelPlace : Node3D
     /// <summary>Il lato di un blocco, in celle: la misura con cui è scelto sta in ARCHITETTURA §7.5.</summary>
     public const int BlockSide = 16;
 
+    /// <summary>
+    /// Il lato dei blocchi nel dungeon (SNZ-263), per i pezzi senza <c>visibleTo</c>: lì si è fra muri e il piano composto ha centinaia di blocchi
+    /// da 16 celle, quasi vuoti, nella distanza visibile; più copie per blocco sono meno chiamate. Un pezzo con la sua distanza resta a blocchi da
+    /// <see cref="BlockSide"/>, perché la distanza si misura dal mezzo del blocco.
+    /// </summary>
+    public const int DungeonBlockSide = 64;
+
     // Oltre questa distanza la luce di un edificio si spegne, e prima la sua ombra: in città le luci sono tante (§7.6). Fa eccezione
     // un pezzo con la sua distanza (visibleTo): la lampada della serra, che si guarda da fuori, e quelle che si vedono solo da vicino.
     private const float BuildingLightEnd = 14f;
@@ -76,7 +83,8 @@ public partial class LevelPlace : Node3D
 
     private void AddPieces()
     {
-        foreach (var group in Plan.Pieces.GroupBy(placed => (placed.Piece, X: Block(placed.X), Z: Block(placed.Z))))
+        var dungeon = Plan.Level.Kind.IsDungeonRoom();
+        foreach (var group in Plan.Pieces.GroupBy(placed => (placed.Piece, X: Block(placed.X, SideOf(dungeon, placed.Piece)), Z: Block(placed.Z, SideOf(dungeon, placed.Piece)))))
         {
             if (PieceLook.Of(group.Key.Piece) is not { } look)
             {
@@ -110,7 +118,9 @@ public partial class LevelPlace : Node3D
         }
     }
 
-    private static int Block(float at) => Mathf.FloorToInt(at / BlockSide);
+    private static int SideOf(bool dungeon, PieceDef piece) => dungeon && piece.VisibleTo is null ? DungeonBlockSide : BlockSide;
+
+    private static int Block(float at, int side) => Mathf.FloorToInt(at / side);
 
     private void AddScene(PieceLook look, PlacedPiece placed)
     {
