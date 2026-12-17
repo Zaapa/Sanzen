@@ -1,5 +1,5 @@
 {
   "entries": [
-    { "id": "arrow", "visual": "arrow", "minSpeed": 18, "maxSpeed": 55, "gravity": 9.8, "length": 1.1, "impact": "stick", "bite": 0.1, "flightSeconds": 8, "stuckSeconds": 10 }
+    { "id": "arrow", "visual": "arrow", "minSpeed": 26, "maxSpeed": 80, "gravity": 9.8, "length": 1.1, "impact": "stick", "bite": 0.1, "flightSeconds": 12, "stuckSeconds": 10 }
   ]
 }
