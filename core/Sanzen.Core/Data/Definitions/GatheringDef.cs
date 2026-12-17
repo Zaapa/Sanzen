@@ -14,15 +14,30 @@ namespace Sanzen.Core.Data.Definitions;
 /// <param name="Id">L'identificatore.</param>
 /// <param name="Kind">Il marcatore su cui sta.</param>
 /// <param name="Piece">Il pezzo di <c>pezzi.json</c> che si vede quando è intero.</param>
-/// <param name="Days">Dopo quanti giorni di gioco ricresce o si ripristina: almeno 1.</param>
+/// <param name="Days">Dopo quanti giorni di gioco ricresce o si ripristina: almeno 1 (una cassa non torna: per lei non conta).</param>
 /// <param name="Loot">Che cosa dà quando si raccoglie o si rompe; un nodo ne ha almeno una voce.</param>
 public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Piece, int Days, IReadOnlyList<LootDef> Loot) : IContentDef<GatheringId>
 {
     /// <summary>Il pezzo che si vede quando è consumato o rotto; senza, si vede quello intero, più piccolo.</summary>
     public PieceId? SpentPiece { get; init; }
 
-    /// <summary>La vita di un distruttibile, cioè quanto danno serve a romperlo; un nodo non ne ha (0).</summary>
+    /// <summary>La vita di un distruttibile, cioè quanto danno serve a romperlo; un nodo e una cassa non ne hanno (0).</summary>
     public int Health { get; init; }
+
+    /// <summary>
+    /// La griglia di una cassa (SNZ-241): un distruttibile che ce l'ha non si rompe, si apre, e tiene ciò che c'è dentro (<c>Rules/World/Chests</c>).
+    /// <c>null</c> per i nodi e per ciò che si rompe.
+    /// </summary>
+    public StoreSize? Store { get; init; }
+
+    /// <summary>
+    /// Quante voci tira una cassa nuova dalla tabella del bottino del suo luogo, <c>[da, a]</c> estremi compresi, o <c>[n]</c>
+    /// (<c>Rules/World/ChestLoot</c>); senza, nessuna: la cassa nasce vuota.
+    /// </summary>
+    public IReadOnlyList<int>? Draws { get; init; }
+
+    /// <summary>Se è una cassa che si apre (<see cref="Store"/>).</summary>
+    public bool IsChest => Store is not null;
 
     public void Validate(ValidationScope scope)
     {
@@ -43,6 +58,17 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
             Loot[index].Validate(scope, $"loot[{index}]");
         }
 
+        if (IsChest)
+        {
+            ValidateChest(scope);
+            return;
+        }
+
+        if (Draws is not null)
+        {
+            scope.Report("draws", ContentErrorCodes.InvalidValue, "solo una cassa (store) tira dal bottino del luogo");
+        }
+
         if (Kind == GatheringKind.Breakable)
         {
             if (Health < 1)
@@ -61,6 +87,31 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
             {
                 scope.Report("health", ContentErrorCodes.InvalidValue, "un nodo non si colpisce: niente health");
             }
+        }
+    }
+
+    // SNZ-241: una cassa sta su un distruttibile, non si rompe e non dà niente da sé: ciò che ha dentro viene dal luogo.
+    private void ValidateChest(ValidationScope scope)
+    {
+        Store!.Validate(scope, "store");
+        if (Kind != GatheringKind.Breakable)
+        {
+            scope.Report("store", ContentErrorCodes.InvalidValue, "una cassa sta su un distruttibile");
+        }
+
+        if (Health != 0)
+        {
+            scope.Report("health", ContentErrorCodes.InvalidValue, "una cassa non si rompe: niente health");
+        }
+
+        if (Loot.Count > 0)
+        {
+            scope.Report("loot", ContentErrorCodes.InvalidValue, "il contenuto di una cassa viene dal bottino del luogo: niente loot");
+        }
+
+        if (Draws is { } draws && (draws.Count is not (1 or 2) || draws[0] < 0 || draws[^1] < draws[0]))
+        {
+            scope.Report("draws", ContentErrorCodes.OutOfRange, "[da, a] con 0 ≤ da ≤ a");
         }
     }
 }

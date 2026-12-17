@@ -2022,6 +2022,20 @@ Le regole della sintassi:
   lo dice come un nemico ucciso, senza esperienza, e l'ospite toglie il segno e fa cadere il bottino (`enemies.lootSpread`). Dal primo passo del
   giorno di gioco scritto in `spentSpots` (§8.2) il segno rinasce. Ci sono nel campo base e in `prova/campo_campione`; la regione (T-033) li avrà
   con gli stessi marcatori, senza codice nuovo. In città non ci sono (`PlaceUse`).
+- **Le casse** (SNZ-241, `protocolVersion` 35; la 34 è di SNZ-243): una voce di `distruttibile` con `store` (`crate`) non si rompe, si apre.
+  Non ha segno né combattente: è sempre intera, e invita sempre («Apri la cassa», `interaction.open_chest`); usarla apre la schermata
+  dell'inventario col pannello della cassa accanto allo zaino (`GatheringBoard.Opened`, `InventoryScreen.OpenChest`, lo stesso `ContainerPanel`
+  del corpo, con le pile ai loro posti: `ContainerGrid.Of`). Le regole sono in `Core/Rules/World/Chests` (una griglia per cassa, come i
+  depositi): la prima volta che qualcuno la apre l'ospite la riempie con `draws` voci tirate col loro peso (`ChestLoot`) dalla tabella del
+  bottino del luogo (`Sim/ChestFill`): in un piano del dungeon quella delle stanze del piano (`bottino_piani.json`, `room`, o il bottino del
+  tema), altrove nessuna, e la cassa è un deposito vuoto. Nel dungeon ogni cassa ricorda la settimana del piano (`DungeonFloorPlaces.Week`) e a
+  una settimana nuova, il reset, si riempie di nuovo; altrove resta com'è. Il client chiede (`ChestRequest`, 29: la chiave, aprire, prendere una
+  pila o tutto, mettere una pila dello zaino, col posto, l'oggetto e la quantità come li vede; RPC `UseChest`); l'ospite (`MatchItems`, in
+  `MatchItems.Chests.cs`) guarda la portata come per la raccolta, sposta con `Chests.Take`, `TakeAll` o `Put` (`chest_changed`,
+  `inventory_full`, `chest_full`, `chest_unreachable`), salva una volta e risponde con `InventoryUpdate`; la cassa com'è la dice a chi la apre
+  e, quando cambia, a tutti (`ChestContents`, 30: la chiave, la voce, la griglia e le pile coi posti; RPC `ShowChest`). Le casse si salvano
+  in `chests` (§8.2). Oggi nessun marcatore del campo base vero tira la cassa (la voce la sceglie la chiave): c'è in `prova/campo_campione` e
+  nelle stanze del dungeon.
 - **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
   edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
   `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
@@ -2185,6 +2199,15 @@ arriva a piedi, anche dalle scale, e le porte degli edifici del luogo libere per
 salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests`, su ogni `tipo edificio`: un cerchio largo 2 m
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
+
+**I cunicoli** (SNZ-249): il controllo cammina due volte, in piedi (`player.standHeight`) e accovacciato (`player.crouchHeight`, entrambi da
+`parametri_provvisori.json`; i valori di base di `LevelMeasures` sono gli stessi e una prova li tiene uguali). Un marcatore si
+raggiunge se ci si arriva in uno dei due modi, e un bordo aperto o un vuoto contano come sempre. Una parte stretta (non in un quadrato largo
+come il corridoio) col soffitto fra l'altezza da accovacciati (inclusa) e quella in piedi è un **cunicolo**: non è `low_ceiling` né
+`narrow`, e non è una fessura (`prova/controlla_soffitti.py` conta `cunicolo_dritto` e `cunicolo_curva` come roccia). Un soffitto più basso
+dell'altezza da accovacciati, o una frana nel cunicolo, ferma anche l'accovacciato: il bottino di là è `unreachable`. La stanza di prova è
+`gioco/livelli/prova/cunicolo_campione.livello` (`--luogo=cunicolo_campione`), con le prove `LevelCrouchTests`; `prova/controlla_cunicoli.py`
+non chiede di dichiarare le celle dei due pezzi.
 
 **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 76 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
 mano, nessuno script li rigenera. Il bordo è la montagna («La conca», qui sotto): la sua linea va da 4, 13 a 72, 77. Il campo ha un marcatore `inizio`, quattro
@@ -2425,6 +2448,26 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   con la tabella vuota vale il `loot` del tema in `biomi.json`. Il passaggio basso da fare accovacciati o il muro che si rompe con un colpo
   sono card per il Developer.
 
+- **Le stanze selvagge, i cunicoli e i nidi** (SNZ-242, *proposta del level designer*; la persona, 17/12/2026: «monotone e molto
+  artificiali, mancano zone non toccate dall'uomo, zone che puoi attraversare solo accovacciato, nidi, ragnatele»). Solo in Roccia viva
+  (piani 1-5): Cera resta com'era. `prova/genera_stanze_dungeon.py` apre nel bordo di ogni stanza brecce di 1-3 m, col seme, che restano
+  solo se la pianta tiene le misure della tipologia; ingresso e discesa tengono misure, uscite e numero di punti (le prove li contano).
+  Cinque stanze (`rv_anse`, `rv_cunicolo`, `rv_budello`, `rv_galleria_lunga`, `rv_caverna_doppia`) hanno sul lato senza uscite una
+  **galleria laterale** larga 6 m, separata dalla stanza da 1 m di roccia, con un'apertura di 6 m a un capo e all'altro **il cunicolo**:
+  un vano largo 2 m nella roccia (il pezzo `grotta_cunicolo_alto`, un modulo di parete come l'arco alto; finché il catalogo non lo ha,
+  l'arco alto) con sopra una copia di `limite` a y = 1,625, a metà fra `player.crouchHeight` (1,45) e `player.standHeight` (1,8) di
+  `parametri_provvisori.json`: in piedi non si passa, accovacciati sì. È una scorciatoia: 2 m accovacciati invece di 12-46 in piedi.
+  Per LevelCheck è il vano di una porta (profondo 1 m, la camera ferma a 3 m, `limite` non la ferma), quindi passa i controlli di
+  sempre; il controllo dei cunicoli è `prova/controlla_cunicoli.py`, con le misure del personaggio dai dati (il raggio dalla capsula di
+  `player.tscn`): il soffitto del vano fra le due altezze, la larghezza della capsula, in piedi non ci si entra e accovacciati si esce
+  di là. Le stanze **selvagge** non hanno puntelli, torce né bauli (la luce è dei funghi, il bottino sta sui sassi); ingresso, discesa,
+  `rv_galleria_storta` e il vicolo col premio sì. Ogni stanza e la sua variante hanno un **carattere** diverso (frana, radici, umida,
+  funghi), che sceglie i pezzi lungo le pareti, a terra e in mezzo; la frana è un mucchio di rocce e massi in un angolo. Sei stanze hanno
+  **un nido** (`nido_ragno` o `nido_larva`), in fondo alla galleria o nel punto più lontano dai vani, coi primi 2-3 punti `nemico` della
+  stanza a 2-4 m, e attorno ai nidi dei ragni le ragnatele. La specie di quei punti la sceglie ancora il compositore fra quelle del bioma
+  per il piano (un nido di ragni può far nascere una larva): un punto `nemico` con la sua specie, e un cunicolo più lungo di 2 m o col
+  bottino solo di là (LevelCheck ora cammina anche accovacciato: SNZ-249, qui sopra), sono card per il Developer. La
+  pianta di ogni stanza, vista dall'alto, la disegna `prova/pianta_stanze.py`.
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
 - **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di
@@ -2677,7 +2720,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3), `staminaCost`, la stamina che costa a chi ne ha (SNZ-246, §7.4 «La stamina»); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
+| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita), o al suo posto, per una cassa che si apre (SNZ-241), `store` (`{ width, height }`, la griglia) e `draws` (quante voci tira dalla tabella del bottino del luogo, `[da, a]`; senza `loot` e senza `health`). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
 | `bottino_piani.json` | Il bottino dei piani del dungeon (SNZ-226, letto dalla SNZ-227, §7.5 «Il piano nel mondo»): `id`, `floors` `[da, a]`, `room` (le stanze) e `prize` (il vicolo col premio e la zona segreta), voci come il `loot` dei temi; ciò che manca lo dà il tema. Entra in `contentHash` |
 
@@ -2719,6 +2762,7 @@ Campaign
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
+  chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
   structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
   baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
@@ -2811,6 +2855,11 @@ La lettura (`CampaignCodec.Read`, che conosce i dati) rimette nel suo posto un p
 partita e niente si perde. Un oggetto che non si indossa, o una pila da più di uno, resta illeggibile. Il rapporto di un client
 (`MemberCharacters.Report`) invece non si rimette a posto: un pezzo fuori dal suo posto, o di una classe che non lo porta, e il rapporto non si
 tiene (`character_equipment_refused`).
+**La versione 15 (SNZ-241)** aggiunge `chests`: le casse che qualcuno ha aperto, con la chiave del marcatore, la voce di `raccolta.json` da cui
+hanno la griglia (`store`), la settimana del piano in cui si sono riempite (`null` fuori dal dungeon) e le pile coi posti; la migrazione dalla 14
+la mette vuota. La lettura controlla voce e pile come quelle dell'inventario; una pila senza un posto giusto va nel primo libero, e le pile di
+una voce che non è più una cassa aspettano in `baseCampGround`. La 14 è di SNZ-243: su questo ramo `CampaignV13ToV14` è un segnaposto che non
+cambia niente, e alla loro unione vale la sua.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

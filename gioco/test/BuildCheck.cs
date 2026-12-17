@@ -104,6 +104,18 @@ public sealed class BuildCheck
         Expect(saved.BaseCamp!.Plots.SequenceEqual([new CampaignPlot("18_38", Forge)]), $"la partita salvata ha {string.Join(", ", saved.BaseCamp.Plots)}");
         Screen.Close();
 
+        // SNZ-238: «vai campo_base» (e ogni apertura del luogo dalla console) mostra il campo coi suoi edifici, non nudo.
+        var trial = Play.GetNode<LevelTrial>("LevelTrial");
+        Expect(trial.Go(Camp) is null, "«vai campo_base» non apre il luogo");
+        for (var frame = 0; frame < 120 && trial.Level?.Plan.Level.Name != Camp; frame++)
+        {
+            await Frames(1);
+        }
+
+        var shown = trial.Level?.Plan.Markers ?? [];
+        Expect(shown.Any(one => one is { Kind: LevelMarkerKind.Structure, Id: "forge" }) && !Plots.Of(shown).Any(one => Plots.IdOf(one) == "18_38"),
+            "dopo «vai campo_base» la Fucina costruita non c'è, o c'è ancora il lotto libero");
+
         // L'incudine invita a lavorare.
         var anvil = markers.First(one => one is { Kind: LevelMarkerKind.Structure, Id: "forge" });
         await Stand(new Vector3(anvil.X + 0.5f, 0f, anvil.Z + 0.5f));
@@ -139,6 +151,14 @@ public sealed class BuildCheck
         var at = Places.Level!.ToLocal(Play.Player.GlobalPosition);
         Expect(Screen.MessageLabel.Text == "Costruito: Laboratorio" && !Plots.Covers(other, at.X, at.Z), $"costruito il Laboratorio si legge «{Screen.MessageLabel.Text}», e il personaggio è in {at}");
         Screen.Close();
+
+        // Costruito tutto, i lotti liberi che restano non invitano più a costruire, e non si legge «Lotto libero».
+        var free = Plots.Of(Places.Level!.Plan.Markers).First();
+        await Stand(new Vector3(free.X, 0f, free.Z));
+        await Frames(2);
+        var hint = Places.Level!.GetChildren().OfType<PlotHint>().Single();
+        Expect(Places.Invite!.Chosen?.Marker?.Kind != LevelMarkerKind.Plot && !hint.Label.Visible,
+            $"costruito tutto, sul lotto libero si legge ancora un invito ({Places.Invite.Chosen?.Marker?.Kind}), «Lotto libero» visibile {hint.Label.Visible}");
     }
 
     private async Task ATestStructureInTheFileIsAChoice()

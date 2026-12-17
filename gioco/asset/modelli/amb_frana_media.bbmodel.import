@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://u1yd4yyaklqn"
+path="res://.godot/imported/amb_frana_media.bbmodel-48de715bf59b6dfc96cfda1f47959e58.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_frana_media.bbmodel"
+dest_files=["res://.godot/imported/amb_frana_media.bbmodel-48de715bf59b6dfc96cfda1f47959e58.scn"]
+
+[params]
+

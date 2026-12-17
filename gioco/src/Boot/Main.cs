@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
@@ -14,6 +15,7 @@ using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.World;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
@@ -150,6 +152,7 @@ public partial class Main : Node3D
 
     // La partita da cui sono stati letti i depositi delle strutture (SNZ-216): solo quelli si riscrivono nel suo salvataggio.
     private Guid? _storesOf;
+    private Guid? _chestsOf;
 
     /// <summary>Il menu principale, finché è a schermo.</summary>
     public MainMenu? Menu { get; private set; }
@@ -398,6 +401,17 @@ public partial class Main : Node3D
             _storesOf = campaign.CampaignId;
         }
 
+        if (!_remoteCharacter && _match?.Items is { Chests: { } chests } && _chestsOf != campaign.CampaignId)
+        {
+            // Le casse (SNZ-241) come i depositi: le tiene chi decide, rilette dalla partita una volta.
+            if (StoredItems.Load(chests, campaign.Chests ?? [], simulation.Content) > 0)
+            {
+                GD.PrintErr("[Sanzen] una cassa salvata non sta nella sua griglia: resta com'era");
+            }
+
+            _chestsOf = campaign.CampaignId;
+        }
+
         _carried = local is null ? null : new CarriedItems(local, simulation.Content);
         _carriedBy = local?.CharacterId;
         if (local is null || _carried is null || World.GetChildCount() == 0 || World.GetChild(0) is not TestPlay testPlay)
@@ -476,7 +490,19 @@ public partial class Main : Node3D
         {
             screen.Exchange = items;
             screen.Companions = items;
+            screen.ChestExchange = items;
             AddItemsInvite(testPlay, screen, items);
+
+            // SNZ-241: «Apri la cassa» apre la sua griglia accanto allo zaino.
+            Action<string> openChest = key =>
+            {
+                if (IsInstanceValid(screen))
+                {
+                    screen.OpenChest(key);
+                }
+            };
+            Gathering.Opened += openChest;
+            screen.TreeExiting += () => Gathering.Opened -= openChest;
         }
 
         screen.Changed += () =>
@@ -492,6 +518,13 @@ public partial class Main : Node3D
     }
 
     private static StructureStores NewStores(ContentDb content) => new(content.Structures, id => content.Items.Get(id).Size);
+
+    // SNZ-241: una cassa del dungeon si riempie dalla tabella del suo piano e si azzera alla settimana nuova; altrove resta vuota e com'è.
+    private static (IReadOnlyList<BiomeLootDef> Table, long? Week) ChestFillOf(ContentDb content, string place)
+    {
+        var biome = DungeonFloorPlaces.DungeonBiome(content);
+        return (ChestFill.TableOf(content, biome, place), ChestFill.IsDungeon(biome, place) ? DungeonFloorPlaces.Week : null);
+    }
 
     /// <summary>La schermata della lavorazione (SNZ-27), chiusa: la apre chi offre una struttura, e decide <see cref="MatchItems"/>.</summary>
     private void ShowCrafting(CarriedItems carried)
@@ -553,6 +586,7 @@ public partial class Main : Node3D
                 .ToList(),
             // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
             StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
+            Chests = !_remoteCharacter && _chestsOf == Campaign.CampaignId && _match?.Items?.Chests is { } chests ? StoredItems.ToSave(chests) : Campaign.Chests,
         };
         if (_remoteCharacter)
         {
@@ -764,17 +798,25 @@ public partial class Main : Node3D
                     Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,
+                    Chests = new Chests(rules, id => simulation.Content.Items.Get(id).Size),
+                    Board = Gathering,
+                    ChestFillOf = place => ChestFillOf(simulation.Content, place),
+                    ChestReach = ((float)simulation.Content.Parameters.Interaction.Reach, (float)simulation.Content.Parameters.Combat.RemoteReachTolerance),
                 };
+                _chestsOf = null;
                 match.StoreStructures = [.. simulation.Content.Structures.All.Where(structure => structure.Store is not null).Select(structure => structure.Id)];
                 _storesOf = null;
                 if (places is not null && camp is not null)
                 {
                     var baseCamp = match.BaseCamp;
                     places.BuiltOn = baseCamp.BuildingsOn;
+                    void ShowPlots() => places.CanBuild = match.Items?.Building is not { } rules || rules.Choices(baseCamp.Built).Count > 0;
+                    ShowPlots();
                     baseCamp.Changed += () =>
                     {
                         if (IsInstanceValid(places))
                         {
+                            ShowPlots();
                             places.Rebuild(camp.Name);
                         }
                     };

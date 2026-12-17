@@ -21,6 +21,8 @@ public static class SaveTestContent
         new ContentFile<DyeId, DyeDef>("tinte.json"),
         new ContentFile<EyesId, EyesDef>("occhi.json"),
         new ContentFile<StructureId, StructureDef>("strutture.json"),
+        new ContentFile<PieceId, PieceDef>("pezzi.json"),
+        new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
     ]);
 
     public static ContentDb Load(int humanMaxHealth = 100)
@@ -48,6 +50,12 @@ public static class SaveTestContent
                 { "entries": [
                   { "id": "test_forge", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 } },
                   { "id": "test_lab", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 2 } ], "visual": "test_lab" } ] }
+                """)
+            .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "barile" } ] }""")
+            .Write("raccolta.json", """
+                { "entries": [
+                  { "id": "test_crate", "kind": "breakable", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 3, "height": 2 }, "draws": [1, 2] },
+                  { "id": "test_barrel", "kind": "breakable", "piece": "barile", "days": 1, "health": 1, "loot": [] } ] }
                 """)
             .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")
             .Write("tinte.json", """

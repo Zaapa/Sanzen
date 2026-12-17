@@ -6,8 +6,9 @@ namespace Sanzen.Gameplay.Gathering;
 /// <summary>
 /// I nodi di risorse e i distruttibili su questo PC (SNZ-34): i posti dei luoghi costruiti qui (<see cref="GatheringLook"/>, uno per
 /// marcatore) e i segni che l'ospite fa nascere per tutti (<see cref="GatheringMark"/>), con la stessa chiave. Un posto col suo segno è
-/// intero; senza, è consumato o rotto: così ogni PC vede lo stato che dice l'ospite, anche chi entra dopo. Non decide niente: lo fa
-/// chi decide la partita (<c>Net/MatchGathering</c>).
+/// intero; senza, è consumato o rotto: così ogni PC vede lo stato che dice l'ospite, anche chi entra dopo. Una cassa (SNZ-241) non ha
+/// segno: è sempre intera, e aprirla lo dice <see cref="Opened"/>. Non decide niente: lo fa chi decide la partita (<c>Net/MatchGathering</c>,
+/// <c>Net/MatchItems</c> per le casse).
 /// </summary>
 public sealed class GatheringBoard
 {
@@ -20,6 +21,9 @@ public sealed class GatheringBoard
     /// <summary>Chi gioca su questo PC usa il nodo con questa chiave; lo riceve chi decide o chi chiede all'ospite.</summary>
     public event Action<string>? Used;
 
+    /// <summary>Chi gioca su questo PC apre la cassa con questa chiave (SNZ-241); la riceve la schermata dell'inventario.</summary>
+    public event Action<string>? Opened;
+
     /// <summary>I posti dei luoghi costruiti su questo PC, per chiave.</summary>
     public IReadOnlyDictionary<string, GatheringLook> Looks => _looks;
 
@@ -31,6 +35,9 @@ public sealed class GatheringBoard
 
     /// <summary>Chi gioca su questo PC usa il nodo <paramref name="key"/>.</summary>
     public void Use(string key) => Used?.Invoke(key);
+
+    /// <summary>Chi gioca su questo PC apre la cassa <paramref name="key"/>.</summary>
+    public void Open(string key) => Opened?.Invoke(key);
 
     internal void Show(GatheringLook look)
     {

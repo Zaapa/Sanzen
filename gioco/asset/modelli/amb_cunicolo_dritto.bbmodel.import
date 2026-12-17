@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dwc3kevyp5gnp"
+path="res://.godot/imported/amb_cunicolo_dritto.bbmodel-0764a030f8e6312782ef487b6fddc133.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cunicolo_dritto.bbmodel"
+dest_files=["res://.godot/imported/amb_cunicolo_dritto.bbmodel-0764a030f8e6312782ef487b6fddc133.scn"]
+
+[params]
+

@@ -232,7 +232,7 @@ Segnaposto del developer, da fissare col Game designer. Le regole sono in `docs/
 |---|---|---|---|---|
 | `iron_vein` | `nodo_minerale` | `nodo_minerale` (consumato: schiacciato) | `iron_ore` ×2 | 3 giorni |
 | `herb_tuft` | `nodo_erba` | `nodo_erba` (consumato: schiacciato) | `healing_herb` ×3 | 2 giorni |
-| `crate` | `distruttibile` | `cassa` → `cassa_rotto`, vita 1 | `coin` 1-3 al 50% | 2 giorni |
+| `crate` | `distruttibile` | `cassa`, non si rompe: si apre (SNZ-241), griglia 6 × 4 | da 2 a 4 voci della tabella del luogo (nel dungeon `room` del piano); fuori dal dungeon vuota | non torna (`days` non conta) |
 | `barrel` | `distruttibile` | `barile` → `barile_rotto`, vita 1 | `coin` 1-2 al 40%, `healing_potion` 1 al 15% | 2 giorni |
 | `vase` | `distruttibile` | `vaso` → `vaso_rotto`, vita 1 | `coin` 1-2 al 40% | 2 giorni |
 

@@ -89,9 +89,9 @@ public static class CombatCheck
 
         var hud = testPlay.Hud;
         var max = player.Health.Max;
-        if (!hud.Visible || hud.HealthLabel.Text != $"Vita {max}/{max}" || hud.QuickSlots.Any(slot => !slot.Disabled || slot.Icon is not null) || hud.QuickCounts.Any(count => count.Text.Length > 0))
+        if (!hud.Visible || hud.HealthLabel.Text != $"{max}/{max}" || hud.QuickSlots.Any(slot => !slot.Disabled || slot.Icon is not null) || hud.QuickCounts.Any(count => count.Text.Length > 0))
         {
-            failures.Add($"combattimento: senza pozioni l'HUD mostra «{hud.HealthLabel.Text}» e il rombo non è vuoto e spento, non «Vita {max}/{max}»");
+            failures.Add($"combattimento: senza pozioni l'HUD mostra «{hud.HealthLabel.Text}» e il rombo non è vuoto e spento, non «{max}/{max}»");
         }
 
         // L'attacco: il personaggio davanti al nemico di prova, con la camera che guarda verso di lui (−Z).
@@ -210,7 +210,7 @@ public static class CombatCheck
 
         await Frames(host);
         var hurt = player.Health.Current;
-        if (hurt >= max || !testPlay.PlayerHitFlash.IsFlashing || hud.HealthLabel.Text != $"Vita {hurt}/{max}")
+        if (hurt >= max || !testPlay.PlayerHitFlash.IsFlashing || hud.HealthLabel.Text != $"{hurt}/{max}")
         {
             failures.Add($"combattimento: colpito, il personaggio ha vita {hurt}/{max}, lampo {testPlay.PlayerHitFlash.IsFlashing}, HUD «{hud.HealthLabel.Text}»");
         }
@@ -271,9 +271,9 @@ public static class CombatCheck
 
         Localization.SetLanguage("en", persist: false);
         hud.Refresh();
-        if (!hud.HealthLabel.Text.StartsWith("Health ", StringComparison.Ordinal))
+        if (hud.HealthLabel.Text.Any(char.IsLetter) || !hud.HealthLabel.Text.Contains('/'))
         {
-            failures.Add($"combattimento: in inglese l'HUD mostra «{hud.HealthLabel.Text}»");
+            failures.Add($"combattimento: in inglese l'HUD mostra, invece di soli numeri x/y, «{hud.HealthLabel.Text}»");
         }
 
         // A vita zero il personaggio cade: lo dice il combattente, non l'animazione.

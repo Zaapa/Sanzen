@@ -1,0 +1,149 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						36,
+						26
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						36,
+						26
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				-18,
+				20,
+				-0.5
+			],
+			"locked": false,
+			"name": "tela",
+			"origin": [
+				0.0,
+				33.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				18,
+				46,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "4038568b-547e-588d-88fd-716d564c62a6"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "a139a570-1de0-514f-8bc6-8bbcfd063102",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_ragnatela_tesa",
+	"outliner": [
+		{
+			"children": [
+				"4038568b-547e-588d-88fd-716d564c62a6"
+			],
+			"uuid": "a139a570-1de0-514f-8bc6-8bbcfd063102"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 48
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_ragnatela_tesa.png",
+			"relative_path": "amb_ragnatela_tesa.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "8ab9d664-cb7c-56c8-af92-e83d83a0e738",
+			"uv_height": 32,
+			"uv_width": 48,
+			"visible": true,
+			"width": 48,
+			"wrap_mode": "limited"
+		}
+	]
+}

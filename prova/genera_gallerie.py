@@ -68,10 +68,13 @@ ALTE = {
 }
 
 
-def scava(s, celle, porte, alto=ALTO, parete4=None):
+def scava(s, celle, porte, alto=ALTO, parete4=None, cunicoli=()):
     """Pavimento, pareti alte, angoli, archi e soffitto attorno a una pianta. `porte`: lato -> il mezzo del vano, sulla linea del bordo.
     `parete4(n)` sceglie il pezzo dei tratti di 4 m (di base le due pareti della grotta, a turno). Restituisce i tratti di parete a terra,
-    (pezzo, lato, linea, mezzo, largo), dove si posano gli arredi da parete."""
+    (pezzo, lato, linea, mezzo, largo), dove si posano gli arredi da parete.
+    `cunicoli` (SNZ-242): (lato, linea, mezzo, pezzo), un passaggio basso attraverso 1 m di roccia fra due parti della pianta. Il pezzo,
+    largo 4 m come un arco, sta sulla linea del lato `lato`; sulla linea di fronte, dall'altra parte della roccia, quei 4 m restano
+    senza parete (il dietro del pezzo fa da parete), e sul pavimento del vano vanno due celle di grotta_pavimento."""
     alta = ALTE[alto].get
     tratti_posati = []
     for i, k in celle:
@@ -91,6 +94,18 @@ def scava(s, celle, porte, alto=ALTO, parete4=None):
                      and l in ((1,) if lato in ('nord', 'ovest') else (s.lati[2] - 1, s.lati[3] - 1)))
         archi[lato, linea] = mezzo
 
+    # I vani di 4 m di ogni linea: (inizio, pezzo); None è il dietro di un cunicolo, senza niente.
+    aperture = {}
+    for (lato, linea), mezzo in archi.items():
+        aperture.setdefault((lato, linea), []).append((mezzo - 2, alta('grotta_arco')))
+    for lato, linea, mezzo, pezzo in cunicoli:
+        aperture.setdefault((lato, linea), []).append((mezzo - 2, pezzo))
+        di_fronte = {'est': 'ovest', 'ovest': 'est', 'nord': 'sud', 'sud': 'nord'}[lato]
+        aperture.setdefault((di_fronte, linea + (1 if lato in ('est', 'sud') else -1)), []).append((mezzo - 2, None))
+        for d in (-1, 0):
+            i, k = (mezzo + d, linea if lato == 'sud' else linea - 1) if lato in ('nord', 'sud') else (linea if lato == 'est' else linea - 1, mezzo + d)
+            s.cella('grotta_pavimento', i, -1, k)
+
     pezzi = 0
     for (lato, linea), us in sorted(tratti.items()):
         us = sorted(us)
@@ -100,12 +115,10 @@ def scava(s, celle, porte, alto=ALTO, parete4=None):
                 corse.append((inizio, a + 1))
                 inizio = b
         for da, a in corse:
-            vani = []
-            if (lato, linea) in archi and da <= archi[lato, linea] - 2 and archi[lato, linea] + 2 <= a:
-                vani = [archi[lato, linea] - 2]
+            vani = sorted(v for v in aperture.get((lato, linea), []) if da <= v[0] and v[0] + 4 <= a)
             u = da
             for vano in [*vani, None]:
-                fine = a if vano is None else vano
+                fine = a if vano is None else vano[0]
                 while u < fine:
                     quattro = parete4(pezzi + linea) if parete4 else ('grotta_parete_a' if (pezzi + linea) % 2 else 'grotta_parete_b')
                     largo, pezzo = next((m, p) for m, p in ((4, quattro), (2, 'grotta_parete_media'), (1, 'grotta_parete_corta')) if u + m <= fine)
@@ -114,8 +127,9 @@ def scava(s, celle, porte, alto=ALTO, parete4=None):
                     tratti_posati.append((pezzo, lato, linea, u + largo / 2, largo))
                     u, pezzi = u + largo, pezzi + 1
                 if vano is not None:
-                    s.copia(alta('grotta_arco'), posto(lato, linea, vano + 2))
-                    u = vano + 4
+                    if vano[1]:
+                        s.copia(vano[1], posto(lato, linea, vano[0] + 2))
+                    u = vano[0] + 4
 
     # Il pavimento nei vani e le uscite.
     for (lato, linea), mezzo in archi.items():
