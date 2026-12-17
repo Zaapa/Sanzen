@@ -1167,6 +1167,15 @@ scena del luogo dopo la camera e le pedine; `MarkPainter` li disegna. Quattro fo
 - Con una schermata aperta non ci sono. A regime un fotogramma non fa nascere oggetti, e un test lo controlla: i testi si
   rifanno solo quando cambia il metro o la lingua.
 
+**I numeri del danno** (SNZ-225): `DamageNumbers` (`gioco/src/UI/`, `scenes/ui/damage_numbers.tscn`), nella scena del luogo dopo la camera.
+Sopra chi è colpito compare il numero dei punti persi quando il colpo si vede arrivare (`BlowLanded`), sopra chi si cura i punti resi
+(`CombatantHealed`, che pubblica l'effetto `heal`), e al posto del numero una parola per la parata perfetta e la schivata. Tipo e valore li
+dà `Core/Rules/Combat/DamageNumber` dai fatti di chi decide: sul client il colpo e la schivata arrivano con `HealthUpdate`, e la cura si
+ricava dalla vita che sale senza un colpo (`DamageNumber.HealIn`), quindi tutti vedono lo stesso numero dello stesso colpo e la rete non
+cambia. `DamageNumberBoard` tiene i posti fissi, la salita, la dissolvenza (meno di un secondo) e le corsie: più colpi sullo stesso bersaglio
+non stanno mai uno sull'altro. I colori sono i tipi `Damage*Label` del tema; la voce delle Opzioni li spegne (`damageNumbers`, §8.2). Un
+colpo critico nelle regole non c'è ancora: quando ci sarà, il suo segno vorrà un dato in `HealthUpdate`.
+
 **Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca
 `Input.MouseMode`. Il gioco lo prende se si è in partita, la finestra ha il fuoco e nessuna schermata è aperta;
 in ogni altro caso è libero, il mirino sparisce e mouse e levetta non girano la camera. Il clic che chiude una
@@ -1231,7 +1240,8 @@ caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.
   tipo del tema con `theme_type_variation`. Testi: `TitleLabel`, `HeaderLabel`, `SubheaderLabel`, `ValueLabel`, `ErrorLabel`,
   `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel`, `LoadingLabel`; pannelli: `MenuFrame` (la
   cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
-  `SlotButton`, `PotionSlot`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
+  `SlotButton`, `PotionSlot`; i numeri del danno (SNZ-225, `DamageNumbers`): `DamageEnemyLabel`, `DamageAllyLabel`, `DamageHealLabel`,
+  `DamageParryLabel`, `DamageDodgeLabel`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
   impaginazione (`separation`, margini) restano nelle scene.
 - **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
   tendina (`PopupMenu`), `CheckBox` e `CheckButton` (icone `GradientTexture2D` a fasce nette, di testo), schede (`TabContainer`,
@@ -2628,7 +2638,8 @@ Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_cus
 `screenMode`, `vSync`, `maxFps`, `renderScale`, `shadows`, `antialiasing`, `viewDistance`, `showPerformance`. Lì `null`, o un
 valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video; dalla SNZ-220,
 versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
-scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto).
+scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
+danno sopra nemici e alleati, `true` per chi viene dalla 5).
 Schema (le liste sono array di oggetti):
 
 ```text

@@ -137,6 +137,9 @@ public partial class TestPlay : Node3D
 
     public OffscreenMarks Marks => GetNode<OffscreenMarks>("OffscreenMarks");
 
+    /// <summary>I numeri del danno sopra nemici e alleati (SNZ-225).</summary>
+    public DamageNumbers DamageNumbers => GetNode<DamageNumbers>("DamageNumbers");
+
     public PlayerCombat PlayerCombat => Player.Combat;
 
     public HitFlash PlayerHitFlash => Player.GetNode<HitFlash>("HitFlash");
@@ -242,6 +245,7 @@ public partial class TestPlay : Node3D
         blows.Bind(play.Events);
         BindEnemies(play);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
+        DamageNumbers.Bind(play.Events, id => combat.TryGet(id, out var one) ? one.Team : null, id => NumberPlace(play, id));
         GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi, {EnemiesKey}: nemici" : string.Empty)}");
     }
 
@@ -480,6 +484,34 @@ public partial class TestPlay : Node3D
     }
 
     // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il loro bottino.
+    // Da dove parte il numero del danno di qualcuno (SNZ-225): sopra gli occhi di un nemico, che ha la sua altezza; sopra la testa (e il nome) di un
+    // personaggio, di questo PC o di un compagno, e di ciò che si può solo colpire; null per chi qui non si vede.
+    private Vector3? NumberPlace(LocalPlay play, Guid id)
+    {
+        var numbers = DamageNumbers;
+        var above = Vector3.Up * numbers.BodyHeight;
+        if (id == play.CharacterId)
+        {
+            return Player.GlobalPosition + above;
+        }
+
+        var enemies = Enemies.Enemies;
+        for (var index = 0; index < enemies.Count; index++)
+        {
+            if (enemies[index].Combatant?.Id == id)
+            {
+                return enemies[index].Eyes + (Vector3.Up * numbers.AboveEyes);
+            }
+        }
+
+        if (Match?.Combat?.PawnOf(id) is { } pawn)
+        {
+            return pawn.GlobalPosition + above;
+        }
+
+        return play.Simulation.State.Combat.TryGet(id, out var one) ? new Vector3(one.Position.X, one.Position.Y, one.Position.Z) + above : null;
+    }
+
     private void BindEnemies(LocalPlay play)
     {
         var pack = Enemies;

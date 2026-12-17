@@ -139,6 +139,7 @@ menu.options.camera.invert_y,Asse verticale invertito,Inverted vertical axis
 menu.options.camera.shoulder,Spalla di partenza,Starting shoulder
 menu.options.camera.shoulder.left,Sinistra,Left
 menu.options.camera.shoulder.right,Destra,Right
+menu.options.damage_numbers,Numeri del danno sopra i personaggi,Damage numbers above characters
 menu.options.group_key,"Chiave del gruppo (per ospitare amici di altre case)","Group key (to host friends in other homes)"
 menu.options.group_key.field,"32 cifre esadecimali","32 hexadecimal digits"
 menu.options.group_key.save,"Salva la chiave","Save the key"
@@ -437,6 +438,9 @@ hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
 hud.knockout.nobody,Nessuno può rianimarti,Nobody can revive you
 hud.knockout.reviving,Ti rianima {name},{name} is reviving you
+hud.damage.heal,+{amount},+{amount}
+hud.damage.parry,Parata!,Parried!
+hud.damage.dodge,Schivata,Dodged
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives

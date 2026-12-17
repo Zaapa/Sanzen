@@ -851,6 +851,7 @@ public partial class Main : Node3D
             session.MemberId = settings.Value.MemberId;
             session.DisplayName = settings.Value.DisplayName;
             CameraOptions.Use(settings.Value.Camera);
+            DamageNumberOptions.Use(settings.Value.DamageNumbers);
             GraphicsOptions.Load(graphics, settings.Value.Graphics);
             if (settings.Value.Graphics.Level is null && DisplayServer.GetName() != "headless")
             {
@@ -863,6 +864,7 @@ public partial class Main : Node3D
             // Le impostazioni non si leggono (il menu lo dice): per questa sessione un memberId di passaggio.
             session.MemberId = Guid.NewGuid();
             CameraOptions.Use(CameraSettings.Default);
+            DamageNumberOptions.Use(true);
             GraphicsOptions.Load(graphics, GraphicsSettings.Default);
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }

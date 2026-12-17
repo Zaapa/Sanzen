@@ -156,7 +156,7 @@ CELLA = 64
 MARGINE_ICONA = 7
 
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
-          'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30}
+          'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30, 'danno': 34}
 
 
 def tasti(normale, fuoco, premuto, spento, sopra=None, premuto_sopra=None):
@@ -381,6 +381,13 @@ def forgia():
     t.tipo('DropBlocked', base='Panel', stili={'panel': scatola('#a3302a', 0.32, bordo=3, colore_bordo='#ff6d4f', raggio=4, margini=(0, 0))})
     t.tipo('StackLabel', base='Label', carattere=grassetto, misura=MISURA['posto'],
            colori={'font_color': VALORE, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 6})
+
+    # I numeri del danno sopra nemici e alleati (SNZ-225), sul gioco senza fondo: il bordo scuro li stacca. Il danno ai nemici è brace, quello agli
+    # alleati e a sé rosso, le cure verdi; la parata perfetta e la schivata sono una parola in Cinzel, d'oro e chiara.
+    for nome, tinta, font in (('DamageEnemyLabel', '#ffb35c', grassetto), ('DamageAllyLabel', '#ff5b47', grassetto), ('DamageHealLabel', '#86e07a', grassetto),
+                              ('DamageParryLabel', '#ffe08a', f_titolo), ('DamageDodgeLabel', '#dfe9f2', f_titolo)):
+        t.tipo(nome, base='Label', carattere=font, misura=MISURA['danno'],
+               colori={'font_color': colore(tinta), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 8})
 
     # I segni dei compagni (MarkPainter li legge da qui).
     assert MISURA['segno'] >= MINIMO

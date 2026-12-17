@@ -20,7 +20,8 @@ namespace Sanzen.Tests.Net;
 /// incontro e preparare i suoi attacchi, con l'avviso se gli sta alle spalle, e perde la vita che l'ospite decide. Se lo sposta o lo fa
 /// pensare da sé non cambia niente, né qui né sull'ospite; un colpo a vuoto non gli toglie vita, e quello che lo prende cambia la vita
 /// solo quando arriva il <see cref="Sanzen.Core.Net.Protocol.HealthUpdate"/> dell'ospite. Ucciso dall'ospite, Dario lo vede morire,
-/// vede il bottino che l'ospite ha lasciato a terra, e lo vede sparire.
+/// vede il bottino che l'ospite ha lasciato a terra, e lo vede sparire. Sopra il nemico e sopra Dario compaiono i numeri del danno (SNZ-225):
+/// quello del colpo di Dario è la vita in meno detta dall'ospite, e la schivata ha il suo segno.
 /// </summary>
 public partial class CombatProbe
 {
@@ -119,6 +120,21 @@ public partial class CombatProbe
         return false;
     }
 
+    // SNZ-225: se sopra target c'è un numero del danno di tipo kind, e col valore value se non è null.
+    private bool IsNumberShown(Guid target, DamageNumberKind kind, int? value)
+    {
+        var board = Play!.DamageNumbers.Board;
+        for (var slot = 0; slot < board.Capacity; slot++)
+        {
+            if (board[slot] is { IsLive: true } shown && shown.Target == target && shown.Number.Kind == kind && (value is null || shown.Number.Value == value))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // Se la camera inquadra il corpo: i piedi, il petto o la testa.
     private bool IsSeen(Node3D body)
     {
@@ -143,6 +159,11 @@ public partial class CombatProbe
             return;
         }
 
+        // SNZ-225: i numeri del danno sopra Dario, da quando c'è il nemico; il primo colpo può arrivare mentre si guarda altro.
+        var allyNumbers = 0;
+        var own = Own.Id;
+        Play!.DamageNumbers.NumberShown += (target, number) => allyNumbers += target == own && number.Kind == DamageNumberKind.AllyDamage ? 1 : 0;
+
         // Compare dove l'ospite l'ha messo, con lo stesso combattente; qui non pensa.
         var start = foe.GlobalPosition;
         Check(!foe.IsDeciding && foe.Combatant.Id == id && Fighters.TryGet(id, out _) && start.DistanceTo(FoeAt) < 0.5f,
@@ -164,6 +185,7 @@ public partial class CombatProbe
         Check(away && warned && foe.AttacksShown > shown, $"fuori dall'inquadratura ({away}) il prossimo attacco ({foe.AttacksShown}) ha l'avviso ({warned})");
         var full = Own.Health.Max;
         Check(await WaitUntil(() => Own.Health.Current < full, 10), $"e perde la vita che dice l'ospite ({Own.Health.Current}/{full})");
+        Check(await WaitUntil(() => allyNumbers > 0, 2), $"e sopra di lui compare il numero del danno, col colore degli alleati ({allyNumbers}, SNZ-225)");
         var foeAt = new Vector3(foe.Combatant.Position.X, foe.Combatant.Position.Y, foe.Combatant.Position.Z);
         Check(foeAt.DistanceTo(foe.GlobalPosition) < 0.5f, $"il combattente del nemico sta dove si vede ({foeAt}, {foe.GlobalPosition}): da lì viene il segno del colpo");
         await WaitStep("n-dario-colpito");
@@ -203,14 +225,16 @@ public partial class CombatProbe
         // SNZ-223: l'ospite fa schivare al nemico un colpo di Dario: qui si vede il velo della schivata, la vita resta e il nemico si sposta.
         var veils = foe.HitFlash.Dodges;
         var veiled = await WaitUntil(() => foe.HitFlash.Dodges > veils, 10);
-        var (dodgeAt, farthest) = (foe.GlobalPosition, 0f);
+        var (dodgeAt, farthest, dodgeShown) = (foe.GlobalPosition, 0f, false);
         await WaitUntil(
             () =>
             {
                 farthest = Mathf.Max(farthest, ((foe.GlobalPosition - dodgeAt) with { Y = 0f }).Length());
+                dodgeShown |= IsNumberShown(id, DamageNumberKind.Dodge, null);
                 return false;
             },
             1);
+        Check(dodgeShown, "sopra il nemico che schiva compare il segno della schivata (SNZ-225)");
         Check(veiled && farthest > 1f && foe.Combatant.Health.Current == health && hits == 0,
             $"la schivata decisa dall'ospite si vede qui: velo {veiled}, spostato di {farthest:0.00} m, vita {health} -> {foe.Combatant.Health.Current}, {hits} colpi");
         await WaitStep("n-schivato");
@@ -236,6 +260,10 @@ public partial class CombatProbe
         Check(hits == 1 && !early && foe.Combatant.Health.Current < health && waited >= 140,
             $"la vita del nemico scende solo con la risposta dell'ospite, dopo {waited} ms ({health} -> {foe.Combatant.Health.Current}, prima {early})");
         Check(!foe.IsDying && !foe.Combatant.Health.IsDead, "e da qui non muore");
+
+        // SNZ-225: sopra il nemico il numero del colpo è quello che ha deciso l'ospite, la vita che ha detto in meno.
+        var lostHere = health - foe.Combatant.Health.Current;
+        Check(await WaitUntil(() => IsNumberShown(id, DamageNumberKind.EnemyDamage, lostHere), 2), $"sopra il nemico compare il numero del colpo deciso dall'ospite ({lostHere})");
         Step("n-colpito", foe.Combatant.Health.Current.ToString(CultureInfo.InvariantCulture));
 
         // Lo uccide l'ospite: Dario lo vede morire, vede il bottino e lo vede sparire.

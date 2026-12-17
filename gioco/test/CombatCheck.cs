@@ -160,12 +160,17 @@ public static class CombatCheck
         }
 
         SkipCooldowns(main.Simulation);
+        DamageNumbersCheck.Clear(testPlay);
+        var beforeClick = enemy.Health.Current;
         Push(host, new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = host.GetViewport().GetVisibleRect().Size / 2 });
         var afterClick = enemy.Health.Current;
         if (afterClick >= afterButton)
         {
             failures.Add($"combattimento: col clic sinistro l'attacco non toglie vita al nemico davanti ({afterButton} → {afterClick})");
         }
+
+        // SNZ-225: sopra il nemico compare il numero dei punti persi, del colore dei nemici, e in meno di un secondo sparisce.
+        failures.AddRange(await DamageNumbersCheck.One(host, testPlay, enemy.Id, DamageNumberKind.EnemyDamage, $"{beforeClick - afterClick}", "colpito il nemico di prova", fades: true));
 
         // Voltato dall'altra parte non lo colpisce.
         await Look(host, testPlay, Mathf.Pi);
@@ -197,6 +202,7 @@ public static class CombatCheck
         await Look(host, testPlay, 0f);
 
         // Il colpo subito: il nemico colpisce (comando di prova), il personaggio lampeggia e l'HUD scende.
+        DamageNumbersCheck.Clear(testPlay);
         for (var hit = 0; hit < 3; hit++)
         {
             testPlay.DummyHitsPlayer();
@@ -208,6 +214,9 @@ public static class CombatCheck
         {
             failures.Add($"combattimento: colpito, il personaggio ha vita {hurt}/{max}, lampo {testPlay.PlayerHitFlash.IsFlashing}, HUD «{hud.HealthLabel.Text}»");
         }
+
+        // SNZ-225: i tre colpi ravvicinati compaiono sopra il personaggio col colore degli alleati, ognuno nella sua corsia.
+        failures.AddRange(await DamageNumbersCheck.Several(host, testPlay, player.Id, DamageNumberKind.AllyDamage, 3, max - hurt, "colpito tre volte il personaggio"));
 
         // Senza pozioni il tasto rapido non fa niente.
         Push(host, new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
@@ -304,9 +313,13 @@ public static class CombatCheck
         }
 
         await ToggleInventory(host, main, open: false, failures);
+        DamageNumbersCheck.Clear(testPlay);
         Push(host, new InputEventKey { PhysicalKeycode = Key.Key1, Keycode = Key.Key1, Pressed = true });
         await Frames(host);
         var expected = Math.Min(player.Health.Max, hurt + potion.Heal);
+
+        // SNZ-225: la cura compare sopra il personaggio, coi punti resi.
+        failures.AddRange(await DamageNumbersCheck.One(host, testPlay, player.Id, DamageNumberKind.Heal, $"+{expected - hurt}", "bevuta la pozione"));
         if (player.Health.Current != expected || testPlay.PlayerCombat.PotionCount != 2 || hud.QuickCounts[up].Text != "2")
         {
             failures.Add($"combattimento: col tasto 1 la vita va a {player.Health.Current} (attesa {expected}) e restano {testPlay.PlayerCombat.PotionCount} pozioni (il rombo dice «{hud.QuickCounts[up].Text}»), non 2");

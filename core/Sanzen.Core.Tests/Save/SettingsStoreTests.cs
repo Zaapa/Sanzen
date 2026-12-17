@@ -172,7 +172,37 @@ public sealed class SettingsStoreTests
         var read = SettingsStore.Read(text);
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.Equal(5, SettingsSchema.CurrentVersion);
         Assert.Null(read.Value.QuickBars);
+    }
+
+    // SNZ-225: i numeri del danno si possono spegnere nelle Opzioni (versione 6); chi viene dalla 5 li ha accesi, come chi gioca la prima volta.
+    [Fact]
+    public void Version5Settings_AreMigratedWithTheDamageNumbersOn()
+    {
+        var text = $$"""
+            { "schemaVersion": 5, "memberId": "{{Member}}", "displayName": "Aiko", "language": "it", "groupKey": null,
+              "camera": { "mouseSensitivity": 1, "stickSensitivity": 1, "invertY": false, "shoulder": "right" },
+              "graphics": { "level": null, "custom": false, "screenMode": "windowed", "vSync": null, "maxFps": null, "renderScale": null,
+                "shadows": null, "antialiasing": null, "viewDistance": null, "showPerformance": false } }
+            """;
+
+        var read = SettingsStore.Read(text);
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        Assert.Equal(6, SettingsSchema.CurrentVersion);
+        Assert.True(read.Value.DamageNumbers);
+    }
+
+    [Fact]
+    public void TheDamageNumbersTurnedOff_AreSavedAndReloaded()
+    {
+        using var saves = new TestSaveDirectory();
+        var store = new SettingsStore(saves.Storage);
+        Assert.True(store.LoadOrCreate(() => Member).Value.DamageNumbers);
+
+        Assert.True(store.Save(store.LoadOrCreate(() => Member).Value with { DamageNumbers = false }).IsSuccess);
+
+        Assert.False(new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid()).Value.DamageNumbers);
+        Assert.Contains("\"damageNumbers\": false", saves.Read(SettingsStore.SettingsFile), StringComparison.Ordinal);
     }
 }
